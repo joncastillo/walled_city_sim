@@ -4,6 +4,8 @@ Work in small iterations. Pick one component or one integration change and state
 
 ## Finding and changing things
 
+- Keep every hand-written text file at or below 1,000 lines. Aim for 50–200 lines per JS or TS module and split by responsibility. Never compress code to fit. Generated files such as lockfiles and third-party dependencies are exempt.
+
 - Put reusable objects in `components/<category>/<name>/` and real locations in `world/<district>/<street>/<place>/`. Keep the placement of a pipe in the alley folder and the pipe itself in its component folder.
 - Give each component a small public entry point. Keep its defaults, behaviour and preview together. Split files by responsibility when they grow. Avoid scaffolding unused layers.
 - A contributor should be able to preview one component with sample inputs without loading the city. Document its inputs, units and preview command nearby.
