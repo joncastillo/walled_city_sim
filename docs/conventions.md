@@ -1,0 +1,5 @@
+# Code and writing
+
+- Write all authored files, comments, docs and commit messages in ASCII. No emoji, emoticons, em dashes or smart punctuation. Use Unicode escapes for Chinese game text.
+- Keep each hand-written file at or below 1,000 lines. Aim for 50-200 lines per JS or TS module. Split by responsibility. Never compress code to fit. Exempt generated files such as lockfiles and external dependencies.
+- Keep docs short, clear and easy to scan. Comment only when necessary to explain a decision in plain language.
