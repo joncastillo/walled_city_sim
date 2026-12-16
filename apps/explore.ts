@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { openAt } from '../world/kowloon/kwong-ming/workshop/plan'
+import { elevation } from '../world/kowloon/kwong-ming/workshop/stair-plan'
 import { mei } from '../components/characters/mei'
 import { controls } from './controls'
 import { weather } from './weather'
@@ -45,11 +46,14 @@ export function explore(
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
     const { direction, yaw, pitch } = input(dt)
-    const step = direction.multiplyScalar(dt * 1.82)
+    const floor = elevation(pos.x, pos.z)
+    const climbing = floor > 0 && floor < 2.88
+    const step = direction.multiplyScalar(dt * (climbing ? 1.04 : 1.82))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
+    pos.y = elevation(pos.x, pos.z) + 0.006
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
@@ -64,9 +68,15 @@ export function explore(
       distance += 0.045
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    camera.position.y = Math.min(2.27, 1.33 + distance * pitch + close * 0.82)
+    const cameraFloor = elevation(camera.position.x, camera.position.z)
+    const slope = (cameraFloor - pos.y) * 0.74
+    camera.position.y = Math.min(
+      cameraFloor + 2.33,
+      pos.y + 1.33 + distance * pitch + close * 0.82 + slope,
+    )
     camera.rotation.order = 'YXZ'
-    const down = Math.atan2(camera.position.y - 1.06, distance + 0.29)
-    camera.rotation.set(-T.MathUtils.lerp(pitch + 0.045, down, close), yaw, 0)
+    const down = Math.atan2(camera.position.y - pos.y - 1.06, distance + 0.29)
+    const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
+    camera.rotation.set(-T.MathUtils.lerp(tilt, down, close), yaw, 0)
   }
 }

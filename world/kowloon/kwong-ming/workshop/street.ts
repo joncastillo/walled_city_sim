@@ -1,4 +1,5 @@
 import { junctions } from './crossings'
+import { stair } from './stair'
 import * as T from 'three'
 import { batch, box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
@@ -19,17 +20,24 @@ export function street(scene: T.Scene, low: boolean) {
     shutter = worn('shutter', 48)
   paving(scene, low)
   factory(shell, scene)
+  stair(shell, scene)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const z = 6 - i * 4 + (i === 0 ? -0.6 : i === 4 ? 0.6 : 0)
       const span = i === 0 || i === 4 ? 2.8 : 4
       if (side === 1 && i === 2) continue
+      if (side === -1 && i === 2) {
+        box(shell, [-1.6, 1.7, -3.05], [0.2, 3.4, 1.9], wall)
+        box(shell, [-1.6, 1.7, -0.05], [0.2, 3.4, 0.1], wall)
+        continue
+      }
       box(shell, [side * 1.6, 1.7, z], [0.2, 3.4, span], i % 3 ? wall : tiles)
       if ((side === -1 && i !== 3) || i === 3)
         box(shell, [side * 1.47, 1.27, z], [0.08, 2.54, span - 0.6], shutter)
     }
     for (let i = 0; i < 9; i++) {
       const z = 6.6 - i * 2.14
+      if (side === -1 && z > -2.18 && z < 0.03) continue
       if (side === 1 && Math.abs(z + 3) < 1) continue
       box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
       rod(shell, [side * 1.31, 0.03, z], [side * 1.31, 3.28, z], 0.036, aged('#955632'))

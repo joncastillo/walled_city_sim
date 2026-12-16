@@ -1,4 +1,5 @@
 import { insideHome } from './home-plan'
+import { inStair } from './stair-plan'
 import { crossings, crossReach, halfWidth, laneStart, laneEnd } from './map'
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
@@ -16,7 +17,7 @@ export function openAt(x: number, z: number, r = 0.21) {
   const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
   const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r
   return (
-    (insideHome(x, z, r) || junction || lane || doorway || shop) &&
+    (inStair(x, z, r) || insideHome(x, z, r) || junction || lane || doorway || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
   )
 }
