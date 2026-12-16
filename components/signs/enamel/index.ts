@@ -1,0 +1,29 @@
+import * as T from 'three'
+import { canvasMap } from '../../../materials/surfaces'
+import { random } from '../../../engine/objects'
+
+export function enamel(text:string, width:number, height:number, paper:string, ink:string,lit=0) {
+  const vertical=height>width, r=random(114)
+  const w=vertical?196:864,h=vertical?864:196
+  const map=canvasMap(w,h,c=>{
+    c.fillStyle=paper
+    c.fillRect(0,0,w,h)
+    c.strokeStyle=ink
+    c.lineWidth=5
+    c.strokeRect(10,10,w-20,h-20)
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.fillStyle=ink
+    c.font='900 '+Math.min(149,740/text.length)+'px "Microsoft JhengHei", "PingFang TC", sans-serif'
+    Array.from(text).forEach((ch,i)=>{
+      const d=39+786*(i+.5)/text.length
+      c.fillText(ch,vertical?w/2:d,vertical?d:h/2)
+    })
+    for(let i=0;i<4500;i++){
+      c.fillStyle=r()<.5?'#321e0b55':'#ede6c539'
+      c.fillRect(r()*w,r()*h,2+r()*4,r()*6)
+    }
+  })
+  const mat=new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:lit,side:T.DoubleSide})
+  return new T.Mesh(new T.PlaneGeometry(width,height),mat)
+}
