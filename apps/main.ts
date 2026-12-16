@@ -1,31 +1,36 @@
 import * as T from 'three'
 
-const canvas=document.querySelector('canvas')!
-const renderer=new T.WebGLRenderer({canvas,antialias:true})
-const scene=new T.Scene()
-const camera=new T.PerspectiveCamera(68,1,.035,70)
-const mobile=matchMedia('(pointer:coarse)').matches
+const canvas = document.querySelector('canvas')!
+const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const scene = new T.Scene()
+const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
+const mobile = matchMedia('(pointer:coarse)').matches
 function resize() {
-  camera.aspect=innerWidth/innerHeight
+  camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.75))
-  renderer.setSize(innerWidth,innerHeight)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.75))
+  renderer.setSize(innerWidth, innerHeight)
 }
-window.addEventListener('resize',resize)
+window.addEventListener('resize', resize)
 resize()
 
-async function start(){
-  const mode=new URLSearchParams(location.search).get('preview')
-  const tick=mode==='mei'?(await import('../components/characters/mei/preview')).preview(scene,camera,canvas)
-    :mode==='facade'?(await import('../world/kowloon/south/frontage')).frontage(scene,camera,canvas)
-    :mode==='sign'?(await import('../components/signs/enamel/preview')).preview(scene,camera)
-    :mode==='pipe'?(await import('../components/plumbing/pipe/preview')).preview(scene,camera,canvas)
-    :(await import('./explore')).explore(scene,camera,canvas,mobile)
-  let previous=0
-  renderer.setAnimationLoop(ms=>{
-    tick(ms/1000,Math.min(.05,(ms-previous)/1000))
-    previous=ms
-    renderer.render(scene,camera)
+async function start() {
+  const mode = new URLSearchParams(location.search).get('preview')
+  const tick =
+    mode === 'mei'
+      ? (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
+      : mode === 'facade'
+        ? (await import('../world/kowloon/south/frontage')).frontage(scene, camera, canvas)
+        : mode === 'sign'
+          ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
+          : mode === 'pipe'
+            ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
+            : (await import('./explore')).explore(scene, camera, canvas, mobile)
+  let previous = 0
+  renderer.setAnimationLoop((ms) => {
+    tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
+    previous = ms
+    renderer.render(scene, camera)
   })
 }
 void start()
