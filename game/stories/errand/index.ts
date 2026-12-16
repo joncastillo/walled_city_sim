@@ -1,17 +1,15 @@
 export function errand() {
   const prompt=document.querySelector<HTMLButtonElement>('#action')!
   const objective=document.querySelector<HTMLElement>('#objective')!
-  let pickedUp=false
-  let home=false
+  let stage:'collect'|'return'|'done'='collect'
   prompt.onclick=()=>{
-    if(home) {
+    if(stage==='return') {
       objective.textContent='Home in time for supper'
-      home=false
-      pickedUp=false
+      stage='done'
       prompt.hidden=true
       return
     }
-    pickedUp=true
+    stage='return'
     prompt.hidden=true
     objective.textContent='Bring the noodles home to the red door'
   }
@@ -19,10 +17,10 @@ export function errand() {
     if(!e.repeat&&e.code==='Space'&&!prompt.hidden&&e.target===document.body)prompt.click()
   })
   return (x:number,z:number)=>{
-    if(objective.textContent==='Home in time for supper')return
-    home=pickedUp&&z>6.12
+    if(stage==='done')return
+    const home=stage==='return'&&z>6.12&&Math.abs(x)<.95
     const counter=x>2.2&&z< -3.2
-    const show=home||(!pickedUp&&counter)
+    const show=home||(stage==='collect'&&counter)
     if(prompt.hidden===show) {
       prompt.hidden=!show
       prompt.textContent=home?'Go home':'Collect noodles'

@@ -50,9 +50,10 @@ export function explore(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanv
     while(distance<2.65&&openAt(pos.x+behind.x*distance,pos.z+behind.z*distance,.095))
       distance+=.045
     camera.position.copy(pos).addScaledVector(behind,distance)
-    camera.position.y=1.33+distance*pitch
+    const close=1-T.MathUtils.smoothstep(distance,.08,1.75)
+    camera.position.y=Math.min(2.27,1.33+distance*pitch+close*.82)
     camera.rotation.order='YXZ'
-    camera.rotation.set(-pitch-.045,yaw,0)
-    girl.model.visible=distance>.5
+    const down=Math.atan2(camera.position.y-1.06,distance+.29)
+    camera.rotation.set(-T.MathUtils.lerp(pitch+.045,down,close),yaw,0)
   }
 }
