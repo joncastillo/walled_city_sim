@@ -1,3 +1,4 @@
+import { junctions } from './crossings'
 import * as T from 'three'
 import { batch,box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
@@ -16,14 +17,15 @@ export function street(scene:T.Scene,low:boolean) {
   factory(shell,scene)
   for(const side of [-1,1]){
     for(let i=0;i<5;i++){
-      const z=6-i*4
+      const z=6-i*4+(i===0?-.6:i===4?.6:0)
+      const span=i===0||i===4?2.8:4
       if(side===1&&i===2)continue
-      box(shell,[side*1.6,1.7,z],[.2,3.4,4],i%3?wall:tiles)
+      box(shell,[side*1.6,1.7,z],[.2,3.4,span],i%3?wall:tiles)
       if((side===-1&&i!==3)||i===3)
-        box(shell,[side*1.47,1.27,z],[.08,2.54,3.4],shutter)
+        box(shell,[side*1.47,1.27,z],[.08,2.54,span-.6],shutter)
     }
     for(let i=0;i<9;i++){
-      const z=7.4-i*2.2
+      const z=6.6-i*2.14
       if(side===1&&Math.abs(z+3)<1) continue
       box(shell,[side*1.41,1.63,z],[.16,3.26,.18],wall)
       rod(shell,[side*1.31,.03,z],[side*1.31,3.28,z],.036,aged('#955632'))
@@ -49,7 +51,6 @@ export function street(scene:T.Scene,low:boolean) {
   box(shell,[1.6,2.79,-3],[.2,1.24,2.1],wall)
   for(const z of [-3.94,-2.06])box(shell,[1.43,1.15,z],[.17,2.3,.12],rust)
   box(shell,[0,3.4,-2],[3.3,.18,20],wall)
-  for(const z of [7.98,-12])box(shell,[0,1.68,z],[3.1,3.4,.2],shutter)
   for(let i=0;i<12;i++){
     const z=7.8-i*1.7
     box(shell,[0,3.14,z],[3.1,.2,.15],iron)
@@ -104,11 +105,7 @@ export function street(scene:T.Scene,low:boolean) {
   light(scene,[1.03,1.72,-2.97],'#ff963c',5,4.6)
   light(scene,[-.88,1.83,1.45],'#ff6231',2.4,3.8)
   light(scene,[0,1.6,-11.3],'#ffb669',4,4)
-  box(shell,[0,1.14,7.81],[1.4,2.28,.09],'#9a2b19')
-  for(const x of [-.31,.31])for(const y of [.59,1.63])
-    box(shell,[x,y,7.75],[.53,.92,.05],'#661d13')
-  rod(shell,[.47,1,7.72],[.47,1,7.61],.048,'#e3ae53')
-  light(scene,[0,2.1,7.05],'#ffca82',2.5,3)
+  junctions(shell,scene,wall)
   batch(shell)
   scene.add(shell,new T.HemisphereLight(0xaccdd8,0xaa8e6a,.44))
   scene.background=new T.Color('#152925')

@@ -1,6 +1,8 @@
 # Kwong Ming Street workshop study
 
-A fictional playable layout for evaluating materials and scale. Do not merge it into a surveyed map as evidence. Metres, Y up, local forward is negative Z. No geographical bearing established.
+A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Tsuen Road.
+
+[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The game shows only short stubs of the side streets. The model straightens bends and offsets. Its 20 m interval, 3 m width, side street lengths and doorway positions are design estimates. Verify against survey sheet 11-NE-11A before extending.
 
 | Source | Evidence | Limits |
 | --- | --- | --- |
