@@ -18,12 +18,12 @@ export function errand() {
   })
   return (x:number,z:number)=>{
     if(stage==='done')return
-    const home=stage==='return'&&z>6.12&&Math.abs(x)<.95
+    const home=stage==='return'&&z>9.34
     const counter=x>2.2&&z< -3.2
     const show=home||(stage==='collect'&&counter)
     if(prompt.hidden===show) {
       prompt.hidden=!show
-      prompt.textContent=home?'Go home':'Collect noodles'
+      prompt.textContent=home?'Set down noodles':'Collect noodles'
     }
   }
 }
