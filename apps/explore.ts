@@ -11,7 +11,9 @@ export function explore(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanv
   document.querySelector('main')!.hidden=false
   street(scene,low)
   const updateWeather=weather(scene)
-  const goal=errand()
+  const story=new URLSearchParams(location.search).get('story')!=='off'
+  document.querySelector<HTMLElement>('#objective')!.hidden=!story
+  const goal=story?errand():()=>{}
   const input=controls(canvas)
   const girl=mei(),pos=girl.model.position
   pos.set(-.19,.006,4.15)

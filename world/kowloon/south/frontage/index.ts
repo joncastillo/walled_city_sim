@@ -12,6 +12,11 @@ const edits:Record<string,Partial<Household>>={
 }
 
 export function frontage(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanvasElement) {
+  const back=document.createElement('a')
+  back.href='./'
+  back.textContent='Explore the alley'
+  back.className='back'
+  document.body.append(back)
   const r=random(321)
   const facade=new T.Group()
   const finishes=[worn('plaster',25),worn('tile',7),worn('plaster',184)]

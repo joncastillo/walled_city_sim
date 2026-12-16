@@ -16,6 +16,11 @@ aside {
 }
 select {font:inherit;color:inherit;background:#161e1d;border:0}
 input {width:100%;margin:0;height:14px;accent-color:#f6bd75}
+aside a, .back {
+  font-size:13px;color:#ffcf93;text-decoration:none;
+  padding:5px 0;text-align:center;border-top:1px solid #ffe9cc33
+}
+.back {position:fixed;top:5%;left:4%;background:#182527da;padding:10px 16px;border-radius:4px}
 .flight {bottom:5%;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
 button {
   left:50%;bottom:20%;transform:translateX(-50%);color:#22180c;
