@@ -16,9 +16,9 @@ resize()
 
 async function start(){
   const mode=new URLSearchParams(location.search).get('preview')
-  const {preview}=mode==='mei'?await import('../components/characters/mei/preview')
-    :await import('../components/plumbing/pipe/preview')
-  const tick=preview(scene,camera,canvas)
+  const tick=mode==='mei'?(await import('../components/characters/mei/preview')).preview(scene,camera,canvas)
+    :mode==='pipe'?(await import('../components/plumbing/pipe/preview')).preview(scene,camera,canvas)
+    :(await import('./explore')).explore(scene,camera,canvas,mobile)
   let previous=0
   renderer.setAnimationLoop(ms=>{
     tick(ms/1000,Math.min(.05,(ms-previous)/1000))

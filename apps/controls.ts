@@ -1,0 +1,39 @@
+import * as T from 'three'
+
+export function controls(canvas:HTMLCanvasElement) {
+  const held=new Set<string>()
+  const stick=new T.Vector2()
+  let yaw=0,pitch=.21
+  window.addEventListener('keydown',e=>held.add(e.code))
+  window.addEventListener('keyup',e=>held.delete(e.code))
+  window.addEventListener('blur',()=>{held.clear();stick.set(0,0)})
+  const pad=document.querySelector<HTMLElement>('#pad')!
+  function drag(e:PointerEvent) {
+    const b=pad.getBoundingClientRect()
+    stick.set(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)
+      .divideScalar(38).clampLength(0,1)
+    pad.style.setProperty('--x',stick.x*30+'px')
+    pad.style.setProperty('--y',stick.y*30+'px')
+  }
+  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)}
+  pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)}
+  pad.onlostpointercapture=()=>{
+    stick.set(0,0)
+    pad.removeAttribute('style')
+  }
+  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+  canvas.onpointermove=e=>{
+    if(!canvas.hasPointerCapture(e.pointerId))return
+    yaw-=e.movementX*.006
+    pitch=T.MathUtils.clamp(pitch+e.movementY*.004,-.09,.49)
+  }
+  const pressed=(...keys:string[])=>Number(keys.some(k=>held.has(k)))
+  return (dt:number)=>{
+    yaw+=dt*1.85*(pressed('KeyQ')-pressed('KeyE'))
+    const x=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
+    const z=pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp')
+    const direction=new T.Vector3(x+stick.x,0,z+stick.y)
+    direction.clampLength(0,1).applyAxisAngle(new T.Vector3(0,1,0),yaw)
+    return {direction,yaw,pitch}
+  }
+}

@@ -5,6 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kowloon - Walled City</title>
 <style>body{margin:0;background:#091012}canvas{display:block;touch-action:none}</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/apps/style.css">
 </head>
-<body><canvas></canvas><script type="module" src="/apps/main.ts"></script></body>
+<body>
+<canvas></canvas>
+<main hidden>
+  <header>
+    <small>Kowloon Walled City</small>
+    <h1>Kwong Ming Street</h1>
+    <p id="objective">Pick up noodles at the workshop</p>
+  </header>
+  <aside>
+    <select id="weather" aria-label="Weather">
+      <option>Rain</option><option>Storm</option><option>Fog</option><option>Hot summer</option>
+    </select>
+    <input type="range" aria-label="Intensity" id="amount" value="65">
+  </aside>
+  <div id="pad"></div>
+  <button id="action" hidden>Collect noodles</button>
+  <footer>WASD &nbsp; Walk &nbsp; / &nbsp; Drag &nbsp; Look &nbsp; / &nbsp; Q E &nbsp; Turn</footer>
+</main>
+<script type="module" src="/apps/main.ts"></script></body>
 </html>
