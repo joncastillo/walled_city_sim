@@ -1,0 +1,38 @@
+import * as T from 'three'
+import { box,rod } from '../../../engine/objects'
+
+// Local forward is +X. The fuselage profile runs from tail to nose.
+export function airliner() {
+  const jet=new T.Group()
+  const paint='#e3dfcd',blue='#22414c'
+  const profile=[[-21,.09],[-19,.66],[-13,1.69],[-9,1.96],[13,1.96],[16,1.8],[18,1.41],[19,.95],[20,.49],[20.3,.01]]
+  const hull=new T.LatheGeometry(profile.map(([x,r])=>new T.Vector2(r,x)),24)
+  const body=new T.Mesh(hull,new T.MeshLambertMaterial({color:paint}))
+  body.rotation.z=-Math.PI/2
+  jet.add(body)
+  function foil(points:number[][],depth:number,color:string) {
+    const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+    const part=new T.Mesh(new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),new T.MeshLambertMaterial({color}))
+    jet.add(part)
+    return part
+  }
+  foil([[-20,0],[-21,7],[-19,7],[-11,0]],.35,blue).position.z=-.175
+  for(const s of [-1,1]){
+    const wing=foil([[4,0],[-5,17*s],[-6.42,17*s],[-3.5,0]],.35,'#bdbfb9')
+    wing.rotation.x=Math.PI/2
+    wing.position.y=-.62
+    const tail=foil([[-13,0],[-19,6*s],[-20.3,6*s],[-17,0]],.19,paint)
+    tail.rotation.x=Math.PI/2
+    box(jet,[1,-1.25,s*5.5],[3,1.52,.36],blue)
+    rod(jet,[-.9,-2.22,5.5*s],[3.38,-2.22,5.5*s],1.23,blue,22)
+    rod(jet,[3.38,-2.22,5.5*s],[3.46,-2.22,5.5*s],1.07,'#161c21',22)
+    rod(jet,[-2,-.9,2.58*s],[-2,-3.3,2.58*s],.12,blue)
+    for(const x of [-2.39,-1.61])
+      rod(jet,[x,-3.35,2.58*s-.47],[x,-3.35,2.58*s+.47],.51,'#1e2223')
+    for(let j=-10;j<15;j++)box(jet,[j,.37,1.91*s],[.37,.43,.1],blue)
+    box(jet,[17.17,.75,s*1.34],[1.48,.47,.17],blue).rotation.y=s*.3
+  }
+  rod(jet,[13,-1,0],[13,-3.35,0],.115,blue)
+  rod(jet,[13,-3.32,-.35],[13,-3.32,.35],.39,'#202323')
+  return jet
+}

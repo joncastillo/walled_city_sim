@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { balcony,type Household } from '../../../../components/architecture/balcony'
 import { batch,box,random,rod } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
+import { flyover } from '../../../../components/aircraft/airliner/pass'
 
 const edits:Record<string,Partial<Household>>={
   '2-3':{cage:true,awning:true,garments:5},
@@ -43,14 +44,17 @@ export function frontage(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCan
   const sun=new T.DirectionalLight(0xffdfa8,2.45)
   sun.position.set(-16,22,8)
   scene.background=new T.Color('#92bccb')
-  scene.fog=new T.FogExp2('#e2dbc8',.013)
+  scene.fog=new T.FogExp2('#e2dbc8',.005)
   scene.add(facade,sun,new T.HemisphereLight(0xfffeff,0xa49f92,1.73))
   camera.position.set(-4,7,17)
   const orbit=new OrbitControls(camera,canvas)
-  orbit.target.set(0,13,0)
+  camera.far=350
+  camera.updateProjectionMatrix()
+  orbit.target.set(0,16,0)
   orbit.maxPolarAngle=1.96
   orbit.minAzimuthAngle=-1.05
   orbit.maxAzimuthAngle=1.05
   orbit.update()
-  return ()=>orbit.update()
+  const pass=flyover(scene)
+  return (_time:number,dt:number)=>pass(dt)
 }
