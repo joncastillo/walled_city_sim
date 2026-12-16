@@ -1,3 +1,4 @@
+import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { stair } from './stair'
 import * as T from 'three'
@@ -21,29 +22,16 @@ export function street(scene: T.Scene, low: boolean) {
   paving(scene, low)
   factory(shell, scene)
   stair(shell, scene)
+  frontages(shell, wall, tiles, shutter)
+  light(scene, [-2.87, 1.99, 2.16], '#ffa976', 3.9, 3.5)
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const z = 6 - i * 4 + (i === 0 ? -0.6 : i === 4 ? 0.6 : 0)
-      const span = i === 0 || i === 4 ? 2.8 : 4
-      if (side === 1 && i === 2) continue
-      if (side === -1 && i === 2) {
-        box(shell, [-1.6, 1.7, -3.05], [0.2, 3.4, 1.9], wall)
-        box(shell, [-1.6, 1.7, -0.05], [0.2, 3.4, 0.1], wall)
-        continue
-      }
-      box(shell, [side * 1.6, 1.7, z], [0.2, 3.4, span], i % 3 ? wall : tiles)
-      if ((side === -1 && i !== 3) || i === 3)
-        box(shell, [side * 1.47, 1.27, z], [0.08, 2.54, span - 0.6], shutter)
-    }
-    for (let i = 0; i < 9; i++) {
-      const z = 6.6 - i * 2.14
-      if (side === -1 && z > -2.18 && z < 0.03) continue
-      if (side === 1 && Math.abs(z + 3) < 1) continue
+    const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
+    for (const z of runs) {
       box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
       rod(shell, [side * 1.31, 0.03, z], [side * 1.31, 3.28, z], 0.036, aged('#955632'))
       for (let j = 0; j < 4; j++)
         box(shell, [side * 1.31, 0.5 + j * 0.8, z], [0.1, 0.044, 0.13], aged(iron))
-      if (i % 2 === 1) {
+      if (z === -5.23 || z === 5 || z === -4.2) {
         box(shell, [side * 1.29, 1.75, z], [0.2, 0.4, 0.29], aged('#62675f'))
         for (const h of [1.59, 1.91])
           for (const dz of [-0.11, 0.11])
@@ -53,7 +41,7 @@ export function street(scene: T.Scene, low: boolean) {
         box(shell, [side * 1.18, 1.83, z], [0.025, 0.094, 0.14], '#a89d7d')
       }
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (side === 1 ? 5 : 3); i++) {
       const p = pipe(20, 0.04 + 0.012 * (i % 3), [rust, iron, '#78776a'][i % 3])
       p.position.set(side * (1.27 - i * 0.227), 2.85 + 0.16 * (i % 2), -12)
       shell.add(p)
@@ -104,9 +92,12 @@ export function street(scene: T.Scene, low: boolean) {
   ]
   for (const [s, z, text, bg, fg] of signs) {
     const x = 1.086 * s
-    box(shell, [x, 2.04, z], [0.49, 1.56, 0.122], iron)
-    const board = enamel(text, 0.452, 1.49, bg, fg, 1.45)
-    board.position.set(x, 2.04, z + 0.064)
+    const height = z === 1.24 ? 1.53 : z === -5.72 ? 0.97 : 1.24
+    const width = z === -5.72 ? 0.34 : 0.452
+    const y = 2.83 - height / 2
+    box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
+    const board = enamel(text, width, height, bg, fg, 1.45)
+    board.position.set(x, y, z + 0.064)
     shell.add(board)
     rod(shell, [x, 2.74, z], [1.5 * s, 2.74, z], 0.035, rust)
   }
@@ -114,7 +105,7 @@ export function street(scene: T.Scene, low: boolean) {
   header.position.set(1.34, 2.39, -3)
   header.rotation.y = -Math.PI / 2
   shell.add(header)
-  for (const [i, [a, b, c, d]] of fixtures.slice(3).entries()) {
+  for (const [i, [a, b, c, d]] of fixtures.slice(3, 4).entries()) {
     for (let j = 0; j <= i + 1; j++) {
       const color = aged(['#4d6958', '#9e4028', '#675535'][(i + j) % 3])
       for (let k = 0; k < 4; k++)
@@ -142,7 +133,7 @@ export function street(scene: T.Scene, low: boolean) {
     scrap.rotation.z = r() * 0.27
   }
   for (let i = 0; i < 4; i++) {
-    const z = 4.6 - i * 4.67,
+    const z = [4.6, -0.32, -6.3, -9.8][i],
       x = i % 2 ? -0.6 : 0.65
     box(shell, [x, 2.585, z], [0.23, 0.12, 1.28], iron)
     rod(shell, [x, 2.498, z - 0.61], [x, 2.498, z + 0.61], 0.036, glow('#dbfff4', 2.5))

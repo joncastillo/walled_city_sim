@@ -4,3 +4,9 @@
 2. Refine materials, weather, movement, sound and interactions. Benchmark on an actual phone.
 3. Add residents, recorded Cantonese dialogue, daily routines and memory. Local AI is opt-in. Keep clues and saves compatible without models.
 4. Expand to rooftops, neighbouring streets, later childhood chapters and a mystery.
+
+## Detail goals
+
+- Give each section its own plan, sightlines and household changes. Reuse parts. Avoid repeating whole facades or prop clusters.
+- Replace Mei's stand-in with a realistically proportioned rig. Check weight shifts, turning, stride, foot contact on stairs, hand contact and facial movement in close-up.
+- Confine direct rain to outdoor areas or mapped openings. Keep pipe leaks and wall seepage tied to physical sources.
