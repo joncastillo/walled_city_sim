@@ -3,6 +3,7 @@ import { batch,box, glow, light, random, rod, wire } from '../../../../engine/ob
 import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
+import { aged } from '../../../../materials/oxidation'
 import { paving } from '../../../../materials/wet'
 import { factory } from './factory'
 import { fixtures } from './plan'
@@ -25,10 +26,14 @@ export function street(scene:T.Scene,low:boolean) {
       const z=7.4-i*2.2
       if(side===1&&Math.abs(z+3)<1) continue
       box(shell,[side*1.41,1.63,z],[.16,3.26,.18],wall)
-      rod(shell,[side*1.31,.03,z],[side*1.31,3.28,z],.036,rust)
-      for(let j=0;j<4;j++)box(shell,[side*1.31,.5+j*.8,z],[.1,.044,.13],iron)
+      rod(shell,[side*1.31,.03,z],[side*1.31,3.28,z],.036,aged('#955632'))
+      for(let j=0;j<4;j++)box(shell,[side*1.31,.5+j*.8,z],[.1,.044,.13],aged(iron))
       if(i%2===1){
-        box(shell,[side*1.29,1.75,z],[.2,.4,.29],iron)
+        box(shell,[side*1.29,1.75,z],[.2,.4,.29],aged('#62675f'))
+        for(const h of [1.59,1.91])for(const dz of [-.11,.11])
+          rod(shell,[side*1.19,h,z+dz],[side*1.178,h,z+dz],.011,aged(rust))
+        for(let n=0;n<5;n++)
+          box(shell,[side*1.185,1.63+n*.024,z],[.014,.009,.156],iron)
         box(shell,[side*1.18,1.83,z],[.025,.094,.14],'#a89d7d')
       }
     }
@@ -76,9 +81,11 @@ export function street(scene:T.Scene,low:boolean) {
   shell.add(header)
   for(const [i,[a,b,c,d]] of fixtures.slice(3).entries()){
     for(let j=0;j<=i+1;j++){
-      const color=['#4d6958','#9e4028','#675535'][(i+j)%3]
+      const color=aged(['#4d6958','#9e4028','#675535'][(i+j)%3])
       for(let k=0;k<4;k++)
-        box(shell,[(a+b)/2,.056+j*.34+k*.077,(c+d)/2],[b-a,.058,d-c],color)
+        box(shell,[(a+b)/2,.056+j*.34+k*.077,(c+d)/2],[b-a,.052,d-c],color)
+      for(let k=1;k<8;k++)
+        box(shell,[a+k*(b-a)/8,.17+j*.34,d],[.012,.3,.02],color)
       for(const x of [a,b])for(const z of [c,d])box(shell,[x,.17+j*.34,z],[.044,.34,.04],color)
     }
   }

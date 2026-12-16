@@ -1,9 +1,14 @@
 import * as T from 'three'
 import { rod, box } from '../../../engine/objects'
+import { aged } from '../../../materials/oxidation'
 
 export function pipe(length=4, radius=.055, color='#58635b') {
   const p=new T.Group()
-  const shaft=(a:number,b:number,r:number,c:string)=>rod(p,[0,0,a],[0,0,b],r,c,14)
+  const shaft=(a:number,b:number,r:number,c:string)=>{
+    const part=rod(p,[0,0,a],[0,0,b],r,aged(c),14)
+    const uv=part.geometry.getAttribute('uv')
+    for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*Math.max(1,Math.round(b-a)))
+  }
   shaft(0,length,radius,color)
   for(let z=.24;z<length-.08;z+=1.65) {
     shaft(z-.07,z+.07,radius*1.23,'#47372b')
