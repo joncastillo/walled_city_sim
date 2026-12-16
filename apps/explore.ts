@@ -1,3 +1,4 @@
+import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { openAt } from '../world/kowloon/kwong-ming/workshop/plan'
@@ -17,6 +18,7 @@ export function explore(
   document.querySelector('main')!.hidden = false
   street(scene, low)
   const updateWeather = weather(scene)
+  const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
   const goal = story ? errand() : () => {}
@@ -60,7 +62,7 @@ export function explore(
     }
     girl.animate(time, dt, speed)
     goal(pos.x, pos.z)
-    updateWeather(time, dt)
+    updateLeaks(dt, updateWeather(time))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     let distance = 0

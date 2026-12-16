@@ -1,0 +1,83 @@
+import * as T from 'three'
+import { wire, random } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/surfaces'
+import { couplingAt } from '../../../../components/plumbing/pipe'
+
+export function leaks(scene: T.Scene) {
+  const r = random(730)
+  const bead = new T.SphereGeometry(0.013, 6, 6)
+  const glass = new T.MeshBasicMaterial({ color: '#c3eeec', transparent: true, opacity: 0.72 })
+  const ring = new T.RingGeometry(0.93, 1, 32)
+  const stain = canvasMap(128, 128, (c) => {
+    const wash = c.createRadialGradient(64, 64, 5, 64, 64, 64)
+    wash.addColorStop(0, '#090d0faf')
+    wash.addColorStop(0.64, '#09131468')
+    wash.addColorStop(1, '#09131400')
+    c.fillStyle = wash
+    c.fillRect(0, 0, 128, 128)
+  })
+  const damp = new T.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false })
+  const updates: Array<(dt: number, rain: number) => void> = []
+  function source(x: number, y: number, z: number, interval: number, wall = false) {
+    const drop = new T.Mesh(bead, glass)
+    const ripple = new T.Mesh(
+      ring,
+      new T.MeshBasicMaterial({
+        color: '#acdbce',
+        transparent: true,
+        depthWrite: false,
+      }),
+    )
+    const puddle = new T.Mesh(new T.PlaneGeometry(wall ? 0.25 : 0.67, 0.86), damp)
+    ripple.rotation.x = puddle.rotation.x = -Math.PI / 2
+    ripple.position.set(x, 0.01, z)
+    puddle.position.set(x, 0.007, z)
+    scene.add(drop, ripple, puddle)
+    let age = -interval * r()
+    const fall = Math.sqrt((2 * y) / 9.81)
+    updates.push((dt, rain) => {
+      age += dt
+      const impact = age - fall
+      if (impact > 0.38) age = (-interval * (0.46 + r())) / (wall ? 1 + rain * 3 : 1)
+      drop.visible = age < fall
+      drop.position.set(x, y - 4.905 * Math.max(0, age) ** 2, z)
+      drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : 1.15 + age * 4
+      ripple.visible = impact >= 0
+      ripple.scale.setScalar(0.01 + Math.max(0, impact) * (wall ? 0.22 : 0.45))
+      ripple.material.opacity = Math.max(0, 0.53 - impact * 1.4)
+    })
+  }
+  for (const [side, line, joint, period] of [
+    [1, 4, 9, 0.23],
+    [-1, 2, 7, 0.9],
+    [1, 2, 4, 0.5],
+    [-1, 4, 2, 1.4],
+  ]) {
+    const x = side * (1.27 - line * 0.227),
+      radius = 0.04 + 0.012 * (line % 3)
+    source(x, 2.85 - 1.28 * radius, -12 + couplingAt(joint), period)
+  }
+  for (const [side, z] of [
+    [1, -1.32],
+    [-1, -3.36],
+  ]) {
+    const x = side * 1.496
+    const mark = new T.Mesh(new T.PlaneGeometry(0.39, 2.62), damp)
+    mark.position.set(x, 1.75, z)
+    mark.rotation.y = (-side * Math.PI) / 2
+    scene.add(mark)
+    wire(
+      scene,
+      [
+        [x, 2.58, z],
+        [x, 2.17, z + 0.035],
+        [x, 1.72, z],
+        [side * 1.428, 1.69, z],
+      ],
+      0.009,
+      '#273834',
+    )
+    source(side * 1.428, 1.68, z, 1.1, true)
+  }
+  return (dt: number, rain: number) => updates.forEach((update) => update(dt, rain))
+}
