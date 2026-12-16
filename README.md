@@ -18,6 +18,17 @@ Start with a documented route. Choose the date and place together based on the s
 4. **Expand from one resident** using a seeded generator that selects compatible body, hair, clothing and accessory variants. Save the seed and explicit choices for recurring characters. Allow artists to override each choice. Give children age-appropriate proportions and movement for rooftop scenes.
 5. **Add behaviour separately** so changing a model preserves the resident's identity, schedule, relationships and memories.
 
+## One simulation, two conversation modes
+
+The baseline must run without an inference service, model downloads or a cloud account. Keep graphics quality independent of conversation mode so desktop players can also choose recorded dialogue.
+
+- **Recorded mode (default)** uses authored choices, prerecorded Cantonese lines, subtitles and precomputed mouth and gesture cues. Residents still follow schedules, notice the player and remember encounters. Stream nearby audio and animations, simplify distant characters and use baked lighting on phones.
+- **Local AI (opt-in)** can add free-form conversation and optional speech synthesis on capable machines. Load each provider only when enabled. If a provider is unavailable, slow or returns an invalid reply, use the authored response for the current interaction. Ignore late replies.
+
+Simulation rules decide what the resident knows, which facts they can reveal and what changes after a conversation. Both modes use the same resident IDs, encounter state and save format. Keep required clues reachable through authored choices. Save outcomes independently of model history.
+
+For the first worker preview, ask about a delivery in recorded mode, then try with local AI enabled and unavailable. Check that the same clue is available, the encounter is recorded once and the save resumes in either mode. On a physical phone, check frame pacing, memory and audio playback with no model assets requested before expanding the crowd.
+
 ## Where changes belong
 
 - `world/<district>/<street>/<place>/` owns the evidence, layout, placement and comparison viewpoints.
