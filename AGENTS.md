@@ -1,19 +1,27 @@
 # Working on Kowloon
 
-Work in small iterations. Pick one component or one integration change and state what a human should be able to see or do when it works. Commit each complete increment separately using the inherited Git identity. Keep unrelated changes out of the commit.
+Build a third-person game about a fictional girl growing up in Kowloon Walled City. Start with one small playable route. Keep exploration independent of the mystery.
 
-## Finding and changing things
+## House rules
 
-- Keep every hand-written text file at or below 1,000 lines. Aim for 50–200 lines per JS or TS module and split by responsibility. Never compress code to fit. Generated files such as lockfiles and third-party dependencies are exempt.
+- Write all authored files, comments, docs and commit messages in ASCII. No emoji, emoticons, em dashes or smart punctuation. Use Unicode escapes for Chinese game text.
+- Keep each hand-written file at or below 1,000 lines. Aim for 50-200 lines per JS or TS module. Split by responsibility. Never compress code to fit. Exempt generated files such as lockfiles and external dependencies.
+- Keep docs short, clear and easy to scan. Comment only when necessary to explain a decision in plain language.
+- Work on one component or integration at a time. State the visible outcome. Commit completed steps separately with the inherited Git identity. Leave unrelated files alone.
+- Keep tests minimal to conserve tokens and repository space. Inspect visual work or check the affected logic. Expand only for shared risks or failures. Avoid large logs and committed test captures.
+- Avoid parallel agents and open-ended refinement unless requested. Preserve half the weekly allowance when the meter is available. Never infer it from token counts. Report commits, checks and uncertainty.
 
-- Put reusable objects in `components/<category>/<name>/` and real locations in `world/<district>/<street>/<place>/`. Keep the placement of a pipe in the alley folder and the pipe itself in its component folder.
-- Give each component a small public entry point. Keep its defaults, behaviour and preview together. Split files by responsibility when they grow. Avoid scaffolding unused layers.
-- A contributor should be able to preview one component with sample inputs without loading the city. Document its inputs, units and preview command nearby.
-- Keep simulation rules independent of rendering. Put story-specific reactions in `game/stories/<story>/`. Exploring the city must work without a story.
-- Record historical sources, dates and uncertainty beside each location. Never use AI-generated photos as references. Label inferred and fictional details.
+## Architecture and tools
 
-## Iteration budget
+- Use TypeScript, Three.js and Vite. Run npm run dev for previews and npm run build for type checking and bundling. Blender and GLB assets are optional.
+- apps/ wires scenes together. engine/ holds shared runtime helpers. materials/ owns surface effects.
+- components/<category>/<name>/ owns one reusable object, defaults and behaviour. Provide a small public entry and standalone preview. Document inputs, units and preview command nearby.
+- world/<district>/<street>/<place>/ owns layout, object placement and historical evidence. Use metres. Cite dated maps and original photographs. Never use AI-generated photos as references. Separate evidence, inference and fiction. Allow dramatic lighting, textures and dressing.
+- Keep simulation rules independent of rendering. Put fictional events in game/stories/<story>/. Keep resident profiles separate from reusable bodies and animation.
 
-- Start with the relevant folder and its public dependencies. Avoid parallel agents and open-ended refinement unless requested.
-- Use the smallest meaningful check. Inspect a preview for visual changes or run a focused check for logic. Expand coverage for shared changes or failures. Keep logs short.
-- Report the commit, check and remaining uncertainty. Aim to preserve half the weekly allowance. If the meter is available, pause before taking on work that risks crossing that threshold. Never estimate quota from token counts.
+## Plan
+
+1. Verify sources, prototype the alley and workshop, then check scale and camera clearance.
+2. Refine materials, movement, sound and interactions. Benchmark on an actual phone.
+3. Add residents, recorded Cantonese dialogue, daily routines and memory. Local AI is opt-in. Keep clues and saves compatible without models.
+4. Expand to rooftops, neighbouring streets, later childhood chapters and a mystery.
