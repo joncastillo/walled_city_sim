@@ -15,10 +15,14 @@ window.addEventListener('resize',resize)
 resize()
 
 async function start(){
-  const {preview}=await import('../components/plumbing/pipe/preview')
+  const mode=new URLSearchParams(location.search).get('preview')
+  const {preview}=mode==='mei'?await import('../components/characters/mei/preview')
+    :await import('../components/plumbing/pipe/preview')
   const tick=preview(scene,camera,canvas)
-  renderer.setAnimationLoop(()=>{
-    tick()
+  let previous=0
+  renderer.setAnimationLoop(ms=>{
+    tick(ms/1000,Math.min(.05,(ms-previous)/1000))
+    previous=ms
     renderer.render(scene,camera)
   })
 }
