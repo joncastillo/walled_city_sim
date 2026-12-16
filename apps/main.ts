@@ -17,6 +17,7 @@ resize()
 async function start(){
   const mode=new URLSearchParams(location.search).get('preview')
   const tick=mode==='mei'?(await import('../components/characters/mei/preview')).preview(scene,camera,canvas)
+    :mode==='facade'?(await import('../world/kowloon/south/frontage')).frontage(scene,camera,canvas)
     :mode==='sign'?(await import('../components/signs/enamel/preview')).preview(scene,camera)
     :mode==='pipe'?(await import('../components/plumbing/pipe/preview')).preview(scene,camera,canvas)
     :(await import('./explore')).explore(scene,camera,canvas,mobile)
