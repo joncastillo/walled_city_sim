@@ -2,6 +2,12 @@
 
 ## Visual benchmark
 
+[Sutro Baths](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) sets the target for historical reconstruction. Use period plans and photographs. Compare the same camera before and after lighting changes. Test baked indirect light on a single room before extending it.
+
+[Koenji lighting](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts) precomputes light transport. Our home field only approximates contact shade. [Port Solana](https://github.com/RezAIT00/port-solana/blob/main/src/materials/runoff.js) ties runoff to sills. [Eclipse Tokyo](https://github.com/shim0114/eclipse-tokyo/blob/main/src/world/district_probe.js) stores nearby architecture for reflections.
+
+[Character target](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/xikhar-960467.md) is a preview with unknown asset provenance. Plan an original rigged Mei with tested foot contact and mobile detail levels. Never use generated imagery as historical evidence.
+
 Aim for the environmental realism of [Koenji Station](https://github.com/norio/tokyo-platform), while using Kowloon records for historical details. Prove one alley at walking height before expanding. Compare fixed views in motion. Use scanned CC0 materials at real scale, varied roughness, contact shadows and consistent bounced light. Judge Mei's anatomy and gait separately.
 
 [Catwalk study](https://x.com/teddyaisi/article/2132481408660623437) is a rendering benchmark only. Review six passes on one view. Check edge highlights, reflected sign color, surface wear, contact shadows and movement. Keep historical claims tied to archival sources.
