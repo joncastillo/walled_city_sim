@@ -32,10 +32,10 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   mat.uniforms.grit = { value: worn('paving', 13).map }
   mat.uniforms.detail = { value: concrete.normalMap }
   mat.vertexShader =
-    'varying vec2 tile;\n' +
-    mat.vertexShader.replace('void main() {', 'void main() { tile = uv;')
+    'varying vec2 tile; varying vec3 surfacePoint;\n' +
+    mat.vertexShader.replace('void main() {', 'void main() { tile = uv; surfacePoint=(modelMatrix*vec4(position,1.)).xyz;')
   mat.fragmentShader =
-    'varying vec2 tile; uniform sampler2D grit, detail;\n' +
+    'varying vec2 tile; varying vec3 surfacePoint; uniform sampler2D grit, detail;\n' +
     mat.fragmentShader.replace(
       /vec4 base = texture2DProj[^;]+;\s*gl_FragColor = [^;]+;/,
       `float grain=texture2D(grit,tile).r;
@@ -54,8 +54,9 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
        +.15*(texture2D(tDiffuse,coord+blur).rgb+texture2D(tDiffuse,coord-blur).rgb
        +texture2D(tDiffuse,coord+vec2(blur.x,-blur.y)).rgb
        +texture2D(tDiffuse,coord+vec2(-blur.x,blur.y)).rgb);
-     float grazing=1.-clamp(cameraPosition.y/max(ref.w,.1),0.,1.);
-     gl_FragColor=vec4(reflected,.006+(.115+.38*grazing*grazing)*pool);`,
+     float cosine=abs(normalize(cameraPosition-surfacePoint).y);
+     float fresnel=.02+.98*pow(1.-cosine,5.);
+     gl_FragColor=vec4(reflected,mix(.003,fresnel,pool));`,
     )
   scene.add(mirror)
   return floor

@@ -68,6 +68,7 @@ export const starts = {
   sweep: { x:-2.12,z:1.87,yaw:.23,pitch:.34 },
   storage: { x: -2.09, z: 1.82, yaw: 2.81, pitch: -.12 },
   salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },
+  bounce: { x:-.18,z:-3.38,yaw:-.24,pitch:.65 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   delivery: { x: 13.38, z: 9.13, yaw: -2.93 },
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },

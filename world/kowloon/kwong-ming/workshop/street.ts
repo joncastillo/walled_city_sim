@@ -1,3 +1,4 @@
+import { pavementLight } from './indirect'
 import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
 import { laneHeight } from './grade'
@@ -69,6 +70,7 @@ export function street(scene: T.Scene, low: boolean) {
     tiles = worn('tile', 21),
     shutter = worn('shutter', 48)
   const floor = paving(scene, low, northEdge, southEdge)
+  pavementLight(floor)
   pavingSteps(shell)
   factory(shell, scene)
   stair(shell, scene)
