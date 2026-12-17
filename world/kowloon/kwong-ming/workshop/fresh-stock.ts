@@ -1,9 +1,18 @@
 import * as T from 'three'
-import { box, paint, random, rod } from '../../../../engine/objects'
+import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
+import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { sack } from '../../../../components/props/sack'
 import { enamel } from '../../../../components/signs/enamel'
 
 export function freshStock(g:T.Group,wood:T.Material){
+  const drinks=drinksCase(), freezer=meatFreezer()
+  for(const [unit,z] of [[drinks,.515],[freezer,1.255]] as const){
+    unit.position.set(6.39,0,z)
+    unit.rotation.y=-Math.PI/2
+    g.add(unit)
+    wire(g,[[6.68,.19,z],[6.71,.14,z],[6.704,.31,z],[6.69,1.12,.858],[6.68,1.39,z*.17+.81]],.009,'#302d27')
+  }
+  box(g,[6.714,1.39,.96],[.056,.126,.24],'#ccbfa8')
   for(let i=0;i<4;i++){
     const x=4.715+i*.347
     const z=i<1?.25:.334
