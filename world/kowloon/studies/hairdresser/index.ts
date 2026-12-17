@@ -8,13 +8,13 @@ import { plasticChair } from '../../../../components/household/plastic-chair'
 import { sweep } from './sweep'
 import { styling } from './styling'
 import { dryer, station } from './fittings'
-import { salonFinishes } from './indirect'
+import { salonFinishes, salonSurfaces } from './indirect'
 import { chair, chairLeather, nickel } from './chair'
 
 export function hairdresser(advance=0) {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = wallFinish('paint', 41, '#d6b878', .52),
+  const wall = wallFinish('paint', 41, '#dcc48e', .34),
     tile = tiles(depth, .91),
     steel = aged('#78634a')
   const span = width + 0.44
@@ -30,6 +30,7 @@ export function hairdresser(advance=0) {
   }
   const facade=new T.Group()
   facade.position.x=advance
+  facade.userData.liveLight = true
   g.add(facade)
   if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],tiles(advance,width,true))
   const half = width / 2
@@ -66,5 +67,6 @@ export function hairdresser(advance=0) {
     g.add(seat)
   }
   salonFinishes(g, leather, nickel)
+  salonSurfaces(g)
   return g
 }

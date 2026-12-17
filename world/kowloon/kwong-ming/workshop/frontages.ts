@@ -66,7 +66,8 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   poster.rotateZ(-.055)
   g.add(poster)
   const warning = paper(true)
-  warning.position.set(-1.49,1.65,-6.03)
+  // Keep clear of the toilet wall at z = -5.95.
+  warning.position.set(-1.49,1.93,-6.47)
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
   g.add(warning)

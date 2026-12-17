@@ -2,8 +2,26 @@ import { scan } from '../../../../materials/scans'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import url from './salon.hdr?url'
+import surfaceUrl from './surface-light.webp?url'
+import info from './surface-light.json'
+import { applySurfaceBake, cloneFinish } from '../../../../engine/lighting/surface-bake'
 
 let probe: T.Texture | undefined
+let surfaces: T.Texture | undefined
+
+export async function loadSurfaceLight() {
+  if (new URLSearchParams(location.search).get('bake') === 'off') return
+  surfaces = await new T.TextureLoader().loadAsync(surfaceUrl)
+  surfaces.colorSpace = T.SRGBColorSpace
+  surfaces.generateMipmaps = false
+  surfaces.minFilter = T.LinearFilter
+}
+
+// Run after the other finishes. Call before merging the room into the street.
+export function salonSurfaces(room: T.Group) {
+  if (surfaces) applySurfaceBake(room, surfaces, info, 2.75)
+}
+
 export async function loadSalonLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
   probe = await new HDRLoader().loadAsync(url)
@@ -18,7 +36,7 @@ export function salonFinishes(room: T.Group, vinyl: T.Material, nickel: T.Materi
     const m = o.material
     if (m.transparent || m.isMeshBasicMaterial) return
     if (!cache.has(m)) {
-      const mat = m.isMeshStandardMaterial ? m.clone() : new T.MeshStandardMaterial({
+      const mat = m.isMeshStandardMaterial ? cloneFinish(m) : new T.MeshStandardMaterial({
         color: m.color, map: m.map, side: m.side, bumpMap: m.bumpMap || null,
         bumpScale: m.bumpScale ?? 1, vertexColors: m.vertexColors,
         metalness: m === nickel ? .91 : 0,

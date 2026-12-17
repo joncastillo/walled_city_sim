@@ -22,7 +22,7 @@ import { errand } from '../game/stories/errand'
 import { canvasMap } from '../materials/surfaces'
 
 import { barberPole } from '../world/kowloon/studies/hairdresser/pole'
-import { loadSalonLight } from '../world/kowloon/studies/hairdresser/indirect'
+import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 
@@ -38,7 +38,7 @@ export async function explore(
   const drive = traffic(scene, low)
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
-  if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
+  if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   await loadWaterCan()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
@@ -151,6 +151,7 @@ export async function explore(
       floorBehind + 2.33,
       ground + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
     )
+    girl.model.visible = distance > .34 || camera.position.y > ground + 1.72
     camera.rotation.order = 'YXZ'
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)

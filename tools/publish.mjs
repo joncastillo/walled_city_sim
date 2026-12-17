@@ -47,7 +47,7 @@ const references = new Set(git('ls-files', 'public/references/').split('\n')
 for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
-  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can)-[a-zA-Z0-9_-]+\.glb|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr)$/
+  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can)-[a-zA-Z0-9_-]+\.glb|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp)$/
   const report =
     /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/

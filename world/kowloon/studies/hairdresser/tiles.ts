@@ -65,30 +65,6 @@ export function tiles(width: number, height: number, floor = false) {
           c.stroke()
         }
       }
-      if (floor) {
-        for (const z of layout.seats) {
-          const x = width + layout.chairX, y = height / 2 + z
-          const shadow = c.createRadialGradient(x,y,.22,x,y,.56)
-          shadow.addColorStop(0,'#1f140adb')
-          shadow.addColorStop(.36,'#25170d65')
-          shadow.addColorStop(1,'#25170d00')
-          c.fillStyle = shadow
-          c.fillRect(x-.56,y-.56,1.12,1.12)
-        }
-        for(const x of layout.waiting){
-          const u=width+x,v=height/2+layout.waitingZ
-          const shade=c.createRadialGradient(u,v,.06,u,v,.36)
-          shade.addColorStop(0,'#29180c83')
-          shade.addColorStop(1,'#29180c00')
-          c.fillStyle=shade
-          c.fillRect(u-.36,v-.36,.72,.72)
-        }
-        const under = c.createLinearGradient(0,0,.64,0)
-        under.addColorStop(0,'#160d07dd')
-        under.addColorStop(1,'#160d0700')
-        c.fillStyle = under
-        c.fillRect(0,0,.64,height)
-      }
       for(let i=0;i<width*30;i++){
         const x=wear()*width, y=floor ? wear()*height : height-.09-wear()*.31
         c.strokeStyle='#402b1b26'
@@ -98,13 +74,6 @@ export function tiles(width: number, height: number, floor = false) {
         c.lineTo(x+.02+wear()*.068,y+.02*(wear()-.5))
         c.stroke()
       }
-      const shade = c.createLinearGradient(0, 0, 0, height)
-      shade.addColorStop(0, 'rgba(66,39,25,.35)')
-      shade.addColorStop(.13, 'rgba(66,39,25,0)')
-      shade.addColorStop(.72, 'rgba(61,49,39,0)')
-      shade.addColorStop(1, 'rgba(61,49,39,.43)')
-      c.fillStyle = shade
-      c.fillRect(0, 0, width, height)
     })
     return map
   }
