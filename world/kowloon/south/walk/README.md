@@ -11,3 +11,5 @@ The distant block reuses the frontage study for scale. Its position beyond the s
 The return view above the exit interprets the alternating enclosed and caged bays in Lambot's south facade. The projected heights, window positions, finishes and connection to this passage are inferred. The upper bays are exterior shells.
 
 The parked roadsters near the exit are inferred street dressing, not evidence for a bicycle business. Their footprint is excluded from the walking route.
+
+The counter phone adapts [Girard's 1989 cafe photograph](https://bluelotus-gallery.com/kowloon-walled-city) to this fictional shop. The gumball machine is fictional. Both are static.

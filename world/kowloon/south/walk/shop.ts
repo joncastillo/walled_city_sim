@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
+import { telephone, dispenser } from './counter'
 import { enamel } from '../../../../components/signs/enamel'
 import { shop, shopCounter, street } from './plan'
 
@@ -84,6 +85,8 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   rod(g, [counterX - 0.03, 1.23, counterZ + 0.35], [counterX - 0.03, 1.256, counterZ + 0.35],
     0.13, '#a8a189', 16)
 
+  telephone(g, counterX - .146, .97, counterZ - .09)
+  dispenser(g, counterX + .055, .97, counterZ - .59)
   const r = random(73)
   for (const y of [0.76, 1.12, 1.56, 2.01]) {
     box(g, [center, y, shop.back - 0.13], [2.9, 0.045, 0.26], wood)
