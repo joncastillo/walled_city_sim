@@ -44,7 +44,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z > corridorEdge) return 'Neighbouring flat ' + (level+1) + '/F'
     if (level > 0) return (level+1) + ' / F'
   }
-  if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
+  if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft 4/F' : "Mei's home 3/F"
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
   if (x>=-7.42 && hasSharedToilet(y) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'

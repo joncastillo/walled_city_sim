@@ -11,7 +11,7 @@ export function errand() {
     }
     stage = 'return'
     prompt.hidden = true
-    objective.textContent = 'Take the stairs beside the salon to the red door on 1/F'
+    objective.textContent = 'Climb past the workshops and bar to the red door on 3/F'
   }
   window.addEventListener('keydown', (e) => {
     if (!e.repeat && e.code === 'Space' && !prompt.hidden && e.target === document.body) prompt.click()

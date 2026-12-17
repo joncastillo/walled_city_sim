@@ -47,7 +47,7 @@ const names = {
   metal: 'Metal workshop',
   lips: 'Two-step neon',
   alley: 'Kwong Ming Street', passage: 'North passage', road: 'Tung Tau Tsuen Road',
-  home: 'Family flat', bedside: 'Bed and storage', conversion: 'Enlarged flat',
+  home: 'Family flat 3/F', bedside: 'Bed and storage', conversion: 'Enlarged flat',
   flats: 'Neighbours', salon: 'Salon mirror', northSky: 'Above the north passage', steps: 'North alley steps', skyline: 'Above Kwong Ming Street', rubber: 'Rubber workshop study', flat: "Mei's flat", barber: 'Hair salon', workshop: 'Noodle workshop',
   outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
   laundry: 'Laundry', flight: 'South facade', threshold: 'Street-level threshold',
@@ -210,7 +210,7 @@ function archive(entries) {
     get('views').onchange = e => choose(e.target.value)
     get('strip').hidden = get('views').length === 1
     const walk = get('walk')
-    walk.href = view === 'home' ? '/?start=neighbour' : view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
+    walk.href = view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
       ['workshop', 'barber', 'stair'].includes(view) ? '/' : '/?start=' + view
     walk.textContent = view === 'rubber' ? 'Inspect workshop' : view === 'flight' ? 'Flyover' : 'Explore'
     const pair = Boolean(compare && earlier)
