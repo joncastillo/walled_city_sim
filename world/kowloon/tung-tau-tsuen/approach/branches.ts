@@ -17,7 +17,8 @@ export function sideLane(parent: T.Group, scene: T.Scene, branch: Branch, origin
   parent.add(lane)
   const mid = length / 2
   box(lane, [mid, -.05, 0], [length, .1, 2 * half], floor)
-  box(lane, [mid, 2.46, 0], [length, .18, 2 * half], wall)
+  for (const side of [-1, 1])
+    box(lane, [mid, 8.4, side*(half+.08)], [length, 12, .16], wall)
   box(lane, [length + .08, 1.19, 0], [.16, 2.38, 2 * half], shutter)
   const count = Math.ceil(length / 2.65)
   const bay = length / count
@@ -32,6 +33,7 @@ export function sideLane(parent: T.Group, scene: T.Scene, branch: Branch, origin
   }
   const lamp = glow('#ffe7b4', 3)
   for (let d = 1.65; d < length; d += 5) {
+    box(lane, [d, 2.38, 0], [.048,.08,2*half], '#47443a')
     rod(lane, [d, 2.32, -.31], [d, 2.32, .31], .024, lamp)
   }
   light(scene, [x + (side + branch.shear * slope) * 1.65, 2.07, z + slope * 1.65], '#ffcd95', 3.8, 6)

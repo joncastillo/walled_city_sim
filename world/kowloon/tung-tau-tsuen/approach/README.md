@@ -7,3 +7,5 @@ The [resident plan](https://www.chunghwabook.com.hk/blog/detail/id/404) shows a 
 The painted numbers, pipe supports and raised edge are illustrative. The warm foreground light interprets the photographic flash.
 
 The bilingual direction board and distance hints are game aids. The remaining distance follows the estimated path, not a survey.
+
+Upper walls, ledges and cross rails frame an open lane. Their heights and window spacing are inferred. The street plan gives no usable overhead survey.

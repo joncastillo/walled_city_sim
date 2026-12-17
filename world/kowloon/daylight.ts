@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { light } from '../../engine/objects'
-import { gate } from './tung-tau-tsuen/approach/plan'
+import { gate, points } from './tung-tau-tsuen/approach/plan'
 import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
 
@@ -12,6 +12,18 @@ import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
   const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area, false, laneHeight))
+  const northRain = points.slice(1).map((b,i) => {
+    const a = points[i]
+    const span = a.z-b.z
+    const group = new T.Group()
+    group.matrixAutoUpdate = false
+    group.matrix.makeTranslation(a.x,0,a.z)
+    group.matrix.elements[8] = (a.x-b.x)/span
+    scene.add(group)
+    const shower = rainfall(group, Math.ceil(span*(low ? 2 : 6)),
+      { west: -.64, east: .64, north: -span+.16, south: -.22 })
+    return { shower, min: b.z-12, max: a.z+12 }
+  })
   const onRoof = new T.Group()
   onRoof.position.y = roof.y
   scene.add(onRoof)
@@ -64,6 +76,8 @@ export function daylight(scene: T.Scene, low: boolean) {
     const nearLane = Math.abs(pos.x) < 6 && pos.y < 4 && pos.z > -15 && pos.z < 10
     for (const shower of laneRain) shower(time, nearLane ? wet : 0)
     rain(time, !north && pos.x > -5 ? wet : 0)
+    for (const {shower, min, max} of northRain)
+      shower(time, pos.z > min && pos.z < max && pos.y < 4 ? wet : 0)
     roadside(time, north ? wet : 0)
     return open
   }

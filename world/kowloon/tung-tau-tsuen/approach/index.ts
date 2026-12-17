@@ -9,6 +9,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
 import { branches, noticeAt, points } from './plan'
+import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { debris } from './debris'
 
@@ -44,7 +45,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)
       uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
-    box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster)
+    upperFaces(g, length, i, plaster, steel)
     for (let k = 0; k < 9; k++) {
       const x = -0.99 + 0.13 * k
       const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
@@ -62,6 +63,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
             [x - 0.017, h, inlet - sweep * 0.45], [x, h, inlet - sweep], [x, h, start]],
           radius, metal)
         } else {
+          box(g, [(x-half)/2, 2.59, inlet], [x+half, .048, .051], steel)
           wire(g, [[x, 2.59, inlet], [x, h + Math.min(0.11, (2.59 - h) * 0.65), inlet],
             [x, h + 0.027, inlet - sweep * 0.41], [x, h, inlet - sweep], [x, h, start]],
           radius, metal)
@@ -104,6 +106,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
       }
     }
     const z = -0.59 * length
+    box(g, [.9, 2.535, z], [.49, .064, .057], steel)
     rod(g, [0.67, 2.52, z], [0.67, 2.14, z], 0.014, steel)
     rod(g, [0.67, 2.14, z], [0.67, 2.055, z], 0.055, bulb)
     light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)

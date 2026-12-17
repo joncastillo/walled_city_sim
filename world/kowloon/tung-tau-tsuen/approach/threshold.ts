@@ -9,6 +9,7 @@ export function threshold(group: T.Group, scene: T.Scene) {
   const wireTie = aged('#615344')
   const r = random(94)
   for (const z of [-0.38, -2.32, -5.19]) {
+    box(group, [-.415, 2.562, z], [1.43, .044, .05], metal)
     for (const x of [-1.04, 0.19]) {
       rod(group, [x, 1.91, z], [x, 2.55, z], 0.016, metal)
       rod(group, [x, 1.9, z], [x, 1.942, z], 0.029, wireTie, 6)

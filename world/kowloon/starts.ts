@@ -12,6 +12,7 @@ export const starts = {
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
   climb: { x: -13.78, z: -1.1, yaw: 0 },
   road: { x: gate.x - 2.4, z: gate.z - 8.2, yaw: -2.42 },
+  northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },
   steps: { x: -.13, z: -5.65, yaw: 0 },
