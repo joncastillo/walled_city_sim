@@ -7,9 +7,20 @@ import { trunkX, trunkY } from './end-runs'
 
 function lettering(text: string, jade: boolean) {
   const r = random(jade ? 271 : 938)
+  const salon = !jade && text === '\u6c38\u5b89\u7406\u9aee'
   const map = canvasMap(384, 1152, c => {
-    c.fillStyle = jade ? '#24453b' : '#321311'
+    c.fillStyle = jade ? '#24453b' : salon ? '#1e1917' : '#321311'
     c.fillRect(0, 0, 384, 1152)
+    if (salon) {
+      for (const [x, y, strength] of [[148, 180, .65], [218, 451, .36],
+        [175, 706, .46], [207, 952, .72]]) {
+        const spill = c.createRadialGradient(x, y, 10, x, y, 195)
+        spill.addColorStop(0, `rgba(141, 42, 24, ${strength})`)
+        spill.addColorStop(1, 'rgba(141, 42, 24, 0)')
+        c.fillStyle = spill
+        c.fillRect(x - 195, y - 195, 390, 390)
+      }
+    }
     if (jade) {
       for (const x of [103, 277]) {
         c.save()
@@ -36,8 +47,10 @@ function lettering(text: string, jade: boolean) {
       if (jade) {
         c.fillStyle = '#10322e'
         c.fillText(letter, 192, y)
-      } else if (text === '\u6c38\u5b89\u7406\u9aee') {
+      } else if (salon) {
+        c.globalAlpha = .42
         strokeGlow(c, i)
+        c.globalAlpha = 1
       } else {
         c.fillStyle = '#ffad76'
         c.fillText(letter, 192, y)
@@ -49,7 +62,7 @@ function lettering(text: string, jade: boolean) {
       c.fillRect(384 * r(), 1152 * r(), 1 + r() * 2, r() * 9)
     }
   })
-  return new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(jade ? 1.85 : 2.4) })
+  return new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(jade ? 1.85 : salon ? 1.15 : 2.4) })
 }
 
 export function neon(text: string, width: number, height: number, jade: boolean) {
@@ -70,8 +83,21 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   box(sign, [wall * .405, h - .11, 0], [.032, .19, .105], steel)
 
   const material = lettering(text, jade)
-  if (!jade && text === '\u6c38\u5b89\u7406\u9aee') salonTubes(sign, width, height)
-  const tube = glow('#ff4324', 4)
+  const salon = !jade && text === '\u6c38\u5b89\u7406\u9aee'
+  if (salon) {
+    const letters = new T.Group()
+    salonTubes(letters, width, height)
+    const glass = new T.MeshPhongMaterial({
+      color: '#ad3926', emissive: '#ff6338', emissiveIntensity: 1.1,
+      specular: '#ffb092', shininess: 48,
+    })
+    for (const stroke of letters.children) {
+      if (stroke instanceof T.Mesh && stroke.material instanceof T.MeshBasicMaterial)
+        stroke.material = glass
+    }
+    sign.add(letters)
+  }
+  const tube = glow('#ff4324', salon ? 1.35 : 4)
   for (const side of [-1, 1]) {
     const panel = new T.Mesh(new T.PlaneGeometry(width, height), material)
     panel.rotation.y = side < 0 ? Math.PI : 0
@@ -91,7 +117,8 @@ export function neon(text: string, width: number, height: number, jade: boolean)
       for (const dir of [-1, 1]) {
         const y = dir * top
         wire(sign, [[end * .015, y, side * .064], [end * .024, y, z],
-          [x - end * .043, y, z], [x - end * .009, y - dir * .007, z],
+          [x - end * .043, y, z], [x - end * .016, y - dir * .009, z],
+          [x - end * .004, y - dir * .024, z],
           [x, y - dir * .045, z]], .007, tube)
       }
       rod(sign, [x, -top + .045, z], [x, top - .045, z], .007, tube)
