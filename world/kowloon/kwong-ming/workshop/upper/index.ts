@@ -1,4 +1,5 @@
 import { vinyl } from './fourth-room'
+import { rearUnits } from './floor-data'
 import { rearRooms } from './rear-plan'
 import { furnishRear } from './rear-furniture'
 import { pitch, rowStart, rowEnd, sharedLevels } from './households'
@@ -97,8 +98,14 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     if (level!==3) volume([left-partition,left,back,front],y,top,plaster)
     volume([flat[1],flat[1]+partition,back,front],y,top,plaster)
     if (rooms.length===2) volume([extension[1],flat[0],back,front],y,top,plaster)
-    const edge = left-partition
-    windowWall(edge,flat[1]+partition,back-partition,y,top,-9.67,-8.52,.98,1.02,true)
+    let edge=left-partition
+    const openings=rooms.length ? rooms : [rearUnits.wide]
+    for(const [i,unit] of openings.entries()){
+      const end=i===openings.length-1 ? flat[1]+partition : flat[0]
+      const [a,b,sill,height]=unit.window
+      windowWall(edge,end,back-partition,y,top,a,b,sill,height,true)
+      edge=end
+    }
     if (level===3) longWall(rowStart,extension[0]-partition,front,y,top)
     rooms.forEach(({left,right,door},i) => {
       const a = i ? left-partition : level===3 ? extension[1] : rowStart

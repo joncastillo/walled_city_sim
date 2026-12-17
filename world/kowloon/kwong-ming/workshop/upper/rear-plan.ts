@@ -1,8 +1,11 @@
+import { floors, rearUnits } from './floor-data'
 import { extension, flat, hall, partition } from './plan'
 
-const small = { left: extension[0], right: extension[1], door: -11.54 }
-const wide = { left: flat[0], right: flat[1], door: -9.12 }
-export const rearRooms = [[wide], [], [], [wide], [small, wide]]
+const bounds = { small:extension, wide:flat }
+export const rearRooms = floors.map(floor => floor.rear.map(key => {
+  const [left,right]=bounds[key]
+  return { left, right, ...rearUnits[key] }
+}))
 
 export function rearRoute(level: number, x: number, z: number, r: number) {
   return rearRooms[level].some(({left,right,door}) => {

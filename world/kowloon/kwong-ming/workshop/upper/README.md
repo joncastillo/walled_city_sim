@@ -26,7 +26,7 @@ https://jimcofer.com/2013/03/06/the-strangest-city-on-earth/
 documents children playing near laundry and TV aerials. The chase, number
 of storeys, neighbouring facade and switchbacks around a shared spine
 are inferred. The street map does not establish this stair route.
-From 1/F continue west beyond the flat. Climb the east flight, turn on the half-landing and return up the west flight. Repeat to the roof. The laundry branches west on 2/F. Preview ?start=climb or ?start=rooftop.
+From 1/F continue west past the stockroom. Climb the east flight, turn on the half-landing and return up the west flight. Repeat to the roof. The laundry branches west on 2/F. Preview ?start=climb or ?start=rooftop.
 
 The compact map is fictional. Metalworking and stock share 1/F. The 2/F bar spans both bays. The [cutaway](https://i.redd.it/yd4iutxspl7a1.jpg) places metalworking on lower floors. The [section](https://i.redd.it/2lqlnngndgad1.jpeg) informs the stacked stairs. The 1/F metal shop, 2/F bar and closed brothel have no verified address.
 

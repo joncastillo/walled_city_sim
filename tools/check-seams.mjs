@@ -58,7 +58,8 @@ try {
         y=h
       }
     }
-    const {household,pitch} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
+    const {rearRooms} = await import('/world/kowloon/kwong-ming/workshop/upper/rear-plan.ts')
+    const {household,pitch,sharedLevels} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
     for (const x of [-12.81,-12.94]) {
       if(openAt(x,-.7,.21,2.88) || !openAt(x,-1.19,.21,2.88))
         throw Error('First floor stair corner clearance')
@@ -73,7 +74,7 @@ try {
         if (Math.abs(y-2.88-level*pitch)>.01) throw Error('Wrong household elevation')
         traverse(door,-1.1)
       }
-      for (const door of level===4 ? [-11.54,-9.12] : level===3 || level===0 ? [-9.12] : []) {
+      for (const {door} of rearRooms[level]) {
         traverse(door,-1.1)
         traverse(door,-3)
         traverse(door,-1.1)
@@ -85,7 +86,7 @@ try {
         traverse(household(1,0).door,1.51)
         traverse(household(1,0).door,-1.1)
       }
-      if ([1,3,4].includes(level)) {
+      if (sharedLevels.includes(level)) {
         traverse(-6.91,-1.1)
         traverse(-9.35,-1.1)
       }

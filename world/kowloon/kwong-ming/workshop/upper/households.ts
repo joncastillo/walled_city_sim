@@ -1,3 +1,4 @@
+import { floors } from './floor-data'
 import { rearRoute } from './rear-plan'
 import { firstY, hall, nextFlight, partition } from './plan'
 
@@ -14,7 +15,7 @@ const bayWidth = (rowEnd-rowStart)/3
 export const thirdDivider = rowStart+2*bayWidth-transfer
 export const halfDoor = .45
 
-export const sharedLevels = [1,3,4]
+export const sharedLevels = floors.flatMap((floor,i)=>floor.sharedToilet ? [i] : [])
 export function hasSharedToilet(y:number) {
   return sharedLevels.some(i=>Math.abs(y-firstY-i*pitch)<.24)
 }
@@ -31,7 +32,7 @@ export function household(level: number, bay: number) {
   const side = level===2 && bay===0 ? -1 : (level+bay)%2 ? -1 : 1
   const door = x - side*(level<2 ? .31 : level===2 && bay===0 ? .39 : .264)
   const bed = x + side*.345 + (level===2 && bay===2 ? transfer/2 : 0)
-  return { x, door, bed, width, privatePan:level===2 ? bay!==1 : level>2 && bay===level%3, desk: x-side*.381, y: firstY+level*pitch, side }
+  return { x, door, bed, width, privatePan:floors[level].privateToilets.includes(bay), desk: x-side*.381, y: firstY+level*pitch, side }
 }
 
 export function residentialRoute(x: number, z: number, r: number, y: number) {
