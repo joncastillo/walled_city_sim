@@ -60,7 +60,12 @@ p {
   color: #b4c5bd;
   max-width: 74ch;
 }
-.pair,
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
 .totals {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -38,9 +38,9 @@ report = dict(models=models, days=days, commits=int(git("rev-list","--first-pare
               recorded=datetime.now(timezone.utc).isoformat(timespec="minutes"))
 (out / "summary.json").write_text(json.dumps(report), encoding="ascii")
 shots = root / "docs/progress/2026-12-17"
-for folder, names in [("15f9584", ["barber","workshop"]), ("86976ec", ["barber","workshop","flight","stair"])]:
-    for name in names:
-        tag = "before" if folder == "15f9584" else "after"
-        shutil.copyfile(shots / folder / (name+".jpg"), out / (name+"-"+tag+".jpg"))
+for name in ["barber", "workshop"]:
+    shutil.copyfile(shots / "15f9584" / (name+".jpg"), out / (name+"-before.jpg"))
 shutil.copyfile(shots / "01-first-alley.png", out / "alley-before.png")
-shutil.copyfile(shots / "86976ec/alley.jpg", out / "alley-after.jpg")
+for name in ["alley", "barber", "workshop", "flight", "stair", "road", "flat", "outside", "laundry"]:
+    latest = git("log", "-1", "--format=", "--name-only", "--", "docs/progress/*/*/" + name + ".jpg")
+    shutil.copyfile(root / latest, out / (name+"-after.jpg"))

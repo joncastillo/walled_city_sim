@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 
 const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
 const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Australia/Sydney' })
-const dir = 'docs/progress/' + date + '/' + revision
+const dir = process.env.KOWLOON_CAPTURE || 'docs/progress/' + date + '/' + revision
 await mkdir(dir, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 let browser
@@ -40,14 +40,22 @@ try {
     await page.screenshot({ path: dir + '/' + name + '.jpg', type: 'jpeg', quality: 91 })
   }
   const url = server.resolvedUrls.local[0]
-  await page.goto(url)
-  await capture('alley', ['', 6])
-  await capture('barber', ['KeyW', 23], ['KeyQ', 14])
-  await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
-  await page.goto(url)
-  await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
-  await page.goto(url + '?preview=facade')
-  await capture('flight', ['', 48])
+  const only = process.argv[2]
+  for (const name of ['alley', 'road', 'flat', 'passage', 'outside', 'laundry', 'shop']) {
+    if (only && only !== name) continue
+    await page.goto(url + '?start=' + name)
+    await capture(name, ['', 6])
+    if (name === 'alley' && !only) {
+      await capture('barber', ['KeyW', 23], ['KeyQ', 14])
+      await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
+    }
+  }
+  if (!only) {
+    await page.goto(url)
+    await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
+    await page.goto(url + '?preview=facade')
+    await capture('flight', ['', 48])
+  }
   console.log('Screenshots saved in ' + dir)
 } finally {
   await browser?.close()
