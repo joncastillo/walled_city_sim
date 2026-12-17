@@ -6,8 +6,8 @@ import { wallFinish } from './wall-finish'
 export { canvasMap } from './canvas-map'
 
 export function worn(kind: 'paving', seed: number): T.MeshLambertMaterial
-export function worn(kind: 'plaster' | 'tile' | 'shutter', seed: number): T.MeshPhongMaterial
-export function worn(kind: 'plaster' | 'tile' | 'paving' | 'shutter', seed: number): T.MeshLambertMaterial | T.MeshPhongMaterial
+export function worn(kind: 'plaster' | 'tile' | 'shutter', seed: number): T.MeshStandardMaterial
+export function worn(kind: 'plaster' | 'tile' | 'paving' | 'shutter', seed: number): T.MeshLambertMaterial | T.MeshStandardMaterial
 export function worn(kind: 'plaster' | 'tile' | 'paving' | 'shutter', seed: number) {
   if (kind !== 'paving') return wallFinish(kind, seed)
   const r = random(seed)

@@ -33,6 +33,7 @@ try {
   })
   async function capture(name, ...moves) {
     await page.waitForFunction(() => window.frame !== undefined, null, { polling: 50, timeout: 10000 })
+    await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())
     await page.evaluate((sequence) => {
       for (const pair of sequence) window.move(...pair)
     }, moves)

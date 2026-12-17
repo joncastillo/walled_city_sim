@@ -3,7 +3,7 @@ import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { dampConcrete } from './damp'
-import { oldPlaster, plasterUV } from '../../../../materials/scans'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
@@ -13,7 +13,7 @@ import { debris } from './debris'
 
 export function approach(shell: T.Group, scene: T.Scene) {
   const r = random(432)
-  const plaster = oldPlaster('#a49c90')
+  const plaster = wallFinish('plaster', 207, '#ada99e')
   const tiles = worn('tile', 60)
   const steel = aged('#60645f')
   const rust = aged('#7a563d')
@@ -35,15 +35,15 @@ export function approach(shell: T.Group, scene: T.Scene) {
       const outer = half + 0.16
       for (const side of [-1, 1]) {
         const width = 1.7 - outer
-        plasterUV(box(g, [side * (outer + width / 2), 1.6, -0.1], [width, 3.2, 0.2], plaster))
+        box(g, [side * (outer + width / 2), 1.6, -0.1], [width, 3.2, 0.2], plaster)
       }
-      plasterUV(box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster))
+      box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster)
     }
     const floor = box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete)
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)
       uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
-    plasterUV(box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster))
+    box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster)
     for (let k = 0; k < 9; k++) {
       const x = -0.99 + 0.13 * k
       const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
@@ -64,8 +64,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
-        const panel = box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
-        if (panel.material === plaster) plasterUV(panel)
+        box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
         const door = 0.72 + 0.42 * r()
         if (r() < 0.76) {
           box(g, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)

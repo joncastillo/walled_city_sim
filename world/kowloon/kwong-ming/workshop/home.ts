@@ -38,7 +38,6 @@ export function home(group: T.Group, scene: T.Scene) {
     for (const y of [0.58, 1.61]) box(group, [x, y, front - 0.2], [0.5, 0.91, 0.05], '#761f12')
   rod(group, [1.76, 1, front - 0.17], [1.76, 1, front - 0.33], 0.048, '#ddae58')
   const floor = worn('tile', 32)
-  floor.map!.repeat.y = 2
   box(group, [0, -0.05, (front + back) / 2], [4, 0.1, back - front], floor)
   box(group, [0, 3.14, (front + back) / 2], [4, 0.1, back - front], frame)
   washroom(group, scene, plaster, frame)
