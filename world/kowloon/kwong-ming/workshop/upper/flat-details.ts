@@ -91,8 +91,47 @@ function bedding(g: T.Group, y: number) {
   g.add(pillow)
 }
 
+function windowShade(g: T.Group, y: number) {
+  const r = random(48)
+  const map = canvasMap(128, 192, c => {
+    const dye = c.createLinearGradient(0, 0, 128, 192)
+    dye.addColorStop(0, '#b09c77')
+    dye.addColorStop(0.58, '#d4c5a2')
+    dye.addColorStop(1, '#a6906d')
+    c.fillStyle = dye
+    c.fillRect(0, 0, 128, 192)
+    c.fillStyle = '#77644e55'
+    c.fillRect(3, 0, 2, 192)
+    c.fillRect(123, 0, 2, 192)
+    c.fillRect(0, 184, 128, 3)
+    for (let i = 0; i < 1800; i++) {
+      c.fillStyle = i % 2 ? '#fff0ca44' : '#66534036'
+      c.fillRect(r() * 128, r() * 192, 1, 1 + r() * 3)
+    }
+  })
+  const width = 0.69
+  const drop = 0.81
+  const shade = new T.PlaneGeometry(width, drop, 24, 16)
+  const points = shade.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const u = points.getX(i) / width + 0.5
+    const v = 0.5 - points.getY(i) / drop
+    const fold = Math.sin(23 * u + 0.9 * Math.sin(v * 3 + u * 5))
+    const hem = 0.055 * u + 0.016 * Math.sin(u * 13) + 0.006 * Math.sin(u * 31)
+    points.setXYZ(i, -9.36 + u * width + v * (0.04 * u - 0.014 * Math.sin(v * 3)),
+      y + 1.978 - drop * v + hem * v ** 3,
+      -5.696 + 0.035 * Math.sin(v * Math.PI / 2) * fold + 0.025 * v * u ** 5)
+  }
+  shade.computeVertexNormals()
+  g.add(new T.Mesh(shade, new T.MeshStandardMaterial({
+    map, roughness: 1, side: T.DoubleSide, emissive: '#b39b70', emissiveIntensity: 0.13,
+  })))
+  rod(g, [-9.42, y + 1.978, -5.696], [-8.59, y + 1.978, -5.696], 0.008, '#574537', 8)
+}
+
 export function flatDetails(g: T.Group, y: number) {
   bedding(g, y)
+  windowShade(g, y)
   const fan = wallFan()
   fan.position.set(-9.76, y + 1.64, -5.72)
   g.add(fan)
