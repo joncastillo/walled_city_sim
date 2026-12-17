@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { flatDetails } from './flat-details'
 import { box, glow, light, rod, type XYZ } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { bed, cabinet, firstY, hamper, secondY, table, washbench, type Footprint } from './plan'
@@ -28,10 +29,7 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   tableLegs(g, bed, y, 0.34, edge)
   furnishing(g, bed, y, 0.27, 0.12, timber)
   furnishing(g, [-10.57, -9.72, -5.55, -3.62], y, 0.39, 0.11, '#c1b18d')
-  furnishing(g, [-10.44, -9.84, -5.44, -5.05], y, 0.5, 0.09, '#ded2b1')
-  furnishing(g, [-10.58, -9.71, -4.98, -3.64], y, 0.5, 0.03, '#5b7166')
-  for (const x of [-10.49, -10.4, -9.86, -9.78])
-    box(g, [x, y + 0.531, -4.31], [0.021, 0.002, 1.3], '#a7956e')
+  flatDetails(g, y)
   box(g, [-10.145, y + 0.49, -5.61], [0.92, 0.87, 0.045], edge)
 
   furnishing(g, cabinet, y, 0, 1.68, '#5a4233')
