@@ -18,6 +18,10 @@ function select(key) {
 for (const btn of buttons) btn.onclick = () => select(btn.dataset.key)
 select('alley')
 const number = (n) => n.toLocaleString('en-US')
+function duration(seconds) {
+  const minutes = Math.round(seconds / 60)
+  return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm'
+}
 const money = (n) => (n === null ? 'Unavailable' : '$' + n.toFixed(n < 1 ? 4 : 2))
 function row(id, values) {
   const tr = get(id).insertRow()
@@ -38,7 +42,8 @@ async function load() {
   }
   get('sum').textContent = number(total)
   get('price').textContent = money(cost)
+  get('elapsed').textContent = duration(Object.values(data.days).reduce((n, d) => n + (d.seconds || 0), 0))
   for (const [date, d] of Object.entries(data.days).reverse())
-    row('days', [date, number(d.tokens), money(d.usd)])
+    row('days', [date, duration(d.seconds || 0), number(d.tokens), money(d.usd)])
 }
 load().catch(() => (get('stamp').textContent = 'No usage snapshot is available for this build.'))

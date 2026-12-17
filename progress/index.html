@@ -42,6 +42,7 @@
       <div class="totals">
         <div>Tokens processed<strong id="sum"></strong></div>
         <div>Estimated API equivalent<strong id="price"></strong></div>
+        <div>Est. active time<strong id="elapsed"></strong></div>
       </div>
       <div class="scroll">
         <table>
@@ -64,6 +65,7 @@
           <thead>
             <tr>
               <th>Date</th>
+              <th>Est. active time</th>
               <th>Total tokens</th>
               <th>Est. USD</th>
             </tr>
@@ -72,7 +74,8 @@
         </table>
       </details>
       <p>
-        Based on available local project counters, including parallel agents. Cached input is counted
+        Active time counts overlapping sessions once and skips gaps over five minutes between
+        token updates. It estimates project activity from available logs. Cached input is counted
         once. Estimates apply
         <a href="https://developers.openai.com/api/docs/pricing/">standard OpenAI API rates</a> from 17
         December 2026 to known models. Actual subscription costs and tool charges are excluded.

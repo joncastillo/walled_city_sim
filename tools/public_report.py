@@ -28,6 +28,9 @@ with (root / ".local/usage/history.csv").open(encoding="ascii") as history:
         day["tokens"] += int(row["total_tokens"])
         day["usd"] += float(cost or 0)
 
+for date, seconds in json.loads((root / ".local/usage/active-seconds.json").read_text()).items():
+    days[date]["seconds"] = seconds
+
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 

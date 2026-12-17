@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -52,14 +52,34 @@ def events(path):
             yield event["timestamp"], role, model, delta, weekly
 
 
+def active_seconds(intervals):
+    days = defaultdict(float)
+    end = None
+    for start, stop in sorted(intervals):
+        start = max(start, end) if end else start
+        while start < stop:
+            midnight = start.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+            edge = min(stop, midnight)
+            days[start.date().isoformat()] += (edge - start).total_seconds()
+            start = edge
+        end = max(end, stop) if end else stop
+    return {day: round(seconds) for day, seconds in days.items()}
+
+
 def main():
+    intervals = []
     buckets = defaultdict(lambda: [0, 0, 0, 0.0])
     weekly = {}
     for path in SESSIONS.glob("*/*/*/rollout-*.jsonl"):
         if path.parent.relative_to(SESSIONS).as_posix() < "2026/12/17":
             continue
+        previous = None
         for stamp, role, model, (inputs, cached, output), meter in events(path):
             time = datetime.fromisoformat(stamp).astimezone(timezone.utc)
+            if inputs or output:
+                if previous and 0 < (time - previous).total_seconds() <= 300:
+                    intervals.append((previous, time))
+                previous = time
             bucket = time.replace(minute=time.minute // 10 * 10, second=0, microsecond=0).isoformat()
             row = buckets[bucket, role, model]
             delta = (inputs - cached, cached, output)
@@ -73,6 +93,9 @@ def main():
     if not buckets:
         raise SystemExit("No matching project counters found. Existing reports left unchanged.")
     OUT.mkdir(parents=True, exist_ok=True)
+    days = active_seconds(intervals)
+    (OUT / "active-seconds.json").write_text(json.dumps(days), encoding="ascii")
+    print("Estimated active minutes:", round(sum(days.values()) / 60))
     with (OUT / "history.csv").open("w", newline="", encoding="ascii") as report:
         writer = csv.writer(report)
         writer.writerow(["utc_start", "role", "model", "uncached_input", "cached_input", "output",
