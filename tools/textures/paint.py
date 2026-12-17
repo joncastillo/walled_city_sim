@@ -62,15 +62,18 @@ def blurred(image, radius):
 
 
 def tiled(image):
-    """Level the lighting, then hide the border under a half-shifted copy."""
+    """Level the lighting, then hide each border in turn under a half-shifted copy."""
     image = np.clip(image * (image.mean((0, 1)) / np.maximum(.04, blurred(image, 150))) ** .75, 0, 1)
     size = image.shape[0]
-    edge = np.minimum(np.arange(size), np.arange(size)[::-1]) / (size * .16)
-    ramp = np.clip(np.minimum(edge[None], edge[:, None]), 0, 1)
-    shifted = np.roll(image, (size // 2, size // 2), (0, 1))
-    bright = image.mean(2) - shifted.mean(2)
-    keep = np.clip((ramp - .5 + bright * .8) * 3 + .5, 0, 1) * (ramp > .02)
-    return image * keep[..., None] + shifted * (1 - keep[..., None])
+    edge = np.clip(np.minimum(np.arange(size), np.arange(size)[::-1]) / (size * .18), 0, 1)
+    for axis in (0, 1):
+        ramp = edge[:, None] if axis == 0 else edge[None]
+        shifted = np.roll(image, size // 2, axis)
+        bright = image.mean(2) - shifted.mean(2)
+        keep = np.clip((ramp - .5 + bright * .8) * 3 + .5, 0, 1) * np.clip(ramp * 12, 0, 1)
+        keep = np.maximum(keep, np.clip(ramp * 6 - 5, 0, 1))
+        image = image * keep[..., None] + shifted * (1 - keep[..., None])
+    return image
 
 
 def normals(image, depth):

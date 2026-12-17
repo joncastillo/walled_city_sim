@@ -1,1 +1,4 @@
-broom(seed) returns a 1.23 m straw broom with its base at the origin. Preview /?preview=broom. Design inferred.
+# Broom
+
+`broom(seed, kind)` makes a silver grass, twig or plastic broom. Bamboo and grass brooms were common before plastic ones.
+The exact Hong Kong patterns are inferred, since no dated photograph was found. Preview with `?preview=broom`.

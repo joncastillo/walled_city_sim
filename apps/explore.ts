@@ -1,4 +1,5 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
+import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
@@ -85,6 +86,7 @@ export async function explore(
     c.fillRect(0, 0, 128, 128)
   })
   const { update: attend, keeper, barber } = staff(scene,shade)
+  clocks(scene)
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },

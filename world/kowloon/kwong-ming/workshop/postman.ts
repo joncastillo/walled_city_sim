@@ -2,6 +2,7 @@ import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { steelDoor } from '../../../../components/architecture/steel-door'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
 
@@ -74,14 +75,35 @@ export function servicePassage(g:T.Group) {
     for(const [l,h] of [[a,door-.46],[door+.46,b]])
       box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark)
     box(g,[x,2.77,door],[depth,.95,.92],wall)
-    box(g,[side*1.19,1.26,door],[.071,2.11,.91],aged(side<0?'#4c4a3d':'#3a4642'))
+    const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
+    gate.position.set(side*1.16,.22,door)
+    gate.rotation.y=-side*Math.PI/2
+    g.add(gate)
     for (const offset of [-.43,.43])
       box(g,[side*1.08,1.27,door+offset],[.25,2.08,.054],rust)
     box(g,[side*1.055,.212,door],[.71,.419,.908],dark)
-    box(g,[side*1.138,1.26,door+.29],[.046,.123,.066],steel)
-    for(let i=0;i<8;i++)
-      box(g,[side*1.15,1.22,door-.35+.1*i],[.012,1.55,.016],rust)
+    // Solid lining behind the door keeps the recess closed.
+    box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
   }
+  // A New Year print pasted beside the door, as on the photographed alley doors.
+  const print=new T.Mesh(new T.PlaneGeometry(.36,.62),new T.MeshLambertMaterial({map:canvasMap(288,496,c=>{
+    c.fillStyle='#b3211b'
+    c.fillRect(0,0,288,496)
+    c.strokeStyle='#d9a441'
+    c.lineWidth=7
+    c.strokeRect(14,14,260,468)
+    c.textAlign='center'
+    c.fillStyle='#e7b552'
+    c.font='bold 98px "KaiTi",serif'
+    for(const [i,text] of [...'\u{606d}\u{8cc0}\u{65b0}\u{79a7}'].entries()) c.fillText(text,144,112+i*110)
+    for(let i=0;i<900;i++){
+      c.fillStyle=i%4?'#5e120f30':'#f0c7a038'
+      c.fillRect(r()*288,r()*496,1+r()*16,1+r()*3)
+    }
+  })}))
+  print.position.set(-.866,1.5,-7.86)
+  print.rotation.set(0,Math.PI/2,.02)
+  g.add(print)
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
   for(const x of [.61,.91]) {
