@@ -7,6 +7,24 @@ export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
   group.position.set(x, .891, 0)
   g.add(group)
+  const shadow = canvasMap(165, 1620, c => {
+    c.translate(82.5,810)
+    c.scale(500,500)
+    for (const [dx,z,r] of [[.062,.34,.057],[-.051,-.37,.045],[.05,-.081,.045],
+      [.012,-.233,.056],[.025,.99,.124],[.038,.69,.063]]) {
+      const shade = c.createRadialGradient(dx,z,r*.62,dx,z,r*1.7)
+      shade.addColorStop(0,'#000000df')
+      shade.addColorStop(.4,'#00000069')
+      shade.addColorStop(1,'#00000000')
+      c.fillStyle = shade
+      c.fillRect(dx-2*r,z-2*r,4*r,4*r)
+    }
+  })
+  const contacts = new T.Mesh(new T.PlaneGeometry(.33,3.24),
+    new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false }))
+  contacts.rotation.x = -Math.PI/2
+  contacts.position.y = .0006
+  group.add(contacts)
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
   const green = plastic('#639249')
   const yellow = plastic('#ffc623')

@@ -26,21 +26,22 @@ function rollers(g: T.Group) {
 export function styling(g: T.Group) {
   rollers(g)
   styleCards(g)
-  const map = canvasMap(128, 128, c => {
+  const map = canvasMap(384, 512, c => {
+    c.scale(3, 4)
     c.fillStyle = '#e4dbc8'
     c.fillRect(0, 0, 128, 128)
     c.fillStyle = '#627aa0'
     for (const x of [11, 89]) c.fillRect(x, 0, 27, 128)
     const rng = random(42)
-    for (let i = 0; i < 1700; i++) {
+    for (let i = 0; i < 28000; i++) {
       c.fillStyle = i % 3 ? '#fff5df24' : '#44382c24'
-      c.fillRect(rng() * 128, rng() * 128, 1 + rng() * 2, 1)
+      c.fillRect(rng() * 128, rng() * 128, .4 + rng() * .65, .32)
     }
     c.fillStyle = '#b9aa94'
     for (const y of [1, 124]) c.fillRect(0, y, 128, 3)
   })
-  const cloth = new T.MeshLambertMaterial({ map, side: T.DoubleSide })
-  const geo = new T.PlaneGeometry(1, 1, 26, 14)
+  const cloth = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .0005, specular: 0x090807, side: T.DoubleSide })
+  const geo = new T.PlaneGeometry(1, 1, 38, 28)
   const pos = geo.getAttribute('position')
   // The striped towel folds over the padded back, clear of the headrest.
   for (let i = 0; i < pos.count; i++) {
@@ -94,7 +95,7 @@ function styleCards(g: T.Group) {
     }
   })
   const cards = new T.Mesh(new T.PlaneGeometry(1.02, .29),
-    new T.MeshLambertMaterial({ map, alphaTest: .5 }))
+    new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .0005, specular: 0x090807, alphaTest: .5 }))
   cards.rotation.y = Math.PI / 2
   cards.position.set(-layout.depth + .006, 2.115, .85)
   g.add(cards)
