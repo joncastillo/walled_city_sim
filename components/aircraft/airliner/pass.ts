@@ -26,7 +26,7 @@ function engineSound() {
   }
 }
 
-export function flyover(scene: T.Scene) {
+export function flyover(scene: T.Group) {
   const jet = airliner()
   scene.add(jet)
   const button = document.createElement('button')
@@ -39,7 +39,7 @@ export function flyover(scene: T.Scene) {
     elapsed = 0
     sound ??= engineSound()
   }
-  return (dt: number) => {
+  function tick(dt: number) {
     elapsed = (elapsed + dt) % 23
     const x = (elapsed - 2.4) * 64
     jet.position.set(x, 51 - x * 0.045, -32 + x * 0.08)
@@ -47,4 +47,5 @@ export function flyover(scene: T.Scene) {
     jet.visible = Math.abs(x) < 210
     sound?.(x - 15)
   }
+  return { button, tick, restart: () => { elapsed = 0 } }
 }

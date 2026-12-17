@@ -38,9 +38,11 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0) {
     stick.set(0, 0)
     pad.removeAttribute('style')
   }
-  canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId)
+  canvas.onpointerdown = (e) => {
+    if (!canvas.hasAttribute('data-orbit')) canvas.setPointerCapture(e.pointerId)
+  }
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId)) return
+    if (canvas.hasAttribute('data-orbit') || !canvas.hasPointerCapture(e.pointerId)) return
     yaw -= e.movementX * 0.006
     pitch = T.MathUtils.clamp(pitch + e.movementY * 0.004, -0.09, 0.49)
   }

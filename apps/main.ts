@@ -16,7 +16,7 @@ resize()
 
 export async function start() {
   const mode = new URLSearchParams(location.search).get('preview')
-  const cinematic = !mode && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  const cinematic = (!mode || mode === 'facade') && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   const draw = cinematic
@@ -28,8 +28,6 @@ export async function start() {
     : mode === 'taxi' ? (await import('../components/vehicles/taxi/preview')).preview(scene, camera)
     : mode === 'mei'
       ? (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
-      : mode === 'facade'
-        ? (await import('../world/kowloon/south/frontage')).frontage(scene, camera, canvas)
         : mode === 'sign'
           ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
           : mode === 'pipe'

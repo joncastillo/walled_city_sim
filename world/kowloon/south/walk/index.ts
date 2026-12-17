@@ -4,7 +4,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, shop, street, streetFurniture } from './plan'
+import { passage, shop, skyline as anchor, street, streetFurniture } from './plan'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -18,8 +18,8 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   paving.color.set('#a9a49c')
   paving.roughness = 0.66
   const skyline = block()
-  skyline.position.set(east + 6.5, 0, (north + south) / 2)
-  skyline.rotation.y = -Math.PI / 2
+  skyline.position.set(anchor.x, 0, anchor.z)
+  skyline.rotation.y = anchor.yaw
   g.add(skyline)
   const insideFloor = worn('paving', 112)
   const lime = worn('plaster', 52)

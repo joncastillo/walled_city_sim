@@ -1,31 +1,61 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { batch } from '../../../../engine/objects'
 import { flyover } from '../../../../components/aircraft/airliner/pass'
-import { block } from './block'
+import { skyline } from '../walk/plan'
 
 export function frontage(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
+  const menu = document.querySelector('main')!
+  const link = document.querySelector<HTMLAnchorElement>('#flyover')!
   const back = document.createElement('a')
-  back.href = './'
-  back.textContent = 'Explore the alley'
+  back.href = '#'
+  back.textContent = 'Return to Mei'
   back.className = 'back'
   document.body.append(back)
-  const facade = block()
-  batch(facade)
-  const sun = new T.DirectionalLight(0xffdfa8, 2.45)
-  sun.position.set(-16, 22, 8)
-  scene.background = new T.Color('#92bccb')
-  scene.fog = new T.FogExp2('#e2dbc8', 0.005)
-  scene.add(facade, sun, new T.HemisphereLight(0xfffeff, 0xa49f92, 1.73))
-  camera.position.set(-4, 7, 17)
-  const orbit = new OrbitControls(camera, canvas)
-  camera.far = 350
-  camera.updateProjectionMatrix()
-  orbit.target.set(0, 16, 0)
-  orbit.maxPolarAngle = 1.96
-  orbit.minAzimuthAngle = -1.05
-  orbit.maxAzimuthAngle = 1.05
+  const aerial = camera.clone()
+  aerial.position.set(skyline.x - 17, 8, skyline.z - 2)
+  const orbit = new OrbitControls(aerial, canvas)
+  orbit.target.set(skyline.x, 16, skyline.z)
+  orbit.enablePan = false
+  orbit.minDistance = 9
+  orbit.maxDistance = 21
+  orbit.maxPolarAngle = 1.97
+  orbit.minPolarAngle = .85
+  orbit.minAzimuthAngle = -Math.PI / 2 - .45
+  orbit.maxAzimuthAngle = -Math.PI / 2 + .45
   orbit.update()
-  const pass = flyover(scene)
-  return (_time: number, dt: number) => pass(dt)
+  const airspace = new T.Group()
+  airspace.position.set(skyline.x, 0, skyline.z)
+  airspace.rotation.y = skyline.yaw
+  scene.add(airspace)
+  const pass = flyover(airspace)
+  const far = camera.far
+  function switchView(active: boolean) {
+    menu.hidden = active
+    orbit.enabled = active
+    back.hidden = !active
+    pass.button.hidden = !active
+    canvas.toggleAttribute('data-orbit', active)
+    camera.far = active ? 350 : far
+    camera.updateProjectionMatrix()
+    if (active) pass.restart()
+  }
+  link.onclick = e => {
+    e.preventDefault()
+    switchView(true)
+  }
+  back.onclick = e => {
+    e.preventDefault()
+    switchView(false)
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && orbit.enabled) switchView(false)
+  })
+  switchView(new URLSearchParams(location.search).get('preview') === 'facade')
+  return (dt: number) => {
+    pass.tick(dt)
+    if (!orbit.enabled) return false
+    camera.position.copy(aerial.position)
+    camera.quaternion.copy(aerial.quaternion)
+    return true
+  }
 }

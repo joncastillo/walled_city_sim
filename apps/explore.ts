@@ -1,3 +1,4 @@
+import { frontage } from '../world/kowloon/south/frontage'
 import { hangTowels } from '../world/kowloon/kwong-ming/workshop/towels'
 import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
@@ -54,8 +55,16 @@ export function explore(
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.007
   girl.model.add(shadow)
+  const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
+    swayTowels(time)
+    if (orbit(dt)) {
+      updateLeaks(dt, updateWeather(time, camera.position))
+      const fog = scene.fog as T.FogExp2
+      fog.density *= .34
+      return
+    }
     const { direction, yaw, pitch, running } = input(dt)
     const climbing = isClimbing(pos.x, pos.z)
     const pace = climbing ? 1.04 : 1.82
@@ -69,7 +78,6 @@ export function explore(
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
-    swayTowels(time)
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z)
     if (label.textContent !== place) label.textContent = place
