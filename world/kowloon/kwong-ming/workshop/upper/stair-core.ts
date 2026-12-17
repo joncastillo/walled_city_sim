@@ -1,9 +1,9 @@
-import { concreteSteps } from '../../../../../components/architecture/concrete-step'
 import * as T from 'three'
-import { box, glow, rod } from '../../../../../engine/objects'
+import { box, glow, random, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
+import { scan } from '../../../../../materials/scans'
 import { firstY, hall, nextFlight } from './plan'
 import { roof, sideWall, centerWall } from './ascent'
 
@@ -18,8 +18,49 @@ const spine = centerWall
 const pitch = steps * rise
 const thickness = .21
 
+function wornStep(width: number, seed: number) {
+  const segments = 20
+  const geometry = new T.BoxGeometry(width, thickness, tread, segments, 4, 4)
+  const { position, normal, uv } = geometry.attributes
+  const rng = random(seed)
+  const center = .34 + rng() * .32
+  const patch = Array.from({ length: segments + 1 }, () => rng())
+  const colors = new Float32Array(position.count * 3)
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i)
+    const across = x / width + .5
+    const column = Math.round(across * segments)
+    const grain = patch[column]
+    const ends = T.MathUtils.smoothstep(Math.min(across, 1 - across), 0, .16)
+    const traffic = ends * Math.exp(-((across - center) ** 2) / .085)
+    const down = Math.round((.5 - position.getY(i) / thickness) * 4)
+    const back = Math.round((.5 - position.getZ(i) / tread) * 4)
+    const y = -[0, .018, .045, .12, thickness][down]
+    const z = -[0, .024, .07, .15, tread][back]
+    const chip = ends * Math.max(0, grain - .56) / .44
+    const nose = back === 0 ? Math.max(0, 1 + y / .048) : 0
+    const loss = nose * (.002 + .005 * traffic + .026 * chip)
+    position.setXYZ(i, x, y - loss * .6, z - loss)
+
+    const top = normal.getY(i) > .5
+    uv.setXY(i, x / 1.5 + seed * .071, (top ? -z : y) / 1.5 + seed * .113)
+    const shade = top
+      ? 1.04 + .34 * traffic + .09 * grain - .19 * chip * nose
+      : .96 + .12 * grain + nose * (.09 * traffic + .48 * chip)
+    colors.set([shade, shade * .97, shade * .91], 3 * i)
+  }
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function stairCore(g: T.Group, concrete: T.Material) {
-  const step = concreteSteps()
+  const step = new T.MeshStandardMaterial({
+    ...scan('concrete_floor_worn_001'),
+    vertexColors: true,
+    roughness: .88,
+    normalScale: new T.Vector2(.46, .46),
+  })
   const paint = wallFinish('exterior', 57, '#a8a79a', .53)
   const lime = paint
   const rail = aged('#785342')
@@ -46,7 +87,10 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     for (let i = 0; i < count; i++) {
       const h = y + (i+1)*rise
       const edge = z + direction*i*tread
-      step(g,[(a+b)/2,h,edge],b-a,tread,thickness,direction<0 ? 0 : Math.PI)
+      const mesh = new T.Mesh(wornStep(b-a, Math.round(h * 3931)), step)
+      mesh.position.set((a+b)/2, h, edge)
+      mesh.rotation.y = direction < 0 ? 0 : Math.PI
+      g.add(mesh)
       if (i % 3 === 0)
         rod(g, [wallX,h+.79,edge], [railX,h+.79,edge], .016, rail)
     }
