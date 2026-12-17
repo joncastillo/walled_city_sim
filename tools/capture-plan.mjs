@@ -61,6 +61,7 @@ const rules = [
   [/\/home(-plan|-dining|-bed|-shade)?\.ts$/, ['bedside']],
   [/\/residential-front\.ts$/, ['neighbours']],
   [/\/salon\.ts$/, ['barber']],
+  [/\/(accounts|flour-dust)\.ts$/, ['accounts','noodles']],
   [/\/(factory|factory-stock|flour)\.ts$/, ['workshop']],
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],

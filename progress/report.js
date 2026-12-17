@@ -12,6 +12,8 @@ const names = {
   clinic: 'Medicine shop',
   grocer: 'Grocer',
   shopWash: 'Shop washroom',
+  accounts: 'Workshop accounts',
+  noodles: 'Noodle roller',
   meters: 'Ground floor meters',
   lowerSteps: 'Lower stairs',
   bicycles: 'Cycle repairs',

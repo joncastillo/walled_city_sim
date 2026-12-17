@@ -82,3 +82,5 @@ The north pinch point adapts [Girard, Postman](https://img.atlasobscura.com/c9cB
 [Kwong Ming Street, Girard 1989](https://post.moma.org/hong-kong-is/) and [City in Time](https://www.cityintime.hk/tc/article/carpenter-road-ca-1987/) inform the uneven frontage. Setbacks, widths and the barber-side utility trunk are inferred.
 
 Water access varied. [Kowloon Citywalk](https://kowlooncitywalk.hk/en/story/life-inside-the-walled-city/) and [City in Time](https://www.cityintime.hk/tc/article/carpenter-road-ca-1987/) describe private lines and carried water. The provisions shop tap and private toilet are inferred for the late 1980s. No fixed cutoff by floor.
+
+[Greg Girard, undated office photograph](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) shows two phones, ledgers, abacus and kettle. Desk position, wall and ceiling dust are inferred. Preview /?start=accounts.

@@ -1,3 +1,5 @@
+import { accounts } from './accounts'
+import { flourDust } from './flour-dust'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
@@ -7,7 +9,9 @@ import { noodleTray } from './stock'
 import { factoryStock } from './factory-stock'
 import { flourFinishes } from './flour'
 
-export function factory(group: T.Group, scene: T.Scene) {
+export function factory(parent: T.Group, scene: T.Scene) {
+  const group=new T.Group()
+  parent.add(group)
   const tile = wallFinish('tile', 99, '#b9b9a5', .23),
     wood = reclaimed(2),
     metal = '#424843'
@@ -35,6 +39,8 @@ export function factory(group: T.Group, scene: T.Scene) {
   factoryStock(group, wood, metal)
   workbench(group, flour.bench)
   noodleTray(group)
+  accounts(group)
+  flourDust(group)
   box(group, [3.6, 2.24, -4.4], [1.48, 0.1, 0.23], metal)
   box(group, [3.6, 2.17, -4.4], [1.45, 0.04, 0.165], glow('#fff2c9', 3))
   light(scene, [3.49, 1.99, -3.96], '#ffcd88', 6, 4.7)
