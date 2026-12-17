@@ -8,20 +8,23 @@ const clearRain = new T.Color('#d1ebf9')
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
+// A storm pours far more water and its wind swings round every second or two.
+const most = 2.4
+
 export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number, overlay=true) {
   const rand = random(5489 + count)
   const height = sheltered ? 3.18 : 10
   const width = area.east - area.west, depth = area.south - area.north
   const wet = overlay ? wetPatch(scene, (area.west+area.east)/2, (area.north+area.south)/2,
     width, depth, sheltered) : null
-  const positions = new T.BufferAttribute(new Float32Array(count * 12), 3)
+  const positions = new T.BufferAttribute(new Float32Array(Math.ceil(count * most) * 12), 3)
   positions.setUsage(T.DynamicDrawUsage)
   const geometry = new T.BufferGeometry()
   const material = new T.LineBasicMaterial({color: '#d1ebf9', transparent: true, depthWrite: false})
   geometry.setAttribute('position', positions)
   const drops = new T.LineSegments(geometry, material)
   drops.frustumCulled = false
-  const paths = Array.from({length: count}, () => ({
+  const paths = Array.from({length: Math.ceil(count * most)}, () => ({
     x: area.west + width * rand(), z: area.north + depth * rand(),
     speed: 6.7 + rand() * 3.1, offset: rand(), angle: rand() * Math.PI * 2,
     runoff: sheltered,
@@ -36,28 +39,35 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     if (!drops.visible) return
     material.color.copy(clearRain).multiplyScalar(rainLight.value)
     material.opacity = (sheltered ? .29 : .18) + .2 * amount
-    const n = Math.ceil(count * amount)
+    const gale = T.MathUtils.smoothstep(amount, .38, .62)
+    material.opacity += .12 * gale
+    const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 2.2 * gale)))
     let vertex = 0
     for (let i=0; i<n; i++) {
       const p = paths[i]
-      const fall = p.runoff ? Math.sqrt(2 * height / 9.81) : height/p.speed
+      const fall = p.runoff ? Math.sqrt(2 * height / 9.81) : height/(p.speed * (1 + .35*gale))
       const period = fall + .13 + (p.runoff ? .5 : 0)
       const age = (time + p.offset * period) % period
       if (age >= fall + .13) continue
       // Sample the gust at release so the hit stays fixed during the splash.
       const t = time - age
-      const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91))
-      const vx = wind * Math.cos(.74*Math.sin(t*.57)) * (sheltered ? .045 : 1)
-      const vz = wind * Math.sin(t*.81) * (sheltered ? .055 : .53)
+      const gust = .5 + .5*Math.sin(t*2.7 + 1.9*Math.sin(t*1.13))
+      const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91)) * (1 + 1.1*gale*gust)
+      const bearing = .74*Math.sin(t*.57) + gale*(2.1*Math.sin(t*1.7) + 1.2*Math.sin(t*3.9+.8))
+      const vx = wind * Math.cos(bearing) * (sheltered ? .045 : 1)
+      const vz = wind * (Math.sin(t*.81)*(1-gale) + Math.sin(bearing)*gale) * (sheltered ? .055 : .53 + .3*gale)
+      const veer = p.runoff ? 0 : gale * .34 * Math.sin(t*4.3 + p.offset*2)
       const x0 = p.runoff ? area.west + width*.24 : p.x
       const z0 = p.runoff ? area.south-.003 : p.z
-      const dx = vx * fall * Math.min(1, (area.east-x0) / (Math.abs(vx)*fall + .14))
+      const dx = vx * fall * Math.min(1, (vx > 0 ? area.east-x0 : x0-area.west) / (Math.abs(vx)*fall + .14))
       const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
       const floor = ground?.(x0+dx, z0+dz) ?? 0
       if (age < fall) {
-        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : .011 + p.offset*.009))]) {
+        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : (.011 + p.offset*.009) * (1 + .7*gale)))]) {
           const u = a/fall
-          positions.setXYZ(vertex++, x0+dx*u,
+          // Squalls bend a drop on its way down.
+          const bend = veer * Math.sin(Math.PI*u) * Math.sin(u*5)
+          positions.setXYZ(vertex++, T.MathUtils.clamp(x0+dx*u+bend, area.west, area.east),
             p.runoff ? height*(1-u*u) : height*(1-u) + floor*u, z0+dz*u)
         }
       } else {

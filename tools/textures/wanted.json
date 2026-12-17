@@ -1,0 +1,288 @@
+{
+  "flour-floor": {
+    "photo": "giga/05.jpg",
+    "patch": [
+      600,
+      400,
+      760,
+      580
+    ],
+    "light": 0.5,
+    "text": "Worn concrete workshop floor under trodden white flour, dough scraps, boot scuffs, damp grey patches"
+  },
+  "flour-wood": {
+    "photo": "giga/06.jpg",
+    "patch": [
+      560,
+      230,
+      740,
+      400
+    ],
+    "light": 0.5,
+    "text": "Old workbench planks dusted with flour, knife cuts, dried dough, dark greasy edges, boards run horizontally"
+  },
+  "flour-iron": {
+    "photo": "giga/05.jpg",
+    "patch": [
+      120,
+      300,
+      260,
+      460
+    ],
+    "light": 0.35,
+    "text": "Cast iron machine paint, dark grey green, chipped, coated with caked flour and oil"
+  },
+  "paper-sack": {
+    "photo": "giga/05.jpg",
+    "patch": [
+      580,
+      290,
+      700,
+      420
+    ],
+    "light": 0.45,
+    "text": "Brown kraft paper flour sack surface, soft creases, dust, faint scuffs, no print"
+  },
+  "grease-wall": {
+    "photo": "giga/08.jpg",
+    "patch": [
+      300,
+      140,
+      420,
+      300
+    ],
+    "light": 0.32,
+    "text": "Kitchen wall of old olive ochre paint blackened by cooking grease and soot, peeling edges, drips"
+  },
+  "wet-concrete": {
+    "photo": "reddit/photo4.jpg",
+    "patch": [
+      60,
+      640,
+      220,
+      860
+    ],
+    "light": 0.2,
+    "text": "Wet dark broken concrete and flagstone floor of a butcher workshop, puddles, grime, cracks, soap scum"
+  },
+  "stair-mosaic": {
+    "photo": "reddit/photo.jpg",
+    "patch": [
+      420,
+      610,
+      660,
+      650
+    ],
+    "light": 0.42,
+    "text": "Small square mosaic floor tiles in a basket pattern, grey and cream, chipped, black grout, worn by feet"
+  },
+  "salmon-plaster": {
+    "photo": "reddit/photo.jpg",
+    "patch": [
+      470,
+      290,
+      590,
+      480
+    ],
+    "light": 0.45,
+    "text": "Salmon pink and brown limewashed cement wall, black mould creeping up, water runs, scratches"
+  },
+  "grimy-cream": {
+    "photo": "reddit/photo.jpg",
+    "patch": [
+      60,
+      480,
+      240,
+      760
+    ],
+    "light": 0.38,
+    "text": "Cream limewashed wall black with hand grime and soot, brown water stains, rubbed lower half"
+  },
+  "stair-white": {
+    "photo": "mplus/stair.jpg",
+    "patch": [
+      200,
+      400,
+      340,
+      560
+    ],
+    "light": 0.55,
+    "text": "Whitewashed stairwell wall, grey scuffs, cracks, rubbed plaster, soot in corners"
+  },
+  "stair-tread": {
+    "photo": "mplus/stair.jpg",
+    "patch": [
+      60,
+      800,
+      260,
+      870
+    ],
+    "light": 0.36,
+    "text": "Terrazzo cement stair tread, polished brown by feet, chipped, dirt in the grooves"
+  },
+  "mesh-green": {
+    "photo": "mplus/stair.jpg",
+    "patch": [
+      535,
+      400,
+      620,
+      490
+    ],
+    "light": 0.25,
+    "text": "Dark green painted steel sheet, bubbled paint, dust, rust spots"
+  },
+  "rail-red": {
+    "photo": "mplus/stair.jpg",
+    "patch": [
+      350,
+      480,
+      385,
+      560
+    ],
+    "light": 0.3,
+    "text": "Glossy dark red painted handrail, thick paint, chipped to black iron, hand polished"
+  },
+  "ochre-lane": {
+    "photo": "reddit/photo3.jpg",
+    "patch": [
+      760,
+      120,
+      880,
+      380
+    ],
+    "light": 0.45,
+    "text": "Ochre cement alley wall, rough trowel marks, damp brown stains, dark pitting"
+  },
+  "yellow-lane": {
+    "photo": "reddit/photo3.jpg",
+    "patch": [
+      255,
+      610,
+      420,
+      710
+    ],
+    "light": 0.55,
+    "text": "Yellowed cream cement wall, hairline cracks, grey grime, patched render"
+  },
+  "lane-floor": {
+    "photo": "reddit/photo2.jpg",
+    "patch": [
+      70,
+      720,
+      270,
+      880
+    ],
+    "light": 0.2,
+    "text": "Wet dark alley concrete, oily brown film, grit, litter fragments trodden flat, small puddles"
+  },
+  "old-timber": {
+    "photo": "reddit/photo3.jpg",
+    "patch": [
+      690,
+      650,
+      712,
+      860
+    ],
+    "light": 0.3,
+    "text": "Rough dark timber post, splintered, greasy, grain runs horizontally, nail holes"
+  },
+  "pig-skin": {
+    "photo": "reddit/photo4.jpg",
+    "patch": [
+      350,
+      180,
+      372,
+      290
+    ],
+    "light": 0.6,
+    "text": "Pale scalded pork skin, faint pink, fine pores, slight wet sheen"
+  },
+  "pork-inside": {
+    "photo": "reddit/photo4.jpg",
+    "patch": [
+      180,
+      500,
+      420,
+      580
+    ],
+    "light": 0.42,
+    "text": "Raw split pork seen from inside, pink red muscle, cream fat, rib bones under membrane, wet"
+  },
+  "cannon-iron": {
+    "photo": "giga/04.jpg",
+    "patch": [
+      430,
+      330,
+      560,
+      460
+    ],
+    "light": 0.36,
+    "text": "Ancient cast iron cannon surface, pitted, brown rust, worn grey paint, dust in the pits"
+  },
+  "zinc-sheet": {
+    "photo": "giga/04.jpg",
+    "patch": [
+      370,
+      120,
+      600,
+      380
+    ],
+    "light": 0.55,
+    "text": "Crumpled galvanised tin sheet, dull silver, dents, white oxide, dirt"
+  },
+  "cage-teal": {
+    "photo": "giga/03.jpg",
+    "patch": [
+      160,
+      160,
+      220,
+      200
+    ],
+    "light": 0.35,
+    "text": "Teal green painted steel of a window cage, sun faded, chipped, rust bleeding from joints"
+  },
+  "facade-grey": {
+    "photo": "giga/02.jpg",
+    "patch": [
+      20,
+      60,
+      120,
+      220
+    ],
+    "light": 0.45,
+    "text": "Exterior tower block render, grey beige, black rain streaks, patched paint, air pollution"
+  },
+  "cable-rubber": {
+    "photo": "giga/04.jpg",
+    "patch": [
+      610,
+      120,
+      690,
+      420
+    ],
+    "light": 0.14,
+    "text": "Old black rubber and cloth cable sheath, dusty, cracked, grease, faint horizontal weave"
+  },
+  "carton": {
+    "photo": "giga/15.jpg",
+    "patch": [
+      560,
+      60,
+      740,
+      200
+    ],
+    "light": 0.45,
+    "text": "Old brown corrugated cardboard, crushed creases, damp stains, dusty, no print"
+  },
+  "aged-tape": {
+    "photo": "reddit/photo3.jpg",
+    "patch": [
+      255,
+      610,
+      420,
+      710
+    ],
+    "light": 0.6,
+    "text": "Yellowed brittle clear packing tape on plastic, bubbles, dust along the edges"
+  }
+}

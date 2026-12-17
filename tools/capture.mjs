@@ -60,20 +60,20 @@ try {
     if (!wants(name) && !(only === 'noodles' && name === 'bounce')
         && !(only === 'fresh' && name === 'provisions') && !(only === 'bedside' && name === 'home')
         && !(only === 'barber' && name === 'salon')) continue
-    await page.goto(url + '?start=' + name + (name === 'transom' ? '&gate=closed' : ''))
+    await page.goto(url + '?time=day&start=' + name + (name === 'transom' ? '&gate=closed' : ''))
     await capture(name, ['', 6])
 
   }
   if (only === 'crates') {
-    await page.goto(url + '?start=alley')
+    await page.goto(url + '?time=day&start=alley')
     const steps = ['KeyW', 102]
     await capture(only, ['', 6], steps, ['KeyQ', 14])
   }
   if (wants('barber') || wants('stair')) {
-    await page.goto(url + '?start=alley')
+    await page.goto(url + '?time=day&start=alley')
     if (wants('barber')) await capture('barber', ['', 6], ['KeyW', 23], ['KeyQ', 14])
     if (wants('stair')) {
-      await page.goto(url + '?start=alley')
+      await page.goto(url + '?time=day&start=alley')
       await capture('stair', ['', 6], ['KeyW', 23], ['KeyQ', 17], ['KeyD', 35], ['KeyW', 16])
     }
   }

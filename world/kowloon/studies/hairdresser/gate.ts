@@ -4,6 +4,7 @@ import { painted } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+import { reclaimed } from '../../../../materials/reclaimed'
 
 export function gate(g:T.Group, closed:boolean) {
   const rail = aged('#655f51'), paint = painted('teal')
@@ -65,6 +66,36 @@ export function rainSheet(scene:T.Scene,x:number,z:number) {
       c.fillRect(r()*384,r()*256,.4+r(),.6+r()**9*16)
     }
   })
+  const mend = random(7)
+  const tape = (c: CanvasRenderingContext2D, px: number, py: number, w: number, h: number, turn: number) => {
+    c.save()
+    c.translate(px, py)
+    c.rotate(turn)
+    c.fillStyle = '#d9c48a58'
+    c.fillRect(-w/2, -h/2, w, h)
+    for (let i = 0; i < w*h/9; i++) {
+      c.fillStyle = i%3 ? '#f3e2ac5c' : '#5d40204a'
+      c.fillRect((mend()-.5)*w, (mend()-.5)*h, 1+mend()*5, 1)
+    }
+    c.restore()
+  }
+  // Brittle packing tape mends two tears in the sheet.
+  const c = (map.image as HTMLCanvasElement).getContext('2d')!
+  for (const [px,py,turn] of [[92,118,.5],[104,139,-.35],[287,74,1.25]]) tape(c, px, py, 30, 8, turn)
+  map.needsUpdate = true
+  // A nailed batten and tape hold the top edge.
+  const top = new T.Group()
+  top.position.set(x+.03, 2.19, z-.52)
+  box(top, [0,-.004,0], [.016,.034,1.74], reclaimed(1))
+  for (let i = 0; i < 6; i++) rod(top, [.006,-.004+.006*(i%2),-.8+i*.32], [.0115,-.004+.006*(i%2),-.8+i*.32], .005, '#4d4a45', 8)
+  const patch = new T.MeshPhongMaterial({ map: canvasMap(128, 64, t => tape(t, 64, 32, 128, 64, 0)), transparent: true, depthWrite: false, shininess: 60 })
+  for (const [along, drop, turn] of [[-.83,-.03,.2],[-.31,-.035,-.12],[.28,-.03,.09],[.82,-.04,-.25]]) {
+    const strip = new T.Mesh(new T.PlaneGeometry(.052, .15), patch)
+    strip.rotation.set(0, Math.PI/2, turn)
+    strip.position.set(.012, drop, along)
+    top.add(strip)
+  }
+  scene.add(top)
   const geo = new T.PlaneGeometry(1.69,1.22,54,13)
   const p = geo.attributes.position
   for(let i=0;i<p.count;i++) {

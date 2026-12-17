@@ -272,32 +272,66 @@ def material(slot, image, normal=None, alpha=False, rough=.6):
     return made
 
 
+def rounded(points, edges, faces):
+    """Add a point on each edge, lifted onto the curve its two corner normals suggest. Old points stay put."""
+    a, b, c = points[faces[:, 0]], points[faces[:, 1]], points[faces[:, 2]]
+    flat, normals = np.cross(b - a, c - a), np.zeros_like(points)
+    for corner in range(3):
+        np.add.at(normals, faces[:, corner], flat)
+    normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-12)[:, None]
+    start, end = points[edges[:, 0]], points[edges[:, 1]]
+    middle, lift = (start + end) / 2, 0
+    for side, at in ((edges[:, 0], start), (edges[:, 1], end)):
+        lift = lift - ((middle - at) * normals[side]).sum(axis=1)[:, None] * normals[side] / 2
+    return np.vstack([points, middle + lift * .8])
+
+
+def split(faces):
+    """Cut every triangle into four. New points follow the old ones in edge order."""
+    edges, numbers = np.unique(np.sort(np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1), axis=0, return_inverse=True)
+    ab, bc, ca = (numbers.ravel().reshape(3, -1) + faces.max() + 1)
+    a, b, c = faces.T
+    return edges, np.stack([np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))], axis=1).reshape(-1, 3)
+
+
 def build(name, slot, look, source, faces, place, root, shapes):
     used = sorted({i for _, f, _ in faces for i in f})
     place_of = {v: i for i, v in enumerate(used)}
-    points = place(source.points)
+    corners = np.array([[place_of[i] for i in f] for _, f, _ in faces])
+    uv = np.array([source.uv[list(t)] for _, _, t in faces])
+    weights = source.weights[used]
+    shape_of = lambda moved: place(moved)[used]
+    if slot in ('Head', 'Fringe', 'Limbs'):
+        edges, finer = split(corners)
+        weights = np.vstack([weights, (weights[edges[:, 0]] + weights[edges[:, 1]]) / 2])
+        a, b, c = uv[:, 0], uv[:, 1], uv[:, 2]
+        ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+        uv = np.stack([np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))], axis=1).reshape(-1, 3, 2)
+        rough = corners
+        shape_of = lambda moved: rounded(place(moved)[used], edges, rough)
+        corners = finer
+    points = shape_of(source.points)
     mesh = bpy.data.meshes.new(name + slot)
-    mesh.from_pydata([tuple(points[i]) for i in used], [], [[place_of[i] for i in f] for _, f, _ in faces])
+    mesh.from_pydata(points.tolist(), [], corners.tolist())
     layer = mesh.uv_layers.new(name='UVMap')
-    layer.data.foreach_set('uv', np.array([source.uv[k] for _, _, t in faces for k in t]).ravel())
-    mesh.polygons.foreach_set('use_smooth', [True] * len(faces))
+    layer.data.foreach_set('uv', uv.ravel())
+    mesh.polygons.foreach_set('use_smooth', [True] * len(corners))
     mesh.materials.append(look)
     obj = bpy.data.objects.new(name + slot, mesh)
     bpy.context.collection.objects.link(obj)
     obj.parent = root
-    moved = {k: place(source.points + source.move(*m)) for k, m in SHAPES.items()} if shapes else {}
-    moved = {k: m for k, m in moved.items() if np.abs(m[used] - points[used]).max() > .0001}
+    moved = {k: shape_of(source.points + source.move(*m)) for k, m in SHAPES.items()} if shapes else {}
+    moved = {k: m for k, m in moved.items() if np.abs(m - points).max() > .0001}
     if moved:
         obj.shape_key_add(name='Basis')
     for key, shape in moved.items():
         block = obj.shape_key_add(name=key)
-        block.data.foreach_set('co', shape[used].astype(np.float32).ravel())
+        block.data.foreach_set('co', shape.astype(np.float32).ravel())
         block.value = 0
     for column, joint in enumerate(NAMES):
         group = obj.vertex_groups.new(name=root.name + '_' + joint)
-        for i, vertex in enumerate(used):
-            if source.weights[vertex, column] > .004:
-                group.add([i], float(source.weights[vertex, column]), 'REPLACE')
+        for vertex in np.flatnonzero(weights[:, column] > .004):
+            group.add([int(vertex)], float(weights[vertex, column]), 'REPLACE')
     obj.modifiers.new('Rig', 'ARMATURE').object = root
 
 

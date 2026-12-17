@@ -190,6 +190,10 @@ def main():
         print(f"{provider}: {total('total_tokens', provider):,.0f} tokens, "
               f"{total('cached_input', provider):,.0f} cache reads, "
               f"estimated USD {total('api_equivalent_usd', provider):.2f} for known rates")
+    for model in sorted({r["model"] for r in rows if r["provider"] == "anthropic"}):
+        spent = [r for r in rows if r["model"] == model and r["provider"] == "anthropic"]
+        print(f"  {model}: {sum(float(r['total_tokens']) for r in spent):,.0f} tokens, "
+              f"estimated USD {sum(float(r['api_equivalent_usd'] or 0) for r in spent):.2f}")
     if meters:
         print("Codex account weekly usage:", meters[-1], "%. Claude has no local meter.")
     print(OUT / "history.csv")

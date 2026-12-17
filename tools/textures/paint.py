@@ -81,7 +81,7 @@ def normals(image, depth):
     return made / np.linalg.norm(made, axis=2, keepdims=True) * .5 + .5
 
 
-for name, spec in specs.items():
+for name, spec in specs.items() if __name__ == '__main__' else ():
     if len(sys.argv) > 3 and name not in sys.argv[3:]:
         continue
     scan = np.asarray(Image.open(ROOT / spec['scan']).convert('RGB').resize((1024, 1024), Image.LANCZOS)) / 255
