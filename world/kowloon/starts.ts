@@ -54,7 +54,7 @@ export const starts = {
   neighbours: { x: 2.74, z: laneStart, yaw: Math.PI + .49 },
   washroom: { y:homeY, x: -11.47, z: -4.87, yaw: .76, pitch: .42 },
   threshold: { x: .22, z: 6.49, yaw: Math.PI },
-  water: { x: -1, z: 6.5, yaw: Math.PI + .45 },
+  water: { x: .09, z: 7.94, yaw: -2.95, pitch: .21 },
   home: { y:homeY, x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },
   neighbour: { x: 0, z: laneStart, yaw: Math.PI },
   flat: { y:homeY, x: middle(flatDoor), z: middle(hall), yaw: 0 },

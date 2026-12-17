@@ -1,7 +1,7 @@
 import { residentialFront } from './residential-front'
 import { standpipe } from './standpipe'
 import * as T from 'three'
-import { box, light, rod } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
 import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from './map'
 import { outdoor } from '../../south/walk'
@@ -34,11 +34,9 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       if (!south || s < 0)
         box(shell, [end + s * 0.07, 1.6, at.z], [0.14, 3.2, 2 * halfWidth], wall)
     }
-    light(scene, [west / 2, 2.35, at.z], '#ffd9a1', 3, 6)
     if (south) {
-      standpipe(shell, scene, far)
+      standpipe(shell, far)
       outdoor(shell, scene)
-      light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }
   }
 }

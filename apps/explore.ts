@@ -1,3 +1,4 @@
+import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
 import { neonEnabled } from '../world/kowloon/kwong-ming/workshop/lighting'
@@ -36,6 +37,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
+  await loadWaterCan()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const updateWeather = weather(scene, low)

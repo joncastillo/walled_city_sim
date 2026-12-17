@@ -47,7 +47,6 @@ export function daylight(scene: T.Scene, low: boolean) {
   light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
   const sky = scene.background as T.Color
-  const interior = new T.Color('#101415')
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
     const atRoad = pos.z < gate.z + 12
@@ -65,7 +64,15 @@ export function daylight(scene: T.Scene, low: boolean) {
       : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
-    sky.lerp(interior, 1 - approach)
+    let skylight=0
+    for(const gap of skyGaps){
+      const width=gap.east-gap.west
+      const height=3.5+2.74*Math.max(...gap.floors)
+      const along=T.MathUtils.smoothstep(pos.z,gap.north-.6,gap.north+.6)*
+        (1-T.MathUtils.smoothstep(pos.z,gap.south-.6,gap.south+.6))
+      skylight+=along*width/height
+    }
+    skylight*=1-T.MathUtils.smoothstep(Math.abs(pos.x),1.2,2.6)
     sun.intensity = open * (summer ? 2 + summer : 1.93 - wet)
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.002 + wet * 0.007 + mist * 0.14, approach)
@@ -76,6 +83,6 @@ export function daylight(scene: T.Scene, low: boolean) {
     for (const {shower, min, max} of northRain)
       shower(time, pos.z > min && pos.z < max && pos.y < 4 ? wet : 0)
     roadside(time, north ? wet : 0)
-    return open
+    return open + skylight*.74
   }
 }

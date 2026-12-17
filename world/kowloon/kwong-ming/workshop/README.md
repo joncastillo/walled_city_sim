@@ -72,3 +72,7 @@ fluorescent alley lighting. The painted boards and barber grille are inferred.
 Use ?neon=off to omit fictional neon and ?start=transom&gate=closed for the shutter.
 
 The labels and noodle portions are illustrative. Preview ?start=stock or ?start=noodles.
+
+[LegCo, 9 January 1985](https://www.legco.gov.hk/yr84-85/english/lc_sitg/hansard/h850109.pdf#page=6)
+records a District Board street lighting programme. Fixture count, circuit
+ownership and exact locations are unknown. The standpipe uses ambient spill.

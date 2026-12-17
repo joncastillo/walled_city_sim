@@ -1,10 +1,9 @@
 import * as T from 'three'
-import { box, light, random, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { points } from './plan'
 
-export function threshold(group: T.Group, scene: T.Scene) {
+export function threshold(group: T.Group) {
   const metal = aged('#7a6b5d')
   const wireTie = aged('#615344')
   const r = random(94)
@@ -36,8 +35,6 @@ export function threshold(group: T.Group, scene: T.Scene) {
   mark.position.set(-1.127, 1.49, -0.26)
   group.add(mark)
 
-  const base = points[0].z
-  light(scene, [-0.36, 1.71, base + 0.22], '#fff1db', 3.7, 4.9)
   for (let i = 0; i < 8; i++) {
     const z = -0.15 - i * 0.37
     const brick = box(group, [-0.982, 0.038, z], [0.24, 0.076, 0.356], metal)

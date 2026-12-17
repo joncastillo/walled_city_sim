@@ -39,8 +39,12 @@ void main() {
   vec3 spill = textureLod(image,screen,3.4).rgb*.12
              + textureLod(image,screen,5.1).rgb*.23
              + textureLod(image,screen,6.5).rgb*.17;
-  color += max(vec3(0.),spill-.065);
-  color *= 1.36;
+  color += max(vec3(0.),spill-.085);
+  // Meter the central field so a sliver of sky does not black out a shaded room.
+  vec3 field = textureLod(image,vec2(.5),7.).rgb;
+  float luminance = dot(field, vec3(.2126,.7152,.0722));
+  float exposure = clamp(.088/(luminance+.006),1.32,5.6);
+  color *= exposure;
   color = color * (1. + color*.11) / (1. + color);
   color = pow(color, vec3(1.09,1.05,1.03));
   gl_FragColor=vec4(color,1.);

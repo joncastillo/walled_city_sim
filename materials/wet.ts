@@ -17,8 +17,8 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   scene.add(floor)
   if (low) return floor
   const mirror = new Reflector(geo, {
-    textureWidth: 512,
-    textureHeight: 384,
+    textureWidth: 768,
+    textureHeight: 512,
     multisample: 0,
     clipBias: 0.002,
   })
@@ -47,8 +47,14 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
      vec4 ref=vUv;
      vec2 relief=texture2D(detail,tile).rg-.5;
      ref.xy+=relief*vec2(.045,.16)*ref.w*(1.15-pool*.83);
-     vec3 reflected=texture2DProj(tDiffuse,ref).rgb;
-     gl_FragColor=vec4(reflected,.01+.26*pool);`,
+     vec2 coord=ref.xy/ref.w;
+     vec2 blur=vec2(.0018,.006)*(.24+1.-pool);
+     vec3 reflected=.4*texture2D(tDiffuse,coord).rgb
+       +.15*(texture2D(tDiffuse,coord+blur).rgb+texture2D(tDiffuse,coord-blur).rgb
+       +texture2D(tDiffuse,coord+vec2(blur.x,-blur.y)).rgb
+       +texture2D(tDiffuse,coord+vec2(-blur.x,blur.y)).rgb);
+     float grazing=1.-clamp(cameraPosition.y/max(ref.w,.1),0.,1.);
+     gl_FragColor=vec4(reflected,.006+(.115+.38*grazing*grazing)*pool);`,
     )
   scene.add(mirror)
   return floor

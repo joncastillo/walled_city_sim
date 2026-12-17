@@ -109,7 +109,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     rod(g, [0.67, 2.14, z], [0.67, 2.055, z], 0.055, bulb)
     light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)
     if (i === 1) {
-      threshold(g, scene)
+      threshold(g)
       const lettering = canvasMap(768, 180, c => {
         c.fillStyle = '#294236'
         c.fillRect(0, 0, 768, 180)
