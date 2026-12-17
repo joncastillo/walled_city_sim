@@ -3,6 +3,43 @@ import { box, glow, light, random, rod } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { shop, shopCounter, street } from './plan'
 
+function counterFinish() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  const r = random(204)
+  const paint = ctx.createLinearGradient(0, 0, 0, 128)
+  paint.addColorStop(0, '#695b40')
+  paint.addColorStop(0.16, '#918061')
+  paint.addColorStop(0.68, '#82704f')
+  paint.addColorStop(1, '#514835')
+  ctx.fillStyle = paint
+  ctx.fillRect(0, 0, 256, 128)
+
+  // About 7 mm per texel on the long face.
+  for (let i = 0; i < 350; i++) {
+    ctx.fillStyle = i % 2 ? '#38291b18' : '#e1bd891a'
+    ctx.fillRect(r() * 256, r() * 128, 2 + r() * 23, 1)
+  }
+  for (let i = 0; i < 65; i++) {
+    const x = r() * 256
+    const y = i < 40 ? r() * 14 : 105 + r() * 23
+    const length = 1 + r() * 12
+    ctx.fillStyle = i % 3 ? '#b49970' : '#4c3827'
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + length * 0.32, y - r() * 3)
+    ctx.lineTo(x + length, y - 1)
+    ctx.lineTo(x + length * 0.7, y + r() * 4)
+    ctx.closePath()
+    ctx.fill()
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  return new T.MeshLambertMaterial({ map })
+}
+
 export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.Material) {
   const face = street.south
   const center = (shop.west + shop.east) / 2
@@ -38,8 +75,9 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   const counterZ = (shopCounter.north + shopCounter.south) / 2
   const counterWidth = shopCounter.east - shopCounter.west
   const counterDepth = shopCounter.south - shopCounter.north
-  box(g, [counterX, 0.46, counterZ], [counterWidth - 0.06, 0.92, counterDepth - 0.06], wood)
-  box(g, [counterX, 0.945, counterZ], [counterWidth, 0.05, counterDepth], '#a28a62')
+  box(g, [counterX, 0.055, counterZ], [counterWidth - 0.19, 0.11, counterDepth - 0.18], '#41372b')
+  box(g, [counterX, 0.5025, counterZ], [counterWidth - 0.06, 0.785, counterDepth - 0.06], counterFinish())
+  box(g, [counterX, 0.9325, counterZ], [counterWidth, 0.075, counterDepth], '#a58760')
   box(g, [counterX - 0.03, 1.03, counterZ + 0.35], [0.25, 0.12, 0.31], '#4c554e')
   rod(g, [counterX - 0.03, 1.09, counterZ + 0.35], [counterX - 0.03, 1.23, counterZ + 0.35],
     0.031, '#4c554e')
