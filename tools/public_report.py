@@ -41,6 +41,9 @@ shots = root / "docs/progress/2026-12-17"
 for name in ["barber", "workshop"]:
     shutil.copyfile(shots / "15f9584" / (name+".jpg"), out / (name+"-before.jpg"))
 shutil.copyfile(shots / "01-first-alley.png", out / "alley-before.png")
+release = root / ".local/releases" / git("rev-parse", "HEAD")
 for name in ["alley", "barber", "workshop", "flight", "stair", "road", "flat", "outside", "laundry"]:
-    latest = git("log", "-1", "--format=", "--name-only", "--", "docs/progress/*/*/" + name + ".jpg")
-    shutil.copyfile(root / latest, out / (name+"-after.jpg"))
+    image = release / (name + ".jpg")
+    if not image.exists():
+        image = root / git("log", "-1", "--format=", "--name-only", "--", "docs/progress/*/*/" + name + ".jpg")
+    shutil.copyfile(image, out / (name+"-after.jpg"))

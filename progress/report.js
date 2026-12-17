@@ -13,7 +13,7 @@ function select(key) {
     get(side).src = './' + key + '-' + side + '.' + ext
     get(side).alt = key + ' ' + side + ' revision'
   }
-  get('note').textContent = '17 Dec 2026. ' + notes[key]
+  get('note').textContent = notes[key]
 }
 for (const btn of buttons) btn.onclick = () => select(btn.dataset.key)
 select('alley')

@@ -28,6 +28,8 @@ function checkTree() {
 }
 checkTree()
 run('npm run check:seams')
+process.env.KOWLOON_CAPTURE = '.local/releases/' + head
+run('npm run capture')
 run('npm run report')
 run('npm run build')
 
