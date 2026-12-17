@@ -1,4 +1,5 @@
 import { residentialFront } from './residential-front'
+import { passageRoof } from './rain-gap'
 import { home } from './home'
 import * as T from 'three'
 import { box, light, rod } from '../../../../engine/objects'
@@ -22,7 +23,8 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     const left = south ? west - halfWidth : west
     const mid = (right + left) / 2
     box(shell, [mid, -0.04, at.z], [right - left, 0.08, 2 * halfWidth], floor)
-    box(shell, [mid, 3.25, at.z], [right - left, 0.14, 2 * halfWidth], wall)
+    if (south) passageRoof(shell, left, right, wall)
+    else box(shell, [mid, 3.25, at.z], [right - left, 0.14, 2 * halfWidth], wall)
     for (const end of [left, right]) {
       const s = Math.sign(end)
       const reach = Math.abs(end)

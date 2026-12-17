@@ -1,46 +1,18 @@
 import * as T from 'three'
-import { light, random } from '../../engine/objects'
+import { light } from '../../engine/objects'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
 
-function rainfall(scene: T.Scene, count: number, bounds: typeof street) {
-  const r = random(5489)
-  const positions = new T.BufferAttribute(new Float32Array(count * 6), 3)
-  const geometry = new T.BufferGeometry()
-  const material = new T.LineBasicMaterial({
-    color: '#deefff', transparent: true, depthWrite: false,
-  })
-  geometry.setAttribute('position', positions)
-  const drops = new T.LineSegments(geometry, material)
-  drops.frustumCulled = false
-  const paths = Array.from({ length: count }, () => ({
-    x: bounds.west + 0.12 + r() * (bounds.east - bounds.west - 0.24),
-    z: bounds.north + 1.42 + r() * (bounds.south - bounds.north - 2.84),
-    speed: 7 + r() * 3, offset: r() * 10,
-  }))
-  scene.add(drops)
-  return (time: number, amount: number) => {
-    drops.visible = amount > 0
-    if (!drops.visible) return
-    material.opacity = 0.13 + 0.24 * amount
-    const n = Math.ceil(count * amount)
-    geometry.setDrawRange(0, 2 * n)
-    for (let i = 0; i < n; i++) {
-      const { x, z, speed, offset } = paths[i]
-      const y = 10 - ((time * speed + offset) % 10)
-      positions.setXYZ(2 * i, x, y, z)
-      positions.setXYZ(2 * i + 1, x + 0.015, y + speed * 0.025, z)
-    }
-    positions.needsUpdate = true
-  }
-}
+import { rainGap } from './kwong-ming/workshop/rain-gap'
+import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const rain = rainfall(scene, low ? 580 : 1800, street)
+  const entrance = rainfall(scene, low ? 82 : 135, rainGap, true)
+  const rain = rainfall(scene, low ? 580 : 1800, { ...street, north: street.north+1.42, south: street.south-1.42 })
   const roadside = rainfall(scene, low ? 920 : 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
-    north: gate.z + road.farWalk, south: gate.z - 0.6,
+    north: gate.z + road.farCurb, south: gate.z + road.curb,
   })
   let north = false
   const sun = new T.DirectionalLight('#ffe3bf', 0)
@@ -75,8 +47,9 @@ export function daylight(scene: T.Scene, low: boolean) {
     sun.intensity = open * (summer ? 2 + summer : 1.23 - wet)
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)
-    rain(time, approach && !north ? wet : 0)
-    roadside(time, approach && north ? wet : 0)
+    entrance(time, wet)
+    rain(time, !north && pos.x > -5 ? wet : 0)
+    roadside(time, north ? wet : 0)
     return open
   }
 }

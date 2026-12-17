@@ -1,0 +1,47 @@
+import * as T from 'three'
+import { patina } from '../../../materials/patina'
+
+export function wetPatch(scene: T.Scene, x: number, z: number, width: number, depth: number, pool: boolean) {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { grain: {value: patina}, wet: {value: 0}, pool: {value: pool} },
+    vertexShader: `
+      varying vec2 st;
+      varying vec3 point;
+      void main(){
+        st = uv;
+        point = (modelMatrix * vec4(position, 1.)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 st;
+      varying vec3 point;
+      uniform sampler2D grain;
+      uniform float wet;
+      uniform bool pool;
+      void main(){
+        float noise = texture2D(grain, point.xz*.51).r;
+        float dips = smoothstep(.27,.63,texture2D(grain, point.xz*.18).r + .3*noise);
+        float d = pool ? length(st*2.-1.) : max(abs(st.x*2.-1.),abs(st.y*2.-1.));
+        float basin = 1.-smoothstep(.58,.97,d + (noise-.5)*.32 + (pool ? .32*(1.-wet) : 0.));
+        vec3 viewDir = normalize(cameraPosition-point);
+        float grazing = pow(1.-abs(viewDir.y),4.);
+        vec3 color = mix(vec3(.012,.021,.024),vec3(.44,.57,.62),grazing*(.36+.64*noise));
+        gl_FragColor = vec4(color,wet*basin*(pool ? .87 : .42 + .44*dips));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+  const patch = new T.Mesh(new T.PlaneGeometry(width + (pool ? .53 : 0), depth + (pool ? .32 : 0)), material)
+  patch.rotation.x = -Math.PI/2
+  patch.position.set(x,.005,z)
+  scene.add(patch)
+  let film = -1
+  return (dt: number, rain: number) => {
+    const target = Math.sqrt(rain)
+    if (film < 0) film = target
+    film = T.MathUtils.damp(film, target, target > film ? .9 : .12, dt)
+    patch.visible = film > .008
+    material.uniforms.wet.value = film
+  }
+}

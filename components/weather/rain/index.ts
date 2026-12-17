@@ -1,0 +1,70 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { wetPatch } from './wet-patch'
+
+type Bounds = { west: number, east: number, north: number, south: number }
+
+export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered = false) {
+  const rand = random(5489 + count)
+  const height = sheltered ? 3.3 : 10
+  const width = area.east - area.west, depth = area.south - area.north
+  const wet = wetPatch(scene, (area.west+area.east)/2, (area.north+area.south)/2,
+    width, depth, sheltered)
+  const positions = new T.BufferAttribute(new Float32Array(count * 12), 3)
+  positions.setUsage(T.DynamicDrawUsage)
+  const geometry = new T.BufferGeometry()
+  const material = new T.LineBasicMaterial({color: '#d1ebf9', transparent: true, depthWrite: false})
+  geometry.setAttribute('position', positions)
+  const drops = new T.LineSegments(geometry, material)
+  drops.frustumCulled = false
+  const paths = Array.from({length: count}, () => ({
+    x: area.west + width * rand(), z: area.north + depth * rand(),
+    speed: 6.7 + rand() * 3.1, offset: rand(), angle: rand() * Math.PI * 2,
+    runoff: sheltered && rand() < .08,
+  }))
+  scene.add(drops)
+  let last = 0
+  return (time: number, amount: number) => {
+    const dt = Math.min(.1, Math.max(0, time-last))
+    last = time
+    wet(dt, amount)
+    drops.visible = amount > 0
+    if (!drops.visible) return
+    material.opacity = (sheltered ? .29 : .18) + .2 * amount
+    const n = Math.ceil(count * amount)
+    let vertex = 0
+    for (let i=0; i<n; i++) {
+      const p = paths[i]
+      const fall = p.runoff ? Math.sqrt(2 * (height-.18) / 9.81) : height/p.speed
+      const period = fall + .13 + (p.runoff ? .5 : 0)
+      const age = (time + p.offset * period) % period
+      if (age >= fall + .13) continue
+      // Sample the gust at release so the hit stays fixed during the splash.
+      const t = time - age
+      const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91))
+      const vx = wind * Math.cos(.74*Math.sin(t*.57)) * (sheltered ? .15 : 1)
+      const vz = wind * Math.sin(t*.81) * (sheltered ? .055 : .53)
+      const x0 = p.runoff ? area.west + width*.23 : p.x
+      const z0 = p.runoff ? area.south-.003 : p.z
+      const dx = vx * fall * Math.min(1, (area.east-x0) / (Math.abs(vx)*fall + .14))
+      const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
+      if (age < fall) {
+        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : .011 + p.offset*.009))]) {
+          const u = a/fall
+          positions.setXYZ(vertex++, x0+dx*u,
+            p.runoff ? (height-.18)*(1-u*u) : height*(1-u), z0+dz*u)
+        }
+      } else {
+        for (const side of [-1,1]) {
+          for (const a of [age-fall, Math.max(0,age-fall-.028)]) {
+            const r = a * side * .62
+            positions.setXYZ(vertex++, x0+dx+r*Math.cos(p.angle),
+              .008 + a*(.65-4.905*a), z0+dz+r*Math.sin(p.angle))
+          }
+        }
+      }
+    }
+    geometry.setDrawRange(0,vertex)
+    positions.needsUpdate = true
+  }
+}

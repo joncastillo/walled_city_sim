@@ -17,6 +17,7 @@ export const starts = {
   bedside: { x: -.37, z: front + 1.34, yaw: 1.83 },
   neighbours: { x: 2.74, z: laneStart, yaw: Math.PI + .49 },
   washroom: { x: 1.34, z: front + .72, yaw: -Math.PI / 2 },
+  threshold: { x: .22, z: front + .33, yaw: 0 },
   home: { x: 0, z: front + .91, yaw: Math.PI },
   flat: { x: middle(flatDoor), z: middle(hall), yaw: 0 },
   laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
