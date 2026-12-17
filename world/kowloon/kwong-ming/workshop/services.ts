@@ -25,6 +25,7 @@ export function roomServices(g: T.Group) {
     route(points, 0.019, galvanized)
   }
 
+  supply([-1.27,2.85,1.472],[6.689,2.85,1.472],[6.689,.81,1.472])
   supply([-1.27, 2.85, 3.69], [1.449, 2.85, 3.69], [1.449, 0.81, 3.69])
   for (const [side, z] of [
     [1, -3.99],

@@ -1,3 +1,4 @@
+import { shopWashroom } from './shop-washroom'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box,rod,glow,random } from '../../../../engine/objects'
@@ -12,7 +13,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
   box(g,[3.41,2.7,1.22],[3.42,.14,2.44],wall)
   for(const z of [-.05,2.49]) box(g,[3.41,1.313,z],[3.42,2.626,.1],wall)
-  box(g,[5.17,1.35,1.22],[.1,2.7,2.44],wall)
+  shopWashroom(g,tile,wall)
   box(g,[1.6,2.87,1.215],[.2,1.06,2.43],tile)
   box(g,[1.6,.405,1.78],[.2,.81,1.3],tile)
   box(g,[1.6,1.17,.045],[.2,2.34,.09],frame)
@@ -38,12 +39,12 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(g,[3.62,.865,2.073],[1.314,.046,.623],reclaimed(3))
   const rng=random(63)
   const labels=['#973525','#caa058','#51706a','#c2ae94']
-  for(const z of [.16,2.26]) box(g,[4.81,1.09,z],[.53,2.18,.056],wood)
+  for(const z of [1.4,2.26]) box(g,[4.81,1.09,z],[.53,2.18,.056],wood)
   for(let row=0;row<5;row++) {
     const y=.253+.419*row
-    box(g,[4.81,y,1.21],[.49,.039,2.04],wood)
-    for(let i=0;i<11;i++) {
-      const z=.32+i*.177
+    box(g,[4.81,y,1.83],[.49,.039,.80],wood)
+    for(let i=0;i<4;i++) {
+      const z=1.55+i*.177
       const h=.11+.16*rng()
       const kind=Math.floor(rng()*4)
       const label=labels[kind]

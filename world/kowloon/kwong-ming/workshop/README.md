@@ -80,3 +80,5 @@ ownership and exact locations are unknown. The standpipe uses ambient spill.
 The north pinch point adapts [Girard, Postman](https://img.atlasobscura.com/c9cBAaj061qXKBajXbCwmFkB79jXib3YMFCKp4UvFBY/rt:fill/w:1200/el:1/q:81/sm:1/scp:1/ar:1/aHR0cHM6Ly9hdGxh/cy1kZXYuczMuYW1h/em9uYXdzLmNvbS91/cGxvYWRzL2Fzc2V0/cy8yYWIyOTczY2Nk/YWUyOTJjMzlfR2ly/YXJkX0tXQ19wb3N0/bWFuQi5qcGc.jpg). Address, date, cabinet function, lamp and dimensions unconfirmed. The shutter lettering is fictional.
 
 [Kwong Ming Street, Girard 1989](https://post.moma.org/hong-kong-is/) and [City in Time](https://www.cityintime.hk/tc/article/carpenter-road-ca-1987/) inform the uneven frontage. Setbacks, widths and the barber-side utility trunk are inferred.
+
+Water access varied. [Kowloon Citywalk](https://kowlooncitywalk.hk/en/story/life-inside-the-walled-city/) and [City in Time](https://www.cityintime.hk/tc/article/carpenter-road-ca-1987/) describe private lines and carried water. The provisions shop tap and private toilet are inferred for the late 1980s. No fixed cutoff by floor.

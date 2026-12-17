@@ -56,6 +56,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (x <= nextFlight.end) return z > hall[1] ? 'Laundry' : 'Second floor'
     if (elevation(x, z) > 0) return 'First floor'
   }
+  if (x>5.17 && z>.18 && z<1.66) return 'Shop washroom'
   if (x > 1.68 && z>.04 && z<2.41) return 'Provisions shop'
   if (x > 1.7 && z < 0 && z > -6) return 'Noodle workshop'
   return 'Kwong Ming Street'
