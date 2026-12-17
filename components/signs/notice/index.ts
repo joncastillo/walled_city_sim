@@ -1,59 +1,56 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
-import { worn } from '../../../materials/surfaces'
+import { aged } from '../../../materials/oxidation'
 
-function noticePaper(title: string, chinese: string, seed: number) {
-  const map = canvasMap(512, 640, (c) => {
-    c.fillStyle = '#d8cfb5'
-    c.fillRect(0, 0, 512, 640)
+function paper(warning: boolean) {
+  const map = canvasMap(512, warning ? 310 : 586, (c) => {
+    const height = c.canvas.height
     c.fillStyle = '#e5dfc9'
-    c.fillRect(12, 9, 488, 620)
-    c.fillStyle = '#252720'
-    c.textAlign = 'center'
-    c.font = 'bold 25px Arial'
-    c.fillText('URBAN SERVICES DEPARTMENT', 256, 72)
-    c.fillStyle = '#8d2922'
-    c.font = 'bold 54px Arial'
-    c.fillText(title, 256, 144)
-    c.fillStyle = '#282820'
-    c.font = 'bold 24px Arial'
-    c.fillText('PLEASE READ THIS NOTICE', 256, 194)
-    c.font = 'bold 40px sans-serif'
-    Array.from(chinese).forEach((ch, i) => c.fillText(ch, 256, 280 + i * 48))
-    c.font = '19px Arial'
-    c.fillText('Residents are requested to observe', 256, 493)
-    c.fillText('the regulations in this area.', 256, 523)
-    c.strokeStyle = '#817966'
-    c.lineWidth = 3
-    c.strokeRect(18, 16, 476, 606)
-    let n = seed
-    const rand = () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296
-    for (let i = 0; i < 2200; i++) {
-      c.fillStyle = rand() > 0.5 ? '#68593b20' : '#fff8df30'
-      c.fillRect(rand() * 512, rand() * 640, 1 + rand() * 4, 1 + rand() * 6)
+    c.fillRect(0, 0, 512, height)
+    function line(text: string, y: number, size: number, red = false) {
+      c.textAlign = 'center'
+      c.font = 'bold ' + size + 'px Arial'
+      c.fillStyle = red ? '#a23622' : '#252720'
+      c.fillText(text, 256, y, 474)
+    }
+    if (warning) {
+      line('URBAN SERVICES DEPARTMENT', 45, 24)
+      line('WARNING', 97, 53, true)
+      line('POISONOUS RAT-BAIT', 129, 28)
+      line('IS BEING LAID IN THIS VICINITY', 157, 22)
+      line('\u5e02  \u653f  \u7e3d  \u7f72', 208, 28)
+      line('\u8b66   \u544a', 246, 34, true)
+      line('\u6b64 \u8655 \u9644 \u8fd1 \u5df2 \u653e \u7f6e \u6bd2 \u9f20 \u990c', 286, 23)
+    } else {
+      line('\u4e0d \u5f97 \u9032 \u5165', 89, 52, true)
+      line('\u79c1 \u4eba \u5730 \u65b9', 166, 33)
+      line('\u672a \u7d93 \u8a31 \u53ef', 214, 32)
+      line('\u7981 \u6b62 \u9032 \u5165', 266, 32)
+      line('NO TRESPASSING', 378, 47, true)
+      line('PRIVATE PROPERTY', 480, 28)
+    }
+    const r = random(249)
+    for (let i = 0; i < 4200; i++) {
+      c.fillStyle = r() > 0.5 ? '#68593b26' : '#fff8df30'
+      c.fillRect(r() * 512, r() * height, 1 + r() * 4, 1 + r() * 5)
     }
   })
-  return new T.Mesh(new T.PlaneGeometry(0.37, 0.49), new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
+  const plane = warning ? new T.PlaneGeometry(0.46, 0.28) : new T.PlaneGeometry(0.29, 0.346)
+  return new T.Mesh(plane, new T.MeshLambertMaterial({ map }))
 }
 
 export function notice() {
   const g = new T.Group()
-  const metal = worn('shutter', 412)
-  box(g, [0, 0, -0.025], [0.64, 0.94, 0.07], metal)
-  box(g, [0, 0, 0.016], [0.59, 0.89, 0.018], '#444641')
-  const upper = noticePaper('WARNING', '\u6bd2\u9f20\u51fa\u6c92\u6ce8\u610f', 82)
-  upper.scale.set(1.25, 1.08, 1)
-  upper.position.set(0, 0.22, 0.03)
-  g.add(upper)
-  const lower = noticePaper('NO TRESPASSING', '\u4e0d\u5f97\u9032\u5165', 193)
-  lower.scale.set(0.94, 0.78, 1)
-  lower.position.set(0, -0.29, 0.031)
-  g.add(lower)
-  for (const y of [-0.43, 0.43]) for (const x of [-0.27, 0.27]) {
+  box(g, [0, 0, 0], [0.64, 0.94, 0.07], aged('#595f68'))
+  const upper = paper(true)
+  upper.position.set(0.013, 0.268, 0.037)
+  upper.rotation.z = 0.017
+  const lower = paper(false)
+  lower.position.set(0.026, -0.173, 0.038)
+  lower.rotation.z = -0.102
+  g.add(upper, lower)
+  for (const y of [-0.43, 0.43]) for (const x of [-0.27, 0.27])
     rod(g, [x, y, 0.034], [x, y, 0.045], 0.012, '#a89a79', 8)
-    box(g, [x, y, 0.046], [0.009, 0.009, 0.003], '#403d35')
-  }
-  for (const x of [-0.19, 0.03, 0.22]) box(g, [x, 0.02, 0.031], [0.018, 0.06, 0.002], '#827a65')
   return g
 }
