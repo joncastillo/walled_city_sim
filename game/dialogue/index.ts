@@ -28,7 +28,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
   const normalView = camera.fov
   const choice = document.querySelector<HTMLSelectElement>('#tongue')!
-  choice.value = localStorage.getItem('tongue') === 'en' ? 'en' : 'yue'
+  choice.value = localStorage.getItem('tongue') ?? 'yue'
   choice.onchange = () => {
     localStorage.setItem('tongue', choice.value)
     choice.blur()
@@ -37,7 +37,8 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
 
   let turn = 0
   async function line() {
-    const tongue = choice.value as Tongue, current = ++turn
+    const muted = choice.value === 'off', current = ++turn
+    const tongue: Tongue = choice.value === 'en' ? 'en' : 'yue'
     const { by, yue, en, voice } = scene!.lines[index]
     const { url, seconds, cues } = voice[tongue]
     for (const { person } of Object.values(cast)) person.hush()
@@ -46,13 +47,13 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     meaning.textContent = tongue === 'en' ? yue : en
     left = Infinity
     // Without sound the same timing still moves the lips and subtitles.
-    const sound = await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])
+    const sound = muted ? null : await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])
     if (!scene || current !== turn) return
     const quiet = performance.now()
     cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000)
     left = seconds + .45
     const after = scene.lines[index + 1]
-    if (after) void fetchVoice(after.voice[tongue].url).catch(() => {})
+    if (after && !muted) void fetchVoice(after.voice[tongue].url).catch(() => {})
   }
   function next() {
     if (!scene) return

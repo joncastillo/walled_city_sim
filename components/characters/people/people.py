@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+from paint import guide, project, sample
 from rocketbox import JOINTS, NAMES, Avatar, borrow_features, younger
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -107,8 +108,8 @@ def dark_haired(own, donor):
     strands = np.clip(tone[:, :, None] ** 1.5 * np.array([.24, .2, .185]), 0, 1)
     skin = np.clip(own[:, :, :3] * np.array([.98, .97, .9]), 0, 1)
     # Blond strands left on the skin side of the hairline fade into the cheek color.
-    stray = (np.maximum(soft(face, .72, .92) * (y < .42), 1 - soft(y, .17, .215)) * (1 - hairy))[:, :, None]
-    skin = skin * (1 - stray * .88) + cheek(skin) * stray * .88
+    stray = (np.maximum(soft(face, .56, .74) * (1 - soft(y, .36, .42)), 1 - soft(y, .212, .23)) * (1 - hairy))[:, :, None]
+    skin = skin * (1 - stray) + cheek(skin) * stray
     brows = sum(1 - soft(np.hypot((x - at) / .062, (y - .242) / .017), .6, 1) for at in (.43, .57))
     darker = np.clip((blur(tone, 14) - tone) * 5 + .25, 0, 1) * brows
     skin = skin * (1 - darker[:, :, None] * .8)
@@ -131,25 +132,83 @@ def dark_haired(own, donor):
 
 
 def fringe(size=1024):
-    """Straight cut hair over the forehead, in the head texture's own layout."""
+    """Soft cut hair over the forehead in the head texture's layout, with four loose locks in the lower half."""
     x, y = grid(np.zeros((size, size, 4), dtype=np.float32))
     rng = np.random.default_rng(13)
     lanes = (x + (x - .5) * (y - .1) * .5) * size
     fine, lock = rng.random(size * 2), rng.random(size // 8)
     strand = fine[np.clip(lanes, 0, size * 2 - 1).astype(int)]
-    clump = np.interp(lanes / 14, np.arange(len(lock)), lock)
-    end = .222 + .9 * (x - .5) ** 2 + (clump - .5) * .022 + (strand - .5) * .012
-    shade = .035 + .05 * strand + .035 * clump + .035 * np.exp(-((y - .15) / .02) ** 2)
+    clump = np.interp(lanes / 11, np.arange(len(lock)), lock)
+    # Thin wisps end at different heights, longest at the temples.
+    end = .212 + 1.5 * (x - .5) ** 2 + (clump - .5) * .03 + (strand - .5) * .036
+    shade = .012 + .085 * strand + .05 * clump + .04 * np.exp(-((y - .14) / .022) ** 2)
+    alpha = (1 - soft(y, end - .012, end + .004)) * (1 - soft(np.abs(x - .5), .15, .17)) * soft(y, .05, .1)
+    alpha *= 1 - .9 * (strand < .22) * soft(y, .17, .2)
+    across, down = (x * 4) % 1 - .5, (y - .5) * 2
+    width = .46 * (1 - soft(down, .45, 1.02) * .8) * (.8 + .2 * soft(down, 0, .12))
+    locks = (1 - soft(np.abs(across + .05 * np.sin(down * 5)), width - .06, width)) * (strand > .2 + .25 * soft(down, .5, 1))
+    low = y >= .5
+    alpha = np.where(low, locks * (1 - soft(down, .9 + .1 * strand, 1)) * soft(down, .02 + .2 * strand, .1 + .22 * strand), alpha)
+    shade = np.where(low, .035 + .06 * strand + .03 * np.exp(-((down - .25) / .12) ** 2), shade)
     out = np.empty((size, size, 4), dtype=np.float32)
-    out[:, :, :3] = shade[:, :, None] * np.array([1, .88, .82])
-    out[:, :, 3] = (1 - soft(y, end - .004, end + .004)) * (1 - soft(np.abs(x - .5), .15, .17)) * (strand > .04) * soft(y, .05, .1)
+    out[:, :, :3] = shade[:, :, None] * np.array([1, .86, .79])
+    out[:, :, 3] = alpha
     return out
 
 
+def side_locks(head, look, place, root):
+    """Loose hair hanging in front of each ear."""
+    from mathutils.bvhtree import BVHTree
+    skin = [f for kind, f, _ in head.faces if kind == 'head']
+    tree = BVHTree.FromPolygons([tuple(v) for v in head.points], skin)
+    eye, lip = head.bones['LEye'], head.bones['MBottomLip']
+    unit = eye[2] - lip[2]
+    points, faces, uvs = [], [], []
+
+    def surface_at(side, y, z):
+        hit = tree.ray_cast((side * .3, y, z), (-side, 0, 0))[0]
+        return abs(hit[0]) if hit else 0
+
+    for side in (-1, 1):
+        for n, (back, drop, wide) in enumerate(((.62, .95, .3), (.8, 1.3, .34))):
+            start, rows, cols = len(points), 12, 5
+            top, low = eye[1] + unit * back, eye[1] + unit * (back - .02)
+            temple = surface_at(side, top, eye[2] + unit * .75)
+            jaw = surface_at(side, low, lip[2] + unit * .2)
+            for j in range(rows):
+                t = j / (rows - 1)
+                z = eye[2] + unit * (.85 - (drop + .85) * t)
+                for i in range(cols):
+                    s = i / (cols - 1) - .5
+                    y = top + (low - top) * t + unit * s * wide * (1 - .3 * t)
+                    # Hang from the temple, curve over the cheek and swing free below it.
+                    out = temple + (jaw - temple) * t + unit * (.03 + .1 * math.sin(math.pi * min(1, t * 1.15)) + .035 * (1 - 4 * s * s))
+                    points.append((side * max(out, surface_at(side, y, z) + unit * .025), y, z))
+                    uvs.append(((n + (0 if side < 0 else 2) + .5 + s) / 4, .5 - t * .5))
+            for j in range(rows - 1):
+                for i in range(cols - 1):
+                    a = start + j * cols + i
+                    faces.append([a, a + 1, a + cols + 1, a + cols])
+    mesh = bpy.data.meshes.new('meiLocks')
+    mesh.from_pydata([tuple(v) for v in place(np.array(points))], [], faces)
+    layer = mesh.uv_layers.new(name='UVMap')
+    for loop in mesh.loops:
+        layer.data[loop.index].uv = uvs[loop.vertex_index]
+    mesh.polygons.foreach_set('use_smooth', [True] * len(faces))
+    mesh.materials.append(look)
+    obj = bpy.data.objects.new('meiLocks', mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.parent = root
+    obj.vertex_groups.new(name='mei_head').add(list(range(len(points))), 1, 'REPLACE')
+    obj.modifiers.new('Rig', 'ARMATURE').object = root
+
+
 def flat_forehead(bumps):
-    """Remove the first hairstyle's strands from the surface detail."""
+    """Remove the first hairstyle's strands from the forehead and temples."""
     x, y = grid(bumps)
-    calm = ((1 - soft(y, .215, .245)) * (1 - soft(np.abs(x - .5), .2, .24)))[:, :, None]
+    brow = soft(y, .12, .16) * (1 - soft(y, .22, .25)) * (1 - soft(np.abs(x - .5), .2, .24))
+    temples = soft(np.hypot((x - .5) / .2, (y - .3) / .2), .52, .68) * (1 - soft(y, .38, .44)) * (1 - soft(np.abs(x - .5), .18, .22))
+    calm = np.maximum(brow, temples)[:, :, None]
     out = bumps.copy()
     out[:, :, :3] = out[:, :, :3] * (1 - calm) + np.array([.5, .5, 1]) * calm
     return out
@@ -177,6 +236,12 @@ def dyeable(pixels, areas, skin):
     violet = ~covered & (blue > green * 1.15)
     out[violet, :3] = (tone[violet] * 1.5)[:, None].clip(0, 1)
     return out
+
+
+def enlarge(pixels, size):
+    rows, cols = np.mgrid[0:size, 0:size] + .5
+    at = np.stack([cols.ravel(), rows.ravel()], axis=1) * np.array([pixels.shape[1], pixels.shape[0]]) / size
+    return sample(pixels, at).reshape(size, size, -1).astype(np.float32)
 
 
 def to_image(name, pixels, size, plain=False):
@@ -283,6 +348,14 @@ for name, who in PEOPLE.items():
         picture = dark_haired(picture, donor.image('head'))
     if 'aged' in who:
         picture = aged(picture, *(avatar(a).image('head') for a in who['aged']))
+    # Faces retouched from a front view live beside this file. Make their guides with --guide folder.
+    if '--guide' in args:
+        guide(head, picture, Path(args[args.index('--guide') + 1]).resolve() / (name + '.png'))
+    painted = Path(__file__).parent / (name + '-face.webp')
+    if painted.exists():
+        # The atlas needs three pixels where the old skin had two to hold the painted pores.
+        picture = enlarge(picture, 3072)
+        picture = project(head, picture, painted, name == 'mei')
     skin = cheek(picture)
     floor = body.points[:, 2].min()
     scale = who['height'] / (head.points[:, 2].max() - floor)
@@ -323,7 +396,7 @@ for name, who in PEOPLE.items():
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
     bumps = to_image(name + 'headbumps', flat_forehead(relief) if name == 'mei' else relief, 1024, True)
-    face = to_image(name + 'head', picture, 2048)
+    face = to_image(name + 'head', picture, picture.shape[0])
     looks = {'Head': material('Head', face, bumps, False, .52), 'Eyes': material('Eyes', face), 'Mouth': material('Mouth', face)}
     if 'Hair' in parts:
         strands = head.image('opacity')
@@ -337,9 +410,13 @@ for name, who in PEOPLE.items():
         skull = head.joint('head') + np.array([0, .01, .06])
         saved = head.points.copy()
         away = head.points - skull
-        head.points += away / np.linalg.norm(away, axis=1)[:, None] * .0055
-        build(name, 'Fringe', material('Hair', to_image('meifringe', fringe(), 1024), None, True, .6), head, over, place, root, False)
+        # Hair stands off the brow more than the crown.
+        fall = np.clip((head.joint('head')[2] + .17 - head.points[:, 2]) / .07, 0, 1)
+        head.points += away / np.linalg.norm(away, axis=1)[:, None] * (.004 + .005 * fall)[:, None]
+        hair = material('Hair', to_image('meifringe', fringe(), 1024), None, True, .6)
+        build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
+        side_locks(head, hair, place, root)
     if who['body']:
         cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)

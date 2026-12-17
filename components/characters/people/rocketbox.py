@@ -83,10 +83,10 @@ class Avatar:
 
 
 def younger(head):
-    """Child proportions: short chin, full cheeks, large eyes and a bigger head."""
+    """Child proportions: large low eyes, round cheeks, small nose, mouth and chin, slim neck."""
     p, bones = head.points, head.bones
     eyes = [bones['REye'], bones['LEye']]
-    lip, jaw = bones['MBottomLip'], bones['Head']
+    lip, jaw, nose = bones['MBottomLip'], bones['Head'], bones['MNose']
     brow, face = (eyes[0] + eyes[1]) / 2, sorted({i for kind, f, _ in head.faces if kind == 'head' for i in f})
     unit = brow[2] - lip[2]
     q = p[face].copy()
@@ -95,19 +95,36 @@ def younger(head):
     def bump(value, middle, width):
         return np.exp(-((value - middle) / width) ** 2)
 
-    # Lower lids to jaw line, fullest level with the mouth corners.
-    cheeks = bump(q[:, 2], lip[2] + unit * .22, unit * .62) * front
-    q[:, 0] *= 1 + .115 * cheeks
-    q[:, 1] -= .0048 * cheeks * bump(np.abs(q[:, 0]), unit * .62, unit * .34)
+    def ease(value, low, high):
+        t = np.clip((value - low) / (high - low), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    def resize(about, reach, amount):
+        away = q - about
+        near = np.exp(-(away ** 2 / (np.array(reach) * unit) ** 2).sum(axis=1))[:, None]
+        q[:] += away * near * np.array(amount)
+
+    # Round cheeks sit between nose and mouth, and the jaw narrows below them.
+    cheeks = bump(q[:, 2], lip[2] + unit * .42, unit * .42) * front
+    q[:, 0] *= 1 + .02 * cheeks
+    q[:, 1] -= .05 * unit * cheeks * bump(np.abs(q[:, 0]), unit * .58, unit * .3)
+    chin = (1 - ease(q[:, 2], lip[2] - unit * .75, lip[2] + unit * .6)) * np.clip(front * 2.2, 0, 1) * ease(q[:, 2], lip[2] - unit * 1.9, lip[2] - unit * .9)
+    q[:, 0] *= 1 - .07 * chin
     below = np.clip(lip[2] - q[:, 2], 0, unit * .72)
-    neck = np.clip((q[:, 2] - (lip[2] - unit * 1.9)) / (unit * 1.1), 0, 1)
-    q[:, 2] += below * .2 * neck
+    q[:, 2] += below * .2 * np.clip((q[:, 2] - (lip[2] - unit * 1.9)) / (unit * 1.1), 0, 1)
+    resize(nose + np.array([0, 0, unit * .05]), (.34, .6, .34), (-.2, -.16, -.14))
+    resize(lip + np.array([0, 0, unit * .06]), (.5, .6, .24), (-.14, 0, .1))
     for eye in eyes:
-        away = q - eye
-        near = np.exp(-(away ** 2 / np.array([.02, .03, .015]) ** 2).sum(axis=1))[:, None]
-        q += away * near * np.array([.13, 0, .13])
-    grow = np.clip((q[:, 2] - (jaw[2] - .05)) / .07, 0, 1)
-    q += (q - jaw) * (.035 * grow * grow * (3 - 2 * grow))[:, None]
+        resize(eye, (.36, .6, .3), (.2, 0, .34))
+    # Draw in the temples so the face is an oval, widest at the cheeks.
+    q[:, 0] *= 1 - .06 * bump(q[:, 2], brow[2] + unit * .1, unit * .7) * np.clip(front * 2.2, 0, 1)
+    # Features sit a little lower, which leaves a higher, rounder brow.
+    q[:, 2] -= unit * .07 * front * bump(q[:, 2], brow[2], unit * .6)
+    neck = bump(q[:, 2], lip[2] - unit * 1.35, unit * .55) * (1 - front * ease(q[:, 2], lip[2] - unit, lip[2] - unit * .6))
+    middle = (bones['Neck'] + jaw) / 2
+    q[:, :2] -= (q[:, :2] - middle[:2]) * .13 * neck[:, None]
+    grow = ease(q[:, 2], jaw[2] - .05, jaw[2] + .02)
+    q += (q - jaw) * (.06 * grow)[:, None]
     p[face] = q
 
 

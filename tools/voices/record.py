@@ -66,7 +66,7 @@ def record(path, text, who, tongue):
     rate = speaker.tts_model.sample_rate
     sample = work / (who + '.wav')
     if not sample.exists():
-        torch.manual_seed(7)
+        torch.manual_seed(voices[who].get('design', 7))
         soundfile.write(sample, speaker.generate(text=f"({voices[who]['voice']}){voices[who]['sample']}", cfg_value=2.0,
                                                  inference_timesteps=20), rate)
     torch.manual_seed(voices[who].get('seed', 11))

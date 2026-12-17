@@ -9,3 +9,5 @@ The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/M
 To rebuild, put each avatar's facial FBX and textures in one folder per avatar, then run:
 
     blender -b -P people.py -- <folder> [preview.png]
+
+Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
