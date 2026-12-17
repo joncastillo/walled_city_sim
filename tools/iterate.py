@@ -57,7 +57,7 @@ def agent(model, target, images, prompt, write=False):
             "-m", model, "-c", 'model_reasoning_effort="low"', "-o", str(target)]
     for image in images:
         args.extend(["-i", str(image)])
-    run([*args, prompt], timeout=480)
+    run([*args, "--", prompt], timeout=480)
     return target.read_text(encoding="utf8").strip()
 
 
