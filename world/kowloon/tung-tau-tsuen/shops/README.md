@@ -7,3 +7,4 @@ The gate alignment, business names and locations, stall inventory and estate mas
 The gate is at local (0, 0, 0), with a 2.26 m opening. The road runs along X, the photographed frontage faces -Z, and the walking study extends to the far pavement.
 
 The parked urban taxi is an illustrative addition. Its exact location and model are unverified.
+Blocks beyond the playable pavement are scenic silhouettes. They do not represent surveyed parcels.

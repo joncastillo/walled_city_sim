@@ -3,6 +3,7 @@ import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap, worn } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
+import { distantStreet } from './distance'
 import { parked, railings, road, stalls } from './plan'
 import { taxi } from '../../../../components/vehicles/taxi'
 
@@ -31,6 +32,7 @@ function asphalt() {
 }
 
 export function roadside(g: T.Group, _scene: T.Scene) {
+  distantStreet(g)
   const cab = taxi()
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
