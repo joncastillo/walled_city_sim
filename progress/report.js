@@ -4,6 +4,14 @@ import { photos } from './references'
 
 const get = id => document.getElementById(id)
 const names = {
+  tea: 'Tea and soap counters',
+  plumbing: 'Plumbing supplies',
+  treatment: 'Acupuncture and massage',
+  herbs: 'Herbalist entrance',
+  provisions: 'Provision shop entrance',
+  clinic: 'Medicine shop',
+  grocer: 'Grocer',
+  bicycles: 'Cycle repairs',
   postman: 'Service passage',
   boards: 'Looking back toward the shops',
   shutter: 'Shutter notices',
