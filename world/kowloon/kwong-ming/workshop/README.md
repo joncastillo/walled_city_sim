@@ -70,3 +70,5 @@ Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Ce
 [TANK](https://tank.tv/magazine/issue-102/features/mirror-mirror) describes
 fluorescent alley lighting. The painted boards and barber grille are inferred.
 Use ?neon=off to omit fictional neon and ?start=transom&gate=closed for the shutter.
+
+The labels and noodle portions are illustrative. Preview ?start=stock or ?start=noodles.

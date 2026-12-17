@@ -34,6 +34,8 @@ export const starts = {
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },
   steps: { x: -.13, z: -5.65, yaw: 0 },
+  stock: { x:3.33,z:1.02,yaw:-1.67,pitch:.2 },
+  noodles: { x:2.94,z:-2.44,yaw:Math.PI,pitch:.39 },
   provisions: { x:.26,z:.63,yaw:-1.76 },
   storage: { x: -2.09, z: 1.82, yaw: 2.81, pitch: -.12 },
   salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },

@@ -1,10 +1,13 @@
 import * as T from 'three'
 import { box,rod,glow,random } from '../../../../engine/objects'
+import { stockLabels } from './stock'
+import { scan } from '../../../../materials/scans'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
 
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
-  const wood = '#764a32'
+  const wood = new T.MeshStandardMaterial({...scan('wood_table_001'),roughness:.86})
+  const printed = stockLabels()
   const frame = aged('#526758')
   box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
   box(g,[3.41,2.7,1.22],[3.42,.14,2.44],wall)
@@ -33,13 +36,20 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(let i=0;i<11;i++) {
       const z=.32+i*.177
       const h=.11+.16*rng()
-      const label=labels[Math.floor(rng()*4)]
+      const kind=Math.floor(rng()*4)
+      const label=labels[kind]
       if(row%2) {
         rod(g,[4.71,y+.021,z],[4.71,y+h,z],.066,label,12)
+        const wrap=new T.Mesh(new T.CylinderGeometry(.067,.067,h-.04,12,1,true,-2.71,2.28),printed[kind])
+        wrap.position.set(4.71,y+(h+.021)/2,z)
+        g.add(wrap)
         rod(g,[4.71,y+h,z],[4.71,y+h+.011,z],.067,frame,12)
       } else {
         box(g,[4.72,y+.021+h/2,z],[.183,h,.146],label)
-        box(g,[4.625,y+.021+h*.67,z],[.008,.045,.12],'#ddd3ad')
+        const face=new T.Mesh(new T.PlaneGeometry(.14,h-.009),printed[kind])
+        face.rotation.y=-Math.PI/2
+        face.position.set(4.626,y+.021+h/2,z)
+        g.add(face)
       }
     }
   }

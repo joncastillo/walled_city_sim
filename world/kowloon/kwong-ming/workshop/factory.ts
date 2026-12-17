@@ -2,6 +2,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
 import { fixtures } from './plan'
+import { noodleTray } from './stock'
 import { factoryStock } from './factory-stock'
 import { flourFinishes } from './flour'
 
@@ -32,6 +33,7 @@ export function factory(group: T.Group, scene: T.Scene) {
   roller(group, flour.cast, flour.steel)
   factoryStock(group, wood, metal)
   workbench(group, flour.bench)
+  noodleTray(group)
   box(group, [3.6, 2.24, -4.4], [1.48, 0.1, 0.23], metal)
   box(group, [3.6, 2.17, -4.4], [1.45, 0.04, 0.165], glow('#fff2c9', 3))
   light(scene, [3.49, 1.99, -3.96], '#ffcd88', 6, 4.7)
