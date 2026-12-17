@@ -1,0 +1,19 @@
+// Local origin at the middle of the frontage. Negative X leads into the shop.
+export const layout = {
+  width: 3.56,
+  depth: 2.155,
+  ceiling: 2.675,
+  shelfDepth: 0.33,
+  seats: [-0.69, 0.6],
+  chairX: -1.235,
+  chairRadius: 0.37,
+  gateStart: 0.43,
+  gateEnd: 1.54,
+}
+
+export function walkable(x: number, z: number, r: number) {
+  const l = layout
+  if (x > -0.09 - r && x < 0.58 && z > l.gateStart + r && z < l.gateEnd - r) return true
+  if (x >= -0.09 - r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
+  return l.seats.every((seat) => Math.hypot(x - l.chairX, z - seat) > l.chairRadius + r)
+}

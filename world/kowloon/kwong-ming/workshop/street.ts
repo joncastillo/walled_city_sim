@@ -1,3 +1,4 @@
+import { salon } from './salon'
 import { fixturesAndLight } from './lighting'
 import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
@@ -26,7 +27,7 @@ export function street(scene: T.Scene, low: boolean) {
   factory(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
-  light(scene, [-2.87, 1.99, 2.16], '#ffa976', 3.9, 3.5)
+  if (salon.enabled) light(scene, [-2.87, 1.99, 2.16], '#ffa976', 3.9, 3.5)
   for (const side of [-1, 1]) {
     const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
     for (const z of runs) {
@@ -94,6 +95,7 @@ export function street(scene: T.Scene, low: boolean) {
     [1, -8.32, '\u7259\u79d1\u8a3a\u6240', '#84201e', '#f5dbb2'],
   ]
   for (const [s, z, text, bg, fg] of signs) {
+    if (!salon.enabled && z === 1.24) continue
     const x = 1.086 * s
     const height = z === 1.24 ? 1.53 : z === -5.72 ? 0.97 : 1.24
     const width = z === -5.72 ? 0.34 : 0.452

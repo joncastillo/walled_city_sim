@@ -1,0 +1,7 @@
+# Hairdresser layout study
+
+[Greg Girard, Hairdresser, Kowloon Walled City, 1989](https://timigi.com/Stuff/Archive/kowloon/IMAGES/Walled_City037b.jpg), reproduced in [this archive](https://timigi.com/Stuff/Archive/kowloon/kowloon.html). Reference only. The photograph shows a long mirror, red seating, open shelves, a hood dryer, bottles and space for the hairdresser behind a customer. It does not establish the address, dimensions or outside entrance.
+
+The game places this movable study beside the stair. Use ?salon=off to omit the shop. Do not treat the folding gate or the business name as documented.
+
+Layout in metres. The assumed clear room is 3.56 wide by 2.155 deep. The gate has about 1.055 clear between posts. Behind the chairs the collision clearance is 1.235 - 0.37 - 0.09 = 0.775. The route check uses 0.42 and 0.60 m diameter proxies. It checks access, not ergonomic suitability. Update layout.ts when measured evidence is available.

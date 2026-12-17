@@ -28,7 +28,7 @@ export function rod(p: T.Object3D, from: XYZ, to: XYZ, radius: number, material:
   m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize())
   return m
 }
-export function wire(p: T.Object3D, points: XYZ[], radius = 0.012, color = '#201e1a') {
+export function wire(p: T.Object3D, points: XYZ[], radius = 0.012, color: Finish = '#201e1a') {
   const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)))
   return mesh(p, new T.TubeGeometry(path, points.length * 6, radius, 6), color, [0, 0, 0])
 }

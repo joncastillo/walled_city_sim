@@ -29,7 +29,7 @@ export function factory(group: T.Group, scene: T.Scene) {
 function roller(group: T.Group, metal: string) {
   const steel = '#9b9f91'
   const iron = '#353732'
-  box(group, [3.26, 0.944, -4.89], [1.03, 0.065, 0.70], iron)
+  box(group, [3.26, 0.944, -4.89], [1.03, 0.065, 0.7], iron)
   for (const x of [2.84, 3.68]) {
     box(group, [x, 1.18, -4.89], [0.12, 0.48, 0.59], metal)
     for (const y of [1.19, 1.37]) {
@@ -47,7 +47,7 @@ function roller(group: T.Group, metal: string) {
   wheel.position.set(3.88, 1.37, -4.75)
   wheel.rotation.y = Math.PI / 2
   group.add(wheel)
-  for (const angle of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) {
+  for (const angle of [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]) {
     const y = 1.37 + Math.cos(angle) * 0.14
     const z = -4.75 + Math.sin(angle) * 0.14
     rod(group, [3.88, 1.37, -4.75], [3.88, y, z], 0.01, iron, 8)
@@ -58,24 +58,38 @@ function roller(group: T.Group, metal: string) {
   const r = random(14)
   for (let i = 0; i < 37; i++) {
     const x = 2.975 + i * 0.015 + r() * 0.008
-    wire(group, [[x, 1.28, -4.682], [x, 1.18, -4.645], [x + (r() - 0.5) * 0.026, 1.09, -4.57 - r() * 0.05]],
-      0.0027 + r() * 0.001, i % 3 === 0 ? '#c4a36b' : '#debf80')
+    wire(
+      group,
+      [
+        [x, 1.28, -4.682],
+        [x, 1.18, -4.645],
+        [x + (r() - 0.5) * 0.026, 1.09, -4.57 - r() * 0.05],
+      ],
+      0.0027 + r() * 0.001,
+      i % 3 === 0 ? '#c4a36b' : '#debf80',
+    )
   }
 }
 
 function workbench(group: T.Group, wood: string) {
   box(group, [4.99, 0.929, -3.95], [0.55, 0.04, 0.62], wood)
   box(group, [4.99, 0.929, -1.96], [0.49, 0.037, 0.37], '#767567')
-  const bowl = new T.Mesh(new T.LatheGeometry([
-    new T.Vector2(0, 0),
-    new T.Vector2(0.075, 0),
-    new T.Vector2(0.109, 0.043),
-    new T.Vector2(0.12, 0.10),
-    new T.Vector2(0.112, 0.10),
-    new T.Vector2(0.100, 0.045),
-    new T.Vector2(0.066, 0.012),
-    new T.Vector2(0, 0.012),
-  ], 20), paint('#8f9384'))
+  const bowl = new T.Mesh(
+    new T.LatheGeometry(
+      [
+        new T.Vector2(0, 0),
+        new T.Vector2(0.075, 0),
+        new T.Vector2(0.109, 0.043),
+        new T.Vector2(0.12, 0.1),
+        new T.Vector2(0.112, 0.1),
+        new T.Vector2(0.1, 0.045),
+        new T.Vector2(0.066, 0.012),
+        new T.Vector2(0, 0.012),
+      ],
+      20,
+    ),
+    paint('#8f9384'),
+  )
   bowl.position.set(5.1, 0.911, -2.71)
   group.add(bowl)
   const r = random(252)
@@ -93,11 +107,16 @@ function workbench(group: T.Group, wood: string) {
     const x = 3.32 + i * 0.034 + r() * 0.045
     const z = -1.23 + (r() - 0.5) * 0.27
     const y = 0.926 + r() * 0.035
-    wire(group, [
-      [x, 0.913, z - r() * 0.16],
-      [x + 0.035, y, z - 0.05],
-      [x - 0.015, y + r() * 0.026, z + 0.02],
-      [x + 0.06, 0.913, z + 0.065 + r() * 0.12],
-    ], 0.0029, i % 3 ? '#ddbd80' : '#bd995f')
+    wire(
+      group,
+      [
+        [x, 0.913, z - r() * 0.16],
+        [x + 0.035, y, z - 0.05],
+        [x - 0.015, y + r() * 0.026, z + 0.02],
+        [x + 0.06, 0.913, z + 0.065 + r() * 0.12],
+      ],
+      0.0029,
+      i % 3 ? '#ddbd80' : '#bd995f',
+    )
   }
 }

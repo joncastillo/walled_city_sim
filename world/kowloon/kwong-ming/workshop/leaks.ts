@@ -45,7 +45,7 @@ export function leaks(scene: T.Scene) {
       age += dt
       const impact = age - fall
       if (impact > 0.38) age = (-interval * (0.46 + r())) / (wall ? 1 + rain * 3 : 1)
-      drop.visible = age > -.32 && age < fall
+      drop.visible = age > -0.32 && age < fall
       drop.position.set(x, y - 4.905 * Math.max(0, age) ** 2, z)
       drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : 1.15 + age * 4
       ripple.visible = impact >= 0

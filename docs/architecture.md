@@ -9,3 +9,7 @@
 ## Joining surfaces
 
 Give each surface one owner. Derive adjacent edges from the same plan coordinates. End the paving and its reflection at the same seam. Never stack faces to hide gaps. Run npm run check:seams after geometry changes (requires Chrome). Development builds check exposed faces of axis-aligned boxes at least 0.5 m along one axis, including thin slab edges. The check samples visibility and can miss small patches. Inspect curves, rotated props and decals in motion.
+
+## Evidence before placement
+
+Check original sources before fixing a room to an address. Keep uncertain studies relocatable. Record which details are observed, which are estimates and which belong only to the game. Use the same measurements for visible features and collision. Verify entries and working space from the resident's point of view.

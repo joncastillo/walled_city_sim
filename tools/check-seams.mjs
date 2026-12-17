@@ -18,6 +18,15 @@ try {
     if ((await page.getAttribute('canvas', 'data-seams')) !== '0')
       errors.add('Scene has overlapping faces')
   }
+  await page.evaluate(async () => {
+    const { openAt } = await import('/world/kowloon/kwong-ming/workshop/plan.ts')
+    for (const radius of [0.21, 0.3]) {
+      for (let i = 0; i <= 100; i++) {
+        if (!openAt((-1.97 * i) / 100, 3, radius) || !openAt(-1.97, 3 - i * 0.018, radius))
+          throw Error('Blocked salon approach for radius ' + radius)
+      }
+    }
+  })
   if (errors.size) throw new Error([...errors].join('\n'))
   console.log('No exposed overlaps detected in either home layout.')
 } finally {
