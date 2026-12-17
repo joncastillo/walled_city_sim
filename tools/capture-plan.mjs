@@ -29,7 +29,7 @@ const rules = [
   [/\/workshop\/provisions\.ts$/, ['provisions']],
   [/\/plumbing\/wash-corner\//, ['barWC','washroom']],
   [/\/household\/exhaust-fan\//, ['vent']],
-  [/\/workshop\/shop-washroom\.ts$/, ['shopWash']],
+  [/\/workshop\/(fresh-stock|cold-stock)\.ts$/, ['fresh']],
   [/\/workshop\/electrical\.ts$/, ['meters']],
   [/\/upper\/loft\.ts$/, ['ladder','loft']],
   [/\/workshop\/shared-toilet\.ts$/, ['streetWC','barWC']],

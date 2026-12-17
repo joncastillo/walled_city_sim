@@ -11,6 +11,7 @@ const names = {
   provisions: 'Provision shop entrance',
   clinic: 'Medicine shop',
   grocer: 'Grocer',
+  fresh: 'Rice, produce and cold storage',
   shopWash: 'Shop washroom',
   accounts: 'Workshop accounts',
   noodles: 'Noodle roller',

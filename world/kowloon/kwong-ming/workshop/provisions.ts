@@ -1,5 +1,5 @@
 import { keeperCounter, packet } from './counter-stock'
-import { shopWashroom } from './shop-washroom'
+import { freshStock } from './fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box,rod,glow,random } from '../../../../engine/objects'
@@ -14,7 +14,13 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
   box(g,[3.41,2.7,1.22],[3.42,.14,2.44],wall)
   for(const z of [-.05,2.49]) box(g,[3.41,1.313,z],[3.42,2.626,.1],wall)
-  shopWashroom(g,tile,wall)
+  box(g,[5.93,-.06,.92],[1.62,.12,1.68],tile)
+  box(g,[5.98,2.7,.92],[1.72,.14,1.68],wall)
+  for(const z of [.13,1.71]) box(g,[5.93,1.313,z],[1.62,2.626,.1],wall)
+  box(g,[6.79,1.313,.92],[.1,2.626,1.68],wall)
+  box(g,[5.17,1.313,2.1],[.1,2.626,.68],wall)
+  box(g,[5.17,1.313,.04],[.1,2.626,.08],wall)
+  freshStock(g,wood)
   const front=new T.Group()
   front.position.x=-.53
   g.add(front)

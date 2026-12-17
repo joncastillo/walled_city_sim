@@ -50,9 +50,8 @@ export function inAlley(x: number, z: number, r: number) {
       x > west + r && x < east - r,
   )
   const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
-  const washroom = (x>3.9 && x<6.02-r && z>.39+r && z<1.3-r) ||
-    (x>5.25+r && x<6.18-r && z>.39+r && z<1.62-r && !(x<5.75+r && z>1.19-r))
-  const provisions = washroom || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
+  const stockAisle = x>3.9 && x<5.98-r && z>.48+r && z<1.29-r
+  const provisions = stockAisle || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
     (x>1.17+r && x<4.38-r && z>.04+r && z<2.41-r)
   const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r
   return (
