@@ -4,6 +4,7 @@ import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { dampConcrete } from './damp'
 import { oldPlaster, plasterUV } from '../../../../materials/scans'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
 import { noticeAt, points } from './plan'
@@ -87,6 +88,22 @@ export function approach(shell: T.Group, scene: T.Scene) {
     light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)
     if (i === 1) {
       threshold(g, scene)
+      const lettering = canvasMap(768, 180, c => {
+        c.fillStyle = '#294236'
+        c.fillRect(0, 0, 768, 180)
+        c.fillStyle = '#fff3cc'
+        c.textAlign = 'center'
+        c.font = 'bold 84px sans-serif'
+        c.fillText('\u6771 \u982d \u6751 \u9053', 437, 87)
+        c.font = 'bold 53px Arial'
+        c.fillText('TUNG TAU TSUEN ROAD', 436, 150)
+        c.font = 'bold 120px Arial'
+        c.fillText('\u2191', 63, 126)
+      })
+      const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
+      sign.position.set(0, 2.733, 0.104)
+      g.add(sign)
+      box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel)
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
       box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel)

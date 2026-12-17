@@ -55,6 +55,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   sun.shadow.needsUpdate = true
   scene.add(sun, sun.target)
   light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
+  light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
   const sky = scene.background as T.Color
   const interior = new T.Color('#101415')
   const fog = scene.fog as T.FogExp2
@@ -66,7 +67,7 @@ export function daylight(scene: T.Scene, low: boolean) {
       sun.position.copy(sun.target.position).add(new T.Vector3(8, 24, north ? -10 : 6))
       sun.shadow.needsUpdate = true
     }
-    const approach = north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 5)
+    const approach = north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 11)
       : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')

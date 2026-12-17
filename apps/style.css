@@ -54,6 +54,12 @@ p {
   margin: 0;
   padding-left: 10px;
 }
+#directions {
+  color: #ffd69d;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
 aside,
 #pad,
 button {

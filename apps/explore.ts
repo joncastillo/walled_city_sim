@@ -1,3 +1,4 @@
+import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
@@ -26,6 +27,7 @@ export function explore(
   const goal = story ? errand() : () => {}
   const start = startAt(new URLSearchParams(location.search).get('start'))
   const input = controls(canvas, start.yaw)
+  const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('h1')!
   const girl = mei(),
     pos = girl.model.position
@@ -67,6 +69,11 @@ export function explore(
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z)
     if (label.textContent !== place) label.textContent = place
+    const hint = roadHint(pos.x, pos.z, yaw)
+    if (route.textContent !== hint) {
+      route.textContent = hint
+      route.hidden = !hint
+    }
     goal(pos.x, pos.z, atHome(pos.x, pos.z))
     updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
