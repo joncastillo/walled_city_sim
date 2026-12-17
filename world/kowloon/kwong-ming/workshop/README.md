@@ -29,3 +29,5 @@ The projected neon lettering and diamond wire screen are fictional lighting and 
 [City of Anarchy](https://store.scmp.com/products/city-of-anarchy-poster), Adolfo Arranz, SCMP, 16 March 2013. The cutaway shows stacked rooms, narrow shafts and staggered roofs. It gives no surveyed Kwong Ming stair or door positions. Our two flights run west in sequence. The flat and laundry are offset, not a verified vertical stack.
 
 [Kai Fong Association plan, 1985](https://eprints.gla.ac.uk/132415/7/132415.pdf#page=4), Fraser and Li, fig. 2, courtesy of Ian Lambot. The west turn near 12A and the next east turn are staggered. No legible metric scale. Fig. 1 shows the southwest corner at night in 1987 (Greg Girard).
+
+Service paths are inferred. Water branches serve wet areas. The conduit branches represent lighting and room supplies. The thin line from the flat TV enters the ceiling as a possible aerial lead. Neither the supply to individual households nor the concealed runs are established by the photos.

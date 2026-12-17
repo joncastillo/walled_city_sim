@@ -1,3 +1,5 @@
+import { roomServices } from './services'
+import { pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { neon } from './neon'
 import { electrical } from './electrical'
@@ -42,7 +44,7 @@ export function street(scene: T.Scene, low: boolean) {
     const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
     for (const z of runs) {
       box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
-      rod(shell, [side * 1.31, 0.03, z], [side * 1.31, 3.28, z], 0.036, aged('#955632'))
+      rod(shell, [side * 1.31, -0.015, z], [side * 1.31, 3.33, z], 0.036, aged('#955632'))
       for (let j = 0; j < 4; j++)
         box(shell, [side * 1.31, 0.5 + j * 0.8, z], [0.1, 0.044, 0.13], aged(iron))
       if (z === -5.23 || z === 5 || z === -4.2) {
@@ -52,9 +54,11 @@ export function street(scene: T.Scene, low: boolean) {
     }
     for (let i = 0; i < (side === 1 ? 5 : 3); i++) {
       const radius = 0.04 + 0.012 * (i % 3)
-      const p = pipe(20, radius, [rust, iron, '#78776a'][i % 3])
+      const finish = [rust, iron, '#78776a'][i % 3]
+      const p = pipe(20, radius, finish)
       p.position.set(side * (1.27 - i * 0.227), 2.85 + 0.16 * (i % 2), -12)
       hangPipe(p, radius, 3.31)
+      pipeReturns(shell, p.position, radius, finish)
       shell.add(p)
     }
   }
@@ -68,6 +72,7 @@ export function street(scene: T.Scene, low: boolean) {
   for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
   box(shell, [0, 3.4, (southEdge + northEdge) / 2], [3.3, 0.18, southEdge - northEdge], wall)
   wiring(shell, r)
+  roomServices(shell)
 
   const signs: [number, number, string, string, string][] = [
     [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],

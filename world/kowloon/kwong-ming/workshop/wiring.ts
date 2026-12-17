@@ -1,3 +1,4 @@
+import { cableEnds, trunkX, trunkY } from './end-runs'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -28,6 +29,7 @@ export function wiring(g: T.Group, r: () => number) {
   const steel = aged('#56594e')
   const jackets = ['#2e2c20', '#201e1a', '#3e3029', '#1b2625', '#716956']
   const supports = [-1.25, -0.28, 0.88, 1.25]
+  cableEnds(g, supports)
   for (let j = 0; j <= 8; j++) {
     const z = 8 - j * span
     for (const x of supports) {
@@ -44,8 +46,8 @@ export function wiring(g: T.Group, r: () => number) {
       const start = z + k * 0.038
       const end = z + r() * 0.36
       const mid = y + k * 0.025
-      wire(g, [[-1.5, 2.74, start], [-0.81, mid + r() * 0.065, start + r() * 0.15],
-        [0.5, mid - r() * 0.09, end - 0.12], [1.5, 2.74, end]],
+      wire(g, [[-trunkX, trunkY, start], [-0.81, mid + r() * 0.065, start + r() * 0.15],
+        [0.5, mid - r() * 0.09, end - 0.12], [trunkX, trunkY, end]],
         0.009 + 0.009 * r(), jackets[(i + k) % jackets.length])
     }
   }
@@ -58,6 +60,8 @@ export function wiring(g: T.Group, r: () => number) {
       const drift = (r() - 0.5) * (j % 2 ? 0.069 : 0.005)
       points.push([x + drift, 2.642 - offset, 8 - j * span / 2])
     }
+    points.unshift([x, 2.642, 8.44])
+    points.push([x, 2.642, -12.44])
     wire(g, points, 0.01 + r() * 0.006, jackets[i % jackets.length])
   }
 }
