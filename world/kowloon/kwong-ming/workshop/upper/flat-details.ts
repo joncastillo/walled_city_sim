@@ -15,21 +15,6 @@ function bedding(g: T.Group, y: number) {
     c.fillRect(0, 89, 256, 10)
     c.fillStyle = '#8f9b86'
     for (const row of [121, 130, 272]) c.fillRect(0, row, 256, 4)
-    c.fillStyle = '#995d43'
-    c.fillRect(0, 346, 256, 166)
-    c.fillStyle = '#c29468'
-    for (const [row, width] of [[352, 5], [369, 11], [395, 3], [468, 7]])
-      c.fillRect(0, row, 256, width)
-    c.fillStyle = '#704332'
-    c.fillRect(0, 426, 256, 19)
-    for (let i = 0; i < 36; i++) {
-      const x = r() * 256, row = 352 + r() * 160
-      const wear = c.createRadialGradient(x, row, 0, x, row, 12 + r() * 22)
-      wear.addColorStop(0, '#eac49a38')
-      wear.addColorStop(1, '#eac49a00')
-      c.fillStyle = wear
-      c.fillRect(0, 346, 256, 166)
-    }
     for (let i = 0; i < 12000; i++) {
       c.fillStyle = i % 2 ? '#f4dfb533' : '#30292229'
       c.fillRect(r() * 256, r() * 512, 1, 2 + r() * 4)
@@ -46,15 +31,48 @@ function bedding(g: T.Group, y: number) {
     const tuck = Math.max(0, (v - 0.86) / 0.14)
     const side = Math.max(0, (u - 0.47) / 0.03)
     const fold = 0.048 * Math.exp(-(((v - 0.18 + 0.034 * Math.sin(u * 7)) / 0.034) ** 2))
-    const throwFold = 0.058 * Math.exp(-(((v - 0.701 - 0.017 * Math.sin(u * 9)) / 0.043) ** 2))
+    const compression = 0.02 * Math.exp(-(((v - 0.72) / 0.14) ** 2))
     const hem = tuck * (0.015 * Math.sin(15 * u) + 0.008 * Math.cos(29 * u))
     p.setXYZ(i, -10.145 + 0.92 * u + 0.008 * Math.sin(39 * v + 6 * u),
-      y + 0.526 + 0.012 * crease + fold + throwFold + hem - Math.max(0.19 * tuck, 0.14 * side),
+      y + 0.526 + 0.012 * crease + fold - compression + hem - Math.max(0.19 * tuck, 0.14 * side),
       head + (-3.606 - head) * Math.sin(Math.min(1, v / 0.86) * Math.PI / 2) +
       0.009 * tuck * crease)
   }
   cover.computeVertexNormals()
   g.add(new T.Mesh(cover, new T.MeshStandardMaterial({ map, roughness: 0.97, side: T.DoubleSide })))
+  const throwMap = canvasMap(128, 128, c => {
+    c.fillStyle = '#995f49'
+    c.fillRect(0, 0, 128, 128)
+    for (const [row, height, color] of [
+      [7, 8, '#bb9167'], [18, 3, '#694638'], [51, 27, '#634b45'],
+      [56, 3, '#b08463'], [72, 2, '#ad805b'], [111, 8, '#c69b73'],
+    ] as const) {
+      c.fillStyle = color
+      c.fillRect(0, row, 128, height)
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 2 ? '#f3d5a438' : '#36272836'
+      c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1)
+    }
+  })
+  const throwGeometry = new T.PlaneGeometry(1, 1, 24, 20)
+  const cloth = throwGeometry.attributes.position
+  for (let i = 0; i < cloth.count; i++) {
+    const u = cloth.getX(i)
+    const v = 0.5 - cloth.getY(i)
+    const edge = 0.019 * Math.sin(13 * u) + 0.009 * Math.cos(26 * u)
+    const hang = Math.max(0, (v - 0.68) / 0.32)
+    const ridge = 0.054 * Math.exp(-(((v - 0.16 - 0.07 * Math.sin(6 * u)) / 0.10) ** 2))
+    cloth.setXYZ(i, -10.15 + (0.85 + 0.035 * v) * u + 0.017 * (1 - v),
+      y + 0.547 + ridge + 0.014 * Math.sin(21 * u + 6 * v) - hang * (0.15 + edge),
+      -4.25 + 0.65 * Math.sin(Math.min(1, v / 0.68) * Math.PI / 2) + 0.015 * hang +
+      edge * (1 - 0.8 * v))
+  }
+  throwGeometry.computeVertexNormals()
+  g.add(new T.Mesh(throwGeometry, new T.MeshStandardMaterial({
+    map: throwMap, roughness: 1, side: T.DoubleSide,
+  })))
+
   const pillow = new T.Mesh(new T.SphereGeometry(1, 24, 12),
     new T.MeshStandardMaterial({ color: '#d5c8a6', roughness: 1 }))
   pillow.scale.set(0.33, 0.075, 0.197)
