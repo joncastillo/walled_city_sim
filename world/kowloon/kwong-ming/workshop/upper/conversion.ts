@@ -1,44 +1,39 @@
 import { kitchenette } from './kitchen'
+import { loft } from './loft'
 import * as T from 'three'
 import { box, glow, light, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { extension, firstCeiling, firstY, opening, partition, secondCeiling, slabEnd } from './plan'
+import { extension, homeCeiling, homeY, opening, partition, loftCeiling } from './plan'
 
 export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concrete: T.Material) {
   const [a, b, c, d] = extension
   const t = partition
   const paint = wallFinish('paint', 23, '#c4c6a2', .45)
   const x = (a + b) / 2
-  const high = secondCeiling
+  const high = loftCeiling
   function panel(l: number, r: number, near: number, far: number, low: number, top: number, mat: T.Material = paint) {
     box(g, [(l + r) / 2, (low + top) / 2, (near + far) / 2], [r - l, top - low, far - near], mat)
   }
-  panel(a, b + t, c, d, firstY - .19, firstY, tile)
+  panel(a, b + t, c, d, homeY - .19, homeY, tile)
   panel(a, b, c, d, high, high + .17)
-  panel(a - t, a, c, d, firstY, high)
-  panel(a - t, b, c - t, c, firstY, high)
-  panel(a - t, b, d, d + t, firstCeiling, high)
-  panel(b, b + t, c, opening[0], firstY, high)
-  panel(b, b + t, opening[1], d, firstY, high)
-  panel(b, b + t, opening[0], opening[1], firstY + 2.13, high)
-  panel(b, b + t, opening[0], opening[1], firstY, firstY + .008, concrete)
-  panel(a, b, c, slabEnd, firstCeiling, firstCeiling + .32, concrete)
+  panel(a - t, a, c, d, homeY, high)
+  panel(a - t, b, c - t, c, homeY, high)
+  panel(a - t, b, d, d + t, homeCeiling, high)
+  panel(b, b + t, c, opening[0], homeY, high)
+  panel(b, b + t, opening[1], d, homeY, high)
+  panel(b, b + t, opening[0], opening[1], homeY + 2.13, high)
+  panel(b, b + t, opening[0], opening[1], homeY, homeY + .008, concrete)
+  loft(g,scene,concrete)
   const wood = '#634936'
   for (const edge of opening)
-    box(g, [b + t / 2, firstY + 1.07, edge], [t + .042, 2.14, .048], wood)
-  box(g, [b + t / 2, firstY + 2.13, (opening[0] + opening[1]) / 2], [t + .046, .082, 1.2], wood)
+    box(g, [b + t / 2, homeY + 1.07, edge], [t + .042, 2.14, .048], wood)
+  box(g, [b + t / 2, homeY + 2.13, (opening[0] + opening[1]) / 2], [t + .046, .082, 1.2], wood)
 
-  // The remaining strip of floor serves as overhead storage.
-  for (const [dx, h, color] of [[-.55,.38,'#956542'], [0,.47,'#b48f62'], [.53,.32,'#816d54']] as const) {
-    const y = firstCeiling + .32 + h / 2
-    box(g, [x + dx, y, c + .45], [.49, h, .55], color)
-    box(g, [x + dx, y, c + .727], [.059, h, .005], '#c09d67')
-    box(g, [x + dx + .13, y, c + .728], [.12, .075, .006], '#e1d7bb')
-  }
   kitchenette(g, scene)
   const z = -3.52
-  wire(g, [[a, high - .08, z], [x, high - .11, z], [x, 5.16, z]], .012, '#41382d')
-  rod(g, [x, 5.18, z], [x, 5.09, z], .14, '#445648', 24)
-  rod(g, [x, 5.09, z], [x, 5.05, z], .11, glow('#fff3cd', 2), 24)
-  light(scene, [x, 4.91, z], '#ffdeb0', 2.65, 3.35)
+  const lamp = homeY+2.23
+  wire(g, [[b, lamp, z], [x,lamp+.04,z], [x,lamp,z]], .012, '#41382d')
+  rod(g, [x, lamp, z], [x,lamp-.06,z], .14, '#445648', 24)
+  rod(g, [x, lamp-.06,z], [x,lamp-.08,z], .11, glow('#fff3cd', 2), 24)
+  light(scene, [x,lamp-.2,z], '#ffdeb0', 2.65, 3.35)
 }

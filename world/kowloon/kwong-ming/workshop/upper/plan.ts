@@ -12,6 +12,10 @@ export const nextFlight = {
 }
 export const secondY = firstY + nextFlight.steps * nextFlight.rise
 export const secondCeiling = 8
+export const homeY = secondY + (secondY-firstY)
+export const loftY = homeY + (secondY-firstY)
+export const homeCeiling = homeY + 2.4
+export const loftCeiling = loftY + 2.4
 export const hallEnd = -19.45
 
 export const flat: Footprint = [-10.72, -7.84, -5.72, hall[0]]
@@ -27,7 +31,7 @@ export const cabinet: Footprint = [-8.45, -7.93, -4.82, -3.49]
 export const table: Footprint = [-9.56, -8.48, -5.39, -4.65]
 export const hamper: Footprint = [-19.25, -18.68, 2.62, 3.22]
 export const washbench: Footprint = [-17.31, -16.82, 1.34, 3.35]
-export const secondBed: Footprint = [-12.49,-11.76,-4.37,-2.33]
+export const secondBed: Footprint = [-12.49,-11.76,-5.68,-3.79]
 export const counter: Footprint = [-11.25,-10.88,-4.38,-3.57]
 export const wardrobe: Footprint = [-8.35,-7.87,-3.41,-2.29]
 const toilet: Footprint[] = [
@@ -35,7 +39,7 @@ const toilet: Footprint[] = [
   [-12.5,-11.94,-5.45,-4.9],
   [-11.91,-11.62,-5.7,-5.41],
 ]
-const fixtures = [...toilet, secondBed, counter, wardrobe, bed, cabinet, table, hamper, washbench]
+const fixtures = [...toilet, counter, wardrobe, bed, cabinet, table, hamper, washbench]
 export const partition = 0.14
 export const jambLip = 0.006
 

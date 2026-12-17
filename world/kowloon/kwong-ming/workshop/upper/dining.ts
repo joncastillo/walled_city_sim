@@ -36,6 +36,7 @@ function television(g: T.Group, y: number) {
     0.006,
   )
   box(g, [-7.92, y + 0.61, -4.31], [0.055, 0.115, 0.08], '#cdc5ac')
+  box(g,[-7.965,y+.61,-4.31],[.044,.063,.058],'#38281c')
 }
 
 export function bowl(g: T.Group, x: number, y: number, z: number) {

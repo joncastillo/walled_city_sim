@@ -2,7 +2,8 @@ import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { trunkX, trunkY } from './end-runs'
-import { firstY, secondY, firstCeiling, secondCeiling } from './upper/plan'
+import { roof, roofShift } from './upper/ascent'
+import { homeY, homeCeiling, secondY, firstCeiling, secondCeiling } from './upper/plan'
 import { salon } from './salon'
 
 export function roomServices(g: T.Group) {
@@ -60,34 +61,14 @@ export function roomServices(g: T.Group) {
       supply(...points, [-16.84, top, z], [-16.84, top, 3.08], [-16.84, secondY + 1.21, 3.08])
     } else {
       route([...points, [-18.21, top + lift, z], [-18.21, top + lift, -0.72]])
-      route([
-        [-8, landing + lift, z],
-        [-8, landing + lift, -3.95],
-        [-9.15, landing + lift, -3.95],
-        [-9.15, firstCeiling, -3.95],
-      ])
-      route([
-        [-8, landing + lift, -3.95],
-        [-7.956, landing + lift, -4.31],
-        [-7.956, firstY + 1.43, -4.31],
-      ])
+      route([[-8,landing+lift,z],[-8,homeCeiling-.19,z],[-8,homeCeiling-.19,-3.95],
+        [-9.15,homeCeiling-.19,-3.95],[-9.15,homeCeiling,-3.95]])
+      route([[-8,homeCeiling-.19,-3.95],[-7.92,homeCeiling-.19,-4.31],[-7.92,homeY+1.43,-4.31]])
     }
   }
-  box(g, [-7.95, firstY + 1.44, -4.49], [0.055, 0.075, 0.067], conduit)
-  wire(
-    g,
-    [
-      [-8.03, firstY + 1, -4.52],
-      [-7.99, firstY + 0.91, -4.6],
-      [-7.984, firstY + 1.44, -4.49],
-    ],
-    0.005,
-  )
-  route(
-    [
-      [-7.96, firstY + 1.44, -4.49],
-      [-7.96, firstCeiling + 0.06, -4.49],
-    ],
-    0.006,
-  )
+  const mast = roofShift-40.52
+  route([[-8.034,homeY+1.04,-4.5],[-7.95,homeY+.96,-4.64],[-7.95,homeY+1.45,-4.69],
+    [-7.95,homeCeiling-.06,-4.69],[-7.95,homeCeiling-.06,-5.99],
+    [-7.95,roof.y+.66,-5.99],[mast,roof.y+.66,-5.99],[mast,roof.y+.92,-5.6],
+    [mast,roof.y+4.22,-5.6]],.006)
 }

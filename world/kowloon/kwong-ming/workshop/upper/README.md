@@ -28,8 +28,6 @@ of storeys, neighbouring facade and switchbacks around a shared spine
 are inferred. The street map does not establish this stair route.
 From 1/F continue west beyond the flat. Climb the east flight, turn on the half-landing and return up the west flight. Repeat to the roof. The laundry branches west on 2/F. Preview ?start=climb or ?start=rooftop.
 
-Mei lives in the fictional red-door flat on 1/F, one level above the lane. The downstairs family is separate. Use /?start=flat for the entrance or /?start=home for the interior.
+The compact map is fictional. Stockrooms occupy 1/F. The [cutaway](https://i.redd.it/yd4iutxspl7a1.jpg) places metalworking on lower floors. The [section](https://i.redd.it/2lqlnngndgad1.jpeg) informs the stacked stairs. The 2/F metal shop, bar and closed brothel have no verified address.
 
-Two small dwellings share the east hall on each floor from 1/F to 5/F. The count and footprints are illustrative. The tubular bunks and folding-table scale follow [Chan's account](https://www.thenewslens.com/article/98485). The window panels are scenic. Preview /?start=flats.
-
-Mei lives upstairs. Four sleepers, two bunks, food tins, a marked water drum, stove, sliding toilet panel and the exact lightwell are inferred. The family photograph supports crowded storage and shared meals.
+Mei lives behind the 3/F red door. Four berths span two rooms. Use the ladder near the kitchen to reach the sleeping loft. The bucket-fed sink, fridge, TV feed, private pan and shared hall toilet are inferred. Neighbours occupy 3/F to 5/F. Preview /?start=home or /?start=loft.

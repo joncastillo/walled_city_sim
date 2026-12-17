@@ -9,7 +9,7 @@ import sys
 LAYOUT = [
     ("laundry", "Continue connected upper landings toward the rooftop with collision and headroom."),
     ("flat", "Match room partitions, window openings and real sightlines into adjoining outdoor space."),
-    ("passage", "Match bends, side streets and connected entrances to the 1985 resident plan."),
+    ("passage", "Retain the compact north shortcut and avoid dead ends. Check entrances and daylight."),
     ("outside", "Align the walkable south exit with the upper floors and facade."),
     ("alley", "Connect documented rooms, stairs and shafts to the lanes."),
 ]

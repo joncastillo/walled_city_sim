@@ -152,7 +152,7 @@ def iterate(workspace):
         f"World layout pass {step+1}/6. {goal} "
         "Study the resident plan and existing navigation. Connect the world from ground through "
         "upper floors to roofs, with real window sightlines. Advance one traversable section per pass. "
-        "Match maps where legible. Document inferred placement in the location README. Skip if blocked. "
+        "Preserve the fictional compact map, commercial 2/F and 3/F home. Document inferred placement in the location README. Skip if blocked. "
         "The street plan cannot establish upper floor layouts. For inferred studies cite the "
         "documented building form and report the actual walk check with x,z and elevations "
         "at both ends and each turn. "

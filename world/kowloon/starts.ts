@@ -1,6 +1,6 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
-import { flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
+import { homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
 import { laneStart } from './kwong-ming/workshop/map'
 import { shop, street } from './south/walk/plan'
 
@@ -9,7 +9,14 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
-  flats: { x: -11.765, z: .72, yaw: Math.PI, pitch: .085 },
+  bar: { x:-8.45,z:.84,y:secondY,yaw:Math.PI },
+  metal: { x:-11.77,z:.83,y:secondY,yaw:Math.PI },
+  kitchen: { x:-11.54,z:-3.25,y:homeY,yaw:-.61 },
+  loft: { x:-11.33,z:-3.29,y:loftY,yaw:.39 },
+  ladder: { x:-11.41,z:-3.82,y:homeY,yaw:2.37,pitch:-.49 },
+  trades: { x:-12.12,z:-1.03,y:secondY,yaw:-1.93 },
+  shared: { x:-8.19,z:-1.07,y:homeY,yaw:-Math.PI/2 },
+  flats: { y:homeY, x: -11.765, z: .72, yaw: Math.PI, pitch: .085 },
   climb: { x: -13.78, z: -1.1, yaw: 0 },
   road: { x: gate.x - 2.4, z: gate.z - 8.2, yaw: -2.42 },
   northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },
@@ -21,15 +28,15 @@ export const starts = {
   delivery: { x: 13.38, z: 9.13, yaw: -2.93 },
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
-  conversion: { x: -10.14, z: -2.91, yaw: Math.PI / 2 },
-  bedside: { x: -9.18, z: -3.24, yaw: .62 },
+  conversion: { y:homeY, x: -10.14, z: -2.91, yaw: Math.PI / 2 },
+  bedside: { y:homeY, x: -9.18, z: -3.24, yaw: .62 },
   neighbours: { x: 2.74, z: laneStart, yaw: Math.PI + .49 },
-  washroom: { x: -11.47, z: -4.87, yaw: .76, pitch: .42 },
+  washroom: { y:homeY, x: -11.47, z: -4.87, yaw: .76, pitch: .42 },
   threshold: { x: .22, z: 6.49, yaw: Math.PI },
   water: { x: -1, z: 6.5, yaw: Math.PI + .45 },
-  home: { x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },
+  home: { y:homeY, x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },
   neighbour: { x: 0, z: laneStart, yaw: Math.PI },
-  flat: { x: middle(flatDoor), z: middle(hall), yaw: 0 },
+  flat: { y:homeY, x: middle(flatDoor), z: middle(hall), yaw: 0 },
   laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
   landing: { x: -8.3, z: middle(hall), yaw: Math.PI / 2 },
 }

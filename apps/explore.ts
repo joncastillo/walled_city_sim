@@ -1,3 +1,4 @@
+import { ladder } from '../world/kowloon/kwong-ming/workshop/upper/loft-plan'
 import { roofPlay } from '../world/kowloon/kwong-ming/workshop/upper/roof-play'
 import { roof } from '../world/kowloon/kwong-ming/workshop/upper/ascent'
 import { frontage } from '../world/kowloon/south/frontage'
@@ -76,7 +77,7 @@ export async function explore(
     }
     const { direction, yaw, pitch, running } = input(dt)
     const climbing = isClimbing(pos.x, pos.z)
-    const pace = climbing ? 1.04 : 1.82
+    const pace = ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y)) pos.x += step.x
@@ -95,7 +96,7 @@ export async function explore(
       route.textContent = hint
       route.hidden = !hint
     }
-    goal(pos.x, pos.z, atHome(pos.x, pos.z))
+    goal(pos.x, pos.z, atHome(pos.x, pos.z, pos.y))
     updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))

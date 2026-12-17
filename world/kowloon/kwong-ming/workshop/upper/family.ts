@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, paint } from '../../../../../engine/objects'
-import { bed, secondBed } from './plan'
+import { bed, secondBed, loftY } from './plan'
 import { bedding } from './flat-details'
 import { storage } from './storage'
 
-export function family(g: T.Group, y: number) {
+export function family(g: T.Group, floor: number) {
   const frame = '#713c30'
   for (const site of [bed, secondBed]) {
+    const y = site === bed ? floor : loftY
     const [a,b,c,d] = site
     const x = (a+b)/2, z = (c+d)/2
     const width = b-a
@@ -19,8 +20,9 @@ export function family(g: T.Group, y: number) {
       box(g,[x,y+lift+.055,z],[width-.06,.11,d-c-.085],'#cec19e')
       const quilt = new T.Group()
       bedding(quilt,-.39)
+      quilt.scale.z = (d-c)/2.02
       quilt.scale.x = (width-.045)/.95
-      quilt.position.set(x+10.145*quilt.scale.x,y+lift,z+4.58)
+      quilt.position.set(x+10.145*quilt.scale.x,y+lift,z+4.58*quilt.scale.z)
       quilt.traverse(o => {
         if (o instanceof T.Mesh && o.material.map)
           o.material.color.set(site === bed ? '#f7d3b3' : lift > 1 ? '#b1d4d2' : '#f5b1ab')
@@ -33,6 +35,7 @@ export function family(g: T.Group, y: number) {
     for (let i=1;i<=4;i++)
       rod(g,[edge,y+i*.29,d-.42],[edge,y+i*.29,d-.025],.015,frame)
   }
+  const y = floor
   storage(g,y)
   const wood = '#67442e'
   for (const z of [-3.38,-2.32]) box(g,[-8.1,y+.96,z],[.46,1.92,.036],wood)

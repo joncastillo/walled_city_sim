@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, light, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { firstY, flat, laundry, partition, secondY } from './plan'
+import { homeY, flat, laundry, partition, secondY } from './plan'
 
 export function lightwells(group: T.Group, scene: T.Scene) {
   const concrete = wallFinish('plaster', 38, '#b8b8a5')
@@ -10,7 +10,7 @@ export function lightwells(group: T.Group, scene: T.Scene) {
   const drain = aged('#635c4e')
   const sill = aged('#5e695f')
   for (const spec of [
-    { side: -1, wall: flat[2] - partition, x: -9.28, low: firstY, width: 3.14, depth: 1.85, warm: true },
+    { side: -1, wall: flat[2] - partition, x: -9.28, low: homeY, width: 3.14, depth: 1.85, warm: true },
     { side: 1, wall: laundry[3] + partition, x: -18.05, low: secondY, width: 2.98, depth: 2.01, warm: false },
   ]) {
     const { side, wall, x, low, width, depth, warm } = spec

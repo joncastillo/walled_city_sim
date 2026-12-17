@@ -1,16 +1,14 @@
 import * as T from 'three'
 import { box, rod, wire, light } from '../../../../engine/objects'
-import { firstY } from './upper/plan'
+import { homeY } from './upper/plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 export function washroom(parent: T.Group, scene: T.Scene) {
   const g = new T.Group()
-  g.position.y = firstY
+  g.position.y = homeY
   parent.add(g)
   const tile = wallFinish('tile', 53, '#abae94')
   const metal = '#716350'
-  const ceramic = '#cdc6ad'
-  const porcelain = new T.MeshLambertMaterial({ color: ceramic })
   const pan = { left:-12.5, right:-11.94, front:-5.45, back:-4.9 }
   const bucket = { left:-11.91, right:-11.62, front:-5.7, back:-5.41 }
   box(g,[-11.695,.005,-5.13],[1.665,.01,1.17],tile)
@@ -19,24 +17,10 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   box(g,[-12.14,1.04,-4.55],[.76,2.08,.024],'#536457')
   rod(g,[-12.51,2.106,-4.555],[-10.88,2.106,-4.555],.015,metal)
   rod(g,[-11.84,1,-4.57],[-11.84,1.19,-4.57],.012,metal)
-  light(scene,[-11.62,firstY+1.94,-5.21],'#e1dfbd',1.8,1.9)
+  light(scene,[-11.62,homeY+1.94,-5.21],'#e1dfbd',1.8,1.9)
   const x = (pan.left + pan.right) / 2
   const z = (pan.front + pan.back) / 2
-  box(g, [x, 0.034, z], [pan.right - pan.left, 0.068, pan.back - pan.front], ceramic)
-  const rim = new T.Mesh(new T.TorusGeometry(0.158, 0.019, 10, 32), porcelain)
-  rim.position.set(x, 0.082, z)
-  rim.scale.set(1.28, 0.7, 1)
-  rim.rotation.x = -Math.PI / 2
-  g.add(rim)
-  const drain = new T.Mesh(new T.CircleGeometry(0.153, 32), new T.MeshLambertMaterial({ color: '#383a32' }))
-  drain.position.set(x, 0.071, z)
-  drain.rotation.x = -Math.PI / 2
-  drain.scale.set(1.27, 0.69, 1)
-  g.add(drain)
-  for (const dz of [-0.205, 0.205])
-    for (let i = -5; i <= 5; i++)
-      box(g, [x + i * 0.035, 0.073, z + dz], [0.014, 0.01, 0.101], '#8c856f')
-
+  squatPan(g,x,z)
   const bx = (bucket.left + bucket.right) / 2
   const bz = (bucket.front + bucket.back) / 2
   const pail = new T.Mesh(new T.CylinderGeometry(0.121, 0.085, 0.225, 18, 1, true),
@@ -45,5 +29,25 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   g.add(pail)
   rod(g, [bx, 0.151, bz], [bx, 0.155, bz], 0.104, '#5c695c', 18)
   wire(g, [[bx - 0.11, 0.212, bz], [bx, 0.33, bz + 0.025], [bx + 0.11, 0.212, bz]], 0.008, metal)
+
+}
+
+export function squatPan(g: T.Group,x: number,z: number) {
+  const ceramic = '#cdc6ad'
+  const porcelain = new T.MeshLambertMaterial({ color: ceramic })
+  box(g, [x, 0.009, z], [.56, .018, .55], ceramic)
+  const rim = new T.Mesh(new T.TorusGeometry(0.158, 0.019, 10, 32), porcelain)
+  rim.position.set(x, 0.025, z)
+  rim.scale.set(1.28, 0.7, 1)
+  rim.rotation.x = -Math.PI / 2
+  g.add(rim)
+  const drain = new T.Mesh(new T.CircleGeometry(0.153, 32), new T.MeshLambertMaterial({ color: '#383a32' }))
+  drain.position.set(x, 0.019, z)
+  drain.rotation.x = -Math.PI / 2
+  drain.scale.set(1.27, 0.69, 1)
+  g.add(drain)
+  for (const dz of [-0.205, 0.205])
+    for (let i = -5; i <= 5; i++)
+      box(g, [x + i * 0.035, 0.022, z + dz], [0.014, 0.01, 0.101], '#8c856f')
 
 }

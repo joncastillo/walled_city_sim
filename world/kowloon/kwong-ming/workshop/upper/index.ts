@@ -1,3 +1,5 @@
+import { homeY, homeCeiling } from './plan'
+import { closedFrontage, sharedToilet } from './business'
 import { panelDoor } from '../../../../../components/architecture/panel-door'
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../../engine/objects'
@@ -79,15 +81,19 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   households(g, concrete, plaster)
   for (let i=0; i<5; i++)
     light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
-  doorway(start, entry, hall[0] - partition, firstY, firstCeiling, flatDoor)
+  longWall(start, entry, hall[0]-partition, firstY, firstCeiling)
+  closedFrontage(g)
+  light(scene,[-6.69,homeY+2,-1.1],"#dce5ce",2.4,2.5)
+  sharedToilet(g,plaster)
+  doorway(start, entry, hall[0] - partition, homeY, homeCeiling, flatDoor)
   const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
-  leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, firstY, hall[0] + .063)
+  leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, homeY, hall[0] + .063)
   g.add(leaf)
-  surface(flat, firstY, firstCeiling, flatTile)
-  volume([flat[1], flat[1] + partition, flat[2], hall[0] - partition], firstY, firstCeiling, plaster)
+  surface(flat, homeY, homeCeiling, flatTile)
+  volume([flat[1], flat[1] + partition, flat[2], hall[0] - partition], homeY, homeCeiling, plaster)
   conversion(g, scene, flatTile, concrete)
   windowWall(flat[0] - partition, flat[1] + partition, flat[2] - partition,
-    firstY, firstCeiling, -9.37, -8.19, 0.91, 1.04, true)
+    homeY, homeCeiling, -9.37, -8.19, 0.91, 1.04, true)
 
   volume([hallEnd-partition, hallEnd, ...hall], secondY, secondCeiling, plaster)
   surface([hallEnd, end, ...hall], secondY, secondCeiling, concrete)
@@ -117,7 +123,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   const number = enamel('2 / F', 0.51, 0.22, '#beb79a', '#2d3e39', 0.7)
   number.position.set(-16.77, secondY + 1.92, hall[0] + 0.02)
   g.add(number)
-  flatFurniture(g, scene, firstCeiling)
+  flatFurniture(g, scene, homeCeiling)
   laundryFurniture(g)
   lightwells(g, scene)
 }

@@ -5,7 +5,7 @@ import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley } from './kwong-ming/workshop/plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
-import { hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
+import { homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
 import { outsideAt, street } from './south/walk/plan'
 
 export { ceilingAt, isClimbing }
@@ -14,8 +14,8 @@ export function elevation(x: number, z: number, y?: number) {
   return laneHeight(x,z) || stairHeight(x,z,y)
 }
 
-export function atHome(x: number, z: number) {
-  return z < hall[0] - partition && inUpperRoom(x, z, 0)
+export function atHome(x: number, z: number, y = homeY) {
+  return x > -12.54 && x < -7.8 && y >= homeY-.1 && y <= loftY+.1 && z < hall[0]-partition && z > -5.72
 }
 
 const routes = [inAlley,  insideSalon, outsideAt, northAt]
@@ -33,10 +33,13 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   }
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
+    if (z>hall[1] && level===0) return 'Stockroom'
+    if (z>hall[1] && level===1) return x < -10.11 ? 'Metal workshop' : 'Bar'
     if (z > hall[1]) return 'Neighbouring flat ' + (level+1) + '/F'
     if (level > 0) return (level+1) + ' / F'
   }
-  if (atHome(x, z)) return "Mei's home"
+  if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
+  if (x>=-7.42 && Math.abs(y-homeY)<.1 && z<hall[1]) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
   if (inStair(x, z, 0, y)) {

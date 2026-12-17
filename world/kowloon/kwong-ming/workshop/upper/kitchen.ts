@@ -1,8 +1,9 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { washroom } from '../washroom'
-import { firstY, counter } from './plan'
+import { homeY, counter } from './plan'
 
 export function kitchenette(parent: T.Group, scene: T.Scene) {
   washroom(parent,scene)
@@ -12,7 +13,7 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   const steel = aged('#857e6d')
   const g = new T.Group()
   parent.add(g)
-  g.position.y = firstY
+  g.position.y = homeY
   for (const end of [c+.02,d-.02]) box(g,[x,.42,end],[b-a,.84,.034],wood)
   for (const h of [.065,.83,1.61,1.98]) box(g,[x,h,z],[b-a-.009,.035,d-c-.079],wood)
   for (let i=0;i<6;i++) {
@@ -30,13 +31,22 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   g.add(wok)
   rod(g,[x,1.075,pot+.164],[x,1.14,pot+.33],.014,'#422b1d')
   const tap = d-.208
-  rod(g,[x,.086,tap],[x,.654,tap],.156,'#356975',32)
-  for (const h of [.13,.57,.656]) rod(g,[x,h,tap],[x,h+.023,tap],.162,'#294f59',32)
-  rod(g,[x,.245,tap],[a-.038,.245,tap],.019,steel)
-  rod(g,[a-.033,.26,tap],[a-.033,.196,tap],.018,steel)
-  for (let i=0;i<5;i++) box(g,[x-.156,.32+.048*i,tap],[.006,.008,.057],'#e7d5ac')
-  rod(g,[x,.85,tap],[x,.96,tap],.081,'#d9cfb4',22)
-  wire(g,[[x,.94,tap+.076],[x,.964,tap+.118],[x,.89,tap+.118],[x,.88,tap+.076]],.007,'#d9cfb4')
-  rod(g,[x,.086,pot],[x,.413,pot],.145,'#c5b079',24)
-  rod(g,[x,.414,pot],[x,.438,pot],.15,steel,24)
+  const fridge = new T.Mesh(new RoundedBoxGeometry(.354,.685,.67,3,.023),
+    new T.MeshPhongMaterial({ color:'#c6bf98',shininess:28 }))
+  fridge.position.set(x,.433,z)
+  g.add(fridge)
+  box(g,[a-.003,.43,z],[.031,.659,.646],'#adb598')
+  rod(g,[a-.036,.42,z+.24],[a-.036,.68,z+.24],.017,steel)
+  const sink = new T.Mesh(new T.LatheGeometry([[0,.853],[.105,.853],[.154,.956],[.162,.968],
+    [.155,.976],[.145,.966],[.1,.865],[0,.865]].map(([r,y])=>new T.Vector2(r,y)),32),steel)
+  sink.position.set(x,0,tap)
+  g.add(sink)
+  rod(g,[x,.866,tap],[x,.87,tap],.021,'#29221e',14)
+  box(g,[x,1.236,tap],[.306,.026,.32],wood)
+  rod(g,[x,1.249,tap],[x,1.521,tap],.131,'#426563',28)
+  rod(g,[x,1.52,tap],[x,1.534,tap],.14,'#234f4b',28)
+  wire(g,[[x,1.47,tap-.132],[x-.134,1.381,tap],[x,1.47,tap+.132]],.006,steel)
+  for(let i=0;i<4;i++) box(g,[x-.132,1.29+.05*i,tap],[.006,.009,.052],'#d2caa1')
+  wire(g,[[x-.11,1.28,tap],[a+.02,1.23,tap],[a+.02,1.15,tap],[x,1.11,tap],[x,1.058,tap]],.012,steel)
+  rod(g,[x,1.106,tap-.042],[x,1.106,tap+.042],.01,'#972d1c')
 }

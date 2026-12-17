@@ -27,6 +27,7 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   const room = household(level, x < rowStart+roomWidth ? 0 : 1)
   if (z >= hall[1]-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
   if (z < roomFront+r || z >= roomBack-r || Math.abs(x-room.x) >= roomWidth/2-.075-r) return false
+  if (level<2) return z < 2.45-r && (level===0 || x < room.x+.39-r || x < rowStart+roomWidth)
   if (Math.abs(x-room.bed)<.44+r && z>1.19-r && z<3.22+r) return false
   return !(Math.abs(x-room.desk)<.48+r && z>2.7-r)
 }

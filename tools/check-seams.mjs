@@ -37,12 +37,9 @@ try {
     walk(-6.2, -5.02, -6.2, -1.1, 'First floor')
     walk(-6.2, -1.1, -13.7, -1.1, '1 / F')
     if (openAt(-5.04, -1.1)) throw Error('Open stair divider')
-    walk(-9.35, -1.1, -9.35, -4, "Mei's home")
-    walk(-9.35, -2.9, -11.5, -2.9, "Mei's home")
-    walk(-11.5, -2.9, -11.5, -5.04, "Mei's home")
     walk(-18, -1.1, -18, 2, 'Laundry')
     const { elevation, ceilingAt, atHome } = await import('/world/kowloon/navigation.ts')
-    if (atHome(0,10) || !atHome(-9.35,-3)) throw Error('Incorrect delivery address')
+    if (atHome(0,10) || atHome(-9.35,-3,2.88) || !atHome(-9.35,-3,8.32)) throw Error('Incorrect delivery address')
     let y = 2.88, x = -13.7, z = -1.1
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
@@ -64,6 +61,27 @@ try {
         traverse(door,2)
         if (Math.abs(y-2.88-level*pitch)>.01) throw Error('Wrong household elevation')
         traverse(door,-1.1)
+      }
+      if (level===2) {
+        traverse(-6.91,-1.1)
+        traverse(-9.35,-1.1)
+        traverse(-9.35,-4)
+        traverse(-9.35,-2.9)
+        traverse(-11.5,-2.9)
+        traverse(-11.5,-5.04)
+        traverse(-11.5,-3.95)
+        traverse(-12.12,-3.95)
+        traverse(-12.12,-2.59)
+        traverse(-11.43,-2.59)
+        traverse(-11.43,-4.22)
+        if (Math.abs(y-11.04)>.01) throw Error('Loft height')
+        traverse(-11.43,-2.59)
+        traverse(-12.12,-2.59)
+        traverse(-12.12,-3.95)
+        traverse(-11.5,-3.95)
+        traverse(-11.5,-2.9)
+        traverse(-9.35,-2.9)
+        traverse(-9.35,-1.1)
       }
       traverse(-13.7,-1.1)
     }

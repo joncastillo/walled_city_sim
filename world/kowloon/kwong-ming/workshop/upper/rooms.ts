@@ -4,7 +4,7 @@ import * as T from 'three'
 import { flatDetails } from './flat-details'
 import { box, glow, light, rod, type XYZ } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
-import { bed, cabinet, firstY, hamper, secondY, table, washbench, type Footprint } from './plan'
+import { bed, cabinet, homeY, hamper, secondY, table, washbench, type Footprint } from './plan'
 
 function furnishing(g: T.Group, site: Footprint, floor: number, lift: number, height: number, finish: string) {
   const [a, b, c, d] = site
@@ -25,7 +25,7 @@ function pendant(g: T.Group, scene: T.Scene, [x, y, z]: XYZ, ceiling: number) {
 }
 
 export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
-  const y = firstY
+  const y = homeY
   const timber = '#685044'
   const edge = '#46372c'
   tableLegs(g, bed, y, 0.34, edge)
