@@ -1,9 +1,13 @@
 import { bedding } from './bedding'
+import { wallFan } from '../../../../../components/household/wall-fan'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 
 export function flatDetails(g: T.Group, y: number) {
   bedding(g)
+  const fan = wallFan()
+  fan.position.set(-9.76, y + 1.64, -5.72)
+  g.add(fan)
   for (const [x, z, color] of [[-8.25, -4.28, '#9e835e'], [-8.18, -3.99, '#b5aa8e'], [-8.22, -3.8, '#6d7d76']] as const) {
     const bundle = new T.Mesh(new T.SphereGeometry(1, 12, 8), new T.MeshStandardMaterial({ color, roughness: 1 }))
     bundle.scale.set(0.12, 0.08, 0.14)
