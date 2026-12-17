@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 
-VIEWS = ["alley", "passage", "road", "flat", "barber", "workshop", "outside", "shop",
+VIEWS = ["alley", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
          "stair", "laundry", "flight"]
 
 

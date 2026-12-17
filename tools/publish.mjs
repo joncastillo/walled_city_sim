@@ -40,10 +40,10 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css))$/
   const report =
-    /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|outside|laundry)-(before|after)\.(jpg|png))$/
+    /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001|plastered_wall)\/(Diffuse|nor_gl|Rough)\.jpg$/
   const walls = /^surfaces\/(peeling_painted_wall|dirty_tiles|painted_metal_shutter)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
-  const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|outside|laundry|passage|shop)\.(jpg|png)$/
+  const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop)\.(jpg|png)$/
   if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || report.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }

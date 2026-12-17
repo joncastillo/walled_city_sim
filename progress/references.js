@@ -39,7 +39,7 @@ export const photos = [
     source: 'https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/',
   },
   {
-    view: 'flat', title: 'A family interior', credit: 'Greg Girard and Ian Lambot', year: 'Undated',
+    view: 'bedside', title: 'A family interior', credit: 'Greg Girard and Ian Lambot', year: 'Undated',
     note: 'A wall fan, stored bedding, hanging bags and a table shared at mealtime.',
     src: 'https://landscapestories.net/content/1-archive/2017/026-habitare/projects/02-greg-girard/11-greg-girard.jpg',
     source: 'https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard',
