@@ -27,6 +27,12 @@
   Lo Yan Street. This supports schoolchildren living inside. Independent
   student rentals remain unverified.
   https://www.thenewslens.com/article/98486
+- The same resident recalls a rented second-floor home near Lung Chun
+  Avenue and Lo Yan Street, after a move around 1986. The stair had a
+  pharmacy on the left, a dentist with teeth and casts in a glass display
+  on the right and a public tap outside. Verify orientation and house
+  number before assigning a frontage. The family used a folding table.
+  https://www.thenewslens.com/article/98485
 - A 2017 interview describes a purchased flat in Tung Sing Building by
   Lung Shing Road, about 400 sq ft with two bedrooms, dining room, kitchen
   and toilet. The family's earlier rented room was in Wan Chai.
