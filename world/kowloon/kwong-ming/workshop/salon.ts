@@ -9,6 +9,9 @@ export const salon = {
   enabled: new URLSearchParams(location.search).get('salon') !== 'off',
 }
 
+export const barberSpot = {x:-2.63,z:1.94,radius:.185}
+
 export function insideSalon(x: number, z: number, r: number) {
+  if(Math.hypot(x-barberSpot.x,z-barberSpot.z)<barberSpot.radius+r)return false
   return salon.enabled && !salon.closed && walkable(x - salon.x, z - salon.z, r, salon.advance)
 }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { profile } from './profile'
+import { profile } from '../profile'
 import { rod } from '../../../engine/objects'
 
 export function sneakers(foot:T.Group){

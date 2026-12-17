@@ -1,3 +1,4 @@
+import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { bounceControls } from './bounce-controls'
 import { lightFromShops, setShopBounce } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadWaterCan } from '../components/household/water-can'
@@ -76,6 +77,7 @@ export async function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
+  const attend=staff(scene,shade)
   const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
@@ -92,6 +94,7 @@ export async function explore(
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
+    attend(time,dt,pos)
     drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)

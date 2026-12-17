@@ -1,5 +1,5 @@
 import { satchel } from './satchel'
-import { profile } from './profile'
+import { profile } from '../profile'
 import * as T from 'three'
 import { sneakers } from './sneakers'
 import { paint, rod, wire, type XYZ } from '../../../engine/objects'
