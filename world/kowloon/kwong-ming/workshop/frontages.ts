@@ -1,7 +1,7 @@
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
-import { fixtures } from './plan'
+import { fixtures, projections } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from './provisions'
 import { gate } from '../../studies/hairdresser/gate'
@@ -56,14 +56,20 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   warning.rotateZ(.035)
   g.add(warning)
 
-  rollerShutter(g, -1, 5.39, 2.38, 2.42, shutter)
-  rollerShutter(g, 1, -5.66, 2.1, 2.34, shutter)
+  const returnWall=wallFinish('exterior',38,'#928b79',.86)
+  projections.forEach(({side,z,width,depth,height},i)=>{
+    const bay = new T.Group()
+    bay.position.x=-side*depth
+    g.add(bay)
+    const x=side*(1.5-depth/2)
+    for(const end of [-1,1])
+      box(g,[x,1.57,z+end*(width/2+.031)],[depth,3.14,.062],returnWall)
+    box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
+    box(g,[x,.039,z],[depth,.078,width-.009],patched)
+    if(i<2) rollerShutter(bay,side,z,height,width,shutter)
+    else barredDoor(bay,side,z,width,i-2)
+  })
   provisions(g,washed,patched)
-  const gates = [
-    [-1, -4.58, 1.08],
-    [1, 5.61, 1.43],
-  ]
-  for (const [index, [side, z, width]] of gates.entries()) barredDoor(g, side, z, width, index)
   const number = enamel('1 / F', 0.74, 0.22, '#e0d6ae', '#2b3432', 0.6)
   number.position.set(-1.46, 2.83, -1.1)
   number.rotation.y = Math.PI / 2

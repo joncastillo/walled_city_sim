@@ -24,7 +24,7 @@ export const trunkY = 2.7
 export function cableEnds(g: T.Group, supports: number[]) {
   const steel = aged('#665e4d')
   const jacket = aged('#3c423c')
-  for (const side of [-1, 1]) {
+  for (const side of [-1]) {
     const x = side * trunkX
     rod(g, [x, trunkY, laneEnd - 0.44], [x, trunkY, laneStart + 0.44], 0.033, jacket)
     for (let z = laneEnd + 0.65; z < laneStart; z += 1.7) {

@@ -1,4 +1,11 @@
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
+export const projections = [
+  {side:-1,z:5.39,width:2.42,depth:.46,height:2.38},
+  {side:1,z:-5.66,width:2.34,depth:.52,height:2.1},
+  {side:-1,z:-4.58,width:1.08,depth:.35,height:2.2},
+  {side:1,z:5.61,width:1.43,depth:.4,height:2.2},
+]
+
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
   [4.57, 5.46, -5.3, -1.66],
@@ -9,6 +16,11 @@ export const fixtures = [
   [-1.5,-.7,-10.65,-7.08],
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],
+  [1.59,2.56,0,.2],
+  ...projections.map(({side,z,width,depth})=>{
+    const edge = side*(1.28-depth)
+    return [Math.min(side*1.5,edge),Math.max(side*1.5,edge),z-width/2-.06,z+width/2+.06]
+  }),
 ]
 
 export function inAlley(x: number, z: number, r: number) {

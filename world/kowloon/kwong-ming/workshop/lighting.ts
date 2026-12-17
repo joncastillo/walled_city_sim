@@ -6,8 +6,8 @@ export const neonEnabled = new URLSearchParams(location.search).get('neon') !== 
 
 export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
   const lamps: [number, number, number][] = [
-    [0.64, 5.02, .92],
-    [0.76, -6.96, .84],
+    [0.34, 5.02, .92],
+    [0.38, -6.96, .84],
   ]
   for (const [x, z, power] of lamps) {
     box(shell, [x, 2.585, z], [0.23, 0.12, 1.28], '#353b35')
@@ -34,6 +34,6 @@ export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
     lamp.shadow.needsUpdate = true
     scene.add(lamp, lamp.target)
   }
-  key([0.64, 2.42, 5.02], [0.2, 0.05, 3.17], '#d3fff5', 2.4)
+  key([0.34, 2.42, 5.02], [0.2, 0.05, 3.17], '#d3fff5', 2.4)
   key([3.59, 2.09, -4.38], [-0.8, 0.08, -2.84], '#ffe3b3', 4.8)
 }

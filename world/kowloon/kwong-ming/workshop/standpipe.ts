@@ -46,7 +46,7 @@ export function standpipe(shell: T.Group, z: number) {
     const depth = -.06 - rng()*.21
     wire(g,[[x,3.18,depth],[x-.06,bottom+.21,depth],[x-.21,bottom,depth],
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
-      [x*.4,2.57+rng()*.38,-.75],[1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5])
+      [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5])
   }
   for(const [x,z,angle] of [[1.18,-.309,.21],[.54,.235,-.28],[1.37,.46,.84]]){
     const can=waterCan()

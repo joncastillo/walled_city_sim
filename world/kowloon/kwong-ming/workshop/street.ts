@@ -80,19 +80,19 @@ export function street(scene: T.Scene, low: boolean) {
     if (baked) salonKey(scene)
   }
   for (const side of [-1, 1]) {
-    const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
+    const runs = side === 1 ? [4.72, 2.34, -4.2, -7.42] : [4.02, 0.15, -5.29, -9.95]
     for (const z of runs) {
       box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
       const drain = riser(3.345, z > 2 ? '#875031' : '#645b49', z)
       drain.position.set(side * 1.33, -.015, z)
       if (side === 1) drain.rotation.y = Math.PI
       shell.add(drain)
-      if (z === -5.23 || z === 5 || z === -4.2) {
+      if (z === -5.29 || z === 4.72 || z === -4.2) {
         electrical(shell, side, z)
         feeds(shell, side, z)
       }
     }
-    for (let i = 0; i < (side === 1 ? 5 : 3); i++) {
+    if (side<0) for (let i = 0; i < 3; i++) {
       const radius = 0.04 + 0.012 * (i % 3)
       const finish = [rust, iron, '#78776a'][i % 3]
       const p = pipe(20, radius, finish)

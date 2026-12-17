@@ -81,7 +81,7 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   const w = width / 2, h = height / 2
   const edge = wall * (w + .015)
   const feedX = wall * (trunkX - 1.086)
-  const feedY = h + trunkY - 2.83
+  const feedY = h + (jade ? 2.395 : trunkY) - 2.525
   const socket = h - .27
   box(sign, [edge, socket, 0], [.052, .106, .082], steel)
   wire(sign, [[edge, socket, 0], [feedX, socket - .036, .033],
