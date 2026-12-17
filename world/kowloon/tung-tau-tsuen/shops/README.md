@@ -5,3 +5,5 @@
 The gate alignment, business names and locations, stall inventory and estate massing are illustrative. The photograph is a visual reference. Textures and signs are drawn procedurally.
 
 The gate is at local (0, 0, 0), with a 2.26 m opening. The road runs along X, the photographed frontage faces -Z, and the walking study extends to the far pavement.
+
+The parked urban taxi is an illustrative addition. Its exact location and model are unverified.

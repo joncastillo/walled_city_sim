@@ -3,7 +3,8 @@ import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap, worn } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
-import { railings, road, stalls } from './plan'
+import { parked, railings, road, stalls } from './plan'
+import { taxi } from '../../../../components/vehicles/taxi'
 
 function asphalt() {
   const r = random(17)
@@ -30,6 +31,23 @@ function asphalt() {
 }
 
 export function roadside(g: T.Group, _scene: T.Scene) {
+  const cab = taxi()
+  cab.position.set(parked.x, 0, parked.z)
+  cab.rotation.y = Math.PI
+  g.add(cab)
+  const shade = canvasMap(128, 64, (c) => {
+    c.scale(2, 1)
+    const fade = c.createRadialGradient(32, 32, 9, 32, 32, 32)
+    fade.addColorStop(0, '#130f0be8')
+    fade.addColorStop(1, '#130f0b00')
+    c.fillStyle = fade
+    c.fillRect(0, 0, 64, 64)
+  })
+  const contact = new T.Mesh(new T.PlaneGeometry(5.95, 2.95),
+    new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }))
+  contact.rotation.x = -Math.PI / 2
+  contact.position.set(parked.x, 0.004, parked.z)
+  g.add(contact)
   const { curb, farCurb, farWalk } = road
   const slabs = worn('paving', 91)
   slabs.map!.repeat.set(15, 1.2)
