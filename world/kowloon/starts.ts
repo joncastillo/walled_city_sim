@@ -18,6 +18,7 @@ export const starts = {
   steps: { x: -.13, z: -5.65, yaw: 0 },
   salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
+  delivery: { x: 13.38, z: 9.13, yaw: -2.93 },
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
   conversion: { x: -10.14, z: -2.91, yaw: Math.PI / 2 },

@@ -12,6 +12,7 @@ export const streetFurniture = [
   { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
   { west: 21.4, east: 22.24, north: 5.17, south: 5.83 },
   cycleParking,
+  { west: 13.96, east: 14.87, north: 11.05, south: 11.87 },
 ]
 
 type Bounds = typeof shopCounter

@@ -1,3 +1,4 @@
+import { delivery } from './delivery'
 import { exitElevation } from './exit-front'
 import * as T from 'three'
 import { balcony } from '../../../../components/architecture/balcony'
@@ -186,12 +187,7 @@ function dressing(g: T.Group, iron: T.Material) {
   for (let i = 0; i < 4; i++)
     box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
       [bench.east - bench.west, 0.045, 0.105], '#846950')
-  for (const [x, y, angle] of [[crates.west + 0.25, 0.145, 0.02], [crates.east - 0.23, 0.145, -0.09],
-    [crates.west + 0.26, 0.438, 0.06]]) {
-    box(g, [x, y, crates.north + 0.27], [0.41, 0.29, 0.44], '#7f7451').rotation.y = angle
-    for (const h of [-0.08, 0.06])
-      box(g, [x, y + h, crates.north + 0.043], [0.34, 0.023, 0.036], '#5c5441').rotation.y = angle
-  }
+  delivery(g, crates.west, crates.north)
   for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
     const z = (bins.north + bins.south) / 2
     rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16)

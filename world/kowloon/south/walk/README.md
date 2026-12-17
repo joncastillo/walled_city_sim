@@ -13,3 +13,5 @@ The return view above the exit interprets the alternating enclosed and caged bay
 The parked roadsters near the exit are inferred street dressing, not evidence for a bicycle business. Their footprint is excluded from the walking route.
 
 The counter phone adapts [Girard's 1989 cafe photograph](https://bluelotus-gallery.com/kowloon-walled-city) to this fictional shop. The gumball machine is fictional. Both are static.
+
+The two cycles, slatted crates and handcart beside the sundries store are inferred staging. Preview /?start=delivery.
