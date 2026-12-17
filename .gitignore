@@ -3,3 +3,5 @@ dist/
 .serena/
 *.local
 .local/
+public/progress/
+.wrangler/

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Development log | Kowloon</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <nav><a href="/">Kowloon Walled City</a><a href="/">Play the study &#8599;</a></nav>
+    <header>
+      <small id="edition">Development log</small>
+      <h1>Inside the alley</h1>
+      <p>
+        An evolving third-person study of Kowloon Walled City. Historical maps and photographs guide the
+        scene. Room dimensions, locations and Mei's story include fictional details.
+      </p>
+    </header>
+    <section>
+      <h2>Visual record</h2>
+      <div id="views" role="group" aria-label="Compare viewpoints">
+        <button aria-pressed="true" data-key="alley">Alley</button>
+        <button aria-pressed="false" data-key="barber">Salon</button>
+        <button aria-pressed="false" data-key="workshop">Workshop</button>
+      </div>
+      <div class="pair">
+        <figure>
+          <img id="before" src="./alley-before.png" alt="First alley" />
+          <figcaption>Earlier build</figcaption>
+        </figure>
+        <figure>
+          <img id="after" src="./alley-after.jpg" alt="Revised alley" />
+          <figcaption>Revised build</figcaption>
+        </figure>
+      </div>
+      <p id="note"></p>
+    </section>
+    <section>
+      <h2>Model usage</h2>
+      <p id="stamp">Loading recorded usage...</p>
+      <div class="totals">
+        <div>Tokens processed<strong id="sum"></strong></div>
+        <div>Estimated API equivalent<strong id="price"></strong></div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Uncached input</th>
+              <th>Cached input</th>
+              <th>Output</th>
+              <th>Total tokens</th>
+              <th>Est. USD</th>
+            </tr>
+          </thead>
+          <tbody id="models"></tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Usage by UTC day</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Total tokens</th>
+              <th>Est. USD</th>
+            </tr>
+          </thead>
+          <tbody id="days"></tbody>
+        </table>
+      </details>
+      <p>
+        Based on available local project counters, including parallel agents. Cached input is counted
+        once. Estimates apply
+        <a href="https://developers.openai.com/api/docs/pricing/">standard OpenAI API rates</a> from 17
+        December 2026 to known models. Actual subscription costs and tool charges are excluded.
+      </p>
+    </section>
+    <footer><a href="/?preview=facade">View the aircraft study &#8599;</a></footer>
+    <script type="module" src="./report.js"></script>
+  </body>
+</html>
