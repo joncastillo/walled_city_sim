@@ -38,6 +38,21 @@
   and toilet. The family's earlier rented room was in Wan Chai.
   https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=5
 
+## Trades and room studies
+
+- [Girard's 1989 cafe](https://bluelotus-gallery.com/kowloon-walled-city)
+  and a [ground-floor dentist, c. 1987-88](https://gwulo.com/media/19655)
+  give photo references. The cafe is on Tung Tau Tsuen Road.
+- [Chan's memoir](https://www.thenewslens.com/article/98485) describes
+  groceries and eateries along that road and tubular bunk beds in shared
+  housing. Do not assume the entire ground level was commercial.
+- [City of Darkness](https://www.scribd.com/doc/186555093/City-of-Darkness-Life-in-Kowloon-Walled-City)
+  records a candy factory, herbal doctors and a second-floor clinic at
+  10 Tung Tau Tsuen Road. Check the printed plan against the scan before
+  mapping addresses. A medicine practice does not prove a herb retailer.
+- A bicycle shop near an exit is a design preference pending evidence.
+  Animal feed sales and a fresh meat counter remain unverified.
+
 Check bicycle shops and butcher stalls against addresses and adjacent
 frontages before placement. Separate meat retail from processing. Check
 clearance, drainage and ventilation without assuming historical zoning.

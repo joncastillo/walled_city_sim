@@ -30,6 +30,12 @@ SCOPE = [
     ("workshop", [LANE + "factory.ts", LANE + "factory-stock.ts", LANE + "flour.ts"]),
     ("flat", [LANE + "upper/" + name + ".ts" for name in ("dining", "rooms", "flat-details")]),
 ]
+if (STATE / "salon-focus").exists() and not layout:
+    SCOPE = [
+        ("barber", [SALON + name + ".ts" for name in ("chair", "fittings", "styling", "index")]),
+        ("alley", [LANE + "neon.ts"]),
+    ]
+
 PASSES = [
     "Find blocky silhouettes, false thickness and scale errors.",
     "Check how light catches worn edges and distinguishes nearby materials.",
@@ -162,6 +168,10 @@ def iterate(workspace):
           "Preserve footprints, mobile performance and gameplay. Only built-in web search for research. No "
           "packages, git writes, agents or infrastructure. The runner tests and commits. "
           "Skip if no grounded improvement. Respond under 60 ASCII words.")
+    if path.endswith("/neon.ts"):
+        material_prompt += " Focus on real Hong Kong tube bends, mounts, wiring and transmitted light. "
+    if view == "barber":
+        material_prompt += " Match Girard's 1989 hair salon, including the hood dryer and styling station. "
     if view == "bedside" and not refs:
         log("Missing family photograph, skipping home study")
         return
