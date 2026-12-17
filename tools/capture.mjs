@@ -67,6 +67,10 @@ try {
     await page.goto(url)
     await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
   }
+  if (wants('rubber')) {
+    await page.goto(url + '?preview=rubber')
+    await capture('rubber', ['', 5])
+  }
   if (wants('flight')) {
     await page.goto(url + '?preview=facade')
     await capture('flight', ['', 48])
