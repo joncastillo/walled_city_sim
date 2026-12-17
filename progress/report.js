@@ -1,49 +1,157 @@
-const get = (id) => document.getElementById(id)
-const notes = {
-  alley: 'Pooled light, uneven wear and fewer leaks replace repeated shutters and indoor rain.',
-  barber:
-    'The full-width counter blocked entry. The new layout has an open gate, two chairs and space to work behind them.',
-  workshop: 'Tied flour sacks, a handwheel and uneven shelf stock replace the first repeated shapes.',
+import { renderUsage } from './usage'
+import { photos } from './references'
+
+const get = id => document.getElementById(id)
+const names = {
+  alley: 'Kwong Ming Street', passage: 'North passage', road: 'Tung Tau Tsuen Road',
+  flat: 'First-floor flat', barber: 'Barber shop', workshop: 'Noodle workshop',
+  outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
+  laundry: 'Laundry', flight: 'South facade',
 }
-const buttons = document.querySelectorAll('#views button')
-function select(key) {
-  for (const btn of buttons) btn.setAttribute('aria-pressed', String(btn.dataset.key === key))
-  for (const side of ['before', 'after']) {
-    const ext = key === 'alley' && side === 'before' ? 'png' : 'jpg'
-    get(side).src = './' + key + '-' + side + '.' + ext
-    get(side).alt = key + ' ' + side + ' revision'
+const dateLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric',
+})
+const dialog = document.querySelector('dialog')
+get('close').onclick = () => dialog.close()
+function enlarge(title, images) {
+  get('viewer-title').textContent = title
+  get('viewer').classList.toggle('paired', images.length === 2)
+  get('viewer').replaceChildren(...images.map(image => {
+    const copy = new Image()
+    copy.referrerPolicy = 'no-referrer'
+    copy.src = image.src
+    copy.alt = image.alt
+    return copy
+  }))
+  dialog.showModal()
+  dialog.scrollTop = 0
+}
+
+function gallery(current) {
+  for (const p of photos) {
+    const card = document.createElement('article')
+    card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"
+      src="${p.src}" alt="${p.title}"></button>
+      <div class="mt-4 text-xs font-medium text-amber">${p.credit} &middot; ${p.year}</div>
+      <h2 class="mt-1 font-serif text-2xl">${p.title}</h2>
+      <p class="mt-1 text-sm">${p.note}</p>
+      <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
+        <a class="link py-3" target="_blank" rel="noopener noreferrer" href="${p.source}">View source &#8599;</a>
+      </div>`
+    const image = card.querySelector('img')
+    const title = p.title + ' / ' + p.credit
+    const zoom = card.querySelector('button')
+    zoom.onclick = () => enlarge(title, [image])
+    const shot = current.views[p.view]
+    const compare = document.createElement('button')
+    if (shot) {
+      compare.className = 'ghost'
+      compare.textContent = 'Compare with game'
+      compare.onclick = () => enlarge('Photo / Game - ' + title,
+        [image, {src: shot, alt: names[p.view] + ' game view'}])
+      card.lastElementChild.append(compare)
+    }
+    image.onerror = () => {
+      zoom.textContent = 'Photo unavailable. Open the original source.'
+      zoom.classList.add('p-6')
+      zoom.onclick = () => card.querySelector('a').click()
+      compare.hidden = true
+    }
+    get('photos').append(card)
   }
-  get('note').textContent = notes[key]
 }
-for (const btn of buttons) btn.onclick = () => select(btn.dataset.key)
-select('alley')
-const number = (n) => n.toLocaleString('en-US')
-function duration(seconds) {
-  const minutes = Math.round(seconds / 60)
-  return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm'
+
+function current(element, active) {
+  if (active) element.setAttribute('aria-current', 'true')
+  else element.removeAttribute('aria-current')
 }
-const money = (n) => (n === null ? 'Unavailable' : '$' + n.toFixed(n < 1 ? 4 : 2))
-function row(id, values) {
-  const tr = get(id).insertRow()
-  for (const value of values) tr.insertCell().textContent = value
+
+function menu(open) {
+  get('selected').textContent = get('selected').textContent.slice(0, -1) + (open ? '-' : '+')
+  get('menu').setAttribute('aria-expanded', String(open))
+  get('chapters').classList.toggle('hidden', !open)
+}
+get('menu').onclick = () => menu(get('menu').getAttribute('aria-expanded') !== 'true')
+
+function archive(entries) {
+  let compare = false
+  for (const [i, entry] of entries.entries()) {
+    const a = document.createElement('a')
+    a.href = '#timeline/' + entry.key
+    a.innerHTML = `<span class="mb-1 block text-xs text-muted">${dateLabel(entry.date)}
+      &nbsp; / &nbsp; ${String(entries.length - i).padStart(2, '0')}</span>${entry.title}`
+    a.onclick = () => menu(false)
+    get('chapters').append(a)
+  }
+
+  function render() {
+    const [tab, id, key] = location.hash.slice(1).split('/')
+    const panel = ['photos', 'usage'].includes(tab) ? tab : 'timeline'
+    const entry = entries.find(e => e.key === id) || entries[0]
+    const index = entries.indexOf(entry)
+    const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
+    const earlier = entries.slice(index + 1).find(e => e.views[view])
+    for (const section of document.querySelectorAll('[data-panel]'))
+      section.hidden = section.dataset.panel !== panel
+    for (const a of document.querySelectorAll('#tabs a'))
+      current(a, a.hash === '#' + panel)
+    for (const [i, a] of [...get('chapters').children].entries())
+      current(a, panel === 'timeline' && i === index)
+    get('selected').textContent = (panel === 'timeline' ? entry.title : 'Choose a build') + ' +'
+    menu(false)
+    if (panel !== 'timeline') return
+    get('title').textContent = entry.title
+    get('date').textContent = dateLabel(entry.date)
+    get('detail').textContent = entry.detail
+    get('views').replaceChildren()
+    get('strip').replaceChildren()
+    for (const [name, src] of Object.entries(entry.views)) {
+      get('views').add(new Option(names[name], name, false, name === view))
+      const b = document.createElement('button')
+      b.dataset.key = name
+      b.innerHTML = `<img loading="lazy" src="${src}" alt="">${names[name]}`
+      current(b, name === view)
+      b.onclick = () => choose(name)
+      get('strip').append(b)
+    }
+    function choose(name) {
+      location.hash = 'timeline/' + entry.key + '/' + name
+    }
+    get('views').onchange = e => choose(e.target.value)
+    get('strip').hidden = get('views').length === 1
+    const walk = get('walk')
+    walk.href = view === 'flight' ? '/?preview=facade' :
+      ['workshop', 'barber', 'stair'].includes(view) ? '/' : '/?start=' + view
+    walk.textContent = view === 'flight' ? 'Flyover' : 'Explore'
+    const pair = Boolean(compare && earlier)
+    get('compare').hidden = !earlier
+    get('compare').textContent = pair ? 'Single view' : 'Compare'
+    get('compare').onclick = () => { compare = !compare; render() }
+    get('earlier').hidden = !pair
+    get('comparison').classList.toggle('paired', pair)
+    function frame(side, source) {
+      const img = get(side)
+      img.src = source.views[view]
+      img.alt = names[view] + ' / ' + source.title
+      img.parentElement.onclick = () => enlarge(img.alt, [img])
+      img.parentElement.nextElementSibling.textContent = img.alt
+    }
+    frame('after', entry)
+    if (pair) frame('before', earlier)
+  }
+  window.addEventListener('hashchange', () => {
+    dialog.close()
+    render()
+    window.scrollTo(0, 0)
+  })
+  render()
 }
 
 async function load() {
   const data = await (await fetch('./summary.json')).json()
-  get('edition').textContent = 'Development log / Revision ' + data.commits
-  get('stamp').textContent = 'Recorded through ' + new Date(data.recorded).toUTCString()
-  let total = 0,
-    cost = 0
-  for (const [name, m] of Object.entries(data.models)) {
-    const tokens = m.cached + m.uncached + m.output
-    row('models', [name, ...[m.uncached, m.cached, m.output, tokens].map(number), money(m.usd)])
-    total += tokens
-    cost += m.usd || 0
-  }
-  get('sum').textContent = number(total)
-  get('price').textContent = money(cost)
-  get('elapsed').textContent = duration(Object.values(data.days).reduce((n, d) => n + (d.seconds || 0), 0))
-  for (const [date, d] of Object.entries(data.days).reverse())
-    row('days', [date, duration(d.seconds || 0), number(d.tokens), money(d.usd)])
+  renderUsage(data)
+  gallery(data.timeline[0])
+  archive(data.timeline)
+  get('loading').hidden = true
 }
-load().catch(() => (get('stamp').textContent = 'No usage snapshot is available for this build.'))
+load().catch(() => { get('loading').textContent = 'Could not load the archive. Please reload.' })

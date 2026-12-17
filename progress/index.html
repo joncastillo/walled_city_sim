@@ -3,55 +3,69 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Development log | Kowloon</title>
+    <meta name="theme-color" content="#101716" />
+    <title>Development log | Kowloon Walled City</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
-    <nav><a href="/">Kowloon Walled City</a><a href="/">Play the study &#8599;</a></nav>
-    <header>
-      <small id="edition">Development log</small>
-      <h1>Inside the alley</h1>
-      <p>
-        An evolving third-person study of Kowloon Walled City. Historical maps and photographs guide the
-        scene. Room dimensions, locations and Mei's story include fictional details.
-      </p>
+  <body class="bg-ink text-ivory antialiased">
+    <header class="border-b border-line">
+      <div class="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-4 sm:px-8">
+        <svg aria-hidden="true" viewBox="0 0 36 36" class="size-9 shrink-0 text-amber" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M2 33V12h9v21m0-25h12v25m0-19h10v19M1 33h34M17 8V1m-3 3h6M6 16h2m-2 5h2m-2 5h2m7-13h4m-4 5h4m-4 5h4m-4 5h4m8-10h2m-2 5h2m-2 5h2"/>
+        </svg>
+        <a href="#timeline" class="font-serif text-lg sm:text-2xl">Kowloon Walled City</a>
+        <span id="edition" class="hidden text-muted sm:inline"></span>
+        <a href="/" class="action ml-auto">Play <span class="hidden sm:inline">the study</span> &gt;</a>
+      </div>
     </header>
-    <section>
-      <h2>Visual record</h2>
-      <p>
-        Start a walk at the <a href="/?start=road">Tung Tau Tsuen Road</a>,
-        <a href="/?start=passage">north passage</a>, <a href="/?start=outside">south street</a>,
-        <a href="/?start=shop">sundries shop</a>,
-        <a href="/?start=flat">first floor flat</a> or
-        <a href="/?start=laundry">upstairs laundry</a>.
-      </p>
-      <div id="views" role="group" aria-label="Compare viewpoints">
-        <button aria-pressed="true" data-key="alley">Alley</button>
-        <button aria-pressed="false" data-key="barber">Salon</button>
-        <button aria-pressed="false" data-key="workshop">Workshop</button>
-      </div>
-      <div class="pair">
-        <figure>
-          <img id="before" src="./alley-before.png" alt="First alley" />
-          <figcaption>Earlier build</figcaption>
-        </figure>
-        <figure>
-          <img id="after" src="./alley-after.jpg" alt="Revised alley" />
-          <figcaption>Revised build</figcaption>
-        </figure>
-      </div>
-      <p id="note"></p>
-      <h2>Beyond the alley</h2>
-      <div class="pair">
-        <a href="/?start=road"><img src="./road-after.jpg" alt="Tung Tau Tsuen Road" />North frontage</a>
-        <a href="/?start=flat"><img src="./flat-after.jpg" alt="Flat seen from the landing" />First floor</a>
-        <a href="/?start=outside"><img src="./outside-after.jpg" alt="Rain beyond the passage" />South street</a>
-        <a href="/?start=laundry"><img src="./laundry-after.jpg" alt="Upstairs laundry" />Second floor</a>
-      </div>
-    </section>
-    <section>
-      <h2>Model usage</h2>
+    <div class="mx-auto max-w-[1480px] lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside class="lg:border-r lg:border-line">
+        <div class="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:py-9">
+          <h2 class="eyebrow hidden px-8 lg:block">Timeline</h2>
+          <button id="menu" class="flex w-full justify-between border-b border-line px-4 py-4 text-sm sm:px-8 lg:hidden"
+            aria-expanded="false" aria-controls="chapters">Timeline <span id="selected"></span></button>
+          <nav id="chapters" aria-label="Timeline" class="hidden p-4 lg:block"></nav>
+        </div>
+      </aside>
+      <main class="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-9">
+        <div class="eyebrow">Development log</div>
+        <nav id="tabs" class="mt-4 flex gap-5 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Log sections">
+          <a href="#timeline">Progress</a>
+          <a href="#photos">Reference photos</a>
+          <a href="#usage">Usage</a>
+        </nav>
+        <p id="loading" role="status">Loading the archive...</p>
+        <section data-panel="timeline" hidden>
+          <div class="mt-7 flex items-start justify-between gap-3">
+            <h1 id="title"></h1>
+            <span id="date" class="shrink-0 pt-2 text-sm text-muted"></span>
+          </div>
+          <p id="detail"></p>
+          <div class="mt-5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex">
+            <select id="views" aria-label="Viewpoint" class="min-h-11 max-w-full rounded border border-line bg-panel px-2 text-sm sm:px-3 sm:text-base"></select>
+            <button id="compare" class="ghost">Compare</button>
+            <a id="walk" class="link ml-auto py-2 text-sm" href="/">Explore &gt;</a>
+          </div>
+          <div id="comparison" class="mt-3 grid gap-4">
+            <figure id="earlier" hidden><button class="zoom"><img id="before" alt="" /></button><figcaption></figcaption></figure>
+            <figure><button class="zoom"><img id="after" alt="" /></button><figcaption id="caption"></figcaption></figure>
+          </div>
+          <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
+          <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
+        </section>
+        <section data-panel="photos" hidden>
+          <h1 class="mt-7">Reference photos</h1>
+          <p>Historical photographs used to study the city. Open an image for a closer look, or compare it with the latest game view.</p>
+          <div id="photos" class="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2"></div>
+          <h2 class="mt-10 border-t border-line pt-6 font-serif text-3xl">Maps and sections</h2>
+          <div class="mt-4 flex flex-wrap gap-5">
+            <a class="link" href="https://www.chunghwabook.com.hk/blog/detail/id/404">Resident street plan &gt;</a>
+            <a class="link" href="https://i.redd.it/2lqlnngndgad1.jpeg">Illustrated cross-section &gt;</a>
+          </div>
+        </section>
+        <section data-panel="usage" hidden>
+          <h1 class="mt-7">Time and model usage</h1>
       <p id="stamp">Loading recorded usage...</p>
       <div class="totals">
         <div>Tokens processed<strong id="sum"></strong></div>
@@ -94,8 +108,16 @@
         <a href="https://developers.openai.com/api/docs/pricing/">standard OpenAI API rates</a> from 17
         December 2026 to known models. Actual subscription costs and tool charges are excluded.
       </p>
-    </section>
-    <footer><a href="/?preview=facade">View the aircraft study &#8599;</a></footer>
+        </section>
+      </main>
+    </div>
+    <dialog class="m-auto max-h-[96dvh] w-[96vw] max-w-6xl overflow-auto bg-panel text-ivory backdrop:bg-black/90">
+      <div class="sticky top-0 flex items-center justify-between gap-4 bg-panel p-3">
+        <span id="viewer-title"></span>
+        <button id="close" class="ghost">Close</button>
+      </div>
+      <div id="viewer"></div>
+    </dialog>
     <script type="module" src="./report.js"></script>
   </body>
 </html>
