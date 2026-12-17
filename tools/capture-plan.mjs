@@ -76,7 +76,7 @@ const rules = [
   [/\/(factory|factory-stock|flour)\.ts$/, ['workshop']],
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],
-  [/\/(street|frontages|neon|salon-tubes|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
+  [/\/(street|frontages|directions|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
   [/\/workshop\/probes\.(ts|png)$/, ['noodles','salon','fresh']],
   [/\/workshop\/(indirect\.ts|pavement\.png)$/, ['bounce']],
   [/^materials\/wet\.ts$|\/workshop\/lighting\.ts$/, ['alley']],

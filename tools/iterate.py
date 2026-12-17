@@ -20,7 +20,7 @@ STATE = ROOT / ".local" / "passes"
 STATE.mkdir(parents=True, exist_ok=True)
 PAUSE = ROOT / ".local" / "PAUSE"
 SCOPE = [
-    ("alley", [LANE + name + ".ts" for name in ("neon", "metalwork", "wiring", "electrical")]),
+    ("alley", [LANE + name + ".ts" for name in ("directions", "metalwork", "wiring", "electrical")]),
     ("barber", [SALON + name + ".ts" for name in ("tiles", "supplies", "styling", "hood")]),
     ("fresh", [LANE + name + ".ts" for name in ("stock", "fresh-stock", "counter-stock")]),
     ("noodles", [LANE + name + ".ts" for name in ("factory", "flour", "factory-stock")]),
@@ -58,7 +58,14 @@ def run(args, timeout=120, **env):
 
 
 def capture(folder, name):
-    run(["node", "tools/capture.mjs", name], KOWLOON_CAPTURE=str(folder))
+    try:
+        run(["node", "tools/capture.mjs", name], KOWLOON_CAPTURE=str(folder))
+    except subprocess.CalledProcessError:
+        if "ERR_NO_BUFFER_SPACE" not in (STATE / (track + ".log")).read_text(errors="replace"):
+            raise
+        guard()
+        log("Retrying preview after browser socket exhaustion")
+        run(["node", "tools/capture.mjs", name], KOWLOON_CAPTURE=str(folder))
     return folder / (name + ".jpg")
 
 
@@ -163,8 +170,11 @@ def iterate(workspace):
           "Preserve footprints, mobile performance and gameplay. Only built-in web search for research. No "
           "packages, git writes, agents or infrastructure. The runner tests and commits. "
           "Skip if no grounded improvement. Respond under 60 ASCII words.")
-    if path.endswith("/neon.ts"):
-        material_prompt += " Focus on real Hong Kong tube bends, mounts, wiring and transmitted light. "
+    if view == "alley":
+        refs.append(ROOT / "public/references/study-10.jpg")
+        material_prompt += (" Last reference is Keeping Lee, Wet Alley, 1987. Preserve shop-only lighting, "
+                            "a shallow pale projecting sign with dark lettering and wall notices. "
+                            "Do not add neon or street lamps in this stretch. ")
     if view == "barber":
         material_prompt += " Match Girard's 1989 hair salon, including the hood dryer and styling station. "
     if view in ("bedside", "barber") and not refs:

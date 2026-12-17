@@ -80,7 +80,7 @@ export const photos = [
     source: 'https://timigi.com/Stuff/Archive/kowloon/kowloon.html',
   },
   {
-    view: 'alley', title: 'Wet alley', credit: 'Keeping Lee', year: '1987',
+    view: 'alley', topics:['alley'], title: 'Wet alley', credit: 'Keeping Lee', year: '1987',
     note: 'A low view of signs and overhead wiring. The lighting colours are inferred.',
     src: '/references/study-10.jpg',
     source: gallery,
