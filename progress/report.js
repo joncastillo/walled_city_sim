@@ -26,6 +26,7 @@ const names = {
   kitchenette: 'Smaller flat kitchen',
   vent: 'Washroom extractor',
   renter: 'Fourth floor bedsit',
+  keeper: 'Shopkeeper at the counter',
   partition: 'Noodle workshop partition',
   slider: 'Noodle shop gate',
   joined: 'Joined flat on 3/F',

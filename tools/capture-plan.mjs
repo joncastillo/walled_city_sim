@@ -12,7 +12,7 @@ const rules = [
   [/\/kowloon\/daylight\.ts$/, ['skyline','northSky','alley']],
   [/\/workshop\/washstand\.ts$/, ['sink']],
   [/^materials\/patches\.ts$/, ['grit','passage']],
-  [/\/workshop\/staff\.ts$/, ['salon','provisions']],
+  [/\/workshop\/staff\.ts$/, ['salon','keeper']],
   [/\/workshop\/threshold-wear\.ts$/, ['barber','noodles']],
   [/\/workshop\/end-runs\.ts$/, ['northFeed','southFeed']],
   [/\/workshop\/wiring\.ts$/, ['alley','boards']],

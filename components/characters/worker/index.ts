@@ -54,6 +54,15 @@ export function worker(seated:boolean){
 
     rod(forearm,[0,0,0],[-s*.104,0,-.232],.031,skin)
     oval(forearm,[-s*.121,0,-.268],[.038,.025,.058],skin).rotation.y=s*.39
+    oval(forearm,[-s*.146,.015,-.258],[.012,.012,.031],skin).rotation.y=s*.55
+    if(seated && s===-1){
+      const slip=new T.Group()
+      slip.position.set(.146,.008,-.303)
+      slip.rotation.x=.39
+      forearm.add(slip)
+      box(slip,[0,0,0],[.088,.002,.139],'#e1ce9d')
+      for(let j=0;j<5;j++)box(slip,[0,.0015,.041-j*.018],[.072,.001,.002],'#70594a')
+    }
     if(!seated && s===1){
       box(forearm,[-.177,.014,-.266],[.154,.008,.012],'#382c23')
       for(let j=0;j<16;j++)rod(forearm,[-.247+j*.005,.014,-.268],[-.247+j*.005,.014,-.294],.0015,'#382c23',4)

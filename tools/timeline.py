@@ -8,7 +8,7 @@ import subprocess
 VIEWS = ["alley", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
          "stair", "laundry", "flight", "threshold", "neighbours", "washroom", "rooftop",
          "postman", "boards", "shutter", "climb", "overlook", "drying", "line", "fourth", "fifth", "bar", "metal", "steps", "lips",
-         "tea", "plumbing", "treatment", "herbs", "provisions", "clinic", "grocer", "bicycles", "meters", "lowerSteps", "shopWash", "fresh", "bounce", "accounts", "noodles", "streetWC", "barWC", "firstHall", "flats", "booths", "panFlat", "stock", "shared", "joined", "partition", "slider", "northFeed", "southFeed", "kitchenette", "vent", "renter"]
+         "tea", "plumbing", "treatment", "herbs", "provisions", "clinic", "grocer", "bicycles", "meters", "lowerSteps", "shopWash", "fresh", "bounce", "accounts", "noodles", "streetWC", "barWC", "firstHall", "flats", "booths", "panFlat", "stock", "shared", "joined", "keeper", "partition", "slider", "northFeed", "southFeed", "kitchenette", "vent", "renter"]
 
 
 def timeline(root: Path, out: Path):
