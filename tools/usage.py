@@ -25,7 +25,8 @@ def events(path):
         if not first.endswith(b"\n"):
             return
         header = json.loads(first).get("payload", {})
-        if not header.get("cwd") or Path(header["cwd"]) != PROJECT:
+        cwd = Path(header.get("cwd") or ".")
+        if cwd != PROJECT and not cwd.is_relative_to(PROJECT / ".local/passes"):
             return
         role = "agent" if isinstance(header.get("source"), dict) else "main"
         model = "unknown"
