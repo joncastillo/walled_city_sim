@@ -3,3 +3,5 @@
 The [resident plan](https://www.chunghwabook.com.hk/blog/detail/id/404) shows a lane running towards the north edge near the 5A marking. The points in plan.ts approximate a path in pixels on the 850 x 672 reproduction. The workshop scale is provisional. Branches are omitted. Road orientation, clearances, doorways and contents are inferred.
 
 [Greg Girard, postman, 1989](https://www.atlasobscura.com/articles/kowloon-walled-city) shows low horizontal pipes, corroded metal, warning notices, debris and a dark uneven wet strip. The photograph does not establish this address. The notices are reconstructions.
+
+The painted numbers, pipe supports and raised edge are illustrative. The warm foreground light interprets the photographic flash.

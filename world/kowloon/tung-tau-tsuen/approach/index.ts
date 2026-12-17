@@ -7,6 +7,7 @@ import { oldPlaster, plasterUV } from '../../../../materials/scans'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
 import { noticeAt, points } from './plan'
+import { threshold } from './threshold'
 
 export function approach(shell: T.Group, scene: T.Scene) {
   const r = random(432)
@@ -45,7 +46,12 @@ export function approach(shell: T.Group, scene: T.Scene) {
       const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
       const radius = 0.023 + r() * 0.035
       const metal = k % 3 ? steel : rust
-      rod(g, [x, h, 0], [x, h, -length], radius, metal)
+      if (i === 1) {
+        const bend = 0.13 + k * 0.017
+        wire(g, [[x, 2.59, 0], [x, h + 0.1, 0], [x, h + 0.02, -0.04],
+          [x, h, -bend], [x, h, -0.4]], radius, metal)
+      }
+      rod(g, [x, h, i === 1 ? -0.4 : 0], [x, h, -length], radius, metal)
       for (let z = -0.52; z > -length; z -= 2.34)
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
@@ -78,6 +84,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     rod(g, [0.67, 2.14, z], [0.67, 2.055, z], 0.055, bulb)
     light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)
     if (i === 1) {
+      threshold(g, scene)
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
       box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel)

@@ -24,6 +24,7 @@ export function northAt(x: number, z: number, r: number) {
   if (z > northExit + 0.6) return false
   if (roadsideAt(x - gate.x, z - gate.z, r)) return true
   const offset = x - centerAt(z)
+  if (z > northExit - 3 - r && z < northExit + r && offset < -0.86 + r) return false
   if (Math.abs(z - northExit - noticeAt.z) < 0.18 + r &&
     offset > noticeAt.x - noticeAt.width / 2 - r) return false
   return z >= gate.z && Math.abs(offset) < gateHalfWidth - r * 1.05
