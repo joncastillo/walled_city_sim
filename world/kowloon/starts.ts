@@ -16,6 +16,7 @@ export const starts = {
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },
   steps: { x: -.13, z: -5.65, yaw: 0 },
+  salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },

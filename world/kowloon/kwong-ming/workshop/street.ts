@@ -67,8 +67,8 @@ export function street(scene: T.Scene, low: boolean) {
   factory(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
-  if (salon.enabled && !low) scene.add(salonMirror(salon.x, salon.z))
-  if (salon.enabled) light(scene, [-2.87, 1.99, 2.16], '#ffa976', 3.9, 3.5)
+  if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
+  if (salon.enabled) light(scene, [-2.87, 1.99, 2.16], '#ffe6bd', 3.85, 3.35)
   for (const side of [-1, 1]) {
     const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
     for (const z of runs) {
