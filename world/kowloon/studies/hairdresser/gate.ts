@@ -24,6 +24,15 @@ export function gate(g:T.Group, closed:boolean) {
     rod(g,[.181,y-.031,center-span/2],[.181,y-.031,center+span/2],.007,paint,6)
   }
   box(g,[.173,2.275-count*.065,center],[.057,.056,span+.011],paint)
+  const width = span+.14
+  box(g,[.041,2.76,center],[.076,.224,width],'#333a34')
+  for (const y of [2.667,2.85])
+    box(g,[.106,y,center],[.06,.031,width+.018],paint)
+  for (let i=0;i<19;i++) {
+    const a=center+width*(i/19-.5), b=a+width/19
+    for(const s of [-1,1])
+      rod(g,[.106,2.76-s*.09,a],[.106,2.76+s*.09,b],.009,rail,6)
+  }
   const start = -layout.width/2+.035
   const end = closed ? layout.entryEnd : start+.318
   box(g,[.059,2.236,0],[.054,.059,layout.width-.027],rail)

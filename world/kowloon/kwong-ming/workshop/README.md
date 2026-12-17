@@ -66,3 +66,7 @@ The chipped steps and drain near the north end borrow from supplied photo 482246
 [Water Standpipe #2, Ian Lambot, 1991](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) informs the post, taps, cans and hose loops. Fictional south junction placement. Only the identified photograph is used.
 
 Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Cement patches, reused notice wording and positions are inferred. Photo 481080824 shows painted lettering, not proof of widespread graffiti.
+
+[TANK](https://tank.tv/magazine/issue-102/features/mirror-mirror) describes
+fluorescent alley lighting. The painted boards and barber grille are inferred.
+Use ?neon=off to omit fictional neon and ?start=transom&gate=closed for the shutter.

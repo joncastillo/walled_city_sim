@@ -19,6 +19,8 @@ export const starts = {
   shared: { x:-8.19,z:-1.07,y:homeY,yaw:-Math.PI/2 },
   flats: { y:homeY, x: -11.765, z: .72, yaw: Math.PI, pitch: .085 },
   climb: { x: -13.78, z: -1.1, yaw: 0 },
+  lips: { x:-10.07,y:secondY,z:-.52,yaw:0,pitch:-.38 },
+  transom: { x: .41, z: 2.26, yaw: 1.55, pitch: -.41 },
   barber: { x: -.19, z: 2.23, yaw: 1.4, pitch: -.1 },
   roadEdge: { x: gate.x + 16.6, z: gate.z - 1.35, yaw: -2.39, pitch: -.68 },
   roadUp: { x: gate.x - .23, z: gate.z - 2.55, yaw: Math.PI, pitch: -1.08 },

@@ -13,7 +13,7 @@ import { roadside } from '../../tung-tau-tsuen/shops'
 import { gate } from '../../tung-tau-tsuen/approach/plan'
 import { salon } from './salon'
 import { salonMirror } from '../../studies/hairdresser/mirror'
-import { fixturesAndLight } from './lighting'
+import { fixturesAndLight, neonEnabled } from './lighting'
 import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
@@ -116,20 +116,38 @@ export function street(scene: T.Scene, low: boolean) {
     [1, -2.04, '\u751f\u8a18\u9eb5\u5bb6', '#efc677', '#8e1a10'],
     [-1, -5.72, '\u8dcc\u6253\u91ab\u9928', '#c8dfcc', '#1f3735'],
   ]
+  signs.push(
+    [1, 4.17, '\u96dc\u8ca8', '#decfad', '#2d473c'],
+    [-1, 5.9, '\u4fee\u7406', '#31464a', '#e6dec4'],
+    [1, 2.28, '\u58eb\u591a', '#a54932', '#eee2c1'],
+    [-1, -.29, '\u6a13\u4e0a', '#d2bc89', '#5a231d'],
+    [1, -3.86, '\u751f\u9eb5', '#eee0b6', '#a63828'],
+    [-1, -4.25, '\u8a3a\u6240', '#eee4ce', '#233836'],
+    [1, -6.41, '\u4e94\u91d1', '#374649', '#ffe4a4'],
+    [-1, -8.19, '\u51fa\u79df', '#b28e5c', '#302521'],
+    [1, -9.82, '\u8336\u8449', '#395f53', '#e0d8ad'],
+    [-1, -11.42, '\u51fa\u53e3', '#ddd2ab', '#3a4642'],
+  )
   for (const [s, z, text, bg, fg] of signs) {
     if (!salon.enabled && z === 1.24) continue
-    const x = 1.086 * s
-    const height = z === 1.24 ? 1.53 : z === -5.72 ? 0.97 : 1.24
+    const x = (text.length === 2 ? .83 + Math.sin(z)*.14 : 1.086) * s
+    const height = text.length === 2 ? .57 + .09*Math.cos(z) : z === 1.24 ? 1.53 : z === -5.72 ? 0.97 : 1.24
     const width = z === -5.72 ? 0.34 : 0.452
-    const y = 2.83 - height / 2
+    const y = (text.length === 2 ? 2.74+.13*Math.sin(z) : 2.83) - height / 2
     box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
-    const lit = z === 1.24 || z === -2.04
-    const board = lit ? neon(text, width, height, s > 0) : enamel(text, width, height, bg, fg, 1.45)
+    const lit = neonEnabled && (z === 1.24 || z === -2.04)
+    const board = lit ? neon(text, width, height, s > 0) : enamel(text, width, height, bg, fg, .32)
     board.position.set(x, y, lit ? z : z + 0.064)
     shell.add(board)
-    rod(shell, [x, 2.74, z], [1.5 * s, 2.74, z], 0.035, rust)
+    if (!lit) {
+      const reverse = board.clone()
+      reverse.rotation.y = Math.PI
+      reverse.position.z = z - .064
+      shell.add(reverse)
+    }
+    rod(shell, [x, y+height/2-.089, z], [1.5 * s, y+height/2-.089, z], 0.035, rust)
   }
-  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#ffc36c', '#742318', 1.4)
+  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#ffc36c', '#742318', .19)
   header.position.set(1.34, 2.39, -3)
   header.rotation.y = -Math.PI / 2
   shell.add(header)

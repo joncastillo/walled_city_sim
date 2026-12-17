@@ -1,3 +1,5 @@
+import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
+import { neonEnabled } from '../world/kowloon/kwong-ming/workshop/lighting'
 import { ladder } from '../world/kowloon/kwong-ming/workshop/upper/loft-plan'
 import { roofPlay } from '../world/kowloon/kwong-ming/workshop/upper/roof-play'
 import { roof } from '../world/kowloon/kwong-ming/workshop/upper/ascent'
@@ -28,6 +30,7 @@ export async function explore(
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
+  const animateSign = neonEnabled ? lips(scene) : null
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
@@ -71,6 +74,7 @@ export async function explore(
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     spin?.(time)
+    animateSign?.(time)
     swayTowels(time)
     if (orbit(dt)) {
       updateLeaks(dt, updateWeather(time, camera.position))

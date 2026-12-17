@@ -1,11 +1,13 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/upper\/lips\.ts$/, ['lips']],
+  [/\/hairdresser\/gate\.ts$/, ['transom','barber']],
   [/\/tung-tau-tsuen\/shops\/open-shop\.ts$/, ['bicycles','grocer','clinic','herbs']],
   [/\/workshop\/provisions\.ts$/, ['provisions']],
   [/\/workshop\/electrical\.ts$/, ['meters']],
   [/\/upper\/loft\.ts$/, ['ladder','loft']],
-  [/\/upper\/business\.ts$/, ['trades','shared','bar','metal','kitchen']],
+  [/\/upper\/business\.ts$/, ['trades','shared','bar','metal']],
   [/\/workshop\/frontages\.ts$/, ['steps','alley']],
   [/\/south\/walk\/delivery\.ts$/, ['delivery']],
   [/\/workshop\/standpipe\.ts$/, ['water']],

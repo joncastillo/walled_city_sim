@@ -55,7 +55,7 @@ export function closedFrontage(g: T.Group) {
   for(const x of [-10.59,-9.55]) box(g,[x,y+1.02,-2.038],[.057,2.04,.106],'#482823')
   for(const h of [.55,1.49]) box(g,[-10.07,y+h,-2.014],[.76,.78,.029],'#692d2e')
   rod(g,[-9.71,y+.98,-1.99],[-9.71,y+.98,-1.927],.032,'#aa8155')
-  rod(g,[-10.28,y+2.15,-1.99],[-9.86,y+2.15,-1.99],.042,glow('#ed4226',2))
+  box(g,[-10.07,y+2.2,-2.01],[.89,.353,.066],'#311e21')
 }
 
 export function sharedToilet(g: T.Group, plaster: T.Material) {
