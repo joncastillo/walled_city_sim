@@ -19,6 +19,8 @@
   </head>
   <body>
     <canvas></canvas>
+    <div id="startup" role="status">Loading Kwong Ming Street...</div>
+    <noscript>Enable JavaScript to visit Kwong Ming Street.</noscript>
     <main hidden>
       <header>
         <small>Kowloon / Layout study</small>
@@ -40,6 +42,15 @@
       <button id="action" hidden>Collect noodles</button>
       <footer>WASD &nbsp; Walk &nbsp; / &nbsp; Drag &nbsp; Look &nbsp; / &nbsp; Q E &nbsp; Turn</footer>
     </main>
-    <script type="module" src="/apps/main.ts"></script>
+    <script type="module">
+      const status = document.querySelector('#startup')
+      import('/apps/main.ts')
+        .then(({ start }) => start())
+        .then(() => { status.hidden = true })
+        .catch((error) => {
+          console.error(error)
+          status.textContent = 'The game could not start. Reload the page or try a browser with WebGL 2 support.'
+        })
+    </script>
   </body>
 </html>

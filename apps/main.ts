@@ -14,7 +14,7 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
-async function start() {
+export async function start() {
   const mode = new URLSearchParams(location.search).get('preview')
   const cinematic = !mode && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
@@ -33,10 +33,21 @@ async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : (await import('./explore')).explore(scene, camera, canvas, mobile)
   let previous = 0
-  renderer.setAnimationLoop((ms) => {
+  function frame(ms: number) {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
     draw(scene)
+  }
+  await new Promise<void>((resolve, reject) => {
+    renderer.setAnimationLoop((ms) => {
+      try {
+        frame(ms)
+        renderer.setAnimationLoop(frame)
+        resolve()
+      } catch (error) {
+        queueMicrotask(() => renderer.setAnimationLoop(null))
+        reject(error)
+      }
+    })
   })
 }
-void start()

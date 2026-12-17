@@ -1,3 +1,19 @@
+#startup,
+noscript {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  align-content: center;
+  padding: 24px;
+  background: #091012;
+  color: #fffae9;
+  font: 16px system-ui, sans-serif;
+  text-align: center;
+}
+noscript {
+  z-index: 2;
+}
 main {
   position: fixed;
   inset: 0;
