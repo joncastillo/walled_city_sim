@@ -8,6 +8,7 @@ import { box, glow, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
+import { barredDoor, rollerShutter } from './metalwork'
 
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   if (salon.enabled) {
@@ -33,8 +34,8 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
-  box(g, [-1.47, 1.19, 5.39], [0.08, 2.38, 2.42], shutter)
-  box(g, [1.47, 1.05, -5.66], [0.08, 2.1, 2.34], shutter)
+  rollerShutter(g, -1, 5.39, 2.38, 2.42, shutter)
+  rollerShutter(g, 1, -5.66, 2.1, 2.34, shutter)
   windowMesh(g)
   const frame = aged('#556f68')
   box(g, [1.456, 1.58, 1.33], [0.09, 1.49, 1.93], frame)
@@ -45,17 +46,13 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
       rod(g, [1.31, 0.85, z - 0.15 + k * 0.15], [1.31, 2.31, z - 0.15 + k * 0.15], 0.013, frame)
   }
   for (const y of [0.85, 1.41, 2.31]) box(g, [1.31, y, 1.33], [0.056, 0.04, 1.96], frame)
-  for (const [s, z, width] of [
+  const gates = [
     [-1, -4.58, 1.08],
     [-1, -8.58, 1.9],
     [1, -9.45, 1.24],
     [1, 5.61, 1.43],
-  ]) {
-    box(g, [s * 1.46, 1.1, z], [0.1, 2.2, width], '#261b16')
-    for (let i = 0; i < width / 0.11; i++)
-      box(g, [s * 1.38, 1.08, z - width / 2 + 0.05 + i * 0.11], [0.044, 2.16, 0.029], frame)
-    box(g, [s * 1.355, 1.06, z], [0.038, 0.084, width], frame)
-  }
+  ]
+  for (const [index, [side, z, width]] of gates.entries()) barredDoor(g, side, z, width, index)
   const number = enamel('1 / F', 0.74, 0.22, '#e0d6ae', '#2b3432', 0.6)
   number.position.set(-1.46, 2.83, -1.1)
   number.rotation.y = Math.PI / 2
