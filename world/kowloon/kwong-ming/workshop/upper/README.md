@@ -13,3 +13,9 @@ The flat and laundry are fictional. Their exterior walls, opposite louvred
 openings, pipe runs and service strips are inferred features. Open grilles
 look into narrow shafts in the same scene. Offset louvres screen the
 neighbouring interiors. The lightwells have no public access in this study.
+
+The enlarged flat is a fictional study requested by the user. A cut wall
+beside the bed leads to a double-height bay with part of the slab retained.
+The opening, location and storage are inferred. A secondary account mentions
+openings between buildings, without establishing this conversion.
+https://jimcofer.com/2013/03/06/the-strangest-city-on-earth/

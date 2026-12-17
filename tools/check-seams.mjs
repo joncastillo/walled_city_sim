@@ -40,6 +40,8 @@ try {
       throw Error('Dogleg boundary or landing is open')
     walk(0, -1.1, -18, -1.1, 'Second floor')
     walk(-9.35, -1.1, -9.35, -4, 'Family flat')
+    walk(-9.35, -2.9, -11.7, -2.9, 'Family flat')
+    walk(-11.7, -2.9, -11.7, -4.65, 'Family flat')
     walk(-18, -1.1, -18, 2, 'Laundry')
     const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {

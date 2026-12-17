@@ -1,5 +1,5 @@
 import {
-  firstCeiling,
+  extension, slabEnd, firstCeiling,
   firstY,
   inUpperHall,
   inUpperRoom,
@@ -39,5 +39,6 @@ export function ceilingAt(x: number, z: number) {
   if (x > -1.5) return Infinity
   if (x >= -1.7) return 2.645
   if (x > -landing) return 5.9
+  if (x < extension[1] && z > slabEnd && z < extension[3]) return secondCeiling
   return x > nextFlight.start ? firstCeiling : secondCeiling
 }
