@@ -7,7 +7,7 @@ import { couplingAt } from '../../../../components/plumbing/pipe'
 export function leaks(scene: T.Scene) {
   const r = random(730)
   const bead = new T.SphereGeometry(0.013, 6, 6)
-  const glass = new T.MeshBasicMaterial({ color: '#c3eeec', transparent: true, opacity: 0.72 })
+  const glass = new T.MeshBasicMaterial({ color: '#dfdcd2', transparent: true, opacity: .39, depthWrite:false })
   const ring = new T.RingGeometry(0.93, 1, 32)
   const stain = canvasMap(128, 128, (c) => {
     const wash = c.createRadialGradient(64, 64, 5, 64, 64, 64)
@@ -17,14 +17,14 @@ export function leaks(scene: T.Scene) {
     c.fillStyle = wash
     c.fillRect(0, 0, 128, 128)
   })
-  const damp = new T.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false })
+  const damp = new T.MeshBasicMaterial({ map: stain, color:0, fog:false, opacity:.38, transparent: true, depthWrite: false })
   const updates: Array<(dt: number, rain: number) => void> = []
   function source(x: number, y: number, z: number, interval: number, wall = false) {
     const drop = new T.Mesh(bead, glass)
     const ripple = new T.Mesh(
       ring,
       new T.MeshBasicMaterial({
-        color: '#acdbce',
+        color: '#ccc9bc',
         transparent: true,
         depthWrite: false,
       }),
@@ -51,7 +51,7 @@ export function leaks(scene: T.Scene) {
       drop.scale.y = age < 0 ? Math.max(0.1, 1 + age * 3) : 1.15 + age * 4
       ripple.visible = impact >= 0
       ripple.scale.setScalar(0.01 + Math.max(0, impact) * (wall ? 0.22 : 0.45))
-      ripple.material.opacity = Math.max(0, 0.53 - impact * 1.4)
+      ripple.material.opacity = Math.max(0, .21 - impact * .56)
     })
   }
   // One worn coupling near the stair approach.

@@ -83,10 +83,14 @@ export async function explore(
     new T.PlaneGeometry(0.97, 0.64),
     new T.MeshBasicMaterial({
       map: shade,
+      color: 0x000000,
+      fog: false,
+      opacity: .78,
       transparent: true,
       depthWrite: false,
     }),
   )
+  shadow.renderOrder=2
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.007
   girl.model.add(shadow)

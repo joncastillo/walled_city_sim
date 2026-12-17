@@ -26,8 +26,9 @@ export function wetPatch(scene: T.Object3D, x: number, z: number, width: number,
         float basin = 1.-smoothstep(.58,.97,d + (noise-.5)*.32 + (pool ? .14*(1.-wet) : 0.));
         vec3 viewDir = normalize(cameraPosition-point);
         float grazing = pow(1.-abs(viewDir.y),4.);
-        vec3 color = mix(vec3(.012,.021,.024),vec3(.44,.57,.62),grazing*(.36+.64*noise));
-        gl_FragColor = vec4(color,wet*basin*(pool ? .61 : .42 + .44*dips));
+        // Retain the lit ground through the water, including in unlit alleys.
+        float absorption = mix(.12,.31,dips)*(1.-.65*grazing);
+        gl_FragColor = vec4(0.,0.,0.,wet*basin*absorption);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

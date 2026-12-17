@@ -54,7 +54,8 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
        +texture2D(tDiffuse,coord+vec2(-blur.x,blur.y)).rgb);
      float cosine=abs(normalize(cameraPosition-surfacePoint).y);
      float fresnel=.02+.98*pow(1.-cosine,5.);
-     gl_FragColor=vec4(reflected,mix(.001*rainFilm,fresnel,pool));`,
+     float coverage=pool*(.6+.4*pool);
+     gl_FragColor=vec4(reflected,min(.56,fresnel)*coverage);`,
     )
   mirror.name='pavement-reflection'
   scene.add(mirror)
