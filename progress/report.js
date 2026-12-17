@@ -26,6 +26,7 @@ const names = {
   kitchenette: 'Smaller flat kitchen',
   vent: 'Washroom extractor',
   renter: 'Fourth floor bedsit',
+  sinkCorner: 'Shop corner above the washstand',
   moon: 'Moon above the roof',
   night: 'Tung Tau Tsuen Road at night',
   keeper: 'Shopkeeper at the counter',

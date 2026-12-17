@@ -106,7 +106,13 @@ export function capturePlan(last, head) {
   const infill = changed.some(file => file.endsWith('/upper/sealed-door.ts'))
   const windows = changed.some(file=>file.endsWith('/upper/casement.ts'))
   const court = changed.some(file=>file.endsWith('/shops/service-court.ts'))
+  const sinkCorner = changed.some(f => f.endsWith('/workshop/provisions.ts')) &&
+    changed.some(f => f.endsWith('/workshop/frontages.ts'))
   for (const file of changed) {
+    if (sinkCorner && /workshop\/(frontages|provisions)\.ts$/.test(file)) {
+      result.add('sinkCorner')
+      continue
+    }
     if (changed.includes('apps/weather.ts') && (file.endsWith('/kowloon/daylight.ts') || file.endsWith('/weather/clouds/index.ts'))) continue
     if (file.endsWith('.md')) continue
     if (windows && /\/upper\/(glazing|rooms)\.ts$/.test(file)) continue

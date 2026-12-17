@@ -50,6 +50,7 @@ export const starts = {
   northFeed: { x:.15,z:-10.79,yaw:.37,pitch:-.74 },
   southFeed: { x:.04,z:6.44,yaw:2.8,pitch:-.67 },
   northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },
+  sinkCorner: { x:.46,z:3.47,yaw:-.71,pitch:-.65 },
   sink: { x:.2,z:4.36,yaw:-1.3,pitch:.24 },
   grit: { x:-.35,z:-1.85,yaw:-.81,pitch:.72 },
   shutter: { x:-.24,z:-5.66,yaw:-Math.PI/2,pitch:.06 },
