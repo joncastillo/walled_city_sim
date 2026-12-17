@@ -1,3 +1,4 @@
+import { lightFromShops } from './probes'
 import { pavementLight } from './indirect'
 import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
@@ -71,6 +72,7 @@ export function street(scene: T.Scene, low: boolean) {
     shutter = worn('shutter', 48)
   const floor = paving(scene, low, northEdge, southEdge)
   pavementLight(floor)
+  floor.name='kwong-ming-pavement'
   pavingSteps(shell)
   factory(shell, scene)
   stair(shell, scene)
@@ -204,6 +206,7 @@ export function street(scene: T.Scene, low: boolean) {
   shell.add(road)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batch(shell, low)
+  if (!low) lightFromShops(shell)
   if (!low) {
     floor.receiveShadow = true
     for (const mesh of shell.children) {

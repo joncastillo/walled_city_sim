@@ -1,3 +1,5 @@
+import { bounceControls } from './bounce-controls'
+import { lightFromShops, setShopBounce } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
@@ -39,6 +41,8 @@ export async function explore(
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
   await loadWaterCan()
   const conflicts = street(scene, low)
+  const pavement=scene.getObjectByName('kwong-ming-pavement')
+  if(pavement instanceof T.Mesh && pavement.material.lightMap)bounceControls(pavement,setShopBounce)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
   const toggle = document.createElement('button')
@@ -65,6 +69,7 @@ export async function explore(
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
+  lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 3, 64, 64, 64)
     g.addColorStop(0, '#080402ed')
