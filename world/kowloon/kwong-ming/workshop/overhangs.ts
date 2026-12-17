@@ -31,6 +31,15 @@ export function overhangs(g: T.Group, concrete: T.Material) {
       const height = count * 2.74
       box(g, [x + side*depth/2, 3.415, mid], [depth, .17, span], concrete)
       box(g, [x + side*.112, 3.5 + height/2, mid], [.224, height, span], concrete)
+      // Return the projecting wall into its neighbour at each change of setback.
+      for(const direction of [-1,1]){
+        const next=skyGaps[bay+direction]
+        const recess=next ? Math.abs(side<0?next.west:next.east)-Math.abs(x) : depth
+        if(recess<=.224) continue
+        const length=recess-.18
+        box(g,[x+side*(.224+length/2),3.5+height/2,mid+direction*(span/2-.054)],
+          [length,height-.008,.112],concrete)
+      }
       const pipeX = x - side*.064
       rod(g, [pipeX, 3.37, mid-span*.39], [pipeX, 3.5+height, mid-span*.39], .049, steel, 7)
       for (let i = 0; i < count; i++) {

@@ -48,6 +48,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
   const clouds=cloudCover(scene)
+  const shadedSky=new T.Color('#53616a')
   const sky = scene.background as T.Color
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
@@ -86,6 +87,11 @@ export function daylight(scene: T.Scene, low: boolean) {
     for (const {shower, min, max} of northRain)
       shower(time, pos.z > min && pos.z < max && pos.y < 4 ? wet : 0)
     roadside(time, north ? wet : 0)
-    return open + skylight*.74
+    if(nearLane){
+      const shade=(1-T.MathUtils.smoothstep(Math.abs(pos.x),1.3,4))*
+        T.MathUtils.smoothstep(pos.z,-13,-10)*(1-T.MathUtils.smoothstep(pos.z,6.8,9))
+      sky.lerp(shadedSky,shade*.83*(1-T.MathUtils.smoothstep(pos.y,2.5,4)))
+    }
+    return open + skylight*.14
   }
 }

@@ -27,7 +27,7 @@ export function weather(scene: T.Scene, low: boolean) {
       * T.MathUtils.smoothstep(pos.z, northEdge - 2, northEdge + 1)
       * (1 - T.MathUtils.smoothstep(pos.z, southEdge, southEdge + 2))
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
-    ambient.intensity = (.265 - (storm ? .125 * k : 0)) * (1 - .61 * lane)
+    ambient.intensity = (.265 - (storm ? .125 * k : 0)) * (1 - .77 * lane)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
     fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0)

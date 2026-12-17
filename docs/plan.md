@@ -2,6 +2,8 @@
 
 ## Visual benchmark
 
+[Afterlight](https://learn.chatgpt.com/blog/building-afterlight-with-astra) uses baked multi-bounce lightmaps and live reflections. Test the barber threshold first. Compare the same wet and dry views with bounce on and off. Keep daylight separate from shop light and rebuild when geometry changes.
+
 [Sutro Baths](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) sets the target for historical reconstruction. Use period plans and photographs. Compare the same camera before and after lighting changes. Test baked indirect light on a single room before extending it.
 
 [Koenji lighting](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts) precomputes light transport. Our home field only approximates contact shade. [Port Solana](https://github.com/RezAIT00/port-solana/blob/main/src/materials/runoff.js) ties runoff to sills. [Eclipse Tokyo](https://github.com/shim0114/eclipse-tokyo/blob/main/src/world/district_probe.js) stores nearby architecture for reflections.
