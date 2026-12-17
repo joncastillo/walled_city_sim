@@ -41,6 +41,7 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
   if (inAnnex(x,z) && (ladder(x,z) || y>homeY+.52)) return loftOpen(x,z,r,y)
   if (Math.abs(y-homeY)<.53 && x>=rowEnd-r) {
     if (x<rowEnd+.14+r) return Math.abs(z+1.1)<.465-r
+    if (z>-.65-r && x>rowEnd+1.06-r) return false
     return x<rowEnd+1.55-r && Math.abs(z+1.1)<.87-r &&
       !(x>rowEnd+.88-r && Math.abs(z+1.09)<.28+r) && !(z<-1.5+r && x<rowEnd+1+r)
   }

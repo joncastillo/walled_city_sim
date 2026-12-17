@@ -8,6 +8,7 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   g.position.y = homeY
   parent.add(g)
   const tile = wallFinish('tile', 53, '#abae94')
+  washBucket(g,-11.11,.012,-5.466)
   const metal = '#716350'
   const pan = { left:-12.5, right:-11.94, front:-5.45, back:-4.9 }
   const bucket = { left:-11.91, right:-11.62, front:-5.7, back:-5.41 }
@@ -50,4 +51,20 @@ export function squatPan(g: T.Group,x: number,z: number) {
     for (let i = -5; i <= 5; i++)
       box(g, [x + i * 0.035, 0.022, z + dz], [0.014, 0.01, 0.101], '#8c856f')
 
+}
+
+export function washBucket(g:T.Group,x:number,y:number,z:number) {
+  const profile = [[0,0],[.164,0],[.202,.413],[.212,.417],[.212,.432],
+    [.19,.43],[.154,.018],[0,.018]]
+  const pail = new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),28),
+    new T.MeshPhongMaterial({color:'#477778',shininess:39}))
+  pail.position.set(x,y,z)
+  g.add(pail)
+  rod(g,[x,y+.314,z],[x,y+.318,z],.178,'#456265',28)
+  wire(g,[[x-.2,y+.38,z],[x-.165,y+.224,z+.12],[x,y+.165,z+.19],
+    [x+.165,y+.224,z+.12],[x+.2,y+.38,z]],.005,'#8b836a')
+  const red='#b64e39'
+  rod(g,[x,y+.322,z],[x,y+.397,z],.082,red,24)
+  rod(g,[x,y+.399,z],[x,y+.402,z],.074,'#66362a',24)
+  rod(g,[x,y+.37,z+.064],[x,y+.497,z+.23],.013,red)
 }

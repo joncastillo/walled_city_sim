@@ -73,7 +73,7 @@ export function dining(g: T.Group, floor: number) {
   const steel = '#bbb9ad'
   const y = floor + 0.765
   box(g, [-9.02, y-.022,-4.647],[1.08,.027,.005],steel)
-  for (const x of [-9.28,-8.76]) {
+  for (const x of [-9.31,-8.73]) {
     for (const z of [-5.24,-4.8]) {
       bowl(g,x,y,z)
       for (const d of [0,.013])

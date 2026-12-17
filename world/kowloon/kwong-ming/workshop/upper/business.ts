@@ -4,7 +4,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { enamel } from '../../../../../components/signs/enamel'
 import { homeY, secondY } from './plan'
 import { household, rowEnd } from './households'
-import { squatPan } from '../washroom'
+import { squatPan, washBucket } from '../washroom'
 
 export function business(g: T.Group, level: number, bay: number) {
   const { x,y,door } = household(level,bay)
@@ -73,5 +73,6 @@ export function sharedToilet(g: T.Group, plaster: T.Material) {
   const pan = new T.Group()
   pan.position.set(x+1.18,y,-1.09)
   squatPan(pan,0,0)
+  washBucket(g,x+1.29,y,-.435)
   g.add(pan)
 }

@@ -38,6 +38,7 @@ const toilet: Footprint[] = [
   [-12.53,-11.74,-4.54,-4.46],
   [-12.5,-11.94,-5.45,-4.9],
   [-11.91,-11.62,-5.7,-5.41],
+  [-11.33,-10.89,-5.7,-5.25],
 ]
 const fixtures = [...toilet, counter, wardrobe, bed, cabinet, table, hamper, washbench]
 export const partition = 0.14

@@ -37,6 +37,13 @@ export function family(g: T.Group, floor: number) {
   }
   const y = floor
   storage(g,y)
+  const water = new T.Mesh(new T.CylinderGeometry(.154,.125,.313,32),paint('#ddd5ac'))
+  water.position.set(-9.02,y+.926,-5.195)
+  g.add(water)
+  rod(g,[-9.02,y+1.084,-5.195],[-9.02,y+1.108,-5.195],.161,'#45685c',32)
+  wire(g,[[-9.17,y+1.06,-5.195],[-9.02,y+1.259,-5.195],[-8.87,y+1.06,-5.195]],.005,'#655745')
+  rod(g,[-9.02,y+1.108,-5.14],[-9.02,y+1.153,-5.14],.049,'#799591',16)
+  rod(g,[-8.99,y+1.133,-5.14],[-8.83,y+1.153,-5.14],.012,'#799591')
   const wood = '#67442e'
   for (const z of [-3.38,-2.32]) box(g,[-8.1,y+.96,z],[.46,1.92,.036],wood)
   for (const h of [.05,.33,.61,.89,1.91])
