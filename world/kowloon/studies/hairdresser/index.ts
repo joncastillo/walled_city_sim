@@ -44,6 +44,7 @@ export function hairdresser(advance=0) {
   const pier = (half + entryEnd) / 2
   box(facade, [-0.045, .455, pier], [.09, .91, half - entryEnd], tiles(half - entryEnd, .91))
   box(facade, [-0.045, (ceiling + .91) / 2, pier], [.09, ceiling - .91, half - entryEnd], wall)
+  box(facade,[-.075,(ceiling+2.3)/2,pier],[.149,ceiling-2.3,half-entryEnd],wall)
   for (const z of [entryStart, entryEnd]) box(facade, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
   box(facade, [0, 2.27, 0], [0.159, 0.06, width], steel)
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)

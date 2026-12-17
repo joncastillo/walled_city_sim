@@ -38,7 +38,6 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   const patched = wallFinish('cement', 14, '#aca597', .91)
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
-    
     [-1, northEdge + wallDepth, -6, crateWall],
     [1, 2.54, 4.4, washed],
     [1,4.4,southEdge-wallDepth,stained],
@@ -50,7 +49,7 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   // Return each changed building line to the next facade, leaving the alley open.
   box(g,[-1.04,1.665,-.05],[.14,3.33,.1],wall)
   box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
-  box(g,[1.07,3.045,2.49],[.2,.57,.1],patched)
+  box(g,[1.07,2.978,2.49],[.2,.704,.1],patched)
   const wc=new T.Group()
   wc.rotation.y=Math.PI
   wc.position.set(-toiletFront,.016,toiletZ)

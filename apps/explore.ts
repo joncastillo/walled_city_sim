@@ -3,7 +3,6 @@ import { lightFromShops, setShopBounce } from '../world/kowloon/kwong-ming/works
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
-import { neonEnabled } from '../world/kowloon/kwong-ming/workshop/lighting'
 import { ladder } from '../world/kowloon/kwong-ming/workshop/upper/loft-plan'
 import { roofPlay } from '../world/kowloon/kwong-ming/workshop/upper/roof-play'
 import { roof } from '../world/kowloon/kwong-ming/workshop/upper/ascent'
@@ -34,7 +33,7 @@ export async function explore(
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
-  const animateSign = neonEnabled ? lips(scene) : null
+  const animateSign = new URLSearchParams(location.search).get('neon')==='off' ? null : lips(scene)
   const drive = traffic(scene, low)
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)

@@ -3,7 +3,7 @@ import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { paper } from '../../../../components/signs/notice'
-import { box,glow,light,random,rod,wire } from '../../../../engine/objects'
+import { box,random,rod,wire } from '../../../../engine/objects'
 
 function cabinetFinish(width:number,height:number,seed:number) {
   const pixelsPerMetre=256
@@ -64,7 +64,7 @@ function cabinetFinish(width:number,height:number,seed:number) {
   })
 }
 
-export function servicePassage(g:T.Group,scene:T.Scene) {
+export function servicePassage(g:T.Group) {
   const r=random(748)
   const wall=wallFinish('exterior',68,'#aca28f',.89)
   const dark=wallFinish('exterior',29,'#777467',1.04)
@@ -113,10 +113,4 @@ export function servicePassage(g:T.Group,scene:T.Scene) {
     wire(g,[[-.79,2.70,-6.95],[x,y,-7.29],[x+.08,y-r()*.27,-8.51],
       [x,y,-9.34],[x+.04,y-r()*.12,-10.1],[-.79,2.70,-10.86]],.009+r()*.01)
   }
-  wire(g,[[-.79,2.70,-10.41],[-.32,2.53,-10.55],[-.28,2.37,-10.56]],.009)
-  rod(g,[-.28,2.39,-10.56],[-.28,2.3,-10.56],.037,rust)
-  const bulb=new T.Mesh(new T.SphereGeometry(.049,10,8),glow('#ffcc81',4))
-  bulb.position.set(-.28,2.28,-10.56)
-  g.add(bulb)
-  light(scene,[-.28,2.2,-10.56],'#ffad63',2.45,3.6)
 }

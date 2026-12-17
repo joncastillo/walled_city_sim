@@ -3,7 +3,7 @@ import url from './pavement.png?url'
 
 export function pavementLight(floor:T.Mesh<T.PlaneGeometry,T.MeshStandardMaterial>){
   const params=new URLSearchParams(location.search)
-  if(params.get('neon')==='off' || params.get('bake')==='off') return
+  if(params.get('bake')==='off') return
   const map=new T.TextureLoader().load(url)
   map.colorSpace=T.SRGBColorSpace
   map.channel=1

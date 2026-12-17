@@ -9,17 +9,15 @@ import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
-import { painted } from './painted'
+import { directions } from './directions'
 import { servicePassage } from './postman'
-import { hangingBoards } from './hanging-boards'
-import { neon } from './neon'
 import { electrical } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
 import { roadside } from '../../tung-tau-tsuen/shops'
 import { gate } from '../../tung-tau-tsuen/approach/plan'
 import { salon } from './salon'
 import { salonMirror } from '../../studies/hairdresser/mirror'
-import { fixturesAndLight, neonEnabled } from './lighting'
+import { shopShadows } from './lighting'
 import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
@@ -114,37 +112,9 @@ export function street(scene: T.Scene, low: boolean) {
   wiring(shell, r)
   roomServices(shell)
 
-  servicePassage(shell,scene)
-  hangingBoards(shell)
-  const signs: [number, number, string, string, string][] = [
-    [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],
-    [1, -2.04, '\u751f\u8a18\u9eb5\u5bb6', '#efc677', '#8e1a10'],
-  ]
-  signs.push(
-    [1, 3.73, '\u96dc\u8ca8', '#decfad', '#2d473c'],
-    [-1, -.29, '\u6a13\u4e0a', '#d2bc89', '#5a231d'],
-  )
-  for (const [s, z, text, bg, fg] of signs) {
-    if (!salon.enabled && z === 1.24) continue
-    const x = (text.length === 2 ? .52 + Math.sin(z)*.09 : .55) * s
-    const height = text.length === 2 ? .57 + .09*Math.cos(z) : z === 1.24 ? 1.27 : 1.09
-    const width = 0.452
-    const y = (text.length === 2 ? 2.46+.045*Math.sin(z) : 2.525) - height / 2
-    box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
-    const lit = neonEnabled && (z === 1.24 || z === -2.04)
-    const board = lit ? neon(text, width, height, s > 0) : painted(text, width, height, bg, fg)
-    board.position.set(x, y, lit ? z : z + 0.064)
-    shell.add(board)
-    if (board instanceof T.Mesh) {
-      const reverse = board.clone()
-      reverse.geometry = board.geometry.clone()
-      reverse.rotation.y = Math.PI
-      reverse.position.z = z - .064
-      shell.add(reverse)
-    }
-    rod(shell, [x, y+height/2-.089, z], [1.5 * s, y+height/2-.089, z], 0.035, rust)
-  }
-  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#ffc36c', '#742318', .19)
+  servicePassage(shell)
+  directions(shell,salon.enabled)
+  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#d6cdb5', '#251e18', 0)
   header.position.set(.882, 2.32, -3)
   header.rotation.y = -Math.PI / 2
   box(shell,[.928,2.33,-3],[.059,.425,1.99],rust)
@@ -196,7 +166,7 @@ export function street(scene: T.Scene, low: boolean) {
     scrap.rotation.y = r() * 6
     scrap.rotation.z = r() * 0.27
   }
-  fixturesAndLight(scene, shell, low)
+  shopShadows(scene, low)
   junctions(shell, scene, wall)
   approach(shell, scene)
   const road = new T.Group()

@@ -24,7 +24,7 @@ The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, l
 
 [Suenn Ho's M+ archive](https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/) documents dripping alleys. [Hulu Culture](https://had18.huluhk.org/article-detail.php?id=654&lang=tc) describes pooling. Leak locations and rates are inferred. A catch bucket here remains unverified and is omitted.
 
-The projected neon lettering and diamond wire screen are fictional lighting and frontage details. No sign or mesh location is verified.
+Wet Alley informs the shallow projecting sign, dark lettering and pale fascia. The barber name, arrow notices and positions are inferred. Shop spill alone lights the main alley by design. Historical lanes could also have public lamps.
 
 [City of Anarchy](https://store.scmp.com/products/city-of-anarchy-poster), Adolfo Arranz, SCMP, 16 March 2013. The cutaway shows stacked rooms, narrow shafts and staggered roofs. It gives no surveyed Kwong Ming stair or door positions. Our two flights run west in sequence. The flat and laundry are offset, not a verified vertical stack.
 
@@ -53,7 +53,6 @@ assign that family's identity to Mei or assume all street units were shops.
 The slab outside the green door is continuous. A single inferred joint
 drips during rain. No opening or direct rainfall is assumed here.
 
-The neon fittings use [Sammy's Kitchen at M+](https://www.mplus.org.hk/tc/collection/objects/neon-sign-sammys-kitchen-204-206-queens-road-west-sai-ying-pun-hong-kong-2015304/) as a metal and glass construction analogy from Sai Ying Pun. The overhead feeds, green diffuser and placement are inferred.
 
 The supplied stair photo (481080824) shows a right turn, torn paper and red lettering. The seven and nine risers, return passage and red upstairs arrow are inferred. The arrow gives game directions and does not reproduce a historic advertisement.
 
@@ -67,7 +66,7 @@ Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Ce
 
 [TANK](https://tank.tv/magazine/issue-102/features/mirror-mirror) describes
 fluorescent alley lighting. The painted boards and barber grille are inferred.
-Use ?neon=off to omit fictional neon and ?start=transom&gate=closed for the shutter.
+Use ?start=transom&gate=closed for the shutter.
 
 The labels and noodle portions are illustrative. Preview ?start=stock or ?start=noodles.
 

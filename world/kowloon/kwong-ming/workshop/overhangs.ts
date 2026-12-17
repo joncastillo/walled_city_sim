@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, glow, rod } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 import { northEdge, southEdge } from './map'
 import { skyGaps } from './sky-gaps'
@@ -19,7 +19,7 @@ function serviceRack(g: T.Group) {
 
 export function overhangs(g: T.Group, concrete: T.Material) {
   serviceRack(g)
-  const lit = glow('#88b1a0', .62)
+  const lit = '#485553'
   const dark = '#263037'
   for (const [bay, gap] of skyGaps.entries()) {
     const mid = (gap.north + gap.south) / 2
