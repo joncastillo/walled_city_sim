@@ -10,7 +10,7 @@ export function factory(group: T.Group, scene: T.Scene) {
   box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], worn('paving', 5))
   box(group, [5.58, 1.5, -3], [0.16, 3, 4.65], tile)
   for (const z of [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
-  box(group, [3.5, 3, -3], [4, 0.12, 4.65], metal)
+  box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)
   for (const [a, b, c, d] of fixtures.slice(0, 3)) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
     box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], '#b09a73')

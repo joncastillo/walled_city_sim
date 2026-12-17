@@ -9,10 +9,16 @@ function barber(g: T.Group, wall: T.Material) {
   const tile = worn('tile', 74)
   const steel = aged('#847d65')
   const leather = '#863929'
-  box(g, [-2.61, -0.04, 2], [2.24, 0.14, 4], tile)
-  box(g, [-2.61, 2.78, 2], [2.24, 0.21, 4], wall)
-  box(g, [-3.73, 1.4, 2], [0.15, 2.8, 4], tile)
-  for (const z of [0.12, 3.9]) box(g, [-2.61, 1.4, z], [2.24, 2.8, 0.22], wall)
+  const sill = 0.03,
+    ceiling = 2.675,
+    lintel = 2.885
+  const height = ceiling - sill
+  const middle = (ceiling + sill) / 2
+  box(g, [-2.61, sill - 0.07, 2], [2.24, 0.14, 4], tile)
+  box(g, [-2.61, (ceiling + lintel) / 2, 2], [2.24, lintel - ceiling, 4], wall)
+  box(g, [-1.58, (3.39 + lintel) / 2, 2], [0.18, 3.39 - lintel, 4], wall)
+  box(g, [-3.73, middle, 2], [0.15, height, 4], tile)
+  for (const z of [0.11, 3.89]) box(g, [-2.5725, middle, z], [2.165, height, 0.22], wall)
   box(g, [-1.62, 0.41, 2], [0.15, 0.82, 3.73], tile)
   box(g, [-1.62, 0.85, 2], [0.32, 0.07, 3.8], steel)
   box(g, [-3.59, 1.6, 2], [0.14, 1.41, 1.7], steel)
@@ -82,7 +88,7 @@ function washstand(g: T.Group) {
   }
   box(g, [1.24, 0.653, 3.52], [0.43, 0.012, 0.73], '#777d6b')
   rod(g, [1.12, 0.67, 3.24], [1.12, 0.67, 3.8], 0.012, '#d1ccb1', 8)
-  for (const z of [3.12, 3.92]) box(g, [1.24, 0.72, z], [0.5, 0.2, 0.057], ceramic)
+  for (const z of [3.12, 3.92]) box(g, [1.24, 0.72, z], [0.383, 0.2, 0.057], ceramic)
   wire(
     g,
     [
@@ -138,7 +144,6 @@ function washstand(g: T.Group) {
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   barber(g, wall)
   washstand(g)
-  box(g, [-1.58, 3.04, 2], [0.18, 0.7, 4], wall)
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],

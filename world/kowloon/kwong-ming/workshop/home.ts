@@ -51,10 +51,10 @@ export function home(group: T.Group, scene: T.Scene) {
       for (let i = 0; i < 3; i++)
         rod(group, [x, 0.82, z - 0.37 + i * 0.35], [x, 0.894, z - 0.37 + i * 0.35], 0.123, '#bdb68a')
     } else {
-      box(group, [x, 0.22, z], [b - a, 0.38, d - c], timber)
+      box(group, [x, 0.21, z], [b - a, 0.36, d - c], timber)
       box(group, [x, 0.45, z], [b - a, 0.12, d - c], '#aeb8a0')
       box(group, [x, 0.535, c + 0.22], [b - a - 0.12, 0.1, 0.31], '#ece0be')
-      box(group, [x, 0.55, z + 0.21], [b - a, 0.085, 0.48], '#873a28')
+      box(group, [x, 0.5525, z + 0.21], [b - a, 0.085, 0.48], '#873a28')
     }
   }
   for (const z of [front + 1.4, back - 1.44]) {

@@ -8,4 +8,4 @@
 
 ## Joining surfaces
 
-Give each surface one owner. Derive adjacent edges from the same plan coordinates. End the paving and its reflection at the same seam. Never stack faces to hide gaps. In development, checkSeams warns about overlapping large axis-aligned walls and slabs before batching. Inspect turns from both directions for smaller details.
+Give each surface one owner. Derive adjacent edges from the same plan coordinates. End the paving and its reflection at the same seam. Never stack faces to hide gaps. Run npm run check:seams after geometry changes (requires Chrome). Development builds check exposed faces of axis-aligned boxes at least 0.5 m along one axis, including thin slab edges. The check samples visibility and can miss small patches. Inspect curves, rotated props and decals in motion.

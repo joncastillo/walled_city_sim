@@ -31,7 +31,7 @@ export function stair(g: T.Group, scene: T.Scene) {
   }
   box(g, [-(landing + top) / 2, height - 0.1, center], [landing - top, 0.2, 2], concrete)
   box(g, [-landing - 0.08, 3, center], [0.16, 6, 2], lime)
-  box(g, [-4.52, 6, center], [6, 0.2, 2], lime)
+  box(g, [-(landing + backOfFacade) / 2, 6, center], [landing - backOfFacade, 0.2, 2], lime)
   box(g, [-1.6, 4.32, center], [0.2, 3.35, 2], lime)
   box(g, [-landing + 0.02, height + 1.07, center], [0.06, 2.14, 1.12], '#423428')
   for (let i = -5; i <= 5; i++)

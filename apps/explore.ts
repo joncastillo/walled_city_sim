@@ -16,7 +16,8 @@ export function explore(
   low: boolean,
 ) {
   document.querySelector('main')!.hidden = false
-  street(scene, low)
+  const conflicts = street(scene, low)
+  if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const updateWeather = weather(scene)
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'

@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "check:seams": "node tools/check-seams.mjs"
   },
   "repository": {
     "type": "git",

@@ -57,7 +57,7 @@ export function street(scene: T.Scene, low: boolean) {
     box(shell, [1.6, 1.52, (a + b) / 2], [0.2, 3.04, b - a], tiles)
   }
   box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
-  for (const z of [-3.94, -2.06]) box(shell, [1.43, 1.15, z], [0.17, 2.3, 0.12], rust)
+  for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
   box(shell, [0, 3.4, (southEdge + northEdge) / 2], [3.3, 0.18, southEdge - northEdge], wall)
   for (let i = 0; i < 12; i++) {
     const z = 7.8 - i * 1.7
@@ -137,7 +137,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   fixturesAndLight(scene, shell, low)
   junctions(shell, scene, wall)
-  if (import.meta.env.DEV) checkSeams(shell, floor)
+  const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batch(shell)
   if (!low) {
     floor.receiveShadow = true
@@ -149,4 +149,5 @@ export function street(scene: T.Scene, low: boolean) {
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
   scene.fog = new T.FogExp2('#334d4d', 0.083)
+  return conflicts
 }
