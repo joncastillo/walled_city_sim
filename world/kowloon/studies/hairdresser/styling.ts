@@ -35,18 +35,18 @@ export function styling(g: T.Group) {
   // Estimated 460 x 920 mm towel. Fade the dye towards the bound ends.
   const map = canvasMap(256, 512, c => {
     c.scale(256 / 460, 512 / 920)
-    c.fillStyle = '#fff1d6'
+    c.fillStyle = '#fff9ea'
     c.fillRect(0, 0, 460, 920)
     const blue = c.createLinearGradient(0, 0, 0, 920)
-    blue.addColorStop(0, '#bbb8c5')
-    blue.addColorStop(.21, '#929bc0')
-    blue.addColorStop(.64, '#808cb5')
-    blue.addColorStop(1, '#b3b0c2')
+    blue.addColorStop(0, '#a6adc9')
+    blue.addColorStop(.21, '#657ebc')
+    blue.addColorStop(.64, '#586fa6')
+    blue.addColorStop(1, '#969fc2')
     c.fillStyle = blue
     const rng = random(42)
     for (let y = 0; y < 920; y += 2) {
       const drift = 2 * Math.sin(y / 67) + Math.sin(y / 18)
-      for (const [x, width] of [[67, 17], [153, 182], [391, 9]])
+      for (const [x, width] of [[46, 12], [82, 164], [363, 21]])
         c.fillRect(x + drift + rng(), y, width + 3 * rng(), 2.2)
     }
     // Uneven dye and short tufts, baked once at roughly 2 mm per texel.
@@ -61,7 +61,7 @@ export function styling(g: T.Group) {
       c.fillRect(rng() * 460, rng() * 920, 1 + rng() * 3, 1.6)
     }
     for (const y of [0, 883]) {
-      c.fillStyle = '#b47d6d66'
+      c.fillStyle = '#c9898180'
       c.fillRect(0, y, 460, 37)
       c.fillStyle = '#fff2d888'
       c.fillRect(0, y + 5, 460, 2)
@@ -84,25 +84,31 @@ export function styling(g: T.Group) {
     const back = Math.max(0, (.42 - v) / .42)
     const front = Math.max(0, (v - .74) / .26)
     const fall = back + front
-    const drop = back * (.385 - .119 * u) + front * (.251 + .119 * u)
-    const offset = .048 + u * (.379 + .052 * fall) - .109 * back + .024 * front
-    const tuck = u - .12 - .18 * back + .09 * front
-    const crease = Math.exp(-(tuck ** 2) / .003)
-    const ridge = Math.exp(-((tuck + .085) ** 2) / .005)
-    const pleat = Math.exp(-((u + .28 - .11 * fall) ** 2) / .002)
-    const wave = Math.sin(13 * u - 3.2 * back + front + .74 * Math.sin(9 * u))
-    const fold = .012 * wave + (.012 + .019 * fall) * ridge - .009 * crease
-      + .005 * Math.cos(34 * u - 6 * v) + .023 * back ** 3 + .019 * pleat
-    const hem = fall ** 4 * (.012 * Math.sin(13 * u + .8) + .023 * crease + .009 * pleat)
+    const drop = back * (.36 - .18 * u) + front * (.251 + .18 * u)
+    // A doubled fold opens diagonally from the headrest as the cloth falls.
+    const tuck = u - .08 + .22 * back - .06 * front
+    const crease = Math.exp(-(tuck ** 2) / .0018)
+    const ridge = Math.exp(-((tuck + .075) ** 2) / .004)
+    const pleat = Math.exp(-((u - .32 + .08 * fall) ** 2) / .003)
+    const curl = T.MathUtils.smoothstep(-u, .4, .5)
+    const edge = T.MathUtils.smoothstep(u, .43, .5)
+    const wave = Math.sin(16 * u + 3.7 * back - front + .9 * Math.sin(8 * u))
+    const offset = .07 + u * (.412 + .04 * fall) - .154 * back + .012 * front
+      + .037 * ridge + .029 * curl - .016 * edge
+    const fold = (.009 + .009 * fall) * wave + (.02 + .019 * fall) * ridge
+      - .006 * crease + .022 * pleat + .026 * back ** 3
+      + (.018 + .014 * fall) * curl + .012 * edge + .003 * Math.cos(39 * u - 7 * v)
+    const hem = fall ** 4 * (.014 * Math.sin(13 * u + .8) + .023 * crease + .026 * curl + .009 * pleat)
     const side = Math.min(1, (offset / .269) ** 2)
     const crown = Math.sin(a)
-    const x = .284 - .05 * side + (.102 + fold) * Math.cos(a) - .197 * drop
-    const y = 1.043 + (.067 + .009 * side + .004 * wave + .008 * pleat) * crown - drop - .022 * side + hem
+    const x = .284 - .05 * side + (.097 + fold) * Math.cos(a) - .197 * drop
+    const y = 1.043 + (.067 + .012 * side + .004 * wave + .01 * pleat + .012 * ridge) * crown
+      - drop - .022 * side + hem
     pos.setXYZ(i, layout.chairX + x, y, layout.seats[0] + offset)
 
     const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
-    const shade = .94 + .08 * wave + .06 * ridge - .42 * crease - .38 * contact
-      - .21 * Math.exp(-((u + .335 - .11 * fall) ** 2) / .0015)
+    const shade = .98 + .08 * wave + .06 * ridge - .53 * crease - .38 * contact
+      - .22 * Math.exp(-((u - .26 + .08 * fall) ** 2) / .0015) - .14 * curl
     colors.setXYZ(i, shade + .075 * fall, shade, shade - .038 * fall)
   }
   geo.computeVertexNormals()
