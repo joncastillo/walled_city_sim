@@ -2,6 +2,8 @@ import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { sack } from '../../../../components/props/sack'
+import { good } from '../../../../components/retail/goods'
+import { glossy } from '../../../../materials/shop-reflection'
 import { enamel } from '../../../../components/signs/enamel'
 
 export function freshStock(g:T.Group,wood:T.Material){
@@ -26,7 +28,7 @@ export function freshStock(g:T.Group,wood:T.Material){
   rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
   g.add(price)
   const r=random(239)
-  const skins=['#e08a23','#ae4331','#80a650','#426d37'].map(paintColor=>paint(paintColor))
+  const skins=['#e08a23','#ae4331','#80a650','#426d37'].map((color,i)=>i<2 ? glossy({color,shininess:26},.06) : paint(color))
   for(let tier=0;tier<3;tier++){
     const y=.19+tier*.32, z=1.47+tier*.018
     box(g,[5.575,y,z],[.839,.034,.325],wood)
@@ -36,20 +38,15 @@ export function freshStock(g:T.Group,wood:T.Material){
     for(let i=0;i<2;i++){
       const kind=(tier*2+i)%4
       for(let k=0;k<16;k++){
-        const fruit=new T.Mesh(new T.SphereGeometry(.043,9,6),skins[kind])
-        fruit.position.set(5.224+i*.405+.087*(k%4)+.009*r(),y+.063+.077*Math.floor(k/12),z-.093+Math.floor(k/4)%3*.091+.014*r())
-        if(k>=12) fruit.position.z+=.055
-        fruit.scale.set(.96,kind===3?1.44:.88+r()*.21,kind===2?1.14:.96)
-        fruit.rotation.x=r()*.49
-        g.add(fruit)
-        const {x,y:top,z:stem}=fruit.position
-        if(kind<2) rod(g,[x,top+.032,stem],[x+.007,top+.056,stem],.004,'#514026',5)
-        else for(const side of [-1,1]){
-          const leaf=new T.Mesh(new T.SphereGeometry(.029,7,5),skins[5-kind])
-          leaf.position.set(x+.023*side,top+.026,stem)
-          leaf.scale.set(.42,1.74,1)
-          leaf.rotation.z=-side*.35
-          g.add(leaf)
+        if(kind>1 && k>9) continue
+        const at:[number,number,number]=[5.224+i*.405+.087*(k%4)+.009*r(),y+.02+.072*Math.floor(k/12),
+          z-.093+Math.floor(k/4)%3*.091+.014*r()]
+        if(k>=12) at[2]+=.055
+        if(kind<2) good(g,'fruit',at,r()*6,{Peel:skins[kind]},[1.04,.94+r()*.16,1.04]).rotation.x=r()*.5
+        else {
+          const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,
+            {Leaf:skins[kind]},[.72,1.15,.72])
+          bunch.rotation.set(-1.35+.16*r(),.3*(r()-.5),r()*6,'YXZ')
         }
       }
     }

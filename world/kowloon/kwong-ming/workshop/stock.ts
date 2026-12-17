@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { box, random, rod } from '../../../../engine/objects'
+import { box, paint, random, rod } from '../../../../engine/objects'
+import { good } from '../../../../components/retail/goods'
+import { paperLabel } from '../../../../components/retail/goods/labels'
 import { scan } from '../../../../materials/scans'
 
 export function stockLabels() {
@@ -126,16 +128,23 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
   }
 }
 
+const sauces=[
+  {name:'\u751f\u62bd',caption:'LIGHT SOY',ink:'#9b2a1c',paper:'#efdfb4',accent:'#c8922f'},
+  {name:'\u8001\u62bd',caption:'DARK SOY',ink:'#26392c',paper:'#e8d5a0',accent:'#a5311f'},
+  {name:'\u8814\u6cb9',caption:'OYSTER SAUCE',ink:'#7d1f1a',paper:'#e9c766',accent:'#8c4a1c'},
+  {name:'\u9ebb\u6cb9',caption:'SESAME OIL',ink:'#5d3414',paper:'#f0e2bd',accent:'#c0762a'},
+]
+let sauceLabels:T.Material[]|undefined
+
 export function bottleRow(g:T.Group,y:number,seed:number) {
+  sauceLabels??=sauces.map(paperLabel)
+  const caps=['#a8321f','#c39a3b','#2d4b38','#d8cfae'].map(color=>paint(color))
+  const r=random(seed*97+5)
   for(let i=0;i<9;i++){
-    const z=(i-4)*.088
-    const h=i<4?.253:.296
-    const x=-.099+.013*Math.sin(i*seed)
-    const tint=i<4?'#39271a':'#293126'
-    rod(g,[x,y,z],[x,y+h-.065,z],.039,tint,10)
-    rod(g,[x,y+h-.065,z],[x,y+h,z],.018,tint,10)
-    rod(g,[x,y+h-.015,z],[x,y+h+.003,z],.021,'#bba475',10)
-    rod(g,[x,y+.052,z],[x,y+.152,z],.04,i<4?'#882d1d':'#a4813c',10)
-    rod(g,[x,y+.076,z],[x,y+.104,z],.041,'#ebdbb3',10)
+    const kind=(Math.floor(i/3)+seed)%4
+    const tall=.93+.08*(kind%3)
+    if(r()<.07) continue
+    good(g,'sauce',[-.1+.014*(r()-.5),y,(i-4)*.087],-Math.PI/2+.5*(r()-.5),
+      {Print:sauceLabels[kind],Cap:caps[kind]},[1.1,tall,1.1])
   }
 }

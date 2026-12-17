@@ -1,9 +1,17 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { box, glow, paint, rod } from '../../../engine/objects'
+import { glossy } from '../../../materials/shop-reflection'
+import { good } from '../goods'
+import { paperLabel } from '../goods/labels'
 import { enamel } from '../../signs/enamel'
 
 const trim='#514f44'
+const drinks=[
+  {name:'\u6c7d\u6c34',caption:'SODA',ink:'#9a3725',paper:'#efe0b8',accent:'#d49531'},
+  {name:'\u6a59\u6c41',caption:'ORANGE',ink:'#b4631c',paper:'#f2dfa6',accent:'#4c6b38'},
+  {name:'\u8c46\u5976',caption:'SOY MILK',ink:'#2d5547',paper:'#ded6ae',accent:'#a53c26'},
+]
 const glass=new T.MeshPhongMaterial({color:'#b1d0cd',transparent:true,opacity:.17,depthWrite:false,shininess:65})
 
 function badge(g:T.Group,name:string,sub:string,y:number,z:number,width:number){
@@ -24,7 +32,8 @@ export function drinksCase(){
   for(let j=0;j<6;j++)box(g,[0,.062+j*.026,.275],[.466,.011,.009],trim)
   box(g,[0,1.794,.019],[.568,.174,.508],'#8d3526')
   badge(g,'\u51cd\u98f2','COLD DRINKS',1.794,.278,.54)
-  const amber=paint('#52291c'), green=paint('#265139')
+  const amber=glossy({color:'#52291c'},.2), green=glossy({color:'#265139'},.2)
+  const labels=drinks.map(paperLabel)
   for(let i=0;i<5;i++){
     const y=.275+i*.284
     box(g,[0,y,.018],[.56,.017,.488],'#a49f89')
@@ -32,13 +41,8 @@ export function drinksCase(){
       if((j*11+i*7)%19===0)continue
       const x=-.215+.086*(j%6),z=j<6?.17:.046
       const tint=i%2?green:amber
-      rod(g,[x,y+.01,z],[x,y+.174,z],.037,tint,10)
-      rod(g,[x,y+.043,z],[x,y+.127,z],.038,['#9a3725','#d49531','#ded6ae'][(i+Math.floor(j/4))%3],10)
-      const shoulder=new T.Mesh(new T.CylinderGeometry(.015,.037,.037,10),tint)
-      shoulder.position.set(x,y+.192,z)
-      g.add(shoulder)
-      rod(g,[x,y+.21,z],[x,y+.25,z],.015,tint)
-      rod(g,[x,y+.25,z],[x,y+.262,z],.018,'#b89552')
+      good(g,'soda',[x,y+.009,z],.4*Math.sin(i*5+j*3),
+        {Glass:tint,Print:labels[(i+Math.floor(j/4))%3]},[1.2,1.12,1.2])
     }
   }
   rod(g,[-.25,1.679,.21],[.25,1.679,.21],.014,glow('#e1e7cd',1.5))

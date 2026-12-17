@@ -1,10 +1,11 @@
 import { pulseBag } from '../../../../components/props/pulse-bag'
 import { sundries, storyTin } from './sundries'
-import { keeperCounter, packet } from './counter-stock'
+import { keeperCounter } from './counter-stock'
+import { good } from '../../../../components/retail/goods'
 import { freshStock } from './fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
-import { box,rod,glow,random } from '../../../../engine/objects'
+import { box,rod,glow,random,paint } from '../../../../engine/objects'
 import { stockLabels, dryGoods, bottleRow } from './stock'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
@@ -70,7 +71,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(const end of [-.43,.43]) box(g,[0,height/2,end],[.42,height,.05],wood)
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
-    const labels=['#973525','#caa058','#51706a','#cd6021','#895532','#455e78']
+    const lids=[paint('#b98b3e'),paint('#8e3a28')]
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
@@ -91,34 +92,15 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         const h=.134+.154*rng()
         const kind=seed===2 && row===1 && i===0 ? 2 : Math.floor(rng()*packages.length)
         const pack=packages[kind]
-        const label=labels[kind]
-        if(rng()>.14){
-          const backHeight=.14+rng()*.146
-          box(g,[.092,y+.02+backHeight/2,z],[.153,backHeight,.157],labels[(kind+seed)%6])
-          box(g,[.014,y+.02+backHeight*.57,z],[.005,.033,.158],'#c6b490')
-        }
-        if(pack==='mung'){
-          mung(g,y+.02,z)
-        } else if(pack==='packet'){
-          packet(g,y+.02,z,printed[kind],label,rng())
-        } else if(pack==='jar' || pack==='can') {
-          rod(g,[-.09,y+.021,z],[-.09,y+h,z],.066,label,12)
-          const wrap=new T.Mesh(new T.CylinderGeometry(.067,.067,kind===4 ? h*.48 : h-.04,12,1,true,-2.71,2.28),printed[kind])
-          wrap.position.set(-.09,y+(h+.021)/2,z)
-          g.add(wrap)
-          if(kind===4){
-            rod(g,[-.09,y+h,z],[-.09,y+h+.022,z],.049,'#574122',14)
-            rod(g,[-.09,y+h+.022,z],[-.09,y+h+.044,z],.055,'#bb8e48',16)
-          } else {
-            for(const top of [y+.021,y+h]) rod(g,[-.09,top,z],[-.09,top+.009,z],.069,frame,12)
-          }
-        } else {
-          box(g,[-.086,y+.021+h/2,z],[.183,h,.146],label)
-          const face=new T.Mesh(new T.PlaneGeometry(.14,h-.009),printed[kind])
-          face.rotation.y=-Math.PI/2
-          face.position.set(-.18,y+.021+h/2,z)
-          g.add(face)
-        }
+        const turn=-Math.PI/2+.24*(rng()-.5)
+        const face={Print:printed[kind]}
+        if(rng()>.14) good(g,'carton',[.092,y+.02,z],-Math.PI/2,{Print:printed[(kind+seed)%6]},
+          [1.02,(.14+rng()*.146)/.2,.78])
+        if(pack==='mung') mung(g,y+.02,z)
+        else if(pack==='packet') good(g,'packet',[-.086,y+.02,z],turn,face,[1,.87+.27*rng(),1])
+        else if(pack==='jar') good(g,'tin',[-.086,y+.02,z],turn,{...face,Trim:lids[i%2]},[.88,h/.2,.88])
+        else if(pack==='can') good(g,'can',[-.09,y+.02,z],turn,face,[1.3,h/.14,1.3])
+        else good(g,'carton',[-.086,y+.02,z],turn,face,[1,h/.2,1])
       }
     }
   }

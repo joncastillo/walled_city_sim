@@ -1,5 +1,6 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
+import { loadGoods } from '../components/retail/goods'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
@@ -39,7 +40,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await loadWaterCan()
+  await Promise.all([loadWaterCan(), loadGoods()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!

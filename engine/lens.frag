@@ -1,5 +1,6 @@
 uniform sampler2D image;
 uniform sampler2D depth;
+uniform sampler2D shade;
 uniform mat4 inverseProjection;
 uniform vec2 size;
 uniform float exposure;
@@ -14,21 +15,16 @@ float hash(vec2 p) {
   return fract(52.982 * fract(dot(p, vec2(.06711,.00583))));
 }
 
-// Measure how much nearby geometry blocks the hemisphere above a surface.
-float occlusion(vec3 p, float seed) {
-  vec3 n = normalize(cross(dFdx(p),dFdy(p)));
-  float sum = 0.;
-  float radius = clamp(.29 / -p.z, .006, .17);
-  vec2 axis = vec2(cos(6.28*seed),sin(6.28*seed));
-  for (int i=0; i<14; ++i) {
-    float t = (float(i)+.8)/14.;
-    vec2 uv = screen + radius * vec2(size.y/size.x,1.) * axis * t*t;
-    vec3 delta = viewPoint(uv) - p;
-    float dist = max(.001,length(delta));
-    sum += max(0., (dot(n,delta)-.002)/dist-.065) * (1.-smoothstep(.06,.44,dist));
-    axis = mat2(-.737,.676,-.676,-.737) * axis;
+// Average one noise tile without crossing an edge in depth.
+float contact(float z) {
+  float sum = 0., weight = .0001;
+  for (int y=-2; y<2; ++y) for (int x=-2; x<2; ++x) {
+    vec2 uv = screen + vec2(x,y) / size;
+    float w = max(.0005, 1. - abs(viewPoint(uv).z - z) / (.03 - z*.012));
+    sum += texture2D(shade,uv).r * w;
+    weight += w;
   }
-  return mix(max(.24, 1. - sum*.235),1.,smoothstep(9.,16.,-p.z));
+  return sum / weight;
 }
 
 // AgX display response, after Troy Sobotka. Bright color drifts to white like film.
@@ -45,9 +41,8 @@ vec3 film(vec3 color) {
 
 void main() {
   float grain = hash(gl_FragCoord.xy);
-  vec3 p = viewPoint(screen);
   vec3 color = textureLod(image,screen,0.).rgb;
-  float ao = occlusion(p, grain);
+  float ao = contact(viewPoint(screen).z);
   color *= mix(ao,1.,smoothstep(.7,2.,max(color.r,max(color.g,color.b))));
   vec3 spill = textureLod(image,screen,2.6).rgb*.05
              + textureLod(image,screen,4.2).rgb*.06;

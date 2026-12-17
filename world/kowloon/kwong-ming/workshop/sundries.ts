@@ -45,7 +45,7 @@ export function sundries(g:T.Group,y:number) {
   const ivory=new T.MeshPhongMaterial({color:'#eee0a8',shininess:32})
   for(let i=0;i<4;i++){
     const z=-.106+i*.078
-    const body=new T.Mesh(bottle,ivory)
+    const body=new T.Mesh(bottle.clone(),ivory)
     body.position.set(-.106,y+.087,z)
     g.add(body)
     rod(g,[-.106,y+.17,z],[-.106,y+.206,z],.021,'#d19b27',12)
