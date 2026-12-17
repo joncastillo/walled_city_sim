@@ -9,7 +9,9 @@ export function stair(g: T.Group, scene: T.Scene) {
     lime = worn('plaster', 16),
     handrail = aged('#803b25')
   const height = steps * rise
-  box(g, [-1.64, -0.05, center], [0.29, 0.1, 2], concrete)
+  const pavingEdge = 1.5
+  const backOfFacade = pavingEdge + 0.2
+  box(g, [-(start + pavingEdge) / 2, -0.05, center], [start - pavingEdge, 0.1, 2], concrete)
   for (let i = 0; i < steps; i++) {
     const d = start + tread * i,
       y = (i + 1) * rise
@@ -18,7 +20,9 @@ export function stair(g: T.Group, scene: T.Scene) {
   }
   for (const s of [-1, 1]) {
     const z = center + s
-    box(g, [-(landing + 1.5) / 2, 3, z + s * 0.08], [landing - 1.5, 6, 0.16], lime)
+    // Stop behind the facade so only one surface draws each entrance edge.
+    const mid = -(landing + backOfFacade) / 2
+    box(g, [mid, 3, z + s * 0.08], [landing - backOfFacade, 6, 0.16], lime)
     for (const d of [0, 1.02, 2.04, 3.06, 4.08]) {
       const y = 0.84 + (d * rise) / tread
       rod(g, [-start - d, y, z], [-start - d, y, z - s * 0.124], 0.019, handrail)
