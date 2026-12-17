@@ -25,6 +25,7 @@ SCOPE = [
                ("metalwork", "washstand", "wiring", "lighting", "towels", "electrical")]),
     ("shutter", [LANE + "metalwork.ts", "materials/wall-finish.ts", LANE + "frontages.ts"]),
     ("crates", [LANE + "street.ts", "materials/wall-finish.ts", LANE + "frontages.ts"]),
+    ("bedside", [LANE + name + ".ts" for name in ("home-bed", "home-dining", "home", "home-shade")]),
     ("barber", [SALON + name + ".ts" for name in ("chair", "fittings", "index")]),
     ("workshop", [LANE + "factory.ts", LANE + "factory-stock.ts"]),
     ("flat", [LANE + "upper/" + name + ".ts" for name in ("dining", "rooms", "flat-details")]),
@@ -67,8 +68,9 @@ def capture(folder, name):
 
 def agent(model, target, images, prompt, write=False):
     guard()
+    effort = "medium" if model == "gpt-6.3-astra" and not layout else "low"
     args = ["codex", "exec", "--sandbox", "workspace-write" if write else "read-only",
-            "-m", model, "-c", 'model_reasoning_effort="low"', "-o", str(target)]
+            "-m", model, "-c", f'model_reasoning_effort="{effort}"', "-o", str(target)]
     for image in images:
         args.extend(["-i", str(image)])
     run([*args, "--", prompt], timeout=480)
@@ -145,7 +147,12 @@ def iterate(workspace):
           "Preserve footprints, mobile performance and gameplay. No external tools, network, "
           "packages, git writes, agents or infrastructure. The runner tests and commits. "
           "Skip if no grounded improvement. Respond under 60 ASCII words.")
-    report = agent("gpt-6.3-astra" if layout else "gpt-6.2-sol", folder / "edit.txt", [before, *refs],
+    if view == "bedside" and not refs:
+        log("Missing family photograph, skipping home study")
+        return
+    model = "gpt-6.3-astra" if layout or view in ("bedside", "shutter") else "gpt-6.2-sol"
+    log("Editing " + path + " with " + model)
+    report = agent(model, folder / "edit.txt", [before, *refs],
           shared + (layout_prompt if layout else material_prompt), True)
     if not git("status", "--porcelain"):
         log("No edit")

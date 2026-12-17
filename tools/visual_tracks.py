@@ -42,7 +42,11 @@ def layout_files():
 def references(root, view, layout):
     folder = root / ".local" / "kwong"
     names = ["resident.png"] if layout else []
-    if view in ("flat", "laundry", "outside"):
+    if view in ("bedside", "home"):
+        names.append("family.jpg")
+    elif view == "barber":
+        names.append("hair.jpg")
+    elif view in ("flat", "laundry", "outside"):
         names.append("south.png")
     elif view in ("alley", "passage"):
         names.append("ref.png")
