@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { box, light, rod, glow, random } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
-import { back, front, partition, gap, joined, furnishings } from './home-plan'
+import { back, front, partition, gap, joined, furnishings, homeSide, homeWall, washroomPlan } from './home-plan'
+import { washroom } from './washroom'
 
 export function home(group: T.Group, scene: T.Scene) {
   const plaster = worn('plaster', 58)
@@ -13,10 +14,24 @@ export function home(group: T.Group, scene: T.Scene) {
   wall(-2, -0.65, front)
   wall(0.65, 2, front)
   wall(-2, 2, back)
-  for (const s of [-1, 1]) {
-    box(group, [s * 2, 1.55, (front + back) / 2], [0.14, 3.1, back - front], plaster)
+  for (const s of [-1, 1])
     box(group, [s * 0.671, 1.13, front], [0.09, 2.26, 0.23], frame)
+  function sideWall(x: number, a: number, b: number, bottom: number) {
+    const wall = box(group, [x, (bottom + 3.1) / 2, (a + b) / 2], [homeWall, 3.1 - bottom, b - a], plaster)
+    const { normal, position, uv } = wall.geometry.attributes
+    for (let i = 0; i < uv.count; i++) {
+      const face = normal.getX(i)
+      if (!face) continue
+      const u = (position.getZ(i) + wall.position.z - front) / (back - front)
+      const v = (position.getY(i) + wall.position.y) / 3.1
+      uv.setXY(i, face > 0 ? 1 - u : u, v)
+    }
   }
+  const [doorNear, doorFar] = washroomPlan.opening
+  sideWall(-homeSide, front, back, 0)
+  sideWall(homeSide, front, doorNear, 0)
+  sideWall(homeSide, doorFar, back, 0)
+  sideWall(homeSide, doorNear, doorFar, 2.04)
   box(group, [0, 2.69, front], [1.3, 0.86, 0.14], plaster)
   box(group, [1.29, 1.1, front - 0.14], [1.23, 2.2, 0.08], '#9b2c18')
   for (const x of [0.997, 1.58])
@@ -26,6 +41,7 @@ export function home(group: T.Group, scene: T.Scene) {
   floor.map!.repeat.y = 2
   box(group, [0, -0.05, (front + back) / 2], [4, 0.1, back - front], floor)
   box(group, [0, 3.14, (front + back) / 2], [4, 0.1, back - front], frame)
+  washroom(group, scene, plaster, frame)
   if (joined) {
     wall(-2, gap.left, partition)
     wall(gap.right, 2, partition)
