@@ -25,7 +25,7 @@ export function keeperWall(g: T.Group) {
   g.add(cigarettes)
   const crate = [4.23, 2.21]
   box(g, [crate[0], .26, crate[1]], [.5, .52, .36], '#6f4a2a')
-  for (const y of [.1, .26, .42]) box(g, [crate[0], y, crate[1] - .184], [.5, .12, .012], '#8a6036')
+  for (const y of [.1, .26, .42]) box(g, [crate[0], y, crate[1] - .187], [.508, .12, .012], '#8a6036')
   const fan = boxFan()
   fan.position.set(crate[0], .52, crate[1])
   fan.rotation.y = Math.PI
