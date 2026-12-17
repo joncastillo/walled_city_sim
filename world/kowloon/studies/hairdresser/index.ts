@@ -2,7 +2,6 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { worn } from '../../../../materials/surfaces'
 import { layout } from './layout'
 import { dryer, station } from './fittings'
 import { chair, chairLeather } from './chair'
@@ -10,8 +9,8 @@ import { chair, chairLeather } from './chair'
 export function hairdresser() {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = worn('plaster', 41),
-    tile = wallFinish('tile', 74, '#b9b9a5', .23),
+  const wall = wallFinish('paint', 41, '#e3c387', .26),
+    tile = wallFinish('ceramic', 74, '#e3dbd4', .19),
     steel = aged('#78634a')
   const span = width + 0.44
   box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], tile)
@@ -26,7 +25,9 @@ export function hairdresser() {
   const half = width / 2
   box(g, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, half + entryStart], tile)
   box(g, [-0.045, 0.929, (entryStart - half) / 2], [0.142, 0.058, half + entryStart], steel)
-  box(g, [-0.045, ceiling / 2, (half + entryEnd) / 2], [0.09, ceiling, half - entryEnd], wall)
+  const pier = (half + entryEnd) / 2
+  box(g, [-0.045, .455, pier], [.09, .91, half - entryEnd], tile)
+  box(g, [-0.045, (ceiling + .91) / 2, pier], [.09, ceiling - .91, half - entryEnd], wall)
   for (const z of [entryStart, entryEnd]) box(g, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
   box(g, [0, 2.27, 0], [0.159, 0.06, width], steel)
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)

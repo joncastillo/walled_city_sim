@@ -4,6 +4,8 @@ import * as T from 'three'
 import { scan } from './scans'
 
 const types = {
+  paint: { asset: 'plastered_wall', width: 2, tint: '#dfc68f', gain: 1 },
+  ceramic: { asset: 'plastered_wall', width: 2, tint: '#e7ded5', gain: 1 },
   folded: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
   plaster: { asset: 'peeling_painted_wall', width: 1.8, tint: '#c8bcaa', gain: 2.6 },
   tile: { asset: 'dirty_tiles', width: 2.26, tint: '#92aaa2', gain: 29 },
@@ -12,14 +14,16 @@ const types = {
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
+  const mode = { folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
+  const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
     ...scan(spec.asset),
-    roughness: kind === 'tile' ? 0.65 : 0.91,
-    normalScale: new T.Vector2(0.87, 0.87),
+    roughness: kind === 'ceramic' ? .36 : kind === 'tile' ? 0.65 : 0.91,
+    normalScale: new T.Vector2(relief, relief),
     color: tint || spec.tint,
   })
   surface.onBeforeCompile = shader => {
-    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, kind === 'plaster' ? 1 : kind === 'tile' ? 2 : kind === 'folded' ? -1 : 0) }
+    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, mode) }
     shader.vertexShader = 'uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
       shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         wallPosition = position;
@@ -44,7 +48,17 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         float wall = 1. - abs(normalize(cross(dFdx(wallPosition), dFdy(wallPosition))).y);
         float damp = wall * (1. - smoothstep(.02, .18 + variation * .6, base));
         vec3 finish = vec3(value * coverage.z) * (.72 + variation * .38);
-        if (coverage.w > 1.5) {
+        if (coverage.w > 2.5) {
+          vec2 cell = (vMapUv - vec2(coverage.y, 0.)) * coverage.x / .15;
+          vec2 seam = abs(fract(cell + .5) - .5);
+          vec2 aa = max(fwidth(cell) * .5, vec2(.003));
+          vec2 face = smoothstep(.011 - aa, .019 + aa, seam);
+          float glaze = face.x * face.y;
+          float tone = texture2D(wear, (floor(cell) + .5) * .061).r;
+          finish = vec3(mix(.17, .82 + .17 * tone + .12 * value, glaze));
+        } else if (coverage.w == .5) {
+          finish = vec3(.69 + .64 * value + .16 * variation);
+        } else if (coverage.w > 1.5) {
           // The grout is less red than the clay, even where their brightness matches.
           float grout = smoothstep(.29, .415, pigment.g / max(.003, pigment.r));
           finish *= mix(vec3(1.), vec3(.18,.16,.13), grout);
