@@ -2,7 +2,7 @@ import { rainLight } from '../components/weather/rain'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
 
-import { northEdge, southEdge } from '../world/kowloon/kwong-ming/workshop/map'
+import { laneStart, northEdge, southEdge } from '../world/kowloon/kwong-ming/workshop/map'
 import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 import { daylight } from '../world/kowloon/daylight'
@@ -43,7 +43,8 @@ export function weather(scene: T.Scene, low: boolean) {
       * (1 - T.MathUtils.smoothstep(pos.z, southEdge, southEdge + 2))
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
     gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
-    ambient.intensity = (1 - .78 * gloom) * (night ? .015 : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
+    const covered = (!night && pos.x > 1.3 && pos.x < 9 && Math.abs(pos.z - laneStart) < 1.3 && pos.y < 3) ? 1 : 0
+    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? .015 : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
     // Daylight reaches the lane after bouncing off brick and rust.
     ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)

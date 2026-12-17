@@ -85,5 +85,51 @@
     "neutral": true,
     "seed": 8,
     "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Plain off white enamel painted surface that has aged for decades, fine dust, greasy smears, faint brown drips, hairline scratches, tiny chips, subtle and even all over, no large marks"
+  },
+  "litter": {
+    "scan": "materials/painted/painted-plaster-color.webp",
+    "photo": "photo2.jpg",
+    "patch": [
+      290,
+      730,
+      510,
+      840
+    ],
+    "light": 0.36,
+    "strength": 0.9,
+    "depth": 7,
+    "seed": 11,
+    "text": "Seamless flat top down material photograph filling the frame, even overcast light, no shadows, 1980s Hong Kong alley. Dense carpet of trampled sodden rubbish on wet black concrete: torn newspaper, crumpled paper, brown cardboard shreds, orange and white wrappers, vegetable scraps, cigarette ends, dirty water, sharp macro detail"
+  },
+  "sacking": {
+    "scan": "materials/painted/painted-plaster-color.webp",
+    "photo": "photo2.jpg",
+    "patch": [
+      105,
+      500,
+      170,
+      590
+    ],
+    "light": 0.56,
+    "strength": 0.85,
+    "depth": 5,
+    "seed": 4,
+    "text": "Seamless flat top down material photograph filling the frame, even overcast light, no shadows, 1980s Hong Kong alley. Dirty white woven polypropylene sack fabric, visible flat tape weave, creases and folds, grey grime and brown water stains, sharp macro detail"
+  },
+  "filmwrap": {
+    "scan": "materials/painted/painted-plaster-color.webp",
+    "photo": "photo2.jpg",
+    "patch": [
+      380,
+      640,
+      520,
+      760
+    ],
+    "light": 0.6,
+    "strength": 0.85,
+    "depth": 6,
+    "seed": 7,
+    "neutral": true,
+    "text": "Seamless flat top down material photograph filling the frame, even overcast light, no shadows, 1980s Hong Kong alley. Crumpled thin plastic carrier bag film, many sharp creases and wrinkles, grime in the folds, sharp macro detail"
   }
 }

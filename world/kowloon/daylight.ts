@@ -66,10 +66,11 @@ export function daylight(scene: T.Scene, low: boolean) {
     }
     const approach = above ? 1 - T.MathUtils.smoothstep(pos.x, roof.east, roof.east+5)
       : north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 11)
-      : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
+      // Towers close over the passage: daylight only arrives at its mouth.
+      : T.MathUtils.smoothstep(pos.x, street.west - .4, street.west + 1.8)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     northLight.intensity=night ? .24 : 22
-    southLight.intensity=night ? .16 : 8
+    southLight.intensity=night ? .16 : 2.2
     windows(night ? 0 : 1)
     sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
     clouds(time,wet,mist,approach>.01 || pos.y>12,night)

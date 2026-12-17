@@ -2,8 +2,8 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
 
-export function residentialFront(g: T.Group, left: number, right: number, z: number, west: boolean) {
-  const plaster = wallFinish('paint', west ? 34 : 69, west ? '#a6bdb2' : '#d8c496', west ? .38 : .59)
+export function residentialFront(g: T.Group, left: number, right: number, z: number, west: boolean, finish?: T.Material) {
+  const plaster = finish ?? wallFinish('paint', west ? 34 : 69, west ? '#a6bdb2' : '#d8c496', west ? .38 : .59)
   const wood = west ? '#4d5648' : '#663e2c'
   const trim = '#49352b'
   function wall(a: number, b: number, low: number, high: number) {
