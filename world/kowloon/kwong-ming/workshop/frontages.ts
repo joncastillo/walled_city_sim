@@ -1,3 +1,4 @@
+import { fixtures } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { windowMesh } from './mesh'
 import { hairdresser } from '../../studies/hairdresser'
@@ -19,6 +20,9 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     box(g, [-1.6, 1.7, 2], [0.2, 3.4, 4], wall)
   }
   washstand(g)
+  const [, , start, end] = fixtures[3]
+  const contact = new T.Vector4((start + end) / 2, (end - start) / 2, .077, .68)
+  const crateWall = wallFinish('tile', 21, '#9caaa0', 1.04, contact)
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
   const patched = wallFinish('plaster', 14, '#a9b4a1', .51)
@@ -26,7 +30,7 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],
     [-1, -5.2, -2.1, patched],
-    [-1, northEdge + wallDepth, -5.2, tiles],
+    [-1, northEdge + wallDepth, -5.2, crateWall],
     [1, 0, 4.4, washed],
     [1, 4.4, southEdge - wallDepth, stained],
     [1, -7, -4, wall],

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { box, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 
@@ -35,7 +36,10 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
-  g.add(new T.Mesh(geometry, steel))
+  const paint = wallFinish('folded', clean ? 7 : 29, clean ? '#96a59e' : '#78857d', clean ? .43 : 1.1)
+  paint.roughness = .71
+  paint.normalScale.setScalar(.32)
+  g.add(new T.Mesh(geometry, paint))
   box(g, [side * 1.483, height / 2, z], [0.018, height - 0.008, width - 0.052], backing)
   for (const end of [-1, 1]) {
     const jamb = z + end * (width / 2 - 0.032)

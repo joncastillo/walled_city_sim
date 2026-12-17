@@ -1,14 +1,16 @@
+import { contactWear } from './contact-wear'
 import { patina } from './patina'
 import * as T from 'three'
 import { scan } from './scans'
 
 const types = {
+  folded: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
   plaster: { asset: 'peeling_painted_wall', width: 1.8, tint: '#c8bcaa', gain: 2.6 },
   tile: { asset: 'dirty_tiles', width: 2.26, tint: '#92aaa2', gain: 29 },
   shutter: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
 } as const
 
-export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72) {
+export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
   const surface = new T.MeshStandardMaterial({
     ...scan(spec.asset),
@@ -17,20 +19,23 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
     color: tint || spec.tint,
   })
   surface.onBeforeCompile = shader => {
-    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, kind === 'plaster' ? 1 : kind === 'tile' ? 2 : 0) }
-    shader.vertexShader = 'uniform vec4 coverage; varying vec3 wallPosition;\n' +
+    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, kind === 'plaster' ? 1 : kind === 'tile' ? 2 : kind === 'folded' ? -1 : 0) }
+    shader.vertexShader = 'uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
       shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         wallPosition = position;
+        panelUV = uv;
         vec3 n = abs(normal);
         vec2 panel = n.y > .8 ? vec2(position.x, -position.z * sign(normal.y)) :
           vec2(n.x > n.z ? -position.z * sign(normal.x) : position.x * sign(normal.z), position.y);
+        if (coverage.w < 0.) panel = vec2(position.z, position.y);
         vMapUv = panel / coverage.x + vec2(coverage.y, .0);
         vNormalMapUv = vMapUv;
         vRoughnessMapUv = vMapUv;
       `)
+    shader.uniforms.contact = { value: contact }
     shader.uniforms.exposure = { value: exposure }
     shader.uniforms.wear = { value: patina }
-    shader.fragmentShader = 'uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition;\n' +
+    shader.fragmentShader = 'uniform vec4 contact; uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 pigment = texture2D(map, vMapUv).rgb;
         float value = dot(pigment, vec3(.31,.57,.12));
@@ -47,15 +52,16 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           float flake = 1. - smoothstep(.03, .115, pigment.r - pigment.g);
           float stripe = 1. - smoothstep(1.045, 1.05, base + .012 * variation);
           finish *= mix(vec3(1.), vec3(.32,.56,.49), stripe * (1. - flake));
-          finish *= mix(1., .56, flake);
+          finish *= mix(1., .56, flake * min(1., exposure));
         }
         float age = texture2D(wear, vMapUv * .84).r;
         float shelter = texture2D(wear, vMapUv * vec2(.34,.19) + coverage.y).r;
         float streaks = texture2D(wear, vMapUv * vec2(2.35,.22)).r;
-        float load = exposure * (.45 + shelter * .7) + .32 * damp;
+        float load = exposure * (.45 + shelter * .7) + .32 * damp * min(1., exposure);
         float grime = smoothstep(.54, .91, age + (streaks - .5) * .36 + damp * .18);
         grime = clamp(grime * load, 0., 1.);
         finish *= mix(vec3(1.12), vec3(.16,.14,.095), grime);
+        ${contactWear}
         diffuseColor.rgb *= finish * (1. - .48 * damp * min(load, 1.));
       `)
   }
