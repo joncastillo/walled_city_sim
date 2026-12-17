@@ -38,15 +38,19 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   const patched = wallFinish('cement', 14, '#aca597', .91)
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
-    [-1, -0.1, 0, wall],
+    
     [-1, northEdge + wallDepth, -6, crateWall],
-    [1, 2.43, 4.4, washed],
+    [1, 2.54, 4.4, washed],
     [1,4.4,southEdge-wallDepth,stained],
-    [1, -7, -4, wall],
+    [1, -7, -5.485, wall],
     [1, northEdge + wallDepth, -7, patched],
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
+  // Return each changed building line to the next facade, leaving the alley open.
+  box(g,[-1.04,1.665,-.05],[.14,3.33,.1],wall)
+  box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
+  box(g,[1.07,3.045,2.49],[.2,.57,.1],patched)
   const wc=new T.Group()
   wc.rotation.y=Math.PI
   wc.position.set(-toiletFront,.016,toiletZ)
@@ -76,9 +80,9 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     g.add(bay)
     const x=side*(1.5-depth/2)
     for(const end of [-1,1])
-      box(g,[x,1.57,z+end*(width/2+.031)],[depth,3.14,.062],returnWall)
+      box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall)
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
-    box(g,[x,.039,z],[depth,.078,width-.009],patched)
+    box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
     if(i<2) rollerShutter(bay,side,z,height,width,shutter)
     else barredDoor(bay,side,z,width,i-2)
   })

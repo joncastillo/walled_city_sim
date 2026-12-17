@@ -35,10 +35,10 @@ export function overhangs(g: T.Group, concrete: T.Material) {
       for(const direction of [-1,1]){
         const next=skyGaps[bay+direction]
         const recess=next ? Math.abs(side<0?next.west:next.east)-Math.abs(x) : depth
-        if(recess<=.224) continue
+        if(recess<=.18) continue
         const length=recess-.18
         box(g,[x+side*(.224+length/2),3.5+height/2,mid+direction*(span/2-.054)],
-          [length,height-.008,.112],concrete)
+          [length,height-.004,.112],concrete)
       }
       const pipeX = x - side*.064
       rod(g, [pipeX, 3.37, mid-span*.39], [pipeX, 3.5+height, mid-span*.39], .049, steel, 7)

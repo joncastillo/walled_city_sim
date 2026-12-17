@@ -41,8 +41,13 @@ export function stair(g: T.Group, scene: T.Scene) {
   slab(divider + spine, landing, secondTop, south, height)
   wall(1.7, divider, near, south)
   wall(1.7, bend, north, far)
-  for(const z of [south-inset/2,north+inset/2])
-    box(g,[-1.275,1.319,z],[.85,2.638,inset],lime)
+  for(const side of [-1,1]){
+    const edge=side<0 ? far : near
+    box(g,[-1.405,1.32,edge+side*.07],[.59,2.64,.14],lime)
+    box(g,[-1.04,1.32,edge+side*inset/2],[.14,2.64,inset],lime)
+  }
+  box(g,[-1.04,2.985,center],[.14,.69,south-north],lime)
+  box(g,[-1.405,2.71,center],[.59,.14,south-north],lime)
   wall(1.7, landing, south, south + spine)
   wall(1.7, bend, north - spine, north)
   wall(bend - spine, bend, rear, north - spine)
@@ -51,7 +56,7 @@ export function stair(g: T.Group, scene: T.Scene) {
   wall(bend - spine, landing + spine, rear - spine, rear)
   box(g, [-(1.7+landing)/2, firstCeiling+.085, center], [landing-1.7, .17, 2], lime)
   box(g, [-(bend+landing)/2, firstCeiling+.085, (rear+north)/2], [landing-bend, .17, north-rear], lime)
-  box(g, [-1.6, 4.32, center], [.2, 3.35, 2], lime)
+  box(g, [-1.6, 4.3875, center], [.2, 3.215, 2], lime)
 
   for (let i = 0; i <= lowerSteps; i++) {
     const x = -start - i*tread, y = .84 + i*rise
