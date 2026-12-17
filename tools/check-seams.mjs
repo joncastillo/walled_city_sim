@@ -29,19 +29,13 @@ try {
     }
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
-    const { southDogleg, laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
-    const { entry, bend, turn, exit } = southDogleg
+    const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     const {front} = await import('/world/kowloon/kwong-ming/workshop/home-plan.ts')
     walk(0, laneStart, 0, front+.71, 'Neighbouring flat')
     walk(0, front+.71, 2.55, front+.71, 'Neighbouring flat')
     if (openAt(2.65, front)) throw Error('Washroom opens into the alley')
-    walk(0, laneStart, entry, laneStart, 'Kwong Ming Street')
-    walk(entry, laneStart, entry, bend, 'Kwong Ming Street')
-    walk(entry, bend, turn, bend, 'Kwong Ming Street')
-    walk(turn, bend, turn, exit - 0.4, 'Kwong Ming Street')
-    if (openAt(turn, exit + 0.2) || openAt(entry - 1.5, laneStart) ||
-      openAt(entry, bend + 1.5) || openAt(turn, bend - 1.5))
-      throw Error('Dogleg boundary or landing is open')
+    if (openAt(-2.2, laneStart) || openAt(-1.7, -12)) throw Error('Removed side lane is open')
+    walk(0, laneStart, 10, laneStart, 'South street')
     walk(0, -1.1, -4.265, -1.1, 'Stairwell')
     walk(-4.265, -1.1, -4.265, -5.02, 'First floor')
     walk(-4.265, -5.02, -6.2, -5.02, 'First floor')
@@ -93,16 +87,11 @@ try {
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
-    const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
+    const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {
       if (!i) continue
       const a = points[i - 1]
       walk(a.x, a.z, b.x, b.z, b === gate ? 'Tung Tau Tsuen Road' : 'North passage')
-    }
-    for (const lane of branches) {
-      const d = lane.length - 0.4
-      walk(centerAt(lane.z), lane.z, lane.x + (lane.side + lane.shear * lane.slope) * d,
-        lane.z + lane.slope * d, 'North passage')
     }
     if (openAt(2, -12)) throw Error('Unexpected east crossing at 12A')
     walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')

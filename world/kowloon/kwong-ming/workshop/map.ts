@@ -15,8 +15,8 @@ export function local([x, y]: Pixel) {
 }
 
 export const crossings = [
-  { at: local(south), west: local([635, 465]).x, east: local([788, 451]).x },
-  { at: local(north), west: local([690, 368]).x, east: 1.5 },
+  { at: local(south), west: -2.07, east: local([788, 451]).x },
+  { at: local(north), west: -1.5, east: 1.5 },
 ]
 export const laneStart = crossings[0].at.z
 export const laneEnd = crossings[1].at.z
@@ -25,10 +25,3 @@ export const southEdge = laneStart - halfWidth
 export const northEdge = laneEnd + halfWidth
 export const northExit = laneEnd - halfWidth
 export const wallDepth = 0.2
-
-export const southDogleg = {
-  entry: crossings[0].west,
-  bend: local([636, 493]).z,
-  turn: local([607, 498]).x,
-  exit: local([611, 545]).z,
-}

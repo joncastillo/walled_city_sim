@@ -1,4 +1,3 @@
-import { sideLane } from './branches'
 import * as T from 'three'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -8,7 +7,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
-import { branches, noticeAt, points } from './plan'
+import { noticeAt, points } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { debris } from './debris'
@@ -74,20 +73,11 @@ export function approach(shell: T.Group, scene: T.Scene) {
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
     for (const side of [-1, 1]) {
-      const branch = branches.find(lane => lane.segment === i && lane.side === side)
-      if (branch) sideLane(g, scene, branch, a.z, plaster, concrete, shutter)
       const count = Math.ceil(length / (2.1 + r()))
       const span = length / count
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
-        if (branch && Math.abs(a.z + z - branch.z) < branch.half + span / 2) {
-          const cut = branch.z - a.z
-          for (const [lo, hi] of [[z - span / 2, cut - branch.half], [cut + branch.half, z + span / 2]]) {
-            if (hi > lo) box(g, [x + side * .08, 1.3, (lo + hi) / 2], [.16, 2.6, hi - lo], plaster)
-          }
-          continue
-        }
         box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
         const door = 0.72 + 0.42 * r()
         if (r() < 0.76) {
