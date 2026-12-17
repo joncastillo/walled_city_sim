@@ -32,7 +32,7 @@
         <div class="eyebrow">Development log</div>
         <nav id="tabs" class="mt-4 flex gap-5 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Log sections">
           <a href="#timeline">Progress</a>
-          <a href="#photos">Reference photos</a>
+          <a href="#photos">References</a>
           <a href="#usage">Usage</a>
         </nav>
         <p id="loading" role="status">Loading the archive...</p>
@@ -56,8 +56,19 @@
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
         </section>
         <section data-panel="photos" hidden>
-          <h1 class="mt-7">Reference photos</h1>
-          <p>Historical photographs used to study the city. Open an image for a closer look, or compare it with the latest game view.</p>
+          <h1 class="mt-7">References</h1>
+          <p id="ref-count" aria-live="polite"></p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <input id="ref-search" type="search" aria-label="Search sources" placeholder="Search streets, subjects, dates" class="min-w-0 flex-1 rounded border border-line bg-panel p-3">
+            <select id="ref-type" aria-label="Reference type" class="rounded border border-line bg-panel p-2">
+              <option value="">All references</option>
+              <option value="image">Photos and plans</option>
+              <option value="text">Reading and albums</option>
+              <option value="Chinese">Chinese sources</option>
+              <option value="Reddit">Reddit</option>
+              <option value="agent">Visual worker inputs</option>
+            </select>
+          </div>
           <div id="photos" class="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2"></div>
           <h2 class="mt-10 border-t border-line pt-6 font-serif text-3xl">Maps and sections</h2>
           <p>The 1985 map shows staggered turns toward Tung Tau Tsuen Road. The game estimates distances. The cutaway illustrates building density and roof levels. Individual stairs and doorways remain uncertain.</p>

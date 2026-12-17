@@ -1,7 +1,9 @@
+import archive from './archive.json'
 const gallery = 'https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures'
 const guardian = path => 'https://i.guim.co.uk/img/media/' + path + '.jpg?width=1020&dpr=1&s=none&crop=none'
 
 export const photos = [
+  ...archive.filter(p=>!p.id.startsWith("grs")),
   {
     view: 'passage', title: 'Alley View #2', credit: 'Greg Girard', year: '1990',
     note: 'Compare the clear walking width below the pipe bundles and the broken wet highlights. The street is unidentified.',
@@ -92,4 +94,5 @@ export const photos = [
     src: guardian('61d57d763b5485681e7d1c63e160166a14a668e8/0_0_2480_1902/master/2480'),
     source: gallery,
   },
+  ...archive.filter(p=>p.id.startsWith("grs")),
 ]

@@ -1,4 +1,5 @@
 import { renderUsage } from './usage'
+import reading from './reading.json'
 import { photos } from './references'
 
 const get = id => document.getElementById(id)
@@ -42,7 +43,9 @@ function enlarge(title, images) {
 }
 
 function gallery(entries) {
-  for (const p of photos) {
+  const records = [...photos, ...reading]
+  const cards = []
+  for (const p of records) {
     const card = document.createElement('article')
     card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"
       src="${p.src}" alt="${p.title}"></button>
@@ -52,6 +55,19 @@ function gallery(entries) {
       <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
         <a class="link py-3" target="_blank" rel="noopener noreferrer" href="${p.source}">View source &#8599;</a>
       </div>`
+    cards.push(card)
+    get('photos').append(card)
+    if (!p.src) {
+      card.querySelector('button').remove()
+      card.querySelector('div').textContent = p.credit
+      continue
+    }
+    if (p.topics?.length) {
+      const label = document.createElement('p')
+      label.className='mt-2 text-xs text-muted'
+      label.textContent='Worker views - '+p.topics.join(', ')
+      card.append(label)
+    }
     const image = card.querySelector('img')
     const title = p.title + ' / ' + p.credit
     const zoom = card.querySelector('button')
@@ -64,7 +80,7 @@ function gallery(entries) {
       compare.textContent = 'Compare with game'
       compare.onclick = () => enlarge('Photo / Game - ' + title,
         [image, {src: shot, alt: names[p.view] + ' / ' + matched.title}])
-      card.lastElementChild.append(compare)
+      card.querySelector('a').parentElement.append(compare)
     }
     image.onerror = () => {
       zoom.textContent = 'Photo unavailable. Open the original source.'
@@ -72,8 +88,23 @@ function gallery(entries) {
       zoom.onclick = () => card.querySelector('a').click()
       compare.hidden = true
     }
-    get('photos').append(card)
   }
+  function filter() {
+    const q = get('ref-search').value.trim().toLowerCase()
+    const type = get('ref-type').value
+    let count = 0
+    records.forEach((p,i)=>{
+      const language = p.source.includes('/tc/') || p.source.includes('/sc/') || p.credit.includes('Chinese')
+      const match = !type || (type==='agent' ? p.topics?.length : type==='Chinese' ? language :
+        type==='Reddit' ? p.credit.includes('Reddit') : type===(p.src?'image':'text'))
+      cards[i].hidden = !match || ![p.title,p.credit,p.note,p.year,p.source,p.view,p.topics].join(' ').toLowerCase().includes(q)
+      if (!cards[i].hidden) count++
+    })
+    get('ref-count').textContent = count+' shown / '+photos.length+' photos and plans / '+reading.length+' reading and album links'
+  }
+  get('ref-search').oninput=filter
+  get('ref-type').onchange=filter
+  filter()
 }
 
 function current(element, active) {
