@@ -1,0 +1,1 @@
+Mount washCorner at floor height against a wall, in metres. Local +Z faces the user. Yaw is in radians. Select carried water, a plumbed shower or an existing sink. Preview with npm run dev at /?start=barWC.

@@ -26,7 +26,7 @@ export const starts = {
   firstHall: { x:-7.97,z:-1.47,y:firstY,yaw:Math.PI/2,pitch:.09 },
   trades: { x:-12.12,z:-1.43,y:secondY,yaw:-1.93 },
   streetWC: { x:-.48,z:-5,yaw:Math.PI/2,pitch:.14 },
-  barWC: { x:-8.1,z:-1.08,y:secondY,yaw:-Math.PI/2,pitch:.14 },
+  barWC: { x:-6.84,z:-.95,y:secondY,yaw:-.81,pitch:.03 },
   vent: { x:-7.26,z:-1.09,y:loftY,yaw:-Math.PI/2,pitch:-.34 },
   shared: { x:-8.19,z:-1.07,y:loftY,yaw:-Math.PI/2 },
   kitchenette: { y:homeY,x:-8.81,z:3.23,yaw:.32,pitch:.08 },

@@ -1,3 +1,5 @@
+import { washCorner } from '../../../../../components/plumbing/wash-corner'
+import { washTile } from '../../../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
@@ -48,6 +50,10 @@ export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material, openS
   const corner=new T.Group()
   corner.position.set(center,y,3.977)
   g.add(corner)
+  box(corner,[0,.003,-.123],[.714,.006,1.042],washTile(.71,1.04,true))
+  box(corner,[0,.802,-.672],[.714,1.6,.012],washTile(.71,1.6))
+  box(corner,[0,.602,.406],[.714,1.2,.012],washTile(.71,1.2))
+  washCorner(corner,[0,0,-.666],0,'carried')
   squatPan(corner,0,0)
   washBucket(corner,0,0,-.465)
   rod(g,[x,y+1.91,3.26],[x,y+1.91,roomBack],.012,'#626455')

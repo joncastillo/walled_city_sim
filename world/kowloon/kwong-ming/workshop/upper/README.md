@@ -47,3 +47,5 @@ Two of three 3/F bays form a single home. Every home on 3/F has a private pan. O
 3/F transfers 42 cm from the joined flat to the neighbouring kitchenette. Its bunk screen is fixed in a partly drawn pose. See /?start=kitchenette and /?start=joined.
 
 Use painted plaster and economical flooring in flats. Keep exposed concrete mainly on stairs, 1/F, exterior walls and repairs. The furnished 4/F bedsits and rear queen bed are inferred. Preview /?start=fourth or /?start=renter.
+
+Wash fittings are inferred. Ground and 2/F common toilets have showers. Upstairs basins use carried water. Plumbing is visual only.

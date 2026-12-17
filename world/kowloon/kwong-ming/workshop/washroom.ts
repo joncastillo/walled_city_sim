@@ -1,3 +1,5 @@
+import { washCorner } from '../../../../components/plumbing/wash-corner'
+import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod, wire, light } from '../../../../engine/objects'
@@ -11,6 +13,8 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   const tile = wallFinish('tile', 53, '#abae94')
   exhaustFan(g,[-12.18,1.87,-5.72],0,.14,2)
   washBucket(g,-11.11,.012,-5.466)
+  box(g,[-11.695,.767,-5.713],[1.65,1.52,.014],washTile(1.65,1.52))
+  washCorner(g,[-11.22,.01,-5.706],0,'carried')
   const metal = '#716350'
   const pan = { left:-12.5, right:-11.94, front:-5.45, back:-4.9 }
   const bucket = { left:-11.91, right:-11.62, front:-5.7, back:-5.41 }

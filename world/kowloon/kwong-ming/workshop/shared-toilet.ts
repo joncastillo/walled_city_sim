@@ -1,3 +1,5 @@
+import { washCorner } from '../../../../components/plumbing/wash-corner'
+import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
@@ -19,6 +21,11 @@ export function sharedToilet(parent:T.Group, plaster:T.Material, x:number,y:numb
   label.position.set(x-.022,y+2.22,-1.1)
   g.add(label)
   exhaustFan(g,[x+1.58,y+1.985,-1.15],-Math.PI/2,.1,Math.round(y))
+  box(g,[x+.853,y+.003,-1.1],[1.454,.006,1.8],washTile(1.45,1.8,true))
+  box(g,[x+1.574,y+.812,-1.1],[.012,1.62,1.8],washTile(1.8,1.62))
+  for(const side of [-1.994,-.206])
+    box(g,[x+.847,y+.812,side],[1.442,1.62,.012],washTile(1.44,1.62))
+  washCorner(g,[x+1.568,y,-.57],-Math.PI/2,y<6?'shower':'carried')
   const pan = new T.Group()
   pan.position.set(x+1.18,y,-1.09)
   squatPan(pan,0,0)

@@ -1,3 +1,4 @@
+import { washCorner } from '../../../../components/plumbing/wash-corner'
 import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
@@ -22,5 +23,6 @@ export function shopWashroom(g:T.Group,tile:T.Material,wall:T.Material) {
   stand.scale.z=.8
   stand.position.set(5.24,0,-1.48)
   washstand(stand)
+  washCorner(g,[6.74,0,1.26],-Math.PI/2,'existing')
   g.add(stand)
 }
