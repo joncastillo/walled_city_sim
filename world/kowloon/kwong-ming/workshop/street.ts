@@ -1,3 +1,4 @@
+import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
@@ -95,7 +96,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
   for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
-  box(shell, [0, 3.4, (southEdge + northEdge) / 2], [3.3, 0.18, southEdge - northEdge], wall)
+  overhangs(shell, scene, wall)
   wiring(shell, r)
   roomServices(shell)
 
