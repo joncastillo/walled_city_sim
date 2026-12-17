@@ -38,6 +38,7 @@ export const starts = {
   sink: { x:.2,z:4.36,yaw:-1.3,pitch:.24 },
   grit: { x:-.35,z:-1.85,yaw:-.81,pitch:.72 },
   shutter: { x:-.24,z:-5.66,yaw:-Math.PI/2,pitch:.06 },
+  postman: { x:.06,z:-9.14,yaw:.039,pitch:.075 },
   boards: { x:0,z:-7.24,yaw:Math.PI,pitch:-.11 },
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },

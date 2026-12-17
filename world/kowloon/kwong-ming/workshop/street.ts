@@ -7,6 +7,7 @@ import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { painted } from './painted'
+import { servicePassage } from './postman'
 import { hangingBoards } from './hanging-boards'
 import { neon } from './neon'
 import { electrical } from './electrical'
@@ -113,29 +114,21 @@ export function street(scene: T.Scene, low: boolean) {
   wiring(shell, r)
   roomServices(shell)
 
+  servicePassage(shell,scene)
   hangingBoards(shell)
   const signs: [number, number, string, string, string][] = [
     [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],
     [1, -2.04, '\u751f\u8a18\u9eb5\u5bb6', '#efc677', '#8e1a10'],
-    [-1, -5.72, '\u8dcc\u6253\u91ab\u9928', '#c8dfcc', '#1f3735'],
   ]
   signs.push(
     [1, 3.73, '\u96dc\u8ca8', '#decfad', '#2d473c'],
-    [-1, 5.9, '\u4fee\u7406', '#31464a', '#e6dec4'],
-    [1, 1.81, '\u58eb\u591a', '#a54932', '#eee2c1'],
     [-1, -.29, '\u6a13\u4e0a', '#d2bc89', '#5a231d'],
-    [1, -3.57, '\u751f\u9eb5', '#eee0b6', '#a63828'],
-    [-1, -4.25, '\u8a3a\u6240', '#eee4ce', '#233836'],
-    [1, -6.22, '\u4e94\u91d1', '#374649', '#ffe4a4'],
-    [-1, -8.19, '\u51fa\u79df', '#b28e5c', '#302521'],
-    [1, -10.1, '\u8336\u8449', '#395f53', '#e0d8ad'],
-    [-1, -11.42, '\u51fa\u53e3', '#ddd2ab', '#3a4642'],
   )
   for (const [s, z, text, bg, fg] of signs) {
     if (!salon.enabled && z === 1.24) continue
     const x = (text.length === 2 ? .83 + Math.sin(z)*.14 : 1.086) * s
-    const height = text.length === 2 ? .57 + .09*Math.cos(z) : z === 1.24 ? 1.27 : z === -5.72 ? .86 : 1.09
-    const width = z === -5.72 ? 0.34 : 0.452
+    const height = text.length === 2 ? .57 + .09*Math.cos(z) : z === 1.24 ? 1.27 : 1.09
+    const width = 0.452
     const y = (text.length === 2 ? 2.46+.045*Math.sin(z) : 2.525) - height / 2
     box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
     const lit = neonEnabled && (z === 1.24 || z === -2.04)
@@ -190,7 +183,7 @@ export function street(scene: T.Scene, low: boolean) {
       }
     }
   }
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 88; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
     const z = r() * 19 - 11
     const scrap = box(

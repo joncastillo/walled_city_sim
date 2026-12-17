@@ -22,10 +22,12 @@ export function pavingSteps(g: T.Group) {
         const z = firstRiser-along
         const chip = edge && rng()<.21 ? rng()*.022 : 0
         const h = laneHeight(x,z)
-        const tone = (.74+.22*rng()) * (riser ? .46 : edge ? 1.21 : 1)
+        const gutter = Math.exp(-((x-.18+.05*Math.sin(5*d))**2)/(.006+.018*rng()))
+        const wall = T.MathUtils.smoothstep(Math.abs(x),.43,.83)
+        const tone = (.73+.31*rng())*(1-.69*gutter-.63*wall) * (riser ? .46 : edge ? 1.21 : 1)
         positions.push(x, h > .01 ? h-chip+.009*(rng()-.5) : -.003,
           z + (edge ? -.8*chip : 0))
-        colors.push(tone,tone*.98,tone*.91)
+        colors.push(tone,tone*.94,tone*.84)
         uv.push(x/3,(along+y)/3)
         if (row && j) {
           const b = stride*row+j

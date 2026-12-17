@@ -46,7 +46,7 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
 
   meterBank(g)
   const poster = paper(false)
-  poster.position.set(-1.491,1.56,-7.19)
+  poster.position.set(-1.491,1.37,-6.51)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
   g.add(poster)
@@ -61,8 +61,6 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   provisions(g,washed,patched)
   const gates = [
     [-1, -4.58, 1.08],
-    [-1, -8.58, 1.9],
-    [1, -9.45, 1.24],
     [1, 5.61, 1.43],
   ]
   for (const [index, [side, z, width]] of gates.entries()) barredDoor(g, side, z, width, index)

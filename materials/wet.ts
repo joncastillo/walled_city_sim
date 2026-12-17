@@ -43,7 +43,8 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
      float edge=abs(tile.x-.5+.045*sin(tile.y*4.));
      float channel=1.-smoothstep(.024,.12,abs(edge-.31));
      float broken=texture2D(grit,tile*vec2(1.85,.73)+.23).r;
-     float pool=smoothstep(.113,.165,patchiness+.14*grain+.17*broken+.035*channel);
+     float runoff=1.-smoothstep(.025,.12,abs(tile.x-.56+.058*sin(tile.y*7.)+.15*(broken-.3)));
+     float pool=smoothstep(.146,.202,patchiness+.14*grain+.17*broken+.035*channel+.071*runoff);
      vec4 ref=vUv;
      vec2 relief=texture2D(detail,tile).rg-.5;
      ref.xy+=relief*vec2(.045,.16)*ref.w*(1.15-pool*.83);
