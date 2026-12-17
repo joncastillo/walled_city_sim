@@ -35,7 +35,8 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         float value = dot(pigment, vec3(.31,.57,.12));
         float base = max(0., wallPosition.y);
         float variation = texture2D(roughnessMap, vMapUv * .39 + .24).g;
-        float damp = 1. - smoothstep(.02, .18 + variation * .6, base);
+        float wall = 1. - abs(normalize(cross(dFdx(wallPosition), dFdy(wallPosition))).y);
+        float damp = wall * (1. - smoothstep(.02, .18 + variation * .6, base));
         vec3 finish = vec3(value * coverage.z) * (.72 + variation * .38);
         if (coverage.w > 1.5) {
           // The grout is less red than the clay, even where their brightness matches.
