@@ -15,7 +15,8 @@ export function freshStock(g:T.Group,wood:T.Material){
     wire(g,[[6.68,.19,z],[6.71,.14,z],[6.704,.31,z],[6.69,1.12,.858],[6.68,1.39,z*.17+.81]],.009,'#302d27')
   }
   box(g,[6.714,1.39,.96],[.056,.126,.24],'#ccbfa8')
-  for(let i=0;i<4;i++){
+  // Two barrels take the first places.
+  for(let i=2;i<4;i++){
     const x=4.715+i*.347
     const z=i<1?.25:.334
     const h=.36+.04*(i%3)

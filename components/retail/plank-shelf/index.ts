@@ -1,0 +1,108 @@
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { box, random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { aged } from '../../../materials/oxidation'
+import { glossy } from '../../../materials/shop-reflection'
+import { reclaimed } from '../../../materials/reclaimed'
+
+export type Stock = 'tins' | 'flat' | 'boxes' | 'paper'
+type Print = [name: string, caption: string, ground: string, ink: string]
+
+const prints: Record<Stock, Print[]> = {
+  tins: [['\u{7149}\u{5976}', 'MILK', '#22508c', '#f2e2b4'], ['\u{83e0}\u{863f}', 'PINEAPPLE', '#d9a32b', '#7d2318'], ['\u{5348}\u{9910}\u{8089}', 'PORK', '#a82c22', '#f4ddb0'], ['\u{7c9f}\u{7c73}', 'CORN', '#e0b53c', '#2c5a35'], ['\u{8354}\u{679d}', 'LYCHEE', '#e6dcc8', '#a8383a']],
+  flat: [['\u{8c46}\u{8c49}\u{9bea}\u{9b5a}', 'DACE', '#c8362a', '#f6dca0'], ['\u{6c99}\u{7538}\u{9b5a}', 'SARDINES', '#d7b441', '#8f2219'], ['\u{6b16}\u{83dc}', 'OLIVE', '#2d6443', '#ecd9a6']],
+  boxes: [['\u{706b}\u{67f4}', 'MATCHES', '#c2402c', '#f3dca4'], ['\u{9eb5}\u{7c89}', 'FLOUR', '#e4d6b4', '#27528a'], ['\u{8336}\u{5305}', 'TEA', '#2e5c3d', '#e8c763'], ['\u{91dd}\u{7dda}', 'THREAD', '#31527f', '#eadfc2']],
+  paper: [['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#d995a8', '#7b2a50'], ['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#8fb9d3', '#24507d'], ['\u{5ec1}\u{7d19}', 'SOFT', '#a99bcb', '#4c357c']],
+}
+const cache = new Map<Print, T.Material>()
+
+function printed(print: Print, repeat: number) {
+  if (!cache.has(print)) {
+    const [name, caption, ground, ink] = print, r = random(name.charCodeAt(0))
+    const map = canvasMap(256, 128, c => {
+      c.fillStyle = ground
+      c.fillRect(0, 0, 256, 128)
+      c.fillStyle = ink
+      c.fillRect(0, 8, 256, 5)
+      c.fillRect(0, 114, 256, 5)
+      c.textAlign = 'center'
+      c.font = `bold ${name.length > 3 ? 46 : 58}px "Microsoft JhengHei","PingFang TC",sans-serif`
+      c.fillText(name, 128, 76, 230)
+      c.font = 'bold 20px Arial,sans-serif'
+      c.fillText(caption, 128, 104)
+      for (let i = 0; i < 260; i++) {
+        c.fillStyle = i % 3 ? '#2d1c1026' : '#fff3d426'
+        c.fillRect(r() * 256, r() * 128, 1 + r() * 9, 1 + r() * 2)
+      }
+    })
+    map.repeat.x = repeat
+    cache.set(print, new T.MeshLambertMaterial({ map }))
+  }
+  return cache.get(print)!
+}
+
+// Fill a run of shelf from x = a to b. Goods face +Z and stand on y(x).
+export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: number) => number, z: number, stack: number, seed: number) {
+  const r = random(seed * 211 + 17), metal = glossy({ color: '#b3ad98' }, .35)
+  const choice = prints[kind]
+  let x = a, print = Math.floor(r() * choice.length), left = 2 + Math.floor(r() * 4)
+  while (x < b) {
+    const radius = kind === 'tins' ? .037 : .042
+    const wide = kind === 'paper' ? .235 : kind === 'boxes' ? .075 + r() * .05 : radius * 2 + .004
+    if (x + wide > b) break
+    if (!left--) { print = (print + 1) % choice.length; left = 2 + Math.floor(r() * 5) }
+    const at = x + wide / 2, look = printed(choice[print], kind === 'tins' || kind === 'flat' ? 2 : 1)
+    let h = y(at)
+    const levels = Math.max(1, stack - (r() < .22 ? 1 : 0))
+    for (let level = 0; level < levels && r() > .03; level++) {
+      const nudge = (r() - .5) * .012, turn = (r() - .5) * .16
+      if (kind === 'tins' || kind === 'flat') {
+        const tall = kind === 'tins' ? .096 : .036
+        const body = rod(g, [at + nudge, h, z + nudge], [at + nudge, h + tall, z + nudge], radius, look, 16)
+        body.rotateY(turn * 3)
+        for (const end of [.002, tall - .002]) rod(g, [at + nudge, h + end - .002, z + nudge], [at + nudge, h + end + .0025, z + nudge], radius + .0014, metal, 16)
+        h += tall + .001
+      } else if (kind === 'boxes') {
+        const tall = .035 + r() * .03
+        box(g, [at + nudge, h + tall / 2, z], [wide - .006, tall, .1], look).rotation.y = turn
+        h += tall
+      } else {
+        // Rolls show as soft lumps under a tight printed wrapper.
+        const pack = new T.Mesh(new RoundedBoxGeometry(.228, .104, .15, 3, .03), look)
+        pack.position.set(at + nudge, h + .052, z + nudge)
+        pack.rotation.y = turn
+        g.add(pack)
+        h += .102
+      }
+    }
+    x += wide + (r() < .07 ? .03 + r() * .05 : .002)
+  }
+}
+
+// Long boards on iron brackets, sagging between them. Origin at the left end on the wall, front faces +Z.
+export function plankShelf(length: number, tiers: { y: number, kind: Stock, stack: number }[], depth = .2, seed = 1) {
+  const g = new T.Group(), iron = aged('#4a4136')
+  const bays = Math.max(1, Math.round(length / 1.1)), bay = length / bays
+  for (const [row, { y, kind, stack }] of tiers.entries()) {
+    const sag = (x: number) => y - .02 * Math.sin(Math.PI * (x % bay) / bay) ** 2 - .006 * Math.sin(x * 1.7 + row * 2)
+    const steps = bays * 8
+    const plank = new T.BoxGeometry(length, .026, depth, steps, 1, 1), at = plank.attributes.position, uv = plank.attributes.uv
+    for (let i = 0; i < at.count; i++) {
+      const x = at.getX(i) + length / 2
+      at.setY(i, at.getY(i) + sag(x) - .013)
+      uv.setXY(i, uv.getX(i) * length, uv.getY(i) * .3 + row * .23)
+    }
+    plank.computeVertexNormals()
+    const board = new T.Mesh(plank, reclaimed(seed + row))
+    board.position.set(length / 2, 0, depth / 2)
+    g.add(board)
+    for (let i = 0; i <= bays; i++) {
+      const x = Math.min(length - .03, Math.max(.03, i * bay)), h = sag(x) - .03
+      rod(g, [x, h, .006], [x, h, depth - .03], .006, iron, 6)
+      rod(g, [x, h - .12, .006], [x, h, depth - .05], .005, iron, 6)
+    }
+    stockRun(g, kind, .03, length - .03, sag, depth * .56, stack, seed * 7 + row)
+  }
+  return g
+}

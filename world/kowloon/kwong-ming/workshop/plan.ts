@@ -51,6 +51,9 @@ export const fixtures = [
     const edge = side*(1.28-depth)
     return [Math.min(side*1.5,edge),Math.max(side*1.5,edge),z-width/2-.06,z+width/2+.06]
   }),
+  [1.72,2.47,1.97,2.44],
+  [3.97,4.49,2.02,2.41],
+  [3.91,4.37,1.47,1.8],
   ...tips.map(({ side, z, length, depth }) => side > 0
     ? [1.5 - depth * .85, 1.5, z - length / 2, z + length / 2] : [-1.5, -1.5 + depth * .85, z - length / 2, z + length / 2]),
 ]

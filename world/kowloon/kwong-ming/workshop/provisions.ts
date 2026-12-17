@@ -10,6 +10,8 @@ import { stockLabels, dryGoods, bottleRow } from './stock'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
 import { coilBox } from '../../../../components/household/mosquito-coil'
+import { keeperWall, counterClutter } from './keeper-wall'
+import { shopTreats } from './shop-treats'
 import { candlePack } from '../../../../components/household/candle'
 import { broomRack } from './broom-rack'
 
@@ -126,5 +128,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   }
   cabinet(4.86,1.86,0,0,5,2)
   for(let i=0;i<3;i++) cabinet(2.16+i*.94,.171,Math.PI/2,0,6,i+1)
-  for(const i of [0,2]) cabinet(2.15+i*.94,2.225,-Math.PI/2,1.36,2,i)
+  keeperWall(g)
+  counterClutter(g)
+  shopTreats(g)
 }
