@@ -1,9 +1,12 @@
 import * as T from 'three'
 
 import { northEdge, southEdge } from '../world/kowloon/kwong-ming/workshop/map'
+import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
+import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 import { daylight } from '../world/kowloon/daylight'
 
 export function weather(scene: T.Scene, low: boolean) {
+  const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x,salon.z) : null
   const exterior = daylight(scene, low)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const amount = document.querySelector<HTMLInputElement>('#amount')!
@@ -29,6 +32,7 @@ export function weather(scene: T.Scene, low: boolean) {
     fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0)
     fill.intensity = (hot ? 0.24 * k * (1 - lane) : lightning * 0.14) + open * (1.65 + lightning * 2)
+    cover?.(rain*k)
     return rain * k
   }
 }

@@ -4,9 +4,10 @@ import { walkable } from '../../studies/hairdresser/layout'
 export const salon = {
   x: -1.5,
   z: 2,
+  closed: new URLSearchParams(location.search).get('gate') === 'closed',
   enabled: new URLSearchParams(location.search).get('salon') !== 'off',
 }
 
 export function insideSalon(x: number, z: number, r: number) {
-  return salon.enabled && walkable(x - salon.x, z - salon.z, r)
+  return salon.enabled && !salon.closed && walkable(x - salon.x, z - salon.z, r)
 }

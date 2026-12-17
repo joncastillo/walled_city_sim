@@ -2,6 +2,7 @@ import { paper } from '../../../../components/signs/notice'
 import { fixtures } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from './provisions'
+import { gate } from '../../studies/hairdresser/gate'
 import { hairdresser } from '../../studies/hairdresser'
 import { salon } from './salon'
 import { northEdge, southEdge, wallDepth } from './map'
@@ -15,6 +16,7 @@ import { barredDoor, rollerShutter } from './metalwork'
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   if (salon.enabled) {
     const study = hairdresser()
+    gate(study,salon.closed)
     study.position.set(salon.x, 0, salon.z)
     g.add(study)
   } else {
