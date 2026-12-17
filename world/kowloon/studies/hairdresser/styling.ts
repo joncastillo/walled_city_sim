@@ -25,6 +25,7 @@ function rollers(g: T.Group) {
 
 export function styling(g: T.Group) {
   rollers(g)
+  styleCards(g)
   const map = canvasMap(128, 128, c => {
     c.fillStyle = '#f5e8d3'
     c.fillRect(0, 0, 128, 128)
@@ -47,4 +48,41 @@ export function styling(g: T.Group) {
   }
   geo.computeVertexNormals()
   g.add(new T.Mesh(geo, cloth))
+}
+
+function styleCards(g: T.Group) {
+  const rng = random(1989)
+  const map = canvasMap(896, 256, c => {
+    function oval(x: number, y: number, rx: number, ry: number, color: string) {
+      c.fillStyle = color
+      c.beginPath()
+      c.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI)
+      c.fill()
+    }
+    for (let i = 0; i < 14; i++) {
+      c.save()
+      c.translate(64 + 128 * (i % 7), i < 7 ? 64 : 192)
+      c.rotate((rng() - .5) * .09)
+      c.fillStyle = '#efddba'
+      c.fillRect(-55, -59, 110, 118)
+      c.fillStyle = ['#b28468', '#bfaba0', '#98949a'][i % 3]
+      c.fillRect(-50, -54, 100, 106)
+      const hair = i % 4 ? '#251b19' : '#43312b'
+      oval(0, -5, 30 + rng() * 11, 36 + rng() * 13, hair)
+      oval(0, 44, 38, 10, i % 2 ? '#84443b' : '#e3c3ae')
+      oval(0, 7, 21, 28, '#d69776')
+      for (let j = 0; j < 9; j++) {
+        const a = j * Math.PI / 8
+        oval(30 * Math.cos(a), -6 - 23 * Math.sin(a), 12, 9 + 14 * rng(), hair)
+      }
+      for (const x of [-9, 9]) oval(x, 8, 4, 2, hair)
+      oval(0, 23, 6, 2, '#9b4437')
+      c.restore()
+    }
+  })
+  const cards = new T.Mesh(new T.PlaneGeometry(1.02, .29),
+    new T.MeshLambertMaterial({ map, alphaTest: .5 }))
+  cards.rotation.y = Math.PI / 2
+  cards.position.set(-layout.depth + .006, 2.115, .85)
+  g.add(cards)
 }

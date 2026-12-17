@@ -12,11 +12,19 @@ export function dryer(g: T.Group) {
   g.add(casing)
   const hood = new T.Mesh(
     new T.CylinderGeometry(0.218, 0.233, 0.216, 28, 1, true),
-    new T.MeshPhongMaterial({ color: '#534032', side: T.DoubleSide, shininess: 52 }),
+    new T.MeshPhongMaterial({ color: '#473830', side: T.DoubleSide, shininess: 68, transparent: true, opacity: .74, depthWrite: false }),
   )
   hood.position.set(-1.712, 2.17, -1.14)
   hood.rotation.z = 1.39
   g.add(hood)
+  for (const end of [-1, 1]) {
+    const ring = new T.Mesh(new T.TorusGeometry(end < 0 ? .218 : .233, .009, 6, 28), nickel)
+    ring.rotation.y = Math.PI / 2
+    ring.rotateX(.18)
+    ring.position.set(-1.712 + end * .106, 2.17 - end * .019, -1.14)
+    g.add(ring)
+  }
+  rod(g, [-1.74, 2.17, -1.14], [-1.73, 2.17, -1.14], .183, '#34271f', 24)
   for (const s of [-1, 1]) {
     const z = -1.14 + s * 0.239
     rod(g, [-1.91, 2.21, z], [-1.72, 2.17, z], 0.016, nickel)
