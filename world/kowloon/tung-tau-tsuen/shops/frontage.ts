@@ -79,7 +79,7 @@ export function frontage(g: T.Group) {
   box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], lime)
   for (const x of [-0.48, 0.48]) {
     box(g, [x, 5.13, 0.15], [0.65, 1.31, 0.07], '#3e4037')
-    box(g, [x, 5.14, 0.098], [0.052, 1.33, 0.048], metal)
+    box(g, [x, 5.14, 0.098], [0.052, 1.23, 0.048], metal)
   }
 }
 

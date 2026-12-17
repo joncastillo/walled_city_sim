@@ -123,7 +123,7 @@ function estate(g: T.Group) {
     box(g, [x, height + 0.18, z + 0.22], [w + 0.26, 0.36, 4.10], '#828679')
     for (let level = 1; level < levels; level++) {
       const y = level * 2.65
-      box(g, [x, y, z + 2.12], [w, 0.17, 0.15], '#858879')
+      box(g, [x, y, z + 2.175], [w, 0.17, 0.15], '#858879')
       for (let j = 0; j < 8; j++) {
         const xx = x + w * ((j + 0.5) / 8 - 0.5)
         box(g, [xx, y + 1.02, z + 2.14], [w / 13, 0.95, 0.082], j % 3 ? '#626b63' : '#797c6b')
