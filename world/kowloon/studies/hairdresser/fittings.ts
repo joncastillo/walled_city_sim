@@ -1,3 +1,4 @@
+import { storage } from './storage'
 import { supplies, magazines } from './supplies'
 import * as T from 'three'
 import { box, random } from '../../../../engine/objects'
@@ -32,6 +33,7 @@ export function station(g: T.Group) {
     box(g, [x, 0.732, z], [layout.shelfDepth - 0.01, 0.251, 0.028], wood)
   box(g, [x-.15,.732,0], [.02,.252,3.16], '#39251d')
   box(g, [x+.166,.875,0], [.006,.021,3.231], '#a88056')
+  storage(g, wood)
   magazines(g, x)
   supplies(g, x)
   box(g, [x + 0.038, 0.914, 0.69], [0.135, 0.049, 0.069], '#302c25').rotation.y = 0.16

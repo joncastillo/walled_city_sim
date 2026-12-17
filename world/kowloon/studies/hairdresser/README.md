@@ -21,3 +21,5 @@ Rebuild the desktop reflection probe from the repo root with `node tools/bake-sa
 The folding grille and clear rain curtain are inferred. The gate defaults open. Preview /?start=barber&gate=closed to block entry. Dry weather rolls up the sheet.
 
 Desktop CC0 materials from Poly Haven: [wood](https://polyhaven.com/a/wood_table_001) and [leather relief](https://polyhaven.com/a/brown_leather) used as a vinyl approximation. Rotating pole placement is fictional.
+
+The 1989 photo shows open storage and striped towels. The side cupboard, drawers and brush rail are inferred. Preview /?start=storage. Dimensions are in metres in layout.ts.
