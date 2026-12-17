@@ -28,7 +28,7 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   const gate=painted('gate')
   // A solid pier gives each business its own narrow doorway.
   box(g,[1.07,1.075,stallWall],[.2,2.15,.24],tile)
-  box(g,[.952,1.12,stallWall],[.05,2.24,.24],wall)
+  box(g,[.952,1.12,stallWall],[.05,2.24,.256],wall)
   box(g,[.917,2.081,-2.47],[.094,.068,.8],gate)
   box(g,[.936,.021,-2.47],[.056,.016,.79],steel)
   shutterUp(g)
@@ -57,7 +57,7 @@ function shutterUp(g:T.Group) {
   for(const end of [-1,1]) box(g,[.94,1.04,z+end*.37],[.05,2.08,.035],iron)
   rod(g,[.93,2.1,z-.375],[.93,2.1,z+.375],.075,iron,18)
   for(let i=0;i<3;i++) box(g,[.935,2.015-i*.052,z],[.016,.044,.7],iron)
-  box(g,[.935,1.885,z],[.036,.03,.7],steelBar)
+  box(g,[.935,1.882,z],[.036,.026,.712],steelBar)
   rod(g,[.91,1.87,z],[.91,1.79,z],.007,steelBar,8)
 }
 const steelBar='#4a4740'
