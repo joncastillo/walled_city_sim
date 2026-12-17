@@ -84,44 +84,103 @@ export function supplies(g: T.Group, x: number) {
 
 export function magazines(g: T.Group, x: number) {
   const r = random(218)
-  const map = canvasMap(384,448,c=>{
-    c.fillStyle = '#d9bb99'
-    c.fillRect(0,0,384,448)
-    c.fillStyle = '#933628'
-    c.fillRect(11,15,362,42)
-    for(let col=0;col<3;col++) {
-      const left=16+col*121
-      c.fillStyle=['#433936','#926150','#705853'][col]
-      c.fillRect(left,70,106,114+col*25)
-      for(let j=0;j<16;j++)
-        c.fillRect(left,195+col*25+j*11,81+25*r(),3)
+  const map = canvasMap(768,640,c=>{
+    c.fillStyle = '#c8ad8e'
+    c.fillRect(0,0,768,640)
+    for (let k=0;k<6;k++) {
+      c.save()
+      c.translate(k%3*256,Math.floor(k/3)*288)
+      c.fillStyle = ['#ab9073','#dbc3a6','#ae927e','#c4a189','#d8c2a0','#947966'][k]
+      c.fillRect(0,0,256,288)
+      c.fillStyle = ['#443735','#8d3829','#665049'][k%3]
+      c.fillRect(14,16,110+r()*115,8+r()*32)
+      const columns = 2+k%4
+      for (let j=0;j<columns;j++) {
+        const left = 14+j*228/columns
+        const h = r()**2*157
+        c.fillStyle = ['#49403b','#956352','#635450'][Math.floor(r()*3)]
+        c.fillRect(left,56,218/columns-4,h)
+        for(let y=64+h;y<275;y+=7) c.fillRect(left,y,(154+r()*62)/columns,2)
+      }
+      c.restore()
+    }
+    for(let y=576;y<640;y++) {
+      c.fillStyle = y<584 ? '#512d24' : r()<.24 ? '#795e49' : '#d2b794'
+      c.fillRect(0,y,768,1)
     }
   })
-  const cover = new T.MeshLambertMaterial({map})
-  for (const [z, count] of [[-1.24,5],[-.564,4],[.32,9],[.615,7],[1.174,4]]) {
+  const paper = new T.MeshLambertMaterial({map,vertexColors:true})
+  const stacks = [[-1.24,5],[-.564,4],[.32,9],[.615,7],[1.174,4]]
+  stacks.forEach(([z,count],k)=>{
     let y = .606
     for(let i=0;i<count;i++) {
-      const item = new T.Group()
-      const thick = .009+r()*.008
-      const width = .196+r()*.047
-      item.position.set(x+.012+r()*.018,y,z+(r()-.5)*.036)
-      item.rotation.y = (r()-.5)*.21
+      const thick = .011+r()*.008
+      const width = .2+r()*.037
+      const geo = new T.BoxGeometry(.269,thick,width,5,1,8)
+      const {position:p,normal,uv} = geo.attributes
+      const colors = []
+      const lift = (i/count)**2
+      const tone = .71+r()*.29
+      for(let j=0;j<p.count;j++) {
+        const u = p.getZ(j)/width+.5, v = p.getX(j)/.269+.5
+        const t = p.getY(j)/thick+.5
+        const corner = k%2 ? u : 1-u
+        const curl = .026*corner**4 + .006*Math.sin(u*8+k)
+        p.setY(j,p.getY(j)+lift*v*v*(curl+.006))
+        p.setX(j,p.getX(j)+v**4*(.002*Math.sin(13*u+i)+t*.003))
+        if(normal.getY(j)>.5) uv.setXY(j,(k%3+.02+.96*u)/3,
+          1-(Math.floor(k/3)*288+6+v*276)/640)
+        else uv.setXY(j,.01+.98*(normal.getX(j) ? u : v),(.005+.092*t))
+        const shade = tone*(.38+.62*v)*(i===count-1 || t>.5 ? 1 : .53)
+        colors.push(shade,shade,shade)
+      }
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+      geo.computeVertexNormals()
+      const item = new T.Mesh(geo,paper)
+      item.position.set(x-.009+r()*.025,y+thick/2,z+(r()-.5)*.036)
+      item.rotation.y = (r()-.5)*.19
       g.add(item)
-      box(item,[0,thick/2,0],[.269,thick,width],i%3 ? '#cdb496':'#b69576')
-      box(item,[0,thick+.001,0],[.273,.002,width+.003],
-        i === count-1 ? cover : ['#573735','#894b30','#464752'][i%3])
-      y += thick+.002
+      y += thick
     }
-  }
-  for (let i=0;i<4;i++) {
-    const edge = new T.Mesh(new T.CapsuleGeometry(.021,.27,3,8),cloth(i))
-    edge.rotation.x=Math.PI/2
-    edge.position.set(x+.09,.627+.042*i,-.225)
-    g.add(edge)
-    box(g,[x-.022,.627+.042*i,-.225],[.22,.041,.284],edge.material)
-  }
+  })
+  foldedTowels(g,x)
 }
 
-function cloth(i:number) {
-  return new T.MeshLambertMaterial({color: i%2 ? '#ded8c4' : '#8495a7'})
+function foldedTowels(g:T.Group,x:number) {
+  const r = random(754)
+  const map = canvasMap(384,128,c=>{
+    c.fillStyle = '#e3d6bc'
+    c.fillRect(0,0,384,128)
+    c.fillStyle = '#72859c'
+    for(const [start,w] of [[32,7],[46,69],[121,4],[284,59],[350,8]])
+      c.fillRect(start,0,w,128)
+    for(let i=0;i<18000;i++) {
+      c.fillStyle = r()<.5 ? '#fff5ed40' : '#37241833'
+      c.fillRect(r()*384,r()*128,1,2)
+    }
+  })
+  const cloth = new T.MeshLambertMaterial({map,vertexColors:true})
+  for(let i=0;i<4;i++) {
+    const geo = new T.BoxGeometry(.252,.042,.284,6,8,22)
+    const {position:p,uv} = geo.attributes
+    const colors = []
+    for(let j=0;j<p.count;j++) {
+      const a=p.getX(j), b=p.getY(j), z=p.getZ(j)
+      const front = Math.max(0,a/.126)
+      const roll = b/.021
+      const wave = Math.sin(57*z+i)+.45*Math.sin(133*z-i)
+      const fold = .018*(Math.sqrt(Math.max(0,1-roll*roll))-1)
+      p.setXYZ(j,a+front*(fold+.005*wave),
+        b+Math.min(1,i+.5+.5*roll)*(.003*Math.cos(39*z)+front*.002*wave),z+.004*Math.sin(a*48+i))
+      uv.setXY(j,.5+z/.34+.046*Math.sin(i*4)+.013*wave,(a+b)/.096)
+      const shade = (.54+.46*front)*(1-.43*front**4*roll**2)
+      colors.push(shade,shade,shade)
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.computeVertexNormals()
+    const towel = new T.Mesh(geo,cloth)
+    towel.position.set(x+.008-.006*i,.627+.041*i,-.225+.012*Math.sin(i*4))
+    towel.rotation.y=.07*Math.cos(i*3)
+    g.add(towel)
+  }
 }
