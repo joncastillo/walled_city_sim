@@ -1,3 +1,4 @@
+import { riser } from '../../../../components/plumbing/pipe/riser'
 import { laneHeight } from './grade'
 import { pavingSteps } from './paving-steps'
 import { overhangs } from './overhangs'
@@ -73,9 +74,10 @@ export function street(scene: T.Scene, low: boolean) {
     const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
     for (const z of runs) {
       box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
-      rod(shell, [side * 1.31, -0.015, z], [side * 1.31, 3.33, z], 0.036, aged('#955632'))
-      for (let j = 0; j < 4; j++)
-        box(shell, [side * 1.31, 0.5 + j * 0.8, z], [0.1, 0.044, 0.13], aged(iron))
+      const drain = riser(3.345, z > 2 ? '#875031' : '#645b49', z)
+      drain.position.set(side * 1.33, -.015, z)
+      if (side === 1) drain.rotation.y = Math.PI
+      shell.add(drain)
       if (z === -5.23 || z === 5 || z === -4.2) {
         electrical(shell, side, z)
         feeds(shell, side, z)
