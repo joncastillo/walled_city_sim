@@ -10,6 +10,18 @@ function cabinetFinish(width:number,height:number,seed:number) {
   const columns=Math.round(width*pixelsPerMetre)
   const rows=Math.round(height*pixelsPerMetre)
   const grain=random(seed)
+  const cells=32
+  const noise=Float32Array.from({length:cells*cells},()=>grain())
+  const sample=(x:number,y:number)=>{
+    const i=Math.floor(x), j=Math.floor(y)
+    const u=x-i, v=y-j
+    const a=u*u*(3-2*u), b=v*v*(3-2*v)
+    const at=(col:number,row:number)=>noise[(row%cells)*cells+col%cells]
+    const lower=T.MathUtils.lerp(at(i,j),at(i+1,j),a)
+    const upper=T.MathUtils.lerp(at(i,j+1),at(i+1,j+1),a)
+    return T.MathUtils.lerp(lower,upper,b)
+  }
+  const response=new Uint8ClampedArray(columns*rows*4)
   const map=canvasMap(columns,rows,(c)=>{
     const paint=c.createImageData(columns,rows)
     for(let row=0;row<rows;row++) {
@@ -17,25 +29,38 @@ function cabinetFinish(width:number,height:number,seed:number) {
       for(let col=0;col<columns;col++) {
         const x=col/pixelsPerMetre
         const edge=Math.min(x,(columns-1-col)/pixelsPerMetre)
-        const broad=Math.sin(19*x+seed)*Math.sin(14*bottom+8*x)
-        const mottling=Math.sin(84*x+22*bottom)*Math.sin(71*bottom-16*x)
+        const clouds=sample(6*x,5*bottom)
+        const streak=sample(34*x,2.5*bottom)
+        const chips=sample(118*x,105*bottom)
         const grit=grain()-.5
-        const rustHeight=.045+.08*(.5+.5*Math.sin(17*x+seed))**2
-          +.024*mottling+.035*broad
-        const corrosion=Math.max(rustHeight-bottom,.018-edge+.016*broad)
-        const oxide=Math.max(0,Math.min(1,corrosion*47+grit*.48))
-        const variation=7*broad+4*mottling+13*grit
+        const rustHeight=.045+.29*sample(9*x,12)**2+.15*streak**3
+        const corrosion=Math.max((rustHeight-bottom)*4,.09-edge*8)
+        const oxide=T.MathUtils.smoothstep(corrosion+.85*(clouds-.5)+.7*(chips-.5),.14,.58)
+        const seam=13*Math.exp(-Math.min(edge,bottom)/.016)
+        const variation=21*(clouds-.5)+12*(streak-.5)+5*grit-seam
         const offset=(row*columns+col)*4
-        paint.data[offset]=73+variation+oxide*(22+10*mottling)
-        paint.data[offset+1]=88+variation-oxide*37
-        paint.data[offset+2]=98+variation-oxide*65
+        paint.data[offset]=80+variation+oxide*(34+35*(chips-.5))
+        paint.data[offset+1]=98+variation-oxide*40
+        paint.data[offset+2]=112+variation-oxide*72
         paint.data[offset+3]=255
+        const sheen=(151+72*clouds+24*streak)*(1-.83*oxide)+oxide*(chips-.5)*44
+        response[offset]=sheen
+        response[offset+1]=sheen
+        response[offset+2]=sheen
+        response[offset+3]=255
       }
     }
     c.putImageData(paint,0,0)
   })
+  const relief=canvasMap(columns,rows,(c)=>{
+    const pixels=c.createImageData(columns,rows)
+    pixels.data.set(response)
+    c.putImageData(pixels,0,0)
+  })
+  relief.colorSpace=T.NoColorSpace
+  for(const texture of [map,relief]) texture.wrapS=texture.wrapT=T.ClampToEdgeWrapping
   return new T.MeshPhongMaterial({
-    map,bumpMap:map,bumpScale:.0007,specular:0x303438,shininess:24,
+    map,bumpMap:relief,bumpScale:.002,specularMap:relief,specular:0x505050,shininess:30,
   })
 }
 
