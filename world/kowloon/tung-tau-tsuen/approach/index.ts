@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
-import { concreteFloor } from '../../../../materials/concrete'
+import { dampConcrete } from './damp'
 import { oldPlaster, plasterUV } from '../../../../materials/scans'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
@@ -15,7 +15,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
   const steel = aged('#60645f')
   const rust = aged('#7a563d')
   const shutter = worn('shutter', 70)
-  const concrete = concreteFloor()
+  const concrete = dampConcrete()
   const bulb = glow('#ffbb72', 4)
   const glass = glow('#f1ca8a', 0.55)
   for (let i = 1; i < points.length; i++) {
@@ -38,7 +38,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     const floor = box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete)
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)
-      uv.setXY(n, uv.getX(n) * 2 * half / 3, uv.getY(n) * length / 3)
+      uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
     plasterUV(box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster))
     for (let k = 0; k < 9; k++) {
       const x = -0.99 + 0.13 * k
