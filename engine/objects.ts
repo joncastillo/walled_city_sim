@@ -43,17 +43,36 @@ export function random(seed: number) {
 }
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
-export function batch(group: T.Group) {
-  const buckets = new Map<T.Material, T.BufferGeometry[]>()
+export function batch(group: T.Group, spatial = false) {
+  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[]}>()
+  const vertexPaint = new T.MeshLambertMaterial({vertexColors:true})
+  const center = new T.Vector3()
   group.updateMatrixWorld()
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
-    const list = buckets.get(obj.material) ?? []
-    list.push(obj.geometry.applyMatrix4(obj.matrixWorld))
-    buckets.set(obj.material, list)
+    const geo = obj.geometry.applyMatrix4(obj.matrixWorld)
+    let mat = obj.material
+    let cell = ''
+    if (spatial) {
+      geo.computeBoundingBox()
+      geo.boundingBox.getCenter(center)
+      cell = center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes'
+      if (mat instanceof T.MeshLambertMaterial && !mat.map && !mat.transparent && !mat.vertexColors &&
+          mat.side === T.FrontSide && !mat.emissive.getHex() && !geo.attributes.color) {
+        const colors = new Float32Array(geo.attributes.position.count*3)
+        for (let i=0; i<colors.length; i+=3) mat.color.toArray(colors,i)
+        geo.setAttribute('color', new T.BufferAttribute(colors,3))
+        cell = [center.x, center.y, center.z].map(v => Math.floor((v+4)/9)).join(',')
+        mat = vertexPaint
+      }
+    }
+    const key = mat.uuid + cell
+    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[]}
+    bucket.list.push(geo)
+    buckets.set(key, bucket)
   })
   group.clear()
-  for (const [mat, list] of buckets) {
+  for (const {mat, list} of buckets.values()) {
     // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
     const mixed = list.some(g => !!g.index !== !!list[0].index)
     const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list

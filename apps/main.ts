@@ -1,14 +1,15 @@
 import * as T from 'three'
+import { mobileLights } from '../engine/mobile-lights'
 
 const canvas = document.querySelector('canvas')!
+const mobile = matchMedia('(pointer:coarse)').matches
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-const mobile = matchMedia('(pointer:coarse)').matches
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.75))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.75))
   renderer.setSize(innerWidth, innerHeight)
 }
 window.addEventListener('resize', resize)
@@ -33,10 +34,19 @@ export async function start() {
           : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : (await import('./explore')).explore(scene, camera, canvas, mobile)
+  const relight = mobile ? mobileLights(scene) : null
   let previous = 0
   function frame(ms: number) {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
+    if (relight) {
+      const far = canvas.hasAttribute('data-orbit') || camera.position.y > 12 ? 70 : 32
+      if (camera.far !== far) {
+        camera.far = far
+        camera.updateProjectionMatrix()
+      }
+      relight(camera)
+    }
     draw(scene)
   }
   await new Promise<void>((resolve, reject) => {

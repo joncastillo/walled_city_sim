@@ -177,7 +177,7 @@ export function street(scene: T.Scene, low: boolean) {
   for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
   shell.add(road)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
-  batch(shell)
+  batch(shell, low)
   if (!low) {
     floor.receiveShadow = true
     for (const mesh of shell.children) {
