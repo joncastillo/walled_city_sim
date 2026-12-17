@@ -6,7 +6,7 @@ type Bounds = { west: number, east: number, north: number, south: number }
 
 export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered = false) {
   const rand = random(5489 + count)
-  const height = sheltered ? 3.3 : 10
+  const height = sheltered ? 3.18 : 10
   const width = area.east - area.west, depth = area.south - area.north
   const wet = wetPatch(scene, (area.west+area.east)/2, (area.north+area.south)/2,
     width, depth, sheltered)
@@ -20,7 +20,7 @@ export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered 
   const paths = Array.from({length: count}, () => ({
     x: area.west + width * rand(), z: area.north + depth * rand(),
     speed: 6.7 + rand() * 3.1, offset: rand(), angle: rand() * Math.PI * 2,
-    runoff: sheltered && rand() < .08,
+    runoff: sheltered,
   }))
   scene.add(drops)
   let last = 0
@@ -35,16 +35,16 @@ export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered 
     let vertex = 0
     for (let i=0; i<n; i++) {
       const p = paths[i]
-      const fall = p.runoff ? Math.sqrt(2 * (height-.18) / 9.81) : height/p.speed
+      const fall = p.runoff ? Math.sqrt(2 * height / 9.81) : height/p.speed
       const period = fall + .13 + (p.runoff ? .5 : 0)
       const age = (time + p.offset * period) % period
       if (age >= fall + .13) continue
       // Sample the gust at release so the hit stays fixed during the splash.
       const t = time - age
       const wind = (.65 + amount*2.3) * (.83 + .31*Math.sin(t*1.91))
-      const vx = wind * Math.cos(.74*Math.sin(t*.57)) * (sheltered ? .15 : 1)
+      const vx = wind * Math.cos(.74*Math.sin(t*.57)) * (sheltered ? .045 : 1)
       const vz = wind * Math.sin(t*.81) * (sheltered ? .055 : .53)
-      const x0 = p.runoff ? area.west + width*.23 : p.x
+      const x0 = p.runoff ? area.west + width*.24 : p.x
       const z0 = p.runoff ? area.south-.003 : p.z
       const dx = vx * fall * Math.min(1, (area.east-x0) / (Math.abs(vx)*fall + .14))
       const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
@@ -52,7 +52,7 @@ export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered 
         for (const a of [age, Math.max(0,age-(p.runoff ? .011 : .011 + p.offset*.009))]) {
           const u = a/fall
           positions.setXYZ(vertex++, x0+dx*u,
-            p.runoff ? (height-.18)*(1-u*u) : height*(1-u), z0+dz*u)
+            p.runoff ? height*(1-u*u) : height*(1-u), z0+dz*u)
         }
       } else {
         for (const side of [-1,1]) {

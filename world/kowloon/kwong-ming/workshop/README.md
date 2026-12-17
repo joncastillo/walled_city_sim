@@ -52,5 +52,5 @@ above a pharmacy and dentist elsewhere. It establishes no rule by floor.
 opened onto Kwong Ming Street and served as a home at night. Do not
 assign that family's identity to Mei or assume all street units were shops.
 
-The gap in the covered passage outside the red door is inferred for the
-rain study. Its slab edges bound the drop paths. The flat stays covered.
+The slab outside the red door is continuous. A single inferred joint
+drips during rain. No opening or direct rainfall is assumed here.

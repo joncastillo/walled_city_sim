@@ -4,11 +4,11 @@ import { gate } from './tung-tau-tsuen/approach/plan'
 import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
 
-import { rainGap } from './kwong-ming/workshop/rain-gap'
+import { front } from './kwong-ming/workshop/home-plan'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const entrance = rainfall(scene, low ? 82 : 135, rainGap, true)
+  const entrance = rainfall(scene, 6, { west: -.66, east: -.02, north: front-.54, south: front-.15 }, true)
   const rain = rainfall(scene, low ? 580 : 1800, { ...street, north: street.north+1.42, south: street.south-1.42 })
   const roadside = rainfall(scene, low ? 920 : 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
