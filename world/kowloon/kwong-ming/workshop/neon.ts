@@ -9,17 +9,24 @@ function lettering(text: string, jade: boolean) {
   const r = random(jade ? 271 : 938)
   const salon = !jade && text === '\u6c38\u5b89\u7406\u9aee'
   const map = canvasMap(384, 1152, c => {
-    c.fillStyle = jade ? '#24453b' : salon ? '#1e1917' : '#321311'
+    c.fillStyle = jade ? '#24453b' : salon ? '#252e2b' : '#321311'
     c.fillRect(0, 0, 384, 1152)
     if (salon) {
-      for (const [x, y, strength] of [[148, 180, .65], [218, 451, .36],
-        [175, 706, .46], [207, 952, .72]]) {
-        const spill = c.createRadialGradient(x, y, 10, x, y, 195)
-        spill.addColorStop(0, `rgba(141, 42, 24, ${strength})`)
-        spill.addColorStop(1, 'rgba(141, 42, 24, 0)')
-        c.fillStyle = spill
-        c.fillRect(x - 195, y - 195, 390, 390)
-      }
+      const reflected = c.createLinearGradient(0, 0, 384, 0)
+      reflected.addColorStop(0, '#121817')
+      reflected.addColorStop(.20, '#683328')
+      reflected.addColorStop(.48, '#472622')
+      reflected.addColorStop(.82, '#92503a')
+      reflected.addColorStop(1, '#241c1b')
+      c.fillStyle = reflected
+      c.fillRect(0, 0, 384, 1152)
+      const recess = c.createLinearGradient(0, 0, 0, 1152)
+      recess.addColorStop(0, '#121716ef')
+      recess.addColorStop(.10, '#12171600')
+      recess.addColorStop(.88, '#12171600')
+      recess.addColorStop(1, '#121716e0')
+      c.fillStyle = recess
+      c.fillRect(0, 0, 384, 1152)
     }
     if (jade) {
       for (const x of [103, 277]) {
@@ -48,7 +55,7 @@ function lettering(text: string, jade: boolean) {
         c.fillStyle = '#10322e'
         c.fillText(letter, 192, y)
       } else if (salon) {
-        c.globalAlpha = .42
+        c.globalAlpha = .85
         strokeGlow(c, i)
         c.globalAlpha = 1
       } else {
@@ -69,7 +76,8 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   const sign = new T.Group()
   const wall = jade ? 1 : -1
   const steel = aged('#574e43')
-  const frame = aged(jade ? '#486359' : '#792e23')
+  const salon = !jade && text === '\u6c38\u5b89\u7406\u9aee'
+  const frame = aged(jade ? '#486359' : salon ? '#4c4940' : '#792e23')
   const w = width / 2, h = height / 2
   const edge = wall * (w + .015)
   const feedX = wall * (trunkX - 1.086)
@@ -83,13 +91,12 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   box(sign, [wall * .405, h - .11, 0], [.032, .19, .105], steel)
 
   const material = lettering(text, jade)
-  const salon = !jade && text === '\u6c38\u5b89\u7406\u9aee'
   if (salon) {
     const letters = new T.Group()
     salonTubes(letters, width, height)
     const glass = new T.MeshPhongMaterial({
-      color: '#ad3926', emissive: '#ff6338', emissiveIntensity: 1.1,
-      specular: '#ffb092', shininess: 48,
+      color: '#ad3926', emissive: '#ff783e', emissiveIntensity: 1.65,
+      specular: '#ffceaa', shininess: 55,
     })
     for (const stroke of letters.children) {
       if (stroke instanceof T.Mesh && stroke.material instanceof T.MeshBasicMaterial)
@@ -97,7 +104,7 @@ export function neon(text: string, width: number, height: number, jade: boolean)
     }
     sign.add(letters)
   }
-  const tube = glow('#ff4324', salon ? 1.35 : 4)
+  const tube = glow('#ff4324', salon ? .72 : 4)
   for (const side of [-1, 1]) {
     const panel = new T.Mesh(new T.PlaneGeometry(width, height), material)
     panel.rotation.y = side < 0 ? Math.PI : 0
@@ -105,10 +112,13 @@ export function neon(text: string, width: number, height: number, jade: boolean)
     sign.add(panel)
     const z = side * .098
     for (const end of [-1, 1]) {
-      box(sign, [end * (w + .008), 0, side * .068], [.02, height + .018, .016], frame)
-      box(sign, [0, end * (h + .004), side * .068], [width - .011, .02, .016], frame)
+      const rimDepth = salon ? .064 : .016
+      const rimZ = side * (salon ? .084 : .068)
+      box(sign, [end * (w + .008), 0, rimZ], [.02, height + .018, rimDepth], frame)
+      box(sign, [0, end * (h + .004), rimZ], [width - .011, .02, rimDepth], frame)
       for (const y of [-h + .047, 0, h - .047])
-        rod(sign, [end * (w + .008), y, side * .076], [end * (w + .008), y, side * .081], .006, steel, 6)
+        rod(sign, [end * (w + .008), y, rimZ + side * rimDepth / 2],
+          [end * (w + .008), y, rimZ + side * (rimDepth / 2 + .005)], .006, steel, 6)
       if (jade) continue
       const x = end * (w - .025)
       const top = h - .029
