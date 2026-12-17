@@ -41,15 +41,21 @@ function bedding(g: T.Group, y: number) {
   cover.computeVertexNormals()
   g.add(new T.Mesh(cover, new T.MeshStandardMaterial({ map, roughness: 0.97, side: T.DoubleSide })))
   const throwMap = canvasMap(128, 128, c => {
-    c.fillStyle = '#995f49'
-    c.fillRect(0, 0, 128, 128)
-    for (const [row, height, color] of [
-      [7, 8, '#bb9167'], [18, 3, '#694638'], [51, 27, '#634b45'],
-      [56, 3, '#b08463'], [72, 2, '#ad805b'], [111, 8, '#c69b73'],
-    ] as const) {
+    const panels = [
+      [0, 29, '#a87559'], [29, 46, '#c0a27a'], [46, 83, '#94604e'],
+      [83, 110, '#777c71'], [110, 128, '#a4775f'],
+    ] as const
+    for (const [start, end, color] of panels) {
       c.fillStyle = color
-      c.fillRect(0, row, 128, height)
+      c.fillRect(0, start, 128, end - start)
+      c.fillStyle = '#493a343c'
+      c.fillRect(0, end - 2, 128, 2)
     }
+    c.fillStyle = '#bc9874'
+    c.fillRect(79, 49, 36, 27)
+    c.strokeStyle = '#62483a'
+    c.setLineDash([2, 2])
+    c.strokeRect(81, 51, 32, 23)
     for (let i = 0; i < 2600; i++) {
       c.fillStyle = i % 2 ? '#f3d5a438' : '#36272836'
       c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1)
@@ -60,13 +66,17 @@ function bedding(g: T.Group, y: number) {
   for (let i = 0; i < cloth.count; i++) {
     const u = cloth.getX(i)
     const v = 0.5 - cloth.getY(i)
-    const edge = 0.019 * Math.sin(13 * u) + 0.009 * Math.cos(26 * u)
-    const hang = Math.max(0, (v - 0.68) / 0.32)
-    const ridge = 0.054 * Math.exp(-(((v - 0.16 - 0.07 * Math.sin(6 * u)) / 0.10) ** 2))
-    cloth.setXYZ(i, -10.15 + (0.85 + 0.035 * v) * u + 0.017 * (1 - v),
-      y + 0.547 + ridge + 0.014 * Math.sin(21 * u + 6 * v) - hang * (0.15 + edge),
-      -4.25 + 0.65 * Math.sin(Math.min(1, v / 0.68) * Math.PI / 2) + 0.015 * hang +
-      edge * (1 - 0.8 * v))
+    const leadingEdge = -4.61 + 0.36 * u + 0.032 * Math.sin(11 * u)
+    const hem = 0.018 * Math.sin(13 * u) + 0.009 * Math.cos(27 * u)
+    const top = Math.min(1, v / 0.76)
+    const bend = Math.max(0, (v - 0.76) / 0.24) * Math.PI / 2
+    const ridge = 0.066 * Math.exp(-(((v - 0.11 - 0.09 * u) / 0.085) ** 2))
+    const pleat = Math.sin(18 * u + 3 * v + 0.9 * Math.sin(7 * v))
+    cloth.setXYZ(i, -10.145 + 0.904 * u + 0.005 * Math.sin(25 * v + 5 * u),
+      y + 0.557 + ridge + (0.012 + 0.012 * top) * pleat -
+        (0.175 + 0.04 * u + hem) * (1 - Math.cos(bend)),
+      T.MathUtils.lerp(leadingEdge, -3.622, top) +
+        (0.043 + 0.009 * pleat) * Math.sin(bend))
   }
   throwGeometry.computeVertexNormals()
   g.add(new T.Mesh(throwGeometry, new T.MeshStandardMaterial({
