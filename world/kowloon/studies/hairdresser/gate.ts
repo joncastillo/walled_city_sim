@@ -6,6 +6,24 @@ import { layout } from './layout'
 
 export function gate(g:T.Group, closed:boolean) {
   const rail = aged('#655f51'), paint = aged('#466156')
+  const lintel = layout.ceiling - 2.3
+  box(g,[-.074,2.3+lintel/2,-.12],[.146,lintel,layout.entryEnd+layout.width/2],aged('#887f70'))
+  const center = (layout.entryEnd-layout.width/2)/2
+  const span = layout.entryEnd+layout.width/2
+  box(g,[.148,2.467,center],[.299,.33,span+.14],paint)
+  box(g,[.157,2.64,center],[.334,.017,span+.168],rail)
+  for (const side of [-1,1]) {
+    const z = center+side*(span/2+.023)
+    box(g,[.106,1.154,z],[.19,2.3,.049],paint)
+    box(g,[.182,1.157,z-side*.032],[.025,2.3,.016],rail)
+  }
+  const count = closed ? 35 : 3
+  for (let j=0;j<count;j++) {
+    const y = 2.27-j*.065
+    box(g,[.167,y,center],[.023,.0648,span],rail)
+    rod(g,[.181,y-.031,center-span/2],[.181,y-.031,center+span/2],.007,paint,6)
+  }
+  box(g,[.173,2.275-count*.065,center],[.057,.056,span+.011],paint)
   const start = -layout.width/2+.035
   const end = closed ? layout.entryEnd : start+.318
   box(g,[.059,2.236,0],[.054,.059,layout.width-.027],rail)
