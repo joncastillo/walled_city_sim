@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { chromium, devices } from 'playwright'
 import { createServer } from 'vite'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
@@ -153,6 +153,17 @@ try {
       }
     }
   })
+  // Phones merge geometry differently, so start the game as a phone too.
+  const phone = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })
+  const small = await phone.newPage()
+  small.on('pageerror', (error) => errors.add('Phone: ' + error.message))
+  small.on('console', (msg) => { if (msg.type() === 'error') errors.add('Phone: ' + msg.text()) })
+  await small.goto(server.resolvedUrls.local[0])
+  await small.waitForFunction(() => {
+    const status = document.querySelector('#startup')
+    return status.hidden || status.textContent.includes('could not start')
+  }, null, { timeout: 60000 })
+  if (!(await small.evaluate(() => document.querySelector('#startup').hidden))) errors.add('Phone: the game did not start')
   if (errors.size) throw new Error([...errors].join('\n'))
   console.log('No exposed overlaps detected on the compact map.')
 } finally {

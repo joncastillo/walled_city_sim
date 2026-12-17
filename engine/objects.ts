@@ -57,7 +57,7 @@ export function batch(group: T.Group, spatial = false) {
       geo.computeBoundingBox()
       geo.boundingBox.getCenter(center)
       cell = center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes'
-      if (mat instanceof T.MeshLambertMaterial && !mat.map && !mat.transparent && !mat.vertexColors &&
+      if (mat instanceof T.MeshLambertMaterial && !mat.map && !mat.lightMap && !mat.transparent && !mat.vertexColors &&
           mat.side === T.FrontSide && !mat.emissive.getHex() && !geo.attributes.color) {
         const colors = new Float32Array(geo.attributes.position.count*3)
         for (let i=0; i<colors.length; i+=3) mat.color.toArray(colors,i)
