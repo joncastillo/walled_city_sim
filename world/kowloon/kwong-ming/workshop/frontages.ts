@@ -1,3 +1,4 @@
+import { windowMesh } from './mesh'
 import { hairdresser } from '../../studies/hairdresser'
 import { salon } from './salon'
 import { northEdge, southEdge, wallDepth } from './map'
@@ -30,6 +31,7 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
 
   box(g, [-1.47, 1.19, 5.39], [0.08, 2.38, 2.42], shutter)
   box(g, [1.47, 1.05, -5.66], [0.08, 2.1, 2.34], shutter)
+  windowMesh(g)
   const frame = aged('#556f68')
   box(g, [1.456, 1.58, 1.33], [0.09, 1.49, 1.93], frame)
   for (let j = 0; j < 4; j++) {

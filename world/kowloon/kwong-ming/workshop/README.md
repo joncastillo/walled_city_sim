@@ -23,3 +23,5 @@ The stair, first floor flat and second floor laundry are fictional. The resident
 The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, lit window and grille patterns are illustrative. The covered lane has no direct rain. One coupling drips occasionally. One wall seam seeps in wet weather.
 
 [Suenn Ho's M+ archive](https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/) documents dripping alleys. [Hulu Culture](https://had18.huluhk.org/article-detail.php?id=654&lang=tc) describes pooling. Leak locations and rates are inferred. A catch bucket here remains unverified and is omitted.
+
+The projected neon lettering and diamond wire screen are fictional lighting and frontage details. No sign or mesh location is verified.
