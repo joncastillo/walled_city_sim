@@ -7,3 +7,5 @@ The orbit camera and walking view share the building over the exit at the west e
 [Suenn Ho archive](https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/) documents aircraft seen from roofs. The flyover is an original generic airliner. Timing, clearance, sound and track are illustrative, not flight data.
 
 Transom heights follow building stacks. The six sill units are an illustrative choice. The photos do not establish an equipment count or exact flats.
+
+Heights and individual repairs are inferred. [HKU](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=3) documents buildings of 12 storeys or more. [Cracked concrete](https://polyhaven.com/a/cracked_concrete_wall) is a Poly Haven CC0 material, not historical evidence.

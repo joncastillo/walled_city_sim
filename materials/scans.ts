@@ -6,7 +6,7 @@ export const scansReady = () => Promise.all(pending)
 
 const textures = new Map<string, T.Texture>()
 
-export function scan(name: 'wood_table_001' | 'brown_leather' | 'plastered_wall' | 'concrete_floor_worn_001' | 'peeling_painted_wall' | 'dirty_tiles' | 'painted_metal_shutter', base?: T.Texture) {
+export function scan(name: 'cracked_concrete_wall' | 'wood_table_001' | 'brown_leather' | 'plastered_wall' | 'concrete_floor_worn_001' | 'peeling_painted_wall' | 'dirty_tiles' | 'painted_metal_shutter', base?: T.Texture) {
   function texture(file: string) {
     const mobile = matchMedia('(pointer:coarse)').matches
     const tier = name === 'wood_table_001' || name === 'brown_leather' || name === 'plastered_wall' || name === 'concrete_floor_worn_001' ? '' : mobile || file === 'Rough' ? '1k/' : '2k/'

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { balcony, type Household } from '../../../../components/architecture/balcony'
 import { box, random, rod } from '../../../../engine/objects'
-import { worn } from '../../../../materials/surfaces'
+import { wallFinish } from '../../../../materials/wall-finish'
 
 const edits: Record<string, Partial<Household>> = {
   '0-3': { unit: 'right' },
@@ -18,11 +18,12 @@ const edits: Record<string, Partial<Household>> = {
 export function block() {
   const r = random(321)
   const facade = new T.Group()
-  const finishes = [worn('plaster', 25), worn('tile', 7), worn('plaster', 184)]
+  const finishes = ['#a5987f','#848881','#b5aa91','#79796c','#a59585']
+    .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
   for (let col = 0; col < 7; col++) {
-    const height = [6, 7, 7, 6, 6, 7, 5][col],
+    const height = [9, 11, 12, 10, 13, 13, 10][col],
       x = (col - 3) * 3.4
-    const depth = [-0.55, -0.34, -0.34, 0, 0, -0.62, -0.7][col]
+    const depth = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
     for (let floor = 0; floor < height; floor++) {
       const bay = new T.Group()
       bay.position.set(x, floor * 2.9, depth)
@@ -35,7 +36,18 @@ export function block() {
         extension: 0.68 + r() * 0.47,
         ...edits[col + '-' + floor],
       }
-      balcony(bay, profile, finishes[Math.floor(r() * 3)])
+      const finish = finishes[r()<.67 ? col%5 : Math.floor(r()*5)]
+      if (r()<.28) {
+        box(bay,[0,1.45,-.15],[3.4,2.9,.3],finish)
+        const w = 1.24+r()*.94, dx = r()*.45-.22
+        box(bay,[dx,1.61,.032],[w,1.37,.085],'#202322')
+        for (let j=0;j<3;j++) {
+          const center = dx + (j-1)*w/3
+          if (j!==col%3) box(bay,[center,1.61,.082],[w/3-.05,1.28,.026],'#45504d')
+          box(bay,[center,1.94,.106],[w/3,.044,.048],'#777766')
+        }
+        box(bay,[dx,.91,.11],[w+.21,.09,.36],finish)
+      } else balcony(bay, profile, finish)
       facade.add(bay)
     }
     const roof = height * 2.9

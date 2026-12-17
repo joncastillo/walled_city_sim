@@ -42,6 +42,7 @@ const rules = [
   [/\/south\/walk\/exit-front\.ts$/, ['flight']],
   [/\/south\/walk\/(shop|counter)\.ts$/, ['shop']],
   [/\/south\/walk\/.*\.ts$/, ['outside']],
+  [/\/south\/frontage\/block\.ts$/, ['rooftop']],
   [/\/south\/frontage\/.*\.ts$/, ['flight']],
   [/\/studies\/hairdresser\/.*\.ts$/, ['salon','barber']],
   [/\/upper\/(flat-details|bedding|dining|rooms|storage)\.ts$/, ['flat']],

@@ -11,7 +11,7 @@ export function roofStairs(g: T.Group, concrete: T.Material) {
   stairCore(g, concrete)
   const { west, east, north, south, y } = roof
   const x = (west+east)/2, z = (north+south)/2
-  const old = wallFinish('plaster', 44, '#b69d87', .81)
+  const old = wallFinish('exterior', 44, '#979383', .93)
   box(g, [x,y-.11,z], [east-west,.22,south-north], concrete)
   for (const edge of [north,south])
     box(g, [x,y+.43,edge], [east-west,.86,.16], old)

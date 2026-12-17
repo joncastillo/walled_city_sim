@@ -4,6 +4,7 @@ import * as T from 'three'
 import { scan } from './scans'
 
 const types = {
+  exterior: { asset: 'cracked_concrete_wall', width: 3.73, tint: '#aca590', gain: 1.32 },
   cement: { asset: 'concrete_floor_worn_001', width: 2.8, tint: '#a39f96', gain: 1.4 },
   paint: { asset: 'plastered_wall', width: 2, tint: '#dfc68f', gain: 1 },
   ceramic: { asset: 'plastered_wall', width: 2, tint: '#e7ded5', gain: 1 },
@@ -15,7 +16,7 @@ const types = {
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
-  const mode = { cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
+  const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
     ...scan(spec.asset),
@@ -49,6 +50,13 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         float wall = 1. - abs(normalize(cross(dFdx(wallPosition), dFdy(wallPosition))).y);
         float damp = wall * (1. - smoothstep(.02, .18 + variation * .6, base));
         vec3 finish = vec3(value * coverage.z) * (.72 + variation * .38);
+        if (coverage.w > .1 && coverage.w < .15) {
+          vec2 p = vMapUv;
+          float run = texture2D(map, p * vec2(2.3,.19)).g;
+          float blotch = texture2D(map, p.yx * .36 + .23).r;
+          float moisture = smoothstep(.12,.5,.72 - run*.62 - blotch*.51);
+          finish = mix(pigment,finish,.5) * mix(vec3(1.17),vec3(.49,.52,.43),moisture*exposure);
+        }
         if (coverage.w > 2.5) {
           vec2 cell = (vMapUv - vec2(coverage.y, 0.)) * coverage.x / .15;
           vec2 seam = abs(fract(cell + .5) - .5);

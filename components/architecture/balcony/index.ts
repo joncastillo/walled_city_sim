@@ -13,11 +13,11 @@ export type Household = {
 }
 const clothes = ['#dedbc1', '#ddbd95', '#cf271d', '#27456e', '#25444c', '#e8dbcd', '#f0e7cf', '#88645a']
 
-function laundry(g: T.Group, r: () => number, x: number, y: number, z: number) {
+function laundry(g: T.Group, r: () => number, x: number, y: number, z: number, spacing: number) {
   const fabric = clothes[Math.floor(r() * clothes.length)]
   const length = 0.52 + r() * 0.65
   const shirt = r() > 0.48
-  const geo = new T.PlaneGeometry(0.42, length, 12, 15)
+  const geo = new T.PlaneGeometry(Math.min(.42,spacing*.54), length, 12, 15)
   const pos = geo.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i),
@@ -35,7 +35,7 @@ function laundry(g: T.Group, r: () => number, x: number, y: number, z: number) {
   const cloth = new T.Mesh(geo, new T.MeshLambertMaterial({ color: fabric, side: T.DoubleSide }))
   cloth.position.set(x, y, z)
   g.add(cloth)
-  for (const offset of [-0.16, 0.16]) box(g, [x + offset, y, z], [0.026, 0.095, 0.036], '#674622')
+  for (const offset of [-1,1].map(s=>s*Math.min(.16,spacing*.20))) box(g, [x + offset, y, z], [0.026, 0.095, 0.036], '#674622')
 }
 
 // One bay is 3.4 m wide. The slab faces local +Z.
@@ -67,12 +67,23 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
   box(g, [0, 0.08, d * 0.5], [3.4, 0.16, d + 0.23], finish)
   for (const x of [-1.55, 1.55]) rod(g, [x, 0.13, d], [x, 2.84, d], 0.036, metal)
   const height = h.cage ? 2.83 : 1.05
-  for (let j = 0; j <= 19; j++) {
-    const x = -1.52 + j * 0.16
+  const bars = 14+h.seed%9
+  for (let j = 0; j <= bars; j++) {
+    const x = -1.52 + j * 3.04/bars
     box(g, [x, height * 0.5, d], [0.023, height, 0.023], metal)
   }
   for (const y of h.cage ? [0.21, 1, 1.11, 2.13, 2.72] : [0.21, 1])
     box(g, [0, y, d], [3.15, 0.052, 0.045], metal)
+  const patch = random(h.seed+131)
+  if (patch()<.51) {
+    const side = patch()<.5 ? -1 : 1
+    const width = .62+patch()*1.56
+    const height = .39+patch()*.52
+    const px = side*(1.51-width/2)
+    box(g,[px,.19+height/2,d+.04],[width,height,.032],finish)
+    for (const end of [-1,1])
+      box(g,[px+end*(width/2-.039),.19+height/2,d+.066],[.038,height+.03,.025],metal)
+  }
   if (h.awning) {
     const cover = box(g, [0, 2.65, d * 0.68], [3.28, 0.067, d * 1.6], aged('#746d54'))
     cover.rotation.x = 0.14
@@ -80,7 +91,9 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
   if (h.garments) {
     for (const x of [-1.31, 1.31]) rod(g, [x, 1.24, 0.08], [x, 1.91, d + 0.92], 0.025, '#9b8256')
     rod(g, [-1.37, 1.85, d + 0.78], [1.37, 1.85, d + 0.78], 0.017, metal)
-    for (let i = 0; i < h.garments; i++) laundry(g, r, -1.06 + i * 0.55, 1.85, d + 0.78)
+    const spacing = Math.min(.78,2.42/h.garments)
+    for (let i=0;i<h.garments;i++)
+      laundry(g,r,(i-(h.garments-1)/2)*spacing,1.85,d+.78,spacing)
   }
   for (let j = 0; j < 3; j++) {
     if (r() < 0.42) continue

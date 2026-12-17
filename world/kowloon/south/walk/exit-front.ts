@@ -7,8 +7,8 @@ import { exitFront } from './plan'
 
 // Inferred bay widths, upper storeys and setbacks from the rhythm of Lambot's south elevation.
 const bays = [
-  [3.1, 8, -.48], [4.15, 10, -.28], [2.24, 10, -.46], [4.28, 11, 0],
-  [2.42, 9, -.46], [3.94, 11, -.32], [2.73, 11, -.54], [3.88, 10, -.26],
+  [3.1, 9, -.48], [4.15, 10, -.28], [2.24, 11, -.46], [4.28, 13, 0],
+  [2.42, 12, -.46], [3.94, 12, -.32], [2.73, 11, -.54], [3.88, 10, -.26],
 ]
 
 const sillUnits = new Map<number, number[]>([[1, [2, 6]], [3, [1, 4, 8]], [5, [3]], [7, [2, 5]]])
@@ -20,7 +20,7 @@ export function exitElevation(parent: T.Group) {
   parent.add(g)
   const r = random(178)
   const finishes = ['#968a76','#a9a38c','#998879','#83a69c','#c49f92','#8c9586']
-    .map((tint,i) => wallFinish('plaster', 72+i*3, tint, .32 + r()*.82))
+    .map((tint,i) => wallFinish('exterior', 72+i*3, tint, .32 + r()*.82))
   const rail = aged('#5a6959')
   const concrete = finishes[1]
   const setback = 4.15
