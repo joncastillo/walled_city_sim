@@ -50,6 +50,6 @@ def references(root, view, layout):
         names.append("hair.jpg")
     elif view in ("flat", "laundry", "outside"):
         names.append("south.png")
-    elif view in ("alley", "passage"):
-        names.append("ref.png")
+    elif view in ("postman", "passage"):
+        names.append("postman.jpg")
     return [folder / name for name in names if (folder / name).is_file()]
