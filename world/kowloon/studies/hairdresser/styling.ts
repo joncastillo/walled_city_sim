@@ -27,12 +27,17 @@ export function styling(g: T.Group) {
   rollers(g)
   styleCards(g)
   const map = canvasMap(128, 128, c => {
-    c.fillStyle = '#f5e8d3'
+    c.fillStyle = '#e4dbc8'
     c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#58719a'
-    for (const x of [9, 16, 100, 116]) c.fillRect(x, 0, x === 16 || x === 100 ? 12 : 3, 128)
-    c.fillStyle = '#58433026'
-    for (let y = 0; y < 128; y += 2) c.fillRect(0, y, 128, 1)
+    c.fillStyle = '#627aa0'
+    for (const x of [11, 89]) c.fillRect(x, 0, 27, 128)
+    const rng = random(42)
+    for (let i = 0; i < 1700; i++) {
+      c.fillStyle = i % 3 ? '#fff5df24' : '#44382c24'
+      c.fillRect(rng() * 128, rng() * 128, 1 + rng() * 2, 1)
+    }
+    c.fillStyle = '#b9aa94'
+    for (const y of [1, 124]) c.fillRect(0, y, 128, 3)
   })
   const cloth = new T.MeshLambertMaterial({ map, side: T.DoubleSide })
   const geo = new T.PlaneGeometry(1, 1, 26, 14)
@@ -41,10 +46,16 @@ export function styling(g: T.Group) {
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i), v = pos.getY(i) + .5
     const a = Math.PI * Math.max(0, Math.min(1, (v - .42) / .32))
-    const drop = Math.max(0, .42 - v, v - .74) * .85
-    const fold = .012 * Math.cos(21 * u + v) + .006 * Math.sin(36 * u - v)
-    pos.setXYZ(i, layout.chairX + .288 - .052 * ((.146 + u * .189) / .269) ** 2 + (.093 + fold) * Math.cos(a) - .18 * drop,
-      1.043 + .086 * Math.sin(a) - drop + .009 * u, layout.seats[1] + .146 + u * .189)
+    const back = Math.max(0, (.42 - v) / .42)
+    const front = Math.max(0, (v - .74) / .26)
+    const drop = back * (.42 + .058 * u) + front * .19
+    const span = .255 - .035 * Math.sin(Math.PI * v)
+    const offset = .117 + u * span - .022 * back
+    const fold = (.008 + .017 * back) * Math.cos(19 * u + 2 * v)
+      + .006 * Math.sin(35 * u - 3 * v)
+    const hem = .012 * back ** 4 * Math.sin(16 * u + .8)
+    pos.setXYZ(i, layout.chairX + .288 - .052 * (offset / .269) ** 2 + (.093 + fold) * Math.cos(a) - .18 * drop,
+      1.043 + .086 * Math.sin(a) - drop + .009 * u + hem, layout.seats[1] + offset)
   }
   geo.computeVertexNormals()
   g.add(new T.Mesh(geo, cloth))
@@ -61,8 +72,10 @@ function styleCards(g: T.Group) {
     }
     for (let i = 0; i < 14; i++) {
       c.save()
-      c.translate(64 + 128 * (i % 7), i < 7 ? 64 : 192)
-      c.rotate((rng() - .5) * .09)
+      c.translate(64 + 128 * (i % 7) + (rng() - .5) * 15,
+        (i < 7 ? 64 : 192) + (rng() - .5) * 19)
+      c.rotate((rng() - .5) * .19)
+      c.scale(.78 + rng() * .18, .8 + rng() * .16)
       c.fillStyle = '#efddba'
       c.fillRect(-55, -59, 110, 118)
       c.fillStyle = ['#b28468', '#bfaba0', '#98949a'][i % 3]
