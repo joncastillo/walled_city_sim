@@ -19,3 +19,7 @@ Give each surface one owner. Derive adjacent edges from the same plan coordinate
 ## Evidence before placement
 
 Check original sources before fixing a room to an address. Keep uncertain studies relocatable. Record which details are observed, which are estimates and which belong only to the game. Use the same measurements for visible features and collision. Verify entries and working space from the resident's point of view.
+
+## Vertical references
+
+Compare stairs, adjoining levels, roof access and setbacks against the [1997 Grand Panorama](https://ci.nii.ac.jp/ncid/BA31503837) and [section detail](https://i.redd.it/2lqlnngndgad1.jpeg). It shows stacked stair cores and stepped roofs. Keep levels local to each building. Check addresses against plans and heights against measured sections before claiming a match.
