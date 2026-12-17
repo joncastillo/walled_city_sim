@@ -1,3 +1,4 @@
+import { mixer, cutter } from '../../../../components/props/noodle-machines'
 import { accounts } from './accounts'
 import { flourDust } from './flour-dust'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -36,6 +37,13 @@ export function factory(parent: T.Group, scene: T.Scene) {
       for (const z of [c + 0.06, d - 0.06]) box(group, [x, 0.4, z], [0.086, 0.8, 0.086], metal)
   }
   roller(group, flour.cast, flour.steel)
+  const kneader=mixer(flour.cast,flour.steel)
+  kneader.scale.setScalar(.88)
+  kneader.position.set(4.971,.949,-3.95)
+  group.add(kneader)
+  const handCut=cutter(new T.MeshStandardMaterial({color:'#466042'}),flour.steel)
+  handCut.position.set(4.98,.9475,-1.96)
+  group.add(handCut)
   factoryStock(group, wood, metal)
   workbench(group, flour.bench)
   noodleTray(group)

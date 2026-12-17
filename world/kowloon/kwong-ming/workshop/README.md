@@ -92,3 +92,7 @@ Move the storefront, threshold and collision boundary together. Keep posts thin 
 Inferred routes in end-runs.ts carry shop water, a lift line and a separate capped branch. Wall drops represent drains. Keep them separate from supply. These are visible runs only. Preview /?start=northFeed and /?start=southFeed.
 
 See [shelf references](shelf-sources.md) for goods and the fictional counter clue.
+
+## Additional machines
+
+The [mixer](https://www.flickr.com/photos/mapplegate/2149135514/) and [hand cutter](https://www.ebay.com/itm/396902204239) are form studies from equipment photos consulted 2026-12-17. Neither model is identified in the workshop record. Extra sacks and stacked trays are inferred. See ?start=workshop.

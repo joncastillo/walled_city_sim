@@ -3,6 +3,19 @@ import { box, rod } from '../../../../engine/objects'
 import { sack } from '../../../../components/props/sack'
 
 export function factoryStock(group: T.Group, wood: T.Material, metal: string) {
+  for(let i=0;i<3;i++)
+    sack(group,[2.94+i*.47,.35,-4.88],[.216,.43,.237],[.03,i*.64,.08-i*.076],7+i)
+  for(let i=0;i<7;i++){
+    const tray=new T.Group()
+    tray.position.set(4.19,.911+.058*i,-4.94)
+    tray.rotation.y=.058*Math.sin(i*4)
+    group.add(tray)
+    box(tray,[0,.007,0],[.491,.014,.56],wood)
+    for(const s of [-1,1]){
+      box(tray,[s*.238,.036,0],[.015,.044,.56],wood)
+      box(tray,[0,.036,s*.272],[.461,.044,.016],wood)
+    }
+  }
   sack(group, [5.12, 0.33, -2.5], [0.26, 0.41, 0.26], [0.06, -0.2, -0.14], 4)
   sack(group, [4.86, 0.32, -2.91], [0.24, 0.37, 0.24], [-0.22, 0.6, 0.18], 5)
   sack(group, [5.18, 0.29, -1.91], [0.21, 0.36, 0.22], [0.14, -0.28, 0.03], 2)
