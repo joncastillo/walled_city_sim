@@ -1,0 +1,7 @@
+# Tung Tau Tsuen Road study
+
+[Greg Girard's Tung Tau Tsuen Road facade, 1987, M+ object 2018.4](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/) documents the density of projecting business signs, shop awnings and enclosed balconies. The resident plan used by the [Kwong Ming workshop study](../../kwong-ming/workshop/README.md) places Mei Tung Estate across the road.
+
+The gate alignment, business names and locations, stall inventory and estate massing are illustrative. The photograph is a visual reference. Textures and signs are drawn procedurally.
+
+The gate is at local (0, 0, 0), with a 2.26 m opening. The road runs along X, the photographed frontage faces -Z, and the walking study extends to the far pavement.

@@ -1,0 +1,101 @@
+import * as T from 'three'
+import { box } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/surfaces'
+
+const names = [
+  '\u5fb7\u751f\u7259\u79d1', '\u540c\u5b89\u8a3a\u6240', '\u570b\u8853\u8dcc\u6253',
+  '\u571f\u74dc\u85e5\u623f', '\u4f55\u6c0f\u7259\u91ab', '\u65b0\u5149\u7259\u79d1',
+  '\u5982\u610f\u96dc\u8ca8', '\u5408\u8a18\u9eb5\u5bb6', '\u76db\u8a18\u58eb\u591a',
+  '\u91d1\u8a18\u71d2\u5473', '\u548c\u9806\u8336\u5ba4', '\u6c38\u5229\u6d17\u8863',
+  '\u660e\u5fb7\u4e2d\u91ab', '\u6c38\u5b89\u85e5\u884c', '\u5929\u548c\u7259\u79d1',
+  '\u6797\u6c0f\u8a3a\u6240', '\u5065\u751f\u570b\u8853', '\u806f\u5408\u7259\u79d1',
+  '\u751f\u8a18\u7c73\u8216', '\u9e97\u73cd\u88c1\u7e2b', '\u5177\u8a18\u96dc\u8ca8',
+  '\u6cf0\u548c\u8336\u9910\u5ef3', '\u5efa\u8a18\u98df\u54c1', '\u660d\u8a18\u4e94\u91d1',
+]
+const colors = [
+  ['#dacbb0', '#342820'], ['#e5d9bb', '#772c22'], ['#d5b36a', '#3c3123'], ['#383e43', '#e2bc6a'],
+  ['#c6b791', '#41352a'], ['#d7cfb7', '#29352a'], ['#8a2c23', '#e7c078'], ['#52666c', '#ead8af'],
+]
+const columns = 6
+const rows = 4
+const cell = 168
+const atlasWidth = cell * columns
+const atlasHeight = cell * rows
+
+function vertical(index: number) {
+  return index % 12 < 6
+}
+
+function signAtlas() {
+  const map = canvasMap(atlasWidth, atlasHeight, (c) => {
+    for (const [i, label] of names.entries()) {
+      const portrait = vertical(i)
+      const [paper, ink] = colors[i % colors.length]
+      const w = portrait ? 83 : 224
+      const h = portrait ? 224 : 83
+      c.save()
+      c.translate((i % columns) * cell, Math.floor(i / columns) * cell)
+      c.scale(cell / w, cell / h)
+      c.fillStyle = paper
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = ink
+      c.lineWidth = 2.5
+      c.strokeRect(3, 3, w - 6, h - 6)
+      c.fillStyle = ink
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = '700 37px KaiTi, "Microsoft JhengHei", "PingFang TC", sans-serif'
+      if (portrait) {
+        Array.from(label).forEach((ch, j) => c.fillText(ch, 42 + (j % 2), 29 + j * 49))
+      } else {
+        c.fillText(label, w / 2, 33)
+      }
+      c.font = '700 12px "Microsoft JhengHei", sans-serif'
+      c.fillText(i % 3 === 0 ? '\u6b61\u8fce\u5149\u81e8' : '\u4e0a\u6a13\u53f3\u8f49', w / 2, h - 14)
+      c.fillStyle = '#493b312a'
+      for (let j = 0; j < 38; j++) {
+        c.fillRect(((53 * j + i * 17) % (w - 9)) + 4, (73 * j + i * 11) % h, 2 + j % 7, 1 + j % 4)
+      }
+      c.restore()
+    }
+  })
+  const material = new T.MeshLambertMaterial({ map })
+  return material
+}
+
+export function frontageSigns(g: T.Group) {
+  const material = signAtlas()
+  function plane(index: number, sizeX: number, sizeY: number) {
+    const geometry = new T.PlaneGeometry(sizeX, sizeY)
+    const uv = geometry.attributes.uv
+    for (let j = 0; j < uv.count; j++) {
+      uv.setXY(j, ((index % columns) * cell + 1 + uv.getX(j) * (cell - 2)) / atlasWidth,
+        1 - ((Math.floor(index / columns) + 1) * cell - 1 - uv.getY(j) * (cell - 2)) / atlasHeight)
+    }
+    return new T.Mesh(geometry, material)
+  }
+  return (index: number, x: number, y: number, z: number, scale: number, projecting: boolean) => {
+    const sign = new T.Group()
+    sign.position.set(x, y, z)
+    sign.rotation.y = projecting ? Math.PI / 2 : Math.PI
+    g.add(sign)
+    const w = (vertical(index) ? 0.69 : 1.8) * scale
+    const h = (vertical(index) ? 1.96 : 0.66) * scale
+    const frame = ['#625745', '#414844', '#705440'][index % 3]
+    box(sign, [0, 0, 0], [w + 0.034, h + 0.034, 0.052], frame)
+    const front = plane(index, w, h)
+    front.position.z = 0.028
+    sign.add(front)
+    if (projecting) {
+      const back = plane(index, w, h)
+      back.position.z = -0.028
+      back.rotation.y = Math.PI
+      sign.add(back)
+      for (const dy of [-h * 0.36, h * 0.36]) {
+        const length = -z - w / 2
+        if (length > 0)
+          box(g, [x, y + dy, -length / 2], [0.045, 0.045, length], frame)
+      }
+    }
+  }
+}

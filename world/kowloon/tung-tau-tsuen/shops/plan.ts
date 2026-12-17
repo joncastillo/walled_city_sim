@@ -1,0 +1,26 @@
+export const road = {
+  west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -10.7, farWalk: -13.2,
+}
+export const gateHalfWidth = 1.13
+export const stalls = [
+  { west: -12.95, east: -11.0, north: -2.73, south: -1.88 },
+  { west: -6.05, east: -4.24, north: -2.2, south: -1.39 },
+  { west: 4.65, east: 6.52, north: -2.54, south: -1.68 },
+  { west: 10.23, east: 12.15, north: -1.94, south: -1.11 },
+]
+export const railings = [
+  { west: -16.8, east: -13.4, north: -3.34, south: -3.24 },
+  { west: -8.6, east: -6.3, north: -3.34, south: -3.24 },
+  { west: 7.65, east: 10.1, north: -3.34, south: -3.24 },
+  { west: 13.68, east: 16.74, north: -3.34, south: -3.24 },
+  { west: -13.7, east: -4.25, north: -10.95, south: -10.85 },
+  { west: 4.6, east: 13.65, north: -10.95, south: -10.85 },
+]
+const obstacles = [...stalls, ...railings]
+
+export function roadsideAt(x: number, z: number, r: number): boolean {
+  if (Math.abs(x) < gateHalfWidth - r && z > -0.75 && z < 0.55) return true
+  return x > road.west + r && x < road.east - r && z > road.farWalk + r &&
+    z < road.frontage - r && !obstacles.some(bounds =>
+      x > bounds.west - r && x < bounds.east + r && z > bounds.north - r && z < bounds.south + r)
+}

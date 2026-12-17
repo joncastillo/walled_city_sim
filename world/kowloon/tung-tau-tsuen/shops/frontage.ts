@@ -1,0 +1,153 @@
+import * as T from 'three'
+import { balcony } from '../../../../components/architecture/balcony'
+import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
+import { worn } from '../../../../materials/surfaces'
+import { gateHalfWidth, road } from './plan'
+import { frontageSigns } from './signs'
+
+const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
+
+export function frontage(g: T.Group) {
+  const lime = worn('plaster', 14)
+  const tile = worn('tile', 61)
+  const shutter = worn('shutter', 35)
+  const metal = aged('#5e5849')
+  const tube = glow('#ffe2ae', 1.9)
+  const sign = frontageSigns(g)
+  const r = random(212)
+  const bayWidth = (road.east - gateHalfWidth) / 5
+  for (const side of [-1, 1]) {
+    for (let bay = 0; bay < 5; bay++) {
+      const i = bay + (side === 1 ? 5 : 0)
+      const x = side * (gateHalfWidth + (bay + 0.5) * bayWidth)
+      const finish = i % 4 === 2 ? tile : lime
+      const face = [0.09, 0.01, 0.23, 0.12, 0.26][bay]
+      const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
+      const closed = i === 3 || i === 8
+      shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
+      if (!closed) {
+        box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
+        if (i === 0 || i === 6)
+          light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
+      }
+      sign(i < 6 ? 6 + i : 18 + i - 6, x - 0.17, beam - 0.61, face - 0.085,
+        0.87 + r() * 0.34, false)
+      sign(i % 6, x + 0.74 - r() * 1.46, beam + 0.89 + r() * 1.96, -0.85 - r() * 0.54,
+        0.92 + r() * 0.29, true)
+      if (i % 3 !== 1) {
+        const lower = i % 2 === 0
+        sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, lower ? beam + 0.10 : beam + 3.42,
+          lower ? -1.12 - r() * 0.21 : -0.82, lower ? 0.72 : 0.93, true)
+      }
+      if (i % 4 !== 0)
+        canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i)
+
+      const storeys = [4, 4, 5, 4, 3, 4, 5, 4, 4, 5][i]
+      for (let level = 0; level < storeys; level++) {
+        const y = beam + level * 2.72
+        const z = face + (level > 2 ? 0.24 : 0) + 0.06
+        if (level < 2 && (i + level) % 3 !== 1) {
+          const room = new T.Group()
+          room.position.set(x, y, z)
+          room.rotation.y = Math.PI
+          room.scale.set((bayWidth - 0.014) / 3.4, 2.72 / 2.9, 1)
+          g.add(room)
+          balcony(room, { seed: i * 133 + 175 + level * 21,
+            cage: (i + level) % 4 !== 0, awning: i % 2 === 0,
+            garments: (i + level) % 4, extension: 0.49 + r() * 0.42 }, finish)
+        } else {
+          upperBay(g, x, y, z, bayWidth, i, level, level === 2 ? finish : wallColors[i % 5], metal, r)
+        }
+      }
+      const roof = beam + storeys * 2.72
+      box(g, [x - bayWidth * 0.18, roof + 0.20, face + 0.31],
+        [1.03 + r() * 0.48, 0.4, 1.02], wallColors[i % 5])
+      if (i % 3 !== 2) {
+        rod(g, [x + 0.48, roof + 0.03, face + 0.44], [x + 0.48, roof + 1.18, face + 0.44], 0.027, metal)
+        rod(g, [x - 0.13, roof + 1.16, face + 0.44], [x + 1.06, roof + 1.16, face + 0.44], 0.018, metal)
+      }
+      rod(g, [x + bayWidth * 0.47, 0.14, face - 0.04], [x + bayWidth * 0.47, beam + 4.4, face - 0.04],
+        0.036, metal)
+      if (bay < 4) {
+        wire(g, [[x, beam + 1.84, face - 0.68], [x + side * 1.35, beam + 1.4, face - 0.90],
+          [x + side * bayWidth, beam + 1.92, face - 0.60]], 0.018, '#282821')
+      }
+    }
+  }
+  box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime)
+  box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], lime)
+  for (const x of [-0.48, 0.48]) {
+    box(g, [x, 5.13, 0.15], [0.65, 1.31, 0.07], '#3e4037')
+    box(g, [x, 5.14, 0.098], [0.052, 1.33, 0.048], metal)
+  }
+}
+
+function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
+  i: number, wall: T.Material, shutter?: T.Material) {
+  const width = w - 0.38
+  const sill = 2.48
+  const trim = ['#665648', '#54625c', '#8c6d45', '#7e4534'][i % 4]
+  box(g, [x, (height + sill) / 2, z + 0.22], [w, height - sill, 0.44], wall)
+  for (const s of [-1, 1]) {
+    box(g, [x + s * (w + width) / 4, sill / 2, z + 0.39], [0.19, sill, 0.78], wall)
+    box(g, [x + s * width * 0.48, sill / 2, z - 0.035], [0.08, sill, 0.07], trim)
+  }
+  box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
+    shutter ?? '#383a30')
+  if (shutter) return
+  box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b')
+  if (i % 2 === 0) {
+    box(g, [x - 0.51, 0.49, z + 0.30], [1.35, 0.98, 0.59], trim)
+    box(g, [x - 0.51, 1.0, z + 0.30], [1.42, 0.04, 0.66], '#ad9b7a')
+  }
+  const r = random(551 + i * 29)
+  for (const y of [0.68, 1.16, 1.62]) {
+    box(g, [x + 0.10, y, z + 0.71], [width - 0.52, 0.048, 0.28], trim)
+    for (let j = 0; j < 8; j++) {
+      if (r() < 0.19) continue
+      const h = 0.10 + r() * 0.24
+      const xx = x - 0.99 + j * 0.266
+      const shade = ['#b39a60', '#8d5540', '#6c7a50', '#c6b487'][Math.floor(r() * 4)]
+      if ((j + i) % 3) box(g, [xx, y + 0.026 + h / 2, z + 0.66], [0.12 + r() * 0.1, h, 0.139], shade)
+      else rod(g, [xx, y + 0.025, z + 0.64], [xx, y + 0.025 + h, z + 0.64], 0.07, shade)
+    }
+  }
+}
+
+function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
+  const awning = new T.Group()
+  const colors = ['#77816e', '#c3b18c', '#8a6955', '#676e73', '#a48160']
+  awning.position.set(x, y, z)
+  awning.rotation.x = -0.19 - (i % 4) * 0.053
+  g.add(awning)
+  const depth = 0.84 + (i % 3) * 0.29
+  const count = i % 2 ? 9 : 15
+  for (let j = 0; j < count; j++) {
+    box(awning, [w * ((j + 0.5) / count - 0.5), 0, -depth / 2],
+      [w / count - 0.003, 0.027, depth], colors[(i + (i % 2 ? j % 2 : 0)) % colors.length])
+  }
+  box(awning, [0, -0.022, -depth], [w, 0.084, 0.044], '#594b3c')
+  for (const dx of [-w * 0.43, w * 0.43])
+    rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
+}
+
+function upperBay(g: T.Group, x: number, y: number, z: number, w: number, i: number,
+  level: number, wall: string | T.Material, metal: T.Material, r: () => number) {
+  box(g, [x, y + 1.36, z + 0.40], [w - 0.015, 2.72, 0.8], wall)
+  for (let j = 0; j < 3; j++) {
+    const xx = x + (j - 1) * 0.91
+    const h = 1.12 + r() * 0.31
+    const yy = y + 1.43 + (j === 0 ? 0.09 : 0)
+    box(g, [xx, yy, z - 0.017], [0.78, h, 0.035], '#414741')
+    box(g, [xx + 0.02, yy, z - 0.041], [0.68, h - 0.11, 0.022],
+      ['#526363', '#958d73', '#354145', '#68736d'][(i + j + level) % 4])
+    for (const dx of [-0.28, -0.09, 0.10, 0.29])
+      box(g, [xx + dx, yy, z - 0.062], [0.022, h - 0.066, 0.018], metal)
+  }
+  if ((i + level) % 3 === 0) {
+    box(g, [x + 0.75, y + 0.56, z - 0.14], [0.65, 0.39, 0.28], '#a4a393')
+    for (let j = 0; j < 5; j++)
+      box(g, [x + 0.75, y + 0.43 + j * 0.062, z - 0.29], [0.53, 0.016, 0.013], '#5a5c51')
+  }
+}
