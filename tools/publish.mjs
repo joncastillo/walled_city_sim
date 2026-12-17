@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { capturePlan } from './capture-plan.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
 function git(...args) {
@@ -29,8 +30,12 @@ function checkTree() {
 }
 checkTree()
 run('npm run check:seams')
-process.env.KOWLOON_CAPTURE = '.local/releases/' + head
-run('npm run capture')
+const views = capturePlan(last, head)
+if (views.length) {
+  process.env.KOWLOON_CAPTURE = '.local/releases/' + head
+  process.env.KOWLOON_VIEWS = views.join(',')
+  run('npm run capture')
+}
 run('npm run report')
 run('npm run build')
 
@@ -43,7 +48,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
     /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001|plastered_wall)\/(Diffuse|nor_gl|Rough)\.jpg$/
   const walls = /^surfaces\/(peeling_painted_wall|dirty_tiles|painted_metal_shutter)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
-  const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop)\.(jpg|png)$/
+  const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop)\.(jpg|png)$/
   if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || report.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }

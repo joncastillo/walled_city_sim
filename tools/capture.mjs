@@ -42,33 +42,32 @@ try {
   }
   const url = server.resolvedUrls.local[0]
   const only = process.argv[2]
-  for (const name of ['alley', 'road', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop']) {
-    if (only && only !== name) continue
+  const selected = process.env.KOWLOON_VIEWS?.split(',')
+  const wants = name => only ? only === name : !selected || selected.includes(name)
+  for (const name of ['alley', 'road', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
+    if (!wants(name) && !(only === 'bedside' && name === 'home')) continue
     await page.goto(url + '?start=' + name)
     await capture(name, ['', 6])
-    if (name === 'alley' && !only) {
-      await capture('barber', ['KeyW', 23], ['KeyQ', 14])
-      await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
-    }
-  }
-  if (only === 'neighbours' || only === 'washroom') {
-    await page.goto(url + '?start=' + only)
-    await capture(only, ['', 6])
+
   }
   if (only === 'shutter' || only === 'crates') {
     await page.goto(url + '?start=alley')
     const steps = only === 'shutter' ? ['KeyS', 13] : ['KeyW', 102]
     await capture(only, ['', 6], steps, ['KeyQ', 14])
   }
-  if (only === 'barber') {
+  if (wants('barber') || wants('stair')) {
     await page.goto(url + '?start=alley')
-    await capture('barber', ['', 6], ['KeyW', 23], ['KeyQ', 14])
+    if (wants('barber')) await capture('barber', ['', 6], ['KeyW', 23], ['KeyQ', 14])
+    if (wants('stair')) {
+      await page.goto(url + '?start=alley')
+      await capture('stair', ['', 6], ['KeyW', 23], ['KeyQ', 17], ['KeyD', 35], ['KeyW', 16])
+    }
   }
-  if (!only || only === 'workshop') {
+  if (wants('workshop')) {
     await page.goto(url)
     await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
   }
-  if (!only) {
+  if (wants('flight')) {
     await page.goto(url + '?preview=facade')
     await capture('flight', ['', 48])
   }

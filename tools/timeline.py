@@ -6,7 +6,7 @@ import subprocess
 
 
 VIEWS = ["alley", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
-         "stair", "laundry", "flight"]
+         "stair", "laundry", "flight", "threshold", "neighbours", "washroom", "rooftop"]
 
 
 def timeline(root: Path, out: Path):

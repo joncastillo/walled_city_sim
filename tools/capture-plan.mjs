@@ -1,0 +1,36 @@
+import { execFileSync } from 'node:child_process'
+
+const rules = [
+  [/^components\/weather\/rain\//, []],
+  [/\/upper\/(roof-stairs|ascent|index|plan)\.ts$/, ['rooftop']],
+  [/\/upper\/(roof-play|aerials)\.ts$/, ['rooftop']],
+  [/\/tung-tau-tsuen\/shops\/.*\.ts$/, ['road']],
+  [/\/tung-tau-tsuen\/approach\/.*\.ts$/, ['passage']],
+  [/\/south\/walk\/shop\.ts$/, ['shop']],
+  [/\/south\/walk\/.*\.ts$/, ['outside']],
+  [/\/south\/frontage\/.*\.ts$/, ['flight']],
+  [/\/studies\/hairdresser\/.*\.ts$/, ['barber']],
+  [/\/upper\/(flat-details|bedding|dining|rooms|storage)\.ts$/, ['flat']],
+  [/\/upper\/conversion\.ts$/, ['conversion']],
+  [/\/upper\//, ['flat', 'laundry', 'rooftop']],
+  [/\/washroom\.ts$/, ['washroom']],
+  [/\/home(-plan|-dining|-bed|-shade)?\.ts$/, ['bedside']],
+  [/\/residential-front\.ts$/, ['neighbours']],
+  [/\/salon\.ts$/, ['barber']],
+  [/\/(factory|factory-stock|flour)\.ts$/, ['workshop']],
+  [/\/stair\.ts$/, ['stair']],
+  [/\/south-passage\.ts$/, ['outside']],
+  [/\/(street|frontages|neon|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
+  [/\/kowloon\/navigation\.ts$/, []],
+]
+
+export function capturePlan(last, head) {
+  if (!last || !/^[a-f0-9]{40}$/.test(last)) return []
+  const changed = execFileSync('git', ['diff', '--name-only', last, head], { encoding: 'utf8' }).split('\n')
+  const result = new Set()
+  for (const file of changed) {
+    const rule = rules.find(([pattern]) => pattern.test(file))
+    if (rule) for (const view of rule[1]) result.add(view)
+  }
+  return [...result]
+}

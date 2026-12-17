@@ -7,7 +7,8 @@ const names = {
   home: 'Red-door home', bedside: 'Bed and storage', conversion: 'Enlarged flat',
   flat: 'First-floor flat', barber: 'Barber shop', workshop: 'Noodle workshop',
   outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
-  laundry: 'Laundry', flight: 'South facade',
+  laundry: 'Laundry', flight: 'South facade', threshold: 'Home threshold',
+  neighbours: 'Neighbouring homes', washroom: 'Washroom', rooftop: 'Rooftop',
 }
 const dateLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric',
@@ -28,7 +29,7 @@ function enlarge(title, images) {
   dialog.scrollTop = 0
 }
 
-function gallery(current) {
+function gallery(entries) {
   for (const p of photos) {
     const card = document.createElement('article')
     card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"
@@ -43,13 +44,14 @@ function gallery(current) {
     const title = p.title + ' / ' + p.credit
     const zoom = card.querySelector('button')
     zoom.onclick = () => enlarge(title, [image])
-    const shot = current.views[p.view]
+    const matched = entries.find(entry => entry.views[p.view])
+    const shot = matched?.views[p.view]
     const compare = document.createElement('button')
     if (shot) {
       compare.className = 'ghost'
       compare.textContent = 'Compare with game'
       compare.onclick = () => enlarge('Photo / Game - ' + title,
-        [image, {src: shot, alt: names[p.view] + ' game view'}])
+        [image, {src: shot, alt: names[p.view] + ' / ' + matched.title}])
       card.lastElementChild.append(compare)
     }
     image.onerror = () => {
@@ -156,7 +158,7 @@ function archive(entries) {
 async function load() {
   const data = await (await fetch('./summary.json')).json()
   renderUsage(data)
-  gallery(data.timeline[0])
+  gallery(data.timeline)
   archive(data.timeline)
   get('loading').hidden = true
 }
