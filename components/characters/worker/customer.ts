@@ -8,7 +8,7 @@ import { oval } from './face'
 export function customer(){
   const model=new T.Group()
   const self=person('customer')
-  const {head}=self
+  const {head:neck,chin}=self.bones
   const cloth='#b68c8a'
   for(const s of [-1,1]){
     rod(model,[s*.09,.669,-.277],[s*.09,.286,-.389],.061,'#3e3536')
@@ -36,12 +36,18 @@ export function customer(){
     }
   }
   batch(curlers,true)
-  head.add(curlers)
-  head.position.set(0,1.2,-.009)
-  model.add(head)
+  curlers.position.copy(chin.position).setZ(.012)
+  neck.add(curlers)
+  // Only the head and neck are modelled. Lift them onto the collar.
+  self.model.updateMatrixWorld(true)
+  const at=chin.getWorldPosition(new T.Vector3())
+  self.model.position.set(0,1.195-at.y,-.1-at.z)
+  model.add(self.model)
   return {model,update(t:number,dt:number){
-    head.rotation.x=-.076+.026*Math.sin(t*.81)
-    head.rotation.y=.062*Math.sin(t*.65)
+    // Mostly still, with a slow glance to either side now and then.
+    const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
+    neck.rotation.x=-.05+.03*Math.sin(t*.4)+.05*glance
+    neck.rotation.y=T.MathUtils.damp(neck.rotation.y,.34*glance,3,dt)
     self.update(t,dt)
   }}
 }

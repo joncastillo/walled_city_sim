@@ -1,95 +1,131 @@
 import * as T from 'three'
-import { profile } from '../profile'
-import { batch, box, rod } from '../../../engine/objects'
+import { box, rod, paint } from '../../../engine/objects'
 import { person } from '../people'
-import { oval } from './face'
+import { routine, type Action } from '../routine'
 
-// Local feet at zero, facing -Z. Seated version fits a 55 cm stool.
-export function worker(seated:boolean){
-  const model=new T.Group()
-  const skin=seated ? '#ad7554' : '#b87c57'
-  const shirt=seated ? '#566f68' : '#ddd1b9'
-  const pants=seated ? '#342f38' : '#302e2b'
-  const hips=seated ? .606 : .906
-  const body=new T.Group()
+const wave = (t: number, speed: number, size: number) => Math.sin(t * speed) * size
 
+// Feet at zero, facing -Z. The barber works on a head at `work`, in the barber's own space.
+function barberDay(work: T.Vector3): Action[] {
+  const { x, y, z } = work
+  return [
+    { name: 'roll', seconds: [5, 9], often: 3, pose(t, p) {
+      p.right.set(x + .07 + wave(t, 2.3, .012), y + .07 + wave(t, 3.1, .016), z + .1)
+      p.left.set(x - .08, y + .05 + wave(t, 1.7, .01), z + .1 + wave(t, 2.3, .01))
+      p.lean = -.12; p.nod = -.34; p.look = wave(t, .6, .08); p.gripLeft = .5; p.gripRight = .62
+    } },
+    { name: 'comb', seconds: [4, 7], often: 2, pose(t, p) {
+      const stroke = (t * .62) % 1
+      p.right.set(x + .11, y + .13 - .2 * stroke, z + .07 + .05 * Math.sin(stroke * Math.PI))
+      p.left.set(x - .09, y + .09, z + .11)
+      p.lean = -.09; p.nod = -.28; p.look = .1; p.gripLeft = .35; p.gripRight = .7
+    } },
+    { name: 'inspect', seconds: [3, 5], often: 1.4, pose(t, p) {
+      p.right.set(.25, 1.08, -.2); p.left.set(-.22, 1.02, -.2)
+      p.turn = .12; p.lean = .04; p.nod = -.1; p.look = .28 * Math.sign(Math.sin(t * 1.3)); p.gripRight = .7
+    } },
+    { name: 'rest', seconds: [4, 8], often: 1.2, pose(t, p) {
+      p.right.set(.27, .86, -.02); p.left.set(-.2, 1.02, -.1)
+      p.turn = -.25; p.nod = .02; p.look = -.5 + wave(t, .5, .25); p.gripLeft = .55
+    } },
+    { name: 'wipe', seconds: [3, 5], pose(t, p) {
+      p.right.set(.05 + wave(t, 6, .035), 1.1, -.29); p.left.set(-.05 - wave(t, 6, .02), 1.07, -.29)
+      p.turn = -.35; p.nod = -.36; p.gripLeft = .6; p.gripRight = .6
+    } },
+  ]
+}
 
-  profile(body,pants,[[.09,.143,.108],[.042,.158,.122],[-.049,.151,.107],[-.075,.108,.068]],.015)
-  profile(body,shirt,[
-    [.56,.063,.065],[.514,.194,.096],[.457,.195,.112],
-    [.379,.169,.126,-.013],[.242,.15,.113],[.136,.154,.118],
-    [.108,.161,.124],[.081,.143,.106],
-  ],.032)
-  profile(body,pants,[[.103,.146,.112],[.069,.145,.112]])
-  for(const s of [-1,1]){
-    box(body,[s*.05,.51,-.085],[.066,.094,.014],shirt).rotation.z=-s*.55
-    const leg=new T.Group()
-    leg.position.x=s*.09
-    model.add(leg)
-    if(seated) rod(leg,[0,hips,0],[0,.538,-.286],.078,pants)
-    const h=seated ? .555 : hips
-    const offset=seated ? -.282 : s*.047
-    profile(leg,pants,[[h,.079,.084,offset],[.49,.071,.075,offset],
-      [.454,.066,.073,offset-.01],[.28,.063,.062,offset],[.108,.062,.064,offset],
-      [.083,.067,.068,offset]],.028,14)
-    oval(leg,[0,.053,offset-.047],[.068,.053,.128],'#282421')
-  }
-  for(let i=0;i<4;i++)oval(body,[0,.16+i*.091,-.121],[.005,.005,.005],'#c6b590')
-  batch(model,true)
-  batch(body,true)
-  body.position.y=hips
-  model.add(body)
-  const self=person(seated ? 'keeper' : 'barber')
-  const {head}=self
-  head.position.set(0,.618,-.012)
-  body.add(head)
-  const arms=[-1,1].map(s=>{
-    const arm=new T.Group()
-    arm.position.set(s*.194,.46,0)
-    body.add(arm)
-    const elbow=seated ? -.11 : -.212
-    const elbowY=seated ? -.225 : -.151
-    oval(arm,[0,-.078,elbow*.34],[.069,.145,.074],shirt).rotation.x=.52
-    rod(arm,[0,-.137,elbow*.53],[0,-.177,elbow*.72],.073,shirt)
-    rod(arm,[0,-.162,elbow*.62],[0,elbowY,elbow],.045,skin)
-    const forearm=new T.Group()
+// The keeper sits with a ledger to the left and a cash box to the right.
+const keeperDay: Action[] = [
+  { name: 'write', seconds: [6, 11], often: 3, pose(t, p) {
+    p.right.set(-.15 + .05 * ((t * .35) % 1) + wave(t, 13, .004), .95, -.42 + wave(t, 9, .004))
+    p.left.set(-.31, .94, -.4)
+    p.lean = -.16; p.nod = -.42; p.look = .16; p.gripRight = .72; p.gripLeft = .12
+  } },
+  { name: 'count', seconds: [4, 7], often: 1.5, pose(t, p) {
+    p.left.set(-.06, 1.02, -.34); p.right.set(.05 + wave(t, 5, .03), 1.04 + wave(t, 5, .012), -.34)
+    p.lean = -.08; p.nod = -.36; p.gripLeft = .6; p.gripRight = .55
+  } },
+  { name: 'watch', seconds: [4, 8], often: 1.6, pose(t, p) {
+    p.left.set(-.2, .95, -.4); p.right.set(.17, .95, -.4)
+    p.lean = -.03; p.look = .42 + wave(t, .45, .4); p.nod = -.04; p.gripLeft = p.gripRight = .25
+  } },
+  { name: 'think', seconds: [3, 6], pose(t, p) {
+    p.left.set(-.14, .95, -.36); p.right.set(.045, 1.19, -.235 + wave(t, 2, .006))
+    p.lean = -.1; p.look = -.2; p.nod = -.12 + wave(t, .7, .05); p.gripRight = .7
+  } },
+  { name: 'stretch', seconds: [2.5, 4], often: .6, pose(t, p) {
+    p.left.set(-.24, .8, -.2); p.right.set(.24, .8, -.2)
+    p.lean = .1; p.nod = .16; p.look = wave(t, 1.1, .35)
+  } },
+]
 
-    rod(forearm,[0,0,0],[-s*.104,0,-.232],.031,skin)
-    oval(forearm,[-s*.121,0,-.268],[.038,.025,.058],skin).rotation.y=s*.39
-    oval(forearm,[-s*.146,.015,-.258],[.012,.012,.031],skin).rotation.y=s*.55
-    if(seated && s===-1){
-      const slip=new T.Group()
-      slip.position.set(.146,.008,-.303)
-      slip.rotation.x=.39
-      forearm.add(slip)
-      box(slip,[0,0,0],[.088,.002,.139],'#e1ce9d')
-      for(let j=0;j<5;j++)box(slip,[0,.0015,.041-j*.018],[.072,.001,.002],'#70594a')
+export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58)) {
+  const self = person(seated ? 'keeper' : 'barber',
+    seated ? { top: '#6f8b80', bottom: '#4a4650' } : { top: '#e6dfcf', bottom: '#37353a' })
+  const { model, bones } = self
+  const day = routine(seated ? keeperDay : barberDay(work))
+  const height = bones.hips.position.y, hips = seated ? .665 : height - .012
+  bones.hips.position.set(0, hips, seated ? .04 : 0)
+  for (const side of ['L', 'R'] as const) {
+    const out = side === 'L' ? -1 : 1
+    if (seated) {
+      bones[`hip${side}`].rotation.set(1.42, out * -.1, 0)
+      bones[`knee${side}`].rotation.x = -1.35
+      bones[`ankle${side}`].rotation.x = -.07
+    } else {
+      bones[`hip${side}`].rotation.set(.09, 0, out * .035)
+      bones[`knee${side}`].rotation.x = -.18
+      bones[`ankle${side}`].rotation.x = .09
     }
-    if(!seated && s===1){
-      box(forearm,[-.177,.014,-.266],[.154,.008,.012],'#382c23')
-      for(let j=0;j<16;j++)rod(forearm,[-.247+j*.005,.014,-.268],[-.247+j*.005,.014,-.294],.0015,'#382c23',4)
-    }
-    batch(forearm,true)
-    forearm.position.set(0,elbowY,elbow)
-    arm.add(forearm)
-    return forearm
-  })
-  const local=new T.Vector3()
-  let attending=false
-  function update(t:number,dt:number,target:T.Vector3){
-    model.worldToLocal(local.copy(target))
-    const looks=self.talking || attending || (local.lengthSq()<2.8**2 && local.z<.17)
-    const turn=looks ? T.MathUtils.clamp(Math.atan2(-local.x,-local.z),attending ? -1.9 : -1,attending ? 1.9 : 1) : 0
-    head.rotation.y=T.MathUtils.damp(head.rotation.y,turn-body.rotation.y,5,dt)
-    head.rotation.x=T.MathUtils.damp(head.rotation.x,looks ? -.12 : -.33,4,dt)
-    body.rotation.y=T.MathUtils.damp(body.rotation.y,attending ? turn*.42 : 0,4,dt)
-    body.rotation.x=-.115+.009*Math.sin(2.3*t)
-    self.update(t,dt)
-    const pace=seated ? 1.7 : 2.6
-    arms.forEach((arm,i)=>{
-      arm.rotation.x=(seated ? .62 : .76)+.086*Math.sin(t*pace+i)
-      arm.rotation.y=.11*Math.sin(t*pace*.65+i)
-    })
   }
-  return {model,update,person:self,attend(on:boolean){attending=on}}
+  const tool = new T.Group()
+  tool.position.set(0, -.1, -.02)
+  bones.handR.add(tool)
+  if (seated) rod(tool, [0, .01, .03], [0, -.06, -.07], .004, '#1b3037', 7)
+  else {
+    box(tool, [0, -.03, -.03], [.006, .15, .011], paint('#382c23'))
+    for (let i = 0; i < 18; i++) box(tool, [0, -.1 + i * .008, -.046], [.003, .0028, .024], paint('#382c23'))
+  }
+
+  const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
+  let attending = false, greeting = 0, close = false
+  const talk: Action = { name: 'talk', seconds: [1, 1], pose(t, p) {
+    // Open the right hand on some phrases and let it settle between them.
+    const lift = self.talking ? Math.max(0, Math.sin(t * 1.9)) * .13 : 0
+    if (seated) { p.left.set(-.22, .95, -.38); p.right.set(.17, .96 + lift, -.4) }
+    else { p.left.set(-.2, 1.02, -.16); p.right.set(.24, 1.02 + lift, -.26) }
+    p.lean = -.06; p.gripLeft = .3; p.gripRight = .25 + lift
+  } }
+
+  function update(t: number, dt: number, target: T.Vector3) {
+    model.worldToLocal(eye.copy(target))
+    const near = eye.lengthSq() < 1.9 ** 2
+    // Look up when someone arrives, then return to work.
+    if (near && !close) greeting = 2.6
+    close = near
+    greeting -= dt
+    const watch = attending || (greeting > 0 && eye.z < .3)
+    const pose = day.update(dt, attending ? talk : undefined)
+    const toward = T.MathUtils.clamp(Math.atan2(-eye.x, -eye.z), attending ? -2 : -1.1, attending ? 2 : 1.1)
+    const breath = Math.sin(t * 1.5)
+    const turn = attending ? toward * .5 : pose.turn
+    bones.torso.rotation.y = T.MathUtils.damp(bones.torso.rotation.y, turn, 4, dt)
+    bones.torso.rotation.x = pose.lean + breath * .006
+    bones.torso.rotation.z = seated ? 0 : .018 * Math.sin(t * .37)
+    if (!seated) bones.hips.position.x = .012 * Math.sin(t * .37)
+    const look = (watch ? toward : pose.look) - bones.torso.rotation.y * (watch ? 1 : 0)
+    const nod = watch ? -.05 + (self.talking ? .04 * Math.sin(t * 3.1) : 0) : pose.nod
+    bones.neck.rotation.y = T.MathUtils.damp(bones.neck.rotation.y, look * .4, 5, dt)
+    bones.head.rotation.y = T.MathUtils.damp(bones.head.rotation.y, look * .6, 5, dt)
+    bones.neck.rotation.x = T.MathUtils.damp(bones.neck.rotation.x, nod * .4, 5, dt)
+    bones.head.rotation.x = T.MathUtils.damp(bones.head.rotation.x, nod * .6 - pose.lean * .5, 5, dt)
+    model.updateMatrixWorld(true)
+    self.reach('L', model.localToWorld(left.copy(pose.left)))
+    self.reach('R', model.localToWorld(right.copy(pose.right)))
+    self.close('L', pose.gripLeft)
+    self.close('R', pose.gripRight)
+    self.update(t, dt)
+  }
+  return { model, update, person: self, attend(on: boolean) { attending = on } }
 }

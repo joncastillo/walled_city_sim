@@ -1,4 +1,4 @@
-"""Build talking heads from MakeHuman CC0 data.
+"""Build rigged, talking people from MakeHuman CC0 data.
 Run: blender -b -P people.py -- <makehuman folder> [preview.png]
 The folder holds src/ (MakeHuman repository) and pack/ (system assets). See README.md."""
 import math
@@ -8,129 +8,46 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).parent))
+from makehuman import JOINTS, NAMES, Fitted, Human, grey, level, pixels_of, to_image
+
 args = sys.argv[sys.argv.index('--') + 1:]
 home = Path(args[0]).resolve()
-data, pack = home / 'src/makehuman/data', home / 'pack'
-targets = data / 'targets'
-
+pack = home / 'pack'
 UNITS = 'expression/units/asian/'
+SOFT = {UNITS + 'eyebrows-left-inner-up': .6, UNITS + 'eyebrows-right-inner-up': .6, UNITS + 'mouth-corner-puller': .15}
 
-# name: sex, {age: weight}, extra shape targets, skin, hair, brows, chin to crown in metres, hair color
+# Height is in metres with shoes.
 PEOPLE = {
-    'keeper': ('male', dict(young=.45, old=.55), {'head/head-fat-incr': .35, 'head/head-round': .3,
-                UNITS + 'eyebrows-left-inner-up': .6, UNITS + 'eyebrows-right-inner-up': .6, UNITS + 'mouth-corner-puller': .15},
-               'middleage_asian_male', 'short04', 'eyebrow008', .213, (.2, .19, .18)),
-    'barber': ('male', dict(young=.88, old=.12), {'head/head-oval': .35},
-               'young_asian_male', 'short02', 'eyebrow001', .213, (.085, .075, .07)),
-    'customer': ('female', dict(young=.62, old=.38), {'head/head-round': .35},
-                 'middleage_asian_female', 'ponytail01', 'eyebrow009', .206, (.1, .085, .078)),
-    'mei': ('female', dict(child=1), {'head/head-round': .25, 'head/head-age-decr': .35,
-             UNITS + 'eyebrows-left-inner-up': .9, UNITS + 'eyebrows-right-inner-up': .9, UNITS + 'mouth-corner-puller': .16},
-            'young_asian_female', 'ponytail01', 'eyebrow010', .192, (.075, .064, .06)),
+    'keeper': dict(sex='male', ages=dict(young=.45, old=.55), height=1.66, skin='middleage_asian_male',
+                   hair='short04', brows='eyebrow008', shade=(.2, .19, .18), suit='male_casualsuit03', shoes='shoes01',
+                   shape={'head/head-fat-incr': .35, 'head/head-round': .3, **SOFT}),
+    'barber': dict(sex='male', ages=dict(young=.88, old=.12), height=1.71, skin='young_asian_male',
+                   hair='short02', brows='eyebrow001', shade=(.085, .075, .07), suit='male_casualsuit03', shoes='shoes03',
+                   shape={'head/head-oval': .35}),
+    'customer': dict(sex='female', ages=dict(young=.62, old=.38), height=1.57, skin='middleage_asian_female',
+                     hair='ponytail01', brows='eyebrow009', shade=(.1, .085, .078), suit=None, shoes=None,
+                     shape={'head/head-round': .35}),
+    'mei': dict(sex='female', ages=dict(child=1), height=1.31, skin='young_asian_female',
+                hair='ponytail01', brows='eyebrow010', shade=(.075, .064, .06), suit='male_casualsuit04', shoes='shoes04',
+                shape={'head/head-round': .25, 'head/head-age-decr': .35, **SOFT}),
 }
 TALK = {
     'open': {'mouth-open': .62},
-    'wide': {'mouth-part-later': .24, 'mouth-retraction': .4, 'mouth-open': .12},
+    'wide': {'mouth-part-later': .1, 'mouth-retraction': .4, 'mouth-open': .12},
     'round': {'mouth-pursing': .45, 'mouth-protusion': .35, 'mouth-open': .14},
     'smile': {'mouth-corner-puller': .5, 'eye-left-slit': .25, 'eye-right-slit': .25},
     'blink': {'eye-left-closure': 1, 'eye-right-closure': 1},
     'brows': {'eyebrows-left-up': .7, 'eyebrows-right-up': .7},
 }
-
-
-def read_obj(path):
-    points, uvs, faces, group = [], [], [], ''
-    for line in path.read_text(errors='ignore').splitlines():
-        part = line.split()
-        if not part:
-            continue
-        if part[0] == 'v':
-            points.append([float(x) for x in part[1:4]])
-        elif part[0] == 'vt':
-            uvs.append([float(x) for x in part[1:3]])
-        elif part[0] == 'g':
-            group = part[1] if len(part) > 1 else ''
-        elif part[0] == 'f':
-            corners = [c.split('/') for c in part[1:]]
-            faces.append((group, [int(c[0]) - 1 for c in corners], [int(c[1]) - 1 for c in corners]))
-    return np.array(points), np.array(uvs), faces
-
-
-def shape(name):
-    move = np.zeros_like(base)
-    for line in (targets / (name + '.target')).read_text().splitlines():
-        part = line.split()
-        if len(part) == 4 and not line.startswith('#'):
-            move[int(part[0])] = [float(x) for x in part[1:]]
-    return move
-
-
-class Fitted:
-    """A proxy mesh that follows the base body."""
-    def __init__(self, folder):
-        source = next(Path(folder).glob('*.mhclo'))
-        self.scale, self.rows, self.obj, reading = {}, [], None, False
-        for line in source.read_text(errors='ignore').splitlines():
-            part = line.split()
-            if not part or part[0].startswith('#'):
-                continue
-            if part[0] == 'obj_file':
-                self.obj = read_obj(source.parent / part[1])
-            elif part[0] in ('x_scale', 'y_scale', 'z_scale'):
-                self.scale['xyz'.index(part[0][0])] = (int(part[1]), int(part[2]), float(part[3]))
-            elif part[0] == 'verts':
-                reading = True
-            elif reading:
-                try:
-                    values = [float(x) for x in part]
-                except ValueError:
-                    # Properties may follow the marker. Weights come after all the rows.
-                    reading = not self.rows
-                    continue
-                if len(values) == 1:
-                    self.rows.append((int(values[0]),) * 3 + (1, 0, 0, 0, 0, 0))
-                elif len(values) >= 6:
-                    self.rows.append(tuple(values[:9]) + (0,) * (9 - len(values[:9])))
-        rows = np.array(self.rows)[:len(self.obj[0])]
-        self.index, self.weight, self.offset = rows[:, :3].astype(int), rows[:, 3:6], rows[:, 6:9]
-
-    def fit(self, body):
-        size = np.ones(3)
-        for axis, (a, b, unit) in self.scale.items():
-            size[axis] = abs(body[a, axis] - body[b, axis]) / unit
-        return (body[self.index] * self.weight[:, :, None]).sum(axis=1) + self.offset * size
-
-
-def texture(path, size, crop=None, tint=None):
-    image = bpy.data.images.load(str(path))
-    w, h = image.size
-    pixels = np.empty(w * h * 4, dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    pixels = pixels.reshape(h, w, 4)
-    if crop:
-        u0, v0, u1, v1 = crop
-        pixels = pixels[int(v0 * h):int(v1 * h), int(u0 * w):int(u1 * w)]
-    if tint == 'calm':
-        # Keep irises dark brown under warm lamps.
-        grey = (pixels[:, :, :3] @ np.array([.3, .59, .11], dtype=np.float32))[:, :, None]
-        pixels = np.dstack([(pixels[:, :, :3] * .3 + grey * .7) * np.clip(.62 + grey * .8, .62, 1), pixels[:, :, 3:]])
-    elif tint:
-        grey = pixels[:, :, :3] @ np.array([.3, .59, .11], dtype=np.float32)
-        solid = grey[pixels[:, :, 3] > .5]
-        grey = np.clip(.5 + (grey - solid.mean()) * .13 / max(.02, solid.std()), .12, 1)
-        pixels = np.dstack([grey[:, :, None] * 2 * np.array(tint, dtype=np.float32), pixels[:, :, 3:]])
-    name = path.stem + str(size) + str(tint)
-    out = bpy.data.images.new(name, pixels.shape[1], pixels.shape[0], alpha=True)
-    out.pixels.foreach_set(pixels.ravel().copy())
-    out.scale(size, size)
-    out.pack()
-    return out
-
-
+bpy.ops.wm.read_factory_settings(use_empty=True)
+human = Human(home / 'src/makehuman/data')
+talk = {key: sum(human.shape(UNITS + t) * w for t, w in parts.items()) for key, parts in TALK.items()}
+body_faces = [f for f in human.faces if f[0] == 'body']
 materials = {}
 
 
-def material(slot, image, alpha=False, rough=.5):
+def material(slot, image, alpha=False, rough=.5, normal=None):
     key = slot + image.name
     if key in materials:
         return materials[key]
@@ -143,149 +60,244 @@ def material(slot, image, alpha=False, rough=.5):
     tree.links.new(node.outputs['Color'], shader.inputs['Base Color'])
     if alpha:
         tree.links.new(node.outputs['Alpha'], shader.inputs['Alpha'])
+    if normal:
+        bumps, turn = tree.nodes.new('ShaderNodeTexImage'), tree.nodes.new('ShaderNodeNormalMap')
+        bumps.image = normal
+        tree.links.new(bumps.outputs['Color'], turn.inputs['Color'])
+        tree.links.new(turn.outputs['Normal'], shader.inputs['Normal'])
     shader.inputs['Roughness'].default_value = rough
     return made
 
 
-def build(name, slot, points, uvs, faces, look, morphs, parent, crop=None):
+def build(name, points, uvs, faces, looks, morphs, parent, weights=None):
+    """Faces are (slot, corners, texture corners). Looks map slots to (material, crop)."""
     used = sorted({i for _, f, _ in faces for i in f})
-    place = {v: i for i, v in enumerate(used)}
-    mesh = bpy.data.meshes.new(name + slot)
-    mesh.from_pydata([tuple(points[i]) for i in used], [], [[place[i] for i in f] for _, f, _ in faces])
-    layer = mesh.uv_layers.new(name='UVMap')
-    for polygon, (_, _, t) in zip(mesh.polygons, faces):
-        polygon.use_smooth = True
+    place_of = {v: i for i, v in enumerate(used)}
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([tuple(points[i]) for i in used], [], [[place_of[i] for i in f] for _, f, _ in faces])
+    layer, slots = mesh.uv_layers.new(name='UVMap'), list(looks)
+    for polygon, (slot, _, t) in zip(mesh.polygons, faces):
+        polygon.use_smooth, polygon.material_index = True, slots.index(slot)
+        crop = looks[slot][1]
         for loop, k in zip(polygon.loop_indices, t):
             u, v = uvs[k]
-            if crop:
-                u, v = (u - crop[0]) / (crop[2] - crop[0]), (v - crop[1]) / (crop[3] - crop[1])
-            layer.data[loop].uv = (u, v)
-    mesh.materials.append(look)
-    obj = bpy.data.objects.new(name + slot, mesh)
+            layer.data[loop].uv = ((u - crop[0]) / (crop[2] - crop[0]), (v - crop[1]) / (crop[3] - crop[1]))
+    for look, _ in looks.values():
+        mesh.materials.append(look)
+    obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.parent = parent
-    obj.shape_key_add(name='Basis')
-    for key, moved in morphs.items():
-        if np.abs(moved[used] - points[used]).max() < .00008:
-            continue
+    moved = {k: m for k, m in morphs.items() if np.abs(m[used] - points[used]).max() > .00008}
+    if moved:
+        obj.shape_key_add(name='Basis')
+    for key, shape in moved.items():
         block = obj.shape_key_add(name=key)
-        block.data.foreach_set('co', moved[used].astype(np.float32).ravel())
+        block.data.foreach_set('co', shape[used].astype(np.float32).ravel())
         block.value = 0
-    if len(obj.data.shape_keys.key_blocks) == 1:
-        obj.shape_key_clear()
+    if weights is not None:
+        for column, joint in enumerate(NAMES):
+            group = obj.vertex_groups.new(name=parent.name + '_' + joint)
+            for i, vertex in enumerate(used):
+                if weights[vertex, column] > .004:
+                    group.add([i], float(weights[vertex, column]), 'REPLACE')
+        obj.modifiers.new('Rig', 'ARMATURE').object = parent
     return obj
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-base, base_uv, base_faces = read_obj(data / '3dobjs/base.obj')
-groups = {}
-for g, f, _ in base_faces:
-    groups.setdefault(g, set()).update(f)
-body_faces = [f for f in base_faces if f[0] == 'body']
-talk = {key: sum(shape(UNITS + t) * w for t, w in parts.items()) for key, parts in TALK.items()}
-eyes, teeth, tongue = Fitted(data / 'eyes/low-poly'), Fitted(pack / 'teeth/teeth_base'), Fitted(pack / 'tongue/tongue01')
-lashes = Fitted(pack / 'eyelashes/eyelashes01')
+FULL = (0, 0, 1, 1)
 
+
+def bounds(faces, uvs):
+    uv = np.array([uvs[k] for _, _, t in faces for k in t])
+    return (*np.maximum(0, uv.min(axis=0) - .004), *np.minimum(1, uv.max(axis=0) + .004))
+
+
+def picture(folder, size, tint=None):
+    path = next(p for p in Path(folder).glob('*.png') if 'normal' not in p.name and '_ao' not in p.name)
+    pixels = pixels_of(path)
+    if tint is not None:
+        tone = level(pixels, .13) * 2
+        pixels = np.dstack([tone[:, :, None] * np.array(tint), pixels[:, :, 3]])
+    return to_image(path.stem + str(size) + str(tint), pixels, size)
+
+
+def cloth(folder):
+    """Fold shading as light grey, so the game can dye each garment."""
+    shade = pixels_of(next(folder.glob('*_ao.png')))
+    tone = np.clip(grey(shade) ** 1.15, .12, 1)
+    weave = level(pixels_of(next(folder.glob('*_diffuse.png'))), .06, .86)
+    solid = np.ones_like(tone)
+    top = to_image(folder.name + 'top', np.dstack([tone] * 3 + [solid]), 1024)
+    if weave.shape != tone.shape:
+        weave = np.ones_like(tone)
+    bottom = to_image(folder.name + 'bottom', np.dstack([tone * weave] * 3 + [solid]), 1024)
+    folds = to_image(folder.name + 'folds', pixels_of(next(folder.glob('*_normal.png'))), 512, True)
+    return material('Top' + folder.name, top, False, .9, folds), material('Bottom' + folder.name, bottom, False, .92, folds)
+
+
+def garments(suit, points, weights, bare):
+    """Split a suit into top and bottom by connected piece. Cut cloth that covers bare joints."""
+    owner = list(range(len(points)))
+
+    def find(i):
+        while owner[i] != i:
+            owner[i] = owner[owner[i]]
+            i = owner[i]
+        return i
+
+    for _, f, _ in suit.faces:
+        for i in f[1:]:
+            owner[find(i)] = find(f[0])
+    pieces = {}
+    for i in range(len(points)):
+        pieces.setdefault(find(i), []).append(i)
+    legs = [NAMES.index(n) for n in ('hipL', 'hipR', 'kneeL', 'kneeR')]
+    lower = {root for root, part in pieces.items() if weights[part][:, legs].sum() > .3 * len(part)}
+    out = []
+    for _, f, t in suit.faces:
+        if weights[f][:, bare].sum(axis=1).min() > .5:
+            continue
+        out.append(('Bottom' if find(f[0]) in lower else 'Top', f, t))
+    return out
+
+
+eyes, teeth = Fitted(human.data / 'eyes/low-poly'), Fitted(pack / 'teeth/teeth_base')
+tongue, lashes = Fitted(pack / 'tongue/tongue01'), Fitted(pack / 'eyelashes/eyelashes01')
+iris = pixels_of(human.data / 'eyes/materials/brown_eye.png')
+tone = grey(iris)[:, :, None]
+# Keep irises dark brown under warm lamps.
+iris = to_image('iris', np.dstack([(iris[:, :, :3] * .3 + tone * .7) * np.clip(.62 + tone * .8, .62, 1), iris[:, :, 3]]), 256)
 roots = []
-for name, (sex, ages, extra, skin, hair, brow, height, shade) in PEOPLE.items():
-    body = base.copy()
-    for age, weight in ages.items():
-        body += weight * shape(f'macrodetails/asian-{sex}-{age}')
-        body += weight * shape(f'macrodetails/universal-{sex}-{age}-averagemuscle-averageweight')
-    for key, weight in extra.items():
-        body += weight * shape(key)
-    neck = body[sorted(groups['joint-neck'])].mean(axis=0)
-    floor = neck[1] - .2
-    faces = [f for f in body_faces if min(body[i][1] for i in f[1]) > floor
-             and (min(body[i][1] for i in f[1]) > neck[1] + .35 or max(abs(body[i][0]) for i in f[1]) < .56)]
-    used = np.array(sorted({i for _, f, _ in faces for i in f}))
-    head = body[used]
-    crown = head[:, 1].max()
-    front = head[(np.abs(head[:, 0]) < .12) & (head[:, 1] > neck[1])]
-    # The chin is the furthest forward point in the lowest third of the face.
-    low = front[front[:, 1] < neck[1] + (crown - neck[1]) * .42]
-    chin = low[low[:, 2].argmax()][1] - .1
-    scale = height / (crown - chin)
-    middle = (head[head[:, 1] > chin][:, 2].max() + head[head[:, 1] > chin][:, 2].min()) / 2
+for name, who in PEOPLE.items():
+    body = human.base.copy()
+    for age, weight in who['ages'].items():
+        body += weight * human.shape(f"macrodetails/asian-{who['sex']}-{age}")
+        body += weight * human.shape(f"macrodetails/universal-{who['sex']}-{age}-averagemuscle-averageweight")
+    for key, weight in who['shape'].items():
+        body += weight * human.shape(key)
+    skin_points = body[sorted({i for _, f, _ in body_faces for i in f})]
+    shoes = Fitted(pack / 'clothes' / who['shoes']) if who['shoes'] else None
+    floor = shoes.fit(body)[:, 1].min() if shoes else skin_points[:, 1].min()
+    scale = who['height'] / (skin_points[:, 1].max() - floor)
+    middle = human.joint(body, 'hips')[2]
 
     def place(points):
-        """Chin at the origin, facing -Z after export, in metres."""
-        return np.stack([-points[:, 0], points[:, 2] - middle, points[:, 1] - chin], axis=1) * scale
+        """Feet at the origin, facing -Z after export, in metres."""
+        return np.stack([-points[:, 0], points[:, 2] - middle, points[:, 1] - floor], axis=1) * scale
 
-    moves = {key: body + move for key, move in talk.items()}
-    root = bpy.data.objects.new(name, None)
+    head_at, neck = human.joint(body, 'head'), human.joint(body, 'neck')
+    front = skin_points[(np.abs(skin_points[:, 0]) < .12) & (skin_points[:, 1] > neck[1])]
+    low = front[front[:, 1] < neck[1] + (skin_points[:, 1].max() - neck[1]) * .42]
+    chin = low[low[:, 2].argmax()] - [0, .1, 0]
+
+    rig = bpy.data.armatures.new(name)
+    root = bpy.data.objects.new(name, rig)
     bpy.context.collection.objects.link(root)
     roots.append(root)
-    uv = np.array([base_uv[k] for _, _, t in faces for k in t])
-    crop = (*np.maximum(0, uv.min(axis=0) - .004), *np.minimum(1, uv.max(axis=0) + .004))
-    photo = next((pack / 'skins' / skin).glob('*diffuse*.png'))
-    build(name, 'Skin', place(body), base_uv, faces, material('Skin', texture(photo, 1024, crop)),
-          {k: place(v) for k, v in moves.items()}, root, crop)
+    bpy.context.view_layer.objects.active = root
+    bpy.ops.object.mode_set(mode='EDIT')
+    for joint, at in [(j, human.joint(body, j)) for j in NAMES] + [('chin', chin)]:
+        bone = rig.edit_bones.new(name + '_' + joint)
+        bone.head = place(at[None])[0]
+        bone.tail = bone.head + type(bone.head)((0, 0, .04))
+        above = 'head' if joint == 'chin' else JOINTS[joint][1]
+        if above:
+            bone.parent = rig.edit_bones[name + '_' + above]
+    bpy.ops.object.mode_set(mode='OBJECT')
 
-    def wear(slot, fitted, image, alpha, rough, moving=True):
-        _, uvs, parts = fitted.obj
-        points = place(fitted.fit(body))
-        if slot == 'Hair' and hair == 'ponytail01':
-            # Keep the swept cap. The game adds moving pigtails or curlers.
-            parts = [f for f in parts if max(points[i][1] for i in f[1]) > -.112 * height / .2
-                     and max(points[i][2] for i in f[1]) > .012]
-        build(name, slot, points, uvs, parts, material(slot, image, alpha, rough),
-              {k: place(fitted.fit(v)) for k, v in moves.items()} if moving else {}, root)
+    suit = Fitted(pack / 'clothes' / who['suit']) if who['suit'] else None
+    # The men roll their sleeves. Mei wears knee-length shorts.
+    short = ('knee', 'ankle') if name == 'mei' else ('elbow', 'hand', 'grip', 'tips', 'ends', 'thumb')
+    bare = [NAMES.index(n) for n in NAMES if n[:-1] in short]
+    hidden = (suit.hidden if suit else set()) | (shoes.hidden if shoes else set())
+    open_skin = human.weights[:, bare].sum(axis=1)
+    collar = neck[1] + .1
+    faces = []
+    for _, f, t in body_faces:
+        shod = shoes and all(i in shoes.hidden for i in f)
+        if all(i in hidden for i in f) and (shod or open_skin[f].max() < .02):
+            continue
+        top = min(body[i][1] for i in f)
+        if not suit and (top < neck[1] - .2 or (top < neck[1] + .35 and max(abs(body[i][0]) for i in f) > .56)):
+            continue
+        faces.append(('Skin' if top > collar else 'Limbs', f, t))
+    moves = {key: body + move for key, move in talk.items()}
+    photo = next((pack / 'skins' / who['skin']).glob('*diffuse*.png'))
+    looks = {}
+    for slot, size in (('Skin', 1024), ('Limbs', 512)):
+        crop = bounds([f for f in faces if f[0] == slot], human.uv)
+        looks[slot] = (material(slot, to_image(name + slot, pixels_of(photo, crop), size)), crop)
+    build(name + 'Body', place(body), human.uv, faces, looks, {k: place(v) for k, v in moves.items()}, root, human.weights)
 
-    def image(folder, size, tint=None):
-        files = (p for p in Path(folder).glob('*.png') if 'normal' not in p.name and '_ao' not in p.name)
-        return texture(next(files), size, None, tint)
+    def wear(slot, fitted, look, moving=True, skinned=False, faces=None):
+        build(name + slot, place(fitted.fit(body)), fitted.uv, faces or [(slot, f, t) for _, f, t in fitted.faces],
+              {slot: (look, FULL)} if not isinstance(look, dict) else look,
+              {k: place(fitted.fit(v)) for k, v in moves.items()} if moving else {}, root,
+              fitted.weights(human) if skinned else None)
 
-    wear('Eyes', eyes, texture(data / 'eyes/materials/brown_eye.png', 256, None, 'calm'), False, .1)
-    wear('Teeth', teeth, image(pack / 'teeth/teeth_base', 256), False, .3)
-    wear('Tongue', tongue, image(pack / 'tongue/tongue01', 128), False, .4)
-    wear('Lashes', lashes, image(pack / 'eyelashes/eyelashes01', 256), True, .8)
-    wear('Brows', Fitted(pack / 'eyebrows' / brow), image(pack / 'eyebrows' / brow, 256), True, .8)
-    wear('Hair', Fitted(pack / 'hair' / hair), image(pack / 'hair' / hair, 1024, shade), True, .55, False)
-    if hair == 'ponytail01':
+    wear('Eyes', eyes, material('Eyes', iris, False, .1))
+    wear('Teeth', teeth, material('Teeth', picture(pack / 'teeth/teeth_base', 256), False, .3))
+    wear('Tongue', tongue, material('Tongue', picture(pack / 'tongue/tongue01', 128), False, .4))
+    wear('Lashes', lashes, material('Lashes', picture(pack / 'eyelashes/eyelashes01', 256), True, .8))
+    brows, hair = pack / 'eyebrows' / who['brows'], pack / 'hair' / who['hair']
+    wear('Brows', Fitted(brows), material('Brows', picture(brows, 256), True, .8))
+    cut = Fitted(hair)
+    strands = [('Hair', f, t) for _, f, t in cut.faces]
+    points, at = place(body), place(chin[None])[0]
+    if who['hair'] == 'ponytail01':
+        # Keep the swept cap. The game adds moving pigtails or curlers.
+        hung = place(cut.fit(body)) - at
+        back = (points[:, 1].min(), 0)
+        skull = (place(skin_points) - at)[(place(skin_points) - at)[:, 2] > .05]
+        middle_y, top = (skull[:, 1].max() + skull[:, 1].min()) / 2, skull[:, 2].max()
+        hung[:, 1] -= middle_y
+        strands = [s for s in strands if max(hung[i][1] for i in s[1]) > -.56 * top and max(hung[i][2] for i in s[1]) > .06 * top]
         # A dark scalp closes the gaps left by the trimmed ponytail.
-        points = place(body)
-        top = points[used][:, 2].max()
+        local = points - at - [0, middle_y, 0]
 
         def scalp(i):
-            x, y, z = points[i]
-            return .035 < z < .84 * top and abs(x) < .4 * top and y < (.03 if z > .6 * top else .02 - (.6 * top - z) * .55)
+            x, y, z = local[i] / top
+            return .17 < z < .84 and abs(x) < .4 and y < (.15 if z > .6 else .1 - (.6 - z) * .55)
 
-        patch = [f for f in faces if all(scalp(i) for i in f[1])]
-        center = np.array([0, 0, top * .55])
-        away = points - center
-        points = points + away / np.linalg.norm(away, axis=1)[:, None] * .0035
-        dark = bpy.data.images.new('Scalp' + name, 4, 4)
-        dark.generated_color = (*[c ** (1 / 2.2) * .5 for c in shade], 1)
-        dark.pack()
-        build(name, 'Scalp', points, base_uv, patch, material('Scalp', dark, False, .7), {}, root)
-    print('PERSON', name, len(used), 'neck to chin', round((chin - neck[1]) * scale, 3), 'scale', round(scale, 4))
+        patch = [('Scalp', f, t) for _, f, t in body_faces if all(scalp(i) for i in f)]
+        away = local - [0, 0, top * .55]
+        shell = points + away / np.linalg.norm(away, axis=1)[:, None] * .0035
+        dark = np.ones((4, 4, 4), dtype=np.float32)
+        dark[:, :, :3] = [c ** (1 / 2.2) * .5 for c in who['shade']]
+        build(name + 'Scalp', shell, human.uv, patch, {'Scalp': (material('Scalp', to_image('scalp' + name, dark, 4), False, .7), FULL)},
+              {}, root)
+    wear('Hair', cut, material('Hair', picture(hair, 1024, who['shade']), True, .55), False, False, strands)
+    if suit:
+        top, bottom = cloth(pack / 'clothes' / who['suit'])
+        parts = garments(suit, suit.points, suit.weights(human), bare)
+        wear('Suit', suit, {'Top': (top, FULL), 'Bottom': (bottom, FULL)}, False, True, parts)
+        wear('Shoes', shoes, material('Shoes', picture(pack / 'clothes' / who['shoes'], 512), False, .5), False, True)
+    print('PERSON', name, len(faces), 'scale', round(scale, 4), {j: [round(float(v), 3) for v in place(human.joint(body, j)[None])[0]]
+          for j in ('hips', 'torso', 'head', 'armL', 'elbowL', 'handL', 'hipL', 'kneeL', 'ankleL')}, 'chin', at.round(3))
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
-                          export_morph=True, export_morph_normal=False, export_image_format='WEBP', export_image_quality=86)
+                          export_morph=True, export_morph_normal=False, export_skins=True, export_animations=False,
+                          export_image_format='WEBP', export_image_quality=84)
 
 if len(args) > 1:
     scene = bpy.context.scene
     for i, root in enumerate(roots):
-        root.location.x = (i - 1.5) * .34
-        root.rotation_euler.z = (-.45, .4, -.3, .35)[i]
-        for child in root.children:
-            if child.data.shape_keys:
-                for key, value in [('open', (.8, 0, 0, .45)[i]), ('round', (0, .9, 0, 0)[i]), ('smile', (0, 0, .9, .6)[i])]:
-                    if key in child.data.shape_keys.key_blocks:
-                        child.data.shape_keys.key_blocks[key].value = value
-    for at, power, size in [((.9, 1.3, 1), 24, .7), ((-1.2, .8, .5), 7, 1)]:
+        root.location.x = (1.5 - i) * .95
+        root.rotation_euler.z = (-.3, .3, -.2, .3)[i]
+    for at, power, size in [((1.6, 3, 2.6), 170, 1.4), ((-2.4, 2, 1.4), 45, 2)]:
         bpy.ops.object.light_add(type='AREA', location=at)
         lamp = bpy.context.object
         lamp.data.energy, lamp.data.size = power, size
-        lamp.rotation_euler = (-lamp.location).to_track_quat('-Z', 'Y').to_euler()
-    bpy.ops.object.camera_add(location=(0, 1.9, .09), rotation=(math.pi / 2, 0, math.pi))
-    bpy.context.object.data.lens = 48
+        aim = lamp.location.copy()
+        aim.z -= .9
+        lamp.rotation_euler = (-aim).to_track_quat('-Z', 'Y').to_euler()
+    bpy.ops.object.camera_add(location=(0, 5.2, .95), rotation=(math.pi / 2, 0, math.pi))
+    bpy.context.object.data.lens = 46
     scene.camera = bpy.context.object
     scene.world = bpy.data.worlds.new('Studio')
     scene.world.use_nodes = True
     scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.2, .21, .23, 1)
     scene.render.engine, scene.cycles.samples = 'CYCLES', 64
-    scene.render.resolution_x, scene.render.resolution_y = 1800, 640
+    scene.render.resolution_x, scene.render.resolution_y = 1500, 860
     scene.render.filepath = str(Path(args[1]).resolve())
     bpy.ops.render.render(write_still=True)

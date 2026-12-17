@@ -1,15 +1,11 @@
-import { satchel } from './satchel'
-import { person } from '../people'
-import { profile } from '../profile'
 import * as T from 'three'
-import { sneakers } from './sneakers'
-import { paint, rod, wire, type XYZ } from '../../../engine/objects'
+import { satchel } from './satchel'
+import { person, type Person } from '../people'
+import { profile } from '../profile'
+import { paint, wire, type XYZ } from '../../../engine/objects'
 
-const skin = '#c68a67',
-  hair = '#211b1b',
-  red = '#9d3a32',
-  blue = '#303d48'
-function joint(parent: T.Group, ...pos: XYZ) {
+const hair = '#1d1817', red = '#9d3a32', blue = '#303d48'
+function joint(parent: T.Object3D, ...pos: XYZ) {
   const g = new T.Group()
   parent.add(g)
   g.position.set(...pos)
@@ -22,12 +18,8 @@ function oval(g: T.Group, pos: XYZ, size: XYZ, color: string) {
   g.add(m)
   return m
 }
-function headOf(body: T.Group) {
-  const self = person('mei')
-  const head = joint(body, 0, 0.532, -.012)
-  self.head.position.set(0, -.085, 0)
-  head.add(self.head)
-  const ties = joint(head, 0, 0, 0)
+function pigtails({ bones }: Person) {
+  const ties = joint(bones.head, 0, bones.chin.position.y + .088, .012)
   ties.scale.set(.66, .69, .70)
   const tails: T.Group[] = []
   for (const s of [-1, 1]) {
@@ -44,50 +36,31 @@ function headOf(body: T.Group) {
     }
     tails.push(tail)
   }
-  return { head, self, tails }
+  return tails
 }
-// Local forward is -Z. Pivots are in metres relative to the hips.
-export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = true } = {}) {
-  const model = new T.Group(),
-    body = joint(model, 0, 0.642, 0),
-    torso = joint(body, 0, 0, 0)
-  const { head, self, tails } = headOf(torso)
-  profile(torso, shirt, [
-    [.394, .052, .054], [.374, .116, .066], [.347, .143, .077], [.267, .132, .084],
-    [.177, .118, .084], [.136, .125, .083], [.121, .119, .082], [.107, .132, .094],
-    [.043, .148, .105], [.036, .148, .105], [.033, .119, .086],
-  ], .05)
-  profile(torso, '#73392d', [[.398, .05, .05], [.4, .059, .058], [.389, .075, .061]], .01)
-  profile(body,shorts,[[.055,.117,.08],[.009,.135,.091],[-.048,.124,.084],[-.078,0,0]])
-  const pack=schoolbag ? satchel(torso) : null
-  if (!pigtails) tails.forEach(t => t.visible = false)
-  const limbs = [-1, 1].map((s) => {
-    const arm = joint(torso, s * .137, .338, 0)
-    arm.rotation.z = s * .134
-    profile(arm, shirt, [
-      [.031, 0, 0], [.015, .042, .054], [-.028, .056, .063], [-.079, .051, .055], [-.086, .054, .056],
-      [-.105, .055, .054], [-.11, .034, .037],
-    ], .054)
-    rod(arm, [0, -.095, 0], [0, -.201, 0], .034, skin)
-    const elbow = joint(arm, 0, -.196, 0)
-    profile(elbow, skin, [[.028, .018, .018], [0, .033, .034], [-.043, .034, .034],
-    [-.155, .022, .024], [-.18, .022, .023]])
-    oval(elbow, [0, -.202, -.008], [.024, .047, .033], skin)
-    oval(elbow, [-s * .014, -.196, -.034], [.012, .028, .013], skin)
-    const hip = joint(body, s * .067, 0, 0)
-    hip.rotation.order='ZXY'
-    profile(hip, shorts, [[.048, .061, .068], [0, .069, .089], [-.066, .067, .082],
-    [-.149, .062, .072], [-.162, .064, .074], [-.167, .048, .052]], .04)
-    profile(hip, skin, [[-.134, .054, .054], [-.196, .051, .054], [-.277, .042, .047], [-.284, .04, .043]])
-    const knee = joint(hip, 0, -.284, 0)
-    oval(knee, [0, 0, 0], [.044, .047, .046], skin)
-    profile(knee, skin, [[.037, .034, .039], [0, .044, .048], [-.043, .04, .042],
-    [-.099, .042, .047, .01], [-.214, .03, .03]])
-    profile(knee, '#d5cbad', [[-.178, .034, .037], [-.182, .039, .04], [-.195, .038, .038],
-    [-.218, .033, .033], [-.293, .03, .033]], .028)
-    const ankle = joint(knee, 0, -.296, 0)
-    sneakers(ankle)
-    return { s, arm, elbow, hip, knee, ankle }
+
+// Feet at the origin, facing -Z. The hips carry the gait.
+export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails: tied = true } = {}) {
+  const self = person('mei', { top: shirt, bottom: shorts })
+  const { model, bones } = self
+  const { hips: body, torso, head } = bones
+  const thigh = bones.kneeL.position.length(), shin = bones.ankleL.position.length()
+  const stand = body.position.y + .004
+  // Ankle height above the ground, plus the small drop from hips to leg joints.
+  const sole = stand - thigh - shin - .002
+  const tails = tied ? pigtails(self) : []
+  let pack: T.Group | null = null
+  if (schoolbag) {
+    const back = joint(torso, 0, body.position.y - model.worldToLocal(torso.getWorldPosition(new T.Vector3())).y, .018)
+    pack = satchel(back)
+  }
+  const limbs = [-1, 1].map(s => {
+    const side = s < 0 ? 'L' : 'R'
+    const arm = bones[`arm${side}`], hip = bones[`hip${side}`]
+    arm.rotation.z = s * .12
+    hip.rotation.order = 'ZXY'
+    self.close(side, .32)
+    return { s, arm, hip, elbow: bones[`elbow${side}`], knee: bones[`knee${side}`], ankle: bones[`ankle${side}`] }
   })
   let phase = 0,
     run = 0,
@@ -101,21 +74,21 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = t
     const angle=(phase-support*.5)*Math.PI*2
     const drive=Math.sin(angle)*weight
     const shift=.019*Math.cos(angle)*weight
-    const rise=.642-(.031+.038*run)*weight + (.024-.042*run)*Math.cos(2*angle)*weight
+    const rise=stand-(.031+.038*run)*weight + (.024-.042*run)*Math.cos(2*angle)*weight
     const reach=cycle*support*.5
     const planted=phase%.5
     // Limit pelvis height to the reach of the most extended planted leg.
     const doubleSupport=planted+.5<support
     const extension=(doubleSupport ? Math.max(reach-cycle*planted,cycle*(planted+.5)-reach) :
       planted<support ? reach-cycle*planted : reach)*weight
-    const limit=.0645+Math.sqrt(.578**2-extension**2-shift**2)
+    const limit=sole+Math.sqrt((thigh+shin-.002)**2-extension**2-shift**2)
     const flightRise=planted>support ? .04*Math.sin(Math.PI*(planted-support)/(.5-support)) : 0
     const hips=Math.min(rise,limit+flightRise)
     body.position.set(shift,hips,0)
     torso.rotation.set(-.049-.027*weight-.22*run,.105*drive,.028*Math.cos(angle)*weight)
     head.rotation.y=.065*Math.sin(time*1.4)-torso.rotation.y*.75
     head.rotation.x=.086+.105*run+.018*Math.sin(2*angle)*weight
-    torso.position.y=.003*Math.sin(3.2*time)
+    torso.scale.setScalar(1+.004*Math.sin(2.1*time))
     if(pack){
       pack.rotation.z=-.038*drive-.021
       pack.position.y=-.004+(.006+.009*run)*Math.cos(2*angle-.7)*weight
@@ -133,13 +106,13 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = t
       const advance=(t<support ? reach-cycle*t : -reach*Math.cos(Math.PI*flight))*weight
       const lift=Math.sin(Math.PI*flight)
       const roll=-.51*lift*(1-flight*1.4)*weight
-      const sole=.0645*Math.cos(roll)+Math.max(-.13*Math.sin(roll),.064*Math.sin(roll))
-      const height=hips-sole-(.061+.136*run)*lift*weight
+      const lifted=sole*Math.cos(roll)+Math.max(-.13*Math.sin(roll),.064*Math.sin(roll))
+      const height=hips-lifted-(.061+.136*run)*lift*weight
       const vertical=Math.hypot(height,shift)
-      const length=T.MathUtils.clamp(Math.hypot(advance,vertical),.08,.58)
-      const bend=Math.acos(T.MathUtils.clamp((length**2-.284**2-.296**2)/(2*.284*.296),-1,1))
+      const length=T.MathUtils.clamp(Math.hypot(advance,vertical),.08,thigh+shin-.002)
+      const bend=Math.acos(T.MathUtils.clamp((length**2-thigh**2-shin**2)/(2*thigh*shin),-1,1))
       hip.rotation.z=Math.atan2(-shift,height)
-      hip.rotation.x=Math.atan2(advance,vertical)+Math.atan2(.296*Math.sin(bend),.284+.296*Math.cos(bend))
+      hip.rotation.x=Math.atan2(advance,vertical)+Math.atan2(shin*Math.sin(bend),thigh+shin*Math.cos(bend))
       knee.rotation.x=-bend
       ankle.rotation.x=bend-hip.rotation.x+roll
       ankle.rotation.z=-hip.rotation.z

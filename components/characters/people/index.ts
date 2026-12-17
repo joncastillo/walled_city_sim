@@ -3,8 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './people.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
 import { mouthAt, type Mouth } from './mouth'
+import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei'
+export type Clothes = { top?: string, bottom?: string }
 type Shape = keyof Mouth | 'smile' | 'blink' | 'brows'
 
 let source: T.Group | undefined
@@ -12,39 +14,66 @@ export async function loadPeople() {
   source ??= (await new GLTFLoader().loadAsync(url)).scene
 }
 
-function dress(material: T.MeshStandardMaterial) {
-  const { map } = material
+function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
+  // Blender numbers repeated names, such as Hair.001.
+  const { map, name } = material
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (material.name.startsWith('Eyes')) return glossy({ map, shininess: 160, specular: '#ffffff' }, .1)
-  if (material.name.startsWith('Hair')) return new T.MeshPhongMaterial({
+  if (name.startsWith('Eyes')) return glossy({ map, shininess: 160, specular: '#ffffff' }, .1)
+  if (name.startsWith('Hair')) return new T.MeshPhongMaterial({
     map, color: '#cfc8c2', specular: '#1d1a18', shininess: 22,
     alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide,
   })
   const copy = material.clone()
-  if (copy.name.startsWith('Skin')) copy.color.set('#d6c3b7')
-  // Blender numbers repeated names, such as Hair.001.
-  const soft = /^(Brows|Lashes)/.test(copy.name)
+  const soft = /^(Brows|Lashes)/.test(name)
+  if (/^(Skin|Limbs)/.test(name)) copy.color.set('#d6c3b7')
+  if (name.startsWith('Top')) copy.color.set(clothes.top ?? '#d8d0bd')
+  if (name.startsWith('Bottom')) copy.color.set(clothes.bottom ?? '#39383a')
+  if (/^(Top|Bottom)/.test(name)) copy.side = T.DoubleSide
   copy.metalness = 0
   copy.transparent = soft
   copy.depthWrite = !soft
   return copy
 }
 
-// Chin at the origin, facing -Z, in metres. The neck runs down inside a collar.
-export function person(name: PersonName) {
+// Feet at the origin, facing -Z, in metres. Turn the bones to pose the body.
+export function person(name: PersonName, clothes: Clothes = {}) {
   if (!source) throw Error('Call loadPeople before adding a person')
-  const head = source.getObjectByName(name)!.clone()
-  head.position.set(0, 0, 0)
-  const faces: T.Mesh[] = []
-  head.traverse(part => {
+  const original = source.getObjectByName(name)!
+  const { bones, rest, curl, inverse } = straighten(original, name)
+  const model = new T.Group(), faces: T.Mesh[] = []
+  model.add(bones.hips)
+  model.updateMatrixWorld(true)
+  original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
-    part.material = dress(part.material)
-    if (part.morphTargetDictionary) faces.push(part)
+    const look = dress(part.material, clothes)
+    let mesh: T.Mesh
+    if (part instanceof T.SkinnedMesh) {
+      const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
+      const skin = new T.SkinnedMesh(part.geometry, look)
+      skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
+      skin.frustumCulled = false
+      model.add(mesh = skin)
+    } else {
+      mesh = new T.Mesh(part.geometry, look)
+      mesh.position.copy(rest.get('head')!).negate()
+      bones.head.add(mesh)
+    }
+    if (part.morphTargetDictionary) {
+      mesh.morphTargetDictionary = part.morphTargetDictionary
+      mesh.morphTargetInfluences = part.morphTargetInfluences!.map(() => 0)
+      faces.push(mesh)
+    }
   })
   const now: Record<Shape, number> = { open: 0, wide: 0, round: 0, smile: 0, blink: 0, brows: 0 }
   let words = '', since = 0
   return {
-    head,
+    model, bones, head: bones.chin as T.Object3D,
+    reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
+    // Zero is an open hand and one is a fist.
+    close(side: Side, amount: number) {
+      bones[`grip${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.15)
+      bones[`tips${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.5)
+    },
     get talking() { return words !== '' },
     say(text: string) { words = text; since = 0 },
     hush() { words = '' },

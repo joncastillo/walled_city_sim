@@ -17,7 +17,10 @@ export function staff(scene:T.Scene,shade:T.Texture){
     scene.add(client.model)
   }
   const cast=people.map(({x,z,yaw,seated})=>{
-    const person=worker(seated)
+    // The customer's crown, seen from where the barber stands.
+    const work=new T.Vector3(salon.x+layout.chairX-x,1.315,salon.z+layout.seats[0]-z)
+      .applyAxisAngle(new T.Vector3(0,1,0),-yaw)
+    const person=worker(seated,work)
     person.model.position.set(x,0,z)
     person.model.rotation.y=yaw
     lightFromShops(person.model)

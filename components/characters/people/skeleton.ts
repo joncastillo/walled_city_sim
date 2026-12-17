@@ -1,0 +1,86 @@
+import * as T from 'three'
+
+export type Side = 'L' | 'R'
+type Limb = 'arm' | 'elbow' | 'hand' | 'grip' | 'tips' | 'ends' | 'thumb' | 'hip' | 'knee' | 'ankle'
+export type Joint = 'hips' | 'torso' | 'neck' | 'head' | 'chin' | `${Limb}${Side}`
+export type Bones = Record<Joint, T.Bone>
+
+const down = new T.Vector3(0, -1, 0)
+const next: Partial<Record<string, Limb>> = {
+  arm: 'elbow', elbow: 'hand', hand: 'grip', grip: 'tips', tips: 'ends', hip: 'knee', knee: 'ankle',
+}
+
+// Rebuild the exported rig so every limb hangs straight down at zero rotation.
+// Positive X bends hips and elbows forward. Knees bend with negative X.
+export function straighten(source: T.Object3D, name: string) {
+  const rest = new Map<Joint, T.Vector3>(), parents = new Map<Joint, Joint>()
+  source.updateMatrixWorld(true)
+  source.traverse(bone => {
+    if (!(bone instanceof T.Bone)) return
+    const joint = bone.name.slice(name.length + 1) as Joint
+    rest.set(joint, source.worldToLocal(bone.getWorldPosition(new T.Vector3())))
+    if (bone.parent instanceof T.Bone) parents.set(joint, bone.parent.name.slice(name.length + 1) as Joint)
+  })
+  const line = (from: Joint, to: Joint) => rest.get(to)!.clone().sub(rest.get(from)!).normalize()
+  const turns = new Map<Joint, T.Quaternion>(), bones = {} as Bones
+  const curl = { L: new T.Vector3(1, 0, 0), R: new T.Vector3(1, 0, 0) }
+  function turnOf(joint: Joint): T.Quaternion {
+    const known = turns.get(joint)
+    if (known) return known
+    const side = joint.slice(-1) as Side, part = joint.slice(0, -1) as Limb
+    const child = next[part] && (next[part] + side) as Joint
+    let turn = new T.Quaternion()
+    if (part === 'arm' || part === 'elbow') {
+      // Align the elbow hinge with X so both forearms bend forward.
+      const hinge = line(('arm' + side) as Joint, ('elbow' + side) as Joint)
+        .cross(line(('elbow' + side) as Joint, ('hand' + side) as Joint)).normalize()
+      const along = line(joint, child!).negate()
+      turn.setFromRotationMatrix(new T.Matrix4().makeBasis(hinge, along, hinge.clone().cross(along))).invert()
+    } else if (child && rest.has(child)) {
+      const above = part === 'hip' || part === 'knee' ? turn : turnOf(parents.get(joint)!)
+      turn = new T.Quaternion().setFromUnitVectors(line(joint, child).applyQuaternion(above), down).multiply(above)
+    } else if (part === 'ends' || part === 'thumb') turn = turnOf(parents.get(joint)!).clone()
+    turns.set(joint, turn)
+    return turn
+  }
+  for (const [joint, at] of rest) {
+    const bone = bones[joint] = new T.Bone()
+    bone.name = joint
+    const parent = parents.get(joint)
+    if (parent) bone.position.copy(at).sub(rest.get(parent)!).applyQuaternion(turnOf(parent))
+    else bone.position.copy(at)
+  }
+  for (const [joint, parent] of parents) bones[parent].add(bones[joint])
+  for (const side of ['L', 'R'] as const) {
+    // Fingers fold about the line towards the thumb.
+    const hand = turnOf(('hand' + side) as Joint)
+    const thumb = line(('hand' + side) as Joint, ('thumb' + side) as Joint).applyQuaternion(hand).setY(0).normalize()
+    const fold = line(('grip' + side) as Joint, ('tips' + side) as Joint)
+      .cross(line(('tips' + side) as Joint, ('ends' + side) as Joint)).applyQuaternion(hand)
+    curl[side].copy(thumb).multiplyScalar(fold.dot(thumb) < 0 ? -1 : 1)
+  }
+  const inverse = (joint: Joint) => new T.Matrix4().makeRotationFromQuaternion(turnOf(joint))
+    .multiply(new T.Matrix4().makeTranslation(rest.get(joint)!.clone().negate()))
+  return { bones, rest, curl, inverse }
+}
+
+const aim = new T.Vector3(), hand = new T.Vector3(), elbow = new T.Vector3(), pole = new T.Vector3(), axis = new T.Vector3()
+const twist = new T.Quaternion()
+
+// Place a palm at a point in the torso's parent space by bending the shoulder and elbow.
+export function reach(bones: Bones, side: Side, target: T.Vector3) {
+  const arm = bones[`arm${side}`], fore = bones[`elbow${side}`]
+  const a = fore.position.length(), b = bones[`hand${side}`].position.length() + .07
+  arm.parent!.worldToLocal(aim.copy(target)).sub(arm.position)
+  const far = T.MathUtils.clamp(aim.length(), Math.abs(a - b) + .03, (a + b) * .995)
+  const bend = Math.PI - Math.acos(T.MathUtils.clamp((a * a + b * b - far * far) / (2 * a * b), -1, 1))
+  aim.normalize()
+  hand.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize()
+  arm.quaternion.setFromUnitVectors(hand, aim)
+  // Let the elbow hang low and slightly outside.
+  elbow.copy(down).applyQuaternion(arm.quaternion).projectOnPlane(aim).normalize()
+  pole.set(side === 'L' ? -.45 : .45, -1, .25).projectOnPlane(aim).normalize()
+  const angle = Math.atan2(axis.crossVectors(elbow, pole).dot(aim), elbow.dot(pole))
+  arm.quaternion.premultiply(twist.setFromAxisAngle(aim, angle))
+  fore.rotation.set(bend, 0, 0)
+}
