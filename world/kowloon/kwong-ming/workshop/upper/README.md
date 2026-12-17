@@ -41,3 +41,5 @@ The main wing shares a footprint on 1/F through 5/F. Rear rooms beside the loft 
 Window poles follow [Hong Kong practice](https://www.gettyimages.co.uk/detail/news-photo/freshly-washed-clothing-are-hung-on-poles-to-dry-in-the-hot-news-photo/1219604035). The rooftop line follows [period photography](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures). Exact positions and moving casements are inferred.
 
 The 1.28 m corridor and bar extension behind the landing are inferred for this compact plan. Preview /?start=firstHall and /?start=booths.
+
+The 3/F to 5/F front rows have three narrow flats per floor. One per row has a screened pan. The green and brown grilles, rails and laundry follow Ian Lambot's Caged Balconies #2 (undated, [Blue Lotus](https://bluelotus-gallery.com/kowloon-walled-city)). Exact units, dimensions and openings are inferred.

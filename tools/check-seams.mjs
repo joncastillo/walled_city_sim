@@ -59,10 +59,11 @@ try {
     const {household,pitch} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
     for (let level=0;level<5;level++) {
       y=2.88+level*pitch
-      for (const bay of [0,1]) {
-        const {door}=household(level,bay)
+      for (const bay of level<2 ? [0,1] : [0,1,2]) {
+        const {door,privatePan}=household(level,bay)
         traverse(door,-1.1)
         traverse(door,2)
+        if(privatePan) traverse(door,3.81)
         if (Math.abs(y-2.88-level*pitch)>.01) throw Error('Wrong household elevation')
         traverse(door,-1.1)
       }

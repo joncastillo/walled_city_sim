@@ -1,0 +1,92 @@
+import * as T from 'three'
+import { box, rod } from '../../../../../engine/objects'
+import { aged } from '../../../../../materials/oxidation'
+import { canvasMap } from '../../../../../materials/canvas-map'
+import { squatPan, washBucket } from '../washroom'
+import { household, roomBack, roomFront } from './households'
+
+type Room=ReturnType<typeof household>
+const glass=new T.MeshPhongMaterial({color:'#a7c3bd',transparent:true,opacity:.21,depthWrite:false})
+const stripe=new T.MeshLambertMaterial({map:canvasMap(128,256,c=>{
+  c.fillStyle='#d8cab0'
+  c.fillRect(0,0,128,256)
+  for(let i=0;i<128;i++){
+    c.fillStyle=i%17<3?'#678785':i%5===0?'#a79e89':'#c4baa6'
+    c.fillRect(i,0,1,256)
+  }
+  for(let j=0;j<256;j+=4){
+    c.fillStyle='#51362422'
+    c.fillRect(0,j,128,1)
+  }
+})})
+
+export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material) {
+  const {x,y,bed,side,privatePan}=room
+  const center=x+side*.41
+  box(g,[x+side*.69,y+.989,roomFront+.46],[.038,1.977,.89],wood)
+  rod(g,[x+side*.69,y+.94,.096],[x+side*.61,y+.94,.096],.022,'#967146')
+  for(const h of [.11,.49,.86,1.31,1.73]){
+    box(g,[bed,y+h,.739],[.67,.044,.85],wood)
+    for(let j=0;j<3;j++){
+      const z=.487+j*.259
+      if(h===.86) {
+        for(let k=0;k<3;k++)
+          box(g,[bed,y+h+.058+.065*k,z],[.54,.064,.217],k===1?stripe:wood)
+      } else box(g,[bed,y+h+.152,z],[.57,.26,.234],['#785942','#977455','#6a6958'][(id+j)%3])
+    }
+  }
+  for(const dz of [.31,1.168]) box(g,[bed,y+.89,dz],[.672,1.78,.027],wood)
+  if(!privatePan) {
+    box(g,[center,y+.49,3.87],[.63,.98,.89],wood)
+    for(let i=0;i<4;i++)
+      box(g,[center-side*.33,y+.14+i*.226,3.87],[.041,.192,.78],wood)
+    return
+  }
+  box(g,[center,y+.91,3.275],[.766,1.82,.047],wood)
+  const corner=new T.Group()
+  corner.position.set(center,y,3.977)
+  g.add(corner)
+  squatPan(corner,0,0)
+  washBucket(corner,0,0,-.465)
+  rod(g,[x,y+1.91,3.26],[x,y+1.91,roomBack],.012,'#626455')
+  for(let i=0;i<7;i++)
+    box(g,[x+.016*(i%2),y+1.14,3.32+i*.039],[.035,1.51,.039],stripe)
+}
+
+export function cagedWindow(g:T.Group,room:Room,id:number,wall:T.Material) {
+  const {x,y,width}=room
+  const z=roomBack+.07
+  const rail=aged(['#44645e','#7b6551','#516968','#6c7265'][id%4])
+  const h=room.privatePan ? 1.27 : .97
+  const half=.635
+  box(g,[x,y+h/2,z],[width,h,.14],wall)
+  box(g,[x,y+2.265,z],[width,.27,.14],wall)
+  for(const s of [-1,1]){
+    const d=width/2-half
+    box(g,[x+s*(half+d/2),y+(2.13+h)/2,z],[d,2.13-h,.14],wall)
+    if(id%3!==s+1) box(g,[x+s*.312,y+(2.13+h)/2,z],[.603,2.09-h,.008],glass)
+  }
+  for(const dx of [-.62,0,.62])
+    box(g,[x+dx,y+(2.13+h)/2,z],[.032,2.13-h,.074],rail)
+  for(const dy of [h,1.83,2.12])
+    box(g,[x,y+dy,z-.044],[1.28,.038,.055],rail)
+  box(g,[x,y+h-.04,z-.098],[1.37,.07,.22],wall)
+
+  const depth=id%3===1 ? .245 : .69
+  box(g,[x,y+.02,z+.07+depth/2],[width-.024,.109,depth],wall)
+  for(let j=-7;j<=7;j++){
+    const at=x+j*.116
+    rod(g,[at,y+.07,z+depth],[at,y+2.42,z+depth],.008,rail,6)
+  }
+  for(const dy of [.13,.92,1.07,1.92,2.35]){
+    box(g,[x,y+dy,z+depth],[width-.02,.029,.027],rail)
+    for(const s of [-1,1]) box(g,[x+s*.82,y+dy,z+depth/2],[.02,.024,depth],rail)
+  }
+  if(depth>.3){
+    rod(g,[x-.82,y+1.76,z+.44],[x+.82,y+1.76,z+.44],.009,'#685849')
+    for(let j=0;j<1+id%3;j++){
+      const dx=(j-.5)*.42
+      box(g,[x+dx,y+1.48,z+.44],[.34,.57,.024],j?stripe:'#905e4d')
+    }
+  }
+}
