@@ -226,11 +226,15 @@ def iterate(workspace):
 
 def run_passes(continuous):
     while not PAUSE.exists():
-        with TemporaryDirectory(dir=STATE, ignore_cleanup_errors=True) as workspace:
+        trial_dir = TemporaryDirectory(dir=STATE, ignore_cleanup_errors=True)
+        try:
+            iterate(trial_dir.name)
+        finally:
+            os.chdir(ROOT)
             try:
-                iterate(workspace)
-            finally:
-                os.chdir(ROOT)
+                trial_dir.cleanup()
+            except PermissionError:
+                log("Windows locked a discarded checkout " + Path(trial_dir.name).name)
         if not continuous:
             return
     log("Stopped by .local/PAUSE")
