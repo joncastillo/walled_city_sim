@@ -1,5 +1,7 @@
 # Kowloon Walled City
 
+[Explore Kowloon](https://kowloon.joncastillo.dev/) | [Development log](https://kowloon.joncastillo.dev/progress/)
+
 A third-person browser study of a fictional girl growing up in Kowloon.
 The first errand takes Mei from a covered lane to a noodle workshop and home.
 No AI service or model download is required.
