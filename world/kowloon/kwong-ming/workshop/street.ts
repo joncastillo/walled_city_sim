@@ -1,3 +1,4 @@
+import { electrical } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
 import { roadside } from '../../tung-tau-tsuen/shops'
 import { gate } from '../../tung-tau-tsuen/approach/plan'
@@ -43,13 +44,7 @@ export function street(scene: T.Scene, low: boolean) {
       for (let j = 0; j < 4; j++)
         box(shell, [side * 1.31, 0.5 + j * 0.8, z], [0.1, 0.044, 0.13], aged(iron))
       if (z === -5.23 || z === 5 || z === -4.2) {
-        box(shell, [side * 1.29, 1.75, z], [0.2, 0.4, 0.29], aged('#62675f'))
-        for (const h of [1.59, 1.91])
-          for (const dz of [-0.11, 0.11])
-            rod(shell, [side * 1.19, h, z + dz], [side * 1.178, h, z + dz], 0.011, aged(rust))
-        for (let n = 0; n < 5; n++)
-          box(shell, [side * 1.185, 1.63 + n * 0.024, z], [0.014, 0.009, 0.156], iron)
-        box(shell, [side * 1.18, 1.83, z], [0.025, 0.094, 0.14], '#a89d7d')
+        electrical(shell, side, z)
       }
     }
     for (let i = 0; i < (side === 1 ? 5 : 3); i++) {
