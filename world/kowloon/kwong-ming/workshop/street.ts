@@ -6,6 +6,7 @@ import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
+import { hangingBoards } from './hanging-boards'
 import { neon } from './neon'
 import { electrical } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
@@ -111,6 +112,7 @@ export function street(scene: T.Scene, low: boolean) {
   wiring(shell, r)
   roomServices(shell)
 
+  hangingBoards(shell)
   const signs: [number, number, string, string, string][] = [
     [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],
     [1, -2.04, '\u751f\u8a18\u9eb5\u5bb6', '#efc677', '#8e1a10'],
@@ -141,6 +143,7 @@ export function street(scene: T.Scene, low: boolean) {
     shell.add(board)
     if (!lit) {
       const reverse = board.clone()
+      reverse.geometry = board.geometry.clone()
       reverse.rotation.y = Math.PI
       reverse.position.z = z - .064
       shell.add(reverse)
