@@ -27,6 +27,14 @@ export function approach(shell: T.Group, scene: T.Scene) {
     g.matrix.makeTranslation(a.x, 0, a.z)
     g.matrix.elements[8] = (a.x - b.x) / length
     shell.add(g)
+    if (i === 1) {
+      const outer = half + 0.16
+      for (const side of [-1, 1]) {
+        const width = 1.7 - outer
+        plasterUV(box(g, [side * (outer + width / 2), 1.6, -0.1], [width, 3.2, 0.2], plaster))
+      }
+      plasterUV(box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster))
+    }
     const floor = box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete)
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)

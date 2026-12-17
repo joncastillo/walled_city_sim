@@ -2,7 +2,7 @@ import { home } from './home'
 import * as T from 'three'
 import { box, light, rod } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
-import { crossings, crossReach, halfWidth, laneStart, northExit, wallDepth } from './map'
+import { crossings, crossReach, halfWidth, laneStart, wallDepth } from './map'
 import { outdoor } from '../../south/walk'
 import { street } from '../../south/walk/plan'
 
@@ -30,6 +30,4 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }
   }
-  for (const side of [-1, 1])
-    box(shell, [side * (1.7 + halfWidth) / 2, 1.6, northExit - 0.1], [1.7 - halfWidth, 3.2, 0.2], wall)
 }
