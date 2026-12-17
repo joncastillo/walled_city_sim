@@ -22,11 +22,15 @@ const colors = [
   ['#dacbb0', '#342820'], ['#e5d9bb', '#772c22'], ['#d5b36a', '#3c3123'], ['#383e43', '#e2bc6a'],
   ['#c6b791', '#41352a'], ['#d7cfb7', '#29352a'], ['#8a2c23', '#e7c078'], ['#52666c', '#ead8af'],
 ]
-const columns = 6
-const rows = 4
-const cell = 168
-const atlasWidth = cell * columns
-const atlasHeight = cell * rows
+// Rotate upright boards into landscape slots so letters use the long axis.
+const columns = 4
+const scale = matchMedia('(pointer:coarse)').matches ? 1 :
+  new URLSearchParams(location.search).get('signs')==='4k' ? 4 : 2
+const slotWidth = 256*scale
+const slotHeight = 96*scale
+const atlasWidth = slotWidth*columns
+const atlasHeight = slotHeight*Math.ceil(names.length/columns)
+const inset = 3*scale
 
 function vertical(index: number) {
   return index % 12 < 6
@@ -40,8 +44,18 @@ function signAtlas() {
       const w = portrait ? 83 : 224
       const h = portrait ? 224 : 83
       c.save()
-      c.translate((i % columns) * cell, Math.floor(i / columns) * cell)
-      c.scale(cell / w, cell / h)
+      c.translate((i % columns)*slotWidth, Math.floor(i/columns)*slotHeight)
+      c.fillStyle = paper
+      c.fillRect(0,0,slotWidth,slotHeight)
+      c.translate(inset,inset)
+      c.scale((slotWidth-2*inset)/224,(slotHeight-2*inset)/83)
+      if (portrait) {
+        c.translate(224,0)
+        c.rotate(Math.PI/2)
+      }
+      c.beginPath()
+      c.rect(0,0,w,h)
+      c.clip()
       c.fillStyle = paper
       c.fillRect(0, 0, w, h)
       c.strokeStyle = ink
@@ -52,7 +66,9 @@ function signAtlas() {
       c.textBaseline = 'middle'
       c.font = '700 37px KaiTi, "Microsoft JhengHei", "PingFang TC", sans-serif'
       if (portrait) {
-        Array.from(label).forEach((ch, j) => c.fillText(ch, 42 + (j % 2), 29 + j * 49))
+        const step=181/label.length
+        if(step<38)c.font='700 28px "Microsoft JhengHei", sans-serif'
+        Array.from(label).forEach((ch, j) => c.fillText(ch, 42 + (j % 2), 11 + (j+.5)*step))
       } else {
         c.fillText(label, w / 2, 33)
       }
@@ -81,8 +97,10 @@ export function frontageSigns(g: T.Group) {
     const geometry = new T.PlaneGeometry(sizeX, sizeY)
     const uv = geometry.attributes.uv
     for (let j = 0; j < uv.count; j++) {
-      uv.setXY(j, ((index % columns) * cell + 1 + uv.getX(j) * (cell - 2)) / atlasWidth,
-        1 - ((Math.floor(index / columns) + 1) * cell - 1 - uv.getY(j) * (cell - 2)) / atlasHeight)
+      const x=vertical(index) ? uv.getY(j) : uv.getX(j)
+      const y=vertical(index) ? uv.getX(j) : 1-uv.getY(j)
+      uv.setXY(j, ((index%columns)*slotWidth+inset+x*(slotWidth-2*inset))/atlasWidth,
+        1-(Math.floor(index/columns)*slotHeight+inset+y*(slotHeight-2*inset))/atlasHeight)
     }
     return new T.Mesh(geometry, material)
   }
