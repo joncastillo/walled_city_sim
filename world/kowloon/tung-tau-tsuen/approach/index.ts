@@ -49,13 +49,25 @@ export function approach(shell: T.Group, scene: T.Scene) {
       const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
       const radius = 0.023 + r() * 0.035
       const metal = k % 3 ? steel : rust
+      let start = 0
+      let firstJoint = -0.52
       if (i === 1) {
-        const bend = 0.13 + k * 0.017
-        wire(g, [[x, 2.59, 0], [x, h + 0.1, 0], [x, h + 0.02, -0.04],
-          [x, h, -bend], [x, h, -0.4]], radius, metal)
+        const inlet = [-0.16, -0.94, -0.06, -1.35, -0.28, -0.68, -0.11, -1.76, -1.08][k]
+        const sweep = [0.17, 0.23, 0.16, 0.19, 0.24, 0.16, 0.21, 0.27, 0.18][k]
+        start = inlet - sweep - 0.12
+        firstJoint = start - 0.08 - 0.045 * (k % 4)
+        if (k < 2) {
+          wire(g, [[-half, h, inlet], [x - 0.07, h, inlet],
+            [x - 0.017, h, inlet - sweep * 0.45], [x, h, inlet - sweep], [x, h, start]],
+          radius, metal)
+        } else {
+          wire(g, [[x, 2.59, inlet], [x, h + Math.min(0.11, (2.59 - h) * 0.65), inlet],
+            [x, h + 0.027, inlet - sweep * 0.41], [x, h, inlet - sweep], [x, h, start]],
+          radius, metal)
+        }
       }
-      rod(g, [x, h, i === 1 ? -0.4 : 0], [x, h, -length], radius, metal)
-      for (let z = -0.52; z > -length; z -= 2.34)
+      rod(g, [x, h, start], [x, h, -length], radius, metal)
+      for (let z = firstJoint; z > -length; z -= 2.34)
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
     for (const side of [-1, 1]) {
