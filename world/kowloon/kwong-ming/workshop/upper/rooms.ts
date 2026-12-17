@@ -49,17 +49,55 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   pendant(g, scene, [-9.15, y + 2.02, -3.95], ceiling)
 }
 
+function laundryBasin(g: T.Group, y: number) {
+  const positions: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  const tint = new T.Color()
+  const rings = [
+    [0.238, 0.60, 0.012, 0.855, 0x636d65],
+    [0.238, 0.60, 0.012, 1.055, 0xb5b6a4],
+    [0.199, 0.561, 0.018, 1.055, 0xd2c9ae],
+    [0.153, 0.512, 0.029, 0.902, 0x87877a],
+    [0.017, 0.017, 0.005, 0.881, 0x544e40],
+    [0, 0, 0, 0.880, 0x292a25],
+  ]
+  for (const [ring, [halfWidth, halfLength, bevel, height, color]] of rings.entries()) {
+    const outline = [
+      [-halfWidth, -halfLength + bevel], [-halfWidth + bevel, -halfLength],
+      [halfWidth - bevel, -halfLength], [halfWidth, -halfLength + bevel],
+      [halfWidth, halfLength - bevel], [halfWidth - bevel, halfLength],
+      [-halfWidth + bevel, halfLength], [-halfWidth, halfLength - bevel],
+    ]
+    for (const [edge, [x, z]] of outline.entries()) {
+      const drainOffset = ring >= 4 ? 0.36 : 0
+      const rimWear = ring === 1 || ring === 2 ? 0.004 * Math.sin(edge * 2.3) : 0
+      positions.push(-17.065 + x, y + height + rimWear, 2.62 + z + drainOffset)
+      tint.setHex(color).multiplyScalar(0.9 + 0.1 * Math.cos(edge * 2.1 + ring))
+      colors.push(tint.r, tint.g, tint.b)
+      if (ring === 0) continue
+      const outer = (ring - 1) * 8
+      const next = (edge + 1) % 8
+      indices.push(outer + edge, outer + edge + 8, outer + next,
+        outer + next, outer + edge + 8, outer + next + 8)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
+  const faces = geometry.toNonIndexed()
+  faces.computeVertexNormals()
+  g.add(new T.Mesh(faces, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.63 })))
+}
+
 export function laundryFurniture(g: T.Group) {
   const y = secondY
   const enamel = '#9ca396'
   const steel = aged('#716655')
   tableLegs(g, washbench, y, 0.79, '#605342')
   furnishing(g, washbench, y, 0.79, 0.065, enamel)
-  furnishing(g, [-17.28, -16.85, 2.52, 3.2], y, 0.855, 0.122, '#6e786d')
-  for (const x of [-17.282, -16.848])
-    box(g, [x, y + 1.01, 2.86], [0.039, 0.066, 0.722], enamel)
-  for (const z of [2.52, 3.2])
-    box(g, [-17.065, y + 1.01, z], [0.392, 0.066, 0.039], enamel)
+  laundryBasin(g, y)
   rod(g, [-16.84, y + 0.93, 3.08], [-16.84, y + 1.22, 3.08], 0.023, steel)
   rod(g, [-16.84, y + 1.22, 3.08], [-17.04, y + 1.22, 3.08], 0.023, steel)
   for (const [i, color] of ['#806140', '#b29b66', '#8d7a52', '#ad986c'].entries())
