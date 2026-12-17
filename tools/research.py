@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".local/passes"
 STORE = STATE / "research"
 TOPICS = {
+    "shops": "bicycle repair or sales, butcher stalls versus meat processing, adjacent trades and exact addresses",
+    "pupils": "school routes, youth centres, students living with family versus independently renting rooms",
     "clinic": "dentist windows, signage, shop interiors and addresses",
     "stalls": "street hawkers, food counters and daily routines",
     "utilities": "overhead wiring, water delivery, wells, roof tanks and TV aerials",
