@@ -83,6 +83,7 @@ def iterate(workspace):
     counter = STATE / (track + "-pass")
     n = int(counter.read_text()) if counter.exists() else 0
     cycle, step = divmod(n, len(PASSES))
+    goal = ""
     if layout:
         view, goal = LAYOUT[cycle % len(LAYOUT)]
         path = "world/kowloon/"
