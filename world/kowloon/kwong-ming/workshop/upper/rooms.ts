@@ -78,12 +78,12 @@ export function laundryFurniture(g: T.Group) {
     const b = T.MathUtils.lerp(lineStart, lineEnd, (i + 1) / 6)
     rod(g, [a, cordHeight(a), lineZ], [b, cordHeight(b), lineZ], 0.004, '#61594d', 6)
   }
-  hangingCloth(g, -18.78, cordHeight, lineZ, 0.84, 0.87, '#ae916c', '#714335', 0.8)
-  hangingCloth(g, -17.83, cordHeight, lineZ, 0.59, 0.51, '#778b82', '#c5b99a', 2.6)
+  hangingCloth(g, -18.78, cordHeight, lineZ, 0.84, 0.87, '#c2b191', '#763c35', true)
+  hangingCloth(g, -17.83, cordHeight, lineZ, 0.59, 0.51, '#627d81', '#b7c1ad', false)
 }
 
 function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,
-  width: number, drop: number, color: string, border: string, phase: number) {
+  width: number, drop: number, color: string, border: string, checked: boolean) {
   const cloth = new T.PlaneGeometry(width, drop, 24, 32)
   const points = cloth.attributes.position
   const colors = new Float32Array(points.count * 3)
@@ -95,15 +95,23 @@ function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: n
     const u = points.getX(i) / width + 0.5
     const v = 0.5 - points.getY(i) / drop
     const across = (u - 0.5) * width
-    const fold = Math.sin(u * 18 + v * 2.4 + phase) * 0.055 + Math.sin(u * 37 - v * 4) * 0.012
-    const hem = (u - 0.5) * 0.08 + Math.sin(u * 9 + phase) * 0.027 + Math.cos(u * 24) * 0.008
-    points.setXYZ(i, across * (1 + 0.04 * v) + 0.038 * v,
+    const fold = checked
+      ? 0.076 * Math.exp(-((u - 0.24 - 0.08 * v) ** 2) / 0.018)
+        - 0.049 * Math.exp(-((u - 0.73 + 0.13 * v) ** 2) / 0.009)
+      : 0.037 * Math.sin(13 * u - 2 * v) + 0.009 * Math.cos(24 * u + 3 * v)
+    const hem = (u - 0.5) * (checked ? 0.105 : -0.063)
+      + 0.022 * Math.sin(u * 12 + drop) + 0.006 * Math.cos(u * 26)
+    const edgeCurl = Math.cos(u * Math.PI * 2) ** 8 * 0.018 * v
+    points.setXYZ(i, across * (1 - 0.07 * v) + (checked ? -0.04 : 0.035) * v,
       height(x + across) - y - drop * v + hem * v,
-      fold * Math.sin(v * Math.PI * 0.72) - 0.034 * Math.sin(v * Math.PI))
+      fold * Math.sin(v * Math.PI * 0.67) + edgeCurl - 0.027 * Math.sin(v * Math.PI))
     const distanceToHem = (1 - v) * drop
-    const stripe = distanceToHem > 0.035 && distanceToHem < 0.1
-    tint.copy(stripe ? band : dyed).multiplyScalar(0.87 + 0.1 * Math.sin(u * 19 + v * 6 + phase)
-      + 0.09 * Math.cos(u * 7 - v * 10))
+    const crosswise = checked && Math.abs((distanceToHem + 0.025) % 0.22 - 0.11) < 0.035
+    const lengthwise = checked && Math.abs((u * width + 0.052) % 0.22 - 0.11) < 0.038
+    const hemBand = !checked && distanceToHem > 0.035 && distanceToHem < 0.12
+    const dye = crosswise && lengthwise ? 0.95 : crosswise || lengthwise ? 0.56 : hemBand ? 0.8 : 0
+    tint.copy(dyed).lerp(band, dye).multiplyScalar(0.93 + 0.04 * Math.sin(u * 27 + v * 16)
+      + 0.025 * Math.cos(u * 43 - v * 31))
     tint.toArray(colors, i * 3)
   }
   cloth.setAttribute('color', new T.BufferAttribute(colors, 3))
