@@ -25,6 +25,7 @@ export async function start() {
     : (world: T.Scene) => renderer.render(world, camera)
   const tick =
     mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
+    : mode === 'broom' ? (await import('../components/household/broom/preview')).preview(scene,camera)
     : mode === 'fan' ? (await import('../components/household/wall-fan/preview')).preview(scene, camera)
     : mode === 'notice' ? (await import('../components/signs/notice/preview')).preview(scene, camera)
     : mode === 'taxi' ? (await import('../components/vehicles/taxi/preview')).preview(scene, camera)

@@ -9,7 +9,7 @@ export function tiles(width: number, height: number, floor = false) {
     const pixelsPerMetre = floor ? 256 : 384
     const map = canvasMap(Math.round(width * pixelsPerMetre), Math.round(height * pixelsPerMetre), c => {
       c.scale(pixelsPerMetre, pixelsPerMetre)
-      c.fillStyle = relief ? '#222' : '#958c7d'
+      c.fillStyle = relief ? '#222' : '#75685b'
       c.fillRect(0, 0, width, height)
       const pitch = .155
       for (let row = 0; row * pitch < height; row++) {
@@ -44,23 +44,23 @@ export function tiles(width: number, height: number, floor = false) {
       }
       if (relief) return
       const wear = random(Math.round(width*853))
-      for(let i=0;i<width*height*34;i++){
+      for(let i=0;i<width*height*46;i++){
         const x=wear()*width, y=floor ? wear()*height : height*(1-wear()**3)
         const size=.015+.095*wear()
         const smudge=c.createRadialGradient(x,y,0,x,y,size)
-        smudge.addColorStop(0,'#5738221c')
+        smudge.addColorStop(0,'#57382229')
         smudge.addColorStop(1,'#65462700')
         c.fillStyle=smudge
         c.fillRect(x-size,y-size,size*2,size*2)
       }
       if(floor) for(const seat of layout.seats){
-        for(let j=0;j<68;j++){
+        for(let j=0;j<115;j++){
           const a=wear()*5.3, radius=.31+wear()*.29
           const x=width+layout.chairX+Math.cos(a)*radius, y=height/2+seat+Math.sin(a)*radius
           c.beginPath()
           c.moveTo(x,y)
           c.quadraticCurveTo(x+.009,y+.011,x+.03*wear(),y+.044*(wear()-.5))
-          c.lineWidth=.0015
+          c.lineWidth=.0021
           c.strokeStyle='#33231d9c'
           c.stroke()
         }
@@ -80,6 +80,15 @@ export function tiles(width: number, height: number, floor = false) {
         under.addColorStop(1,'#160d0700')
         c.fillStyle = under
         c.fillRect(0,0,.64,height)
+      }
+      for(let i=0;i<width*30;i++){
+        const x=wear()*width, y=floor ? wear()*height : height-.09-wear()*.31
+        c.strokeStyle='#402b1b26'
+        c.lineWidth=.001+wear()*.003
+        c.beginPath()
+        c.moveTo(x,y)
+        c.lineTo(x+.02+wear()*.068,y+.02*(wear()-.5))
+        c.stroke()
       }
       const shade = c.createLinearGradient(0, 0, 0, height)
       shade.addColorStop(0, 'rgba(66,39,25,.35)')

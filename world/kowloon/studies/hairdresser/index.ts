@@ -4,6 +4,7 @@ import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { tiles } from './tiles'
 import { layout } from './layout'
+import { sweep } from './sweep'
 import { styling } from './styling'
 import { dryer, station } from './fittings'
 import { salonFinishes } from './indirect'
@@ -12,7 +13,7 @@ import { chair, chairLeather, nickel } from './chair'
 export function hairdresser() {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = wallFinish('paint', 41, '#e3c387', .26),
+  const wall = wallFinish('paint', 41, '#d6b878', .52),
     tile = tiles(depth, .91),
     steel = aged('#78634a')
   const span = width + 0.44
@@ -48,6 +49,7 @@ export function hairdresser() {
   station(g)
   dryer(g)
   styling(g)
+  sweep(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
   salonFinishes(g, leather, nickel)

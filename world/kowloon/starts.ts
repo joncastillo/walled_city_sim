@@ -39,6 +39,7 @@ export const starts = {
   stock: { x:3.33,z:1.02,yaw:-1.67,pitch:.2 },
   noodles: { x:2.94,z:-2.44,yaw:Math.PI,pitch:.39 },
   provisions: { x:.26,z:.63,yaw:-1.76 },
+  sweep: { x:-2.14,z:1.08,yaw:.87,pitch:.52 },
   storage: { x: -2.09, z: 1.82, yaw: 2.81, pitch: -.12 },
   salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
