@@ -9,18 +9,17 @@ export const shop = { west: 14.1, east: 17.5, back: 15.1, doorLeft: 15.06, doorR
 export const shopCounter = { west: 16.52, east: 17.38, north: 12.94, south: 14.66 }
 // Rubbish tipped along the arrival passage: side -1 is its north wall.
 export const passageTips = [
-  { side: -1, x: 7.65, length: 1.2, depth: .72, refuse: 'household' },
-  { side: -1, x: 6.2, length: .85, depth: .6, refuse: 'market' },
-  { side: 1, x: 5.0, length: .65, depth: .42, refuse: 'paper' },
-  { side: -1, x: 4.75, length: .6, depth: .45, refuse: 'builder' },
+  { side: 1, x: 8.0, length: 1.1, depth: .7, refuse: 'household' },
+  { side: 1, x: 5.65, length: 1.2, depth: .68, refuse: 'market' },
+  { side: 1, x: 4.55, length: .8, depth: .55, refuse: 'paper' },
+  { side: 1, x: 3.65, length: .5, depth: .42, refuse: 'builder' },
 ] as const
-export const bikeShop = { x: 12.3, west: 10.7, east: 13.9 }
-export const cycleParking = { west: 9.05, east: 10.85, north: 11.3, south: 11.89 }
+export const bikeShop = { x: 5.5, west: 4.135, east: 6.865 }
+export const porkShop = { x: 12.3, west: 10.7, east: 13.9 }
 export const streetFurniture = [
   { west: 11.2, east: 12.45, north: 5.14, south: 5.66 },
   { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
   { west: 21.4, east: 22.24, north: 5.17, south: 5.83 },
-  cycleParking,
   { west: 13.96, east: 14.87, north: 11.05, south: 11.87 },
 ]
 
@@ -39,13 +38,15 @@ export function outsideAt(x: number, z: number, r: number): boolean {
   const interior = contains(x, z, {
     west: shop.west, east: shop.east, north: street.south + 0.22, south: shop.back,
   }, r) && !contains(x, z, shopCounter, -r)
-  const dx = x - bikeShop.x, depth = z - street.south
-  const cycles = depth > -2 * r && depth < shopEntry.back - r &&
-    Math.abs(dx) < (depth < shopEntry.counterStart - r ? shopEntry.halfWidth : shopEntry.aisle) - r
+  // The cycle shop opens north off the passage. The pork workshop is viewed from its doorway.
+  const dx = x - bikeShop.x, inward = passage.north - z
+  const cycles = inward > -2 * r && inward < shopEntry.back - r &&
+    Math.abs(dx) < (inward < shopEntry.counterStart - r ? shopEntry.halfWidth : shopEntry.aisle) - r
+  const pork = z > street.south - 2 * r && z < street.south + 1 - r && Math.abs(x - porkShop.x) < 1.15 - r
   const tipped = passageTips.some(({ side, x: at, length, depth }) => contains(x, z, {
     west: at - length / 2, east: at + length / 2,
     north: side < 0 ? passage.north : passage.south - depth * .8, south: side < 0 ? passage.north + depth * .8 : passage.south,
   }, -r))
-  return tunnel && !tipped || entrance || interior || cycles ||
+  return tunnel && !tipped || entrance || interior || cycles || pork ||
     (contains(x, z, street, r) && !streetFurniture.some(bounds => contains(x, z, bounds, -r)))
 }

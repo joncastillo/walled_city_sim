@@ -1,6 +1,6 @@
 import { concreteSteps } from '../../../../components/architecture/concrete-step'
 import * as T from 'three'
-import { box, glow, light, rod } from '../../../../engine/objects'
+import { box, rod } from '../../../../engine/objects'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -90,9 +90,4 @@ export function stair(g: T.Group, scene: T.Scene) {
   rod(g, [-landing + 1.1, height + 0.99, gateZ - 0.063],
     [-landing + 1.1, height + 0.99, gateZ + 0.009], 0.019, handrail)
   upper(g, scene, -landing, concrete)
-  // One weak bulb on the landing. The lower flight gets only what spills in from the lane.
-  const bulb = [-5.9, 4.9, center] as const
-  rod(g, [bulb[0], bulb[1]+.05, bulb[2]], [bulb[0], firstCeiling, bulb[2]], .005, '#1d1b18')
-  rod(g, [bulb[0], bulb[1]-.03, bulb[2]], [bulb[0], bulb[1]+.02, bulb[2]], .027, glow('#ffcf86',1.6))
-  light(scene, [bulb[0], bulb[1]-.12, bulb[2]], '#ffc27a', 1.5, 3.6)
 }

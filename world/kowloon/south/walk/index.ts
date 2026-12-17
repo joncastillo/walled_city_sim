@@ -6,8 +6,8 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, shop, skyline as anchor, street, streetFurniture, bikeShop } from './plan'
-import { cycleShop } from './bike-shop'
+import { passage, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
+import { charSiu } from './char-siu'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -46,7 +46,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       if (facing === -1) {
         // Both shop openings are cut out of the plain bays.
         let spans = [[west + i * step, west + (i + 1) * step]]
-        for (const hole of [bikeShop, shop]) spans = spans.flatMap(([a, b]) =>
+        for (const hole of [porkShop, shop]) spans = spans.flatMap(([a, b]) =>
           [[a, Math.min(b, hole.west)], [Math.max(a, hole.east), b]].filter(([from, to]) => to - from > .01))
         for (const [a, b] of spans) {
           if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, a >= shop.east ? i + 1 : i, lime, shutter)
@@ -76,7 +76,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
           part.scale.x = 0.996
         }
       }
-      const doorway = facing === -1 && x + step * 0.41 > bikeShop.west && x + step * 0.41 < bikeShop.east
+      const doorway = facing === -1 && x + step * 0.41 > porkShop.west && x + step * 0.41 < porkShop.east
       if (i % 2 === 0 && !doorway) {
         const drainZ = z + facing * 0.06
         const pipeX = x + step * 0.41
@@ -91,7 +91,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
   sundries(g, scene, tile, insideFloor)
-  cycleShop(g, lime)
+  charSiu(g, scene)
   dressing(g, iron)
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {

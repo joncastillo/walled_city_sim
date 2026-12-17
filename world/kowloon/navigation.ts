@@ -7,7 +7,7 @@ import { inAlley, stallWall, toiletFront, toiletZ } from './kwong-ming/workshop/
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
-import { bikeShop, outsideAt, street } from './south/walk/plan'
+import { passage, porkShop, outsideAt, street } from './south/walk/plan'
 
 export { ceilingAt, isClimbing }
 
@@ -32,9 +32,9 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     return z < gate.z + 3.8 && shop ? shop.name : 'North passage'
   }
   if (outsideAt(x, z, 0)) {
-    if (x < street.west) return 'South passage'
+    if (x < street.west) return z < passage.north ? 'Bicycle repair' : 'South passage'
     if (z <= street.south) return 'South street'
-    return x < bikeShop.east ? 'Bicycle repair' : 'Sundries shop'
+    return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
   if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Bar'
   if (residentialRoute(x,z,0,y)) {

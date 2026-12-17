@@ -136,11 +136,6 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   surface(laundry, secondY, secondCeiling, laundryTile)
   volume([end, end + partition, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   roofStairs(g, concrete)
-  // Keep the stair light count bounded even with five stacked revolutions.
-  for (const level of [0, 1, 2, 3, 4, 5]) {
-    const y = firstY + level * nextFlight.steps * nextFlight.rise
-    light(scene, [(start+end)/2, y + 2.14, -1.1], '#c5ded2', 3.6, 3.45)
-  }
   volume([hallEnd - partition, hallEnd, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   windowWall(hallEnd - partition, end + partition, laundry[3],
     secondY, secondCeiling, -19.14, -16.95, 0.96, 1.18, false)

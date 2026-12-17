@@ -2,6 +2,7 @@ import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
 import { powerCut } from '../world/kowloon/kwong-ming/workshop/power-cut'
 import { coils } from '../world/kowloon/kwong-ming/workshop/coils'
+import { stairTubes } from '../world/kowloon/kwong-ming/workshop/stair-tubes'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
@@ -11,6 +12,7 @@ import { shopTalk } from '../game/stories/shop-talk'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
+import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
@@ -51,7 +53,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPainted(), loadPeople(), loadVermin()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(), loadVermin()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
@@ -91,6 +93,7 @@ export async function explore(
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
+  const stutter = stairTubes(scene)
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
@@ -123,6 +126,7 @@ export async function explore(
     scurry(time,dt,pos)
     blackout(time)
     smoulder(time)
+    stutter(time)
     drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)

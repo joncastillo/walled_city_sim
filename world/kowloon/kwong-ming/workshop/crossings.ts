@@ -1,14 +1,15 @@
 import { residentialFront } from './residential-front'
 import { standpipe } from './standpipe'
 import * as T from 'three'
-import { box, random, rod } from '../../../../engine/objects'
+import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { passageWalls } from './passage-walls'
 import { painted } from '../../../../materials/painted'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from './map'
 import { outdoor } from '../../south/walk'
-import { passageTips, street } from '../../south/walk/plan'
+import { cycleShop } from '../../south/walk/bike-shop'
+import { bikeShop, passageTips, street } from '../../south/walk/plan'
 
 export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
   const floor = concreteFloor()
@@ -31,8 +32,15 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       const s = Math.sign(end)
       const reach = Math.abs(end)
       if (reach > 1.5) {
-        box(shell, [(end + s * 1.5) / 2, 1.6, at.z - sign * (halfWidth + wallDepth / 2)],
-          [reach - 1.5, 3.2, wallDepth], skin)
+        const z = at.z - sign * (halfWidth + wallDepth / 2)
+        const side = (a: number, b: number, base = 0) => box(shell, [(a + b) / 2, (base + 3.2) / 2, z], [Math.abs(b - a), 3.2 - base, wallDepth], skin)
+        if (south && s > 0) {
+          // The cycle shop opens through this wall.
+          side(1.5, bikeShop.west)
+          side(bikeShop.west, bikeShop.east, 2.5)
+          side(bikeShop.east, reach)
+          cycleShop(shell, scene)
+        } else side(s * 1.5, end)
         if (s > 0) residentialFront(shell, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
         rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433')
       }
@@ -49,6 +57,12 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       }
       passageWalls(shell)
       standpipe(shell, far)
+      // A single weak bulb over the taps. Its position is inferred.
+      const bulb: [number, number, number] = [.05, 2.42, far - .3]
+      wire(shell, [[bulb[0] + .1, 3.2, far - .03], [bulb[0] + .02, 2.9, far - .22], bulb], .006, '#1c1a17')
+      rod(shell, [bulb[0], 2.38, bulb[2]], [bulb[0], 2.45, bulb[2]], .022, '#2a2520', 12)
+      rod(shell, [bulb[0], 2.32, bulb[2]], [bulb[0], 2.38, bulb[2]], .028, glow('#ffcf8a', 2), 12)
+      light(scene, [bulb[0], 2.24, bulb[2] - .08], '#ffbe74', 2.1, 3.6)
       outdoor(shell, scene)
     }
   }

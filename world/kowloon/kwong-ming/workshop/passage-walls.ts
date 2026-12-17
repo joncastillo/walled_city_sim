@@ -37,28 +37,88 @@ function scar(kind: Kind, width: number, height: number, seed: number, tint: str
     color: tint, roughness: .85, alphaMap: mask, alphaTest: .5 }))
 }
 
-// Torn handbills: drain clearing, rooms to let, bonesetting and the like.
-function bill(text: string, seed: number) {
+// Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
+const trades = [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\u{53eb}\u{5373}\u{5230}'], ['\u{62db}\u{79df}', '\u{4e8c}\u{6a13}\u{55ae}\u{4f4d} \u{5305}\u{6c34}\u{96fb}'], ['\u{8dcc}\u{6253}', '\u{9673}\u{5e2b}\u{5085} \u{98a8}\u{6fd5}\u{9aa8}\u{75db}'], ['\u{6536}\u{8cb7}', '\u{820a}\u{96fb}\u{5668} \u{50a2}\u{4fec}'],
+  ['\u{88c1}\u{8863}', '\u{6539}\u{886b} \u{63db}\u{62c9}\u{93c8}'], ['\u{642c}\u{904b}', '\u{4e0a}\u{9580}\u{642c}\u{5c4b} \u{5e73}\u{50f9}'], ['\u{88dc}\u{7fd2}', '\u{4e2d}\u{5c0f}\u{5b78} \u{82f1}\u{6578}'], ['\u{6c34}\u{96fb}', '\u{7dad}\u{4fee} \u{63a5}\u{99c1}'], ['\u{5bb6}\u{50ad}', '\u{4ecb}\u{7d39}\u{5de5}\u{4f5c}'], ['\u{7259}\u{79d1}', '\u{9472}\u{7259} \u{812b}\u{7259}']]
+
+function bill(seed: number) {
   const r = random(seed)
-  const paper = ['#d8cfae', '#c96a4a', '#d2b45a', '#cfd0c4'][Math.floor(r() * 4)]
-  const map = canvasMap(128, 192, c => {
-    c.fillStyle = paper
+  const [head, line] = trades[Math.floor(r() * trades.length)]
+  const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
+  const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
+  const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
+  const map = canvasMap(256, 360, c => {
+    // Ragged edges, sometimes with a corner or the lower half ripped away.
+    const low = r() < .3 ? 190 + r() * 90 : 350
     c.beginPath()
-    c.moveTo(4 + r() * 10, 4)
-    for (let x = 20; x < 128; x += 18) c.lineTo(x, r() * 12)
-    c.lineTo(124, 188 - r() * 60)
-    for (let x = 108; x > 0; x -= 18) c.lineTo(x, 188 - r() * 30)
+    c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 70 : 0))
+    for (let x = 36; x < 250; x += 30) c.lineTo(x, 3 + r() * 9)
+    c.lineTo(250, 8)
+    for (let y = 70; y < low; y += 55) c.lineTo(246 + r() * 8, y)
+    for (let x = 250; x > 8; x -= 24) c.lineTo(x, low - r() * (low < 350 ? 46 : 12))
+    c.closePath()
+    c.fillStyle = paper
     c.fill()
-    c.fillStyle = paper === '#c96a4a' ? '#2a1a10' : '#8a2018'
+    c.save()
+    c.clip()
+    c.fillStyle = ink
     c.textAlign = 'center'
-    c.font = 'bold 44px KaiTi,"Microsoft JhengHei",serif'
-    ;[...text].forEach((letter, i) => c.fillText(letter, 64, 52 + i * 46))
-    for (let i = 0; i < 700; i++) {
-      c.fillStyle = 'rgba(40,30,18,' + r() * .25 + ')'
-      c.fillRect(r() * 128, r() * 192, 2, 2)
+    c.font = 'bold 104px KaiTi,"Microsoft JhengHei",serif'
+    c.fillText(head, 128, 118)
+    c.font = 'bold 27px "Microsoft JhengHei",sans-serif'
+    c.fillText(line, 128, 176)
+    c.fillRect(24, 196, 208, 4)
+    c.font = 'bold 30px "Microsoft JhengHei",sans-serif'
+    c.fillText('\u{96fb}\u{8a71}', 128, 236)
+    c.font = 'bold 46px Arial,sans-serif'
+    c.fillText(number, 128, 290)
+    // Years of damp: faded ink, grime, runs, fly spots, creases, mould and missing patches.
+    c.fillStyle = 'rgba(160,145,112,' + (.2 + r() * .25) + ')'
+    c.fillRect(0, 0, 256, 360)
+    function blotch(x: number, y: number, size: number, tone: string, strength: number) {
+      const fade = c.createRadialGradient(x, y, 0, x, y, size)
+      fade.addColorStop(0, 'rgba(' + tone + ',' + strength + ')')
+      fade.addColorStop(.7, 'rgba(' + tone + ',' + strength * .5 + ')')
+      fade.addColorStop(1, 'rgba(' + tone + ',0)')
+      c.fillStyle = fade
+      c.fillRect(x - size, y - size, size * 2, size * 2)
     }
+    for (let i = 0; i < 16; i++) blotch(r() * 256, r() * 360, 18 + r() * 70, r() < .6 ? '70,50,26' : '28,30,20', .2 + r() * .45)
+    for (let i = 0; i < 11; i++) {
+      const x = r() * 256, top = r() * 160
+      c.fillStyle = 'rgba(52,38,20,' + (.14 + r() * .3) + ')'
+      c.fillRect(x, top, 1 + r() * 7, 60 + r() * 260)
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = 'rgba(30,22,12,' + r() * .5 + ')'
+      c.fillRect(r() * 256, r() * 360, 1 + r() * 3, 1 + r() * 3)
+    }
+    for (let i = 0; i < 6; i++) {
+      c.strokeStyle = i % 2 ? 'rgba(232,222,196,.45)' : 'rgba(40,30,18,.45)'
+      c.lineWidth = 1 + r() * 2
+      c.beginPath()
+      c.moveTo(r() * 256, r() * 360)
+      c.quadraticCurveTo(r() * 256, r() * 360, r() * 256, r() * 360)
+      c.stroke()
+    }
+    const stain = c.createLinearGradient(0, 360, 0, 90)
+    stain.addColorStop(0, 'rgba(34,26,14,.8)')
+    stain.addColorStop(1, 'rgba(34,26,14,0)')
+    c.fillStyle = stain
+    c.fillRect(0, 0, 256, 360)
+    // Holes and picked corners show the wall through.
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#000'
+    for (let i = 0; i < 3 + r() * 5; i++) {
+      const x = r() < .5 ? r() * 256 : r() < .5 ? 0 : 256, y = r() * 360, size = 6 + r() * 26
+      c.beginPath()
+      for (let k = 0; k < 9; k++) c.lineTo(x + Math.cos(k * .7) * size * (.3 + r()), y + Math.sin(k * .7) * size * (.3 + r()))
+      c.fill()
+    }
+    c.globalCompositeOperation = 'source-over'
+    c.restore()
   })
-  return new T.Mesh(new T.PlaneGeometry(.17, .255), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+  return new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
 }
 
 // Stains, repairs, paper and pipes along the arrival passage. Placements are inferred.
@@ -81,23 +141,25 @@ export function passageWalls(g: T.Group) {
     [1, 5.7, 1.45, 'oldhall', 1.1, 1.7, '#c2b7a0'], [1, 8.15, 2.3, 'iron', .9, .8, '#b0a595'],
     [1, 8.4, .55, 'plaster', .7, .9, '#7e776a'],
   ]
-  scars.forEach(([side, x, y, kind, width, height, tint], i) => hang(scar(kind, width, height, 31 + i * 17, tint), side, x, y))
-  const bills: [number, number, number, string][] = [
-    [-1, 2.75, 1.55, '\u{901a}\u{6e20}'], [-1, 4.75, 1.42, '\u{62db}\u{79df}'], [-1, 4.96, 1.5, '\u{901a}\u{6e20}'], [-1, 6.2, 1.7, '\u{8dcc}\u{6253}'],
-    [-1, 7.25, 1.38, '\u{6536}\u{8cb7}'], [1, 4.3, 1.55, '\u{88c1}\u{8863}'], [1, 5.45, 1.62, '\u{62db}\u{79df}'], [1, 8.0, 1.45, '\u{901a}\u{6e20}'],
-  ]
-  bills.forEach(([side, x, y, text], i) => hang(bill(text, 211 + i * 29), side, x, y, (r() - .5) * .22))
+  const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
+  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(scar(kind, width, height, 31 + i * 17, tint), side, x, y))
+  // [side, x, height, sheets] for each pasted cluster.
+  const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
+  let sheet = 0
+  for (const [side, x, y, sheets] of clusters) for (let i = 0; i < sheets; i++) {
+    const across = (i % 3) - 1, down = Math.floor(i / 3)
+    hang(bill(211 + sheet++ * 29), side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
+  }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
-  for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [6.15, .03, rust]] as const) {
+  for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
     rod(g, [x, 0, north + .08], [x, 3.18, north + .08], radius, finish, 12)
     for (const y of [.5 + r() * .4, 1.8 + r() * .5]) box(g, [x, y, north + .045], [radius * 2 + .06, .03, .09], '#3c3a32')
   }
-  rod(g, [3.85, 1.2 + r() * .2, north + .08], [6.15, 1.95, north + .08], .018, rust, 8)
   box(g, [7.55, 2.3, north + .045], [.24, .3, .09], '#5a5e52')
   box(g, [2.3, 2.45, south - .04], [.18, .22, .08], '#6b5b45')
   for (let i = 0; i < 6; i++) {
-    const y = 2.42 - i * .012, from = 7.5 + i * .02
-    wire(g, [[from, y - .1, north + .08], [from - .7 - r() * .5, y - .25 - r() * .45, north + .06 + r() * .03],
-      [from - 1.9 - r() * .9, 2.6 + r() * .3, north + .05], [1.7 + r() * .5, 2.9 + r() * .2, north + .06]], .006 + r() * .006, ['#242320', '#5a2a1e', '#77705c'][i % 3])
+    const y = 2.42 - i * .012, from = 7.5 + i * .02, up = 3.0 + i * .022
+    wire(g, [[from, y - .1, north + .08], [from - .2, up, north + .06 + r() * .03],
+      [from - 2.4 - r(), up + r() * .06, north + .05], [1.7 + r() * .5, 2.9 + r() * .2, north + .06]], .006 + r() * .006, ['#242320', '#5a2a1e', '#77705c'][i % 3])
   }
 }
