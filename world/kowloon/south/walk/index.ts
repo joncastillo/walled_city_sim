@@ -80,6 +80,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       }
     }
   }
+  shutterCovers(g, west, length / 5, north, iron)
   box(g, [east + 0.10, 1.58, (north + south) / 2], [0.2, 3.16, width], lime)
   box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
@@ -90,6 +91,63 @@ export function outdoor(g: T.Group, scene: T.Scene) {
     wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, 8.8],
       [x - 1, 4.18, south]], 0.012, '#34352b')
   }
+}
+
+function shutterCovers(g: T.Group, west: number, bay: number, north: number, iron: T.Material) {
+  const positions: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  const r = random(352)
+  // Improvised sheet-metal covers based on the south frontage photographs.
+  for (const cover of [
+    { bay: 1.5, widths: [0.91, 0.83, 1.01], depths: [1.38, 1.46, 1.30], drop: 0.27,
+      finishes: ['#4b645b', '#73756d', '#5d5345'] },
+    { bay: 2.5, widths: [1.04, 1.13], depths: [0.98, 0.87], drop: 0.17,
+      finishes: ['#656761', '#746347'] },
+  ]) {
+    const center = west + cover.bay * bay - 0.1
+    const span = cover.widths.reduce((total, width) => total + width, 0)
+    const height = 2.73
+    let left = center - span / 2
+    for (const [sheet, width] of cover.widths.entries()) {
+      const depth = cover.depths[sheet]
+      const finish = new T.Color(cover.finishes[sheet])
+      const folds = Math.round(width / 0.038)
+      const start = positions.length / 3
+      for (let fold = 0; fold <= folds; fold++) {
+        const x = left + width * fold / folds
+        const rib = fold % 2 * 0.019
+        const lip = depth + 0.065 * (fold / folds - 0.5) + (r() - 0.5) * 0.038
+        positions.push(x, height + rib, north,
+          x, height + rib - cover.drop * lip, north + lip)
+        const back = finish.clone().multiplyScalar(0.87 + r() * 0.22)
+        const edge = back.clone().lerp(new T.Color('#594737'), 0.18 + r() * 0.24)
+        colors.push(back.r, back.g, back.b, edge.r, edge.g, edge.b)
+        if (fold === 0) continue
+        const a = start + (fold - 1) * 2
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+      }
+      left += width + 0.004
+    }
+    const reach = Math.min(...cover.depths) - 0.12
+    const railY = height - cover.drop * reach - 0.025
+    box(g, [center, railY, north + reach], [span - 0.13, 0.05, 0.045], iron)
+    for (const x of [center - span * 0.45, center + span * 0.45]) {
+      rod(g, [x, height - 0.025, north], [x, railY, north + reach], 0.021, iron, 6)
+      rod(g, [x, height - 0.43, north], [x, railY, north + reach], 0.018, iron, 6)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  const covers = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    vertexColors: true, side: T.DoubleSide, roughness: 0.69,
+  }))
+  covers.castShadow = true
+  covers.receiveShadow = true
+  g.add(covers)
 }
 
 function groundBay(g: T.Group, x: number, width: number, z: number, facing: number, i: number,
