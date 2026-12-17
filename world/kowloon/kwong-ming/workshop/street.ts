@@ -6,6 +6,7 @@ import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
+import { painted } from './painted'
 import { hangingBoards } from './hanging-boards'
 import { neon } from './neon'
 import { electrical } from './electrical'
@@ -121,7 +122,7 @@ export function street(scene: T.Scene, low: boolean) {
   signs.push(
     [1, 4.17, '\u96dc\u8ca8', '#decfad', '#2d473c'],
     [-1, 5.9, '\u4fee\u7406', '#31464a', '#e6dec4'],
-    [1, 2.28, '\u58eb\u591a', '#a54932', '#eee2c1'],
+    [1, 1.46, '\u58eb\u591a', '#a54932', '#eee2c1'],
     [-1, -.29, '\u6a13\u4e0a', '#d2bc89', '#5a231d'],
     [1, -3.86, '\u751f\u9eb5', '#eee0b6', '#a63828'],
     [-1, -4.25, '\u8a3a\u6240', '#eee4ce', '#233836'],
@@ -138,10 +139,10 @@ export function street(scene: T.Scene, low: boolean) {
     const y = (text.length === 2 ? 2.74+.13*Math.sin(z) : 2.83) - height / 2
     box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
     const lit = neonEnabled && (z === 1.24 || z === -2.04)
-    const board = lit ? neon(text, width, height, s > 0) : enamel(text, width, height, bg, fg, .32)
+    const board = lit ? neon(text, width, height, s > 0) : painted(text, width, height, bg, fg)
     board.position.set(x, y, lit ? z : z + 0.064)
     shell.add(board)
-    if (!lit) {
+    if (board instanceof T.Mesh) {
       const reverse = board.clone()
       reverse.geometry = board.geometry.clone()
       reverse.rotation.y = Math.PI

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { enamel } from '../../../../components/signs/enamel'
+import { painted } from './painted'
 import { box, rod } from '../../../../engine/objects'
 
 const boards = [
@@ -21,7 +21,7 @@ export function hangingBoards(g:T.Group) {
       rod(g,[u,2.65,z],[u,y+.14,z],.008,steel)
     }
     box(g,[x,y,z],[width+.026,.321,.042],steel)
-    const face=enamel(text,width,.29,bg,fg,.28)
+    const face=painted(text,width,.29,bg,fg)
     face.position.set(x,y,z+.024)
     const back=face.clone()
     back.geometry=face.geometry.clone()
