@@ -44,7 +44,8 @@ export function inCommonToilet(dx:number,dz:number,r:number) {
 }
 
 export function inAlley(x: number, z: number, r: number) {
-  const lane = Math.abs(x) < 1.31 - r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
+  const westEdge = Math.abs(z-toiletZ)<1+r ? toiletFront : 1.31
+  const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
     ({ at, west, east }) => Math.abs(z - at.z) < halfWidth - r &&
       x > west + r && x < east - r,

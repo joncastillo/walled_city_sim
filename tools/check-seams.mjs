@@ -27,6 +27,8 @@ try {
     walk(0,.64,3.2,.64,'Provisions shop')
     walk(3.2,.64,5.61,.92,'Provisions shop')
     walk(0,-5,-1.52,-5,'Common toilet')
+    for (const z of [-5.7,-4.3]) for (const x of [-.91,-1.12])
+      if (openAt(x,z,.21,0)) throw Error('Walked through ground toilet wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
