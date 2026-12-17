@@ -24,6 +24,31 @@ import { paving } from '../../../../materials/wet'
 import { factory } from './factory'
 import { fixtures } from './plan'
 
+function crateSlat(
+  shell: T.Group, finish: T.Material, color: T.Color, length: number,
+  height: number, thickness: number, wear: () => number,
+) {
+  const geometry = new T.BoxGeometry(length, height, thickness, 6, 1, 1)
+  const positions = geometry.attributes.position
+  const tones = Array.from({ length: 7 }, () => 0.78 + wear() * 0.27)
+  const edges = Array.from({ length: 7 }, () => wear() ** 2 * 0.012)
+  const colors: number[] = []
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i)
+    const y = positions.getY(i)
+    const segment = Math.round((x / length + 0.5) * 6)
+    const top = y > 0
+    positions.setY(i, y + (top ? -edges[segment] : edges[6 - segment] * 0.4))
+    const tone = tones[segment] * (top ? 1.08 : 0.78)
+    colors.push(color.r * tone, color.g * tone, color.b * tone)
+  }
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.computeVertexNormals()
+  const slat = new T.Mesh(geometry, finish)
+  shell.add(slat)
+  return slat
+}
+
 export function street(scene: T.Scene, low: boolean) {
   const shell = new T.Group()
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
@@ -103,7 +128,13 @@ export function street(scene: T.Scene, low: boolean) {
   const crateX = (a + b) / 2
   const crateZ = (c + d) / 2
   const boardThickness = 0.018
-  for (const [level, finish] of [aged('#4d6958'), aged('#9e4028')].entries()) {
+  const wear = random(73)
+  const wood = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })
+  for (const [level, palette] of [
+    ['#3f6254', '#506956', '#415e52', '#597361'],
+    ['#86422d', '#aa593d', '#93482f', '#b16a4b'],
+  ].entries()) {
+    const finish = level === 0 ? '#364638' : '#653c29'
     const base = level * 0.34
     box(shell, [crateX, base + 0.047, crateZ], [crateWidth - 0.038, 0.022, crateLength - 0.038], finish)
     for (const x of [a + 0.037, b - 0.037])
@@ -112,13 +143,18 @@ export function street(scene: T.Scene, low: boolean) {
 
     const rows = level === 0 ? [0.078, 0.151, 0.224, 0.295] : [0.074, 0.144, 0.216, 0.296]
     for (const [row, center] of rows.entries()) {
-      const height = row === 3 ? 0.064 : 0.05
+      const height = [0.058, 0.042, 0.055, 0.068][row]
       for (const x of [a + boardThickness / 2, b - boardThickness / 2]) {
-        const board = box(shell, [x, base + center, crateZ], [boardThickness, height, crateLength], finish)
-        if (level === 1 && row === 3) board.rotation.x = x > crateX ? 0.011 : -0.007
+        const color = new T.Color(palette[row]).multiplyScalar(x < crateX ? 1 : 0.83)
+        const board = crateSlat(shell, wood, color, crateLength, height, boardThickness, wear)
+        board.position.set(x, base + center, crateZ)
+        board.rotation.y = Math.PI / 2
       }
-      for (const z of [c + boardThickness / 2, d - boardThickness / 2])
-        box(shell, [crateX, base + center, z], [crateWidth - 0.036, height, boardThickness], finish)
+      for (const z of [c + boardThickness / 2, d - boardThickness / 2]) {
+        const color = new T.Color(palette[row]).multiplyScalar(0.89)
+        const board = crateSlat(shell, wood, color, crateWidth - 0.036, height, boardThickness, wear)
+        board.position.set(crateX, base + center, z)
+      }
     }
   }
   for (let i = 0; i < 240; i++) {
