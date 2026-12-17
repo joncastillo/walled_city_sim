@@ -43,6 +43,28 @@ export function tiles(width: number, height: number, floor = false) {
         }
       }
       if (relief) return
+      const wear = random(Math.round(width*853))
+      for(let i=0;i<width*height*34;i++){
+        const x=wear()*width, y=floor ? wear()*height : height*(1-wear()**3)
+        const size=.015+.095*wear()
+        const smudge=c.createRadialGradient(x,y,0,x,y,size)
+        smudge.addColorStop(0,'#5738221c')
+        smudge.addColorStop(1,'#65462700')
+        c.fillStyle=smudge
+        c.fillRect(x-size,y-size,size*2,size*2)
+      }
+      if(floor) for(const seat of layout.seats){
+        for(let j=0;j<68;j++){
+          const a=wear()*5.3, radius=.31+wear()*.29
+          const x=width+layout.chairX+Math.cos(a)*radius, y=height/2+seat+Math.sin(a)*radius
+          c.beginPath()
+          c.moveTo(x,y)
+          c.quadraticCurveTo(x+.009,y+.011,x+.03*wear(),y+.044*(wear()-.5))
+          c.lineWidth=.0015
+          c.strokeStyle='#33231d9c'
+          c.stroke()
+        }
+      }
       if (floor) {
         for (const z of layout.seats) {
           const x = width + layout.chairX, y = height / 2 + z
