@@ -13,6 +13,8 @@ export const starts = {
   metal: { x:-11.77,z:.83,y:secondY,yaw:Math.PI },
   kitchen: { x:-11.54,z:-3.25,y:homeY,yaw:-.61 },
   meters: { x:-.31,z:-3.01,yaw:Math.PI/2,pitch:-.13 },
+  sealedInside: { x:-11.48,z:-3.88,y:loftY,yaw:Math.PI,pitch:.07 },
+  sealedHall: { x:-10.84,z:-.99,y:loftY,yaw:.54,pitch:-.22 },
   loft: { x:-11.33,z:-3.29,y:loftY,yaw:.39 },
   ladder: { x:-11.41,z:-3.82,y:homeY,yaw:2.37,pitch:-.49 },
   trades: { x:-12.12,z:-1.03,y:secondY,yaw:-1.93 },

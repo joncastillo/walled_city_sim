@@ -33,3 +33,5 @@ The compact map is fictional. Stockrooms occupy 1/F. The [cutaway](https://i.red
 Mei lives behind the 3/F red door. Four berths span two rooms. Use the ladder near the kitchen to reach the sleeping loft. The bucket-fed sink, fridge, TV feed, private pan and shared hall toilet are inferred. Neighbours occupy 3/F to 5/F. Preview /?start=home or /?start=loft.
 
 Separate covered household water, wash buckets, dippers, ground-floor meter placement and counts and the aerial cable route are inferred. No verified ration size or plumbing plan.
+
+The cemented 4/F doorway is fictional. Compare ?start=sealedHall and ?start=sealedInside. The ladder is the only access.

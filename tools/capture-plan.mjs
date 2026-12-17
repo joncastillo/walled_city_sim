@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/upper\/sealed-door\.ts$/, ['sealedInside','sealedHall']],
   [/\/workshop\/stock\.ts$/, ['stock','noodles']],
   [/\/hairdresser\/(storage|fittings)\.ts$/, ['storage']],
   [/\/workshop\/(painted|hanging-boards)\.ts$/, ['alley']],
@@ -67,7 +68,9 @@ export function capturePlan(last, head) {
   const mobileOnly = changed.includes('engine/mobile-lights.ts')
   const movedMeters = changed.some(f => f.endsWith('/workshop/electrical.ts')) &&
     changed.some(f => f.endsWith('/upper/households.ts'))
+  const infill = changed.some(file => file.endsWith('/upper/sealed-door.ts'))
   for (const file of changed) {
+    if (infill && file.endsWith('/upper/conversion.ts')) continue
     if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|workshop\/frontages\.ts)$/.test(file)) continue
     if (flats && /\/upper\/(index|ascent|stair-core)\.ts$/.test(file)) continue
     if (doors && (file.endsWith('/upper/index.ts') || file.endsWith('/workshop/home.ts'))) continue

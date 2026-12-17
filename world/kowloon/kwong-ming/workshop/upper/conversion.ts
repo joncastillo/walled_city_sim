@@ -1,3 +1,4 @@
+import { sealedDoor } from './sealed-door'
 import { kitchenette } from './kitchen'
 import { loft } from './loft'
 import * as T from 'three'
@@ -18,7 +19,7 @@ export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concret
   panel(a, b, c, d, high, high + .17)
   panel(a - t, a, c, d, homeY, high)
   panel(a - t, b, c - t, c, homeY, high)
-  panel(a - t, b, d, d + t, homeCeiling, high)
+  sealedDoor(g,paint,scene)
   panel(b, b + t, c, opening[0], homeY, high)
   panel(b, b + t, opening[1], d, homeY, high)
   panel(b, b + t, opening[0], opening[1], homeY + 2.13, high)
