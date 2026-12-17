@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fromSky } from '../../../../../engine/lighting/day-sources'
 import { box, light, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
@@ -70,7 +71,7 @@ export function lightwells(group: T.Group, scene: T.Scene) {
       for (let i = 0; i < 7; i++)
         box(group, [unitX, low + 0.555 + i * 0.044, unitZ - side * 0.181], [0.52, 0.016, 0.012], sill)
     }
-    light(scene, [x + (warm ? 0.66 : 0.17), low + (warm ? 2.22 : 2.47), mid],
-      warm ? '#d4d6b3' : '#a8d2df', warm ? 4.7 : 6.2, 5.2)
+    fromSky(light(scene, [x + (warm ? 0.66 : 0.17), low + (warm ? 2.22 : 2.47), mid],
+      warm ? '#d4d6b3' : '#a8d2df', warm ? 4.7 : 6.2, 5.2))
   }
 }

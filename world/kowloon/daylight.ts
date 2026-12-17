@@ -1,6 +1,7 @@
 import { cloudCover } from '../../components/weather/clouds'
 import * as T from 'three'
 import { light } from '../../engine/objects'
+import { daySources } from '../../engine/lighting/day-sources'
 import { gate, points } from './tung-tau-tsuen/approach/plan'
 import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
@@ -48,6 +49,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   const southLight=light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   const northLight=light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
   const clouds=cloudCover(scene)
+  const windows = daySources(scene)
   const shadedSky=new T.Color('#53616a')
   const sky = scene.background as T.Color
   const fog = scene.fog as T.FogExp2
@@ -68,6 +70,7 @@ export function daylight(scene: T.Scene, low: boolean) {
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     northLight.intensity=night ? .24 : 22
     southLight.intensity=night ? .16 : 8
+    windows(night ? 0 : 1)
     sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
     clouds(time,wet,mist,approach>.01 || pos.y>12,night)
     sun.intensity = night ? 0 : open * (summer ? 2 + summer : 1.93 - wet)

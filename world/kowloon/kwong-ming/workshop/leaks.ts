@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { rainLight } from '../../../../components/weather/rain'
 import { wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
@@ -30,6 +31,7 @@ export function leaks(scene: T.Scene) {
       }),
     )
     const puddle = new T.Mesh(new T.PlaneGeometry(wall ? 0.25 : 0.67, 0.86), damp)
+    ripple.material.color = glass.color
     ripple.rotation.x = puddle.rotation.x = -Math.PI / 2
     ripple.position.set(x, 0.01, z)
     puddle.position.set(x, 0.007, z)
@@ -77,5 +79,9 @@ export function leaks(scene: T.Scene) {
     source(side * 1.428, 1.68, z, 16, true)
   }
   seep(1, -1.32)
-  return (dt: number, rain: number) => updates.forEach((update) => update(dt, rain))
+  const tint = glass.color.clone()
+  return (dt: number, rain: number) => {
+    glass.color.copy(tint).multiplyScalar(Math.min(.25, .06 + rainLight.value))
+    updates.forEach((update) => update(dt, rain))
+  }
 }

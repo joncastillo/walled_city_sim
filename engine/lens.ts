@@ -7,10 +7,12 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   const size = new T.Vector2()
   const target = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
+    samples: 4,
     minFilter: T.LinearMipmapLinearFilter,
     generateMipmaps: true,
     depthTexture: new T.DepthTexture(1, 1),
   })
+  const exposure = { value: 1.5 }
   const quad = new FullScreenQuad(
     new T.ShaderMaterial({
       uniforms: {
@@ -18,6 +20,7 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
         depth: { value: target.depthTexture },
         inverseProjection: { value: camera.projectionMatrixInverse },
         size: { value: size },
+        exposure,
       },
       vertexShader: `varying vec2 screen;
       void main(){
@@ -32,6 +35,8 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
   return (scene: T.Scene) => {
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
+    // Places set exposure. Metering the view would change the light as the camera turns.
+    exposure.value = scene.userData.exposure ?? 1.5
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
     renderer.setRenderTarget(null)

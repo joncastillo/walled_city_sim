@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/^engine\/lens\./, ['alley','barber','salon','night','nightWindow']],
+  [/^engine\/lighting\/day-sources\.ts$/, ['nightWindow']],
   [/\/approach\/stall\.ts$/, ['plumbing','tea']],
   [/\/approach\/treatment\.ts$/, ['treatment']],
   [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
@@ -49,7 +51,7 @@ const rules = [
   [/^components\/plumbing\/pipe\/.*\.ts$/, ['alley', 'barber']],
   [/\/upper\/household(s|-row)\.ts$/, ['firstHall','flats']],
   [/\/hairdresser\/mirror\.ts$/, ['salon','barber']],
-  [/\/approach\/upper-faces\.ts$/, ['passage','northSky']],
+  [/\/approach\/upper-faces\.ts$/, ['passage','northSky','roadUp']],
   [/\/workshop\/(grade|paving-steps)\.ts$/, ['steps']],
   [/\/workshop\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
   [/\/lung-chun-back\/rubber\/.*\.ts$/, ['rubber']],

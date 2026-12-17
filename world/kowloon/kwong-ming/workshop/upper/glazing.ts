@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fromSky } from '../../../../../engine/lighting/day-sources'
 import { casements } from './casement'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -43,6 +44,7 @@ export function glazing(g: T.Group, x: number, y: number, z: number, width: numb
   })
   const glass = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide })
   glass.forceSinglePass = true
+  fromSky(glass)
   if (laundry) {
     for (const i of [0,1,2,3,4]) {
       const full = i%2===0

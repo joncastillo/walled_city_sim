@@ -2,6 +2,10 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { wetPatch } from './wet-patch'
 
+// Drops only refract the light around them. Weather sets this level each frame.
+export const rainLight = { value: 1 }
+const clearRain = new T.Color('#d1ebf9')
+
 type Bounds = { west: number, east: number, north: number, south: number }
 
 export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number, overlay=true) {
@@ -30,6 +34,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     wet?.(dt, amount)
     drops.visible = amount > 0
     if (!drops.visible) return
+    material.color.copy(clearRain).multiplyScalar(rainLight.value)
     material.opacity = (sheltered ? .29 : .18) + .2 * amount
     const n = Math.ceil(count * amount)
     let vertex = 0

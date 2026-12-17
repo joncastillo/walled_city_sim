@@ -9,6 +9,7 @@ import { sharedToilet } from '../shared-toilet'
 import { closedFrontage } from './business'
 import { panelDoor } from '../../../../../components/architecture/panel-door'
 import * as T from 'three'
+import { fromSky } from '../../../../../engine/lighting/day-sources'
 import { box, glow, light, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
 import { aged } from '../../../../../materials/oxidation'
@@ -80,8 +81,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     for (const y of [low + 0.023, (low + high) / 2, high - 0.023])
       box(g, [x, y, face], [w, 0.046, 0.047], finish)
     box(g, [x, low - 0.019, face], [w + 0.13, 0.054, 0.32], finish)
-    light(scene, [x, low + height * 0.8, face + outside * 0.23],
-      warm ? '#e5c998' : '#9edce3', warm ? 1.8 : 3.2, warm ? 2.6 : 3.8)
+    fromSky(light(scene, [x, low + height * 0.8, face + outside * 0.23],
+      warm ? '#e5c998' : '#9edce3', warm ? 1.8 : 3.2, warm ? 2.6 : 3.8))
   }
 
   surface([start, entry, ...hall], firstY, firstCeiling, concrete)
