@@ -41,34 +41,53 @@ export function styling(g: T.Group) {
     blue.addColorStop(.38, '#526d99')
     blue.addColorStop(1, '#7789ab')
     c.fillStyle = blue
-    c.fillRect(5, 0, 40, 128)
-    c.fillRect(101, 0, 19, 128)
+    c.fillRect(6, 0, 4, 128)
+    c.fillRect(53, 0, 49, 128)
+    c.fillRect(105, 0, 2, 128)
     const rng = random(42)
     for (let i = 0; i < 28000; i++) {
       c.fillStyle = i % 3 ? '#fff5df24' : '#44382c24'
       c.fillRect(rng() * 128, rng() * 128, .4 + rng() * .65, .32)
     }
-    c.fillStyle = '#b9aa94'
-    for (const y of [1, 124]) c.fillRect(0, y, 128, 3)
+    for (const y of [0, 122]) {
+      c.fillStyle = '#b47d6d66'
+      c.fillRect(0, y, 128, 6)
+      c.fillStyle = '#fff2d888'
+      c.fillRect(0, y + 1, 128, .5)
+      c.fillRect(0, y + 4, 128, .5)
+    }
   })
-  const cloth = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .0005, specular: 0x090807, side: T.DoubleSide })
-  const geo = new T.PlaneGeometry(1, 1, 38, 28)
+  const cloth = new T.MeshPhongMaterial({
+    map, bumpMap: map, bumpScale: .0005, specular: 0x090807,
+    vertexColors: true, side: T.DoubleSide,
+  })
+  const geo = new T.PlaneGeometry(1, 1, 40, 32)
   const pos = geo.getAttribute('position')
-  // The striped towel folds over the padded back, clear of the headrest.
+  const colors = new T.BufferAttribute(new Float32Array(pos.count * 3), 3)
+  geo.setAttribute('color', colors)
+  // Inferred drape. Gather under the headrest and fan out towards the free corners.
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i), v = pos.getY(i) + .5
     const a = Math.PI * Math.max(0, Math.min(1, (v - .42) / .32))
     const back = Math.max(0, (.42 - v) / .42)
     const front = Math.max(0, (v - .74) / .26)
-    const drop = back * (.425 + .085 * u) + front * .19
-    const span = .245 + .064 * back + .022 * front
-    const offset = .11 + u * span - .035 * back
-    const pinch = Math.exp(-((u - .18 + .12 * back) ** 2) / .006)
-    const fold = (.009 + .014 * back) * Math.cos(12 * u + 2 * v)
-      + .017 * pinch + .004 * Math.sin(32 * u - 5 * v)
-    const hem = back ** 4 * (.012 * Math.sin(13 * u + .8) + .014 * pinch)
-    pos.setXYZ(i, layout.chairX + .288 - .052 * (offset / .269) ** 2 + (.093 + fold) * Math.cos(a) - .18 * drop,
-      1.043 + .086 * Math.sin(a) - drop + .009 * u + hem, layout.seats[1] + offset)
+    const fall = back + front
+    const drop = back * (.415 - .103 * u) + front * (.274 - .089 * u)
+    const offset = .126 + u * (.322 + .104 * fall) - .048 * back - .025 * front
+    const crease = Math.exp(-((u - .14 + .21 * back - .12 * front) ** 2) / .003)
+    const wave = Math.sin(17 * u + 2 * back - front + .7 * Math.sin(9 * u))
+    const fold = (.012 + .011 * fall) * wave - .013 * crease
+      + .005 * Math.cos(34 * u - 6 * v)
+    const hem = fall ** 4 * (.012 * Math.sin(13 * u + .8) + .016 * crease)
+    const side = Math.min(1, (offset / .269) ** 2)
+    const crown = Math.sin(a)
+    const x = .284 - .05 * side + (.102 + fold) * Math.cos(a) - .197 * drop
+    const y = 1.043 + (.062 + .016 * side) * crown - drop - .022 * side + hem
+    pos.setXYZ(i, layout.chairX + x, y, layout.seats[1] + offset)
+
+    const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
+    const shade = .89 + .11 * wave - .28 * crease - .34 * contact
+    colors.setXYZ(i, shade + .075 * fall, shade, shade - .038 * fall)
   }
   geo.computeVertexNormals()
   g.add(new T.Mesh(geo, cloth))
