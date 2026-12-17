@@ -19,7 +19,7 @@ export function explore(
   camera.layers.enable(1)
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
-  const updateWeather = weather(scene)
+  const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
@@ -68,7 +68,7 @@ export function explore(
     const place = placeAt(pos.x, pos.z)
     if (label.textContent !== place) label.textContent = place
     goal(pos.x, pos.z, atHome(pos.x, pos.z))
-    updateLeaks(dt, updateWeather(time))
+    updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     let distance = 0
