@@ -1,0 +1,40 @@
+import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import fragmentShader from './lens.frag?raw'
+
+// One half-float scene pass keeps highlights above display white for light spill.
+export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
+  const size = new T.Vector2()
+  const target = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    minFilter: T.LinearMipmapLinearFilter,
+    generateMipmaps: true,
+    depthTexture: new T.DepthTexture(1, 1),
+  })
+  const quad = new FullScreenQuad(
+    new T.ShaderMaterial({
+      uniforms: {
+        image: { value: target.texture },
+        depth: { value: target.depthTexture },
+        inverseProjection: { value: camera.projectionMatrixInverse },
+        size: { value: size },
+      },
+      vertexShader: `varying vec2 screen;
+      void main(){
+        screen=uv;
+        gl_Position=vec4(position.xy,0.,1.);
+      }`,
+      fragmentShader,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  )
+  return (scene: T.Scene) => {
+    renderer.getDrawingBufferSize(size)
+    target.setSize(size.x, size.y)
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    quad.render(renderer)
+  }
+}

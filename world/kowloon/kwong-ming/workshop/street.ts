@@ -1,9 +1,10 @@
+import { fixturesAndLight } from './lighting'
 import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { stair } from './stair'
 import * as T from 'three'
-import { batch, box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { batch, box, light, random, rod, wire } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
@@ -134,19 +135,17 @@ export function street(scene: T.Scene, low: boolean) {
     scrap.rotation.y = r() * 6
     scrap.rotation.z = r() * 0.27
   }
-  for (let i = 0; i < 4; i++) {
-    const z = [4.6, -0.32, -6.3, -9.8][i],
-      x = i % 2 ? -0.6 : 0.65
-    box(shell, [x, 2.585, z], [0.23, 0.12, 1.28], iron)
-    rod(shell, [x, 2.498, z - 0.61], [x, 2.498, z + 0.61], 0.036, glow('#dbfff4', 2.5))
-    light(scene, [x, 2.26, z], '#9eeada', i === 0 ? 3.5 : 4.6, 5)
-  }
-  light(scene, [1.03, 1.72, -2.97], '#ff963c', 5, 4.6)
-  light(scene, [-0.88, 1.83, 1.45], '#ff6231', 2.4, 3.8)
-  light(scene, [0, 1.6, -11.3], '#ffb669', 4, 4)
+  fixturesAndLight(scene, shell, low)
   junctions(shell, scene, wall)
   if (import.meta.env.DEV) checkSeams(shell, floor)
   batch(shell)
+  if (!low) {
+    floor.receiveShadow = true
+    for (const mesh of shell.children) {
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+    }
+  }
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
   scene.fog = new T.FogExp2('#334d4d', 0.083)

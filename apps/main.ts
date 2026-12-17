@@ -16,6 +16,12 @@ resize()
 
 async function start() {
   const mode = new URLSearchParams(location.search).get('preview')
+  const cinematic = !mode && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  renderer.shadowMap.enabled = cinematic
+  renderer.shadowMap.type = T.PCFShadowMap
+  const draw = cinematic
+    ? (await import('../engine/lens')).lens(renderer, camera)
+    : (world: T.Scene) => renderer.render(world, camera)
   const tick =
     mode === 'mei'
       ? (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
@@ -30,7 +36,7 @@ async function start() {
   renderer.setAnimationLoop((ms) => {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
-    renderer.render(scene, camera)
+    draw(scene)
   })
 }
 void start()
