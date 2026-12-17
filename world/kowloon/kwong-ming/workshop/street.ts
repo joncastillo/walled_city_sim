@@ -1,3 +1,4 @@
+import { neon } from './neon'
 import { electrical } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
 import { roadside } from '../../tung-tau-tsuen/shops'
@@ -103,8 +104,9 @@ export function street(scene: T.Scene, low: boolean) {
     const width = z === -5.72 ? 0.34 : 0.452
     const y = 2.83 - height / 2
     box(shell, [x, y, z], [width + 0.03, height + 0.055, 0.122], iron)
-    const board = enamel(text, width, height, bg, fg, 1.45)
-    board.position.set(x, y, z + 0.064)
+    const lit = z === 1.24 || z === -2.04
+    const board = lit ? neon(text, width, height, s > 0) : enamel(text, width, height, bg, fg, 1.45)
+    board.position.set(x, y, lit ? z : z + 0.064)
     shell.add(board)
     rod(shell, [x, 2.74, z], [1.5 * s, 2.74, z], 0.035, rust)
   }

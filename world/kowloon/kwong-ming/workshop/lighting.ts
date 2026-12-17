@@ -16,9 +16,10 @@ export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
     light(scene, [x, 2.26, z], '#b5dfd4', power, 4.55)
   }
   light(scene, [1.03, 1.72, -2.97], '#ff963c', 6, 4.6)
-  if (salon.enabled) light(scene, [-0.88, 1.83, 1.45], '#f36b48', 2.9, 3.8)
+  if (salon.enabled) light(scene, [-0.88, 1.83, 1.45], '#ff412b', 3.6, 3.8)
   light(scene, [0, 1.6, -11.3], '#ffb669', 4, 4)
   light(scene, [1.07, 1.57, 1.16], '#ffb469', 1.6, 2.98)
+  light(scene, [.82, 1.98, -1.78], '#34f4cc', 2.9, 3.2)
   if (low) return
 
   function key(from: XYZ, to: XYZ, color: string, intensity: number) {
