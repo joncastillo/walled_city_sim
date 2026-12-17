@@ -1,3 +1,4 @@
+import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
@@ -17,6 +18,7 @@ export function sharedToilet(parent:T.Group, plaster:T.Material, x:number,y:numb
   label.rotation.y = -Math.PI/2
   label.position.set(x-.022,y+2.22,-1.1)
   g.add(label)
+  exhaustFan(g,[x+1.58,y+1.985,-1.15],-Math.PI/2,.1,Math.round(y))
   const pan = new T.Group()
   pan.position.set(x+1.18,y,-1.09)
   squatPan(pan,0,0)

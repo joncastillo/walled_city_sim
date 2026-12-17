@@ -1,3 +1,4 @@
+import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod, wire, light } from '../../../../engine/objects'
 import { homeY } from './upper/plan'
@@ -8,6 +9,7 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   g.position.y = homeY
   parent.add(g)
   const tile = wallFinish('tile', 53, '#abae94')
+  exhaustFan(g,[-12.18,1.87,-5.72],0,.14,2)
   washBucket(g,-11.11,.012,-5.466)
   const metal = '#716350'
   const pan = { left:-12.5, right:-11.94, front:-5.45, back:-4.9 }

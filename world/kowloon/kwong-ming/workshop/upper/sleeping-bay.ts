@@ -1,3 +1,4 @@
+import { exhaustFan } from '../../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
@@ -43,6 +44,7 @@ export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material) {
     return
   }
   box(g,[center,y+.91,3.275],[.766,1.82,.047],wood)
+  exhaustFan(g,[center,y+2.262,roomBack],Math.PI,.14,id)
   const corner=new T.Group()
   corner.position.set(center,y,3.977)
   g.add(corner)

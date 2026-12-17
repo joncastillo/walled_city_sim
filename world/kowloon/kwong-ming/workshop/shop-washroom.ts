@@ -1,3 +1,4 @@
+import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -14,6 +15,7 @@ export function shopWashroom(g:T.Group,tile:T.Material,wall:T.Material) {
   box(g,[6.03,2.695,.92],[1.62,.15,1.68],wall)
   box(g,[5.69,1.02,.35],[.94,2.04,.043],reclaimed(4))
   rod(g,[6.05,1,.31],[6.05,1,.425],.028,'#695642')
+  exhaustFan(g,[6.74,2.06,.89],-Math.PI/2,.10,1)
   squatPan(g,6.34,.695)
   washBucket(g,5.52,0,1.43)
   const stand=new T.Group()

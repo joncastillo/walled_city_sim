@@ -22,6 +22,7 @@ const names = {
   northFeed: 'North junction',
   southFeed: 'Standpipe junction',
   kitchenette: 'Smaller flat kitchen',
+  vent: 'Washroom extractor',
   slider: 'Noodle shop gate',
   joined: 'Joined flat on 3/F',
   stock: 'Shopkeeper counter',
