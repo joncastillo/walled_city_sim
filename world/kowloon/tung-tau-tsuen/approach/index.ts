@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { dampConcrete } from './damp'
@@ -21,7 +21,6 @@ export function approach(shell: T.Group, scene: T.Scene) {
   const rust = aged('#7a563d')
   const shutter = worn('shutter', 70)
   const concrete = dampConcrete()
-  const bulb = glow('#ffbb72', 4)
   const glass = glow('#f1ca8a', 0.55)
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i]
@@ -109,11 +108,6 @@ export function approach(shell: T.Group, scene: T.Scene) {
         wire(g, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013)
       }
     }
-    const z = -0.59 * length
-    box(g, [.9, 2.535, z], [.49, .064, .057], steel)
-    rod(g, [0.67, 2.52, z], [0.67, 2.14, z], 0.014, steel)
-    rod(g, [0.67, 2.14, z], [0.67, 2.055, z], 0.055, bulb)
-    light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)
     if (i === 1) {
       threshold(g)
       const lettering = canvasMap(768, 180, c => {
