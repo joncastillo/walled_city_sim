@@ -104,7 +104,6 @@ export function street(scene: T.Scene, low: boolean) {
     [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],
     [1, -2.04, '\u751f\u8a18\u9eb5\u5bb6', '#efc677', '#8e1a10'],
     [-1, -5.72, '\u8dcc\u6253\u91ab\u9928', '#c8dfcc', '#1f3735'],
-    [1, -8.32, '\u7259\u79d1\u8a3a\u6240', '#84201e', '#f5dbb2'],
   ]
   for (const [s, z, text, bg, fg] of signs) {
     if (!salon.enabled && z === 1.24) continue

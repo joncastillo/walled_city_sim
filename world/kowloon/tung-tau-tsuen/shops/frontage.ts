@@ -4,6 +4,7 @@ import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { gateHalfWidth, road } from './plan'
+import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
@@ -31,7 +32,8 @@ export function frontage(g: T.Group) {
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed) {
         box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
-        if (i === 0 || i === 6)
+        if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 2.3, 2.1)
+        else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
       }
       sign(i < 6 ? 6 + i : 18 + i - 6, x - 0.17, beam - 0.61, face - 0.085,
@@ -100,6 +102,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     shutter ?? '#383a30')
   if (shutter) return
   box(g, [x, -0.035, (z + 0.83) / 2], [width - 0.012, 0.07, z + 0.83], '#77745b')
+  if (i === 5) return dentalWindow(g, x, z)
   if (i % 2 === 0) {
     box(g, [x - 0.51, 0.49, z + 0.30], [1.35, 0.98, 0.59], trim)
     box(g, [x - 0.51, 1.0, z + 0.30], [1.42, 0.04, 0.66], '#ad9b7a')

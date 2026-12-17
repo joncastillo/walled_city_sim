@@ -8,3 +8,5 @@ The gate is at local (0, 0, 0), with a 2.26 m opening. The road runs along X, th
 
 The parked urban taxi is an illustrative addition. Its exact location and model are unverified.
 Blocks beyond the playable pavement are scenic silhouettes. They do not represent surveyed parcels.
+
+[Hak Nam](https://www.hak-nam.city/) describes clinics serving outside patients along the perimeter. [Girard's photo](https://radii.co/article/photographer-greg-girard-unveils-kowloon-walled-citys-hidden-past) shows dentures in a window. The clinic east of this gate is an exterior study. Its name, licence status and exact bay are unverified.
