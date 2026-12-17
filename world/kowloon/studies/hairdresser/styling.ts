@@ -32,33 +32,35 @@ function rollers(g: T.Group) {
 export function styling(g: T.Group) {
   rollers(g)
   styleCards(g)
-  const map = canvasMap(384, 512, c => {
-    c.scale(3, 4)
-    c.fillStyle = '#e4dbc8'
-    c.fillRect(0, 0, 128, 128)
-    const blue = c.createLinearGradient(0, 0, 0, 128)
-    blue.addColorStop(0, '#8b95a9')
-    blue.addColorStop(.38, '#526d99')
-    blue.addColorStop(1, '#7789ab')
+  // Estimated 460 x 920 mm towel. Fade the dye towards the bound ends.
+  const map = canvasMap(256, 512, c => {
+    c.scale(256 / 460, 512 / 920)
+    c.fillStyle = '#fff1d6'
+    c.fillRect(0, 0, 460, 920)
+    const blue = c.createLinearGradient(0, 0, 0, 920)
+    blue.addColorStop(0, '#939cb9')
+    blue.addColorStop(.21, '#657fb0')
+    blue.addColorStop(.64, '#586f9d')
+    blue.addColorStop(1, '#a4a9c2')
     c.fillStyle = blue
-    c.fillRect(6, 0, 4, 128)
-    c.fillRect(53, 0, 49, 128)
-    c.fillRect(105, 0, 2, 128)
+    for (const [x, width] of [[29, 9], [49, 114], [171, 5], [304, 12], [325, 102]])
+      c.fillRect(x, 0, width, 920)
     const rng = random(42)
     for (let i = 0; i < 28000; i++) {
       c.fillStyle = i % 3 ? '#fff5df24' : '#44382c24'
-      c.fillRect(rng() * 128, rng() * 128, .4 + rng() * .65, .32)
+      c.fillRect(rng() * 460, rng() * 920, 1 + rng() * 3, 1.6)
     }
-    for (const y of [0, 122]) {
+    for (const y of [0, 883]) {
       c.fillStyle = '#b47d6d66'
-      c.fillRect(0, y, 128, 6)
+      c.fillRect(0, y, 460, 37)
       c.fillStyle = '#fff2d888'
-      c.fillRect(0, y + 1, 128, .5)
-      c.fillRect(0, y + 4, 128, .5)
+      c.fillRect(0, y + 5, 460, 2)
+      c.fillRect(0, y + 31, 460, 2)
     }
   })
-  const cloth = new T.MeshPhongMaterial({
-    map, bumpMap: map, bumpScale: .0005, specular: 0x090807,
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  const cloth = new T.MeshStandardMaterial({
+    map, roughness: .96,
     vertexColors: true, side: T.DoubleSide,
   })
   const geo = new T.PlaneGeometry(1, 1, 40, 32)
@@ -72,21 +74,23 @@ export function styling(g: T.Group) {
     const back = Math.max(0, (.42 - v) / .42)
     const front = Math.max(0, (v - .74) / .26)
     const fall = back + front
-    const drop = back * (.415 - .103 * u) + front * (.274 - .089 * u)
-    const offset = .126 + u * (.322 + .104 * fall) - .048 * back - .025 * front
-    const crease = Math.exp(-((u - .14 + .21 * back - .12 * front) ** 2) / .003)
-    const wave = Math.sin(17 * u + 2 * back - front + .7 * Math.sin(9 * u))
-    const fold = (.012 + .011 * fall) * wave - .013 * crease
-      + .005 * Math.cos(34 * u - 6 * v)
-    const hem = fall ** 4 * (.012 * Math.sin(13 * u + .8) + .016 * crease)
+    const drop = back * (.385 - .143 * u) + front * (.251 + .118 * u)
+    const offset = .076 + u * (.364 + .067 * fall) - .045 * back - .077 * front
+    const tuck = u - .21 + .16 * back - .08 * front
+    const crease = Math.exp(-(tuck ** 2) / .003)
+    const ridge = Math.exp(-((tuck + .085) ** 2) / .005)
+    const wave = Math.sin(15 * u + 1.8 * back - front + .74 * Math.sin(9 * u))
+    const fold = .011 * wave + (.009 + .017 * fall) * (ridge - crease)
+      + .005 * Math.cos(34 * u - 6 * v) + .012 * back ** 3
+    const hem = fall ** 4 * (.016 * Math.sin(13 * u + .8) + .023 * crease)
     const side = Math.min(1, (offset / .269) ** 2)
     const crown = Math.sin(a)
     const x = .284 - .05 * side + (.102 + fold) * Math.cos(a) - .197 * drop
-    const y = 1.043 + (.062 + .016 * side) * crown - drop - .022 * side + hem
+    const y = 1.043 + (.067 + .009 * side + .006 * wave) * crown - drop - .022 * side + hem
     pos.setXYZ(i, layout.chairX + x, y, layout.seats[0] + offset)
 
     const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
-    const shade = .89 + .11 * wave - .28 * crease - .34 * contact
+    const shade = .91 + .09 * wave + .06 * ridge - .36 * crease - .32 * contact
     colors.setXYZ(i, shade + .075 * fall, shade, shade - .038 * fall)
   }
   geo.computeVertexNormals()
