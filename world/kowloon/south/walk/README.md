@@ -10,8 +10,8 @@ The distant block reuses the frontage study for scale. Its position beyond the s
 
 The return view above the exit interprets the alternating enclosed and caged bays in Lambot's south facade. The projected heights, window positions, finishes and connection to this passage are inferred. The upper bays are exterior shells.
 
-The parked roadsters near the exit are inferred street dressing, not evidence for a bicycle business. Their footprint is excluded from the walking route.
+Hop Kee Cycles is a fictional repair shop, moved here from Tung Tau Tsuen Road. Preview /?start=bicycles. One bicycle waits outside it and is excluded from the walking route.
 
 The counter phone adapts [Girard's 1989 cafe photograph](https://bluelotus-gallery.com/kowloon-walled-city) to this fictional shop. The gumball machine is fictional. Both are static.
 
-The two cycles, slatted crates and handcart beside the sundries store are inferred staging. Preview /?start=delivery.
+The slatted crates and handcart beside the sundries store are inferred staging. Preview /?start=delivery.

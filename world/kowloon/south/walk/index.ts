@@ -6,9 +6,8 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, shop, skyline as anchor, street, streetFurniture } from './plan'
-import { bicycle } from '../../../../components/street/bicycle'
-import { cycleParking } from './plan'
+import { passage, shop, skyline as anchor, street, streetFurniture, bikeShop } from './plan'
+import { cycleShop } from './bike-shop'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -45,13 +44,14 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       const x = west + (i + 0.5) * step
       if (facing === 1) groundBay(g, x, step, z, facing, i, i % 2 ? tile : lime, shutter)
       if (facing === -1) {
-        const a = Math.min(west + i * step, shop.west)
-        const b = Math.min(west + (i + 1) * step, shop.west)
-        const c = Math.max(west + i * step, shop.east)
-        const d = Math.max(west + (i + 1) * step, shop.east)
-        if (b > a) box(g, [(a + b) / 2, 1.55, z + 0.115], [b - a, 3.1, 0.23], lime)
-        if (d - c > 1.8) groundBay(g, (c + d) / 2, d - c, z, facing, i + 1, lime, shutter)
-        else if (d > c) box(g, [(c + d) / 2, 1.55, z + 0.115], [d - c, 3.1, 0.23], tile)
+        // Both shop openings are cut out of the plain bays.
+        let spans = [[west + i * step, west + (i + 1) * step]]
+        for (const hole of [bikeShop, shop]) spans = spans.flatMap(([a, b]) =>
+          [[a, Math.min(b, hole.west)], [Math.max(a, hole.east), b]].filter(([from, to]) => to - from > .01))
+        for (const [a, b] of spans) {
+          if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, a >= shop.east ? i + 1 : i, lime, shutter)
+          else box(g, [(a + b) / 2, 1.55, z + 0.115], [b - a, 3.1, 0.23], tile)
+        }
       }
       const storeys = (facing === 1 ? [2, 2, 1, 2, 1] : [1, 2, 1, 1, 2])[i]
       for (let level = 0; level < storeys; level++) {
@@ -76,7 +76,8 @@ export function outdoor(g: T.Group, scene: T.Scene) {
           part.scale.x = 0.996
         }
       }
-      if (i % 2 === 0) {
+      const doorway = facing === -1 && x + step * 0.41 > bikeShop.west && x + step * 0.41 < bikeShop.east
+      if (i % 2 === 0 && !doorway) {
         const drainZ = z + facing * 0.06
         const pipeX = x + step * 0.41
         rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
@@ -90,6 +91,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
   sundries(g, scene, tile, insideFloor)
+  cycleShop(g, lime)
   dressing(g, iron)
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
@@ -172,13 +174,6 @@ function groundBay(g: T.Group, x: number, width: number, z: number, facing: numb
 }
 
 function dressing(g: T.Group, iron: T.Material) {
-  for (const stepThrough of [true, false]) {
-    const bike = bicycle(stepThrough ? '#43695c' : '#342e29', stepThrough)
-    bike.position.set(stepThrough ? cycleParking.west + .95 : cycleParking.east - .95,
-      0, cycleParking.north + (stepThrough ? .36 : .41))
-    bike.rotation.y = stepThrough ? -.08 : Math.PI + .04
-    g.add(bike)
-  }
   const [bench, crates, bins] = streetFurniture
   for (const x of [bench.west + 0.08, bench.east - 0.08]) {
     for (const z of [bench.north + 0.05, bench.south - 0.05])

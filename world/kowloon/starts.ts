@@ -43,7 +43,7 @@ export const starts = {
   barber: { x: -.19, z: 2.23, yaw: 1.4, pitch: -.1 },
   roadEdge: { x: gate.x + 16.6, z: gate.z - 1.35, yaw: -2.39, pitch: -.68 },
   roadUp: { x: gate.x - .23, z: gate.z - 2.55, yaw: Math.PI, pitch: -1.08 },
-  bicycles: { x: gate.x - 5.951, z: gate.z - .48, yaw: Math.PI },
+  bicycles: { x: 12.3, z: 9.2, yaw: Math.PI },
   grocer: { x: gate.x - 9.165, z: gate.z - .48, yaw: Math.PI },
   clinic: { x: gate.x + 5.951, z: gate.z - .48, yaw: Math.PI },
   herbs: { x: gate.x + 9.165, z: gate.z - .48, yaw: Math.PI },

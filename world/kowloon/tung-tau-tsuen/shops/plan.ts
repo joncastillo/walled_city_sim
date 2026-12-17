@@ -5,7 +5,6 @@ export const gateHalfWidth = 1.13
 export const bayWidth = (road.east - gateHalfWidth) / 5
 export const shopEntry = { halfWidth: 1.265, counterStart: .56, aisle: .76, back: 3.28 }
 export const businesses = [
-  { bay: 1, name: 'Bicycle repair' },
   { bay: 2, name: 'Grocer' },
   { bay: 6, name: 'Chinese medicine clinic' },
   { bay: 7, name: 'Herbalist' },

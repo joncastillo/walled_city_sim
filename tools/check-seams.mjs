@@ -38,6 +38,7 @@ try {
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
+    walk(12.3, 8, 12.3, 14.6, 'Bicycle repair')
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')

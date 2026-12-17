@@ -29,7 +29,7 @@ export function frontage(g: T.Group) {
       const finish = i % 4 === 2 ? lime : cement
       const face = [0.09, 0.01, 0.23, 0.12, 0.26][bay]
       const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
-      const closed = i === 3 || i === 8
+      const closed = i === 1 || i === 3 || i === 8
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !businesses.some(b => b.bay === i)) {
         box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
@@ -37,7 +37,8 @@ export function frontage(g: T.Group) {
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
       }
-      sign(i < 6 ? 6 + i : 18 + i - 6, x - 0.17, Math.max(2.83, beam - .4), face - 0.085,
+      // The cycle shop's board left with it for South Street.
+      sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, Math.max(2.83, beam - .4), face - 0.085,
         0.87 + r() * 0.34, false)
       sign(i % 6, x + 0.74 - r() * 1.46, beam + 0.89 + r() * 1.96, -0.85 - r() * 0.54,
         0.92 + r() * 0.29, true)
