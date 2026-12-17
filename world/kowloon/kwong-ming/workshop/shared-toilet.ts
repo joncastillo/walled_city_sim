@@ -2,7 +2,7 @@ import { washCorner } from '../../../../components/plumbing/wash-corner'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../../components/household/exhaust-fan'
 import * as T from 'three'
-import { box } from '../../../../engine/objects'
+import { box, random } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { squatPan, washBucket } from './washroom'
 
@@ -30,5 +30,20 @@ export function sharedToilet(parent:T.Group, plaster:T.Material, x:number,y:numb
   pan.position.set(x+1.18,y,-1.09)
   squatPan(pan,0,0)
   washBucket(g,x+1.29,y,-.435)
+  if(y===0) groundPanMarks(pan)
   g.add(pan)
+}
+
+function groundPanMarks(pan:T.Group){
+  const r=random(319)
+  const stain=new T.MeshLambertMaterial({color:'#52341f',transparent:true,opacity:.74,depthWrite:false})
+  for(const [x,z,y] of [[.243,.104,.019],[.308,.139,.007]]){
+    for(let i=0;i<8;i++){
+      const spot=new T.Mesh(new T.CircleGeometry(i===0?.015:.002+r()*.005,7),stain)
+      spot.position.set(x+.044*(r()-.5),y,z+.081*(r()-.5))
+      spot.rotation.set(-Math.PI/2,0,r()*Math.PI)
+      spot.scale.x=.55+.44*r()
+      pan.add(spot)
+    }
+  }
 }
