@@ -44,6 +44,8 @@ def references(root, view, layout):
     names = ["resident.png"] if layout else []
     if view in ("bedside", "home"):
         names.append("family.jpg")
+    elif view == "workshop":
+        names.extend(["noodle.jpg", "flour.jpg"])
     elif view == "barber":
         names.append("hair.jpg")
     elif view in ("flat", "laundry", "outside"):
