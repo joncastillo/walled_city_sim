@@ -1,3 +1,4 @@
+import { scan } from '../../../../materials/scans'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import url from './salon.hdr?url'
@@ -26,9 +27,15 @@ export function salonFinishes(room: T.Group, vinyl: T.Material, nickel: T.Materi
       mat.envMap = probe
       mat.envMapIntensity = m === nickel ? 1.45 : .52
       if (m === nickel) mat.color.set('#d4d1c8')
+      if (m.name === 'salon oak') {
+        Object.assign(mat,scan('wood_table_001'))
+        mat.color.set('#b0856c')
+        mat.roughness=.82
+      }
       if (m === vinyl) {
-        mat.bumpMap = m.map
-        mat.bumpScale = .0009
+        Object.assign(mat,scan('brown_leather',m.map))
+        mat.normalScale.set(.39,.39)
+        mat.roughness=.63
         mat.color.set('#e6c4b6')
       }
       cache.set(m,mat)

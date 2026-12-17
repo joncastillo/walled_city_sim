@@ -6,10 +6,10 @@ export const scansReady = () => Promise.all(pending)
 
 const textures = new Map<string, T.Texture>()
 
-export function scan(name: 'plastered_wall' | 'concrete_floor_worn_001' | 'peeling_painted_wall' | 'dirty_tiles' | 'painted_metal_shutter') {
+export function scan(name: 'wood_table_001' | 'brown_leather' | 'plastered_wall' | 'concrete_floor_worn_001' | 'peeling_painted_wall' | 'dirty_tiles' | 'painted_metal_shutter', base?: T.Texture) {
   function texture(file: string) {
     const mobile = matchMedia('(pointer:coarse)').matches
-    const tier = name === 'plastered_wall' || name === 'concrete_floor_worn_001' ? '' : mobile || file === 'Rough' ? '1k/' : '2k/'
+    const tier = name === 'wood_table_001' || name === 'brown_leather' || name === 'plastered_wall' || name === 'concrete_floor_worn_001' ? '' : mobile || file === 'Rough' ? '1k/' : '2k/'
     const path = '/surfaces/' + name + '/' + tier + file + '.jpg'
     const cached = textures.get(path)
     if (cached) return cached
@@ -23,7 +23,7 @@ export function scan(name: 'plastered_wall' | 'concrete_floor_worn_001' | 'peeli
     textures.set(path, map)
     return map
   }
-  return { map: texture('Diffuse'), normalMap: texture('nor_gl'), roughnessMap: texture('Rough') }
+  return { map: base ?? texture('Diffuse'), normalMap: texture('nor_gl'), roughnessMap: texture('Rough') }
 }
 
 if (import.meta.env.PROD) watchScans(textures)

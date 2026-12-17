@@ -22,7 +22,12 @@ export function station(g: T.Group) {
     }
   })
   const wood = new T.MeshPhongMaterial({ map: grain, specular: 0x251d17, shininess: 22 })
-  for (const y of [0.59, 0.875]) box(g, [x, y, 0], [layout.shelfDepth, 0.032, 3.24], wood)
+  wood.name = 'salon oak'
+  for (const y of [0.59, 0.875]) {
+    const shelf = box(g, [x, y, 0], [layout.shelfDepth, 0.032, 3.24], wood)
+    const p = shelf.geometry.attributes.position, uv = shelf.geometry.attributes.uv
+    for (let i=0;i<p.count;i++) uv.setXY(i,p.getZ(i)/1.8,p.getX(i)/1.8+p.getY(i))
+  }
   for (const z of [-1.6, -0.79, 0, 0.79, 1.6])
     box(g, [x, 0.732, z], [layout.shelfDepth - 0.01, 0.251, 0.028], wood)
   box(g, [x-.15,.732,0], [.02,.252,3.16], '#39251d')

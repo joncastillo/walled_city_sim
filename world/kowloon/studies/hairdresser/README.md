@@ -19,3 +19,5 @@ Cushion sections use metres from the pedestal centre at floor level. Run `blende
 Rebuild the desktop reflection probe from the repo root with `node tools/bake-salon.mjs path/to/blender`. Cycles uses averaged surface colours and a fixed tube. Compare /?start=salon with /?start=salon&bake=off. The mirror stays live.
 
 The folding grille and clear rain curtain are inferred. The gate defaults open. Preview /?start=barber&gate=closed to block entry. Dry weather rolls up the sheet.
+
+Desktop CC0 materials from Poly Haven: [wood](https://polyhaven.com/a/wood_table_001) and [leather relief](https://polyhaven.com/a/brown_leather) used as a vinyl approximation. Rotating pole placement is fictional.

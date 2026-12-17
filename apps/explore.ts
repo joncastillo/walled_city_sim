@@ -15,6 +15,7 @@ import { weather } from './weather'
 import { errand } from '../game/stories/errand'
 import { canvasMap } from '../materials/surfaces'
 
+import { barberPole } from '../world/kowloon/studies/hairdresser/pole'
 import { loadSalonLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
@@ -27,6 +28,7 @@ export async function explore(
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
+  const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
   const conflicts = street(scene, low)
@@ -68,6 +70,7 @@ export async function explore(
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
+    spin?.(time)
     swayTowels(time)
     if (orbit(dt)) {
       updateLeaks(dt, updateWeather(time, camera.position))
