@@ -18,4 +18,4 @@ Mei, her home, the wall opening and her errand are fictional. The door near the 
 
 The stair opposite the approach to the workshop is an invented circulation study. The resident map does not confirm its position, height or destination.
 
-The open barber stall, washstand, towels, lit window and grille patterns are illustrative. The covered lane has no direct rain. Leaks originate at four overhead couplings and two wall seams. Only wall seepage responds to rain.
+The open barber stall, washstand, towels, lit window and grille patterns are illustrative. The covered lane has no direct rain. One coupling drips occasionally. One wall seam seeps in wet weather.
