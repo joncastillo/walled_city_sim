@@ -71,19 +71,17 @@ export function dining(g: T.Group, floor: number) {
   television(g, floor + 0.82)
   const steel = '#bbb9ad'
   const y = floor + 0.765
-  box(g, [-8.75, y - 0.022, -4.988], [1.116, 0.027, 0.006], steel)
-  bowl(g, -9.09, y, -5.18)
-  for (const d of [0, 0.014])
-    rod(g, [-9.18, y + 0.071, -5.16 + d], [-8.95, y + 0.071, -5.2 + d], 0.0035, '#89362a')
-  for (let i = 0; i < 4; i++) bowl(g, -8.38, y + i * 0.023, -5.18)
-  for (const [x, z, h, cap] of [
-    [-8.36, -5.43, 0.23, '#c53b28'],
-    [-8.48, -5.39, 0.17, '#dec988'],
-  ] as const) {
-    rod(g, [x, y, z], [x, y + h * 0.72, z], 0.036, '#36231a', 16)
-    rod(g, [x, y + h * 0.72, z], [x, y + h, z], 0.016, '#39231c', 16)
-    rod(g, [x, y + 0.028, z], [x, y + 0.102, z], 0.037, '#e6b868', 16)
-    rod(g, [x, y + h, z], [x, y + h + 0.023, z], 0.019, cap, 16)
+  box(g, [-9.02, y-.022,-4.647],[1.08,.027,.005],steel)
+  for (const x of [-9.28,-8.76]) {
+    for (const z of [-5.24,-4.8]) {
+      bowl(g,x,y,z)
+      for (const d of [0,.013])
+        rod(g,[x-.11,y+.071,z+d],[x+.11,y+.071,z-.025+d],.0035,'#89362a')
+      const foot = z < -5 ? -5.37 : -4.71
+      rod(g,[x,floor+.39,foot],[x,floor+.425,foot],.14,'#884531',20)
+      for (const dx of [-.08,.08]) for (const dz of [-.07,.07])
+        rod(g,[x+dx,floor,foot+dz],[x+dx,floor+.39,foot+dz],.014,steel)
+    }
   }
   for (const [x, z, base, h] of [
     [-8.2, -3.75, 0, 0.11],

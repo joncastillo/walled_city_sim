@@ -23,7 +23,7 @@ export const starts = {
   conversion: { x: -10.14, z: -2.91, yaw: Math.PI / 2 },
   bedside: { x: -9.18, z: -3.24, yaw: .62 },
   neighbours: { x: 2.74, z: laneStart, yaw: Math.PI + .49 },
-  washroom: { x: -11.34, z: -3.47, yaw: .2 },
+  washroom: { x: -11.47, z: -4.87, yaw: .76, pitch: .42 },
   threshold: { x: .22, z: 6.49, yaw: Math.PI },
   water: { x: -1, z: 6.5, yaw: Math.PI + .45 },
   home: { x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },

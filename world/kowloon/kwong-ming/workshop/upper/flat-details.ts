@@ -1,10 +1,9 @@
-import { storage } from './storage'
 import { wallFan } from '../../../../../components/household/wall-fan'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
-function bedding(g: T.Group, y: number) {
+export function bedding(g: T.Group, y: number) {
   const r = random(71)
   const map = canvasMap(256, 512, c => {
     c.fillStyle = '#b9a783'
@@ -142,9 +141,8 @@ export function flatDetails(g: T.Group, y: number) {
   bedding(g, y)
   windowShade(g, y)
   const fan = wallFan()
-  fan.position.set(-9.76, y + 1.64, -5.72)
+  fan.position.set(-8.07, y + 1.72, -5.72)
   g.add(fan)
-  storage(g, y)
   for (let i = 0; i < 3; i++)
     box(g, [-8.83 + i * 0.015, y + 0.768 + i * 0.004, -5.04], [0.29, 0.003, 0.21], '#d2c5a8').rotation.y = 0.08 + i * 0.08
   rod(g, [-8.91, y + 0.785, -5.02], [-8.72, y + 0.785, -4.96], 0.008, '#544432', 8)

@@ -24,11 +24,18 @@ export const laundryDoor: [number, number] = [-18.89, -17.28]
 
 export const bed: Footprint = [-10.62, -9.67, -5.59, -3.57]
 export const cabinet: Footprint = [-8.45, -7.93, -4.82, -3.49]
-export const table: Footprint = [-9.31, -8.19, -5.54, -4.99]
+export const table: Footprint = [-9.56, -8.48, -5.39, -4.65]
 export const hamper: Footprint = [-19.25, -18.68, 2.62, 3.22]
 export const washbench: Footprint = [-17.31, -16.82, 1.34, 3.35]
-export const foldTable: Footprint = [-12.25, -11.15, -5.68, -5.08]
-const fixtures = [foldTable, bed, cabinet, table, hamper, washbench]
+export const secondBed: Footprint = [-12.49,-11.76,-4.37,-2.33]
+export const counter: Footprint = [-11.25,-10.88,-4.38,-3.57]
+export const wardrobe: Footprint = [-8.35,-7.87,-3.41,-2.29]
+const toilet: Footprint[] = [
+  [-12.53,-11.74,-4.54,-4.46],
+  [-12.5,-11.94,-5.45,-4.9],
+  [-11.91,-11.62,-5.7,-5.41],
+]
+const fixtures = [...toilet, secondBed, counter, wardrobe, bed, cabinet, table, hamper, washbench]
 export const partition = 0.14
 export const jambLip = 0.006
 

@@ -56,27 +56,13 @@ function storedQuilt(g: T.Group, y: number) {
 }
 
 export function storage(g: T.Group, floor: number) {
-  const y = floor + 1.73
-  const frame = '#40382f'
-  for (const z of [-5.32, -4.48, -3.66]) {
-    box(g, [-10.68, y, z], [0.034, 0.84, 0.047], frame)
-    rod(g, [-10.68, y - 0.32, z], [-10.15, y, z], 0.012, frame)
-  }
-  box(g, [-10.4, y, -4.49], [0.61, 0.036, 1.84], '#654737')
-  box(g, [-10.09, y - 0.011, -4.49], [0.025, 0.056, 1.86], frame)
+  const y = floor + 2.0
+  box(g,[-10.38,y,-4.54],[.59,.035,1.91],'#674d34')
   storedQuilt(g, y + 0.02)
   for (const z of [-5.21, -3.74]) {
     box(g, [-10.39, y + 0.17, z], [0.49, 0.3, 0.284], '#a68150')
     box(g, [-10.14, y + 0.23, z], [0.013, 0.065, 0.16], '#d6cba6')
   }
-  shoppingBag(g, -10.13, y - 0.02, -3.75, '#ab413b', 1.12)
-  shoppingBag(g, -10.16, y - 0.02, -4.05, '#e2ba56', 0.87)
-  shoppingBag(g, -10.24, y - 0.02, -5.19, '#e0d6bf', 0.98)
-  const r = random(912)
-  for (let i = 0; i < 6; i++) {
-    const x = -10.14 + r() * 0.23, z = -3.72 - i * 0.31
-    const h = 0.11 + r() * 0.14
-    rod(g, [x, floor, z], [x, floor + h, z], 0.085, ['#874438', '#aca079', '#4b694f'][i % 3])
-    rod(g, [x, floor + h, z], [x, floor + h + 0.012, z], 0.088, '#948e79')
-  }
+  shoppingBag(g, -8.11, floor+1.75, -3.32, '#ab413b', .77)
+  shoppingBag(g, -8.11, floor+1.75, -3.09, '#e2ba56', .73)
 }

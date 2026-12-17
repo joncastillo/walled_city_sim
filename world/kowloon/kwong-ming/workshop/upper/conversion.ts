@@ -1,7 +1,8 @@
+import { kitchenette } from './kitchen'
 import * as T from 'three'
 import { box, glow, light, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { extension, foldTable, firstCeiling, firstY, opening, partition, secondCeiling, slabEnd } from './plan'
+import { extension, firstCeiling, firstY, opening, partition, secondCeiling, slabEnd } from './plan'
 
 export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concrete: T.Material) {
   const [a, b, c, d] = extension
@@ -34,21 +35,10 @@ export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concret
     box(g, [x + dx, y, c + .727], [.059, h, .005], '#c09d67')
     box(g, [x + dx + .13, y, c + .728], [.12, .075, .006], '#e1d7bb')
   }
-  const [l, r, front, back] = foldTable
-  const y = firstY + .72
-  panel(l, r, front, back, y - .039, y, concrete)
-  box(g, [x, y + .004, (front + back) / 2], [r - l, .008, back - front], '#a94d38')
-  for (const leg of [l + .11, r - .11]) {
-    for (const dir of [-1, 1]) {
-      const xx = leg + dir * .018
-      rod(g, [xx, firstY, -5.38 + dir * .26], [xx, y - .04, -5.38 - dir * .24], .015, '#898985')
-    }
-  }
-  for (let i = 0; i < 3; i++)
-    box(g, [x - .25, y + .023 + i * .03, -5.38], [.22, .029, .29], ['#414e42','#ba9859','#dcc9a6'][i]).rotation.y = .08 * i
+  kitchenette(g, scene)
   const z = -3.52
   wire(g, [[a, high - .08, z], [x, high - .11, z], [x, 5.16, z]], .012, '#41382d')
   rod(g, [x, 5.18, z], [x, 5.09, z], .14, '#445648', 24)
   rod(g, [x, 5.09, z], [x, 5.05, z], .11, glow('#fff3cd', 2), 24)
-  light(scene, [x, 4.91, z], '#ffdeb0', 6, 4.2)
+  light(scene, [x, 4.91, z], '#ffdeb0', 2.65, 3.35)
 }

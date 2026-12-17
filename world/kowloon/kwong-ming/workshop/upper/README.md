@@ -31,3 +31,5 @@ From 1/F continue west beyond the flat. Climb the east flight, turn on the half-
 Mei lives in the fictional red-door flat on 1/F, one level above the lane. The downstairs family is separate. Use /?start=flat for the entrance or /?start=home for the interior.
 
 Two small dwellings share the east hall on each floor from 1/F to 5/F. The count and footprints are illustrative. The tubular bunks and folding-table scale follow [Chan's account](https://www.thenewslens.com/article/98485). The window panels are scenic. Preview /?start=flats.
+
+Mei lives upstairs. Four sleepers, two bunks, food tins, a marked water drum, stove, sliding toilet panel and the exact lightwell are inferred. The family photograph supports crowded storage and shared meals.

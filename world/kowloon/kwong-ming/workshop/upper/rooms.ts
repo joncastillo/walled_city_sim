@@ -1,3 +1,4 @@
+import { family } from './family'
 import { dining } from './dining'
 import * as T from 'three'
 import { flatDetails } from './flat-details'
@@ -31,6 +32,7 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   furnishing(g, bed, y, 0.27, 0.12, timber)
   furnishing(g, [-10.57, -9.72, -5.55, -3.62], y, 0.39, 0.11, '#c1b18d')
   flatDetails(g, y)
+  family(g, y)
   box(g, [-10.145, y + 0.49, -5.61], [0.92, 0.87, 0.045], edge)
 
   furnishing(g, cabinet, y, 0, .82, '#5a4233')

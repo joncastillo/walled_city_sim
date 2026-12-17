@@ -62,6 +62,7 @@ export function isClimbing(x: number, z: number) {
 }
 
 export function ceilingAt(x: number, z: number, y = firstY) {
+  if (x > extension[0] && x < extension[1] && z < -4.44 && z > extension[2]) return firstY + 2.14
   if (x <= nextFlight.start && !upperRoute(x,z,0,y)) return Infinity
   if (x < nextFlight.end) return onRoof(y) ? Infinity : secondCeiling
   if (x <= nextFlight.start) return ascentY(x,z,y) + 2.38

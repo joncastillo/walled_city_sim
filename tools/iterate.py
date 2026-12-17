@@ -27,7 +27,7 @@ SCOPE = [
                ("metalwork", "washstand", "wiring", "lighting", "towels", "electrical")]),
     ("shutter", [LANE + "metalwork.ts", "materials/wall-finish.ts", LANE + "frontages.ts"]),
     ("crates", [LANE + "street.ts", "materials/wall-finish.ts", LANE + "frontages.ts"]),
-    ("bedside", [LANE + name + ".ts" for name in ("home-bed", "home-dining", "home", "home-shade")]),
+    ("bedside", [LANE + "upper/" + name + ".ts" for name in ("family", "dining", "kitchen", "storage")]),
     ("barber", SALON_FILES),
     ("workshop", [LANE + "factory.ts", LANE + "factory-stock.ts", LANE + "flour.ts"]),
     ("flat", [LANE + "upper/" + name + ".ts" for name in ("dining", "rooms", "flat-details")]),
