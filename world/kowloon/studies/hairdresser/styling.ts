@@ -38,16 +38,26 @@ export function styling(g: T.Group) {
     c.fillStyle = '#fff1d6'
     c.fillRect(0, 0, 460, 920)
     const blue = c.createLinearGradient(0, 0, 0, 920)
-    blue.addColorStop(0, '#939cb9')
-    blue.addColorStop(.21, '#657fb0')
-    blue.addColorStop(.64, '#586f9d')
-    blue.addColorStop(1, '#a4a9c2')
+    blue.addColorStop(0, '#bbb8c5')
+    blue.addColorStop(.21, '#929bc0')
+    blue.addColorStop(.64, '#808cb5')
+    blue.addColorStop(1, '#b3b0c2')
     c.fillStyle = blue
-    for (const [x, width] of [[29, 9], [49, 114], [171, 5], [304, 12], [325, 102]])
-      c.fillRect(x, 0, width, 920)
     const rng = random(42)
-    for (let i = 0; i < 28000; i++) {
-      c.fillStyle = i % 3 ? '#fff5df24' : '#44382c24'
+    for (let y = 0; y < 920; y += 2) {
+      const drift = 2 * Math.sin(y / 67) + Math.sin(y / 18)
+      for (const [x, width] of [[67, 17], [153, 182], [391, 9]])
+        c.fillRect(x + drift + rng(), y, width + 3 * rng(), 2.2)
+    }
+    // Uneven dye and short tufts, baked once at roughly 2 mm per texel.
+    for (let i = 0; i < 2900; i++) {
+      c.fillStyle = i % 3 ? '#fff4dc13' : '#65516612'
+      c.beginPath()
+      c.ellipse(rng() * 460, rng() * 920, 3 + rng() * 8, 5 + rng() * 14, rng() - .5, 0, 2 * Math.PI)
+      c.fill()
+    }
+    for (let i = 0; i < 32000; i++) {
+      c.fillStyle = i % 3 ? '#fff5df52' : '#44382c40'
       c.fillRect(rng() * 460, rng() * 920, 1 + rng() * 3, 1.6)
     }
     for (const y of [0, 883]) {
@@ -74,23 +84,25 @@ export function styling(g: T.Group) {
     const back = Math.max(0, (.42 - v) / .42)
     const front = Math.max(0, (v - .74) / .26)
     const fall = back + front
-    const drop = back * (.385 - .143 * u) + front * (.251 + .118 * u)
-    const offset = .076 + u * (.364 + .067 * fall) - .045 * back - .077 * front
-    const tuck = u - .21 + .16 * back - .08 * front
+    const drop = back * (.385 - .119 * u) + front * (.251 + .119 * u)
+    const offset = .048 + u * (.379 + .052 * fall) - .109 * back + .024 * front
+    const tuck = u - .12 - .18 * back + .09 * front
     const crease = Math.exp(-(tuck ** 2) / .003)
     const ridge = Math.exp(-((tuck + .085) ** 2) / .005)
-    const wave = Math.sin(15 * u + 1.8 * back - front + .74 * Math.sin(9 * u))
-    const fold = .011 * wave + (.009 + .017 * fall) * (ridge - crease)
-      + .005 * Math.cos(34 * u - 6 * v) + .012 * back ** 3
-    const hem = fall ** 4 * (.016 * Math.sin(13 * u + .8) + .023 * crease)
+    const pleat = Math.exp(-((u + .28 - .11 * fall) ** 2) / .002)
+    const wave = Math.sin(13 * u - 3.2 * back + front + .74 * Math.sin(9 * u))
+    const fold = .012 * wave + (.012 + .019 * fall) * ridge - .009 * crease
+      + .005 * Math.cos(34 * u - 6 * v) + .023 * back ** 3 + .019 * pleat
+    const hem = fall ** 4 * (.012 * Math.sin(13 * u + .8) + .023 * crease + .009 * pleat)
     const side = Math.min(1, (offset / .269) ** 2)
     const crown = Math.sin(a)
     const x = .284 - .05 * side + (.102 + fold) * Math.cos(a) - .197 * drop
-    const y = 1.043 + (.067 + .009 * side + .006 * wave) * crown - drop - .022 * side + hem
+    const y = 1.043 + (.067 + .009 * side + .004 * wave + .008 * pleat) * crown - drop - .022 * side + hem
     pos.setXYZ(i, layout.chairX + x, y, layout.seats[0] + offset)
 
     const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
-    const shade = .91 + .09 * wave + .06 * ridge - .36 * crease - .32 * contact
+    const shade = .94 + .08 * wave + .06 * ridge - .42 * crease - .38 * contact
+      - .21 * Math.exp(-((u + .335 - .11 * fall) ** 2) / .0015)
     colors.setXYZ(i, shade + .075 * fall, shade, shade - .038 * fall)
   }
   geo.computeVertexNormals()
