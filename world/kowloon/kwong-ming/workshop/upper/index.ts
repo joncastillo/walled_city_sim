@@ -3,6 +3,7 @@ import { box, glow, light, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
 import { aged } from '../../../../../materials/oxidation'
 import { worn } from '../../../../../materials/surfaces'
+import { oldPlaster, plasterUV } from '../../../../../materials/scans'
 import {
   firstCeiling, firstY, flat, flatDoor, hall, hallEnd, jambLip, laundry,
   laundryDoor, nextFlight, partition, secondCeiling, secondY, type Footprint,
@@ -10,7 +11,7 @@ import {
 import { flatFurniture, laundryFurniture } from './rooms'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
-  const plaster = worn('plaster', 65)
+  const plaster = oldPlaster('#c8beaa')
   const flatTile = worn('tile', 29)
   const laundryTile = worn('tile', 77)
   const iron = aged('#536258')
@@ -19,7 +20,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   const { start, end, tread, steps, rise } = nextFlight
 
   function volume([a, b, c, d]: Footprint, low: number, high: number, finish: T.Material) {
-    box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
+    const panel = box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
+    if (finish === plaster) plasterUV(panel, low >= secondY ? secondY : firstY)
   }
 
   function surface(area: Footprint, floor: number, ceiling: number, finish: T.Material) {

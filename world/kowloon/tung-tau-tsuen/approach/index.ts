@@ -3,13 +3,14 @@ import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { concreteFloor } from '../../../../materials/concrete'
+import { oldPlaster, plasterUV } from '../../../../materials/scans'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
 import { noticeAt, points } from './plan'
 
 export function approach(shell: T.Group, scene: T.Scene) {
   const r = random(432)
-  const plaster = worn('plaster', 207)
+  const plaster = oldPlaster('#a49c90')
   const tiles = worn('tile', 60)
   const steel = aged('#60645f')
   const rust = aged('#7a563d')
@@ -30,7 +31,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)
       uv.setXY(n, uv.getX(n) * 2 * half / 3, uv.getY(n) * length / 3)
-    box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster)
+    plasterUV(box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster))
     for (let k = 0; k < 9; k++) {
       const x = -0.99 + 0.13 * k
       const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
@@ -46,7 +47,8 @@ export function approach(shell: T.Group, scene: T.Scene) {
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
-        box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
+        const panel = box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
+        if (panel.material === plaster) plasterUV(panel)
         const door = 0.72 + 0.42 * r()
         if (r() < 0.76) {
           box(g, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)
