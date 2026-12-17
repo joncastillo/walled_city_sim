@@ -6,7 +6,12 @@ import { aged } from '../../../../materials/oxidation'
 
 function dial() {
   const map = canvasMap(256, 150, c => {
-    c.fillStyle = '#c5b48e'
+    const glass = c.createLinearGradient(0, 0, 256, 150)
+    glass.addColorStop(0, '#9b9d82')
+    glass.addColorStop(.27, '#cdc7a4')
+    glass.addColorStop(.52, '#aaa283')
+    glass.addColorStop(1, '#655d46')
+    c.fillStyle = glass
     c.fillRect(0, 0, 256, 150)
     c.fillStyle = '#241f19'
     c.fillRect(35, 20, 186, 47)
@@ -29,29 +34,50 @@ export function electrical(g: T.Group, side: number, z: number) {
   const casePaint = aged('#717a70')
   const steel = aged('#756454')
   const seal = '#252422'
-  box(unit, [0,0,-.013], [.29,.4,.172], casePaint)
-  box(unit, [0,0,.077], [.282,.392,.01], seal)
-  const lid = new T.Mesh(new RoundedBoxGeometry(.295,.404,.036,2,.009), casePaint)
-  lid.position.z = .1
+  box(unit, [0,0,-.035], [.29,.4,.128], casePaint)
+  box(unit, [0,0,.031], [.282,.392,.006], seal)
+  const lid = new T.Mesh(new RoundedBoxGeometry(.295,.404,.028,2,.012), casePaint)
+  lid.position.z = .047
   unit.add(lid)
-  box(unit, [0,.083,.127], [.19,.137,.024], seal)
-  box(unit, [0,.083,.14], [.164,.108,.008], steel)
-  const window = new T.Mesh(new T.PlaneGeometry(.146,.087), dial())
-  window.position.set(0,.083,.145)
+
+  const hood = new T.Shape()
+  hood.moveTo(-.109,-.059)
+  hood.lineTo(-.111,.035)
+  hood.quadraticCurveTo(-.109,.071,-.071,.076)
+  hood.quadraticCurveTo(0,.086,.072,.075)
+  hood.quadraticCurveTo(.109,.07,.111,.035)
+  hood.lineTo(.107,-.06)
+  hood.quadraticCurveTo(0,-.071,-.109,-.059)
+  const cover = new T.Mesh(new T.ExtrudeGeometry(hood, {
+    depth: .054, bevelThickness: .009, bevelSize: .008, bevelSegments: 2, curveSegments: 5,
+  }), aged('#36352e'))
+  cover.position.set(0,.084,.061)
+  unit.add(cover)
+
+  box(unit, [0,.085,.125], [.175,.114,.011], seal)
+  const glass = new T.PlaneGeometry(.154,.094,8,1)
+  const vertices = glass.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i) / .077
+    vertices.setZ(i,.009 * (1-x*x))
+  }
+  glass.computeVertexNormals()
+  const window = new T.Mesh(glass, dial())
+  window.position.set(0,.085,.131)
   unit.add(window)
   for (const x of [-.12,.12]) {
     for (const y of [-.17,.17]) {
-      rod(unit,[x,y,.118],[x,y,.126],.009,steel,12)
-      box(unit,[x,y,.1265],[.013,.002,.0015],seal).rotation.z = x*6+y
+      rod(unit,[x,y,.061],[x,y,.067],.007,steel,8)
+      box(unit,[x,y,.0675],[.01,.002,.0015],seal).rotation.z = x*6+y
     }
     rod(unit,[x*.68,.201,0],[x*.68,.235,0],.022,steel,12)
     wire(unit,[[x*.68,.235,0],[x*.68,.29,0],[x*.24,.38,.016],[0,.48,.014]],.012,seal)
   }
   for (const h of [-.133,-.107,-.081,-.055,-.029]) {
-    box(unit,[0,h,.119],[.168,.012,.003],seal)
-    box(unit,[0,h+.007,.125],[.172,.007,.019],casePaint).rotation.x = .42
+    box(unit,[0,h,.062],[.168,.012,.003],seal)
+    box(unit,[0,h+.006,.067],[.172,.005,.014],casePaint).rotation.x = .42
   }
   for (const y of [-.119,.119])
-    rod(unit,[-.147,y-.033,.086],[-.147,y+.033,.086],.012,steel,12)
-  box(unit,[.139,-.022,.106],[.027,.071,.048],steel)
+    rod(unit,[-.147,y-.033,.042],[-.147,y+.033,.042],.01,steel,8)
+  box(unit,[.139,-.022,.051],[.027,.071,.031],steel)
 }
