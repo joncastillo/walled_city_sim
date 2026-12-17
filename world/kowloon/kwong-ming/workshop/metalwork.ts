@@ -1,3 +1,4 @@
+import { shutterPaper } from './shutter-paper'
 import * as T from 'three'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { box, rod } from '../../../../engine/objects'
@@ -37,6 +38,7 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   const paint = wallFinish('folded', clean ? 7 : 29, clean ? '#96a59e' : '#78857d', clean ? .43 : 1.1)
+  shutterPaper(paint,side)
   paint.roughness = .71
   paint.normalScale.setScalar(.32)
   g.add(new T.Mesh(geometry, paint))

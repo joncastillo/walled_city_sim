@@ -37,6 +37,7 @@ export const starts = {
   northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },
   sink: { x:.2,z:4.36,yaw:-1.3,pitch:.24 },
   grit: { x:-.35,z:-1.85,yaw:-.81,pitch:.72 },
+  shutter: { x:-.24,z:-5.66,yaw:-Math.PI/2,pitch:.06 },
   boards: { x:0,z:-7.24,yaw:Math.PI,pitch:-.11 },
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },

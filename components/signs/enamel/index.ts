@@ -10,12 +10,15 @@ export function enamel(
   ink: string,
   lit = 0,
   subtitle = '',
+  scale = 1,
 ) {
   const vertical = height > width,
-    r = random(114)
+    r = random(text.charCodeAt(0)+text.length*137)
   const w = vertical ? 196 : 864,
     h = vertical ? 864 : 196
-  const map = canvasMap(w, h, (c) => {
+  const map = canvasMap(w*scale, h*scale, (c) => {
+    c.save()
+    c.scale(scale,scale)
     c.fillStyle = paper
     c.fillRect(0, 0, w, h)
     c.strokeStyle = ink
@@ -39,8 +42,9 @@ export function enamel(
     }
     for (let i = 0; i < 4500; i++) {
       c.fillStyle = r() < 0.5 ? '#321e0b55' : '#ede6c539'
-      c.fillRect(r() * w, r() * h, 2 + r() * 4, r() * 6)
+      c.fillRect(r() * w, r() * h, 1 + r() * 2, r() * 3)
     }
+    c.restore()
   })
   const mat = new T.MeshLambertMaterial({
     map,

@@ -20,13 +20,19 @@ export function hangingBoards(g:T.Group) {
       const u=x+s*width*.39
       rod(g,[u,2.55,z],[u,y+.14,z],.008,steel)
     }
-    box(g,[x,y,z],[width+.026,.321,.042],steel)
+    const frame = new T.Group()
+    frame.position.set(x,y,z)
+    frame.rotation.z=.021*Math.sin(z*15)
+    g.add(frame)
+    box(frame,[0,0,0],[width+.026,.321,.042],steel)
+    for (const sign of [-1,1])
+      rod(frame,[sign*width*.39,.116,0],[sign*width*.39,.161,0],.016,steel)
     const face=painted(text,width,.29,bg,fg,subtitle)
-    face.position.set(x,y,z+.024)
+    face.position.z=.024
     const back=face.clone()
     back.geometry=face.geometry.clone()
     back.rotation.y=Math.PI
-    back.position.z=z-.024
-    g.add(face,back)
+    back.position.z=-.024
+    frame.add(face,back)
   }
 }
