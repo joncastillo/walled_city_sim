@@ -3,6 +3,8 @@ import * as T from 'three'
 import { box, light, rod } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
 import { crossings, crossReach, halfWidth, laneStart, northExit, wallDepth } from './map'
+import { outdoor } from '../../south/walk'
+import { street } from '../../south/walk/plan'
 
 export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
   const floor = worn('paving', 12)
@@ -12,17 +14,19 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     const south = at.z === laneStart
     const sign = south ? 1 : -1
     const far = at.z + sign * halfWidth
-    box(shell, [0, -0.045, at.z], [18, 0.08, 2 * halfWidth], floor)
-    box(shell, [0, 3.25, at.z], [18, 0.14, 2 * halfWidth], wall)
+    box(shell, [0, south ? -0.04 : -0.045, at.z], [2 * street.west, 0.08, 2 * halfWidth], floor)
+    box(shell, [0, 3.25, at.z], [2 * street.west, 0.14, 2 * halfWidth], wall)
     for (const s of [-1, 1]) {
       box(shell, [5.25 * s, 1.6, at.z - sign * (halfWidth + wallDepth / 2)], [7.5, 3.2, wallDepth], wall)
       const jamb = south ? 2.07 : 1.7
       box(shell, [(s * (9 + jamb)) / 2, 1.6, far + sign * 0.1], [9 - jamb, 3.2, 0.2], metal)
       rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433')
-      box(shell, [s * (crossReach + 2), 1.6, at.z], [0.14, 3.2, 2 * halfWidth], wall)
+      if (!south || s < 0)
+        box(shell, [s * (crossReach + 2), 1.6, at.z], [0.14, 3.2, 2 * halfWidth], wall)
     }
     if (south) {
       home(shell, scene)
+      outdoor(shell, scene)
       light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }
   }

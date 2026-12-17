@@ -1,0 +1,30 @@
+import { crossReach, halfWidth, laneStart } from '../../kwong-ming/workshop/map'
+
+export const street = { west: 9, east: 24.3, north: 5.1, south: 11.9 }
+export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
+export const shop = { west: 14.1, east: 17.5, back: 15.1, doorLeft: 15.06, doorRight: 16.54 }
+export const shopCounter = { west: 16.52, east: 17.38, north: 12.94, south: 14.66 }
+export const streetFurniture = [
+  { west: 11.2, east: 12.45, north: 5.14, south: 5.66 },
+  { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
+  { west: 21.4, east: 22.24, north: 5.17, south: 5.83 },
+]
+
+type Bounds = typeof shopCounter
+
+function contains(x: number, z: number, bounds: Bounds, r: number) {
+  return x > bounds.west + r && x < bounds.east - r &&
+    z > bounds.north + r && z < bounds.south - r
+}
+
+export function outsideAt(x: number, z: number, r: number): boolean {
+  const tunnel = x > crossReach - 2 * r && x < street.west + 2 * r &&
+    z > passage.north + r && z < passage.south - r
+  const entrance = x > shop.doorLeft + r && x < shop.doorRight - r &&
+    z > street.south - 2 * r && z < street.south + 0.22 + 2 * r
+  const interior = contains(x, z, {
+    west: shop.west, east: shop.east, north: street.south + 0.22, south: shop.back,
+  }, r) && !contains(x, z, shopCounter, -r)
+  return tunnel || entrance || interior ||
+    (contains(x, z, street, r) && !streetFurniture.some(bounds => contains(x, z, bounds, -r)))
+}

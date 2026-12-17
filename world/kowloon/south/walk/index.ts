@@ -1,0 +1,135 @@
+import * as T from 'three'
+import { balcony } from '../../../../components/architecture/balcony'
+import { box, random, rod, wire } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
+import { worn } from '../../../../materials/surfaces'
+import { wallDepth } from '../../kwong-ming/workshop/map'
+import { passage, shop, street, streetFurniture } from './plan'
+import { sundries } from './shop'
+
+export function outdoor(g: T.Group, scene: T.Scene) {
+  const { west, east, north, south } = street
+  const length = east - west
+  const width = south - north
+  const mid = (west + east) / 2
+  const paving = worn('paving', 64)
+  paving.map!.repeat.set(5, 2)
+  const insideFloor = worn('paving', 112)
+  const lime = worn('plaster', 52)
+  const tile = worn('tile', 29)
+  const shutter = worn('shutter', 16)
+  const iron = aged('#636859')
+  box(g, [mid, -0.04, (north + south) / 2], [length, 0.08, width], paving)
+  for (const [a, b] of [[north, passage.north - wallDepth], [passage.south + wallDepth, south]]) {
+    box(g, [west - 0.09, 1.6, (a + b) / 2], [0.18, 3.2, b - a], lime)
+  }
+
+  for (const [z, facing] of [[north, 1], [south, -1]]) {
+    const step = length / 5
+    for (let i = 0; i < 5; i++) {
+      const x = west + (i + 0.5) * step
+      if (facing === 1) groundBay(g, x, step, z, facing, i, i % 2 ? tile : lime, shutter)
+      if (facing === -1) {
+        const a = Math.min(west + i * step, shop.west)
+        const b = Math.min(west + (i + 1) * step, shop.west)
+        const c = Math.max(west + i * step, shop.east)
+        const d = Math.max(west + (i + 1) * step, shop.east)
+        if (b > a) box(g, [(a + b) / 2, 1.55, z + 0.115], [b - a, 3.1, 0.23], lime)
+        if (d - c > 1.8) groundBay(g, (c + d) / 2, d - c, z, facing, i + 1, lime, shutter)
+        else if (d > c) box(g, [(c + d) / 2, 1.55, z + 0.115], [d - c, 3.1, 0.23], tile)
+      }
+      const storeys = (facing === 1 ? [2, 2, 1, 2, 1] : [1, 2, 1, 1, 2])[i]
+      for (let level = 0; level < storeys; level++) {
+        const room = new T.Group()
+        room.position.set(x, 3.1 + level * 2.9, z - facing * 0.045)
+        room.scale.x = step / 3.4
+        room.rotation.y = facing === 1 ? 0 : Math.PI
+        g.add(room)
+        balcony(room, {
+          seed: 149 + i * 31 + level * 71 + facing * 17,
+          cage: (i + level) % 3 !== 1,
+          awning: i % 2 === 0 && level === 0,
+          garments: (i + level + (facing === 1 ? 1 : 0)) % 4,
+          extension: 0.52 + ((i + 2 * level) % 4) * 0.12,
+        }, i % 3 ? lime : tile)
+        // The projecting balcony slab sits just below the wall and post bases.
+        for (const part of room.children) {
+          if (!(part instanceof T.Mesh) || !(part.geometry instanceof T.BoxGeometry)) continue
+          const { width, height } = part.geometry.parameters
+          if (width !== 3.4 || height !== 0.16) continue
+          part.position.y -= 0.008
+          part.scale.x = 0.996
+        }
+      }
+      if (i % 2 === 0) {
+        const drainZ = z + facing * 0.06
+        const pipeX = x + step * 0.41
+        rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
+        for (const y of [0.63, 1.7, 2.61])
+          box(g, [pipeX, y, drainZ], [0.106, 0.035, 0.094], '#765841')
+      }
+    }
+  }
+  box(g, [east + 0.10, 1.58, (north + south) / 2], [0.2, 3.16, width], lime)
+  box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
+  for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
+  sundries(g, scene, tile, insideFloor)
+  dressing(g, iron)
+
+  for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
+    wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, 8.8],
+      [x - 1, 4.18, south]], 0.012, '#34352b')
+  }
+}
+
+function groundBay(g: T.Group, x: number, width: number, z: number, facing: number, i: number,
+  wall: T.Material, shutter: T.Material) {
+  box(g, [x, 1.55, z - facing * 0.115], [width, 3.1, 0.23], wall)
+  if (i % 3 !== 0) {
+    const w = width * (i % 3 === 1 ? 0.78 : 0.6)
+    box(g, [x - 0.1, 1.13, z + facing * 0.014], [w, 2.26, 0.028], shutter)
+    for (const dx of [-w / 2, w / 2])
+      box(g, [x - 0.1 + dx, 1.14, z + facing * 0.031], [0.06, 2.28, 0.065], '#745848')
+  } else {
+    box(g, [x - 0.38, 1.86, z + facing * 0.02], [0.88, 0.55, 0.04], '#323934')
+    for (let j = 0; j < 7; j++) {
+      box(g, [x - 0.75 + j * 0.12, 1.86, z + facing * 0.052], [0.024, 0.52, 0.027], '#8c8872')
+    }
+  }
+}
+
+function dressing(g: T.Group, iron: T.Material) {
+  const [bench, crates, bins] = streetFurniture
+  for (const x of [bench.west + 0.08, bench.east - 0.08]) {
+    for (const z of [bench.north + 0.05, bench.south - 0.05])
+      box(g, [x, 0.22, z], [0.055, 0.44, 0.055], iron)
+  }
+  for (let i = 0; i < 4; i++)
+    box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
+      [bench.east - bench.west, 0.045, 0.105], '#846950')
+  for (const [x, y, angle] of [[crates.west + 0.25, 0.145, 0.02], [crates.east - 0.23, 0.145, -0.09],
+    [crates.west + 0.26, 0.438, 0.06]]) {
+    box(g, [x, y, crates.north + 0.27], [0.41, 0.29, 0.44], '#7f7451').rotation.y = angle
+    for (const h of [-0.08, 0.06])
+      box(g, [x, y + h, crates.north + 0.043], [0.34, 0.023, 0.036], '#5c5441').rotation.y = angle
+  }
+  for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
+    const z = (bins.north + bins.south) / 2
+    rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16)
+    rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16)
+    box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348')
+  }
+
+  for (const [x, z] of [[10.45, 6.02], [14.16, 10.69], [18.74, 5.81], [22.78, 11.08]]) {
+    box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
+    for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
+  }
+  const r = random(422)
+  for (let i = 0; i < 29; i++) {
+    const x = street.west + 0.4 + r() * (street.east - street.west - 0.8)
+    const z = i % 2 ? street.north + 0.32 + r() ** 2 * 1.4 : street.south - 0.32 - r() ** 2 * 1.4
+    const scrap = box(g, [x, 0.006, z], [0.025 + r() * 0.11, 0.01, 0.03 + r() * 0.08],
+      i % 4 === 0 ? '#8d8167' : '#605b49')
+    scrap.rotation.y = r() * Math.PI
+  }
+}
