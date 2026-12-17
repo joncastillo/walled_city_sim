@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { box, glow, light, rod } from '../../../../engine/objects'
-import { enamel } from '../../../../components/signs/enamel'
-import { aged } from '../../../../materials/oxidation'
-import { worn } from '../../../../materials/surfaces'
+import { box, glow, light, rod } from '../../../../../engine/objects'
+import { enamel } from '../../../../../components/signs/enamel'
+import { aged } from '../../../../../materials/oxidation'
+import { worn } from '../../../../../materials/surfaces'
 import {
   firstCeiling, firstY, flat, flatDoor, hall, hallEnd, laundry,
   laundryDoor, nextFlight, partition, secondCeiling, secondY, type Footprint,

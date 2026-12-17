@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { box, glow, light, rod, type XYZ } from '../../../../engine/objects'
-import { aged } from '../../../../materials/oxidation'
+import { box, glow, light, rod, type XYZ } from '../../../../../engine/objects'
+import { aged } from '../../../../../materials/oxidation'
 import { bed, cabinet, firstY, hamper, secondY, table, washbench, type Footprint } from './plan'
 
 function furnishing(g: T.Group, site: Footprint, floor: number, lift: number, height: number, finish: string) {

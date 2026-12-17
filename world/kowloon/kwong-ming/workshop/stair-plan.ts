@@ -5,7 +5,7 @@ import {
   inUpperRoom,
   nextFlight,
   secondCeiling,
-} from '../upper/plan'
+} from './upper/plan'
 
 export const steps = 16
 export const rise = 0.18

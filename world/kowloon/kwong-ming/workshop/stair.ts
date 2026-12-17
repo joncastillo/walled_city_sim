@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
-import { upper } from '../upper'
+import { upper } from './upper'
 import { center, landing, rise, start, steps, top, tread } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {

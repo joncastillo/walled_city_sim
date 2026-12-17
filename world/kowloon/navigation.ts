@@ -2,7 +2,7 @@ import { inAlley } from './kwong-ming/workshop/plan'
 import { front, insideHome } from './kwong-ming/workshop/home-plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
-import { hall, nextFlight } from './kwong-ming/upper/plan'
+import { hall, nextFlight } from './kwong-ming/workshop/upper/plan'
 import { outsideAt, street } from './south/walk/plan'
 
 export { ceilingAt, elevation, isClimbing }

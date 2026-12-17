@@ -16,7 +16,7 @@ The 4 x 4.65 m room approximates the reported area. Its proportions, passage wid
 
 Mei, her home, the wall opening and her errand are fictional. The door near the junction does not identify a historical residence.
 
-The stair opposite the approach to the workshop is an invented circulation study. The resident map does not confirm its position, height or destination.
+The stair, first floor flat and second floor laundry are fictional. The resident map does not confirm their position, heights or connections. See upper/plan.ts for the room dimensions.
 
 The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, lit window and grille patterns are illustrative. The covered lane has no direct rain. One coupling drips occasionally. One wall seam seeps in wet weather.
 
