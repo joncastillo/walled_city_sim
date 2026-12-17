@@ -3,6 +3,30 @@ const guardian = path => 'https://i.guim.co.uk/img/media/' + path + '.jpg?width=
 
 export const photos = [
   {
+    view: 'passage', title: 'Alley View #2', credit: 'Greg Girard', year: '1990',
+    note: 'Compare the clear walking width below the pipe bundles and the broken wet highlights. The street is unidentified.',
+    src: 'https://res.cloudinary.com/mplustms/image/upload/w_663/v1627822990/v2/prod/small/008001_008500/008352_003.jpg',
+    source: 'https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityalley-view-2-20181/',
+  },
+  {
+    view: 'stair', title: 'Alley View #3', credit: 'Greg Girard', year: '1990',
+    note: 'Compare the dark stair entrance, light on the risers and the narrow, bright shop alongside it.',
+    src: 'https://res.cloudinary.com/mplustms/image/upload/w_1000/v1653243417/v2/prod/small/008001_008500/008350_003.jpg',
+    source: 'https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityalley-view-3-20183/',
+  },
+  {
+    view: 'flight', title: 'Aerial view from the southwest', credit: 'Ian Lambot', year: '1989',
+    note: 'Check the roof heights, courtyard opening and transition to surrounding streets.',
+    src: 'https://res.cloudinary.com/mplustms/image/upload/w_1000/v1666296910/v2/prod/small/000501_001000/000509_002.jpg',
+    source: 'https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityaerial-view-from-the-southwest-2013143/',
+  },
+  {
+    view: 'passage', title: 'Resident street plan', credit: 'Reproduced by Chung Hwa', year: '1980s',
+    note: 'Use for lane connections. The reproduction has no verified metric scale.',
+    src: 'https://www.chunghwabook.com.hk/upload/2024/08_02/80bfc7d14c878f8984b919e62b9d8bc7.png',
+    source: 'https://www.chunghwabook.com.hk/blog/detail/id/404',
+  },
+  {
     view: 'passage', title: 'The postman', credit: 'Greg Girard', year: '1989',
     note: 'Low pipes, warning notices and the broken line of water along the paving.',
     src: 'https://img.atlasobscura.com/c9cBAaj061qXKBajXbCwmFkB79jXib3YMFCKp4UvFBY/rt:fill/w:1200/el:1/q:81/sm:1/scp:1/ar:1/aHR0cHM6Ly9hdGxh/cy1kZXYuczMuYW1h/em9uYXdzLmNvbS91/cGxvYWRzL2Fzc2V0/cy8yYWIyOTczY2Nk/YWUyOTJjMzlfR2ly/YXJkX0tXQ19wb3N0/bWFuQi5qcGc.jpg',
