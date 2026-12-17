@@ -1,0 +1,55 @@
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+
+const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
+const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Australia/Sydney' })
+const dir = 'docs/progress/' + date + '/' + revision
+await mkdir(dir, { recursive: true })
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+let browser
+try {
+  await server.listen()
+  browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.text().startsWith('Overlapping ')) errors.push(msg.text())
+  })
+  // Advance the game by fixed steps so navigation and weather match between captures.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (callback) => {
+      window.frame = callback
+      return 1
+    }
+    let time = 0
+    window.move = (code, frames) => {
+      if (code) dispatchEvent(new KeyboardEvent('keydown', { code }))
+      for (let i = 0; i < frames; i++) window.frame((time += 50))
+      if (code) dispatchEvent(new KeyboardEvent('keyup', { code }))
+    }
+  })
+  async function capture(name, ...moves) {
+    await page.waitForFunction(() => window.frame !== undefined, null, { polling: 50, timeout: 10000 })
+    await page.evaluate((sequence) => {
+      for (const pair of sequence) window.move(...pair)
+    }, moves)
+    if (errors.length) throw Error(errors.join('\n'))
+    await page.screenshot({ path: dir + '/' + name + '.jpg', type: 'jpeg', quality: 91 })
+  }
+  const url = server.resolvedUrls.local[0]
+  await page.goto(url)
+  await capture('alley', ['', 6])
+  await capture('barber', ['KeyW', 23], ['KeyQ', 14])
+  await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
+  await page.goto(url)
+  await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
+  await page.goto(url + '?preview=facade')
+  await capture('flight', ['', 48])
+  console.log('Screenshots saved in ' + dir)
+} finally {
+  await browser?.close()
+  await server.close()
+}

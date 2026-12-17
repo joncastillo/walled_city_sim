@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "check:seams": "node tools/check-seams.mjs"
+    "check:seams": "node tools/check-seams.mjs",
+    "capture": "node tools/capture.mjs"
   },
   "repository": {
     "type": "git",
