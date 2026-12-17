@@ -34,7 +34,7 @@ export async function start() {
           ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
           : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
-            : (await import('./explore')).explore(scene, camera, canvas, mobile)
+            : await (await import('./explore')).explore(scene, camera, canvas, mobile)
   const relight = mobile ? mobileLights(scene) : null
   let previous = 0
   function frame(ms: number) {

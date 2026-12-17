@@ -14,7 +14,10 @@ import { weather } from './weather'
 import { errand } from '../game/stories/errand'
 import { canvasMap } from '../materials/surfaces'
 
-export function explore(
+import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
+import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
+
+export async function explore(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   canvas: HTMLCanvasElement,
@@ -23,6 +26,7 @@ export function explore(
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
   const swayTowels = hangTowels(scene)
+  if (salon.enabled) await loadCushions()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const updateWeather = weather(scene, low)
