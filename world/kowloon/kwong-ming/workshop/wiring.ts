@@ -16,12 +16,11 @@ export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
 
 const span = 20 / 8
 
-export function feeds(g: T.Group, side: number, z: number) {
-  const x = side * 1.29
+export function feeds(g: T.Group, side: number, z: number, x: number) {
   const bracket = 8 - span * Math.round((8 - z) / span)
   for (const delta of [-0.012, 0.012]) {
-    const line: XYZ[] = [[x - side * 0.014, 2.23, z], [side * 1.21, 2.36, z + delta],
-      [side * 1.22, 2.56, z + delta], [side * 1.25, 2.642, bracket + delta]]
+    const line: XYZ[] = [[x - side * 0.014, 2.23, z], [x, 2.36, z + delta],
+      [x, 2.62, z + delta], [side * 1.25, 2.642, bracket + delta]]
     if(side>0) line.push([-1.25,2.642,bracket+delta])
     wire(g,line,.012)
   }

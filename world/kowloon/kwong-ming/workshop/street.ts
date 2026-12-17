@@ -88,8 +88,10 @@ export function street(scene: T.Scene, low: boolean) {
       if (side === 1) drain.rotation.y = Math.PI
       shell.add(drain)
       if (z === -5.29 || z === 4.72 || z === -4.2) {
-        electrical(shell, side, z)
-        feeds(shell, side, z)
+        const at = z === 4.72 ? 4.49 : z
+        const meter = electrical(shell, side, at)
+        if (side > 0) meter.position.x = z === 4.72 ? .68 : .73
+        feeds(shell, side, at, meter.position.x)
       }
     }
     if (side<0) for (let i = 0; i < 3; i++) {

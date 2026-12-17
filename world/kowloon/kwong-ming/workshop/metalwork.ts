@@ -4,13 +4,14 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { box, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 
-const slatPitch = 2 / 31
 const fold = [[0, 0.001], [0.13, 0.006], [0.26, 0.017], [0.43, 0.022],
   [0.65, 0.021], [0.84, 0.015], [0.94, 0.007], [1, 0.001]]
 
 export function rollerShutter(g: T.Group, side: number, z: number, height: number, width: number,
   backing: T.Material) {
   const clean = side === 1
+  const count = Math.round(height / (clean ? .058 : .076))
+  const slatPitch = height / count
   const steel = aged(clean ? '#64766c' : '#505e58')
   const track = aged(clean ? '#5d6559' : '#6f6050')
   const edge = width / 2 - 0.038
@@ -18,19 +19,25 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
   const positions: number[] = []
   const uv: number[] = []
   const indices: number[] = []
-  for (let base = 0; base < height; base += slatPitch) {
+  for (let i=0; i<count; i++) {
+    const base = i*slatPitch
     const start = positions.length / 3
     for (const [row, inset] of fold) {
       const y = Math.min(height, base + row * slatPitch)
-      for (const end of [-1, 1]) {
-        positions.push(side * (1.47 - inset), y, z + end * edge)
+      for (let j=0; j<=8; j++) {
+        const end = j/4-1
+        const dent = Math.exp(-32*((end+.25)**2 + (y-.42)**2))
+        const depth = clean ? inset*.82 : inset*(1-.83*dent)
+        positions.push(side * (1.47 - depth), y, z + end * edge)
         uv.push((end + 1) / 2, y / height)
       }
     }
     for (let row = 0; row < fold.length - 1 && base + fold[row][0] * slatPitch < height; row++) {
-      const a = start + row * 2
-      if (side > 0) indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
-      else indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+      for(let j=0;j<8;j++){
+        const a = start + row*9 + j, b = a+9
+        if (side > 0) indices.push(a,a+1,b,a+1,b+1,b)
+        else indices.push(a,b,a+1,a+1,b,b+1)
+      }
     }
   }
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
@@ -39,7 +46,7 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
   geometry.computeVertexNormals()
   const paint = wallFinish('folded', clean ? 7 : 29, clean ? '#96a59e' : '#78857d', clean ? .43 : 1.1)
   shutterPaper(paint,side)
-  paint.roughness = .71
+  paint.roughness = clean ? .57 : .84
   paint.normalScale.setScalar(.32)
   g.add(new T.Mesh(geometry, paint))
   box(g, [side * 1.483, height / 2, z], [0.018, height - 0.008, width - 0.052], backing)
@@ -53,6 +60,13 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
   }
   box(g, [side * 1.443, height - 0.063, z], [0.079, 0.106, width - 0.15], track)
   box(g, [side * 1.439, 0.034, z], [0.053, 0.068, width - 0.104], track)
+  if (!clean) {
+    box(g,[side*1.444,.42,z-edge*.25],[.009,.174,.384],track)
+    for(const dz of [-.17,.17]) for(const y of [.353,.487]){
+      const at = z-edge*.25+dz
+      rod(g,[side*1.44,y,at],[side*1.434,y,at],.008,steel,8)
+    }
+  }
   const lock = z + (clean ? 0.36 : -0.26)
   box(g, [side * 1.411, 0.145, lock], [0.025, 0.105, 0.147], track)
   for (const offset of [-0.047, 0.047])

@@ -4,34 +4,37 @@ import { box, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 
-function dial() {
+function dial(id:number) {
+  const reading = String((386 + id*3917)%10000).padStart(4,'0')
   const map = canvasMap(256, 150, c => {
     const glass = c.createLinearGradient(0, 0, 256, 150)
     glass.addColorStop(0, '#9b9d82')
     glass.addColorStop(.27, '#cdc7a4')
     glass.addColorStop(.52, '#aaa283')
-    glass.addColorStop(1, '#655d46')
+    glass.addColorStop(1, id%3 ? '#655d46' : '#8c9180')
     c.fillStyle = glass
     c.fillRect(0, 0, 256, 150)
     c.fillStyle = '#241f19'
     c.fillRect(35, 20, 186, 47)
     c.fillStyle = '#ded7b3'
     c.font = 'bold 39px monospace'
-    c.fillText('0 3 8 6', 43, 57)
+    c.fillText(reading.split('').join(' '), 43, 57)
     c.fillStyle = '#503e31'
     c.font = 'bold 24px serif'
-    c.fillText('kWh', 98, 99)
+    c.fillText('kWh', 42, 99)
+    c.font = '18px monospace'
+    c.fillText('No.' + (7400+id), 125, 98)
     for (let i = 0; i < 39; i++) c.fillRect(32+i*5, 115, 2, i%5 ? 6 : 15)
   })
   return new T.MeshPhongMaterial({ map, specular: 0x777569, shininess: 48 })
 }
 
-export function electrical(g: T.Group, side: number, z: number) {
+export function electrical(g: T.Group, side: number, z: number, id = Math.round((z+12)*100)) {
   const unit = new T.Group()
   unit.position.set(side * 1.29, 1.75, z)
   unit.rotation.y = -side * Math.PI/2
   g.add(unit)
-  const casePaint = aged('#717a70')
+  const casePaint = aged(['#717a70','#837a67','#536661','#747677','#57605a'][id%5])
   const steel = aged('#756454')
   const seal = '#252422'
   box(unit, [0,0,-.035], [.29,.4,.128], casePaint)
@@ -62,16 +65,16 @@ export function electrical(g: T.Group, side: number, z: number) {
     vertices.setZ(i,.009 * (1-x*x))
   }
   glass.computeVertexNormals()
-  const window = new T.Mesh(glass, dial())
+  const window = new T.Mesh(glass, dial(id))
   window.position.set(0,.085,.131)
   unit.add(window)
   for (const x of [-.12,.12]) {
     for (const y of [-.17,.17]) {
       rod(unit,[x,y,.061],[x,y,.067],.007,steel,8)
-      box(unit,[x,y,.0675],[.01,.002,.0015],seal).rotation.z = x*6+y
+      box(unit,[x,y,.0675],[.01,.002,.0015],seal).rotation.z = x*6+y+id*1.9
     }
     rod(unit,[x*.68,.201,0],[x*.68,.235,0],.022,steel,12)
-    wire(unit,[[x*.68,.235,0],[x*.68,.29,0],[x*.24,.38,.016],[0,.48,.014]],.012,seal)
+    wire(unit,[[x*.68,.235,0],[x*.68,.29,0],[x*.24+.018*Math.sin(id),.38,.016],[0,.48,.014]],.012,seal)
   }
   for (const h of [-.133,-.107,-.081,-.055,-.029]) {
     box(unit,[0,h,.062],[.168,.012,.003],seal)
@@ -93,10 +96,25 @@ export function meterBank(parent:T.Group) {
   for(let col=0;col<6;col++){
     const x=(col-2.5)*.257
     for(const y of [1.08,1.63]){
-      const unit = electrical(g,1,col)
+      const id = col + (y>1.5 ? 6 : 0)
+      const unit = electrical(g,1,col,id)
       unit.position.set(x,y,.101)
       unit.scale.setScalar(.76)
-      unit.rotation.y=0
+      unit.rotation.set(0,0,.032*Math.sin(id*7))
+      if(y<1.5) rod(g,[x,1.435,.112],[x,1.49,.112],.012,board)
+      if(id!==4 && id!==8){
+        const label=canvasMap(96,40,c=>{
+          c.fillStyle=['#b5ae8e','#ae8459','#adaba0'][id%3]
+          c.fillRect(0,0,96,40)
+          c.font='bold 32px monospace'
+          c.fillStyle='#373127'
+          c.fillText(String(101+id),15,32)
+        })
+        const tag=new T.Mesh(new T.PlaneGeometry(.10,.042),new T.MeshLambertMaterial({map:label}))
+        tag.position.set(-.055,-.083,.077)
+        tag.rotation.z=.13*Math.cos(id*5)
+        unit.add(tag)
+      }
     }
     rod(g,[x,1.986,.112],[x,2.11,.112],.013,board)
   }
