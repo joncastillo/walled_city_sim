@@ -3,7 +3,7 @@ import { freshStock } from './fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box,rod,glow,random } from '../../../../engine/objects'
-import { stockLabels } from './stock'
+import { stockLabels, dryGoods, bottleRow } from './stock'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
 
@@ -66,11 +66,24 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
+      if(rows>2 && row===2 && seed!==1){
+        dryGoods(g,y+.02,seed)
+        continue
+      }
+      if(row===rows-1 && (seed%2 || yaw<0)){
+        bottleRow(g,y+.02,seed)
+        continue
+      }
       for(let i=0;i<4;i++) {
-        const z=-.28+i*.18
-        const h=.11+.16*rng()
+        const z=-.295+i*.195+.014*rng()
+        const h=.134+.154*rng()
         const kind=Math.floor(rng()*6)
         const label=labels[kind]
+        if(rng()>.14){
+          const backHeight=.14+rng()*.146
+          box(g,[.092,y+.02+backHeight/2,z],[.153,backHeight,.157],labels[(kind+seed)%6])
+          box(g,[.014,y+.02+backHeight*.57,z],[.005,.033,.158],'#c6b490')
+        }
         if(kind===3 || (kind===1 && i%2)) {
           packet(g,y+.02,z,printed[kind],label,rng())
         } else if(kind===4 || kind===5 || (kind===2 && i%2)) {

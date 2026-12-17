@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { box, random } from '../../../../engine/objects'
+import { box, random, rod } from '../../../../engine/objects'
 import { scan } from '../../../../materials/scans'
 
 export function stockLabels() {
@@ -11,26 +11,41 @@ export function stockLabels() {
     ['\u85af\u7247','POTATO CHIPS','#c15d23'],
     ['\u82b1\u751f','PEANUTS','#704323'],
     ['\u725b\u5976','MILK','#345776'],
-  ].map(([name,caption,color])=>{
+  ].map(([name,caption,color],kind)=>{
     const map=canvasMap(192,192,c=>{
       c.fillStyle=color
       c.fillRect(0,0,192,192)
       c.strokeStyle='#e3bb71'
       c.lineWidth=4
-      c.strokeRect(6,7,180,178)
+      if(kind%2===0) c.strokeRect(6,7,180,178)
+      else for(const y of [7,13,178,184]) c.fillRect(0,y,192,2)
       c.fillStyle='#f7e2b0'
       c.beginPath()
-      c.ellipse(96,75,82,54,0,0,2*Math.PI)
+      if(kind%3===0) c.ellipse(96,75,82,54,0,0,2*Math.PI)
+      else if(kind%3===1) c.rect(0,31,192,81)
+      else {
+        c.moveTo(5,74)
+        c.lineTo(96,14)
+        c.lineTo(187,74)
+        c.lineTo(96,134)
+        c.closePath()
+      }
       c.fill()
       c.textAlign='center'
       c.fillStyle=color
       c.font='900 59px "Microsoft JhengHei",sans-serif'
-      c.fillText(name,96,96)
+      if(kind%3===2) c.font='bold 44px serif'
+      c.fillText(name,96,kind%3===2?88:96)
       c.fillStyle='#fff0c8'
       c.font='bold 23px Georgia'
       c.fillText(caption,96,161,162)
       const r=random(name.charCodeAt(0))
-      for(let i=0;i<750;i++) c.fillRect(r()*192,r()*192,1,1)
+      for(let i=0;i<2300;i++){
+        c.fillStyle=i%2?'#fff7dc45':'#4e301629'
+        c.fillRect(r()*192,r()*192,.7+r(),.7+r())
+      }
+      for(const x of [3,187]) for(let i=0;i<100;i++)
+        c.fillRect(x+r()*3,r()*192,1,1+r()*6)
     })
     return new T.MeshLambertMaterial({map})
   })
@@ -59,5 +74,63 @@ export function noodleTray(g:T.Group) {
     nest.position.set((i%3-1)*.207,0,(i<3?-.098:.098)+.009*r())
     nest.rotation.y=r()*.8
     tray.add(nest)
+  }
+}
+
+const shrimp=new T.MeshStandardMaterial({roughness:.87,map:canvasMap(256,256,c=>{
+  const r=random(159)
+  c.fillStyle='#873e24'
+  c.fillRect(0,0,256,256)
+  c.lineWidth=3
+  for(let i=0;i<4000;i++){
+    const a=r()*6
+    c.strokeStyle=['#d07942','#923a22','#eda968','#b45826','#6e3523'][i%5]
+    c.beginPath()
+    c.arc(256*r(),256*r(),2+r()*4,a,a+3.6)
+    c.stroke()
+  }
+})})
+
+const cards=['\u8766\u7c73','\u91d1\u9264','\u8766\u4e7e'].map(text=>
+  new T.MeshLambertMaterial({map:canvasMap(192,96,c=>{
+    c.fillStyle='#eadfbe'
+    c.fillRect(0,0,192,96)
+    c.fillStyle='#9d2f20'
+    c.font='bold 70px "KaiTi",serif'
+    c.fillText(text,23,73)
+  })}))
+
+export function dryGoods(g:T.Group,y:number,seed:number) {
+  for(let i=0;i<3;i++){
+    const z=(i-1)*.263
+    const paper=['#987349','#bd9b69','#958367'][(i+seed)%3]
+    box(g,[0,y+.07,z],[.35,.14,.253],paper)
+    box(g,[0,y+.14,z],[.349,.015,.252],'#d1c39d')
+    box(g,[0,y+.15,z],[.336,.014,.242],shrimp)
+    const pile=new T.Mesh(new T.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2),shrimp)
+    pile.position.set(-.008,y+.156,z)
+    pile.scale.set(.16,.092+.018*Math.sin(seed+i),.12)
+    g.add(pile)
+    const card=new T.Mesh(new T.PlaneGeometry(.124,.062),cards[i])
+    card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
+    rod(g,[-.137,y+.15,z],[-.127,y+.223,z],.003,'#a18155',5)
+    card.rotation.set(0,-Math.PI/2,0)
+    card.rotateX(-.41)
+    card.rotateZ(.115*Math.sin(i+seed))
+    g.add(card)
+  }
+}
+
+export function bottleRow(g:T.Group,y:number,seed:number) {
+  for(let i=0;i<9;i++){
+    const z=(i-4)*.088
+    const h=i<4?.253:.296
+    const x=-.099+.013*Math.sin(i*seed)
+    const tint=i<4?'#39271a':'#293126'
+    rod(g,[x,y,z],[x,y+h-.065,z],.039,tint,10)
+    rod(g,[x,y+h-.065,z],[x,y+h,z],.018,tint,10)
+    rod(g,[x,y+h-.015,z],[x,y+h+.003,z],.021,'#bba475',10)
+    rod(g,[x,y+.052,z],[x,y+.152,z],.04,i<4?'#882d1d':'#a4813c',10)
+    rod(g,[x,y+.076,z],[x,y+.104,z],.041,'#ebdbb3',10)
   }
 }
