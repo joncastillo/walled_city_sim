@@ -8,8 +8,8 @@ from threading import Timer
 def require_weekly_reserve(used):
     if used is None or not 0 <= used <= 100:
         raise RuntimeError("Weekly meter unavailable")
-    if 100 - used <= 50:
-        raise RuntimeError("Paused at 50 percent or less weekly allowance remaining")
+    if 100 - used <= 40:
+        raise RuntimeError("Paused at 40 percent or less weekly allowance remaining")
     return used
 
 

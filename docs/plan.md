@@ -1,5 +1,9 @@
 # Plan
 
+## Current scope
+
+Freeze expansion. Judge the 10 m around Kwong Ming Street shops from the alley, barber, fresh and noodles cameras. Compare close and walking views. Reject improvements visible only in a diagnostic mode. Keep phone materials lightweight.
+
 ## Visual benchmark
 
 [Afterlight](https://learn.chatgpt.com/blog/building-afterlight-with-astra) uses baked multi-bounce lightmaps and live reflections. Test the barber threshold first. Compare the same wet and dry views with bounce on and off. Keep daylight separate from shop light and rebuild when geometry changes.
