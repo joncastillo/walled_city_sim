@@ -1,12 +1,14 @@
 import { patchConcrete } from './patches'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { worn } from './surfaces'
+import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 
 export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const concrete = patchConcrete(concreteFloor())
-  concrete.color.set('#87847e')
+  const mask=depressions()
+  rainOnConcrete(concrete,mask,(to-from)/3)
+  concrete.color.set('#aba79d')
   concrete.roughness = .94
   const geo = new T.PlaneGeometry(3, to - from)
   const uv = geo.attributes.uv
@@ -29,22 +31,18 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const mat = mirror.material as T.ShaderMaterial
   mat.transparent = true
   mat.depthWrite = false
-  mat.uniforms.grit = { value: worn('paving', 13).map }
+  mat.uniforms.grit = { value: mask }
+  mat.uniforms.rainFilm=rainFilm
   mat.uniforms.detail = { value: concrete.normalMap }
   mat.vertexShader =
     'varying vec2 tile; varying vec3 surfacePoint;\n' +
     mat.vertexShader.replace('void main() {', 'void main() { tile = uv; surfacePoint=(modelMatrix*vec4(position,1.)).xyz;')
   mat.fragmentShader =
-    'varying vec2 tile; varying vec3 surfacePoint; uniform sampler2D grit, detail;\n' +
+    'varying vec2 tile; varying vec3 surfacePoint; uniform float rainFilm; uniform sampler2D grit, detail;\n' +
     mat.fragmentShader.replace(
       /vec4 base = texture2DProj[^;]+;\s*gl_FragColor = [^;]+;/,
-      `float grain=texture2D(grit,tile).r;
-     float patchiness=textureLod(grit,tile*.58,2.).r;
-     float edge=abs(tile.x-.5+.045*sin(tile.y*4.));
-     float channel=1.-smoothstep(.024,.12,abs(edge-.31));
-     float broken=texture2D(grit,tile*vec2(1.85,.73)+.23).r;
-     float runoff=1.-smoothstep(.025,.12,abs(tile.x-.56+.058*sin(tile.y*7.)+.15*(broken-.3)));
-     float pool=smoothstep(.146,.202,patchiness+.14*grain+.17*broken+.035*channel+.071*runoff);
+      `float hollow=texture2D(grit,tile/vec2(1.,${((to-from)/3).toFixed(5)})).r;
+     float pool=smoothstep(.545,.60,hollow)*rainFilm;
      vec4 ref=vUv;
      vec2 relief=texture2D(detail,tile).rg-.5;
      ref.xy+=relief*vec2(.045,.16)*ref.w*(1.15-pool*.83);
@@ -56,8 +54,9 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
        +texture2D(tDiffuse,coord+vec2(-blur.x,blur.y)).rgb);
      float cosine=abs(normalize(cameraPosition-surfacePoint).y);
      float fresnel=.02+.98*pow(1.-cosine,5.);
-     gl_FragColor=vec4(reflected,mix(.003,fresnel,pool));`,
+     gl_FragColor=vec4(reflected,mix(.001*rainFilm,fresnel,pool));`,
     )
+  mirror.name='pavement-reflection'
   scene.add(mirror)
   return floor
 }

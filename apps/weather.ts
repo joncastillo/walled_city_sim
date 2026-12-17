@@ -1,3 +1,4 @@
+import { rainFilm } from '../materials/pools'
 import * as T from 'three'
 
 import { northEdge, southEdge } from '../world/kowloon/kwong-ming/workshop/map'
@@ -14,6 +15,7 @@ export function weather(scene: T.Scene, low: boolean) {
   scene.add(fill)
   const fog = scene.fog as T.FogExp2
   const ambient = scene.children.find((o) => o instanceof T.HemisphereLight) as T.HemisphereLight
+  let previous=-1
   return (time: number, pos: T.Vector3) => {
     const k = Number(amount.value) / 100
     const mode = select.value
@@ -32,6 +34,10 @@ export function weather(scene: T.Scene, low: boolean) {
     fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0)
     fill.intensity = (hot ? 0.24 * k * (1 - lane) : lightning * 0.14) + open * (1.65 + lightning * 2)
+    const target=T.MathUtils.smoothstep(rain*k,0,.33)
+    rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
+      target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
+    previous=time
     cover?.(rain*k)
     return rain * k
   }

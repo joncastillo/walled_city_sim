@@ -107,7 +107,7 @@ export function capturePlan(last, head) {
     if (file.endsWith('.md')) continue
     if (windows && /\/upper\/(glazing|rooms)\.ts$/.test(file)) continue
     if (court && file.endsWith('/shops/traffic.ts')) continue
-    if (court && file.endsWith('/kowloon/daylight.ts')) continue
+    if ((court || changed.includes('materials/pools.ts')) && file.endsWith('/kowloon/daylight.ts')) continue
     if (cabinetry && /\/(upper|hairdresser|shops|south\/walk)\//.test(file)) continue
     if (infill && file.endsWith('/upper/conversion.ts')) continue
     if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|workshop\/frontages\.ts)$/.test(file)) continue

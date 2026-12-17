@@ -11,7 +11,7 @@ import { skyGaps } from './kwong-ming/workshop/sky-gaps'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area, false, laneHeight))
+  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area, false, laneHeight, false))
   const northRain = points.slice(1).map((b,i) => {
     const a = points[i]
     const span = a.z-b.z

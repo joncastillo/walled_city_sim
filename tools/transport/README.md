@@ -1,6 +1,6 @@
 # Kwong Ming pavement
 
-Press G at /?start=alley to compare bounced light. The same 60 x 280 lightmap works on mobile. Use &bounce=off to start without it.
+Press G at /?start=bounce to compare pavement lighting. Isolate bounce displays the irradiance map without the floor finish, reflections or direct lighting. Press G again to compare against black. The same 60 x 280 lightmap works on mobile. Use &bounce=off to start without it.
 
 From the repo root with Chrome, Vite, Playwright, a C++17 compiler and Python with Pillow installed, run these PowerShell commands.
 

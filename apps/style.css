@@ -87,7 +87,7 @@ input {
   height: 14px;
   accent-color: #f6bd75;
 }
-#bounce {
+#bounce, #isolate {
   position: static;
   transform: none;
   padding: 6px 3px;
@@ -95,7 +95,7 @@ input {
   color: #ffe7c7;
   background: #ffe9cc14;
 }
-#bounce[aria-pressed="true"] {
+#bounce[aria-pressed="true"], #isolate[aria-pressed="true"] {
   background: #f6bd75;
   color: #20180e;
 }

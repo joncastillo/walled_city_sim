@@ -4,12 +4,12 @@ import { wetPatch } from './wet-patch'
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
-export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number) {
+export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number, overlay=true) {
   const rand = random(5489 + count)
   const height = sheltered ? 3.18 : 10
   const width = area.east - area.west, depth = area.south - area.north
-  const wet = wetPatch(scene, (area.west+area.east)/2, (area.north+area.south)/2,
-    width, depth, sheltered)
+  const wet = overlay ? wetPatch(scene, (area.west+area.east)/2, (area.north+area.south)/2,
+    width, depth, sheltered) : null
   const positions = new T.BufferAttribute(new Float32Array(count * 12), 3)
   positions.setUsage(T.DynamicDrawUsage)
   const geometry = new T.BufferGeometry()
@@ -27,7 +27,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
   return (time: number, amount: number) => {
     const dt = Math.min(.1, Math.max(0, time-last))
     last = time
-    wet(dt, amount)
+    wet?.(dt, amount)
     drops.visible = amount > 0
     if (!drops.visible) return
     material.opacity = (sheltered ? .29 : .18) + .2 * amount
