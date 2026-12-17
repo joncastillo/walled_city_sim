@@ -51,3 +51,7 @@
 #strip button[aria-current] img { @apply outline-2 outline-amber; }
 #viewer img { @apply mx-auto max-h-[78dvh] w-full object-contain; }
 #comparison.paired, #viewer.paired { @apply md:grid md:grid-cols-2; }
+
+#viewer { overflow:auto; }
+#viewer img { cursor:zoom-in; }
+#viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }

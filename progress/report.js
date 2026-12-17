@@ -65,6 +65,8 @@ function enlarge(title, images) {
     copy.referrerPolicy = 'no-referrer'
     copy.src = image.src
     copy.alt = image.alt
+    copy.onclick = () => copy.classList.toggle('actual')
+    copy.title = 'Tap to toggle full resolution'
     return copy
   }))
   dialog.showModal()
@@ -101,6 +103,13 @@ function gallery(entries) {
     const title = p.title + ' / ' + p.credit
     const zoom = card.querySelector('button')
     zoom.onclick = () => enlarge(title, [image])
+    const full = document.createElement('a')
+    full.href = p.src
+    full.target = '_blank'
+    full.rel = 'noopener'
+    full.className = 'link py-3'
+    full.textContent = 'Full image'
+    card.querySelector('a').before(full)
     const matched = entries.find(entry => entry.views[p.view])
     const shot = matched?.views[p.view]
     const compare = document.createElement('button')
