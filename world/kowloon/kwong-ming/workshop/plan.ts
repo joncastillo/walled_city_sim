@@ -21,7 +21,7 @@ export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - to
 
 // Rubbish tipped against the walls.
 export const tips = [
-  { side: 1, z: 7.4, length: 1.05, depth: .8 },
+  { side: 1, z: 7.18, length: .98, depth: .8 },
   { side: 1, z: 2.86, length: .42, depth: .5 },
 ]
 
