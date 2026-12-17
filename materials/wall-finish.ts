@@ -1,3 +1,4 @@
+import { weathering } from './patina'
 import * as T from 'three'
 import { random } from '../engine/objects'
 import { canvasMap } from './canvas-map'
@@ -38,7 +39,14 @@ function drawSlats(c: CanvasRenderingContext2D, r: () => number, relief: boolean
   }
 }
 
-function stain(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string) {
+function stain(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: string,
+) {
   c.save()
   c.translate(x, y)
   c.scale(rx, ry)
@@ -70,6 +78,7 @@ function drawPlaster(c: CanvasRenderingContext2D, r: () => number, relief: boole
 
 export function wallFinish(kind: keyof typeof finish, seed: number) {
   const settings = finish[kind]
+  const age = weathering(seed, size)
   const map = canvasMap(size, size, (c) => {
     const r = random(seed)
     c.fillStyle = settings.base
@@ -91,6 +100,7 @@ export function wallFinish(kind: keyof typeof finish, seed: number) {
     damp.addColorStop(1, '#292e239a')
     c.fillStyle = damp
     c.fillRect(0, 0, size, size)
+    age(c, false)
   })
   const bumpMap = canvasMap(size, size, (c) => {
     const r = random(seed)
@@ -99,10 +109,15 @@ export function wallFinish(kind: keyof typeof finish, seed: number) {
     if (kind === 'plaster') drawPlaster(c, r, true)
     if (kind === 'tile') drawTile(c, r, true)
     if (kind === 'shutter') drawSlats(c, r, true)
+    age(c, true)
   })
   bumpMap.colorSpace = T.NoColorSpace
   bumpMap.repeat = map.repeat
   return new T.MeshPhongMaterial({
-    map, bumpMap, bumpScale: settings.bump, specular: settings.specular, shininess: settings.shininess,
+    map,
+    bumpMap,
+    bumpScale: settings.bump,
+    specular: settings.specular,
+    shininess: settings.shininess,
   })
 }

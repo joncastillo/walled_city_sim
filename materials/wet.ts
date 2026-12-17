@@ -31,11 +31,12 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
     mat.fragmentShader.replace(
       /vec4 base = texture2DProj[^;]+;\s*gl_FragColor = [^;]+;/,
       `float grain=texture2D(grit,tile).r;
-     float patchiness=texture2D(grit,tile*.58,-1.).r;
+     float patchiness=textureLod(grit,tile*.58,2.).r;
+     float pool=smoothstep(.067,.128,patchiness + .2*grain);
      vec4 ref=vUv;
-     ref.xy+=(vec2(grain,patchiness)-.1)*vec2(.048,.17)*ref.w;
+     ref.xy+=(vec2(grain,patchiness)-.1)*vec2(.05,.185)*ref.w*(1.15-pool*.79);
      vec3 reflected=texture2DProj(tDiffuse,ref).rgb;
-     gl_FragColor=vec4(reflected,.16+.56*smoothstep(.05,.17,patchiness+grain*.28));`,
+     gl_FragColor=vec4(reflected,.06+.52*pool);`,
     )
   scene.add(mirror)
   return floor

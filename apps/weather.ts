@@ -17,9 +17,9 @@ export function weather(scene: T.Scene) {
     const lightning = storm ? Math.pow(Math.max(0, Math.cos(time * 0.78)), 130) * k : 0
     fill.intensity = hot ? 1.32 * k : lightning * 1.7
     fill.color.set(hot ? '#ffc068' : '#badaff')
-    ambient.intensity = 0.44 - (storm ? 0.23 * k : 0)
+    ambient.intensity = 0.265 - (storm ? 0.125 * k : 0)
     fog.density = 0.045 + k * (mist ? 0.26 : storm ? 0.103 : hot ? 0.031 : 0.058)
-    fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#385458')
+    fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     return rain * k
   }
 }

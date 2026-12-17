@@ -27,7 +27,7 @@ float occlusion(vec3 p, float seed) {
     sum += max(0., (dot(n,delta)-.002)/dist-.065) * (1.-smoothstep(.06,.44,dist));
     axis = mat2(-.737,.676,-.676,-.737) * axis;
   }
-  return max(.24, 1. - sum*.235);
+  return mix(max(.24, 1. - sum*.235),1.,smoothstep(9.,16.,-p.z));
 }
 
 void main() {
@@ -39,7 +39,7 @@ void main() {
   vec3 spill = textureLod(image,screen,3.4).rgb*.12
              + textureLod(image,screen,5.1).rgb*.23
              + textureLod(image,screen,6.5).rgb*.17;
-  color += max(vec3(0.),spill-.054);
+  color += max(vec3(0.),spill-.065);
   color *= 1.36;
   color = color * (1. + color*.11) / (1. + color);
   color = pow(color, vec3(1.09,1.05,1.03));
