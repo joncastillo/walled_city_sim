@@ -32,6 +32,7 @@ const rules = [
   [/\/workshop\/electrical\.ts$/, ['meters']],
   [/\/upper\/loft\.ts$/, ['ladder','loft']],
   [/\/workshop\/shared-toilet\.ts$/, ['streetWC','barWC']],
+  [/\/upper\/fourth-room\.ts$/, ['renter','fourth']],
   [/\/upper\/third-floor\.ts$/, ['kitchenette','joined']],
   [/\/upper\/joined-home\.ts$/, ['flats','joined']],
   [/\/upper\/(sleeping-bay|flat-fabric)\.ts$/, ['flats','panFlat']],

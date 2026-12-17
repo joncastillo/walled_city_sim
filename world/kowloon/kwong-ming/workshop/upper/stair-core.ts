@@ -61,7 +61,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     roughness: .88,
     normalScale: new T.Vector2(.46, .46),
   })
-  const paint = wallFinish('exterior', 57, '#a8a79a', .53)
+  const paint = wallFinish('paint',57,'#c2c3ad',.33)
   const lime = paint
   const rail = aged('#785342')
   const metal = '#44504b'

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../../engine/objects'
+import { queenRoom } from './fourth-room'
 import { reclaimed } from '../../../../../materials/reclaimed'
 
 export function furnishRear(g:T.Group, scene:T.Scene, level:number, y:number, left:number, right:number) {
@@ -13,12 +14,15 @@ export function furnishRear(g:T.Group, scene:T.Scene, level:number, y:number, le
       box(g,[x,.21+y+Math.floor(i/3)*.43,-5.27+i%3*.6],[.72,.42,.57],i%2?'#847052':'#957854')
     return
   }
-  for (const xx of [left+.09,left+.75]) for (const z of [-5.43,-3.65])
-    box(g,[xx,y+.18,z],[.07,.36,.07],timber)
-  box(g,[x,y+.39,-4.55],[.79,.1,1.98],timber)
-  box(g,[x,y+.49,-4.55],[.76,.12,1.90],'#bcb298')
-  box(g,[x,y+.6,-5.25],[.58,.12,.36],'#ded3bc')
-  box(g,[x,y+.58,-4.21],[.78,.07,1.24],level===3?'#696f75':left< -11?'#986157':'#56796f')
+  if(level===3) queenRoom(g,y,left,right)
+  else {
+    for (const xx of [left+.09,left+.75]) for (const z of [-5.43,-3.65])
+      box(g,[xx,y+.18,z],[.07,.36,.07],timber)
+    box(g,[x,y+.39,-4.55],[.79,.1,1.98],timber)
+    box(g,[x,y+.49,-4.55],[.76,.12,1.90],'#bcb298')
+    box(g,[x,y+.6,-5.25],[.58,.12,.36],'#ded3bc')
+    box(g,[x,y+.58,-4.21],[.78,.07,1.24],level===3?'#696f75':left< -11?'#986157':'#56796f')
+  }
   box(g,[right-.24,y+.81,-5.37],[.44,1.62,.65],timber)
   for (let i=0;i<4;i++) {
     box(g,[right-.467,y+.2+i*.4,-5.37],[.023,.383,.61],timber)

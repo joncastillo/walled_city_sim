@@ -8,7 +8,7 @@ import { transfer } from './households'
 import { bowl, television } from './dining'
 import { washBucket } from '../washroom'
 
-function posters(g:T.Group) {
+export function posters(g:T.Group,x=-10.34,z=-.669) {
   for(let i=0;i<2;i++){
     const map=canvasMap(256,352,c=>{
       c.fillStyle='#d4b98a'
@@ -33,7 +33,7 @@ function posters(g:T.Group) {
       for(let j=0;j<2800;j++) c.fillRect(r()*256,r()*352,1,1)
     })
     const sheet=new T.Mesh(new T.PlaneGeometry(.43,.59),new T.MeshLambertMaterial({map}))
-    sheet.position.set(-10.34+i*.46,1.51-i*.11,-.669)
+    sheet.position.set(x+i*.46,1.51-i*.11,z)
     sheet.rotation.z=.057-i*.089
     g.add(sheet)
     box(g,[-10.34+i*.46,1.80-i*.11,-.665],[.08,.029,.004],'#cabc91')

@@ -1,4 +1,6 @@
 import { joinedHome } from './joined-home'
+import { fourthRoom, vinyl } from './fourth-room'
+import { wallFinish } from '../../../../../materials/wall-finish'
 import { bunkScreen, compactKitchen } from './third-floor'
 import { quilt, wallCalendar } from './flat-fabric'
 import { cagedWindow, sleepingBay } from './sleeping-bay'
@@ -10,7 +12,7 @@ import { box, rod, glow, light as lamp } from '../../../../../engine/objects'
 import { firstY, hall, partition } from './plan'
 import { thirdDivider, corridorEdge, household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
-export function households(g: T.Group, floor: T.Material, plaster: T.Material, scene:T.Scene) {
+export function households(g: T.Group, floor: T.Material, base: T.Material, scene:T.Scene) {
   const middle = (rowStart+rowEnd)/2
   const slabStart = hall[1]
   const depth = roomBack-slabStart
@@ -18,6 +20,8 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
   const light = glow('#fff1cc', 1.6)
   for (let i=0; i<5; i++) {
     const y = firstY+i*pitch
+    const plaster=i<2 ? base : wallFinish('paint',66+i,['#d4d5b8','#bfd1c6','#e1d3b2'][i-2],.22)
+    const finish=i<2 ? floor : vinyl(i)
     if (i) {
       box(g,[middle,y-.073,-1.1],[roomWidth*2,.146,2],floor)
       box(g,[middle,y+2.48,-1.1],[roomWidth*2,.16,2],plaster)
@@ -26,7 +30,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
         box(g,[(left+right)/2,y+1.2,hall[0]-.07],[right-left,2.4,.14],plaster)
       if (i===2) box(g,[rowEnd+.07,y+1.2,-1.1],[.14,2.4,2],plaster)
     }
-    box(g,[middle,y-.08,(roomBack+slabStart)/2],[roomWidth*2,.16,depth],floor)
+    box(g,[middle,y-.08,(roomBack+slabStart)/2],[roomWidth*2,.16,depth],finish)
     box(g,[middle,y+2.48,(roomBack+slabStart)/2],[roomWidth*2,.16,depth],plaster)
     if(i<2) box(g,[middle,y+1.2,roomBack+.07],[roomWidth*2,2.4,.14],plaster)
     const bays = i<2 ? [0,1] : [0,1,2]
@@ -59,7 +63,8 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
         lamp(scene,[x,y+2.22,1.77],i?'#ffb974':'#e6f6eb',i?3.6:3,3.65)
         continue
       }
-      sleepingBay(g,room,i+bay,wood)
+      sleepingBay(g,room,i+bay,wood,i===3)
+      if(i===3) fourthRoom(g,room,bay,wood)
       if(i!==2 || bay!==0) wallCalendar(g,room,i*3+bay)
       cagedWindow(g,room,i*3+bay,plaster)
       if(!room.privatePan){
@@ -78,7 +83,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
         box(g,[bed,y+lift,2.21],[.69,.07,1.94],wood)
         box(g,[bed,y+lift+.078,2.21],[.68,.085,1.9],'#cbbfa5')
         box(g,[bed,y+lift+.16,2.93],[.61,.08,.33],'#e4d6ba')
-        quilt(g,bed,y+lift+.133,i+2*bay+Math.floor(lift),i===2)
+        quilt(g,bed,y+lift+.133,i+2*bay+Math.floor(lift),i===2 || i===3)
       }
       if (bunk && !(i===2 && bay===0)) for (const h of [.67,.95,1.23,1.76])
         rod(g,[bed-.32,y+h,1.24],[bed+.32,y+h,1.24],.013,wood,7)

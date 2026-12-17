@@ -1,30 +1,12 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { crt } from '../../../../../components/household/crt'
 import { box, paint, rod, wire } from '../../../../../engine/objects'
 
 export function television(g: T.Group, y: number) {
-  const tv = new T.Group()
+  const tv = crt()
   tv.position.set(-8.19, y, -4.42)
   tv.rotation.y = -1.32
   g.add(tv)
-  const black = '#211f1e'
-  const silver = '#999588'
-  box(tv, [0, 0.024, 0], [0.48, 0.048, 0.29], black)
-  box(tv, [0, 0.228, -0.04], [0.5, 0.36, 0.306], '#48332b')
-  box(tv, [0, 0.23, 0.125], [0.52, 0.378, 0.06], black)
-  box(tv, [-0.052, 0.23, 0.16], [0.391, 0.326, 0.014], silver)
-  const glass = new T.Mesh(
-    new RoundedBoxGeometry(0.376, 0.31, 0.112, 4, 0.054),
-    new T.MeshStandardMaterial({ color: '#39484a', roughness: 0.19 }),
-  )
-  glass.position.set(-0.052, 0.23, 0.138)
-  tv.add(glass)
-  for (const h of [0.27, 0.355]) {
-    rod(tv, [0.2, h, 0.155], [0.2, h, 0.177], 0.034, silver, 20)
-    box(tv, [0.2, h, 0.181], [0.01, 0.053, 0.009], black).rotation.z = h * 11
-  }
-  for (let i = 0; i < 11; i++) box(tv, [0.2, 0.074 + i * 0.013, 0.157], [0.076, 0.004, 0.004], silver)
-  for (let i = 0; i < 15; i++) box(tv, [0.252, 0.324, 0.06 - i * 0.014], [0.004, 0.093, 0.006], black)
   wire(
     g,
     [

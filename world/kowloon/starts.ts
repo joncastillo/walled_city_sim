@@ -8,7 +8,8 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
-  fourth: { x:-9.12,z:-2.99,y:loftY,yaw:.17 },
+  renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
+  fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
   overlook: { x:-23.05,y:roof.y,z:-5.19,yaw:.076,pitch:.36 },
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },

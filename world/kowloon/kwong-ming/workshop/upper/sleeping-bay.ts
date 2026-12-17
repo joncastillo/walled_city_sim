@@ -21,12 +21,12 @@ const stripe=new T.MeshLambertMaterial({map:canvasMap(128,256,c=>{
   }
 })})
 
-export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material) {
+export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material, openShelf=false) {
   const {x,y,bed,side,privatePan}=room
   const center=x+side*.41
   box(g,[x+side*.69,y+.989,roomFront+.46],[.038,1.977,.89],wood)
   rod(g,[x+side*.69,y+.94,.096],[x+side*.61,y+.94,.096],.022,'#967146')
-  for(const h of [.11,.49,.86,1.31,1.73]){
+  if(!openShelf) for(const h of [.11,.49,.86,1.31,1.73]){
     box(g,[bed,y+h,.739],[.67,.044,.85],wood)
     for(let j=0;j<3;j++){
       const z=.487+j*.259
@@ -36,7 +36,7 @@ export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material) {
       } else box(g,[bed,y+h+.152,z],[.57,.26,.234],['#785942','#977455','#6a6958'][(id+j)%3])
     }
   }
-  for(const dz of [.31,1.168]) box(g,[bed,y+.89,dz],[.672,1.78,.027],wood)
+  for(const dz of [.31,1.168]) box(g,[bed,y+(openShelf?.978:.89),dz],[.672,openShelf?1.956:1.78,.027],wood)
   if(!privatePan) {
     box(g,[center,y+.49,3.87],[.63,.98,.89],wood)
     for(let i=0;i<4;i++)

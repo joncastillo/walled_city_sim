@@ -34,6 +34,7 @@ export function quilt(g:T.Group,x:number,y:number,id:number,rumpled=false) {
   cover.position.set(x,y,1.88)
   cover.rotation.x=-Math.PI/2
   g.add(cover)
+  return cover
 }
 
 const calendar=new T.MeshLambertMaterial({map:canvasMap(256,360,c=>{

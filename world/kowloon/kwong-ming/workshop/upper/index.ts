@@ -1,3 +1,4 @@
+import { vinyl } from './fourth-room'
 import { rearRooms } from './rear-plan'
 import { furnishRear } from './rear-furniture'
 import { pitch, rowStart, rowEnd, sharedLevels } from './households'
@@ -24,7 +25,7 @@ import { glazing } from './glazing'
 import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
-  const plaster = wallFinish('plaster', 65, '#eab9b0')
+  const plaster = wallFinish('paint',65,'#ddd5bc',.19)
   const flatTile = worn('tile', 29)
   const laundryTile = worn('tile', 77)
   const iron = aged('#536258')
@@ -91,7 +92,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     const y = firstY+level*pitch, top = y+2.4
     const left = level===3 ? flat[0] : extension[0]
     const back = flat[2], front = hall[0]-partition
-    volume([left,flat[1],back,hall[0]],y-.15,y,concrete)
+    volume([left,flat[1],back,hall[0]],y-.15,y,level ? vinyl(level) : concrete)
     volume([left,flat[1],back,front],top,top+.13,plaster)
     if (level!==3) volume([left-partition,left,back,front],y,top,plaster)
     volume([flat[1],flat[1]+partition,back,front],y,top,plaster)
