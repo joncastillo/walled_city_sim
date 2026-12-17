@@ -1,43 +1,100 @@
 import * as T from 'three'
-import { glow, rod, wire, type XYZ } from '../../../../engine/objects'
+import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
+import { trunkX, trunkY } from './end-runs'
 
-export function neon(text: string, width: number, height: number, jade: boolean) {
-  const sign = new T.Group()
-  const color = jade ? '#33f7c1' : '#ff3823'
-  const face = canvasMap(384, 1152, c => {
-    c.fillStyle = jade ? '#0d2321' : '#2e1011'
+function lettering(text: string, jade: boolean) {
+  const r = random(jade ? 271 : 938)
+  const map = canvasMap(384, 1152, c => {
+    c.fillStyle = jade ? '#24453b' : '#321311'
     c.fillRect(0, 0, 384, 1152)
-    c.font = '230px "Microsoft JhengHei", "PingFang TC", sans-serif'
+    if (jade) {
+      for (const x of [103, 277]) {
+        c.save()
+        c.translate(x, x === 103 ? 543 : 607)
+        c.scale(1, 3.8)
+        const wash = c.createRadialGradient(0, 0, 10, 0, 0, 195)
+        wash.addColorStop(0, '#66d5ad')
+        wash.addColorStop(0.73, '#47b68e9a')
+        wash.addColorStop(1, '#267e6100')
+        c.fillStyle = wash
+        c.fillRect(-195, -195, 390, 390)
+        c.restore()
+      }
+      c.strokeStyle = '#123c31'
+      c.lineWidth = 6
+      c.strokeRect(19, 22, 346, 1108)
+    }
+    c.font = (jade ? 'bold ' : '') + '226px "Microsoft JhengHei", "PingFang TC", sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineJoin = 'round'
     for (const [i, letter] of Array.from(text).entries()) {
       const y = 65 + (i + .5) * 1022 / text.length
-      c.shadowColor = color
-      for (const blur of [58, 18, 4]) {
-        c.shadowBlur = blur
-        c.fillStyle = blur === 4 ? (jade ? '#baffdf' : '#ffc59b') : color
+      if (jade) {
+        c.fillStyle = '#10322e'
         c.fillText(letter, 192, y)
+      } else {
+        c.shadowColor = '#ff1f09'
+        for (const blur of [52, 16, 4]) {
+          c.shadowBlur = blur
+          c.fillStyle = blur === 4 ? '#ffd2a1' : '#ff4020'
+          c.fillText(letter, 192, y)
+        }
       }
     }
+    c.shadowBlur = 0
+    for (let i = 0; i < 4000; i++) {
+      c.fillStyle = i % 4 ? '#251b1636' : '#ffc4841a'
+      c.fillRect(384 * r(), 1152 * r(), 1 + r() * 2, r() * 9)
+    }
   })
-  const material = new T.MeshBasicMaterial({ map: face, color: new T.Color(2.4,2.4,2.4) })
-  const tube = glow(color, 4)
-  const w = width / 2 - .023
-  const h = height / 2 - .028
+  return new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(jade ? 1.85 : 2.4) })
+}
+
+export function neon(text: string, width: number, height: number, jade: boolean) {
+  const sign = new T.Group()
+  const wall = jade ? 1 : -1
+  const steel = aged('#574e43')
+  const frame = aged(jade ? '#486359' : '#792e23')
+  const w = width / 2, h = height / 2
+  const edge = wall * (w + .015)
+  const feedX = wall * (trunkX - 1.086)
+  const feedY = h + trunkY - 2.83
+  const socket = h - .27
+  box(sign, [edge, socket, 0], [.052, .106, .082], steel)
+  wire(sign, [[edge, socket, 0], [feedX, socket - .036, .033],
+    [feedX, socket + .035, .076], [feedX, feedY, .09]], .011, '#28221d')
+  rod(sign, [feedX, feedY, .067], [feedX, feedY, .113], .041, steel)
+  rod(sign, [edge, h - .42, 0], [wall * .414, h - .09, 0], .019, steel)
+  box(sign, [wall * .405, h - .11, 0], [.032, .19, .105], steel)
+
+  const material = lettering(text, jade)
+  const tube = glow('#ff4324', 4)
   for (const side of [-1, 1]) {
     const panel = new T.Mesh(new T.PlaneGeometry(width, height), material)
     panel.rotation.y = side < 0 ? Math.PI : 0
     panel.position.z = side * .064
     sign.add(panel)
-    const z = side * .088
+    const z = side * .098
     for (const end of [-1, 1]) {
-      const points: XYZ[] = [[end*w,-h+.029,z],[end*w,0,z],[end*w,h-.029,z]]
-      wire(sign, points, .007, tube)
-      rod(sign, [-w+.024,h*end,z],[w-.024,h*end,z],.007,tube)
-      for (const y of [-h+.08,0,h-.08])
-        rod(sign,[end*w,y,side*.064],[end*w,y,z],.009,'#352d25')
+      box(sign, [end * (w + .008), 0, side * .068], [.02, height + .018, .016], frame)
+      box(sign, [0, end * (h + .004), side * .068], [width - .011, .02, .016], frame)
+      for (const y of [-h + .047, 0, h - .047])
+        rod(sign, [end * (w + .008), y, side * .076], [end * (w + .008), y, side * .081], .006, steel, 6)
+      if (jade) continue
+      const x = end * (w - .025)
+      const top = h - .029
+      for (const y of [-top + .075, 0, top - .075])
+        rod(sign, [x, y, side * .064], [x, y, z], .009, '#46342e')
+      for (const dir of [-1, 1]) {
+        const y = dir * top
+        wire(sign, [[end * .015, y, side * .064], [end * .024, y, z],
+          [x - end * .043, y, z], [x - end * .009, y - dir * .007, z],
+          [x, y - dir * .045, z]], .007, tube)
+      }
+      rod(sign, [x, -top + .045, z], [x, top - .045, z], .007, tube)
     }
   }
   return sign
