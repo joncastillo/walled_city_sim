@@ -106,8 +106,11 @@ export async function explore(
     let distance = 0
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
     const reach = T.MathUtils.lerp(2.65, .68, lookingUp)
-    while (distance < reach && openAt(pos.x + behind.x * distance, pos.z + behind.z * distance, 0.095, pos.y))
-      distance += 0.045
+    while (distance < reach) {
+      const next = Math.min(reach, distance + .045)
+      if (!openAt(pos.x + behind.x * next, pos.z + behind.z * next, .14, pos.y)) break
+      distance = next
+    }
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
     const cameraFloor = elevation(camera.position.x, camera.position.z, pos.y)

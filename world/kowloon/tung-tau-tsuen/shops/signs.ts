@@ -92,9 +92,9 @@ export function frontageSigns(g: T.Group) {
       back.rotation.y = Math.PI
       sign.add(back)
       for (const dy of [-h * 0.36, h * 0.36]) {
-        const length = -z - w / 2
+        const length = .65 - z - w / 2
         if (length > 0)
-          box(g, [x, y + dy, -length / 2], [0.045, 0.045, length], frame)
+          box(g, [x, y + dy, .65 - length / 2], [0.045, 0.045, length], frame)
       }
     }
   }

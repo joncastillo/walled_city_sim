@@ -2,6 +2,7 @@ import * as T from 'three'
 import { balcony } from '../../../../components/architecture/balcony'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { worn } from '../../../../materials/surfaces'
 import { gateHalfWidth, road } from './plan'
 import { dentalWindow } from './dentist'
@@ -14,7 +15,7 @@ const awningSheet = new T.MeshStandardMaterial({
 
 export function frontage(g: T.Group) {
   const lime = worn('plaster', 14)
-  const tile = worn('tile', 61)
+  const cement = wallFinish('cement', 61, '#a19b8c')
   const shutter = worn('shutter', 35)
   const metal = aged('#5e5849')
   const tube = glow('#ffe2ae', 1.9)
@@ -25,7 +26,7 @@ export function frontage(g: T.Group) {
     for (let bay = 0; bay < 5; bay++) {
       const i = bay + (side === 1 ? 5 : 0)
       const x = side * (gateHalfWidth + (bay + 0.5) * bayWidth)
-      const finish = i % 4 === 2 ? tile : lime
+      const finish = i % 4 === 2 ? lime : cement
       const face = [0.09, 0.01, 0.23, 0.12, 0.26][bay]
       const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
       const closed = i === 3 || i === 8
@@ -45,6 +46,10 @@ export function frontage(g: T.Group) {
         sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, lower ? beam + 0.10 : beam + 3.42,
           lower ? -1.12 - r() * 0.21 : -0.82, lower ? 0.72 : 0.93, true)
       }
+      sign(12 + (i + 2) % 6, x + 1.17, beam + 5.14 + (i % 3) * .67, -1.31, 1.27, true)
+      sign(18 + (i + 1) % 6, x - .2, beam + 2.75, -1.17, 1.16, false)
+      for (const dx of [-.94, .54])
+        rod(g, [x + dx, beam + 2.93, -1.15], [x + dx, beam + 3.29, .62], .023, metal)
       if (i % 4 !== 0)
         canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i)
 
@@ -66,6 +71,14 @@ export function frontage(g: T.Group) {
         }
       }
       const roof = beam + storeys * 2.72
+      const back = 5.2 + bay * .13
+      const front = face + .413 + i * .001
+      box(g, [x, (beam + roof) / 2, (front + back) / 2],
+        [bayWidth + .018, roof - beam - .02, back - front], finish)
+      box(g, [x, (beam + 2.48) / 2, 2.261], [bayWidth - .019, beam - 2.44, 4.08], finish)
+      for (const s of [-1, 1])
+        box(g, [x + s * (bayWidth / 2 - .083), 1.24, 2.23], [.157, 2.494, 4.32], finish)
+      box(g, [x, 1.24, 3.92], [bayWidth - .034, 2.5, .24], finish)
       box(g, [x - bayWidth * 0.18, roof + 0.20, face + 0.31],
         [1.03 + r() * 0.48, 0.4, 1.02], wallColors[i % 5])
       if (i % 3 !== 2) {
@@ -81,7 +94,20 @@ export function frontage(g: T.Group) {
     }
   }
   box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime)
+  for (const side of [-1, 1]) {
+    box(g, [side * (road.east + .06), 8.62, 3.2], [.24, 17.28, 6.3], cement)
+    box(g, [side * 11, -.09, 2.3], [20, .16, 4.6], cement)
+  }
   box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], lime)
+  box(g, [0, 6.37, .94], [2.31, 5.77, .84], cement)
+  for (const side of [-1, 1]) {
+    const h = side === 1 ? 16.6 : 19.3
+    box(g, [side * 1.94, (h + 8) / 2, 2.18], [1.31, h - 8, 3.16], cement)
+    for (let y = 14.7; y < h; y += 2.72) {
+      box(g, [side * 1.94, y, .576], [.82, 1.19, .058], '#404641')
+      box(g, [side * 1.94, y - .63, .53], [.94, .08, .17], cement)
+    }
+  }
   for (const x of [-0.48, 0.48]) {
     box(g, [x, 5.13, 0.15], [0.65, 1.31, 0.07], '#3e4037')
     box(g, [x, 5.14, 0.098], [0.052, 1.23, 0.048], metal)
