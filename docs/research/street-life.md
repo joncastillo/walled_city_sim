@@ -22,6 +22,20 @@
   food manufacture; the M+ archive provides context beyond still photos.
   https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/
 
+- A former resident recalls attending Lok Sin Tong Primary School on Lung
+  Kong Road and playing table tennis after school at a youth centre on
+  Lo Yan Street. This supports schoolchildren living inside. Independent
+  student rentals remain unverified.
+  https://www.thenewslens.com/article/98486
+- A 2017 interview describes a purchased flat in Tung Sing Building by
+  Lung Shing Road, about 400 sq ft with two bedrooms, dining room, kitchen
+  and toilet. The family's earlier rented room was in Wan Chai.
+  https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=5
+
+Check bicycle shops and butcher stalls against addresses and adjacent
+frontages before placement. Separate meat retail from processing. Check
+clearance, drainage and ventilation without assuming historical zoning.
+
 None of these sources places a dentist, brothel or specific stall on Kwong
 Ming. Treat any such placement as fictional until an address is verified
 against a dated plan or original testimony. Avoid inferring activity from a
