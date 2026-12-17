@@ -6,9 +6,9 @@ export const neonEnabled = new URLSearchParams(location.search).get('neon') !== 
 
 export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
   const lamps: [number, number, number][] = [
-    [0.64, 4.6, 1.32],
-    [-0.58, -0.32, 1.8],
-    [0.76, -6.3, .95],
+    [0.64, 5.02, 1.32],
+    [-0.58, -1.22, 1.8],
+    [0.76, -6.96, .95],
     [-0.86, -8.4, 2.25],
   ]
   for (const [x, z, power] of lamps) {

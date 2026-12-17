@@ -41,22 +41,22 @@ export function wiring(g: T.Group, r: () => number) {
   for (let i = 0; i < 12; i++) {
     const z = 7.8 - i * 1.7
     box(g, [0, 3.14, z], [3.1, 0.2, 0.15], steel)
-    const y = 2.68 - (i % 4) * 0.055
+    const y = 2.696 - (i % 4) * .013
     for (let k = 0; k < 4; k++) {
       const start = z + k * 0.038
       const end = z + r() * 0.36
       const mid = y + k * 0.025
       wire(g, [[-trunkX, trunkY, start], [-0.81, mid + r() * 0.065, start + r() * 0.15],
-        [0.5, mid - r() * 0.09, end - 0.12], [trunkX, trunkY, end]],
+        [0.5, mid - r() * .035, end - 0.12], [trunkX, trunkY, end]],
         0.009 + 0.009 * r(), jackets[(i + k) % jackets.length])
     }
   }
   for (let i = 0; i < 17; i++) {
     const x = supports[i % 4] + (Math.floor(i / 4) - 2) * 0.032
-    const sag = 0.08 + r() * 0.16
+    const sag = .025 + r() * .025
     const points: XYZ[] = []
     for (let j = 0; j <= 16; j++) {
-      const offset = j % 2 ? sag + r() * 0.09 : 0
+      const offset = j % 2 ? sag + r() * .012 : 0
       const drift = (r() - 0.5) * (j % 2 ? 0.069 : 0.005)
       points.push([x + drift, 2.642 - offset, 8 - j * span / 2])
     }

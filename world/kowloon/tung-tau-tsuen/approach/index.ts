@@ -14,8 +14,8 @@ import { debris } from './debris'
 
 export function approach(shell: T.Group, scene: T.Scene) {
   const r = random(432)
-  const plaster = wallFinish('plaster', 207, '#ada99e')
-  const tiles = worn('tile', 60)
+  const plaster = wallFinish('cement', 207, '#978b7b',1.2)
+  const tiles = wallFinish('cement', 60, '#817c6d',1.34)
   const steel = aged('#60645f')
   const rust = aged('#7a563d')
   const shutter = worn('shutter', 70)
@@ -46,9 +46,9 @@ export function approach(shell: T.Group, scene: T.Scene) {
       uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
     upperFaces(g, length, i, plaster, steel)
     for (let k = 0; k < 9; k++) {
-      const x = -0.99 + 0.13 * k
-      const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
-      const radius = 0.023 + r() * 0.035
+      const x = -1.004 + .116 * (k%5) + .026*Math.floor(k/5)
+      const h = 1.973 + .027*(k%3) + .178*Math.floor(k/5)
+      const radius = .017 + r() * .029
       const metal = k % 3 ? steel : rust
       let start = 0
       let firstJoint = -0.52
@@ -72,6 +72,13 @@ export function approach(shell: T.Group, scene: T.Scene) {
       for (let z = firstJoint; z > -length; z -= 2.34)
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
+    for(let j=0;j<7;j++) {
+      const x=-.91+j*.058, y=2.32+.034*(j%3)
+      const route: [number,number,number][] = []
+      for (let k=0;k<=12;k++)
+        route.push([x+.022*Math.sin(k*2.6),y-(k%2)*(.044+.018*j),-length*k/12])
+      wire(g,route,.009+.002*(j%3),j%2?'#352b23':'#1e2120')
+    }
     for (const side of [-1, 1]) {
       const count = Math.ceil(length / (2.1 + r()))
       const span = length / count
@@ -91,8 +98,9 @@ export function approach(shell: T.Group, scene: T.Scene) {
             rod(g, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel)
         }
         const p = z + span * 0.4
+        if (side>0 && j%3!==2) continue
         rod(g, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
-        wire(g, [[x, 2.41, p], [x * 0.54, 1.99 + r() * 0.26, p - 0.1], [0, 2.18, p - 0.24]], 0.013)
+        wire(g, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013)
       }
     }
     const z = -0.59 * length

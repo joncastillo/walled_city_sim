@@ -44,7 +44,7 @@ try {
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
-  for (const name of ['alley', 'stock', 'noodles', 'provisions', 'meters', 'bar', 'metal', 'kitchen', 'sealedInside', 'sealedHall', 'loft', 'ladder', 'trades', 'shared', 'delivery', 'water', 'flats', 'sweep', 'storage', 'salon', 'steps', 'skyline', 'northSky', 'traffic', 'road', 'lips', 'transom', 'bicycles', 'grocer', 'clinic', 'herbs', 'roadUp', 'roadEdge', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
+  for (const name of ['alley', 'stock', 'noodles', 'provisions', 'meters', 'bar', 'metal', 'kitchen', 'sealedInside', 'sealedHall', 'loft', 'ladder', 'trades', 'shared', 'delivery', 'water', 'flats', 'sweep', 'storage', 'salon', 'steps', 'skyline', 'northSky', 'traffic', 'road', 'lips', 'transom', 'bicycles', 'grocer', 'clinic', 'herbs', 'roadUp', 'roadEdge', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'boards', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
     if (!wants(name) && !(only === 'bedside' && name === 'home')
         && !(only === 'barber' && name === 'salon')) continue
     await page.goto(url + '?start=' + name + (name === 'transom' ? '&gate=closed' : ''))
