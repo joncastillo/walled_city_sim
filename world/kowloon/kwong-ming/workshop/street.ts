@@ -18,6 +18,8 @@ import { fixtures } from './plan'
 
 export function street(scene: T.Scene, low: boolean) {
   const shell = new T.Group()
+  // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
+  box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410')
   const r = random(44),
     iron = '#353b35',
     rust = '#6a3f2b'

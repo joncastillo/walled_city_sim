@@ -14,7 +14,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     const south = at.z === laneStart
     const sign = south ? 1 : -1
     const far = at.z + sign * halfWidth
-    box(shell, [0, south ? -0.04 : -0.045, at.z], [2 * street.west, 0.08, 2 * halfWidth], floor)
+    box(shell, [0, -0.04, at.z], [2 * street.west, 0.08, 2 * halfWidth], floor)
     box(shell, [0, 3.25, at.z], [2 * street.west, 0.14, 2 * halfWidth], wall)
     for (const s of [-1, 1]) {
       box(shell, [5.25 * s, 1.6, at.z - sign * (halfWidth + wallDepth / 2)], [7.5, 3.2, wallDepth], wall)
@@ -35,7 +35,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
   const continuation = floor.clone()
   continuation.map = floor.map!.clone()
   continuation.map.repeat.set(1, run / 3)
-  box(shell, [0, -0.045, mid], [3, 0.08, run], continuation)
+  box(shell, [0, -0.04, mid], [3, 0.08, run], continuation)
   for (const s of [-1, 1]) box(shell, [s * 1.6, 1.6, mid], [0.2, 3.2, run], wall)
   box(shell, [0, 1.6, northExit - run - 0.1], [3, 3.2, 0.2], metal)
 }

@@ -49,11 +49,13 @@ export function daylight(scene: T.Scene, low: boolean) {
   scene.add(sun, sun.target)
   light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   const sky = scene.background as T.Color
+  const interior = new T.Color('#101415')
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
     const approach = T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
+    sky.lerp(interior, 1 - approach)
     sun.intensity = open * (summer ? 2 + summer : 1.23 - wet)
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)

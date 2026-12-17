@@ -24,7 +24,7 @@ export function home(group: T.Group, scene: T.Scene) {
   rod(group, [1.76, 1, front - 0.17], [1.76, 1, front - 0.33], 0.048, '#ddae58')
   const floor = worn('tile', 32)
   floor.map!.repeat.y = 2
-  box(group, [0, -0.055, (front + back) / 2], [4, 0.1, back - front], floor)
+  box(group, [0, -0.05, (front + back) / 2], [4, 0.1, back - front], floor)
   box(group, [0, 3.14, (front + back) / 2], [4, 0.1, back - front], frame)
   if (joined) {
     wall(-2, gap.left, partition)
