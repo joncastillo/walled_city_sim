@@ -34,6 +34,21 @@ export function loose(g: T.Object3D, anchors: (r: () => number, i: number) => XY
   }
 }
 
+// Thin pipes and wires thrown across a lane at every angle. Runs between walls at +-half.
+export function thicket(g: T.Object3D, z: number, reach: number, half: number, pipes: T.Material[], count: number, r: () => number, low = 2.6) {
+  const side = () => (r() < .5 ? -1 : 1) * half
+  for (let n = 0; n < count; n++) {
+    const a = new T.Vector3(side(), low + r() * .62, z + (r() - .5) * reach)
+    const b = new T.Vector3(r() < .72 ? -a.x : a.x * (.2 + r() * .5), low + .03 + r() * .62, z + (r() - .5) * reach * 1.9)
+    const bend = a.clone().lerp(b, .3 + r() * .4)
+    bend.y = Math.max(low - .04, bend.y - r() * .07)
+    const path = new T.CatmullRomCurve3([a, a.clone().lerp(bend, .55), bend, bend.clone().lerp(b, .5), b], false, 'centripetal')
+    g.add(new T.Mesh(new T.TubeGeometry(path, 10, .007 + r() ** 2 * .02, 6), pipes[n % pipes.length]))
+  }
+  loose(g, () => [(r() - .5) * 2 * half, low + r() * .6, z + (r() - .5) * reach * 1.4], 7,
+    { count: count * 2, sag: .12, lowest: () => low - .16 }, r)
+}
+
 // A bundle that slumps down a wall and coils on the floor. Out points away from the wall.
 export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, number], count: number, r: () => number) {
   const along = [-out[1], out[0]]

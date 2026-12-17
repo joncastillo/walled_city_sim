@@ -3,8 +3,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export type XYZ = [number, number, number]
 const paints = new Map<string, T.Material>()
+// Shared wear for every plain color. materials/painted.ts supplies the picture.
+export const grime = new T.Texture()
+const wear = .8
 export function paint(color: string) {
-  if (!paints.has(color)) paints.set(color, new T.MeshLambertMaterial({ color }))
+  if (!paints.has(color)) paints.set(color, new T.MeshLambertMaterial({ color, map: grime }))
   return paints.get(color)!
 }
 export const glow = (color: string, intensity = 1) =>
@@ -18,19 +21,46 @@ function mesh(parent: T.Object3D, geometry: T.BufferGeometry, finish: Finish, po
   return m
 }
 export function box(p: T.Object3D, position: XYZ, size: XYZ, material: Finish) {
-  return mesh(p, new T.BoxGeometry(...size), material, position)
+  const geometry = new T.BoxGeometry(...size)
+  const tile = grain(material)
+  if (tile) alongGrain(geometry, position, size, tile)
+  return mesh(p, geometry, material, position)
+}
+const grain = (finish: Finish): number => typeof finish === 'string' ? wear : finish.userData.grain
+// Wrap a round length at true scale, with its streaks along the run.
+function aroundGrain(geometry: T.BufferGeometry, radius: number, length: number, tile: number, tube = false) {
+  const { uv } = geometry.attributes
+  const turns = Math.max(1, Math.round(2 * Math.PI * radius / tile * 4)) / 4, shift = Math.abs(Math.sin(length * 97 + radius * 31))
+  for (let i = 0; i < uv.count; i++) {
+    const [along, around] = tube ? [uv.getX(i), uv.getY(i)] : [uv.getY(i), uv.getX(i)]
+    uv.setXY(i, along * length / tile + shift, around * turns + shift * 3)
+  }
+}
+// Lay a tile of the given width in metres along each face's longer side.
+function alongGrain(geometry: T.BoxGeometry, at: XYZ, size: XYZ, tile: number) {
+  const { position, normal, uv } = geometry.attributes
+  const shift = Math.abs(Math.sin(at[0] * 7 + at[1] * 13 + at[2] * 29))
+  for (let i = 0; i < uv.count; i++) {
+    const face = [normal.getX(i), normal.getY(i), normal.getZ(i)].findIndex(v => Math.abs(v) > .5)
+    const [long, short] = [0, 1, 2].filter(axis => axis !== face).sort((a, b) => size[b] - size[a])
+    const point = [position.getX(i), position.getY(i), position.getZ(i)]
+    uv.setXY(i, point[long] / tile + shift, point[short] / tile + shift * 3)
+  }
 }
 export function rod(p: T.Object3D, from: XYZ, to: XYZ, radius: number, material: Finish, sides = 10) {
   const a = new T.Vector3(...from),
     b = new T.Vector3(...to)
   const geo = new T.CylinderGeometry(radius, radius, a.distanceTo(b), sides)
+  if (grain(material)) aroundGrain(geo, radius, a.distanceTo(b), grain(material))
   const m = mesh(p, geo, material, a.clone().lerp(b, 0.5).toArray())
   m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize())
   return m
 }
 export function wire(p: T.Object3D, points: XYZ[], radius = 0.012, color: Finish = '#201e1a') {
   const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)))
-  return mesh(p, new T.TubeGeometry(path, points.length * 6, radius, 6), color, [0, 0, 0])
+  const geometry = new T.TubeGeometry(path, points.length * 6, radius, 6)
+  if (grain(color)) aroundGrain(geometry, radius, path.getLength(), grain(color), true)
+  return mesh(p, geometry, color, [0, 0, 0])
 }
 export function light(p: T.Object3D, pos: XYZ, color: string, power: number, range: number) {
   const l = new T.PointLight(color, power, range, 1.65)
@@ -45,7 +75,7 @@ export function random(seed: number) {
 // Only pass stationary geometry. Bake local transforms and batch by material.
 export function batch(group: T.Group, spatial = false) {
   const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[]}>()
-  const vertexPaint = new T.MeshLambertMaterial({vertexColors:true})
+  const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
   group.traverse((obj) => {
@@ -57,7 +87,7 @@ export function batch(group: T.Group, spatial = false) {
       geo.computeBoundingBox()
       geo.boundingBox.getCenter(center)
       cell = center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes'
-      if (mat instanceof T.MeshLambertMaterial && !mat.map && !mat.lightMap && !mat.transparent && !mat.vertexColors &&
+      if (mat instanceof T.MeshLambertMaterial && mat.map === grime && geo.attributes.uv && !mat.lightMap && !mat.transparent && !mat.vertexColors &&
           mat.side === T.FrontSide && !mat.emissive.getHex() && !geo.attributes.color) {
         const colors = new Float32Array(geo.attributes.position.count*3)
         for (let i=0; i<colors.length; i+=3) mat.color.toArray(colors,i)

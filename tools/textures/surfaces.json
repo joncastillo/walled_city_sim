@@ -1,0 +1,89 @@
+{
+  "gate": {
+    "scan": "materials/painted/painted-gate-color.webp",
+    "photo": "photo2.jpg",
+    "patch": [
+      62,
+      260,
+      104,
+      640
+    ],
+    "light": 0.3,
+    "strength": 0.62,
+    "depth": 5,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Old steel gate sheet in a damp Hong Kong alley, dark oxblood and chocolate brown rust, thin remains of dirty grey green paint flaking off, long horizontal streaks of rust water, greasy grime, scratches, pitted corrosion, sharp macro detail"
+  },
+  "iron": {
+    "scan": "materials/painted/painted-gate-color.webp",
+    "photo": "photo3.jpg",
+    "patch": [
+      688,
+      70,
+      712,
+      300
+    ],
+    "light": 0.27,
+    "strength": 0.72,
+    "depth": 6,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Cast iron waste pipe surface, dark reddish brown corrosion, thick lumpy old paint layers peeling, blistered scale, damp dark stains running horizontally, dust and grease, sharp macro detail"
+  },
+  "teal": {
+    "scan": "materials/painted/painted-gate-color.webp",
+    "photo": "photo3.jpg",
+    "patch": [
+      388,
+      190,
+      436,
+      380
+    ],
+    "light": 0.33,
+    "strength": 0.55,
+    "depth": 4,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Plain flat steel sheet painted dull dark blue green, many coats of paint, worn and chipped along scratches to brown rust, grimy smears, horizontal dirt streaks. One continuous flat sheet with no panels, rivets, bolts, latches or seams",
+    "seed": 21
+  },
+  "plaster": {
+    "scan": "public/surfaces/peeling_painted_wall/1k/Diffuse.jpg",
+    "photo": "photo2.jpg",
+    "patch": [
+      560,
+      425,
+      640,
+      570
+    ],
+    "light": 0.58,
+    "strength": 0.6,
+    "depth": 6,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Old alley wall of ochre and cream limewash over cement render, large peeling flakes exposing grey cement, brown water stains, black mould, cracks, 1980s Hong Kong, sharp detail"
+  },
+  "roof": {
+    "scan": "materials/painted/painted-gate-color.webp",
+    "photo": "photo.jpg",
+    "patch": [
+      290,
+      195,
+      430,
+      255
+    ],
+    "light": 0.38,
+    "strength": 0.6,
+    "depth": 4,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Scrap galvanised roofing metal surface without ridges, dull zinc grey with orange brown rust blooms, dust, tar drips, white mineral stains, sharp macro detail"
+  },
+  "grime": {
+    "scan": "materials/painted/painted-plaster-color.webp",
+    "photo": "photo2.jpg",
+    "patch": [
+      560,
+      425,
+      640,
+      570
+    ],
+    "light": 0.7,
+    "strength": 0.8,
+    "depth": 3,
+    "neutral": true,
+    "seed": 8,
+    "text": "Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, no objects, no text. Plain off white enamel painted surface that has aged for decades, fine dust, greasy smears, faint brown drips, hairline scratches, tiny chips, subtle and even all over, no large marks"
+  }
+}

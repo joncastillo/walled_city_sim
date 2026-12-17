@@ -2,11 +2,11 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
 import { glossy } from '../../../../materials/shop-reflection'
-import { reclaimed, board } from '../../../../materials/reclaimed'
+import { reclaimed } from '../../../../materials/reclaimed'
 
 export function keeperCounter(g:T.Group,wood:T.Material) {
-  board(g,[3.29,.421,1.47],[1.11,.842,.36],wood)
-  board(g,[3.29,.865,1.47],[1.18,.046,.44],reclaimed(3))
+  box(g,[3.29,.421,1.47],[1.11,.842,.36],wood)
+  box(g,[3.29,.865,1.47],[1.18,.046,.44],reclaimed(3))
   for(const x of [3.12,3.4]) for(const z of [1.91,2.19])
     rod(g,[x,.01,z],[x,.51,z],.022,wood)
   rod(g,[3.26,.5,2.05],[3.26,.55,2.05],.215,'#8a4031',24)

@@ -2,7 +2,6 @@ import * as T from 'three'
 import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { heap } from '../../../../components/retail/produce'
-import { board } from '../../../../materials/reclaimed'
 import { good } from '../../../../components/retail/goods'
 import { glossy } from '../../../../materials/shop-reflection'
 import { enamel } from '../../../../components/signs/enamel'
@@ -33,10 +32,10 @@ export function freshStock(g:T.Group,wood:T.Material){
   const trays=['potato','choi','apple','pear','lychee','onion'] as const
   for(let tier=0;tier<3;tier++){
     const y=.19+tier*.32, z=1.47+tier*.018
-    board(g,[5.575,y,z],[.839,.034,.325],wood)
-    for(const x of [5.17,5.575,5.98])board(g,[x,y+.07,z],[.024,.115,.32],wood)
+    box(g,[5.575,y,z],[.839,.034,.325],wood)
+    for(const x of [5.17,5.575,5.98])box(g,[x,y+.07,z],[.024,.115,.32],wood)
     for(const side of [-1,1]) for(const h of [.041,.108])
-      board(g,[5.575,y+h,z+side*.17],[.835,.048,.015],wood)
+      box(g,[5.575,y+h,z+side*.17],[.835,.048,.015],wood)
     for(let i=0;i<2;i++){
       const kind=trays[tier*2+i], x=5.372+i*.405
       if(kind!=='choi'){

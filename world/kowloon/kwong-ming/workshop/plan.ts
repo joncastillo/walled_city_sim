@@ -19,6 +19,12 @@ export const toiletZ = -5
 // How far a wall-hugging hose or rat may stray from the middle, outside the toilet.
 export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < 1.1 ? toiletFront - .08 : 1.25
 
+// Rubbish tipped against the walls.
+export const tips = [
+  { side: 1, z: 7.4, length: 1.05, depth: .8 },
+  { side: 1, z: 2.86, length: .42, depth: .5 },
+]
+
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
   [4.57, 5.46, -5.3, -1.66],
@@ -45,6 +51,8 @@ export const fixtures = [
     const edge = side*(1.28-depth)
     return [Math.min(side*1.5,edge),Math.max(side*1.5,edge),z-width/2-.06,z+width/2+.06]
   }),
+  ...tips.map(({ side, z, length, depth }) => side > 0
+    ? [1.5 - depth * .85, 1.5, z - length / 2, z + length / 2] : [-1.5, -1.5 + depth * .85, z - length / 2, z + length / 2]),
 ]
 
 export function inCommonToilet(dx:number,dz:number,r:number) {

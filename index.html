@@ -47,6 +47,7 @@
         <select id="tongue" aria-label="Spoken language">
           <option value="yue">Cantonese voices</option>
           <option value="en">English voices</option>
+          <option value="off">Subtitles only</option>
         </select>
         <a id="flyover" href="?preview=facade">View flyover</a>
         <a href="/progress/" target="_blank" rel="noopener">Progress</a>
@@ -63,7 +64,10 @@
         .then(() => { status.hidden = true })
         .catch((error) => {
           console.error(error)
-          status.textContent = 'The game could not start. Reload the page or try a browser with WebGL 2 support.'
+          const able = document.createElement('canvas').getContext('webgl2')
+          status.textContent = able
+            ? 'The game could not finish loading. Reload the page. (' + String(error?.message ?? 'A file did not arrive').slice(0, 140) + ')'
+            : 'The game could not start. Try a browser with WebGL 2 support, or close other tabs that use 3D graphics.'
         })
     </script>
   </body>

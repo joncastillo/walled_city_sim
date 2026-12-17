@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { box,rod,random } from '../../../../engine/objects'
+import { painted } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
 
 export function gate(g:T.Group, closed:boolean) {
-  const rail = aged('#655f51'), paint = aged('#466156')
+  const rail = aged('#655f51'), paint = painted('teal')
   const lintel = layout.ceiling - 2.3
   box(g,[-.074,2.3+lintel/2,-.12],[.146,lintel,layout.entryEnd+layout.width/2],aged('#887f70'))
   const center = (layout.entryEnd-layout.width/2)/2

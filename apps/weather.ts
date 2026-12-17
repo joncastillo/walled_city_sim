@@ -6,6 +6,7 @@ import { northEdge, southEdge } from '../world/kowloon/kwong-ming/workshop/map'
 import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 import { daylight } from '../world/kowloon/daylight'
+import { isClimbing } from '../world/kowloon/navigation'
 
 export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
@@ -24,8 +25,9 @@ export function weather(scene: T.Scene, low: boolean) {
   scene.add(fill)
   const fog = scene.fog as T.FogExp2
   const ambient = scene.children.find((o) => o instanceof T.HemisphereLight) as T.HemisphereLight
+  const shade = ambient.color.clone(), bounce = new T.Color('#ffc893')
   let previous=-1
-  let exposure=0
+  let exposure=0, gloom=0
   return (time: number, pos: T.Vector3) => {
     const k = Number(amount.value) / 100
     const mode = select.value
@@ -40,7 +42,10 @@ export function weather(scene: T.Scene, low: boolean) {
       * T.MathUtils.smoothstep(pos.z, northEdge - 2, northEdge + 1)
       * (1 - T.MathUtils.smoothstep(pos.z, southEdge, southEdge + 2))
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
-    ambient.intensity = (night ? .015 : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : .55))
+    gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
+    ambient.intensity = (1 - .78 * gloom) * (night ? .015 : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
+    // Daylight reaches the lane after bouncing off brick and rust.
+    ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
     fog.color.set(night ? '#070b10' : hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)

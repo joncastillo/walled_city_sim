@@ -1,0 +1,31 @@
+import * as T from 'three'
+import { wallWriting } from '../../../../components/signs/wall-writing'
+import { start, near } from './stair-plan'
+import { crossings } from './map'
+
+// City of Darkness shows building names and red arrows brushed on the walls at stair foots.
+// These names are fictional and point to the rooms in this study.
+export function wallAdverts(g: T.Group) {
+  const red = '#641912', black = '#1c1715'
+  const stair = wallWriting(2, 1.5, [
+    { text: '\u{6c38}\u{5b89}\u{6a13}', size: 96, x: 160, y: 72, color: red },
+    { text: '\u{4e8c}\u{6a13}\u{9152}\u{5427}', size: 50, x: 320, y: 178, color: black },
+    { text: '\u{4e00}\u{6a13}\u{4e94}\u{91d1}', size: 46, x: 130, y: 190, color: black },
+    { text: '\u{6d17}\u{8863}\u{4e8c}\u{6a13}', size: 40, x: 318, y: 244, color: red },
+  ], [{ x: 372, y: 84, length: 110, angle: -.6 }, { x: 130, y: 262, length: 110, angle: -.6 }], 31)
+  stair.rotation.y = Math.PI
+  stair.position.set(-start - 1.42, 2.05, near - .006)
+  g.add(stair)
+
+  const west = crossings[0]
+  const entry = wallWriting(2, 2, [
+    { text: '\u{6c38}\u{5b89}\u{6a13}', size: 124, x: 78, y: 220, vertical: true, color: red },
+    { text: '\u{5149}\u{660e}\u{8857}', size: 62, x: 280, y: 60, color: red },
+    { text: '\u{7406}\u{9aee} \u{96dc}\u{8ca8}', size: 46, x: 285, y: 222, color: black },
+    { text: '\u{4e8c}\u{6a13}\u{9152}\u{5427}', size: 50, x: 280, y: 290, color: black },
+    { text: '\u{4e00}\u{6a13}\u{4e94}\u{91d1}\u{5de5}\u{5834}', size: 38, x: 285, y: 356, color: black },
+  ], [{ x: 285, y: 140, length: 190, angle: 0 }], 57)
+  entry.rotation.y = Math.PI / 2
+  entry.position.set(west.west + .006, 1.75, west.at.z)
+  g.add(entry)
+}

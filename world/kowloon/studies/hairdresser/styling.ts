@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { rod, random } from '../../../../engine/objects'
 import { layout } from './layout'
+import cardsUrl from './style-cards.webp?url'
 import { nickel } from './chair'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -115,45 +116,32 @@ export function styling(g: T.Group) {
   g.add(new T.Mesh(geo, cloth))
 }
 
+// Fictional portraits stand in for the small photographs above the mirror.
 function styleCards(g: T.Group) {
   const rng = random(1989)
-  const map = canvasMap(896, 256, c => {
-    function oval(x: number, y: number, rx: number, ry: number, color: string) {
-      c.fillStyle = color
-      c.beginPath()
-      c.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI)
-      c.fill()
-    }
-    for (let i = 0; i < 14; i++) {
-      c.save()
-      const column = i % 7
-      c.translate(61 + 116 * column + (column === 6 ? 76 : 0) + (rng() - .5) * 12,
-        (i < 7 ? 65 : 190) + (rng() - .5) * 21)
-      c.rotate((rng() - .5) * .29)
-      c.scale(.72 + rng() * .18, .74 + rng() * .15)
-      c.fillStyle = '#efddba'
-      c.fillRect(-55, -59, 110, 118)
-      c.fillStyle = ['#b28468', '#bfaba0', '#98949a'][i % 3]
-      c.fillRect(-50, -54, 100, 106)
-      const hair = i % 4 ? '#251b19' : '#43312b'
-      const width = 24 + rng() * 15
-      const length = rng() * 26
-      oval(0, -4 + length / 2, width + 3, 34 + length / 2, hair)
-      oval(0, 44, 38, 10, i % 2 ? '#84443b' : '#e3c3ae')
-      oval(0, 7, 21, 28, '#d69776')
-      for (let j = 0; j < 9; j++) {
-        const a = j * Math.PI / 8
-        oval(width * Math.cos(a), -6 - 23 * Math.sin(a), 10, 8 + 13 * rng(), hair)
+  const map = canvasMap(1792, 512, c => {
+    const sheet = new Image()
+    sheet.onload = () => {
+      for (let i = 0; i < 14; i++) {
+        const column = i % 7
+        c.save()
+        c.translate(122 + 232 * column + (column === 6 ? 152 : 0) + (rng() - .5) * 20, (i < 7 ? 128 : 382) + (rng() - .5) * 26)
+        c.rotate((rng() - .5) * .16)
+        c.fillStyle = '#e9dcc0'
+        c.fillRect(-86, -104, 172, 208)
+        c.drawImage(sheet, column * 256 + 22, i < 7 ? 0 : 256, 212, 256, -80, -98, 160, 193)
+        // Sun and hairspray have yellowed the prints.
+        c.fillStyle = i % 3 ? '#b98a3d2e' : '#c9a35a48'
+        c.fillRect(-86, -104, 172, 208)
+        c.restore()
       }
-      for (const x of [-9, 9]) oval(x, 8, 4, 2, hair)
-      oval(0, 23, 6, 2, '#9b4437')
-      c.restore()
+      map.needsUpdate = true
     }
+    sheet.src = cardsUrl
   })
-  // Keep the exposed wall between prints when salonFinishes clones the material.
-  const cards = new T.Mesh(new T.PlaneGeometry(1.16, .29),
-    new T.MeshStandardMaterial({ map, roughness: .62, alphaTest: .5 }))
+  const cards = new T.Mesh(new T.PlaneGeometry(1.16, .331),
+    new T.MeshStandardMaterial({ map, roughness: .5, alphaTest: .5 }))
   cards.rotation.y = Math.PI / 2
-  cards.position.set(-layout.depth + .006, 2.115, .85)
+  cards.position.set(-layout.depth + .006, 2.12, .85)
   g.add(cards)
 }

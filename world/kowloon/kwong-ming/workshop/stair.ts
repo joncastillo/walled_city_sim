@@ -7,7 +7,7 @@ import { stairPaper } from './stair-paper'
 import { upper } from './upper'
 import { firstCeiling, hall } from './upper/plan'
 import {
-  inset, center, landing, rise, start, steps, bend, lowerSteps, divider, spine, secondTop, rear, tread,
+  inset, center, near, landing, rise, start, steps, bend, lowerSteps, divider, spine, secondTop, rear, tread,
 } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
@@ -17,7 +17,7 @@ export function stair(g: T.Group, scene: T.Scene) {
     handrail = aged('#803b25')
   const height = steps * rise
   const [north, south] = hall
-  const near = south-inset, far = north+inset
+  const far = north+inset
   const turnY = lowerSteps * rise
   function slab(a: number, b: number, c: number, d: number, y: number) {
     box(g, [-(a+b)/2, y-.1, (c+d)/2], [b-a, .2, d-c], concrete)
@@ -81,9 +81,9 @@ export function stair(g: T.Group, scene: T.Scene) {
   rod(g, [-landing + 1.1, height + 0.99, gateZ - 0.063],
     [-landing + 1.1, height + 0.99, gateZ + 0.009], 0.019, handrail)
   upper(g, scene, -landing, concrete)
-  for (const [x, y, z] of [[-4.1,3.47,center], [-5.7,5.13,-5.1], [-6.13,5.13,center]]) {
-    rod(g, [x-.32,y,z], [x+.32,y,z], .042, glow('#d3f2f2',2))
-    rod(g, [x,y,z], [x,firstCeiling,z], .012, handrail)
-    light(scene,[x,y-.17,z],'#b9e4e5',3.2,4.2)
-  }
+  // One weak bulb on the landing. The lower flight gets only what spills in from the lane.
+  const bulb = [-5.9, 4.9, center] as const
+  rod(g, [bulb[0], bulb[1]+.05, bulb[2]], [bulb[0], firstCeiling, bulb[2]], .005, '#1d1b18')
+  rod(g, [bulb[0], bulb[1]-.03, bulb[2]], [bulb[0], bulb[1]+.02, bulb[2]], .027, glow('#ffcf86',1.6))
+  light(scene, [bulb[0], bulb[1]-.12, bulb[2]], '#ffc27a', 1.5, 3.6)
 }

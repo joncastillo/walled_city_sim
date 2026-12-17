@@ -38,6 +38,7 @@ export function firstStair(x: number, z: number, r: number) {
 }
 
 export const center = -1.1
+export const near = hall[1] - inset
 
 export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
   if(x>nextFlight.start && x<nextFlight.start+r && z<hall[0]+r)return false

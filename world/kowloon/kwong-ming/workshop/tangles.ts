@@ -1,6 +1,7 @@
 import type * as T from 'three'
 import { random } from '../../../../engine/objects'
-import { loose, slump, trailing } from '../../../../components/electrical/tangle'
+import { aged } from '../../../../materials/oxidation'
+import { loose, slump, thicket, trailing } from '../../../../components/electrical/tangle'
 import { laneHeight } from './grade'
 import { inAlley, wallFoot } from './plan'
 
@@ -12,6 +13,9 @@ export function tangles(g: T.Group) {
   loose(g, (r, i) => [(r() - .5) * 2.2, 2.66 + r() ** 2 * .55, 8 - i * 1.25], 16, { count: 46, sag: .085, lowest }, r)
   loose(g, (r, i) => [i % 2 ? .95 + r() * .15 : -.95 - r() * .15, 2.62 + r() * .5, 7.4 - i * 1.1 + r() * .5], 17,
     { count: 15, sag: .1, lowest, radius: .009 }, r)
+  // Girard and Lambot show the worst knots at corners and calmer runs between them.
+  const iron = ['#5a3a29', '#463026', '#6f4a33', '#3b342d'].map(aged)
+  for (const [z, reach, count] of [[7.1, 1.5, 26], [1.5, 1.3, 24], [-6.6, 1.6, 26], [-11.2, 1.1, 14]]) thicket(g, z, reach, 1.48, iron, count, r)
   // Bundles come down beside the meters and drains.
   for (const [side, x, z, count] of [[-1, 1.31, -6.5, 11], [1, 1.31, 4.2, 10], [1, .78, -4.6, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
     slump(g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r)

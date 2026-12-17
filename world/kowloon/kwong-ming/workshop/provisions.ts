@@ -3,7 +3,7 @@ import { sundries, storyTin } from './sundries'
 import { keeperCounter } from './counter-stock'
 import { good } from '../../../../components/retail/goods'
 import { freshStock } from './fresh-stock'
-import { reclaimed, board } from '../../../../materials/reclaimed'
+import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box,rod,glow,random,paint } from '../../../../engine/objects'
 import { stockLabels, dryGoods, bottleRow } from './stock'
@@ -62,20 +62,19 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const parent=g
   function cabinet(x:number,z:number,yaw:number,base:number,rows:number,seed:number) {
     const g=new T.Group()
-    const wood=reclaimed(seed).clone()
-    wood.color.set('#b3a08a')
+    const wood=reclaimed(seed)
     g.rotation.y=yaw
     if(yaw>0) g.scale.x=.79
     g.position.set(x,base,z)
     parent.add(g)
     const height=rows*.39+.09
-    for(const end of [-.43,.43]) board(g,[0,height/2,end],[.42,height,.05],wood)
-    board(g,[.196,height/2,0],[.026,height,.81],wood)
-    board(g,[0,height-.02,0],[.36,.04,.81],wood)
+    for(const end of [-.43,.43]) box(g,[0,height/2,end],[.42,height,.05],wood)
+    box(g,[.196,height/2,0],[.026,height,.81],wood)
+    box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
-      board(g,[0,y,0],[.36,.039,.80],wood)
+      box(g,[0,y,0],[.36,.039,.80],wood)
       if(seed===2 && row===3){
         sundries(g,y+.0195)
         continue

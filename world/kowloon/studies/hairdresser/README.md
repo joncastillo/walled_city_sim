@@ -10,7 +10,7 @@ The game places this movable study beside the stair. Use ?salon=off to omit the 
 
 Layout in metres. The assumed clear room is 3.56 wide by 2.155 deep. The opening has about 1.055 clear between posts. Behind the chairs the collision clearance is 1.235 - 0.37 - 0.09 = 0.775. The route check uses 0.42 and 0.60 m diameter proxies. It checks access, not ergonomic suitability. Update layout.ts when measured evidence is available.
 
-The two rows of hairstyle cards are original illustrations standing in for the small portraits above the mirror. The hood has a tinted visor. Steam operation is unconfirmed.
+The two rows of hairstyle cards are fictional portraits from a local image model, standing in for the small portraits above the mirror. The hood has a tinted visor. Steam operation is unconfirmed.
 
 Curved metal arm supports and rolled red arm pads follow the photo. The adjustable headrest, chair profiles, stock, tile sizes and hood mechanism are inferred. The photo does not establish whether the hood used steam.
 

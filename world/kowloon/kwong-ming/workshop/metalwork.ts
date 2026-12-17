@@ -2,6 +2,7 @@ import { shutterPaper } from './shutter-paper'
 import * as T from 'three'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { box, rod } from '../../../../engine/objects'
+import { painted } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
 
 const fold = [[0, 0.001], [0.13, 0.006], [0.26, 0.017], [0.43, 0.022],
@@ -76,9 +77,9 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
 
 export function barredDoor(g: T.Group, side: number, z: number, width: number, index: number) {
   const enamel = index === 0 || index === 2
-  const frame = enamel
-    ? new T.MeshStandardMaterial({ color: index === 0 ? '#489581' : '#993d2b', roughness: .38 })
-    : aged(index === 1 ? '#615d50' : '#6e6552')
+  const frame = index % 3 === 0 ? painted('teal') : painted('gate', index % 3 === 1 ? '#d8cabd' : '#ffffff')
+  // Plain sheet welded behind the lower bars.
+  box(g, [side * 1.393, .56, z], [.008, .95, width - .1], frame)
   const trim = aged(index % 2 ? '#8c7558' : '#52625a')
   box(g, [side * 1.467, 1.1, z], [0.082, 2.2, width - 0.056], '#292520')
   const end = width / 2 - 0.028

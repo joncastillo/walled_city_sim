@@ -64,6 +64,7 @@ export function exitElevation(parent: T.Group) {
     }
     edge+=width
   }
-  box(g,[0,-.13,-2],[Math.abs(edge)*2,.26,4.6],concrete)
+  // Stay above the passage ceiling, whose underside is at 3.18 m.
+  box(g,[0,-.1,-2],[Math.abs(edge)*2,.2,4.6],concrete)
   for(let i=0;i<4;i++) wire(g,[[-3,1.6+i*.04,.94],[.2,.33+.12*i,1.21],[3.1,1.1,.8]],.011)
 }

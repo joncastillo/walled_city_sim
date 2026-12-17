@@ -1,5 +1,9 @@
 [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) by Dimitrios Savva and Rico Cilliers, [CC0](https://polyhaven.com/license). Use /?start=bounce&paving=4k for the optional 4K desktop set. Touch screens retain 1K. Original 1K diffuse, OpenGL normal and roughness maps span 3 x 3 m. Generic material only. No historical location is inferred.
 
+[Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) (1.8 m) from Poly Haven, [CC0](https://polyhaven.com/license). Generic samples, not photographs of Kowloon.
+
 [Plastered Wall](https://polyhaven.com/a/plastered_wall) by Amal Kumar, [CC0](https://polyhaven.com/license). Use /?start=bounce&paving=4k for the optional 4K desktop set. Touch screens retain 1K. Original 1K diffuse, OpenGL normal and roughness maps span 2 x 2 m. Generic finish for the passage and upstairs study.
 
 [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva (1.8 m), [Dirty Tiles](https://polyhaven.com/a/dirty_tiles) by Matterfield and Jenelle van Heerden (2.26 m), and [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) by Charlotte Baglioni, Dario Barresi and Rico Cilliers (2 m). Poly Haven CC0 scans, recolored in the shader. Touch devices use 1K maps. Desktop uses 2K color and normal maps with 1K roughness. These are material samples, not photographs of Kowloon.
+
+The pictures in painted/ are fictional surfaces made with a local Krea 2 model. See tools/textures. They are not evidence.

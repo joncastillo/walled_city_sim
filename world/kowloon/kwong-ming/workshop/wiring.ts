@@ -2,6 +2,7 @@ import { cableEnds, northBox, southBox, trunkX, trunkY } from './end-runs'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { roofSheet } from '../../../../components/architecture/roof-sheet'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 
 export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
@@ -29,36 +30,43 @@ export function feeds(g: T.Group, side: number, z: number, x: number) {
 export function wiring(g: T.Group, r: () => number) {
   const steel = aged('#56594e')
   const jackets = ['#2e2c20', '#201e1a', '#3e3029', '#1b2625', '#716956']
-  const supports = [-.66, -.49, -.58, -.38]
+  const jute = aged('#4b4234')
   cableEnds(g)
-  for (let j = 0; j <= 8; j++) {
-    const z = 8 - j * span
-    if(j===0 || j===8) {
-      rod(g,[j===0 ? -2.09 : -1.51,2.59,z],[-.275,2.59,z],.022,steel)
-      rod(g,[-.34,2.59,z],[-.34,2.637,z+(j===0?.44:-.44)],.013,steel)
-      continue
+  for (const z of [8, -12]) {
+    const end = z > 0 ? 1 : -1
+    rod(g,[z > 0 ? -2.09 : -1.51,2.59,z],[-.275,2.59,z],.022,steel)
+    rod(g,[-.34,2.59,z],[-.34,2.637,z+end*.44],.013,steel)
+  }
+  // Scrap roofing sheets hang from the rails as rough shelves for the cables.
+  const shelves: { x: number, y: number, from: number, to: number }[] = []
+  for (let z = 7.1; z > -11.2;) {
+    const length = 1.15 + r() * 1.05, width = .55 + r() * .3
+    const x = -.5 + r() * .34, y = 2.6 + r() * .07, mid = z - length / 2
+    const sheet = roofSheet(width, length, ['#b08d74', '#a3a8a5', '#c09a7a', '#8f9a94'][Math.floor(r() * 4)], r)
+    sheet.position.set(x, y, mid)
+    sheet.rotation.set((r() - .5) * .07, (r() - .5) * .3, (r() - .5) * .17)
+    g.add(sheet)
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const at = mid + end * length * (.3 + r() * .12), edge = x + side * width * .44
+      wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute)
     }
-    for (const x of supports) {
-      box(g, [x, 2.615, z], [0.206, 0.027, 0.04], steel)
-      rod(g, [x - 0.092, 2.6, z], [x - 0.092, 3.31, z], 0.01, steel, 8)
-      rod(g, [x + 0.092, 2.6, z], [x + 0.092, 3.31, z], 0.01, steel, 8)
-    }
+    shelves.push({ x, y, from: z, to: z - length })
+    z -= length + (r() < .35 ? -.12 : .1 + r() * .75)
   }
   // Only the noodle sign and fixture branches cross to the opposite wall.
   wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[.91,2.395,-1.95]],.014)
   for(const z of [5.02])
     wire(g,[[-.66,2.642,z],[.03,2.61,z],[z>0?.34:.38,2.61,z]],.012)
-  for (let i = 0; i < 17; i++) {
-    const x = supports[i % 4] + (Math.floor(i / 4) - 2) * 0.032
-    const sag = .025 + r() * .025
-    const points: XYZ[] = []
-    for (let j = 0; j <= 16; j++) {
-      const offset = j % 2 ? sag + r() * .012 : 0
-      const drift = (r() - 0.5) * (j % 2 ? 0.069 : 0.005)
-      points.push([x + drift, 2.642 - offset, 8 - j * span / 2])
+  for (let i = 0; i < 30; i++) {
+    const home = -.82 + r() * .62
+    const points: XYZ[] = [[-.66 + r() * .18, 2.642, southBox]]
+    for (let z = 7.5; z > -11.6; z -= .5 + r() * .5) {
+      const shelf = shelves.find(s => z < s.from && z > s.to)
+      const x = T.MathUtils.clamp(home + (r() - .5) * .3, shelf ? shelf.x - .3 : -.85, shelf ? shelf.x + .3 : .1)
+      // Cables pile up on a sheet and droop between sheets.
+      points.push([x, shelf ? shelf.y + .02 + r() * .075 : 2.6 - r() ** 2 * .17, z])
     }
-    points.unshift([x, 2.642, southBox])
-    points.push([x, 2.642, northBox])
-    wire(g, points, 0.01 + r() * 0.006, jackets[i % jackets.length])
+    points.push([-.66 + r() * .18, 2.642, northBox])
+    wire(g, points, .006 + r() ** 2 * .012, jackets[i % jackets.length])
   }
 }

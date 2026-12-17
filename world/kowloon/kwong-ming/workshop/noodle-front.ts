@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { noodleBay } from './plan'
+import { painted } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod } from '../../../../engine/objects'
 
@@ -24,7 +25,7 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   box(g,[1.07,1.513,-.275],[.196,1.274,.55],wall)
   for(let i=0;i<9;i++)
     rod(g,[.957,.94,-1.9+i*.15],[.957,2.15,-1.9+i*.15],.009,steel,8)
-  const gate=aged('#879d89')
+  const gate=painted('gate')
   box(g,[.917,2.081,-3],[.094,.068,1.84],gate)
   box(g,[.936,.021,-3],[.056,.016,1.83],steel)
   for(let i=0;i<=10;i++){
