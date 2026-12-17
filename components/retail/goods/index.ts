@@ -2,30 +2,50 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './goods.glb?url'
 import { paint } from '../../../engine/objects'
+import { loadArt } from './labels'
 import { glossy } from '../../../materials/shop-reflection'
 
-export type Good = 'sauce' | 'soda' | 'jar' | 'can' | 'tin' | 'carton' | 'packet' | 'cashbox' | 'fruit' | 'choi'
-export type Slot = 'Glass' | 'Print' | 'Metal' | 'Cap' | 'Trim' | 'Fill' | 'Peel' | 'Leaf' | 'Stalk' | 'Stem'
+export type Good = 'sauce' | 'soda' | 'jar' | 'can' | 'tin' | 'carton' | 'packet' | 'cashbox' | 'choi' | 'shrimps' | 'sack'
+export type Slot = 'Glass' | 'Print' | 'Metal' | 'Cap' | 'Trim' | 'Fill' | 'Leaf' | 'Stalk' | 'Shrimp' | 'Cloth' | 'Grain'
 export type Finishes = Partial<Record<Slot, T.Material>>
 
 let shapes: T.Group | undefined
 let defaults: Record<Slot, T.Material>
+const dressed = new Map<string, T.Material>()
+
+// Lay a finish over the folds, dents or weave modeled into a shape.
+function dress(finish: T.Material, baked: T.MeshStandardMaterial) {
+  if (!baked.normalMap) return finish
+  const key = finish.uuid + baked.name
+  if (!dressed.has(key)) {
+    const plain = finish as T.MeshLambertMaterial
+    const film = baked.name === 'PrintFilm'
+    const made = film ? glossy({ color: plain.color, map: plain.map, shininess: 55 }, .07) : plain.clone()
+    made.map ??= baked.map
+    made.normalMap = baked.normalMap
+    made.normalScale.set(1, -1)
+    dressed.set(key, made)
+  }
+  return dressed.get(key)!
+}
 
 export async function loadGoods() {
   if (shapes) return
-  shapes = (await new GLTFLoader().loadAsync(url)).scene
+  const [model] = await Promise.all([new GLTFLoader().loadAsync(url), loadArt()])
+  shapes = model.scene
   // glTF puts the image origin at the top; canvas textures put it at the bottom.
   shapes.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const uv = part.geometry.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
+    if (uv) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
   })
   defaults = {
     Glass: glossy({ color: '#2b1a10' }, .22), Print: paint('#93402b'),
     Metal: glossy({ color: '#a9a595' }, .5), Cap: glossy({ color: '#b28a3c' }, .14),
     Trim: paint('#cdbd97'), Fill: glossy({ color: '#8c3f22' }, .1),
-    Peel: glossy({ color: '#d97c1e', shininess: 24 }, .05), Leaf: paint('#3f6a30'),
-    Stalk: paint('#cfd8ac'), Stem: paint('#514a26'),
+    Leaf: paint('#3f6a30'),
+    Stalk: paint('#cfd8ac'), Shrimp: new T.MeshLambertMaterial({ vertexColors: true }),
+    Cloth: new T.MeshLambertMaterial(), Grain: new T.MeshLambertMaterial(),
   }
 }
 
@@ -36,9 +56,10 @@ export function good(parent: T.Object3D, kind: Good, position: [number, number, 
   const g = shapes.getObjectByName(kind)!.clone()
   g.traverse(part => {
     if (!(part instanceof T.Mesh)) return
-    const slot = part.material.name as Slot
+    const baked = part.material
+    const slot = (baked.name.startsWith('Print') ? 'Print' : baked.name) as Slot
     part.geometry = part.geometry.clone()
-    part.material = finishes[slot] ?? defaults[slot]
+    part.material = dress(finishes[slot] ?? defaults[slot], baked)
   })
   g.position.set(...position)
   g.rotation.y = yaw

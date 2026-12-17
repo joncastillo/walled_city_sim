@@ -6,11 +6,12 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 COLORS = dict(Glass=(.05, .02, .01), Print=(.6, .07, .04), Metal=(.6, .58, .5), Cap=(.6, .4, .1),
               Trim=(.75, .65, .45), Fill=(.45, .12, .05), Peel=(.8, .28, .03), Leaf=(.08, .25, .04),
-              Stalk=(.7, .78, .5), Stem=(.15, .2, .05))
+              Stalk=(.7, .78, .5), Stem=(.15, .2, .05), Shrimp=(.7, .3, .1), Cloth=(.6, .5, .35), Grain=(.9, .85, .7))
 
 
 class Part:
@@ -60,7 +61,16 @@ class Part:
                     a = (q - 1 + k / steps) * math.pi / 2
                     loop.append((sx * (w - c) + c * math.cos(a), sy * (d - c) + c * math.sin(a), z))
             loop.append(loop[0])
-            rows.append([(p, (p[0] / (2 * max(w, 1e-6)) + .5, (z - low) / max(1e-6, high - low))) for p in loop])
+            # Each side shows the whole printed face.
+            row = []
+            for n, p in enumerate(loop):
+                q, k = divmod(n, steps + 1)
+                face = q + (k * 2 > steps)
+                along = [p[0] / max(w, 1e-6), p[1] / max(d, 1e-6), -p[0] / max(w, 1e-6), -p[1] / max(d, 1e-6)][face % 4]
+                if n == len(loop) - 1:
+                    face, along = 4, p[0] / max(w, 1e-6)
+                row.append((p, (face + along / 2 + .5, (z - low) / max(1e-6, high - low))))
+            rows.append(row)
         self.grid(rows, slot)
 
     def finish(self, angle=38):
@@ -84,6 +94,201 @@ class Part:
         mesh.set_sharp_from_angle(angle=math.radians(angle))
         obj.select_set(False)
         return obj
+
+
+def relief(name, height, strength):
+    """A seamless surface detail image from a height map."""
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
+    long = np.sqrt(dx * dx + dy * dy + 1)
+    pixels = np.ones((*height.shape, 4), dtype=np.float32)
+    for k, part in enumerate((-dx / long, -dy / long, 1 / long)):
+        pixels[:, :, k] = part * .5 + .5
+    image = bpy.data.images.new(name, height.shape[1], height.shape[0], is_data=True)
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    return image
+
+
+def crumple(size, counts, seed):
+    """Flat facets meeting at folds, like crushed film or card."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:size, 0:size] / size
+    total = np.zeros((size, size))
+    for count, weight in counts:
+        near = np.full((2, size, size), 9.)
+        for px, py, tilt in rng.random((count, 3)):
+            ax, ay = np.abs(x - px), np.abs(y - py)
+            far = np.hypot(np.minimum(ax, 1 - ax), np.minimum(ay, 1 - ay)) * (.75 + .5 * tilt)
+            near[1] = np.minimum(near[1], np.maximum(near[0], far))
+            near[0] = np.minimum(near[0], far)
+        total += weight * np.minimum(near[1] - near[0], .09)
+    return total
+
+
+SURFACES = {'packet': ('Film', [(26, 1), (90, .7), (260, .35)], 85), 'carton': ('Card', [(9, .5), (40, .18), (420, .1)], 26),
+            'tin': ('Plate', [(6, .6), (14, .4)], 16), 'can': ('Plate', [(6, .6), (14, .4)], 16)}
+
+
+def picture(name, rgb):
+    image = bpy.data.images.new(name, rgb.shape[1], rgb.shape[0])
+    pixels = np.ones((*rgb.shape[:2], 4), dtype=np.float32)
+    pixels[:, :, :3] = np.clip(rgb, 0, 1)
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    return image
+
+
+def weave(size=256, threads=32):
+    """Coarse jute: height and color."""
+    rng = np.random.default_rng(5)
+    y, x = np.mgrid[0:size, 0:size] / size * threads
+    over = (np.floor(x) + np.floor(y)) % 2
+    tone = np.where(over, rng.random(threads)[np.floor(x).astype(int)], rng.random(threads)[np.floor(y).astype(int)])
+    round_ = np.where(over, np.abs(np.sin(np.pi * x)) * (.6 + .4 * np.abs(np.sin(np.pi * y))),
+                      np.abs(np.sin(np.pi * y)) * (.6 + .4 * np.abs(np.sin(np.pi * x))))
+    height = round_ + .25 * rng.random((size, size))
+    shade = (.5 + .42 * round_ + .2 * tone)[:, :, None]
+    return height, shade * np.array([.76, .64, .46])
+
+
+def kernels(size=512, count=5200):
+    """Loose rice: overlapping grains with their own tints."""
+    rng = np.random.default_rng(9)
+    height, color = np.zeros((size, size)), np.full((size, size, 3), (.66, .61, .5))
+    span = np.arange(-10, 11)
+    v, u = np.meshgrid(span, span, indexing='ij')
+    for n in range(count):
+        cx, cy = rng.integers(0, size, 2)
+        a = rng.random() * np.pi
+        p, q = (u * np.cos(a) + v * np.sin(a)) / 9, (v * np.cos(a) - u * np.sin(a)) / 3.2
+        dome = np.sqrt(np.clip(1 - p * p - q * q, 0, 1))
+        level = dome * .8 + n / count * 1.1
+        rows, cols = (cy + v) % size, (cx + u) % size
+        on = (dome > 0) & (level > height[rows, cols])
+        height[rows[on], cols[on]] = level[on]
+        tint = np.array([.93, .89, .78]) * rng.uniform(.84, 1.04)
+        color[rows[on], cols[on]] = (tint * (.62 + .38 * dome[:, :, None]))[on]
+    return height, color
+
+
+def attach(material, bumps, color=None):
+    tree = material.node_tree
+    shader = tree.nodes['Principled BSDF'].inputs
+    image, turn = tree.nodes.new('ShaderNodeTexImage'), tree.nodes.new('ShaderNodeNormalMap')
+    image.image = bumps
+    tree.links.new(image.outputs['Color'], turn.inputs['Color'])
+    tree.links.new(turn.outputs['Normal'], shader['Normal'])
+    if color:
+        paint = tree.nodes.new('ShaderNodeTexImage')
+        paint.image = color
+        tree.links.new(paint.outputs['Color'], shader['Base Color'])
+
+
+def sack():
+    """An open rice sack with a rolled collar."""
+    p = Part('sack')
+    w, d, h, sides = .165, .132, .4, 44
+
+    def ring(grow, z, loose, v):
+        row = []
+        for i in range(sides + 1):
+            a = i % sides / sides * math.tau
+            c, s = math.cos(a), math.sin(a)
+            square = (abs(c) ** 3 + abs(s) ** 3) ** (-1 / 3)
+            fold = loose * (.05 * math.sin(7 * a + 1 + 5 * z) + .035 * math.sin(13 * a + 9 * z) + .03 * math.sin(3 * a))
+            sag = .012 * loose * math.sin(2 * a + .6)
+            r = square * (grow + fold)
+            row.append(((w * r * c, d * r * s, max(0, z + sag)), (i / sides * 9, v)))
+        return row
+
+    body = [(.82, 0, .3), (.93, .012, .5), (1, .05, .55), (1.03, .12, .5), (1, .2, .6), (.97, .27, .7), (.94, .33, .8), (.95, .375, .9),
+            (.985, .395, 1), (1.04, .398, 1), (1.085, .385, 1.05), (1.09, .355, 1.1), (1.06, .33, 1.1), (1.0, .326, 1)]
+    long, rows = 0, []
+    for k, (grow, z, loose) in enumerate(body):
+        if k:
+            long += math.hypot((grow - body[k - 1][0]) * .15, z - body[k - 1][1])
+        rows.append(ring(grow, z, loose, long / .1))
+    p.grid(rows, 'Cloth')
+    rng = random.Random(3)
+    rows = []
+    for j in range(9):
+        r = .965 - .965 * j / 8
+        rows.append([((w * r * x * (abs(x) ** 3 + abs(y) ** 3) ** (-1 / 3), d * r * y * (abs(x) ** 3 + abs(y) ** 3) ** (-1 / 3), h - .032 + .05 * (1 - r * r) + .004 * rng.random() * (0 < r < 1)),
+                      (w * r * x / .13, d * r * y / .13))
+                     for x, y in ((math.cos(i % sides / sides * math.tau), math.sin(i % sides / sides * math.tau)) for i in range(sides + 1))])
+    p.grid(rows, 'Grain')
+    obj = p.finish(80)
+    for slot, (height, color), strength in (('Cloth', weave(), 1.2), ('Grain', kernels(), 2.2)):
+        attach(bpy.data.materials[slot], relief(slot + ' relief', height, strength), picture(slot + ' color', color))
+    return obj
+
+
+def surface(obj):
+    """Give printed faces their own folds or dents."""
+    name, counts, strength = SURFACES[obj.name]
+    image = bpy.data.images.get(name) or relief(name, crumple(512, counts, len(name)), strength)
+    made = bpy.data.materials['Print'].copy()
+    made.name = 'Print' + name
+    attach(made, image)
+    obj.data.materials[obj.data.materials.find('Print')] = made
+
+
+def knock(obj, dents):
+    """Press shallow dents into a package: place, reach and depth."""
+    for v in obj.data.vertices:
+        for at, reach, depth in dents:
+            far = math.dist(v.co, at)
+            if far < reach:
+                flat = math.hypot(v.co.x, v.co.y) or 1
+                push = depth * (1 - (far / reach) ** 2) ** 2
+                v.co.x -= v.co.x / flat * push
+                v.co.y -= v.co.y / flat * push
+    return obj
+
+
+def shrimps():
+    """A loose heap of small curled dried shrimp, filling a shallow box."""
+    p = Part('shrimps')
+    tones = []
+    rng = random.Random(21)
+    for n in range(125):
+        u, v = rng.uniform(-1, 1), rng.uniform(-1, 1)
+        x, y, z = u * .15, v * .102, .004 + .076 * max(0, 1 - u * u - v * v) ** .5 + rng.random() * .006
+        yaw, pitch, roll = rng.random() * 6.3, rng.uniform(-.7, .7), rng.random() * 6.3
+        curl, size = rng.uniform(2.6, 4.2), rng.uniform(.85, 1.35)
+        tone = rng.choice([(.78, .3, .12), (.66, .2, .07), (.86, .42, .2), (.72, .34, .17), (.55, .16, .06)])
+        rows = []
+        for j in range(6):
+            t = j / 5
+            a, thick = curl * (t - .5), size * (.0045 * (1 - t) ** .6 + .0009) * (.75 if j == 0 else 1)
+            row = []
+            for i in range(5):
+                b = i / 4 * math.tau
+                reach = thick * (1.5 if j == 5 and i % 2 else 1)
+                q = [(size * .0105 + reach * math.cos(b)) * math.cos(a) - size * .0105, reach * .8 * math.sin(b),
+                     (size * .0105 + reach * math.cos(b)) * math.sin(a)]
+                for angle, (m, k) in ((roll, (1, 2)), (pitch, (0, 2)), (yaw, (0, 1))):
+                    q[m], q[k] = q[m] * math.cos(angle) - q[k] * math.sin(angle), q[m] * math.sin(angle) + q[k] * math.cos(angle)
+                row.append(((x + q[0], y + q[1], max(.001, z + q[2])), (t, i / 4)))
+                band = .72 + .4 * (j % 2) + .15 * rng.random()
+                tones.append(tuple(c * band for c in tone))
+            rows.append(row)
+        p.grid(rows, 'Shrimp')
+    mesh = bpy.data.meshes.new('shrimps')
+    mesh.from_pydata(p.points, [], p.faces)
+    layer = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    for c, tone in zip(layer.data, tones):
+        c.color = (*tone, 1)
+    mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+    made = finish('Shrimp')
+    node = made.node_tree.nodes.new('ShaderNodeVertexColor')
+    node.layer_name = 'Color'
+    made.node_tree.links.new(node.outputs[0], made.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    mesh.materials.append(made)
+    obj = bpy.data.objects.new('shrimps', mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
 
 
 def finish(slot):
@@ -134,14 +339,15 @@ def can():
     p, r, h = Part('can'), .05, .14
     rim = [(r * .985, .0065), (r * 1.035, .005), (r * 1.04, .002), (r * 1.01, 0), (r * .96, .001), (r * .94, .005), (0, .005)]
     p.lathe(rim[::-1], 'Metal', sides=24)
-    p.lathe([(r * .985, .0065), (r, .009), (r, h - .009), (r * .985, h - .0065)], 'Print', sides=24, repeats=3)
+    wall = [(r, .009 + (h - .018) * k / 8) for k in range(9)]
+    p.lathe([(r * .985, .0065)] + wall + [(r * .985, h - .0065)], 'Print', sides=32, repeats=3)
     p.lathe([(a, h - z) for a, z in rim[:-1]] + [(r * .78, h - .005), (r * .76, h - .0042), (r * .71, h - .005), (0, h - .005)], 'Metal', sides=24)
     return p.finish()
 
 
 def tin():
     p, w, d, h = Part('tin'), .084, .073, .2
-    p.loft([(0, 0, .002), (w - .003, d - .003, 0), (w, d, .003), (w, d, h - .036), (w - .002, d - .002, h - .035)], 'Print', .016)
+    p.loft([(0, 0, .002), (w - .003, d - .003, 0), (w, d, .003)] + [(w, d, .003 + (h - .039) * k / 6) for k in range(1, 7)] + [(w - .002, d - .002, h - .035)], 'Print', .016)
     p.loft([(w - .002, d - .002, h - .034), (w + .0022, d + .0022, h - .034), (w + .0026, d + .0026, h - .031),
             (w + .0018, d + .0018, h - .029), (w + .0018, d + .0018, h - .004), (w - .002, d - .002, h),
             (w - .008, d - .008, h), (w - .011, d - .011, h - .0025), (0, 0, h - .0025)], 'Trim', .017)
@@ -222,25 +428,6 @@ def cashbox():
     return p.finish(25)
 
 
-def fruit():
-    p, r = Part('fruit'), .04
-    rows = []
-    for j in range(11):
-        b = math.pi * j / 10
-        row = []
-        for i in range(17):
-            a = (i % 16) * math.tau / 16
-            s = r * (1 + .018 * math.sin(3 * a + 1) * math.sin(b) + .012 * math.sin(5 * a + 2 * b))
-            z = -math.cos(b) * .93
-            dimple = .1 * math.exp(-(math.sin(b) / .3) ** 2)
-            row.append(((s * math.sin(b) * math.cos(a), s * math.sin(b) * math.sin(a), r * .9 + s * z * (1 - dimple)), (i / 16 * 2, j / 10)))
-        rows.append(row)
-    p.grid(rows, 'Peel')
-    top = max(q[2] for q in p.points if math.hypot(q[0], q[1]) < .001)
-    p.lathe([(.0065, top + .0012), (.0035, top + .0022), (.0022, top + .0075), (0, top + .008)], 'Stem', sides=10, wave=-.4)
-    return p.finish(80)
-
-
 def choi():
     p = Part('choi')
     rng = random.Random(4)
@@ -270,13 +457,20 @@ def choi():
 
 
 goods = [bottle('sauce', .034, .17, .0125, .272, False), bottle('soda', .03, .125, .0125, .222, True),
-         jar(), can(), tin(), carton(), packet(), cashbox(), fruit(), choi()]
+         jar(), knock(can(), [((.02, -.046, .1), .03, .0035), ((-.05, .01, .04), .035, .004)]),
+         knock(tin(), [((.05, -.073, .11), .05, .004), ((-.084, .02, .05), .06, .005)]),
+         knock(carton(), [((.073, -.09, .2), .035, .007), ((-.073, -.09, .002), .03, .006), ((-.02, -.09, .12), .06, .003)]),
+         packet(), cashbox(), choi(), shrimps(), sack()]
+for obj in goods:
+    if obj.name in SURFACES:
+        surface(obj)
 for obj in goods:
     print('GOOD', obj.name, sum(len(f.vertices) - 2 for f in obj.data.polygons), [round(v, 3) for v in obj.dimensions])
-bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
+                          export_image_format='WEBP', export_image_quality=80)
 
 if '--' in sys.argv:
-    x = -.62
+    x = -.86
     for obj in goods:
         x += obj.dimensions.x / 2 + .022
         obj.location.x = x
@@ -285,7 +479,7 @@ if '--' in sys.argv:
     bpy.ops.mesh.primitive_plane_add(size=6)
     bpy.ops.object.light_add(type='AREA', location=(-.6, -1, 1.2), rotation=(.75, 0, -.4))
     bpy.context.object.data.energy, bpy.context.object.data.size = 22, .8
-    bpy.ops.object.camera_add(location=(.08, -1.75, .62), rotation=(1.27, 0, 0))
+    bpy.ops.object.camera_add(location=(.1, -2.3, .9), rotation=(1.23, 0, 0))
     bpy.context.object.data.lens = 46
     scene.camera = bpy.context.object
     scene.world = bpy.data.worlds.new('Studio')

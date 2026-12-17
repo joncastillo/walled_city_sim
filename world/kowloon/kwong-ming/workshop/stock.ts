@@ -2,58 +2,17 @@ import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { box, paint, random, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
-import { paperLabel } from '../../../../components/retail/goods/labels'
+import { packLabel, paperLabel } from '../../../../components/retail/goods/labels'
 import { scan } from '../../../../materials/scans'
 
-export function stockLabels() {
-  return [
-    ['\u9999\u8336','CHINESE TEA','#943526'],
-    ['\u9905\u4e7e','BISCUITS','#b88639'],
-    ['\u7da0\u8c46','MUNG BEANS','#386457'],
-    ['\u85af\u7247','POTATO CHIPS','#c15d23'],
-    ['\u82b1\u751f','PEANUTS','#704323'],
-    ['\u725b\u5976','MILK','#345776'],
-  ].map(([name,caption,color],kind)=>{
-    const scale=matchMedia('(pointer:coarse)').matches ? 1 : 2
-    const map=canvasMap(192*scale,192*scale,c=>{
-      c.scale(scale,scale)
-      c.fillStyle=color
-      c.fillRect(0,0,192,192)
-      c.strokeStyle='#e3bb71'
-      c.lineWidth=4
-      if(kind%2===0) c.strokeRect(6,7,180,178)
-      else for(const y of [7,13,178,184]) c.fillRect(0,y,192,2)
-      c.fillStyle='#f7e2b0'
-      c.beginPath()
-      if(kind%3===0) c.ellipse(96,75,82,54,0,0,2*Math.PI)
-      else if(kind%3===1) c.rect(0,31,192,81)
-      else {
-        c.moveTo(5,74)
-        c.lineTo(96,14)
-        c.lineTo(187,74)
-        c.lineTo(96,134)
-        c.closePath()
-      }
-      c.fill()
-      c.textAlign='center'
-      c.fillStyle=color
-      c.font='900 59px "Microsoft JhengHei",sans-serif'
-      if(kind%3===2) c.font='bold 44px serif'
-      c.fillText(name,96,kind%3===2?88:96)
-      c.fillStyle='#fff0c8'
-      c.font='bold 23px Georgia'
-      c.fillText(caption,96,161,162)
-      const r=random(name.charCodeAt(0))
-      for(let i=0;i<2300;i++){
-        c.fillStyle=i%2?'#fff7dc45':'#4e301629'
-        c.fillRect(r()*192,r()*192,.7+r(),.7+r())
-      }
-      for(const x of [3,187]) for(let i=0;i<100;i++)
-        c.fillRect(x+r()*3,r()*192,1,1+r()*6)
-    })
-    return new T.MeshLambertMaterial({map})
-  })
-}
+export const stockLabels = () => [
+  ['\u9999\u8336', 'CHINESE TEA', '#943526', '#d9a441', 'tea'],
+  ['\u9905\u4e7e', 'BISCUITS', '#b07a2c', '#7c2a1c', 'biscuits'],
+  ['\u7da0\u8c46', 'MUNG BEANS', '#386457', '#e0b65a', 'beans'],
+  ['\u85af\u7247', 'POTATO CHIPS', '#b5481f', '#f0c04c', 'chips'],
+  ['\u82b1\u751f', 'PEANUTS', '#6b3a1e', '#d99a3a', 'peanuts'],
+  ['\u725b\u5976', 'MILK', '#2f5479', '#e6cf8a', 'milk'],
+].map(([name, caption, color, accent, picture], seed) => packLabel({ name, caption, color, accent, picture }, seed))
 
 export function noodleTray(g:T.Group) {
   const wood=new T.MeshStandardMaterial({...scan('wood_table_001'),roughness:.92})
@@ -115,9 +74,10 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
     box(g,[-.169,y+.069,z],[.012,.114,.231],paper)
     box(g,[0,y+.064,z],[.326,.104,.231],shrimp)
     const pile=new T.Mesh(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI/2),shrimp)
-    pile.position.set(0,y+.115,z)
-    pile.scale.set(.162,.108+.018*Math.sin(seed+i),.115)
+    pile.position.set(0,y+.108,z)
+    pile.scale.set(.15,.074,.104)
     g.add(pile)
+    good(g,'shrimps',[0,y+.108,z],i%2*Math.PI,{},[1,.95+.12*Math.sin(seed+i),1])
     const card=new T.Mesh(new T.PlaneGeometry(.124,.062),cards[i])
     card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
     rod(g,[-.137,y+.11,z],[-.127,y+.223,z],.003,'#a18155',5)

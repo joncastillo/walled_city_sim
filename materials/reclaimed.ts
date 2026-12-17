@@ -48,3 +48,20 @@ export function reclaimed(variant=0) {
   cache.set(variant,mat)
   return mat
 }
+
+// A board with grain at its true scale along its longest side.
+export function board(parent: T.Object3D, at: [number, number, number], size: [number, number, number], wood: T.Material) {
+  const geometry = new T.BoxGeometry(...size)
+  const { position, normal, uv } = geometry.attributes
+  const shift = Math.abs(Math.sin(at[0] * 7 + at[1] * 13 + at[2] * 29))
+  for (let i = 0; i < uv.count; i++) {
+    const face = [normal.getX(i), normal.getY(i), normal.getZ(i)].findIndex(v => Math.abs(v) > .5)
+    const [long, short] = [0, 1, 2].filter(axis => axis !== face).sort((a, b) => size[b] - size[a])
+    const point = [position.getX(i), position.getY(i), position.getZ(i)]
+    uv.setXY(i, point[long] / 1.1 + shift, point[short] / .55 + shift * 3)
+  }
+  const made = new T.Mesh(geometry, wood)
+  made.position.set(...at)
+  parent.add(made)
+  return made
+}
