@@ -4,17 +4,22 @@ import { gate } from './tung-tau-tsuen/approach/plan'
 import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
 
+import { roof } from './kwong-ming/workshop/upper/ascent'
 import { front } from './kwong-ming/workshop/home-plan'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
+  const onRoof = new T.Group()
+  onRoof.position.y = roof.y
+  scene.add(onRoof)
+  const rooftopRain = rainfall(onRoof, low ? 410 : 1450, roof)
   const entrance = rainfall(scene, 6, { west: -.66, east: -.02, north: front-.54, south: front-.15 }, true)
   const rain = rainfall(scene, low ? 580 : 1800, { ...street, north: street.north+1.42, south: street.south-1.42 })
   const roadside = rainfall(scene, low ? 920 : 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
     north: gate.z + road.farCurb, south: gate.z + road.curb,
   })
-  let north = false
+  let north = false, above = false
   const sun = new T.DirectionalLight('#ffe3bf', 0)
   sun.target.position.set(16, 1, 8)
   sun.position.set(24, 25, 14)
@@ -33,13 +38,17 @@ export function daylight(scene: T.Scene, low: boolean) {
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
     const atRoad = pos.z < gate.z + 12
-    if (north !== atRoad) {
+    const atRoof = pos.x < roof.east+5 && pos.y > roof.y-2.7
+    if (north !== atRoad || above !== atRoof) {
+      above = atRoof
       north = atRoad
       sun.target.position.set(north ? gate.x : 16, 1, north ? gate.z - 6 : 8)
+      if (above) sun.target.position.set(-44,roof.y,-1)
       sun.position.copy(sun.target.position).add(new T.Vector3(8, 24, north ? -10 : 6))
       sun.shadow.needsUpdate = true
     }
-    const approach = north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 11)
+    const approach = above ? 1 - T.MathUtils.smoothstep(pos.x, roof.east, roof.east+5)
+      : north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 11)
       : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
@@ -47,6 +56,7 @@ export function daylight(scene: T.Scene, low: boolean) {
     sun.intensity = open * (summer ? 2 + summer : 1.23 - wet)
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)
+    rooftopRain(time, above ? wet : 0)
     entrance(time, wet)
     rain(time, !north && pos.x > -5 ? wet : 0)
     roadside(time, north ? wet : 0)

@@ -28,7 +28,9 @@ export function capturePlan(last, head) {
   if (!last || !/^[a-f0-9]{40}$/.test(last)) return []
   const changed = execFileSync('git', ['diff', '--name-only', last, head], { encoding: 'utf8' }).split('\n')
   const result = new Set()
+  const mobileOnly = changed.includes('engine/mobile-lights.ts')
   for (const file of changed) {
+    if (mobileOnly && file.endsWith('/workshop/street.ts')) continue
     const rule = rules.find(([pattern]) => pattern.test(file))
     if (rule) for (const view of rule[1]) result.add(view)
   }

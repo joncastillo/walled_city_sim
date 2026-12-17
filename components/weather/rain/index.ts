@@ -4,7 +4,7 @@ import { wetPatch } from './wet-patch'
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
-export function rainfall(scene: T.Scene, count: number, area: Bounds, sheltered = false) {
+export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false) {
   const rand = random(5489 + count)
   const height = sheltered ? 3.18 : 10
   const width = area.east - area.west, depth = area.south - area.north

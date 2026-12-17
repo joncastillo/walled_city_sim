@@ -19,3 +19,11 @@ beside the bed leads to a double-height bay with part of the slab retained.
 The opening, location and storage are inferred. A secondary account mentions
 openings between buildings, without establishing this conversion.
 https://jimcofer.com/2013/03/06/the-strangest-city-on-earth/
+
+## Roof study
+
+[M+ 2018.2, Greg Girard, 1989](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citychildren-on-rooftop-20182/)
+documents children playing near laundry and TV aerials. The chase, number
+of storeys, neighbouring facade and straight flights past the laundry
+are inferred. The street map does not establish this stair route.
+Walk west from the second-floor landing or preview ?start=rooftop.

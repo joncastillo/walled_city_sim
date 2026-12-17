@@ -1,0 +1,64 @@
+import * as T from 'three'
+import { box, rod, wire, type XYZ } from '../../../../../engine/objects'
+import { aged } from '../../../../../materials/oxidation'
+
+// The arrangement is inferred from Greg Girard's Children on Rooftop, 1989 (M+ 2018.2).
+const masts = [
+  [-48.68, -5.6, 3.83, .54, 7], [-46.91, -5.6, 4.51, .82, 9],
+  [-43.75, -5.6, 3.34, .69, 5], [-40.52, -5.6, 4.22, -.41, 8],
+  [-49, -3.72, 4.23, .51, 6], [-49, -.59, 3.02, 1.17, 5],
+  [-49, 2.43, 4.76, .64, 9], [-47.67, 3.4, 3.53, -.24, 6],
+  [-45.41, 3.4, 4.08, .77, 8], [-41.03, 3.4, 3.82, .48, 7],
+]
+
+function yagi(g: T.Group, top: number, count: number, index: number) {
+  const metal = aged(index % 3 ? '#a4a399' : '#7e8079')
+  const clamp = aged('#77543b')
+  const boom = new T.Group()
+  boom.position.y = top
+  boom.rotation.z = .024 * Math.sin(index * 5)
+  g.add(boom)
+  const reach = (count - 1) * .216 - .48
+  rod(boom, [-.51, 0, 0], [reach + .04, 0, 0], .016, metal)
+  box(boom, [0, 0, 0], [.096, .075, .071], clamp)
+  for (let i = 0; i < count; i++) {
+    const x = -.48 + i * .216
+    const span = (.46 - .019 * i) * (count < 7 ? 1.32 : 1)
+    const bend = i === count - 1 ? .06 * Math.cos(index) : 0
+    rod(boom, [x, .014 - bend, -span], [x, .014 + bend, span], .008, metal, 6)
+  }
+  box(boom, [-.264, -.024, 0], [.087, .072, .091], '#393632')
+  wire(g, [[-.264, top - .041, 0], [-.27, top - .38, .02], [-.12, top - .51, .1],
+    [.03, top - .36, .02], [.033, 2.4, 0], [.095, 1.57, .049], [.04, .84, 0]], .009)
+}
+
+function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag: number) {
+  const line = (t: number): XYZ => [a + (b - a) * t, y - 4 * sag * t * (1 - t), z]
+  wire(g, [line(0), line(.25), line(.5), line(.75), line(1)], .007, '#928567')
+  for (const t of [.12, .19, .22, .54, .86]) {
+    const peg = box(g, line(t), [.017, .074, .024], t < .2 ? '#a15d46' : '#927d60')
+    peg.rotation.z = Math.sin(t * 22) * .24
+  }
+}
+
+export function aerials(g: T.Group, height: number) {
+  const rack = new T.Group()
+  rack.position.y = height
+  g.add(rack)
+  const collar = aged('#705644')
+  masts.forEach(([x, z, top, angle, count], i) => {
+    const pole = new T.Group()
+    pole.position.set(x, 0, z)
+    pole.rotation.y = angle
+    rack.add(pole)
+    rod(pole, [0, .85, 0], [0, top + .08, 0], .022, aged(i % 2 ? '#737975' : '#765440'))
+    rod(pole, [0, .858, 0], [0, .92, 0], .066, collar)
+    for (const h of [1.12, 2.4, top - .34])
+      rod(pole, [0, h, 0], [0, h + .044, 0], .038, collar)
+    yagi(pole, top, count, i)
+  })
+  clothesline(rack, -48.68, -46.91, -5.6, 2.86, .14)
+  clothesline(rack, -46.91, -43.75, -5.6, 2.71, .19)
+  clothesline(rack, -47.67, -45.41, 3.4, 2.68, .12)
+  clothesline(rack, -45.41, -41.03, 3.4, 3.02, .26)
+}

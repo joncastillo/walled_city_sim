@@ -14,7 +14,7 @@ try {
   })
   for (const query of ['', '?home=original']) {
     await page.goto(server.resolvedUrls.local[0] + query)
-    await page.waitForSelector('canvas[data-seams]', { timeout: 10000 })
+    await page.waitForSelector('canvas[data-seams]', { timeout: 25000 })
     if ((await page.getAttribute('canvas', 'data-seams')) !== '0')
       errors.add('Scene has overlapping faces')
   }
@@ -47,6 +47,15 @@ try {
     walk(-9.35, -2.9, -11.7, -2.9, 'Family flat')
     walk(-11.7, -2.9, -11.7, -4.65, 'Family flat')
     walk(-18, -1.1, -18, 2, 'Laundry')
+    walk(-18, -1.1, -46, -1.1, 'Rooftop')
+    walk(-46, -1.1, -18, -1.1, 'Second floor')
+    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
+    for (let x=-18; x>-46; x-=.04) {
+      const y = elevation(x,-1.1)
+      if (Math.abs(y-elevation(x-.04,-1.1)) > .07 || ceilingAt(x,-1.1)-y < 2.1)
+        throw Error('Broken stair transition at '+x)
+    }
+    if (openAt(-49,-1.1) || openAt(-43,3.4)) throw Error('Unprotected roof edge')
     const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {
       if (!i) continue

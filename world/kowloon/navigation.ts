@@ -1,3 +1,4 @@
+import { roof, flights } from './kwong-ming/workshop/upper/ascent'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { inAlley } from './kwong-ming/workshop/plan'
 import { front, insideHome } from './kwong-ming/workshop/home-plan'
@@ -29,6 +30,9 @@ export function placeAt(x: number, z: number) {
   if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
   if (inStair(x, z, 0)) {
     if (isClimbing(x, z)) return 'Stairwell'
+    if (x < roof.east) return 'Rooftop'
+    for (const [index,f] of flights.entries())
+      if (x <= f.end && x >= f.landing) return (3+index) + ' / F'
     if (x <= nextFlight.end) return z > hall[1] ? 'Laundry' : 'Second floor'
     if (elevation(x, z) > 0) return z < hall[0] ? 'Family flat' : 'First floor'
   }

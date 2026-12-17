@@ -1,3 +1,5 @@
+import { roofPlay } from '../world/kowloon/kwong-ming/workshop/upper/roof-play'
+import { roof } from '../world/kowloon/kwong-ming/workshop/upper/ascent'
 import { frontage } from '../world/kowloon/south/frontage'
 import { hangTowels } from '../world/kowloon/kwong-ming/workshop/towels'
 import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
@@ -44,6 +46,7 @@ export function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
+  const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
     new T.MeshBasicMaterial({
@@ -58,6 +61,7 @@ export function explore(
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
+    play(time, pos.x < roof.east+8 || canvas.hasAttribute('data-orbit'))
     swayTowels(time)
     if (orbit(dt)) {
       updateLeaks(dt, updateWeather(time, camera.position))

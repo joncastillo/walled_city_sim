@@ -10,6 +10,7 @@ import {
 } from './plan'
 import { flatFurniture, laundryFurniture } from './rooms'
 import { conversion } from './conversion'
+import { roofStairs } from './roof-stairs'
 import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
@@ -104,7 +105,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   doorway(hallEnd, end, hall[1], secondY, secondCeiling, laundryDoor)
   surface(laundry, secondY, secondCeiling, laundryTile)
   volume([end, end + partition, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
-  volume([hallEnd - partition, hallEnd, hall[0] - partition, laundry[3]], secondY, secondCeiling, plaster)
+  roofStairs(g, concrete)
+  volume([hallEnd - partition, hallEnd, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   windowWall(hallEnd - partition, end + partition, laundry[3],
     secondY, secondCeiling, -19.14, -16.95, 0.96, 1.18, false)
 

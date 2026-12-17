@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { patina } from '../../../materials/patina'
 
-export function wetPatch(scene: T.Scene, x: number, z: number, width: number, depth: number, pool: boolean) {
+export function wetPatch(scene: T.Object3D, x: number, z: number, width: number, depth: number, pool: boolean) {
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { grain: {value: patina}, wet: {value: 0}, pool: {value: pool} },

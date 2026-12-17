@@ -41,7 +41,7 @@ function through(x: number, z: number, edge: number, door: [number, number], r: 
 }
 
 export function inUpperHall(x: number, z: number, r: number) {
-  return x > hallEnd + r && between(z, ...hall, r)
+  return x > hallEnd - r && between(z, ...hall, r)
 }
 
 export function inUpperRoom(x: number, z: number, r: number) {

@@ -92,22 +92,23 @@ function bag(g: T.Group) {
 }
 
 // Local forward is -Z. Pivots are in metres relative to the hips.
-export function mei() {
+export function mei({shirt = red, shorts = blue, schoolbag = true, pigtails = true} = {}) {
   const model = new T.Group(),
     body = joint(model, 0, 0.62, 0)
   const { head, eyes, tails } = headOf(body)
   rod(body, [0, 0.35, 0], [0, 0.46, 0], 0.056, skin)
-  rounded(body, [0, 0.19, 0], [0.3, 0.394, 0.19], 0.087, red)
-  rounded(body, [0, 0.012, 0], [0.29, 0.155, 0.2], 0.065, blue)
-  bag(body)
+  rounded(body, [0, 0.19, 0], [0.3, 0.394, 0.19], 0.087, shirt)
+  rounded(body, [0, 0.012, 0], [0.29, 0.155, 0.2], 0.065, shorts)
+  if (schoolbag) bag(body)
+  if (!pigtails) tails.forEach(t => t.visible = false)
   const limbs = [-1, 1].map((s) => {
     const arm = joint(body, s * 0.162, 0.324, 0)
     arm.rotation.z = s * 0.105
-    oval(arm, [0, -0.058, 0], [0.067, 0.107, 0.075], red)
+    oval(arm, [0, -0.058, 0], [0.067, 0.107, 0.075], shirt)
     rod(arm, [0, -0.12, 0], [0, -0.335, -0.035], 0.039, skin)
     oval(arm, [0, -0.351, -0.044], [0.043, 0.065, 0.039], skin)
     const hip = joint(body, s * 0.084, 0, 0)
-    rod(hip, [0, 0, 0], [0, -0.188, 0], 0.081, blue, 18)
+    rod(hip, [0, 0, 0], [0, -0.188, 0], 0.081, shorts, 18)
     rod(hip, [0, -0.185, 0], [0, -0.273, 0], 0.054, skin)
     const knee = joint(hip, 0, -0.266, 0)
     oval(knee, [0, -0.026, 0], [0.054, 0.075, 0.054], skin)
