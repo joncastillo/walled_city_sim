@@ -104,9 +104,11 @@ export function magazines(g: T.Group, x: number) {
       }
       c.restore()
     }
-    for(let y=576;y<640;y++) {
-      c.fillStyle = y<584 ? '#512d24' : r()<.24 ? '#795e49' : '#d2b794'
-      c.fillRect(0,y,768,1)
+    for(let y=576;y<640;y+=4) {
+      c.fillStyle = y===576 ? '#733f32' : r()<.24 ? '#c59c78' : '#ebcfaa'
+      c.fillRect(0,y,768,4)
+      c.fillStyle = '#65402a88'
+      c.fillRect(0,y+3,768,1)
     }
   })
   const paper = new T.MeshLambertMaterial({map,vertexColors:true})
@@ -114,30 +116,31 @@ export function magazines(g: T.Group, x: number) {
   stacks.forEach(([z,count],k)=>{
     let y = .606
     for(let i=0;i<count;i++) {
-      const thick = .011+r()*.008
+      const thick = .005+r()*.006
       const width = .2+r()*.037
-      const geo = new T.BoxGeometry(.269,thick,width,5,1,8)
+      const geo = new T.BoxGeometry(.269,thick,width,5,2,10)
       const {position:p,normal,uv} = geo.attributes
       const colors = []
-      const lift = (i/count)**2
+      const lift = (i/(count-1))**2
       const tone = .71+r()*.29
       for(let j=0;j<p.count;j++) {
         const u = p.getZ(j)/width+.5, v = p.getX(j)/.269+.5
         const t = p.getY(j)/thick+.5
         const corner = k%2 ? u : 1-u
-        const curl = .026*corner**4 + .006*Math.sin(u*8+k)
+        const curl = (.014+.005*k)*corner**4 + .006*Math.sin(u*8+k)
+        const fan = .004*Math.sin(13*u+i)+.006*t*corner-.003*Math.sin(Math.PI*t)
         p.setY(j,p.getY(j)+lift*v*v*(curl+.006))
-        p.setX(j,p.getX(j)+v**4*(.002*Math.sin(13*u+i)+t*.003))
+        p.setX(j,p.getX(j)+v**4*fan)
         if(normal.getY(j)>.5) uv.setXY(j,(k%3+.02+.96*u)/3,
           1-(Math.floor(k/3)*288+6+v*276)/640)
         else uv.setXY(j,.01+.98*(normal.getX(j) ? u : v),(.005+.092*t))
-        const shade = tone*(.38+.62*v)*(i===count-1 || t>.5 ? 1 : .53)
+        const shade = tone*(.38+.62*v)*(.45+.55*Math.min(1,t*2))
         colors.push(shade,shade,shade)
       }
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       geo.computeVertexNormals()
       const item = new T.Mesh(geo,paper)
-      item.position.set(x-.009+r()*.025,y+thick/2,z+(r()-.5)*.036)
+      item.position.set(x-.014+r()*.035,y+thick/2,z+(r()-.5)*.051)
       item.rotation.y = (r()-.5)*.19
       g.add(item)
       y += thick
@@ -159,28 +162,42 @@ function foldedTowels(g:T.Group,x:number) {
       c.fillRect(r()*384,r()*128,1,2)
     }
   })
-  const cloth = new T.MeshLambertMaterial({map,vertexColors:true})
+  const cloth = new T.MeshPhongMaterial({map,vertexColors:true,shininess:5,specular:0x100e0c})
+  let base = .606
   for(let i=0;i<4;i++) {
-    const geo = new T.BoxGeometry(.252,.042,.284,6,8,22)
+    const height = [.029,.035,.026,.043][i]
+    const width = [.284,.263,.276,.242][i]
+    const offset = .012*Math.sin(i*4)
+    const angle = .07*Math.cos(i*3)
+    const geo = new T.BoxGeometry(.252,height,width,6,12,22)
     const {position:p,uv} = geo.attributes
     const colors = []
     for(let j=0;j<p.count;j++) {
       const a=p.getX(j), b=p.getY(j), z=p.getZ(j)
       const front = Math.max(0,a/.126)
-      const roll = b/.021
+      const roll = 2*b/height
       const wave = Math.sin(57*z+i)+.45*Math.sin(133*z-i)
-      const fold = .018*(Math.sqrt(Math.max(0,1-roll*roll))-1)
-      p.setXYZ(j,a+front*(fold+.005*wave),
-        b+Math.min(1,i+.5+.5*roll)*(.003*Math.cos(39*z)+front*.002*wave),z+.004*Math.sin(a*48+i))
-      uv.setXY(j,.5+z/.34+.046*Math.sin(i*4)+.013*wave,(a+b)/.096)
-      const shade = (.54+.46*front)*(1-.43*front**4*roll**2)
+      const edge = (2*z/width)**6
+      const split = i===1 || i===3
+      const arc = split ? 2*Math.abs(roll)-1 : roll
+      const fold = height*(split ? .25 : .5)*(Math.sqrt(Math.max(0,1-arc*arc))-1)
+      const level = i+.5+.5*roll
+      const side = z+.004*Math.sin(a*48+i)
+      const across = offset+side*Math.cos(angle)-a*Math.sin(angle)
+      const sag = level*(.002*Math.cos(39*across)-.003*(across/.15)**4)
+      const tuck = split ? .005*roll : 0
+      p.setXYZ(j,a+front*(fold+tuck+.007*wave)-.008*edge*front,
+        b+sag+.002*front*Math.sin(57*across)*Math.min(1,level),side)
+      uv.setXY(j,.5+z/.34+.087*Math.sin(i*4)+.013*wave,(a+b)/.096)
+      const shade = (.54+.46*front)*(1-.62*front**4*arc**4)*(.96+.04*wave)
       colors.push(shade,shade,shade)
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     geo.computeVertexNormals()
     const towel = new T.Mesh(geo,cloth)
-    towel.position.set(x+.008-.006*i,.627+.041*i,-.225+.012*Math.sin(i*4))
-    towel.rotation.y=.07*Math.cos(i*3)
+    towel.position.set(x+.008-.006*i,base+height/2,-.225+offset)
+    base += height
+    towel.rotation.y=angle
     g.add(towel)
   }
 }
