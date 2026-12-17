@@ -7,6 +7,9 @@ import { gateHalfWidth, road } from './plan'
 import { frontageSigns } from './signs'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
+const awningSheet = new T.MeshStandardMaterial({
+  vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
+})
 
 export function frontage(g: T.Group) {
   const lime = worn('plaster', 14)
@@ -117,17 +120,45 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
 
 function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: number) {
   const awning = new T.Group()
-  const colors = ['#77816e', '#c3b18c', '#8a6955', '#676e73', '#a48160']
+  const paint = new T.Color(['#596d57', '#9b956f', '#416460', '#727b7b', '#866347'][i % 5])
+  const exposed = new T.Color(i % 2 ? '#89877a' : '#776049')
   awning.position.set(x, y, z)
   awning.rotation.x = -0.19 - (i % 4) * 0.053
   g.add(awning)
   const depth = 0.84 + (i % 3) * 0.29
-  const count = i % 2 ? 9 : 15
-  for (let j = 0; j < count; j++) {
-    box(awning, [w * ((j + 0.5) / count - 0.5), 0, -depth / 2],
-      [w / count - 0.003, 0.027, depth], colors[(i + (i % 2 ? j % 2 : 0)) % colors.length])
+  const r = random(271 + i * 37)
+  const positions: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  const pitch = i % 2 ? 0.105 : 0.082
+  const steps = Math.round(w / pitch) * 4
+  const shade = new T.Color()
+  let panelWear = 0
+  // Each column runs from the wall to the folded, uneven drip edge.
+  for (let j = 0; j <= steps; j++) {
+    if (j % 24 === 0) panelWear = r() * 0.45
+    const xx = w * (j / steps - 0.5)
+    const rib = Math.cos(j * Math.PI / 2) * 0.013
+    const edge = depth - 0.026 + 0.014 * Math.sin(xx * 6 + i) - r() * 0.018
+    const drop = 0.08 + (i % 3) * 0.048 + 0.023 * Math.sin(xx * 4 - i) + r() * 0.013
+    positions.push(xx, rib, 0, xx, rib, -edge, xx, rib - drop, -edge + 0.015)
+    shade.copy(paint).lerp(exposed, panelWear).multiplyScalar(0.91 + r() * 0.13)
+    colors.push(shade.r, shade.g, shade.b)
+    shade.lerp(exposed, 0.21)
+    colors.push(shade.r, shade.g, shade.b)
+    shade.lerp(exposed, r() * 0.48).multiplyScalar(0.83)
+    colors.push(shade.r, shade.g, shade.b)
+    if (j === 0) continue
+    const a = (j - 1) * 3
+    indices.push(a, a + 3, a + 1, a + 1, a + 3, a + 4,
+      a + 1, a + 4, a + 2, a + 2, a + 4, a + 5)
   }
-  box(awning, [0, -0.022, -depth], [w, 0.084, 0.044], '#594b3c')
+  const sheet = new T.BufferGeometry()
+  sheet.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  sheet.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  sheet.setIndex(indices)
+  sheet.computeVertexNormals()
+  awning.add(new T.Mesh(sheet, awningSheet))
   for (const dx of [-w * 0.43, w * 0.43])
     rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
 }
