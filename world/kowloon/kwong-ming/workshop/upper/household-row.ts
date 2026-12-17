@@ -1,13 +1,15 @@
+import { barSeating } from './bar-seating'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { business } from './business'
 import * as T from 'three'
 import { box, rod, glow, light as lamp } from '../../../../../engine/objects'
 import { firstY, hall, partition } from './plan'
-import { household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
+import { corridorEdge, household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
 export function households(g: T.Group, floor: T.Material, plaster: T.Material, scene:T.Scene) {
   const middle = (rowStart+rowEnd)/2
-  const depth = roomBack-roomFront
+  const slabStart = hall[1]
+  const depth = roomBack-slabStart
   const cloth = ['#b88372', '#9cabb0', '#b2a570', '#648983', '#d3c3a4']
   const light = glow('#fff1cc', 1.6)
   const window = glow('#78958c', .58)
@@ -21,14 +23,15 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
         box(g,[(left+right)/2,y+1.2,hall[0]-.07],[right-left,2.4,.14],plaster)
       if (i>2) box(g,[rowEnd+.07,y+1.2,-1.1],[.14,2.4,2],plaster)
     }
-    box(g,[middle,y-.08,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],floor)
-    box(g,[middle,y+2.48,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],plaster)
+    box(g,[middle,y-.08,(roomBack+slabStart)/2],[roomWidth*2,.16,depth],floor)
+    box(g,[middle,y+2.48,(roomBack+slabStart)/2],[roomWidth*2,.16,depth],plaster)
     box(g,[middle,y+1.2,roomBack+.07],[roomWidth*2,2.4,.14],plaster)
-    for (const x of i===1 ? [rowStart+.07,rowEnd-.07] : [rowStart+.07,middle,rowEnd-.07])
-      box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,depth],plaster)
+    for (const x of i===1 ? [rowEnd-.07] : [rowStart+.07,middle,rowEnd-.07])
+      box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,roomBack-roomFront],plaster)
+    if(i===1) barSeating(g,scene,y,floor,plaster)
     for (const bay of [0,1]) {
       const {x,door,bed,desk,side}=household(i,bay)
-      const face = hall[1]+partition/2
+      const face = corridorEdge+partition/2
       const wood = reclaimed((i+bay)%4)
       for (const s of [-1,1]) {
         const a = x+s*roomWidth/2, b = door+s*halfDoor

@@ -39,3 +39,5 @@ The cemented 4/F doorway is fictional. Compare ?start=sealedHall and ?start=seal
 The main wing shares a footprint on 1/F through 5/F. Rear rooms beside the loft and above it are inferred. See ?start=fourth and ?start=fifth.
 
 Window poles follow [Hong Kong practice](https://www.gettyimages.co.uk/detail/news-photo/freshly-washed-clothing-are-hung-on-poles-to-dry-in-the-hot-news-photo/1219604035). The rooftop line follows [period photography](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures). Exact positions and moving casements are inferred.
+
+The 1.28 m corridor and bar extension behind the landing are inferred for this compact plan. Preview /?start=firstHall and /?start=booths.

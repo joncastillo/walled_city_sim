@@ -74,6 +74,8 @@ try {
       if (level===1) {
         traverse(household(1,1).door,1.51)
         traverse(household(1,0).door,1.51)
+        traverse(-15.95,1.51)
+        traverse(household(1,0).door,1.51)
         traverse(household(1,0).door,-1.1)
       }
       if (level===1) {

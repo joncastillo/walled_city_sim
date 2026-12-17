@@ -4,7 +4,8 @@ import { firstY, hall, nextFlight, partition } from './plan'
 export const pitch = nextFlight.steps * nextFlight.rise
 export const rowStart = nextFlight.start
 export const rowEnd = -7.42
-export const roomFront = hall[1] + partition
+export const corridorEdge = -.82
+export const roomFront = corridorEdge + partition
 export const extraDepth = 1
 export const roomBack = 3.39+extraDepth
 export const roomWidth = (rowEnd-rowStart)/2
@@ -26,10 +27,10 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   const level = householdFloor(y)
   if (Math.abs(y-firstY-level*pitch) > .24 || x < rowStart || x >= rowEnd-r) return false
   if (z <= hall[0]+r) return rearRoute(level,x,z,r)
-  if (z < hall[1]-r) return true
+  if (z < corridorEdge-r) return true
   const room = household(level, x < rowStart+roomWidth ? 0 : 1)
-  if (z >= hall[1]-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
-  if (z < roomFront+r || z >= roomBack-r || x<rowStart+.14+r || x>rowEnd-.14-r) return false
+  if (z >= corridorEdge-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
+  if (z < roomFront+r || z >= roomBack-r || (x<rowStart+.14+r && !(level===1 && z>.08+r && z<2.08-r)) || x>rowEnd-.14-r) return false
   if (level===1) {
     if (x > rowEnd-.96-r && z>.465-r && z<3.06+r) return false
     if (x>rowStart+roomWidth-.01-r && z>roomBack-.53-r) return false

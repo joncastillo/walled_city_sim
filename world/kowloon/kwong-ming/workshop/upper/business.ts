@@ -4,7 +4,7 @@ import { box, glow, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { enamel } from '../../../../../components/signs/enamel'
 import { secondY } from './plan'
-import { household, extraDepth } from './households'
+import { corridorEdge, household, extraDepth } from './households'
 
 export function business(g: T.Group, level: number, bay: number) {
   const { x,y,door } = household(level,bay)
@@ -25,7 +25,7 @@ export function business(g: T.Group, level: number, bay: number) {
   }
   const sign = enamel(level?'\u9152\u5427':'\u4e94\u91d1',.78,.221,'#eed7ab',level?'#652c2a':'#204440',.46)
   sign.rotation.y = Math.PI
-  sign.position.set(door,y+2.17,-.13)
+  sign.position.set(door,y+2.17,corridorEdge-.03)
   g.add(sign)
   if (level && !bay) {
     const tableZ=3.16

@@ -1,7 +1,7 @@
 import { inCommonToilet } from './plan'
 import { homeY,homeCeiling,loftCeiling } from './upper/plan'
 import { inAnnex,ladder,loftOpen,loftHeight } from './upper/loft-plan'
-import { residentialRoute, householdFloor, pitch, rowEnd } from './upper/households'
+import { corridorEdge, residentialRoute, householdFloor, pitch, rowEnd } from './upper/households'
 import {
   firstCeiling,
   firstY,
@@ -49,7 +49,7 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
   if (Math.abs(y-homeY)<.53) return inUpperRoom(x,z,r) && z<hall[0]+.45
   if (y > firstY+.3) return false
   if (x > -landing + r) return firstStair(x, z, r)
-  return inUpperHall(x, z, r)
+  return z<corridorEdge-r && inUpperHall(x, z, r)
 }
 
 export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {

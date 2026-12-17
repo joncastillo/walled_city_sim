@@ -24,6 +24,8 @@ export function ascentY(x: number, z: number, y: number) {
 }
 
 export function upperRoute(x: number, z: number, r: number, y: number) {
+  if(Math.abs(y-secondY)<.24 && x>-16.42+r && x<=start && z>.08+r && z<4.39-r)
+    return z<2.08-r
   const landing = z > hall[0] + r && z < hall[1] - r
   if (x < end) {
     if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&

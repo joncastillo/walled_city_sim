@@ -16,6 +16,8 @@ const names = {
   noodles: 'Noodle roller',
   streetWC: 'Ground floor common toilet',
   barWC: 'Second floor common toilet',
+  booths: 'Bar seating',
+  firstHall: 'First floor corridor',
   meters: 'Ground floor meters',
   lowerSteps: 'Lower stairs',
   bicycles: 'Cycle repairs',

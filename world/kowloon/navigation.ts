@@ -1,4 +1,4 @@
-import { householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
+import { corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
@@ -35,12 +35,13 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (x < street.west) return 'South passage'
     return z > street.south ? 'Sundries shop' : 'South street'
   }
+  if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Bar'
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
     if (z<hall[0]) return level ? 'Rear flat '+(level+1)+'/F' : 'Storeroom'
-    if (z>hall[1] && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
-    if (z>hall[1] && level===1) return 'Bar'
-    if (z > hall[1]) return 'Neighbouring flat ' + (level+1) + '/F'
+    if (z>corridorEdge && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
+    if (z>corridorEdge && level===1) return 'Bar'
+    if (z > corridorEdge) return 'Neighbouring flat ' + (level+1) + '/F'
     if (level > 0) return (level+1) + ' / F'
   }
   if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
