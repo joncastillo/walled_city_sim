@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { aged } from '../../../../materials/oxidation'
 import { box, rod } from '../../../../engine/objects'
 
 export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:string) {
@@ -18,6 +19,24 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   box(g,[1.01,1.53,-.303],[.083,1.24,.418],wall)
   for(let i=0;i<9;i++)
     rod(g,[.957,.94,-1.9+i*.15],[.957,2.15,-1.9+i*.15],.009,steel,8)
+  const gate=aged('#879d89')
+  box(g,[.917,2.081,-3],[.094,.068,1.84],gate)
+  box(g,[.936,.021,-3],[.056,.016,1.83],steel)
+  for(let i=0;i<=10;i++){
+    const z=-3.88+i*.024
+    box(g,[.937,1.035,z],[.056,2.01,.014],gate)
+    if(!i) continue
+    for(let j=0;j<5;j++) for(const sign of [-1,1]){
+      const h=.243+j*.396
+      const x=.936+sign*.037
+      rod(g,[x,h-sign*.197,z-.024],[x,h+sign*.197,z],.008,'#b7a88b',6)
+    }
+  }
+  box(g,[.938,1.033,-3.605],[.079,2.01,.051],gate)
+  for(let j=0;j<5;j++)
+    rod(g,[.884,.243+j*.396,-3.605],[.9,.243+j*.396,-3.605],.012,steel,8)
+  rod(g,[.877,.94,-3.6],[.877,1.16,-3.6],.014,steel)
+  for(const y of [.94,1.16]) rod(g,[.877,y,-3.6],[.94,y,-3.6],.012,steel)
   const pane=new T.MeshPhongMaterial({color:'#b6c5ab',opacity:.16,transparent:true,depthWrite:false})
   box(g,[1.03,1.53,-1.3],[.008,1.22,1.414],pane)
 }
