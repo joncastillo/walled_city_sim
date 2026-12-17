@@ -1,10 +1,11 @@
+import { patina } from './patina'
 import * as T from 'three'
 import { scan } from './scans'
 
 const types = {
   plaster: { asset: 'peeling_painted_wall', width: 1.8, tint: '#c8bcaa', gain: 2.6 },
-  tile: { asset: 'dirty_tiles', width: 2.26, tint: '#92aaa2', gain: 20 },
-  shutter: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2 },
+  tile: { asset: 'dirty_tiles', width: 2.26, tint: '#92aaa2', gain: 29 },
+  shutter: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
 } as const
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string) {
@@ -16,7 +17,7 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
     color: tint || spec.tint,
   })
   surface.onBeforeCompile = shader => {
-    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, kind === 'plaster' ? 1 : 0) }
+    shader.uniforms.coverage = { value: new T.Vector4(spec.width, seed % 11 / 11, spec.gain, kind === 'plaster' ? 1 : kind === 'tile' ? 2 : 0) }
     shader.vertexShader = 'uniform vec4 coverage; varying vec3 wallPosition;\n' +
       shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
         wallPosition = position;
@@ -27,7 +28,8 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         vNormalMapUv = vMapUv;
         vRoughnessMapUv = vMapUv;
       `)
-    shader.fragmentShader = 'uniform vec4 coverage; varying vec3 wallPosition;\n' +
+    shader.uniforms.wear = { value: patina }
+    shader.fragmentShader = 'uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 pigment = texture2D(map, vMapUv).rgb;
         float value = dot(pigment, vec3(.31,.57,.12));
@@ -35,12 +37,19 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         float variation = texture2D(roughnessMap, vMapUv * .39 + .24).g;
         float damp = 1. - smoothstep(.02, .18 + variation * .6, base);
         vec3 finish = vec3(value * coverage.z) * (.72 + variation * .38);
-        if (coverage.w > .5) {
+        if (coverage.w > 1.5) {
+          // The grout is less red than the clay, even where their brightness matches.
+          float grout = smoothstep(.29, .415, pigment.g / max(.003, pigment.r));
+          finish *= mix(vec3(1.), vec3(.18,.16,.13), grout);
+        } else if (coverage.w > .5) {
           float flake = 1. - smoothstep(.03, .115, pigment.r - pigment.g);
           float stripe = 1. - smoothstep(1.045, 1.05, base + .012 * variation);
           finish *= mix(vec3(1.), vec3(.32,.56,.49), stripe * (1. - flake));
           finish *= mix(1., .56, flake);
         }
+        float age = texture2D(wear, vMapUv * .84).r;
+        float grime = smoothstep(.51, .86, age + damp * .22);
+        finish *= mix(vec3(1.12), vec3(.16,.14,.095), grime);
         diffuseColor.rgb *= finish * (1. - .53 * damp);
       `)
   }
