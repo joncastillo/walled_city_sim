@@ -1,8 +1,43 @@
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { paper } from '../../../../components/signs/notice'
 import { box,glow,light,random,rod,wire } from '../../../../engine/objects'
+
+function cabinetFinish(width:number,height:number,seed:number) {
+  const pixelsPerMetre=256
+  const columns=Math.round(width*pixelsPerMetre)
+  const rows=Math.round(height*pixelsPerMetre)
+  const grain=random(seed)
+  const map=canvasMap(columns,rows,(c)=>{
+    const paint=c.createImageData(columns,rows)
+    for(let row=0;row<rows;row++) {
+      const bottom=(rows-1-row)/pixelsPerMetre
+      for(let col=0;col<columns;col++) {
+        const x=col/pixelsPerMetre
+        const edge=Math.min(x,(columns-1-col)/pixelsPerMetre)
+        const broad=Math.sin(19*x+seed)*Math.sin(14*bottom+8*x)
+        const mottling=Math.sin(84*x+22*bottom)*Math.sin(71*bottom-16*x)
+        const grit=grain()-.5
+        const rustHeight=.045+.08*(.5+.5*Math.sin(17*x+seed))**2
+          +.024*mottling+.035*broad
+        const corrosion=Math.max(rustHeight-bottom,.018-edge+.016*broad)
+        const oxide=Math.max(0,Math.min(1,corrosion*47+grit*.48))
+        const variation=7*broad+4*mottling+13*grit
+        const offset=(row*columns+col)*4
+        paint.data[offset]=73+variation+oxide*(22+10*mottling)
+        paint.data[offset+1]=88+variation-oxide*37
+        paint.data[offset+2]=98+variation-oxide*65
+        paint.data[offset+3]=255
+      }
+    }
+    c.putImageData(paint,0,0)
+  })
+  return new T.MeshPhongMaterial({
+    map,bumpMap:map,bumpScale:.0007,specular:0x303438,shininess:24,
+  })
+}
 
 export function servicePassage(g:T.Group,scene:T.Scene) {
   const r=random(748)
@@ -23,12 +58,12 @@ export function servicePassage(g:T.Group,scene:T.Scene) {
       box(g,[side*1.15,1.22,door-.35+.1*i],[.012,1.55,.016],rust)
   }
   // A distribution cabinet on legs projects past the return wall.
-  box(g,[.764,1.38,-7.63],[.42,1.46,.71],aged('#626868'))
+  box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
   for(const x of [.61,.91]) {
     rod(g,[x,.06,-7.39],[x,.72,-7.39],.029,steel)
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)
   }
-  box(g,[.767,1.39,-7.259],[.39,1.41,.024],steel)
+  box(g,[.767,1.39,-7.259],[.39,1.41,.024],cabinetFinish(.39,1.41,19))
   for (const warning of [true,false]) {
     const sheet=paper(warning)
     sheet.position.set(.764,warning?1.78:1.27,-7.243)
