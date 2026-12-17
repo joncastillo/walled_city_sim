@@ -15,7 +15,14 @@ export function factory(group: T.Group, scene: T.Scene) {
   box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)
   for (const [a, b, c, d] of fixtures.slice(0, 3)) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
-    box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], '#b09a73')
+    const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], '#b09a73')
+    if (a === fixtures[1][0]) {
+      top.material = prepSurface()
+      const uv = top.geometry.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) {
+        if (i < 8 || i >= 12) uv.setXY(i, 0.001, 0.999)
+      }
+    }
     for (const x of [a + 0.06, b - 0.06])
       for (const z of [c + 0.06, d - 0.06]) box(group, [x, 0.4, z], [0.086, 0.8, 0.086], metal)
   }
@@ -25,6 +32,57 @@ export function factory(group: T.Group, scene: T.Scene) {
   box(group, [3.6, 2.24, -4.4], [1.48, 0.1, 0.23], metal)
   box(group, [3.6, 2.17, -4.4], [1.45, 0.04, 0.165], glow('#fff2c9', 3))
   light(scene, [3.49, 1.99, -3.96], '#ffcd88', 6, 4.7)
+}
+
+function prepSurface() {
+  const canvas = document.createElement('canvas')
+  const length = 1024, width = 256
+  canvas.width = width
+  canvas.height = length
+  const ctx = canvas.getContext('2d')!
+  const r = random(714)
+  const edges = [0, 67, 148, 207, width]
+  const tones = ['#8c6b48', '#aa8257', '#99734e', '#a78055']
+  for (let board = 0; board < tones.length; board++) {
+    const left = edges[board], right = edges[board + 1]
+    ctx.fillStyle = tones[board]
+    ctx.fillRect(left, 0, right - left, length)
+    for (let i = 0; i < 180; i++) {
+      const x = left + 2 + r() * (right - left - 4)
+      const y = r() * length
+      const run = 24 + r() * 290
+      ctx.strokeStyle = r() < 0.55 ? '#533823' : '#dcc09a'
+      ctx.globalAlpha = 0.04 + r() * 0.19
+      ctx.lineWidth = 0.5 + r() * 1.3
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x + r() * 4 - 2, y + run * 0.55, x, y + run)
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    if (board === 0) continue
+    ctx.strokeStyle = '#654831'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(left, 0)
+    for (let y = 32; y <= length; y += 32) ctx.lineTo(left + r() * 1.6 - 0.8, y)
+    ctx.stroke()
+  }
+  // Flour trails from the cutting board toward the working edge.
+  for (let i = 0; i < 130; i++) {
+    const x = 18 + r() * 105
+    const y = 375 + (x - 60) * 0.38 + (r() + r() - 1) * 102
+    const radius = 2 + r() * 13
+    const dust = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    dust.addColorStop(0, 'rgba(225,207,170,0.27)')
+    dust.addColorStop(1, 'rgba(225,207,170,0)')
+    ctx.fillStyle = dust
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+  }
+  const texture = new T.CanvasTexture(canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  texture.anisotropy = 4
+  return new T.MeshLambertMaterial({ map: texture })
 }
 
 function roller(group: T.Group, metal: string) {
