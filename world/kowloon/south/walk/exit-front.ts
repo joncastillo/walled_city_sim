@@ -11,6 +11,8 @@ const bays = [
   [2.42, 9, -.46], [3.94, 11, -.32], [2.73, 11, -.54], [3.88, 10, -.26],
 ]
 
+const sillUnits = new Map<number, number[]>([[1, [2, 6]], [3, [1, 4, 8]], [5, [3]], [7, [2, 5]]])
+
 export function exitElevation(parent: T.Group) {
   const g = new T.Group()
   g.position.set(exitFront.x, 3.44, exitFront.z)
@@ -45,7 +47,10 @@ export function exitElevation(parent: T.Group) {
         const bay = new T.Group()
         bay.position.set(center,y,face)
         bay.scale.x = width/3.4
-        balcony(bay,{seed:932+i*100+n,cage:r()<.86,awning:r()<.34,
+        balcony(bay,{seed:932+i*100+n,
+          transom: i === 1 || i === 7 ? 2.08 : 1.87,
+          unit: sillUnits.get(i)?.includes(n) ? (i === 3 ? 'left' : 'right') : undefined,
+          cage:r()<.86,awning:r()<.34,
           garments: Math.floor(6*r()**1.5),extension:.58+.42*r()},finish)
         g.add(bay)
       }

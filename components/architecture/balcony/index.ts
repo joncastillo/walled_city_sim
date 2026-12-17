@@ -4,6 +4,8 @@ import { aged } from '../../../materials/oxidation'
 
 export type Household = {
   seed: number
+  unit?: "left" | "right"
+  transom?: number
   cage: boolean
   awning: boolean
   garments: number
@@ -43,20 +45,25 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
   const d = h.extension
   box(g, [0, 1.45, -0.16], [3.4, 2.9, 0.32], finish)
   box(g, [0, 1.54, 0.02], [2.83, 2.07, 0.08], '#1d211e')
+  const unit = h.unit === 'left' ? 0 : h.unit === 'right' ? 3 : -1
   const open = Math.floor(r() * 4)
+  const transom = h.transom ?? 1.94
+  const tint = ['#394746', '#344446', '#51564c', '#424b45'][h.seed % 4]
   for (let j = 0; j < 4; j++) {
-    const x = (j - 1.5) * 0.69
-    if (j !== open) {
-      box(
-        g,
-        [x, 1.55, 0.082],
-        [0.67, 1.94, 0.055],
-        ['#484b42', '#293c3f', '#bbab87', '#655346'][Math.floor(r() * 4)],
-      )
-      box(g, [x, 1.62, 0.134], [0.66, 0.042, 0.04], metal)
+    const x = (j - 1.5) * .69
+    const bottom = j === unit ? 1.04 : .58
+    const top = 2.52
+    box(g, [x, (top + transom) / 2, .082], [.66, top - transom, .05], tint)
+    if (j !== open || j === unit) {
+      const curtain = r() < .22 ? '#82745d' : tint
+      box(g, [x, (transom + bottom) / 2, .079], [.66, transom - bottom, .05], curtain)
     }
-    box(g, [x - 0.345, 1.54, 0.13], [0.041, 2, 0.065], metal)
+    if (j === unit) windowUnit(g, x, metal)
   }
+  for (let j = 0; j <= 4; j++)
+    box(g, [(j - 2) * .69, 1.55, .133], [.036, 1.98, .055], metal)
+  for (const y of [.56, transom, 2.54])
+    box(g, [0, y, .128], [2.8, .04, .04], metal)
   box(g, [0, 0.08, d * 0.5], [3.4, 0.16, d + 0.23], finish)
   for (const x of [-1.55, 1.55]) rod(g, [x, 0.13, d], [x, 2.84, d], 0.036, metal)
   const height = h.cage ? 2.83 : 1.05
@@ -74,11 +81,6 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
     for (const x of [-1.31, 1.31]) rod(g, [x, 1.24, 0.08], [x, 1.91, d + 0.92], 0.025, '#9b8256')
     rod(g, [-1.37, 1.85, d + 0.78], [1.37, 1.85, d + 0.78], 0.017, metal)
     for (let i = 0; i < h.garments; i++) laundry(g, r, -1.06 + i * 0.55, 1.85, d + 0.78)
-  }
-  if (r() < 0.6) {
-    box(g, [0.96, 0.62, d - 0.22], [0.88, 0.57, 0.44], '#beb89f')
-    for (let i = 0; i < 9; i++)
-      box(g, [0.96, 0.42 + i * 0.05, d + 0.01], [0.74, 0.018, 0.026], '#514d41')
   }
   for (let j = 0; j < 3; j++) {
     if (r() < 0.42) continue
@@ -103,4 +105,15 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
     ],
     0.013,
   )
+}
+
+function windowUnit(g: T.Group, x: number, frame: T.Material) {
+  box(g, [x, .81, .24], [.63, .42, .35], '#b7ae94')
+  box(g, [x, .8, .42], [.56, .32, .014], '#423f37')
+  for (let i = 0; i < 6; i++)
+    box(g, [x, .675 + i * .05, .432], [.554, .013, .019], '#968f7d')
+  for (const dx of [-.22, .22]) {
+    box(g, [x + dx, .583, .25], [.036, .034, .38], frame)
+    rod(g, [x + dx, .31, .005], [x + dx, .566, .404], .014, frame, 5)
+  }
 }

@@ -7,6 +7,7 @@ const rules = [
   [/\/upper\/(roof-play|aerials)\.ts$/, ['rooftop']],
   [/\/tung-tau-tsuen\/shops\/.*\.ts$/, ['road']],
   [/\/tung-tau-tsuen\/approach\/.*\.ts$/, ['passage']],
+  [/\/south\/walk\/exit-front\.ts$/, ['flight']],
   [/\/south\/walk\/shop\.ts$/, ['shop']],
   [/\/south\/walk\/.*\.ts$/, ['outside']],
   [/\/south\/frontage\/.*\.ts$/, ['flight']],

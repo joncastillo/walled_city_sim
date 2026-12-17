@@ -4,6 +4,12 @@ import { box, random, rod } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
 
 const edits: Record<string, Partial<Household>> = {
+  '0-3': { unit: 'right' },
+  '1-4': { unit: 'left' },
+  '2-1': { unit: 'left' },
+  '4-4': { unit: 'right' },
+  '5-2': { unit: 'right' },
+  '5-5': { unit: 'right' },
   '2-3': { cage: true, awning: true, garments: 5 },
   '3-3': { cage: false, extension: 1.25 },
   '4-2': { cage: true, garments: 0 },
@@ -22,6 +28,7 @@ export function block() {
       bay.position.set(x, floor * 2.9, depth)
       const profile = {
         seed: Math.floor(r() * 129300),
+        transom: [1.9, 2.06, 2.06, 1.82, 1.82, 2, 1.92][col],
         cage: r() > 0.21,
         awning: r() > 0.57,
         garments: Math.floor(r() * 6),
