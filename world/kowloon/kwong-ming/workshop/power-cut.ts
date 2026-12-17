@@ -1,12 +1,11 @@
 import * as T from 'three'
 import { candle } from '../../../../components/household/candle'
-import { mosquitoCoil } from '../../../../components/household/mosquito-coil'
 import { sparks } from '../../../../components/electrical/sparks'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { light } from '../../../../engine/objects'
 
 // Story: Uncle Keung's meter in the bank by the stairs has failed, so he trades by candlelight.
-const meter = { x: -1.275, y: 1.7, z: -3.396 }
+const meter = { x: -.728, y: 1.7, z: -3.396 }
 const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
 
 export function powerCut(scene: T.Scene) {
@@ -16,9 +15,6 @@ export function powerCut(scene: T.Scene) {
     scene.add(one.model)
     return one
   })
-  const coil = mosquitoCoil()
-  coil.model.position.set(2.62, .012, 1.72)
-  scene.add(coil.model)
   const glow = light(scene, [3.42, 1.16, 1.38], '#ff9d45', 1, 4.4)
   const fault = sparks()
   fault.model.position.set(meter.x, meter.y, meter.z)
@@ -48,7 +44,5 @@ export function powerCut(scene: T.Scene) {
   return (time: number) => {
     const levels = candles.map(one => one.flicker(time))
     glow.intensity = 1.5 * (levels[0] * .7 + levels[1] * .3)
-    fault.update(time)
-    coil.drift(time)
-  }
+    fault.update(time)  }
 }

@@ -8,6 +8,8 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
+  // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
+  arrival: { x: street.west - .5, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
   fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
@@ -64,10 +66,11 @@ export const starts = {
   steps: { x: -.13, z: -5.65, yaw: 0 },
   keeper: { x:2.19,z:.82,yaw:-2.43,pitch:.08 },
   stock: { x:4.06,z:1.56,yaw:-2.18,pitch:.21 },
-  accounts: { x:3.68,z:-2.02,yaw:Math.PI,pitch:.26 },
-  slider: { x:.31,z:-3.16,yaw:-1.43,pitch:-.17 },
-  partition: { x:2.68,z:-3.54,yaw:.95,pitch:.07 },
-  noodles: { x:3.28,z:-3.65,yaw:0,pitch:.08 },
+  accounts: { x:4.33,z:-2.1,yaw:Math.PI,pitch:.2 },
+  repair: { x:2.55,z:-3.72,yaw:-.5 },
+  sets: { x:2.3,z:-3.6,yaw:-1.45 },
+  slider: { x:.31,z:-3.16,yaw:-1.43,pitch:-.17 },  partition: { x:1.95,z:-2.4,yaw:-1.45,pitch:.05 },
+  noodles: { x:2.6,z:-2.12,yaw:-2.5,pitch:.06 },
   provisions: { x:.26,z:.63,yaw:-1.76 },
   sweep: { x:-2.12,z:1.87,yaw:.23,pitch:.34 },
   storage: { x: -2.09, z: 1.82, yaw: 2.81, pitch: -.12 },
@@ -77,8 +80,9 @@ export const starts = {
   adverts: { x: 2.4, z: laneStart, yaw: Math.PI / 2 },
   bait: { x: .1, z: -8.65, yaw: Math.PI / 2 },
   block: { x: .3, z: -9.6, yaw: Math.PI / 2 },
-  brooms: { x: .1, z: 1.95, yaw: -Math.PI / 2 },
-  clock: { x: 3.3, z: -2.0, yaw: Math.PI },
+  brooms: { x: .1, z: 1.72, yaw: -Math.PI / 2 },
+  rack: { x: 1.95, z: 1.2, yaw: 2.65 },
+  clock: { x: 4.2, z: -2.05, yaw: Math.PI },
   hatch: { x: -.1, z: -9.68, yaw: -Math.PI / 2 },
   cabinet: { x: -.1, z: -5.9, yaw: 0 },
   tip: { x: -.35, z: 8.25, yaw: -.12 },
@@ -102,5 +106,5 @@ export const starts = {
 }
 
 export function startAt(name: string | null) {
-  return name && Object.hasOwn(starts, name) ? starts[name as keyof typeof starts] : starts.alley
+  return name && Object.hasOwn(starts, name) ? starts[name as keyof typeof starts] : starts.arrival
 }

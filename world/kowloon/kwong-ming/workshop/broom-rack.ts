@@ -1,19 +1,24 @@
 import * as T from 'three'
 import { broom, type BroomKind } from '../../../../components/household/broom'
+import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { box, rod } from '../../../../engine/objects'
 
-// Brooms for sale hang head up from a rail across the shop window.
-export function broomRack(front: T.Group) {
-  rod(front, [1.368, 2.1, 1.52], [1.368, 2.1, 2.36], .007, '#6f675a', 8)
-  const stock: [BroomKind, number][] = [['plastic', 1.64], ['grass', 1.93], ['twig', 2.21]]
-  for (const [i, [kind, z]] of stock.entries()) {
-    const one = broom(31 + i * 17, kind)
-    one.position.set(1.337, 2.27 - i * .03, z)
-    one.rotation.set(Math.PI, Math.PI / 2, 0)
-    front.add(one)
-    const y = 1.86
-    rod(front, [1.368, 2.1, z], [1.34, y, z + .03], .0015, '#b8452f', 5)
+// Brooms for sale stand head up in a drum inside the window, out of the rain.
+export function broomRack(g: T.Group) {
+  const rack = new T.Group(), tin = aged('#7d8480') as T.MeshStandardMaterial
+  rack.position.set(1.43, .012, 2.2)
+  g.add(rack)
+  const wall = [[0, .012], [.125, .012], [.142, .4], [.149, .404], [.142, .408], [.134, .4], [.118, .02], [0, .02]]
+  rack.add(new T.Mesh(new T.LatheGeometry(wall.map(([x, y]) => new T.Vector2(x, y)), 28), tin))
+  const stock: [BroomKind, number, number, number][] = [['plastic', -.09, .1, .4], ['grass', .02, -.1, 1.2], ['twig', .09, .07, -.5]]
+  for (const [i, [kind, leanX, leanZ, yaw]] of stock.entries()) {
+    const stand = new T.Group(), one = broom(31 + i * 17, kind)
+    one.position.y = 1.44
+    one.rotation.set(Math.PI, yaw, 0)
+    stand.add(one)
+    stand.position.y = .02
+    stand.rotation.set(leanX, 0, leanZ)
+    rack.add(stand)
   }
   const card = new T.Mesh(new T.PlaneGeometry(.2, .13), new T.MeshLambertMaterial({ map: canvasMap(256, 166, c => {
     c.fillStyle = '#e8d9ac'
@@ -25,8 +30,7 @@ export function broomRack(front: T.Group) {
     c.font = 'bold 58px Georgia,serif'
     c.fillText('$6', 128, 142)
   }) }))
-  box(front, [1.332, 1.66, 1.78], [.003, .136, .206], '#cbb98a')
-  card.position.set(1.329, 1.66, 1.78)
-  card.rotation.y = -Math.PI / 2
-  front.add(card)
+  card.position.set(.02, .24, -.146)
+  card.rotation.set(-.04, Math.PI, 0)
+  rack.add(card)
 }

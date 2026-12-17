@@ -3,7 +3,7 @@ import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
-import { inAlley, toiletFront, toiletZ } from './kwong-ming/workshop/plan'
+import { inAlley, stallWall, toiletFront, toiletZ } from './kwong-ming/workshop/plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
@@ -59,6 +59,6 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (elevation(x, z) > 0) return 'First floor'
   }
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'
-  if (x > 1.7 && z < 0 && z > -6) return 'Noodle workshop'
+  if (x > 1.7 && z < 0 && z > -6) return z < stallWall ? 'Repair stall' : 'Noodle workshop'
   return 'Kwong Ming Street'
 }

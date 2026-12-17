@@ -13,6 +13,7 @@ import { coilBox } from '../../../../components/household/mosquito-coil'
 import { keeperWall, counterClutter } from './keeper-wall'
 import { shopTreats } from './shop-treats'
 import { candlePack } from '../../../../components/household/candle'
+import { plasticSheet } from '../../../../components/weather/plastic-sheet'
 import { broomRack } from './broom-rack'
 
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
@@ -47,7 +48,12 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   for(const y of [.828,2.319]) box(front,[1.456,y,1.765],[.21,.04,1.24],frame)
   for(let j=0;j<7;j++) rod(front,[1.391,.837,1.194+j*.19],[1.391,2.316,1.194+j*.19],.011,frame)
   windowMesh(front)
-  broomRack(front)
+  broomRack(g)
+  // Sheeting over the grille keeps rain off the stock.
+  const { model: sheeting } = plasticSheet(1.14, 1.5, 19)
+  sheeting.position.set(1.306, 2.34, 1.685)
+  sheeting.rotation.y = -Math.PI / 2
+  front.add(sheeting)
   box(front,[1.51,1.574,1.765],[.009,1.445,1.158],
     new T.MeshPhongMaterial({color:'#c5ddd2',transparent:true,opacity:.13,depthWrite:false}))
   box(front,[1.585,2.224,.625],[.224,.21,1],frame)

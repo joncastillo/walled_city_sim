@@ -4,7 +4,7 @@ import { telephone } from '../../../../components/props/telephone'
 
 export function accounts(parent:T.Group) {
   const g=new T.Group()
-  g.position.set(4.03,.91,-1.15)
+  g.position.set(5,.91,-1.1)
   g.rotation.y=Math.PI
   parent.add(g)
   for(const side of [-1,1]){

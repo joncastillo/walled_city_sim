@@ -13,6 +13,9 @@ export const noodleBay = {
   thickness:.16,
 }
 
+// This wall splits the old workshop into a repair stall and the noodle makers.
+export const stallWall = -3
+
 export const toiletFront = .97
 export const toiletZ = -5
 
@@ -26,9 +29,9 @@ export const tips = [
 ]
 
 export const fixtures = [
-  [2.4, 5.47, -1.64, -0.72],
-  [4.57, 5.46, -5.3, -1.66],
-  [2.55, 4.5, -5.31, -4.46],
+  [4.16, 5.46, -1.5, -.72],
+  [4.62, 5.46, -2.92, -1.82],
+  [2.11, 4.06, -1.57, -.72],
   [-1.34, -.89, -6.88, -6.14],
   [1.02, 1.5, 3.1, 3.95],
   [-1.37, 1.46, 8.63, 9.14],
@@ -54,6 +57,17 @@ export const fixtures = [
   [1.72,2.47,1.97,2.44],
   [3.97,4.49,2.02,2.41],
   [3.91,4.37,1.47,1.8],
+  [1.27,1.59,2.04,2.4],
+  // Dividing wall, flour bags, steamer, repair bench, stool, televisions and fans.
+  [.95,5.5,stallWall-.06,stallWall+.06],
+  [.9,1.2,stallWall-.12,stallWall+.12],
+  [.88,1,-2.88,-2.68],
+  [2.25,4.05,-2.94,-2.56],
+  [4.08,4.6,-2.94,-2.42],
+  [2.2,4.95,-5.32,-4.62],
+  [3.04,3.36,-4.54,-4.22],
+  [4.96,5.5,-5.32,-3.06],
+  [4.38,4.82,-3.28,-3.06],
   ...tips.map(({ side, z, length, depth }) => side > 0
     ? [1.5 - depth * .85, 1.5, z - length / 2, z + length / 2] : [-1.5, -1.5 + depth * .85, z - length / 2, z + length / 2]),
 ]

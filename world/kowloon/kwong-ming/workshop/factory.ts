@@ -5,9 +5,13 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
-import { fixtures, noodleBay } from './plan'
+import { fixtures, noodleBay, stallWall } from './plan'
+import { flourStack } from '../../../../components/props/flour-bag'
+import { steamer } from '../../../../components/props/steamer'
+import { plankShelf } from '../../../../components/retail/plank-shelf'
+import { painted } from '../../../../materials/painted'
 import { noodleTray } from './stock'
-import { factoryStock } from './factory-stock'
+import { factoryStock, rearStock } from './factory-stock'
 import { flourFinishes } from './flour'
 
 export function factory(parent: T.Group, scene: T.Scene) {
@@ -17,8 +21,8 @@ export function factory(parent: T.Group, scene: T.Scene) {
     wood = reclaimed(2),
     metal = '#424843'
   const flour = flourFinishes()
-  const {inner,rear,north,south}=noodleBay
-  box(group, [(inner+rear)/2,-.05,(north+south)/2], [rear-inner,.1,south-north], flour.floor)
+  const {inner,rear,south}=noodleBay
+  box(group, [(inner+rear)/2,-.05,(stallWall+.06+south)/2], [rear-inner,.1,south-stallWall-.06], painted('flourfloor','#e6e0d2',1.6))
   box(group, [5.58, 1.5, -3], [0.16, 3, 4.65], tile)
   for (const z of [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
   box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)
@@ -37,22 +41,58 @@ export function factory(parent: T.Group, scene: T.Scene) {
     for (const x of [a + 0.06, b - 0.06])
       for (const z of [c + 0.06, d - 0.06]) box(group, [x, 0.4, z], [0.086, 0.8, 0.086], metal)
   }
-  roller(group, flour.cast, flour.steel)
+  // The roller and its stock were laid out for the far wall. Turn them to face the aisle.
+  const line = new T.Group()
+  line.position.set(6.61, 0, -6.03)
+  line.rotation.y = Math.PI
+  group.add(line)
+  roller(line, flour.cast, flour.steel)
+  factoryStock(line, wood)
   const kneader=mixer(flour.cast,flour.steel)
   kneader.scale.setScalar(.88)
-  kneader.position.set(4.971,.949,-3.95)
+  kneader.position.set(5.04,.949,-2.62)
   group.add(kneader)
   const handCut=cutter(new T.MeshStandardMaterial({color:'#466042'}),flour.steel)
-  handCut.position.set(4.98,.9475,-1.96)
+  handCut.position.set(4.98,.9475,-2.06)
   group.add(handCut)
-  factoryStock(group, wood, metal)
+  rearStock(group, wood, metal)
   workbench(group, flour.bench)
-  noodleTray(group)
+  const tray = new T.Group()
+  tray.position.set(-.46, .415, .1)
+  noodleTray(tray)
+  group.add(tray)
   accounts(group)
+  for (const [i, levels] of [8, 9, 7].entries()) {
+    const bags = flourStack(levels, i + 2)
+    bags.position.set(2.55 + i * .6, 0, stallWall + .24)
+    group.add(bags)
+  }
+  const steam = steamer(5)
+  steam.position.set(4.34, 0, stallWall + .29)
+  group.add(steam)
+  const shelf = plankShelf(2.3, [{ y: 1.68, kind: 'boxes', stack: 3 }, { y: 2.02, kind: 'flat', stack: 4 }], .2, 9)
+  shelf.position.set(2.2, 0, stallWall + .062)
+  group.add(shelf)
+  hangingNoodles(group)
+  box(group, [3.32, 1.5, stallWall], [4.3, 2.88, .12], tile)
   flourDust(group)
-  box(group, [3.6, 2.24, -4.4], [1.48, 0.1, 0.23], metal)
-  box(group, [3.6, 2.17, -4.4], [1.45, 0.04, 0.165], glow('#fff2c9', 3))
-  light(scene, [3.49, 1.99, -3.96], '#ffcd88', 6, 4.7)
+  box(group, [3.3, 2.62, -2.02], [1.28, 0.07, 0.13], metal)
+  box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', 3))
+  light(scene, [3.2, 2.12, -2.05], '#ffcd88', 4.6, 3.9)
+}
+
+// Fresh noodles dry over bamboo poles above the machines.
+function hangingNoodles(group: T.Group) {
+  const r = random(93)
+  for (const z of [-1.42, -1.2, -.98]) {
+    rod(group, [2.1, 2.36, z], [4.3, 2.34, z], .012, '#9a7a42', 8)
+    for (const x of [2.14, 4.26]) wire(group, [[x, 2.9, z], [x, 2.35, z]], .003, '#3b332a')
+    for (let i = 0; i < 64; i++) {
+      const x = 2.24 + i * .031 + r() * .008, drop = .34 + r() * .07
+      for (const side of [-1, 1])
+        rod(group, [x, 2.366, z], [x + (r() - .5) * .02, 2.366 - drop, z + side * .022], .0026, i % 4 ? '#e3c98e' : '#cfae6b', 4)
+    }
+  }
 }
 
 function prepSurface() {
@@ -184,8 +224,8 @@ function feedHopper(group: T.Group, cast: T.Material, steel: T.Material) {
 }
 
 function workbench(group: T.Group, bench: T.Material) {
-  box(group, [4.99, 0.929, -3.95], [0.55, 0.04, 0.62], bench)
-  box(group, [4.99, 0.929, -1.96], [0.49, 0.037, 0.37], '#767567')
+  box(group, [5.04, 0.929, -2.62], [0.55, 0.04, 0.5], bench)
+  box(group, [4.99, 0.929, -2.06], [0.49, 0.037, 0.37], '#767567')
   const bowl = new T.Mesh(
     new T.LatheGeometry(
       [
@@ -202,23 +242,6 @@ function workbench(group: T.Group, bench: T.Material) {
     ),
     paint('#8f9384'),
   )
-  bowl.position.set(5.1, 0.911, -2.71)
+  bowl.position.set(4.5, 0.911, -.95)
   group.add(bowl)
-  const r = random(252)
-  for (let i = 0; i < 50; i++) {
-    const x = 3.46 + Math.floor(i / 17) * 0.31 + (r() - 0.5) * 0.29
-    const z = -1.25 + (r() - 0.5) * 0.27
-    const y = 0.945 + r() * 0.065
-    wire(
-      group,
-      [
-        [x, 0.913, z - r() * 0.16],
-        [x + 0.035, y, z - 0.05],
-        [x - 0.015, y + r() * 0.026, z + 0.02],
-        [x + 0.06, 0.913, z + 0.065 + r() * 0.12],
-      ],
-      0.0029,
-      i % 3 ? '#ddbd80' : '#bd995f',
-    )
-  }
 }

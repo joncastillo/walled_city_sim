@@ -22,10 +22,10 @@ export function thresholdWear(g:T.Group, salonOpen:boolean) {
       c.fillRect(x,y,1+3*r(),1+2*r())
     }
   })
-  const patch=new T.Mesh(new T.PlaneGeometry(2.91,1.48),
+  const patch=new T.Mesh(new T.PlaneGeometry(2.91,.8),
     new T.MeshLambertMaterial({map,transparent:true,depthWrite:false}))
   patch.rotation.x=-Math.PI/2
-  patch.position.set(1.81,.016,-3)
+  patch.position.set(1.81,.016,-2.47)
   g.add(patch)
 
   if(!salonOpen)return

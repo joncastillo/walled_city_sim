@@ -36,6 +36,7 @@ import { aged } from '../../../../materials/oxidation'
 import { northEdge, southEdge } from './map'
 import { paving } from '../../../../materials/wet'
 import { factory } from './factory'
+import { repairStall } from './repair-stall'
 import { fixtures } from './plan'
 
 function crateSlat(
@@ -78,6 +79,7 @@ export function street(scene: T.Scene, low: boolean) {
   floor.name='kwong-ming-pavement'
   pavingSteps(shell)
   factory(shell, scene)
+  repairStall(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
@@ -134,10 +136,10 @@ export function street(scene: T.Scene, low: boolean) {
 
   servicePassage(shell)
   directions(shell,salon.enabled)
-  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#d6cdb5', '#251e18', 0)
-  header.position.set(.882, 2.32, -3)
+  const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', .8, 0.26, '#d6cdb5', '#251e18', 0)
+  header.position.set(.882, 2.32, -2.47)
   header.rotation.y = -Math.PI / 2
-  box(shell,[.928,2.33,-3],[.059,.425,1.99],rust)
+  for (const z of [-2.47, -3.53]) box(shell,[.928,2.33,z],[.059,.3,.84],rust)
   shell.add(header)
   const [a, b, c, d] = fixtures[3]
   const crateWidth = b - a

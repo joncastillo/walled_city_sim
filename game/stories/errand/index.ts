@@ -19,7 +19,7 @@ export function errand() {
   return (x: number, z: number, atHome: boolean) => {
     if (stage === 'done') return
     const home = stage === 'return' && atHome
-    const counter = x > 2.2 && z < -3.2
+    const counter = x > 2.2 && z < -1.4 && z > -2.94
     const show = home || (stage === 'collect' && counter)
     if (prompt.hidden === show) {
       prompt.hidden = !show
