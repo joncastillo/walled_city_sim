@@ -27,6 +27,15 @@ function ceramic() {
       c.fillStyle = stain
       c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
     }
+    for (const [cx,cy,size] of [[9,85,23],[367,91,20],[211,56,13],[165,127,16],[194,125,8],[241,124,12],[118,11,26],[286,8,32]]) {
+      for (let i=0;i<260;i++) {
+        const a=r()*6.283, radius=r()**1.7*size
+        c.fillStyle=['#31331c9a','#45472b88','#1c221b84','#7a76496b'][i%4]
+        c.beginPath()
+        c.ellipse(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius*.4,.35+1.5*r(),.4+1.1*r(),a,0,7)
+        c.fill()
+      }
+    }
   })
   return new T.MeshPhongMaterial({ map, shininess: 46, specular: 0x666257 })
 }

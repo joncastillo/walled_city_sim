@@ -1,10 +1,11 @@
+import { patchConcrete } from './patches'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { worn } from './surfaces'
 import { concreteFloor } from './concrete'
 
 export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
-  const concrete = concreteFloor()
+  const concrete = patchConcrete(concreteFloor())
   concrete.color.set('#87847e')
   concrete.roughness = .94
   const geo = new T.PlaneGeometry(3, to - from)
@@ -47,7 +48,7 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
      vec2 relief=texture2D(detail,tile).rg-.5;
      ref.xy+=relief*vec2(.045,.16)*ref.w*(1.15-pool*.83);
      vec3 reflected=texture2DProj(tDiffuse,ref).rgb;
-     gl_FragColor=vec4(reflected,.015+.37*pool);`,
+     gl_FragColor=vec4(reflected,.01+.26*pool);`,
     )
   scene.add(mirror)
   return floor

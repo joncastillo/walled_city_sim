@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/workshop\/washstand\.ts$/, ['sink']],
+  [/^materials\/patches\.ts$/, ['grit','passage']],
   [/\/workshop\/threshold-wear\.ts$/, ['barber','noodles']],
   [/\/workshop\/wiring\.ts$/, ['alley','boards']],
   [/\/hairdresser\/sweep\.ts$/, ['sweep']],

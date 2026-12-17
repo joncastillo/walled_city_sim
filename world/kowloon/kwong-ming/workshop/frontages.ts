@@ -1,3 +1,4 @@
+import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
 import { fixtures } from './plan'
@@ -15,6 +16,7 @@ import { washstand } from './washstand'
 import { barredDoor, rollerShutter } from './metalwork'
 
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
+  thresholdWear(g,salon.enabled && !salon.closed)
   if (salon.enabled) {
     const study = hairdresser()
     gate(study,salon.closed)

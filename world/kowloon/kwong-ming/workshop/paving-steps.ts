@@ -1,3 +1,4 @@
+import { patchConcrete } from '../../../../materials/patches'
 import * as T from 'three'
 import { random, box } from '../../../../engine/objects'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -39,7 +40,7 @@ export function pavingSteps(g: T.Group) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv,2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  const mat = concreteFloor()
+  const mat = patchConcrete(concreteFloor())
   mat.vertexColors = true
   mat.roughness = .79
   g.add(new T.Mesh(geo,mat))

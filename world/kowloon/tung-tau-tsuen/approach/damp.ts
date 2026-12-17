@@ -1,3 +1,4 @@
+import { patchConcrete } from '../../../../materials/patches'
 import { concreteFloor } from '../../../../materials/concrete'
 
 export function dampConcrete() {
@@ -19,5 +20,5 @@ export function dampConcrete() {
         roughnessFactor = mix(roughnessFactor, .19 + .13*grit, wet);
       `)
   }
-  return floor
+  return patchConcrete(floor)
 }
