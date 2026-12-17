@@ -7,7 +7,8 @@ const meter = new T.Vector3(-.728, 1.7, -3.396)
 
 export function ambience() {
   const button = document.querySelector<HTMLButtonElement>('#sound')!
-  let muted = false
+  // Off until asked for: the generated sounds are placeholders.
+  let muted = true
   let mix: ReturnType<typeof build> | undefined
   const sounds = new Map<string, AudioBuffer>()
 
