@@ -16,7 +16,11 @@ function barber(g: T.Group, wall: T.Material) {
   box(g, [-1.62, 0.41, 2], [0.15, 0.82, 3.73], tile)
   box(g, [-1.62, 0.85, 2], [0.32, 0.07, 3.8], steel)
   box(g, [-3.59, 1.6, 2], [0.14, 1.41, 1.7], steel)
-  box(g, [-3.506, 1.6, 2], [0.033, 1.3, 1.59], '#93a8a0')
+  box(g, [-3.506, 1.6, 2], [0.033, 1.3, 1.59], '#52625b')
+  box(g, [-3.485, 1.6, 2], [0.012, 1.23, 1.52], '#6d8580')
+  for (const z of [1.16, 1.42, 1.68, 1.94, 2.2, 2.46, 2.72, 2.98, 3.24, 3.5, 3.76])
+    rod(g, [-3.43, 1.02, z], [-3.43, 2.19, z], 0.018, aged('#5b675e'), 8)
+  for (const y of [1.04, 2.16]) rod(g, [-3.43, y, 1.18], [-3.43, y, 3.76], 0.025, steel, 8)
   box(g, [-3.38, 0.88, 2], [0.53, 0.08, 2.63], '#693a29')
   for (const [z, h] of [
     [0.94, 0.27],
@@ -29,7 +33,7 @@ function barber(g: T.Group, wall: T.Material) {
     rod(g, [-3.36, 0.93 + h, z], [-3.36, 1 + h, z], 0.023, '#eee1b7')
   }
   rod(g, [-2.48, 0, 2], [-2.48, 0.09, 2], 0.35, steel, 24)
-  rod(g, [-2.48, 0.09, 2], [-2.48, 0.56, 2], 0.087, steel)
+  rod(g, [-2.48, 0.09, 2], [-2.48, 0.56, 2], 0.087, steel, 20)
   box(g, [-2.48, 0.59, 2], [0.61, 0.12, 0.59], leather)
   box(g, [-2.19, 0.91, 2], [0.14, 0.67, 0.58], leather).rotation.z = -0.17
   box(g, [-2.13, 1.34, 2], [0.15, 0.19, 0.31], leather)
@@ -47,21 +51,30 @@ function barber(g: T.Group, wall: T.Material) {
     )
   rod(g, [-3.21, 2.38, 1.28], [-3.21, 2.38, 2.72], 0.034, glow('#ffebbb', 2))
   const colors = ['#912623', '#fff3df', '#325382', '#fff3df']
-  for (let i = 0; i < 16; i++) {
-    const y = 1.19 + i * 0.067
-    rod(g, [-1.32, y, 3.62], [-1.32, y + 0.067, 3.62], 0.099, glow(colors[i % 4], 0.96), 18)
+  const poleMat = new T.MeshLambertMaterial({ vertexColors: true })
+  const poleGeo = new T.CylinderGeometry(0.095, 0.095, 0.96, 32, 96, false)
+  const ca = [] as number[]
+  for (let i = 0; i <= 96; i++) {
+    const c = new T.Color(colors[Math.floor(i / 6) % colors.length])
+    for (let j = 0; j <= 32; j++) ca.push(c.r, c.g, c.b)
   }
+  poleGeo.setAttribute('color', new T.Float32BufferAttribute(ca, 3))
+  const pole = new T.Mesh(poleGeo, poleMat)
+  pole.position.set(-1.32, 1.67, 3.62)
+  g.add(pole)
   for (const y of [1.13, 2.28]) rod(g, [-1.32, y, 3.62], [-1.32, y + 0.06, 3.62], 0.126, steel)
 }
 
 function washstand(g: T.Group) {
-  const ceramic = '#a8ae93',
+  const ceramic = worn('tile', 83),
     rust = aged('#825337')
   box(g, [1.24, 0.61, 3.52], [0.51, 0.08, 0.85], ceramic)
   for (const x of [1.02, 1.46]) {
     box(g, [x, 0.72, 3.52], [0.057, 0.2, 0.86], ceramic)
     for (const z of [3.18, 3.86]) rod(g, [x, 0.02, z], [x, 0.61, z], 0.032, rust)
   }
+  box(g, [1.24, 0.653, 3.52], [0.43, 0.012, 0.73], '#777d6b')
+  rod(g, [1.12, 0.67, 3.24], [1.12, 0.67, 3.8], 0.012, '#d1ccb1', 8)
   for (const z of [3.12, 3.92]) box(g, [1.24, 0.72, z], [0.5, 0.2, 0.057], ceramic)
   wire(
     g,
@@ -75,11 +88,17 @@ function washstand(g: T.Group) {
   )
   rod(g, [1.16, 0.823, 3.9], [1.16, 0.88, 3.9], 0.072, '#dec790')
   const rail = aged('#706753')
-  rod(g, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], 0.024, rail)
+  rod(g, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], 0.024, rail, 16)
   for (const [i, z] of [2.67, 3.12, 3.68].entries()) {
-    const towel = new T.PlaneGeometry(0.41, 0.64 + i * 0.065, 20, 8)
+    const width = 0.41, length = 0.64 + i * 0.065
+    const towel = new T.PlaneGeometry(width, length, 20, 20)
     const points = towel.attributes.position
-    for (let n = 0; n < points.count; n++) points.setZ(n, Math.sin(points.getX(n) * 33) * 0.032)
+    for (let n = 0; n < points.count; n++) {
+      const u = points.getX(n), v = points.getY(n)
+      const drop = Math.max(0, -v + length * 0.13)
+      points.setZ(n, Math.sin(u * 35 + i) * 0.012 + Math.sin(u * 13 + i * 2) * 0.022 + drop * (0.04 + 0.018 * i))
+      points.setX(n, u + Math.sin(v * 7 + i) * 0.009)
+    }
     towel.computeVertexNormals()
     const cloth = new T.Mesh(
       towel,
@@ -88,6 +107,14 @@ function washstand(g: T.Group) {
     cloth.position.set(1.28, 1.86 - i * 0.032, z)
     cloth.rotation.y = -Math.PI / 2
     g.add(cloth)
+    for (const edge of [-1, 1]) {
+      const hem = new T.Vector3[]()
+      for (let step = 0; step <= 8; step++) {
+        const v = -length / 2 + step * length / 8
+        hem.push(new T.Vector3(1.28 + edge * width / 2, 1.86 - i * 0.032 + v, z + Math.sin(v * 7 + i) * 0.009 + Math.max(0, -v + length * 0.13) * (0.04 + 0.018 * i)))
+      }
+      wire(g, hem.map((p) => [p.x, p.y, p.z]), 0.006, ['#67483b', '#777360', '#40545a'][i])
+    }
   }
 }
 
