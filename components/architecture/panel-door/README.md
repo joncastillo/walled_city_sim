@@ -1,0 +1,1 @@
+panelDoor(width, height, paint, inset) takes metres and CSS colours. The bottom centre is the origin. The handle faces +Z. Rotate and place the open leaf beside the jamb. Run npm run dev and visit /?start=threshold.

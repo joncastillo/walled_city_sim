@@ -11,14 +11,14 @@ export function errand() {
     }
     stage = 'return'
     prompt.hidden = true
-    objective.textContent = 'Bring the noodles home to the red door'
+    objective.textContent = 'Take the stairs beside the salon to the red door on 1/F'
   }
   window.addEventListener('keydown', (e) => {
     if (!e.repeat && e.code === 'Space' && !prompt.hidden && e.target === document.body) prompt.click()
   })
   return (x: number, z: number, atHome: boolean) => {
     if (stage === 'done') return
-    const home = stage === 'return' && atHome && z > 9.34
+    const home = stage === 'return' && atHome
     const counter = x > 2.2 && z < -3.2
     const show = home || (stage === 'collect' && counter)
     if (prompt.hidden === show) {

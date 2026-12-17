@@ -1,3 +1,4 @@
+import { panelDoor } from '../../../../../components/architecture/panel-door'
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
@@ -77,6 +78,9 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   surface([start, entry, ...hall], firstY, firstCeiling, concrete)
   longWall(start, entry, hall[1], firstY, firstCeiling)
   doorway(start, entry, hall[0] - partition, firstY, firstCeiling, flatDoor)
+  const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
+  leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, firstY, hall[0] + .063)
+  g.add(leaf)
   surface(flat, firstY, firstCeiling, flatTile)
   volume([flat[1], flat[1] + partition, flat[2], hall[0] - partition], firstY, firstCeiling, plaster)
   conversion(g, scene, flatTile, concrete)

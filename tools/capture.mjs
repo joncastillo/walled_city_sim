@@ -46,7 +46,7 @@ try {
   const wants = name => only ? only === name : !selected || selected.includes(name)
   for (const name of ['alley', 'skyline', 'road', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
     if (!wants(name) && !(only === 'bedside' && name === 'home')) continue
-    await page.goto(url + '?start=' + name)
+    await page.goto(url + '?start=' + (name === 'home' ? 'neighbour' : name))
     await capture(name, ['', 6])
 
   }

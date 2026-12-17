@@ -1,3 +1,4 @@
+import { panelDoor } from '../../../../components/architecture/panel-door'
 import * as T from 'three'
 import { box, light, rod, glow, random } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -36,10 +37,10 @@ export function home(group: T.Group, scene: T.Scene) {
   sideWall(homeSide, doorFar, back, 0)
   sideWall(homeSide, doorNear, doorFar, 2.04)
   box(group, [0, 2.69, front], [1.3, 0.86, 0.14], plaster)
-  box(group, [1.29, 1.1, front - 0.14], [1.23, 2.2, 0.08], '#9b2c18')
-  for (const x of [0.997, 1.58])
-    for (const y of [0.58, 1.61]) box(group, [x, y, front - 0.2], [0.5, 0.91, 0.05], '#761f12')
-  rod(group, [1.76, 1, front - 0.17], [1.76, 1, front - 0.33], 0.048, '#ddae58')
+  const leaf = panelDoor(1.23, 2.2, '#395b54', '#30483e')
+  leaf.rotation.y = Math.PI
+  leaf.position.set(1.29, 0, front - .14)
+  group.add(leaf)
   const floor = wallFinish('ceramic', 32, '#aeaa96', .4)
   homeShade(plaster, floor)
   box(group, [0, -0.05, (front + back) / 2], [4, 0.1, back - front], floor)

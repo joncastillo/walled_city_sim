@@ -27,3 +27,5 @@ documents children playing near laundry and TV aerials. The chase, number
 of storeys, neighbouring facade and straight flights past the laundry
 are inferred. The street map does not establish this stair route.
 Walk west from the second-floor landing or preview ?start=rooftop.
+
+Mei lives in the fictional red-door flat on 1/F, one level above the lane. The downstairs family is separate. Use /?start=flat for the entrance or /?start=home for the interior.

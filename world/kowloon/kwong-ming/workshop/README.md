@@ -34,15 +34,15 @@ Service paths are inferred. Water branches serve wet areas. The conduit branches
 
 The green and red enamel gate finishes are inferred. No specific gate colour is documented at these addresses.
 
-## Red-door home
+## Street-level flat
 
 [Family interior, Girard and Lambot](https://landscapestories.net/content/1-archive/2017/026-habitare/projects/02-greg-girard/11-greg-girard.jpg)
 in [Landscape Stories, 2017](https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard).
 The tubular bed, checks, overhead rack, bags, fan, pink walls and red table
 follow this photograph. Its address and date are unverified. The arrangement,
-floor finish and dimensions are inferred. Preview with ?start=home.
+floor finish and dimensions are inferred. Preview with ?start=neighbour. Mei lives upstairs at ?start=home.
 
-The red-door household and three adjacent residential entrances are
+The street-level household and three adjacent residential entrances are
 inferred. The neighbouring doors are closed facades. Reserve the full
 washroom width before assigning any frontage. A [resident memoir](https://www.thenewslens.com/article/98485)
 records food outlets on Tung Tau Tsuen Road and an upstairs family rental
@@ -52,7 +52,7 @@ above a pharmacy and dentist elsewhere. It establishes no rule by floor.
 opened onto Kwong Ming Street and served as a home at night. Do not
 assign that family's identity to Mei or assume all street units were shops.
 
-The slab outside the red door is continuous. A single inferred joint
+The slab outside the green door is continuous. A single inferred joint
 drips during rain. No opening or direct rainfall is assumed here.
 
 The neon fittings use [Sammy's Kitchen at M+](https://www.mplus.org.hk/tc/collection/objects/neon-sign-sammys-kitchen-204-206-queens-road-west-sai-ying-pun-hong-kong-2015304/) as a metal and glass construction analogy from Sai Ying Pun. The overhead feeds, green diffuser and placement are inferred.

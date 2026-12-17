@@ -4,10 +4,10 @@ import { photos } from './references'
 const get = id => document.getElementById(id)
 const names = {
   alley: 'Kwong Ming Street', passage: 'North passage', road: 'Tung Tau Tsuen Road',
-  home: 'Red-door home', bedside: 'Bed and storage', conversion: 'Enlarged flat',
-  skyline: 'Above Kwong Ming Street', rubber: 'Rubber workshop study', flat: 'First-floor flat', barber: 'Hair salon', workshop: 'Noodle workshop',
+  home: 'Street-level flat', bedside: 'Bed and storage', conversion: 'Enlarged flat',
+  skyline: 'Above Kwong Ming Street', rubber: 'Rubber workshop study', flat: "Mei's flat on 1/F", barber: 'Hair salon', workshop: 'Noodle workshop',
   outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
-  laundry: 'Laundry', flight: 'South facade', threshold: 'Home threshold',
+  laundry: 'Laundry', flight: 'South facade', threshold: 'Street-level threshold',
   neighbours: 'Neighbouring homes', washroom: 'Washroom', rooftop: 'Rooftop',
 }
 const dateLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
@@ -128,7 +128,7 @@ function archive(entries) {
     get('views').onchange = e => choose(e.target.value)
     get('strip').hidden = get('views').length === 1
     const walk = get('walk')
-    walk.href = view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
+    walk.href = view === 'home' ? '/?start=neighbour' : view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
       ['workshop', 'barber', 'stair'].includes(view) ? '/' : '/?start=' + view
     walk.textContent = view === 'rubber' ? 'Inspect workshop' : view === 'flight' ? 'Flyover' : 'Explore'
     const pair = Boolean(compare && earlier)
