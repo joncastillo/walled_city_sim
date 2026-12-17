@@ -6,33 +6,36 @@ import { canvasMap } from '../../../../materials/surfaces'
 function ceramic() {
   const map = canvasMap(384, 192, (c) => {
     const glaze = c.createLinearGradient(0, 0, 0, 192)
-    glaze.addColorStop(0, '#9f8e68')
-    glaze.addColorStop(0.28, '#a3a58c')
-    glaze.addColorStop(0.49, '#d8d0ad')
-    glaze.addColorStop(0.68, '#bdb9a0')
-    glaze.addColorStop(1, '#a8a18b')
+    glaze.addColorStop(0, '#9b9276')
+    glaze.addColorStop(0.26, '#b6b397')
+    glaze.addColorStop(0.40, '#dedbc5')
+    glaze.addColorStop(0.51, '#efead6')
+    glaze.addColorStop(0.57, '#dcd8c1')
+    glaze.addColorStop(0.64, '#c5bda2')
+    glaze.addColorStop(0.83, '#b6ae95')
+    glaze.addColorStop(1, '#a39a82')
     c.fillStyle = glaze
     c.fillRect(0, 0, 384, 192)
     const r = random(171)
-    for (let i = 0; i < 93; i++) {
+    for (let i = 0; i < 45; i++) {
       const x = r() * 384
       const y = r() * 192
       const radius = 2 + r() ** 2 * 19
       const stain = c.createRadialGradient(x, y, 0, x, y, radius)
-      stain.addColorStop(0, i % 3 ? '#5b4c3039' : '#e9dec147')
+      stain.addColorStop(0, i % 3 ? '#5b4c3020' : '#e9dec130')
       stain.addColorStop(1, '#695d4000')
       c.fillStyle = stain
       c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
     }
   })
-  return new T.MeshPhongMaterial({ map, shininess: 34, specular: 0x3b3931 })
+  return new T.MeshPhongMaterial({ map, shininess: 46, specular: 0x666257 })
 }
 
 function basinGeometry() {
   const profile = [
-    [0.016, 0.016, 0.572], [0.166, 0.280, 0.572], [0.209, 0.345, 0.595],
-    [0.225, 0.371, 0.637], [0.247, 0.409, 0.777], [0.254, 0.420, 0.801],
-    [0.251, 0.419, 0.823], [0.231, 0.400, 0.831], [0.203, 0.367, 0.823],
+    [0.016, 0.016, 0.572], [0.166, 0.280, 0.572], [0.198, 0.332, 0.595],
+    [0.218, 0.371, 0.660], [0.222, 0.384, 0.754], [0.246, 0.414, 0.774],
+    [0.254, 0.420, 0.798], [0.246, 0.413, 0.831], [0.203, 0.367, 0.823],
     [0.189, 0.349, 0.801], [0.169, 0.318, 0.694], [0.144, 0.273, 0.660],
     [0.102, 0.178, 0.640], [0.052, 0.078, 0.626], [0.024, 0.024, 0.624],
   ]
@@ -47,7 +50,9 @@ function basinGeometry() {
       const theta = 2 * Math.PI * (i % width) / width
       const x = Math.cos(theta)
       const z = Math.sin(theta)
-      position.push(1.24 + dx * Math.sign(x) * Math.abs(x) ** exponent, y,
+      const rim = Math.max(0, 1 - Math.abs(row - 7) / 3)
+      const wear = rim * (0.002 * Math.sin(7 * theta) + 0.001 * Math.cos(13 * theta))
+      position.push(1.24 + dx * Math.sign(x) * Math.abs(x) ** exponent, y + wear,
         3.52 + dz * Math.sign(z) * Math.abs(z) ** exponent)
       uv.push(i / width, row / (profile.length - 1))
       if (i === width || row === profile.length - 1) continue
