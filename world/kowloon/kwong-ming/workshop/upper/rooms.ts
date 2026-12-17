@@ -67,27 +67,52 @@ export function laundryFurniture(g: T.Group) {
   furnishing(g, [-19.26, -18.67, 2.61, 3.23], y, 0.478, 0.04, '#706248')
   const lineZ = 3.34
   const lineY = y + 2.14
-  rod(g, [-19.41, lineY, lineZ], [-16.76, lineY, lineZ], 0.006, '#61594d')
-  hangingCloth(g, -18.71, lineY, lineZ, 0.74, 0.68, '#ac9276')
-  hangingCloth(g, -17.89, lineY, lineZ, 0.43, 0.39, '#826853')
+  const lineStart = -19.41
+  const lineEnd = -16.76
+  const cordHeight = (x: number) => {
+    const span = (x - lineStart) / (lineEnd - lineStart)
+    return lineY - 0.28 * span * (1 - span)
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = T.MathUtils.lerp(lineStart, lineEnd, i / 6)
+    const b = T.MathUtils.lerp(lineStart, lineEnd, (i + 1) / 6)
+    rod(g, [a, cordHeight(a), lineZ], [b, cordHeight(b), lineZ], 0.004, '#61594d', 6)
+  }
+  hangingCloth(g, -18.78, cordHeight, lineZ, 0.84, 0.87, '#ae916c', '#714335', 0.8)
+  hangingCloth(g, -17.83, cordHeight, lineZ, 0.59, 0.51, '#778b82', '#c5b99a', 2.6)
 }
 
-function hangingCloth(g: T.Group, x: number, y: number, z: number, width: number, drop: number, color: string) {
-  const cloth = new T.PlaneGeometry(width, drop, 20, 8)
+function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,
+  width: number, drop: number, color: string, border: string, phase: number) {
+  const cloth = new T.PlaneGeometry(width, drop, 24, 32)
   const points = cloth.attributes.position
+  const colors = new Float32Array(points.count * 3)
+  const dyed = new T.Color(color)
+  const band = new T.Color(border)
+  const tint = new T.Color()
+  const y = height(x)
   for (let i = 0; i < points.count; i++) {
     const u = points.getX(i) / width + 0.5
     const v = 0.5 - points.getY(i) / drop
-    const fold = Math.sin(u * 23 + v * 1.8) * 0.018 + Math.sin(u * 43 - v * 2) * 0.008
-    const hem = Math.sin(u * 8 + width) * 0.029 + Math.cos(u * 21) * 0.009
-    points.setXYZ(i, (u - 0.5) * width * (1 + 0.05 * v),
-      -drop * v + hem * v - Math.sin(u * Math.PI) * 0.025 * (1 - v),
-      fold * v - 0.047 * Math.sin(v * Math.PI))
+    const across = (u - 0.5) * width
+    const fold = Math.sin(u * 18 + v * 2.4 + phase) * 0.055 + Math.sin(u * 37 - v * 4) * 0.012
+    const hem = (u - 0.5) * 0.08 + Math.sin(u * 9 + phase) * 0.027 + Math.cos(u * 24) * 0.008
+    points.setXYZ(i, across * (1 + 0.04 * v) + 0.038 * v,
+      height(x + across) - y - drop * v + hem * v,
+      fold * Math.sin(v * Math.PI * 0.72) - 0.034 * Math.sin(v * Math.PI))
+    const distanceToHem = (1 - v) * drop
+    const stripe = distanceToHem > 0.035 && distanceToHem < 0.1
+    tint.copy(stripe ? band : dyed).multiplyScalar(0.87 + 0.1 * Math.sin(u * 19 + v * 6 + phase)
+      + 0.09 * Math.cos(u * 7 - v * 10))
+    tint.toArray(colors, i * 3)
   }
+  cloth.setAttribute('color', new T.BufferAttribute(colors, 3))
   cloth.computeVertexNormals()
-  const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ color, roughness: 0.97, side: T.DoubleSide }))
+  const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: T.DoubleSide }))
   sheet.position.set(x, y, z)
   g.add(sheet)
-  for (const offset of [-0.36, 0.37])
-    box(g, [x + offset * width, y + 0.006, z], [0.017, 0.062, 0.023], '#8f7659')
+  for (const offset of [-0.45, 0.43]) {
+    const pegX = x + offset * width
+    box(g, [pegX, height(pegX) + 0.006, z], [0.017, 0.062, 0.023], '#8f7659')
+  }
 }
