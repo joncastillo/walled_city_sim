@@ -1,0 +1,19 @@
+import { flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
+import { laneStart } from './kwong-ming/workshop/map'
+import { shop, street } from './south/walk/plan'
+
+const middle = ([a, b]: number[]) => (a + b) / 2
+const doorway = middle([shop.doorLeft, shop.doorRight])
+
+export const starts = {
+  alley: { x: -0.19, z: 4.15, yaw: 0 },
+  outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
+  shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
+  flat: { x: middle(flatDoor), z: middle(hall), yaw: 0 },
+  laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
+  landing: { x: -8.3, z: middle(hall), yaw: Math.PI / 2 },
+}
+
+export function startAt(name: string | null) {
+  return name && Object.hasOwn(starts, name) ? starts[name as keyof typeof starts] : starts.alley
+}

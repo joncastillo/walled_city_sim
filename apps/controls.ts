@@ -1,9 +1,9 @@
 import * as T from 'three'
 
-export function controls(canvas: HTMLCanvasElement) {
+export function controls(canvas: HTMLCanvasElement, initialYaw = 0) {
   const held = new Set<string>()
   const stick = new T.Vector2()
-  let yaw = 0,
+  let yaw = initialYaw,
     pitch = 0.21
   window.addEventListener('keydown', (e) => held.add(e.code))
   window.addEventListener('keyup', (e) => held.delete(e.code))

@@ -4,6 +4,7 @@ import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { controls } from './controls'
+import { startAt } from '../world/kowloon/starts'
 import { weather } from './weather'
 import { errand } from '../game/stories/errand'
 import { canvasMap } from '../materials/surfaces'
@@ -23,11 +24,13 @@ export function explore(
   const story = new URLSearchParams(location.search).get('story') !== 'off'
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
   const goal = story ? errand() : () => {}
-  const input = controls(canvas)
+  const start = startAt(new URLSearchParams(location.search).get('start'))
+  const input = controls(canvas, start.yaw)
   const label = document.querySelector('h1')!
   const girl = mei(),
     pos = girl.model.position
-  pos.set(-0.19, 0.006, 4.15)
+  pos.set(start.x, elevation(start.x, start.z) + 0.006, start.z)
+  girl.model.rotation.y = start.yaw
   scene.add(girl.model)
   const shade = canvasMap(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 3, 64, 64, 64)
