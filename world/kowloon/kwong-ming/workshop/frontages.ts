@@ -3,7 +3,7 @@ import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { worn } from '../../../../materials/surfaces'
+import { canvasMap, worn } from '../../../../materials/surfaces'
 
 function barber(g: T.Group, wall: T.Material) {
   const tile = worn('tile', 74)
@@ -51,17 +51,24 @@ function barber(g: T.Group, wall: T.Material) {
     )
   rod(g, [-3.21, 2.38, 1.28], [-3.21, 2.38, 2.72], 0.034, glow('#ffebbb', 2))
   const colors = ['#912623', '#fff3df', '#325382', '#fff3df']
-  const poleMat = new T.MeshLambertMaterial({ vertexColors: true })
-  const poleGeo = new T.CylinderGeometry(0.095, 0.095, 0.96, 32, 96, false)
-  const ca = [] as number[]
-  for (let i = 0; i <= 96; i++) {
-    const c = new T.Color(colors[Math.floor(i / 6) % colors.length])
-    for (let j = 0; j <= 32; j++) ca.push(c.r, c.g, c.b)
-  }
-  poleGeo.setAttribute('color', new T.Float32BufferAttribute(ca, 3))
-  const pole = new T.Mesh(poleGeo, poleMat)
-  pole.position.set(-1.32, 1.67, 3.62)
-  g.add(pole)
+  const stripe = canvasMap(128, 512, (c) => {
+    for (let i = -4; i < 16; i++) {
+      c.fillStyle = colors[(i + 4) % 4]
+      c.beginPath()
+      c.moveTo(0, i * 32)
+      c.lineTo(128, i * 32 + 128)
+      c.lineTo(128, i * 32 + 161)
+      c.lineTo(0, i * 32 + 33)
+      c.fill()
+    }
+  })
+  const poleMat = new T.MeshPhongMaterial({
+    map: stripe,
+    emissiveMap: stripe,
+    emissive: 0x777777,
+    shininess: 68,
+  })
+  rod(g, [-1.32, 1.19, 3.62], [-1.32, 2.28, 3.62], 0.095, poleMat, 28)
   for (const y of [1.13, 2.28]) rod(g, [-1.32, y, 3.62], [-1.32, y + 0.06, 3.62], 0.126, steel)
 }
 
@@ -90,13 +97,18 @@ function washstand(g: T.Group) {
   const rail = aged('#706753')
   rod(g, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], 0.024, rail, 16)
   for (const [i, z] of [2.67, 3.12, 3.68].entries()) {
-    const width = 0.41, length = 0.64 + i * 0.065
+    const width = 0.41,
+      length = 0.64 + i * 0.065
     const towel = new T.PlaneGeometry(width, length, 20, 20)
     const points = towel.attributes.position
     for (let n = 0; n < points.count; n++) {
-      const u = points.getX(n), v = points.getY(n)
+      const u = points.getX(n),
+        v = points.getY(n)
       const drop = Math.max(0, -v + length * 0.13)
-      points.setZ(n, Math.sin(u * 35 + i) * 0.012 + Math.sin(u * 13 + i * 2) * 0.022 + drop * (0.04 + 0.018 * i))
+      points.setZ(
+        n,
+        Math.sin(u * 35 + i) * 0.012 + Math.sin(u * 13 + i * 2) * 0.022 + drop * (0.04 + 0.018 * i),
+      )
       points.setX(n, u + Math.sin(v * 7 + i) * 0.009)
     }
     towel.computeVertexNormals()
@@ -108,12 +120,17 @@ function washstand(g: T.Group) {
     cloth.rotation.y = -Math.PI / 2
     g.add(cloth)
     for (const edge of [-1, 1]) {
-      const hem = new T.Vector3[]()
-      for (let step = 0; step <= 8; step++) {
-        const v = -length / 2 + step * length / 8
-        hem.push(new T.Vector3(1.28 + edge * width / 2, 1.86 - i * 0.032 + v, z + Math.sin(v * 7 + i) * 0.009 + Math.max(0, -v + length * 0.13) * (0.04 + 0.018 * i)))
+      const hem: T.Vector3[] = []
+      for (let row = 0; row <= 20; row++) {
+        const vertex = row * 21 + (edge === 1 ? 20 : 0)
+        hem.push(cloth.localToWorld(new T.Vector3().fromBufferAttribute(points, vertex)))
       }
-      wire(g, hem.map((p) => [p.x, p.y, p.z]), 0.006, ['#67483b', '#777360', '#40545a'][i])
+      wire(
+        g,
+        hem.map((p) => [p.x, p.y, p.z]),
+        0.006,
+        ['#67483b', '#777360', '#40545a'][i],
+      )
     }
   }
 }
