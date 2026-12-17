@@ -14,9 +14,9 @@ export async function start() {
   const cinematic = (!mode || mode === 'facade') && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
-  const draw = cinematic
+  const { draw, warm } = cinematic
     ? (await import('../engine/lens')).lens(renderer, camera)
-    : (world: T.Scene) => renderer.render(world, camera)
+    : { draw: (world: T.Scene) => renderer.render(world, camera), warm: (world: T.Scene) => renderer.compileAsync(world, camera) }
   const tick =
     mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
     : mode === 'plastic-chair' ? (await import('../components/household/plastic-chair/preview')).preview(scene,camera)
@@ -48,6 +48,10 @@ export async function start() {
     }
     draw(scene)
   }
+  // Compile all shaders side by side. Drawing first would compile them one at a time.
+  tick(0, 0)
+  relight?.(camera)
+  await warm(scene)
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
       try {

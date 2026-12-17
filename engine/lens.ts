@@ -43,7 +43,7 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
       depthWrite: false,
     }),
   )
-  return (scene: T.Scene) => {
+  const draw = (scene: T.Scene) => {
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
     shade.setSize(size.x, size.y)
@@ -56,4 +56,12 @@ export function lens(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     renderer.setRenderTarget(null)
     quad.render(renderer)
   }
+  // Shaders depend on the target, so compile against the one the scene is drawn into.
+  const warm = (scene: T.Scene) => {
+    renderer.setRenderTarget(target)
+    const ready = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    return ready
+  }
+  return { draw, warm }
 }
