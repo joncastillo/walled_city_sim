@@ -41,3 +41,13 @@ in [Landscape Stories, 2017](https://landscapestories.net/en/archive/2017/habita
 The tubular bed, checks, overhead rack, bags, fan, pink walls and red table
 follow this photograph. Its address and date are unverified. The arrangement,
 floor finish and dimensions are inferred. Preview with ?start=home.
+
+The red-door household and three adjacent residential entrances are
+inferred. The neighbouring doors are closed facades. Reserve the full
+washroom width before assigning any frontage. A [resident memoir](https://www.thenewslens.com/article/98485)
+records food outlets on Tung Tau Tsuen Road and an upstairs family rental
+above a pharmacy and dentist elsewhere. It establishes no rule by floor.
+
+[Hui Tung Choy's workshop](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures)
+opened onto Kwong Ming Street and served as a home at night. Do not
+assign that family's identity to Mei or assume all street units were shops.

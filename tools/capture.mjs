@@ -51,6 +51,10 @@ try {
       await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
     }
   }
+  if (only === 'neighbours' || only === 'washroom') {
+    await page.goto(url + '?start=' + only)
+    await capture(only, ['', 6])
+  }
   if (only === 'shutter' || only === 'crates') {
     await page.goto(url + '?start=alley')
     const steps = only === 'shutter' ? ['KeyS', 13] : ['KeyW', 102]

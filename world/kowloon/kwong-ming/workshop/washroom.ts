@@ -23,8 +23,9 @@ export function washroom(g: T.Group, scene: T.Scene, plaster: T.Material, frame:
     box(g, [homeSide, trimUnder / 2, z], [0.17, trimUnder, 0.045], frame)
   box(g, [homeSide, trimUnder + 0.027, (a + b) / 2], [0.17, 0.054, b - a + 0.083], frame)
   const doorX = sharedWall + 0.44
-  const doorZ = front + 0.025
+  const doorZ = a + .003
   box(g, [doorX, 1.015, doorZ], [0.88, 1.97, 0.045], '#534c3c')
+  for (const y of [.29,1.74]) rod(g, [sharedWall,y,a], [sharedWall,y+.08,a], .014, metal)
   for (const y of [0.535, 1.488])
     box(g, [doorX, y, doorZ + 0.029], [0.68, 0.8, 0.016], '#6f654c')
   rod(g, [doorX + 0.32, 0.97, doorZ + 0.02], [doorX + 0.32, 0.97, doorZ + 0.079], 0.025, metal)

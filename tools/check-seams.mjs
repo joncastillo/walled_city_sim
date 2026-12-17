@@ -31,6 +31,10 @@ try {
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
     const { southDogleg, laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     const { entry, bend, turn, exit } = southDogleg
+    const {front} = await import('/world/kowloon/kwong-ming/workshop/home-plan.ts')
+    walk(0, laneStart, 0, front+.71, 'Home')
+    walk(0, front+.71, 2.55, front+.71, 'Home')
+    if (openAt(2.65, front)) throw Error('Washroom opens into the alley')
     walk(0, laneStart, entry, laneStart, 'Kwong Ming Street')
     walk(entry, laneStart, entry, bend, 'Kwong Ming Street')
     walk(entry, bend, turn, bend, 'Kwong Ming Street')

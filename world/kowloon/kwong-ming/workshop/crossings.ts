@@ -1,3 +1,4 @@
+import { residentialFront } from './residential-front'
 import { home } from './home'
 import * as T from 'three'
 import { box, light, rod } from '../../../../engine/objects'
@@ -30,13 +31,16 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         box(shell, [(end + s * 1.5) / 2, 1.6, at.z - sign * (halfWidth + wallDepth / 2)],
           [reach - 1.5, 3.2, wallDepth], wall)
         if (south && s < 0) {
-          frontageBays(shell, west + halfWidth, -jamb, far, wall, tile, metal, closed)
+          frontageBays(shell, west + halfWidth, -jamb - 3.12, far, wall, tile, metal, closed)
+          residentialFront(shell, -jamb - 3.12, -jamb, far, true)
+        } else if (south) {
+          residentialFront(shell, jamb, reach, far, false)
         } else {
           const facing = new T.Group()
-          facing.rotation.y = south ? 0 : Math.PI
+          facing.rotation.y = Math.PI
           shell.add(facing)
           frontageBays(facing, jamb, reach, far * sign, tile, wall, closed, metal,
-            south ? [2.3, 1.26, 3.37] : [2.6, 1.4, 1.75])
+            [2.6, 1.4, 1.75])
         }
         rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433')
       }

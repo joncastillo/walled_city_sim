@@ -10,7 +10,7 @@ export const washroomPlan = {
   front: front + 0.15,
   back: front + 1.67,
   far: 3.63,
-  opening: [front + 0.43, front + 1.37],
+  opening: [front + 0.18, front + 1.12],
   pan: { left: 2.96, right: 3.53, front: front + 0.65, back: front + 1.24 },
   bucket: { left: 3.26, right: 3.51, front: front + 1.28, back: front + 1.53 },
 }
