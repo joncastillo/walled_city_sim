@@ -10,7 +10,3 @@ const grid=params.get('bake')==='off' ? null : diffuseGrid({
 export function lightFromShops(group:T.Object3D){
   grid?.apply(group)
 }
-
-export function setShopBounce(intensity:number){
-  if(grid)grid.bounceAmount.value=intensity
-}

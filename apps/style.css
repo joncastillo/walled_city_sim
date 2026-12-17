@@ -106,18 +106,6 @@ input {
   height: 14px;
   accent-color: #f6bd75;
 }
-#bounce, #isolate {
-  position: static;
-  transform: none;
-  padding: 6px 3px;
-  font: 12px system-ui;
-  color: #ffe7c7;
-  background: #ffe9cc14;
-}
-#bounce[aria-pressed="true"], #isolate[aria-pressed="true"] {
-  background: #f6bd75;
-  color: #20180e;
-}
 aside a,
 .back {
   font-size: 13px;

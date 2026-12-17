@@ -1,6 +1,6 @@
 # Kwong Ming pavement
 
-Press G at /?start=bounce to compare indirect lighting. The desktop grid also covers nearby walls, props and Mei. Isolate bounce displays the irradiance map without the floor finish, reflections or direct lighting. Press G again to compare against black. The same 60 x 280 lightmap works on mobile. Use &bounce=off to start without it.
+Bounced light is always on. The desktop grid also covers nearby walls, props and Mei. The same 60 x 280 lightmap works on mobile. For development, compare /?start=bounce with &bake=off.
 
 From the repo root with Chrome, Vite, Playwright, a C++17 compiler and Python with Pillow installed, run these PowerShell commands.
 

@@ -1,6 +1,5 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
-import { bounceControls } from './bounce-controls'
-import { lightFromShops, setShopBounce } from '../world/kowloon/kwong-ming/workshop/probes'
+import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
@@ -16,6 +15,7 @@ import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { controls } from './controls'
+import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
 import { weather } from './weather'
 import { errand } from '../game/stories/errand'
@@ -41,8 +41,6 @@ export async function explore(
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
   await loadWaterCan()
   const conflicts = street(scene, low)
-  const pavement=scene.getObjectByName('kwong-ming-pavement')
-  if(pavement instanceof T.Mesh && pavement.material.lightMap)bounceControls(pavement,setShopBounce)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
   const toggle = document.createElement('button')
@@ -96,6 +94,8 @@ export async function explore(
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
+  const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
+  let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
@@ -135,27 +135,24 @@ export async function explore(
     updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
-    let distance = 0
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
     const edge = pos.y>roof.y-.1 ? T.MathUtils.smoothstep(roof.north+1.6-pos.z,0,1.1) *
       T.MathUtils.smoothstep(Math.cos(yaw),.52,.96) : 0
     const reach = T.MathUtils.lerp(2.65, .68, lookingUp)*(1-.77*edge)
-    while (distance < reach) {
-      const next = Math.min(reach, distance + .045)
-      if (!openAt(pos.x + behind.x * next, pos.z + behind.z * next, .14, pos.y)) break
-      distance = next
-    }
+    const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    const cameraFloor = elevation(camera.position.x, camera.position.z, pos.y)
-    const slope = (cameraFloor - pos.y) * 0.74
+    // Treads change height at once. Ease the view over them.
+    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
+    floorBehind = T.MathUtils.damp(floorBehind, elevation(camera.position.x, camera.position.z, pos.y), 9, dt)
+    const slope = (floorBehind - ground) * 0.74
     camera.position.y = Math.min(
       ceilingAt(camera.position.x, camera.position.z, pos.y) - 0.12,
-      cameraFloor + 2.33,
-      pos.y + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
+      floorBehind + 2.33,
+      ground + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
     )
     camera.rotation.order = 'YXZ'
-    const down = Math.atan2(camera.position.y - pos.y - 1.06, distance + 0.29)
+    const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
   }

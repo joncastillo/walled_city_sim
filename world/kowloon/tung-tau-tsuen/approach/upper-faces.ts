@@ -10,6 +10,8 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
     const x = s * half
     const height = 14 + ((run + s) % 3) * 2.7
     box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
+    // Rooms behind this wall show above the lower shops when seen from the road.
+    box(g, [x+s*1.83, 3.2+height/2, -length/2], [3.34, height-1.24, length-.03], wall)
     for (let i=0; i<count; i++) {
       const z = -(i+.5)*width
       const lip = .23 + ((run+i+s)%3)*.11

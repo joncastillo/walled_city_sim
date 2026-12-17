@@ -98,7 +98,7 @@ export function frontage(g: T.Group) {
     box(g, [side * (road.east + .06), 8.62, 3.2], [.24, 17.28, 6.3], cement)
     box(g, [side * 11, -.09, 2.3], [20, .16, 4.6], cement)
   }
-  box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], lime)
+  box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], cement)
   box(g, [0, 6.37, .94], [2.31, 5.77, .84], cement)
   for (const side of [-1, 1]) {
     const h = side === 1 ? 16.6 : 19.3

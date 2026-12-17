@@ -5,6 +5,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
   const stick = new T.Vector2()
   let yaw = initialYaw,
     pitch = initialPitch
+  let turn = yaw, tilt = pitch
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Delete' || e.code === 'PageDown') {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
@@ -49,11 +50,14 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
   const pressed = (...keys: string[]) => Number(keys.some((k) => held.has(k)))
   return (dt: number) => {
     yaw += dt * 1.85 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
+    // Pointer events and frames arrive at different rates.
+    turn = T.MathUtils.damp(turn, yaw, 26, dt)
+    tilt = T.MathUtils.damp(tilt, pitch, 26, dt)
     const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
     const z = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp')
     const direction = new T.Vector3(x + stick.x, 0, z + stick.y)
-    direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+    direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), turn)
     const running = !!pressed('ShiftLeft', 'ShiftRight')
-    return { direction, yaw, pitch, running }
+    return { direction, yaw: turn, pitch: tilt, running }
   }
 }

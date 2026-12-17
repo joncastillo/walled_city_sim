@@ -2,8 +2,7 @@ import * as T from 'three'
 import url from './pavement.png?url'
 
 export function pavementLight(floor:T.Mesh<T.PlaneGeometry,T.MeshStandardMaterial>){
-  const params=new URLSearchParams(location.search)
-  if(params.get('bake')==='off') return
+  if(new URLSearchParams(location.search).get('bake')==='off') return
   const map=new T.TextureLoader().load(url)
   map.colorSpace=T.SRGBColorSpace
   map.channel=1
@@ -16,5 +15,4 @@ export function pavementLight(floor:T.Mesh<T.PlaneGeometry,T.MeshStandardMateria
   floor.geometry.setAttribute('uv1',coords)
   const material=floor.material
   material.lightMap=map
-  material.lightMapIntensity=params.get('bounce')==='off'?0:1
 }
