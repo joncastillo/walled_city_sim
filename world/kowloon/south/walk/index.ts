@@ -6,20 +6,30 @@ import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
 import { passage, shop, street, streetFurniture } from './plan'
 import { sundries } from './shop'
+import { block } from '../frontage/block'
+import { concreteFloor } from '../../../../materials/concrete'
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
   const length = east - west
   const width = south - north
   const mid = (west + east) / 2
-  const paving = worn('paving', 64)
-  paving.map!.repeat.set(5, 2)
+  const paving = concreteFloor()
+  paving.color.set('#a9a49c')
+  paving.roughness = 0.66
+  const skyline = block()
+  skyline.position.set(east + 6.5, 0, (north + south) / 2)
+  skyline.rotation.y = -Math.PI / 2
+  g.add(skyline)
   const insideFloor = worn('paving', 112)
   const lime = worn('plaster', 52)
   const tile = worn('tile', 29)
   const shutter = worn('shutter', 16)
   const iron = aged('#636859')
-  box(g, [mid, -0.04, (north + south) / 2], [length, 0.08, width], paving)
+  const slab = box(g, [mid, -0.04, (north + south) / 2], [length, 0.08, width], paving)
+  const uv = slab.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, uv.getX(i) * length / 3, uv.getY(i) * width / 3)
   for (const [a, b] of [[north, passage.north - wallDepth], [passage.south + wallDepth, south]]) {
     box(g, [west - 0.09, 1.6, (a + b) / 2], [0.18, 3.2, b - a], lime)
   }
