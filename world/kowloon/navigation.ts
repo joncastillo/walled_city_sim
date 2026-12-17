@@ -1,4 +1,4 @@
-import { corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
+import { hasSharedToilet, corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
@@ -46,7 +46,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   }
   if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
-  if (x>=-7.42 && (Math.abs(y-homeY)<.1 || Math.abs(y-secondY)<.1) && Math.abs(z+1.1)<.91) return 'Common toilet'
+  if (x>=-7.42 && hasSharedToilet(y) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (insideSalon(x, z, 0) && x < -.97) return 'Barber shop'
   if (inStair(x, z, 0, y)) {

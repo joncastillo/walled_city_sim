@@ -85,6 +85,6 @@ Water access varied. [Kowloon Citywalk](https://kowlooncitywalk.hk/en/story/life
 
 [Greg Girard, undated office photograph](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) shows two phones, ledgers, abacus and kettle. Desk position, wall and ceiling dust are inferred. Preview /?start=accounts.
 
-Shared toilets beside the west meter bank and in the 2/F and 3/F corridors are inferred. The provisions shop has a separate private pan.
+Shared toilets beside the west meter bank and in the 2/F, 4/F and 5/F corridors are inferred. The provisions shop has a separate private pan.
 
 Move the storefront, threshold and collision boundary together. Keep posts thin and use the depth behind them. The 0.53 m extension is a design choice, not a measured dimension.

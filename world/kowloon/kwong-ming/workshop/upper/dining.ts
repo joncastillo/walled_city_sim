@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, paint, rod, wire } from '../../../../../engine/objects'
 
-function television(g: T.Group, y: number) {
+export function television(g: T.Group, y: number) {
   const tv = new T.Group()
   tv.position.set(-8.19, y, -4.42)
   tv.rotation.y = -1.32

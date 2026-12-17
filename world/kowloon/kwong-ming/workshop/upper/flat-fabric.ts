@@ -16,13 +16,18 @@ const cotton=['#803931','#415d64','#817247','#715061'].map(color=>{
   return new T.MeshLambertMaterial({map,side:T.DoubleSide})
 })
 
-export function quilt(g:T.Group,x:number,y:number,id:number) {
+export function quilt(g:T.Group,x:number,y:number,id:number,rumpled=false) {
   const cloth=new T.PlaneGeometry(.69,1.21,14,26)
   const p=cloth.attributes.position
   for(let j=0;j<p.count;j++){
     const u=p.getX(j),v=p.getY(j)
     const fold=.012*Math.sin(28*u+v*6+id)+.007*Math.cos(42*v-u*9)
-    p.setZ(j,.028+fold-.081*Math.pow(u/.345,12))
+    if(rumpled) {
+      const bunch=.5+.5*Math.cos(u*7+v*11)
+      p.setY(j,v*.78+.083*Math.sin(u*6))
+      p.setX(j,u+.035*Math.sin(10*v))
+      p.setZ(j,.072+fold+.069*bunch+.034*Math.sin(v*30+u*15))
+    } else p.setZ(j,.028+fold-.081*Math.pow(u/.345,12))
   }
   cloth.computeVertexNormals()
   const cover=new T.Mesh(cloth,cotton[id%cotton.length])

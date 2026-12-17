@@ -30,7 +30,7 @@ From 1/F continue west beyond the flat. Climb the east flight, turn on the half-
 
 The compact map is fictional. Metalworking and stock share 1/F. The 2/F bar spans both bays. The [cutaway](https://i.redd.it/yd4iutxspl7a1.jpg) places metalworking on lower floors. The [section](https://i.redd.it/2lqlnngndgad1.jpeg) informs the stacked stairs. The 1/F metal shop, 2/F bar and closed brothel have no verified address.
 
-Mei lives behind the 3/F red door. Four berths span two rooms. Use the ladder near the kitchen to reach the sleeping loft. The bucket-fed sink, fridge, TV feed, private pan and shared hall toilet are inferred. Neighbours occupy 3/F to 5/F. Preview /?start=home or /?start=loft.
+Mei lives behind the 3/F red door. Four berths span two rooms. Use the ladder near the kitchen to reach the sleeping loft. The bucket-fed sink, fridge, TV feed, private pan and shared toilets on 2/F, 4/F and 5/F are inferred. Neighbours occupy 3/F to 5/F. Preview /?start=home or /?start=loft.
 
 Separate covered household water, wash buckets, dippers, ground-floor meter placement and counts and the aerial cable route are inferred. No verified ration size or plumbing plan.
 
@@ -42,4 +42,4 @@ Window poles follow [Hong Kong practice](https://www.gettyimages.co.uk/detail/ne
 
 The 1.28 m corridor and bar extension behind the landing are inferred for this compact plan. Preview /?start=firstHall and /?start=booths.
 
-The 3/F to 5/F front rows have three narrow flats per floor. One per row has a screened pan. The green and brown grilles, rails and laundry follow Ian Lambot's Caged Balconies #2 (undated, [Blue Lotus](https://bluelotus-gallery.com/kowloon-walled-city)). Exact units, dimensions and openings are inferred.
+Two of three 3/F bays form a single home. Every home on 3/F has a private pan. On 4/F and 5/F one of three front flats has one. The 1989 household, furnishings and combined plan are inferred. Preview /?start=joined. The green and brown grilles, rails and laundry follow Ian Lambot's Caged Balconies #2 (undated, [Blue Lotus](https://bluelotus-gallery.com/kowloon-walled-city)). Exact units, dimensions and openings are inferred.

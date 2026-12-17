@@ -59,7 +59,7 @@ try {
     const {household,pitch} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
     for (let level=0;level<5;level++) {
       y=2.88+level*pitch
-      for (const bay of level<2 ? [0,1] : [0,1,2]) {
+      for (const bay of level<2 ? [0,1] : level===2 ? [0,2] : [0,1,2]) {
         const {door,privatePan}=household(level,bay)
         traverse(door,-1.1)
         traverse(door,2)
@@ -79,12 +79,12 @@ try {
         traverse(household(1,0).door,1.51)
         traverse(household(1,0).door,-1.1)
       }
-      if (level===1) {
+      if ([1,3,4].includes(level)) {
         traverse(-6.91,-1.1)
         traverse(-9.35,-1.1)
       }
       if (level===2) {
-        traverse(-6.91,-1.1)
+        if(openAt(-6.91,-1.1,.21,y)) throw Error('Former hall toilet open')
         traverse(-9.35,-1.1)
         traverse(-9.35,-4)
         traverse(-9.35,-2.9)
