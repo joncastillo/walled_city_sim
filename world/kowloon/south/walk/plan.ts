@@ -1,4 +1,4 @@
-import { crossReach, halfWidth, laneStart } from '../../kwong-ming/workshop/map'
+import { crossings, halfWidth, laneStart } from '../../kwong-ming/workshop/map'
 
 export const street = { west: 9, east: 24.3, north: 5.1, south: 11.9 }
 export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
@@ -18,7 +18,7 @@ function contains(x: number, z: number, bounds: Bounds, r: number) {
 }
 
 export function outsideAt(x: number, z: number, r: number): boolean {
-  const tunnel = x > crossReach - 2 * r && x < street.west + 2 * r &&
+  const tunnel = x > crossings[0].east - 2 * r && x < street.west + 2 * r &&
     z > passage.north + r && z < passage.south - r
   const entrance = x > shop.doorLeft + r && x < shop.doorRight - r &&
     z > street.south - 2 * r && z < street.south + 0.22 + 2 * r

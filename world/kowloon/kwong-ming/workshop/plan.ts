@@ -1,4 +1,4 @@
-import { crossings, crossReach, halfWidth, laneStart, laneEnd } from './map'
+import { crossings, halfWidth, laneStart, laneEnd } from './map'
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
   [4.57, 5.46, -5.3, -1.66],
@@ -9,7 +9,7 @@ export const fixtures = [
 export function inAlley(x: number, z: number, r: number) {
   const lane = Math.abs(x) < 1.31 - r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
-    ({ at }) => Math.abs(z - at.z) < halfWidth - r && Math.abs(x) < crossReach - r,
+    ({ at, west, east }) => Math.abs(z - at.z) < halfWidth - r && x > west + r && x < east - r,
   )
   const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
   const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r

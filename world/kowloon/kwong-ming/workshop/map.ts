@@ -15,12 +15,11 @@ export function local([x, y]: Pixel) {
 }
 
 export const crossings = [
-  { at: local(south), west: local([673, 465]), east: local([786, 453]) },
-  { at: local(north), west: local([692, 366]), east: local([818, 343]) },
+  { at: local(south), west: local([635, 465]).x, east: local([788, 451]).x },
+  { at: local(north), west: local([690, 368]).x, east: 1.5 },
 ]
 export const laneStart = crossings[0].at.z
 export const laneEnd = crossings[1].at.z
-export const crossReach = 5
 export const halfWidth = 1.13
 export const southEdge = laneStart - halfWidth
 export const northEdge = laneEnd + halfWidth

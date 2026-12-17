@@ -2,7 +2,7 @@
 
 A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Tsuen Road.
 
-[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. Most branches remain short stubs. The model straightens bends and offsets. Its 20 m interval, 3 m width, side street lengths and doorway positions are design estimates. Verify against survey sheet 11-NE-11A before extending.
+[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. The turn at 12A opens west only. West passages stop at approximate map anchors (690,368) and (635,465). Their end walls mark simulation limits. The model straightens bends and offsets. Its 20 m interval, 3 m width, side street lengths and doorway positions are design estimates. Verify against survey sheet 11-NE-11A before extending.
 
 | Source | Evidence | Limits |
 | --- | --- | --- |
@@ -25,3 +25,7 @@ The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, l
 [Suenn Ho's M+ archive](https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/) documents dripping alleys. [Hulu Culture](https://had18.huluhk.org/article-detail.php?id=654&lang=tc) describes pooling. Leak locations and rates are inferred. A catch bucket here remains unverified and is omitted.
 
 The projected neon lettering and diamond wire screen are fictional lighting and frontage details. No sign or mesh location is verified.
+
+[City of Anarchy](https://store.scmp.com/products/city-of-anarchy-poster), Adolfo Arranz, SCMP, 16 March 2013. The cutaway shows stacked rooms, narrow shafts and staggered roofs. It gives no surveyed Kwong Ming stair or door positions. Our two flights run west in sequence. The flat and laundry are offset, not a verified vertical stack.
+
+[Kai Fong Association plan, 1985](https://eprints.gla.ac.uk/132415/7/132415.pdf#page=4), Fraser and Li, fig. 2, courtesy of Ian Lambot. The west turn near 12A and the next east turn are staggered. No legible metric scale. Fig. 1 shows the southwest corner at night in 1987 (Greg Girard).
