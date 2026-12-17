@@ -7,13 +7,13 @@ export const layout = {
   seats: [-0.69, 0.6],
   chairX: -1.235,
   chairRadius: 0.37,
-  gateStart: 0.43,
-  gateEnd: 1.54,
+  entryStart: 0.43,
+  entryEnd: 1.54,
 }
 
 export function walkable(x: number, z: number, r: number) {
   const l = layout
-  if (x > -0.09 - r && x < 0.58 && z > l.gateStart + r && z < l.gateEnd - r) return true
+  if (x > -0.09 - r && x < 0.58 && z > l.entryStart + r && z < l.entryEnd - r) return true
   if (x >= -0.09 - r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
   return l.seats.every((seat) => {
     const reach = x - l.chairX

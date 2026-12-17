@@ -52,7 +52,7 @@ export const photos = [
   },
   {
     view: 'barber', title: 'Hairdresser', credit: 'Greg Girard', year: '1989',
-    note: 'The mirror, dryer and clearance behind the chairs informed the barber shop.',
+    note: 'The mirror, dryer and space behind the chairs are visible. The entrance, dimensions and address are unverified.',
     src: 'https://timigi.com/Stuff/Archive/kowloon/IMAGES/Walled_City037b.jpg',
     source: 'https://timigi.com/Stuff/Archive/kowloon/kowloon.html',
   },

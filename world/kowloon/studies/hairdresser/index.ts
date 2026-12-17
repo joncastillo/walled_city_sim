@@ -8,7 +8,7 @@ import { chair, chairLeather } from './chair'
 
 export function hairdresser() {
   const g = new T.Group()
-  const { depth, width, ceiling, gateStart, gateEnd } = layout
+  const { depth, width, ceiling, entryStart, entryEnd } = layout
   const wall = worn('plaster', 41),
     tile = worn('tile', 74),
     steel = aged('#78634a')
@@ -23,13 +23,10 @@ export function hairdresser() {
     box(g, [-depth / 2, (ceiling + 0.91) / 2, z], [depth, ceiling - 0.91, 0.22], wall)
   }
   const half = width / 2
-  box(g, [-0.045, 0.45, (gateStart - half) / 2], [0.09, 0.9, half + gateStart], tile)
-  box(g, [-0.045, 0.929, (gateStart - half) / 2], [0.142, 0.058, half + gateStart], steel)
-  box(g, [-0.045, ceiling / 2, (half + gateEnd) / 2], [0.09, ceiling, half - gateEnd], steel)
-  for (const z of [gateStart, gateEnd]) box(g, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
-  for (let i = 0; i < 5; i++)
-    box(g, [0.043, 1.065, gateEnd + 0.048 + i * 0.041], [0.11, 2.13, 0.018], steel).rotation.y =
-      i % 2 ? 0.3 : -0.3
+  box(g, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, half + entryStart], tile)
+  box(g, [-0.045, 0.929, (entryStart - half) / 2], [0.142, 0.058, half + entryStart], steel)
+  box(g, [-0.045, ceiling / 2, (half + entryEnd) / 2], [0.09, ceiling, half - entryEnd], wall)
+  for (const z of [entryStart, entryEnd]) box(g, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
   box(g, [0, 2.27, 0], [0.159, 0.06, width], steel)
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)
   box(g, [-depth + 0.055, 1.43, 0], [0.01, 0.986, 3.16], '#68726c')
