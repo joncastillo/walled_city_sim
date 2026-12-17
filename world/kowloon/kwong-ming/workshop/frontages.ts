@@ -1,3 +1,4 @@
+import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
 import { fixtures } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -41,8 +42,9 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
+  meterBank(g)
   const poster = paper(false)
-  poster.position.set(-1.491,1.52,-3.4)
+  poster.position.set(-1.491,1.56,-7.19)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
   g.add(poster)

@@ -83,17 +83,24 @@ export function electrical(g: T.Group, side: number, z: number) {
   return unit
 }
 
-export function meterBank(g: T.Group, y: number) {
+export function meterBank(parent:T.Group) {
+  const g = new T.Group()
+  g.position.set(-1.478,0,-3.01)
+  g.rotation.y = Math.PI/2
+  parent.add(g)
   const board = aged('#66584a')
-  box(g,[-10.42,y+1.41,-2.066],[2.25,1.43,.058],board)
-  for (let col=0;col<6;col++) {
-    const x=-11.34+col*.367
-    for (const h of [1.02,1.74]) {
+  box(g,[0,1.398,0],[1.61,1.19,.052],board)
+  for(let col=0;col<6;col++){
+    const x=(col-2.5)*.257
+    for(const y of [1.08,1.63]){
       const unit = electrical(g,1,col)
-      unit.position.set(x,y+h,-1.937)
+      unit.position.set(x,y,.101)
+      unit.scale.setScalar(.76)
       unit.rotation.y=0
     }
-    rod(g,[x,y+2.217,-1.923],[x,y+2.32,-1.923],.017,board)
+    rod(g,[x,1.986,.112],[x,2.11,.112],.013,board)
   }
-  box(g,[-10.42,y+2.31,-1.925],[2.32,.065,.068],board)
+  box(g,[0,2.091,.113],[1.626,.057,.062],board)
+  for(const x of [-.68,.68])
+    wire(g,[[x,2.12,.113],[x,2.49,.113],[x,2.66,.126],[x,2.85,.208]],.021,board)
 }

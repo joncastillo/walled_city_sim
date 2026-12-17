@@ -1,4 +1,3 @@
-import { meterBank } from '../electrical'
 import { homeY, homeCeiling } from './plan'
 import { closedFrontage, sharedToilet } from './business'
 import { panelDoor } from '../../../../../components/architecture/panel-door'
@@ -84,7 +83,6 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
   longWall(start, entry, hall[0]-partition, firstY, firstCeiling)
   closedFrontage(g)
-  meterBank(g,firstY)
   light(scene,[-6.69,homeY+2,-1.1],"#dce5ce",2.4,2.5)
   sharedToilet(g,plaster)
   doorway(start, entry, hall[0] - partition, homeY, homeCeiling, flatDoor)

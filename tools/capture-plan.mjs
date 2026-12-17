@@ -64,7 +64,10 @@ export function capturePlan(last, head) {
   const paving = changed.some(file => file.endsWith('/workshop/paving-steps.ts'))
   const mirror = changed.some(file => file.endsWith('/hairdresser/mirror.ts') || file.endsWith('/hairdresser/indirect.ts'))
   const mobileOnly = changed.includes('engine/mobile-lights.ts')
+  const movedMeters = changed.some(f => f.endsWith('/workshop/electrical.ts')) &&
+    changed.some(f => f.endsWith('/upper/households.ts'))
   for (const file of changed) {
+    if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|workshop\/frontages\.ts)$/.test(file)) continue
     if (flats && /\/upper\/(index|ascent|stair-core)\.ts$/.test(file)) continue
     if (doors && (file.endsWith('/upper/index.ts') || file.endsWith('/workshop/home.ts'))) continue
     if (glazing && file.endsWith('/upper/index.ts')) continue
