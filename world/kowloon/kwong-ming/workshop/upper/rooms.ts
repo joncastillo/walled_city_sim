@@ -1,3 +1,4 @@
+import { dining } from './dining'
 import * as T from 'three'
 import { flatDetails } from './flat-details'
 import { box, glow, light, rod, type XYZ } from '../../../../../engine/objects'
@@ -19,7 +20,7 @@ function pendant(g: T.Group, scene: T.Scene, [x, y, z]: XYZ, ceiling: number) {
   rod(g, [x, ceiling, z], [x, y, z], 0.011, '#383128')
   rod(g, [x, y + 0.055, z], [x, y - 0.015, z], 0.183, '#4d5542', 24)
   rod(g, [x, y - 0.015, z], [x, y - 0.034, z], 0.136, glow('#ffdda7', 2), 24)
-  light(scene, [x, y - 0.2, z], '#ffb66d', 5.8, 3.05)
+  light(scene, [x, y - 0.2, z], '#ffd29a', 5.8, 3.05)
 }
 
 export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
@@ -32,22 +33,16 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   flatDetails(g, y)
   box(g, [-10.145, y + 0.49, -5.61], [0.92, 0.87, 0.045], edge)
 
-  furnishing(g, cabinet, y, 0, 1.68, '#5a4233')
+  furnishing(g, cabinet, y, 0, .82, '#5a4233')
   for (const z of [-4.48, -3.83]) {
-    box(g, [-8.46, y + 0.89, z], [0.035, 1.42, 0.61], '#7c6047')
-    box(g, [-8.484, y + 0.89, z], [0.012, 1.19, 0.46], '#69503e')
+    box(g, [-8.46, y + .428, z], [0.035, .694, 0.61], '#7c6047')
+    box(g, [-8.484, y + .428, z], [0.012, .574, 0.46], '#69503e')
   }
   for (const z of [-4.24, -4.08])
-    rod(g, [-8.508, y + 0.78, z], [-8.508, y + 0.94, z], 0.019, aged('#9c895e'))
-  furnishing(g, [-8.33, -8.02, -4.42, -3.72], y, 1.68, 0.095, '#7b7862')
-
+    rod(g, [-8.508, y + .51, z], [-8.508, y + .67, z], 0.019, aged('#9c895e'))
   tableLegs(g, table, y, 0.72, edge)
-  furnishing(g, table, y, 0.72, 0.045, timber)
-  box(g, [-8.84, y + 0.804, -5.25], [0.31, 0.078, 0.27], '#984f39').rotation.y = 0.12
-  for (const [x, z] of [[-8.42, -5.28], [-8.47, -5.11]]) {
-    rod(g, [x, y + 0.765, z], [x, y + 0.842, z], 0.052, '#bccec0', 16)
-    box(g, [x, y + 0.843, z], [0.064, 0.003, 0.064], '#61523a')
-  }
+  furnishing(g, table, y, 0.72, 0.045, '#9f3727')
+  dining(g, y)
   box(g, [-9.23, y + 0.013, -3.57], [0.63, 0.026, 0.88], '#716855')
   for (let i = 0; i < 13; i++)
     box(g, [-9.23, y + 0.027, -3.974 + i * 0.067], [0.61, 0.005, 0.009], '#928066')
