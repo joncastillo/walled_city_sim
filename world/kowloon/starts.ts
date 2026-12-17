@@ -60,7 +60,7 @@ export const starts = {
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },
   steps: { x: -.13, z: -5.65, yaw: 0 },
-  stock: { x:3.33,z:1.02,yaw:-1.67,pitch:.2 },
+  stock: { x:4.06,z:1.56,yaw:-2.18,pitch:.21 },
   accounts: { x:3.68,z:-2.02,yaw:Math.PI,pitch:.26 },
   slider: { x:.31,z:-3.16,yaw:-1.43,pitch:-.17 },
   noodles: { x:3.28,z:-3.65,yaw:0,pitch:.08 },

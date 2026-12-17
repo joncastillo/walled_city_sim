@@ -12,7 +12,9 @@ export function stockLabels() {
     ['\u82b1\u751f','PEANUTS','#704323'],
     ['\u725b\u5976','MILK','#345776'],
   ].map(([name,caption,color],kind)=>{
-    const map=canvasMap(192,192,c=>{
+    const scale=matchMedia('(pointer:coarse)').matches ? 1 : 2
+    const map=canvasMap(192*scale,192*scale,c=>{
+      c.scale(scale,scale)
       c.fillStyle=color
       c.fillRect(0,0,192,192)
       c.strokeStyle='#e3bb71'

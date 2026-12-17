@@ -34,17 +34,15 @@ Service paths are inferred. Water branches serve wet areas. The conduit branches
 
 The green and red enamel gate finishes are inferred. No specific gate colour is documented at these addresses.
 
-## Street-level flat
+## Upstairs family interior
 
 [Family interior, Girard and Lambot](https://landscapestories.net/content/1-archive/2017/026-habitare/projects/02-greg-girard/11-greg-girard.jpg)
 in [Landscape Stories, 2017](https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard).
 The tubular bed, checks, overhead rack, bags, fan, pink walls and red table
 follow this photograph. Its address and date are unverified. The arrangement,
-floor finish and dimensions are inferred. Preview with ?start=neighbour. Mei lives upstairs at ?start=home.
+floor finish and dimensions are inferred. Preview with ?start=home.
 
-The street-level household and three adjacent residential entrances are
-inferred. The neighbouring doors are closed facades. Reserve the full
-washroom width before assigning any frontage. A [resident memoir](https://www.thenewslens.com/article/98485)
+The standpipe now occupies the former street-level home site. A [resident memoir](https://www.thenewslens.com/article/98485)
 records food outlets on Tung Tau Tsuen Road and an upstairs family rental
 above a pharmacy and dentist elsewhere. It establishes no rule by floor.
 
@@ -92,3 +90,5 @@ Move the storefront, threshold and collision boundary together. Keep posts thin 
 [1970s utility records](https://liber-research.com/kowloon_walled_city_archives_studies/) describe buried power cables, borrowed meters and open drains. [1989 rooftop photo](https://rucforsk.ruc.dk/ws/portalfiles/portal/44197570/MAS_Context_Issue19_TRACE.pdf#page=31) shows aerials. No pole location is established here.
 
 Inferred routes in end-runs.ts carry shop water, a lift line and a separate capped branch. Wall drops represent drains. Keep them separate from supply. These are visible runs only. Preview /?start=northFeed and /?start=southFeed.
+
+See [shelf references](shelf-sources.md) for goods and the fictional counter clue.
