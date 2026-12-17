@@ -80,7 +80,6 @@ export function street(scene: T.Scene, low: boolean) {
   factory(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
-  light(scene,[3.12,2.13,1.28],'#ffdc98',4.7,3.1)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
   if (salon.enabled) {
     const baked = !low && new URLSearchParams(location.search).get('bake') !== 'off'

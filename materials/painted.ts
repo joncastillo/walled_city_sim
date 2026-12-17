@@ -1,15 +1,24 @@
 import * as T from 'three'
 import { grime } from '../engine/objects'
 
+// Full size pictures would exhaust a phone's texture memory.
+const phone = matchMedia('(pointer:coarse)').matches
+function shrink(image: HTMLImageElement) {
+  const small = document.createElement('canvas')
+  small.width = small.height = 512
+  small.getContext('2d')!.drawImage(image, 0, 0, 512, 512)
+  return small
+}
+
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
-type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster'
+type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock'
 const loading: Promise<void>[] = []
 const maps = new Map<string, T.Texture>()
-const pictures = new Map<string, Promise<HTMLImageElement>>()
+const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>()
 
 function picture(file: string) {
   const path = './painted/painted-' + file + '.webp'
-  if (!pictures.has(path)) pictures.set(path, new T.ImageLoader().loadAsync(files[path]))
+  if (!pictures.has(path)) pictures.set(path, new T.ImageLoader().loadAsync(files[path]).then(image => phone ? shrink(image) : image))
   return pictures.get(path)!
 }
 
@@ -31,7 +40,7 @@ export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal') {
 }
 
 // Draw on a canvas once a painted picture arrives.
-export function onceLoaded(name: Surface, draw: (image: HTMLImageElement) => void) {
+export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLCanvasElement) => void) {
   loading.push(picture(name + '-color').then(draw))
 }
 

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import url from './people.glb?url'
+import full from './people.glb?url'
+import small from './people-phone.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -10,7 +11,7 @@ export type Clothes = { top?: string, bottom?: string }
 
 let source: T.Group | undefined
 export async function loadPeople() {
-  source ??= (await new GLTFLoader().loadAsync(url)).scene
+  source ??= (await new GLTFLoader().loadAsync(matchMedia('(pointer:coarse)').matches ? small : full)).scene
 }
 
 function dress(material: T.MeshStandardMaterial, clothes: Clothes) {

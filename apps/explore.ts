@@ -1,5 +1,6 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
+import { powerCut } from '../world/kowloon/kwong-ming/workshop/power-cut'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
@@ -87,6 +88,7 @@ export async function explore(
   })
   const { update: attend, keeper, barber } = staff(scene,shade)
   clocks(scene)
+  const blackout = powerCut(scene)
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
@@ -117,6 +119,7 @@ export async function explore(
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
     scurry(time,dt,pos)
+    blackout(time)
     drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)

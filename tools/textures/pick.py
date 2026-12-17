@@ -16,6 +16,6 @@ for key in chosen:
     image = np.asarray(Image.open(work / 'night' / f'{key}.webp').convert('RGB')) / 255
     slug = ROOT / 'materials/painted' / ('painted-' + name.replace('-', ''))
     Image.fromarray((image * 255).astype('uint8')).save(f'{slug}-color.webp', quality=86)
-    made = normals(image, depths[name].get('depth', 4))
+    made = normals(image, depths.get(name, {}).get('depth', 4))
     Image.fromarray((np.clip(made, 0, 1) * 255).astype('uint8')).save(f'{slug}-normal.webp', quality=82)
     print('PICKED', slug.name)

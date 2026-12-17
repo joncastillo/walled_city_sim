@@ -9,7 +9,7 @@ import { extension, homeCeiling, homeY, opening, partition, loftCeiling } from '
 export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concrete: T.Material) {
   const [a, b, c, d] = extension
   const t = partition
-  const paint = wallFinish('paint', 23, '#c4c6a2', .45)
+  const paint = wallFinish('hall', 23, '#c4c6a2', .5)
   const x = (a + b) / 2
   const high = loftCeiling
   function panel(l: number, r: number, near: number, far: number, low: number, top: number, mat: T.Material = paint) {

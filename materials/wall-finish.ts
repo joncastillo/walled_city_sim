@@ -2,6 +2,7 @@ import { contactWear } from './contact-wear'
 import { patina } from './patina'
 import * as T from 'three'
 import { scan } from './scans'
+import { paintedMap } from './painted'
 
 const types = {
   exterior: { asset: 'cracked_concrete_wall', width: 3.73, tint: '#aca590', gain: 1.32 },
@@ -12,14 +13,23 @@ const types = {
   plaster: { asset: 'peeling_painted_wall', width: 1.8, tint: '#c8bcaa', gain: 2.6 },
   tile: { asset: 'dirty_tiles', width: 2.26, tint: '#92aaa2', gain: 29 },
   shutter: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
+  // Painted from photographs: plain stair render, and a hall with a chipped oil paint band.
+  stairs: { asset: 'stairplaster', width: 2.3, tint: '#cfc6b4', gain: 1.1 },
+  hall: { asset: 'oldhall', width: 2.1, tint: '#d8cfb6', gain: 1.5 },
 } as const
+
+function surfaceMaps(kind: keyof typeof types) {
+  if (kind !== 'stairs' && kind !== 'hall') return scan(types[kind].asset)
+  const name = types[kind].asset
+  return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'color') }
+}
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
-  const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
+  const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3, stairs: .3, hall: .34 }[kind]
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
-    ...scan(spec.asset),
+    ...surfaceMaps(kind),
     roughness: kind === 'ceramic' ? .36 : kind === 'tile' ? 0.65 : 0.91,
     normalScale: new T.Vector2(relief, relief),
     color: tint || spec.tint,
@@ -38,6 +48,9 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         vNormalMapUv = vMapUv;
         vRoughnessMapUv = vMapUv;
       `)
+    // Stairs and halls borrow a colour picture for variation, not for gloss. Kinds share one program, so test in the shader.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness;
+      if (coverage.w < .28 || coverage.w > .4) roughnessFactor *= texture2D(roughnessMap, vRoughnessMapUv).g;`)
     shader.uniforms.contact = { value: contact }
     shader.uniforms.exposure = { value: exposure }
     shader.uniforms.wear = { value: patina }
@@ -68,6 +81,20 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         } else if (coverage.w == .25) {
           float scuff = texture2D(wear, vMapUv * 2.9 + .17).r;
           finish *= .78 + .55 * scuff;
+        } else if (coverage.w > .28 && coverage.w < .4) {
+          // Upper storeys repeat every 2.72 m from the first floor.
+          float above = wallPosition.y < 2.7 ? base : mod(wallPosition.y - 2.88, 2.72);
+          float stain = texture2D(wear, vMapUv * vec2(.41, .23) + .37).r;
+          finish = pigment * coverage.z * (.8 + .34 * stain);
+          if (coverage.w > .32) {
+            float chip = smoothstep(.2, .34, value + (stain - .5) * .22);
+            float band = wall * (1. - smoothstep(1.1, 1.107, above + .006 * variation));
+            finish = mix(finish, vec3(.2, .34, .27) * (.75 + .6 * value), band * chip);
+            finish *= mix(1., .5, wall * band * (1. - smoothstep(.0, .45, above)));
+            finish *= mix(vec3(1.), vec3(.74, .62, .43), smoothstep(1.5, 2.4, above + stain * .5));
+            float hands = wall * (1. - smoothstep(.0, .34, abs(above - 1.28))) * smoothstep(.42, .66, stain);
+            finish *= 1. - .3 * hands;
+          }
         } else if (coverage.w == .5) {
           finish = vec3(.69 + .64 * value + .16 * variation);
         } else if (coverage.w > 1.5) {

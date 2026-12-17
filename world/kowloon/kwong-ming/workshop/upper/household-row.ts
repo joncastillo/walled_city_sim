@@ -20,7 +20,7 @@ export function households(g: T.Group, floor: T.Material, base: T.Material, scen
   const light = glow('#fff1cc', 1.6)
   for (let i=0; i<5; i++) {
     const y = firstY+i*pitch
-    const plaster=i<2 ? base : wallFinish('paint',66+i,['#d4d5b8','#bfd1c6','#e1d3b2'][i-2],.22)
+    const plaster=i<2 ? base : wallFinish('hall',66+i,['#cfcdae','#b9c9bd','#d9caa6'][i-2],.35)
     const finish=i<2 ? floor : vinyl(i)
     if (i) {
       box(g,[middle,y-.073,-1.1],[roomWidth*2,.146,2],floor)

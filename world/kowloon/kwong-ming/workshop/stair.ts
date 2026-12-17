@@ -1,6 +1,7 @@
 import { concreteSteps } from '../../../../components/architecture/concrete-step'
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
+import { bareBlock } from '../../../../components/architecture/bare-block'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { stairPaper } from './stair-paper'
@@ -13,7 +14,7 @@ import {
 export function stair(g: T.Group, scene: T.Scene) {
   const step = concreteSteps()
   const concrete = wallFinish('cement', 73),
-    lime = wallFinish('exterior', 16, '#b6afa2', .55),
+    lime = wallFinish('stairs', 16, '#c6bba8', .6),
     handrail = aged('#803b25')
   const height = steps * rise
   const [north, south] = hall
@@ -58,6 +59,14 @@ export function stair(g: T.Group, scene: T.Scene) {
   box(g, [-(bend+landing)/2, firstCeiling+.085, (rear+north)/2], [landing-bend, .17, north-rear], lime)
   box(g, [-1.6, 4.3875, center], [.2, 3.215, 2], lime)
 
+  // Render has fallen from the hollow blocks near the treads.
+  const treadAt = (x: number) => Math.max(0, Math.ceil((-x - start) / tread)) * rise
+  for (const [x, side, lift, w, h, seed] of [[-2.28, -1, .5, 1.02, .62, 3], [-3.62, 1, .42, .74, .5, 8], [-1.36, 1, .34, .42, .46, 12]]) {
+    const patch = bareBlock(w, h, seed)
+    patch.position.set(x, treadAt(x) + lift, side < 0 ? far + .002 : near - .002)
+    if (side > 0) patch.rotation.y = Math.PI
+    g.add(patch)
+  }
   for (let i = 0; i <= lowerSteps; i++) {
     const x = -start - i*tread, y = .84 + i*rise
     if (i % 3 === 0) rod(g, [x,y,near], [x,y,near-.12], .019, handrail)

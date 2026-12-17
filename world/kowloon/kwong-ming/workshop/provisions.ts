@@ -5,10 +5,12 @@ import { good } from '../../../../components/retail/goods'
 import { freshStock } from './fresh-stock'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
-import { box,rod,glow,random,paint } from '../../../../engine/objects'
+import { box,rod,random,paint } from '../../../../engine/objects'
 import { stockLabels, dryGoods, bottleRow } from './stock'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
+import { coilBox } from '../../../../components/household/mosquito-coil'
+import { candlePack } from '../../../../components/household/candle'
 import { broomRack } from './broom-rack'
 
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
@@ -57,7 +59,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(front,[1.445,1.838,.622],[.057,.052,.916],'#554f46')
   for(const z of [.55,.69]) rod(front,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
   rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
-  rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,glow('#ffdda1',2))
+  rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,'#8f9088')
   keeperCounter(g,wood)
   storyTin(g)
   const rng=random(63)
@@ -83,6 +85,22 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       }
       if(rows>2 && row===2 && seed!==1){
         dryGoods(g,y+.039/2,seed)
+        continue
+      }
+      // Plain candles sell well when the power fails.
+      if(yaw>0 && seed===1 && row===3) {
+        for(let i=0;i<9;i++) {
+          const tin=coilBox()
+          tin.position.set(-.13+(i%3)*.036,y+.02,.12+Math.floor(i/3)*.134)
+          tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
+          g.add(tin)
+        }
+        for(let i=0;i<10;i++) {
+          const pack=candlePack()
+          pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.082)
+          pack.rotation.y=-Math.PI/2+.16*(rng()-.5)
+          g.add(pack)
+        }
         continue
       }
       if(row===rows-1 && (seed%2 || yaw<0)){

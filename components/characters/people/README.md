@@ -11,3 +11,5 @@ To rebuild, put each avatar's facial FBX and textures in one folder per avatar, 
     blender -b -P people.py -- <folder> [preview.png]
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
+
+Phones load people-phone.glb with 1024 px heads. A 3072 px picture takes 50 MB of graphics memory once unpacked, which made iPhones close the page. Run phone.py after every people.py build.

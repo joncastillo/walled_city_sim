@@ -23,7 +23,8 @@ export function staff(scene:T.Scene,shade:T.Texture){
     const person=worker(seated,work)
     person.model.position.set(x,0,z)
     person.model.rotation.y=yaw
-    lightFromShops(person.model)
+    // The keeper sits in a power cut, lit only by his candles.
+    if(!seated) lightFromShops(person.model)
     const shadow=new T.Mesh(new T.PlaneGeometry(.82,.72),
       new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))
     shadow.rotation.x=-Math.PI/2

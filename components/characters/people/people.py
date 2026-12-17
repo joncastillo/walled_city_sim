@@ -388,7 +388,7 @@ for name, who in PEOPLE.items():
     painted = Path(__file__).parent / (name + '-face.webp')
     if painted.exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
-        picture = enlarge(picture, 3072)
+        picture = enlarge(picture, 2048)
         picture = project(head, picture, painted, name == 'mei')
     skin = cheek(picture)
     floor = body.points[:, 2].min()

@@ -7,7 +7,7 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { enamel } from '../../../../components/signs/enamel'
 
 export function freshStock(g:T.Group,wood:T.Material){
-  const drinks=drinksCase(), freezer=meatFreezer()
+  const drinks=drinksCase(false), freezer=meatFreezer()
   for(const [unit,z] of [[drinks,.515],[freezer,1.255]] as const){
     unit.position.set(6.39,0,z)
     unit.rotation.y=-Math.PI/2

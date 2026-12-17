@@ -20,7 +20,7 @@ function badge(g:T.Group,name:string,sub:string,y:number,z:number,width:number){
   g.add(sign)
 }
 
-export function drinksCase(){
+export function drinksCase(powered=true){
   const g=new T.Group()
   const shell='#c6c3a8'
   box(g,[0,.946,-.272],[.648,1.87,.074],shell)
@@ -45,7 +45,7 @@ export function drinksCase(){
         {Glass:tint,Print:labels[(i+Math.floor(j/4))%3]},[1.2,1.12,1.2])
     }
   }
-  rod(g,[-.25,1.679,.21],[.25,1.679,.21],.014,glow('#e1e7cd',1.5))
+  rod(g,[-.25,1.679,.21],[.25,1.679,.21],.014,powered ? glow('#e1e7cd',1.5) : '#9a9c90')
   box(g,[0,.981,.29],[.512,1.45,.009],glass)
   for(const y of [.76,1.18])rod(g,[-.275,y,.302],[-.275,y,.36],.015,trim)
   rod(g,[-.275,.75,.36],[-.275,1.19,.36],.014,trim)

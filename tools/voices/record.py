@@ -3,8 +3,10 @@ Run: python record.py <story folder> <work folder>. Needs a CUDA GPU, ffmpeg, vo
 ToJyutping and cmudict. Delete a recording to make it again."""
 import json
 import re
+import shutil
 import subprocess
 import sys
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import cmudict
@@ -59,7 +61,7 @@ def english(text):
 speaker = None
 
 
-def record(path, text, who, tongue):
+def record(path, text, who, tongue, take=0):
     """Design a voice from words once, then keep it for every line in both languages."""
     global speaker
     speaker = speaker or VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False)
@@ -69,7 +71,7 @@ def record(path, text, who, tongue):
         torch.manual_seed(voices[who].get('design', 7))
         soundfile.write(sample, speaker.generate(text=f"({voices[who]['voice']}){voices[who]['sample']}", cfg_value=2.0,
                                                  inference_timesteps=20), rate)
-    torch.manual_seed(voices[who].get('seed', 11))
+    torch.manual_seed(voices[who].get('seed', 11) + take * 13)
     style = voices[who]['style'][tongue]
     sound = speaker.generate(text=f'({style}){text}', reference_wav_path=str(sample), cfg_value=2.0, inference_timesteps=20)
     loud = np.flatnonzero(np.abs(sound) > .02 * np.abs(sound).max())
@@ -115,14 +117,33 @@ def time_lips(path, text, tongue):
     return dict(seconds=round(seconds, 2), cues=sorted(cues, key=lambda c: c[0])), heard
 
 
+def sounds(text, tongue):
+    if tongue == 'en':
+        return re.sub(r'[^a-z ]', '', text.lower())
+    return ' '.join(re.sub(r'\d', '', sound) for _, sound in get_jyutping_list(text) if sound)
+
+
 timing = {}
 for scene in scenes:
     for i, line in enumerate(scene['lines']):
         for tongue in ('yue', 'en'):
             key = f"{scene['with']}-{i}-{tongue}"
             path = out / (key + '.mp3')
-            if not path.exists():
-                record(path, line[tongue], line['by'], tongue)
-            timing[key], heard = time_lips(path, line[tongue], tongue)
+            if path.exists():
+                timing[key], heard = time_lips(path, line[tongue], tongue)
+            else:
+                # Keep the take whose transcript sounds closest to the line.
+                best = -1
+                for take in range(6):
+                    trial = work / f'{key}-take.mp3'
+                    record(trial, line[tongue], line['by'], tongue, take)
+                    cues, said = time_lips(trial, line[tongue], tongue)
+                    match = SequenceMatcher(None, sounds(line[tongue], tongue), sounds(said, tongue)).ratio()
+                    if match > best:
+                        best, timing[key], heard = match, cues, said
+                        shutil.copyfile(trial, path)
+                    if best > .86:
+                        break
+                print(key, 'match', round(best, 2))
             print(key, timing[key]['seconds'], 's | wanted', line[tongue], '| heard', heard, flush=True)
 (out / 'timing.json').write_text('{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in timing.items()) + '\n}\n')

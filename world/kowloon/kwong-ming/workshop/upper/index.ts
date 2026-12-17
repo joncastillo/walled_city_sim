@@ -27,7 +27,7 @@ import { glazing } from './glazing'
 import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
-  const plaster = wallFinish('paint',65,'#ddd5bc',.19)
+  const plaster = wallFinish('hall',65,undefined,.4)
   const flatTile = worn('tile', 29)
   const laundryTile = worn('tile', 77)
   const iron = aged('#536258')

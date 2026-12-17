@@ -5,13 +5,23 @@
     "lines": [
       {
         "by": "keeper",
-        "yue": "\u963f\u7f8e,\u653e\u5b78\u5566?",
-        "en": "Ah Mei, is school out already?"
+        "yue": "\u963f\u7f8e,\u5c0f\u5fc3\u884c\u5440,\u5187\u96fb\u5440\u3002",
+        "en": "Careful, Ah Mei. The power is out."
       },
       {
         "by": "mei",
-        "yue": "\u4fc2\u5440,\u5f37\u53d4\u3002\u5abd\u54aa\u53eb\u6211\u8cb7\u8c49\u6cb9\u3002",
-        "en": "Yes, Uncle Keung. Mum sent me for soy sauce."
+        "yue": "\u5f37\u53d4,\u9ede\u89e3\u9ede\u6d0b\u71ed\u5605?",
+        "en": "Uncle Keung, why are you using candles?"
+      },
+      {
+        "by": "keeper",
+        "yue": "\u500b\u96fb\u9336\u53c8\u7206\u706b\u82b1,\u807d\u65e5\u5148\u6709\u4eba\u569f\u6574\u3002",
+        "en": "The meter is sparking again. Nobody can fix it until tomorrow."
+      },
+      {
+        "by": "mei",
+        "yue": "\u5abd\u54aa\u53eb\u6211\u8cb7\u8c49\u6cb9\u3002",
+        "en": "Mum sent me for soy sauce."
       },
       {
         "by": "keeper",
@@ -20,13 +30,13 @@
       },
       {
         "by": "mei",
-        "yue": "\u592a\u9ad8\u5566,\u6211\u651e\u5514\u5230\u5440!",
-        "en": "It's too high. I can't reach it!"
+        "yue": "\u5481\u9ed1,\u6211\u7747\u5514\u5230\u5440\u3002",
+        "en": "It is so dark. I can't see it."
       },
       {
         "by": "keeper",
-        "yue": "\u7b49\u9663\u5566,\u6211\u8a08\u5b8c\u6578\u5c31\u5e6b\u4f60\u3002",
-        "en": "Wait a moment. I'll help when I finish these sums."
+        "yue": "\u7b49\u9663\u5566,\u6211\u62ce\u652f\u6d0b\u71ed\u5e6b\u4f60\u7167\u3002",
+        "en": "Wait a moment. I will bring a candle over."
       }
     ]
   },

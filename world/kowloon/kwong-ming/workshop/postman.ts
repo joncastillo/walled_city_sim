@@ -2,6 +2,7 @@ import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { paper } from '../../../../components/signs/notice'
 import { box,random,rod,wire } from '../../../../engine/objects'
@@ -104,6 +105,10 @@ export function servicePassage(g:T.Group) {
   print.position.set(-.866,1.5,-7.86)
   print.rotation.set(0,Math.PI/2,.02)
   g.add(print)
+  const bare=bareBlock(1.05,.66,5)
+  bare.position.set(-.867,.72,-9.72)
+  bare.rotation.y=Math.PI/2
+  g.add(bare)
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
   for(const x of [.61,.91]) {

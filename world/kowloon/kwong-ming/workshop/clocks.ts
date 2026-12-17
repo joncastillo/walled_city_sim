@@ -12,11 +12,11 @@ const places: [ClockStyle, string, number, number, number, number][] = [
 ]
 
 export function clocks(scene: T.Scene) {
-  for (const [style, color, x, y, z, yaw] of places) {
+  for (const [i, [style, color, x, y, z, yaw]] of places.entries()) {
     const clock = wallClock(style, color)
     clock.position.set(x, y, z)
     clock.rotation.y = yaw
-    lightFromShops(clock)
+    if (i) lightFromShops(clock)
     scene.add(clock)
   }
 }

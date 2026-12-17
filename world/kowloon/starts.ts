@@ -76,6 +76,7 @@ export const starts = {
   tunnel: { x: 5.2, z: laneStart, yaw: -Math.PI / 2, pitch: -.35 },
   adverts: { x: 2.4, z: laneStart, yaw: Math.PI / 2 },
   bait: { x: .1, z: -8.65, yaw: Math.PI / 2 },
+  block: { x: .3, z: -9.6, yaw: Math.PI / 2 },
   brooms: { x: .1, z: 1.95, yaw: -Math.PI / 2 },
   clock: { x: 3.3, z: -2.0, yaw: Math.PI },
   hatch: { x: -.1, z: -9.68, yaw: -Math.PI / 2 },

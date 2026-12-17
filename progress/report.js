@@ -164,13 +164,27 @@ function menu(open) {
 }
 get('menu').onclick = () => menu(get('menu').getAttribute('aria-expanded') !== 'true')
 
-function archive(entries) {
+// One entry per day: its latest picture of each view and all its changes, newest first.
+function byDay(builds) {
+  const days = new Map()
+  for (const build of builds) {
+    if (!days.has(build.date)) days.set(build.date, { key: build.date, date: build.date, title: dateLabel(build.date), builds: [], views: {}, changes: [] })
+    const day = days.get(build.date)
+    day.builds.push(build.key)
+    day.views = { ...build.views, ...day.views }
+    day.changes.push(...[...(build.changes || [build.detail])].reverse())
+  }
+  return [...days.values()]
+}
+const shown = 8
+
+function archive(builds) {
+  const entries = byDay(builds)
   let compare = false
   for (const [i, entry] of entries.entries()) {
     const a = document.createElement('a')
     a.href = '#timeline/' + entry.key
-    a.innerHTML = `<span class="mb-1 block text-xs text-muted">${dateLabel(entry.date)}
-      &nbsp; / &nbsp; ${String(entries.length - i).padStart(2, '0')}</span>${entry.title}`
+    a.innerHTML = `<span class="mb-1 block text-xs text-muted">Day ${entries.length - i}</span>${entry.title}`
     a.onclick = () => menu(false)
     get('chapters').append(a)
   }
@@ -178,7 +192,7 @@ function archive(entries) {
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
     const panel = ['photos', 'usage'].includes(tab) ? tab : 'timeline'
-    const entry = entries.find(e => e.key === id) || entries[0]
+    const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
     const earlier = entries.slice(index + 1).find(e => e.views[view])
@@ -188,17 +202,21 @@ function archive(entries) {
       current(a, a.hash === '#' + panel)
     for (const [i, a] of [...get('chapters').children].entries())
       current(a, panel === 'timeline' && i === index)
-    get('selected').textContent = (panel === 'timeline' ? entry.title : 'Choose a build') + ' +'
+    get('selected').textContent = (panel === 'timeline' ? entry.title : 'Choose a day') + ' +'
     menu(false)
     if (panel !== 'timeline') return
     get('title').textContent = entry.title
-    get('date').textContent = dateLabel(entry.date)
-    get('detail').textContent = entry.changes ? '' : entry.detail
-    get('changes').replaceChildren(...(entry.changes || []).map(change => {
+    get('date').textContent = entry.builds.length + (entry.builds.length === 1 ? ' build' : ' builds')
+    const items = entry.changes.map(change => {
       const item = document.createElement('li')
       item.textContent = change
       return item
-    }))
+    })
+    get('changes').replaceChildren(...items.slice(0, shown))
+    get('more').replaceChildren(...items.slice(shown))
+    get('rest').hidden = items.length <= shown
+    get('rest').open = false
+    get('rest').firstElementChild.textContent = 'All ' + items.length + ' changes'
     get('views').replaceChildren()
     get('strip').replaceChildren()
     for (const [name, src] of Object.entries(entry.views)) {
