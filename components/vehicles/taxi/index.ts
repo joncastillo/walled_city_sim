@@ -3,9 +3,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, glow, rod, type XYZ } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
-export function taxi() {
+export function taxi(bodyColor?: string) {
   const g = new T.Group()
-  const red = new T.MeshPhongMaterial({ color: '#a52218', shininess: 50 })
+  const red = new T.MeshPhongMaterial({ color: bodyColor ?? '#a52218', shininess: 50 })
   const chrome = new T.MeshPhongMaterial({ color: '#acaba5', shininess: 75 })
   const glass = new T.MeshPhongMaterial({ color: '#263738', specular: '#81979b', shininess: 26 })
   const trim = '#211f1a'
@@ -28,15 +28,17 @@ export function taxi() {
   const windows = new T.Mesh(cabin, glass)
   windows.position.set(-0.16, 1.115, 0)
   g.add(windows)
-  rounded([-0.26, 1.413, 0], [1.91, 0.085, 1.39], chrome)
-  const label = canvasMap(256, 80, (c) => {
-    c.fillStyle = '#ede5c6'
-    c.fillRect(0, 0, 256, 80)
-    c.fillStyle = '#a3170e'
-    c.font = 'bold 73px Arial'
-    c.fillText('TAXI', 42, 67)
-  })
-  box(g, [-0.19, 1.53, 0], [0.18, 0.15, 0.46], new T.MeshBasicMaterial({ map: label }))
+  rounded([-0.26, 1.413, 0], [1.91, 0.085, 1.39], bodyColor ? red : chrome)
+  if (!bodyColor) {
+    const label = canvasMap(256, 80, (c) => {
+      c.fillStyle = '#ede5c6'
+      c.fillRect(0, 0, 256, 80)
+      c.fillStyle = '#a3170e'
+      c.font = 'bold 73px Arial'
+      c.fillText('TAXI', 42, 67)
+    })
+    box(g, [-0.19, 1.53, 0], [0.18, 0.15, 0.46], new T.MeshBasicMaterial({ map: label }))
+  }
   for (const s of [-1, 1]) {
     for (const [a, b] of [[-1.61, -1.16], [-0.23, -0.23], [1.29, 0.64]])
       rod(g, [a, 0.84, s * 0.78], [b, 1.408, s * 0.665], a < -1 ? 0.063 : 0.032, chrome)

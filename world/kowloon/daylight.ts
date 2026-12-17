@@ -66,9 +66,9 @@ export function daylight(scene: T.Scene, low: boolean) {
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
     sky.lerp(interior, 1 - approach)
-    sun.intensity = open * (summer ? 2 + summer : 1.23 - wet)
+    sun.intensity = open * (summer ? 2 + summer : 1.93 - wet)
     fog.color.lerp(sky, approach * 0.83)
-    fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)
+    fog.density = T.MathUtils.lerp(fog.density, 0.002 + wet * 0.007 + mist * 0.14, approach)
     rooftopRain(time, above ? wet : 0)
     const nearLane = Math.abs(pos.x) < 6 && pos.y < 4 && pos.z > -15 && pos.z < 10
     for (const shower of laneRain) shower(time, nearLane ? wet : 0)

@@ -55,6 +55,9 @@ export function distantStreet(g: T.Group) {
       block.position.set(side * (23.46 + 12.4 * i), h / 2, 5.8 + i * 0.63)
       g.add(block)
     }
+    const corner = new T.Mesh(new T.BoxGeometry(21,16.8,12),tenement(85+side,6))
+    corner.position.set(side*37.6,8.4,-19.6)
+    g.add(corner)
     const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
     end.position.set(side * 52, 10.4, -11)
     end.rotation.y = side * 0.31

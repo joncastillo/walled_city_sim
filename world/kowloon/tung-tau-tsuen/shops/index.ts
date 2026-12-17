@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { scan } from '../../../../materials/scans'
 import { concreteFloor } from '../../../../materials/concrete'
 import { canvasMap } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
@@ -28,8 +29,9 @@ function asphalt() {
       c.fillRect(r() * 512, r() * 256, 0.6 + r() * 2, 0.6 + r())
     }
   })
-  map.repeat.x = 7
-  return new T.MeshLambertMaterial({ map })
+  return new T.MeshStandardMaterial({
+    ...scan('concrete_floor_worn_001',map), normalScale:new T.Vector2(.56,.56), roughness:.74,
+  })
 }
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -55,7 +57,9 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   const slabs = concreteFloor()
   const metal = aged('#686558')
   const run = 58
-  box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], asphalt())
+  const carriageway = box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], asphalt())
+  const roadUv = carriageway.geometry.attributes.uv
+  for(let i=0;i<roadUv.count;i++) roadUv.setXY(i,roadUv.getX(i)*11,roadUv.getY(i)*2)
   const nearWalk = box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
   const across = box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
   for (const walk of [nearWalk,across]) {

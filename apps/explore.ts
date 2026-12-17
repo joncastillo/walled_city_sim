@@ -1,3 +1,4 @@
+import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
 import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
 import { neonEnabled } from '../world/kowloon/kwong-ming/workshop/lighting'
 import { ladder } from '../world/kowloon/kwong-ming/workshop/upper/loft-plan'
@@ -31,6 +32,7 @@ export async function explore(
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
   const animateSign = neonEnabled ? lips(scene) : null
+  const drive = traffic(scene, low)
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), ...(low ? [] : [loadSalonLight()])])
@@ -73,6 +75,7 @@ export async function explore(
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
+    drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)
     swayTowels(time)
@@ -87,8 +90,8 @@ export async function explore(
     const pace = ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .21, pos.y)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .21, pos.y)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
     pos.y = elevation(pos.x, pos.z, pos.y) + 0.006
     if (speed > 0.01) {
