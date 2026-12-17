@@ -9,6 +9,7 @@ import {
   laundryDoor, nextFlight, partition, secondCeiling, secondY, type Footprint,
 } from './plan'
 import { flatFurniture, laundryFurniture } from './rooms'
+import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
   const plaster = wallFinish('plaster', 65, '#eab9b0')
@@ -58,8 +59,6 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     const x = (left + right) / 2
     const finish = warm ? earth : iron
     const outside = warm ? -1 : 1
-    box(g, [x, (low + high) / 2, face + outside * 0.24], [w + 0.2, height + 0.21, 0.04],
-      glow(warm ? '#bcb698' : '#95c9cc', 0.76))
     for (let i = 0; i < 6; i++) {
       const end = left + (i * w) / 5
       box(g, [end, (low + high) / 2, face], [0.036, height, 0.035], finish)
@@ -67,10 +66,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     for (const y of [low + 0.023, (low + high) / 2, high - 0.023])
       box(g, [x, y, face], [w, 0.046, 0.047], finish)
     box(g, [x, low - 0.019, face], [w + 0.13, 0.054, 0.32], finish)
-    box(g, [x + w * 0.23, low + height * 0.27, face + outside * 0.12], [w * 0.24, height * 0.5, 0.028],
-      glow(warm ? '#8f875d' : '#69868a', 0.83))
-    light(scene, [x, low + height * 0.58, face - outside * 0.48],
-      warm ? '#e5c998' : '#9edce3', warm ? 1.8 : 6.6, warm ? 2.6 : 4.4)
+    light(scene, [x, low + height * 0.8, face + outside * 0.23],
+      warm ? '#e5c998' : '#9edce3', warm ? 1.8 : 3.2, warm ? 2.6 : 3.8)
   }
 
   surface([start, entry, ...hall], firstY, firstCeiling, concrete)
@@ -124,4 +121,5 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   g.add(number)
   flatFurniture(g, scene, firstCeiling)
   laundryFurniture(g)
+  lightwells(g, scene)
 }

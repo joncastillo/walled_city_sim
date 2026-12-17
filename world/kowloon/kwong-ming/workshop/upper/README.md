@@ -1,8 +1,6 @@
-# Upper flat reference
+# Upper lightwells
 
-Greg Girard and Ian Lambot, Walled City interior photograph:
-https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard
-
-The photograph shows layered bedding, bags on walls, crowded storage and a
-table in use. This room and its belongings are fictional interpretations.
-The low TV cabinet, red laminate table and meal settings are inferred. Their placement is not surveyed.
+The flat and laundry are fictional. Their exterior walls, opposite louvred
+openings, pipe runs and service strips are inferred features. Open grilles
+look into narrow shafts in the same scene. Offset louvres screen the
+neighbouring interiors. The lightwells have no public access in this study.
