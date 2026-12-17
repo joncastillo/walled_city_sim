@@ -19,7 +19,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
       const spans = i === 1 ? [[rowStart,rowEnd]] : []
       for (const [left,right] of spans)
         box(g,[(left+right)/2,y+1.2,hall[0]-.07],[right-left,2.4,.14],plaster)
-      if (i!==2) box(g,[rowEnd+.07,y+1.2,-1.1],[.14,2.4,2],plaster)
+      if (i>2) box(g,[rowEnd+.07,y+1.2,-1.1],[.14,2.4,2],plaster)
     }
     box(g,[middle,y-.08,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],floor)
     box(g,[middle,y+2.48,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],plaster)

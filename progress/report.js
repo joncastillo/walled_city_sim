@@ -14,6 +14,8 @@ const names = {
   shopWash: 'Shop washroom',
   accounts: 'Workshop accounts',
   noodles: 'Noodle roller',
+  streetWC: 'Ground floor common toilet',
+  barWC: 'Second floor common toilet',
   meters: 'Ground floor meters',
   lowerSteps: 'Lower stairs',
   bicycles: 'Cycle repairs',

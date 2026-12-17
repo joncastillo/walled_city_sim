@@ -3,9 +3,8 @@ import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { enamel } from '../../../../../components/signs/enamel'
-import { homeY, secondY } from './plan'
-import { household, extraDepth, rowEnd } from './households'
-import { squatPan, washBucket } from '../washroom'
+import { secondY } from './plan'
+import { household, extraDepth } from './households'
 
 export function business(g: T.Group, level: number, bay: number) {
   const { x,y,door } = household(level,bay)
@@ -73,23 +72,4 @@ export function closedFrontage(g: T.Group) {
   for(const h of [.55,1.49]) box(g,[-10.07,y+h,-2.014],[.76,.78,.029],'#692d2e')
   rod(g,[-9.71,y+.98,-1.99],[-9.71,y+.98,-1.927],.032,'#aa8155')
   box(g,[-10.07,y+2.2,-2.01],[.89,.353,.066],'#311e21')
-}
-
-export function sharedToilet(g: T.Group, plaster: T.Material) {
-  const x = rowEnd, y = homeY
-  for (const z of [-2.05,-.15]) box(g,[x+.79,y+1.2,z],[1.58,2.4,.1],plaster)
-  for (const h of [-.075,2.475]) box(g,[x+.79,y+h,-1.1],[1.58,.15,2],plaster)
-  box(g,[x+1.63,y+1.2,-1.1],[.1,2.4,2],plaster)
-  for(const z of [-1.79,-.41]) box(g,[x+.063,y+1.2,z],[.126,2.4,.42],plaster)
-  box(g,[x+.063,y+2.23,-1.1],[.126,.34,.96],plaster)
-  box(g,[x+.55,y+1,-1.54],[.82,1.99,.04],'#5c7064')
-  const label = enamel('\u516c\u5ec1',.53,.198,'#f5f0dc','#304638',.47)
-  label.rotation.y = -Math.PI/2
-  label.position.set(x-.022,y+2.22,-1.1)
-  g.add(label)
-  const pan = new T.Group()
-  pan.position.set(x+1.18,y,-1.09)
-  squatPan(pan,0,0)
-  washBucket(g,x+1.29,y,-.435)
-  g.add(pan)
 }

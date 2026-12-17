@@ -6,7 +6,7 @@ import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley } from './kwong-ming/workshop/plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
-import { homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
+import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
 import { outsideAt, street } from './south/walk/plan'
 
 export { ceilingAt, isClimbing }
@@ -44,7 +44,8 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (level > 0) return (level+1) + ' / F'
   }
   if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
-  if (x>=-7.42 && Math.abs(y-homeY)<.1 && z<hall[1]) return 'Common toilet'
+  if (x>1.5 && Math.abs(z-5.66)<.91 && y<.1) return 'Common toilet'
+  if (x>=-7.42 && (Math.abs(y-homeY)<.1 || Math.abs(y-secondY)<.1) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
   if (inStair(x, z, 0, y)) {

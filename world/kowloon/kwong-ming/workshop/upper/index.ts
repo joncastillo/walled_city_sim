@@ -3,7 +3,8 @@ import { furnishRear } from './rear-furniture'
 import { pitch, rowStart, rowEnd } from './households'
 import { extension } from './plan'
 import { homeY, homeCeiling } from './plan'
-import { closedFrontage, sharedToilet } from './business'
+import { sharedToilet } from '../shared-toilet'
+import { closedFrontage } from './business'
 import { panelDoor } from '../../../../../components/architecture/panel-door'
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../../engine/objects'
@@ -106,7 +107,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   }
   closedFrontage(g)
   light(scene,[-6.69,homeY+2,-1.1],"#dce5ce",2.4,2.5)
-  sharedToilet(g,plaster)
+  sharedToilet(g,plaster,rowEnd,secondY,-1.1,'#786045')
+  sharedToilet(g,plaster,rowEnd,homeY,-1.1,'#5c7064')
   doorway(start, entry, hall[0] - partition, homeY, homeCeiling, flatDoor)
   const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
   leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, homeY, hall[0] + .063)

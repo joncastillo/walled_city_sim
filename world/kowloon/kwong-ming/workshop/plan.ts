@@ -3,7 +3,6 @@ export const projections = [
   {side:-1,z:5.39,width:2.42,depth:.62,height:2.38},
   {side:1,z:-5.66,width:2.34,depth:.65,height:2.1},
   {side:-1,z:-4.58,width:1.08,depth:.54,height:2.2},
-  {side:1,z:5.61,width:1.43,depth:.58,height:2.2},
 ]
 
 // Side, start and end along the lane, clear distance to the centreline.
@@ -27,7 +26,7 @@ export const fixtures = [
   [-1.5,-.7,-10.65,-7.08],
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],
-  [1.59,2.56,0,.2],
+  [1.69,4.51,0,.34],
   [-.81,-.51,3.66,3.9],
   [-1.7,-.85,-2.1,-1.67],
   [-1.7,-.85,-.53,-.1],
@@ -38,6 +37,13 @@ export const fixtures = [
   }),
 ]
 
+export function inCommonToilet(dx:number,dz:number,r:number) {
+  if(dx<.14+r) return dx>-.65 && Math.abs(dz)<.39-r
+  if(dz>.45-r && dx>1.06-r) return false
+  return dx<1.55-r && Math.abs(dz)<.87-r &&
+    !(dx>.88-r && Math.abs(dz-.01)<.28+r) && !(dz<-.40+r && dx<1+r)
+}
+
 export function inAlley(x: number, z: number, r: number) {
   const lane = Math.abs(x) < 1.31 - r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
@@ -47,11 +53,11 @@ export function inAlley(x: number, z: number, r: number) {
   const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
   const washroom = (x>3.9 && x<6.02-r && z>.39+r && z<1.3-r) ||
     (x>5.25+r && x<6.18-r && z>.39+r && z<1.62-r && !(x<5.75+r && z>1.19-r))
-  const provisions = washroom || (x>1 && x<2.1 && z>.135+r && z<1.105-r) ||
+  const provisions = washroom || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
     (x>1.72+r && x<4.38-r && z>.04+r && z<2.41-r && !(x>2.96-r && z>1.76-r))
   const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r
   return (
-    (junction || lane || doorway || provisions || shop) &&
+    (inCommonToilet(x-1.5,z-5.66,r) || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
   )
 }

@@ -25,6 +25,8 @@ try {
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination)
     }
     walk(0,.64,3.2,.64,'Provisions shop')
+    walk(3.2,.64,5.61,.92,'Shop washroom')
+    walk(0,5.66,2.05,5.66,'Common toilet')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
@@ -73,6 +75,10 @@ try {
         traverse(household(1,1).door,1.51)
         traverse(household(1,0).door,1.51)
         traverse(household(1,0).door,-1.1)
+      }
+      if (level===1) {
+        traverse(-6.91,-1.1)
+        traverse(-9.35,-1.1)
       }
       if (level===2) {
         traverse(-6.91,-1.1)

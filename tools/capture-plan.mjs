@@ -28,6 +28,7 @@ const rules = [
   [/\/workshop\/shop-washroom\.ts$/, ['shopWash']],
   [/\/workshop\/electrical\.ts$/, ['meters']],
   [/\/upper\/loft\.ts$/, ['ladder','loft']],
+  [/\/workshop\/shared-toilet\.ts$/, ['streetWC','barWC']],
   [/\/upper\/business\.ts$/, ['trades','shared','bar','metal']],
   [/\/workshop\/frontages\.ts$/, ['steps','alley']],
   [/\/south\/walk\/delivery\.ts$/, ['delivery']],

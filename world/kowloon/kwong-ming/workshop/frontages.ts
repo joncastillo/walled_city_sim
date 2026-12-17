@@ -1,3 +1,4 @@
+import { sharedToilet } from './shared-toilet'
 import { shopReveals } from './shop-reveals'
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
@@ -39,12 +40,15 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     [-1, -5.2, -2.1, patched],
     [-1, northEdge + wallDepth, -5.2, crateWall],
     [1, 2.43, 4.4, washed],
-    [1, 4.4, southEdge - wallDepth, stained],
+    [1, 4.4, 4.66, stained],
+    [1,6.66,southEdge-wallDepth,stained],
     [1, -7, -4, wall],
     [1, northEdge + wallDepth, -7, patched],
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
+  sharedToilet(g,washed,1.5,0,5.66,'#695143')
+  box(g,[1.6,2.975,5.66],[.2,.85,2],stained)
   shopReveals(g)
   const meters=new T.Group()
   meters.position.x=.53

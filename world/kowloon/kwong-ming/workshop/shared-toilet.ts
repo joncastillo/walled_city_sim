@@ -1,0 +1,25 @@
+import * as T from 'three'
+import { box } from '../../../../engine/objects'
+import { enamel } from '../../../../components/signs/enamel'
+import { squatPan, washBucket } from './washroom'
+
+export function sharedToilet(parent:T.Group, plaster:T.Material, x:number,y:number,z:number,door:string) {
+  const g=new T.Group()
+  g.position.z=z+1.1
+  parent.add(g)
+  for (const z of [-2.05,-.15]) box(g,[x+.79,y+1.2,z],[1.58,2.4,.1],plaster)
+  for (const h of [-.075,2.475]) box(g,[x+.79,y+h,-1.1],[1.58,.15,2],plaster)
+  box(g,[x+1.63,y+1.2,-1.1],[.1,2.4,2],plaster)
+  for(const z of [-1.79,-.41]) box(g,[x+.063,y+1.2,z],[.126,2.4,.42],plaster)
+  box(g,[x+.063,y+2.23,-1.1],[.126,.34,.96],plaster)
+  box(g,[x+.55,y+1,-1.54],[.82,1.99,.04],door)
+  const label = enamel('\u516c\u5ec1',.53,.198,'#f5f0dc','#304638',.47)
+  label.rotation.y = -Math.PI/2
+  label.position.set(x-.022,y+2.22,-1.1)
+  g.add(label)
+  const pan = new T.Group()
+  pan.position.set(x+1.18,y,-1.09)
+  squatPan(pan,0,0)
+  washBucket(g,x+1.29,y,-.435)
+  g.add(pan)
+}
