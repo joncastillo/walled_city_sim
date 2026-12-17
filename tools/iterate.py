@@ -86,7 +86,10 @@ def iterate(workspace):
     agent("gpt-6.2-sol", folder / "edit.txt", [before],
           "User authorized one autonomous photorealism iteration on this Kowloon game. "
           "Follow AGENTS.md. Only edit " + path + ". Use the attached current view and local "
-          "historical notes. Improve one clearly visible weakness in materials, lighting or form. "
+          "historical notes. Pick a dominant part of the attached view. Make a substantial "
+          "visible change to form, material variation or spatial lighting that can be judged at "
+          "960x600. Avoid tiny parameter edits, off-camera objects, isolated trim and identical "
+          "repeats. Use physical dimensions and irregular edges for close details. "
           "Preserve footprints, mobile performance and gameplay. No external tools, network, "
           "packages, git writes, agents or infrastructure. The runner tests and commits. "
           "Skip if no grounded improvement. Respond under 60 ASCII words.", True)
