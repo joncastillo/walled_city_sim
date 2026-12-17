@@ -50,5 +50,12 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
 checkTree()
 run('npx --offline wrangler deploy --config wrangler.jsonc')
 mkdirSync('.local', { recursive: true })
+try {
+  execFileSync('git', ['push', 'origin', head + ':refs/heads/main'], {
+    stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 60000,
+  })
+} catch {
+  throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
+}
 writeFileSync(state, head + '\n')
 console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')
