@@ -5,7 +5,9 @@ export const layout = {
   ceiling: 2.675,
   shelfDepth: 0.33,
   cupboard: { left: -1.71, right: -.73, depth: .295 },
-  seats: [-0.69, 0.6],
+  seats: [.6],
+  waiting: [-1.04,-.481],
+  waitingZ: -1.46,
   chairX: -1.235,
   chairRadius: 0.37,
   entryStart: 0.43,
@@ -17,6 +19,7 @@ export function walkable(x: number, z: number, r: number) {
   if (x > -0.09 - r && x < 0.58 && z > l.entryStart + r && z < l.entryEnd - r) return true
   if (x >= -0.09 - r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
   if (x < -1.33+r && z < -1.54+r) return false
+  if (z < l.waitingZ+.22+r && x > l.waiting[0]-.24-r && x < l.waiting[1]+.24+r) return false
   const c = l.cupboard
   if (z > l.width/2-c.depth-r && x > c.left-r && x < c.right+r) return false
   return l.seats.every((seat) => {

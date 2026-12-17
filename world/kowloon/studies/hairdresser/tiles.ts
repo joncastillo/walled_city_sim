@@ -75,6 +75,14 @@ export function tiles(width: number, height: number, floor = false) {
           c.fillStyle = shadow
           c.fillRect(x-.56,y-.56,1.12,1.12)
         }
+        for(const x of layout.waiting){
+          const u=width+x,v=height/2+layout.waitingZ
+          const shade=c.createRadialGradient(u,v,.06,u,v,.36)
+          shade.addColorStop(0,'#29180c83')
+          shade.addColorStop(1,'#29180c00')
+          c.fillStyle=shade
+          c.fillRect(u-.36,v-.36,.72,.72)
+        }
         const under = c.createLinearGradient(0,0,.64,0)
         under.addColorStop(0,'#160d07dd')
         under.addColorStop(1,'#160d0700')

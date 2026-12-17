@@ -83,7 +83,7 @@ export function styling(g: T.Group) {
     const crown = Math.sin(a)
     const x = .284 - .05 * side + (.102 + fold) * Math.cos(a) - .197 * drop
     const y = 1.043 + (.062 + .016 * side) * crown - drop - .022 * side + hem
-    pos.setXYZ(i, layout.chairX + x, y, layout.seats[1] + offset)
+    pos.setXYZ(i, layout.chairX + x, y, layout.seats[0] + offset)
 
     const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
     const shade = .89 + .11 * wave - .28 * crease - .34 * contact

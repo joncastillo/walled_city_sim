@@ -4,6 +4,7 @@ import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { tiles } from './tiles'
 import { layout } from './layout'
+import { plasticChair } from '../../../../components/household/plastic-chair'
 import { sweep } from './sweep'
 import { styling } from './styling'
 import { dryer, station } from './fittings'
@@ -52,6 +53,12 @@ export function hairdresser() {
   sweep(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
+  for (const [i,x] of layout.waiting.entries()){
+    const seat=plasticChair(i ? '#517d75' : '#a94a32')
+    seat.position.set(x,0,layout.waitingZ)
+    seat.rotation.y=i ? -.083 : .056
+    g.add(seat)
+  }
   salonFinishes(g, leather, nickel)
   return g
 }
