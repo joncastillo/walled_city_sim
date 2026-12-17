@@ -2,6 +2,16 @@ export const road = {
   west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -10.7, farWalk: -13.2,
 }
 export const gateHalfWidth = 1.13
+export const bayWidth = (road.east - gateHalfWidth) / 5
+export const businesses = [
+  { bay: 1, name: 'Bicycle repair' },
+  { bay: 2, name: 'Grocer' },
+  { bay: 6, name: 'Chinese medicine clinic' },
+  { bay: 7, name: 'Herbalist' },
+].map(shop => ({
+  ...shop, x: (shop.bay < 5 ? -1 : 1) * (gateHalfWidth + (shop.bay % 5 + .5) * bayWidth),
+}))
+
 export const parked = { x: 6.2, z: road.curb - 1.14, halfLength: 2.32, halfWidth: 0.94 }
 export const stalls = [
   { west: -12.95, east: -11.0, north: -2.73, south: -1.88 },
@@ -20,6 +30,8 @@ export const railings = [
 const obstacles = [...stalls, ...railings]
 
 export function roadsideAt(x: number, z: number, r: number): boolean {
+  if (z >= -r && z < 3.3 - r && businesses.some(shop =>
+    Math.abs(x - shop.x) < (z < .51 ? 1.26 : .76) - r)) return true
   if (Math.abs(x - parked.x) < parked.halfLength + r && Math.abs(z - parked.z) < parked.halfWidth + r)
     return false
   if (Math.abs(x) < gateHalfWidth - r && z > -0.75 && z < 0.55) return true

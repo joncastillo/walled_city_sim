@@ -109,6 +109,9 @@ try {
       walk(a.x, a.z, b.x, b.z, b === gate ? 'Tung Tau Tsuen Road' : 'North passage')
     }
     if (openAt(2, -12)) throw Error('Unexpected east crossing at 12A')
+    const { businesses } = await import('/world/kowloon/tung-tau-tsuen/shops/plan.ts')
+    for (const { x, name } of businesses)
+      walk(gate.x + x, gate.z - .7, gate.x + x, gate.z + 2.75, name)
     walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')
     for (const radius of [0.21, 0.3]) {
       for (let i = 0; i <= 100; i++) {

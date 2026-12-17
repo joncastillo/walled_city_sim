@@ -4,7 +4,8 @@ import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { worn } from '../../../../materials/surfaces'
-import { gateHalfWidth, road } from './plan'
+import { openShop } from './open-shop'
+import { bayWidth, businesses, gateHalfWidth, road } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 
@@ -21,7 +22,6 @@ export function frontage(g: T.Group) {
   const tube = glow('#ffe2ae', 1.9)
   const sign = frontageSigns(g)
   const r = random(212)
-  const bayWidth = (road.east - gateHalfWidth) / 5
   for (const side of [-1, 1]) {
     for (let bay = 0; bay < 5; bay++) {
       const i = bay + (side === 1 ? 5 : 0)
@@ -31,13 +31,13 @@ export function frontage(g: T.Group) {
       const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
       const closed = i === 3 || i === 8
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
-      if (!closed) {
+      if (!closed && !businesses.some(b => b.bay === i)) {
         box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 2.3, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
       }
-      sign(i < 6 ? 6 + i : 18 + i - 6, x - 0.17, beam - 0.61, face - 0.085,
+      sign(i < 6 ? 6 + i : 18 + i - 6, x - 0.17, Math.max(2.83, beam - .4), face - 0.085,
         0.87 + r() * 0.34, false)
       sign(i % 6, x + 0.74 - r() * 1.46, beam + 0.89 + r() * 1.96, -0.85 - r() * 0.54,
         0.92 + r() * 0.29, true)
@@ -124,6 +124,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     box(g, [x + s * (w + width) / 4, sill / 2, z + 0.39], [0.19, sill, 0.78], wall)
     box(g, [x + s * width * 0.48, sill / 2, z - 0.035], [0.08, sill, 0.07], trim)
   }
+  if (businesses.some(b => b.bay === i)) return openShop(g, x, i)
   box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
     shutter ?? '#383a30')
   if (shutter) return

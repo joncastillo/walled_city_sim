@@ -1,5 +1,6 @@
 import { householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
+import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley } from './kwong-ming/workshop/plan'
@@ -26,7 +27,10 @@ export function openAt(x: number, z: number, radius = 0.21, y?: number) {
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
-  if (northAt(x, z, 0)) return 'North passage'
+  if (northAt(x, z, 0)) {
+    const shop = businesses.find(b => Math.abs(x - gate.x - b.x) < 1.4)
+    return z < gate.z + 3.8 && shop ? shop.name : 'North passage'
+  }
   if (outsideAt(x, z, 0)) {
     if (x < street.west) return 'South passage'
     return z > street.south ? 'Sundries shop' : 'South street'

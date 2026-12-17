@@ -1,0 +1,72 @@
+import * as T from 'three'
+import { box, glow, light, random, rod } from '../../../../engine/objects'
+import { bicycle } from '../../../../components/street/bicycle'
+import { wallFinish } from '../../../../materials/wall-finish'
+
+export function openShop(parent: T.Group, x: number, bay: number) {
+  const g = new T.Group()
+  parent.add(g)
+  g.position.x = x
+  const wood = '#765138', brass = '#bd9858'
+  const clinic = bay === 6
+  box(g,[0,-.042,1.9],[2.89,.084,3.8],wallFinish('cement',23,'#868078'))
+  box(g,[0,1.21,3.76],[2.88,2.43,.07],clinic ? '#adbda6' : '#94856e')
+  box(g,[0,2.39,1.6],[1.34,.081,.17],'#746b55')
+  rod(g,[-.61,2.32,1.6],[.61,2.32,1.6],.028,glow('#ffedcf',2))
+  light(g,[0,1.95,1.52],clinic ? '#edfff6' : '#ffe3b5',5,4)
+  box(g,[-1.11,.39,1.83],[.59,.78,2.49],wood)
+  box(g,[-1.11,.812,1.83],[.676,.064,2.54],clinic ? '#dfdcc0' : '#b0885f')
+  const r = random(bay*117)
+  if (bay === 1) {
+    const cycle = bicycle('#416053',false)
+    cycle.position.set(1.1,0,1.36)
+    cycle.rotation.y = Math.PI/2
+    g.add(cycle)
+    for (let i=0;i<5;i++) {
+      const rim = new T.Mesh(new T.TorusGeometry(.33,.029,8,36),new T.MeshLambertMaterial({color:0x292826}))
+      rim.position.set(-1+i*.48,1.59-i%2*.56,3.63)
+      g.add(rim)
+      rod(g,[-1+i*.48,1.91-i%2*.56,3.72],[-1+i*.48,1.91-i%2*.56,3.56],.014,brass)
+      rod(g,[-1.33,.85,.82+i*.19],[-.95,.85,.82+i*.19],.018,'#777570')
+    }
+    return
+  }
+  if (clinic) {
+    for (const z of [1.1,2.52]) {
+      rod(g,[.989,.424,z],[.989,.483,z],.224,wood)
+      for (const s of [-1,1]) for (const d of [-1,1])
+        rod(g,[.989+s*.15,0,z+d*.15],[.989+s*.11,.43,z+d*.11],.024,wood)
+    }
+    box(g,[1.09,.756,1.8],[.65,.07,.72],wood)
+    for(const s of [-1,1]) box(g,[1.09,.36,1.8+s*.296],[.54,.72,.048],wood)
+    rod(g,[.91,.862,1.8],[1.24,.862,1.8],.073,'#864632')
+    for(let i=0;i<9;i++)
+      box(g,[-1.07,.86+i*.032,1.31+r()*.12],[.32,.03,.238],i%3?'#cbbb99':'#526961')
+  }
+  if (clinic || bay===7) {
+    box(g,[0,1.04,3.545],[2.7,2.08,.34],'#493220')
+    for(let i=0;i<8;i++) for(let j=0;j<7;j++){
+      const u=(i-3.5)*.33, v=.32+j*.26
+      box(g,[u,v,3.351],[.319,.248,.06],r()<.32?'#744d33':'#875a39')
+      box(g,[u,v+.052,3.316],[.148,.057,.012],'#d6c59f')
+      rod(g,[u,v-.04,3.324],[u,v-.04,3.281],.026,brass)
+    }
+    if (clinic) return
+  }
+  for(const y of [.88,1.29,1.70]) {
+    box(g,[1.16,y,2.01],[.54,.045,2.89],wood)
+    for(let i=0;i<10;i++){
+      const z=.78+i*.27, h=.16+r()*.15
+      const finish=['#97854a','#935235','#a69267','#737952'][Math.floor(r()*4)]
+      rod(g,[1.09,y+.023,z],[1.09,y+h,z],.094,finish)
+      rod(g,[1.09,y+h,z],[1.09,y+h+.025,z],.099,brass)
+      rod(g,[1.09,y+.077,z],[1.09,y+.14,z],.095,'#dfd3ad')
+    }
+  }
+  for(const z of [.61,3.42]) box(g,[1.36,.91,z],[.066,1.82,.073],wood)
+  for(let i=0;i<7;i++){
+    const z=.83+i*.32
+    rod(g,[-1.1,.844,z],[-1.1,1.14,z],.133,i%2?'#9b5734':'#b29560')
+    rod(g,[-1.1,1.14,z],[-1.1,1.18,z],.139,'#842c25')
+  }
+}

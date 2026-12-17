@@ -10,3 +10,7 @@ The parked urban taxi is an illustrative addition. Its exact location and model 
 Blocks beyond the playable pavement are scenic silhouettes. They do not represent surveyed parcels.
 
 [Hak Nam](https://www.hak-nam.city/) describes clinics serving outside patients along the perimeter. [Girard's photo](https://radii.co/article/photographer-greg-girard-unveils-kowloon-walled-citys-hidden-past) shows dentures in a window. The clinic east of this gate is an exterior study. Its name, licence status and exact bay are unverified.
+
+The bicycle repair shop, grocer, Chinese medicine clinic and herbalist are
+inferred businesses in invented bays. Use ?start=bicycles, grocer, clinic
+or herbs. Their names and wares are illustrative.
