@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
+import { salonTubes, strokeGlow } from './salon-tubes'
 import { trunkX, trunkY } from './end-runs'
 
 function lettering(text: string, jade: boolean) {
@@ -35,13 +36,11 @@ function lettering(text: string, jade: boolean) {
       if (jade) {
         c.fillStyle = '#10322e'
         c.fillText(letter, 192, y)
+      } else if (text === '\u6c38\u5b89\u7406\u9aee') {
+        strokeGlow(c, i)
       } else {
-        c.shadowColor = '#ff1f09'
-        for (const blur of [52, 16, 4]) {
-          c.shadowBlur = blur
-          c.fillStyle = blur === 4 ? '#ffd2a1' : '#ff4020'
-          c.fillText(letter, 192, y)
-        }
+        c.fillStyle = '#ffad76'
+        c.fillText(letter, 192, y)
       }
     }
     c.shadowBlur = 0
@@ -71,6 +70,7 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   box(sign, [wall * .405, h - .11, 0], [.032, .19, .105], steel)
 
   const material = lettering(text, jade)
+  if (!jade && text === '\u6c38\u5b89\u7406\u9aee') salonTubes(sign, width, height)
   const tube = glow('#ff4324', 4)
   for (const side of [-1, 1]) {
     const panel = new T.Mesh(new T.PlaneGeometry(width, height), material)

@@ -20,7 +20,7 @@ const rules = [
   [/\/(factory|factory-stock|flour)\.ts$/, ['workshop']],
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],
-  [/\/(street|frontages|neon|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
+  [/\/(street|frontages|neon|salon-tubes|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
   [/\/kowloon\/navigation\.ts$/, []],
 ]
 
