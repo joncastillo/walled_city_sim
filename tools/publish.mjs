@@ -1,0 +1,48 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+
+function git(...args) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trim()
+}
+function run(command) {
+  execFileSync(command, { shell: true, stdio: 'inherit', env: { ...process.env, CI: 'true' } })
+}
+
+const state = '.local/last-release'
+const head = git('rev-parse', 'HEAD')
+const last = existsSync(state) ? readFileSync(state, 'utf8').trim() : null
+const manual = process.argv.includes('--now')
+if (git('branch', '--show-current') !== 'main') process.exit(0)
+if (!manual) {
+  if (!last || !/^[a-f0-9]{40}$/.test(last))
+    throw Error('Missing release baseline. Use npm run release.')
+  git('merge-base', '--is-ancestor', last, head)
+  const count = Number(git('rev-list', '--first-parent', '--count', last + '..' + head))
+  console.log('Kowloon release progress: ' + count + '/20')
+  if (count < 20) process.exit(0)
+}
+
+function checkTree() {
+  if (git('status', '--porcelain') || git('rev-parse', 'HEAD') !== head)
+    throw Error('Publish requires a clean unchanged main checkout. Retry with npm run release.')
+}
+checkTree()
+run('npm run check:seams')
+run('npm run report')
+run('npm run build')
+
+// Reject unexpected files, including local reports accidentally copied into public.
+for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+  if (path.isDirectory()) continue
+  const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
+  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css))$/
+  const report =
+    /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair)-(before|after)\.(jpg|png))$/
+  if (!path.isFile() || !(app.test(file) || report.test(file)))
+    throw Error('Unexpected deploy file: ' + file)
+}
+checkTree()
+run('npx --offline wrangler deploy --config wrangler.jsonc')
+mkdirSync('.local', { recursive: true })
+writeFileSync(state, head + '\n')
+console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')

@@ -7,7 +7,8 @@
     "check:seams": "node tools/check-seams.mjs",
     "capture": "node tools/capture.mjs",
     "usage": "python tools/usage.py",
-    "report": "python tools/usage.py && python tools/public_report.py"
+    "report": "python tools/usage.py && python tools/public_report.py",
+    "release": "node tools/publish.mjs --now"
   },
   "repository": {
     "type": "git",
