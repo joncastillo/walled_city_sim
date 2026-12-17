@@ -10,8 +10,8 @@ export function supplies(g: T.Group, x: number) {
   const shadow = canvasMap(165, 1620, c => {
     c.translate(82.5,810)
     c.scale(500,500)
-    for (const [dx,z,r] of [[.062,.34,.057],[-.051,-.37,.045],[.05,-.081,.045],
-      [.012,-.233,.056],[.025,.99,.124],[.038,.69,.063]]) {
+    for (const [dx,z,r] of [[.062,.34,.057],[-.051,-.395,.045],[.05,-.18,.045],
+      [-.02,-.292,.056],[.025,.99,.124],[.038,.69,.063]]) {
       const shade = c.createRadialGradient(dx,z,r*.62,dx,z,r*1.7)
       shade.addColorStop(0,'#000000df')
       shade.addColorStop(.4,'#00000069')
@@ -28,7 +28,7 @@ export function supplies(g: T.Group, x: number) {
   const plastic = (color: string) => new T.MeshPhongMaterial({ color, shininess: 27, specular: 0x493e31 })
   const green = plastic('#639249')
   const yellow = plastic('#ffc623')
-  const blue = plastic('#1948ab')
+  const blue = plastic('#ffffff')
   const black = plastic('#191812')
 
   function turn(p: T.Group, finish: T.Material, profile: number[][]) {
@@ -40,42 +40,62 @@ export function supplies(g: T.Group, x: number) {
   group.add(spray)
   spray.position.set(.062, 0, .34)
   spray.rotation.y = -.49
-  turn(spray, green, [[0,0],[.047,0],[.055,.009],[.061,.026],[.059,.047],[.044,.086],
-    [.027,.115],[.022,.136],[.022,.174],[0,.174]])
-  rod(spray,[0,.174,0],[0,.216,0],.018,black,16)
-  box(spray,[0,.223,.019],[.033,.025,.098],black).rotation.x = -.09
-  rod(spray,[0,.226,.068],[0,.226,.083],.01,green,14)
-  wire(spray,[[0,.215,.04],[0,.19,.048],[0,.163,.071]],.007,black)
+  green.specular.setHex(0x25291d)
+  turn(spray, green, [[0,0],[.046,0],[.056,.004],[.062,.014],[.063,.027],
+    [.06,.044],[.052,.067],[.035,.102],[.027,.126],[.025,.145],[.025,.163],
+    [.023,.167],[.019,.168],[.019,.177],[0,.177]])
+  turn(spray,black,[[.021,.169],[.022,.172],[.022,.193],[.018,.196],
+    [.013,.196],[.013,.218],[0,.218]])
+  box(spray,[0,.225,.014],[.034,.028,.089],black).rotation.x = .07
+  rod(spray,[0,.222,.056],[0,.222,.079],.014,black,12)
+  wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
   const can = new T.Group()
-  can.position.set(-.051,0,-.37)
+  can.position.set(-.051,0,-.395)
   group.add(can)
-  turn(can, blue, [[0,0],[.041,0],[.041,.219],[0,.219]])
-  turn(can, nickel, [[.042,.213],[.043,.22],[.039,.223],[.034,.23],[.025,.233],[0,.233]])
-  rod(can,[0,.232,0],[0,.245,0],.013,'#ebe4ce',14)
-  rod(can,[0,0,0],[0,.006,0],.042,nickel,24)
-  const logo = new T.Mesh(new T.TorusGeometry(.027,.0018,4,24),plastic('#d2dbcd'))
-  const ink = logo.geometry.attributes.position
-  for (let i=0;i<ink.count;i++) {
-    const angle = ink.getX(i)/.041
-    const radius = .0414+ink.getZ(i)
-    ink.setXYZ(i,Math.sin(angle)*radius,ink.getY(i),Math.cos(angle)*radius)
-  }
-  logo.scale.y = 1.37
-  logo.rotation.y = Math.PI/2
-  logo.position.set(0,.126,0)
-  can.add(logo)
-  for (const y of [.058,.065,.072,.187])
-    rod(can,[0,y,0],[0,y+.003,0],.0416,'#bdc9d2',24)
+  // Approximate the pale print at 1 mm per texel without raised lettering.
+  blue.map = canvasMap(258,210,c=>{
+    const r = random(83)
+    c.fillStyle = '#19469d'
+    c.fillRect(0,0,258,210)
+    c.strokeStyle = '#c4d7e4'
+    c.lineWidth = 3
+    c.beginPath()
+    c.ellipse(86,106,29,43,.32,0,Math.PI*2)
+    c.stroke()
+    c.lineWidth = 1.5
+    c.beginPath()
+    c.ellipse(86,106,24,38,.32,.2,4.4)
+    c.stroke()
+    c.fillStyle = '#b2c6db'
+    for(const y of [18,28,165,172]) c.fillRect(53,y,66,2)
+    for(let y=41;y<173;y+=6) {
+      if(y%36===5) continue
+      c.fillRect(136,y,42+35*r(),2)
+    }
+    for(let i=0;i<90;i++) c.fillRect(r()*258,202+r()*8,1+r()*3,1)
+  })
+  turn(can,blue,[[.041,.005],[.041,.215]])
+  turn(can,nickel,[[0,0],[.041,0],[.042,.002],[.042,.005],[.041,.005]])
+  turn(can,nickel,[[.041,.215],[.043,.216],[.043,.22],[.041,.222],
+    [.035,.223],[.026,.231],[.018,.232],[.018,.236],[0,.236]])
+  rod(can,[0,.236,0],[0,.248,0],.011,'#ebe4ce',14)
 
   const cup = new T.Group()
   group.add(cup)
-  cup.position.set(.05,0,-.081)
-  turn(cup,yellow,[[0,0],[.039,0],[.047,.093],[.043,.094],[.035,.007],[0,.007]])
-  wire(cup,[[0,.078,-.042],[0,.072,-.071],[0,.038,-.072],[0,.019,-.04]],.008,yellow)
-  rod(group,[.012,0,-.233],[.012,.083,-.233],.054,yellow,20)
-  rod(group,[.012,.014,-.233],[.012,.04,-.233],.055,'#43594a',20)
-  rod(group,[.012,.083,-.233],[.012,.098,-.233],.056,'#eee9d7',20)
+  cup.position.set(.05,0,-.18)
+  cup.rotation.y = -.64
+  turn(cup,yellow,[[0,0],[.036,0],[.04,.003],[.043,.016],[.051,.09],
+    [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]])
+  wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
+    [0,.031,-.074],[0,.021,-.041]],.008,yellow)
+  const jar = new T.Group()
+  jar.position.set(-.02,0,-.292)
+  group.add(jar)
+  turn(jar,yellow,[[0,0],[.047,0],[.054,.006],[.054,.013]])
+  turn(jar,plastic('#43594a'),[[.054,.013],[.054,.038]])
+  turn(jar,yellow,[[.054,.038],[.054,.069],[.052,.076]])
+  turn(jar,plastic('#eee9d7'),[[.052,.076],[.056,.078],[.056,.096],[.053,.099],[0,.099]])
   box(group,[.061,.004,.112],[.043,.008,.193],yellow)
   for(let i=0;i<18;i++)
     box(group,[.034,.004,.024+i*.01],[.034,.006,.003],yellow)
