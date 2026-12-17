@@ -3,6 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Kowloon - Walled City</title>
     <style>
       body {
@@ -28,7 +31,8 @@
         <div id="directions" hidden></div>
         <p id="objective">Pick up noodles at the workshop</p>
       </header>
-      <aside>
+      <button type="button" id="controls-toggle" aria-controls="panel" aria-expanded="false">Controls</button>
+      <aside id="panel">
         <select id="weather" aria-label="Weather">
           <option>Rain</option>
           <option>Storm</option>

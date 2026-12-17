@@ -1,3 +1,4 @@
+import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 
@@ -6,14 +7,7 @@ const mobile = matchMedia('(pointer:coarse)').matches
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-function resize() {
-  camera.aspect = innerWidth / innerHeight
-  camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.75))
-  renderer.setSize(innerWidth, innerHeight)
-}
-window.addEventListener('resize', resize)
-resize()
+fitViewport(renderer,camera,mobile)
 
 export async function start() {
   const mode = new URLSearchParams(location.search).get('preview')
