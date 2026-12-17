@@ -1,3 +1,5 @@
+import { table, tvSeats } from './plan'
+import { plasticChair } from '../../../../../components/household/plastic-chair'
 import * as T from 'three'
 import { crt } from '../../../../../components/household/crt'
 import { box, paint, rod, wire } from '../../../../../engine/objects'
@@ -54,18 +56,26 @@ export function dining(g: T.Group, floor: number) {
   television(g, floor + 0.82)
   const steel = '#bbb9ad'
   const y = floor + 0.765
-  box(g, [-9.02, y-.022,-4.647],[1.08,.027,.005],steel)
-  for (const x of [-9.31,-8.73]) {
-    for (const z of [-5.24,-4.8]) {
-      bowl(g,x,y,z)
-      for (const d of [0,.013])
-        rod(g,[x-.11,y+.071,z+d],[x+.11,y+.071,z-.025+d],.0035,'#89362a')
-      const foot = z < -5 ? -5.37 : -4.71
-      rod(g,[x,floor+.39,foot],[x,floor+.425,foot],.14,'#884531',20)
-      for (const dx of [-.08,.08]) for (const dz of [-.07,.07])
-        rod(g,[x+dx,floor,foot+dz],[x+dx,floor+.39,foot+dz],.014,steel)
-    }
+  const [left,right,back,front]=table
+  const cx=(left+right)/2, cz=(back+front)/2
+  for(const [i,[a,b,c,d]] of tvSeats.entries()){
+    const chair=plasticChair(i?'#865044':'#56766c')
+    chair.position.set((a+b)/2,floor+(i?.027:0),(c+d)/2)
+    chair.rotation.y=i?2.23:2.07
+    chair.scale.setScalar(.86)
+    g.add(chair)
   }
+  box(g,[right+.003,y-.022,cz],[.006,.027,front-back-.01],steel)
+  for(const x of [cx-.193,cx+.193]) for(const z of [cz-.302,cz+.302]){
+    bowl(g,x,y,z)
+    for(const d of [0,.013])
+      rod(g,[x+d,y+.071,z-.11],[x-.025+d,y+.071,z+.11],.0035,'#89362a')
+    const foot=cx+Math.sign(x-cx)*.153
+    rod(g,[foot,floor+.39,z],[foot,floor+.425,z],.138,'#884531',20)
+    for(const dx of [-.07,.07]) for(const dz of [-.08,.08])
+      rod(g,[foot+dx,floor,z+dz],[foot+dx,floor+.39,z+dz],.014,steel)
+  }
+  tableItems(g,floor,cx,cz)
   for (const [x, z, base, h] of [
     [-8.2, -3.75, 0, 0.11],
     [-8.2, -3.75, 0.12, 0.23],
@@ -75,4 +85,17 @@ export function dining(g: T.Group, floor: number) {
     rod(g, [x, floor + 0.82 + h, z], [x, floor + 0.83 + h, z], 0.124, steel, 24)
   }
   rod(g, [-8.2, floor + 1.06, -3.75], [-8.2, floor + 1.093, -3.75], 0.031, '#302b24')
+}
+
+function tableItems(g:T.Group,y:number,x:number,z:number){
+  const water = new T.Mesh(new T.CylinderGeometry(.154,.125,.313,32),paint('#ddd5ac'))
+  water.position.set(x-.14,y+.926,z)
+  g.add(water)
+  rod(g,[x-.14,y+1.084,z],[x-.14,y+1.108,z],.161,'#45685c',32)
+  wire(g,[[x-.29,y+1.06,z],[x-.14,y+1.259,z],[x+.01,y+1.06,z]],.005,'#655745')
+  rod(g,[x-.14,y+1.108,z+.055],[x-.14,y+1.153,z+.055],.049,'#799591',16)
+  rod(g,[x-.11,y+1.133,z+.055],[x+.05,y+1.153,z+.055],.012,'#799591')
+  for (let i = 0; i < 3; i++)
+    box(g, [x+.125 + i * 0.015, y + 0.768 + i * 0.004, z], [0.29, 0.003, 0.21], '#d2c5a8').rotation.y = 0.08 + i * 0.08
+  rod(g, [x+.046, y + 0.785, z], [x+.24, y + 0.785, z+.06], 0.008, '#544432', 8)
 }

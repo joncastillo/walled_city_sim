@@ -143,7 +143,5 @@ export function flatDetails(g: T.Group, y: number) {
   const fan = wallFan()
   fan.position.set(-8.07, y + 1.72, -5.72)
   g.add(fan)
-  for (let i = 0; i < 3; i++)
-    box(g, [-8.83 + i * 0.015, y + 0.768 + i * 0.004, -5.04], [0.29, 0.003, 0.21], '#d2c5a8').rotation.y = 0.08 + i * 0.08
-  rod(g, [-8.91, y + 0.785, -5.02], [-8.72, y + 0.785, -4.96], 0.008, '#544432', 8)
+
 }

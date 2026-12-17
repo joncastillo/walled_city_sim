@@ -48,4 +48,4 @@ Two of three 3/F bays form a single home. Every home on 3/F has a private pan. O
 
 Use painted plaster and economical flooring in flats. Keep exposed concrete mainly on stairs, 1/F, exterior walls and repairs. The furnished 4/F bedsits and rear queen bed are inferred. Preview /?start=fourth or /?start=renter.
 
-Wash fittings are inferred. Ground and 2/F common toilets have showers. Upstairs basins use carried water. Plumbing is visual only.
+Wash fittings are inferred. Ground and 2/F common toilets have showers. Mei also has a shower. Other upstairs basins use carried water. Plumbing is visual only.

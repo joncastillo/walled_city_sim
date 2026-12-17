@@ -21,8 +21,7 @@ function basin(g:T.Group){
   for(const x of [-.123,.123]) rod(g,[x,.58,0],[x,.692,.145],.012,pipe)
 }
 
-function shower(g:T.Group){
-  const x=-1.02
+function shower(g:T.Group,x:number){
   rod(g,[0,0,.025],[0,.902,.025],.012,pipe)
   wire(g,[[0,.902,.025],[0,.947,.025],[0,.965,.144],[0,.932,.144]],.012,pipe)
   rod(g,[-.054,.888,.025],[.054,.888,.025],.009,'#494b44')
@@ -45,13 +44,13 @@ function shower(g:T.Group){
 }
 
 export function washCorner(parent:T.Group,at:[number,number,number],yaw:number,
-  mode:'carried'|'shower'|'existing'){
+  mode:'carried'|'shower', showerOffset=-1.02){
   const g=new T.Group()
   parent.add(g)
   g.position.set(...at)
   g.rotation.y=yaw
-  if(mode!=='existing') basin(g)
-  if(mode==='shower') shower(g)
+  basin(g)
+  if(mode==='shower') shower(g,showerOffset)
   const plastic=mode==='carried'?'#7e9f94':'#c19579'
   box(g,[0,1.228,.018],[.39,.105,.025],plastic)
   box(g,[0,1.21,.071],[.39,.014,.141],plastic)
