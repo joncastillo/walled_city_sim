@@ -7,7 +7,7 @@ const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encodin
 const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Australia/Sydney' })
 const dir = process.env.KOWLOON_CAPTURE || 'docs/progress/' + date + '/' + revision
 await mkdir(dir, { recursive: true })
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
 let browser
 try {
   await server.listen()
