@@ -12,7 +12,7 @@ Layout in metres. The assumed clear room is 3.56 wide by 2.155 deep. The opening
 
 The two rows of hairstyle cards are original illustrations standing in for the small portraits above the mirror. The hood has a tinted visor. Steam operation is unconfirmed.
 
-Chair profiles, stock, tile sizes and hood mechanism are inferred. The photo does not establish whether the hood used steam.
+Curved metal arm supports and rolled red arm pads follow the photo. The adjustable headrest, chair profiles, stock, tile sizes and hood mechanism are inferred. The photo does not establish whether the hood used steam.
 
 Cushion sections use metres from the pedestal centre at floor level. Run `blender -b --factory-startup -P cushions.py` here and commit cushions.glb. Preview at /?start=salon.
 
