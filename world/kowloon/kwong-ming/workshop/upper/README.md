@@ -43,3 +43,5 @@ Window poles follow [Hong Kong practice](https://www.gettyimages.co.uk/detail/ne
 The 1.28 m corridor and bar extension behind the landing are inferred for this compact plan. Preview /?start=firstHall and /?start=booths.
 
 Two of three 3/F bays form a single home. Every home on 3/F has a private pan. On 4/F and 5/F one of three front flats has one. The 1989 household, furnishings and combined plan are inferred. Preview /?start=joined. The green and brown grilles, rails and laundry follow Ian Lambot's Caged Balconies #2 (undated, [Blue Lotus](https://bluelotus-gallery.com/kowloon-walled-city)). Exact units, dimensions and openings are inferred.
+
+3/F transfers 42 cm from the joined flat to the neighbouring kitchenette. Its bunk screen is fixed in a partly drawn pose. See /?start=kitchenette and /?start=joined.

@@ -1,4 +1,5 @@
 import { joinedHome } from './joined-home'
+import { bunkScreen, compactKitchen } from './third-floor'
 import { quilt, wallCalendar } from './flat-fabric'
 import { cagedWindow, sleepingBay } from './sleeping-bay'
 import { barSeating } from './bar-seating'
@@ -7,7 +8,7 @@ import { business } from './business'
 import * as T from 'three'
 import { box, rod, glow, light as lamp } from '../../../../../engine/objects'
 import { firstY, hall, partition } from './plan'
-import { corridorEdge, household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
+import { thirdDivider, corridorEdge, household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
 export function households(g: T.Group, floor: T.Material, plaster: T.Material, scene:T.Scene) {
   const middle = (rowStart+rowEnd)/2
@@ -31,7 +32,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
     const bays = i<2 ? [0,1] : [0,1,2]
     const partitions = [rowStart+.07,rowEnd-.07]
     if(i===1) partitions.shift()
-    else for(const bay of bays.slice(i===2 ? 2 : 1)) partitions.push(rowStart+bay*(rowEnd-rowStart)/bays.length)
+    else for(const bay of bays.slice(i===2 ? 2 : 1)) partitions.push(i===2 ? thirdDivider : rowStart+bay*(rowEnd-rowStart)/bays.length)
     for (const x of partitions)
       box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,roomBack-roomFront],plaster)
     if(i===1) barSeating(g,scene,y,floor,plaster)
@@ -68,7 +69,9 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
           box(g,[desk-.14,y+.78+j*.039,3.06+extraDepth],[.25,.038,.21],cloth[(j+i)%5]).rotation.y = .09*j
         rod(g,[desk+.18,y+.765,2.94+extraDepth],[desk+.18,y+.883,2.94+extraDepth],.047,'#e6dbcd',10)
       }
-      const bunk = (i+bay)%3 !== 1 && !(i===2 && bay===0)
+      if(i===2 && bay===0) bunkScreen(g,bed,y)
+      if(i===2 && bay===2) compactKitchen(g,thirdDivider+.07,y)
+      const bunk = (i+bay)%3 !== 1
       for (const dx of [-.32,.32]) for (const z of [1.24,3.18])
         rod(g,[bed+dx,y,z],[bed+dx,y+(bunk?1.83:.78),z],.022,wood,8)
       for (const lift of bunk ? [.38,1.48] : [.43]) {
@@ -77,7 +80,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
         box(g,[bed,y+lift+.16,2.93],[.61,.08,.33],'#e4d6ba')
         quilt(g,bed,y+lift+.133,i+2*bay+Math.floor(lift),i===2)
       }
-      if (bunk) for (const h of [.67,.95,1.23,1.76])
+      if (bunk && !(i===2 && bay===0)) for (const h of [.67,.95,1.23,1.76])
         rod(g,[bed-.32,y+h,1.24],[bed+.32,y+h,1.24],.013,wood,7)
       box(g,[x,y+2.34,1.77],[.57,.055,.07],light)
     }

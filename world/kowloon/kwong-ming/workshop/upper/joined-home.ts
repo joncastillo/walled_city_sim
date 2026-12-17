@@ -4,6 +4,7 @@ import { wallFan } from '../../../../../components/household/wall-fan'
 import { telephone } from '../../../../../components/props/telephone'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { canvasMap } from '../../../../../materials/canvas-map'
+import { transfer } from './households'
 import { bowl, television } from './dining'
 import { washBucket } from '../washroom'
 
@@ -32,10 +33,10 @@ function posters(g:T.Group) {
       for(let j=0;j<2800;j++) c.fillRect(r()*256,r()*352,1,1)
     })
     const sheet=new T.Mesh(new T.PlaneGeometry(.43,.59),new T.MeshLambertMaterial({map}))
-    sheet.position.set(-10.8+i*.49,1.51-i*.11,-.669)
+    sheet.position.set(-10.34+i*.46,1.51-i*.11,-.669)
     sheet.rotation.z=.057-i*.089
     g.add(sheet)
-    box(g,[-10.8+i*.49,1.80-i*.11,-.665],[.08,.029,.004],'#cabc91')
+    box(g,[-10.34+i*.46,1.80-i*.11,-.665],[.08,.029,.004],'#cabc91')
   }
 }
 
@@ -59,10 +60,10 @@ function waste(g:T.Group) {
 export function joinedHome(parent:T.Group,y:number) {
   const g=new T.Group()
   parent.add(g)
-  g.position.y=y
+  g.position.set(-transfer,y,0)
   const wood=reclaimed(2), dark=reclaimed(3)
   const fan=wallFan()
-  fan.position.set(-9.77,1.74,-.68)
+  fan.position.set(-9.54,1.97,-.68)
   g.add(fan)
   posters(g)
   waste(g)
@@ -94,10 +95,11 @@ export function joinedHome(parent:T.Group,y:number) {
   rod(g,[-9.65,1.053,2.74],[-9.83,1.097,2.94],.021,'#463428')
   for(let i=0;i<3;i++) bowl(g,-9.719,.871+i*.028,3.16)
   washBucket(g,-9.593,.872,3.794)
-  box(g,[-10.65,.703,2.37],[.92,.056,.84],wood)
-  for(const dx of [-.39,.39]) for(const dz of [-.33,.33])
-    box(g,[-10.65+dx,.338,2.37+dz],[.061,.676,.061],dark)
-  for(let i=0;i<3;i++) bowl(g,-10.94+.29*i,.732,2.34+.19*Math.cos(i*3))
+  const tableX=-10.76+transfer
+  box(g,[tableX,.703,2.37],[.69,.056,.84],wood)
+  for(const dx of [-.293,.293]) for(const dz of [-.33,.33])
+    box(g,[tableX+dx,.338,2.37+dz],[.061,.676,.061],dark)
+  for(let i=0;i<3;i++) bowl(g,tableX-.21+.21*i,.732,2.34+.19*Math.cos(i*3))
   for(let j=0;j<4;j++)
-    box(g,[-10.66,.74+j*.012,2.65],[.23,.011,.162],j%2?'#c79e7b':'#dfd1aa').rotation.y=.114*j
+    box(g,[tableX,.74+j*.012,2.65],[.23,.011,.162],j%2?'#c79e7b':'#dfd1aa').rotation.y=.114*j
 }

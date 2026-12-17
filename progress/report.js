@@ -21,6 +21,7 @@ const names = {
   panFlat: 'Private wash corner',
   northFeed: 'North junction',
   southFeed: 'Standpipe junction',
+  kitchenette: 'Smaller flat kitchen',
   slider: 'Noodle shop gate',
   joined: 'Joined flat on 3/F',
   stock: 'Shopkeeper counter',

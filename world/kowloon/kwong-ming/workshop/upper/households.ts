@@ -9,6 +9,9 @@ export const roomFront = corridorEdge + partition
 export const extraDepth = 1
 export const roomBack = 3.39+extraDepth
 export const roomWidth = (rowEnd-rowStart)/2
+export const transfer = .42
+const bayWidth = (rowEnd-rowStart)/3
+export const thirdDivider = rowStart+2*bayWidth-transfer
 export const halfDoor = .45
 
 export const sharedLevels = [1,3,4]
@@ -21,11 +24,13 @@ export function householdFloor(y: number) {
 }
 
 export function household(level: number, bay: number) {
-  const width = level<2 ? roomWidth : (rowEnd-rowStart)/3
-  const x = rowStart + (bay+.5)*width
+  const base = level<2 ? roomWidth : bayWidth
+  const left = level===2 && bay===2 ? thirdDivider : rowStart+bay*base
+  const right = level===2 && bay===1 ? thirdDivider : rowStart+(bay+1)*base
+  const width=right-left, x=(left+right)/2
   const side = level===2 && bay===0 ? -1 : (level+bay)%2 ? -1 : 1
-  const door = x - side*(level<2 ? .31 : .264)
-  const bed = x + side*.345
+  const door = x - side*(level<2 ? .31 : level===2 && bay===0 ? .39 : .264)
+  const bed = x + side*.345 + (level===2 && bay===2 ? transfer/2 : 0)
   return { x, door, bed, width, privatePan:level===2 ? bay!==1 : level>2 && bay===level%3, desk: x-side*.381, y: firstY+level*pitch, side }
 }
 
@@ -34,11 +39,12 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   if (Math.abs(y-firstY-level*pitch) > .24 || x < rowStart || x >= rowEnd-r) return false
   if (z <= hall[0]+r) return rearRoute(level,x,z,r)
   if (z < corridorEdge-r) return true
-  const room = household(level, Math.floor((x-rowStart)*(level<2 ? 2 : 3)/(rowEnd-rowStart)))
-  if(level===2 && x<rowStart+room.width*2){
+  const bay=level===2 && x>=thirdDivider ? 2 : Math.floor((x-rowStart)*(level<2 ? 2 : 3)/(rowEnd-rowStart))
+  const room = household(level,bay)
+  if(level===2 && x<thirdDivider){
     if(z<=roomFront+r) return Math.abs(x-household(2,0).door)<halfDoor-r-.02
-    if(z>=roomBack-r || x<rowStart+.14+r || x>rowStart+room.width*2-.075-r) return false
-    if(x< -11.87+r || x> -9.91-r) return false
+    if(z>=roomBack-r || x<rowStart+.14+r || x>thirdDivider-.075-r) return false
+    if(x< -11.84+r || x> -9.91-transfer-r) return false
     if(z>1.85-r && z<2.89+r && x> -11.17-r) return false
     return true
   }
@@ -51,6 +57,7 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   }
   if (Math.abs(x-room.x) >= room.width/2-.075-r) return false
   if (level===0) return z < 2.45+extraDepth-r
+  if(level===2 && x<thirdDivider+.52+r && z>.48-r && z<2.82+r) return false
   if (Math.abs(x-room.bed)<.38+r && z>-.63-r && z<3.22+r) return false
   if (room.privatePan && (x-room.x)*room.side>-.03-r && z>3.25-r) return false
   return room.privatePan || !(Math.abs(x-room.desk)<.349+r && z>2.7+extraDepth-r)
