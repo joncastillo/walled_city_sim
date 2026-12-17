@@ -7,7 +7,7 @@ import { stairPaper } from './stair-paper'
 import { upper } from './upper'
 import { firstCeiling, hall } from './upper/plan'
 import {
-  center, landing, rise, start, steps, bend, lowerSteps, divider, spine, secondTop, rear, tread,
+  inset, center, landing, rise, start, steps, bend, lowerSteps, divider, spine, secondTop, rear, tread,
 } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
@@ -17,6 +17,7 @@ export function stair(g: T.Group, scene: T.Scene) {
     handrail = aged('#803b25')
   const height = steps * rise
   const [north, south] = hall
+  const near = south-inset, far = north+inset
   const turnY = lowerSteps * rise
   function slab(a: number, b: number, c: number, d: number, y: number) {
     box(g, [-(a+b)/2, y-.1, (c+d)/2], [b-a, .2, d-c], concrete)
@@ -24,13 +25,13 @@ export function stair(g: T.Group, scene: T.Scene) {
   function wall(a: number, b: number, c: number, d: number) {
     box(g, [-(a+b)/2, firstCeiling/2, (c+d)/2], [b-a, firstCeiling, d-c], lime)
   }
-  slab(1.5, start, north, south, 0)
+  slab(1.5, start, far, near, 0)
   const across = -(bend + divider) / 2
   for (let i = 0; i < lowerSteps; i++) {
     const d = start + tread * i, y = (i + 1) * rise
-    step(g,[-d,y,center],south-north,tread,.2,Math.PI/2)
+    step(g,[-d,y,center],near-far,tread,.2,Math.PI/2)
   }
-  slab(bend, divider, north, south, turnY)
+  slab(bend, divider, north, near, turnY)
   stairPaper(g, -divider, turnY, center)
   for (let i = 0; i < steps - lowerSteps; i++) {
     const z = north - tread * i, y = turnY + (i + 1) * rise
@@ -38,6 +39,10 @@ export function stair(g: T.Group, scene: T.Scene) {
   }
   slab(bend, landing, rear, secondTop, height)
   slab(divider + spine, landing, secondTop, south, height)
+  wall(1.7, divider, near, south)
+  wall(1.7, bend, north, far)
+  for(const z of [south-inset/2,north+inset/2])
+    box(g,[-1.275,1.319,z],[.85,2.638,inset],lime)
   wall(1.7, landing, south, south + spine)
   wall(1.7, bend, north - spine, north)
   wall(bend - spine, bend, rear, north - spine)
@@ -50,11 +55,11 @@ export function stair(g: T.Group, scene: T.Scene) {
 
   for (let i = 0; i <= lowerSteps; i++) {
     const x = -start - i*tread, y = .84 + i*rise
-    if (i % 3 === 0) rod(g, [x,y,south], [x,y,south-.12], .019, handrail)
+    if (i % 3 === 0) rod(g, [x,y,near], [x,y,near-.12], .019, handrail)
   }
-  rod(g, [-start,.84,south-.12], [-bend,turnY+.84,south-.12], .036, handrail)
-  rod(g, [-bend,turnY+.84,south-.12], [-divider+.12,turnY+.84,south-.12], .036, handrail)
-  rod(g, [-divider+.12,turnY+.84,south-.12], [-divider+.12,turnY+.84,north], .036, handrail)
+  rod(g, [-start,.84,near-.12], [-bend,turnY+.84,near-.12], .036, handrail)
+  rod(g, [-bend,turnY+.84,near-.12], [-divider+.12,turnY+.84,near-.12], .036, handrail)
+  rod(g, [-divider+.12,turnY+.84,near-.12], [-divider+.12,turnY+.84,north], .036, handrail)
   rod(g, [-divider+.12,turnY+.84,north], [-divider+.12,height+.84,secondTop], .036, handrail)
   for (const z of [center, north, north-3*tread, north-6*tread, secondTop+.1]) {
     const y = turnY + .84 + Math.max(0, north-z)*rise/tread

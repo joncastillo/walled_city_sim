@@ -36,7 +36,7 @@ export function stairPaper(g: T.Group, wallX: number, y: number, z: number) {
     for (let i = 0; i < 1600; i++)
       c.fillRect(rng() * 201, 358 - rng() ** 4 * 358, 1 + rng() * 6, 2 + rng() * 10)
   })
-  const paper = new T.Mesh(new T.PlaneGeometry(1.26, .84),
+  const paper = new T.Mesh(new T.PlaneGeometry(1.02, .68),
     new T.MeshLambertMaterial({map, alphaTest: .48}))
   paper.position.set(wallX + .004, y + 1.44, z)
   paper.rotation.y = Math.PI / 2

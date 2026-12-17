@@ -1,11 +1,22 @@
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
 export const projections = [
-  {side:-1,z:5.39,width:2.42,depth:.46,height:2.38},
-  {side:1,z:-5.66,width:2.34,depth:.52,height:2.1},
-  {side:-1,z:-4.58,width:1.08,depth:.35,height:2.2},
-  {side:1,z:5.61,width:1.43,depth:.4,height:2.2},
+  {side:-1,z:5.39,width:2.42,depth:.62,height:2.38},
+  {side:1,z:-5.66,width:2.34,depth:.65,height:2.1},
+  {side:-1,z:-4.58,width:1.08,depth:.54,height:2.2},
+  {side:1,z:5.61,width:1.43,depth:.58,height:2.2},
 ]
 
+// Side, start and end along the lane, clear distance to the centreline.
+export const shopReturns = [
+  [-1,-3.96,-2.14,.97],
+  [-1,.24,2.35,.78],
+  [-1,3.6,3.97,.81],
+  [1,-4.43,-3.82,.82],
+  [1,-2.18,.01,.78],
+  [1,1.16,2.38,.84],
+  [1,2.43,3.02,.83],
+  [1,4.03,4.74,.77],
+]
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
   [4.57, 5.46, -5.3, -1.66],
@@ -17,6 +28,10 @@ export const fixtures = [
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],
   [1.59,2.56,0,.2],
+  [-.81,-.51,3.66,3.9],
+  [-1.7,-.85,-2.1,-1.67],
+  [-1.7,-.85,-.53,-.1],
+  ...shopReturns.map(([side,a,b,edge])=>[side<0?-1.5:edge,side<0?-edge:1.5,a,b]),
   ...projections.map(({side,z,width,depth})=>{
     const edge = side*(1.28-depth)
     return [Math.min(side*1.5,edge),Math.max(side*1.5,edge),z-width/2-.06,z+width/2+.06]

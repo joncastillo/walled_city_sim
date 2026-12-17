@@ -80,12 +80,13 @@ export function neon(text: string, width: number, height: number, jade: boolean)
   const frame = aged(jade ? '#486359' : salon ? '#4c4940' : '#792e23')
   const w = width / 2, h = height / 2
   const edge = wall * (w + .015)
-  const feedX = wall * (trunkX - 1.086)
+  const feedX = wall * .36
   const feedY = h + (jade ? 2.395 : trunkY) - 2.525
   const socket = h - .27
   box(sign, [edge, socket, 0], [.052, .106, .082], steel)
   wire(sign, [[edge, socket, 0], [feedX, socket - .036, .033],
     [feedX, socket + .035, .076], [feedX, feedY, .09]], .011, '#28221d')
+  if(!jade) rod(sign,[feedX,feedY,.09],[-trunkX+.55,feedY,.09],.011,steel)
   rod(sign, [feedX, feedY, .067], [feedX, feedY, .113], .041, steel)
   rod(sign, [edge, h - .42, 0], [wall * .414, h - .09, 0], .019, steel)
   box(sign, [wall * .405, h - .11, 0], [.032, .19, .105], steel)

@@ -126,7 +126,7 @@ export function street(scene: T.Scene, low: boolean) {
   )
   for (const [s, z, text, bg, fg] of signs) {
     if (!salon.enabled && z === 1.24) continue
-    const x = (text.length === 2 ? .83 + Math.sin(z)*.14 : 1.086) * s
+    const x = (text.length === 2 ? .52 + Math.sin(z)*.09 : .55) * s
     const height = text.length === 2 ? .57 + .09*Math.cos(z) : z === 1.24 ? 1.27 : 1.09
     const width = 0.452
     const y = (text.length === 2 ? 2.46+.045*Math.sin(z) : 2.525) - height / 2
@@ -145,8 +145,9 @@ export function street(scene: T.Scene, low: boolean) {
     rod(shell, [x, y+height/2-.089, z], [1.5 * s, y+height/2-.089, z], 0.035, rust)
   }
   const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#ffc36c', '#742318', .19)
-  header.position.set(1.34, 2.32, -3)
+  header.position.set(.766, 2.32, -3)
   header.rotation.y = -Math.PI / 2
+  box(shell,[1.13,2.33,-3],[.70,.425,1.634],wall)
   shell.add(header)
   const [a, b, c, d] = fixtures[3]
   const crateWidth = b - a

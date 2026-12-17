@@ -3,6 +3,8 @@ import { firstY, hall, nextFlight, secondY, hallEnd, inUpperRoom } from './plan'
 const { start, end, steps, rise, tread } = nextFlight
 const storey = steps * rise
 const north = hall[0] - tread * steps / 2
+export const sideWall = .43
+export const centerWall = .42
 const middle = (start + end) / 2
 export const roof = { west: end - 9.23, east: end, north: -5.6, south: 3.4, y: firstY + 5 * storey }
 export const roofShift = roof.west + 49
@@ -32,7 +34,8 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
   if (z <= north-1.3+r || z >= hall[1]-r) return false
   if (x > start-.12-r && !(landing && y < roof.y-.3)) return false
   if (x < end+.12+r && !(landing && (onRoof(y) || Math.abs(y-secondY)<.3))) return false
-  if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < .08+r) return false
+  if (z < hall[0]+r && (x < end+sideWall+r || x > start-sideWall-r)) return false
+  if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < centerWall+r) return false
   const next = ascentY(x,z,y)
   return next >= firstY-.001 && next <= roof.y+.001 && Math.abs(next-y) < .52
 }

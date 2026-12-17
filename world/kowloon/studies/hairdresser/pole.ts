@@ -17,7 +17,7 @@ export function barberPole(scene:T.Scene) {
       c.fill()
     }
   })
-  g.position.set(-1.297,0,3.69)
+  g.position.set(-.63,0,3.78)
   scene.add(g)
   const enamel = new T.MeshPhongMaterial({map:stripes,emissiveMap:stripes,emissive:0xdcd6ce})
   rod(g,[0,1.19,0],[0,2.14,0],.084,enamel,32)
@@ -30,6 +30,6 @@ export function barberPole(scene:T.Scene) {
     rod(g,[0,y-.032,0],[0,y+.032,0],.109,steel,28)
     rod(g,[0,y-.012,0],[0,y+.012,0],.113,'#3b3431',28)
   }
-  wire(g,[[0,2.2,0],[-.065,2.34,.01],[-.18,2.41,0]],.008)
+  wire(g,[[0,2.2,0],[-.065,2.34,.01],[-.21,2.41,0]],.008)
   return (time:number)=>{stripes.offset.x=(time*.17)%1}
 }

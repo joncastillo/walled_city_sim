@@ -23,6 +23,7 @@ export const starts = {
   trades: { x:-12.12,z:-1.03,y:secondY,yaw:-1.93 },
   shared: { x:-8.19,z:-1.07,y:homeY,yaw:-Math.PI/2 },
   flats: { y:homeY, x: -11.765, z: .72, yaw: Math.PI, pitch: .085 },
+  lowerSteps: { x:-2.28,z:-1.1,yaw:Math.PI/2,pitch:-.16 },
   climb: { x: -13.78, z: -1.1, yaw: 0 },
   lips: { x:-10.07,y:secondY,z:-.52,yaw:0,pitch:-.38 },
   transom: { x: .41, z: 2.26, yaw: 1.55, pitch: -.41 },

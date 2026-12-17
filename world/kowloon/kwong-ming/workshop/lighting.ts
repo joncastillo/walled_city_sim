@@ -15,8 +15,8 @@ export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
     for (const end of [-0.63, 0.63]) box(shell, [x, 2.53, z + end], [0.12, 0.13, 0.048], '#736a52')
     light(scene, [x, 2.26, z], '#cadcff', power, 3.45)
   }
-  if (neonEnabled && salon.enabled) light(scene, [-0.88, 1.83, 1.45], '#ff4021', 1.38, 2.35)
-  if (neonEnabled) light(scene, [.82, 1.98, -1.78], '#69ebca', 1.4, 2.35)
+  if (neonEnabled && salon.enabled) light(scene, [-0.49, 1.83, 1.45], '#ff4021', 1.38, 2.35)
+  if (neonEnabled) light(scene, [.49, 1.98, -1.78], '#69ebca', 1.4, 2.35)
   if (low) return
 
   function key(from: XYZ, to: XYZ, color: string, intensity: number) {

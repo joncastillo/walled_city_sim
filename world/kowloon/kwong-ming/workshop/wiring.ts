@@ -41,7 +41,7 @@ export function wiring(g: T.Group, r: () => number) {
     }
   }
   // Only the noodle sign and fixture branches cross to the opposite wall.
-  wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[trunkX,2.395,-1.95]],.014)
+  wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[.91,2.395,-1.95]],.014)
   for(const z of [5.02,-6.96])
     wire(g,[[-1.25,2.642,z],[.03,2.61,z],[z>0?.34:.38,2.61,z]],.012)
   for (let i = 0; i < 17; i++) {

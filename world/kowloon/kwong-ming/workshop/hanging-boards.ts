@@ -3,7 +3,7 @@ import { painted } from './painted'
 import { box, rod } from '../../../../engine/objects'
 
 const boards = [
-  [.48, 2.01, 2.28, 1.06, '\u51b0\u51cd\u6c7d\u6c34', '#bf432c', '#f5e7c3', 'COLD DRINKS'],
+  [.29, 1.82, 2.31, .89, '\u51b0\u51cd\u6c7d\u6c34', '#bf432c', '#f5e7c3', 'COLD DRINKS'],
 ] as const
 
 export function hangingBoards(g:T.Group) {

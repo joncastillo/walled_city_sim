@@ -40,7 +40,7 @@ const rules = [
   [/\/workshop\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
   [/\/lung-chun-back\/rubber\/.*\.ts$/, ['rubber']],
   [/^components\/weather\/rain\//, []],
-  [/\/upper\/stair-core\.ts$/, ['climb']],
+  [/\/upper\/stair-core\.ts$/, ['climb','lowerSteps']],
   [/\/upper\/glazing\.ts$/, ['flat', 'laundry']],
   [/\/upper\/(roof-stairs|ascent|index|plan)\.ts$/, ['rooftop']],
   [/\/upper\/(roof-play|aerials)\.ts$/, ['rooftop']],

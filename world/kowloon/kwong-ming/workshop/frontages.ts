@@ -1,3 +1,4 @@
+import { shopReveals } from './shop-reveals'
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
@@ -44,7 +45,11 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
-  meterBank(g)
+  shopReveals(g)
+  const meters=new T.Group()
+  meters.position.x=.53
+  meterBank(meters)
+  g.add(meters)
   const poster = paper(false)
   poster.position.set(-1.491,1.37,-6.51)
   poster.rotation.y = Math.PI/2

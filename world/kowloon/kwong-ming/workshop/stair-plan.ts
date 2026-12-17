@@ -20,13 +20,17 @@ export const start = 1.78
 export const landing = 7.42
 export const lowerSteps = 7
 export const bend = start + lowerSteps * tread
-export const divider = bend + 1.4
+export const divider = bend + 1.13
 export const spine = .16
 export const secondTop = hall[0] - (steps - lowerSteps) * tread
 export const rear = secondTop - 1.36
 
+export const inset = .43
+
 export function firstStair(x: number, z: number, r: number) {
   if (x <= -landing - r || x >= -.95 || z >= hall[1] - r || z <= rear + r) return false
+  if (x > -divider && z >= hall[1]-inset-r) return false
+  if (x >= -bend-r && z <= hall[0]+inset+r) return false
   if (z <= hall[0] + r && (x >= -bend - r || x <= -landing + r)) return false
   if (z >= secondTop - r && x >= -divider - spine - r && x <= -divider + r) return false
   return true
