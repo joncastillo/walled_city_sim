@@ -5,7 +5,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "check:seams": "node tools/check-seams.mjs",
-    "capture": "node tools/capture.mjs"
+    "capture": "node tools/capture.mjs",
+    "usage": "python tools/usage.py"
   },
   "repository": {
     "type": "git",
