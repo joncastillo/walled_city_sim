@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
+  [/^components\/weather\/clouds\//, ['line']],
+  [/\/upper\/casement\.ts$/, ['drying']],
+  [/\/upper\/aerials\.ts$/, ['line']],
   [/\/workshop\/postman\.ts$/, ['postman']],
   [/\/upper\/rear-/, ['fourth','fifth']],
   [/\/kowloon\/daylight\.ts$/, ['skyline','northSky','alley']],
@@ -81,7 +85,13 @@ export function capturePlan(last, head) {
   const movedMeters = changed.some(f => f.endsWith('/workshop/electrical.ts')) &&
     changed.some(f => f.endsWith('/upper/households.ts'))
   const infill = changed.some(file => file.endsWith('/upper/sealed-door.ts'))
+  const windows = changed.some(file=>file.endsWith('/upper/casement.ts'))
+  const court = changed.some(file=>file.endsWith('/shops/service-court.ts'))
   for (const file of changed) {
+    if (file.endsWith('.md')) continue
+    if (windows && /\/upper\/(glazing|rooms)\.ts$/.test(file)) continue
+    if (court && file.endsWith('/shops/traffic.ts')) continue
+    if (court && file.endsWith('/kowloon/daylight.ts')) continue
     if (cabinetry && /\/(upper|hairdresser|shops|south\/walk)\//.test(file)) continue
     if (infill && file.endsWith('/upper/conversion.ts')) continue
     if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|workshop\/frontages\.ts)$/.test(file)) continue

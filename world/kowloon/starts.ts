@@ -10,6 +10,7 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 export const starts = {
   fourth: { x:-9.12,z:-2.99,y:loftY,yaw:.17 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
+  overlook: { x:-23.05,y:roof.y,z:-5.19,yaw:.076,pitch:.36 },
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
   bar: { x:-9.46,z:.91,y:secondY,yaw:2.88 },
   metal: { x:-11.77,z:.83,y:firstY,yaw:Math.PI },
@@ -62,6 +63,8 @@ export const starts = {
   home: { y:homeY, x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },
   neighbour: { x: 0, z: laneStart, yaw: Math.PI },
   flat: { y:homeY, x: middle(flatDoor), z: middle(hall), yaw: 0 },
+  drying: { x:-18.08,y:secondY,z:2.76,yaw:Math.PI,pitch:.075 },
+  line: { x:-22.31,y:roof.y,z:1.54,yaw:Math.PI,pitch:-.17 },
   laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
   landing: { x: -8.3, z: middle(hall), yaw: Math.PI / 2 },
 }

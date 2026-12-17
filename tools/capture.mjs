@@ -44,16 +44,16 @@ try {
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
-  for (const name of ['alley', 'stock', 'noodles', 'provisions', 'meters', 'bar', 'metal', 'kitchen', 'sealedInside', 'sealedHall', 'loft', 'ladder', 'trades', 'shared', 'delivery', 'water', 'flats', 'sweep', 'storage', 'salon', 'steps', 'skyline', 'northSky', 'traffic', 'road', 'lips', 'transom', 'bicycles', 'grocer', 'clinic', 'herbs', 'roadUp', 'roadEdge', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'sink', 'grit', 'postman', 'shutter', 'boards', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'fourth', 'fifth', 'rooftop', 'climb']) {
+  for (const name of ['alley', 'stock', 'noodles', 'provisions', 'meters', 'bar', 'metal', 'kitchen', 'sealedInside', 'sealedHall', 'loft', 'ladder', 'trades', 'shared', 'delivery', 'water', 'flats', 'sweep', 'storage', 'salon', 'steps', 'skyline', 'northSky', 'traffic', 'road', 'lips', 'transom', 'bicycles', 'grocer', 'clinic', 'herbs', 'roadUp', 'roadEdge', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'sink', 'grit', 'postman', 'shutter', 'boards', 'passage', 'outside', 'drying', 'line', 'laundry', 'shop', 'neighbours', 'washroom', 'fourth', 'fifth', 'overlook', 'rooftop', 'climb']) {
     if (!wants(name) && !(only === 'bedside' && name === 'home')
         && !(only === 'barber' && name === 'salon')) continue
     await page.goto(url + '?start=' + name + (name === 'transom' ? '&gate=closed' : ''))
     await capture(name, ['', 6])
 
   }
-  if (only === 'shutter' || only === 'crates') {
+  if (only === 'crates') {
     await page.goto(url + '?start=alley')
-    const steps = only === 'shutter' ? ['KeyS', 13] : ['KeyW', 102]
+    const steps = ['KeyW', 102]
     await capture(only, ['', 6], steps, ['KeyQ', 14])
   }
   if (wants('barber') || wants('stair')) {

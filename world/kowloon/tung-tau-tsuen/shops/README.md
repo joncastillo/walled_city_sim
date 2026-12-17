@@ -18,3 +18,5 @@ or herbs. Their names and wares are illustrative.
 Moving traffic and spacing are illustrative. The cream and red bus is inspired
 by [period KMB fleet photos](https://calvinman.com/projects/english_project-KMB/KMB.pdf#page=23).
 No particular route is claimed. Preview with ?start=traffic.
+
+The service court visible from the roof is fictional exterior scenery. Traffic uses the same road simulation as the street view.

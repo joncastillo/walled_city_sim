@@ -1,8 +1,9 @@
 import * as T from 'three'
+import { casements } from './casement'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
 
-export function glazing(g: T.Group, x: number, y: number, z: number, width: number, height: number, laundry: boolean) {
+export function glazing(g: T.Group, x: number, y: number, z: number, width: number, height: number, laundry: boolean, scene:T.Scene) {
   const rng = random(laundry ? 71 : 91)
   const map = canvasMap(640, 512, c => {
     for (let i = 0; i < 10; i++) {
@@ -42,6 +43,19 @@ export function glazing(g: T.Group, x: number, y: number, z: number, width: numb
   })
   const glass = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide })
   glass.forceSinglePass = true
+  if (laundry) {
+    for (const i of [0,1,2,3,4]) {
+      const full = i%2===0
+      const pane = new T.Mesh(new T.PlaneGeometry(width/5,full?height:height/2),glass)
+      const uv = pane.geometry.attributes.uv
+      for(let j=0;j<uv.count;j++)
+        uv.setXY(j,(i+uv.getX(j))/5,full?uv.getY(j):.5+.5*uv.getY(j))
+      pane.position.set(x+(i-2)*width/5,y+(full?0:height/4),z)
+      g.add(pane)
+    }
+    casements(scene,glass,x,y,z,width,height)
+    return
+  }
   const panes = new T.Mesh(new T.PlaneGeometry(width, height), glass)
   panes.position.set(x, y, z)
   g.add(panes)

@@ -3,6 +3,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { batch } from '../../../../engine/objects'
 import { doubleDecker } from '../../../../components/vehicles/double-decker'
 import { taxi } from '../../../../components/vehicles/taxi'
+import { onRoof } from '../../kwong-ming/workshop/upper/ascent'
 import { gate } from '../approach/plan'
 
 export function traffic(scene: T.Scene, low: boolean) {
@@ -40,7 +41,7 @@ export function traffic(scene: T.Scene, low: boolean) {
   }
   function update(dt: number, pos: T.Vector3) {
     const x = pos.x-gate.x, z = pos.z-gate.z
-    group.visible = z < 9
+    group.visible = z < 9 || onRoof(pos.y)
     if (!group.visible) return
     for (const lane of [0,1]) {
       const crossing = cars.some(c => {

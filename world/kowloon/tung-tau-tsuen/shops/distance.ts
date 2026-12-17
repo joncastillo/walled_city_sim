@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { serviceCourt } from './service-court'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -48,8 +49,10 @@ function tenement(seed: number, floors: number) {
 }
 
 export function distantStreet(g: T.Group) {
+  serviceCourt(g)
   for (const side of [-1, 1]) {
     for (const [i, floors] of [8, 6, 9, 5].entries()) {
+      if (side<0 && i===0) continue
       const h = floors * 2.78
       const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
       block.position.set(side * (23.46 + 12.4 * i), h / 2, 5.8 + i * 0.63)

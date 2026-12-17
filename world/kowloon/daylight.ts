@@ -1,3 +1,4 @@
+import { cloudCover } from '../../components/weather/clouds'
 import * as T from 'three'
 import { light } from '../../engine/objects'
 import { gate, points } from './tung-tau-tsuen/approach/plan'
@@ -46,6 +47,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   scene.add(sun, sun.target)
   light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
+  const clouds=cloudCover(scene)
   const sky = scene.background as T.Color
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
@@ -64,6 +66,7 @@ export function daylight(scene: T.Scene, low: boolean) {
       : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
+    clouds(time,wet,mist,approach>.01 || pos.y>12)
     let skylight=0
     for(const gap of skyGaps){
       const width=gap.east-gap.west

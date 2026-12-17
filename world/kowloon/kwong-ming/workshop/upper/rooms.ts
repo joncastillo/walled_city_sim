@@ -1,3 +1,4 @@
+import { hangingCloth } from '../../../../../components/household/clothesline'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { family } from './family'
 import { dining } from './dining'
@@ -106,7 +107,7 @@ export function laundryFurniture(g: T.Group) {
   for (const [i, color] of ['#806140', '#b29b66', '#8d7a52', '#ad986c'].entries())
     furnishing(g, hamper, y, 0.03 + i * 0.112, 0.112, color)
   furnishing(g, [-19.26, -18.67, 2.61, 3.23], y, 0.478, 0.04, '#706248')
-  const lineZ = 3.34
+  const lineZ = 3.08
   const lineY = y + 2.14
   const lineStart = -19.41
   const lineEnd = -16.76
@@ -119,49 +120,6 @@ export function laundryFurniture(g: T.Group) {
     const b = T.MathUtils.lerp(lineStart, lineEnd, (i + 1) / 6)
     rod(g, [a, cordHeight(a), lineZ], [b, cordHeight(b), lineZ], 0.004, '#61594d', 6)
   }
-  hangingCloth(g, -18.78, cordHeight, lineZ, 0.84, 0.87, '#c2b191', '#763c35', true)
+  hangingCloth(g, -18.78, cordHeight, lineZ, 0.84, 0.67, '#c2b191', '#763c35', true)
   hangingCloth(g, -17.83, cordHeight, lineZ, 0.59, 0.51, '#627d81', '#b7c1ad', false)
-}
-
-function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,
-  width: number, drop: number, color: string, border: string, checked: boolean) {
-  const cloth = new T.PlaneGeometry(width, drop, 24, 32)
-  const points = cloth.attributes.position
-  const colors = new Float32Array(points.count * 3)
-  const dyed = new T.Color(color)
-  const band = new T.Color(border)
-  const tint = new T.Color()
-  const y = height(x)
-  for (let i = 0; i < points.count; i++) {
-    const u = points.getX(i) / width + 0.5
-    const v = 0.5 - points.getY(i) / drop
-    const across = (u - 0.5) * width
-    const fold = checked
-      ? 0.076 * Math.exp(-((u - 0.24 - 0.08 * v) ** 2) / 0.018)
-        - 0.049 * Math.exp(-((u - 0.73 + 0.13 * v) ** 2) / 0.009)
-      : 0.037 * Math.sin(13 * u - 2 * v) + 0.009 * Math.cos(24 * u + 3 * v)
-    const hem = (u - 0.5) * (checked ? 0.105 : -0.063)
-      + 0.022 * Math.sin(u * 12 + drop) + 0.006 * Math.cos(u * 26)
-    const edgeCurl = Math.cos(u * Math.PI * 2) ** 8 * 0.018 * v
-    points.setXYZ(i, across * (1 - 0.07 * v) + (checked ? -0.04 : 0.035) * v,
-      height(x + across) - y - drop * v + hem * v,
-      fold * Math.sin(v * Math.PI * 0.67) + edgeCurl - 0.027 * Math.sin(v * Math.PI))
-    const distanceToHem = (1 - v) * drop
-    const crosswise = checked && Math.abs((distanceToHem + 0.025) % 0.22 - 0.11) < 0.035
-    const lengthwise = checked && Math.abs((u * width + 0.052) % 0.22 - 0.11) < 0.038
-    const hemBand = !checked && distanceToHem > 0.035 && distanceToHem < 0.12
-    const dye = crosswise && lengthwise ? 0.95 : crosswise || lengthwise ? 0.56 : hemBand ? 0.8 : 0
-    tint.copy(dyed).lerp(band, dye).multiplyScalar(0.93 + 0.04 * Math.sin(u * 27 + v * 16)
-      + 0.025 * Math.cos(u * 43 - v * 31))
-    tint.toArray(colors, i * 3)
-  }
-  cloth.setAttribute('color', new T.BufferAttribute(colors, 3))
-  cloth.computeVertexNormals()
-  const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: T.DoubleSide }))
-  sheet.position.set(x, y, z)
-  g.add(sheet)
-  for (const offset of [-0.45, 0.43]) {
-    const pegX = x + offset * width
-    box(g, [pegX, height(pegX) + 0.006, z], [0.017, 0.062, 0.023], '#8f7659')
-  }
 }

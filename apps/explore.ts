@@ -40,6 +40,17 @@ export async function explore(
   await loadWaterCan()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
+  const shutters = scene.getObjectByName('laundry-window')!
+  const toggle = document.createElement('button')
+  toggle.hidden=true
+  toggle.textContent='Close window'
+  document.querySelector('#action')!.before(toggle)
+  let open = true
+  toggle.onclick=()=>{
+    open=!open
+    shutters.userData.open(open)
+    toggle.textContent=open?'Close window':'Hang washing'
+  }
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
@@ -102,6 +113,7 @@ export async function explore(
     }
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
+    toggle.hidden = place!=='Laundry'
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)
     if (route.textContent !== hint) {
@@ -114,7 +126,9 @@ export async function explore(
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     let distance = 0
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
-    const reach = T.MathUtils.lerp(2.65, .68, lookingUp)
+    const edge = pos.y>roof.y-.1 ? T.MathUtils.smoothstep(roof.north+1.6-pos.z,0,1.1) *
+      T.MathUtils.smoothstep(Math.cos(yaw),.52,.96) : 0
+    const reach = T.MathUtils.lerp(2.65, .68, lookingUp)*(1-.77*edge)
     while (distance < reach) {
       const next = Math.min(reach, distance + .045)
       if (!openAt(pos.x + behind.x * next, pos.z + behind.z * next, .14, pos.y)) break
@@ -132,6 +146,6 @@ export async function explore(
     camera.rotation.order = 'YXZ'
     const down = Math.atan2(camera.position.y - pos.y - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
-    camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)), yaw, 0)
+    camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
   }
 }
