@@ -12,7 +12,7 @@ A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Ts
 
 Reference only. Rights remain with the respective owners. Only the named historical photographs were used from the mixed gallery, excluding its synthetic images. No photographs ship in the build.
 
-The 4 x 4.65 m work area behind the window approximates the reported area. Its proportions, passage width, signs, neighbouring facades and connections are invented. Coloured spill, grime and props are art direction. Compare from the workshop threshold and down the alley at eye level. Preserve the compact scale when adjusting lighting.
+The 3.8 x 4.65 m work area behind the window approximates the reported area. Its proportions, passage width, signs, neighbouring facades and connections are invented. Coloured spill, grime and props are art direction. Compare from the workshop threshold and down the alley at eye level. Preserve the compact scale when adjusting lighting.
 
 Mei, her home, the wall opening and her errand are fictional. The door near the junction does not identify a historical residence.
 

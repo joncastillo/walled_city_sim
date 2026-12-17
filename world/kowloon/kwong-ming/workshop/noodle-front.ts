@@ -1,12 +1,17 @@
 import * as T from 'three'
+import { noodleBay } from './plan'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod } from '../../../../engine/objects'
 
 export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:string) {
-  box(g,[1.228,.003,-3],[.544,.018,4.65],tile)
-  box(g,[1.385,3,-3],[.63,.12,4.65],wall)
-  for(const z of [-.595,-5.405])
-    box(g,[1.25,1.5,z],[.49,3,.16],tile)
+  const {inner,north,south,jamb,thickness}=noodleBay
+  const edge=jamb+thickness
+  const cheek=inner-thickness
+  box(g,[(.956+inner)/2,.003,(edge+south)/2],[inner-.956,.018,south-edge],tile)
+  box(g,[(1.07+inner)/2,3,(edge+south)/2],[inner-1.07,.12,south-edge],wall)
+  box(g,[1.25,1.5,-.595],[.49,3,.16],tile)
+  box(g,[(cheek+inner)/2,1.47,(north+jamb)/2],[thickness,3.06,jamb-north],tile)
+  box(g,[(1.17+inner)/2,1.47,(jamb+edge)/2],[inner-1.17,3.06,thickness],tile)
   box(g,[1.07,2.74,-2],[.2,1.18,4],wall)
   box(g,[1.07,1.7,-4.24],[.2,3.4,.48],wall)
   box(g,[1.07,1.075,-3.94],[.2,2.15,.12],tile)

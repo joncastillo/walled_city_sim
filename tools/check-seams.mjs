@@ -25,6 +25,8 @@ try {
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination)
     }
     walk(0,.64,3.2,.64,'Provisions shop')
+    if(openAt(1.8,-4.86,.21,0) || !openAt(2.01,-4.86,.21,0) || !openAt(1.8,-3,.21,0))
+      throw Error('Noodle workshop shutter partition or entrance')
     walk(3.2,.64,5.61,.92,'Provisions shop')
     walk(0,-5,-1.52,-5,'Common toilet')
     for (const z of [-5.7,-4.3]) for (const x of [-.91,-1.12])

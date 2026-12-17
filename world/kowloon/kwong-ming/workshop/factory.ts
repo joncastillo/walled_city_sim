@@ -5,7 +5,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
-import { fixtures } from './plan'
+import { fixtures, noodleBay } from './plan'
 import { noodleTray } from './stock'
 import { factoryStock } from './factory-stock'
 import { flourFinishes } from './flour'
@@ -17,7 +17,8 @@ export function factory(parent: T.Group, scene: T.Scene) {
     wood = reclaimed(2),
     metal = '#424843'
   const flour = flourFinishes()
-  box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], flour.floor)
+  const {inner,rear,north,south}=noodleBay
+  box(group, [(inner+rear)/2,-.05,(north+south)/2], [rear-inner,.1,south-north], flour.floor)
   box(group, [5.58, 1.5, -3], [0.16, 3, 4.65], tile)
   for (const z of [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
   box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)

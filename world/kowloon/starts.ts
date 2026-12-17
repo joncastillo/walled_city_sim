@@ -63,6 +63,7 @@ export const starts = {
   stock: { x:4.06,z:1.56,yaw:-2.18,pitch:.21 },
   accounts: { x:3.68,z:-2.02,yaw:Math.PI,pitch:.26 },
   slider: { x:.31,z:-3.16,yaw:-1.43,pitch:-.17 },
+  partition: { x:2.68,z:-3.54,yaw:.95,pitch:.07 },
   noodles: { x:3.28,z:-3.65,yaw:0,pitch:.08 },
   provisions: { x:.26,z:.63,yaw:-1.76 },
   sweep: { x:-2.12,z:1.87,yaw:.23,pitch:.34 },

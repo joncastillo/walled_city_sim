@@ -5,6 +5,14 @@ export const projections = [
   {side:1,z:5.58,width:1.72,depth:.54,height:2.2},
 ]
 
+// Leave a tiled partition behind the next shutter and turn it into the jamb.
+const shutter=projections[1]
+export const noodleBay = {
+  inner:1.7, rear:5.5, north:-5.325, south:-.675,
+  jamb:shutter.z+shutter.width/2+.062,
+  thickness:.16,
+}
+
 export const toiletFront = .97
 export const toiletZ = -5
 
@@ -54,7 +62,8 @@ export function inAlley(x: number, z: number, r: number) {
   const stockAisle = x>3.9 && x<5.98-r && z>.48+r && z<1.29-r
   const provisions = stockAisle || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
     (x>1.17+r && x<4.38-r && z>.04+r && z<2.41-r)
-  const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r
+  const bay=noodleBay
+  const shop = x > bay.inner+r && x < bay.rear-r && z>bay.north+r && z<bay.south-r
   return (
     (inCommonToilet(-x-toiletFront,z-toiletZ,r) || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
