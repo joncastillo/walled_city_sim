@@ -102,7 +102,12 @@ function archive(entries) {
     if (panel !== 'timeline') return
     get('title').textContent = entry.title
     get('date').textContent = dateLabel(entry.date)
-    get('detail').textContent = entry.detail
+    get('detail').textContent = entry.changes ? '' : entry.detail
+    get('changes').replaceChildren(...(entry.changes || []).map(change => {
+      const item = document.createElement('li')
+      item.textContent = change
+      return item
+    }))
     get('views').replaceChildren()
     get('strip').replaceChildren()
     for (const [name, src] of Object.entries(entry.views)) {

@@ -22,7 +22,7 @@ def timeline(root: Path, out: Path):
             shutil.copyfile(path, out / filename)
             views[name] = filename
         if views:
-            entries.append(dict(key=key, title=title, detail=detail, date=date, views=views))
+            entries.append(dict(key=key, title=title, detail=detail, date=date, views=views, changes=[detail]))
 
     add("first", "First walk", "Mei enters the covered lane for the first time.",
         {"alley": shots / "01-first-alley.png"})
@@ -38,12 +38,19 @@ def timeline(root: Path, out: Path):
         add(key, title, detail, {name: shots / key / (name + ".jpg") for name in VIEWS})
 
     folder = root / ".local/releases"
+    previous = "7b21a73"
     for release in sorted(folder.glob("*"), key=lambda p: p.stat().st_mtime):
         if not re.fullmatch("[a-f0-9]{40}", release.name) or release.is_symlink():
             continue
         date = subprocess.check_output(["git", "show", "-s", "--format=%as", release.name],
                                        text=True, cwd=root).strip()
+        changes = subprocess.check_output(
+            ["git", "log", "--first-parent", "--reverse", "--format=%s",
+             f"{previous}..{release.name}"], text=True, cwd=root).splitlines()
         add(release.name[:8], "Build " + release.name[:7],
             "Fixed camera views of the city at this revision.",
             {name: release / (name + ".jpg") for name in VIEWS}, date)
+        if entries and entries[-1]["key"] == release.name[:8]:
+            entries[-1]["changes"] = changes
+            previous = release.name
     return entries[::-1]
