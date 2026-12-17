@@ -39,7 +39,17 @@ export function cloudCover(scene:T.Scene) {
         vec3 air=mix(vec3(.14,.37,.67),vec3(.11,.16,.23),min(1.,wet*2.));
         vec3 vapour=vec3(.95,.93,.88)*(1.28-.74*veil)*(1.-.66*wet);
         vec3 sky=mix(air,vapour,cover);
-        if(night)sky=mix(vec3(.002,.005,.014),vec3(.018,.025,.037)*(.9-.48*veil),cover);
+        if(night){
+          sky=mix(vec3(.0006,.0011,.003),vec3(.004,.006,.011)*(.9-.48*veil),cover);
+          vec3 moon=normalize(vec3(-1.,2.34,.29));
+          float angle=length(d-moon);
+          float edge=clamp(fwidth(angle),.0003,.004);
+          float disk=1.-smoothstep(.013-edge,.013+edge,angle);
+          float transmission=exp(-cover*cover*(1.8+wet*3.));
+          float surface=cloud((d.yz-moon.yz)*3.+.21);
+          float haze=.26*exp(-angle*37.)+.018*exp(-angle*8.);
+          sky+=transmission*vec3(1.,.96,.83)*(disk*(1.8+2.7*surface)+haze);
+        }
         gl_FragColor=vec4(mix(horizon,sky,smoothstep(-.06,.32,d.y)*(1.-mist)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

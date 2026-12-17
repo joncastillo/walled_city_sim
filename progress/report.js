@@ -26,6 +26,7 @@ const names = {
   kitchenette: 'Smaller flat kitchen',
   vent: 'Washroom extractor',
   renter: 'Fourth floor bedsit',
+  moon: 'Moon above the roof',
   night: 'Tung Tau Tsuen Road at night',
   keeper: 'Shopkeeper at the counter',
   partition: 'Noodle workshop partition',
@@ -212,7 +213,7 @@ function archive(entries) {
     get('views').onchange = e => choose(e.target.value)
     get('strip').hidden = get('views').length === 1
     const walk = get('walk')
-    walk.href = view === 'night' ? '/?start=road&time=night' : view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
+    walk.href = view === 'moon' ? '/?start=moon&time=night' : view === 'night' ? '/?start=road&time=night' : view === 'rubber' ? '/?preview=rubber' : view === 'flight' ? '/?preview=facade' :
       ['workshop', 'barber', 'stair'].includes(view) ? '/' : '/?start=' + view
     walk.textContent = view === 'rubber' ? 'Inspect workshop' : view === 'flight' ? 'Flyover' : 'Explore'
     const pair = Boolean(compare && earlier)

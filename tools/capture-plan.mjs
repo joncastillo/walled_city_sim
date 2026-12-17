@@ -4,7 +4,7 @@ const rules = [
   [/\/approach\/stall\.ts$/, ['plumbing','tea']],
   [/\/approach\/treatment\.ts$/, ['treatment']],
   [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
-  [/^apps\/weather\.ts$/, ['night']],
+  [/^apps\/weather\.ts$/, ['night','moon']],
   [/^components\/weather\/clouds\//, ['line']],
   [/\/upper\/casement\.ts$/, ['drying']],
   [/\/upper\/aerials\.ts$/, ['line']],
@@ -107,6 +107,7 @@ export function capturePlan(last, head) {
   const windows = changed.some(file=>file.endsWith('/upper/casement.ts'))
   const court = changed.some(file=>file.endsWith('/shops/service-court.ts'))
   for (const file of changed) {
+    if (changed.includes('apps/weather.ts') && (file.endsWith('/kowloon/daylight.ts') || file.endsWith('/weather/clouds/index.ts'))) continue
     if (file.endsWith('.md')) continue
     if (windows && /\/upper\/(glazing|rooms)\.ts$/.test(file)) continue
     if (court && file.endsWith('/shops/traffic.ts')) continue

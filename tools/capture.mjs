@@ -44,6 +44,10 @@ try {
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
+  if(wants('moon')){
+    await page.goto(url+'?start=moon&time=night')
+    await capture('moon',['',6])
+  }
   if(wants('night')){
     await page.goto(url+'?start=road&time=night')
     await capture('night',['',6])
