@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 
+from background import hide_worker_console
 from budget import check_budget
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,7 @@ def collect(index):
 
 
 if __name__ == "__main__":
+    hide_worker_console()
     STORE.mkdir(parents=True, exist_ok=True)
     counter = STORE / "next"
     try:

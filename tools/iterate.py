@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from background import hide_worker_console
 from budget import check_budget
 from visual_tracks import LAYOUT, launch, layout_files, main_checkout, references
 
@@ -236,6 +237,7 @@ def run_passes(continuous):
 
 
 if __name__ == "__main__":
+    hide_worker_console()
     try:
         if "--continuous" in sys.argv and not {"--surfaces", "--layout"}.intersection(sys.argv):
             guard()
