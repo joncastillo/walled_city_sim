@@ -4,6 +4,7 @@ const rules = [
   [/\/approach\/stall\.ts$/, ['plumbing','tea']],
   [/\/approach\/treatment\.ts$/, ['treatment']],
   [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
+  [/^apps\/weather\.ts$/, ['night']],
   [/^components\/weather\/clouds\//, ['line']],
   [/\/upper\/casement\.ts$/, ['drying']],
   [/\/upper\/aerials\.ts$/, ['line']],

@@ -45,7 +45,7 @@ function tenement(seed: number, floors: number) {
       c.fillRect(j * 128 + 3, height - 110, 121, 22)
     }
   })
-  return new T.MeshBasicMaterial({ map })
+  return new T.MeshLambertMaterial({ map })
 }
 
 export function distantStreet(g: T.Group) {

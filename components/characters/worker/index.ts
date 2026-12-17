@@ -46,10 +46,11 @@ export function worker(seated:boolean){
     const arm=new T.Group()
     arm.position.set(s*.194,.46,0)
     body.add(arm)
-    const elbow=seated ? -.11 : -.166
+    const elbow=seated ? -.11 : -.212
+    const elbowY=seated ? -.225 : -.151
     oval(arm,[0,-.078,elbow*.34],[.069,.145,.074],shirt).rotation.x=.52
     rod(arm,[0,-.137,elbow*.53],[0,-.177,elbow*.72],.073,shirt)
-    rod(arm,[0,-.162,elbow*.62],[0,-.225,elbow],.045,skin)
+    rod(arm,[0,-.162,elbow*.62],[0,elbowY,elbow],.045,skin)
     const forearm=new T.Group()
 
     rod(forearm,[0,0,0],[-s*.104,0,-.232],.031,skin)
@@ -68,7 +69,7 @@ export function worker(seated:boolean){
       for(let j=0;j<16;j++)rod(forearm,[-.247+j*.005,.014,-.268],[-.247+j*.005,.014,-.294],.0015,'#382c23',4)
     }
     batch(forearm,true)
-    forearm.position.set(0,-.225,elbow)
+    forearm.position.set(0,elbowY,elbow)
     arm.add(forearm)
     return forearm
   })
@@ -83,7 +84,7 @@ export function worker(seated:boolean){
     for(const eye of eyes) eye.scale.y=.004*(1-.94*Math.max(0,Math.cos(t*1.49))**260)
     const pace=seated ? 1.7 : 2.6
     arms.forEach((arm,i)=>{
-      arm.rotation.x=(seated ? .62 : .19)+.086*Math.sin(t*pace+i)
+      arm.rotation.x=(seated ? .62 : .76)+.086*Math.sin(t*pace+i)
       arm.rotation.y=.11*Math.sin(t*pace*.65+i)
     })
   }

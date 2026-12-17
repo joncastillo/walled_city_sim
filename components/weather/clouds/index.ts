@@ -10,7 +10,7 @@ export function cloudCover(scene:T.Scene) {
   noise.needsUpdate=true
   const uniforms={
     field:{value:noise},mist:{value:0},wet:{value:0},clock:{value:0},
-    horizon:{value:scene.background},
+    night:{value:false},horizon:{value:scene.background},
   }
   const material=new T.ShaderMaterial({
     uniforms,side:T.BackSide,depthWrite:false,
@@ -23,6 +23,7 @@ export function cloudCover(scene:T.Scene) {
     fragmentShader:`uniform sampler2D field;
       uniform float clock,wet,mist;
       uniform vec3 horizon;
+      uniform bool night;
       varying vec3 ray;
       float cloud(vec2 p){
         return texture2D(field,p).r*.48 + texture2D(field,p*2.1).r*.27
@@ -38,6 +39,7 @@ export function cloudCover(scene:T.Scene) {
         vec3 air=mix(vec3(.14,.37,.67),vec3(.11,.16,.23),min(1.,wet*2.));
         vec3 vapour=vec3(.95,.93,.88)*(1.28-.74*veil)*(1.-.66*wet);
         vec3 sky=mix(air,vapour,cover);
+        if(night)sky=mix(vec3(.002,.005,.014),vec3(.018,.025,.037)*(.9-.48*veil),cover);
         gl_FragColor=vec4(mix(horizon,sky,smoothstep(-.06,.32,d.y)*(1.-mist)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -47,8 +49,9 @@ export function cloudCover(scene:T.Scene) {
   dome.frustumCulled=false
   dome.renderOrder=900
   scene.add(dome)
-  return (time:number,wet:number,mist:number,active:boolean)=>{
+  return (time:number,wet:number,mist:number,active:boolean,night=false)=>{
     dome.visible=active
+    uniforms.night.value=night
     uniforms.clock.value=time
     uniforms.wet.value=wet
     uniforms.mist.value=mist

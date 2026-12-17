@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { customer } from '../../../../components/characters/worker/customer'
+import { layout } from '../../studies/hairdresser/layout'
 import { worker } from '../../../../components/characters/worker'
 import { salon, barberSpot } from './salon'
 import { lightFromShops } from './probes'
@@ -6,7 +8,14 @@ import { lightFromShops } from './probes'
 // The stool already blocks movement behind the counter.
 export function staff(scene:T.Scene,shade:T.Texture){
   const people=[{x:3.26,z:2.05,yaw:0,seated:true}]
-  if(salon.enabled && !salon.closed) people.push({...barberSpot,yaw:2.98,seated:false})
+  const client=salon.enabled && !salon.closed ? customer() : null
+  if(client){
+    people.push({...barberSpot,yaw:2.98,seated:false})
+    client.model.position.set(salon.x+layout.chairX,0,salon.z+layout.seats[0])
+    client.model.rotation.y=Math.PI/2
+    lightFromShops(client.model)
+    scene.add(client.model)
+  }
   const cast=people.map(({x,z,yaw,seated})=>{
     const person=worker(seated)
     person.model.position.set(x,0,z)
@@ -21,6 +30,10 @@ export function staff(scene:T.Scene,shade:T.Texture){
     return person
   })
   return (time:number,dt:number,pos:T.Vector3)=>{
+    if(client){
+      client.model.visible=client.model.position.distanceToSquared(pos)<100
+      if(client.model.visible)client.update(time)
+    }
     for(const [i,person] of cast.entries()){
       person.model.visible=person.model.position.distanceToSquared(pos)<100
       if(person.model.visible)person.update(time+i*2.45,dt,pos)

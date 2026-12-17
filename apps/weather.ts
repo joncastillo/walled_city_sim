@@ -10,6 +10,14 @@ export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
   const exterior = daylight(scene, low)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
+  const clock=document.querySelector<HTMLSelectElement>('#time')!
+  const url=new URL(location.href)
+  clock.value=url.searchParams.get('time')==='night' ? 'night' : 'day'
+  clock.onchange=()=>{
+    const current=new URL(location.href)
+    current.searchParams.set('time',clock.value)
+    history.replaceState(null,'',current)
+  }
   const amount = document.querySelector<HTMLInputElement>('#amount')!
   const fill = new T.HemisphereLight(0xffd39a, 0x6e4629, 0)
   scene.add(fill)
@@ -19,21 +27,22 @@ export function weather(scene: T.Scene, low: boolean) {
   return (time: number, pos: T.Vector3) => {
     const k = Number(amount.value) / 100
     const mode = select.value
+    const night=clock.value==='night'
     const storm = mode === 'Storm',
       hot = mode === 'Hot summer',
       mist = mode === 'Fog'
     const rain = storm ? 1 : mode === 'Rain' ? 0.45 : 0
     const lightning = storm ? Math.pow(Math.max(0, Math.cos(time * 0.78)), 130) * k : 0
-    fill.color.set(hot ? '#ffc068' : '#badaff')
+    fill.color.set(night ? '#8ba4cb' : hot ? '#ffc068' : '#badaff')
     const lane = (1 - T.MathUtils.smoothstep(Math.abs(pos.x), 1.35, 3.4))
       * T.MathUtils.smoothstep(pos.z, northEdge - 2, northEdge + 1)
       * (1 - T.MathUtils.smoothstep(pos.z, southEdge, southEdge + 2))
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
-    ambient.intensity = (.265 - (storm ? .125 * k : 0)) * (1 - lane)
+    ambient.intensity = (night ? .07 : .265 - (storm ? .125 * k : 0)) * (1 - lane)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
-    fog.color.set(hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
-    const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0)
-    fill.intensity = (hot ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * (1.65 + lightning * 2)
+    fog.color.set(night ? '#111720' : hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
+    const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
+    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? .16 : 1.65) + lightning * 2)
     const target=T.MathUtils.smoothstep(rain*k,0,.33)
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
