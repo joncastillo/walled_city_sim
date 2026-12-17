@@ -9,6 +9,6 @@
 
 ## Local unattended passes
 
-The Windows task "Kowloon visual iterations" runs tools/iterate.py every 30 minutes while signed in on AC power. Create .local/PAUSE to suspend it. Disable the task to stop scheduling.
+The Windows task "Kowloon visual iterations" starts at sign-in on AC power. It runs tools/iterate.py --continuous with no wait between passes. Only one task instance runs. Create .local/PAUSE to stop at the next guard. Remove it and start the task to resume. A busy checkout or unavailable budget also stops the worker.
 
 Sol edits one file in a temporary clone. Terra reviews the diff and two screenshots. Only apply an approved change to unchanged, clean main. Keep records under .local/passes. Stop before each agent at 45 percent weekly use or missing limits. This buffer cannot enforce a hard cap during a call.

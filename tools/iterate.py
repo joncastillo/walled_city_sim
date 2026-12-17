@@ -1,4 +1,4 @@
-"""One local visual iteration. Stop on missing limits, unexpected files or failed checks."""
+"""Run isolated visual passes, optionally back to back until a guard stops work."""
 from datetime import datetime
 import os
 from pathlib import Path
@@ -62,10 +62,9 @@ def agent(model, target, images, prompt, write=False):
 
 
 def iterate(workspace):
-    if PAUSE.exists() or git("status", "--porcelain"):
-        log("Skipped while paused or checkout has changes")
-        return
     guard()
+    if git("status", "--porcelain"):
+        raise RuntimeError("Main checkout busy")
     head = git("rev-parse", "HEAD")
     git("var", "GIT_AUTHOR_IDENT")
     git("var", "GIT_COMMITTER_IDENT")
@@ -104,9 +103,13 @@ def iterate(workspace):
     diff = subprocess.check_output(["git", "diff", "--", path])
     if not diff or len(diff) > 16000:
         raise RuntimeError("Unexpected diff size")
-    run(["node", str(ROOT / "node_modules/typescript/bin/tsc")])
-    run(["node", "tools/check-seams.mjs"])
-    after = capture(folder / "after", view)
+    try:
+        run(["node", str(ROOT / "node_modules/typescript/bin/tsc")])
+        run(["node", "tools/check-seams.mjs"])
+        after = capture(folder / "after", view)
+    except subprocess.CalledProcessError:
+        log("Discarded failed candidate " + folder.name)
+        return
     verdict = agent("gpt-6.1-terra", folder / "review.txt", [before, after],
                     "Compare before and after, inspect git diff for " + path + ". "
                     "Approve only a visible improvement to physical realism with no visual or "
@@ -129,17 +132,25 @@ def iterate(workspace):
     run(["python", "tools/usage.py"])
 
 
+def run_passes(continuous):
+    while not PAUSE.exists():
+        with TemporaryDirectory(dir=STATE) as workspace:
+            try:
+                iterate(workspace)
+            finally:
+                os.chdir(ROOT)
+        if not continuous:
+            return
+    log("Stopped by .local/PAUSE")
+
+
 if __name__ == "__main__":
     try:
         if "--check" in sys.argv:
             guard()
             print("Account and branch checks passed")
         else:
-            with TemporaryDirectory(dir=STATE) as workspace:
-                try:
-                    iterate(workspace)
-                finally:
-                    os.chdir(ROOT)
+            run_passes("--continuous" in sys.argv)
     except Exception as error:
         log(type(error).__name__ + " " + str(error)[:140])
         sys.exit(1)
