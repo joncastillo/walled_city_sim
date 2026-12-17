@@ -1,3 +1,4 @@
+import { residentialRoute, householdFloor, pitch, rowEnd } from './upper/households'
 import {
   extension, slabEnd, firstCeiling,
   firstY,
@@ -33,13 +34,15 @@ export const center = -1.1
 
 export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
   if (x <= nextFlight.start) return upperRoute(x,z,r,y)
-  if (x < nextFlight.start+r && Math.abs(y-firstY) > .3) return false
+  if (x < rowEnd && residentialRoute(x,z,r,y)) return true
+  if (y > firstY+.3) return false
   if (x > -landing + r) return firstStair(x, z, r)
   return inUpperHall(x, z, r) || inUpperRoom(x, z, r)
 }
 
 export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {
   if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
+  if (x < rowEnd && residentialRoute(x,z,0,y)) return firstY + householdFloor(y)*pitch
   if (!inStair(x, z, 0)) return 0
   if (x >= -divider) {
     const lower = slopeRise((-x - start) / tread, lowerSteps, rise)
@@ -62,6 +65,7 @@ export function ceilingAt(x: number, z: number, y = firstY) {
   if (x <= nextFlight.start && !upperRoute(x,z,0,y)) return Infinity
   if (x < nextFlight.end) return onRoof(y) ? Infinity : secondCeiling
   if (x <= nextFlight.start) return ascentY(x,z,y) + 2.38
+  if (x < rowEnd && residentialRoute(x,z,0,y)) return firstCeiling + householdFloor(y)*pitch
   if (!inStair(x, z, 0)) return Infinity
   if (x > -1.5) return Infinity
   if (x >= -1.7) return 2.645

@@ -10,6 +10,7 @@ import {
   laundryDoor, nextFlight, partition, secondCeiling, secondY, type Footprint,
 } from './plan'
 import { flatFurniture, laundryFurniture } from './rooms'
+import { households } from './household-row'
 import { conversion } from './conversion'
 import { roofStairs } from './roof-stairs'
 import { glazing } from './glazing'
@@ -75,7 +76,9 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   }
 
   surface([start, entry, ...hall], firstY, firstCeiling, concrete)
-  longWall(start, entry, hall[1], firstY, firstCeiling)
+  households(g, concrete, plaster)
+  for (let i=0; i<5; i++)
+    light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
   doorway(start, entry, hall[0] - partition, firstY, firstCeiling, flatDoor)
   const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
   leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, firstY, hall[0] + .063)
@@ -108,9 +111,9 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     rod(g, [x - 0.41, y, z], [x + 0.41, y, z], 0.027, tube)
     light(scene, [x, y - 0.18, z], '#b7dec7', 4.7, 3.6)
   }
-  rod(g, [entry - 0.06, 4.82, -0.16], [start + 0.08, 4.82, -0.16], 0.018, earth)
+  rod(g, [entry - 0.06, 5.08, -0.16], [start + 0.08, 5.08, -0.16], 0.018, earth)
   for (const x of [-7.8, -8.98, -10.56, -12.48])
-    box(g, [x, 4.82, -0.139], [0.038, 0.078, 0.079], iron)
+    box(g, [x, 5.08, -0.139], [0.038, 0.078, 0.079], iron)
   const number = enamel('2 / F', 0.51, 0.22, '#beb79a', '#2d3e39', 0.7)
   number.position.set(-16.77, secondY + 1.92, hall[0] + 0.02)
   g.add(number)

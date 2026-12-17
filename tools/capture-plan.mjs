@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/upper\/household(s|-row)\.ts$/, ['flats']],
   [/\/hairdresser\/mirror\.ts$/, ['salon','barber']],
   [/\/approach\/upper-faces\.ts$/, ['passage','northSky']],
   [/\/workshop\/(grade|paving-steps)\.ts$/, ['steps']],
@@ -42,11 +43,13 @@ export function capturePlan(last, head) {
     result.add('threshold')
     result.add('flat')
   }
+  const flats = changed.some(file => file.endsWith('/upper/household-row.ts'))
   const glazing = changed.some(file => file.endsWith('/upper/glazing.ts'))
   const paving = changed.some(file => file.endsWith('/workshop/paving-steps.ts'))
   const mirror = changed.some(file => file.endsWith('/hairdresser/mirror.ts'))
   const mobileOnly = changed.includes('engine/mobile-lights.ts')
   for (const file of changed) {
+    if (flats && /\/upper\/(index|ascent|stair-core)\.ts$/.test(file)) continue
     if (doors && (file.endsWith('/upper/index.ts') || file.endsWith('/workshop/home.ts'))) continue
     if (glazing && file.endsWith('/upper/index.ts')) continue
     if ((mobileOnly || paving || mirror) && file.endsWith('/workshop/street.ts')) continue

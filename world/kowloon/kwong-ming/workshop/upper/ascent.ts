@@ -28,9 +28,9 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
       z < roof.south-.08-r && (x < end-.08-r || landing)
     return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
-  if (x > start) return Math.abs(y-firstY) < .3 && landing
+  if (x > start) return false
   if (z <= north-1.3+r || z >= hall[1]-r) return false
-  if (x > start-.12-r && !(landing && Math.abs(y-firstY)<.3)) return false
+  if (x > start-.12-r && !(landing && y < roof.y-.3)) return false
   if (x < end+.12+r && !(landing && (onRoof(y) || Math.abs(y-secondY)<.3))) return false
   if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < .08+r) return false
   const next = ascentY(x,z,y)

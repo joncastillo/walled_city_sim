@@ -65,7 +65,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   for (let level = 0; level <= 5; level++) {
     const y = firstY + level * pitch
     const exitWest = level === 1 || level === 5
-    const entryEast = level === 0
+    const entryEast = level < 5
     const left = exitWest ? west : west + shell
     const right = entryEast ? east : east - shell
     span(left, right, mouth, south, y-thickness, y, concrete)

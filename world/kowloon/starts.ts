@@ -10,6 +10,7 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
+  flats: { x: -11.765, z: .72, yaw: Math.PI, pitch: .085 },
   climb: { x: -13.78, z: -1.1, yaw: 0 },
   road: { x: gate.x - 2.4, z: gate.z - 8.2, yaw: -2.42 },
   northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },

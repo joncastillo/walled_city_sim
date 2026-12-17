@@ -29,3 +29,5 @@ are inferred. The street map does not establish this stair route.
 From 1/F continue west beyond the flat. Climb the east flight, turn on the half-landing and return up the west flight. Repeat to the roof. The laundry branches west on 2/F. Preview ?start=climb or ?start=rooftop.
 
 Mei lives in the fictional red-door flat on 1/F, one level above the lane. The downstairs family is separate. Use /?start=flat for the entrance or /?start=home for the interior.
+
+Two small dwellings share the east hall on each floor from 1/F to 5/F. The count and footprints are illustrative. The tubular bunks and folding-table scale follow [Chan's account](https://www.thenewslens.com/article/98485). The window panels are scenic. Preview /?start=flats.
