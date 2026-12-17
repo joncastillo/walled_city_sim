@@ -65,15 +65,29 @@ export function laundryFurniture(g: T.Group) {
   for (const [i, color] of ['#806140', '#b29b66', '#8d7a52', '#ad986c'].entries())
     furnishing(g, hamper, y, 0.03 + i * 0.112, 0.112, color)
   furnishing(g, [-19.26, -18.67, 2.61, 3.23], y, 0.478, 0.04, '#706248')
-  const lineX = -18.69
-  rod(g, [lineX, y + 2.14, 0.43], [lineX, y + 2.14, 3.49], 0.009, '#61594d')
-  for (const [i, color] of ['#8b6253', '#75888a', '#bdb39c'].entries()) {
-    const z = 2 + i * 0.53
-    const bottom = y + 1.66 + i * 0.071
-    for (let pleat = 0; pleat < 6; pleat++)
-      box(g, [lineX + Math.sin(pleat * 2.3 + i) * 0.014, (bottom + y + 2.14) / 2, z + pleat * 0.068],
-        [0.025, y + 2.14 - bottom, 0.068], color).rotation.y = 0.12 * Math.cos(pleat * 2.3)
-    for (const end of [0.012, 0.33])
-      box(g, [lineX, y + 2.146, z + end], [0.044, 0.055, 0.019], '#8f7659')
+  const lineZ = 3.34
+  const lineY = y + 2.14
+  rod(g, [-19.41, lineY, lineZ], [-16.76, lineY, lineZ], 0.006, '#61594d')
+  hangingCloth(g, -18.71, lineY, lineZ, 0.74, 0.68, '#ac9276')
+  hangingCloth(g, -17.89, lineY, lineZ, 0.43, 0.39, '#826853')
+}
+
+function hangingCloth(g: T.Group, x: number, y: number, z: number, width: number, drop: number, color: string) {
+  const cloth = new T.PlaneGeometry(width, drop, 20, 8)
+  const points = cloth.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const u = points.getX(i) / width + 0.5
+    const v = 0.5 - points.getY(i) / drop
+    const fold = Math.sin(u * 23 + v * 1.8) * 0.018 + Math.sin(u * 43 - v * 2) * 0.008
+    const hem = Math.sin(u * 8 + width) * 0.029 + Math.cos(u * 21) * 0.009
+    points.setXYZ(i, (u - 0.5) * width * (1 + 0.05 * v),
+      -drop * v + hem * v - Math.sin(u * Math.PI) * 0.025 * (1 - v),
+      fold * v - 0.047 * Math.sin(v * Math.PI))
   }
+  cloth.computeVertexNormals()
+  const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ color, roughness: 0.97, side: T.DoubleSide }))
+  sheet.position.set(x, y, z)
+  g.add(sheet)
+  for (const offset of [-0.36, 0.37])
+    box(g, [x + offset * width, y + 0.006, z], [0.017, 0.062, 0.023], '#8f7659')
 }
