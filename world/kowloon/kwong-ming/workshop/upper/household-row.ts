@@ -2,7 +2,7 @@ import { reclaimed } from '../../../../../materials/reclaimed'
 import { business } from './business'
 import * as T from 'three'
 import { box, rod, glow, light as lamp } from '../../../../../engine/objects'
-import { firstY, hall, partition, extension } from './plan'
+import { firstY, hall, partition } from './plan'
 import { household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
 export function households(g: T.Group, floor: T.Material, plaster: T.Material, scene:T.Scene) {
@@ -16,7 +16,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material, s
     if (i) {
       box(g,[middle,y-.073,-1.1],[roomWidth*2,.146,2],floor)
       box(g,[middle,y+2.48,-1.1],[roomWidth*2,.16,2],plaster)
-      const spans = i === 2 ? [] : i === 3 ? [[rowStart,extension[0]-partition],[extension[1],rowEnd]] : [[rowStart,rowEnd]]
+      const spans = i === 1 ? [[rowStart,rowEnd]] : []
       for (const [left,right] of spans)
         box(g,[(left+right)/2,y+1.2,hall[0]-.07],[right-left,2.4,.14],plaster)
       if (i!==2) box(g,[rowEnd+.07,y+1.2,-1.1],[.14,2.4,2],plaster)

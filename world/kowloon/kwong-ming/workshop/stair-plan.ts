@@ -75,6 +75,7 @@ export function isClimbing(x: number, z: number) {
 }
 
 export function ceilingAt(x: number, z: number, y = firstY) {
+  if (x < rowEnd && y>loftCeiling && residentialRoute(x,z,0,y)) return firstCeiling + householdFloor(y)*pitch
   if (inAnnex(x,z)) {
     if (ladder(x,z) || y>homeY+.6) return loftCeiling
     if (z< -4.44) return homeY+2.14

@@ -89,7 +89,7 @@ export async function explore(
     }
     const { direction, yaw, pitch, running } = input(dt)
     const climbing = isClimbing(pos.x, pos.z)
-    const pace = ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
+    const pace = pos.y < roof.y-3 && ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x

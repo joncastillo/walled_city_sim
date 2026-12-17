@@ -1,3 +1,4 @@
+import { rearRoute } from './rear-plan'
 import { firstY, hall, nextFlight, partition } from './plan'
 
 export const pitch = nextFlight.steps * nextFlight.rise
@@ -24,7 +25,8 @@ export function household(level: number, bay: number) {
 export function residentialRoute(x: number, z: number, r: number, y: number) {
   const level = householdFloor(y)
   if (Math.abs(y-firstY-level*pitch) > .24 || x < rowStart || x >= rowEnd-r) return false
-  if (z > hall[0]+r && z < hall[1]-r) return true
+  if (z <= hall[0]+r) return rearRoute(level,x,z,r)
+  if (z < hall[1]-r) return true
   const room = household(level, x < rowStart+roomWidth ? 0 : 1)
   if (z >= hall[1]-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
   if (z < roomFront+r || z >= roomBack-r || x<rowStart+.14+r || x>rowEnd-.14-r) return false

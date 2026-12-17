@@ -1,3 +1,7 @@
+import { rearRooms } from './rear-plan'
+import { furnishRear } from './rear-furniture'
+import { pitch, rowStart, rowEnd } from './households'
+import { extension } from './plan'
 import { homeY, homeCeiling } from './plan'
 import { closedFrontage, sharedToilet } from './business'
 import { panelDoor } from '../../../../../components/architecture/panel-door'
@@ -48,7 +52,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     const trimBase = top - 0.006
     const jambOffset = 0.022 - jambLip
     for (const x of [l - jambOffset, r + jambOffset]) {
-      box(g, [x, (y + trimBase) / 2, wallZ + partition / 2], [0.044, trimBase - y, partition + 0.044], finish)
+      box(g, [x, (y + trimBase) / 2, wallZ + partition / 2], [0.044, trimBase - y - .004, partition + 0.044], finish)
     }
     box(g, [(l + r) / 2, trimBase + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish)
   }
@@ -81,7 +85,25 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   households(g, concrete, plaster, scene)
   for (let i=2; i<5; i++)
     light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
-  longWall(start, entry, hall[0]-partition, firstY, firstCeiling)
+  for (const [level, rooms] of rearRooms.entries()) {
+    if (level===2) continue
+    const y = firstY+level*pitch, top = y+2.4
+    const left = level===3 ? flat[0] : extension[0]
+    const back = flat[2], front = hall[0]-partition
+    volume([left,flat[1],back,hall[0]],y-.15,y,concrete)
+    volume([left,flat[1],back,front],top,top+.13,plaster)
+    if (level!==3) volume([left-partition,left,back,front],y,top,plaster)
+    volume([flat[1],flat[1]+partition,back,front],y,top,plaster)
+    if (rooms.length===2) volume([extension[1],flat[0],back,front],y,top,plaster)
+    const edge = left-partition
+    windowWall(edge,flat[1]+partition,back-partition,y,top,-9.67,-8.52,.98,1.02,true)
+    if (level===3) longWall(rowStart,extension[0]-partition,front,y,top)
+    rooms.forEach(({left,right,door},i) => {
+      const a = i ? left-partition : level===3 ? extension[1] : rowStart
+      doorway(a,i===rooms.length-1 ? rowEnd : right,front,y,top,[door-.46,door+.46])
+      furnishRear(g,scene,level,y,left,right)
+    })
+  }
   closedFrontage(g)
   light(scene,[-6.69,homeY+2,-1.1],"#dce5ce",2.4,2.5)
   sharedToilet(g,plaster)

@@ -35,3 +35,5 @@ Mei lives behind the 3/F red door. Four berths span two rooms. Use the ladder ne
 Separate covered household water, wash buckets, dippers, ground-floor meter placement and counts and the aerial cable route are inferred. No verified ration size or plumbing plan.
 
 The cemented 4/F doorway is fictional. Compare ?start=sealedHall and ?start=sealedInside. The ladder is the only access.
+
+The main wing shares a footprint on 1/F through 5/F. Rear rooms beside the loft and above it are inferred. See ?start=fourth and ?start=fifth.

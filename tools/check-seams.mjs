@@ -64,6 +64,11 @@ try {
         if (Math.abs(y-2.88-level*pitch)>.01) throw Error('Wrong household elevation')
         traverse(door,-1.1)
       }
+      for (const door of level===4 ? [-11.54,-9.12] : level===3 || level===0 ? [-9.12] : []) {
+        traverse(door,-1.1)
+        traverse(door,-3)
+        traverse(door,-1.1)
+      }
       if (level===1) {
         traverse(household(1,1).door,1.51)
         traverse(household(1,0).door,1.51)

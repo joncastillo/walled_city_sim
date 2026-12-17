@@ -16,7 +16,7 @@ export function elevation(x: number, z: number, y?: number) {
 }
 
 export function atHome(x: number, z: number, y = homeY) {
-  return x > -12.54 && x < -7.8 && y >= homeY-.1 && y <= loftY+.1 && z < hall[0]-partition && z > -5.72
+  return x > -12.54 && x < (y>homeY+.52 ? -10.72 : -7.8) && y >= homeY-.1 && y <= loftY+.1 && z < hall[0]-partition && z > -5.72
 }
 
 const routes = [inAlley,  insideSalon, outsideAt, northAt]
@@ -37,6 +37,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   }
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
+    if (z<hall[0]) return level ? 'Rear flat '+(level+1)+'/F' : 'Storeroom'
     if (z>hall[1] && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
     if (z>hall[1] && level===1) return 'Bar'
     if (z > hall[1]) return 'Neighbouring flat ' + (level+1) + '/F'
