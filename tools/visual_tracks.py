@@ -1,17 +1,19 @@
 """Scope two independent edit processes and serialize only their main checkout work."""
 from contextlib import closing, contextmanager
 from pathlib import Path
-import re
 import sqlite3
 import subprocess
 import sys
 
+LANE = "world/kowloon/kwong-ming/workshop/"
+SALON = "world/kowloon/studies/hairdresser/"
 LAYOUT = [
-    ("laundry", "Continue connected upper landings toward the rooftop with collision and headroom."),
-    ("flat", "Match room partitions, window openings and real sightlines into adjoining outdoor space."),
-    ("passage", "Retain the compact north shortcut and avoid dead ends. Check entrances and daylight."),
-    ("outside", "Align the walkable south exit with the upper floors and facade."),
-    ("alley", "Connect documented rooms, stairs and shafts to the lanes."),
+    ("noodles", "Refine real machine construction, feet, belts and contact with the floor.",
+     [LANE + name + ".ts" for name in ("factory", "factory-stock", "flour")]),
+    ("fresh", "Refine shelves, open bins and produce. Check depth, edges, weight and physical support.",
+     [LANE + name + ".ts" for name in ("provisions", "counter-stock", "fresh-stock", "stock")]),
+    ("barber", "Improve the basin, workbench and steam hood against the salon photograph.",
+     [SALON + name + ".ts" for name in ("fittings", "styling", "hood", "supplies")]),
 ]
 
 
@@ -30,26 +32,17 @@ def launch():
     return max(results)
 
 
-def layout_files():
-    paths = subprocess.check_output(["git", "ls-files", "-mo", "--exclude-standard"],
-                                    text=True).splitlines()
-    if len(paths) > 6 or any(not re.fullmatch(
-            r"world/kowloon/(?:[a-z0-9-]+/)*(?:[a-z0-9-]+\.ts|README\.md)", p) for p in paths):
-        return []
-    return paths
-
-
 def references(root, view, layout):
     folder = root / ".local" / "kwong"
-    names = ["resident.png"] if layout else []
+    names = []
     if view in ("bedside", "home"):
         names.append("family.jpg")
-    elif view == "workshop":
+    elif view in ("workshop", "noodles"):
         names.extend(["noodle.jpg", "flour.jpg"])
     elif view == "barber":
         names.append("hair.jpg")
     elif view in ("flat", "laundry", "outside"):
         names.append("south.png")
-    elif view in ("postman", "passage"):
+    elif view in ("postman", "passage", "alley", "bounce"):
         names.append("postman.jpg")
     return [folder / name for name in names if (folder / name).is_file()]

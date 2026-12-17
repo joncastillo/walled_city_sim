@@ -13,16 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".local/passes"
 STORE = STATE / "research"
 TOPICS = {
-    "shops": "bicycle repair or sales, butcher stalls versus meat processing, adjacent trades and exact addresses",
-    "pupils": "school routes, youth centres, students living with family versus independently renting rooms",
-    "clinic": "dentist windows, signage, shop interiors and addresses",
-    "stalls": "street hawkers, food counters and daily routines",
-    "utilities": "overhead wiring, water delivery, wells, roof tanks and TV aerials",
-    "access": "numbered street plans, entrances, stair flights and inter-building links",
-    "homes": "flat interiors, lightwells, ventilation, shared toilets and windows",
-    "roof": "rooftop access, usable terraces, laundry and antenna arrangements",
-    "trades": "shopfronts, barber chairs, workshop materials and physical wear",
-    "history": "non-graphic archival evidence on brothels and community support by decade",
+    "barber": "barber and salon interiors, chairs, sinks and working fixtures",
+    "fresh": "provision shop fronts, packaging, cold storage, bulk goods and bins",
+    "noodles": "noodle factories, roller machinery, flour and floors",
+    "alley": "Kwong Ming Street shop entrances, overhead services and wet paving",
 }
 
 
