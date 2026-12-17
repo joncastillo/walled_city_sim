@@ -26,6 +26,8 @@ export const fixtures = [
   [-1.5,-.7,-10.65,-7.08],
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],
+  [2.7,3.89,1.24,1.69],
+  [3.02,3.5,1.79,2.32],
   [1.69,4.51,0,.34],
   [-.81,-.51,3.66,3.9],
   [-1.7,-.85,-2.1,-1.67],
@@ -54,7 +56,7 @@ export function inAlley(x: number, z: number, r: number) {
   const washroom = (x>3.9 && x<6.02-r && z>.39+r && z<1.3-r) ||
     (x>5.25+r && x<6.18-r && z>.39+r && z<1.62-r && !(x<5.75+r && z>1.19-r))
   const provisions = washroom || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
-    (x>1.72+r && x<4.38-r && z>.04+r && z<2.41-r && !(x>2.96-r && z>1.76-r))
+    (x>1.72+r && x<4.38-r && z>.04+r && z<2.41-r)
   const shop = x > 1.5 + r && x < 5.5 - r && Math.abs(z + 3) < 2.325 - r
   return (
     (inCommonToilet(x-1.5,z-5.66,r) || junction || lane || doorway || provisions || shop) &&

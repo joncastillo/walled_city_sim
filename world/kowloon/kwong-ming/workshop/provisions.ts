@@ -1,3 +1,4 @@
+import { keeperCounter, packet } from './counter-stock'
 import { shopWashroom } from './shop-washroom'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
@@ -35,8 +36,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   for(const z of [.55,.69]) rod(g,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
   rod(g,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
   rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,glow('#ffdda1',2))
-  box(g,[3.62,.421,2.073],[1.23,.842,.563],wood)
-  box(g,[3.62,.865,2.073],[1.314,.046,.623],reclaimed(3))
+  keeperCounter(g,wood)
   const rng=random(63)
   const parent=g
   function cabinet(x:number,z:number,yaw:number,base:number,rows:number,seed:number) {
@@ -50,21 +50,28 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     for(const end of [-.43,.43]) box(g,[0,height/2,end],[.42,height,.05],wood)
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
-    const labels=['#973525','#caa058','#51706a','#c2ae94']
+    const labels=['#973525','#caa058','#51706a','#cd6021','#895532','#455e78']
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
       for(let i=0;i<4;i++) {
         const z=-.28+i*.18
         const h=.11+.16*rng()
-        const kind=Math.floor(rng()*4)
+        const kind=Math.floor(rng()*6)
         const label=labels[kind]
-        if((row+seed)%2) {
+        if(kind===3 || (kind===1 && i%2)) {
+          packet(g,y+.02,z,printed[kind],label,rng())
+        } else if(kind===4 || kind===5 || (kind===2 && i%2)) {
           rod(g,[-.09,y+.021,z],[-.09,y+h,z],.066,label,12)
-          const wrap=new T.Mesh(new T.CylinderGeometry(.067,.067,h-.04,12,1,true,-2.71,2.28),printed[kind])
+          const wrap=new T.Mesh(new T.CylinderGeometry(.067,.067,kind===4 ? h*.48 : h-.04,12,1,true,-2.71,2.28),printed[kind])
           wrap.position.set(-.09,y+(h+.021)/2,z)
           g.add(wrap)
-          rod(g,[-.09,y+h,z],[-.09,y+h+.011,z],.067,frame,12)
+          if(kind===4){
+            rod(g,[-.09,y+h,z],[-.09,y+h+.022,z],.049,'#574122',14)
+            rod(g,[-.09,y+h+.022,z],[-.09,y+h+.044,z],.055,'#bb8e48',16)
+          } else {
+            for(const top of [y+.021,y+h]) rod(g,[-.09,top,z],[-.09,top+.009,z],.069,frame,12)
+          }
         } else {
           box(g,[-.086,y+.021+h/2,z],[.183,h,.146],label)
           const face=new T.Mesh(new T.PlaneGeometry(.14,h-.009),printed[kind])
@@ -77,5 +84,5 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   }
   cabinet(4.86,1.86,0,0,5,2)
   for(let i=0;i<3;i++) cabinet(2.16+i*.94,.171,Math.PI/2,0,6,i+1)
-  for(let i=0;i<3;i++) cabinet(2.15+i*.94,2.225,-Math.PI/2,1.06,3,i)
+  for(const i of [0,2]) cabinet(2.15+i*.94,2.225,-Math.PI/2,1.36,2,i)
 }

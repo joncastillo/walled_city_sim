@@ -8,6 +8,8 @@ export function stockLabels() {
     ['\u9999\u8336','CHINESE TEA','#943526'],
     ['\u9905\u4e7e','BISCUITS','#b88639'],
     ['\u7da0\u8c46','MUNG BEANS','#386457'],
+    ['\u85af\u7247','POTATO CHIPS','#c15d23'],
+    ['\u82b1\u751f','PEANUTS','#704323'],
     ['\u725b\u5976','MILK','#345776'],
   ].map(([name,caption,color])=>{
     const map=canvasMap(192,192,c=>{
