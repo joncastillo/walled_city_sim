@@ -1,7 +1,8 @@
+import { concreteSteps } from '../../../../components/architecture/concrete-step'
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { worn } from '../../../../materials/surfaces'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { stairPaper } from './stair-paper'
 import { upper } from './upper'
 import { firstCeiling, hall } from './upper/plan'
@@ -10,8 +11,9 @@ import {
 } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
-  const concrete = worn('paving', 73),
-    lime = worn('plaster', 16),
+  const step = concreteSteps()
+  const concrete = wallFinish('cement', 73),
+    lime = wallFinish('exterior', 16, '#b6afa2', .55),
     handrail = aged('#803b25')
   const height = steps * rise
   const [north, south] = hall
@@ -26,15 +28,13 @@ export function stair(g: T.Group, scene: T.Scene) {
   const across = -(bend + divider) / 2
   for (let i = 0; i < lowerSteps; i++) {
     const d = start + tread * i, y = (i + 1) * rise
-    slab(d, d + tread, north, south, y)
-    box(g, [-d, y - .024, center], [.022, .037, 1.99], '#bcae88')
+    step(g,[-d,y,center],south-north,tread,.2,Math.PI/2)
   }
   slab(bend, divider, north, south, turnY)
   stairPaper(g, -divider, turnY, center)
   for (let i = 0; i < steps - lowerSteps; i++) {
     const z = north - tread * i, y = turnY + (i + 1) * rise
-    slab(bend, divider, z - tread, z, y)
-    box(g, [across, y - .024, z], [divider - bend - .01, .037, .022], '#bcae88')
+    step(g,[across,y,z],divider-bend,tread,.2)
   }
   slab(bend, landing, rear, secondTop, height)
   slab(divider + spine, landing, secondTop, south, height)

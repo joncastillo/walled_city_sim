@@ -1,3 +1,4 @@
+import { concreteSteps } from '../../../../../components/architecture/concrete-step'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
@@ -18,8 +19,9 @@ const pitch = steps * rise
 const thickness = .21
 
 export function stairCore(g: T.Group, concrete: T.Material) {
-  const paint = wallFinish('paint', 57, '#b2b393', .48)
-  const lime = wallFinish('plaster', 44, '#b69d87', .81)
+  const step = concreteSteps()
+  const paint = wallFinish('exterior', 57, '#a8a79a', .53)
+  const lime = paint
   const rail = aged('#785342')
   const metal = '#44504b'
   const tube = glow('#ecffdb', 2.4)
@@ -44,8 +46,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     for (let i = 0; i < count; i++) {
       const h = y + (i+1)*rise
       const edge = z + direction*i*tread
-      box(g, [(a+b)/2, h-thickness/2, edge+direction*tread/2], [b-a, thickness, tread], concrete)
-      box(g, [(a+b)/2, h-.023, edge-direction*.004], [b-a-.034, .032, .013], '#ae9e85')
+      step(g,[(a+b)/2,h,edge],b-a,tread,thickness,direction<0 ? 0 : Math.PI)
       if (i % 3 === 0)
         rod(g, [wallX,h+.79,edge], [railX,h+.79,edge], .016, rail)
     }
