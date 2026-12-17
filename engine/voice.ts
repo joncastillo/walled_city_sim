@@ -7,10 +7,6 @@ export function wake() {
   context ??= new AudioContext()
   void context.resume()
 }
-export function listener() {
-  wake()
-  return context!
-}
 export function fetchVoice(url: string) {
   wake()
   let sound = loaded.get(url)

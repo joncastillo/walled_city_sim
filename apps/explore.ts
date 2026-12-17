@@ -1,6 +1,5 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
-import { ambience } from '../components/audio/ambience'
 import { powerCut } from '../world/kowloon/kwong-ming/workshop/power-cut'
 import { coils } from '../world/kowloon/kwong-ming/workshop/coils'
 import { stairTubes } from '../world/kowloon/kwong-ming/workshop/stair-tubes'
@@ -93,7 +92,6 @@ export async function explore(
   const { update: attend, keeper, barber } = staff(scene,shade)
   clocks(scene)
   const blackout = powerCut(scene)
-  const sound = ambience()
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
   const talk = dialogue(camera, 'mei', {
@@ -126,7 +124,7 @@ export async function explore(
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
     scurry(time,dt,pos)
-    if (blackout(time)) sound.zap(pos)
+    blackout(time)
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
@@ -170,9 +168,7 @@ export async function explore(
       route.hidden = !hint
     }
     goal(pos.x, pos.z, atHome(pos.x, pos.z, pos.y))
-    const rain = updateWeather(time, pos)
-    sound.update(pos, rain, scene.userData.lightning)
-    updateLeaks(dt, rain)
+    updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)

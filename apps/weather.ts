@@ -59,7 +59,6 @@ export function weather(scene: T.Scene, low: boolean) {
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
     previous=time
-    scene.userData.lightning = lightning
     cover?.(rain*k)
     return rain * k
   }
