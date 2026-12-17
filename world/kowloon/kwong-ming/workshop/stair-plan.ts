@@ -35,6 +35,7 @@ export function firstStair(x: number, z: number, r: number) {
 export const center = -1.1
 
 export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
+  if (y<firstY+.25 && x>-11.59-r && x<-9.26+r && z<-1.79+r) return false
   if (x <= nextFlight.start) return upperRoute(x,z,r,y)
   if (x < rowEnd && residentialRoute(x,z,r,y)) return true
   if (inAnnex(x,z) && (ladder(x,z) || y>homeY+.52)) return loftOpen(x,z,r,y)

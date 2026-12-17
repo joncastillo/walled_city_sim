@@ -80,4 +80,20 @@ export function electrical(g: T.Group, side: number, z: number) {
   for (const y of [-.119,.119])
     rod(unit,[-.147,y-.033,.042],[-.147,y+.033,.042],.01,steel,8)
   box(unit,[.139,-.022,.051],[.027,.071,.031],steel)
+  return unit
+}
+
+export function meterBank(g: T.Group, y: number) {
+  const board = aged('#66584a')
+  box(g,[-10.42,y+1.41,-2.066],[2.25,1.43,.058],board)
+  for (let col=0;col<6;col++) {
+    const x=-11.34+col*.367
+    for (const h of [1.02,1.74]) {
+      const unit = electrical(g,1,col)
+      unit.position.set(x,y+h,-1.937)
+      unit.rotation.y=0
+    }
+    rod(g,[x,y+2.217,-1.923],[x,y+2.32,-1.923],.017,board)
+  }
+  box(g,[-10.42,y+2.31,-1.925],[2.32,.065,.068],board)
 }
