@@ -8,6 +8,7 @@ import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
 import { noticeAt, points } from './plan'
 import { threshold } from './threshold'
+import { debris } from './debris'
 
 export function approach(shell: T.Group, scene: T.Scene) {
   const r = random(432)
@@ -28,6 +29,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
     g.matrix.makeTranslation(a.x, 0, a.z)
     g.matrix.elements[8] = (a.x - b.x) / length
     shell.add(g)
+    debris(g, length, i)
     if (i === 1) {
       const outer = half + 0.16
       for (const side of [-1, 1]) {
