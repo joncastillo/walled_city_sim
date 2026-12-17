@@ -21,6 +21,20 @@ function cotton(base: string, ink: string, floral = false) {
     for (const [x, y] of [[32, 96], [96, 32]]) {
       c.save()
       c.translate(x, y)
+      if (floral) {
+        c.strokeStyle = ink
+        c.lineWidth = 2
+        c.beginPath()
+        c.moveTo(-32, 32)
+        c.bezierCurveTo(-29, 11, 29, -11, 32, -32)
+        c.stroke()
+        for (const side of [-1, 1]) {
+          c.beginPath()
+          c.ellipse(25 * side, -8 * side, 7, 3, .45, 0, 2 * Math.PI)
+          c.fill()
+        }
+        c.rotate(x * .03)
+      }
       for (let i = 0; i < 6; i++) {
         c.rotate(Math.PI / 3)
         c.beginPath()
@@ -38,6 +52,41 @@ function cotton(base: string, ink: string, floral = false) {
   return new T.MeshLambertMaterial({ map, side: T.DoubleSide })
 }
 
+function foldedBlanket() {
+  const fabric = cotton('#c35932', '#ffcf8d', true)
+  const across = 22
+  const surface = new T.PlaneGeometry(1, 1, across, 34)
+  const { position, uv } = surface.attributes
+  // Distance along the bed and rise above the lower layer, in metres.
+  const turn = [
+    [0, .016], [.025, .048], [.018, .092], [-.026, .123],
+    [-.09, .132], [-.16, .103], [-.23, .079], [-.29, .067],
+    [-.33, .047], [-.34, .024], [-.315, .006],
+  ]
+  for (let col = 0; col <= across; col++) {
+    const u = col / across
+    const bend = 1.46 - .19 * u + .043 * Math.sin(8 * u)
+    let distance = 0
+    for (let row = 0; row <= 34; row++) {
+      const i = row * (across + 1) + col
+      const [offset, rise] = row < 24 ? [(bend - .12) * (row / 24 - 1), 0] : turn[row - 24]
+      const z = bend + offset + .017 * Math.sin(14 * u + offset * 3)
+      const x = -.46 + u * (.79 + .054 * Math.sin(7 * z)) + .019 * Math.sin(13 * z + u)
+      const ridge = (at: number, width: number) => Math.exp(-(((z - at) / width) ** 2))
+      const bunch = .102 * ridge(.49 + .39 * u, .105) + .053 * ridge(.39 - .16 * u, .073)
+      const ripple = .014 * Math.sin(19 * x + 7 * z) + .009 * Math.sin(32 * z - 8 * x)
+      const edge = Math.min(1, 9 * u, 9 * (1 - u), row * .55)
+      const y = .502 + edge * (.047 + bunch + ripple) + rise * (.04 + .96 * Math.sqrt(edge))
+      position.setXYZ(i, x, y, z)
+      const prev = i - across - 1
+      if (row) distance += Math.hypot(z - position.getZ(prev), y - position.getY(prev))
+      uv.setXY(i, .79 * u / .36, distance / .36)
+    }
+  }
+  surface.computeVertexNormals()
+  return new T.Mesh(surface, fabric)
+}
+
 // Girard family photograph. Heights and the occluded foot are estimates.
 export function homeBed(g: T.Group) {
   const [left, right, foot, head] = furnishings[0]
@@ -47,7 +96,6 @@ export function homeBed(g: T.Group) {
   const red = new T.MeshStandardMaterial({ color: '#852e24', roughness: .43, metalness: .24 })
   const iron = '#493831', tin = '#93866c', paper = '#dfbd80'
   const sheet = cotton('#f2e5c9', '#54749a')
-  const throwRug = cotton('#ad492b', '#efbd79', true)
   const blue = cotton('#fff1d3', '#173979')
   const plaid = cotton('#edc97e', '#722f23')
 
@@ -103,8 +151,7 @@ export function homeBed(g: T.Group) {
     bed.add(mesh)
   }
   linen([0, .45, length / 2], [1, .104, length - .1], sheet, .009)
-  linen([-.095, .532, .86], [.77, .065, 1.46], throwRug, .049, -.012)
-  linen([-.07, .609, 1.34], [.74, .085, .36], throwRug, .055, .08)
+  bed.add(foldedBlanket())
   linen([-.14, .55, length - .264], [.64, .095, .39], sheet, .037, -.06)
   linen([.106, .623, length - .3], [.67, .112, .406], new T.MeshLambertMaterial({ color: paper }), .061, .097)
   const cover = new T.PlaneGeometry(.46, .438, 14, 14)
