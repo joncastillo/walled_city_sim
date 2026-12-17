@@ -19,7 +19,19 @@ try {
       errors.add('Scene has overlapping faces')
   }
   await page.evaluate(async () => {
-    const { openAt } = await import('/world/kowloon/kwong-ming/workshop/plan.ts')
+    const { openAt, placeAt } = await import('/world/kowloon/navigation.ts')
+    function walk(x, z, toX, toZ, destination) {
+      for (let i = 0; i <= 400; i++) {
+        if (!openAt(x + ((toX - x) * i) / 400, z + ((toZ - z) * i) / 400))
+          throw Error('Blocked approach to ' + destination)
+      }
+      if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination)
+    }
+    walk(0, 8, 15.8, 8, 'South street')
+    walk(15.8, 8, 15.8, 14, 'Sundries shop')
+    walk(0, -1.1, -18, -1.1, 'Second floor')
+    walk(-9.35, -1.1, -9.35, -4, 'Family flat')
+    walk(-18, -1.1, -18, 2, 'Laundry')
     for (const radius of [0.21, 0.3]) {
       for (let i = 0; i <= 100; i++) {
         if (!openAt((-1.97 * i) / 100, 3, radius) || !openAt(-1.97, 3 - i * 0.018, radius))

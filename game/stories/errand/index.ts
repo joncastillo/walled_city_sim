@@ -16,9 +16,9 @@ export function errand() {
   window.addEventListener('keydown', (e) => {
     if (!e.repeat && e.code === 'Space' && !prompt.hidden && e.target === document.body) prompt.click()
   })
-  return (x: number, z: number) => {
+  return (x: number, z: number, atHome: boolean) => {
     if (stage === 'done') return
-    const home = stage === 'return' && z > 9.34
+    const home = stage === 'return' && atHome && z > 9.34
     const counter = x > 2.2 && z < -3.2
     const show = home || (stage === 'collect' && counter)
     if (prompt.hidden === show) {

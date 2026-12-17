@@ -1,0 +1,34 @@
+import { inAlley } from './kwong-ming/workshop/plan'
+import { front, insideHome } from './kwong-ming/workshop/home-plan'
+import { insideSalon } from './kwong-ming/workshop/salon'
+import { ceilingAt, elevation, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
+import { hall, nextFlight } from './kwong-ming/upper/plan'
+import { outsideAt, street } from './south/walk/plan'
+
+export { ceilingAt, elevation, isClimbing }
+
+export function atHome(x: number, z: number) {
+  return z > front && insideHome(x, z, 0)
+}
+
+const routes = [inAlley, insideHome, insideSalon, inStair, outsideAt]
+
+export function openAt(x: number, z: number, radius = 0.21) {
+  return routes.some((contains) => contains(x, z, radius))
+}
+
+export function placeAt(x: number, z: number) {
+  if (outsideAt(x, z, 0)) {
+    if (x < street.west) return 'South passage'
+    return z > street.south ? 'Sundries shop' : 'South street'
+  }
+  if (atHome(x, z)) return 'Home'
+  if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
+  if (inStair(x, z, 0)) {
+    if (isClimbing(x, z)) return 'Stairwell'
+    if (x <= nextFlight.end) return z > hall[1] ? 'Laundry' : 'Second floor'
+    if (elevation(x, z) > 0) return z < hall[0] ? 'Family flat' : 'First floor'
+  }
+  if (x > 1.7 && z < 0 && z > -6) return 'Noodle workshop'
+  return 'Kwong Ming Street'
+}

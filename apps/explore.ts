@@ -1,8 +1,7 @@
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
-import { openAt } from '../world/kowloon/kwong-ming/workshop/plan'
-import { elevation } from '../world/kowloon/kwong-ming/workshop/stair-plan'
+import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { controls } from './controls'
 import { weather } from './weather'
@@ -25,6 +24,7 @@ export function explore(
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
   const goal = story ? errand() : () => {}
   const input = controls(canvas)
+  const label = document.querySelector('h1')!
   const girl = mei(),
     pos = girl.model.position
   pos.set(-0.19, 0.006, 4.15)
@@ -50,8 +50,7 @@ export function explore(
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
     const { direction, yaw, pitch } = input(dt)
-    const floor = elevation(pos.x, pos.z)
-    const climbing = floor > 0 && floor < 2.88
+    const climbing = isClimbing(pos.x, pos.z)
     const step = direction.multiplyScalar(dt * (climbing ? 1.04 : 1.82))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
@@ -63,7 +62,9 @@ export function explore(
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
-    goal(pos.x, pos.z)
+    const place = placeAt(pos.x, pos.z)
+    if (label.textContent !== place) label.textContent = place
+    goal(pos.x, pos.z, atHome(pos.x, pos.z))
     updateLeaks(dt, updateWeather(time))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
@@ -75,6 +76,7 @@ export function explore(
     const cameraFloor = elevation(camera.position.x, camera.position.z)
     const slope = (cameraFloor - pos.y) * 0.74
     camera.position.y = Math.min(
+      ceilingAt(camera.position.x, camera.position.z) - 0.12,
       cameraFloor + 2.33,
       pos.y + 1.33 + distance * pitch + close * 0.82 + slope,
     )
