@@ -5,7 +5,7 @@ const get = id => document.getElementById(id)
 const names = {
   alley: 'Kwong Ming Street', passage: 'North passage', road: 'Tung Tau Tsuen Road',
   home: 'Red-door home', bedside: 'Bed and storage', conversion: 'Enlarged flat',
-  flat: 'First-floor flat', barber: 'Barber shop', workshop: 'Noodle workshop',
+  flat: 'First-floor flat', barber: 'Hair salon', workshop: 'Noodle workshop',
   outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
   laundry: 'Laundry', flight: 'South facade', threshold: 'Home threshold',
   neighbours: 'Neighbouring homes', washroom: 'Washroom', rooftop: 'Rooftop',

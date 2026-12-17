@@ -38,6 +38,16 @@ export function chair(group: T.Group, x: number, z: number, leather: T.Material)
 
   function pad(at: XYZ, size: XYZ, radius: number, angle = 0) {
     const mesh = new T.Mesh(new RoundedBoxGeometry(...size, 3, radius), leather)
+    if (size[1] > .5) {
+      const p = mesh.geometry.getAttribute('position')
+      for (let i = 0; i < p.count; i++) {
+        const side = p.getZ(i) / (size[2] / 2)
+        const rise = p.getY(i) / size[1]
+        p.setX(i, p.getX(i) - .052 * side * side)
+        p.setZ(i, p.getZ(i) * (1 - .36 * rise * rise))
+      }
+      mesh.geometry.computeVertexNormals()
+    }
     mesh.position.set(...at)
     mesh.rotation.z = angle
     g.add(mesh)

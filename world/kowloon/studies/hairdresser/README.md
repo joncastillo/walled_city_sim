@@ -2,6 +2,8 @@
 
 [Greg Girard, Hairdresser, Kowloon Walled City, 1989](https://timigi.com/Stuff/Archive/kowloon/IMAGES/Walled_City037b.jpg), reproduced in [this archive](https://timigi.com/Stuff/Archive/kowloon/kowloon.html). Reference only. The photograph shows a long mirror, red seating, open shelves, a hood dryer, bottles and space for the hairdresser behind a customer. It does not establish the address, dimensions or outside entrance.
 
+The customer wears rollers. The tray on the counter and striped towel over a chair adapt the tools and textiles in the photo. The shop served women. Its clientele beyond the photo is unknown.
+
 The warm painted walls and lighter tile base follow the photograph. Tile size, floor finish and wear are inferred.
 
 The game places this movable study beside the stair. Use ?salon=off to omit the shop. The open entrance and name are illustrative. Do not add a gate or door without evidence for this shop.

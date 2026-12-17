@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { layout } from './layout'
+import { styling } from './styling'
 import { dryer, station } from './fittings'
 import { chair, chairLeather } from './chair'
 
@@ -35,6 +36,7 @@ export function hairdresser() {
   rod(g, [-1.84, 2.12, -0.73], [-1.84, 2.12, 1.4], 0.024, glow('#fff2c4', 2))
   station(g)
   dryer(g)
+  styling(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
   return g
