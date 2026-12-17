@@ -59,6 +59,10 @@ try {
       }
     }
     const {household,pitch} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
+    for (const x of [-12.81,-12.94]) {
+      if(openAt(x,-.7,.21,2.88) || !openAt(x,-1.19,.21,2.88))
+        throw Error('First floor stair corner clearance')
+    }
     for (let level=0;level<5;level++) {
       y=2.88+level*pitch
       for (const bay of level<2 ? [0,1] : level===2 ? [0,2] : [0,1,2]) {
