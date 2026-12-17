@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/surfaces'
+import { waterRuns } from './end-runs'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 
 export function leaks(scene: T.Scene) {
@@ -54,7 +55,8 @@ export function leaks(scene: T.Scene) {
     })
   }
   // One worn coupling near the stair approach.
-  source(-(1.27 - 2 * 0.227), 2.85 - 1.28 * 0.064, -12 + couplingAt(7), 5)
+  const joint = waterRuns[2]
+  source(joint.x, joint.y - 1.28 * joint.radius, -12 + couplingAt(7), 5)
   function seep(side: number, z: number) {
     const x = side * 1.496
     const mark = new T.Mesh(new T.PlaneGeometry(0.39, 2.62), damp)

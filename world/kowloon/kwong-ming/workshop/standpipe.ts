@@ -39,6 +39,9 @@ export function standpipe(shell: T.Group, z: number) {
     if (i !== 1) wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840')
   }
+  // Hoses pass through their own sleeve, separate from the overhead pipes.
+  rod(g,[-1.27,2.85,-1.13],[-1.27,3.22,-1.13],.071,'#37443b',14)
+  rod(g,[-1.27,3.116,-1.13],[-1.27,3.184,-1.13],.104,iron,14)
   const colors = ['#374b46','#925042','#a59872','#405c64','#343432']
   for (let i=0;i<15;i++) {
     const x = -.87 - rng()*.73

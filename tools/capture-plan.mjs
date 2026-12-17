@@ -13,6 +13,7 @@ const rules = [
   [/\/workshop\/washstand\.ts$/, ['sink']],
   [/^materials\/patches\.ts$/, ['grit','passage']],
   [/\/workshop\/threshold-wear\.ts$/, ['barber','noodles']],
+  [/\/workshop\/end-runs\.ts$/, ['northFeed','southFeed']],
   [/\/workshop\/wiring\.ts$/, ['alley','boards']],
   [/\/hairdresser\/sweep\.ts$/, ['sweep']],
   [/\/upper\/sealed-door\.ts$/, ['sealedInside','sealedHall']],

@@ -43,6 +43,8 @@ export const starts = {
   herbs: { x: gate.x + 9.165, z: gate.z - .48, yaw: Math.PI },
   traffic: { x:gate.x-6, z:gate.z-12.2, yaw:2.1, pitch:-.05 },
   road: { x: gate.x - 3.5, z: gate.z - 11.57, yaw: -2.63, pitch: -.17 },
+  northFeed: { x:.15,z:-10.79,yaw:.37,pitch:-.74 },
+  southFeed: { x:.04,z:6.44,yaw:2.8,pitch:-.67 },
   northSky: { x: 0, z: -14.6, yaw: .16, pitch: -1.07 },
   sink: { x:.2,z:4.36,yaw:-1.3,pitch:.24 },
   grit: { x:-.35,z:-1.85,yaw:-.81,pitch:.72 },

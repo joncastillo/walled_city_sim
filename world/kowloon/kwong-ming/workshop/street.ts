@@ -5,7 +5,7 @@ import { pavingSteps } from './paving-steps'
 import { noodleFront } from './noodle-front'
 import { overhangs } from './overhangs'
 import { roomServices } from './services'
-import { pipeReturns } from './end-runs'
+import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { painted } from './painted'
 import { servicePassage } from './postman'
@@ -97,13 +97,11 @@ export function street(scene: T.Scene, low: boolean) {
         feeds(shell, side, at, meter.position.x)
       }
     }
-    if (side<0) for (let i = 0; i < 3; i++) {
-      const radius = 0.04 + 0.012 * (i % 3)
-      const finish = [rust, iron, '#78776a'][i % 3]
+    if (side<0) for(const [i,{x,y,radius,finish}] of waterRuns.entries()){
       const p = pipe(20, radius, finish)
-      p.position.set(side * (.814 - i * .197), 2.85 + 0.16 * (i % 2), -12)
+      p.position.set(x,y,-12)
       hangPipe(p, radius, 3.31)
-      pipeReturns(shell, p.position, radius, finish)
+      pipeReturns(shell,i)
       shell.add(p)
     }
   }

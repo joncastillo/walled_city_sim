@@ -88,3 +88,7 @@ Water access varied. [Kowloon Citywalk](https://kowlooncitywalk.hk/en/story/life
 Shared toilets beside the west meter bank and in the 2/F, 4/F and 5/F corridors are inferred. The provisions shop has a separate private pan.
 
 Move the storefront, threshold and collision boundary together. Keep posts thin and use the depth behind them. The 0.53 m extension is a design choice, not a measured dimension.
+
+[1970s utility records](https://liber-research.com/kowloon_walled_city_archives_studies/) describe buried power cables, borrowed meters and open drains. [1989 rooftop photo](https://rucforsk.ruc.dk/ws/portalfiles/portal/44197570/MAS_Context_Issue19_TRACE.pdf#page=31) shows aerials. No pole location is established here.
+
+Inferred routes in end-runs.ts carry shop water, a lift line and a separate capped branch. Wall drops represent drains. Keep them separate from supply. These are visible runs only. Preview /?start=northFeed and /?start=southFeed.

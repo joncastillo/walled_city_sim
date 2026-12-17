@@ -11,6 +11,7 @@ import { stall } from './stall'
 import { noticeAt, points, northStalls } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
+import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
 
 export function approach(shell: T.Group, scene: T.Scene) {
@@ -21,6 +22,7 @@ export function approach(shell: T.Group, scene: T.Scene) {
   const rust = aged('#7a563d')
   const shutter = worn('shutter', 70)
   const concrete = dampConcrete()
+  const pipeRadii:number[]=[]
   const glass = glow('#f1ca8a', 0.55)
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i]
@@ -48,7 +50,9 @@ export function approach(shell: T.Group, scene: T.Scene) {
     for (let k = 0; k < 9; k++) {
       const x = -1.004 + .116 * (k%5) + .026*Math.floor(k/5)
       const h = 1.973 + .027*(k%3) + .178*Math.floor(k/5)
-      const radius = .017 + r() * .029
+      const sample = .017 + r() * .029
+      if(i===1) pipeRadii.push(sample)
+      const radius=pipeRadii[k]
       const metal = k % 3 ? steel : rust
       let start = 0
       let firstJoint = -0.52
@@ -68,15 +72,30 @@ export function approach(shell: T.Group, scene: T.Scene) {
           radius, metal)
         }
       }
-      rod(g, [x, h, start], [x, h, -length], radius, metal)
-      for (let z = firstJoint; z > -length; z -= 2.34)
+      const end=i===points.length-1 ? -length+.32+k*.115 : -length
+      if(i===points.length-1){
+        wire(g,[[x,h,end],[x,h,end-.054],[x-.043,h,end-.096],[-half-.035,h,end-.096]],radius,metal)
+        rod(g,[-half,h,end-.096],[-half+.05,h,end-.096],radius*1.24,steel,12)
+      }
+      rod(g, [x, h, start], [x, h, end], radius, metal)
+      for (let z = firstJoint; z > end+.086; z -= 2.34)
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
     for(let j=0;j<7;j++) {
       const x=-.91+j*.058, y=2.32+.034*(j%3)
       const route: [number,number,number][] = []
       for (let k=0;k<=12;k++)
-        route.push([x+.022*Math.sin(k*2.6),y-(k%2)*(.044+.018*j),-length*k/12])
+        route.push([x+(k===12 ? 0 : .022*Math.sin(k*2.6)),y-(k%2)*(.044+.018*j),-length*k/12])
+      if(i===1){
+        const dz=northBox-a.z
+        const offset=(a.x-b.x)*dz/length
+        route.unshift([-.762+j*.063-offset,2.634,dz],[x,2.30,.30])
+      }
+      if(i===points.length-1){
+        const end=-length+.19+.084*j
+        route.pop()
+        route.push([x,y,end],[x-.07,y,end-.059],[-half-.03,y,end-.073])
+      }
       wire(g,route,.009+.002*(j%3),j%2?'#352b23':'#1e2120')
     }
     for (const side of [-1, 1]) {

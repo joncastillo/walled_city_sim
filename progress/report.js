@@ -19,6 +19,8 @@ const names = {
   booths: 'Bar seating',
   firstHall: 'First floor corridor',
   panFlat: 'Private wash corner',
+  northFeed: 'North junction',
+  southFeed: 'Standpipe junction',
   slider: 'Noodle shop gate',
   joined: 'Joined flat on 3/F',
   stock: 'Shopkeeper counter',

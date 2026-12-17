@@ -3,46 +3,67 @@ import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { laneEnd, laneStart } from './map'
 
-const junctions = [[laneStart, 1], [laneEnd, -1]]
-const slab = 3.18
+export const waterRuns = [
+  {x:-.814,y:2.85,radius:.04,finish:'#6a3f2b'},
+  {x:-.617,y:3.01,radius:.052,finish:'#353b35'},
+  {x:-.42,y:2.85,radius:.064,finish:'#78776a'},
+]
 
-export function pipeReturns(g: T.Group, position: T.Vector3, radius: number, color: string) {
-  const { x, y } = position
-  const sleeve = aged('#635345')
-  for (const [z, sign] of junctions) {
-    const bend = z + sign * 0.19
-    wire(g, [[x, y, z], [x, y, z + sign * 0.09], [x, y + 0.03, z + sign * 0.16],
-      [x, y + 0.1, bend], [x, slab + 0.035, bend]], radius, aged(color))
-    rod(g, [x, y, z - sign * 0.022], [x, y, z + sign * 0.04], radius * 1.2, sleeve, 14)
-    rod(g, [x, slab - 0.035, bend], [x, slab + 0.01, bend], radius * 1.4, sleeve, 14)
+export function pipeReturns(g:T.Group,i:number) {
+  const {x,y,radius,finish}=waterRuns[i]
+  const collar=aged('#705840'), metal=aged(finish)
+  const z=laneEnd-.18-.31*i
+  wire(g,[[x,y,laneEnd],[x,y,z+.11],[x-.05,y,z+.03],[x-.16,y,z],[-1.55,y,z]],radius,metal)
+  rod(g,[-1.507,y,z],[-1.41,y,z],radius*1.38,collar,14)
+  rod(g,[x,y,laneEnd+.04],[x,y,laneEnd-.02],radius*1.21,collar,14)
+
+  if(i===2){
+    rod(g,[x,y,laneStart-.06],[x,y,laneStart+.05],radius*1.23,collar,16)
+    rod(g,[x,y,laneStart+.05],[x,y,laneStart+.079],radius*1.1,metal,6)
+  } else {
+    const bend=laneStart+.29+.3*i
+    wire(g,[[x,y,laneStart],[x,y,bend-.08],[x,y+.024,bend-.023],
+      [x,y+.09,bend],[x,3.23,bend]],radius,metal)
+    rod(g,[x,3.14,bend],[x,3.19,bend],radius*1.45,collar,16)
+  }
+
+  if(i!==1) return
+  // A separate lift line climbs beside the blank strip between windows.
+  const at=-10.48
+  rod(g,[x,y,at-.06],[x,y,at+.06],.078,collar,14)
+  wire(g,[[x,y,at],[x,3.12,at],[-.723,3.29,at],[-.768,3.55,at]],.036,metal)
+  rod(g,[-.768,3.55,at],[-.768,8.94,at],.036,metal,14)
+  for(const height of [3.73,6.45,8.94]){
+    rod(g,[-.768,height,at],[-.93,height,at],.022,metal,10)
+    rod(g,[-.768,height-.042,at],[-.768,height+.042,at],.047,collar,12)
+    rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
   }
 }
 
-export const trunkX = .79
-export const trunkY = 2.7
+export const trunkX=.79
+export const trunkY=2.7
+export const northBox=laneEnd-.44
+export const southBox=laneStart+.44
 
-export function cableEnds(g: T.Group, supports: number[]) {
-  const steel = aged('#665e4d')
-  const jacket = aged('#3c423c')
-  for (const side of [-1]) {
-    const x = side * trunkX
-    rod(g, [x, trunkY, laneEnd - 0.44], [x, trunkY, laneStart + 0.44], 0.033, jacket)
-    for (let z = laneEnd + 0.65; z < laneStart; z += 1.7) {
-      rod(g, [x, trunkY, z - 0.024], [x, trunkY, z + 0.024], 0.042, steel)
-      rod(g, [x, trunkY, z], [x, 3.32, z], 0.009, steel, 6)
-    }
-    for (const [z, sign] of junctions) {
-      const end = z + sign * 0.44
-      const near = side * .66
-      const inner = supports[supports.length-1]
-      rod(g, [inner, 2.642, end], [near, 2.642, end], 0.039, jacket)
-      wire(g, [[near, 2.642, end], [side * .73, 2.65, end], [x, trunkY, end],
-        [x, 2.87, end], [x, slab + 0.02, end]], 0.034, jacket)
-      for (const bx of [inner, near]) {
-        box(g, [bx, 2.65, end], [0.224, 0.148, 0.165], steel)
-        box(g, [bx, 2.574, end], [0.198, 0.014, 0.14], jacket)
-        rod(g, [bx, 2.72, end], [bx, slab + 0.01, end], 0.013, steel, 8)
-      }
-    }
+export function cableEnds(g:T.Group) {
+  const steel=aged('#665e4d'), jacket=aged('#3c423c')
+  const x=-trunkX
+  rod(g,[x,trunkY,northBox],[x,trunkY,southBox],.033,jacket)
+  for(let z=laneEnd+2.35;z<laneStart;z+=1.7){
+    rod(g,[x,trunkY,z-.024],[x,trunkY,z+.024],.042,steel)
+    rod(g,[x,trunkY,z],[x,3.32,z],.009,steel,6)
   }
+  for(const z of [northBox,southBox]){
+    box(g,[-.568,2.644,z],[.554,.167,.174],steel)
+    box(g,[-.568,2.555,z],[.53,.015,.155],jacket)
+    for(const dx of [-.786,-.352])
+      rod(g,[dx,2.548,z],[dx,2.564,z],.013,steel,8)
+  }
+  rod(g,[-1.53,3.13,laneEnd+.24],[-.34,3.13,laneEnd+.24],.024,steel)
+  for(const run of waterRuns)
+    rod(g,[run.x,run.y,laneEnd+.24],[run.x,3.13,laneEnd+.24],.011,steel)
+  rod(g,[-1.54,2.66,northBox],[-.83,2.66,northBox],.043,jacket)
+  box(g,[-1.464,2.66,northBox],[.105,.263,.253],steel)
+  wire(g,[[x,2.72,southBox],[x,2.848,southBox],[x,3.23,southBox]],.037,jacket)
+  rod(g,[x,3.136,southBox],[x,3.2,southBox],.064,steel,12)
 }
