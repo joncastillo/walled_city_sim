@@ -23,6 +23,7 @@ const rules = [
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],
   [/\/(street|frontages|neon|salon-tubes|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
+  [/^materials\/wet\.ts$|\/workshop\/lighting\.ts$/, ['alley']],
   [/\/kowloon\/navigation\.ts$/, []],
 ]
 
