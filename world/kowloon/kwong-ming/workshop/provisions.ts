@@ -67,7 +67,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
       if(rows>2 && row===2 && seed!==1){
-        dryGoods(g,y+.02,seed)
+        dryGoods(g,y+.039/2,seed)
         continue
       }
       if(row===rows-1 && (seed%2 || yaw<0)){
