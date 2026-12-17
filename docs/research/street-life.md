@@ -1,0 +1,28 @@
+# Street life: evidence and limits
+
+- Greg Girard, "Kowloon Walled City - Tung Tau Tsuen Road facade", 1987
+  (printed 2015), M+ collection: people, shops and uneven signage on the
+  northern edge. M+ identifies dentists, shops and other ordinary services
+  alongside the city's reputation for brothels.
+  https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/
+- M+ describes the same image's shop display as stocked with household
+  essentials. Its article distinguishes children's everyday life from the
+  city's sensational reputation.
+  https://www.mplus.org.hk/en/magazine/exploring-kowloon-walled-city-photographic-journey/
+- M+ describes an old Kowloon City photograph with dentists' and doctors'
+  signs, food hawkers and pedestrians. Its web caption does not give a date
+  or identify a specific clinic or street.
+  https://www.mplus.org.hk/en/events/chinese-characters-on-the-streets-writing-as-visual-culture/
+- For historical context, a 1955 police memorandum, reproduced in City of
+  Darkness and discussed by Columbia Journal of Asia, lists brothels among
+  premises in the city. This is an official claim from 1955, not evidence
+  for a particular establishment in the late 1980s.
+  https://journals.library.columbia.edu/index.php/cja/article/download/12511/6439/35889
+- Suenn Ho's 1989-1992 research footage records shopkeepers and street-level
+  food manufacture; the M+ archive provides context beyond still photos.
+  https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/
+
+None of these sources places a dentist, brothel or specific stall on Kwong
+Ming. Treat any such placement as fictional until an address is verified
+against a dated plan or original testimony. Avoid inferring activity from a
+sign or transferring 1955 conditions to the later period.

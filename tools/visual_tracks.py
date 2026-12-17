@@ -1,5 +1,6 @@
 """Scope two independent edit processes and serialize only their main checkout work."""
 from contextlib import closing, contextmanager
+from pathlib import Path
 import re
 import sqlite3
 import subprocess
@@ -24,6 +25,7 @@ def main_checkout(state):
 def launch():
     children = [subprocess.Popen([sys.executable, sys.argv[0], "--continuous", "--" + name])
                 for name in ("surfaces", "layout")]
+    children.append(subprocess.Popen([sys.executable, str(Path(__file__).with_name("research.py")), "--continuous"]))
     results = [worker.wait() for worker in children]
     return max(results)
 
