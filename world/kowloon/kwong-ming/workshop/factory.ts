@@ -1,21 +1,22 @@
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
-import { worn } from '../../../../materials/surfaces'
 import { fixtures } from './plan'
 import { factoryStock } from './factory-stock'
+import { flourFinishes } from './flour'
 
 export function factory(group: T.Group, scene: T.Scene) {
   const tile = wallFinish('tile', 99, '#b9b9a5', .23),
     wood = '#846043',
     metal = '#424843'
-  box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], worn('paving', 5))
+  const flour = flourFinishes()
+  box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], flour.floor)
   box(group, [5.58, 1.5, -3], [0.16, 3, 4.65], tile)
   for (const z of [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
   box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)
-  for (const [a, b, c, d] of fixtures.slice(0, 3)) {
+  for (const [i, [a, b, c, d]] of fixtures.slice(0, 3).entries()) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
-    const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], '#b09a73')
+    const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], flour.bench)
     if (a === fixtures[1][0]) {
       top.material = prepSurface()
       const uv = top.geometry.getAttribute('uv')
@@ -23,12 +24,14 @@ export function factory(group: T.Group, scene: T.Scene) {
         if (i < 8 || i >= 12) uv.setXY(i, 0.001, 0.999)
       }
     }
+    if (i === 0)
+      box(group, [(a + b) / 2, 0.923, d - 0.036], [b - a - 0.05, 0.057, 0.042], flour.cast)
     for (const x of [a + 0.06, b - 0.06])
       for (const z of [c + 0.06, d - 0.06]) box(group, [x, 0.4, z], [0.086, 0.8, 0.086], metal)
   }
-  roller(group, metal)
+  roller(group, flour.cast, flour.steel)
   factoryStock(group, wood, metal)
-  workbench(group, wood)
+  workbench(group, flour.bench)
   box(group, [3.6, 2.24, -4.4], [1.48, 0.1, 0.23], metal)
   box(group, [3.6, 2.17, -4.4], [1.45, 0.04, 0.165], glow('#fff2c9', 3))
   light(scene, [3.49, 1.99, -3.96], '#ffcd88', 6, 4.7)
@@ -85,22 +88,25 @@ function prepSurface() {
   return new T.MeshLambertMaterial({ map: texture })
 }
 
-function roller(group: T.Group, metal: string) {
-  const steel = '#9b9f91'
+function roller(group: T.Group, cast: T.Material, steel: T.Material) {
   const iron = '#353732'
-  box(group, [3.26, 0.944, -4.89], [1.03, 0.065, 0.7], iron)
+  box(group, [3.26, 0.968, -4.91], [1.07, 0.115, 0.66], cast)
   for (const x of [2.84, 3.68]) {
-    box(group, [x, 1.18, -4.89], [0.12, 0.48, 0.59], metal)
+    box(group, [x, 1.235, -4.91], [0.145, 0.46, 0.59], cast)
+    const rib = box(group, [x, 1.315, -4.98], [0.094, 0.24, 0.39], cast)
+    rib.rotation.x = 0.24
     for (const y of [1.19, 1.37]) {
-      box(group, [x, y, -4.75], [0.15, 0.16, 0.17], iron)
+      box(group, [x, y, -4.75], [0.17, 0.159, 0.179], cast)
       rod(group, [x - 0.09, y, -4.75], [x + 0.09, y, -4.75], 0.063, steel, 16)
       for (const z of [-4.81, -4.69]) {
         rod(group, [x - 0.086, y + 0.05, z], [x + 0.086, y + 0.05, z], 0.014, iron, 6)
       }
     }
   }
-  rod(group, [2.9, 1.37, -4.75], [3.62, 1.37, -4.75], 0.084, steel, 20)
-  rod(group, [2.9, 1.19, -4.75], [3.62, 1.19, -4.75], 0.084, '#696e66', 20)
+  rod(group, [2.9, 1.37, -4.75], [3.62, 1.37, -4.75], 0.084, steel, 24)
+  rod(group, [2.9, 1.19, -4.75], [3.62, 1.19, -4.75], 0.084, steel, 24)
+  rod(group, [2.86, 1.48, -4.79], [3.65, 1.48, -4.79], 0.026, cast, 12)
+  feedHopper(group, cast, steel)
   rod(group, [3.73, 1.37, -4.75], [3.91, 1.37, -4.75], 0.037, iron)
   const wheel = new T.Mesh(new T.TorusGeometry(0.146, 0.016, 8, 24), paint(iron))
   wheel.position.set(3.88, 1.37, -4.75)
@@ -130,8 +136,37 @@ function roller(group: T.Group, metal: string) {
   }
 }
 
-function workbench(group: T.Group, wood: string) {
-  box(group, [4.99, 0.929, -3.95], [0.55, 0.04, 0.62], wood)
+function feedHopper(group: T.Group, cast: T.Material, steel: T.Material) {
+  const upper: T.Vector3Tuple[] = [[2.83, 1.68, -4.85], [3.69, 1.68, -4.85],
+    [3.69, 1.85, -5.22], [2.83, 1.85, -5.22]]
+  const lower: T.Vector3Tuple[] = [[2.94, 1.43, -4.88], [3.58, 1.43, -4.88],
+    [3.58, 1.48, -5.02], [2.94, 1.48, -5.02]]
+  const points: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    points.push(...upper[i], ...upper[j], ...lower[i], ...lower[j])
+    uv.push(0, 1, 1, 1, 0, 0, 1, 0)
+    const a = i * 4
+    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+    rod(group, upper[i], upper[j], 0.011, cast)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  const sheet = steel.clone()
+  sheet.side = T.DoubleSide
+  group.add(new T.Mesh(geometry, sheet))
+  box(group, [3.26, 1.444, -4.958], [0.66, 0.042, 0.146], cast)
+  for (const x of [2.93, 3.59])
+    rod(group, [x, 1.40, -5.15], [x, 1.66, -5.15], 0.031, cast)
+}
+
+function workbench(group: T.Group, bench: T.Material) {
+  box(group, [4.99, 0.929, -3.95], [0.55, 0.04, 0.62], bench)
   box(group, [4.99, 0.929, -1.96], [0.49, 0.037, 0.37], '#767567')
   const bowl = new T.Mesh(
     new T.LatheGeometry(
@@ -152,20 +187,10 @@ function workbench(group: T.Group, wood: string) {
   bowl.position.set(5.1, 0.911, -2.71)
   group.add(bowl)
   const r = random(252)
-  for (let i = 0; i < 32; i++) {
-    const x = 4.89 + (r() - 0.5) * 0.27
-    const z = -3.95 + (r() - 0.5) * 0.24
-    const radius = 0.008 + r() ** 2 * 0.047
-    const dust = new T.Mesh(new T.CircleGeometry(radius, 7), paint(i % 4 ? '#c5b695' : '#d1c6a8'))
-    dust.rotation.x = -Math.PI / 2
-    dust.scale.y = 0.32 + r() * 0.55
-    dust.position.set(x, 0.9495 + i * 0.00002, z)
-    group.add(dust)
-  }
-  for (let i = 0; i < 38; i++) {
-    const x = 3.32 + i * 0.034 + r() * 0.045
-    const z = -1.23 + (r() - 0.5) * 0.27
-    const y = 0.926 + r() * 0.035
+  for (let i = 0; i < 50; i++) {
+    const x = 3.46 + Math.floor(i / 17) * 0.31 + (r() - 0.5) * 0.29
+    const z = -1.25 + (r() - 0.5) * 0.27
+    const y = 0.945 + r() * 0.065
     wire(
       group,
       [

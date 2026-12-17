@@ -45,6 +45,12 @@ export const photos = [
     source: 'https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard',
   },
   {
+    view: 'workshop', title: 'Flour on the office equipment', credit: 'Greg Girard', year: 'Undated',
+    note: 'Flour settled on the phones, abacus and ledgers. This view does not identify the roller model.',
+    src: guardian('c37b4b1d7d1a96c3059e740630274b63632c263b/0_0_3800_2485/master/3800'),
+    source: gallery,
+  },
+  {
     view: 'workshop', title: 'Family noodle factory', credit: 'Greg Girard', year: 'Undated',
     note: 'The roller, sacks and workbench guide the layout of the workshop.',
     src: guardian('1573356bcb4c7fda0b6f556dd77987e14973846f/0_0_5600_3674/master/5600'),
@@ -75,7 +81,7 @@ export const photos = [
     source: gallery,
   },
   {
-    title: 'Children on the roof', credit: 'Greg Girard', year: '1989',
+    view: 'rooftop', title: 'Children on the roof', credit: 'Greg Girard', year: '1989',
     note: 'A reference for play space, aerials and the rooftop skyline.',
     src: guardian('98b563767af291ffeaa926add6ad4f787694421f/0_0_5906_3940/master/5906'),
     source: gallery,
