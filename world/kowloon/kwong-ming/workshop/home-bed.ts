@@ -87,6 +87,50 @@ function foldedBlanket() {
   return new T.Mesh(surface, fabric)
 }
 
+function hangingBag(x: number, y: number, z: number, index: number) {
+  // Depth below the shelf as a fraction of the drop, then half-width in metres.
+  const profile = [
+    [0, 0], [.025, .014], [.15, .03], [.32, .058], [.47, .083],
+    [.59, .102], [.67, .112], [.72, .101], [.77, .119], [.86, .124],
+    [.93, .112], [.966, .119], [.985, .077], [1, 0],
+  ]
+  const sides = 24
+  const bag = new T.SphereGeometry(1, sides, profile.length - 1)
+  const points = bag.attributes.position
+  const colors = new T.BufferAttribute(new Float32Array(points.count * 3), 3)
+  const phase = index * 2.37
+  const lean = [.032, -.018, .021][index]
+  const width = [1.12, .88, .97][index]
+  const drop = 2.045 - y + .244
+  for (const [row, [t, radius]] of profile.entries()) {
+    for (let col = 0; col <= sides; col++) {
+      const j = row * (sides + 1) + col
+      const a = Math.PI * 2 * (col % sides) / sides
+      const twist = a + phase + .48 * t + .13 * Math.sin(8 * t + phase)
+      const pleat = Math.sin(5 * twist) + .64 * Math.cos(8 * twist + 3 * t)
+      const gather = Math.max(0, 1 - t ** 3)
+      const tuck = (row === 7 ? .15 : row === 10 ? .09 : 0) * Math.sin(2 * a + phase)
+      const r = radius * (1 + .21 * gather * pleat + .074 * Math.cos(4 * a + phase) - tuck)
+      const sag = radius * (.18 * Math.sin(a + phase) + .09 * Math.cos(3 * a - 5 * t))
+      points.setXYZ(j,
+        x - r * Math.cos(a) * .94,
+        2.045 - drop * t + sag,
+        z + lean * (t - .25) + r * width * Math.sin(a))
+      const shade = radius ? 1 + .24 * gather * Math.min(0, pleat) : 1
+      const crease = (row === 7 ? .78 : row === 10 ? .87 : 1) - tuck
+      colors.setXYZ(j, shade * crease, shade * crease, shade * crease)
+    }
+  }
+  bag.setAttribute('color', colors)
+  bag.computeVertexNormals()
+  const plastic = new T.MeshStandardMaterial({
+    color: ['#edbb58', '#483737', '#c35359'][index],
+    roughness: [.39, .48, .31][index],
+    vertexColors: true,
+  })
+  return new T.Mesh(bag, plastic)
+}
+
 // Girard family photograph. Heights and the occluded foot are estimates.
 export function homeBed(g: T.Group) {
   const [left, right, foot, head] = furnishings[0]
@@ -204,17 +248,7 @@ export function homeBed(g: T.Group) {
   for (const [i, dz] of [-.21, .032, .239].entries()) {
     const z = rack + dz, x = i === 1 ? .318 : .237
     const y = 1.51 + i * .094
-    const plastic = new T.MeshStandardMaterial({ color: ['#cc9c48', '#483737', '#ac5051'][i], roughness: .38 })
-    wire(bed, [[x - .07, y + .145, z], [x, 2.045, z], [x + .078, y + .145, z]], .012, plastic)
-    const bag = new T.SphereGeometry(1, 18, 10)
-    const points = bag.attributes.position
-    for (let j = 0; j < points.count; j++) {
-      const v = new T.Vector3().fromBufferAttribute(points, j)
-      const scale = 1 - .49 * v.y + .096 * Math.sin(8 * Math.atan2(v.x, v.z) + v.y)
-      points.setXYZ(j, x + .124 * scale * v.x, y + .244 * v.y, z + .104 * scale * v.z)
-    }
-    bag.computeVertexNormals()
-    bed.add(new T.Mesh(bag, plastic))
+    bed.add(hangingBag(x, y, z, i))
   }
   batch(bed)
   bed.position.set(left + half, 0, foot)
