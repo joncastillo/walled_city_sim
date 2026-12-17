@@ -24,6 +24,7 @@ const rules = [
   [/\/upper\/lips\.ts$/, ['lips']],
   [/\/hairdresser\/gate\.ts$/, ['transom','barber']],
   [/\/tung-tau-tsuen\/shops\/open-shop\.ts$/, ['bicycles','grocer','clinic','herbs']],
+  [/\/workshop\/noodle-front\.ts$/, ['workshop','streetWC']],
   [/\/workshop\/provisions\.ts$/, ['provisions']],
   [/\/workshop\/shop-washroom\.ts$/, ['shopWash']],
   [/\/workshop\/electrical\.ts$/, ['meters']],

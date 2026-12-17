@@ -1,9 +1,8 @@
 import { sharedToilet } from './shared-toilet'
-import { shopReveals } from './shop-reveals'
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
-import { fixtures, projections } from './plan'
+import { fixtures, projections, toiletFront, toiletZ } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from './provisions'
 import { gate } from '../../studies/hairdresser/gate'
@@ -20,8 +19,11 @@ import { barredDoor, rollerShutter } from './metalwork'
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   thresholdWear(g,salon.enabled && !salon.closed)
   if (salon.enabled) {
-    const study = hairdresser()
-    gate(study,salon.closed)
+    const study = hairdresser(salon.advance)
+    const shutterFrame=new T.Group()
+    shutterFrame.position.x=salon.advance
+    gate(shutterFrame,salon.closed)
+    study.add(shutterFrame)
     study.position.set(salon.x, 0, salon.z)
     g.add(study)
   } else {
@@ -37,19 +39,21 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],
-    [-1, -5.2, -2.1, patched],
-    [-1, northEdge + wallDepth, -5.2, crateWall],
+    [-1, northEdge + wallDepth, -6, crateWall],
     [1, 2.43, 4.4, washed],
-    [1, 4.4, 4.66, stained],
-    [1,6.66,southEdge-wallDepth,stained],
+    [1,4.4,southEdge-wallDepth,stained],
     [1, -7, -4, wall],
     [1, northEdge + wallDepth, -7, patched],
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 
-  sharedToilet(g,washed,1.5,0,5.66,'#695143')
-  box(g,[1.6,2.975,5.66],[.2,.85,2],stained)
-  shopReveals(g)
+  const wc=new T.Group()
+  wc.rotation.y=Math.PI
+  wc.position.set(-toiletFront,.016,toiletZ)
+  sharedToilet(wc,washed,0,0,0,'#695143')
+  g.add(wc)
+  box(g,[-1.04,2.983,-5],[.14,.834,2],stained)
+  box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
   const meters=new T.Group()
   meters.position.x=.53
   meterBank(meters)

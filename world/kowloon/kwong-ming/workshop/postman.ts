@@ -106,7 +106,7 @@ export function servicePassage(g:T.Group,scene:T.Scene) {
     for(const z of [-9.85+r()*.42,-7.55+r()*.31])
       rod(g,[x,y,z],[x,y,z+.066],.047,rust)
     for(const z of [-10.69,-6.98])
-      rod(g,[x,y,z],[-1.27+(i%3)*.227,2.85+.16*((i%3)%2),z],.032,steel)
+      rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel)
   }
   for(let i=0;i<9;i++){
     const y=2.47+r()*.097, x=-.8+r()*.36

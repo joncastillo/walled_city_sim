@@ -25,8 +25,8 @@ export function roomServices(g: T.Group) {
     route(points, 0.019, galvanized)
   }
 
-  supply([-1.27,2.85,1.472],[6.689,2.85,1.472],[6.689,.81,1.472])
-  supply([-1.27, 2.85, 3.69], [1.449, 2.85, 3.69], [1.449, 0.81, 3.69])
+  supply([-.814,2.85,1.472],[6.689,2.85,1.472],[6.689,.81,1.472])
+  supply([-.814, 2.85, 3.69], [1.449, 2.85, 3.69], [1.449, 0.81, 3.69])
   for (const [side, z] of [
     [1, -3.99],
     [-1, 1.24],
@@ -41,7 +41,7 @@ export function roomServices(g: T.Group) {
       [x, y, z],
       [x, side > 0 ? 3 : 2.12, z],
     ])
-    supply([-1.27, 2.85, z + 0.13], [side > 0 ? 5.54 : -1.82, 2.85, z + 0.13])
+    supply([-.814, 2.85, z + 0.13], [side > 0 ? 5.54 : -1.82, 2.85, z + 0.13])
   }
 
   // The shared riser follows the stair wall above the handrail.
@@ -50,7 +50,7 @@ export function roomServices(g: T.Group) {
   for (const water of [true, false]) {
     const z = water ? -0.19 : -0.26
     const lift = water ? 0 : -0.073
-    const start: XYZ = water ? [-1.27, 2.85, z] : [-trunkX, trunkY, z]
+    const start: XYZ = water ? [-.814, 2.85, z] : [-trunkX, trunkY, z]
     const points: XYZ[] = [
       start,
       [-1.78, 2.54 + lift, z],

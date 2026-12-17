@@ -6,7 +6,7 @@ import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 import { daylight } from '../world/kowloon/daylight'
 
 export function weather(scene: T.Scene, low: boolean) {
-  const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x,salon.z) : null
+  const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
   const exterior = daylight(scene, low)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const amount = document.querySelector<HTMLInputElement>('#amount')!

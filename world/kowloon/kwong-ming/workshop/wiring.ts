@@ -20,8 +20,8 @@ export function feeds(g: T.Group, side: number, z: number, x: number) {
   const bracket = 8 - span * Math.round((8 - z) / span)
   for (const delta of [-0.012, 0.012]) {
     const line: XYZ[] = [[x - side * 0.014, 2.23, z], [x, 2.36, z + delta],
-      [x, 2.62, z + delta], [side * 1.25, 2.642, bracket + delta]]
-    if(side>0) line.push([-1.25,2.642,bracket+delta])
+      [x, 2.62, z + delta], [side * .66, 2.642, bracket + delta]]
+    if(side>0) line.push([-.66,2.642,bracket+delta])
     wire(g,line,.012)
   }
 }
@@ -29,7 +29,7 @@ export function feeds(g: T.Group, side: number, z: number, x: number) {
 export function wiring(g: T.Group, r: () => number) {
   const steel = aged('#56594e')
   const jackets = ['#2e2c20', '#201e1a', '#3e3029', '#1b2625', '#716956']
-  const supports = [-1.25, -.79, -1.02, -.56]
+  const supports = [-.66, -.49, -.58, -.38]
   cableEnds(g, supports)
   for (let j = 0; j <= 8; j++) {
     const z = 8 - j * span
@@ -41,8 +41,8 @@ export function wiring(g: T.Group, r: () => number) {
   }
   // Only the noodle sign and fixture branches cross to the opposite wall.
   wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[.91,2.395,-1.95]],.014)
-  for(const z of [5.02,-6.96])
-    wire(g,[[-1.25,2.642,z],[.03,2.61,z],[z>0?.34:.38,2.61,z]],.012)
+  for(const z of [5.02])
+    wire(g,[[-.66,2.642,z],[.03,2.61,z],[z>0?.34:.38,2.61,z]],.012)
   for (let i = 0; i < 17; i++) {
     const x = supports[i % 4] + (Math.floor(i / 4) - 2) * 0.032
     const sag = .025 + r() * .025

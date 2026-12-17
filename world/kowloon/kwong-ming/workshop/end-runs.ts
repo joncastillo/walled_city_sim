@@ -18,7 +18,7 @@ export function pipeReturns(g: T.Group, position: T.Vector3, radius: number, col
   }
 }
 
-export const trunkX = 1.43
+export const trunkX = .79
 export const trunkY = 2.7
 
 export function cableEnds(g: T.Group, supports: number[]) {
@@ -33,10 +33,10 @@ export function cableEnds(g: T.Group, supports: number[]) {
     }
     for (const [z, sign] of junctions) {
       const end = z + sign * 0.44
-      const near = side * 1.25
-      const inner = supports.find(x => Math.sign(x) === side && Math.abs(x) < 1)!
+      const near = side * .66
+      const inner = supports[supports.length-1]
       rod(g, [inner, 2.642, end], [near, 2.642, end], 0.039, jacket)
-      wire(g, [[near, 2.642, end], [side * 1.37, 2.65, end], [x, trunkY, end],
+      wire(g, [[near, 2.642, end], [side * .73, 2.65, end], [x, trunkY, end],
         [x, 2.87, end], [x, slab + 0.02, end]], 0.034, jacket)
       for (const bx of [inner, near]) {
         box(g, [bx, 2.65, end], [0.224, 0.148, 0.165], steel)

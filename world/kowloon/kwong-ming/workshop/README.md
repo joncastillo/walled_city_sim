@@ -12,7 +12,7 @@ A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Ts
 
 Reference only. Rights remain with the respective owners. Only the named historical photographs were used from the mixed gallery, excluding its synthetic images. No photographs ship in the build.
 
-The 4 x 4.65 m room approximates the reported area. Its proportions, passage width, signs, neighbouring facades and connections are invented. Coloured spill, grime and props are art direction. Compare from the workshop threshold and down the alley at eye level. Preserve the compact scale when adjusting lighting.
+The 4 x 4.65 m work area behind the window approximates the reported area. Its proportions, passage width, signs, neighbouring facades and connections are invented. Coloured spill, grime and props are art direction. Compare from the workshop threshold and down the alley at eye level. Preserve the compact scale when adjusting lighting.
 
 Mei, her home, the wall opening and her errand are fictional. The door near the junction does not identify a historical residence.
 
@@ -85,4 +85,6 @@ Water access varied. [Kowloon Citywalk](https://kowlooncitywalk.hk/en/story/life
 
 [Greg Girard, undated office photograph](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) shows two phones, ledgers, abacus and kettle. Desk position, wall and ceiling dust are inferred. Preview /?start=accounts.
 
-Shared toilets off the south approach and 2/F and 3/F corridors are inferred. The provisions shop has a separate private pan.
+Shared toilets beside the west meter bank and in the 2/F and 3/F corridors are inferred. The provisions shop has a separate private pan.
+
+Move the storefront, threshold and collision boundary together. Keep posts thin and use the depth behind them. The 0.53 m extension is a design choice, not a measured dimension.

@@ -37,7 +37,7 @@ export function thresholdWear(g:T.Group, salonOpen:boolean) {
     const patch=new T.Mesh(new T.PlaneGeometry(flour?2.91:1.61,flour?1.48:.94),
       new T.MeshLambertMaterial({map,transparent:true,depthWrite:false}))
     patch.rotation.x=-Math.PI/2
-    patch.position.set(flour?2.19:-1.53,.005,flour?-3:2.99)
+    patch.position.set(flour?1.81:-1.08,.016,flour?-3:2.99)
     g.add(patch)
   }
 }

@@ -24,7 +24,7 @@ export const starts = {
   booths: { x:-12.23,z:1.46,y:secondY,yaw:Math.PI/2,pitch:.13 },
   firstHall: { x:-7.97,z:-1.47,y:firstY,yaw:Math.PI/2,pitch:.09 },
   trades: { x:-12.12,z:-1.43,y:secondY,yaw:-1.93 },
-  streetWC: { x:.87,z:5.66,yaw:-Math.PI/2,pitch:.14 },
+  streetWC: { x:-.48,z:-5,yaw:Math.PI/2,pitch:.14 },
   barWC: { x:-8.1,z:-1.08,y:secondY,yaw:-Math.PI/2,pitch:.14 },
   shared: { x:-8.19,z:-1.07,y:homeY,yaw:-Math.PI/2 },
   panFlat: { y:homeY, x:-8.67,z:3.81,yaw:-Math.PI/2,pitch:.86 },

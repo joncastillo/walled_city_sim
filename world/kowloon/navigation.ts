@@ -3,7 +3,7 @@ import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
-import { inAlley } from './kwong-ming/workshop/plan'
+import { inAlley, toiletFront, toiletZ } from './kwong-ming/workshop/plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
@@ -45,10 +45,10 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (level > 0) return (level+1) + ' / F'
   }
   if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft' : "Mei's home"
-  if (x>1.5 && Math.abs(z-5.66)<.91 && y<.1) return 'Common toilet'
+  if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
   if (x>=-7.42 && (Math.abs(y-homeY)<.1 || Math.abs(y-secondY)<.1) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
-  if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
+  if (insideSalon(x, z, 0) && x < -.97) return 'Barber shop'
   if (inStair(x, z, 0, y)) {
     if (isClimbing(x, z)) return 'Stairwell'
     if (x < roof.east && onRoof(y)) return 'Rooftop'
@@ -59,7 +59,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (elevation(x, z) > 0) return 'First floor'
   }
   if (x>5.17 && z>.18 && z<1.66) return 'Shop washroom'
-  if (x > 1.68 && z>.04 && z<2.41) return 'Provisions shop'
+  if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'
   if (x > 1.7 && z < 0 && z > -6) return 'Noodle workshop'
   return 'Kwong Ming Street'
 }

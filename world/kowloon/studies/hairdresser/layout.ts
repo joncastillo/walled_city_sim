@@ -14,10 +14,10 @@ export const layout = {
   entryEnd: 1.54,
 }
 
-export function walkable(x: number, z: number, r: number) {
+export function walkable(x: number, z: number, r: number, advance=0) {
   const l = layout
-  if (x > -0.09 - r && x < 0.58 && z > l.entryStart + r && z < l.entryEnd - r) return true
-  if (x >= -0.09 - r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
+  if (x > advance-0.09-r && x < advance+.58 && z > l.entryStart + r && z < l.entryEnd - r) return true
+  if (x >= advance-0.09-r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
   if (x < -1.33+r && z < -1.54+r) return false
   if (z < l.waitingZ+.22+r && x > l.waiting[0]-.24-r && x < l.waiting[1]+.24+r) return false
   const c = l.cupboard

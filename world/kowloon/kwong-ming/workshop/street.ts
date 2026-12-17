@@ -2,6 +2,7 @@ import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
 import { laneHeight } from './grade'
 import { pavingSteps } from './paving-steps'
+import { noodleFront } from './noodle-front'
 import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
@@ -80,17 +81,19 @@ export function street(scene: T.Scene, low: boolean) {
     if (baked) salonKey(scene)
   }
   for (const side of [-1, 1]) {
-    const runs = side === 1 ? [4.72, 2.34, -4.2, -7.42] : [4.02, 0.15, -5.29, -9.95]
+    const runs = side === 1 ? [4.72, 2.34, -4.38, -7.42] : [4.02, 0.15, -6.08, -9.95]
     for (const z of runs) {
-      box(shell, [side * 1.41, 1.63, z], [0.16, 3.26, 0.18], wall)
+      const shift = [2.34,-4.38,0.15,4.02].includes(z) ? .53 : 0
+      box(shell, [side * (1.41-shift), 1.63, z], [0.16, 3.26, 0.18], wall)
       const drain = riser(3.345, z > 2 ? '#875031' : '#645b49', z)
-      drain.position.set(side * 1.33, -.015, z)
+      drain.position.set(side * (1.33-shift), -.015, z)
       if (side === 1) drain.rotation.y = Math.PI
       shell.add(drain)
-      if (z === -5.29 || z === 4.72 || z === -4.2) {
-        const at = z === 4.72 ? 4.49 : z
+      if (z === -6.08 || z === 4.72 || z === -4.38) {
+        const at = z === 4.72 ? 4.38 : z === -6.08 ? -6.31 : z === -4.38 ? -4.155 : z
         const meter = electrical(shell, side, at)
-        if (side > 0) meter.position.x = z === 4.72 ? .68 : .73
+        if (side > 0) meter.position.x = z === 4.72 ? 1.405 : .87
+        else meter.position.x=-1.405
         feeds(shell, side, at, meter.position.x)
       }
     }
@@ -98,20 +101,13 @@ export function street(scene: T.Scene, low: boolean) {
       const radius = 0.04 + 0.012 * (i % 3)
       const finish = [rust, iron, '#78776a'][i % 3]
       const p = pipe(20, radius, finish)
-      p.position.set(side * (1.27 - i * 0.227), 2.85 + 0.16 * (i % 2), -12)
+      p.position.set(side * (.814 - i * .197), 2.85 + 0.16 * (i % 2), -12)
       hangPipe(p, radius, 3.31)
       pipeReturns(shell, p.position, radius, finish)
       shell.add(p)
     }
   }
-  for (const [a, b] of [
-    [-4, -3.88],
-    [-2.12, 0],
-  ]) {
-    box(shell, [1.6, 1.52, (a + b) / 2], [0.2, 3.04, b - a], tiles)
-  }
-  box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
-  for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
+  noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
   wiring(shell, r)
   roomServices(shell)
@@ -147,9 +143,9 @@ export function street(scene: T.Scene, low: boolean) {
     rod(shell, [x, y+height/2-.089, z], [1.5 * s, y+height/2-.089, z], 0.035, rust)
   }
   const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', 1.96, 0.4, '#ffc36c', '#742318', .19)
-  header.position.set(.766, 2.32, -3)
+  header.position.set(.882, 2.32, -3)
   header.rotation.y = -Math.PI / 2
-  box(shell,[1.13,2.33,-3],[.70,.425,1.634],wall)
+  box(shell,[.928,2.33,-3],[.059,.425,1.99],rust)
   shell.add(header)
   const [a, b, c, d] = fixtures[3]
   const crateWidth = b - a

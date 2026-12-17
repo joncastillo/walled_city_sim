@@ -11,36 +11,41 @@ import { dryer, station } from './fittings'
 import { salonFinishes } from './indirect'
 import { chair, chairLeather, nickel } from './chair'
 
-export function hairdresser() {
+export function hairdresser(advance=0) {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
   const wall = wallFinish('paint', 41, '#d6b878', .52),
     tile = tiles(depth, .91),
     steel = aged('#78634a')
   const span = width + 0.44
+  const length = depth+advance
   box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], tiles(depth, span, true))
-  box(g, [-depth / 2, ceiling + 0.095, 0], [depth, 0.19, span], wall)
-  box(g, [-0.084, (3.4 + ceiling + 0.19) / 2, 0], [0.168, 3.4 - ceiling - 0.19, span], wall)
+  box(g, [(advance-depth)/2, ceiling + 0.095, 0], [length, 0.19, span], wall)
+  box(g, [advance-0.084, (3.33 + ceiling + 0.19) / 2, 0], [0.168, 3.33 - ceiling - 0.19, span], wall)
   box(g, [-depth - 0.08, ceiling / 2, 0], [0.16, ceiling, span], wall)
   for (const s of [-1, 1]) {
     const z = s * (width / 2 + 0.11)
-    box(g, [-depth / 2, 0.455, z], [depth, 0.91, 0.22], tile)
-    box(g, [-depth / 2, (ceiling + 0.91) / 2, z], [depth, ceiling - 0.91, 0.22], wall)
+    box(g, [(advance-depth)/2, 0.455, z], [length, 0.91, 0.22], tile)
+    box(g, [(advance-depth)/2, (ceiling + 0.91) / 2, z], [length, ceiling - 0.91, 0.22], wall)
   }
+  const facade=new T.Group()
+  facade.position.x=advance
+  g.add(facade)
+  if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],tiles(advance,width,true))
   const half = width / 2
   const frontWidth = half + entryStart
-  const front = box(g, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, frontWidth], tiles(frontWidth, .9))
+  const front = box(facade, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, frontWidth], tiles(frontWidth, .9))
   const uvs = front.geometry.getAttribute('uv')
   const normals = front.geometry.getAttribute('normal')
   for (let i = 0; i < uvs.count; i++) {
     if (normals.getX(i) === 0 && normals.getZ(i) !== 0) uvs.setX(i, uvs.getX(i) * .09 / frontWidth)
   }
-  box(g, [-0.045, 0.929, (entryStart - half) / 2], [0.142, 0.058, half + entryStart], steel)
+  box(facade, [-0.045, 0.929, (entryStart - half) / 2], [0.142, 0.058, half + entryStart], steel)
   const pier = (half + entryEnd) / 2
-  box(g, [-0.045, .455, pier], [.09, .91, half - entryEnd], tiles(half - entryEnd, .91))
-  box(g, [-0.045, (ceiling + .91) / 2, pier], [.09, ceiling - .91, half - entryEnd], wall)
-  for (const z of [entryStart, entryEnd]) box(g, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
-  box(g, [0, 2.27, 0], [0.159, 0.06, width], steel)
+  box(facade, [-0.045, .455, pier], [.09, .91, half - entryEnd], tiles(half - entryEnd, .91))
+  box(facade, [-0.045, (ceiling + .91) / 2, pier], [.09, ceiling - .91, half - entryEnd], wall)
+  for (const z of [entryStart, entryEnd]) box(facade, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
+  box(facade, [0, 2.27, 0], [0.159, 0.06, width], steel)
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)
   box(g, [-depth + 0.055, 1.43, 0], [0.01, 0.986, 3.16], '#68726c')
   box(g, [-1.84, 2.365, .335], [.085, .055, 2.19], steel)
