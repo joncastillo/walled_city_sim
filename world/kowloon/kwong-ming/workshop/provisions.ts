@@ -1,12 +1,12 @@
+import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box,rod,glow,random } from '../../../../engine/objects'
 import { stockLabels } from './stock'
-import { scan } from '../../../../materials/scans'
 import { aged } from '../../../../materials/oxidation'
 import { windowMesh } from './mesh'
 
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
-  const wood = new T.MeshStandardMaterial({...scan('wood_table_001'),roughness:.86})
+  const wood = reclaimed(2)
   const printed = stockLabels()
   const frame = aged('#526758')
   box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
@@ -26,7 +26,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   rod(g,[2.44,1,.084],[2.44,1,.164],.029,frame)
   rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,glow('#ffdda1',2))
   box(g,[3.62,.421,2.073],[1.23,.842,.563],wood)
-  box(g,[3.62,.865,2.073],[1.314,.046,.623],'#998164')
+  box(g,[3.62,.865,2.073],[1.314,.046,.623],reclaimed(3))
   const rng=random(63)
   const labels=['#973525','#caa058','#51706a','#c2ae94']
   for(const z of [.16,2.26]) box(g,[4.81,1.09,z],[.53,2.18,.056],wood)

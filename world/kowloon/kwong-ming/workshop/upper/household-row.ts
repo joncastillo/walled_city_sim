@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import { business } from './business'
 import * as T from 'three'
 import { box, rod, glow } from '../../../../../engine/objects'
@@ -28,7 +29,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material) {
     for (const bay of [0,1]) {
       const {x,door,bed,desk,side}=household(i,bay)
       const face = hall[1]+partition/2
-      const wood = (i+bay)%3 ? '#68513d' : '#3a6258'
+      const wood = reclaimed((i+bay)%4)
       for (const s of [-1,1]) {
         const a = x+s*roomWidth/2, b = door+s*halfDoor
         box(g,[(a+b)/2,y+1.2,face],[Math.abs(a-b),2.4,partition],plaster)

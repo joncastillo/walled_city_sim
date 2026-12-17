@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
@@ -8,7 +9,7 @@ import { squatPan, washBucket } from '../washroom'
 
 export function business(g: T.Group, level: number, bay: number) {
   const { x,y,door } = household(level,bay)
-  const wood = '#714730'
+  const wood = reclaimed(1)
   const iron = aged('#51685d')
   if (!level) {
     for (const h of [.18,.78,1.38]) {

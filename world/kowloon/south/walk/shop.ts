@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
 import { telephone, dispenser } from './counter'
@@ -47,7 +48,7 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   const depth = shop.back - face
   const width = shop.east - shop.west
   const frame = '#574036'
-  const wood = '#795538'
+  const wood = reclaimed(3)
   const front = (a: number, b: number, base: number, height: number) =>
     box(g, [(a + b) / 2, base + height / 2, face + 0.11], [b - a, height, 0.22], wall)
   front(shop.west, shop.doorLeft, 0, 2.3)

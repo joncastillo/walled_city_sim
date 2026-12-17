@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import { family } from './family'
 import { dining } from './dining'
 import * as T from 'three'
@@ -6,12 +7,12 @@ import { box, glow, light, rod, type XYZ } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { bed, cabinet, homeY, hamper, secondY, table, washbench, type Footprint } from './plan'
 
-function furnishing(g: T.Group, site: Footprint, floor: number, lift: number, height: number, finish: string) {
+function furnishing(g: T.Group, site: Footprint, floor: number, lift: number, height: number, finish: string | T.Material) {
   const [a, b, c, d] = site
   box(g, [(a + b) / 2, floor + lift + height / 2, (c + d) / 2], [b - a, height, d - c], finish)
 }
 
-function tableLegs(g: T.Group, [a, b, c, d]: Footprint, y: number, height: number, finish: string) {
+function tableLegs(g: T.Group, [a, b, c, d]: Footprint, y: number, height: number, finish: string | T.Material) {
   for (const x of [a + 0.055, b - 0.055])
     for (const z of [c + 0.055, d - 0.055])
       box(g, [x, y + height / 2, z], [0.055, height, 0.055], finish)
@@ -35,7 +36,7 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   family(g, y)
   box(g, [-10.145, y + 0.49, -5.61], [0.92, 0.87, 0.045], edge)
 
-  furnishing(g, cabinet, y, 0, .82, '#5a4233')
+  furnishing(g, cabinet, y, 0, .82, reclaimed(3))
   for (const z of [-4.48, -3.83]) {
     box(g, [-8.46, y + .428, z], [0.035, .694, 0.61], '#7c6047')
     box(g, [-8.484, y + .428, z], [0.012, .574, 0.46], '#69503e')

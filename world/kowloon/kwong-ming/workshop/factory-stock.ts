@@ -49,7 +49,7 @@ function sack(parent: T.Group, position: XYZ, size: XYZ, tilt: XYZ, seed: number
   )
 }
 
-export function factoryStock(group: T.Group, wood: string, metal: string) {
+export function factoryStock(group: T.Group, wood: T.Material, metal: string) {
   sack(group, [5.12, 0.33, -2.5], [0.26, 0.41, 0.26], [0.06, -0.2, -0.14], 4)
   sack(group, [4.86, 0.32, -2.91], [0.24, 0.37, 0.24], [-0.22, 0.6, 0.18], 5)
   sack(group, [5.18, 0.29, -1.91], [0.21, 0.36, 0.22], [0.14, -0.28, 0.03], 2)

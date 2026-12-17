@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
@@ -8,7 +9,7 @@ import { flourFinishes } from './flour'
 
 export function factory(group: T.Group, scene: T.Scene) {
   const tile = wallFinish('tile', 99, '#b9b9a5', .23),
-    wood = '#846043',
+    wood = reclaimed(2),
     metal = '#424843'
   const flour = flourFinishes()
   box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], flour.floor)

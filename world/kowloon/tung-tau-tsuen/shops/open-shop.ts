@@ -1,6 +1,6 @@
+import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
-import { scan } from '../../../../materials/scans'
 import { bicycle } from '../../../../components/street/bicycle'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -8,7 +8,7 @@ export function openShop(parent: T.Group, x: number, bay: number) {
   const g = new T.Group()
   parent.add(g)
   g.position.x = x
-  const wood = new T.MeshStandardMaterial({...scan('wood_table_001'),color:'#ad8060',roughness:.78})
+  const wood = reclaimed(2)
   const brass = '#bd9858'
   const clinic = bay === 6
   box(g,[0,-.042,1.9],[2.89,.084,3.8],wallFinish('cement',23,'#868078'))
@@ -50,10 +50,10 @@ export function openShop(parent: T.Group, x: number, bay: number) {
       box(g,[-1.07,.86+i*.032,1.31+r()*.12],[.32,.03,.238],i%3?'#cbbb99':'#526961')
   }
   if (clinic || bay===7) {
-    box(g,[0,1.04,3.545],[2.7,2.08,.34],'#493220')
+    box(g,[0,1.04,3.545],[2.7,2.08,.34],wood)
     for(let i=0;i<8;i++) for(let j=0;j<7;j++){
       const u=(i-3.5)*.33, v=.32+j*.26
-      box(g,[u,v,3.351],[.319,.248,.06],r()<.32?'#744d33':'#875a39')
+      box(g,[u,v,3.351],[.319,.248,.06],reclaimed((i+3*j)%4))
       box(g,[u,v+.052,3.316],[.148,.057,.012],'#d6c59f')
       rod(g,[u,v-.04,3.324],[u,v-.04,3.281],.026,brass)
     }

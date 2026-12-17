@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, paint } from '../../../../../engine/objects'
@@ -44,12 +45,12 @@ export function family(g: T.Group, floor: number) {
   wire(g,[[-9.17,y+1.06,-5.195],[-9.02,y+1.259,-5.195],[-8.87,y+1.06,-5.195]],.005,'#655745')
   rod(g,[-9.02,y+1.108,-5.14],[-9.02,y+1.153,-5.14],.049,'#799591',16)
   rod(g,[-8.99,y+1.133,-5.14],[-8.83,y+1.153,-5.14],.012,'#799591')
-  const wood = '#67442e'
+  const wood = reclaimed(1)
   for (const z of [-3.38,-2.32]) box(g,[-8.1,y+.96,z],[.46,1.92,.036],wood)
   for (const h of [.05,.33,.61,.89,1.91])
     box(g,[-8.1,y+h,-2.85],[.447,.037,1.018],wood)
   for (const z of [-3.1,-2.59]) for (const h of [.18,.46]) {
-    box(g,[-8.305,y+h,z],[.052,.24,.493],'#895939')
+    box(g,[-8.305,y+h,z],[.052,.24,.493],reclaimed(2))
     rod(g,[-8.34,y+h,z-.06],[-8.34,y+h,z+.06],.014,'#c3ae81')
   }
   rod(g,[-8.17,y+1.81,-3.38],[-8.17,y+1.81,-2.32],.014,wood)

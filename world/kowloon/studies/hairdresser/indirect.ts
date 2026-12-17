@@ -27,11 +27,7 @@ export function salonFinishes(room: T.Group, vinyl: T.Material, nickel: T.Materi
       mat.envMap = probe
       mat.envMapIntensity = m === nickel ? 1.45 : .52
       if (m === nickel) mat.color.set('#d4d1c8')
-      if (m.name === 'salon oak') {
-        Object.assign(mat,scan('wood_table_001'))
-        mat.color.set('#b0856c')
-        mat.roughness=.82
-      }
+      if (m.name === 'reclaimed timber') mat.envMapIntensity=.15
       if (m === vinyl) {
         Object.assign(mat,scan('brown_leather',m.map))
         mat.normalScale.set(.39,.39)

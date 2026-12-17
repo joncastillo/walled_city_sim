@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../../engine/objects'
@@ -9,7 +10,7 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   washroom(parent,scene)
   const [a,b,c,d] = counter
   const x = (a+b)/2, z = (c+d)/2
-  const wood = '#765033'
+  const wood = reclaimed(1)
   const steel = aged('#857e6d')
   const g = new T.Group()
   parent.add(g)

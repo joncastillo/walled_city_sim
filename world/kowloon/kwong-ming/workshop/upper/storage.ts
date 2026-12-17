@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -57,7 +58,7 @@ function storedQuilt(g: T.Group, y: number) {
 
 export function storage(g: T.Group, floor: number) {
   const y = floor + 2.0
-  box(g,[-10.38,y,-4.54],[.59,.035,1.91],'#674d34')
+  box(g,[-10.38,y,-4.54],[.59,.035,1.91],reclaimed())
   storedQuilt(g, y + 0.02)
   for (const z of [-5.21, -3.74]) {
     box(g, [-10.39, y + 0.17, z], [0.49, 0.3, 0.284], '#a68150')

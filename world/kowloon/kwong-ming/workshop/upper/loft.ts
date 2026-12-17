@@ -1,3 +1,4 @@
+import { reclaimed } from '../../../../../materials/reclaimed'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 import { box,light,rod,random } from '../../../../../engine/objects'
@@ -33,7 +34,7 @@ export function loft(g:T.Group,scene:T.Scene,slab:T.Material) {
     const z=bottom+.13+i*.22
     rod(g,[right+.02,loftY-.12,z],[right-.12,loftY-.14-rng()*.071,z+.017],.006,'#6c412c')
   }
-  const wood='#755437'
+  const wood=reclaimed(1)
   for (const x of [a+.077,right-.077]) {
     const rail=box(g,[x,homeY+h/2,(bottom+top)/2],[.058,Math.hypot(h,top-bottom),.061],wood)
     rail.rotation.x=Math.atan2(top-bottom,h)
@@ -43,9 +44,9 @@ export function loft(g:T.Group,scene:T.Scene,slab:T.Material) {
     const t=i/10
     box(g,[(a+right)/2,homeY+t*h-.016,bottom+t*(top-bottom)],[.62,.036,.09],i%3?wood:'#957459')
   }
-  box(g,[-11.071,loftY+.858,-5.1],[.365,1.716,1.04],'#61402d')
+  box(g,[-11.071,loftY+.858,-5.1],[.365,1.716,1.04],reclaimed(3))
   for(const z of [-5.36,-4.84]) {
-    box(g,[-11.26,loftY+.89,z],[.02,1.58,.489],'#805d42')
+    box(g,[-11.26,loftY+.89,z],[.02,1.58,.489],reclaimed(2))
     rod(g,[-11.28,loftY+.81,z],[-11.28,loftY+.98,z],.012,'#aa8847')
   }
   for (const [i,z] of [-5.37,-4.87].entries()) {
