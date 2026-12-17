@@ -6,6 +6,8 @@ import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
 import { passage, shop, skyline as anchor, street, streetFurniture } from './plan'
+import { bicycle } from '../../../../components/street/bicycle'
+import { cycleParking } from './plan'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -169,6 +171,13 @@ function groundBay(g: T.Group, x: number, width: number, z: number, facing: numb
 }
 
 function dressing(g: T.Group, iron: T.Material) {
+  for (const stepThrough of [true, false]) {
+    const bike = bicycle(stepThrough ? '#43695c' : '#342e29', stepThrough)
+    bike.position.set(stepThrough ? cycleParking.west + .95 : cycleParking.east - .95,
+      0, cycleParking.north + (stepThrough ? .36 : .41))
+    bike.rotation.y = stepThrough ? -.08 : Math.PI + .04
+    g.add(bike)
+  }
   const [bench, crates, bins] = streetFurniture
   for (const x of [bench.west + 0.08, bench.east - 0.08]) {
     for (const z of [bench.north + 0.05, bench.south - 0.05])

@@ -6,10 +6,12 @@ export const skyline = { x: street.east + 6.5, z: (street.north + street.south) 
 export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
 export const shop = { west: 14.1, east: 17.5, back: 15.1, doorLeft: 15.06, doorRight: 16.54 }
 export const shopCounter = { west: 16.52, east: 17.38, north: 12.94, south: 14.66 }
+export const cycleParking = { west: 10, east: 13.84, north: 11.17, south: 11.89 }
 export const streetFurniture = [
   { west: 11.2, east: 12.45, north: 5.14, south: 5.66 },
   { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
   { west: 21.4, east: 22.24, north: 5.17, south: 5.83 },
+  cycleParking,
 ]
 
 type Bounds = typeof shopCounter

@@ -9,3 +9,5 @@ Window heights repeat by stack. Sill units are inferred in selected wide bays on
 The distant block reuses the frontage study for scale. Its position beyond the shutters is invented. Street paving uses the credited Poly Haven concrete scan.
 
 The return view above the exit interprets the alternating enclosed and caged bays in Lambot's south facade. The projected heights, window positions, finishes and connection to this passage are inferred. The upper bays are exterior shells.
+
+The parked roadsters near the exit are inferred street dressing, not evidence for a bicycle business. Their footprint is excluded from the walking route.
