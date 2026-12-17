@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { homeWall, washroomPlan } from './home-plan'
 
 export function residentialFront(g: T.Group, left: number, right: number, z: number, west: boolean) {
   const plaster = wallFinish('paint', west ? 34 : 69, west ? '#a6bdb2' : '#d8c496', west ? .38 : .59)
@@ -11,14 +10,6 @@ export function residentialFront(g: T.Group, left: number, right: number, z: num
     box(g, [(a+b)/2, (low+high)/2, z+.085], [b-a, high-low, .17], plaster)
   }
 
-  // The washroom owns its outer wall. Only close the gap above it.
-  if (!west) {
-    const end = washroomPlan.far + homeWall
-    wall(left, end, 3.1, 3.2)
-    for (const x of [left, end])
-      box(g, [x,1.596,z-.009], [.054,3.18,.04], '#806f58')
-    left = end
-  }
   const count = west ? 1 : 2
   const span = (right-left)/count
   for (let i=0; i<count; i++) {

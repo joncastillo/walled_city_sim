@@ -5,7 +5,6 @@ import { road } from './tung-tau-tsuen/shops/plan'
 import { street } from './south/walk/plan'
 
 import { roof } from './kwong-ming/workshop/upper/ascent'
-import { front } from './kwong-ming/workshop/home-plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { skyGaps } from './kwong-ming/workshop/sky-gaps'
 import { rainfall } from '../../components/weather/rain'
@@ -28,7 +27,6 @@ export function daylight(scene: T.Scene, low: boolean) {
   onRoof.position.y = roof.y
   scene.add(onRoof)
   const rooftopRain = rainfall(onRoof, low ? 410 : 1450, roof)
-  const entrance = rainfall(scene, 6, { west: -.66, east: -.02, north: front-.54, south: front-.15 }, true)
   const rain = rainfall(scene, low ? 580 : 1800, { ...street, north: street.north+1.42, south: street.south-1.42 })
   const roadside = rainfall(scene, low ? 920 : 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
@@ -72,7 +70,6 @@ export function daylight(scene: T.Scene, low: boolean) {
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)
     rooftopRain(time, above ? wet : 0)
-    entrance(time, wet)
     const nearLane = Math.abs(pos.x) < 6 && pos.y < 4 && pos.z > -15 && pos.z < 10
     for (const shower of laneRain) shower(time, nearLane ? wet : 0)
     rain(time, !north && pos.x > -5 ? wet : 0)

@@ -3,7 +3,6 @@ import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley } from './kwong-ming/workshop/plan'
-import { front, insideHome } from './kwong-ming/workshop/home-plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
@@ -19,7 +18,7 @@ export function atHome(x: number, z: number) {
   return z < hall[0] - partition && inUpperRoom(x, z, 0)
 }
 
-const routes = [inAlley, insideHome, insideSalon, outsideAt, northAt]
+const routes = [inAlley,  insideSalon, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y?: number) {
   return inStair(x,z,radius,y) || routes.some((contains) => contains(x, z, radius))
@@ -38,7 +37,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (level > 0) return (level+1) + ' / F'
   }
   if (atHome(x, z)) return "Mei's home"
-  if (z > front && insideHome(x, z, 0)) return 'Neighbouring flat'
+  if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (insideSalon(x, z, 0) && x < -1.5) return 'Barber shop'
   if (inStair(x, z, 0, y)) {
     if (isClimbing(x, z)) return 'Stairwell'

@@ -2,7 +2,6 @@ import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { trunkX, trunkY } from './end-runs'
-import { front, back, washroomPlan } from './home-plan'
 import { firstY, secondY, firstCeiling, secondCeiling } from './upper/plan'
 import { salon } from './salon'
 
@@ -24,41 +23,6 @@ export function roomServices(g: T.Group) {
   function supply(...points: XYZ[]) {
     route(points, 0.019, galvanized)
   }
-
-  // Take the home branches off the trunks before their final bends.
-  const wetZ = (washroomPlan.front + washroomPlan.back) / 2
-  supply(
-    [1.27, 2.85, 7.94],
-    [1.5, 2.85, 7.94],
-    [1.5, 2.85, wetZ],
-    [2.31, 2.85, wetZ],
-    [2.31, 2.85, washroomPlan.back - 0.06],
-    [2.31, 0.81, washroomPlan.back - 0.06],
-    [2.31, 0.81, washroomPlan.back + 0.02],
-  )
-  for (const side of [-1, 1]) {
-    box(g, [side * trunkX, trunkY, 7.9], [0.09, 0.12, 0.13], conduit)
-  }
-  route([
-    [-trunkX, trunkY, 7.9],
-    [-trunkX, trunkY, front - 0.13],
-    [-trunkX, 3.06, front - 0.13],
-    [-trunkX, 3.06, back - 0.19],
-  ])
-  for (const z of [front + 1.4, back - 1.44])
-    route([
-      [-trunkX, 3.06, z],
-      [0, 3.06, z],
-      [0, 3.1, z],
-    ])
-  route([
-    [trunkX, trunkY, 8],
-    [trunkX, trunkY, front + 0.29],
-    [trunkX, 3.06, front + 0.29],
-    [2.69, 3.06, front + 0.29],
-    [2.69, 3.06, wetZ],
-    [2.69, 3.1, wetZ],
-  ])
 
   supply([1.27, 2.85, 3.69], [1.449, 2.85, 3.69], [1.449, 0.81, 3.69])
   for (const [side, z] of [

@@ -1,5 +1,4 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
-import { front } from './kwong-ming/workshop/home-plan'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
 import { laneStart } from './kwong-ming/workshop/map'
@@ -22,12 +21,13 @@ export const starts = {
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
   conversion: { x: -10.14, z: -2.91, yaw: Math.PI / 2 },
-  bedside: { x: -.37, z: front + 1.34, yaw: 1.83 },
+  bedside: { x: -9.18, z: -3.24, yaw: .62 },
   neighbours: { x: 2.74, z: laneStart, yaw: Math.PI + .49 },
-  washroom: { x: 1.34, z: front + .72, yaw: -Math.PI / 2 },
-  threshold: { x: .22, z: front + .33, yaw: 0 },
+  washroom: { x: -11.34, z: -3.47, yaw: .2 },
+  threshold: { x: .22, z: 6.49, yaw: Math.PI },
+  water: { x: -1, z: 6.5, yaw: Math.PI + .45 },
   home: { x: middle(flatDoor), z: hall[0] - .73, yaw: 0 },
-  neighbour: { x: 0, z: front + .91, yaw: Math.PI },
+  neighbour: { x: 0, z: laneStart, yaw: Math.PI },
   flat: { x: middle(flatDoor), z: middle(hall), yaw: 0 },
   laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
   landing: { x: -8.3, z: middle(hall), yaw: Math.PI / 2 },

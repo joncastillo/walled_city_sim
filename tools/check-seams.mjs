@@ -12,12 +12,9 @@ try {
   page.on('console', (msg) => {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
-  for (const query of ['', '?home=original']) {
-    await page.goto(server.resolvedUrls.local[0] + query)
-    await page.waitForSelector('canvas[data-seams]', { timeout: 25000 })
-    if ((await page.getAttribute('canvas', 'data-seams')) !== '0')
-      errors.add('Scene has overlapping faces')
-  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.waitForSelector('canvas[data-seams]', { timeout: 45000 })
+  if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
   await page.evaluate(async () => {
     const { openAt, placeAt } = await import('/world/kowloon/navigation.ts')
     function walk(x, z, toX, toZ, destination) {
@@ -30,10 +27,8 @@ try {
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
-    const {front} = await import('/world/kowloon/kwong-ming/workshop/home-plan.ts')
-    walk(0, laneStart, 0, front+.71, 'Neighbouring flat')
-    walk(0, front+.71, 2.55, front+.71, 'Neighbouring flat')
-    if (openAt(2.65, front)) throw Error('Washroom opens into the alley')
+    walk(0, laneStart, 0, 8.32, 'Water standpipe')
+    if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (openAt(-2.2, laneStart) || openAt(-1.7, -12)) throw Error('Removed side lane is open')
     walk(0, laneStart, 10, laneStart, 'South street')
     walk(0, -1.1, -4.265, -1.1, 'Stairwell')
@@ -47,7 +42,7 @@ try {
     walk(-11.7, -2.9, -11.7, -4.65, "Mei's home")
     walk(-18, -1.1, -18, 2, 'Laundry')
     const { elevation, ceilingAt, atHome } = await import('/world/kowloon/navigation.ts')
-    if (atHome(0,front+.71) || !atHome(-9.35,-3)) throw Error('Incorrect delivery address')
+    if (atHome(0,10) || !atHome(-9.35,-3)) throw Error('Incorrect delivery address')
     let y = 2.88, x = -13.7, z = -1.1
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
@@ -103,7 +98,7 @@ try {
     }
   })
   if (errors.size) throw new Error([...errors].join('\n'))
-  console.log('No exposed overlaps detected in either home layout.')
+  console.log('No exposed overlaps detected on the compact map.')
 } finally {
   await browser?.close()
   await server.close()

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { canvasMap, worn } from '../../../../materials/surfaces'
+import { concreteFloor } from '../../../../materials/concrete'
+import { canvasMap } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { parked, railings, road, stalls } from './plan'
@@ -51,13 +52,16 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   contact.position.set(parked.x, 0.004, parked.z)
   g.add(contact)
   const { curb, farCurb, farWalk } = road
-  const slabs = worn('paving', 91)
-  slabs.map!.repeat.set(15, 1.2)
+  const slabs = concreteFloor()
   const metal = aged('#686558')
   const run = 58
   box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], asphalt())
-  box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
-  box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
+  const nearWalk = box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
+  const across = box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
+  for (const walk of [nearWalk,across]) {
+    const uv = walk.geometry.attributes.uv
+    for (let i=0; i<uv.count; i++) uv.setX(i, uv.getX(i)*run/3)
+  }
   for (const z of [curb + 0.078, farCurb - 0.078]) {
     for (let x = -28.6; x < 29; x += 0.64)
       box(g, [x, 0.012, z], [0.631, 0.024, 0.15], x % 2 < 0.5 ? '#807d6b' : '#8b8574')

@@ -62,3 +62,5 @@ The supplied stair photo (481080824) shows a right turn, torn paper and red lett
 The stepped alley photo (482246306) suggests partial cover. The five pairs of overhangs, window positions and building heights are inferred. The upper facades are scenic shells. [Hak Nam](https://www.hak-nam.city/) describes shared stairs and gaps filled by later construction. It places a fishball factory on Kwong Ming and Ho Chi Kam's barber on Tai Chang. Do not identify the fictional salon with his shop.
 
 The chipped steps and drain near the north end borrow from supplied photo 482246306. The three risers and descending grade are inferred. Both ends meet the existing junction elevations. Preview /?start=steps.
+
+[Water Standpipe #2, Ian Lambot, 1991](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) informs the post, taps, cans and hose loops. Fictional south junction placement. Only the identified photograph is used.

@@ -5,6 +5,7 @@ export const fixtures = [
   [2.55, 4.5, -5.31, -4.46],
   [-1.34, -0.89, -6.7, -5.3],
   [1.02, 1.5, 3.1, 3.95],
+  [-1.37, 1.46, 8.63, 9.14],
 ]
 
 export function inAlley(x: number, z: number, r: number) {

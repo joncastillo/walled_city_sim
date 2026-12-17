@@ -1,15 +1,15 @@
 import { residentialFront } from './residential-front'
-import { home } from './home'
+import { standpipe } from './standpipe'
 import * as T from 'three'
 import { box, light, rod } from '../../../../engine/objects'
-import { worn } from '../../../../materials/surfaces'
+import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from './map'
 import { outdoor } from '../../south/walk'
 import { street } from '../../south/walk/plan'
 
 export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
-  const floor = worn('paving', 12)
-  floor.map!.repeat.x = 5
+  const floor = concreteFloor()
+  floor.color.set('#87847e')
   for (const { at, west, east } of crossings) {
     const south = at.z === laneStart
     const sign = south ? 1 : -1
@@ -17,7 +17,10 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     const right = south ? street.west : east
     const left = west
     const mid = (right + left) / 2
-    box(shell, [mid, -0.04, at.z], [right - left, 0.08, 2 * halfWidth], floor)
+    const slab = box(shell, [mid, -0.04, at.z], [right - left, 0.08, 2 * halfWidth], floor)
+    const uv = slab.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, uv.getX(i)*(right-left)/3, uv.getY(i)*2*halfWidth/3)
     if (south) box(shell, [mid, 3.25, at.z], [right - left, 0.14, 2 * halfWidth], wall)
     for (const end of [left, right]) {
       const s = Math.sign(end)
@@ -33,7 +36,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     }
     light(scene, [west / 2, 2.35, at.z], '#ffd9a1', 3, 6)
     if (south) {
-      home(shell, scene)
+      standpipe(shell, scene, far, wall)
       outdoor(shell, scene)
       light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }
