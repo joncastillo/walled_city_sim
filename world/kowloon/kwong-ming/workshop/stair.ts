@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
+import { upper } from '../upper'
 import { center, landing, rise, start, steps, top, tread } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
@@ -30,14 +31,19 @@ export function stair(g: T.Group, scene: T.Scene) {
     rod(g, [-start, 0.84, z - s * 0.124], [-top, height + 0.84, z - s * 0.124], 0.038, handrail)
   }
   box(g, [-(landing + top) / 2, height - 0.1, center], [landing - top, 0.2, 2], concrete)
-  box(g, [-landing - 0.08, 3, center], [0.16, 6, 2], lime)
   box(g, [-(landing + backOfFacade) / 2, 6, center], [landing - backOfFacade, 0.2, 2], lime)
   box(g, [-1.6, 4.32, center], [0.2, 3.35, 2], lime)
-  box(g, [-landing + 0.02, height + 1.07, center], [0.06, 2.14, 1.12], '#423428')
-  for (let i = -5; i <= 5; i++)
-    box(g, [-landing + 0.092, height + 1.07, center + i * 0.099], [0.04, 2.14, 0.021], handrail)
+  const gateZ = center + 0.93
+  for (let i = 0; i < 12; i++)
+    box(g, [-landing + 0.067 + i * 0.099, height + 1.07, gateZ], [0.025, 2.14, 0.024], handrail)
   for (const y of [0.1, 0.92, 1.05, 1.97])
-    box(g, [-landing + 0.094, height + y, center], [0.046, 0.044, 1.1], handrail)
+    box(g, [-landing + 0.6115, height + y, gateZ], [1.13, 0.044, 0.038], handrail)
+  for (const y of [0.25, 1.78])
+    rod(g, [-landing + 0.061, height + y - 0.051, gateZ], [-landing + 0.061, height + y + 0.051, gateZ],
+      0.028, handrail)
+  rod(g, [-landing + 1.1, height + 0.99, gateZ - 0.063],
+    [-landing + 1.1, height + 0.99, gateZ + 0.009], 0.019, handrail)
+  upper(g, scene, -landing, concrete)
   for (const d of [2.7, 5.85]) {
     const y = 2.37 + ((d - start) * rise) / tread
     rod(g, [-d - 0.32, y, center - 0.87], [-d + 0.32, y, center - 0.87], 0.042, glow('#fff1b8', 2))

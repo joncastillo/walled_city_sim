@@ -1,3 +1,12 @@
+import {
+  firstCeiling,
+  firstY,
+  inUpperHall,
+  inUpperRoom,
+  nextFlight,
+  secondCeiling,
+} from '../upper/plan'
+
 export const steps = 16
 export const rise = 0.18
 export const tread = 0.255
@@ -7,11 +16,28 @@ export const landing = top + 1.56
 export const center = -1.1
 
 export function inStair(x: number, z: number, r: number) {
-  return x < -0.95 && x > -landing + r && Math.abs(z - center) < 0.87 - r
+  return x < -0.95 && (inUpperHall(x, z, r) || inUpperRoom(x, z, r))
 }
 
 export function elevation(x: number, z: number) {
   if (!inStair(x, z, 0)) return 0
-  // Smooth the path over the middle of each tread for the follow camera.
-  return rise * Math.min(steps, Math.max(0, (-x - start) / tread + 0.5))
+  if (x > nextFlight.start) return slopeRise((-x - start) / tread, steps, rise)
+  return firstY + slopeRise((nextFlight.start - x) / nextFlight.tread, nextFlight.steps, nextFlight.rise)
+}
+
+function slopeRise(treads: number, count: number, height: number) {
+  return height * Math.min(count, Math.max(0, Math.min(treads * 2, treads + 0.5)))
+}
+
+export function isClimbing(x: number, z: number) {
+  if (!inUpperHall(x, z, 0)) return false
+  return (x < -start && x > -top) || (x < nextFlight.start && x > nextFlight.end)
+}
+
+export function ceilingAt(x: number, z: number) {
+  if (!inStair(x, z, 0)) return Infinity
+  if (x > -1.5) return Infinity
+  if (x >= -1.7) return 2.645
+  if (x > -landing) return 5.9
+  return x > nextFlight.start ? firstCeiling : secondCeiling
 }
