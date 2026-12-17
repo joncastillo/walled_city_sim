@@ -13,15 +13,17 @@ os.chdir(ROOT)
 STATE = ROOT / ".local" / "passes"
 STATE.mkdir(parents=True, exist_ok=True)
 PAUSE = ROOT / ".local" / "PAUSE"
+LANE = "world/kowloon/kwong-ming/workshop/"
+SALON = "world/kowloon/studies/hairdresser/"
 SCOPE = [
-    ("flat", "world/kowloon/kwong-ming/workshop/upper/flat-details.ts"),
-    ("alley", "materials/wet.ts"),
-    ("road", "world/kowloon/tung-tau-tsuen/shops/frontage.ts"),
-    ("passage", "world/kowloon/tung-tau-tsuen/approach/index.ts"),
-    ("outside", "world/kowloon/south/walk/index.ts"),
-    ("shop", "world/kowloon/south/walk/shop.ts"),
-    ("laundry", "world/kowloon/kwong-ming/workshop/upper/rooms.ts"),
-    ("alley", "world/kowloon/kwong-ming/workshop/lighting.ts"),
+    ("alley", LANE + "electrical.ts"),
+    ("barber", SALON + "chair.ts"),
+    ("alley", LANE + "washstand.ts"),
+    ("barber", SALON + "fittings.ts"),
+    ("alley", LANE + "frontages.ts"),
+    ("workshop", LANE + "factory.ts"),
+    ("alley", LANE + "lighting.ts"),
+    ("flat", LANE + "upper/dining.ts"),
 ]
 
 

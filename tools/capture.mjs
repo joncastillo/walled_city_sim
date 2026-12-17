@@ -51,9 +51,15 @@ try {
       await capture('stair', ['KeyQ', 3], ['KeyD', 35], ['KeyW', 16])
     }
   }
-  if (!only) {
+  if (only === 'barber') {
+    await page.goto(url + '?start=alley')
+    await capture('barber', ['', 6], ['KeyW', 23], ['KeyQ', 14])
+  }
+  if (!only || only === 'workshop') {
     await page.goto(url)
     await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
+  }
+  if (!only) {
     await page.goto(url + '?preview=facade')
     await capture('flight', ['', 48])
   }
