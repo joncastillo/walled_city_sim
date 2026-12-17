@@ -42,7 +42,7 @@ try {
   }
   const url = server.resolvedUrls.local[0]
   const only = process.argv[2]
-  for (const name of ['alley', 'road', 'flat', 'conversion', 'passage', 'outside', 'laundry', 'shop']) {
+  for (const name of ['alley', 'road', 'flat', 'home', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop']) {
     if (only && only !== name) continue
     await page.goto(url + '?start=' + name)
     await capture(name, ['', 6])

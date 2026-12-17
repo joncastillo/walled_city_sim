@@ -33,3 +33,11 @@ The projected neon lettering and diamond wire screen are fictional lighting and 
 Service paths are inferred. Water branches serve wet areas. The conduit branches represent lighting and room supplies. The thin line from the flat TV enters the ceiling as a possible aerial lead. Neither the supply to individual households nor the concealed runs are established by the photos.
 
 The green and red enamel gate finishes are inferred. No specific gate colour is documented at these addresses.
+
+## Red-door home
+
+[Family interior, Girard and Lambot](https://landscapestories.net/content/1-archive/2017/026-habitare/projects/02-greg-girard/11-greg-girard.jpg)
+in [Landscape Stories, 2017](https://landscapestories.net/en/archive/2017/habitare/projects/greg-girard).
+The tubular bed, checks, overhead rack, bags, fan, pink walls and red table
+follow this photograph. Its address and date are unverified. The arrangement,
+floor finish and dimensions are inferred. Preview with ?start=home.

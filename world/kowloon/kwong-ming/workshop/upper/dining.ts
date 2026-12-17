@@ -38,7 +38,7 @@ function television(g: T.Group, y: number) {
   box(g, [-7.92, y + 0.61, -4.31], [0.055, 0.115, 0.08], '#cdc5ac')
 }
 
-function bowl(g: T.Group, x: number, y: number, z: number) {
+export function bowl(g: T.Group, x: number, y: number, z: number) {
   const profile = [
     [0, 0],
     [0.033, 0],

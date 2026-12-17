@@ -1,3 +1,4 @@
+import { front } from './kwong-ming/workshop/home-plan'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
 import { laneStart } from './kwong-ming/workshop/map'
@@ -13,6 +14,8 @@ export const starts = {
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
   conversion: { x: -10.14, z: -2.91, yaw: Math.PI / 2 },
+  bedside: { x: -.37, z: front + 1.34, yaw: 1.83 },
+  home: { x: 0, z: front + .91, yaw: Math.PI },
   flat: { x: middle(flatDoor), z: middle(hall), yaw: 0 },
   laundry: { x: middle(laundryDoor), z: middle(hall), yaw: Math.PI },
   landing: { x: -8.3, z: middle(hall), yaw: Math.PI / 2 },
