@@ -56,9 +56,10 @@ export function explore(
   girl.model.add(shadow)
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
-    const { direction, yaw, pitch } = input(dt)
+    const { direction, yaw, pitch, running } = input(dt)
     const climbing = isClimbing(pos.x, pos.z)
-    const step = direction.multiplyScalar(dt * (climbing ? 1.04 : 1.82))
+    const pace = climbing ? 1.04 : 1.82
+    const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z)) pos.z += step.z

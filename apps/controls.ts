@@ -5,7 +5,13 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0) {
   const stick = new T.Vector2()
   let yaw = initialYaw,
     pitch = 0.21
-  window.addEventListener('keydown', (e) => held.add(e.code))
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Delete' || e.code === 'PageDown') {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+      e.preventDefault()
+    }
+    held.add(e.code)
+  })
   window.addEventListener('keyup', (e) => held.delete(e.code))
   window.addEventListener('blur', () => {
     held.clear()
@@ -40,11 +46,12 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0) {
   }
   const pressed = (...keys: string[]) => Number(keys.some((k) => held.has(k)))
   return (dt: number) => {
-    yaw += dt * 1.85 * (pressed('KeyQ') - pressed('KeyE'))
+    yaw += dt * 1.85 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
     const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
     const z = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp')
     const direction = new T.Vector3(x + stick.x, 0, z + stick.y)
     direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
-    return { direction, yaw, pitch }
+    const running = !!pressed('ShiftLeft', 'ShiftRight')
+    return { direction, yaw, pitch, running }
   }
 }

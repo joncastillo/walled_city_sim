@@ -11,7 +11,7 @@ No AI service or model download is required.
 With Node 22 installed, run npm ci and npm run dev. Open the local URL printed by Vite.
 Run npm run build for the production bundle in dist/.
 
-- Walk with WASD or arrows. Drag to look or turn with Q and E. On touchscreens use the left pad and drag elsewhere to look.
+- Walk with WASD or arrows. Hold Shift to run. Drag to look or turn with Q and E (Delete and Page Down also work). On touchscreens use the left pad and drag elsewhere to look.
 - Find the warm yellow sign on the right. Enter the workshop and approach the roller on the left. Tap the action or press Space. Return past the crates and enter the red doorway.
 - Change weather and intensity at the top right. View flyover opens the separate facade study. Drag to orbit, zoom to inspect windows and replay for sound.
 

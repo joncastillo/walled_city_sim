@@ -118,19 +118,22 @@ export function mei() {
     return { s, arm, hip, knee }
   })
   let phase = 0,
+    run = 0,
     weight = 0
   function animate(time: number, dt: number, speed: number) {
     weight = T.MathUtils.damp(weight, Math.min(1, speed), 14, dt)
-    phase += speed * dt * 6
-    body.position.y = 0.62 + 0.026 * Math.abs(Math.sin(phase)) * weight + 0.003 * Math.sin(time * 3)
+    run = T.MathUtils.damp(run, T.MathUtils.smoothstep(speed, 1.85, 3.3), 10, dt)
+    phase += speed * dt * (6 - 2.2 * run)
+    body.rotation.x = -.13 * run
+    body.position.y = 0.62 + (0.026 + .032 * run) * Math.abs(Math.sin(phase)) * weight + 0.003 * Math.sin(time * 3)
     head.rotation.y = 0.1 * Math.sin(time * 1.4)
     eyes.forEach((e) => (e.scale.y = time % 3.6 < 0.106 ? 0.002 : 0.014))
     tails.forEach((t) => (t.rotation.x = 0.27 * Math.cos(phase * 2) * weight))
     for (const { s, arm, hip, knee } of limbs) {
       const stride = s * Math.sin(phase) * weight
-      hip.rotation.x = 0.59 * stride + 0.1 * weight
-      knee.rotation.x = -0.78 * Math.max(0, s * Math.cos(phase)) * weight - 0.06
-      arm.rotation.x = -0.52 * stride + 0.04
+      hip.rotation.x = (0.59 + .2 * run) * stride + 0.1 * weight + .16 * run
+      knee.rotation.x = -(0.78 + .52 * run) * Math.max(0, s * Math.cos(phase)) * weight - 0.06
+      arm.rotation.x = -(0.52 + .24 * run) * stride + 0.04
     }
   }
   return { model, animate }
