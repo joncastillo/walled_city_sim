@@ -1,3 +1,4 @@
+import { feeds, hangPipe, wiring } from './wiring'
 import { neon } from './neon'
 import { electrical } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
@@ -11,7 +12,7 @@ import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { stair } from './stair'
 import * as T from 'three'
-import { batch, box, light, random, rod, wire } from '../../../../engine/objects'
+import { batch, box, light, random, rod } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
@@ -46,11 +47,14 @@ export function street(scene: T.Scene, low: boolean) {
         box(shell, [side * 1.31, 0.5 + j * 0.8, z], [0.1, 0.044, 0.13], aged(iron))
       if (z === -5.23 || z === 5 || z === -4.2) {
         electrical(shell, side, z)
+        feeds(shell, side, z)
       }
     }
     for (let i = 0; i < (side === 1 ? 5 : 3); i++) {
-      const p = pipe(20, 0.04 + 0.012 * (i % 3), [rust, iron, '#78776a'][i % 3])
+      const radius = 0.04 + 0.012 * (i % 3)
+      const p = pipe(20, radius, [rust, iron, '#78776a'][i % 3])
       p.position.set(side * (1.27 - i * 0.227), 2.85 + 0.16 * (i % 2), -12)
+      hangPipe(p, radius, 3.31)
       shell.add(p)
     }
   }
@@ -63,33 +67,7 @@ export function street(scene: T.Scene, low: boolean) {
   box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
   for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
   box(shell, [0, 3.4, (southEdge + northEdge) / 2], [3.3, 0.18, southEdge - northEdge], wall)
-  for (let i = 0; i < 12; i++) {
-    const z = 7.8 - i * 1.7
-    box(shell, [0, 3.14, z], [3.1, 0.2, 0.15], iron)
-    for (let k = 0; k < 4; k++)
-      wire(
-        shell,
-        [
-          [-1.5, 3, z],
-          [-0.81, 2.57 + r() * 0.5, z + r()],
-          [0.5, 2.44 + r() * 0.57, z - 0.5],
-          [1.5, 3, z + r()],
-        ],
-        0.009 + 0.013 * r(),
-      )
-  }
-  for (let i = 0; i < 17; i++) {
-    const x = (r() - 0.5) * 2.6
-    wire(
-      shell,
-      Array.from({ length: 17 }, (_, j) => [
-        x + 0.14 * r(),
-        j % 2 ? 2.35 + r() * 0.42 : 2.93,
-        8 - j * 1.25,
-      ]),
-      0.008 + r() * 0.012,
-    )
-  }
+  wiring(shell, r)
 
   const signs: [number, number, string, string, string][] = [
     [-1, 1.24, '\u6c38\u5b89\u7406\u9aee', '#982719', '#ffdfa0'],
