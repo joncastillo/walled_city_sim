@@ -6,7 +6,8 @@ import { tiles } from './tiles'
 import { layout } from './layout'
 import { styling } from './styling'
 import { dryer, station } from './fittings'
-import { chair, chairLeather } from './chair'
+import { salonFinishes } from './indirect'
+import { chair, chairLeather, nickel } from './chair'
 
 export function hairdresser() {
   const g = new T.Group()
@@ -49,5 +50,6 @@ export function hairdresser() {
   styling(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
+  salonFinishes(g, leather, nickel)
   return g
 }

@@ -15,3 +15,5 @@ The two rows of hairstyle cards are original illustrations standing in for the s
 Chair profiles, stock, tile sizes and hood mechanism are inferred. The photo does not establish whether the hood used steam.
 
 Cushion sections use metres from the pedestal centre at floor level. Run `blender -b --factory-startup -P cushions.py` here and commit cushions.glb. Preview at /?start=salon.
+
+Rebuild the desktop reflection probe from the repo root with `node tools/bake-salon.mjs path/to/blender`. Cycles uses averaged surface colours and a fixed tube. Compare /?start=salon with /?start=salon&bake=off. The mirror stays live.

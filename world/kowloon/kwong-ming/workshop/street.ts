@@ -1,3 +1,4 @@
+import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
 import { laneHeight } from './grade'
 import { pavingSteps } from './paving-steps'
@@ -69,7 +70,11 @@ export function street(scene: T.Scene, low: boolean) {
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
-  if (salon.enabled) light(scene, [-2.87, 1.99, 2.16], '#ffe6bd', 3.85, 3.35)
+  if (salon.enabled) {
+    const baked = !low && new URLSearchParams(location.search).get('bake') !== 'off'
+    light(scene, [-2.87, 1.99, 2.16], '#ffe6bd', baked ? .68 : 3.85, 3.35)
+    if (baked) salonKey(scene)
+  }
   for (const side of [-1, 1]) {
     const runs = side === 1 ? [5, 2.34, -4.2, -7.42] : [4.09, 0.15, -5.23, -9.95]
     for (const z of runs) {
