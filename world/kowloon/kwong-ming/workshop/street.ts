@@ -97,20 +97,28 @@ export function street(scene: T.Scene, low: boolean) {
   header.position.set(1.34, 2.39, -3)
   header.rotation.y = -Math.PI / 2
   shell.add(header)
-  for (const [i, [a, b, c, d]] of fixtures.slice(3, 4).entries()) {
-    for (let j = 0; j <= i + 1; j++) {
-      const color = aged(['#4d6958', '#9e4028', '#675535'][(i + j) % 3])
-      for (let k = 0; k < 4; k++)
-        box(
-          shell,
-          [(a + b) / 2, 0.056 + j * 0.34 + k * 0.077, (c + d) / 2],
-          [b - a, 0.052, d - c],
-          color,
-        )
-      for (let k = 1; k < 8; k++)
-        box(shell, [a + (k * (b - a)) / 8, 0.17 + j * 0.34, d], [0.012, 0.3, 0.02], color)
-      for (const x of [a, b])
-        for (const z of [c, d]) box(shell, [x, 0.17 + j * 0.34, z], [0.044, 0.34, 0.04], color)
+  const [a, b, c, d] = fixtures[3]
+  const crateWidth = b - a
+  const crateLength = d - c
+  const crateX = (a + b) / 2
+  const crateZ = (c + d) / 2
+  const boardThickness = 0.018
+  for (const [level, finish] of [aged('#4d6958'), aged('#9e4028')].entries()) {
+    const base = level * 0.34
+    box(shell, [crateX, base + 0.047, crateZ], [crateWidth - 0.038, 0.022, crateLength - 0.038], finish)
+    for (const x of [a + 0.037, b - 0.037])
+      for (const z of [c + 0.037, d - 0.037])
+        box(shell, [x, base + 0.17, z], [0.04, 0.34, 0.04], finish)
+
+    const rows = level === 0 ? [0.078, 0.151, 0.224, 0.295] : [0.074, 0.144, 0.216, 0.296]
+    for (const [row, center] of rows.entries()) {
+      const height = row === 3 ? 0.064 : 0.05
+      for (const x of [a + boardThickness / 2, b - boardThickness / 2]) {
+        const board = box(shell, [x, base + center, crateZ], [boardThickness, height, crateLength], finish)
+        if (level === 1 && row === 3) board.rotation.x = x > crateX ? 0.011 : -0.007
+      }
+      for (const z of [c + boardThickness / 2, d - boardThickness / 2])
+        box(shell, [crateX, base + center, z], [crateWidth - 0.036, height, boardThickness], finish)
     }
   }
   for (let i = 0; i < 240; i++) {
