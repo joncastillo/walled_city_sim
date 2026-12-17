@@ -54,7 +54,11 @@ export function batch(group: T.Group) {
   })
   group.clear()
   for (const [mat, list] of buckets) {
-    group.add(new T.Mesh(mergeGeometries(list), mat))
+    // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
+    const mixed = list.some(g => !!g.index !== !!list[0].index)
+    const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list
+    group.add(new T.Mesh(mergeGeometries(inputs), mat))
+    if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())
   }
 }
