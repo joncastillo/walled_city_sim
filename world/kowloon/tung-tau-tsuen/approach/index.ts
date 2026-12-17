@@ -7,7 +7,8 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
-import { noticeAt, points } from './plan'
+import { stall } from './stall'
+import { noticeAt, points, northStalls } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { debris } from './debris'
@@ -80,10 +81,15 @@ export function approach(shell: T.Group, scene: T.Scene) {
       wire(g,route,.009+.002*(j%3),j%2?'#352b23':'#1e2120')
     }
     for (const side of [-1, 1]) {
-      const count = Math.ceil(length / (2.1 + r()))
+      const count = i===1 ? 5 : Math.ceil(length / (2.1 + r()))
       const span = length / count
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
+        const shop = i===1 && northStalls.find(s=>s.side===side && s.bay===j)
+        if (shop) {
+          stall(g,scene,shop,span,z,plaster)
+          continue
+        }
         const x = side * half
         box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
         const door = 0.72 + 0.42 * r()
