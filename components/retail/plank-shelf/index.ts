@@ -15,11 +15,13 @@ const prints: Record<Stock, Print[]> = {
   boxes: [['\u{706b}\u{67f4}', 'MATCHES', '#c2402c', '#f3dca4'], ['\u{9eb5}\u{7c89}', 'FLOUR', '#e4d6b4', '#27528a'], ['\u{8336}\u{5305}', 'TEA', '#2e5c3d', '#e8c763'], ['\u{91dd}\u{7dda}', 'THREAD', '#31527f', '#eadfc2']],
   paper: [['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#d995a8', '#7b2a50'], ['\u{885b}\u{751f}\u{7d19}', 'TISSUE', '#8fb9d3', '#24507d'], ['\u{5ec1}\u{7d19}', 'SOFT', '#a99bcb', '#4c357c']],
 }
-const cache = new Map<Print, T.Material>()
+const cache = new Map<string, T.Material>()
 
-function printed(print: Print, repeat: number) {
-  if (!cache.has(print)) {
-    const [name, caption, ground, ink] = print, r = random(name.charCodeAt(0))
+// Wear runs from 0, shelf dust, to 2, rusted and scraped.
+function printed(print: Print, repeat: number, wear = 0) {
+  const key = print[1] + repeat + wear
+  if (!cache.has(key)) {
+    const [name, caption, ground, ink] = print, r = random(name.charCodeAt(0) + wear * 911)
     const map = canvasMap(256, 128, c => {
       c.fillStyle = ground
       c.fillRect(0, 0, 256, 128)
@@ -35,33 +37,45 @@ function printed(print: Print, repeat: number) {
         c.fillStyle = i % 3 ? '#2d1c1026' : '#fff3d426'
         c.fillRect(r() * 256, r() * 128, 1 + r() * 9, 1 + r() * 2)
       }
+      for (let i = 0; i < wear * 26; i++) {
+        const x = r() * 256, y = r() < .6 ? (r() < .5 ? r() * 16 : 128 - r() * 16) : r() * 128, size = 2 + r() * r() * 17
+        c.fillStyle = 'rgba(' + (r() < .7 ? '112,56,22,' : '196,186,166,') + (.25 + r() * .55) + ')'
+        c.beginPath()
+        c.ellipse(x, y, size, size * (.25 + r() * .6), r() * 3, 0, 6.3)
+        c.fill()
+      }
+      c.fillStyle = 'rgba(46,34,20,' + wear * .11 + ')'
+      c.fillRect(0, 0, 256, 128)
     })
     map.repeat.x = repeat
-    cache.set(print, new T.MeshLambertMaterial({ map }))
+    cache.set(key, new T.MeshLambertMaterial({ map }))
   }
-  return cache.get(print)!
+  return cache.get(key)!
 }
 
 // Fill a run of shelf from x = a to b. Goods face +Z and stand on y(x).
 export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: number) => number, z: number, stack: number, seed: number) {
   const r = random(seed * 211 + 17), metal = glossy({ color: '#b3ad98' }, .35)
   const choice = prints[kind]
+  // Turning and wear draw on their own sequence, so the stock keeps its places.
+  const scuff = random(seed * 977 + 3), rims = [metal, glossy({ color: '#8d7a60' }, .2), glossy({ color: '#7a4a2a' }, .12)]
   let x = a, print = Math.floor(r() * choice.length), left = 2 + Math.floor(r() * 4)
   while (x < b) {
     const radius = kind === 'tins' ? .037 : .042
     const wide = kind === 'paper' ? .235 : kind === 'boxes' ? .075 + r() * .05 : radius * 2 + .004
     if (x + wide > b) break
     if (!left--) { print = (print + 1) % choice.length; left = 2 + Math.floor(r() * 5) }
-    const at = x + wide / 2, look = printed(choice[print], kind === 'tins' || kind === 'flat' ? 2 : 1)
+    const at = x + wide / 2, repeat = kind === 'tins' || kind === 'flat' ? 2 : 1
     let h = y(at)
     const levels = Math.max(1, stack - (r() < .22 ? 1 : 0))
     for (let level = 0; level < levels && r() > .03; level++) {
       const nudge = (r() - .5) * .012, turn = (r() - .5) * .16
+      const wear = Math.floor(scuff() ** 1.6 * 3), look = printed(choice[print], repeat, wear)
       if (kind === 'tins' || kind === 'flat') {
         const tall = kind === 'tins' ? .096 : .036
         const body = rod(g, [at + nudge, h, z + nudge], [at + nudge, h + tall, z + nudge], radius, look, 16)
-        body.rotateY(turn * 3)
-        for (const end of [.002, tall - .002]) rod(g, [at + nudge, h + end - .002, z + nudge], [at + nudge, h + end + .0025, z + nudge], radius + .0014, metal, 16)
+        body.rotateY(scuff() * Math.PI * 2)
+        for (const end of [.002, tall - .002]) rod(g, [at + nudge, h + end - .002, z + nudge], [at + nudge, h + end + .0025, z + nudge], radius + .0014, rims[wear], 16)
         h += tall + .001
       } else if (kind === 'boxes') {
         const tall = .035 + r() * .03

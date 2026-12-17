@@ -19,6 +19,13 @@ import { broomRack } from './broom-rack'
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const wood = reclaimed(2)
   const printed = stockLabels()
+  // Some labels have yellowed or rusted.
+  const scuff = random(613), worn = printed.map(label => ['#cbb58f', '#9c7c5c'].map(tone => {
+    const faded = label.clone() as T.MeshLambertMaterial
+    faded.color.multiply(new T.Color(tone))
+    return faded
+  }))
+  const label = (kind: number) => scuff() < .45 ? worn[kind][Math.floor(scuff() * 2)] : printed[kind]
   const mung=pulseBag(printed[2],['#89953f','#798332','#acaa52','#767527'])
   const packages=['carton','packet','mung','packet','jar','can'] as const
   const frame = aged('#526758')
@@ -126,8 +133,8 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
           [1.02,(.14+rng()*.146)/.2,.78])
         if(pack==='mung') mung(g,y+.02,z)
         else if(pack==='packet') good(g,'packet',[-.086,y+.02,z],turn,face,[1,.87+.27*rng(),1])
-        else if(pack==='jar') good(g,'tin',[-.086,y+.02,z],turn,{...face,Trim:lids[i%2]},[.88,h/.2,.88])
-        else if(pack==='can') good(g,'can',[-.09,y+.02,z],turn,face,[1.3,h/.14,1.3])
+        else if(pack==='jar') good(g,'tin',[-.086,y+.02,z],scuff()*Math.PI*2,{Print:label(kind),Trim:lids[i%2]},[.88,h/.2,.88])
+        else if(pack==='can') good(g,'can',[-.09,y+.02,z],scuff()*Math.PI*2,{Print:label(kind)},[1.3,h/.14,1.3])
         else good(g,'carton',[-.086,y+.02,z],turn,face,[1,h/.2,1])
       }
     }

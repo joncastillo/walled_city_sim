@@ -1,3 +1,4 @@
+import { fitTextures } from '../engine/phone-textures'
 import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
@@ -51,6 +52,7 @@ export async function start() {
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
+  fitTextures(scene)
   await warm(scene)
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
