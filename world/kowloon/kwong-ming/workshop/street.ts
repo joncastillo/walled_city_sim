@@ -1,3 +1,4 @@
+import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { stair } from './stair'
@@ -7,6 +8,7 @@ import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
 import { aged } from '../../../../materials/oxidation'
+import { northEdge, southEdge } from './map'
 import { paving } from '../../../../materials/wet'
 import { factory } from './factory'
 import { fixtures } from './plan'
@@ -19,7 +21,7 @@ export function street(scene: T.Scene, low: boolean) {
   const wall = worn('plaster', 45),
     tiles = worn('tile', 21),
     shutter = worn('shutter', 48)
-  paving(scene, low)
+  const floor = paving(scene, low, northEdge, southEdge)
   factory(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
@@ -53,9 +55,9 @@ export function street(scene: T.Scene, low: boolean) {
   ]) {
     box(shell, [1.6, 1.52, (a + b) / 2], [0.2, 3.04, b - a], tiles)
   }
-  box(shell, [1.6, 2.79, -3], [0.2, 1.24, 2.1], wall)
+  box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
   for (const z of [-3.94, -2.06]) box(shell, [1.43, 1.15, z], [0.17, 2.3, 0.12], rust)
-  box(shell, [0, 3.4, -2], [3.3, 0.18, 20], wall)
+  box(shell, [0, 3.4, (southEdge + northEdge) / 2], [3.3, 0.18, southEdge - northEdge], wall)
   for (let i = 0; i < 12; i++) {
     const z = 7.8 - i * 1.7
     box(shell, [0, 3.14, z], [3.1, 0.2, 0.15], iron)
@@ -143,6 +145,7 @@ export function street(scene: T.Scene, low: boolean) {
   light(scene, [-0.88, 1.83, 1.45], '#ff6231', 2.4, 3.8)
   light(scene, [0, 1.6, -11.3], '#ffb669', 4, 4)
   junctions(shell, scene, wall)
+  if (import.meta.env.DEV) checkSeams(shell, floor)
   batch(shell)
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')

@@ -1,3 +1,4 @@
+import { northEdge, southEdge, wallDepth } from './map'
 import * as T from 'three'
 import { box, glow, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -95,14 +96,14 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   washstand(g)
   box(g, [-1.58, 3.04, 2], [0.18, 0.7, 4], wall)
   for (const [side, a, b, finish] of [
-    [-1, 4, 6.8, tiles],
+    [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],
     [-1, -5.2, -2.1, wall],
-    [-1, -10.8, -5.2, tiles],
+    [-1, northEdge + wallDepth, -5.2, tiles],
     [1, 0, 4.4, tiles],
-    [1, 4.4, 6.8, wall],
+    [1, 4.4, southEdge - wallDepth, wall],
     [1, -7, -4, wall],
-    [1, -10.8, -7, tiles],
+    [1, northEdge + wallDepth, -7, tiles],
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
 

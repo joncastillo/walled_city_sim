@@ -2,15 +2,15 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { worn } from './surfaces'
 
-export function paving(scene: T.Scene, low: boolean) {
+export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const concrete = worn('paving', 13)
   concrete.map!.repeat.y = 7
-  const geo = new T.PlaneGeometry(3, 21)
+  const geo = new T.PlaneGeometry(3, to - from)
   const floor = new T.Mesh(geo, concrete)
   floor.rotation.x = -Math.PI / 2
-  floor.position.z = -2
+  floor.position.z = (from + to) / 2
   scene.add(floor)
-  if (low) return
+  if (low) return floor
   const mirror = new Reflector(geo, {
     textureWidth: 512,
     textureHeight: 384,
@@ -18,7 +18,7 @@ export function paving(scene: T.Scene, low: boolean) {
     clipBias: 0.002,
   })
   mirror.rotation.copy(floor.rotation)
-  mirror.position.set(0, 0.003, -2)
+  mirror.position.set(0, 0.003, floor.position.z)
   const mat = mirror.material as T.ShaderMaterial
   mat.transparent = true
   mat.depthWrite = false
@@ -38,4 +38,5 @@ export function paving(scene: T.Scene, low: boolean) {
      gl_FragColor=vec4(reflected,.16+.56*smoothstep(.05,.17,patchiness+grain*.28));`,
     )
   scene.add(mirror)
+  return floor
 }

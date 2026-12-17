@@ -22,3 +22,7 @@ export const laneStart = crossings[0].at.z
 export const laneEnd = crossings[1].at.z
 export const crossReach = 5
 export const halfWidth = 1.13
+export const southEdge = laneStart - halfWidth
+export const northEdge = laneEnd + halfWidth
+export const northExit = laneEnd - halfWidth
+export const wallDepth = 0.2

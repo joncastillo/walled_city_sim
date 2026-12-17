@@ -17,7 +17,7 @@ export function home(group: T.Group, scene: T.Scene) {
     box(group, [s * 2, 1.55, (front + back) / 2], [0.14, 3.1, back - front], plaster)
     box(group, [s * 0.671, 1.13, front], [0.09, 2.26, 0.23], frame)
   }
-  box(group, [0, 2.69, front], [1.32, 0.86, 0.14], plaster)
+  box(group, [0, 2.69, front], [1.3, 0.86, 0.14], plaster)
   box(group, [1.29, 1.1, front - 0.14], [1.23, 2.2, 0.08], '#9b2c18')
   for (const x of [0.997, 1.58])
     for (const y of [0.58, 1.61]) box(group, [x, y, front - 0.2], [0.5, 0.91, 0.05], '#761f12')
