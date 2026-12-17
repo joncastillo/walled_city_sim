@@ -36,7 +36,7 @@ export function explore(
   const label = document.querySelector('h1')!
   const girl = mei(),
     pos = girl.model.position
-  pos.set(start.x, elevation(start.x, start.z) + 0.006, start.z)
+  pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
   const shade = canvasMap(128, 128, (c) => {
@@ -61,7 +61,7 @@ export function explore(
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
   return (time: number, dt: number) => {
-    play(time, pos.x < roof.east+8 || canvas.hasAttribute('data-orbit'))
+    play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     swayTowels(time)
     if (orbit(dt)) {
       updateLeaks(dt, updateWeather(time, camera.position))
@@ -74,16 +74,16 @@ export function explore(
     const pace = climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .21, pos.y)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .21, pos.y)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = elevation(pos.x, pos.z) + 0.006
+    pos.y = elevation(pos.x, pos.z, pos.y) + 0.006
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
-    const place = placeAt(pos.x, pos.z)
+    const place = placeAt(pos.x, pos.z, pos.y)
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)
     if (route.textContent !== hint) {
@@ -97,14 +97,14 @@ export function explore(
     let distance = 0
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
     const reach = T.MathUtils.lerp(2.65, .68, lookingUp)
-    while (distance < reach && openAt(pos.x + behind.x * distance, pos.z + behind.z * distance, 0.095))
+    while (distance < reach && openAt(pos.x + behind.x * distance, pos.z + behind.z * distance, 0.095, pos.y))
       distance += 0.045
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    const cameraFloor = elevation(camera.position.x, camera.position.z)
+    const cameraFloor = elevation(camera.position.x, camera.position.z, pos.y)
     const slope = (cameraFloor - pos.y) * 0.74
     camera.position.y = Math.min(
-      ceilingAt(camera.position.x, camera.position.z) - 0.12,
+      ceilingAt(camera.position.x, camera.position.z, pos.y) - 0.12,
       cameraFloor + 2.33,
       pos.y + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
     )

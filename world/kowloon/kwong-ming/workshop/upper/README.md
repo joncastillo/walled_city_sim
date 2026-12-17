@@ -24,8 +24,8 @@ https://jimcofer.com/2013/03/06/the-strangest-city-on-earth/
 
 [M+ 2018.2, Greg Girard, 1989](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citychildren-on-rooftop-20182/)
 documents children playing near laundry and TV aerials. The chase, number
-of storeys, neighbouring facade and straight flights past the laundry
+of storeys, neighbouring facade and switchbacks around a shared spine
 are inferred. The street map does not establish this stair route.
-Walk west from the second-floor landing or preview ?start=rooftop.
+From 1/F continue west beyond the flat. Climb the east flight, turn on the half-landing and return up the west flight. Repeat to the roof. The laundry branches west on 2/F. Preview ?start=climb or ?start=rooftop.
 
 Mei lives in the fictional red-door flat on 1/F, one level above the lane. The downstairs family is separate. Use /?start=flat for the entrance or /?start=home for the interior.

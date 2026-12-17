@@ -40,12 +40,12 @@ export function daylight(scene: T.Scene, low: boolean) {
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
     const atRoad = pos.z < gate.z + 12
-    const atRoof = pos.x < roof.east+5 && pos.y > roof.y-2.7
+    const atRoof = pos.x < roof.east+1 && pos.y > roof.y-2.7
     if (north !== atRoad || above !== atRoof) {
       above = atRoof
       north = atRoad
       sun.target.position.set(north ? gate.x : 16, 1, north ? gate.z - 6 : 8)
-      if (above) sun.target.position.set(-44,roof.y,-1)
+      if (above) sun.target.position.set(roof.west+5,roof.y,-1)
       sun.position.copy(sun.target.position).add(new T.Vector3(8, 24, north ? -10 : 6))
       sun.shadow.needsUpdate = true
     }

@@ -4,6 +4,7 @@ const rules = [
   [/\/workshop\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
   [/\/lung-chun-back\/rubber\/.*\.ts$/, ['rubber']],
   [/^components\/weather\/rain\//, []],
+  [/\/upper\/stair-core\.ts$/, ['climb', 'rooftop']],
   [/\/upper\/glazing\.ts$/, ['flat', 'laundry']],
   [/\/upper\/(roof-stairs|ascent|index|plan)\.ts$/, ['rooftop']],
   [/\/upper\/(roof-play|aerials)\.ts$/, ['rooftop']],

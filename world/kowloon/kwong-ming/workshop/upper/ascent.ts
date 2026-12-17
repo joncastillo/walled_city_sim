@@ -1,27 +1,38 @@
-import { hall, hallEnd, nextFlight, secondY } from './plan'
+import { firstY, hall, nextFlight, secondY, hallEnd, inUpperRoom } from './plan'
 
-const {steps, rise, tread} = nextFlight
-const run = steps*tread
-const span = run + 1.16
-const climb = steps*rise
-export const flights = Array.from({length:4}, (_,i) => {
-  const start = hallEnd-i*span
-  return {start, end:start-run, landing:start-span, y:secondY+i*climb, high:secondY+(i+1)*climb}
-})
-export const roof = { west:-49, east:flights[3].landing, north:-5.6, south:3.4, y:flights[3].high }
+const { start, end, steps, rise, tread } = nextFlight
+const storey = steps * rise
+const north = hall[0] - tread * steps / 2
+const middle = (start + end) / 2
+export const roof = { west: end - 9.23, east: end, north: -5.6, south: 3.4, y: firstY + 5 * storey }
+export const roofShift = roof.west + 49
 
-export function upperRoute(x:number, z:number, r:number) {
-  if (x > hallEnd+r) return false
-  if (x > roof.east-.08-r && z > hall[0]+r && z < hall[1]-r) return true
-  return x > roof.west+.08+r && x < roof.east-.08-r &&
-    z > roof.north+.08+r && z < roof.south-.08-r
+export function onRoof(y: number) {
+  return y > roof.y - .3
 }
 
-export function ascentY(x:number) {
-  for (const flight of flights) {
-    if (x < flight.landing) continue
-    const step = (flight.start-x)/tread
-    return flight.y + Math.max(0, Math.min(steps, step*2, step+.5))*rise
+// Each revolution repeats the same footprint. Pick the tread next to the last height.
+export function ascentY(x: number, z: number, y: number) {
+  if (x < end) return onRoof(y) ? roof.y : secondY
+  const run = x > middle ? hall[0] - z : z - north
+  const n = run / tread
+  const lift = Math.max(0, Math.min(steps/2, 2*n, n+.5)) * rise
+  const base = firstY + (x > middle ? 0 : storey/2) + lift
+  return base + Math.round((y - base) / storey) * storey
+}
+
+export function upperRoute(x: number, z: number, r: number, y: number) {
+  const landing = z > hall[0] + r && z < hall[1] - r
+  if (x < end) {
+    if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&
+      z < roof.south-.08-r && (x < end-.08-r || landing)
+    return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
-  return roof.y
+  if (x > start) return Math.abs(y-firstY) < .3 && landing
+  if (z <= north-1.3+r || z >= hall[1]-r) return false
+  if (x > start-.12-r && !(landing && Math.abs(y-firstY)<.3)) return false
+  if (x < end+.12+r && !(landing && (onRoof(y) || Math.abs(y-secondY)<.3))) return false
+  if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < .08+r) return false
+  const next = ascentY(x,z,y)
+  return next >= firstY-.001 && next <= roof.y+.001 && Math.abs(next-y) < .52
 }

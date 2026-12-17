@@ -7,8 +7,8 @@ import {
   secondCeiling,
 } from './upper/plan'
 
-import { upperRoute, ascentY, flights, roof } from './upper/ascent'
-import { hall, hallEnd } from './upper/plan'
+import { upperRoute, ascentY, onRoof } from './upper/ascent'
+import { hall, secondY } from './upper/plan'
 
 export const steps = 16
 export const rise = 0.18
@@ -31,20 +31,21 @@ export function firstStair(x: number, z: number, r: number) {
 
 export const center = -1.1
 
-export function inStair(x: number, z: number, r: number) {
+export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
+  if (x <= nextFlight.start) return upperRoute(x,z,r,y)
+  if (x < nextFlight.start+r && Math.abs(y-firstY) > .3) return false
   if (x > -landing + r) return firstStair(x, z, r)
-  return upperRoute(x,z,r) || inUpperHall(x, z, r) || inUpperRoom(x, z, r)
+  return inUpperHall(x, z, r) || inUpperRoom(x, z, r)
 }
 
-export function elevation(x: number, z: number) {
+export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {
+  if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
   if (!inStair(x, z, 0)) return 0
-  if (x <= hallEnd) return ascentY(x)
   if (x >= -divider) {
     const lower = slopeRise((-x - start) / tread, lowerSteps, rise)
     return lower + slopeRise((hall[0] - z) / tread, steps - lowerSteps, rise)
   }
-  if (x > nextFlight.start) return firstY
-  return firstY + slopeRise((nextFlight.start - x) / nextFlight.tread, nextFlight.steps, nextFlight.rise)
+  return firstY
 }
 
 function slopeRise(treads: number, count: number, height: number) {
@@ -52,15 +53,16 @@ function slopeRise(treads: number, count: number, height: number) {
 }
 
 export function isClimbing(x: number, z: number) {
-  if (x < hallEnd) return upperRoute(x,z,0) && flights.some(f => x < f.start && x > f.end)
+  if (x <= nextFlight.start) return x >= nextFlight.end && z < hall[0] && z > hall[0] - nextFlight.tread * nextFlight.steps / 2
   if (x > -landing) return firstStair(x, z, 0) && x < -start && x > -divider && z > secondTop
-  return inUpperHall(x, z, 0) && x < nextFlight.start && x > nextFlight.end
+  return false
 }
 
-export function ceilingAt(x: number, z: number) {
+export function ceilingAt(x: number, z: number, y = firstY) {
+  if (x <= nextFlight.start && !upperRoute(x,z,0,y)) return Infinity
+  if (x < nextFlight.end) return onRoof(y) ? Infinity : secondCeiling
+  if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0 + 2.38
   if (!inStair(x, z, 0)) return Infinity
-  if (x < roof.east) return Infinity
-  for (const f of flights) if (x < f.start && x >= f.landing) return f.high+2.4
   if (x > -1.5) return Infinity
   if (x >= -1.7) return 2.645
   if (x > -landing) return firstCeiling

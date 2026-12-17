@@ -46,21 +46,37 @@ try {
     walk(-4.265, -1.1, -4.265, -5.02, 'First floor')
     walk(-4.265, -5.02, -6.2, -5.02, 'First floor')
     walk(-6.2, -5.02, -6.2, -1.1, 'First floor')
-    walk(-6.2, -1.1, -18, -1.1, 'Second floor')
+    walk(-6.2, -1.1, -13.7, -1.1, '1 / F')
     if (openAt(-5.04, -1.1)) throw Error('Open stair divider')
     walk(-9.35, -1.1, -9.35, -4, "Mei's home")
     walk(-9.35, -2.9, -11.7, -2.9, "Mei's home")
     walk(-11.7, -2.9, -11.7, -4.65, "Mei's home")
     walk(-18, -1.1, -18, 2, 'Laundry')
-    walk(-18, -1.1, -46, -1.1, 'Rooftop')
-    walk(-46, -1.1, -18, -1.1, 'Second floor')
-    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
-    for (let x=-18; x>-46; x-=.04) {
-      const y = elevation(x,-1.1)
-      if (Math.abs(y-elevation(x-.04,-1.1)) > .07 || ceilingAt(x,-1.1)-y < 2.1)
-        throw Error('Broken stair transition at '+x)
+    const { elevation, ceilingAt, atHome } = await import('/world/kowloon/navigation.ts')
+    if (atHome(0,front+.71) || !atHome(-9.35,-3)) throw Error('Incorrect delivery address')
+    let y = 2.88, x = -13.7, z = -1.1
+    function traverse(tx,tz) {
+      const dx=(tx-x)/100, dz=(tz-z)/100
+      for (let i=0;i<100;i++) {
+        x+=dx
+        z+=dz
+        const h=elevation(x,z,y)
+        if (!openAt(x,z,.21,y) || Math.abs(h-y)>.09 || ceilingAt(x,z,h)-h<2.1)
+          throw Error('Stair transition at '+[x,z,y,h])
+        y=h
+      }
     }
-    if (openAt(-49,-1.1) || openAt(-43,3.4)) throw Error('Unprotected roof edge')
+    const waypoints = [[-13.7,-1.1]]
+    for (let floor=1;floor<=5;floor++) {
+      waypoints.push([-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1])
+      if (floor===1) waypoints.push([-18,-1.1],[-15.8,-1.1])
+      if (floor<5) waypoints.push([-13.7,-1.1])
+    }
+    waypoints.push([-21,-1.1])
+    for (const point of waypoints) traverse(...point)
+    if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')
+    for (const point of waypoints.reverse()) traverse(...point)
+    if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
     const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {
       if (!i) continue

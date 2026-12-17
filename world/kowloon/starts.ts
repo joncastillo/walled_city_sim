@@ -1,3 +1,4 @@
+import { roof } from './kwong-ming/workshop/upper/ascent'
 import { front } from './kwong-ming/workshop/home-plan'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
@@ -8,8 +9,8 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
-  rooftop: { x: -40.56, z: -1.14, yaw: Math.PI/2 },
-  climb: { x: -20.6, z: -1.1, yaw: Math.PI/2 },
+  rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
+  climb: { x: -13.78, z: -1.1, yaw: 0 },
   road: { x: gate.x - 2.4, z: gate.z - 8.2, yaw: -2.42 },
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },

@@ -1,3 +1,4 @@
+import { roofShift } from './ascent'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
@@ -43,7 +44,7 @@ function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag
 
 export function aerials(g: T.Group, height: number) {
   const rack = new T.Group()
-  rack.position.y = height
+  rack.position.set(roofShift, height, 0)
   g.add(rack)
   const collar = aged('#705644')
   masts.forEach(([x, z, top, angle, count], i) => {

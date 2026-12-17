@@ -1,3 +1,4 @@
+import { roofShift } from './ascent'
 import * as T from 'three'
 import { mei } from '../../../../../components/characters/mei'
 
@@ -21,7 +22,7 @@ export function roofPlay(scene: T.Scene, height: number, shade: T.Texture): (tim
     last = time
     children.forEach((child, index) => {
       const phase = time * 0.8 - index * 0.85
-      child.model.position.set(-42.5 + 1.3 * Math.cos(phase), height, -2.1 + 0.9 * Math.sin(phase))
+      child.model.position.set(roofShift - 42.5 + 1.3 * Math.cos(phase), height, -2.1 + 0.9 * Math.sin(phase))
       child.model.rotation.y = Math.atan2(1.3 * Math.sin(phase), -0.9 * Math.cos(phase))
       child.animate(time, dt, 1.4)
     })

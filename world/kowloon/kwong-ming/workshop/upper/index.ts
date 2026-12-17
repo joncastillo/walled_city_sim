@@ -21,8 +21,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   const laundryTile = worn('tile', 77)
   const iron = aged('#536258')
   const earth = aged('#684d3a')
-  const center = (hall[0] + hall[1]) / 2
-  const { start, end, tread, steps, rise } = nextFlight
+  const { start, end } = nextFlight
 
   function volume([a, b, c, d]: Footprint, low: number, high: number, finish: T.Material) {
     box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
@@ -87,37 +86,24 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   windowWall(flat[0] - partition, flat[1] + partition, flat[2] - partition,
     firstY, firstCeiling, -9.37, -8.19, 0.91, 1.04, true)
 
-  const bottom = firstY - 0.19
-  for (let i = 0; i < steps; i++) {
-    const x = start - i * tread
-    const y = firstY + (i + 1) * rise
-    const left = i === steps - 1 ? end : x - tread
-    volume([left, x, ...hall], bottom, y, concrete)
-    box(g, [x - 0.041, y + 0.0015, center], [0.044, 0.003, 1.94], '#b7a68b')
-  }
-  const railZ = hall[1] - 0.124
-  rod(g, [start, firstY + 0.91, railZ], [end, secondY + 0.91, railZ], 0.034, iron)
-  for (const i of [0, 5, 10, 15]) {
-    const x = start - i * tread, y = firstY + 0.91 + i * rise
-    rod(g, [x, y, hall[1]], [x, y, railZ], 0.024, iron)
-  }
-  volume([end, start, ...hall], secondCeiling, secondCeiling + 0.17, plaster)
-  for (const z of [hall[0] - partition, hall[1]])
-    longWall(end, start, z, firstY, secondCeiling)
-  volume([start - partition, start, ...hall], firstCeiling, secondCeiling, plaster)
-
+  volume([hallEnd-partition, hallEnd, ...hall], secondY, secondCeiling, plaster)
   surface([hallEnd, end, ...hall], secondY, secondCeiling, concrete)
   longWall(hallEnd, end, hall[0] - partition, secondY, secondCeiling)
   doorway(hallEnd, end, hall[1], secondY, secondCeiling, laundryDoor)
   surface(laundry, secondY, secondCeiling, laundryTile)
   volume([end, end + partition, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   roofStairs(g, concrete)
+  // Keep the stair light count bounded even with five stacked revolutions.
+  for (const level of [0, 1, 2, 3, 4, 5]) {
+    const y = firstY + level * nextFlight.steps * nextFlight.rise
+    light(scene, [(start+end)/2, y + 2.14, -1.1], '#c5ded2', 3.6, 3.45)
+  }
   volume([hallEnd - partition, hallEnd, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   windowWall(hallEnd - partition, end + partition, laundry[3],
     secondY, secondCeiling, -19.14, -16.95, 0.96, 1.18, false)
 
   const tube = glow('#d5f2d4', 2.8)
-  for (const [x, y, z] of [[-10.83, 4.98, -0.46], [-15.26, 6.47, -1.78], [-18.21, 7.72, -0.72]]) {
+  for (const [x, y, z] of [[-10.83, 4.98, -0.46], [-18.21, 7.72, -0.72]]) {
     box(g, [x, y + 0.08, z], [0.94, 0.13, 0.13], iron)
     rod(g, [x - 0.41, y, z], [x + 0.41, y, z], 0.027, tube)
     light(scene, [x, y - 0.18, z], '#b7dec7', 4.7, 3.6)
