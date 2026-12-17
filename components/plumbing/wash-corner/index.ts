@@ -32,7 +32,16 @@ function shower(g:T.Group){
   rod(g,[x,.96,0],[x,.96,.103],.023,pipe)
   rod(g,[x-.067,.96,.103],[x+.067,.96,.103],.01,'#8f4632')
   rod(g,[x,1.88,.20],[x,1.857,.222],.06,'#a2997f',18)
-  rod(g,[x,1.857,.222],[x,1.85,.229],.052,'#4d5049',18)
+  rod(g,[x,1.857,.222],[x,1.85,.229],.052,'#a69982',18)
+  for(let i=0;i<17;i++){
+    const a=i*2.4, radius=.01*Math.sqrt(i)
+    const px=x+radius*Math.cos(a), offset=radius*Math.sin(a)*Math.SQRT1_2
+    rod(g,[px,1.852+offset,.227+offset],[px,1.848+offset,.231+offset],.003,'#413b2f',5)
+  }
+  for(const y of [.66,1.62]){
+    rod(g,[x,y,0],[x,y,.025],.019,pipe)
+    rod(g,[x,y-.013,.025],[x,y+.013,.025],.016,'#554939')
+  }
 }
 
 export function washCorner(parent:T.Group,at:[number,number,number],yaw:number,

@@ -29,6 +29,20 @@ export function washTile(width:number,height:number,floor=false){
           else c.arc(x===0?depth:64-depth,along,.3+r()*1.6,0,2*Math.PI)
           c.fill()
         }
+        if(y===ny-1 || (floor && x===0)){
+          const stain=r()**2
+          const wash=c.createLinearGradient(0,64,0,30)
+          wash.addColorStop(0,'rgba(49,50,28,'+(.26+.47*stain)+')')
+          wash.addColorStop(1,'rgba(64,64,36,0)')
+          c.fillStyle=wash
+          c.fillRect(0,30,64,34)
+          for(let i=0;i<stain*80;i++){
+            c.fillStyle=i%2?'#262b1f85':'#53532c99'
+            c.beginPath()
+            c.arc(r()*64,64-r()**3*25,1+r()*1.8,0,2*Math.PI)
+            c.fill()
+          }
+        }
         c.restore()
       }
     })

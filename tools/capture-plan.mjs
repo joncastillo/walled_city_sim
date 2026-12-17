@@ -27,6 +27,7 @@ const rules = [
   [/\/tung-tau-tsuen\/shops\/open-shop\.ts$/, ['bicycles','grocer','clinic','herbs']],
   [/\/workshop\/noodle-front\.ts$/, ['slider']],
   [/\/workshop\/provisions\.ts$/, ['provisions']],
+  [/\/plumbing\/wash-corner\//, ['barWC','washroom']],
   [/\/household\/exhaust-fan\//, ['vent']],
   [/\/workshop\/shop-washroom\.ts$/, ['shopWash']],
   [/\/workshop\/electrical\.ts$/, ['meters']],
