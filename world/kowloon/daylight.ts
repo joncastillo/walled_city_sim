@@ -6,11 +6,12 @@ import { street } from './south/walk/plan'
 
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { front } from './kwong-ming/workshop/home-plan'
+import { laneHeight } from './kwong-ming/workshop/grade'
 import { skyGaps } from './kwong-ming/workshop/sky-gaps'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area))
+  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area, false, laneHeight))
   const onRoof = new T.Group()
   onRoof.position.y = roof.y
   scene.add(onRoof)

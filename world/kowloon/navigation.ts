@@ -1,13 +1,18 @@
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
+import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley } from './kwong-ming/workshop/plan'
 import { front, insideHome } from './kwong-ming/workshop/home-plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
-import { ceilingAt, elevation, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
+import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
 import { outsideAt, street } from './south/walk/plan'
 
-export { ceilingAt, elevation, isClimbing }
+export { ceilingAt, isClimbing }
+
+export function elevation(x: number, z: number, y?: number) {
+  return laneHeight(x,z) || stairHeight(x,z,y)
+}
 
 export function atHome(x: number, z: number) {
   return z < hall[0] - partition && inUpperRoom(x, z, 0)

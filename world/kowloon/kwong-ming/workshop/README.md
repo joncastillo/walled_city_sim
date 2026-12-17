@@ -60,3 +60,5 @@ The neon fittings use [Sammy's Kitchen at M+](https://www.mplus.org.hk/tc/collec
 The supplied stair photo (481080824) shows a right turn, torn paper and red lettering. The seven and nine risers, return passage and red upstairs arrow are inferred. The arrow gives game directions and does not reproduce a historic advertisement.
 
 The stepped alley photo (482246306) suggests partial cover. The five pairs of overhangs, window positions and building heights are inferred. The upper facades are scenic shells. [Hak Nam](https://www.hak-nam.city/) describes shared stairs and gaps filled by later construction. It places a fishball factory on Kwong Ming and Ho Chi Kam's barber on Tai Chang. Do not identify the fictional salon with his shop.
+
+The chipped steps and drain near the north end borrow from supplied photo 482246306. The three risers and descending grade are inferred. Both ends meet the existing junction elevations. Preview /?start=steps.

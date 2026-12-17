@@ -44,7 +44,7 @@ try {
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
-  for (const name of ['alley', 'skyline', 'road', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
+  for (const name of ['alley', 'steps', 'skyline', 'road', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'passage', 'outside', 'laundry', 'shop', 'neighbours', 'washroom', 'rooftop', 'climb']) {
     if (!wants(name) && !(only === 'bedside' && name === 'home')) continue
     await page.goto(url + '?start=' + (name === 'home' ? 'neighbour' : name))
     await capture(name, ['', 6])

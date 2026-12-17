@@ -4,7 +4,7 @@ import { wetPatch } from './wet-patch'
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
-export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false) {
+export function rainfall(scene: T.Object3D, count: number, area: Bounds, sheltered = false, ground?: (x: number, z: number) => number) {
   const rand = random(5489 + count)
   const height = sheltered ? 3.18 : 10
   const width = area.east - area.west, depth = area.south - area.north
@@ -48,18 +48,19 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
       const z0 = p.runoff ? area.south-.003 : p.z
       const dx = vx * fall * Math.min(1, (area.east-x0) / (Math.abs(vx)*fall + .14))
       const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
+      const floor = ground?.(x0+dx, z0+dz) ?? 0
       if (age < fall) {
         for (const a of [age, Math.max(0,age-(p.runoff ? .011 : .011 + p.offset*.009))]) {
           const u = a/fall
           positions.setXYZ(vertex++, x0+dx*u,
-            p.runoff ? height*(1-u*u) : height*(1-u), z0+dz*u)
+            p.runoff ? height*(1-u*u) : height*(1-u) + floor*u, z0+dz*u)
         }
       } else {
         for (const side of [-1,1]) {
           for (const a of [age-fall, Math.max(0,age-fall-.028)]) {
             const r = a * side * .62
             positions.setXYZ(vertex++, x0+dx+r*Math.cos(p.angle),
-              .008 + a*(.65-4.905*a), z0+dz+r*Math.sin(p.angle))
+              floor + .008 + a*(.65-4.905*a), z0+dz+r*Math.sin(p.angle))
           }
         }
       }

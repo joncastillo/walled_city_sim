@@ -77,6 +77,9 @@ try {
     if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')
     for (const point of waypoints.reverse()) traverse(...point)
     if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
+    for (let z=-6.8;z>-11;z-=.02) {
+      if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
+    }
     const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {
       if (!i) continue

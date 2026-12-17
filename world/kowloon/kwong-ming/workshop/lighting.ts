@@ -7,7 +7,7 @@ export function fixturesAndLight(scene: T.Scene, shell: T.Group, low: boolean) {
     [0.64, 4.6, 1.32],
     [-0.58, -0.32, 1.8],
     [0.76, -6.3, .95],
-    [-0.86, -9.8, 1.17],
+    [-0.86, -8.4, 2.25],
   ]
   for (const [x, z, power] of lamps) {
     box(shell, [x, 2.585, z], [0.23, 0.12, 1.28], '#353b35')

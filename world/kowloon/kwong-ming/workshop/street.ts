@@ -1,3 +1,5 @@
+import { laneHeight } from './grade'
+import { pavingSteps } from './paving-steps'
 import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { pipeReturns } from './end-runs'
@@ -61,6 +63,7 @@ export function street(scene: T.Scene, low: boolean) {
     tiles = worn('tile', 21),
     shutter = worn('shutter', 48)
   const floor = paving(scene, low, northEdge, southEdge)
+  pavingSteps(shell)
   factory(shell, scene)
   stair(shell, scene)
   frontages(shell, wall, tiles, shutter)
@@ -159,9 +162,10 @@ export function street(scene: T.Scene, low: boolean) {
   }
   for (let i = 0; i < 240; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
+    const z = r() * 19 - 11
     const scrap = box(
       shell,
-      [x, 0.012, r() * 19 - 11],
+      [x, laneHeight(x,z) + .012, z],
       [0.03 + r() * 0.106, 0.009, 0.02 + r() * 0.088],
       ['#908469', rust, iron, '#626451'][i % 4],
     )
