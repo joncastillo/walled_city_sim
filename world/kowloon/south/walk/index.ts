@@ -1,3 +1,4 @@
+import { exitElevation } from './exit-front'
 import * as T from 'three'
 import { balcony } from '../../../../components/architecture/balcony'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -17,6 +18,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   const paving = concreteFloor()
   paving.color.set('#a9a49c')
   paving.roughness = 0.66
+  exitElevation(g)
   const skyline = block()
   skyline.position.set(anchor.x, 0, anchor.z)
   skyline.rotation.y = anchor.yaw
