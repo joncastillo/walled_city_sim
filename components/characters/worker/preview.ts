@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { worker } from './index'
+import { loadPeople } from '../people'
 import { rod } from '../../../engine/objects'
 
-export function preview(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanvasElement){
+export async function preview(scene:T.Scene,camera:T.PerspectiveCamera,canvas:HTMLCanvasElement){
+  await loadPeople()
   const barber=worker(false), keeper=worker(true)
   barber.model.position.x=.42
   keeper.model.position.x=-.42

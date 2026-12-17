@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { profile } from '../profile'
 import { batch, box, rod } from '../../../engine/objects'
-import { face, oval } from './face'
+import { person } from '../people'
+import { oval } from './face'
 
 // Local feet at zero, facing -Z. Seated version fits a 55 cm stool.
 export function worker(seated:boolean){
@@ -20,7 +21,6 @@ export function worker(seated:boolean){
     [.108,.161,.124],[.081,.143,.106],
   ],.032)
   profile(body,pants,[[.103,.146,.112],[.069,.145,.112]])
-  rod(body,[0,.51,0],[0,.633,0],.056,skin)
   for(const s of [-1,1]){
     box(body,[s*.05,.51,-.085],[.066,.094,.014],shirt).rotation.z=-s*.55
     const leg=new T.Group()
@@ -39,8 +39,9 @@ export function worker(seated:boolean){
   batch(body,true)
   body.position.y=hips
   model.add(body)
-  const {head,eyes}=face(skin,seated)
-  head.position.set(0,.586,-.029)
+  const self=person(seated ? 'keeper' : 'barber')
+  const {head}=self
+  head.position.set(0,.618,-.012)
   body.add(head)
   const arms=[-1,1].map(s=>{
     const arm=new T.Group()
@@ -74,19 +75,21 @@ export function worker(seated:boolean){
     return forearm
   })
   const local=new T.Vector3()
+  let attending=false
   function update(t:number,dt:number,target:T.Vector3){
     model.worldToLocal(local.copy(target))
-    const looks=local.lengthSq()<2.8**2 && local.z<.17
-    const turn=looks ? T.MathUtils.clamp(Math.atan2(-local.x,-local.z),-1,1) : 0
-    head.rotation.y=T.MathUtils.damp(head.rotation.y,turn,5,dt)
+    const looks=self.talking || attending || (local.lengthSq()<2.8**2 && local.z<.17)
+    const turn=looks ? T.MathUtils.clamp(Math.atan2(-local.x,-local.z),attending ? -1.9 : -1,attending ? 1.9 : 1) : 0
+    head.rotation.y=T.MathUtils.damp(head.rotation.y,turn-body.rotation.y,5,dt)
     head.rotation.x=T.MathUtils.damp(head.rotation.x,looks ? -.12 : -.33,4,dt)
+    body.rotation.y=T.MathUtils.damp(body.rotation.y,attending ? turn*.42 : 0,4,dt)
     body.rotation.x=-.115+.009*Math.sin(2.3*t)
-    for(const eye of eyes) eye.scale.y=.004*(1-.94*Math.max(0,Math.cos(t*1.49))**260)
+    self.update(t,dt)
     const pace=seated ? 1.7 : 2.6
     arms.forEach((arm,i)=>{
       arm.rotation.x=(seated ? .62 : .76)+.086*Math.sin(t*pace+i)
       arm.rotation.y=.11*Math.sin(t*pace*.65+i)
     })
   }
-  return {model,update}
+  return {model,update,person:self,attend(on:boolean){attending=on}}
 }

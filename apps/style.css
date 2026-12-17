@@ -142,6 +142,36 @@ button {
   font: bold 15px system-ui;
   cursor: pointer;
 }
+#talk {
+  bottom: 13%;
+}
+#caption {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  width: min(620px, 88vw);
+  box-sizing: border-box;
+  padding: 14px 20px;
+  border-radius: 6px;
+  background: #0b1011d9;
+  text-align: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#caption strong,
+#caption span {
+  display: block;
+}
+#caption strong {
+  font: 600 22px/1.4 "Microsoft JhengHei", "PingFang HK", sans-serif;
+  color: #ffd79c;
+}
+#caption span {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.4;
+}
 footer {
   bottom: 5%;
   width: 100%;

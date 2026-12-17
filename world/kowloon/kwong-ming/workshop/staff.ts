@@ -29,14 +29,15 @@ export function staff(scene:T.Scene,shade:T.Texture){
     scene.add(person.model)
     return person
   })
-  return (time:number,dt:number,pos:T.Vector3)=>{
+  function update(time:number,dt:number,pos:T.Vector3){
     if(client){
       client.model.visible=client.model.position.distanceToSquared(pos)<100
-      if(client.model.visible)client.update(time)
+      if(client.model.visible)client.update(time,dt)
     }
     for(const [i,person] of cast.entries()){
       person.model.visible=person.model.position.distanceToSquared(pos)<100
       if(person.model.visible)person.update(time+i*2.45,dt,pos)
     }
   }
+  return {update,keeper:cast[0],barber:cast[1] as typeof cast[0]|undefined}
 }

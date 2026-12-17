@@ -1,4 +1,5 @@
 import { satchel } from './satchel'
+import { person } from '../people'
 import { profile } from '../profile'
 import * as T from 'three'
 import { sneakers } from './sneakers'
@@ -22,46 +23,15 @@ function oval(g: T.Group, pos: XYZ, size: XYZ, color: string) {
   return m
 }
 function headOf(body: T.Group) {
+  const self = person('mei')
   const head = joint(body, 0, 0.532, -.012)
-  head.scale.set(.66, .69, .70)
-  profile(head, skin, [
-    [.142, .018, .01], [.07, .125, .121, -.017], [.008, .133, .137, -.012],
-    [-.05, .12, .122, -.018], [-.112, .084, .082, -.046], [-.124, .065, .065, -.053], [-.144, .039, .033, -.072],
-    [-.147, 0, 0, -.074],
-  ])
-  profile(head, hair, [
-    [.201, 0, 0], [.193, .059, .061], [.161, .111, .12], [.105, .144, .147],
-    [.05, .15, .155, .007], [-.005, .143, .132, .033], [-.065, .118, .079, .078],
-    [-.108, .078, .048, .077], [-.118, 0, 0, .07],
-  ], .022, 44)
-  oval(head, [0, -0.03, 0.074], [0.14, 0.13, 0.097], hair)
-  oval(head, [0, -0.028, -0.145], [0.016, 0.014, 0.012], skin)
-  wire(
-    head,
-    [
-      [-0.021, -0.067, -0.132],
-      [0, -0.071, -0.133],
-      [0.021, -0.067, -0.132],
-    ],
-    0.003,
-    '#823f31',
-  )
-  const eyes = [],
-    tails = []
+  self.head.position.set(0, -.085, 0)
+  head.add(self.head)
+  const ties = joint(head, 0, 0, 0)
+  ties.scale.set(.66, .69, .70)
+  const tails: T.Group[] = []
   for (const s of [-1, 1]) {
-    oval(head, [s * 0.13, -0.022, 0], [0.021, 0.034, 0.02], skin)
-    eyes.push(oval(head, [s * 0.052, -0.006, -0.134], [0.018, 0.009, 0.006], hair))
-    oval(head, [s * 0.052, 0.025, -0.135], [0.025, 0.004, 0.005], hair)
-    wire(head,[[s*.033,-.004,-.141],[s*.054,.004,-.141],[s*.074,-.003,-.128]],.003,hair)
-    for (let i = 0; i < 6; i++) {
-      const strand = joint(head, s * (.01 + i * .018), .118, -.106 + i * .006)
-      strand.rotation.z = .16 + s * .04 * i
-      profile(strand, hair, [
-        [.025, 0, 0], [0, .029, .028], [-.052, .027, .028, -.021],
-        [-.079 - i * .002, .016, .018, -.032], [-.091 - i * .002, 0, 0, -.041],
-      ], .02, 9)
-    }
-    const tail = joint(head, s * 0.114, -0.044, 0.084)
+    const tail = joint(ties, s * 0.114, -0.044, 0.084)
     oval(tail, [0, 0, 0], [0.036, 0.032, 0.034], red)
     tail.rotation.z = s * .23
     profile(tail, hair, [
@@ -74,15 +44,14 @@ function headOf(body: T.Group) {
     }
     tails.push(tail)
   }
-  return { head, eyes, tails }
+  return { head, self, tails }
 }
 // Local forward is -Z. Pivots are in metres relative to the hips.
 export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = true } = {}) {
   const model = new T.Group(),
     body = joint(model, 0, 0.642, 0),
     torso = joint(body, 0, 0, 0)
-  const { head, eyes, tails } = headOf(torso)
-  rod(torso, [0, 0.35, 0], [0, 0.49, 0], 0.045, skin)
+  const { head, self, tails } = headOf(torso)
   profile(torso, shirt, [
     [.394, .052, .054], [.374, .116, .066], [.347, .143, .077], [.267, .132, .084],
     [.177, .118, .084], [.136, .125, .083], [.121, .119, .082], [.107, .132, .094],
@@ -152,7 +121,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = t
       pack.position.y=-.004+(.006+.009*run)*Math.cos(2*angle-.7)*weight
       pack.position.z=.008*weight*Math.sin(2*angle)
     }
-    eyes.forEach(e=>e.scale.y=time%3.6<.106 ? .001 : .009)
+    self.update(time,dt)
     tails.forEach((tail,i)=>{
       tail.rotation.x=.135+.16*Math.cos(angle*2-.32)*weight
       tail.rotation.z=(i ? .24 : -.24)+.102*drive
@@ -179,5 +148,5 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, pigtails = t
       elbow.rotation.x=.29+.81*run+.096*weight*(1+s*drive)
     }
   }
-  return { model, animate }
+  return { model, animate, person: self }
 }

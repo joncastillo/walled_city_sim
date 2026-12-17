@@ -1,5 +1,8 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
+import { loadPeople } from '../components/characters/people'
+import { dialogue } from '../game/dialogue'
+import { shopTalk } from '../game/stories/shop-talk'
 import { loadGoods } from '../components/retail/goods'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
@@ -40,7 +43,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await Promise.all([loadWaterCan(), loadGoods()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadPeople()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
@@ -76,7 +79,12 @@ export async function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
-  const attend=staff(scene,shade)
+  const { update: attend, keeper, barber } = staff(scene,shade)
+  const talk = dialogue(camera, 'mei', {
+    mei: { person: girl.person, model: girl.model, pitch: 1.45 },
+    keeper: { person: keeper.person, model: keeper.model, pitch: .72, attend: keeper.attend },
+    ...(barber && { barber: { person: barber.person, model: barber.model, pitch: .95, attend: barber.attend } }),
+  }, shopTalk.filter(s => s.with !== 'barber' || barber))
   const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
@@ -94,7 +102,7 @@ export async function explore(
   shadow.position.y = 0.007
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
-  const behind = new T.Vector3()
+  const behind = new T.Vector3(), facing = new T.Vector3()
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
@@ -105,12 +113,20 @@ export async function explore(
     animateSign?.(time)
     swayTowels(time)
     if (orbit(dt)) {
+      talk.stop()
       updateLeaks(dt, updateWeather(time, camera.position))
       const fog = scene.fog as T.FogExp2
       fog.density *= .34
       return
     }
     const { direction, yaw, pitch, running } = input(dt)
+    if (direction.lengthSq() > .01) talk.stop()
+    talk.update(dt)
+    const other = talk.facing(facing)
+    if (other) {
+      const delta = Math.atan2(pos.x - other.x, pos.z - other.z) - girl.model.rotation.y
+      girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7))
+    }
     const climbing = isClimbing(pos.x, pos.z)
     const pace = pos.y < roof.y-3 && ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
@@ -157,5 +173,6 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
+    talk.frame()
   }
 }

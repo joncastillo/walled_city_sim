@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { batch, rod } from '../../../engine/objects'
 import { profile } from '../profile'
-import { face, oval } from './face'
+import { person } from '../people'
+import { oval } from './face'
 
 // Seated silhouette under a cape, with feet on a 22 cm footplate.
 export function customer(){
   const model=new T.Group()
-  const skin='#bc8564'
-  const {head,eyes}=face(skin,false)
+  const self=person('customer')
+  const {head}=self
   const cloth='#b68c8a'
   for(const s of [-1,1]){
     rod(model,[s*.09,.669,-.277],[s*.09,.286,-.389],.061,'#3e3536')
@@ -22,7 +23,6 @@ export function customer(){
   profile(model,'#d2ceb4',[
     [1.18,.084,.087],[1.156,.118,.1],[1.126,.192,.11],[1.08,.221,.15],
   ],.025)
-  rod(model,[0,1.117,0],[0,1.239,0],.056,skin)
   batch(model,true)
   const curlers=new T.Group()
   for(let row=0;row<2;row++){
@@ -37,11 +37,11 @@ export function customer(){
   }
   batch(curlers,true)
   head.add(curlers)
-  head.position.set(0,1.189,-.009)
+  head.position.set(0,1.2,-.009)
   model.add(head)
-  return {model,update(t:number){
+  return {model,update(t:number,dt:number){
     head.rotation.x=-.076+.026*Math.sin(t*.81)
     head.rotation.y=.062*Math.sin(t*.65)
-    for(const eye of eyes)eye.scale.y=.004*(1-.97*Math.max(0,Math.sin(t*1.66))**250)
+    self.update(t,dt)
   }}
 }

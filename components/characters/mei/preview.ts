@@ -1,9 +1,11 @@
+import { loadPeople } from '../people'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { mei } from './index'
 import { light } from '../../../engine/objects'
 
-export function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
+export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
+  await loadPeople()
   const girl = mei()
   scene.background = new T.Color('#273031')
   scene.add(girl.model, new T.HemisphereLight(0xffeedc, 0xcdcab9, 1.5), new T.GridHelper(4, 20))
