@@ -3,12 +3,13 @@ import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { layout } from './layout'
-import { chair, dryer, station } from './fittings'
+import { dryer, station } from './fittings'
+import { chair, chairLeather } from './chair'
 
 export function hairdresser() {
   const g = new T.Group()
   const { depth, width, ceiling, gateStart, gateEnd } = layout
-  const wall = '#b39a68',
+  const wall = worn('plaster', 41),
     tile = worn('tile', 74),
     steel = aged('#78634a')
   const span = width + 0.44
@@ -35,6 +36,7 @@ export function hairdresser() {
   rod(g, [-1.84, 2.12, -0.73], [-1.84, 2.12, 1.4], 0.024, glow('#fff2c4', 2))
   station(g)
   dryer(g)
-  for (const z of layout.seats) chair(g, layout.chairX, z)
+  const leather = chairLeather()
+  for (const z of layout.seats) chair(g, layout.chairX, z, leather)
   return g
 }

@@ -15,5 +15,10 @@ export function walkable(x: number, z: number, r: number) {
   const l = layout
   if (x > -0.09 - r && x < 0.58 && z > l.gateStart + r && z < l.gateEnd - r) return true
   if (x >= -0.09 - r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
-  return l.seats.every((seat) => Math.hypot(x - l.chairX, z - seat) > l.chairRadius + r)
+  return l.seats.every((seat) => {
+    const reach = x - l.chairX
+    const offset = z - seat
+    const footrest = reach > -0.51 - r && reach < -0.33 + r && Math.abs(offset) < 0.2 + r
+    return Math.hypot(reach, offset) > l.chairRadius + r && !footrest
+  })
 }
