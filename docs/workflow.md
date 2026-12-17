@@ -11,4 +11,4 @@
 
 The Windows task "Kowloon visual iterations" starts at sign-in on AC power. It runs tools/iterate.py --continuous with no wait between passes. Only one task instance runs. Create .local/PAUSE to stop at the next guard. Remove it and start the task to resume. A busy checkout or unavailable budget also stops the worker.
 
-Sol edits one file in a temporary clone. Terra reviews the diff and two screenshots. Only apply an approved change to unchanged, clean main. Keep records under .local/passes. Check the account before each pass, agent and commit. Stop at 50 percent weekly allowance remaining or if limits are unavailable. An in-flight call can finish after the threshold.
+Sol refines one surface or prop. Astra works on connected layouts, floors and roof access in a separate clone. Terra reviews each diff and screenshots. Serialize commits, reject overlaps and retest combined changes before applying to clean main. Keep records under .local/passes. Check the account before each pass, agent and commit. Stop at 50 percent weekly allowance remaining or if limits are unavailable. An in-flight call can finish after the threshold.
