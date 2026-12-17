@@ -16,6 +16,7 @@ export function explore(
   low: boolean,
 ) {
   document.querySelector('main')!.hidden = false
+  camera.layers.enable(1)
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const updateWeather = weather(scene)

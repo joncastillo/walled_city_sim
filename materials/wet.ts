@@ -18,6 +18,8 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
     clipBias: 0.002,
   })
   mirror.rotation.copy(floor.rotation)
+  // Reflections stay off the layer seen by other reflection cameras.
+  mirror.layers.set(1)
   mirror.position.set(0, 0.003, floor.position.z)
   const mat = mirror.material as T.ShaderMaterial
   mat.transparent = true
