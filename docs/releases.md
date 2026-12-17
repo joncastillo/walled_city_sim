@@ -7,3 +7,5 @@ This checkout has a local Git post-commit hook. It runs node tools/publish.mjs o
 Use npm run release for a manual release and a new baseline. It requires local Codex counters, Python, Chrome, Node 22, dependencies and a cached authenticated Wrangler CLI. The hook and .local/last-release stay on this machine. Other clones do not publish automatically.
 
 Only dist is public. Never include local usage CSV files, account data or reference photographs. npm run report refreshes the local public summary without deploying.
+
+Open production tabs check scanned surfaces once per minute while visible and on return. Same-size replacements swap together. Geometry, generated textures and code wait for a page refresh.

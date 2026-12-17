@@ -1,5 +1,5 @@
 import * as T from 'three'
-
+import { watchScans } from './live-scans'
 
 const pending: Promise<void>[] = []
 export const scansReady = () => Promise.all(pending)
@@ -25,3 +25,5 @@ export function scan(name: 'concrete_floor_worn_001' | 'peeling_painted_wall' | 
   }
   return { map: texture('Diffuse'), normalMap: texture('nor_gl'), roughnessMap: texture('Rough') }
 }
+
+if (import.meta.env.PROD) watchScans(textures)
