@@ -1,3 +1,4 @@
+import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
 import { worn } from '../../../../materials/surfaces'
@@ -5,7 +6,7 @@ import { fixtures } from './plan'
 import { factoryStock } from './factory-stock'
 
 export function factory(group: T.Group, scene: T.Scene) {
-  const tile = worn('tile', 99),
+  const tile = wallFinish('tile', 99, '#b9b9a5', .23),
     wood = '#846043',
     metal = '#424843'
   box(group, [3.5, -0.05, -3], [4, 0.1, 4.65], worn('paving', 5))

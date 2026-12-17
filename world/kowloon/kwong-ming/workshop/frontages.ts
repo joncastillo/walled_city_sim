@@ -1,3 +1,4 @@
+import { wallFinish } from '../../../../materials/wall-finish'
 import { windowMesh } from './mesh'
 import { hairdresser } from '../../studies/hairdresser'
 import { salon } from './salon'
@@ -17,13 +18,16 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     box(g, [-1.6, 1.7, 2], [0.2, 3.4, 4], wall)
   }
   washstand(g)
+  const washed = wallFinish('tile', 94, '#a8b4ad', .48)
+  const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
+  const patched = wallFinish('plaster', 14, '#a9b4a1', .51)
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],
-    [-1, -5.2, -2.1, wall],
+    [-1, -5.2, -2.1, patched],
     [-1, northEdge + wallDepth, -5.2, tiles],
-    [1, 0, 4.4, tiles],
-    [1, 4.4, southEdge - wallDepth, wall],
+    [1, 0, 4.4, washed],
+    [1, 4.4, southEdge - wallDepth, stained],
     [1, -7, -4, wall],
     [1, northEdge + wallDepth, -7, tiles],
   ] as const)

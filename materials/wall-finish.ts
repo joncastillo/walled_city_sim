@@ -8,7 +8,7 @@ const types = {
   shutter: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
 } as const
 
-export function wallFinish(kind: keyof typeof types, seed: number, tint?: string) {
+export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72) {
   const spec = types[kind]
   const surface = new T.MeshStandardMaterial({
     ...scan(spec.asset),
@@ -28,8 +28,9 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         vNormalMapUv = vMapUv;
         vRoughnessMapUv = vMapUv;
       `)
+    shader.uniforms.exposure = { value: exposure }
     shader.uniforms.wear = { value: patina }
-    shader.fragmentShader = 'uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition;\n' +
+    shader.fragmentShader = 'uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 pigment = texture2D(map, vMapUv).rgb;
         float value = dot(pigment, vec3(.31,.57,.12));
@@ -49,9 +50,13 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           finish *= mix(1., .56, flake);
         }
         float age = texture2D(wear, vMapUv * .84).r;
-        float grime = smoothstep(.51, .86, age + damp * .22);
+        float shelter = texture2D(wear, vMapUv * vec2(.34,.19) + coverage.y).r;
+        float streaks = texture2D(wear, vMapUv * vec2(2.35,.22)).r;
+        float load = exposure * (.45 + shelter * .7) + .32 * damp;
+        float grime = smoothstep(.54, .91, age + (streaks - .5) * .36 + damp * .18);
+        grime = clamp(grime * load, 0., 1.);
         finish *= mix(vec3(1.12), vec3(.16,.14,.095), grime);
-        diffuseColor.rgb *= finish * (1. - .53 * damp);
+        diffuseColor.rgb *= finish * (1. - .48 * damp * min(load, 1.));
       `)
   }
   return surface

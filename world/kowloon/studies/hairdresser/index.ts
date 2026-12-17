@@ -1,3 +1,4 @@
+import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -10,7 +11,7 @@ export function hairdresser() {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
   const wall = worn('plaster', 41),
-    tile = worn('tile', 74),
+    tile = wallFinish('tile', 74, '#b9b9a5', .23),
     steel = aged('#78634a')
   const span = width + 0.44
   box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], tile)
