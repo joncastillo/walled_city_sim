@@ -91,7 +91,9 @@ export function explore(
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     let distance = 0
-    while (distance < 2.65 && openAt(pos.x + behind.x * distance, pos.z + behind.z * distance, 0.095))
+    const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
+    const reach = T.MathUtils.lerp(2.65, .68, lookingUp)
+    while (distance < reach && openAt(pos.x + behind.x * distance, pos.z + behind.z * distance, 0.095))
       distance += 0.045
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
@@ -100,11 +102,11 @@ export function explore(
     camera.position.y = Math.min(
       ceilingAt(camera.position.x, camera.position.z) - 0.12,
       cameraFloor + 2.33,
-      pos.y + 1.33 + distance * pitch + close * 0.82 + slope,
+      pos.y + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
     )
     camera.rotation.order = 'YXZ'
     const down = Math.atan2(camera.position.y - pos.y - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
-    camera.rotation.set(-T.MathUtils.lerp(tilt, down, close), yaw, 0)
+    camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)), yaw, 0)
   }
 }
