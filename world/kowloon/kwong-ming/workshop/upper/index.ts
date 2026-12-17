@@ -4,7 +4,7 @@ import { enamel } from '../../../../../components/signs/enamel'
 import { aged } from '../../../../../materials/oxidation'
 import { worn } from '../../../../../materials/surfaces'
 import {
-  firstCeiling, firstY, flat, flatDoor, hall, hallEnd, laundry,
+  firstCeiling, firstY, flat, flatDoor, hall, hallEnd, jambLip, laundry,
   laundryDoor, nextFlight, partition, secondCeiling, secondY, type Footprint,
 } from './plan'
 import { flatFurniture, laundryFurniture } from './rooms'
@@ -38,7 +38,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     longWall(l, r, wallZ, top, ceiling)
     const finish = y === firstY ? earth : iron
     const trimBase = top - 0.006
-    for (const x of [l - 0.025, r + 0.025]) {
+    const jambOffset = 0.022 - jambLip
+    for (const x of [l - jambOffset, r + jambOffset]) {
       box(g, [x, (y + trimBase) / 2, wallZ + partition / 2], [0.044, trimBase - y, partition + 0.044], finish)
     }
     box(g, [(l + r) / 2, trimBase + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish)

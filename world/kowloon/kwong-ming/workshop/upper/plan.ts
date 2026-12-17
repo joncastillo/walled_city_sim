@@ -26,13 +26,14 @@ export const hamper: Footprint = [-19.25, -18.68, 2.62, 3.22]
 export const washbench: Footprint = [-17.31, -16.82, 1.34, 3.35]
 const fixtures = [bed, cabinet, table, hamper, washbench]
 export const partition = 0.14
+export const jambLip = 0.006
 
 function between(value: number, min: number, max: number, radius: number) {
   return value > min + radius && value < max - radius
 }
 
 function through(x: number, z: number, edge: number, door: [number, number], r: number) {
-  return Math.abs(z - edge) <= partition + r && between(x, ...door, r)
+  return Math.abs(z - edge) <= partition + r && between(x, ...door, r + jambLip)
 }
 
 export function inUpperHall(x: number, z: number, r: number) {
