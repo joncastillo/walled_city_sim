@@ -7,6 +7,7 @@ import subprocess
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from timeline import timeline
 
 root = Path(__file__).resolve().parents[1]
 out = root / "public" / "progress"
@@ -34,7 +35,8 @@ for date, seconds in json.loads((root / ".local/usage/active-seconds.json").read
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
-report = dict(models=models, days=days, commits=int(git("rev-list","--first-parent","--count","HEAD")),
+report = dict(models=models, days=days, timeline=timeline(root, out),
+              commits=int(git("rev-list","--first-parent","--count","HEAD")),
               recorded=datetime.now(timezone.utc).isoformat(timespec="minutes"))
 (out / "summary.json").write_text(json.dumps(report), encoding="ascii")
 shots = root / "docs/progress/2026-12-17"
