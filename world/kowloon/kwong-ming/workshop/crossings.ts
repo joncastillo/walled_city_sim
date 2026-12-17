@@ -30,9 +30,13 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         box(shell, [(end + s * 1.5) / 2, 1.6, at.z - sign * (halfWidth + wallDepth / 2)],
           [reach - 1.5, 3.2, wallDepth], wall)
         if (south && s < 0) {
-          westernBays(shell, west + halfWidth, -jamb, far, wall, tile, metal, closed)
+          frontageBays(shell, west + halfWidth, -jamb, far, wall, tile, metal, closed)
         } else {
-          box(shell, [(end + s * jamb) / 2, 1.6, far + sign * 0.1], [reach - jamb, 3.2, 0.2], metal)
+          const facing = new T.Group()
+          facing.rotation.y = south ? 0 : Math.PI
+          shell.add(facing)
+          frontageBays(facing, jamb, reach, far * sign, tile, wall, closed, metal,
+            south ? [2.3, 1.26, 3.37] : [2.6, 1.4, 1.75])
         }
         rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433')
       }
@@ -49,9 +53,9 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
   }
 }
 
-function westernBays(g: T.Group, west: number, east: number, z: number, wall: T.Material,
-  tile: T.Material, metal: T.Material, closed: T.Material) {
-  const proportions = [2.48, 1.2, 2.9, 2.2, 3.1, 1.6, 3.4, 3.2]
+function frontageBays(g: T.Group, west: number, east: number, z: number, wall: T.Material,
+  tile: T.Material, metal: T.Material, closed: T.Material,
+  proportions = [2.48, 1.2, 2.9, 2.2, 3.1, 1.6, 3.4, 3.2]) {
   const scale = (east - west) / proportions.reduce((sum, width) => sum + width, 0)
   let left = west
   for (const [i, proportion] of proportions.entries()) {
