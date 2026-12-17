@@ -1,3 +1,4 @@
+import { hangTowels } from '../world/kowloon/kwong-ming/workshop/towels'
 import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
@@ -18,6 +19,7 @@ export function explore(
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
+  const swayTowels = hangTowels(scene)
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const updateWeather = weather(scene, low)
@@ -66,6 +68,7 @@ export function explore(
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
+    swayTowels(time)
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z)
     if (label.textContent !== place) label.textContent = place

@@ -1,0 +1,102 @@
+import * as T from 'three'
+import { box, random, rod, wire } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
+import { canvasMap } from '../../../../materials/surfaces'
+
+function ceramic() {
+  const map = canvasMap(384, 192, (c) => {
+    const glaze = c.createLinearGradient(0, 0, 0, 192)
+    glaze.addColorStop(0, '#9f8e68')
+    glaze.addColorStop(0.28, '#a3a58c')
+    glaze.addColorStop(0.49, '#d8d0ad')
+    glaze.addColorStop(0.68, '#bdb9a0')
+    glaze.addColorStop(1, '#a8a18b')
+    c.fillStyle = glaze
+    c.fillRect(0, 0, 384, 192)
+    const r = random(171)
+    for (let i = 0; i < 93; i++) {
+      const x = r() * 384
+      const y = r() * 192
+      const radius = 2 + r() ** 2 * 19
+      const stain = c.createRadialGradient(x, y, 0, x, y, radius)
+      stain.addColorStop(0, i % 3 ? '#5b4c3039' : '#e9dec147')
+      stain.addColorStop(1, '#695d4000')
+      c.fillStyle = stain
+      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    }
+  })
+  return new T.MeshPhongMaterial({ map, shininess: 34, specular: 0x3b3931 })
+}
+
+function basinGeometry() {
+  const profile = [
+    [0.016, 0.016, 0.572], [0.166, 0.280, 0.572], [0.209, 0.345, 0.595],
+    [0.225, 0.371, 0.637], [0.247, 0.409, 0.777], [0.254, 0.420, 0.801],
+    [0.251, 0.419, 0.823], [0.231, 0.400, 0.831], [0.203, 0.367, 0.823],
+    [0.189, 0.349, 0.801], [0.169, 0.318, 0.694], [0.144, 0.273, 0.660],
+    [0.102, 0.178, 0.640], [0.052, 0.078, 0.626], [0.024, 0.024, 0.624],
+  ]
+  const width = 64
+  const stride = width + 1
+  const position: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  for (const [row, [dx, dz, y]] of profile.entries()) {
+    const exponent = 0.38 + 0.62 * Math.max(0, (row - 10) / 4)
+    for (let i = 0; i <= width; i++) {
+      const theta = 2 * Math.PI * (i % width) / width
+      const x = Math.cos(theta)
+      const z = Math.sin(theta)
+      position.push(1.24 + dx * Math.sign(x) * Math.abs(x) ** exponent, y,
+        3.52 + dz * Math.sign(z) * Math.abs(z) ** exponent)
+      uv.push(i / width, row / (profile.length - 1))
+      if (i === width || row === profile.length - 1) continue
+      const a = row * stride + i
+      index.push(a, a + stride, a + 1, a + 1, a + stride, a + stride + 1)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  const normals = geometry.attributes.normal
+  for (let row = 0; row < profile.length; row++) {
+    const a = row * stride
+    const b = a + width
+    const normal = new T.Vector3().fromBufferAttribute(normals, a)
+      .add(new T.Vector3().fromBufferAttribute(normals, b)).normalize()
+    normals.setXYZ(a, normal.x, normal.y, normal.z)
+    normals.setXYZ(b, normal.x, normal.y, normal.z)
+  }
+  return geometry
+}
+
+export function washstand(g: T.Group) {
+  g.add(new T.Mesh(basinGeometry(), ceramic()))
+  const iron = aged('#6d5946')
+  const brass = aged('#8c8060')
+  for (const z of [3.21, 3.83]) {
+    rod(g, [1.045, 0.015, z], [1.075, 0.593, z], 0.019, iron)
+    rod(g, [1.076, 0.572, z], [1.493, 0.572, z], 0.017, iron)
+    rod(g, [1.045, 0.020, z], [1.045, 0.056, z], 0.029, iron)
+  }
+  rod(g, [1.24, 0.609, 3.52], [1.24, 0.626, 3.52], 0.034, brass, 20)
+  rod(g, [1.24, 0.626, 3.52], [1.24, 0.628, 3.52], 0.023, '#3b362b', 16)
+  for (const z of [3.509, 3.52, 3.531])
+    box(g, [1.24, 0.63, z], [0.038, 0.003, 0.004], brass)
+  rod(g, [1.24, 0.542, 3.52], [1.24, 0.571, 3.52], 0.038, iron)
+  wire(g, [[1.24, 0.55, 3.52], [1.24, 0.359, 3.52], [1.305, 0.306, 3.52],
+    [1.371, 0.359, 3.52], [1.381, 0.411, 3.52], [1.499, 0.411, 3.52]], 0.023, iron)
+  rod(g, [1.43, 0.411, 3.52], [1.486, 0.411, 3.52], 0.032, iron)
+
+  const tapZ = 3.69
+  rod(g, [1.43, 0.815, tapZ], [1.43, 0.854, tapZ], 0.04, brass, 16)
+  rod(g, [1.43, 0.851, tapZ], [1.43, 1.006, tapZ], 0.025, brass, 12)
+  wire(g, [[1.43, 0.935, tapZ], [1.386, 0.966, tapZ], [1.295, 0.973, tapZ],
+    [1.223, 0.944, tapZ], [1.204, 0.912, tapZ]], 0.015, brass)
+  rod(g, [1.204, 0.904, tapZ], [1.204, 0.928, tapZ], 0.020, brass, 12)
+  rod(g, [1.43, 1.006, tapZ - 0.048], [1.43, 1.006, tapZ + 0.048], 0.013, brass)
+  rod(g, [1.43, 1.007, tapZ], [1.43, 1.017, tapZ], 0.013, '#c0b598', 12)
+  rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
+}

@@ -2,73 +2,10 @@ import { hairdresser } from '../../studies/hairdresser'
 import { salon } from './salon'
 import { northEdge, southEdge, wallDepth } from './map'
 import * as T from 'three'
-import { box, glow, rod, wire } from '../../../../engine/objects'
+import { box, glow, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
-import { worn } from '../../../../materials/surfaces'
-
-function washstand(g: T.Group) {
-  const ceramic = worn('tile', 83),
-    rust = aged('#825337')
-  box(g, [1.24, 0.61, 3.52], [0.51, 0.08, 0.85], ceramic)
-  for (const x of [1.02, 1.46]) {
-    box(g, [x, 0.72, 3.52], [0.057, 0.2, 0.86], ceramic)
-    for (const z of [3.18, 3.86]) rod(g, [x, 0.02, z], [x, 0.61, z], 0.032, rust)
-  }
-  box(g, [1.24, 0.653, 3.52], [0.43, 0.012, 0.73], '#777d6b')
-  rod(g, [1.12, 0.67, 3.24], [1.12, 0.67, 3.8], 0.012, '#d1ccb1', 8)
-  for (const z of [3.12, 3.92]) box(g, [1.24, 0.72, z], [0.383, 0.2, 0.057], ceramic)
-  wire(
-    g,
-    [
-      [1.38, 0.6, 3.75],
-      [1.39, 1.14, 3.75],
-      [1.23, 1.17, 3.75],
-      [1.21, 1.1, 3.75],
-    ],
-    0.018,
-  )
-  rod(g, [1.16, 0.823, 3.9], [1.16, 0.88, 3.9], 0.072, '#dec790')
-  const rail = aged('#706753')
-  rod(g, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], 0.024, rail, 16)
-  for (const [i, z] of [2.67, 3.12, 3.68].entries()) {
-    const width = 0.41,
-      length = 0.64 + i * 0.065
-    const towel = new T.PlaneGeometry(width, length, 20, 20)
-    const points = towel.attributes.position
-    for (let n = 0; n < points.count; n++) {
-      const u = points.getX(n),
-        v = points.getY(n)
-      const drop = Math.max(0, -v + length * 0.13)
-      points.setZ(
-        n,
-        Math.sin(u * 35 + i) * 0.012 + Math.sin(u * 13 + i * 2) * 0.022 + drop * (0.04 + 0.018 * i),
-      )
-      points.setX(n, u + Math.sin(v * 7 + i) * 0.009)
-    }
-    towel.computeVertexNormals()
-    const cloth = new T.Mesh(
-      towel,
-      new T.MeshLambertMaterial({ color: ['#9c6347', '#c9c6a4', '#607985'][i], side: T.DoubleSide }),
-    )
-    cloth.position.set(1.28, 1.86 - i * 0.032, z)
-    cloth.rotation.y = -Math.PI / 2
-    g.add(cloth)
-    for (const edge of [-1, 1]) {
-      const hem: T.Vector3[] = []
-      for (let row = 0; row <= 20; row++) {
-        const vertex = row * 21 + (edge === 1 ? 20 : 0)
-        hem.push(cloth.localToWorld(new T.Vector3().fromBufferAttribute(points, vertex)))
-      }
-      wire(
-        g,
-        hem.map((p) => [p.x, p.y, p.z]),
-        0.006,
-        ['#67483b', '#777360', '#40545a'][i],
-      )
-    }
-  }
-}
+import { washstand } from './washstand'
 
 export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   if (salon.enabled) {
