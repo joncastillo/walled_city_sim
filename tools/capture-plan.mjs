@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 const rules = [
+  [/\/workshop\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
   [/\/lung-chun-back\/rubber\/.*\.ts$/, ['rubber']],
   [/^components\/weather\/rain\//, []],
   [/\/upper\/glazing\.ts$/, ['flat', 'laundry']],
@@ -23,7 +24,7 @@ const rules = [
   [/\/(factory|factory-stock|flour)\.ts$/, ['workshop']],
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],
-  [/\/(street|frontages|overhangs|sky-gaps|neon|salon-tubes|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
+  [/\/(street|frontages|neon|salon-tubes|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
   [/^materials\/wet\.ts$|\/workshop\/lighting\.ts$/, ['alley']],
   [/\/kowloon\/navigation\.ts$/, []],
 ]

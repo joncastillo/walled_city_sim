@@ -1,10 +1,10 @@
 import * as T from 'three'
 
-export function controls(canvas: HTMLCanvasElement, initialYaw = 0) {
+export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch = .21) {
   const held = new Set<string>()
   const stick = new T.Vector2()
   let yaw = initialYaw,
-    pitch = 0.21
+    pitch = initialPitch
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Delete' || e.code === 'PageDown') {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return

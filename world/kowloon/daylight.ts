@@ -10,7 +10,7 @@ import { skyGaps } from './kwong-ming/workshop/sky-gaps'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const laneRain = skyGaps.map(area => rainfall(scene, low ? 26 : 80, area))
+  const laneRain = skyGaps.map(area => rainfall(scene, low ? 12 : 42, area))
   const onRoof = new T.Group()
   onRoof.position.y = roof.y
   scene.add(onRoof)

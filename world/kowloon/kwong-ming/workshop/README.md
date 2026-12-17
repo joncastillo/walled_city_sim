@@ -20,7 +20,7 @@ Mei, her home, the wall opening and her errand are fictional. The door near the 
 
 The stair, first floor flat and second floor laundry are fictional. The resident map does not confirm their position, heights or connections. See upper/plan.ts for the room dimensions.
 
-The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, lit window and grille patterns are illustrative. Rain enters only the two inferred gaps between overhangs. One coupling drips occasionally. One wall seam seeps in wet weather.
+The [salon](../../studies/hairdresser/README.md) placement, washstand, towels, lit window and grille patterns are illustrative. Rain follows the clear spans between the upper facades. The service rails carry the pipes and cables. One coupling drips occasionally. One wall seam seeps in wet weather.
 
 [Suenn Ho's M+ archive](https://www.mplus.org.hk/en/collection/archives/suenn-hos-kowloon-walled-city-research-archive-ca17/) documents dripping alleys. [Hulu Culture](https://had18.huluhk.org/article-detail.php?id=654&lang=tc) describes pooling. Leak locations and rates are inferred. A catch bucket here remains unverified and is omitted.
 
@@ -59,4 +59,4 @@ The neon fittings use [Sammy's Kitchen at M+](https://www.mplus.org.hk/tc/collec
 
 The supplied stair photo (481080824) shows a right turn, torn paper and red lettering. The seven and nine risers, return passage and red upstairs arrow are inferred. The arrow gives game directions and does not reproduce a historic advertisement.
 
-The stepped alley photo (482246306) suggests partial cover. The gaps and spans here are illustrative, not surveyed. [Hak Nam](https://www.hak-nam.city/) describes shared stairs and gaps filled by later construction. It places a fishball factory on Kwong Ming and Ho Chi Kam's barber on Tai Chang. Do not identify the fictional salon with his shop.
+The stepped alley photo (482246306) suggests partial cover. The five pairs of overhangs, window positions and building heights are inferred. The upper facades are scenic shells. [Hak Nam](https://www.hak-nam.city/) describes shared stairs and gaps filled by later construction. It places a fishball factory on Kwong Ming and Ho Chi Kam's barber on Tai Chang. Do not identify the fictional salon with his shop.

@@ -1,37 +1,50 @@
 import * as T from 'three'
-import { box, glow, light, rod } from '../../../../engine/objects'
+import { box, glow, rod } from '../../../../engine/objects'
+import { couplingAt } from '../../../../components/plumbing/pipe'
 import { northEdge, southEdge } from './map'
 import { skyGaps } from './sky-gaps'
 
-export function overhangs(shell: T.Group, scene: T.Scene, concrete: T.Material) {
-  const iron = '#483f34'
-  const cap = glow('#d7e8f5', 2.3)
-  function slab(a: number, b: number, start: number, end: number) {
-    box(shell, [(a+b)/2, 3.4, (start+end)/2], [b-a, .18, end-start], concrete)
+const steel = '#413c35'
+
+function serviceRack(g: T.Group) {
+  // Narrow cross rails carry the existing cable and pipe hangers.
+  for (let z = 5.5; z > northEdge; z -= 2.5)
+    box(g, [0, 3.354, z], [3.08, .088, .066], steel)
+  for (let i = 0; couplingAt(i) < 20; i += 2) {
+    const z = couplingAt(i) - 12
+    if (z > northEdge && z < southEdge)
+      box(g, [0, 3.348, z], [3.06, .076, .098], steel)
   }
-  let edge = northEdge
-  for (const {west, east, north, south} of skyGaps) {
-    const mid = (north + south) / 2
-    const x = (west + east) / 2
-    slab(-1.65, 1.65, edge, north)
-    slab(-1.65, west, north, south)
-    slab(east, 1.65, north, south)
+}
+
+export function overhangs(g: T.Group, concrete: T.Material) {
+  serviceRack(g)
+  const lit = glow('#88b1a0', .62)
+  const dark = '#263037'
+  for (const [bay, gap] of skyGaps.entries()) {
+    const mid = (gap.north + gap.south) / 2
+    const span = gap.south - gap.north
     for (const side of [-1, 1]) {
-      const face = side < 0 ? west : east
-      box(shell, [face + side*.09, 6.745, mid], [.18, 6.51, south-north], concrete)
-      rod(shell, [face-side*.052, 3.5, north+.18], [face-side*.052, 10, north+.18], .038, iron)
+      const x = side < 0 ? gap.west : gap.east
+      const depth = 1.65 - Math.abs(x)
+      const count = gap.floors[side < 0 ? 0 : 1]
+      const height = count * 2.74
+      box(g, [x + side*depth/2, 3.415, mid], [depth, .17, span], concrete)
+      box(g, [x + side*.112, 3.5 + height/2, mid], [.224, height, span], concrete)
+      const pipeX = x - side*.064
+      rod(g, [pipeX, 3.37, mid-span*.39], [pipeX, 3.5+height, mid-span*.39], .049, steel, 7)
+      for (let i = 0; i < count; i++) {
+        const sill = 4.31 + i * 2.74
+        const offset = mid + (bay % 2 ? -.12 : .16)
+        const windowX = x - side*.022
+        const width = span > 3.5 ? 1.56 : 1.13
+        const shade = (i*7 + bay*3 + side + 1) % 11 === 0 ? lit : dark
+        box(g, [windowX, sill+.61, offset], [.044, 1.22, width], shade)
+        box(g, [x-side*.084, sill-.036, offset], [.168, .072, width+.14], '#777667')
+        box(g, [x-side*.058, sill+.92, offset], [.028, .042, width], steel)
+        for (const dz of [-.25, 0, .25])
+          box(g, [x-side*.061, sill+.61, offset+width*dz], [.034, 1.22, .026], steel)
+      }
     }
-    for (const z of [north, south])
-      box(shell, [x, 6.745, z], [east-west, 6.51, .09], concrete)
-    for (let z = .5 - 10; z < south; z += 2.5) {
-      if (z > north) box(shell, [x, 3.364, z], [east-west, .108, .096], iron)
-    }
-    const daylight = new T.Mesh(new T.PlaneGeometry(east-west, south-north), cap)
-    daylight.rotation.x = Math.PI/2
-    daylight.position.set(x, 10, mid)
-    shell.add(daylight)
-    light(scene, [x, 2.76, mid], '#d6e7ff', 5.7, 4.16)
-    edge = south
   }
-  slab(-1.65, 1.65, edge, southEdge)
 }

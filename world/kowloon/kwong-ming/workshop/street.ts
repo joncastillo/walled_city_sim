@@ -96,7 +96,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   box(shell, [1.6, 2.79, -3], [0.2, 1.24, 1.76], wall)
   for (const z of [-3.94, -2.06]) box(shell, [1.415, 1.15, z], [0.17, 2.3, 0.12], rust)
-  overhangs(shell, scene, wall)
+  overhangs(shell, wall)
   wiring(shell, r)
   roomServices(shell)
 

@@ -31,7 +31,7 @@ export function explore(
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
   const goal = story ? errand() : () => {}
   const start = startAt(new URLSearchParams(location.search).get('start'))
-  const input = controls(canvas, start.yaw)
+  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('h1')!
   const girl = mei(),
