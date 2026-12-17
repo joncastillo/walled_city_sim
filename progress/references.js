@@ -27,8 +27,8 @@ export const photos = [
     source: 'https://www.chunghwabook.com.hk/blog/detail/id/404',
   },
   {
-    view: 'passage', title: 'The postman', credit: 'Greg Girard', year: '1989',
-    note: 'Low pipes, warning notices and the broken line of water along the paving.',
+    view: 'postman', title: 'The postman', credit: 'Greg Girard', year: '1989',
+    note: 'Compare the projecting cabinet, low pipes and channel in the paving. This reconstruction borrows the arrangement. The exact location is unverified.',
     src: 'https://img.atlasobscura.com/c9cBAaj061qXKBajXbCwmFkB79jXib3YMFCKp4UvFBY/rt:fill/w:1200/el:1/q:81/sm:1/scp:1/ar:1/aHR0cHM6Ly9hdGxh/cy1kZXYuczMuYW1h/em9uYXdzLmNvbS91/cGxvYWRzL2Fzc2V0/cy8yYWIyOTczY2Nk/YWUyOTJjMzlfR2ly/YXJkX0tXQ19wb3N0/bWFuQi5qcGc.jpg',
     source: 'https://www.atlasobscura.com/articles/kowloon-walled-city',
   },

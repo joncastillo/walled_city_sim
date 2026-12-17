@@ -3,9 +3,21 @@ import { photos } from './references'
 
 const get = id => document.getElementById(id)
 const names = {
+  postman: 'Service passage',
+  boards: 'Looking back toward the shops',
+  shutter: 'Shutter notices',
+  climb: 'Concrete stairs',
+  overlook: 'Street from the roof',
+  drying: 'Laundry window',
+  line: 'Rooftop washing',
+  fourth: 'Rear flat on 4/F',
+  fifth: 'Rear flat on 5/F',
+  bar: 'Bar',
+  metal: 'Metal workshop',
+  lips: 'Two-step neon',
   alley: 'Kwong Ming Street', passage: 'North passage', road: 'Tung Tau Tsuen Road',
-  home: 'Street-level flat', bedside: 'Bed and storage', conversion: 'Enlarged flat',
-  flats: 'Neighbours on 1/F', salon: 'Salon mirror', northSky: 'Above the north passage', steps: 'North alley steps', skyline: 'Above Kwong Ming Street', rubber: 'Rubber workshop study', flat: "Mei's flat on 1/F", barber: 'Hair salon', workshop: 'Noodle workshop',
+  home: 'Family flat', bedside: 'Bed and storage', conversion: 'Enlarged flat',
+  flats: 'Neighbours', salon: 'Salon mirror', northSky: 'Above the north passage', steps: 'North alley steps', skyline: 'Above Kwong Ming Street', rubber: 'Rubber workshop study', flat: "Mei's flat", barber: 'Hair salon', workshop: 'Noodle workshop',
   outside: 'South street', shop: 'Sundries shop', stair: 'Stairwell',
   laundry: 'Laundry', flight: 'South facade', threshold: 'Street-level threshold',
   neighbours: 'Neighbouring homes', washroom: 'Washroom', rooftop: 'Rooftop',
