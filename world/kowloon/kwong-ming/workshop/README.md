@@ -56,3 +56,5 @@ The slab outside the red door is continuous. A single inferred joint
 drips during rain. No opening or direct rainfall is assumed here.
 
 The neon fittings use [Sammy's Kitchen at M+](https://www.mplus.org.hk/tc/collection/objects/neon-sign-sammys-kitchen-204-206-queens-road-west-sai-ying-pun-hong-kong-2015304/) as a metal and glass construction analogy from Sai Ying Pun. The overhead feeds, green diffuser and placement are inferred.
+
+The supplied stair photo (481080824) shows a right turn, torn paper and red lettering. The seven and nine risers, return passage and red upstairs arrow are inferred. The arrow gives game directions and does not reproduce a historic advertisement.

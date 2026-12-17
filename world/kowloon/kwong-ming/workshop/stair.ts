@@ -2,37 +2,64 @@ import * as T from 'three'
 import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
+import { stairPaper } from './stair-paper'
 import { upper } from './upper'
-import { center, landing, rise, start, steps, top, tread } from './stair-plan'
+import { firstCeiling, hall } from './upper/plan'
+import {
+  center, landing, rise, start, steps, bend, lowerSteps, divider, spine, secondTop, rear, tread,
+} from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
   const concrete = worn('paving', 73),
     lime = worn('plaster', 16),
     handrail = aged('#803b25')
   const height = steps * rise
-  const pavingEdge = 1.5
-  const backOfFacade = pavingEdge + 0.2
-  box(g, [-(start + pavingEdge) / 2, -0.05, center], [start - pavingEdge, 0.1, 2], concrete)
-  for (let i = 0; i < steps; i++) {
-    const d = start + tread * i,
-      y = (i + 1) * rise
-    box(g, [-d - tread / 2, y - 0.145, center], [tread, 0.29, 2], concrete)
-    box(g, [-d, y - 0.024, center], [0.022, 0.037, 1.99], '#bcae88')
+  const [north, south] = hall
+  const turnY = lowerSteps * rise
+  function slab(a: number, b: number, c: number, d: number, y: number) {
+    box(g, [-(a+b)/2, y-.1, (c+d)/2], [b-a, .2, d-c], concrete)
   }
-  for (const s of [-1, 1]) {
-    const z = center + s
-    // Stop behind the facade so only one surface draws each entrance edge.
-    const mid = -(landing + backOfFacade) / 2
-    box(g, [mid, 3, z + s * 0.08], [landing - backOfFacade, 6, 0.16], lime)
-    for (const d of [0, 1.02, 2.04, 3.06, 4.08]) {
-      const y = 0.84 + (d * rise) / tread
-      rod(g, [-start - d, y, z], [-start - d, y, z - s * 0.124], 0.019, handrail)
-    }
-    rod(g, [-start, 0.84, z - s * 0.124], [-top, height + 0.84, z - s * 0.124], 0.038, handrail)
+  function wall(a: number, b: number, c: number, d: number) {
+    box(g, [-(a+b)/2, firstCeiling/2, (c+d)/2], [b-a, firstCeiling, d-c], lime)
   }
-  box(g, [-(landing + top) / 2, height - 0.1, center], [landing - top, 0.2, 2], concrete)
-  box(g, [-(landing + backOfFacade) / 2, 6, center], [landing - backOfFacade, 0.2, 2], lime)
-  box(g, [-1.6, 4.32, center], [0.2, 3.35, 2], lime)
+  slab(1.5, start, north, south, 0)
+  const across = -(bend + divider) / 2
+  for (let i = 0; i < lowerSteps; i++) {
+    const d = start + tread * i, y = (i + 1) * rise
+    slab(d, d + tread, north, south, y)
+    box(g, [-d, y - .024, center], [.022, .037, 1.99], '#bcae88')
+  }
+  slab(bend, divider, north, south, turnY)
+  stairPaper(g, -divider, turnY, center)
+  for (let i = 0; i < steps - lowerSteps; i++) {
+    const z = north - tread * i, y = turnY + (i + 1) * rise
+    slab(bend, divider, z - tread, z, y)
+    box(g, [across, y - .024, z], [divider - bend - .01, .037, .022], '#bcae88')
+  }
+  slab(bend, landing, rear, secondTop, height)
+  slab(divider + spine, landing, secondTop, south, height)
+  wall(1.7, landing, south, south + spine)
+  wall(1.7, bend, north - spine, north)
+  wall(bend - spine, bend, rear, north - spine)
+  wall(divider, divider + spine, secondTop, south)
+  wall(landing, landing + spine, rear, north - .14)
+  wall(bend - spine, landing + spine, rear - spine, rear)
+  box(g, [-(1.7+landing)/2, firstCeiling+.085, center], [landing-1.7, .17, 2], lime)
+  box(g, [-(bend+landing)/2, firstCeiling+.085, (rear+north)/2], [landing-bend, .17, north-rear], lime)
+  box(g, [-1.6, 4.32, center], [.2, 3.35, 2], lime)
+
+  for (let i = 0; i <= lowerSteps; i++) {
+    const x = -start - i*tread, y = .84 + i*rise
+    if (i % 3 === 0) rod(g, [x,y,south], [x,y,south-.12], .019, handrail)
+  }
+  rod(g, [-start,.84,south-.12], [-bend,turnY+.84,south-.12], .036, handrail)
+  rod(g, [-bend,turnY+.84,south-.12], [-divider+.12,turnY+.84,south-.12], .036, handrail)
+  rod(g, [-divider+.12,turnY+.84,south-.12], [-divider+.12,turnY+.84,north], .036, handrail)
+  rod(g, [-divider+.12,turnY+.84,north], [-divider+.12,height+.84,secondTop], .036, handrail)
+  for (const z of [center, north, north-3*tread, north-6*tread, secondTop+.1]) {
+    const y = turnY + .84 + Math.max(0, north-z)*rise/tread
+    rod(g, [-divider,y,z], [-divider+.12,y,z], .019, handrail)
+  }
   const gateZ = center + 0.93
   for (let i = 0; i < 12; i++)
     box(g, [-landing + 0.067 + i * 0.099, height + 1.07, gateZ], [0.025, 2.14, 0.024], handrail)
@@ -44,9 +71,9 @@ export function stair(g: T.Group, scene: T.Scene) {
   rod(g, [-landing + 1.1, height + 0.99, gateZ - 0.063],
     [-landing + 1.1, height + 0.99, gateZ + 0.009], 0.019, handrail)
   upper(g, scene, -landing, concrete)
-  for (const d of [2.7, 5.85]) {
-    const y = 2.37 + ((d - start) * rise) / tread
-    rod(g, [-d - 0.32, y, center - 0.87], [-d + 0.32, y, center - 0.87], 0.042, glow('#fff1b8', 2))
-    light(scene, [-d, y - 0.17, center - 0.56], '#ffcf89', 3.8, 4.2)
+  for (const [x, y, z] of [[-4.1,3.47,center], [-5.7,5.13,-5.1], [-6.13,5.13,center]]) {
+    rod(g, [x-.32,y,z], [x+.32,y,z], .042, glow('#d3f2f2',2))
+    rod(g, [x,y,z], [x,firstCeiling,z], .012, handrail)
+    light(scene,[x,y-.17,z],'#b9e4e5',3.2,4.2)
   }
 }

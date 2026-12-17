@@ -42,7 +42,12 @@ try {
     if (openAt(turn, exit + 0.2) || openAt(entry - 1.5, laneStart) ||
       openAt(entry, bend + 1.5) || openAt(turn, bend - 1.5))
       throw Error('Dogleg boundary or landing is open')
-    walk(0, -1.1, -18, -1.1, 'Second floor')
+    walk(0, -1.1, -4.265, -1.1, 'Stairwell')
+    walk(-4.265, -1.1, -4.265, -5.02, 'First floor')
+    walk(-4.265, -5.02, -6.2, -5.02, 'First floor')
+    walk(-6.2, -5.02, -6.2, -1.1, 'First floor')
+    walk(-6.2, -1.1, -18, -1.1, 'Second floor')
+    if (openAt(-5.04, -1.1)) throw Error('Open stair divider')
     walk(-9.35, -1.1, -9.35, -4, 'Family flat')
     walk(-9.35, -2.9, -11.7, -2.9, 'Family flat')
     walk(-11.7, -2.9, -11.7, -4.65, 'Family flat')
