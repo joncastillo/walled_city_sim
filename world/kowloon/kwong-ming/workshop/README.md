@@ -31,3 +31,5 @@ The projected neon lettering and diamond wire screen are fictional lighting and 
 [Kai Fong Association plan, 1985](https://eprints.gla.ac.uk/132415/7/132415.pdf#page=4), Fraser and Li, fig. 2, courtesy of Ian Lambot. The west turn near 12A and the next east turn are staggered. No legible metric scale. Fig. 1 shows the southwest corner at night in 1987 (Greg Girard).
 
 Service paths are inferred. Water branches serve wet areas. The conduit branches represent lighting and room supplies. The thin line from the flat TV enters the ceiling as a possible aerial lead. Neither the supply to individual households nor the concealed runs are established by the photos.
+
+The green and red enamel gate finishes are inferred. No specific gate colour is documented at these addresses.

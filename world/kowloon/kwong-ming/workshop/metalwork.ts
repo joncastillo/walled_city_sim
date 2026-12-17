@@ -59,7 +59,10 @@ export function rollerShutter(g: T.Group, side: number, z: number, height: numbe
 }
 
 export function barredDoor(g: T.Group, side: number, z: number, width: number, index: number) {
-  const frame = aged(['#576e64', '#615d50', '#485c55', '#6e6552'][index])
+  const enamel = index === 0 || index === 2
+  const frame = enamel
+    ? new T.MeshStandardMaterial({ color: index === 0 ? '#489581' : '#993d2b', roughness: .38 })
+    : aged(index === 1 ? '#615d50' : '#6e6552')
   const trim = aged(index % 2 ? '#8c7558' : '#52625a')
   box(g, [side * 1.467, 1.1, z], [0.082, 2.2, width - 0.056], '#292520')
   const end = width / 2 - 0.028
@@ -79,5 +82,10 @@ export function barredDoor(g: T.Group, side: number, z: number, width: number, i
     box(g, [side * 1.359, y, z], [0.041, height, width - 0.092], frame)
   const lock = z + (index % 2 ? -1 : 1) * end * 0.76
   box(g, [side * 1.333, 1.055, lock], [0.027, 0.108, 0.096], trim)
+  if (enamel) {
+    for (const dz of [-.033, .031]) {
+      rod(g, [side * 1.319, 1.091, lock + dz], [side * 1.315, 1.091, lock + dz], .005, '#b0a181', 8)
+    }
+  }
   rod(g, [side * 1.311, 1.055, lock], [side * 1.282, 1.055, lock], 0.018, frame, 12)
 }
