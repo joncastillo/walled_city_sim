@@ -37,10 +37,11 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     longWall(r, b, wallZ, y, ceiling)
     longWall(l, r, wallZ, top, ceiling)
     const finish = y === firstY ? earth : iron
+    const trimBase = top - 0.006
     for (const x of [l - 0.025, r + 0.025]) {
-      box(g, [x, (y + top) / 2, wallZ + partition / 2], [0.044, top - y, partition + 0.044], finish)
+      box(g, [x, (y + trimBase) / 2, wallZ + partition / 2], [0.044, trimBase - y, partition + 0.044], finish)
     }
-    box(g, [(l + r) / 2, top + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish)
+    box(g, [(l + r) / 2, trimBase + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish)
   }
 
   function windowWall(a: number, b: number, wallZ: number, floor: number, ceiling: number,
@@ -63,7 +64,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     }
     for (const y of [low + 0.023, (low + high) / 2, high - 0.023])
       box(g, [x, y, face], [w, 0.046, 0.047], finish)
-    box(g, [x, low - 0.027, face], [w + 0.13, 0.054, 0.32], finish)
+    box(g, [x, low - 0.019, face], [w + 0.13, 0.054, 0.32], finish)
     box(g, [x + w * 0.23, low + height * 0.27, face + outside * 0.12], [w * 0.24, height * 0.5, 0.028],
       glow(warm ? '#8f875d' : '#69868a', 0.83))
     light(scene, [x, low + height * 0.58, face - outside * 0.48],

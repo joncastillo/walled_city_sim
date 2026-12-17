@@ -32,7 +32,7 @@ export function flatFurniture(g: T.Group, scene: T.Scene, ceiling: number) {
   furnishing(g, [-10.58, -9.71, -4.98, -3.64], y, 0.5, 0.03, '#5b7166')
   for (const x of [-10.49, -10.4, -9.86, -9.78])
     box(g, [x, y + 0.531, -4.31], [0.021, 0.002, 1.3], '#a7956e')
-  box(g, [-10.145, y + 0.49, -5.61], [0.95, 0.87, 0.045], edge)
+  box(g, [-10.145, y + 0.49, -5.61], [0.92, 0.87, 0.045], edge)
 
   furnishing(g, cabinet, y, 0, 1.68, '#5a4233')
   for (const z of [-4.48, -3.83]) {
