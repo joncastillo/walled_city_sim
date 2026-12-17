@@ -3,6 +3,7 @@ export const road = {
 }
 export const gateHalfWidth = 1.13
 export const bayWidth = (road.east - gateHalfWidth) / 5
+export const shopEntry = { halfWidth: 1.265, counterStart: .56, aisle: .76, back: 3.28 }
 export const businesses = [
   { bay: 1, name: 'Bicycle repair' },
   { bay: 2, name: 'Grocer' },
@@ -30,8 +31,14 @@ export const railings = [
 const obstacles = [...stalls, ...railings]
 
 export function roadsideAt(x: number, z: number, r: number): boolean {
-  if (z >= -r && z < 3.3 - r && businesses.some(shop =>
-    Math.abs(x - shop.x) < (z < .51 ? 1.26 : .76) - r)) return true
+  const { halfWidth, counterStart, aisle, back } = shopEntry
+  if (z >= -r && z < back - r && businesses.some(shop => {
+    const dx = x - shop.x
+    if (Math.abs(dx) >= halfWidth - r) return false
+    if (z < counterStart - r) return true
+    const right = shop.bay === 6 || shop.bay === 1 ? aisle : .89
+    return dx > -aisle + r && dx < right - r
+  })) return true
   if (Math.abs(x - parked.x) < parked.halfLength + r && Math.abs(z - parked.z) < parked.halfWidth + r)
     return false
   if (Math.abs(x) < gateHalfWidth - r && z > -0.75 && z < 0.55) return true

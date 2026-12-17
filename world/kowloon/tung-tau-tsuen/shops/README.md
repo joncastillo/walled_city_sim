@@ -20,3 +20,5 @@ by [period KMB fleet photos](https://calvinman.com/projects/english_project-KMB/
 No particular route is claimed. Preview with ?start=traffic.
 
 The service court visible from the roof is fictional exterior scenery. Traffic uses the same road simulation as the street view.
+
+The four open shop bays have raised shutters. Their hardware and clear openings are inferred.

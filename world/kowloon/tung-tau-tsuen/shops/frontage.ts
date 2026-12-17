@@ -124,7 +124,7 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     box(g, [x + s * (w + width) / 4, sill / 2, z + 0.39], [0.19, sill, 0.78], wall)
     box(g, [x + s * width * 0.48, sill / 2, z - 0.035], [0.08, sill, 0.07], trim)
   }
-  if (businesses.some(b => b.bay === i)) return openShop(g, x, i)
+  if (businesses.some(b => b.bay === i)) return openShop(g, x, i, z)
   box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
     shutter ?? '#383a30')
   if (shutter) return

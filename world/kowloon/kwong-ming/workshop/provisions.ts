@@ -22,8 +22,17 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   windowMesh(g)
   box(g,[1.51,1.574,1.765],[.009,1.445,1.158],
     new T.MeshPhongMaterial({color:'#c5ddd2',transparent:true,opacity:.13,depthWrite:false}))
-  box(g,[2.08,1.075,.067],[.95,2.15,.044],wood)
-  rod(g,[2.44,1,.084],[2.44,1,.164],.029,frame)
+  const hingeX = 1.59
+  const width = .961
+  box(g,[1.537,2.251,.623],[.186,.176,.978],frame)
+  box(g,[1.571,1.081,.092],[.063,2.157,.066],frame)
+  box(g,[hingeX+width/2,1.083,.091],[width,2.146,.043],wood)
+  for (const y of [.21,1.05,1.95])
+    rod(g,[hingeX,y-.056,.119],[hingeX,y+.056,.119],.016,frame)
+  for (const y of [.48,1.48])
+    box(g,[hingeX+width/2,y,.119],[width-.158,.742,.018],reclaimed(3))
+  rod(g,[2.44,1,.112],[2.44,1,.193],.029,frame)
+  rod(g,[2.44,1,.193],[2.31,1,.193],.016,frame)
   rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,glow('#ffdda1',2))
   box(g,[3.62,.421,2.073],[1.23,.842,.563],wood)
   box(g,[3.62,.865,2.073],[1.314,.046,.623],reclaimed(3))
