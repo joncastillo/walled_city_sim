@@ -30,12 +30,6 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }
   }
-  const run = 6.1
-  const mid = northExit - run / 2
-  const continuation = floor.clone()
-  continuation.map = floor.map!.clone()
-  continuation.map.repeat.set(1, run / 3)
-  box(shell, [0, -0.04, mid], [3, 0.08, run], continuation)
-  for (const s of [-1, 1]) box(shell, [s * 1.6, 1.6, mid], [0.2, 3.2, run], wall)
-  box(shell, [0, 1.6, northExit - run - 0.1], [3, 3.2, 0.2], metal)
+  for (const side of [-1, 1])
+    box(shell, [side * (1.7 + halfWidth) / 2, 1.6, northExit - 0.1], [1.7 - halfWidth, 3.2, 0.2], wall)
 }

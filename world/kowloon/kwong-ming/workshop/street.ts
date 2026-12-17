@@ -1,3 +1,6 @@
+import { approach } from '../../tung-tau-tsuen/approach'
+import { roadside } from '../../tung-tau-tsuen/shops'
+import { gate } from '../../tung-tau-tsuen/approach/plan'
 import { salon } from './salon'
 import { salonMirror } from '../../studies/hairdresser/mirror'
 import { fixturesAndLight } from './lighting'
@@ -143,6 +146,12 @@ export function street(scene: T.Scene, low: boolean) {
   }
   fixturesAndLight(scene, shell, low)
   junctions(shell, scene, wall)
+  approach(shell, scene)
+  const road = new T.Group()
+  roadside(road, scene)
+  road.position.set(gate.x, 0, gate.z)
+  for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
+  shell.add(road)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batch(shell)
   if (!low) {

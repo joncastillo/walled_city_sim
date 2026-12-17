@@ -7,7 +7,7 @@ export const fixtures = [
   [1.02, 1.5, 3.1, 3.95],
 ]
 export function inAlley(x: number, z: number, r: number) {
-  const lane = Math.abs(x) < 1.31 - r && z > laneEnd - 3 + r && z < laneStart + 0.7 - r
+  const lane = Math.abs(x) < 1.31 - r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
     ({ at }) => Math.abs(z - at.z) < halfWidth - r && Math.abs(x) < crossReach - r,
   )

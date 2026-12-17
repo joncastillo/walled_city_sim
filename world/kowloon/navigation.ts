@@ -1,3 +1,4 @@
+import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { inAlley } from './kwong-ming/workshop/plan'
 import { front, insideHome } from './kwong-ming/workshop/home-plan'
 import { insideSalon } from './kwong-ming/workshop/salon'
@@ -11,13 +12,15 @@ export function atHome(x: number, z: number) {
   return z > front && insideHome(x, z, 0)
 }
 
-const routes = [inAlley, insideHome, insideSalon, inStair, outsideAt]
+const routes = [inAlley, insideHome, insideSalon, inStair, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21) {
   return routes.some((contains) => contains(x, z, radius))
 }
 
 export function placeAt(x: number, z: number) {
+  if (z <= gate.z) return 'Tung Tau Tsuen Road'
+  if (northAt(x, z, 0)) return 'North passage'
   if (outsideAt(x, z, 0)) {
     if (x < street.west) return 'South passage'
     return z > street.south ? 'Sundries shop' : 'South street'

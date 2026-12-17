@@ -1,8 +1,10 @@
 import * as T from 'three'
-import { light, random } from '../../../../engine/objects'
-import { street } from './plan'
+import { light, random } from '../../engine/objects'
+import { gate } from './tung-tau-tsuen/approach/plan'
+import { road } from './tung-tau-tsuen/shops/plan'
+import { street } from './south/walk/plan'
 
-function rainfall(scene: T.Scene, count: number) {
+function rainfall(scene: T.Scene, count: number, bounds: typeof street) {
   const r = random(5489)
   const positions = new T.BufferAttribute(new Float32Array(count * 6), 3)
   const geometry = new T.BufferGeometry()
@@ -13,8 +15,8 @@ function rainfall(scene: T.Scene, count: number) {
   const drops = new T.LineSegments(geometry, material)
   drops.frustumCulled = false
   const paths = Array.from({ length: count }, () => ({
-    x: street.west + 0.12 + r() * (street.east - street.west - 0.24),
-    z: street.north + 1.42 + r() * (street.south - street.north - 2.84),
+    x: bounds.west + 0.12 + r() * (bounds.east - bounds.west - 0.24),
+    z: bounds.north + 1.42 + r() * (bounds.south - bounds.north - 2.84),
     speed: 7 + r() * 3, offset: r() * 10,
   }))
   scene.add(drops)
@@ -35,7 +37,12 @@ function rainfall(scene: T.Scene, count: number) {
 }
 
 export function daylight(scene: T.Scene, low: boolean) {
-  const rain = rainfall(scene, low ? 580 : 1800)
+  const rain = rainfall(scene, low ? 580 : 1800, street)
+  const roadside = rainfall(scene, low ? 920 : 3200, {
+    west: gate.x + road.west, east: gate.x + road.east,
+    north: gate.z + road.farWalk, south: gate.z - 0.6,
+  })
+  let north = false
   const sun = new T.DirectionalLight('#ffe3bf', 0)
   sun.target.position.set(16, 1, 8)
   sun.position.set(24, 25, 14)
@@ -52,14 +59,23 @@ export function daylight(scene: T.Scene, low: boolean) {
   const interior = new T.Color('#101415')
   const fog = scene.fog as T.FogExp2
   return (time: number, pos: T.Vector3, wet: number, summer: number, mist: number) => {
-    const approach = T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
+    const atRoad = pos.z < gate.z + 12
+    if (north !== atRoad) {
+      north = atRoad
+      sun.target.position.set(north ? gate.x : 16, 1, north ? gate.z - 6 : 8)
+      sun.position.copy(sun.target.position).add(new T.Vector3(8, 24, north ? -10 : 6))
+      sun.shadow.needsUpdate = true
+    }
+    const approach = north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 5)
+      : T.MathUtils.smoothstep(pos.x, 5.6, street.west + 0.5)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
     sky.set(summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
     sky.lerp(interior, 1 - approach)
     sun.intensity = open * (summer ? 2 + summer : 1.23 - wet)
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.014 + wet * 0.032 + mist * 0.14, approach)
-    rain(time, approach ? wet : 0)
+    rain(time, approach && !north ? wet : 0)
+    roadside(time, approach && north ? wet : 0)
     return open
   }
 }

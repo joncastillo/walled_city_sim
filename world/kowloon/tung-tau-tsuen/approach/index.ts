@@ -1,0 +1,77 @@
+import * as T from 'three'
+import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
+import { worn } from '../../../../materials/surfaces'
+import { concreteFloor } from '../../../../materials/concrete'
+import { notice } from '../../../../components/signs/notice'
+import { gateHalfWidth as half } from '../shops/plan'
+import { noticeAt, points } from './plan'
+
+export function approach(shell: T.Group, scene: T.Scene) {
+  const r = random(432)
+  const plaster = worn('plaster', 207)
+  const tiles = worn('tile', 60)
+  const steel = aged('#60645f')
+  const rust = aged('#7a563d')
+  const shutter = worn('shutter', 70)
+  const concrete = concreteFloor()
+  const bulb = glow('#ffbb72', 4)
+  const glass = glow('#f1ca8a', 0.55)
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i]
+    const length = a.z - b.z
+    const g = new T.Group()
+    // Shear each run so both ends share the previous and next cross section.
+    g.matrixAutoUpdate = false
+    g.matrix.makeTranslation(a.x, 0, a.z)
+    g.matrix.elements[8] = (a.x - b.x) / length
+    shell.add(g)
+    const floor = box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete)
+    const uv = floor.geometry.attributes.uv
+    for (let n = 0; n < uv.count; n++)
+      uv.setXY(n, uv.getX(n) * 2 * half / 3, uv.getY(n) * length / 3)
+    box(g, [0, 2.65, -length / 2], [2 * half + 0.3, 0.2, length], plaster)
+    for (let k = 0; k < 9; k++) {
+      const x = -0.99 + 0.13 * k
+      const h = 2.08 + 0.11 * (k % 3) + 0.025 * k
+      const radius = 0.023 + r() * 0.035
+      const metal = k % 3 ? steel : rust
+      rod(g, [x, h, 0], [x, h, -length], radius, metal)
+      for (let z = -0.52; z > -length; z -= 2.34)
+        rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
+    }
+    for (const side of [-1, 1]) {
+      const count = Math.ceil(length / (2.1 + r()))
+      const span = length / count
+      for (let j = 0; j < count; j++) {
+        const z = -(j + 0.5) * span
+        const x = side * half
+        box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
+        const door = 0.72 + 0.42 * r()
+        if (r() < 0.76) {
+          box(g, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)
+          for (const edge of [-1, 1])
+            box(g, [x - side * 0.05, 1.025, z + edge * door / 2], [0.08, 2.05, 0.06], rust)
+          rod(g, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
+        } else {
+          box(g, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
+          for (let k = -4; k <= 4; k++)
+            rod(g, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel)
+        }
+        const p = z + span * 0.4
+        rod(g, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
+        wire(g, [[x, 2.41, p], [x * 0.54, 1.99 + r() * 0.26, p - 0.1], [0, 2.18, p - 0.24]], 0.013)
+      }
+    }
+    const z = -0.59 * length
+    rod(g, [0.67, 2.52, z], [0.67, 2.14, z], 0.014, steel)
+    rod(g, [0.67, 2.14, z], [0.67, 2.055, z], 0.055, bulb)
+    light(scene, [a.x + 0.59 * (b.x - a.x) + 0.67, 1.99, a.z + z], i % 2 ? '#ffbd7d' : '#c5edee', 6, 9)
+    if (i === 1) {
+      const board = notice()
+      board.position.set(noticeAt.x, 1.27, noticeAt.z)
+      box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel)
+      g.add(board)
+    }
+  }
+}

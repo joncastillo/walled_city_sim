@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-import { daylight } from '../world/kowloon/south/walk/daylight'
+import { daylight } from '../world/kowloon/daylight'
 
 export function weather(scene: T.Scene, low: boolean) {
   const exterior = daylight(scene, low)

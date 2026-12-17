@@ -32,6 +32,13 @@ try {
     walk(0, -1.1, -18, -1.1, 'Second floor')
     walk(-9.35, -1.1, -9.35, -4, 'Family flat')
     walk(-18, -1.1, -18, 2, 'Laundry')
+    const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
+    for (const [i, b] of points.entries()) {
+      if (!i) continue
+      const a = points[i - 1]
+      walk(a.x, a.z, b.x, b.z, b === gate ? 'Tung Tau Tsuen Road' : 'North passage')
+    }
+    walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')
     for (const radius of [0.21, 0.3]) {
       for (let i = 0; i <= 100; i++) {
         if (!openAt((-1.97 * i) / 100, 3, radius) || !openAt(-1.97, 3 - i * 0.018, radius))

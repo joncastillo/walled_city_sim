@@ -2,7 +2,7 @@
 
 A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Tsuen Road.
 
-[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The game shows only short stubs of the side streets. The model straightens bends and offsets. Its 20 m interval, 3 m width, side street lengths and doorway positions are design estimates. Verify against survey sheet 11-NE-11A before extending.
+[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. Most branches remain short stubs. The model straightens bends and offsets. Its 20 m interval, 3 m width, side street lengths and doorway positions are design estimates. Verify against survey sheet 11-NE-11A before extending.
 
 | Source | Evidence | Limits |
 | --- | --- | --- |
@@ -15,6 +15,8 @@ Reference only. Rights remain with the respective owners. Only the named histori
 The 4 x 4.65 m room approximates the reported area. Its proportions, passage width, signs, neighbouring facades and connections are invented. Coloured spill, grime and props are art direction. Compare from the workshop threshold and down the alley at eye level. Preserve the compact scale when adjusting lighting.
 
 Mei, her home, the wall opening and her errand are fictional. The door near the junction does not identify a historical residence.
+
+[Lau et al., 2018, section 4](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf?accept=1#page=4) documents kitchens and toilets in example flats. Mei's side washroom, squat pan and pail are inferred.
 
 The stair, first floor flat and second floor laundry are fictional. The resident map does not confirm their position, heights or connections. See upper/plan.ts for the room dimensions.
 
