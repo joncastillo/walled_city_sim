@@ -5,6 +5,14 @@ import time
 from threading import Timer
 
 
+def require_weekly_reserve(used):
+    if used is None or not 0 <= used <= 100:
+        raise RuntimeError("Weekly meter unavailable")
+    if 100 - used <= 50:
+        raise RuntimeError("Paused at 50 percent or less weekly allowance remaining")
+    return used
+
+
 def check_budget():
     with subprocess.Popen(
         ["codex", "app-server"], text=True, encoding="utf8", stdin=subprocess.PIPE,
@@ -44,9 +52,7 @@ def check_budget():
             weekly = used
         if used >= 90:
             raise RuntimeError("Account window nearly full")
-    if weekly is None or weekly >= 45:
-        raise RuntimeError("Weekly meter unavailable or at least 45 percent used")
-    return weekly
+    return require_weekly_reserve(weekly)
 
 
 if __name__ == "__main__":

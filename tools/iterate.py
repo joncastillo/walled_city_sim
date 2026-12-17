@@ -37,7 +37,7 @@ def git(*args):
 def guard():
     if PAUSE.exists() or git("branch", "--show-current") != "main":
         raise RuntimeError("Paused or off main")
-    log("Weekly use %s percent" % check_budget())
+    log("Weekly remaining %s percent" % (100 - check_budget()))
 
 
 def run(args, timeout=120, **env):
@@ -123,8 +123,11 @@ def iterate(workspace):
             or subprocess.check_output(["git", "diff", "--", path]) != diff):
         raise RuntimeError("Checkout changed during review")
     os.chdir(ROOT)
-    if git("status", "--porcelain") or git("rev-parse", "HEAD") != head:
+    if git("status", "--porcelain"):
         raise RuntimeError("Main checkout busy")
+    if git("rev-parse", "HEAD") != head:
+        log("Discarded stale proposal after main advanced")
+        return
     title = verdict[8:].strip().splitlines()[0].encode("ascii", "ignore").decode()[:90]
     subprocess.run(["git", "apply", "--whitespace=error", "-"], input=diff, check=True)
     run(["git", "commit", "-m", title, "--", path], timeout=300)
