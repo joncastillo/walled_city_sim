@@ -1,0 +1,1 @@
+[Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) by Dimitrios Savva and Rico Cilliers, [CC0](https://polyhaven.com/license). Original 1K diffuse, OpenGL normal and roughness maps span 3 x 3 m. Generic material only. No historical location is inferred.

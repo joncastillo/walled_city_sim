@@ -38,7 +38,8 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css))$/
   const report =
     /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair)-(before|after)\.(jpg|png))$/
-  if (!path.isFile() || !(app.test(file) || report.test(file)))
+  const texture = /^surfaces\/concrete_floor_worn_001\/(Diffuse|nor_gl|Rough)\.jpg$/
+  if (!path.isFile() || !(app.test(file) || report.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()
