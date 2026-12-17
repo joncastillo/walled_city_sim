@@ -12,6 +12,12 @@ const names = [
   '\u660e\u5fb7\u4e2d\u91ab', '\u6c38\u5b89\u85e5\u884c', '\u5177\u8a18\u96dc\u8ca8',
   '\u6cf0\u548c\u8336\u9910\u5ef3', '\u5efa\u8a18\u98df\u54c1', '\u660d\u8a18\u4e94\u91d1',
 ]
+const captions: Partial<Record<number, string>> = {
+  0: 'DENTIST', 1: 'CLINIC', 3: 'CHEMIST', 7: 'HOP KEE CYCLES',
+  8: 'SHING KEE STORE', 10: 'TEA ROOM', 11: 'DENTAL SURGERY',
+  15: 'CLINIC', 18: 'CHINESE MEDICINE', 19: 'CHINESE HERBS',
+  21: 'TAI WO CAFE', 23: 'HARDWARE',
+}
 const colors = [
   ['#dacbb0', '#342820'], ['#e5d9bb', '#772c22'], ['#d5b36a', '#3c3123'], ['#383e43', '#e2bc6a'],
   ['#c6b791', '#41352a'], ['#d7cfb7', '#29352a'], ['#8a2c23', '#e7c078'], ['#52666c', '#ead8af'],
@@ -50,8 +56,14 @@ function signAtlas() {
       } else {
         c.fillText(label, w / 2, 33)
       }
-      c.font = '700 12px "Microsoft JhengHei", sans-serif'
-      c.fillText(i % 3 === 0 ? '\u6b61\u8fce\u5149\u81e8' : '\u4e0a\u6a13\u53f3\u8f49', w / 2, h - 14)
+      const caption = captions[i]
+      if (caption) {
+        c.font = portrait ? 'bold 15px Arial' : 'bold 19px Arial'
+        c.fillText(caption, w / 2, h - 16, w - 18)
+      } else {
+        c.font = '700 12px "Microsoft JhengHei", sans-serif'
+        c.fillText(i % 3 === 0 ? '\u6b61\u8fce\u5149\u81e8' : '\u4e0a\u6a13\u53f3\u8f49', w / 2, h - 14)
+      }
       c.fillStyle = '#493b312a'
       for (let j = 0; j < 38; j++) {
         c.fillRect(((53 * j + i * 17) % (w - 9)) + 4, (73 * j + i * 11) % h, 2 + j % 7, 1 + j % 4)
