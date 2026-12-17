@@ -1,6 +1,6 @@
 # North approach
 
-The [resident plan](https://www.chunghwabook.com.hk/blog/detail/id/404) shows a lane running towards the north edge near the 5A marking. The points in plan.ts approximate a path in pixels on the 850 x 672 reproduction. The workshop scale is provisional. Branches are omitted. Road orientation, clearances, doorways and contents are inferred.
+The [resident plan](https://www.chunghwabook.com.hk/blog/detail/id/404) shows a lane running towards the north edge near the 5A marking. The points in plan.ts approximate a path in pixels on the 850 x 672 reproduction. The workshop scale is provisional. The first east turn (718,330 to 789,297) and next west turn (681,262 to 636,280) follow the resident plan approximately. Widths, lighting and shuttered limits are inferred. Other branches are omitted. Road orientation, clearances, doorways and contents are inferred.
 
 [Greg Girard, postman, 1989](https://www.atlasobscura.com/articles/kowloon-walled-city) shows low horizontal pipes, corroded metal, warning notices, debris and a dark uneven wet strip. The photograph does not establish this address. The notices are reconstructions.
 

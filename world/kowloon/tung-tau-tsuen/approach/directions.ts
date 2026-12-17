@@ -15,5 +15,5 @@ export function roadHint(x: number, z: number, yaw: number) {
     distance += Math.hypot(point.x - from.x, point.z - from.z)
     from = point
   }
-  return 'Tung Tau Tsuen Rd / ' + Math.ceil(distance) + ' m / ' + direction
+  return 'Tung Tau Tsuen Rd / ~' + Math.ceil(distance) + ' m / ' + direction
 }

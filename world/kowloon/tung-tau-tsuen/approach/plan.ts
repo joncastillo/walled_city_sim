@@ -20,6 +20,23 @@ export function centerAt(z: number) {
   return gate.x
 }
 
+// Measure each branch in the same sheared coordinates used by its parent lane.
+function branch(segment: number, pixel: [number, number], end: [number, number], half: number) {
+  const a = points[segment - 1], b = points[segment]
+  const shear = (a.x - b.x) / (a.z - b.z)
+  const z = local(pixel).z
+  const target = local(end)
+  const side = Math.sign(target.x - centerAt(z))
+  const x = centerAt(z) + side * gateHalfWidth
+  const length = Math.abs(target.x - x - shear * (target.z - z))
+  return { segment, side, z, x, length, half, shear, slope: (target.z - z) / length }
+}
+
+export const branches = [
+  branch(1, [718, 330], [789, 297], .76),
+  branch(2, [681, 262], [636, 280], .71),
+]
+
 export function northAt(x: number, z: number, r: number) {
   if (z > northExit + 0.6) return false
   if (roadsideAt(x - gate.x, z - gate.z, r)) return true
@@ -28,5 +45,10 @@ export function northAt(x: number, z: number, r: number) {
   if (z > northExit - 3 - r && z < northExit + r && offset < -0.86 + r) return false
   if (Math.abs(z - northExit - noticeAt.z) < 0.18 + r &&
     offset > noticeAt.x - noticeAt.width / 2 - r) return false
+  for (const lane of branches) {
+    const d = lane.side * (x - lane.x - lane.shear * (z - lane.z))
+    if (d >= -2 * r && d < lane.length - r &&
+      Math.abs(z - lane.z - d * lane.slope) < lane.half - r - .05) return true
+  }
   return z >= gate.z && Math.abs(offset) < gateHalfWidth - r * 1.05
 }

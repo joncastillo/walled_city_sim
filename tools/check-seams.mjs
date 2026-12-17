@@ -32,12 +32,18 @@ try {
     walk(0, -1.1, -18, -1.1, 'Second floor')
     walk(-9.35, -1.1, -9.35, -4, 'Family flat')
     walk(-18, -1.1, -18, 2, 'Laundry')
-    const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
+    const { points, gate, branches, centerAt } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
     for (const [i, b] of points.entries()) {
       if (!i) continue
       const a = points[i - 1]
       walk(a.x, a.z, b.x, b.z, b === gate ? 'Tung Tau Tsuen Road' : 'North passage')
     }
+    for (const lane of branches) {
+      const d = lane.length - 0.4
+      walk(centerAt(lane.z), lane.z, lane.x + (lane.side + lane.shear * lane.slope) * d,
+        lane.z + lane.slope * d, 'North passage')
+    }
+    if (openAt(2, -12)) throw Error('Unexpected east crossing at 12A')
     walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')
     for (const radius of [0.21, 0.3]) {
       for (let i = 0; i <= 100; i++) {
