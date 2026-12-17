@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { box, light, random } from '../../../../engine/objects'
 import { firstY, nextFlight } from './upper/plan'
-import { near, center } from './stair-plan'
+import { near, center, rear, bend, landing } from './stair-plan'
+import { hall } from './upper/plan'
 
 // One tired fluorescent tube to each flight. Placements are inferred.
 export function stairTubes(scene: T.Scene) {
@@ -22,8 +23,28 @@ export function stairTubes(scene: T.Scene) {
     scene.add(fixture)
     return { glass, lamp: light(scene, [x, y - .16, z - .05], '#c2ded0', 1.7, 3.5), seed: i * 137 + 11 }
   })
+  // Weaker tubes that stay lit at the turns. They share one lamp, moved to the turn nearest the viewer.
+  const back = hall[0] - nextFlight.tread * nextFlight.steps / 2 - 1.3
+  const turns: T.Vector3Tuple[] = [[-(bend + landing) / 2, firstY + 2.05, rear + .06],
+    ...[0, 1, 2, 3, 4].map(level => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
+  const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.9) })
+  for (const [x, y, z] of turns) {
+    box(scene, [x, y + .03, z - .025], [.5, .045, .05], '#7d8075')
+    const tube = new T.Mesh(new T.CylinderGeometry(.015, .015, .44, 10), steady)
+    tube.rotation.z = Math.PI / 2
+    tube.position.set(x, y, z + .01)
+    scene.add(tube)
+  }
+  const shared = light(scene, turns[0], '#bcd8cc', 1.3, 3.6)
+  const at = new T.Vector3(), best = new T.Vector3()
   const chance = (n: number) => random(n)()
-  return (time: number) => {
+  return (time: number, pos: T.Vector3) => {
+    let nearest = Infinity
+    for (const turn of turns) {
+      const gap = at.set(...turn).distanceToSquared(pos)
+      if (gap < nearest) { nearest = gap; best.copy(at) }
+    }
+    shared.position.set(best.x, best.y - .15, best.z + .2)
     for (const { glass, lamp, seed } of tubes) {
       // Long steady spells, broken by bursts of stuttering.
       const failing = chance(seed + Math.floor(time / 2.3)) < .35

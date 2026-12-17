@@ -10,8 +10,8 @@ import { porkShop, street } from './plan'
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
 export function charSiu(g: T.Group, scene: T.Scene) {
   const { x, west, east } = porkShop, face = street.south, back = face + 3.8, r = random(77)
-  const wall = painted('oldhall', '#8a7a66', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
-  box(g, [x, -.042, face + 1.9], [2.89, .084, 3.8], painted('redtile', '#c9b8b0', 1.2))
+  const wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
+  box(g, [x, -.042, face + 1.9], [2.89, .084, 3.8], painted('redtile', '#9a8a84', 1.2))
   box(g, [x, 1.25, back + .05], [east - west, 2.5, .1], wall)
   for (const s of [-1, 1]) box(g, [x + s * 1.525, 1.25, face + 2.015], [.16, 2.5, 3.57], wall)
   box(g, [x, 2.56, face + 2.015], [3.21, .12, 3.57], wall)
@@ -22,37 +22,26 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   sign.rotation.y = Math.PI
   g.add(sign)
 
-  // Split carcasses on the wet floor, waiting to be washed and cut.
-  for (const [name, dx, z, turn] of [['splayed-0', -.32, 1.5, .32], ['splayed-1', .4, 2.35, -2.75]] as const) {
+  // Split carcasses crowd the wet floor, waiting to be washed and cut.
+  for (const [name, dx, z, turn, size] of [['splayed-0', -.3, 1.02, .42, 1.22], ['splayed-1', .36, 1.9, -.5, 1.3], ['splayed-0', -.42, 2.72, 2.85, .9]] as const) {
     const pig = carcass(name)
-    pig.position.set(x + dx, .002, face + z)
+    pig.position.set(x + dx, .004 + (z - 1) * .012, face + z)
     pig.rotation.y = turn
+    pig.scale.set(size, size * 1.15, size * 1.12)
     g.add(pig)
   }
-  // Rails at the front carry finished pork, rails at the back the raw.
-  rod(g, [x - 1.42, 2.2, face + .55], [x - .35, 2.2, face + .55], .018, steel, 8)
-  rod(g, [x - 1.42, 2.14, face + 3.25], [x + 1.42, 2.14, face + 3.25], .022, steel, 8)
-  function hang(dx: number, z: number, high: number, size: number, finish: 'raw' | 'roast') {
-    const pig = carcass('hanging', finish)
-    pig.position.set(x + dx, high - .12, face + z)
-    pig.rotation.y = Math.PI + (r() - .5) * .7
+  // A pale pair hangs in front of the steel door.
+  box(g, [x - .1, 1.05, back - .012], [1.04, 2.02, .03], aged('#77807c'))
+  for (const s of [-.53, .53]) box(g, [x - .1 + s * .98, 1.05, back - .034], [.05, 2.06, .025], iron)
+  box(g, [x + .3, 1.06, back - .045], [.05, .2, .04], iron)
+  rod(g, [x - .8, 2.2, face + 3.3], [x + .7, 2.2, face + 3.3], .022, steel, 8)
+  for (const [dx, size] of [[-.06, 1], [.1, .95]]) {
+    const pig = carcass('hanging')
+    pig.position.set(x + dx, 2.08, face + 3.3)
+    pig.rotation.y = Math.PI + (r() - .5) * .5
     pig.scale.setScalar(size)
     g.add(pig)
-    for (const s of [-1, 1]) wire(g, [[x + dx + s * .05, high + .02, face + z], [x + dx + s * .05 * size, high - .13, face + z]], .004, dark)
-  }
-  hang(-1.12, .55, 2.2, .72, 'roast')
-  hang(-.62, .55, 2.2, .66, 'roast')
-  hang(.15, 3.25, 2.14, 1, 'raw')
-  hang(.62, 3.25, 2.14, .92, 'raw')
-  // Strips of char siu on their hooks.
-  const glaze = new T.MeshPhysicalMaterial({ color: '#8c2a12', roughness: .25, clearcoat: .9 })
-  for (let i = 0; i < 9; i++) {
-    const px = x - 1.36 + i * .052, drop = .26 + r() * .16
-    wire(g, [[px, 2.2, face + .5], [px, 1.8, face + .48]], .003, dark)
-    const strip = new T.Mesh(new T.CapsuleGeometry(.02 + r() * .008, drop, 4, 10), glaze)
-    strip.position.set(px, 1.8 - drop / 2, face + .48)
-    strip.rotation.z = (r() - .5) * .12
-    g.add(strip)
+    wire(g, [[x + dx, 2.2, face + 3.3], [x + dx, 2.07, face + 3.3]], .006, dark)
   }
   // Drum roasting oven with its lid and pipe.
   const oven: [number, number] = [x + 1.05, face + 3.2]
@@ -74,7 +63,7 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   }
   basin(x - 1.05, 0, face + 2.7, .27, '#c4561f')
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')
-  basin(x + 1.12, 0, face + .72, .22, '#c4561f')
+  basin(x + 1.17, 0, face + .6, .19, '#a8281c')
   rod(g, [x - 1.14, 0, face + 3.4], [x - 1.14, .86, face + 3.4], .24, '#2f4f78', 24)
   rod(g, [x - .62, 0, face + 3.56], [x - .62, .62, face + 3.56], .13, '#8e9690', 20)
   rod(g, [x - .62, .62, face + 3.56], [x - .62, .72, face + 3.56], .05, iron, 12)
@@ -85,9 +74,12 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   box(g, [block[0] + .02, .642, block[1]], [.19, .008, .1], steel).rotation.y = .5
   rod(g, [block[0] + .1, .645, block[1] - .045], [block[0] + .19, .645, block[1] - .095], .016, '#4a2c17', 8)
   // Buckets on a high shelf.
+  box(g, [x + 1.33, 1.37, face + 2.3], [.22, .035, .9], reclaimed(3))
+  basin(x + 1.3, 1.39, face + 2.5, .12, '#b9481c')
+  basin(x + 1.3, 1.39, face + 2.1, .1, '#b9481c')
   box(g, [x - 1.3, 1.62, face + 1.9], [.28, .035, 1.3], reclaimed(2))
   for (let i = 0; i < 3; i++) basin(x - 1.3, 1.64, face + 1.45 + i * .43, .11 + r() * .03, i === 1 ? '#3f6b4c' : '#b9481c')
   box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
-  box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', 2.2))
-  light(scene, [x, 2.05, face + 1.9], '#ffdcb4', 4.2, 4)
+  box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', 1.2))
+  light(scene, [x, 2.05, face + 1.9], '#ffb98a', 2.2, 3.4)
 }

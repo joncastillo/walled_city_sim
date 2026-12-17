@@ -1,10 +1,13 @@
 import * as T from 'three'
 import { rod, wire } from '../../../../engine/objects'
 import { nickel } from './chair'
+import { layout } from './layout'
 
 export function dryer(g: T.Group) {
   const head = new T.Group()
-  head.position.set(-1.91, 2.207, -1.14)
+  // Pulled out on its arms behind the customer's chair.
+  const at = layout.seats[0]
+  head.position.set(-1.66, 2.05, at)
   head.rotation.z = -1.75
   g.add(head)
   function shell(profile: number[][], material: T.Material) {
@@ -33,7 +36,7 @@ export function dryer(g: T.Group) {
   for (const s of [-1,1]) {
     rod(head,[0,0,s*.207],[0,0,s*.247],.037,nickel,20)
     rod(head,[0,0,s*.247],[0,0,s*.254],.02,'#3f3930',16)
-    wire(g,[[-2.14,2.37,-1.14],[-2.04,2.38,-1.14+s*.232],[-1.91,2.207,-1.14+s*.232]],.014,nickel)
+    wire(g,[[-2.14,2.37,at],[-1.93,2.33,at+s*.232],[-1.66,2.05,at+s*.232]],.014,nickel)
   }
-  rod(g,[-2.155,2.37,-1.14],[-2.12,2.37,-1.14],.062,enamel,20)
+  rod(g,[-2.155,2.37,at],[-2.12,2.37,at],.062,enamel,20)
 }

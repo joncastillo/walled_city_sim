@@ -44,5 +44,6 @@ export function powerCut(scene: T.Scene) {
   return (time: number) => {
     const levels = candles.map(one => one.flicker(time))
     glow.intensity = 1.5 * (levels[0] * .7 + levels[1] * .3)
-    fault.update(time)  }
+    return fault.update(time)
+  }
 }

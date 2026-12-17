@@ -136,16 +136,16 @@
     "scan": "materials/painted/painted-plaster-color.webp",
     "photo": "photo4.jpg",
     "patch": [
-      280,
-      620,
+      250,
       520,
-      780
+      550,
+      800
     ],
-    "light": 0.42,
-    "strength": 0.92,
-    "depth": 8,
-    "seed": 13,
-    "text": "Extreme close-up filling the frame of one continuous raw butchered pork surface: deep red and pink muscle fibres, streaks of creamy white fat, silvery membrane, sinew, glistening wet, irregular and organic, no separate slices, no chops, even light, sharp macro photograph"
+    "light": 0.3,
+    "strength": 0.85,
+    "depth": 11,
+    "seed": 21,
+    "text": "Close-up filling the frame of the raw inside of a split pig carcass: dark red brown muscle, ochre yellow fat, pale sinew, ragged cuts and hollows, traces of blood, wet and glistening, irregular, no separate slices, sharp macro photograph"
   },
   "redtile": {
     "scan": "materials/painted/painted-plaster-color.webp",
@@ -156,10 +156,10 @@
       230,
       760
     ],
-    "light": 0.24,
+    "light": 0.13,
     "strength": 0.8,
     "depth": 5,
-    "seed": 5,
-    "text": "Seamless flat top down photograph of an old wet red brown quarry tile floor in a 1980s Hong Kong butcher workshop, square tiles, dark grout, puddles, grease, blood tinged water, scraps, even overcast light"
+    "seed": 31,
+    "text": "Seamless flat top down photograph of a very dark wet butcher floor, old blackened brown quarry tiles barely visible, black grout, pooled water, grease and blood stains, grime, even overcast light"
   }
 }

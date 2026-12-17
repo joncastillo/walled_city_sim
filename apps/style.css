@@ -115,6 +115,16 @@ aside a,
   text-align: center;
   border-top: 1px solid #ffe9cc33;
 }
+aside #sound {
+  position: static;
+  transform: none;
+  font: 13px system-ui;
+  color: #ffcf93;
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid #ffe9cc33;
+  padding: 5px 0;
+}
 .back {
   position: fixed;
   top: 5%;

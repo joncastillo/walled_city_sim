@@ -90,27 +90,31 @@ def splayed(name, seed):
             ribs = .011 * max(0, math.sin(x * 92 + abs(y) * 26)) if .045 < abs(y) < .19 and -.08 < x < .33 else 0
             spine = -.022 * math.exp(-(y / .022) ** 2) + .008 * math.exp(-((abs(y) - .035) / .012) ** 2)
             hollow = -.03 * math.exp(-((x + .17) / .13) ** 2 - ((abs(y) - .08) / .06) ** 2)
-            v.co.z += ribs * belly + spine + hollow
-        v.co += noise.noise_vector(v.co * 17 + Vector((seed, 0, 0))) * .008
+            v.co.z += ribs * belly * 1.7 + spine * 1.6 + hollow * 1.4
+            # Torn muscle: folds, ridges and cavities left by the cleaver.
+            torn = noise.fractal(Vector((x * 11 + seed, y * 17, 0)), .7, 2.1, 4)
+            pit = max(0, noise.noise(Vector((x * 7.5, y * 9 + seed, 1))) - .15)
+            v.co.z += torn * .032 * belly - pit * .075 * belly
+        v.co += noise.noise_vector(v.co * 17 + Vector((seed, 0, 0))) * .013
         v.co.z = max(v.co.z, .004)
     mesh.update()
     for p in mesh.polygons:
         x, y, z = p.center
         p.material_index = 1 if p.normal.z > .42 and z > .045 and abs(y) < .24 and -.45 < x < .62 else 0
-    finishing(body, 5200)
+    finishing(body, 8500)
     ribs = []
     for s in (-1, 1):
         for i in range(9):
             x = -.04 + i * .042
             curve = bpy.data.curves.new('rib', 'CURVE')
-            curve.dimensions, curve.bevel_depth, curve.bevel_resolution = '3D', .0048, 1
+            curve.dimensions, curve.bevel_depth, curve.bevel_resolution = '3D', .0075, 1
             line = curve.splines.new('POLY')
             line.points.add(5)
             for k in range(6):
                 t = k / 5
                 y = s * (.026 + .145 * t)
                 hit, at, _, _ = body.ray_cast(Vector((x + .03 * t * t, y, 1)), Vector((0, 0, -1)))
-                z = (at.z if hit else .07) + .002
+                z = (at.z if hit else .07) - .001
                 line.points[k].co = (x + .03 * t * t, y, z, 1)
             made = bpy.data.objects.new('rib', curve)
             scene.collection.objects.link(made)
