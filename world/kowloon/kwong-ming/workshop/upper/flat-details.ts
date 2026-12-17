@@ -41,21 +41,28 @@ function bedding(g: T.Group, y: number) {
   cover.computeVertexNormals()
   g.add(new T.Mesh(cover, new T.MeshStandardMaterial({ map, roughness: 0.97, side: T.DoubleSide })))
   const throwMap = canvasMap(128, 128, c => {
-    const panels = [
-      [0, 29, '#a87559'], [29, 46, '#c0a27a'], [46, 83, '#94604e'],
-      [83, 110, '#777c71'], [110, 128, '#a4775f'],
+    const scraps = [
+      [0, 0, 51, 38, '#b7936f'], [51, 0, 77, 38, '#8e584e'],
+      [0, 38, 29, 44, '#a16e55'], [29, 38, 61, 44, '#c3a77e'],
+      [90, 38, 38, 44, '#626f66'], [0, 82, 67, 46, '#727b6b'],
+      [67, 82, 61, 46, '#a36d56'],
     ] as const
-    for (const [start, end, color] of panels) {
+    for (const [x, row, w, h, color] of scraps) {
       c.fillStyle = color
-      c.fillRect(0, start, 128, end - start)
+      c.fillRect(x, row, w, h)
+      const fade = c.createLinearGradient(x, row, x + w, row + h)
+      fade.addColorStop(0, '#49332e44')
+      fade.addColorStop(0.55, '#f5dcb233')
+      fade.addColorStop(1, '#49332e33')
+      c.fillStyle = fade
+      c.fillRect(x, row, w, h)
       c.fillStyle = '#493a343c'
-      c.fillRect(0, end - 2, 128, 2)
+      c.fillRect(x, row, w, 2)
+      c.fillRect(x, row, 2, h)
     }
-    c.fillStyle = '#bc9874'
-    c.fillRect(79, 49, 36, 27)
-    c.strokeStyle = '#62483a'
-    c.setLineDash([2, 2])
-    c.strokeRect(81, 51, 32, 23)
+    c.strokeStyle = '#e0c19a80'
+    c.setLineDash([2, 1])
+    for (const [x, row, w, h] of scraps) c.strokeRect(x + 3, row + 3, w - 6, h - 6)
     for (let i = 0; i < 2600; i++) {
       c.fillStyle = i % 2 ? '#f3d5a438' : '#36272836'
       c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1)
@@ -66,15 +73,17 @@ function bedding(g: T.Group, y: number) {
   for (let i = 0; i < cloth.count; i++) {
     const u = cloth.getX(i)
     const v = 0.5 - cloth.getY(i)
-    const leadingEdge = -4.61 + 0.36 * u + 0.032 * Math.sin(11 * u)
+    const leadingEdge = -4.79 + 0.43 * u + 0.041 * Math.sin(11 * u)
     const hem = 0.018 * Math.sin(13 * u) + 0.009 * Math.cos(27 * u)
     const top = Math.min(1, v / 0.76)
     const bend = Math.max(0, (v - 0.76) / 0.24) * Math.PI / 2
-    const ridge = 0.066 * Math.exp(-(((v - 0.11 - 0.09 * u) / 0.085) ** 2))
+    const ridge = 0.09 * Math.exp(-(((v - 0.15 - 0.16 * u) / 0.10) ** 2))
     const pleat = Math.sin(18 * u + 3 * v + 0.9 * Math.sin(7 * v))
+    const footDrop = 0.142 + 0.087 * (u + 0.5) + hem
+    const corner = Math.max(0, (u - 0.29) / 0.21) * top ** 3
     cloth.setXYZ(i, -10.145 + 0.904 * u + 0.005 * Math.sin(25 * v + 5 * u),
       y + 0.557 + ridge + (0.012 + 0.012 * top) * pleat -
-        (0.175 + 0.04 * u + hem) * (1 - Math.cos(bend)),
+        (footDrop + 0.032 * corner) * (1 - Math.cos(bend)),
       T.MathUtils.lerp(leadingEdge, -3.622, top) +
         (0.043 + 0.009 * pleat) * Math.sin(bend))
   }
