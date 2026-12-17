@@ -36,7 +36,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     }
     light(scene, [west / 2, 2.35, at.z], '#ffd9a1', 3, 6)
     if (south) {
-      standpipe(shell, scene, far, wall)
+      standpipe(shell, scene, far)
       outdoor(shell, scene)
       light(scene, [0, 2.1, at.z], '#ffca82', 2.5, 3)
     }

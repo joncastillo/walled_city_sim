@@ -1,3 +1,4 @@
+import { paper } from '../../../../components/signs/notice'
 import { fixtures } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { windowMesh } from './mesh'
@@ -22,10 +23,10 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   washstand(g)
   const [, , start, end] = fixtures[3]
   const contact = new T.Vector4((start + end) / 2, (end - start) / 2, .077, .68)
-  const crateWall = wallFinish('tile', 21, '#9caaa0', 1.04, contact)
+  const crateWall = wallFinish('cement', 21, '#a49a89', 1.04, contact)
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
-  const patched = wallFinish('plaster', 14, '#a9b4a1', .51)
+  const patched = wallFinish('cement', 14, '#aca597', .91)
   for (const [side, a, b, finish] of [
     [-1, 4, southEdge - wallDepth, tiles],
     [-1, -0.1, 0, wall],
@@ -34,9 +35,20 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
     [1, 0, 4.4, washed],
     [1, 4.4, southEdge - wallDepth, stained],
     [1, -7, -4, wall],
-    [1, northEdge + wallDepth, -7, tiles],
+    [1, northEdge + wallDepth, -7, patched],
   ] as const)
     box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
+
+  const poster = paper(false)
+  poster.position.set(-1.491,1.52,-3.4)
+  poster.rotation.y = Math.PI/2
+  poster.rotateZ(-.055)
+  g.add(poster)
+  const warning = paper(true)
+  warning.position.set(-1.49,1.65,-6.03)
+  warning.rotation.y = Math.PI/2
+  warning.rotateZ(.035)
+  g.add(warning)
 
   rollerShutter(g, -1, 5.39, 2.38, 2.42, shutter)
   rollerShutter(g, 1, -5.66, 2.1, 2.34, shutter)

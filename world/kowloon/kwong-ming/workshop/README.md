@@ -64,3 +64,5 @@ The stepped alley photo (482246306) suggests partial cover. The five pairs of ov
 The chipped steps and drain near the north end borrow from supplied photo 482246306. The three risers and descending grade are inferred. Both ends meet the existing junction elevations. Preview /?start=steps.
 
 [Water Standpipe #2, Ian Lambot, 1991](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) informs the post, taps, cans and hose loops. Fictional south junction placement. Only the identified photograph is used.
+
+Photo 483510113 shows notices on a rough wall next to finished shop surfaces. Cement patches, reused notice wording and positions are inferred. Photo 481080824 shows painted lettering, not proof of widespread graffiti.

@@ -3,10 +3,11 @@ import { box, rod, wire, random, light } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 
-export function standpipe(shell: T.Group, scene: T.Scene, z: number, wall: T.Material) {
+export function standpipe(shell: T.Group, scene: T.Scene, z: number) {
   const g = new T.Group()
   g.position.z = z
   shell.add(g)
+  const wall = wallFinish('cement', 87, '#ada693', 1.16)
   box(g,[0,1.59,.1],[4.14,3.18,.2],wall)
   const iron = aged('#8e8774')
   const cement = wallFinish('plaster', 91, '#827d70')

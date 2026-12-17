@@ -4,6 +4,7 @@ import * as T from 'three'
 import { scan } from './scans'
 
 const types = {
+  cement: { asset: 'concrete_floor_worn_001', width: 2.8, tint: '#a39f96', gain: 1.4 },
   paint: { asset: 'plastered_wall', width: 2, tint: '#dfc68f', gain: 1 },
   ceramic: { asset: 'plastered_wall', width: 2, tint: '#e7ded5', gain: 1 },
   folded: { asset: 'painted_metal_shutter', width: 2, tint: '#8b968f', gain: 2.3 },
@@ -14,7 +15,7 @@ const types = {
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
-  const mode = { folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
+  const mode = { cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3 }[kind]
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
     ...scan(spec.asset),
@@ -56,6 +57,9 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           float glaze = face.x * face.y;
           float tone = texture2D(wear, (floor(cell) + .5) * .061).r;
           finish = vec3(mix(.17, .82 + .17 * tone + .12 * value, glaze));
+        } else if (coverage.w == .25) {
+          float scuff = texture2D(wear, vMapUv * 2.9 + .17).r;
+          finish *= .78 + .55 * scuff;
         } else if (coverage.w == .5) {
           finish = vec3(.69 + .64 * value + .16 * variation);
         } else if (coverage.w > 1.5) {

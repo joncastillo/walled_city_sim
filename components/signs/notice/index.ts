@@ -3,7 +3,7 @@ import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
 import { aged } from '../../../materials/oxidation'
 
-function paper(warning: boolean) {
+export function paper(warning: boolean) {
   const map = canvasMap(512, warning ? 310 : 586, (c) => {
     const height = c.canvas.height
     c.fillStyle = '#e5dfc9'
