@@ -10,9 +10,9 @@ The low TV cabinet, red laminate table and meal settings are inferred. Their pla
 ## Upper lightwells
 
 The flat and laundry are fictional. Their exterior walls, opposite louvred
-openings, pipe runs and service strips are inferred features. Open grilles
-look into narrow shafts in the same scene. Offset louvres screen the
+openings, pipe runs and service strips are inferred features. Clear glazing behind grilles looks into narrow shafts in the same scene. Offset louvres screen the
 neighbouring interiors. The lightwells have no public access in this study.
+Edge deposits and a chipped laundry pane are inferred.
 
 The enlarged flat is a fictional study requested by the user. A cut wall
 beside the bed leads to a double-height bay with part of the slab retained.

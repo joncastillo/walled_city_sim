@@ -11,6 +11,7 @@ import {
 import { flatFurniture, laundryFurniture } from './rooms'
 import { conversion } from './conversion'
 import { roofStairs } from './roof-stairs'
+import { glazing } from './glazing'
 import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
@@ -61,6 +62,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     const x = (left + right) / 2
     const finish = warm ? earth : iron
     const outside = warm ? -1 : 1
+    glazing(g, x, (low + high) / 2, face, w, height, !warm)
     for (let i = 0; i < 6; i++) {
       const end = left + (i * w) / 5
       box(g, [end, (low + high) / 2, face], [0.036, height, 0.035], finish)
