@@ -1,0 +1,54 @@
+[
+  {
+    "with": "keeper",
+    "name": "Uncle Keung",
+    "lines": [
+      {
+        "by": "keeper",
+        "yue": "\u963f\u7f8e,\u653e\u5b78\u5566?",
+        "en": "Ah Mei, is school out already?"
+      },
+      {
+        "by": "mei",
+        "yue": "\u4fc2\u5440,\u5f37\u53d4\u3002\u5abd\u54aa\u53eb\u6211\u8cb7\u8c49\u6cb9\u3002",
+        "en": "Yes, Uncle Keung. Mum sent me for soy sauce."
+      },
+      {
+        "by": "keeper",
+        "yue": "\u55ba\u6700\u9ad8\u55f0\u683c,\u7d05\u8272\u84cb\u55f0\u652f\u3002",
+        "en": "Top shelf, the one with the red cap."
+      },
+      {
+        "by": "mei",
+        "yue": "\u592a\u9ad8\u5566,\u6211\u651e\u5514\u5230\u5440!",
+        "en": "It's too high. I can't reach it!"
+      },
+      {
+        "by": "keeper",
+        "yue": "\u7b49\u9663\u5566,\u6211\u8a08\u5b8c\u6578\u5c31\u5e6b\u4f60\u3002",
+        "en": "Wait a moment. I'll help when I finish these sums."
+      }
+    ]
+  },
+  {
+    "with": "barber",
+    "name": "the barber",
+    "lines": [
+      {
+        "by": "barber",
+        "yue": "\u7d30\u8def\u5973,\u53c8\u569f\u907f\u96e8\u5440?",
+        "en": "Hiding from the rain again, little one?"
+      },
+      {
+        "by": "mei",
+        "yue": "\u5916\u9762\u5572\u6c34\u6ef4\u5230\u6211\u6210\u982d\u90fd\u4fc2\u3002",
+        "en": "The pipes outside dripped all over my head."
+      },
+      {
+        "by": "barber",
+        "yue": "\u5750\u4f4e\u5566,\u5514\u597d\u6382\u5572\u9aee\u6372\u5440\u3002",
+        "en": "Sit down then, and leave the curlers alone."
+      }
+    ]
+  }
+]

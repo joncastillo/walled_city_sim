@@ -1,0 +1,74 @@
+import * as T from 'three'
+import { paint, type XYZ } from '../../../engine/objects'
+
+const jackets = ['#2a2823', '#1d1b18', '#3a2f29', '#1b2526', '#6d6757', '#4a4d49', '#5b332a', '#2d3f4a']
+
+// A light tube for wires seen in bulk.
+function line(g: T.Object3D, points: T.Vector3[], radius: number, color: string) {
+  const path = new T.CatmullRomCurve3(points, false, 'centripetal')
+  g.add(new T.Mesh(new T.TubeGeometry(path, points.length * 3, radius, 4), paint(color)))
+}
+
+// Hang loose wires between anchors. They skip supports, cross over and sag by their span.
+export function loose(g: T.Object3D, anchors: (r: () => number, i: number) => XYZ, steps: number,
+  { count, sag, lowest, radius = .006 }: { count: number, sag: number, lowest: (x: number) => number, radius?: number }, r: () => number) {
+  for (let n = 0; n < count; n++) {
+    const points: T.Vector3[] = []
+    let i = Math.floor(r() * steps * .6)
+    const last = Math.min(steps, i + 2 + Math.floor(r() * steps * .7))
+    while (i <= last) {
+      const at = new T.Vector3(...anchors(r, i)), before = points.at(-1)
+      if (before) {
+        const span = before.distanceTo(at), dip = span * sag * (.35 + r())
+        for (const t of [.25, .5, .75]) {
+          const p = before.clone().lerp(at, t)
+          p.x += (r() - .5) * .12
+          p.y = Math.max(lowest(p.x), p.y - dip * 4 * t * (1 - t))
+          points.push(p)
+        }
+      }
+      points.push(at)
+      i += 1 + Math.floor(r() * 2.4)
+    }
+    if (points.length > 2) line(g, points, radius * (.7 + r()), jackets[Math.floor(r() * jackets.length)])
+  }
+}
+
+// A bundle that slumps down a wall and coils on the floor. Out points away from the wall.
+export function slump(g: T.Object3D, top: XYZ, floor: number, out: [number, number], count: number, r: () => number) {
+  const along = [-out[1], out[0]]
+  for (let n = 0; n < count; n++) {
+    const points: T.Vector3[] = []
+    const push = (y: number, away: number, beside: number) => points.push(new T.Vector3(
+      top[0] + out[0] * away + along[0] * beside, y, top[2] + out[1] * away + along[1] * beside))
+    const lean = (r() - .5) * .16, belly = .03 + r() * .07, drop = top[1] - floor
+    push(top[1], 0, lean * .3)
+    push(top[1] - drop * .2, belly, lean * .6 + (r() - .5) * .05)
+    push(top[1] - drop * (.45 + r() * .1), belly * .6, lean + (r() - .5) * .08)
+    const ends = r()
+    if (ends < .3) {
+      // Some stop short with a hooked end.
+      push(floor + drop * .28, belly + .03, lean * 1.2)
+      push(floor + drop * .25, belly + .07, lean * 1.2 + .04)
+      push(floor + drop * .31, belly + .08, lean * 1.2 + .07)
+    } else {
+      push(floor + .22, belly, lean * 1.3)
+      const size = .07 + r() * .09, turns = 1 + r() * 1.6, spin = r() < .5 ? -1 : 1
+      for (let a = 0; a < turns * 6; a++) {
+        const angle = a / 6 * Math.PI * 2 * spin
+        push(floor + .012 + a * .004 + r() * .008, .06 + size * (1 - Math.cos(angle)) * .7, lean * 1.3 + Math.sin(angle) * size * 1.3)
+      }
+    }
+    line(g, points, .005 + r() * .006, jackets[Math.floor(r() * jackets.length)])
+  }
+}
+
+// A hose lying along the foot of a wall.
+export function trailing(g: T.Object3D, from: number, to: number, place: (z: number) => [number, number], color: string, radius: number, r: () => number) {
+  const points: T.Vector3[] = []
+  for (let z = from; z > to; z -= .34 + r() * .2) {
+    const [x, y] = place(z)
+    points.push(new T.Vector3(x + (r() - .5) * .07, y + radius, z))
+  }
+  line(g, points, radius, color)
+}

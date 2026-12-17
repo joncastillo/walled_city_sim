@@ -16,6 +16,9 @@ export const noodleBay = {
 export const toiletFront = .97
 export const toiletZ = -5
 
+// How far a wall-hugging hose or rat may stray from the middle, outside the toilet.
+export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < 1.1 ? toiletFront - .08 : 1.25
+
 export const fixtures = [
   [2.4, 5.47, -1.64, -0.72],
   [4.57, 5.46, -5.3, -1.66],

@@ -2,12 +2,11 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './people.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
-import { mouthAt, type Mouth } from './mouth'
+import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei'
 export type Clothes = { top?: string, bottom?: string }
-type Shape = keyof Mouth | 'smile' | 'blink' | 'brows'
 
 let source: T.Group | undefined
 export async function loadPeople() {
@@ -16,22 +15,22 @@ export async function loadPeople() {
 
 function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
-  const { map, name } = material
+  const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (name.startsWith('Eyes')) return glossy({ map, shininess: 160, specular: '#ffffff' }, .1)
-  if (name.startsWith('Hair')) return new T.MeshPhongMaterial({
-    map, color: '#cfc8c2', specular: '#1d1a18', shininess: 22,
-    alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide,
-  })
-  const copy = material.clone()
-  const soft = /^(Brows|Lashes)/.test(name)
-  if (/^(Skin|Limbs)/.test(name)) copy.color.set('#d6c3b7')
-  if (name.startsWith('Top')) copy.color.set(clothes.top ?? '#d8d0bd')
-  if (name.startsWith('Bottom')) copy.color.set(clothes.bottom ?? '#39383a')
-  if (/^(Top|Bottom)/.test(name)) copy.side = T.DoubleSide
-  copy.metalness = 0
-  copy.transparent = soft
-  copy.depthWrite = !soft
+  if (slot === 'Eyes') return glossy({ map, color: '#c4bcb6', shininess: 160, specular: '#ffffff' }, .04)
+  const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
+  // Overhead tubes would otherwise bleach dark hair and cheeks.
+  if (slot === 'Head') { copy.color.set('#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
+  if (slot === 'Mouth') copy.color.set('#9a8a88')
+  if (slot === 'Top') copy.color.set(clothes.top ?? '#d8d0bd')
+  if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
+  if (slot === 'Hair') {
+    copy.alphaTest = .4
+    copy.alphaToCoverage = true
+    copy.transparent = false
+    copy.side = T.DoubleSide
+  }
   return copy
 }
 
@@ -64,8 +63,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       faces.push(mesh)
     }
   })
-  const now: Record<Shape, number> = { open: 0, wide: 0, round: 0, smile: 0, blink: 0, brows: 0 }
-  let words = '', since = 0
+  const now: Record<string, number> = {}, goal: Record<string, number> = {}
+  for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  let cues: Cue[] | null = null, clock = () => 0
   return {
     model, bones, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
@@ -74,21 +74,20 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       bones[`grip${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.15)
       bones[`tips${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.5)
     },
-    get talking() { return words !== '' },
-    say(text: string) { words = text; since = 0 },
-    hush() { words = '' },
+    get talking() { return cues !== null },
+    // The clock gives seconds into the recording, so lips follow the sound itself.
+    say(next: Cue[], seconds: () => number) { cues = next; clock = seconds },
+    hush() { cues = null },
     update(time: number, dt: number) {
-      since += dt
-      const mouth = words ? mouthAt(words, since) : null
-      for (const key of ['open', 'wide', 'round'] as const)
-        now[key] = T.MathUtils.damp(now[key], mouth?.[key] ?? 0, 24, dt)
-      now.smile = T.MathUtils.damp(now.smile, words ? .32 : .12, 3, dt)
-      now.brows = T.MathUtils.damp(now.brows, words ? .3 + .3 * Math.sin(since * 2.3) : 0, 5, dt)
+      for (const key in now) goal[key] = 0
+      if (cues) mouthAt(cues, clock(), goal)
+      // Faces rest neutral.
+      goal.smile = cues ? .05 : 0
+      goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
+      for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)
       now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
-      for (const face of faces) for (const key in now) {
-        const slot = face.morphTargetDictionary![key]
-        if (slot !== undefined) face.morphTargetInfluences![slot] = now[key as Shape]
-      }
+      for (const face of faces) for (const key in face.morphTargetDictionary)
+        face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
     },
   }
 }

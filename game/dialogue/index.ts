@@ -1,10 +1,13 @@
 import * as T from 'three'
-import { silence, voice } from '../../engine/voice'
+import { fetchVoice, silence, speak, wake } from '../../engine/voice'
 import type { Person } from '../../components/characters/people'
+import type { Cue } from '../../components/characters/people/mouth'
 
-export type Line = { by: string, words: string, meaning: string }
+export type Tongue = 'yue' | 'en'
+export type Voice = { url: string, seconds: number, cues: Cue[] }
+export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
 export type Scene = { with: string, name: string, lines: Line[] }
-export type Speaker = { person: Person, model: T.Object3D, pitch: number, attend?: (on: boolean) => void }
+export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
 export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Record<string, Speaker>, scenes: Scene[]) {
@@ -24,20 +27,36 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   let index = 0, left = 0
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
   const normalView = camera.fov
-  window.speechSynthesis?.getVoices()
+  const choice = document.querySelector<HTMLSelectElement>('#tongue')!
+  choice.value = localStorage.getItem('tongue') === 'en' ? 'en' : 'yue'
+  choice.onchange = () => {
+    localStorage.setItem('tongue', choice.value)
+    choice.blur()
+    if (scene) void line()
+  }
 
-  function line() {
-    const { by, words, meaning: english } = scene!.lines[index]
-    for (const [name, speaker] of Object.entries(cast)) if (name !== by) speaker.person.hush()
-    cast[by].person.say(words)
-    spoken.textContent = words
-    meaning.textContent = english
-    const current = index
-    left = voice(words, 'zh-HK', cast[by].pitch, () => { if (scene && index === current) left = Math.min(left, .35) })
+  let turn = 0
+  async function line() {
+    const tongue = choice.value as Tongue, current = ++turn
+    const { by, yue, en, voice } = scene!.lines[index]
+    const { url, seconds, cues } = voice[tongue]
+    for (const { person } of Object.values(cast)) person.hush()
+    silence()
+    spoken.textContent = tongue === 'en' ? en : yue
+    meaning.textContent = tongue === 'en' ? yue : en
+    left = Infinity
+    // Without sound the same timing still moves the lips and subtitles.
+    const sound = await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])
+    if (!scene || current !== turn) return
+    const quiet = performance.now()
+    cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000)
+    left = seconds + .45
+    const after = scene.lines[index + 1]
+    if (after) void fetchVoice(after.voice[tongue].url).catch(() => {})
   }
   function next() {
     if (!scene) return
-    if (++index < scene.lines.length) line()
+    if (++index < scene.lines.length) void line()
     else stop()
   }
   function stop() {
@@ -45,6 +64,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     cast[scene.with].attend?.(false)
     for (const { person } of Object.values(cast)) person.hush()
     silence()
+    turn++
     scene = null
     caption.hidden = true
     camera.fov = normalView
@@ -52,12 +72,13 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   }
   function begin() {
     if (!near || scene) return
+    wake()
     scene = near
     index = 0
     cast[scene.with].attend?.(true)
     ask.hidden = true
     caption.hidden = false
-    line()
+    void line()
   }
   ask.onclick = () => { ask.blur(); begin() }
   caption.onclick = next

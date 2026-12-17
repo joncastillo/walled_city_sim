@@ -1,0 +1,158 @@
+"""Read Microsoft Rocketbox avatars inside Blender. Heads share one texture layout, as do bodies."""
+import re
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector, geometry
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+# Our joint, the Rocketbox bones that place it, and its parent.
+JOINTS = {'hips': (['Pelvis'], None), 'torso': (['Spine'], 'hips'), 'neck': (['Neck'], 'torso'), 'head': (['Head'], 'neck')}
+for side in 'LR':
+    JOINTS.update({
+        'arm' + side: ([side + ' UpperArm'], 'torso'), 'elbow' + side: ([side + ' Forearm'], 'arm' + side),
+        'hand' + side: ([side + ' Hand'], 'elbow' + side),
+        'grip' + side: ([f'{side} Finger{i}' for i in (1, 2, 3, 4)], 'hand' + side),
+        'tips' + side: ([f'{side} Finger{i}1' for i in (1, 2, 3, 4)], 'grip' + side),
+        'ends' + side: ([f'{side} Finger{i}2' for i in (1, 2, 3, 4)], 'tips' + side),
+        'thumb' + side: ([side + ' Finger01'], 'hand' + side),
+        'hip' + side: ([side + ' Thigh'], 'hips'), 'knee' + side: ([side + ' Calf'], 'hip' + side),
+        'ankle' + side: ([side + ' Foot'], 'knee' + side)})
+NAMES = list(JOINTS)
+RULES = [('Pelvis', {'hips': 1}), ('Spine$', {'hips': .4, 'torso': .6}), ('Spine', {'torso': 1}), ('. Clavicle', {'torso': 1}),
+         ('Neck', {'neck': 1}), ('. UpperArm', {'arm': 1}), ('. Forearm', {'elbow': 1}), ('. Hand|. Finger0$', {'hand': 1}),
+         ('. Finger0', {'thumb': 1}), (r'. Finger\d$', {'grip': 1}), ('. Finger', {'tips': 1}), ('. Thigh', {'hip': 1}),
+         ('. Calf', {'knee': 1}), ('. Foot|. Toe', {'ankle': 1}), ('', {'head': 1})]
+
+
+class Avatar:
+    """World positions in metres, facing -Y, with joint weights, shapes and faces by material."""
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=str(next(self.folder.glob('*_facial.fbx'))))
+        made = [o for o in bpy.data.objects if o not in before]
+        bpy.context.view_layer.update()
+        mesh_object = next(o for o in made if o.type == 'MESH')
+        rig = next(o for o in made if o.type == 'ARMATURE')
+        mesh, world = mesh_object.data, np.array(mesh_object.matrix_world)
+        self.turn, shift = world[:3, :3], world[:3, 3]
+        self.keys = {}
+        for block in mesh.shape_keys.key_blocks:
+            raw = np.empty(len(mesh.vertices) * 3)
+            block.data.foreach_get('co', raw)
+            self.keys[block.name] = raw.reshape(-1, 3) @ self.turn.T + shift
+        self.points = self.keys['Basis'].copy()
+        self.bones = {b.name.removeprefix('Bip01 '): np.array(rig.matrix_world @ b.head_local) for b in rig.data.bones}
+        self.weights = np.zeros((len(self.points), len(NAMES)))
+        columns = []
+        for group in mesh_object.vertex_groups:
+            bone = group.name.removeprefix('Bip01 ')
+            share = next(goal for rule, goal in RULES if re.match(rule, bone))
+            columns.append([(NAMES.index(j if j in NAMES else j + bone[0]), part) for j, part in share.items()])
+        for vertex in mesh.vertices:
+            for entry in vertex.groups:
+                for column, part in columns[entry.group]:
+                    self.weights[vertex.index, column] += entry.weight * part
+        layer = mesh.uv_layers.active.data
+        slots = [m.name for m in mesh.materials]
+        self.uv = np.array([layer[i].uv for i in range(len(layer))])
+        self.faces = []
+        for p in mesh.polygons:
+            kind = next(k for k in ('head', 'body', 'opacity') if k in slots[p.material_index])
+            self.faces.append((kind, list(p.vertices), list(p.loop_indices)))
+        for o in made:
+            bpy.data.objects.remove(o)
+
+    def joint(self, name):
+        return np.mean([self.bones[b] for b in JOINTS[name][0]], axis=0)
+
+    def move(self, *names):
+        return sum(self.keys[n] - self.keys['Basis'] for n in names)
+
+    def image(self, kind, part='color'):
+        path = next(self.folder.glob(f'*_{kind}_{part}.tga'))
+        image = bpy.data.images.load(str(path))
+        w, h = image.size
+        pixels = np.empty(w * h * 4, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        bpy.data.images.remove(image)
+        return pixels.reshape(h, w, 4)
+
+
+def younger(head):
+    """Child proportions: short chin, full cheeks, large eyes and a bigger head."""
+    p, bones = head.points, head.bones
+    eyes = [bones['REye'], bones['LEye']]
+    lip, jaw = bones['MBottomLip'], bones['Head']
+    brow, face = (eyes[0] + eyes[1]) / 2, sorted({i for kind, f, _ in head.faces if kind == 'head' for i in f})
+    unit = brow[2] - lip[2]
+    q = p[face].copy()
+    front = np.clip((jaw[1] + .01 - q[:, 1]) / .05, 0, 1)
+
+    def bump(value, middle, width):
+        return np.exp(-((value - middle) / width) ** 2)
+
+    # Lower lids to jaw line, fullest level with the mouth corners.
+    cheeks = bump(q[:, 2], lip[2] + unit * .22, unit * .62) * front
+    q[:, 0] *= 1 + .115 * cheeks
+    q[:, 1] -= .0048 * cheeks * bump(np.abs(q[:, 0]), unit * .62, unit * .34)
+    below = np.clip(lip[2] - q[:, 2], 0, unit * .72)
+    neck = np.clip((q[:, 2] - (lip[2] - unit * 1.9)) / (unit * 1.1), 0, 1)
+    q[:, 2] += below * .2 * neck
+    for eye in eyes:
+        away = q - eye
+        near = np.exp(-(away ** 2 / np.array([.02, .03, .015]) ** 2).sum(axis=1))[:, None]
+        q += away * near * np.array([.13, 0, .13])
+    grow = np.clip((q[:, 2] - (jaw[2] - .05)) / .07, 0, 1)
+    q += (q - jaw) * (.035 * grow * grow * (3 - 2 * grow))[:, None]
+    p[face] = q
+
+
+def borrow_features(to, source, amount):
+    """Move one face towards another by matching points that share a place in the texture."""
+    marks = ('REye', 'LEye', 'MBottomLip', 'MNose')
+    a, b = (np.array([x.bones[m] for m in marks]) for x in (to, source))
+    scale = np.linalg.norm(a[0] - a[1]) / np.linalg.norm(b[0] - b[1])
+    fitted = (source.points - b.mean(axis=0)) * scale + a.mean(axis=0)
+    corners, triangles = [], []
+    for kind, f, t in source.faces:
+        if kind == 'head':
+            for i in range(1, len(f) - 1):
+                triangles.append([len(corners) + k for k in range(3)])
+                corners += [(t[k], f[k]) for k in (0, i, i + 1)]
+    flat = [Vector((*source.uv[t], 0)) for t, _ in corners]
+    tree = BVHTree.FromPolygons(flat, triangles)
+    shifts = {}
+    for kind, f, t in to.faces:
+        if kind != 'head':
+            continue
+        for vertex, k in zip(f, t):
+            u, v = to.uv[k]
+            # The face sits in the upper middle of the texture. Fade before the hairline.
+            away = np.hypot((u - .5) / .21, (v - .7) / .2)
+            if away > 1 or v < .45:
+                continue
+            at, _, index, _ = tree.ray_cast(Vector((u, v, 1)), Vector((0, 0, -1)))
+            if index is None:
+                continue
+            three = triangles[index]
+            place = geometry.barycentric_transform(at, *[flat[i] for i in three], *[Vector(fitted[corners[i][1]]) for i in three])
+            fade = min(1, (1 - away) / .45)
+            shifts[vertex] = (np.array(place) - to.points[vertex]) * amount * fade * fade * (3 - 2 * fade)
+    tree = KDTree(len(shifts))
+    for vertex in shifts:
+        tree.insert(to.points[vertex], vertex)
+    tree.balance()
+    # Eyes, teeth and lip linings follow the skin around them.
+    moved = np.zeros_like(to.points)
+    for vertex in {i for kind, f, _ in to.faces if kind == 'head' for i in f}:
+        if vertex in shifts:
+            moved[vertex] = shifts[vertex]
+            continue
+        near = tree.find_n(to.points[vertex], 8)
+        if near[0][2] < .03:
+            moved[vertex] = np.mean([shifts[i] for _, i, _ in near], axis=0) * (1 - near[0][2] / .03)
+    to.points += moved

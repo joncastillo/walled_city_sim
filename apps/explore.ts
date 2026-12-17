@@ -1,5 +1,7 @@
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
+import { loadVermin } from '../components/animals/vermin'
+import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
 import { loadPeople } from '../components/characters/people'
 import { dialogue } from '../game/dialogue'
 import { shopTalk } from '../game/stories/shop-talk'
@@ -43,7 +45,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await Promise.all([loadWaterCan(), loadGoods(), loadPeople()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadPeople(), loadVermin()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
@@ -81,10 +83,11 @@ export async function explore(
   })
   const { update: attend, keeper, barber } = staff(scene,shade)
   const talk = dialogue(camera, 'mei', {
-    mei: { person: girl.person, model: girl.model, pitch: 1.45 },
-    keeper: { person: keeper.person, model: keeper.model, pitch: .72, attend: keeper.attend },
-    ...(barber && { barber: { person: barber.person, model: barber.model, pitch: .95, attend: barber.attend } }),
+    mei: { person: girl.person, model: girl.model },
+    keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
+    ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
   }, shopTalk.filter(s => s.with !== 'barber' || barber))
+  const scurry = vermin(scene, low)
   const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
@@ -108,6 +111,7 @@ export async function explore(
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
+    scurry(time,dt,pos)
     drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)

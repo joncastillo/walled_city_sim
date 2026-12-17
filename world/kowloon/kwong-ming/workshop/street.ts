@@ -9,6 +9,7 @@ import { overhangs } from './overhangs'
 import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
+import { tangles } from './tangles'
 import { directions } from './directions'
 import { servicePassage } from './postman'
 import { electrical } from './electrical'
@@ -110,6 +111,7 @@ export function street(scene: T.Scene, low: boolean) {
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
   wiring(shell, r)
+  tangles(shell)
   roomServices(shell)
 
   servicePassage(shell)

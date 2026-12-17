@@ -1,19 +1,28 @@
-import { spokenLength } from '../components/characters/people/mouth'
+let context: AudioContext | undefined
+let playing: AudioBufferSourceNode | undefined
+const loaded = new Map<string, Promise<AudioBuffer>>()
 
-// Speak with the device's own voice when it has one. Returns the seconds to allow.
-export function voice(text: string, lang: string, pitch: number, ended: () => void) {
-  const synth = window.speechSynthesis as SpeechSynthesis | undefined
-  synth?.cancel()
-  const options = synth?.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) ?? []
-  const choice = options.find(v => v.localService) ?? options[0]
-  if (!synth || !choice) return spokenLength(text)
-  const words = new SpeechSynthesisUtterance(text)
-  words.voice = choice
-  words.lang = choice.lang
-  words.pitch = pitch
-  words.onend = ended
-  synth.speak(words)
-  // Move on even if the browser never reports the end.
-  return spokenLength(text) * 2 + 2
+// Call once from a tap or key press, which browsers require before any sound.
+export function wake() {
+  context ??= new AudioContext()
+  void context.resume()
 }
-export const silence = () => window.speechSynthesis?.cancel()
+export function fetchVoice(url: string) {
+  wake()
+  let sound = loaded.get(url)
+  if (!sound) loaded.set(url, sound = fetch(url).then(r => r.arrayBuffer()).then(data => context!.decodeAudioData(data)))
+  return sound
+}
+export function silence() {
+  playing?.stop()
+  playing = undefined
+}
+// Play a recording and return a clock of the seconds heard so far.
+export function speak(sound: AudioBuffer) {
+  silence()
+  playing = new AudioBufferSourceNode(context!, { buffer: sound })
+  playing.connect(context!.destination)
+  const start = context!.currentTime + .03
+  playing.start(start)
+  return () => context!.currentTime - start - (context!.outputLatency || context!.baseLatency || 0)
+}
