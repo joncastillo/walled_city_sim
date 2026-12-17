@@ -8,6 +8,7 @@ function run(command) {
   execFileSync(command, { shell: true, stdio: 'inherit', env: { ...process.env, CI: 'true' } })
 }
 
+const releaseEvery = 2
 const state = '.local/last-release'
 const head = git('rev-parse', 'HEAD')
 const last = existsSync(state) ? readFileSync(state, 'utf8').trim() : null
@@ -18,8 +19,8 @@ if (!manual) {
     throw Error('Missing release baseline. Use npm run release.')
   git('merge-base', '--is-ancestor', last, head)
   const count = Number(git('rev-list', '--first-parent', '--count', last + '..' + head))
-  console.log('Kowloon release progress: ' + count + '/20')
-  if (count < 20) process.exit(0)
+  console.log('Kowloon release progress: ' + count + '/' + releaseEvery)
+  if (count < releaseEvery) process.exit(0)
 }
 
 function checkTree() {
