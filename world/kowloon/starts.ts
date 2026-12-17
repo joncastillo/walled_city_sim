@@ -24,6 +24,7 @@ export const starts = {
   passage: { x: 0, z: -13.45, yaw: 0.16 },
   skyline: { x: 0, z: 1.2, yaw: 0, pitch: -1.12 },
   steps: { x: -.13, z: -5.65, yaw: 0 },
+  provisions: { x:.26,z:.63,yaw:-1.76 },
   salon: { x: -2.12, z: 2.06, yaw: 1.56, pitch: -.34 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   delivery: { x: 13.38, z: 9.13, yaw: -2.93 },

@@ -1,0 +1,46 @@
+import * as T from 'three'
+import { box,rod,glow,random } from '../../../../engine/objects'
+import { aged } from '../../../../materials/oxidation'
+import { windowMesh } from './mesh'
+
+export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
+  const wood = '#764a32'
+  const frame = aged('#526758')
+  box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
+  box(g,[3.41,2.7,1.22],[3.42,.14,2.44],wall)
+  for(const z of [-.05,2.49]) box(g,[3.41,1.313,z],[3.42,2.626,.1],wall)
+  box(g,[5.17,1.35,1.22],[.1,2.7,2.44],wall)
+  box(g,[1.6,2.87,1.215],[.2,1.06,2.43],tile)
+  box(g,[1.6,.405,1.78],[.2,.81,1.3],tile)
+  box(g,[1.6,1.17,.045],[.2,2.34,.09],frame)
+  for(const z of [.103,1.144,2.394]) box(g,[1.49,1.16,z],[.14,2.32,.062],frame)
+  for(const y of [.828,2.319]) box(g,[1.456,y,1.765],[.21,.04,1.24],frame)
+  for(let j=0;j<7;j++) rod(g,[1.391,.837,1.194+j*.19],[1.391,2.316,1.194+j*.19],.011,frame)
+  windowMesh(g)
+  box(g,[1.51,1.574,1.765],[.009,1.445,1.158],
+    new T.MeshPhongMaterial({color:'#c5ddd2',transparent:true,opacity:.13,depthWrite:false}))
+  box(g,[2.08,1.075,.067],[.95,2.15,.044],wood)
+  rod(g,[2.44,1,.084],[2.44,1,.164],.029,frame)
+  rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,glow('#ffdda1',2))
+  box(g,[3.62,.421,2.073],[1.23,.842,.563],wood)
+  box(g,[3.62,.865,2.073],[1.314,.046,.623],'#998164')
+  const rng=random(63)
+  const labels=['#973525','#caa058','#51706a','#c2ae94']
+  for(const z of [.16,2.26]) box(g,[4.81,1.09,z],[.53,2.18,.056],wood)
+  for(let row=0;row<5;row++) {
+    const y=.253+.419*row
+    box(g,[4.81,y,1.21],[.49,.039,2.04],wood)
+    for(let i=0;i<11;i++) {
+      const z=.32+i*.177
+      const h=.11+.16*rng()
+      const label=labels[Math.floor(rng()*4)]
+      if(row%2) {
+        rod(g,[4.71,y+.021,z],[4.71,y+h,z],.066,label,12)
+        rod(g,[4.71,y+h,z],[4.71,y+h+.011,z],.067,frame,12)
+      } else {
+        box(g,[4.72,y+.021+h/2,z],[.183,h,.146],label)
+        box(g,[4.625,y+.021+h*.67,z],[.008,.045,.12],'#ddd3ad')
+      }
+    }
+  }
+}

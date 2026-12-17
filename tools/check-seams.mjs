@@ -24,6 +24,8 @@ try {
       }
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination)
     }
+    walk(0,.64,3.2,.64,'Provisions shop')
+    if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
