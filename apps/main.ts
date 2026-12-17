@@ -23,7 +23,9 @@ export async function start() {
     ? (await import('../engine/lens')).lens(renderer, camera)
     : (world: T.Scene) => renderer.render(world, camera)
   const tick =
-    mode === 'mei'
+    mode === 'notice' ? (await import('../components/signs/notice/preview')).preview(scene, camera)
+    : mode === 'taxi' ? (await import('../components/vehicles/taxi/preview')).preview(scene, camera)
+    : mode === 'mei'
       ? (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
       : mode === 'facade'
         ? (await import('../world/kowloon/south/frontage')).frontage(scene, camera, canvas)

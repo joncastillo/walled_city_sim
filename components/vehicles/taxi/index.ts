@@ -1,36 +1,69 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { box, glow, rod, type XYZ } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 
 export function taxi() {
   const g = new T.Group()
-  const red = new T.MeshLambertMaterial({ color: '#9f2821' })
-  const silver = new T.MeshLambertMaterial({ color: '#aaa99e' })
-  const glass = new T.MeshPhongMaterial({ color: '#34464a', transparent: true, opacity: 0.78 })
-  const black = '#211f1a'
-  box(g, [0, 0.53, 0], [2.35, 0.62, 1.04], red)
-  box(g, [-0.1, 0.89, 0], [1.25, 0.48, 0.94], silver)
-  box(g, [0.61, 0.88, 0], [0.56, 0.45, 0.91], red)
-  box(g, [0.56, 1.02, 0], [0.48, 0.24, 0.86], glass)
-  box(g, [-0.13, 1.02, 0], [0.54, 0.24, 0.86], glass)
-  box(g, [-0.83, 0.73, 0], [0.07, 0.25, 0.82], silver)
-  for (const x of [-0.78, 0.37]) for (const z of [-0.49, 0.49]) {
-    const wheel = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, 0.13, 20), new T.MeshLambertMaterial({ color: black }))
-    wheel.rotation.x = Math.PI / 2
-    wheel.position.set(x, 0.29, z)
-    g.add(wheel)
-    const hub = new T.Mesh(new T.CylinderGeometry(0.105, 0.105, 0.138, 12), silver)
-    hub.rotation.x = Math.PI / 2
-    hub.position.set(x, 0.29, z)
-    g.add(hub)
+  const red = new T.MeshPhongMaterial({ color: '#a52218', shininess: 50 })
+  const chrome = new T.MeshPhongMaterial({ color: '#acaba5', shininess: 75 })
+  const glass = new T.MeshPhongMaterial({ color: '#263738', specular: '#81979b', shininess: 26 })
+  const trim = '#211f1a'
+  function rounded(at: XYZ, size: XYZ, finish: T.Material, radius = 0.04) {
+    const panel = new T.Mesh(new RoundedBoxGeometry(...size, 2, radius), finish)
+    panel.position.set(...at)
+    g.add(panel)
   }
-  box(g, [1.19, 0.47, 0], [0.12, 0.17, 0.94], black)
-  box(g, [-1.19, 0.47, 0], [0.12, 0.17, 0.94], black)
-  for (const z of [-0.3, 0.3]) box(g, [1.19, 0.66, z], [0.06, 0.16, 0.22], '#d6c990')
-  for (const z of [-0.33, 0.33]) {
-    rod(g, [0.69, 0.85, z], [0.72, 0.96, z * 1.35], 0.018, silver, 8)
-    box(g, [0.72, 0.96, z * 1.35], [0.11, 0.06, 0.12], silver)
+  rounded([0, 0.58, 0], [4.46, 0.61, 1.67], red, 0.09)
+  rounded([-1.72, 0.866, 0], [1.01, 0.13, 1.62], red)
+  const cabin = new T.BoxGeometry(2.92, 0.59, 1.57)
+  const p = cabin.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > 0) {
+      p.setX(i, p.getX(i) * 0.62 - 0.1)
+      p.setZ(i, p.getZ(i) * 0.84)
+    }
   }
-  box(g, [-0.1, 1.16, 0], [0.39, 0.13, 0.24], '#d8d2b9')
-  box(g, [-0.1, 1.16, 0.126], [0.3, 0.035, 0.008], '#9b2920')
+  cabin.computeVertexNormals()
+  const windows = new T.Mesh(cabin, glass)
+  windows.position.set(-0.16, 1.115, 0)
+  g.add(windows)
+  rounded([-0.26, 1.413, 0], [1.91, 0.085, 1.39], chrome)
+  const label = canvasMap(256, 80, (c) => {
+    c.fillStyle = '#ede5c6'
+    c.fillRect(0, 0, 256, 80)
+    c.fillStyle = '#a3170e'
+    c.font = 'bold 73px Arial'
+    c.fillText('TAXI', 42, 67)
+  })
+  box(g, [-0.19, 1.53, 0], [0.18, 0.15, 0.46], new T.MeshBasicMaterial({ map: label }))
+  for (const s of [-1, 1]) {
+    for (const [a, b] of [[-1.61, -1.16], [-0.23, -0.23], [1.29, 0.64]])
+      rod(g, [a, 0.84, s * 0.78], [b, 1.408, s * 0.665], a < -1 ? 0.063 : 0.032, chrome)
+    box(g, [0, 0.84, 0.821 * s], [4.21, 0.015, 0.024], chrome)
+    box(g, [0, 0.51, 0.838 * s], [4.31, 0.037, 0.015], trim)
+    for (const x of [-1.27, -0.22, 0.92]) {
+      box(g, [x, 0.593, 0.836 * s], [0.007, 0.52, 0.004], '#471612')
+      if (x < 0) box(g, [x + 0.16, 0.764, 0.85 * s], [0.154, 0.034, 0.034], chrome)
+    }
+    for (const x of [-1.42, 1.39]) {
+      const hub = (a: number, b: number, radius: number, finish: string | T.Material) =>
+        rod(g, [x, 0.31, a * s], [x, 0.31, b * s], radius, finish, 32)
+      hub(0.721, 0.84, 0.362, '#231d1c')
+      hub(0.704, 0.879, 0.31, '#171613')
+      hub(0.879, 0.89, 0.196, chrome)
+      hub(0.89, 0.901, 0.135, '#585650')
+      hub(0.901, 0.92, 0.09, chrome)
+    }
+    rounded([s * 2.22, 0.404, 0], [0.16, 0.125, 1.665], chrome)
+    box(g, [s * 2.305, 0.411, 0], [0.015, 0.054, 1.59], trim)
+    box(g, [s * 2.316, 0.4, 0], [0.012, 0.117, 0.428], s === 1 ? '#f2eee5' : '#e1b934')
+    box(g, [2.229, 0.68, s * 0.563], [0.047, 0.178, 0.369], glow('#ffedc6', 1.4))
+    box(g, [-2.23, 0.69, s * 0.59], [0.039, 0.19, 0.371], '#74170e')
+    rod(g, [0.96, 0.873, s * 0.738], [0.96, 0.961, s * 0.929], 0.024, trim)
+    rounded([0.96, 0.99, s * 0.94], [0.13, 0.12, 0.19], chrome)
+  }
+  box(g, [2.234, 0.68, 0], [0.018, 0.199, 0.707], trim)
+  for (let i = 0; i < 5; i++) box(g, [2.246, 0.6 + i * 0.04, 0], [0.011, 0.01, 0.69], chrome)
   return g
 }
