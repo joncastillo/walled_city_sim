@@ -37,8 +37,8 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   }
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
-    if (z>hall[1] && level===0) return 'Stockroom'
-    if (z>hall[1] && level===1) return x < -10.11 ? 'Metal workshop' : 'Bar'
+    if (z>hall[1] && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
+    if (z>hall[1] && level===1) return 'Bar'
     if (z > hall[1]) return 'Neighbouring flat ' + (level+1) + '/F'
     if (level > 0) return (level+1) + ' / F'
   }

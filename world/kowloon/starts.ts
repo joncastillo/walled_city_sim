@@ -1,6 +1,6 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
-import { homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
+import { firstY,homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
 import { laneStart } from './kwong-ming/workshop/map'
 import { shop, street } from './south/walk/plan'
 
@@ -9,8 +9,8 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
-  bar: { x:-8.45,z:.84,y:secondY,yaw:Math.PI },
-  metal: { x:-11.77,z:.83,y:secondY,yaw:Math.PI },
+  bar: { x:-9.46,z:.91,y:secondY,yaw:2.88 },
+  metal: { x:-11.77,z:.83,y:firstY,yaw:Math.PI },
   kitchen: { x:-11.54,z:-3.25,y:homeY,yaw:-.61 },
   meters: { x:-.31,z:-3.01,yaw:Math.PI/2,pitch:-.13 },
   sealedInside: { x:-11.48,z:-3.88,y:loftY,yaw:Math.PI,pitch:.07 },

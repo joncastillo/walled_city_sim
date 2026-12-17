@@ -4,49 +4,65 @@ import { box, glow, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { enamel } from '../../../../../components/signs/enamel'
 import { homeY, secondY } from './plan'
-import { household, rowEnd } from './households'
+import { household, extraDepth, rowEnd } from './households'
 import { squatPan, washBucket } from '../washroom'
 
 export function business(g: T.Group, level: number, bay: number) {
   const { x,y,door } = household(level,bay)
   const wood = reclaimed(1)
   const iron = aged('#51685d')
-  if (!level) {
+  box(g,[x,y+2.34,1.77],[1.01,.05,.075],glow(level?'#ffb974':'#e6f6eb',2))
+  const rear=new T.Group()
+  rear.position.z=extraDepth
+  g.add(rear)
+  if (!level && bay) {
     for (const h of [.18,.78,1.38]) {
-      box(g,[x,y+h,2.92],[2.29,.04,.66],wood)
+      box(rear,[x,y+h,2.92],[2.29,.04,.66],wood)
       for (let i=0;i<4;i++)
-        box(g,[x-.84+i*.56,y+h+.22,2.88],[.49,.4,.51],i%2?'#997453':'#705032')
+        box(rear,[x-.84+i*.56,y+h+.22,2.88],[.49,.4,.51],i%2?'#997453':'#705032')
     }
-    for (const dx of [-1.08,1.08]) box(g,[x+dx,y+.87,2.9],[.05,1.74,.53],iron)
+    for (const dx of [-1.08,1.08]) box(rear,[x+dx,y+.87,2.9],[.05,1.74,.53],iron)
     return
   }
-  const sign = enamel(bay?'\u9152\u5427':'\u4e94\u91d1',.78,.221,'#eed7ab',bay?'#652c2a':'#204440',.46)
+  const sign = enamel(level?'\u9152\u5427':'\u4e94\u91d1',.78,.221,'#eed7ab',level?'#652c2a':'#204440',.46)
   sign.rotation.y = Math.PI
   sign.position.set(door,y+2.17,-.13)
   g.add(sign)
-  box(g,[x,y+2.34,1.77],[1.01,.05,.075],glow(bay?'#ffb974':'#e6f6eb',2))
-  if (bay) {
+  if (level && !bay) {
+    const tableZ=3.16
+    rod(g,[x,y,tableZ],[x,y+.71,tableZ],.052,iron,12)
+    rod(g,[x,y+.71,tableZ],[x,y+.76,tableZ],.46,wood,32)
+    for(const side of [-1,1]){
+      const seat=x+side*.735
+      rod(g,[seat,y,tableZ],[seat,y+.48,tableZ],.04,iron)
+      rod(g,[seat,y+.44,tableZ],[seat,y+.51,tableZ],.218,'#773831',24)
+      rod(g,[seat,y,tableZ],[seat,y+.042,tableZ],.19,iron,24)
+      rod(g,[x+.247*side,y+.76,tableZ],[x+.247*side,y+.89,tableZ],.042,'#a99165',16)
+    }
+    return
+  }
+  if (level) {
     box(g,[x+.83,y+.493,1.77],[.66,.986,2.47],wood)
     box(g,[x+.83,y+1.016,1.77],[.83,.06,2.58],'#3b2922')
     for (const h of [.71,1.24,1.75]) {
-      box(g,[x,y+h,3.08],[2.28,.032,.39],wood)
+      box(rear,[x,y+h,3.08],[2.28,.032,.39],wood)
       for (let j=0;j<13;j++) {
         const px=x-1+j*.166
         const top=y+h+.19+.023*(j%4)
         const glass = ['#302513','#294034','#723620'][j%3]
-        rod(g,[px,y+h+.017,3.02],[px,top,3.02],.048,glass,12)
-        rod(g,[px,top,3.02],[px,top+.083,3.02],.018,glass,12)
-        rod(g,[px,top-.126,3.02],[px,top-.05,3.02],.049,'#dcbc89',12)
+        rod(rear,[px,y+h+.017,3.02],[px,top,3.02],.048,glass,12)
+        rod(rear,[px,top,3.02],[px,top+.083,3.02],.018,glass,12)
+        rod(rear,[px,top-.126,3.02],[px,top-.05,3.02],.049,'#dcbc89',12)
       }
     }
   } else {
-    box(g,[x,y+.83,2.89],[2.19,.085,.74],wood)
-    for (const dx of [-.97,.97]) box(g,[x+dx,y+.391,2.94],[.084,.782,.58],iron)
-    rod(g,[x-.55,y+.87,2.95],[x-.55,y+1.88,2.95],.046,iron)
-    box(g,[x-.55,y+1.77,2.81],[.33,.21,.53],iron)
-    rod(g,[x-.55,y+1.74,2.61],[x-.55,y+1.34,2.61],.034,'#494039')
-    box(g,[x-.55,y+1.14,2.78],[.44,.05,.39],iron)
-    for(let i=0;i<6;i++) rod(g,[x+.08,y+.91,2.61+.1*i],[x+.95,y+.91,2.61+.1*i],.035,iron)
+    box(rear,[x,y+.83,2.89],[2.19,.085,.74],wood)
+    for (const dx of [-.97,.97]) box(rear,[x+dx,y+.391,2.94],[.084,.782,.58],iron)
+    rod(rear,[x-.55,y+.87,2.95],[x-.55,y+1.88,2.95],.046,iron)
+    box(rear,[x-.55,y+1.77,2.81],[.33,.21,.53],iron)
+    rod(rear,[x-.55,y+1.74,2.61],[x-.55,y+1.34,2.61],.034,'#494039')
+    box(rear,[x-.55,y+1.14,2.78],[.44,.05,.39],iron)
+    for(let i=0;i<6;i++) rod(rear,[x+.08,y+.91,2.61+.1*i],[x+.95,y+.91,2.61+.1*i],.035,iron)
   }
 }
 

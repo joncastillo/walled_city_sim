@@ -4,7 +4,8 @@ export const pitch = nextFlight.steps * nextFlight.rise
 export const rowStart = nextFlight.start
 export const rowEnd = -7.42
 export const roomFront = hall[1] + partition
-export const roomBack = 3.39
+export const extraDepth = 1
+export const roomBack = 3.39+extraDepth
 export const roomWidth = (rowEnd-rowStart)/2
 export const halfDoor = .45
 
@@ -26,8 +27,14 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   if (z > hall[0]+r && z < hall[1]-r) return true
   const room = household(level, x < rowStart+roomWidth ? 0 : 1)
   if (z >= hall[1]-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
-  if (z < roomFront+r || z >= roomBack-r || Math.abs(x-room.x) >= roomWidth/2-.075-r) return false
-  if (level<2) return z < 2.45-r && (level===0 || x < room.x+.39-r || x < rowStart+roomWidth)
+  if (z < roomFront+r || z >= roomBack-r || x<rowStart+.14+r || x>rowEnd-.14-r) return false
+  if (level===1) {
+    if (x > rowEnd-.96-r && z>.465-r && z<3.06+r) return false
+    if (x>rowStart+roomWidth-.01-r && z>roomBack-.53-r) return false
+    return !(x<rowStart+2.33+r && x>rowStart+.32-r && z>2.65-r && z<3.66+r)
+  }
+  if (Math.abs(x-room.x) >= roomWidth/2-.075-r) return false
+  if (level===0) return z < 2.45+extraDepth-r
   if (Math.abs(x-room.bed)<.44+r && z>1.19-r && z<3.22+r) return false
-  return !(Math.abs(x-room.desk)<.48+r && z>2.7-r)
+  return !(Math.abs(x-room.desk)<.48+r && z>2.7+extraDepth-r)
 }

@@ -78,8 +78,8 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   }
 
   surface([start, entry, ...hall], firstY, firstCeiling, concrete)
-  households(g, concrete, plaster)
-  for (let i=0; i<5; i++)
+  households(g, concrete, plaster, scene)
+  for (let i=2; i<5; i++)
     light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
   longWall(start, entry, hall[0]-partition, firstY, firstCeiling)
   closedFrontage(g)

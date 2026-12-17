@@ -1,11 +1,11 @@
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { business } from './business'
 import * as T from 'three'
-import { box, rod, glow } from '../../../../../engine/objects'
+import { box, rod, glow, light as lamp } from '../../../../../engine/objects'
 import { firstY, hall, partition, extension } from './plan'
-import { household, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
+import { household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
-export function households(g: T.Group, floor: T.Material, plaster: T.Material) {
+export function households(g: T.Group, floor: T.Material, plaster: T.Material, scene:T.Scene) {
   const middle = (rowStart+rowEnd)/2
   const depth = roomBack-roomFront
   const cloth = ['#b88372', '#9cabb0', '#b2a570', '#648983', '#d3c3a4']
@@ -24,7 +24,7 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material) {
     box(g,[middle,y-.08,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],floor)
     box(g,[middle,y+2.48,(roomBack+roomFront)/2],[roomWidth*2,.16,depth],plaster)
     box(g,[middle,y+1.2,roomBack+.07],[roomWidth*2,2.4,.14],plaster)
-    for (const x of [rowStart+.07,middle,rowEnd-.07])
+    for (const x of i===1 ? [rowStart+.07,rowEnd-.07] : [rowStart+.07,middle,rowEnd-.07])
       box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,depth],plaster)
     for (const bay of [0,1]) {
       const {x,door,bed,desk,side}=household(i,bay)
@@ -39,17 +39,18 @@ export function households(g: T.Group, floor: T.Material, plaster: T.Material) {
       box(g,[door,y+2,face],[.99,.07,.18],wood)
       if (i<2) {
         business(g,i,bay)
+        lamp(scene,[x,y+2.22,1.77],i?'#ffb974':'#e6f6eb',i?3.6:3,3.65)
         continue
       }
       box(g,[door+side*.96,y+1,roomFront+.056],[.9,2,.042],wood)
       box(g,[desk,y+1.48,roomBack-.02],[1.04,.94,.04],window)
       for (const dx of [-.51,0,.51]) box(g,[desk+dx,y+1.48,roomBack-.053],[.032,.99,.03],wood)
       box(g,[desk,y+1,roomBack-.085],[1.09,.049,.17],wood)
-      box(g,[desk,y+.736,3.028],[.94,.05,.61],wood)
-      for (const dx of [-.41,.41]) box(g,[desk+dx,y+.355,3.03],[.04,.71,.5],wood)
+      box(g,[desk,y+.736,3.028+extraDepth],[.94,.05,.61],wood)
+      for (const dx of [-.41,.41]) box(g,[desk+dx,y+.355,3.03+extraDepth],[.04,.71,.5],wood)
       for (let j=0;j<(i+bay)%4+1;j++)
-        box(g,[desk-.23,y+.78+j*.039,3.06],[.25,.038,.21],cloth[(j+i)%5]).rotation.y = .09*j
-      rod(g,[desk+.22,y+.765,2.94],[desk+.22,y+.883,2.94],.047,'#e6dbcd',10)
+        box(g,[desk-.23,y+.78+j*.039,3.06+extraDepth],[.25,.038,.21],cloth[(j+i)%5]).rotation.y = .09*j
+      rod(g,[desk+.22,y+.765,2.94+extraDepth],[desk+.22,y+.883,2.94+extraDepth],.047,'#e6dbcd',10)
       const bunk = (i+bay)%3 !== 1
       for (const dx of [-.41,.41]) for (const z of [1.24,3.18])
         rod(g,[bed+dx,y,z],[bed+dx,y+(bunk?1.83:.78),z],.022,wood,8)
