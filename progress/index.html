@@ -84,8 +84,11 @@
           <thead>
             <tr>
               <th>Model</th>
+              <th>Provider</th>
               <th>Uncached input</th>
-              <th>Cached input</th>
+              <th>5 min cache writes</th>
+              <th>1 hour cache writes</th>
+              <th>Cache reads</th>
               <th>Output</th>
               <th>Total tokens</th>
               <th>Est. USD</th>
@@ -94,7 +97,7 @@
           <tbody id="models"></tbody>
         </table>
       </div>
-      <details>
+      <details open>
         <summary>Usage by UTC day</summary>
         <table>
           <thead>
@@ -102,18 +105,22 @@
               <th>Date</th>
               <th>Est. active time</th>
               <th>Total tokens</th>
-              <th>Est. USD</th>
+              <th>OpenAI USD</th>
+              <th>Anthropic USD</th>
+              <th>Day USD</th>
+              <th>Cumulative USD</th>
             </tr>
           </thead>
           <tbody id="days"></tbody>
         </table>
       </details>
       <p>
-        Active time counts overlapping sessions once and skips gaps over five minutes between
-        token updates. It estimates project activity from available logs. Cached input is counted
-        once. Estimates apply
-        <a href="https://developers.openai.com/api/docs/pricing/">standard OpenAI API rates</a> from 17
-        December 2026 to known models. Actual subscription costs and tool charges are excluded.
+        Active time merges overlapping agents and providers and skips gaps over five minutes.
+        Each token is counted once. Estimates apply standard
+        <a href="https://developers.openai.com/api/docs/pricing/">OpenAI</a> and
+        <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> API rates
+        from 17 December 2026. They are not subscription charges. Tool fees are excluded.
+        OpenAI logs do not report cache writes. Partial means some tokens have no known rate.
       </p>
         </section>
       </main>

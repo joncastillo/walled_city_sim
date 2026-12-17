@@ -12,22 +12,29 @@ from timeline import timeline
 root = Path(__file__).resolve().parents[1]
 out = root / "public" / "progress"
 out.mkdir(exist_ok=True, parents=True)
-models = defaultdict(lambda: dict(uncached=0, cached=0, output=0, usd=0.0))
-days = defaultdict(lambda: dict(tokens=0, usd=0.0))
+COUNTS = dict(uncached="uncached_input", write5m="cache_write_5m", write1h="cache_write_1h",
+              cached="cached_input", output="output")
+
+
+def blank():
+    return dict(uncached=0, write5m=0, write1h=0, cached=0, output=0, tokens=0, usd=0.0, unpriced=0)
+
+
+models = defaultdict(blank)
+days = defaultdict(lambda: dict(blank(), providers=defaultdict(blank)))
 with (root / ".local/usage/history.csv").open(encoding="ascii") as history:
     for row in csv.DictReader(history):
         model = row["model"]
-        if not re.fullmatch(r"gpt-[0-9.]+-[a-z]+", model):
-            model = "other"
-        totals = models[model]
-        totals["uncached"] += int(row["uncached_input"])
-        totals["cached"] += int(row["cached_input"])
-        totals["output"] += int(row["output"])
-        cost = row["api_equivalent_usd"]
-        totals["usd"] = totals["usd"] + float(cost) if cost and totals["usd"] is not None else None
+        if not re.fullmatch(r"gpt-[0-9.]+-[a-z]+|claude-[a-z]+-[0-9]+(-[0-9]+)?", model):
+            model = "other " + row["provider"]
         day = days[datetime.fromisoformat(row["utc_start"]).date().isoformat()]
-        day["tokens"] += int(row["total_tokens"])
-        day["usd"] += float(cost or 0)
+        models[model]["provider"] = row["provider"]
+        for group in (models[model], day, day["providers"][row["provider"]]):
+            for name, column in COUNTS.items():
+                group[name] += int(row[column])
+            group["tokens"] += int(row["total_tokens"])
+            group["unpriced"] += int(row["unpriced_tokens"])
+            group["usd"] += float(row["api_equivalent_usd"] or 0)
 
 for date, seconds in json.loads((root / ".local/usage/active-seconds.json").read_text()).items():
     days[date]["seconds"] = seconds
