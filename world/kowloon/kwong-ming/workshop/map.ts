@@ -25,3 +25,10 @@ export const southEdge = laneStart - halfWidth
 export const northEdge = laneEnd + halfWidth
 export const northExit = laneEnd - halfWidth
 export const wallDepth = 0.2
+
+export const southDogleg = {
+  entry: crossings[0].west,
+  bend: local([636, 493]).z,
+  turn: local([607, 498]).x,
+  exit: local([611, 545]).z,
+}

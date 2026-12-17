@@ -29,6 +29,15 @@ try {
     }
     walk(0, 8, 15.8, 8, 'South street')
     walk(15.8, 8, 15.8, 14, 'Sundries shop')
+    const { southDogleg, laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
+    const { entry, bend, turn, exit } = southDogleg
+    walk(0, laneStart, entry, laneStart, 'Kwong Ming Street')
+    walk(entry, laneStart, entry, bend, 'Kwong Ming Street')
+    walk(entry, bend, turn, bend, 'Kwong Ming Street')
+    walk(turn, bend, turn, exit - 0.4, 'Kwong Ming Street')
+    if (openAt(turn, exit + 0.2) || openAt(entry - 1.5, laneStart) ||
+      openAt(entry, bend + 1.5) || openAt(turn, bend - 1.5))
+      throw Error('Dogleg boundary or landing is open')
     walk(0, -1.1, -18, -1.1, 'Second floor')
     walk(-9.35, -1.1, -9.35, -4, 'Family flat')
     walk(-18, -1.1, -18, 2, 'Laundry')
