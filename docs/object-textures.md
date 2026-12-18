@@ -6,6 +6,10 @@ Goal: ultra realistic textures for every object, painted from real photographs. 
 
 Every texture must be built from real reference photographs and must keep as close a likeness to them as possible: the same material, colour, wear, scale and mood. Name the photo(s) in the progress log. Before you call a texture done, put it next to the photo and check that someone could believe both show the same thing. A texture that scores well but does not look like the reference fails. Do not remove wear or detail from the photo just to raise a score. AI generated historical photographs are never references.
 
+## Rule 2: repeated textures need variants
+
+Any texture that tiles across many surfaces (walls, floors, tiles, paving, roofs, grilles) must ship at least 3 variants of the same material: same photo reference and likeness, different wear, stains, patches and crack layout, so that no repeat is visible and neighbouring surfaces differ. Name them `<name>-v1`, `-v2`, `-v3`. Score each variant, log all of them in the progress picture, and have the scene pick a variant per surface (seeded by position). A single tile used everywhere does not pass.
+
 ## Files
 
 - `docs/textures/pending.csv`: objects still to refine, in priority order. Columns: `id,object,kind,files,reference,notes`.
