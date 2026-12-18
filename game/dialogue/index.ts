@@ -76,7 +76,12 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     camera.updateProjectionMatrix()
   }
   function begin(mode: "greeting" | "click" | "key") {
-    if (scene && !closeUp && mode === "click") stop()
+    if (scene && near && !closeUp && mode === "click") {
+      // Keep the current warning playing when the player starts a conversation.
+      scene = { ...near, lines: [...scene.lines, ...near.lines] }
+      closeUp = true
+      return
+    }
     if (!near || scene || busy()) return
     wake()
     closeUp = mode === "click"

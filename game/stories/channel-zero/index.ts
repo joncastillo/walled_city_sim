@@ -35,7 +35,7 @@ export function warnings(progress: {
     },
     {
       with: 'keeper', room: 'Provisions shop', name: 'Uncle Keung',
-      greeting: keeper.slice(0, 2),
+      greeting: [keeper[1], keeper[0]],
       get lines() {
         if (!progress.hasSauce) return [...lines('request'), keeper[2]]
         if (progress.heardSignal) return lines('after')
