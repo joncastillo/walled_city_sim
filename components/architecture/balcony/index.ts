@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { weave } from '../../household/cloth'
 
 export type Household = {
   seed: number
@@ -32,13 +33,20 @@ function laundry(g: T.Group, r: () => number, x: number, y: number, z: number, s
     )
   }
   geo.computeVertexNormals()
-  const cloth = new T.Mesh(geo, new T.MeshLambertMaterial({ color: fabric, side: T.DoubleSide }))
+  const cloth = new T.Mesh(geo, laundryCloth(fabric))
   cloth.position.set(x, y, z)
   g.add(cloth)
   for (const offset of [-1,1].map(s=>s*Math.min(.16,spacing*.20))) box(g, [x + offset, y, z], [0.026, 0.095, 0.036], '#674622')
 }
 
 // One bay is 3.4 m wide. The slab faces local +Z.
+const clothCache = new Map<string, T.MeshStandardMaterial>()
+function laundryCloth(fabric: string | number | T.Color) {
+  const key = String(fabric)
+  if (!clothCache.has(key)) clothCache.set(key, weave(new T.MeshStandardMaterial({ color: fabric as T.ColorRepresentation, roughness: 1, side: T.DoubleSide }), .5, .8))
+  return clothCache.get(key)!
+}
+
 export function balcony(g: T.Group, h: Household, finish: T.Material) {
   const r = random(h.seed),
     metal = aged(['#5b3b2c', '#3f3b36', '#6a4a35', '#4a4f44', '#57483c'][Math.floor(r() * 5)])
