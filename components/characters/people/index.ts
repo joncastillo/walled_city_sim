@@ -1,3 +1,5 @@
+import { sandals, workClothes } from './work-clothes'
+import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { tier } from '../../../engine/quality'
 import * as T from 'three'
@@ -12,7 +14,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
-export type Clothes = { top?: string, bottom?: string }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers' }
 
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
@@ -99,7 +101,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
-      const skin = new T.SkinnedMesh(part.geometry, look)
+      const geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts') : part.geometry
+      const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
       skin.frustumCulled = false
       model.add(mesh = skin)
@@ -116,6 +120,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  if (clothes.vest) sandals(bones, inverse, clothes.vest === 'shorts')
+  const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   return {
@@ -131,11 +137,13 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     say(next: Cue[], seconds: () => number, direction = '') {
       cues = next
       clock = seconds
+      gesture.begin(direction)
       perform = performanceFor(direction, cues)
     },
     hush() { cues = null },
     update(time: number, dt: number, smile = 0) {
       wind.value = time
+      gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {
         const seconds = clock()

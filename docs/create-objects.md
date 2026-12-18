@@ -44,6 +44,16 @@ For the "shimmer map", start with roughness. If a source supplies linear glossin
 
 [scans.ts](../materials/scans.ts) loads `Diffuse`, `nor_gl` and `Rough` from `public/surfaces/`. A separate height image is optional. Use the [shared guide](textures/common.md) for prop filenames and review commands. Vite runs [texture_tiers.py](../tools/texture_tiers.py) automatically. Restart it after replacing artwork.
 
+## Vehicles and machines
+
+Use the double-decker as a test. Match one wheel, a doorway and a window to photos of the same bus type. Check their size against the body before repeating them.
+
+1. Model the silhouette and the gaps that reveal depth. Recess the door steps and window glass. Add rounded frames, rubber seals, sliding channels, hinges, handles and the metal lip at each opening.
+2. Round the tyre shoulders. Give the rim depth, cut the vents and add the hub, bolts and valve. Model the large tread grooves. Use a repeating normal for fine cuts and raised sidewall lettering. Check wheel rotation and road contact.
+3. Paint the livery and destination signs at readable scale. Keep the glass, seals, paint, exposed metal and tyres on separate materials. Keep reflections live. Check the five projections in `engine/drape.ts` for seams and unwanted paint on fittings.
+4. Use local normal and roughness maps for stamped panels, scratches, rain tracks and polished edges. Keep dirt near drains, seams and wheel spray. Vary wear between repeated windows.
+5. Walk around the near side and watch the bus pass in daylight and wet night light. Save a close view of the door, wheel and window in grazing light. Check High, Mid and Low. Simplify distant geometry after the close views pass.
+
 ## Place it
 
 Vary board alignment, wear, gaps and stock levels with a stable seed. Keep objects supported. Check the whole shelf from both ends of the aisle, then inspect one label close up. Compare [High, Mid and Low](textures/quality.md).

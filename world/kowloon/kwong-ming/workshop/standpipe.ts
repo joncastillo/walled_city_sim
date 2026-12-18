@@ -58,16 +58,39 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id
     can.position.set(1.14-i*.48,0,z-.65)
-    const map = canvasMap(96,96,c=>{
-      c.fillStyle = '#f3dfb2'
-      c.font = 'bold 82px sans-serif'
-      c.textAlign = 'center'
-      c.fillText(id,48,80)
+    // Uneven masking tape and permanent marker. Keep the puzzle IDs on the cans.
+    const map = canvasMap(256,212,c=>{
+      const wear = random(381+i)
+      c.fillStyle = ['#d6c49d','#e2d2ab','#c7b994'][i]
+      c.beginPath()
+      c.moveTo(12,18)
+      c.lineTo(242,13)
+      for(let y=14;y<198;y+=4) c.lineTo(240+wear()*10,y)
+      c.lineTo(12,192)
+      for(let y=192;y>18;y-=4) c.lineTo(8+wear()*10,y)
+      c.fill()
+      c.clip()
+      c.strokeStyle = '#201e1be6'
+      c.lineWidth = 15
+      c.lineCap = 'round'
+      c.lineJoin = 'round'
+      c.stroke(new Path2D([
+        'M75 165 L123 43 Q127 36 133 53 L173 167 M90 121 L165 117',
+        'M88 45 L94 169 M87 51 C160 18 191 79 101 106 C204 82 186 180 92 163',
+        'M171 62 C134 8 69 77 87 138 Q103 192 176 142',
+      ][i]))
+      for(let k=0;k<3000;k++){
+        c.fillStyle = k%2 ? '#60401824' : '#fff4d32a'
+        c.fillRect(wear()*256,wear()*212,wear()*5,1)
+      }
     })
-    const tag = new T.Mesh(new T.PlaneGeometry(.16,.16),new T.MeshBasicMaterial({map,transparent:true}))
+    const tag = new T.Mesh(new T.PlaneGeometry(.146,.121),
+      new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.92,emissiveMap:map,emissive:0x383123}))
     const bounds = new T.Box3().setFromObject(can)
     tag.position.set(0,.24,bounds.min.z-can.position.z-.002)
     tag.rotation.y = Math.PI
+    tag.rotation.z = [.073,-.046,.105][i]
+    tag.position.y += [.006,-.009,.021][i]
     can.add(tag)
     scene.add(can)
   }
