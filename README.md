@@ -4,6 +4,13 @@
 
 Explore a fictional version of Kowloon Walled City in 1989. Mei is preparing Mum's birthday supper. Start by asking Uncle Keung for soy sauce at the provisions shop.
 
+## Creation guides
+
+- [How to create a face](docs/create-faces.md)
+- [How to create an object](docs/create-objects.md)
+- [How to create a room or scene](docs/create-scenes.md)
+- [How to add sound effects and voices](docs/create-audio.md)
+
 ## Controls
 
 - Walk with WASD or the arrow keys. Hold Shift to run. Drag to look or turn with Q and E.

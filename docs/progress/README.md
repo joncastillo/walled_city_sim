@@ -2,6 +2,21 @@
 
 ## 19 December 2026
 
+### Portraits and running water
+
+All eight High models now use 3072 px colour and 2048 px normals.
+The [cast check](../../tools/capture-cast.mjs) renders eight views per
+person per tier. These are controlled studio poses. Check real dialogue
+in the shop as well. Colour no longer creates dents in skin. Each face
+has separate crease, pore and roughness settings.
+
+Both taps now disturb reflected light. The old three bright rings are
+gone. Checked flow and shutoff at the basin and street tap in Chrome
+on High and emulated Low. The splashes follow short arcs. The water
+uses a surface shader rather than a fluid simulation.
+
+### Earlier tests
+
 Mum, Porter, Clerk and Elder now have front paintings made from their
 fictional model guides. Checked neutral and smiling views of all eight
 characters in Chrome on High, Mid and Low. Low was loading the desktop

@@ -1,6 +1,6 @@
 # Review one face
 
-Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
+See [how to create a face](../create-faces.md). Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
 
 ## What to change
 
@@ -14,11 +14,11 @@ Read [common instructions](common.md) first. Pick the named character or the nex
 
 Keep the same face and turn it under a fixed light. A freckle should stay flat. A pore should catch light differently as the head turns.
 
-| Map | What Keung uses today | What to test |
+| Map | What the game uses | What to test |
 | --- | --- | --- |
 | Colour | Krea painted the front and the unwrapped head. | Keep both paintings unchanged. |
-| Normal | Rocketbox supplied the base. The exporter adds bumps from small brightness changes in the painting. A painted spot can become a dent. | Start from the original Rocketbox normal. Add subtle pores independently of colour. |
-| Roughness | The game sets the whole head to 0.7. | Try sharper highlights on the nose and softer ones on the cheeks. Keep the eyes and hair separate. |
+| Normal | The base comes from Rocketbox. The shader adds pores and expression folds independently of colour. | Check that a painted spot stays flat under side light. |
+| Roughness | Each character has a generated map for cheeks, forehead, nose, lips and lids. | Try sharper highlights on the nose and softer ones on the cheeks. Keep the eyes and hair separate. |
 
 Glossiness and roughness describe the same control in opposite directions. For a matching linear gloss map, use `roughness = 1 - glossiness`. Store only roughness for the game. Dark areas look glossy and bright areas look matte.
 
@@ -33,14 +33,14 @@ See [the comparison](../../ai_automation/face-medium.md). Before shipping, check
 
 ## Rebuild and test
 
-Run from components/characters/people in an isolated checkout. Guide export can also overwrite the GLB. Keep the original avatar files local.
+Run from components/characters/people in an isolated checkout. Use --guide-only to preserve the GLB. Keep the original avatar files local.
 
-    blender -b -P people.py -- <avatar-folder> --guide <guide-folder>
+    blender -b -P people.py -- <avatar-folder> --guide <guide-folder> --guide-only
     blender -b -P people.py -- <avatar-folder>
     blender -b -P people.py -- <avatar-folder> --phone
     python phone.py
 
-For Mum use --mum --phone. For spare heads use --crowd then python phone.py crowd. Check shared changes on all affected characters. Leave unplaced faces pending.
+For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
 
 Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools/voices/README.md when replacing speech.
 
