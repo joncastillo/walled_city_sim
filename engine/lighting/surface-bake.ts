@@ -10,7 +10,7 @@ export function unwrapBoxes(room: T.Object3D, size: number, pad = 3) {
   const meshes: T.Mesh<T.BoxGeometry>[] = []
   // Parts facing another light source can opt out with userData.liveLight.
   function visit(object: T.Object3D) {
-    if (object.userData.liveLight) return
+    if (object.userData.liveLight || object.userData.excludeFromBake) return
     collect(object)
     object.children.forEach(visit)
   }
