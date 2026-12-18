@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { noodleBay, stallWall } from './plan'
-import { painted } from '../../../../materials/painted'
+import { gatePaint } from '../../../../materials/shop-metal'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod } from '../../../../engine/objects'
 
@@ -25,7 +25,7 @@ export function noodleFront(g:T.Group,tile:T.Material,wall:T.Material,steel:stri
   box(g,[1.07,1.513,-.275],[.196,1.274,.55],wall)
   for(let i=0;i<9;i++)
     rod(g,[.957,.94,-1.9+i*.15],[.957,2.15,-1.9+i*.15],.009,steel,8)
-  const gate=painted('gate')
+  const gate=gatePaint()
   // A solid pier gives each business its own narrow doorway.
   box(g,[1.07,1.075,stallWall],[.2,2.15,.24],tile)
   box(g,[.952,1.12,stallWall],[.05,2.24,.256],wall)

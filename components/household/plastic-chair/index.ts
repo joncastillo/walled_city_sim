@@ -1,9 +1,22 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+
+// Map the shared 0.3 m resin tile at true scale from each part's final shape.
+function tileUV(geometry: T.BufferGeometry) {
+  const { position: at, normal, uv } = geometry.attributes
+  for (let i = 0; i < at.count; i++) {
+    const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i)), nz = Math.abs(normal.getZ(i))
+    const [a, b] = nx >= ny && nx >= nz ? [at.getY(i), at.getZ(i)] : ny >= nz ? [at.getX(i), at.getZ(i)] : [at.getX(i), at.getY(i)]
+    uv.setXY(i, a / .3, b / .3)
+  }
+}
 
 export function plasticChair(color='#61847b') {
   const group=new T.Group()
-  const resin=new T.MeshStandardMaterial({color,roughness:.59})
+  const resin=pbrFinish(maps,'prop-plastic-chair',{color,key:color,envMapIntensity:.4})
   function piece(w:number,h:number,d:number,x:number,y:number,z:number,r:number) {
     const part=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,r),resin)
     part.position.set(x,y,z)
@@ -43,5 +56,6 @@ export function plasticChair(color='#61847b') {
     v.setY(i,v.getY(i)-.023*t*t)
   }
   rim.geometry.computeVertexNormals()
+  group.traverse(part=>{ if(part instanceof T.Mesh) tileUV(part.geometry) })
   return group
 }

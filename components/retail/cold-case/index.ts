@@ -6,6 +6,9 @@ import { good } from '../goods'
 import { paperLabel } from '../goods/labels'
 import { enamel } from '../../signs/enamel'
 
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 const trim='#514f44'
 const drinks=[
   {name:'\u6c7d\u6c34',caption:'SODA',ink:'#9a3725',paper:'#efe0b8',accent:'#d49531'},
@@ -22,7 +25,8 @@ function badge(g:T.Group,name:string,sub:string,y:number,z:number,width:number){
 
 export function drinksCase(powered=true){
   const g=new T.Group()
-  const shell='#c6c3a8'
+  const shell=pbrFinish(maps,'prop-fridge-enamel',{color:'#c6c3a8',envMapIntensity:.5,metalness:.1})
+  shell.userData.grain=.8
   box(g,[0,.946,-.272],[.648,1.87,.074],shell)
   for(const s of [-1,1]){
     box(g,[s*.304,.946,.019],[.04,1.87,.508],shell)

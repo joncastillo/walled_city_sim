@@ -5,7 +5,7 @@ import { plankShelf } from '../../../../components/retail/plank-shelf'
 import { enamel } from '../../../../components/signs/enamel'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { painted } from '../../../../materials/painted'
+import { tealPaint } from '../../../../materials/shop-metal'
 
 // The wall behind the keeper follows a store photographed by Greg Girard.
 export function keeperWall(g: T.Group) {
@@ -17,7 +17,7 @@ export function keeperWall(g: T.Group) {
   shelves.rotation.y = Math.PI
   g.add(shelves)
   // An old ice chest carries the cigarettes.
-  box(g, [2.09, .43, 2.2], [.72, .86, .44], painted('teal', '#b9c4c4', 1.4))
+  box(g, [2.09, .43, 2.2], [.72, .86, .44], tealPaint('#b9c4c4'))
   box(g, [2.09, .872, 2.2], [.75, .03, .47], aged('#7c827d'))
   const cigarettes = cigaretteCase()
   cigarettes.position.set(2.09, .888, 2.434)

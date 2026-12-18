@@ -8,6 +8,9 @@
 
 The pictures in painted/ are fictional surfaces made with a local Krea 2 model. See tools/textures. They are not evidence.
 
+- [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) by Dimitrios Savva and Rico Cilliers, Poly Haven, CC0. Source of the plank shelf boards in components/retail/plank-shelf/textures (2k colour, normal, roughness, displacement; 1.8 m span), with dirt, polish, rings, dents and gouges added by tools/materials. Details in materials/pbr/manifest.json.
+- [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) by Rob Tuytel, Poly Haven, CC0 (1 m). Painted steel for the shop ice chest and gates (materials/shop-metal.ts).
+- Concrete Floor Worn 001 (above) is also the base of the noodle factory flour floor, with flour drifts added by tools/materials/shop_props.py.
 - Aerial Asphalt 01 by Rob Tuytel, Poly Haven, CC0. Road asphalt in materials/street, lightly edited.
 - Dirty Concrete by Rob Tuytel, Poly Haven, CC0. Lane floor in materials/painted, desaturated with soft wet patches and grime added.
 - Grey Plaster 02 by Rob Tuytel, Poly Haven, CC0. Stair plaster in materials/painted, desaturated with soft damp streaks added.

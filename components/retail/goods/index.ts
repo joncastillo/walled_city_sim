@@ -4,6 +4,7 @@ import url from './goods.glb?url'
 import { paint } from '../../../engine/objects'
 import { loadArt } from './labels'
 import { glossy } from '../../../materials/shop-reflection'
+import { shapeCan } from './can'
 
 export type Good = 'sauce' | 'soda' | 'jar' | 'can' | 'tin' | 'carton' | 'packet' | 'cashbox' | 'choi' | 'shrimps' | 'sack'
 export type Slot = 'Glass' | 'Print' | 'Metal' | 'Cap' | 'Trim' | 'Fill' | 'Leaf' | 'Stalk' | 'Shrimp' | 'Cloth' | 'Grain'
@@ -15,6 +16,8 @@ const dressed = new Map<string, T.Material>()
 
 // Lay a finish over the folds, dents or weave modeled into a shape.
 function dress(finish: T.Material, baked: T.MeshStandardMaterial) {
+  // A finish with its own normal and roughness maps replaces the baked relief.
+  if (finish instanceof T.MeshStandardMaterial) return finish
   if (!baked.normalMap) return finish
   const key = finish.uuid + baked.name
   if (!dressed.has(key)) {
@@ -38,6 +41,8 @@ export async function loadGoods() {
     if (!(part instanceof T.Mesh)) return
     const uv = part.geometry.attributes.uv
     if (uv) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
+    // The can label was modeled to repeat three times. Wrap it once, seam at the back.
+    if (uv && part.parent?.name === 'can' && part.material.name === 'PrintPlate') for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + 1) / 3)
   })
   defaults = {
     Glass: glossy({ color: '#2b1a10' }, .22), Print: paint('#93402b'),
@@ -59,6 +64,7 @@ export function good(parent: T.Object3D, kind: Good, position: [number, number, 
     const baked = part.material
     const slot = (baked.name.startsWith('Print') ? 'Print' : baked.name) as Slot
     part.geometry = part.geometry.clone()
+    if (kind === 'can') shapeCan(part, slot, size[1])
     part.material = dress(finishes[slot] ?? defaults[slot], baked)
   })
   g.position.set(...position)

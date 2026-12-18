@@ -1,0 +1,134 @@
+{
+  "assets": {
+    "plank-shelf": {
+      "object": "components/retail/plank-shelf",
+      "maps": "components/retail/plank-shelf/textures/prop-plank-shelf-v{1,2,3}-{color,normal,rough}.webp",
+      "scan": {
+        "name": "Weathered Brown Planks",
+        "url": "https://polyhaven.com/a/weathered_brown_planks",
+        "licence": "CC0",
+        "authors": "Dimitrios Savva (photography), Rico Cilliers (processing)",
+        "scale": "2048 px = 1.8 m, 13 planks",
+        "used": [
+          "diffuse 2k",
+          "normal GL 2k",
+          "roughness 2k",
+          "displacement 2k"
+        ],
+        "originals": ".local/scans/weathered_brown_planks (not tracked)"
+      },
+      "fromScan": "plank colour, fine grain relief, base roughness, plank gaps",
+      "estimated": "dirt at the wall, polished front edge, tin rings, dents, gouges, butt joint, front-edge slice. Heights are authored, not read from colour.",
+      "strip": "2048x256 px = 2.56 m x 0.32 m, 800 px per metre, grain along the board",
+      "verified": [
+        "High/Mid/Low in game",
+        "review page 4-way compare",
+        "normal convention matches scan (G corr 0.96)"
+      ]
+    },
+    "food-can": {
+      "object": "components/retail/goods (can)",
+      "maps": "components/retail/goods/textures/prop-food-can-*",
+      "scan": null,
+      "fromScan": "none",
+      "estimated": "all relief and wear (seam overlap, creases, dents, scratches, tears, rust pits, tinplate lid). Ink stays flat. Roughness comes from layer masks: paper, ink, lacquered litho ink, bare metal, rust.",
+      "art": "components/retail/goods/art (fictional Krea pictures, kept)",
+      "label": "768x320 px wraps 0.41 m x 0.17 m once, seam at back",
+      "tool": "tools/materials/food_can.py"
+    },
+    "plastic-chair": {
+      "object": "components/household/plastic-chair",
+      "maps": "textures/prop-plastic-chair-*",
+      "scan": null,
+      "estimated": "orange-peel mould texture, hairline scratches, scuffs; one shared 0.3 m tile tinted per chair",
+      "tool": "tools/materials/plastic_chair.py"
+    },
+    "flour-bag": {
+      "object": "components/props/flour-bag",
+      "maps": "textures/prop-flour-bag-*",
+      "scan": null,
+      "estimated": "kraft fibre, creases, crumpling, flour dust; 0.9 m tile",
+      "tool": "tools/materials/shop_props.py"
+    },
+    "jute-sack": {
+      "object": "components/props/sack",
+      "maps": "textures/prop-jute-sack-*",
+      "scan": null,
+      "estimated": "plain weave from thread cross-sections, slubs, uneven thread tone; 0.25 m tile",
+      "tool": "tools/materials/shop_props.py"
+    },
+    "flour-floor": {
+      "object": "factory floor (components/props/flour-bag flourFloor)",
+      "maps": "components/props/flour-bag/textures/prop-flour-floor-*",
+      "scan": {
+        "name": "Concrete Floor Worn 001",
+        "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+        "licence": "CC0",
+        "scale": "3 m"
+      },
+      "fromScan": "colour, normal, roughness (1k)",
+      "estimated": "flour drifts, cleared streaks; dust softens scan slope and raises roughness"
+    },
+    "ice-chest": {
+      "object": "world/kowloon/kwong-ming/workshop/keeper-wall.ts chest",
+      "code": "materials/shop-metal.ts tealPaint",
+      "scan": {
+        "name": "Green Metal Rust",
+        "url": "https://polyhaven.com/a/green_metal_rust",
+        "licence": "CC0",
+        "authors": "Rob Tuytel",
+        "scale": "1 m"
+      },
+      "estimated": "none; flatter than the old painted mottling"
+    },
+    "gates": {
+      "object": "noodle-front gate and barred door sheets",
+      "code": "materials/shop-metal.ts gatePaint",
+      "scan": {
+        "name": "Rusty Metal 02",
+        "url": "https://polyhaven.com/a/rusty_metal_02",
+        "licence": "CC0",
+        "authors": "Rob Tuytel",
+        "scale": "1 m"
+      },
+      "estimated": "red-brown paint tint over the grey scan",
+      "status": "implemented, not framed in game"
+    },
+    "pulse-bag": {
+      "object": "components/props/pulse-bag",
+      "maps": "textures/prop-pulse-bag-*, prop-pulse-film-*",
+      "scan": null,
+      "estimated": "bean domes in the height map (overlap by max), hilum marks, film wrinkles; palette tints the neutral bean tones",
+      "tool": "tools/materials/pulse_bag.py",
+      "status": "review page checked; not framed in game"
+    },
+    "noodle-machines": {
+      "object": "noodle roller, mixer, cutter (flour.ts cast, steel)",
+      "maps": "components/props/flour-bag/textures/prop-noodle-cast-*, prop-noodle-steel-*",
+      "scan": null,
+      "estimated": "sand-cast pebbling and chips, brushed steel streaks and scratches, flour drifts; 0.6 m tile",
+      "tool": "tools/materials/noodle_machines.py"
+    },
+    "noodle-bench": {
+      "object": "noodle workshop bench (flour.ts bench)",
+      "maps": "components/props/flour-bag/textures/prop-noodle-bench-*",
+      "scan": null,
+      "estimated": "long grain, plank seams, knife cuts, flour drifts; 0.6 m tile",
+      "tool": "tools/materials/noodle_machines.py"
+    },
+    "rice-heap": {
+      "object": "rice barrels (components/retail/bulk)",
+      "maps": "components/retail/bulk/textures/prop-rice-heap-*",
+      "scan": null,
+      "estimated": "15000 grain domes at 6 x 2 mm, overlap by max, gaps dark; 0.31 m tile",
+      "tool": "tools/materials/shop_props.py rice"
+    },
+    "fridge-enamel": {
+      "object": "drinks cooler shell (components/retail/cold-case)",
+      "maps": "components/retail/cold-case/textures/prop-fridge-enamel-*",
+      "scan": null,
+      "estimated": "orange peel, chips to rust, grime streaks, scuffs; 0.8 m tile, tinted in game",
+      "tool": "tools/materials/shop_props.py fridge_enamel"
+    }
+  }
+}

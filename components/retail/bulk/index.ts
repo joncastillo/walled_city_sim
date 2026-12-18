@@ -3,6 +3,9 @@ import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
 import { reclaimed } from '../../../materials/reclaimed'
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 let rice: T.Material | undefined, beer: T.Material | undefined
 
@@ -21,21 +24,9 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
     hoop.position.y = y
     g.add(hoop)
   }
-  rice ??= new T.MeshLambertMaterial({ map: canvasMap(256, 256, c => {
-    const r = random(12)
-    c.fillStyle = '#cfc4a8'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 9000; i++) {
-      c.save()
-      c.translate(r() * 256, r() * 256)
-      c.rotate(r() * 6)
-      c.fillStyle = ['#f3ecd8', '#e6dcc2', '#fbf6e8', '#bfb292'][i % 4]
-      c.fillRect(-2.4, -.8, 4.8, 1.6)
-      c.restore()
-    }
-  }) })
+  rice ??= pbrFinish(maps, 'prop-rice-heap', { envMapIntensity: .2 })
   const heap = new T.SphereGeometry(radius * .97, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position, uv = heap.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) * 3.2, at.getZ(i) * 3.2)
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / .31, at.getZ(i) / .31)
   heap.scale(1, .42, 1)
   const mound = new T.Mesh(heap, rice)
   mound.position.y = height - .05
