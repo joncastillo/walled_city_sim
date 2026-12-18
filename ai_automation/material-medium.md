@@ -58,3 +58,37 @@ belong to the preferred set, which may be the control. Compare B and C
 blind directly if both win. Compare surviving candidates side by side
 against the same control. Report differences in reference choice. Leave
 the result unranked if the evidence is insufficient. No automatic merge.
+
+## Reproduce this run
+
+Use four sibling worktrees based on d051209. Name them control, sonnet,
+fable and astra on branches bench/material-<name>. Reuse the recorded
+branches only if clean and available. Keep original evidence and use
+fresh working directories for a repeat. Use the lockfile dependencies,
+Chrome and the same GPU. In control run the following once.
+
+    node ai_automation/material-capture.mjs A
+
+Verify the cabinet row is visible in all seven captures. Choose the
+same pair of licensed photos for all three authors before the next run.
+Record when each author received them. Use a fresh session in each
+checkout and pass the prompt section above as one argument. Example
+PowerShell commands, one per checkout:
+
+    claude -p $brief --model claude-sonnet-5-5 --effort medium --output-format json
+    claude -p $brief --model claude-fable-5-2 --effort medium --output-format json
+    codex exec --model gpt-6.3-astra -c 'model_reasoning_effort="medium"' --sandbox workspace-write --json $brief
+
+Set $brief to the same instructions for all three. Use limited edit and
+capture permissions. Keep CLI output and private references outside the
+public directory. Verify the actual model IDs. Record blocked steps,
+coordinator assistance, retries, time and cost separately from review.
+A timeout is a failed capture. Preserve the output. Diagnose before
+retrying, and recapture affected frames if the implementation changed.
+
+For each author, also review B against C using fresh blind packets.
+Keep a separate record of the randomized letters for every pair.
+Use the same independent review model in fresh sessions. Run the
+standard check, report all failed criteria, and distinguish a preference
+from acceptance. Publish only approved screenshots, public evidence and
+limitations when requested. Do not include raw transcripts or key files.
