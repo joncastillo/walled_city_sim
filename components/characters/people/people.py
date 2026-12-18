@@ -18,8 +18,10 @@ if '--guide-only' in args and '--guide' not in args:
 if '--guide' in args:
     Path(args[args.index('--guide') + 1]).mkdir(parents=True, exist_ok=True)
 home = Path(args[0]).resolve()
-# Phones get one smoothing pass less, since every point also carries the face shapes.
+# The base cast has a separate Low export. Mum and the street cast use generated tiers.
 PHONE = '--phone' in args
+if sum(flag in args for flag in ('--mum', '--crowd', '--phone')) > 1:
+    raise ValueError('Choose one export group: --mum, --crowd or --phone')
 
 # Cloth areas are left, top, right, bottom in the body texture, measured from its top left.
 SHIRT, LEGS = [(.3, 0, .7, 1)], [(0, 0, .3, .44), (.7, 0, 1, .44)]
@@ -153,9 +155,9 @@ def fringe(size=1024):
     strand = fine[np.clip(lanes, 0, size * 2 - 1).astype(int)]
     clump = np.interp(lanes / 11, np.arange(len(lock)), lock)
     # Thin wisps end at different heights, longest at the temples.
-    end = .212 + 1.5 * (x - .5) ** 2 + (clump - .5) * .03 + (strand - .5) * .036
+    end = .206 + 1.4 * (x - .5) ** 2 + (clump - .5) * .018 + (strand - .5) * .014 + .006 * np.sin(48 * x)
     shade = .012 + .085 * strand + .05 * clump + .04 * np.exp(-((y - .14) / .022) ** 2)
-    alpha = (1 - soft(y, end - .012, end + .004)) * (1 - soft(np.abs(x - .5), .15, .17)) * soft(y, .05, .1)
+    alpha = (1 - soft(y, end - .024, end + .009)) * (1 - soft(np.abs(x - .5), .15, .17)) * soft(y, .05, .1)
     alpha *= 1 - .9 * (strand < .22) * soft(y, .17, .2)
     across, down = (x * 4) % 1 - .5, (y - .5) * 2
     width = .46 * (1 - soft(down, .45, 1.02) * .8) * (.8 + .2 * soft(down, 0, .12))
@@ -340,21 +342,6 @@ def painted_eye(picture):
     return picture
 
 
-def pored(relief, picture, strength):
-    """Add pores and creases from the painting to the smooth relief map."""
-    size = picture.shape[0]
-    base = enlarge(relief, size)
-    tone = light(picture)
-    fine = tone - blur(tone, 4)
-    up, right = np.gradient(fine)
-    normal = base[:, :, :3] * 2 - 1
-    normal[:, :, 0] -= right * strength
-    normal[:, :, 1] -= up * strength
-    normal /= np.maximum(np.linalg.norm(normal, axis=2), 1e-6)[:, :, None]
-    base[:, :, :3] = normal * .5 + .5
-    return base
-
-
 def build(name, slot, look, source, faces, place, root, shapes):
     used = sorted({i for _, f, _ in faces for i in f})
     place_of = {v: i for i, v in enumerate(used)}
@@ -371,10 +358,24 @@ def build(name, slot, look, source, faces, place, root, shapes):
         levels.append((edges, corners))
         corners = finer
 
+    # Relax only connected skin vertices. Preserve open boundaries at lips,
+    # lids and collar and apply the same linear filter to all morph targets.
+    if slot == 'Head':
+        pairs = np.sort(np.vstack([corners[:, [0, 1]], corners[:, [1, 2]], corners[:, [2, 0]]]), axis=1)
+        links, counts = np.unique(pairs, axis=0, return_counts=True)
+        src, dest = np.vstack((links, links[:, ::-1])).T
+        degree = np.bincount(src)[:, None]
+        mix = np.full_like(degree, .17, dtype=float)
+        mix[links[counts != 2].ravel()] = 0
+
     def shape_of(moved):
         points = place(moved)[used]
         for edges, rough in levels:
             points = rounded(points, edges, rough)
+        if slot == 'Head':
+            average = np.zeros_like(points)
+            np.add.at(average, src, points[dest])
+            points += (average / degree - points) * mix
         return points
 
     points = shape_of(source.points)
@@ -387,7 +388,11 @@ def build(name, slot, look, source, faces, place, root, shapes):
     obj = bpy.data.objects.new(name + slot, mesh)
     bpy.context.collection.objects.link(obj)
     obj.parent = root
-    moved = {k: shape_of(source.points + source.move(*m)) for k, m in SHAPES.items()} if shapes else {}
+    moved = {}
+    if shapes:
+        for key, targets in SHAPES.items():
+            strength = 1 - portraits[name][0] if key == 'blink' else 1
+            moved[key] = shape_of(source.points + source.move(*targets) * strength)
     moved = {k: m for k, m in moved.items() if np.abs(m - points).max() > .0001}
     if moved:
         obj.shape_key_add(name='Basis')
@@ -447,7 +452,7 @@ if '--mum' in args:
 
 if '--crowd' in args:
     # Spare people for streets and stairs. They share the keeper's and barber's body textures.
-    output, PHONE = 'crowd.glb', True
+    output = 'crowd.glb'
     PEOPLE = {
         'porter': dict(head='Male_Adult_10', body='Male_Adult_08', height=1.68,
                        top=SHIRT + [(0, .44, .3, .727), (.7, .44, 1, .727)], bottom=LEGS),
@@ -457,8 +462,16 @@ if '--crowd' in args:
                       top=SHIRT + [(0, .44, .3, .727), (.7, .44, 1, .727)], bottom=LEGS),
     }
 
+# Resting eyelid closure, lip alignment in guide heights and strand length in metres.
+portraits = {
+    'keeper': (.20, .008, .012), 'barber': (.115, .003, .017),
+    'customer': (.105, .004, .013), 'mei': (.065, 0, .010),
+    'mum': (.105, .002, .018), 'porter': (.115, .003, .016),
+    'clerk': (.13, .002, .019), 'elder': (.18, .004, .011),
+}
 roots = []
 for name, who in PEOPLE.items():
+    lid, lip, hair_length = portraits[name]
     head, body = avatar(who['head']), avatar(who['body'] or who['head'])
     picture = head.image('head')
     if 'face' in who:
@@ -482,8 +495,7 @@ for name, who in PEOPLE.items():
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
         if painted.exists():
-            picture = project(head, picture, painted, name == 'mei', keeper=name == 'keeper',
-                              fade_neck=name in ('keeper', 'mum', 'porter', 'clerk', 'elder'))
+            picture = project(head, picture, painted, name == 'mei', lip=lip, fade_neck=True)
     skin = cheek(picture)
     floor = body.points[:, 2].min()
     scale = who['height'] / (head.points[:, 2].max() - floor)
@@ -517,19 +529,19 @@ for name, who in PEOPLE.items():
         slot = slot_of(head, kind, t, who)
         if kind == 'head' and f[0] in tails:
             continue
-        # The short cut uses the painted scalp and grown strands alone.
-        if slot == 'Hair' and name == 'keeper':
+        # Short cuts use the painted scalp and grown strands alone.
+        if slot == 'Hair' and name in ('keeper', 'clerk', 'barber', 'porter', 'elder', 'customer'):
             continue
         if not who['body'] and head.points[f][:, 2].min() < collar:
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    if name != 'mei':
-        picture = painted_eye(picture)
-    # Grown lids rest lower than the stock open stare.
-    lid = {'keeper': .2, 'barber': .07, 'customer': .07, 'elder': .18, 'porter': .06, 'clerk': .07}.get(name, 0)
+    picture = painted_eye(picture)
+    # Subtract the resting closure from the blink target to avoid overclosing.
     head.points += lid * head.move(*SHAPES['blink'])
-    relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
+    if name == 'mei':
+        relief = flat_forehead(relief)
+    # Keep painted pigment out of the tangent normals. The shader adds pores and folds.
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
     face = to_image(name + 'head', picture, picture.shape[0])
     looks = {'Head': material('Head', face, bumps, False, .52), 'Eyes': material('Eyes', face), 'Mouth': material('Mouth', face)}
@@ -554,8 +566,7 @@ for name, who in PEOPLE.items():
         build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
         side_locks(head, hair, place, root)
-    if name in ('keeper', 'barber', 'porter', 'clerk', 'elder', 'customer', 'mum'):
-        print('STRANDS', name, grow(name, head, picture, place, root, 1800 if PHONE else 4200))
+    print('STRANDS', name, grow(name, head, picture, place, root, 1650 if PHONE else 3800, hair_length))
     if who['body']:
         cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)
@@ -574,9 +585,9 @@ if '--guide-only' in args and '--guide' in args:
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_name(output)), export_format='GLB', export_yup=True,
                           export_morph=True, export_morph_normal=False, export_skins=True, export_animations=False,
-                          export_image_format='WEBP', export_image_quality=86)
+                          export_image_format='WEBP', export_image_quality=86 if PHONE else 88)
 
-if len(args) > 1 and not PHONE:
+if len(args) > 1 and not args[1].startswith('--') and not PHONE:
     scene = bpy.context.scene
     for i, root in enumerate(roots):
         root.location.x = (1.5 - i) * .62

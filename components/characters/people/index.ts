@@ -6,7 +6,7 @@ import full from './people.glb?url'
 import { textureURL } from '../../../engine/quality'
 import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
-import { glossy } from '../../../materials/shop-reflection'
+import { eyes, glance } from './eyes'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -25,7 +25,7 @@ export async function loadPeople(family = false) {
   if (home) source.add(home.scene)
 }
 
-// Spare people for streets and stairs. Call after loadPeople. They share one small file on every device.
+// Spare people for streets and stairs. Call after loadPeople. The file is loaded on demand for the active tier.
 export async function loadCrowd() {
   if (!source) throw Error('Call loadPeople first')
   if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(textureURL('crowd.glb',crowd))).scene)
@@ -45,7 +45,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return glossy({ map, color: '#c4c5ca', shininess: 260, specular: '#353535' }, .018)
+  if (slot === 'Eyes') return eyes(map)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
@@ -55,9 +55,9 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   if (slot === 'Top') copy.color.set(clothes.top ?? '#d8d0bd')
   if (slot === 'Bottom') copy.color.set(clothes.bottom ?? '#39383a')
   if (slot === 'Hair') {
-    copy.alphaTest = .4
-    copy.alphaToCoverage = true
-    copy.transparent = false
+    copy.alphaTest = .012
+    copy.transparent = true
+    copy.depthWrite = false
     copy.side = T.DoubleSide
   }
   return copy
@@ -71,16 +71,29 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   const model = new T.Group(), faces: T.Mesh[] = []
   model.add(bones.hips)
   model.updateMatrixWorld(true)
+  let gaze: T.Vector2 | undefined
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
+    if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
       wrinkle = addWrinkles(look, tier === 'low', name)
+    if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
+      // Match the head's soft fill in the alley and keep cloth matte near shop bulbs.
+      const cloth = !part.material.name.startsWith('Limbs')
+      look.specularIntensity = cloth ? .12 : .21
+      if (!cloth) look.color.set('#c9bfaf')
+      else {
+        look.roughness = .86
+        look.emissiveMap = look.map
+        look.emissive.copy(look.color).multiplyScalar(.055)
+      }
+    }
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
     // Faces also get some, so a single lamp never leaves half of one black.
     if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
@@ -141,7 +154,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
-      now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
+      now.blink = glance(name, time, gaze)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]

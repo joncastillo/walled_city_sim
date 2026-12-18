@@ -9,7 +9,9 @@ from pathlib import Path
 from PIL import Image
 
 here = Path(__file__).parent
-name = sys.argv[1] if len(sys.argv) > 1 else 'people-phone'
+if len(sys.argv) > 1:
+    raise SystemExit('Only run phone.py on the simplified base cast. Vite handles Mum and crowd tiers.')
+name = 'people-phone'
 data = (here / (name + '.glb')).read_bytes()
 size = struct.unpack('<I', data[12:16])[0]
 book = json.loads(data[20:20 + size])

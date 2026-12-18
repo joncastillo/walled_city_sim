@@ -1,5 +1,6 @@
 import * as T from 'three'
 
+import { features, portrait } from './portrait'
 import type { PersonName } from './index'
 
 // Resting lines, expression response and pore depth.
@@ -31,15 +32,24 @@ const folds = [
   ]],
 ] as const
 
-// Shorter expression lines for the shared face layout.
-const expressionLines = [
-  ['red', ['M174 182 Q286 153 381 177 T624 184', 'M217 226 Q300 198 374 219 M440 220 Q515 205 606 232']],
-  ['lime', ['M379 255 Q393 276 390 303 M427 256 Q415 285 431 302']],
-  ['blue', ['M155 390 Q119 413 94 407 M168 414 Q180 455 238 449',
-            'M652 392 Q685 413 714 414 M632 418 Q605 456 561 445']],
-] as const
+function expressionLines(name: PersonName) {
+  const { lines, reach, pinch, seed, lid } = portrait[name]
+  const y = (lid - 20) * 2 + 24
+  const arch = lines.map((h,i) => {
+    const start = 106 + (seed + 47*i) % 102
+    const rise = 23 + (seed * (i+1)) % 28
+    return `M${start} ${h} Q302 ${h-rise} 394 ${h-8} T${800-start} ${h-5}`
+  })
+  const brow = name === 'mei' ? [] : [
+    `M${376-pinch} 251 Q390 272 ${388-pinch} 312 M422 244 Q419 280 ${423+pinch} 301`]
+  const eyes = [
+    `M154 ${y} q${-reach/2} 12 ${-reach} 15 M646 ${y} q${reach/2} 16 ${reach} 18`,
+    `M165 ${y+21} q18 ${reach} 79 30 M635 ${y+21} q-28 ${reach} -73 26`]
+  if (reach > 40) eyes.push(`M151 ${y+9} l-42 32 M651 ${y+11} l38 34`)
+  return [['red', arch], ['lime', brow], ['blue', eyes]] as const
+}
 
-function creaseMap(low: boolean, keeper: boolean) {
+function creaseMap(low: boolean, name: PersonName) {
   const canvas = document.createElement('canvas')
   const scale = low ? .5 : 1
   canvas.width = 800 * scale
@@ -49,7 +59,7 @@ function creaseMap(low: boolean, keeper: boolean) {
   pen.fillRect(0, 0, 800, 600)
   pen.lineCap = 'round'
   pen.globalCompositeOperation = 'lighter'
-  for (const [colour, paths] of keeper ? folds : expressionLines) {
+  for (const [colour, paths] of name === 'keeper' ? folds : expressionLines(name)) {
     pen.strokeStyle = colour
     for (const path of paths) {
       const curve = new Path2D(path)
@@ -68,9 +78,8 @@ function creaseMap(low: boolean, keeper: boolean) {
 
 // Tile a signed slope field. Each small depression has a random radius
 // and a soft edge. Mip filtering averages distant slopes back to flat.
-function pores() {
+function pores(seed: number) {
   const size = 256
-  let seed = 837
   const next = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   const values = new Float32Array(size * size * 4)
   for (let i = 0; i < 1450; i++) {
@@ -102,17 +111,24 @@ function pores() {
 export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName) {
   const [rest, motion, grain] = profiles[name]
   const strength = new T.Vector3()
-  const mask = creaseMap(low, name === 'keeper')
-  const tile = pores()
+  const blink = {value:0}
+  const mask = creaseMap(low, name)
+  const tile = pores(portrait[name].seed)
+  const finish = features(name, low)
+  material.roughness = 1
+  material.roughnessMap = finish
   // The shop has low candlelight while the studio already supplies a soft key.
   // Direct light, soft fill and pigment contrast for each display path.
   const bounce = { value: new T.Vector3() }
   material.onBeforeRender = (renderer, scene) => {
-    if (name !== 'keeper' || !scene.userData.exposure) bounce.value.set(1, 0, 0)
+    const contrast = portrait[name].detail
+    if (!scene.userData.exposure) bounce.value.set(1, 0, contrast)
+    else if (name !== 'keeper') bounce.value.set(.93, .07, contrast)
     else if (renderer.getRenderTarget()) bounce.value.set(.17, .15, .69)
     else bounce.value.set(.34, .78, .44)
   }
   material.onBeforeCompile = shader => {
+    shader.uniforms.lidClosure = blink
     shader.uniforms.shopBounce = bounce
     shader.uniforms.poreDepth = { value: grain }
     shader.uniforms.poreMap = { value: tile }
@@ -120,7 +136,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
     shader.uniforms.depths = { value: strength }
     shader.fragmentShader = `
       uniform sampler2D folds, poreMap;
-      uniform float poreDepth;
+      uniform float poreDepth, lidClosure;
       uniform vec3 depths;
       uniform vec3 shopBounce;
       float crease(vec2 uv) { return dot(texture2D(folds, uv).rgb, depths); }
@@ -144,14 +160,16 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         vec3 cavity = texture2D(poreMap, vNormalMapUv*8. + vec2(.31,.47)).rgb;
         vec2 large = cavity.rg * 2. - 1.;
         float zone = poreDepth * (cheek + nose + .52 * forehead);
-        roughnessFactor -= .09 * nose + .04 * forehead;
-        vec2 lid = p - vec2(83.,210.);
-        float rim = (1. - smoothstep(24.,36.,abs(lid.x))) *
-          (1. - smoothstep(.5,2.,abs(lid.y + .009 * lid.x * lid.x)));
-        roughnessFactor = mix(roughnessFactor,.26,rim);
+        // The front painting includes lashes. Do not stretch them over the closing lid.
+        float lid = 1. - smoothstep(.55,1.,length((p-vec2(83.,194.))/vec2(45.,25.)));
+        vec2 skinSample = vec2(vMapUv.x, (140. + 173. + .14*(p.y-194.))/1200.);
+        vec3 lidTone = texture2D(map, skinSample, 2.).rgb * diffuse;
+        diffuseColor.rgb = mix(diffuseColor.rgb,lidTone,.88 * lidClosure * lid);
+        diffuseColor.rgb *= 1. - .58 * texture2D(roughnessMap,vRoughnessMapUv).r * (1.-lidClosure*lid);
         slope += (grain * 1.3 + large * 1.2) * zone;
         diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);
         normal = normalize(normal + tbn * vec3(slope,0.));
+        normal = normalize(mix(normal, nonPerturbedNormal, .82 * lid * lidClosure));
         diffuseColor.rgb *= 1. - .195 * min(1.,crease(at));
       #endif
     `).replace('#include <opaque_fragment>', `
@@ -160,6 +178,8 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         float wrap = clamp(.2 + .8 * dot(normal,up),0.,1.);
         vec3 soft = diffuseColor.rgb * mix(vec3(.32,.24,.20),vec3(1.2,1.04,.9),wrap);
         outgoingLight = outgoingLight * shopBounce.x + shopBounce.y * soft;
+      }
+      if (shopBounce.z > 0.) {
         // Keep flat pigment separate from surface relief. Compare neighbouring
         // mip levels so the contrast correction fades with distance.
         vec3 base = texture2D(map, vMapUv, -.45).rgb;
@@ -175,10 +195,11 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
       #include <opaque_fragment>
     `)
   }
-  material.customProgramCacheKey = () => 'face-relief-v2'
+  material.customProgramCacheKey = () => 'face-relief-v3'
   material.needsUpdate = true
-  material.addEventListener('dispose', () => { mask.dispose(); tile.dispose() })
+  material.addEventListener('dispose', () => { mask.dispose(); tile.dispose(); finish.dispose() })
   return (pose: Record<string, number>) => {
+    blink.value = pose.blink ?? 0
     const action = (key: string) => motion * (pose[key] ?? 0)
     strength.set(
       .65 * rest + .78 * action('brows') + .36 * action('worry'),

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-photos, work = Path(sys.argv[1]), Path(sys.argv[2])
+photos, work = (Path(sys.argv[1]), Path(sys.argv[2])) if len(sys.argv) >= 3 else (None, None)
 specs = json.loads(Path(__file__).with_name('surfaces.json').read_text())
 
 
@@ -30,7 +30,7 @@ def toned(scan, patch, light):
     return np.clip(np.dstack([green + a[..., 1], green, green - a[..., 2]]), 0, 1)
 
 
-def paint(name, text, strength, seed):
+def paint(name, text, strength, seed, work=work):
     n = lambda kind, **inputs: {'class_type': kind, 'inputs': inputs}
     graph = {
         '1': n('UNETLoader', unet_name='krea2_turbo_int8_convrot.safetensors', weight_dtype='default'),

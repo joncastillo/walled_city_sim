@@ -10,9 +10,9 @@ To rebuild, put each avatar's facial FBX and textures in one folder per avatar, 
 
     blender -b -P people.py -- <folder> [preview.png]
 
-Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd, then run phone.py crowd.
+Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd. Keep the High master intact and let Vite make the smaller tiers.
 
-Build Mum separately with --mum --phone after the avatar folder. Both device sizes use mum.glb.
+Build Mum separately with --mum after the avatar folder. See [how to create a face](../../../docs/create-faces.md).
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
 
@@ -29,12 +29,13 @@ from a fresh checkout to compare the three keeper lines on High and Low.
 Add --guide-only with --guide <folder> to export front views without
 rebuilding the game models. The four new Krea paintings used the
 fictional model guides. Seeds and strengths were Mum 465 / 0.32,
-Porter 466 / 0.40, Clerk 467 / 0.37 and Elder 468 / 0.35.
+Porter 466 / 0.40, Clerk 467 / 0.37 and Elder 468 / 0.35. The
+1600 px pass used the same seeds at 0.28 on those first paintings.
 
 Each face has its own settings for lines at rest, expression and pores.
 Mei has no lines at rest. The eye shader uses a neutral tint and a narrow
 reflection. Skin roughness varies around the nose, forehead and lower lids.
-These details are procedural. Krea supplied colour. The
+These details are procedural. Krea supplied colour. Keung's
 dialogue camera frames his head more closely. Click him to check the
 result in the shop. Use ?start=keeper&textures=high and compare with
 Low. Add &wrinkles=off to disable the skin shader including its fill light.

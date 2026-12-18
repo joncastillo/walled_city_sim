@@ -90,7 +90,7 @@ def guide(head, picture, path):
     image.save()
 
 
-def project(head, picture, path, child=False, keeper=False, fade_neck=False):
+def project(head, picture, path, child=False, lip=0, fade_neck=False):
     """Lay the painted front view over the skin, fading where the face turns to the side."""
     image = bpy.data.images.load(str(path))
     w, h = image.size
@@ -151,11 +151,11 @@ def project(head, picture, path, child=False, keeper=False, fade_neck=False):
             share *= np.clip((offset[:, 1] + .39) / .12, 0, 1)
         share = (share * share * (3 - 2 * share))[:, None]
         coords = blend[:, :2] * np.array([w, h]) / SIZE
-        if keeper:
+        if lip:
             # The painted lip line falls below the mesh opening. Lift its centre
             # and taper the correction to zero at the corners and chin.
             radius = np.hypot(offset[:, 0] / .102, (offset[:, 1] + .13) / .052)
-            coords[:, 1] -= h * .008 * np.clip(1 - radius ** 2, 0, 1) ** 2
+            coords[:, 1] -= h * lip * np.clip(1 - radius ** 2, 0, 1) ** 2
         tint = sample(paint, coords)
         out[rows, cols, :3] = out[rows, cols, :3] * (1 - share) + tint * share
     return out
