@@ -26,3 +26,26 @@ export function glossy(options: T.MeshPhongMaterialParameters, reflectivity = .2
   return new T.MeshPhongMaterial({ shininess: 70, specular: '#8a8272', envMap: shopReflection(),
     combine: T.MixOperation, reflectivity, ...options })
 }
+
+// An overcast street: pale sky, grey tenement band, dark road. For vehicle paint, chrome and glass.
+let street: T.Texture | undefined
+export function streetReflection() {
+  if (street) return street
+  street = canvasMap(256, 128, c => {
+    const sky = c.createLinearGradient(0, 0, 0, 128)
+    sky.addColorStop(0, '#cfd8dc')
+    sky.addColorStop(.42, '#aeb7ba')
+    sky.addColorStop(.5, '#6e6c66')
+    sky.addColorStop(.62, '#3b3935')
+    sky.addColorStop(1, '#161513')
+    c.fillStyle = sky
+    c.fillRect(0, 0, 256, 128)
+    c.filter = 'blur(1px)'
+    c.fillStyle = '#4d4b46'
+    for (let x = 0; x < 256; x += 21) c.fillRect(x, 44 + (x * 7 % 13), 15, 22)
+    c.fillStyle = '#e9e7de'
+    c.fillRect(150, 8, 40, 10)
+  })
+  street.mapping = T.EquirectangularReflectionMapping
+  return street
+}

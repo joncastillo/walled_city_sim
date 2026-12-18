@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { drape } from '../../../engine/drape'
 import { canvasMap } from '../../../materials/canvas-map'
+import { streetReflection } from '../../../materials/shop-reflection'
 import { box, glow, paint, rod } from '../../../engine/objects'
 
 const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -9,8 +10,10 @@ const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '
 export function doubleDecker(bare = false) {
   const g = new T.Group()
   const cream = '#e5d8af', red = '#94251b', rubber = '#211f1a'
-  const glass = new T.MeshPhongMaterial({color:'#283e42',shininess:38})
-  const body = new T.Mesh(new RoundedBoxGeometry(10.3,4.08,2.43,3,.19),paint(cream))
+  const envMap = streetReflection()
+  const glass = new T.MeshStandardMaterial({color:'#1c2c30',roughness:.1,metalness:.2,envMap,envMapIntensity:1})
+  const skin = new T.MeshPhysicalMaterial({color:cream,roughness:.45,metalness:.1,clearcoat:.5,clearcoatRoughness:.2,envMap,envMapIntensity:.6})
+  const body = new T.Mesh(new RoundedBoxGeometry(10.3,4.08,2.43,3,.19),skin)
   body.position.y=2.39
   g.add(body)
   for(const s of [-1,1]){

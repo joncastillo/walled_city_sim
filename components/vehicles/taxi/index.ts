@@ -3,14 +3,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, glow, rod, type XYZ } from '../../../engine/objects'
 import { drape } from '../../../engine/drape'
 import { canvasMap } from '../../../materials/canvas-map'
+import { streetReflection } from '../../../materials/shop-reflection'
 
 const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '?url', import: 'default' })
 
 export function taxi(bodyColor?: string, bare = false) {
   const g = new T.Group()
-  const red = new T.MeshPhongMaterial({ color: bodyColor ?? '#a52218', shininess: 50 })
-  const chrome = new T.MeshPhongMaterial({ color: '#acaba5', shininess: 75 })
-  const glass = new T.MeshPhongMaterial({ color: '#263738', specular: '#81979b', shininess: 26 })
+  const envMap = streetReflection()
+  const red = new T.MeshPhysicalMaterial({ color: bodyColor ?? '#a52218', roughness: .34, metalness: .2, clearcoat: .8, clearcoatRoughness: .14, envMap, envMapIntensity: .7 })
+  const chrome = new T.MeshStandardMaterial({ color: '#c4c3bd', roughness: .22, metalness: 1, envMap, envMapIntensity: .9 })
+  const glass = new T.MeshStandardMaterial({ color: '#1b2a2b', roughness: .08, metalness: .2, envMap, envMapIntensity: 1 })
   const trim = '#211f1a'
   function rounded(at: XYZ, size: XYZ, finish: T.Material, radius = 0.04) {
     const panel = new T.Mesh(new RoundedBoxGeometry(...size, 2, radius), finish)
