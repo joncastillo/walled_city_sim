@@ -78,6 +78,41 @@
      "note": "",
      "extras": 4,
      "formalCheck": "review.py check ran and scored the packet"
+    },
+    "astra": {
+     "commit": "05a67a1",
+     "result": "candidate",
+     "score": 48.9,
+     "scores": {
+      "likeness": 3,
+      "variation": 2,
+      "construction": 2,
+      "material": 2,
+      "mapping": 2,
+      "history": 3,
+      "integration": 2,
+      "use": 3,
+      "tiers": 3
+     },
+     "evidence": {
+      "likeness": "group shows B's grey-mauve stained walls, stepped blocks, cages and laundry closer to target.png than A's olive walls; the biggest difference is clean, sparse facades with simplified windows instead of the target's dense grime, varied casements, cables and air conditioners.",
+      "variation": "group shows three distinguishable wall treatments: grey plaster with pale patches 3, darker drip-stained grey plaster 3, old olive mottled plaster 2; similar pale flake shapes and top-edge drip bands recur across storeys, and the orange patch panels look closely related.",
+      "construction": "close shows cage braces ending against the wall without plates or fasteners, a patch panel reading as a thin pasted rectangle with no visible fixings, and window rails crossing plain slabs without believable frames or hinges.",
+      "material": "grazing shows the near wall as rounded multicoloured pebbles resembling exposed aggregate rather than painted plaster; close shows window panes as flat opaque green panels without glass reflections, although the rusty cage metal is identifiable.",
+      "mapping": "close shows a hard horizontal texture break beside the cage base at the floor line, where pale patches are cut off and a new drip band starts; grazing shows oversized pebbles and an abrupt grey-to-olive change at the building corner.",
+      "history": "close shows believable dark runoff below the upper sill and slab line with smoother areas left between, better than A's even mottling, but the pale flakes look stamped and the drip band is nearly uniform across the wall width.",
+      "integration": "group shows grey wall panels meeting olive plaster and olive ledges abruptly, so they read as separate texture sets; close shows weak contact shadow around the patch panel and little shadow cast by the cage onto the wall.",
+      "use": "walk reads clearly as a dense caged tenement with laundry and suits the period, but it is visually indistinguishable from A there, and the close view exposes pebble scale and flat windows; still frames cannot confirm camera-move stability.",
+      "tiers": "low preserves the cage silhouette, wall stains, pale patches and panel identity without obvious new blur or broken normals, but the frame is much darker than close and window detail sinks toward black; no Mid capture was supplied to check."
+     },
+     "reason": "Strongest improvement: B replaces A's uniform olive, vertically striped wall with grey plaster that has runoff under slabs and sills plus pale repair patches, closer to the stained grey-white facades in target.png. Worst remaining defect: the plaster resolves into oversized exposed pebbles in close and grazing views, with hard texture breaks at floor lines and against the old olive plaster. Flat opaque windows and pasted-on patch panels remain in both options.",
+     "passesThreshold": false,
+     "formalCheck": "Final visual score 48.9/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
+     "extras": 0,
+     "seconds": 242,
+     "toolCalls": 25,
+     "checks": "TypeScript and Mid",
+     "note": "Three Krea variants. Runoff starts at sills. Coarse aggregate and visible floor transitions remain."
     }
    }
   },
@@ -238,6 +273,41 @@
      "note": "Colour maps darkened after Krea.",
      "extras": 4,
      "formalCheck": "review.py check ran and scored the packet"
+    },
+    "astra": {
+     "commit": "7620ece",
+     "result": "baseline",
+     "score": 48.9,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 2,
+      "material": 3,
+      "mapping": 2,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "evidence": {
+      "likeness": "close shows beige slabs with wavy joints; the concrete body is the closest match, but the target has a greyer, mostly continuous cracked pavement with a broad worn kerb, and the reference has straight square edges.",
+      "variation": "group shows three distinguishable slab types: large near slabs 3, smaller squarish slabs 3, hairline-cracked slabs 2 because similar squiggle cracks recur; the lowest score is used.",
+      "construction": "close shows slab courses meeting the kerb, but joints wander and pinch like soft stone, corners look melted, and edge slabs are cut into thin slivers without convincing thickness.",
+      "material": "grazing shows matte concrete with fine pits and small aggregate, clearly more identifiable as paving than A's pebbles, but the surface stays pale, smooth and uniform in response.",
+      "mapping": "close shows joint relief with doubled dark and light edges, and thin squiggle cracks repeated on several slabs that read as drawn texture landmarks.",
+      "history": "close shows faint blotches and hairline cracks spread evenly, without the kerbside grime, patched repairs, worn routes or damp staining visible in the target.",
+      "integration": "night shows the slabs taking the blue ambient light consistently with the road, but the pavement meets the plain kerb and green verge abruptly with little contact dirt or shading.",
+      "use": "walk shows readable footway slabs continuing cleanly into the distance, plausible for the period, though the irregular joints look like rustic stone; stills alone cannot confirm stability during camera movement.",
+      "tiers": "low preserves the slab layout, joints and concrete identity without obvious new blur on the pavement, but colour shifts darker and browner and the joint relief looks heavier; no Mid frame was supplied."
+     },
+     "reason": "B's strongest improvement is replacing A's pale exposed-pebble terrazzo surface with jointed concrete slabs that read as a paved footway at walking distance and relate to the independent paver reference. Its worst remaining defect is the wobbly, melted-looking joints with repeated squiggle cracks, which look artificial beside the straight-edged reference pavers and the worn grey concrete in the target.",
+     "passesThreshold": false,
+     "formalCheck": "Final visual score 48.9/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
+     "extras": 0,
+     "seconds": 377,
+     "toolCalls": 26,
+     "checks": "Six matched views and Mid",
+     "note": "Three wear patterns share one repeating paving map. Mid retained the joints. Low looked warmer and darker."
     }
    }
   },

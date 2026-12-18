@@ -15,35 +15,29 @@ const img = (src, cap) => el('figure', {}, el('a', { href: src, target: '_blank'
 const base = id => './compare/' + id.id + '/'
 const mins = s => (s / 60).toFixed(1) + ' min'
 const tokens = t => (t / 1000).toFixed(0) + 'k'
-const model = { sonnet: 'Sonnet Medium', fable: 'Fable Medium' }
-
+const model = { sonnet: 'Sonnet Medium', fable: 'Fable Medium', astra: 'Astra Medium' }
+const models = Object.keys(model)
+const table = (...rows) => el('div', { class:'scroll' }, el('table', {}, ...rows))
+const row = (tag, cells) => el('tr', {}, ...cells.map(value => el(tag, {}, value)))
+const total = (key, test) => data.objects.filter(o => test(o.runs[key])).length
+const runs = data.objects.map(o => o.runs.astra).filter(Boolean)
 const intro = el('div', {},
-  el('p', { class: 'mt-3' }, 'Ten queue objects, one attempt each, run first by Sonnet Medium and then by Fable Medium, both from baseline commit ' + data.baseline.slice(0, 7) + '. Same photos, camera, lighting, tools and attempt budget. Nothing is merged or deployed.'),
-  el('h2', { class: 'mt-6' }, 'How to read this page'),
-  el('ul', { class: 'mt-2 list-disc pl-6' },
-    el('li', {}, 'Each run was reviewed blind by a separate agent (claude-opus-5-5) in its own packet: that run\'s baseline against its candidate, positions randomised, author hidden. The two models were not compared head to head in one packet.'),
-    el('li', {}, 'The score is the average of nine 0-5 questions times 20, for the option the reviewer preferred. When the baseline won, the score describes the baseline, not the candidate.'),
-    el('li', {}, 'The guide passes a candidate only when it wins and every question is 4 or more. Nothing reached that bar.'),
-    el('li', {}, 'Many packets show identical score lists for both models. The reviewer may have reused numbers for the shared baseline or between packets. Treat small differences as noise.'),
-    el('li', {}, 'Reviewers saw only the six standard frames. Variant views and close-ups below were not in the blind packets.'),
-    el('li', {}, 'Photos marked local-only are not published here. Baseline and candidate game captures are shown for every object.'),
-    el('li', {}, 'Cost: the harness gave no dollars per object. Tokens, tool calls and wall time per object are shown. Whole-run API-equivalent cost is in the summary.')))
-
-const tally = { sonnet: { candidate: 0, baseline: 0, tie: 0, neither: 0 }, fable: { candidate: 0, baseline: 0, tie: 0, neither: 0 } }
-for (const o of data.objects) for (const m of ['sonnet', 'fable']) tally[m][o.runs[m].result]++
+  el('p', { class:'mt-3' }, 'One attempt per object from ' + data.baseline.slice(0,7) + '. All three models used the same photos, six camera views and lighting. Astra ran with three workers. Sonnet and Fable ran with five.'),
+  el('p', { class:'mt-3' }, 'Each blind review compares one candidate with the original. The number scores the preferred image set, so an Original score belongs to the baseline. A candidate passes only if it wins and all nine ratings reach 4 out of 5.'),
+  el('p', { class:'mt-3' }, 'Select a frame to compare it across models. Open an image to enlarge it.'))
+function verdict(r) {
+  if (!r) return 'Pending'
+  const name = {candidate:'Candidate', baseline:'Original', tie:'Tie', neither:'Neither'}[r.result]
+  return el('span', {class:cls[r.result]}, name + ' / ' + r.score)
+}
 const summary = el('div', {},
-  el('h2', { class: 'mt-6' }, 'Summary'),
-  el('table', {}, el('tr', {}, ...['Object', 'Sonnet result', 'Sonnet score', 'Fable result', 'Fable score'].map(h => el('th', {}, h))),
-    ...data.objects.map(o => el('tr', {},
-      el('td', {}, el('a', { href: '#obj' + o.id }, o.id + ' ' + o.name)),
-      el('td', {}, label[o.runs.sonnet.result]), el('td', {}, o.runs.sonnet.score),
-      el('td', {}, label[o.runs.fable.result]), el('td', {}, o.runs.fable.score))),
-    el('tr', {}, el('td', {}, 'Candidate beat baseline'), el('td', {}, tally.sonnet.candidate + ' of 10'), el('td', {}), el('td', {}, tally.fable.candidate + ' of 10'), el('td', {})),
-    el('tr', {}, el('td', {}, 'Passed the guide bar'), el('td', {}, '0 of 10'), el('td', {}), el('td', {}, '0 of 10'), el('td', {}))),
-  el('p', { class: 'mt-3' }, 'Whole-run time and cost are listed under Run totals at the bottom.'))
-
-root.textContent = ''
-root.append(intro, summary)
+  el('h2', {class:'mt-6'}, 'Blind reviews'),
+  table(row('th', ['Object', ...Object.values(model)]),
+    ...data.objects.map(o => row('td', [el('a', {href:'#obj'+o.id}, o.id+' '+o.name), ...models.map(k => verdict(o.runs[k]))])),
+    row('td', ['Candidate wins', ...models.map(k => total(k,r=>r?.result==='candidate'))]),
+    row('td', ['Passed all criteria', ...models.map(k => total(k,r=>r?.passesThreshold))])),
+  el('p', {class:'mt-3'}, 'Scores use the mean of the nine ratings times 20. Small gaps are inconclusive. Several original reviews returned identical sets of ratings. Additional variant views were outside the blind packets.'))
+root.replaceChildren(intro,summary)
 
 for (const o of data.objects) {
   const d = base(o)
@@ -54,20 +48,33 @@ for (const o of data.objects) {
   if (!o.pubTarget || !o.pubRef) photos.append(el('p', {}, (o.pubTarget ? '' : 'Target photo is kept local (rights). ') + (o.pubRef ? '' : 'Reference photo is kept local (rights).')))
   s.append(photos)
   s.append(el('h3', {}, 'Matched frames'))
-  for (const f of frames) {
-    s.append(el('div', { class: 'grid3', style: 'margin-top:.5rem' },
-      img(d + 'baseline-' + f + '.webp', 'Baseline ' + f),
-      img(d + 'sonnet-' + f + '.webp', 'Sonnet ' + f),
-      img(d + 'fable-' + f + '.webp', 'Fable ' + f)))
+  const strip = el('div',{class:'strip'})
+  s.append(strip)
+  const groups = frames.map(f => {
+    const group = el('div',{class:'matched'},img(d+'baseline-'+f+'.webp','Original / '+f))
+    for (const k of models) {
+      if (o.runs[k]) group.append(img(d+k+'-'+f+'.webp',model[k]+' / '+f))
+    }
+    s.append(group)
+    return group
+  })
+  for (const f of ['all',...frames]) {
+    const button = el('button',{'aria-pressed':String(f==='all')},f)
+    button.onclick = () => {
+      for (const b of strip.children) b.setAttribute('aria-pressed',String(b===button))
+      groups.forEach((g,i)=>{ g.hidden = f!=='all' && frames[i]!==f })
+    }
+    strip.append(button)
   }
-  for (const m of ['sonnet', 'fable']) {
+  for (const m of models) {
     const r = o.runs[m]
+    if (!r) continue
     const xs = el('div', { class: 'grid3', style: 'margin-top:.5rem' })
     for (let i = 1; i <= r.extras; i++) xs.append(img(d + m + '-x' + i + '.webp', model[m] + ' close-up or variant view ' + i))
     s.append(el('h3', {}, model[m]),
-      el('p', {}, el('span', { class: 'badge ' + cls[r.result] }, label[r.result]), ' score ' + r.score + ' | commit ' + r.commit + ' | ' + mins(r.seconds) + ' | ' + tokens(r.tokens) + ' tokens | ' + r.toolCalls + ' tool calls | checks run by the worker: ' + r.checks + (r.passesThreshold ? ' | passes the guide bar' : ' | does not pass the guide bar')),
+      el('p', {}, el('span', { class: 'badge ' + cls[r.result] }, label[r.result]), ' score ' + r.score + ' | commit ' + r.commit + ' | ' + (r.seconds ? mins(r.seconds) : 'time unavailable') + (r.tokens ? ' | ' + tokens(r.tokens) + ' tokens' : '') + (r.toolCalls ? ' | '+r.toolCalls+' calls' : '') + ' | ' + r.checks + (r.passesThreshold ? ' | passes the guide bar' : ' | does not pass the guide bar')),
       el('p', {}, 'Reviewer: ' + r.reason),
-      el('table', {}, el('tr', {}, ...crit.map(c => el('th', {}, c))), el('tr', {}, ...crit.map(c => el('td', {}, r.scores[c])))),
+      table(el('tr', {}, ...crit.map(c => el('th', {}, c))), el('tr', {}, ...crit.map(c => el('td', {}, r.scores[c])))),
       el('details', {}, el('summary', {}, 'Reviewer evidence per question'), el('ul', {}, ...crit.map(c => el('li', {}, c + ': ' + r.evidence[c])))),
       r.note ? el('p', {}, 'Process note: ' + r.note) : '',
       el('p', {}, r.formalCheck),
@@ -75,12 +82,12 @@ for (const o of data.objects) {
   }
   root.append(s)
 }
-root.append(el('section', { class: 'obj' }, el('h2', {}, 'Run totals'),
-  el('table', {}, el('tr', {}, ...['', 'Sonnet Medium', 'Fable Medium'].map(h => el('th', {}, h))),
-    el('tr', {}, el('td', {}, 'Wall time, ten objects'), el('td', {}, 'about 21 min (waves of five, one shared GPU)'), el('td', {}, 'about 25 min')),
-    el('tr', {}, el('td', {}, 'Summed worker time'), el('td', {}, '65.7 min'), el('td', {}, '103.2 min')),
-    el('tr', {}, el('td', {}, 'Worker tokens (as reported)'), el('td', {}, '728k'), el('td', {}, '1,055k')),
-    el('tr', {}, el('td', {}, 'Worker tool calls'), el('td', {}, '696'), el('td', {}, '935')),
-    el('tr', {}, el('td', {}, 'API-equivalent cost, estimate'), el('td', {}, 'about $4.8 (also includes coordinator activity in that window)'), el('td', {}, 'about $20.2'))),
-  el('p', { class: 'mt-3' }, 'Dollar figures are differences in the local usage report between checkpoints, not per-object bills. Shared work before the runs (photo selection, baseline captures) cost about $8 and is not split by model. The ten blind reviews used claude-opus-5-5 and cost about $4.6.'),
-  el('p', {}, 'Branches: compare/sonnet-<id> and compare/fable-<id>, from ' + data.baseline.slice(0, 7) + '. pending.md and done.md are unchanged. Nothing is merged or deployed.')))
+root.append(el('section', {class:'obj'}, el('h2', {}, 'Run totals'),
+  table(row('th',['Measure',...Object.values(model)]),
+    row('td',['Wall time','about 21 min','about 25 min',data.astraTime || 'In progress']),
+    row('td',['Summed worker time','65.7 min','103.2 min',mins(runs.reduce((n,r)=>n+(r.seconds||0),0))]),
+    row('td',['Worker tokens','728k','1,055k','Unavailable']),
+    row('td',['Worker tool calls','696','935',runs.reduce((n,r)=>n+(r.toolCalls||0),0)]),
+    row('td',['Estimated API cost','about $4.8','about $20.2',data.astraCost || 'Unavailable'])),
+  el('p',{class:'mt-3'},'Local usage estimates include concurrent activity. The original shared setup cost about $8 and the original blind reviews cost about $4.6.'),
+  el('p',{},'Review model: claude-opus-5-5. Candidate branches use compare/<model>-<id>. Nothing has been merged or deployed.')))

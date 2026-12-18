@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101716" />
-    <title>Sonnet vs Fable texture comparison | Kowloon Walled City</title>
+    <title>Sonnet, Fable and Astra texture comparison | Kowloon Walled City</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
     <style>
@@ -19,6 +19,17 @@
       .win { border-color: #6fbf73; } .lose { border-color: #d46a5a; } .tie { border-color: #c9a64a; }
       .cmp details { margin-top: .5rem; } .cmp h3 { margin-top: 1rem; }
       .cmp section.obj { margin-top: 3rem; border-top: 1px solid #2a3633; padding-top: 1rem; }
+      .matched { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; margin:.8rem 0; }
+      .cmp .scroll { overflow-x:auto; }
+      .cmp table { min-width:100%; }
+      .cmp th { text-transform:capitalize; }
+      .cmp .focus { color:#c0e7a9; }
+      .cmp .strip { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin:.75rem 0; }
+      .cmp .strip button { padding:.3rem .6rem; border:1px solid #65776e; border-radius:5px; cursor:pointer; }
+      .cmp .strip [aria-pressed=true] { background:#dce6d6; color:#172422; }
+      .cmp .matched[hidden] { display:none; }
+      @media(max-width:1000px) { .matched {grid-template-columns:repeat(2,minmax(0,1fr))} }
+      @media(max-width:560px) { .matched {display:flex;overflow-x:auto;scroll-snap-type:x mandatory} .matched figure {min-width:85%;scroll-snap-align:start} }
     </style>
   </head>
   <body class="bg-ink text-ivory antialiased">
@@ -30,7 +41,7 @@
     </header>
     <main class="cmp mx-auto max-w-[1480px] px-4 pt-6 pb-16 sm:px-8">
       <div class="eyebrow">Texture comparison</div>
-      <h1 id="title">Sonnet Medium vs Fable Medium</h1>
+      <h1 id="title">Sonnet, Fable and Astra</h1>
       <div id="root">Loading...</div>
     </main>
     <script type="module" src="./compare.js"></script>
