@@ -41,7 +41,8 @@
      "checks": "build+seams",
      "note": "",
      "extras": 3,
-     "formalCheck": "review.py check could not run: a source file changed after the packet was prepared; score computed from review.json"
+     "formalCheck": "review.py check could not run: a source file changed after the packet was prepared; score computed from review.json",
+     "letter": "B"
     },
     "fable": {
      "commit": "f98e6ac",
@@ -77,7 +78,8 @@
      "checks": "build+seams",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "astra": {
      "commit": "05a67a1",
@@ -109,6 +111,7 @@
      "passesThreshold": false,
      "formalCheck": "Final visual score 48.9/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
      "extras": 0,
+     "letter": "B",
      "seconds": 242,
      "toolCalls": 25,
      "checks": "TypeScript and Mid",
@@ -156,7 +159,8 @@
      "checks": "seams only",
      "note": "First capture timed out on a cold start and was repeated; no repaint.",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "3603e99",
@@ -192,7 +196,44 @@
      "checks": "build+seams",
      "note": "One Pillow tone pass after Krea (band flattening, desaturation, regenerated normals).",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
+    },
+    "astra": {
+     "commit": "8e6099e",
+     "result": "candidate",
+     "score": 57.8,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 2,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "evidence": {
+      "likeness": "walk shows a neutral grey carriageway, the closest match to the target road and better than A's pinkish speckle; the biggest difference is the cobble-sized stone pattern, where target.png shows fine, nearly smooth asphalt, and the target's wet brown gutter and worn concrete kerb are absent.",
+      "variation": "group shows three distinguishable road areas: the dark patch beside the lane dash left of the cream car scores 3, the broad dark mottling in the centre foreground scores 3, and the paler speckled lane near the bus scores 3; no obvious repeated stain is visible, but the stone pattern is uniform throughout and the differences are soft tonal changes, so the lowest score is 3.",
+      "construction": "close shows stones several times too large for road aggregate when judged against the lane dash and drain grate; the dash has perfectly sharp edges and no visible wear into the stones, and the kerb is a thin, low strip compared with the thick worn kerb in the target.",
+      "material": "grazing shows a matte grey surface with pale aggregate flecks that reads as paving in low view, better than A's blurred gravel carpet; however, the large rounded stones look like pebbles in smooth cement, with little fine bitumen grain or view-dependent sheen.",
+      "mapping": "close shows no clear seam, mirrored feature or strong stretching, and the stones continue evenly toward the kerb; the cell-like stone outlines are oversized, and the smooth dark patch below the dash cuts abruptly through the pattern.",
+      "history": "group shows soft dark staining and a darker patch in the lane that suggest traffic and repairs, with restrained clean areas; there are no convincing tyre-polished tracks, cracks or gutter grime like the target, and the lane dashes look freshly applied.",
+      "integration": "grazing shows the road tone sitting naturally with the cars and pavement, without A's bright pink cast; contact shading under the cream car is weak, its tyres have odd brown cut-off bases, and the road meets the kerb in a clean line without dirt build-up.",
+      "use": "walk reads immediately as a plausible period city road behind the figure and does not distract as A's noisy speckle does; it does not survive the close view, where the surface turns into large flat pebbles. Continuity through a camera move cannot be confirmed from still frames.",
+      "tiers": "low keeps the grey road identity, lane dash, drain grate and dark patch without distracting aliasing, and hides some of the cobble outlines; the foreground stones become soft and blurred compared with the close frame, and no Mid frame was supplied to check."
+     },
+     "reason": "Strongest improvement: B replaces A's pale pink, noisy, carpet-like surface with a calmer neutral grey road that sits closer to the target asphalt at walking distance and in group view. Worst remaining defect: in the close and grazing views B's aggregate is oversized, reading as flat rounded cobbles or pebbles set in smooth paste instead of fine worn asphalt, and the lane dash still looks like a clean pasted strip.",
+     "passesThreshold": false,
+     "formalCheck": "Final visual score 57.8/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
+     "extras": 0,
+     "letter": "B",
+     "seconds": 660,
+     "toolCalls": 21,
+     "checks": "Six matched views and Mid",
+     "note": "One 10 m tile blends three variants. A dark stain repeats. Low loses aggregate detail."
     }
    }
   },
@@ -236,7 +277,8 @@
      "checks": "seams only",
      "note": "",
      "extras": 2,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "82a126d",
@@ -272,7 +314,8 @@
      "checks": "build+seams",
      "note": "Colour maps darkened after Krea.",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "astra": {
      "commit": "7620ece",
@@ -304,6 +347,7 @@
      "passesThreshold": false,
      "formalCheck": "Final visual score 48.9/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
      "extras": 0,
+     "letter": "A",
      "seconds": 377,
      "toolCalls": 26,
      "checks": "Six matched views and Mid",
@@ -351,7 +395,8 @@
      "checks": "seams only",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json"
+     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json",
+     "letter": "B"
     },
     "fable": {
      "commit": "61486ee",
@@ -387,7 +432,44 @@
      "checks": "build+seams",
      "note": "One fixed colour pass after Krea.",
      "extras": 4,
-     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json"
+     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json",
+     "letter": "B"
+    },
+    "astra": {
+     "commit": "a63b427",
+     "result": "baseline",
+     "score": 60.0,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "evidence": {
+      "likeness": "close shows grey-brown plaster with vertical dark streaks, the closest match to the target's grimy wall; the biggest difference is rough, porous relief where the target and reference are smooth and finely scuffed.",
+      "variation": "group shows three distinguishable wall surfaces: left wall 3, coarse pitted relief with painted signs; rear wall 3, blotchy streaks with a paper notice; right wall 3, vertical grey streaks with sparse chips. No obvious repeated stain, but all share the same overall mottling; lowest score 3.",
+      "construction": "grazing shows a continuous handrail with wall brackets and solid steps meeting the wall, but the broken plaster patch reads as a thin, nearly flat layer with a jagged outline and little visible edge thickness.",
+      "material": "grazing reads as aged cement plaster, distinct from the glossy red rail and smoother steps, but the left wall relief becomes coarse and rock-like instead of thin painted plaster.",
+      "mapping": "close shows no mirrored text or clear tiling, but the exposed patch contains a pale hard-edged rectangle unrelated to the break, and the wall grain looks soft and smeared toward the right.",
+      "history": "walk shows gravity-led vertical staining and local chips, but heavy brown grime covers both entrance piers almost uniformly, leaving few of the smooth protected areas seen in the reference.",
+      "integration": "night shows the tube light falling off plausibly over the rear and side walls, but the left wall relief glints harshly like wet rock and the lower stairwell is crushed to black.",
+      "use": "walk reads immediately as an old tenement stairwell and the rear notice stays visible, but the left wall lettering breaks into unreadable dark and purple patches; only still frames are available to judge continuity.",
+      "tiers": "low keeps the stair silhouette, broken patch outline, stains and plaster identity, but fine pores blur and the frame is much darker than close; no Mid frame was supplied to check."
+     },
+     "reason": "Strongest improvement: A replaces B's saturated orange, pebbled leather-like stucco with grey-brown aged plaster carrying vertical streaks, pits and chips, much nearer the target's dirty wall. Worst remaining defect: relief and grime are too heavy and coarse compared with the smooth worn target and reference surfaces, and the lettering on the left wall is badly broken up and hard to read at walking distance.",
+     "passesThreshold": false,
+     "formalCheck": "Final visual score 60.0/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
+     "extras": 0,
+     "letter": "B",
+     "seconds": 265,
+     "toolCalls": 14,
+     "checks": "TypeScript and Mid",
+     "note": "Similar variants and a warm orange cast. The pitting is more uniform than the photo."
     }
    }
   },
@@ -431,7 +513,8 @@
      "checks": "seams only",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "8c3e50e",
@@ -467,7 +550,44 @@
      "checks": "build+seams",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
+    },
+    "astra": {
+     "commit": "3605bea",
+     "result": "candidate",
+     "score": 57.8,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 2,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "evidence": {
+      "likeness": "close shows grey patched slabs, cracks and a ragged broken edge, the nearest match to the target paving; the biggest difference is the missing wet broken highlights and uneven rubble, with pebbled terrazzo-like speckle instead.",
+      "variation": "group shows three distinguishable floor areas: the foreground pebbled broken edge rates 3, the middle smooth dark patch rates 3, and the far pale worn patch rates 3; no exact repeat is obvious, but the speckle character is uniform across them.",
+      "construction": "close shows plausible slab joints, a rectangular repair and a ragged worn layer, but the broken edge has little visible thickness and reads as nearly flat, and the junction with the wet lane is a straight cut.",
+      "material": "grazing identifies worn concrete with exposed aggregate better than A's brown smear, but the surface stays mostly matte, with little view-dependent damp highlight compared with the glistening target and reference.",
+      "mapping": "close shows pale speckles stretched into regular dashed rows in the worn patches and pebbles ringed by dark and light outlines; grazing repeats these ringed cell shapes in the foreground.",
+      "history": "close shows believable patch repair, cracking and worn topping with smoother areas left intact, but the wear does not clearly follow foot traffic or drainage, and the pale patches look like noise masks.",
+      "integration": "walk shows the cooler grey floor sitting under the warm lamp with soft contact shading at the containers, but its blue cast departs from the warm walls, and the flat pale tap puddle does not wet the surrounding concrete.",
+      "use": "walk reads clearly as old patched alley concrete at player distance and suits the period, but close exposes the outlined pebbles and speckle; camera motion cannot be confirmed from still frames.",
+      "tiers": "low keeps the cracks, patch edges and aggregate readable where A fades to vague stains, but the frame is very dark, the wet lane loses its reflections, and fine speckle risks aliasing; no Mid capture is supplied."
+     },
+     "reason": "Strongest improvement: B replaces A's blurry brown blotched floor with grey worn concrete showing patch repairs, cracks, broken edges and exposed aggregate, closer to the damp patched paving in target.png and reference.png. Worst remaining defect: the aggregate looks artificial up close, with oversized outlined pebbles, stretched dashed speckle and almost no wet sheen or real relief.",
+     "passesThreshold": false,
+     "formalCheck": "Final visual score 57.8/100\nHold for revision: likeness, variation, construction, material, mapping, history, integration, use, tiers",
+     "extras": 0,
+     "letter": "B",
+     "seconds": 382,
+     "toolCalls": 13,
+     "checks": "Six matched views and Mid",
+     "note": "Three variants share a repeating map. Mid matches High. Dark repairs repeat and the night and Low frames lose detail."
     }
    }
   },
@@ -511,7 +631,8 @@
      "checks": "seams only",
      "note": "",
      "extras": 2,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     },
     "fable": {
      "commit": "c66fbb2",
@@ -547,7 +668,8 @@
      "checks": "build+seams",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     }
    }
   },
@@ -591,7 +713,8 @@
      "checks": "build+seams",
      "note": "Krea ran without the GPU lock (path error); output files were prefixed to avoid clashes.",
      "extras": 3,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "0f32af4",
@@ -627,7 +750,8 @@
      "checks": "build+seams",
      "note": "",
      "extras": 3,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     }
    }
   },
@@ -671,7 +795,8 @@
      "checks": "build only",
      "note": "Code and tint changes only. No Krea paint and no variants.",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     },
     "fable": {
      "commit": "b483d7f",
@@ -707,7 +832,8 @@
      "checks": "tsc+seams",
      "note": "First capture timed out and was repeated with no code change.",
      "extras": 2,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     }
    }
   },
@@ -751,7 +877,8 @@
      "checks": "none",
      "note": "",
      "extras": 2,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "c89c28b",
@@ -787,7 +914,8 @@
      "checks": "build+seams",
      "note": "",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     }
    }
   },
@@ -831,7 +959,8 @@
      "checks": "none",
      "note": "One capture was repeated after a code error; no repaint.",
      "extras": 3,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "B"
     },
     "fable": {
      "commit": "4b360b1",
@@ -867,7 +996,8 @@
      "checks": "tsc+seams",
      "note": "Full npm run build not run (tsc and seams only).",
      "extras": 4,
-     "formalCheck": "review.py check ran and scored the packet"
+     "formalCheck": "review.py check ran and scored the packet",
+     "letter": "A"
     }
    }
   }

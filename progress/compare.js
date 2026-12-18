@@ -73,7 +73,8 @@ for (const o of data.objects) {
     for (let i = 1; i <= r.extras; i++) xs.append(img(d + m + '-x' + i + '.webp', model[m] + ' close-up or variant view ' + i))
     s.append(el('h3', {}, model[m]),
       el('p', {}, el('span', { class: 'badge ' + cls[r.result] }, label[r.result]), ' score ' + r.score + ' | commit ' + r.commit + ' | ' + (r.seconds ? mins(r.seconds) : 'time unavailable') + (r.tokens ? ' | ' + tokens(r.tokens) + ' tokens' : '') + (r.toolCalls ? ' | '+r.toolCalls+' calls' : '') + ' | ' + r.checks + (r.passesThreshold ? ' | passes the guide bar' : ' | does not pass the guide bar')),
-      el('p', {}, 'Reviewer: ' + r.reason),
+      r.letter ? el('p', {}, 'Blind packet ' + r.letter + ' = ' + model[m] + ', ' + (r.letter==='A'?'B':'A') + ' = original.') : '',
+      el('p', {}, r.reason),
       table(el('tr', {}, ...crit.map(c => el('th', {}, c))), el('tr', {}, ...crit.map(c => el('td', {}, r.scores[c])))),
       el('details', {}, el('summary', {}, 'Reviewer evidence per question'), el('ul', {}, ...crit.map(c => el('li', {}, c + ': ' + r.evidence[c])))),
       r.note ? el('p', {}, 'Process note: ' + r.note) : '',
