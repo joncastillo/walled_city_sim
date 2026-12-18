@@ -27,6 +27,10 @@ The game view must also show: believable scale, no stretched or blurry texels at
 
 Textures are made at 1024 and up. Keep a 2048 master if the object is seen close up.
 
+## Limits of the score
+
+The score compares against one photo crop, so it is only as good as that crop. Use a crop at least 600 pixels wide, sharp, and of the same material. A small or blurry crop made the first asphalt pass rate pale concrete above good asphalt. If the crop is weak, say so in the log, rely on the side by side look, and keep the object in the pending list until a better photo is found. Never mark an object done below 90.
+
 ## Lighting
 
 Lighting uses the same idea. `tools/lighting/run.mjs` takes four street screenshots for each candidate set of values in `engine/lighting/look.ts`. `tools/lighting/grade.py` scores them against photographic bands (brightness, crushed blacks, clipped whites, colour, hot spots). Pass is 90. Look at the pictures as well as the numbers.

@@ -111,6 +111,17 @@
           <a href="/progress/textures/kam-kee.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/kam-kee.webp" alt="Kam Kee roast pork"></a>
           <a href="/progress/textures/cycle-shop.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/cycle-shop.webp" alt="The cycle shop"></a>
           <a href="/progress/textures/salon.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/salon.webp" alt="The salon with two chairs"></a>
+          <h2 class="mt-8">Object loop, first object: asphalt road</h2>
+          <p class="text-sm text-muted">Following docs/object-textures.md. Reference: the road in Flickr rwp-roger 2350913856, the only roadway photograph in our set. It is small (218 by 74 pixels).</p>
+          <a href="/progress/textures/asphalt-reference.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-reference.webp" alt="Reference road crop"></a>
+          <ul class="mt-3 text-sm">
+            <li class="py-1">Start: the old tile scores 25.8. Too dark, pebbly like gravel, hard patches.</li>
+            <li class="py-1">Pass 1: six paintings, three from the photo (blurred, upscaled) and two from grey noise. The photo starts scored best (65) but look like pale concrete slabs. The score was rewarding the blur of the small photo, so I made the sharpness check one sided and compared pictures at equal exposure.</li>
+            <li class="py-1">Pass 2: four paintings from the old tile, lightened, with a prompt for fine grained worn bitumen. The fourth looks right: mid grey, fine aggregate, polished tyre lanes, darker repair patches. It scores 55, not 90.</li>
+            <li class="py-1">Result: installed in the game because it is clearly better than before. Not marked done, because it did not reach 90 and the reference is too small for the score to be trusted. The asphalt stays in the pending list until a sharp road photograph is found.</li>
+          </ul>
+          <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt before and after"></a>
+          <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
         </section>
         <section data-panel="checklist" hidden>
           <h1 class="mt-7">Checklist</h1>
@@ -118,7 +129,7 @@
           <h2 class="mt-8">In progress</h2>
           <p class="text-sm text-muted">What is being worked on now.</p>
           <ul class="mt-3">
-            <li class="flex gap-3 py-1 text-sm font-semibold"><span aria-hidden="true" class="w-5 shrink-0">&#9654;</span><span>Texture refinement loop: score each object against photographs, repaint until 90 or more, then record it (docs/object-textures.md). Next object: asphalt road.</span></li>
+            <li class="flex gap-3 py-1 text-sm font-semibold"><span aria-hidden="true" class="w-5 shrink-0">&#9654;</span><span>Texture refinement loop: score each object against photographs, repaint until 90 or more, then record it (docs/object-textures.md). First object, the asphalt road, installed at 55 of 90 and still pending: needs a sharper reference photograph.</span></li>
           </ul>
           <h2 class="mt-8">Next</h2>
           <p class="text-sm text-muted">Planned, roughly in order.</p>

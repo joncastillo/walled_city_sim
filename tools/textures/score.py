@@ -1,5 +1,6 @@
 """Score a tiling texture against a photograph of the same real material.
-Run: python tools/textures/score.py <texture.webp|png> <photo crop.jpg> [--seamless]
+Run: python tools/textures/score.py <texture.webp|png> <photo crop.jpg> [--seamless] [--albedo lo,hi]
+Both pictures are brought to the same exposure first, so a photo taken in bright sun is a fair reference. The albedo check wants the texture's own mean brightness (0-1) inside a plausible range for the material.
 Prints each criterion (0-100) and the total. 90 or more passes. See docs/object-textures.md."""
 import sys
 import numpy as np
@@ -10,18 +11,28 @@ def load(path, size=512):
     return np.asarray(Image.open(path).convert('RGB').resize((size, size), Image.LANCZOS)) / 255.0
 
 
-def parts(a):
+def parts(a, expose=True):
+    mean = a.mean()
+    if expose:
+        a = np.clip(a * (.45 / max(mean, 1e-3)), 0, 1)
     lum = a @ [.2126, .7152, .0722]
     fine = np.abs(lum - np.asarray(Image.fromarray((lum * 255).astype('uint8')).resize((128, 128), Image.BILINEAR).resize((512, 512), Image.BILINEAR)) / 255)
     coarse = np.asarray(Image.fromarray((lum * 255).astype('uint8')).resize((8, 8), Image.BOX)) / 255
     hue = a - a.mean(2, keepdims=True)
     return dict(lum=lum, fine=fine.mean(), coarse=coarse.std(), spread=np.percentile(lum, 95) - np.percentile(lum, 5),
-                mean=lum.mean(), tint=hue.reshape(-1, 3).std(0).mean(), cast=a.mean((0, 1)) - a.mean())
+                mean=mean, tint=hue.reshape(-1, 3).std(0).mean(), cast=a.mean((0, 1)) - a.mean())
 
 
 def close(x, ref, tol):
     """100 when equal, 0 when off by tol times the reference."""
     return 100 * max(0., 1 - abs(x - ref) / max(ref * tol, 1e-3))
+
+
+def atleast(x, ref, over=3.):
+    """Full marks when at least as sharp as a possibly soft photo, less when far beyond it."""
+    low = min(1., x / max(ref * .8, 1e-3))
+    high = 1. if x <= ref * over else max(0., 1 - (x - ref * over) / (ref * over))
+    return 100 * low * high
 
 
 def seam(a):
@@ -42,13 +53,16 @@ def repeat(lum):
 
 
 def main():
+    lo, hi = (.15, .6)
+    if '--albedo' in sys.argv:
+        lo, hi = map(float, sys.argv[sys.argv.index('--albedo') + 1].split(','))
     tex, ref = parts(load(sys.argv[1])), parts(load(sys.argv[2]))
     a = load(sys.argv[1])
     got = {
-        'fine detail': (close(tex['fine'], ref['fine'], .6), 20),
+        'fine detail': (atleast(tex['fine'], ref['fine'], 6.), 20),
         'large patches': (close(tex['coarse'], ref['coarse'], .7), 15),
-        'tonal range': (close(tex['spread'], ref['spread'], .5), 15),
-        'brightness': (close(tex['mean'], ref['mean'], .5), 10),
+        'tonal range': (atleast(tex['spread'], ref['spread'], 2.), 15),
+        'albedo in range': (100 * float(lo <= tex['mean'] <= hi), 10),
         'colour variety': (close(tex['tint'], ref['tint'], .7), 10),
         'colour cast': (100 * max(0., 1 - np.abs(tex['cast'] - ref['cast']).mean() / .06), 10),
         'no visible repeat': (repeat(tex['lum']), 10),

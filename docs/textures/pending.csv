@@ -1,5 +1,5 @@
 id,object,kind,files,reference,notes
-1,Asphalt road,tiling,materials/street/asphalt*,public/references (Girard street photos),good but can be better: needs tyre tracks and oil and patch repairs at true scale; outside walls so newer
+1,Asphalt road,tiling,materials/street/asphalt*,needs a sharp road photograph (current reference is 218x74),pass 2 installed (score 55.2 of 90); looks right in game; patches are too rectangular; outside walls so newer
 2,Paving slabs,tiling,materials/street/paving*,public/references,good but can be better: chipped corners and gum; outside walls
 3,Bare cement top storeys,tiling,materials/painted/painted-barecement-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
 4,Scrap patchwork,tiling,materials/painted/painted-patchwork-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
@@ -26,3 +26,4 @@ id,object,kind,files,reference,notes
 25,Eyes,character,components/characters/people/eye.webp,.local/pilot/adults.jpg,dull and glassy
 26,Cycle shop gates and tools,prop,components/architecture/flower-gate components/props/cycle-shop,.local/reference/new/fence.jpg,canvas drawn; paint from photo
 27,Balcony cages and decks,architecture,components/architecture/balcony,.local/reference/new/cage-a.jpg,rust and timber
+28,Clothing from photos,character,components/characters/people (body textures),public/references and .local/reference/new,use the clothes seen in the photographs (singlets and shorts, work shirts, rubber boots) to dress each character
