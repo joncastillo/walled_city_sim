@@ -2,6 +2,7 @@ import * as T from 'three'
 import { balcony, type Household } from '../../../../components/architecture/balcony'
 import { box, random, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { shanty, waterTank } from '../../../../components/architecture/rooftop'
 
 const edits: Record<string, Partial<Household>> = {
   '0-3': { unit: 'right' },
@@ -18,6 +19,7 @@ const edits: Record<string, Partial<Household>> = {
 export function block() {
   const r = random(321)
   const facade = new T.Group()
+  const cement = wallFinish('cement', 61, '#8a867d', 1)
   const finishes = ['#a5987f','#848881','#b5aa91','#79796c','#a59585']
     .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
   for (let col = 0; col < 7; col++) {
@@ -37,8 +39,10 @@ export function block() {
         ...edits[col + '-' + floor],
       }
       const finish = finishes[r()<.67 ? col%5 : Math.floor(r()*5)]
-      if (r()<.28) {
-        box(bay,[0,1.45,-.15],[3.4,2.9,.3],finish)
+      // The top storeys were added later: bare cement with rough openings, never painted.
+      const patched = floor >= height - 2 && r() < .75
+      if (patched || r()<.28) {
+        box(bay,[0,1.45,-.15],[3.4,2.9,.3],patched ? cement : finish)
         const w = 1.24+r()*.94, dx = r()*.45-.22
         box(bay,[dx,1.61,.032],[w,1.37,.085],'#202322')
         for (let j=0;j<3;j++) {
@@ -53,6 +57,18 @@ export function block() {
     const roof = height * 2.9
     box(facade, [x, roof, depth - 1.73], [3.4, 0.28, 5.9], finishes[2])
     box(facade, [x, roof / 2, depth - 2.4], [3.4, roof, 4.38], finishes[0])
+    if (col % 2 === 0 || r() > .4) {
+      const tank = waterTank(col * 13 + 5)
+      tank.scale.setScalar(1.25)
+      tank.position.set(x + (col % 2 ? -.8 : .7), roof + .14, depth - .5 - r() * .4)
+      facade.add(tank)
+    }
+    for (let s = 0; s < 1 + (col % 3 === 0 ? 1 : 0); s++) {
+      const hut = shanty(col * 31 + s * 7 + 3, 1.6 + r() * 1.1, 1.4 + r() * .7)
+      hut.position.set(x + (s ? -.9 : -.5), roof + .14, depth - 1.9 - s * 1.5)
+      hut.rotation.y = (r() - .5) * .5
+      facade.add(hut)
+    }
     rod(facade, [x + 1.66, 0, depth + 0.18], [x + 1.66, roof, depth + 0.18], 0.069, '#735446')
     for (let a = 0; a < 3; a++) {
       const px = x + r() * 3 - 1.5,

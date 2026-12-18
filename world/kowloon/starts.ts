@@ -45,6 +45,7 @@ export const starts = {
   roadUp: { x: gate.x - .23, z: gate.z - 2.55, yaw: Math.PI, pitch: -1.08 },
   cycles: { x: bikeShop.x + .3, z: passage.north - .4, yaw: 0, pitch: .32 },
   mechanic: { x: bikeShop.x + 1.1, z: passage.north - 1.4, yaw: .9, pitch: .1 },
+  blocks: { x: street.east - 2.5, z: (street.north + street.south) / 2, yaw: Math.PI / 2, pitch: .62 },
   bicycles: { x: 7.7, z: laneStart + .45, yaw: .9, pitch: .08 },
   roast: { x: 12.3, z: 9.6, yaw: Math.PI, pitch: .12 },
   butcher: { x: 12.3, z: 12.45, yaw: Math.PI, pitch: .34 },
