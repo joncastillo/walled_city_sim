@@ -2,6 +2,7 @@
 Run: python tools/textures/night.py <photo folder> <work folder> [variants]
 Create <work folder>/STOP to end early. Nothing enters the game until someone picks it."""
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from judge import screen
 from paint import ROOT, blurred, paint, photos, tiled, toned, work
 
 LEAD = ('Seamless flat orthographic material photograph filling the frame, even overcast light, no shadows, '
@@ -53,7 +55,14 @@ for seed in range(1, int(sys.argv[3]) + 1 if len(sys.argv) > 3 else 60):
             print(key, error, flush=True)
             time.sleep(20)
             continue
-        Image.fromarray((np.clip(image, 0, 1) * 255).astype('uint8')).save(out / f'{key}.webp', quality=90)
+        def render(dest, current):
+            candidate = dest / f'{key}.webp'
+            Image.fromarray((np.clip(image, 0, 1) * 255).astype('uint8')).save(candidate, quality=90)
+            return candidate
+
+        candidate = screen('surface', work / 'in' / f'night-{name}.png', LEAD + spec['text'],
+                           seed * 101, render, attempts=1)
+        shutil.copyfile(candidate, out / candidate.name)
         for old in (work / 'faces').glob(f'tile-night-{name}_*'):
             old.unlink()
         scores[key] = score(image)

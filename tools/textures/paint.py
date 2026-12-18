@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
+from judge import screen
+
 ROOT = Path(__file__).resolve().parents[2]
 photos, work = (Path(sys.argv[1]), Path(sys.argv[2])) if len(sys.argv) >= 3 else (None, None)
 specs = json.loads(Path(__file__).with_name('surfaces.json').read_text())
@@ -115,8 +117,24 @@ def photo_trial(argv):
     settings = dict(vars(args), from_photo=str(path), size=image.size,
                     model='krea2_turbo_int8_convrot', status='private experiment')
     (trial / 'settings.json').write_text(json.dumps(settings, indent=2))
-    pixels = paint(key, args.prompt, args.strength, args.seed)
-    Image.fromarray(np.rint(pixels * 255).astype('uint8')).save(trial / 'output.png')
+    def render(dest, seed):
+        pixels = paint(key, args.prompt, args.strength, seed)
+        out = dest / 'output.png'
+        Image.fromarray(np.rint(pixels * 255).astype('uint8')).save(out)
+        return out
+
+    screen('photo', trial / 'input.png', args.prompt, args.seed, render, attempts=1, folder=trial)
+
+
+def surface(name, spec, seed, dest):
+    image = tiled(paint(name, spec['text'], spec['strength'], seed))
+    if spec.get('neutral'):
+        # A shade to multiply over any paint color.
+        image = .82 + (image * .45 + image.mean(2, keepdims=True) * .55 - image.mean((0, 1))) * .9
+    out = dest
+    for kind, pixels in [('color', image), ('normal', normals(image, spec['depth']))]:
+        Image.fromarray((np.clip(pixels, 0, 1) * 255).astype('uint8')).save(out / f'painted-{name}-{kind}.webp', quality=86)
+    return dest / f'painted-{name}-color.webp'
 
 
 if __name__ == '__main__' and any(a.split('=')[0] == '--from-photo' for a in sys.argv[3:]):
@@ -133,11 +151,5 @@ for name, spec in specs.items() if __name__ == '__main__' else ():
     scan = np.asarray(Image.open(ROOT / spec['scan']).convert('RGB').resize((side, side), Image.LANCZOS)) / 255
     patch = np.asarray(Image.open(photos / spec['photo']).convert('RGB').crop(spec['patch'])) / 255
     Image.fromarray((toned(scan, patch, spec['light']) * 255).astype('uint8')).save(work / 'in' / f'{name}.png')
-    image = tiled(paint(name, spec['text'], spec['strength'], spec.get('seed', 5)))
-    if spec.get('neutral'):
-        # A shade to multiply over any paint color.
-        image = .82 + (image * .45 + image.mean(2, keepdims=True) * .55 - image.mean((0, 1))) * .9
-    out = ROOT / 'materials' / 'painted'
-    for kind, pixels in [('color', image), ('normal', normals(image, spec['depth']))]:
-        Image.fromarray((np.clip(pixels, 0, 1) * 255).astype('uint8')).save(out / f'painted-{name}-{kind}.webp', quality=86)
-    print('PAINTED', name)
+    screen('surface', work / 'in' / f'{name}.png', spec['text'], spec.get('seed', 5),
+           lambda dest, seed: surface(name, spec, seed, dest))

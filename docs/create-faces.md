@@ -8,7 +8,9 @@ flowchart TD
   B -->|Yes| C[Keep the colour]
   B -->|Features shifted| D[Align eyes and lips]
   B -->|Missing detail| E[Paint a front guide with Krea]
-  E --> D --> C
+  E --> J{Local judge passes?}
+  J -->|Yes| D --> C
+  J -->|No| K[Retry up to twice, then inspect the scores]
   C --> F[Add pores, folds and shine]
   F --> G[Check hair and eyes in motion]
   G --> H[Compare the studio with the game]
@@ -28,15 +30,15 @@ blender -b --python-exit-code 1 -P components/characters/people/people.py -- .lo
 
 Use an approved fictional guide or the current front painting. Keep the pose neutral and the light flat. If the face already looks right, skip Krea. A shiny nose or a flat wrinkle is usually a material problem.
 
-With local Krea 2 running in ComfyUI on port 8199, point its input and output to `.local/work/in` and `.local/work/faces`. Install Pillow and NumPy. Run this to check the setup, then remove `--dry-run` to generate one 1600 px candidate.
+With local Krea 2 running in ComfyUI on port 8199, point its input and output to `.local/work/in` and `.local/work/faces`. Install Pillow and NumPy. Run this to check the setup, then remove `--dry-run` to generate and [screen](textures/common.md#check-a-krea-painting) a 1600 px painting.
 
 ```sh
 python tools/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair, gentle tired eyes, subtle freckles" --dry-run
 ```
 
-[portrait.py](../tools/textures/portrait.py) prints a local WebP path. It leaves the game files alone. Compare the eyelids, mouth opening and chin with the guide at the same size. If features drift, [align.py](../components/characters/people/align.py) uses pairs of guide and painting coordinates to correct the fit.
+[portrait.py](../tools/textures/portrait.py) prints a local WebP path after the painting passes. It leaves the game files alone. Compare the eyelids, mouth opening and chin with the guide at the same size. If features drift, [align.py](../components/characters/people/align.py) uses pairs of guide and painting coordinates to correct the fit.
 
-Save the approved front as `mum-face.webp` beside `people.py`. Keep `mum-skin.webp` for the sides and back. [paint.py](../components/characters/people/paint.py) projects the front and fades it under the chin.
+In your trial checkout, save the screened front as `mum-face.webp` beside `people.py`. Keep `mum-skin.webp` for the sides and back. [paint.py](../components/characters/people/paint.py) projects the front and fades it under the chin.
 
 ## 3. Give each detail the right job
 

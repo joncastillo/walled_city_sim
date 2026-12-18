@@ -12,7 +12,10 @@ flowchart TD
   E -->|Yes| F[Use the matching maps]
   E -->|No| G[Keep or paint the colour and author relief]
   F --> H[Set the scale and shine]
-  G --> H
+  G -->|Existing artwork| H
+  G -->|New Krea painting| J{Local judge passes?}
+  J -->|Yes| H
+  J -->|No| K[Retry up to twice, then inspect the scores]
   H --> I[Turn the light and check in the room]
 ```
 
@@ -26,7 +29,7 @@ Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a
 
 - **Existing artwork.** Keep good Krea labels and their variations. Only repaint the parts that need it.
 - **Scanned material.** Start with [the catalogue](../materials/scan-catalog.ts) and [credits](../materials/CREDITS.md). For a new scan, check its licence, record the source and repeat width, and keep raw files under `.local/scans/<id>/`. Use the same crop and scale for every map.
-- **Krea.** Use it for missing colour artwork or a particular pattern of wear. Keep shadows and highlights out of the painting. [The local paint tool](../tools/textures/paint.py) uses a scan and a colour sample. Its generated normal estimates relief from brightness. Inspect it carefully before use. Never give printed letters or a painted shadow physical depth.
+- **Krea.** Use it for missing colour artwork or a particular pattern of wear. Keep shadows and highlights out of the painting. [The local paint tool](../tools/textures/paint.py) uses a scan and a colour sample. It [checks the painting](textures/common.md#check-a-krea-painting) before you try it in the game. Its generated normal estimates relief from brightness. Inspect it carefully before use. Never give printed letters or a painted shadow physical depth.
 
 ## Get depth and shine right
 

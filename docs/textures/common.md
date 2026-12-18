@@ -41,7 +41,7 @@ Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Loc
 
     python tools/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
 
-Compare input.png and output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
+Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
 
 **Production surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
 
@@ -57,6 +57,17 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 - Stretched checker squares? Correct the UV unwrap, seams and padding. Bake fine relief into normals when the silhouette already works.
 - Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
 - Light coming through walls? Check openings and wall thickness. Blender calculates shadows and bounce from the room. Run npm run build to refresh changed lightmaps.
+
+## Check a Krea painting
+
+Run Ollama locally with `qwen3-vl:8b-instruct` installed. [portrait.py](../../tools/textures/portrait.py) and [paint.py](../../tools/textures/paint.py) call [judge.py](../../tools/textures/judge.py) automatically. It compares the guide and the saved colour painting on this computer.
+
+- For faces, check likeness, feature positions, skin and lighting.
+- For surfaces, check the material, detail, lighting and a two-by-two repeat.
+- Each score must reach 4 out of 5. A lower score tries the next seed, up to three paintings in total. A missing or invalid verdict stops the run as unrated.
+- Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
+
+The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Only the in-game review can approve the result.
 
 ## Make variants and device sizes
 

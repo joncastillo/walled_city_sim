@@ -1,4 +1,4 @@
-"""Make a single local Krea candidate from a square fictional character guide."""
+"""Screen a local Krea candidate from a square fictional character guide."""
 import argparse
 from pathlib import Path
 from uuid import uuid4
@@ -28,7 +28,6 @@ def main():
     if image.width != image.height:
         parser.error('Use a square front view to preserve proportions')
     key = 'portrait-' + uuid4().hex
-    out = work / (key + '.webp')
     prompt = ('Photorealistic straight-on orthographic face texture guide. Preserve the exact shape, framing, '
               'hairstyle, position and size of eyes, nose, mouth and chin. ' + args.subject +
               '. Closed relaxed lips, neutral expression, looking straight ahead. Natural pores and subtle colour '
@@ -38,9 +37,15 @@ def main():
         print('Validated', args.guide, image.size, 'for a 1600 px candidate')
         return
     image.resize((1600, 1600), Image.LANCZOS).save(work / 'in' / (key + '.png'))
-    pixels = paint(key, prompt, args.strength, args.seed, work)
-    Image.fromarray((pixels * 255).round().astype('uint8')).save(out, quality=96)
-    print(out)
+    from judge import screen
+
+    def render(dest, seed):
+        pixels = paint(key, prompt, args.strength, seed, work)
+        out = dest / (key + '.webp')
+        Image.fromarray((pixels * 255).round().astype('uint8')).save(out, quality=96)
+        return out
+
+    screen('face', work / 'in' / (key + '.png'), args.subject, args.seed, render)
 
 
 if __name__ == '__main__':
