@@ -55,7 +55,7 @@ export function hairdresser(advance=0) {
     rod(g, [-1.84, 2.385, z], [-1.84, ceiling, z], .009, steel)
   rod(g, [-1.84, 2.31, -0.73], [-1.84, 2.31, 1.4], 0.024, glow('#fff2c4', 2))
   station(g)
-  dryer(g)
+  for (const z of layout.seats) dryer(g, z)
   styling(g)
   sweep(g)
   const leather = chairLeather()
@@ -63,7 +63,7 @@ export function hairdresser(advance=0) {
   for (const [i,x] of layout.waiting.entries()){
     const seat=plasticChair(i ? '#517d75' : '#a94a32')
     seat.position.set(x,0,layout.waitingZ)
-    seat.rotation.y=i ? -.083 : .056
+    seat.rotation.y=i ? -.35 : .22
     g.add(seat)
   }
   salonFinishes(g, leather, nickel)

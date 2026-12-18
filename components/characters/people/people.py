@@ -513,7 +513,7 @@ for name, who in PEOPLE.items():
     if name != 'mei':
         picture = painted_eye(picture)
     # Grown lids rest lower than the stock open stare.
-    lid = {'keeper': .27, 'barber': .16, 'customer': .13, 'elder': .25, 'porter': .12, 'clerk': .14}.get(name, 0)
+    lid = {'keeper': .2, 'barber': .07, 'customer': .07, 'elder': .18, 'porter': .06, 'clerk': .07}.get(name, 0)
     head.points += lid * head.move(*SHAPES['blink'])
     relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)

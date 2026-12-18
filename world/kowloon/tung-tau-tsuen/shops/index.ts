@@ -2,37 +2,12 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { scan } from '../../../../materials/scans'
-import { concreteFloor } from '../../../../materials/concrete'
+import { paintedAsphalt, paintedPaving } from '../../../../materials/street'
 import { canvasMap } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { parked, railings, road, stalls } from './plan'
 import { taxi } from '../../../../components/vehicles/taxi'
-
-function asphalt() {
-  const r = random(17)
-  const map = canvasMap(512, 256, (c) => {
-    c.fillStyle = '#52504c'
-    c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 172; i++) {
-      const x = r() * 512
-      const y = r() * 256
-      const radius = 5 + r() ** 2 * 43
-      const patch = c.createRadialGradient(x, y, 0, x, y, radius)
-      patch.addColorStop(0, i % 3 === 0 ? '#2b292634' : '#877c6d42')
-      patch.addColorStop(1, '#625d5400')
-      c.fillStyle = patch
-      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-    }
-    for (let i = 0; i < 2100; i++) {
-      c.fillStyle = i % 2 ? '#9c8e7b24' : '#24242328'
-      c.fillRect(r() * 512, r() * 256, 0.6 + r() * 2, 0.6 + r())
-    }
-  })
-  return new T.MeshStandardMaterial({
-    ...scan('concrete_floor_worn_001',map), normalScale:new T.Vector2(.56,.56), roughness:.74,
-  })
-}
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   distantStreet(g)
@@ -54,18 +29,12 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   contact.position.set(parked.x, 0.004, parked.z)
   g.add(contact)
   const { curb, farCurb, farWalk } = road
-  const slabs = concreteFloor()
+  const slabs = paintedPaving()
   const metal = aged('#686558')
   const run = 58
-  const carriageway = box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], asphalt())
-  const roadUv = carriageway.geometry.attributes.uv
-  for(let i=0;i<roadUv.count;i++) roadUv.setXY(i,roadUv.getX(i)*11,roadUv.getY(i)*2)
-  const nearWalk = box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
-  const across = box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
-  for (const walk of [nearWalk,across]) {
-    const uv = walk.geometry.attributes.uv
-    for (let i=0; i<uv.count; i++) uv.setX(i, uv.getX(i)*run/3)
-  }
+  box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt())
+  box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
+  box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
   for (const z of [curb + 0.078, farCurb - 0.078]) {
     for (let x = -28.6; x < 29; x += 0.64)
       box(g, [x, 0.012, z], [0.631, 0.024, 0.15], x % 2 < 0.5 ? '#807d6b' : '#8b8574')

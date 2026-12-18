@@ -1,12 +1,10 @@
 import * as T from 'three'
 import { rod, wire } from '../../../../engine/objects'
 import { nickel } from './chair'
-import { layout } from './layout'
 
-export function dryer(g: T.Group) {
+export function dryer(g: T.Group, at: number) {
   const head = new T.Group()
   // Pulled out on its arms behind the customer's chair.
-  const at = layout.seats[0]
   head.position.set(-1.66, 2.05, at)
   head.rotation.z = -1.75
   g.add(head)
