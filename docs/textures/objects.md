@@ -1,0 +1,34 @@
+# Review an object
+
+Read [common instructions](common.md) first. Choose the requested object or the next open object in [pending.md](pending.md).
+
+1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
+2. Decide what looks wrong at walking distance. Fix one cause at a time. Check relief under moving light and make sure the finish fits the material.
+3. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
+4. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
+
+## Example: rubbish in the arrival passage
+
+Check components/props/rubbish and passageTips in world/kowloon/south/walk/plan.ts. The four existing mixes cover household, market, paper and building waste. Inspect the bags and scraps within each mix.
+
+- Vary bag fullness, knots, folds, torn edges, stains and wetness. Make separate surface variants for plastic, paper and sacks wherever they repeat.
+- Change the pile outline, spacing and contents. Mix loose leaves near a market stall or broken masonry near repairs. Avoid scattering the same distinctive object twice.
+- A rotated or recoloured copy still reads as a duplicate if the dents or scraps match. Keep the walking path clear.
+
+## Capture and judge
+
+Frames: walk close grazing group night low
+
+Capture daylight at walking height, close up and at an angle. Show neighbouring copies in group.png. For a unique prop include its surroundings. Repeat the walk at night and on Low. Test moving parts twice.
+
+For bare cement, face the east skyline. The normal flyover faces west. Aim from (skyline.x - 13, 29, skyline.z + 1) at (skyline.x, 30, skyline.z) to check the top storeys.
+
+- [ ] likeness - Compare the outline, scale, colour, construction and wear to target.png. Name the closest match and biggest difference.
+- [ ] variation - Inspect group.png. Repeated materials need at least three distinct variants. No obvious repeated stains, folds, cutouts, debris arrangements or mirrored text. Factory parts can share a design.
+- [ ] construction - Thickness, fasteners, joints, bevels, weight and supports make sense at actual scale. No floating, clipping or painted-on silhouette details.
+- [ ] material - The material is identifiable in diffuse and grazing light. Highlights follow the view. Glass, enamel, wood and exposed metal have distinct responses where present.
+- [ ] mapping - Grain, mortar and weave fit nearby physical landmarks. No UV stretch, mirrored lettering, obvious tile landmarks, seams, sparkle or relief from printed detail.
+- [ ] history - Wear follows touch, friction, repairs, shelter and gravity. Smooth protected areas remain. No uniform dirt filter, generic grunge or inappropriate modern finish.
+- [ ] integration - Contact, cast shadows, wetness and reflections agree with adjacent objects and the light source. No baked highlights, bright outlines or crushed detail.
+- [ ] use - The object reads at walking distance, fits the period and survives the closest allowed view. Moving parts stay aligned or static joins stay continuous through a camera move.
+- [ ] tiers - Low preserves silhouette, readable signs and material identity. No new blur, broken normals or distracting aliasing. Record the Mid check in the run notes.

@@ -1,10 +1,13 @@
-# Voices
+# Record dialogue
 
-record.py gives each character in cast.json an invented voice with [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0). It records every line in lines.json in Cantonese and English, then uses Whisper (MIT), ToJyutping and CMUdict to time mouth shapes to the sound.
+Use [Fish Audio](https://fish.audio) for new takes. Set APIKEY_FISH_AUDIO in the environment and install ffmpeg. The script sends the line and any reference audio to Fish. Use only approved voices.
 
-fish.py now records the lines instead, on [Fish Audio](https://fish.audio)'s free API model with these library voices. It needs APIKEY_FISH_AUDIO and sends the line text to Fish. Run record.py afterwards to time the mouths.
+1. Give every line a plain expression such as "terrified whisper". The generator adds the [expression tag](https://docs.fish.audio/developer-guide/core-features/emotions) to English, Cantonese and Tagalog. Keep tags out of subtitles.
+2. Run `python tools/voices/fish.py <story-folder> <work-folder>`. Use a separate work folder per story. Append clip names without extensions to select individual takes.
+3. Listen to each MP3 before copying it into the story's voices/ folder. To retake unchanged words, remove the cached work MP3. Changes to text or expression trigger a new take.
+4. For spoken dialogue run `python tools/voices/record.py <story-folder> <work-folder>` to rebuild mouth timings. Install the dependencies listed in record.py. Inner thoughts need no lip timing.
 
-Give every line a plain expression such as "terrified whisper" in its expression field. fish.py adds the [Fish expression tag](https://docs.fish.audio/developer-guide/core-features/emotions) to every language only at synthesis. Keep tags out of subtitles and reference transcripts. Use a separate work folder per story. Changing the expression or words invalidates the cached take. Review the MP3s before copying them into voices and running record.py.
+Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthesize missing English or Cantonese clips. Missing Tagalog clips stop the script. Check pronunciation with fluent speakers.
 
 | Character | Voice ID |
 | --- | --- |
@@ -12,6 +15,6 @@ Give every line a plain expression such as "terrified whisper" in its expression
 | Uncle Keung | a752464128a9478b8c4cc3af02a92c7d |
 | Barber | 47eec8ee3b7941b58ef57b1b7294202e |
 
-Others tried for Mei: 21d8216af9ad4a9a96149845ecd89850, bebd3797a58b4b3d9934bf86776b7d2b. These are public uploads, so their origin and any real speaker are unverified; the Keung and barber listings are titled with people's names.
+| Customer | 21d8216af9ad4a9a96149845ecd89850 |
 
-Delete an mp3 and run it again to retake a line. The recognizer's transcript is printed as a rough check. A Cantonese speaker should still approve the delivery.
+These are public library IDs. The identities of the original speakers are unverified.

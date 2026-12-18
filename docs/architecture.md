@@ -1,16 +1,20 @@
 # Architecture
 
-- Use TypeScript, Three.js and Vite. See [texture quality](texture-quality.md) for the Python and Pillow build dependency. Run npm run dev for previews and npm run build for type checking and bundling. Blender and GLB assets are optional.
-- apps/ wires scenes together. engine/ holds shared runtime helpers. materials/ owns surface effects.
-- components/<category>/<name>/ owns one reusable object, defaults and behaviour. Provide a small public entry and standalone preview. Document inputs, units and preview command nearby.
-- world/<district>/<street>/<place>/ owns layout, object placement and historical evidence. Use metres. Cite dated maps and original photographs. Never use AI-generated photos as references. Separate evidence, inference and fiction. Allow dramatic lighting, textures and dressing.
-- Keep simulation rules independent of rendering. Put fictional events in game/stories/<story>/. Keep resident profiles separate from reusable bodies and animation.
+The game uses TypeScript, Three.js and Vite. See the [setup guide](../README.md) for dependencies.
+
+## Where code belongs
+
+- apps/ connects scenes, controls and the camera.
+- engine/ contains shared rendering and simulation code. materials/ defines surface effects.
+- components/<category>/<slug>/ holds a reusable object. Give it a small public API and document its units and preview.
+- world/kowloon/ places objects. Register each new object in [pending.md](textures/pending.md) in the same commit, including placeholders.
+- game/stories/ owns fictional events. Keep story rules separate from rendering, reusable bodies and animation.
 
 ## Location data
 
-Keep dimensions, doors and fixtures in each place's plan.ts. Rendering and movement read the same data. Connect routes in world/kowloon/navigation.ts. Keep a building's floors and roof together. Use sibling folders for separate buildings. Agent names never determine paths.
+Keep dimensions, doors and fixtures in each place's plan.ts. Rendering and movement read the same data. Connect routes in world/kowloon/navigation.ts. Keep a building's floors and roof together. Use sibling folders for separate buildings.
 
-Use plain TypeScript data for hand-built plans. Keep source measurements and provenance beside them. Introduce external files for imported survey data or editor exports when available.
+Use metres. Keep measurements and dated sources beside the plan. Never use generated images as historical evidence.
 
 ## Joining surfaces
 

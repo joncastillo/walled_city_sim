@@ -1,24 +1,63 @@
-// node tools/bake-surfaces.mjs <folder with bake-scene.ts> <path to blender>
+// node tools/bake-surfaces.mjs [room folder] [blender path]
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 
-const [folder, blender = 'blender'] = process.argv.slice(2)
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' })
-const browser = await chromium.launch({ channel: 'chrome' })
-const temp = mkdtempSync(join(tmpdir(), 'surfaces-'))
-try {
-  await server.listen()
-  const page = await browser.newPage()
+const [target, binary] = process.argv.slice(2)
+function findBlender() {
+  if (binary || process.env.BLENDER_PATH) return binary || process.env.BLENDER_PATH
+  const roots = process.platform === 'win32'
+    ? [process.env.ProgramFiles+'/Blender Foundation',join(process.cwd().slice(0,3),'dev/tools')] : []
+  for (const root of roots.filter(existsSync)) {
+    const exe = readdirSync(root).filter(name => /^Blender [0-9]/.test(name)).sort().reverse()
+      .map(name => join(root,name,'blender.exe')).find(existsSync)
+    if (exe) return exe
+  }
+  return 'blender'
+}
+const rooms = target ? [target.replaceAll('\\','/')] : readdirSync('world', { recursive:true, encoding:'utf8' })
+  .map(file => file.replaceAll('\\','/')).filter(file => file.endsWith('/bake-scene.ts'))
+  .map(file => 'world/' + file.slice(0, -'/bake-scene.ts'.length))
+const recipe = ['engine/lighting/surface_bake.py','tools/pack_surfaces.py']
+const hash = data => createHash('sha256').update(data).digest('hex')
+const fingerprint = files => hash(JSON.stringify(files.map(path => {
+  const bytes = readFileSync(path)
+  return [path,hash(path.endsWith('.py') ? bytes.toString().replaceAll('\r\n','\n') : bytes)]
+})))
+const read = path => existsSync(path) ? JSON.parse(readFileSync(path,'utf8')) : {}
+const cache = '.local/lightmaps'
+mkdirSync(cache, {recursive:true})
+
+async function exportRoom(folder, page, deps) {
+  const errors = []
+  page.on('response', response => {
+    const url = new URL(response.url())
+    if (response.status() >= 400) errors.push(url.pathname)
+    const path = decodeURIComponent(url.pathname.slice(1))
+    if (url.searchParams.has('url') || /^(node_modules|@|\.local)|surface-light\.(json|webp)$/.test(path)) return
+    if (path && existsSync(path)) deps.add(path)
+    else if (path && existsSync('public/'+path)) deps.add('public/'+path)
+  })
   await page.goto(server.resolvedUrls.local[0] + 'package.json')
+  await page.evaluate(() => {
+    window.__TEXTURE_TIERS__ = {}
+    let seed = 931
+    Math.random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296
+  })
   const data = await page.evaluate(async folder => {
     const { bakeScene } = await import('/' + folder + '/bake-scene.ts')
     const { unwrapBoxes } = await import('/engine/lighting/surface-bake.ts')
     const { room, size, lamp, lampColor, sky, samples } = await bakeScene()
     await (await import('/materials/scans.ts')).scansReady()
+    await (await import('/materials/painted.ts')).loadPainted()
+    // Dynamic objects must neither receive nor cast a permanent shadow.
+    const moving = []
+    room.traverse(o => { if (o.userData.excludeFromBake) moving.push(o) })
+    moving.forEach(o => o.removeFromParent())
     room.updateMatrixWorld(true)
     const { meshes, key } = unwrapBoxes(room, size)
     const chosen = new Set(meshes), objects = []
@@ -39,14 +78,72 @@ try {
     })
     return { objects, size, sky, samples, lampColor, key }
   }, folder)
-  const input = join(temp, 'room.json'), output = join(temp, 'light.npy')
-  writeFileSync(input, JSON.stringify(data))
-  const bake = spawnSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P',
-    'engine/lighting/surface_bake.py', '--', input, output], { encoding: 'utf8', windowsHide: true })
-  if (bake.status !== 0) throw Error((bake.stdout + bake.stderr).slice(-1500))
-  execFileSync('python', ['tools/pack_surfaces.py', output, folder, data.key], { stdio: 'inherit' })
+  if (errors.length) throw Error('Missing scene inputs: ' + errors.join(', '))
+  return data
+}
+
+function render(folder, data, source) {
+  const temp = mkdtempSync(join(tmpdir(), 'surfaces-'))
+  try {
+    const input = join(temp, 'room.json'), output = join(temp, 'light.npy')
+    writeFileSync(input, JSON.stringify(data))
+    console.log('Baking', folder)
+    execFileSync(findBlender(), ['-b','--factory-startup','--python-exit-code','1','-P',recipe[0],'--',input,output],
+      {windowsHide:true, stdio:'inherit'})
+    execFileSync('python', [recipe[1], output, temp, data.key], {stdio:'inherit'})
+    const image = readFileSync(join(temp,'surface-light.webp'))
+    const info = {...read(join(temp,'surface-light.json')), source, image:hash(image)}
+    writeFileSync(folder+'/surface-light.webp.tmp',image)
+    writeFileSync(folder+'/surface-light.json.tmp',JSON.stringify(info)+'\n')
+    for (const ext of ['webp','json']) {
+      const path = folder+'/surface-light.'+ext
+      renameSync(path+'.tmp',path)
+    }
+  } catch (error) {
+    if (error.code === 'ENOENT') throw Error('Missing '+error.path+' for '+folder+'. Check PATH and BLENDER_PATH.')
+    throw error
+  } finally {
+    rmSync(temp,{recursive:true,force:true})
+  }
+}
+
+let server, browser
+try {
+  for (const folder of rooms) {
+    const state = cache+'/'+hash(folder).slice(0,16)+'.json'
+    const old = read(state)
+    const outputs = ['surface-light.json','surface-light.webp'].map(name => folder+'/'+name)
+    if (old.files?.every(existsSync) && old.digest === fingerprint(old.files)) {
+      console.log('Unchanged lightmap',folder)
+      continue
+    }
+    if (!server) {
+      // Export scene inputs even if a previous bake is absent or corrupt.
+      server = await createServer({configFile:false,cacheDir:cache+'/vite',
+        plugins:[{
+          name:'omit-lightmap-outputs', enforce:'pre',
+          resolveId(id) {
+            if (/\/surface-light\.(json|webp\?url)$/.test(id)) return '\0bake-output'
+          },
+          load(id) { if (id === '\0bake-output') return 'export default null' },
+        }],
+        server:{host:'127.0.0.1',port:0,hmr:false,watch:null},logLevel:'error'})
+      await server.listen()
+      browser = await chromium.launch({channel:'chrome'})
+    }
+    const deps = new Set([...recipe,...outputs,'tools/bake-surfaces.mjs','package-lock.json',folder+'/bake-scene.ts'])
+    const page = await browser.newPage()
+    const data = await exportRoom(folder,page,deps)
+    await page.close()
+    const source = hash(fingerprint(recipe)+JSON.stringify(data))
+    const info = read(outputs[0])
+    if (info.key !== data.key || info.size !== data.size || source !== info.source || !existsSync(outputs[1]) || info.image !== hash(readFileSync(outputs[1]))) {
+      render(folder,data,source)
+    } else console.log('Reused lightmap',folder)
+    const files = [...deps].sort()
+    writeFileSync(state,JSON.stringify({files,digest:fingerprint(files)}))
+  }
 } finally {
-  await browser.close()
-  await server.close()
-  rmSync(temp, { recursive: true, force: true })
+  await browser?.close()
+  await server?.close()
 }

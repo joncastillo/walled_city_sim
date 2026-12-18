@@ -13,6 +13,7 @@ cache.mkdir(parents=True, exist_ok=True)
 recipe = Path(__file__).read_bytes() + __version__.encode()
 patterns = [
     'materials/painted/*.webp', 'materials/street/*.webp', 'materials/facades/*.webp',
+    'components/*/*/textures/prop-*.webp',
     'components/vehicles/*/paint/*.webp', 'public/surfaces/**/*.jpg',
     'world/kowloon/studies/hairdresser/surface-light.webp',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
@@ -63,7 +64,7 @@ def generate():
     files = {}
     for pattern in patterns:
         for path in sorted(root.glob(pattern)):
-            if path.stem.endswith('-phone') or '4k' in path.parts:
+            if path.stem.endswith(('-phone', '-mid')) or '4k' in path.parts:
                 continue
             key = (path.relative_to(root/'public').as_posix() if path.suffix == '.jpg' else path.name)
             if key in files:

@@ -1,7 +1,7 @@
 {
  "id": "barecement",
  "object": "Bare cement top storeys",
- "status": "passed",
+ "status": "queued",
  "score": 97.9,
  "notes": "Poly Haven Concrete Wall 007 (CC0) as base and reference, desaturated, plus rain streaks, pale repair mortar, rust tears, grey-green mould and air holes. Photo crop of the building was not concrete so the scan crop was the reference. Installed 1024 colour and normal. Last picture is the game (rooftop overlook).",
  "passes": [

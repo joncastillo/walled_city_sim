@@ -1,7 +1,7 @@
 {
  "id": "stairplaster",
  "object": "Stair plaster",
- "status": "passed",
+ "status": "queued",
  "score": 90,
  "notes": "Poly Haven grey_plaster_02 (CC0) desaturated and lightened, plus soft vertical damp streaks. Scored against a separate crop of the same scan, so the crop is not independent. Pass 0 sheet: old texture then reference crop.",
  "passes": [

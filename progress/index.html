@@ -112,16 +112,16 @@
           <a href="/progress/textures/kam-kee.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/kam-kee.webp" alt="Kam Kee roast pork"></a>
           <a href="/progress/textures/cycle-shop.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/cycle-shop.webp" alt="The cycle shop"></a>
           <a href="/progress/textures/salon.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/salon.webp" alt="The salon with two chairs"></a>
-          <h2 class="mt-8">Object loop, first object: asphalt road. Final score 90.5, passed</h2>
-          <p class="text-sm text-muted">Following docs/object-textures.md. First reference was the road in Flickr rwp-roger 2350913856, but it is only 218 by 74 pixels. A sharp reference was needed, so the second reference is Poly Haven's Aerial Asphalt 01, a free CC0 photographic scan by Rob Tuytel.</p>
+          <h2 class="mt-8">Object loop, first object: asphalt road. Legacy similarity score 90.5</h2>
+          <p class="text-sm text-muted">Original texture comparison. First reference was the road in Flickr rwp-roger 2350913856, but it is only 218 by 74 pixels. A sharp reference was needed, so the second reference is Poly Haven's Aerial Asphalt 01, a free CC0 photographic scan by Rob Tuytel.</p>
           <a href="/progress/textures/asphalt-reference.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-reference.webp" alt="The photographic asphalt scan"></a>
           <ul class="mt-3 text-sm">
             <li class="py-1">Start: the old tile scores 25.8. Too dark, pebbly like gravel, hard patches.</li>
             <li class="py-1">Pass 1: six Krea paintings against the small photo. The best score (65) looked like pale concrete. The score was rewarding the blur of the tiny reference, so the sharpness check became one sided and pictures are now compared at equal exposure.</li>
             <li class="py-1">Pass 2: four Krea paintings from the old tile, lightened. One looks right in the game and scores 55. Not a pass, and the reference was too weak to trust.</li>
-            <li class="py-1">Pass 3: Krea started from the sharp scan, six strengths and seeds. Krea turned it into blocky patches of pebbles (about 65). It could not add wear without losing the real look. Raw scan against another part of itself scored 89.7, which checks that the score works.</li>
-            <li class="py-1">Pass 4: the scan itself, whole and already seamless, with a neutral grey tint and soft darker repair patches and polished lanes added in code. Score 90.5, passed. Krea is not in the final texture. Mapped over 10 metres.</li>
-            <li class="py-1">Lesson: for plain materials a real photographic scan beats Krea. Krea stays for place-specific things.</li>
+            <li class="py-1">Pass 3: Krea started from the sharp scan, six strengths and seeds. Krea turned it into blocky patches of pebbles (about 65). It could not add wear without losing the real look. A comparison within one scan scored 89.7. That measures similarity to the source.</li>
+            <li class="py-1">Pass 4: the scan itself, whole and already seamless, with a neutral grey tint and soft darker repair patches and polished lanes added in code. The old similarity measure gave 90.5. Krea is not in the final texture. Mapped over 10 metres.</li>
+            <li class="py-1">For this road the scan preserved the aggregate better. The result awaits independent visual review.</li>
           </ul>
           <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
           <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
@@ -132,7 +132,7 @@
           <h2 class="mt-8">In progress</h2>
           <p class="text-sm text-muted">What is being worked on now.</p>
           <ul class="mt-3">
-            <li class="flex gap-3 py-1 text-sm font-semibold"><span aria-hidden="true" class="w-5 shrink-0">&#9654;</span><span>Texture refinement loop: next batch of five objects from docs/textures/pending.csv (vehicles, facades, wall finishes, faces, clothing). Last batch passed: paving, bare cement, stair plaster, lane floor, hollow block.</span></li>
+            <li class="flex gap-3 py-1 text-sm font-semibold"><span aria-hidden="true" class="w-5 shrink-0">&#9654;</span><span>New objects join docs/textures/pending.md for visual review. Completed reviews go in done.md.</span></li>
           </ul>
           <h2 class="mt-8">Next</h2>
           <p class="text-sm text-muted">Planned, roughly in order.</p>
@@ -165,7 +165,7 @@
         </section>
         <section data-panel="objects" hidden>
           <h1 class="mt-7">Objects in the texture loop</h1>
-          <p class="mt-3 text-sm text-muted">Each card shows an object pass by pass, with its score. Pass mark is 90. Tap a picture to open it.</p>
+          <p class="mt-3 text-sm text-muted">Older scores measure texture similarity. New reviews compare anonymous game captures against independent photographs. Tap a picture to open it.</p>
           <div id="objects"></div>
         </section>
         <section data-panel="usage" hidden>

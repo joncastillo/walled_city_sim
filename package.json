@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node tools/bake-surfaces.mjs",
     "build": "tsc && vite build",
     "check:seams": "node tools/check-seams.mjs",
     "capture": "node tools/capture.mjs",

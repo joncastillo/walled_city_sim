@@ -1,0 +1,82 @@
+# Start here for every visual pass
+
+Make Kowloon in 1989 believable from Mei's walking height, up close and in motion. Read AGENTS.md. Run commands from the project root unless stated otherwise.
+
+## Start with real photos
+
+Find two real photos before you paint or model. Save them in .local/reviews/<id>/<attempt>/ and note the source, rights, date and scale.
+
+- **target.png** is the photo to match as closely as possible. Compare the outline, proportions, materials, colours, wear and surroundings from the same angle. Keep the details that make this particular place recognizable.
+- **reference.png** is an independent check. Choose a different photograph of the same subject or material. Never reuse the source scan, another crop or a nearby video frame.
+
+Use period Kowloon evidence for local details. Mark anything inferred. Keep private photos local. If a good reference is missing, leave the item pending. For fictional people, match the approved character design and use real photos to guide anatomy and materials.
+
+Use these examples to judge the whole scene.
+
+- [Koenji Station, Tokyo](https://github.com/norio/tokyo-platform) - compare scale, surface response, indirect light and detail that survives a moving camera. Inspect its [lighting implementation](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts).
+- [Sutro Baths, San Francisco](https://x.com/sharifshameem/status/2131470229683548483) and [reconstruction notes](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) - compare architectural proportions, historical evidence and coherent light across the room.
+
+## Run the queue
+
+1. Start five parallel agents. Give each a separate worktree and one independent row from [pending.md](pending.md). If fewer slots are available, work in waves. For a named task, stay with that target.
+2. One coordinator records the owner, attempt and files. Only the coordinator edits the ledgers. Take turns on shared files, GPU jobs, bakes and merges.
+3. Follow [objects](objects.md), [faces](faces.md) or [lighting](lighting.md). Finish fixed furniture and surfaces before the final room bake. Have another agent review each attempt blind.
+4. Refill each free slot until the queue is empty. Keep failed items open with a specific next step. If all remaining work is blocked, record why and stop.
+
+## Create and place an object
+
+- Put the model, local behaviour, index.ts and a short README in components/<category>/<slug>/. Use metres. Document the pivot, size and preview command.
+- Place it in the relevant world/kowloon/ module. Check support, clearance and collisions. Keep story logic in game/stories and object dialogue in game/stories/observations/objects/<id>.json.
+- Add every new object to pending.md in the same commit, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
+
+## Choose the tool
+
+**Krea paints surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
+
+For repeating tiles, configure one key in tools/textures/surfaces.json. Save the original first because paint.py overwrites the installed maps. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
+
+    python tools/textures/paint.py .local/reference .local/work gate
+
+Record the prompt, seed, strength and size. Use the correct UV guide for unique props and faces. Never tile them. Check that stains have not become dents in the normal map.
+
+**Blender fixes physical shape and light.** Inspect the grey model first.
+
+- Wrong silhouette, folds or contact? Fix the mesh or pivot. Edit simple procedural shapes in TypeScript. Paint cannot make a handle stand away from a door.
+- Stretched checker squares? Correct the UV unwrap, seams and padding. Bake fine relief into normals when the silhouette already works.
+- Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
+- Light coming through walls? Check openings and wall thickness. Blender calculates shadows and bounce from the room. Run npm run build to refresh changed lightmaps.
+
+## Make variants and device sizes
+
+For every repeating material, ship at least three variants named <name>-v1, -v2 and -v3. Match the same target photo. Change stains, cracks and repairs without erasing wear to raise a score. Select variants by position and avoid matching neighbours. Check the group from both walking directions and after reload.
+
+Name the source photo in the review log. Show the target beside each variant and score each one. Include all variants in the group capture. Publish the comparison only when photo rights permit. Otherwise keep it local and publish game captures with attribution.
+
+Paint High first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
+
+Vite runs tools/texture_tiers.py to make [Mid and Low](../texture-quality.md) from each master. Restart after edits. Never repaint tiers separately. Players need neither Krea nor Blender.
+
+## Run the judge
+
+Capture matching before/ and candidate/ PNGs under the attempt folder. Use every name on the guide's Frames line. Match camera, resolution, exposure, time, weather and pose. Confirm the target appears in the shot. Include matched motion.mp4 clips for faces, lighting and moving objects.
+
+Use Python 3 and Pillow. Replace the example ID, guide, author and files. Include the source artwork and changed masters.
+
+    $run = '.local/reviews/3/01'
+    python tools/textures/review.py prepare $run objects painter1 .local/source.png materials/painted/painted-barecement-color.webp materials/painted/painted-barecement-normal.webp
+
+Give a different reviewer only blind/, this guide and [review.md](review.md). The script randomizes A and B. The reviewer judges likeness, checks the photos are independent and fills in review.json. Then run the following command.
+
+    python tools/textures/review.py check $run
+
+Score each question from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for artificial, 3 for visible flaws, 4 for convincing and 5 for a close photographic match. The final score is the average times 20. Every score must reach 4 and the candidate must win. A tie, regression or doubt means retry in a fresh folder. The optional score.py measures tile similarity only.
+
+## Finish
+
+Run npm run build and npm run check:seams. Check ?textures=high, mid and low on desktop and phone. Record load sizes, performance and the Mid result. Commit changed lightmaps with their JSON. Recheck the merged scene.
+
+After verification the coordinator runs the following command.
+
+    python tools/textures/review.py finish $run "Describe the improvement and remaining limitation" --integration-verified
+
+This moves the row to [done.md](done.md) with its score and comment. Commit both ledgers together. Use a fresh ID for later work. Publish only approved game captures in progress/objects with status reviewed.

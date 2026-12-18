@@ -1,10 +1,13 @@
 # Working on Kowloon
 
-Build a third-person game about a fictional girl growing up in Kowloon Walled City.
-Keep exploration independent of the mystery. Read the relevant guides before editing.
+Mei is a fictional girl growing up in Kowloon Walled City. Keep exploration playable without the mystery.
 
-- [Conventions](docs/conventions.md) - ASCII only, no emoticons or em dashes, 1,000 lines maximum, short docs and essential comments only.
-- [Workflow](docs/workflow.md) - one component, minimal tests, small commits and usage budget.
-- [Object textures](docs/object-textures.md) - score, refine and record every texture from the pending list.
-- [Architecture](docs/architecture.md) - stack, folder ownership, historical accuracy and visual direction.
-- [Plan](docs/plan.md) - staged development and optional AI.
+Write in plain, natural English. Use ASCII. Lead with what the reader needs to do. Keep steps short, check claims against the code and remove filler.
+
+## Before editing
+
+- Read the [conventions](docs/conventions.md), [workflow](docs/workflow.md) and [architecture](docs/architecture.md).
+- Check the [plan](docs/plan.md) for scope. Keep unrelated changes intact.
+- Add every new object to the [texture queue](docs/textures/pending.md) in its creation commit.
+- For objects, faces or lighting, read the [common instructions](docs/textures/common.md) before the specialist guide.
+- Follow the [release guide](docs/releases.md) when publishing.
