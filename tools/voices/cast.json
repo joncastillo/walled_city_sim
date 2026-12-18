@@ -23,5 +23,50 @@
       "en": "a calm thirteen year old girl speaks English with a light Hong Kong accent, soft, relaxed, low-key"
     },
     "design": 21
+  },
+  "clerk": {
+    "voice": "A brisk young man with a clear, light speaking voice",
+    "design": 18,
+    "sample": "\u4eca\u65e5\u5929\u6c23\u5e7e\u597d,\u6211\u55ba\u8216\u982d\u5ea6\u5750\u4e0b,\u98f2\u676f\u8336,\u6162\u6162\u8a08\u6578\u3002",
+    "style": {
+      "yue": "\u7528\u7ca4\u8bed\u8bf4\uff0c\u8bed\u6c14\u4eb2\u5207\u81ea\u7136",
+      "en": "speaks English with a light Hong Kong accent, warm and casual"
+    }
+  },
+  "porter": {
+    "voice": "A middle aged man with a deep, warm and slightly grainy voice",
+    "design": 19,
+    "sample": "\u4eca\u65e5\u5929\u6c23\u5e7e\u597d,\u6211\u55ba\u8216\u982d\u5ea6\u5750\u4e0b,\u98f2\u676f\u8336,\u6162\u6162\u8a08\u6578\u3002",
+    "style": {
+      "yue": "\u7528\u7ca4\u8bed\u8bf4\uff0c\u8bed\u6c14\u4eb2\u5207\u81ea\u7136",
+      "en": "speaks English with a light Hong Kong accent, warm and casual"
+    }
+  },
+  "elder": {
+    "voice": "An elderly man, gently amused, soft gravelly voice",
+    "design": 20,
+    "sample": "\u4eca\u65e5\u5929\u6c23\u5e7e\u597d,\u6211\u55ba\u8216\u982d\u5ea6\u5750\u4e0b,\u98f2\u676f\u8336,\u6162\u6162\u8a08\u6578\u3002",
+    "style": {
+      "yue": "\u7528\u7ca4\u8bed\u8bf4\uff0c\u8bed\u6c14\u4eb2\u5207\u81ea\u7136",
+      "en": "speaks English with a light Hong Kong accent, warm and casual"
+    }
+  },
+  "customer": {
+    "voice": "A chatty woman in her forties, lively and amused",
+    "design": 21,
+    "sample": "\u4eca\u65e5\u5929\u6c23\u5e7e\u597d,\u6211\u55ba\u8216\u982d\u5ea6\u5750\u4e0b,\u98f2\u676f\u8336,\u6162\u6162\u8a08\u6578\u3002",
+    "style": {
+      "yue": "\u7528\u7ca4\u8bed\u8bf4\uff0c\u8bed\u6c14\u4eb2\u5207\u81ea\u7136",
+      "en": "speaks English with a light Hong Kong accent, warm and casual"
+    }
+  },
+  "mum": {
+    "voice": "A woman in her thirties with a quiet, warm, patient voice",
+    "design": 22,
+    "sample": "\u4eca\u65e5\u5929\u6c23\u5e7e\u597d,\u6211\u55ba\u8216\u982d\u5ea6\u5750\u4e0b,\u98f2\u676f\u8336,\u6162\u6162\u8a08\u6578\u3002",
+    "style": {
+      "yue": "\u7528\u7ca4\u8bed\u8bf4\uff0c\u8bed\u6c14\u4eb2\u5207\u81ea\u7136",
+      "en": "speaks English with a light Hong Kong accent, warm and casual"
+    }
   }
 }

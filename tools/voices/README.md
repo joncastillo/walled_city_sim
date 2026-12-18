@@ -7,7 +7,7 @@ Use [Fish Audio](https://fish.audio) for new takes. Set APIKEY_FISH_AUDIO in the
 3. Listen to each MP3 before copying it into the story's voices/ folder. To retake unchanged words, remove the cached work MP3. Changes to text or expression trigger a new take.
 4. For spoken dialogue run `python tools/voices/record.py <story-folder> <work-folder>` to rebuild mouth timings. Install the dependencies listed in record.py. Inner thoughts need no lip timing.
 
-Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthesize missing English or Cantonese clips. Missing Tagalog clips stop the script. Check pronunciation with fluent speakers.
+Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthesize missing English or Cantonese clips. Missing Tagalog clips stop the script by default. Use `--local-tagalog` for a local VoxCPM2 take. Limit a run with `--languages en yue` or `--languages tl`. The tool keeps timings for other languages. Check pronunciation with fluent speakers.
 
 | Character | Voice ID |
 | --- | --- |
