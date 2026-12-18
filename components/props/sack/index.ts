@@ -1,10 +1,14 @@
 import * as T from 'three'
 import { paint, random, wire } from '../../../engine/objects'
+import { pbrFinish } from '../../../materials/pbr/maps'
 import type { XYZ } from '../../../engine/objects'
 
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+
+// Jute cloth. The weave tile is 0.25 m, so UVs are scaled by the sack's size in metres.
 export function sack(parent: T.Group, position: XYZ, size: XYZ, tilt: XYZ, seed: number) {
   const r = random(seed)
-  const cloth = paint(['#b6a585', '#c4bca4', '#a89872'][seed % 3])
+  const cloth = pbrFinish(maps, 'prop-jute-sack', { color: ['#ffffff', '#f0ebdd', '#e0d2b0'][seed % 3], key: String(seed % 3), envMapIntensity: .15 })
   const bundle = new T.Group()
   bundle.position.set(...position)
   bundle.rotation.set(...tilt)
@@ -26,6 +30,11 @@ export function sack(parent: T.Group, position: XYZ, size: XYZ, tilt: XYZ, seed:
     points.setXYZ(i, x * width + height * 0.1, height, z * width)
   }
   geometry.computeVertexNormals()
+  const uv = geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) {
+    const around = Math.atan2(points.getZ(i), points.getX(i)) * size[0] / .25
+    uv.setXY(i, around, points.getY(i) * size[1] / .25)
+  }
   bundle.add(new T.Mesh(geometry, cloth))
   const neck = new T.Mesh(new T.CylinderGeometry(0.19, 0.105, 0.17, 9), cloth)
   neck.position.set(0.09, 0.89, 0)

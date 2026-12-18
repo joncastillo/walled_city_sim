@@ -35,6 +35,64 @@
       "art": "components/retail/goods/art (fictional Krea pictures, kept)",
       "label": "768x320 px wraps 0.41 m x 0.17 m once, seam at back",
       "tool": "tools/materials/food_can.py"
+    },
+    "plastic-chair": {
+      "object": "components/household/plastic-chair",
+      "maps": "textures/prop-plastic-chair-*",
+      "scan": null,
+      "estimated": "orange-peel mould texture, hairline scratches, scuffs; one shared 0.3 m tile tinted per chair",
+      "tool": "tools/materials/plastic_chair.py"
+    },
+    "flour-bag": {
+      "object": "components/props/flour-bag",
+      "maps": "textures/prop-flour-bag-*",
+      "scan": null,
+      "estimated": "kraft fibre, creases, crumpling, flour dust; 0.9 m tile",
+      "tool": "tools/materials/shop_props.py"
+    },
+    "jute-sack": {
+      "object": "components/props/sack",
+      "maps": "textures/prop-jute-sack-*",
+      "scan": null,
+      "estimated": "plain weave from thread cross-sections, slubs, uneven thread tone; 0.25 m tile",
+      "tool": "tools/materials/shop_props.py"
+    },
+    "flour-floor": {
+      "object": "factory floor (components/props/flour-bag flourFloor)",
+      "maps": "components/props/flour-bag/textures/prop-flour-floor-*",
+      "scan": {
+        "name": "Concrete Floor Worn 001",
+        "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+        "licence": "CC0",
+        "scale": "3 m"
+      },
+      "fromScan": "colour, normal, roughness (1k)",
+      "estimated": "flour drifts, cleared streaks; dust softens scan slope and raises roughness"
+    },
+    "ice-chest": {
+      "object": "world/kowloon/kwong-ming/workshop/keeper-wall.ts chest",
+      "code": "materials/shop-metal.ts tealPaint",
+      "scan": {
+        "name": "Green Metal Rust",
+        "url": "https://polyhaven.com/a/green_metal_rust",
+        "licence": "CC0",
+        "authors": "Rob Tuytel",
+        "scale": "1 m"
+      },
+      "estimated": "none; flatter than the old painted mottling"
+    },
+    "gates": {
+      "object": "noodle-front gate and barred door sheets",
+      "code": "materials/shop-metal.ts gatePaint",
+      "scan": {
+        "name": "Rusty Metal 02",
+        "url": "https://polyhaven.com/a/rusty_metal_02",
+        "licence": "CC0",
+        "authors": "Rob Tuytel",
+        "scale": "1 m"
+      },
+      "estimated": "red-brown paint tint over the grey scan",
+      "status": "implemented, not framed in game"
     }
   }
 }

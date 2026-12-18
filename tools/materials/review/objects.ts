@@ -13,7 +13,49 @@ const baseline = (path: string) => import(/* @vite-ignore */ '/.local/baseline/'
 
 const row = [[0, 1, .134], [1, 2, .17], [2, 3, .21], [3, 1, .15], [4, 2, .25], [5, 3, .19]] as const
 
+const props = {
+  walk: { eye: [.6, .7, 1.5] as [number, number, number], at: [.5, .2, 0] as [number, number, number] },
+  close: { eye: [.4, .4, .7] as [number, number, number], at: [.4, .15, 0] as [number, number, number] },
+  top: { eye: [.5, 1.1, .6] as [number, number, number], at: [.5, .1, 0] as [number, number, number] },
+  angle: { eye: [1.3, .5, .9] as [number, number, number], at: [.4, .15, 0] as [number, number, number] },
+}
+
 export const entries: Record<string, Entry> = {
+  'flour-bag': {
+    async build(original) {
+      const { flourStack } = original ? await baseline('components/props/flour-bag/index.ts') : await import('../../../components/props/flour-bag')
+      if (original) await (await baseline('materials/painted.ts')).loadPainted()
+      const g = new T.Group()
+      for (const i of [0, 1]) { const s = flourStack(4, i + 2); s.position.set(.35 + i * .75, 0, 0); g.add(s) }
+      return g
+    },
+    views: props,
+  },
+  'jute-sack': {
+    async build(original) {
+      const { sack } = original ? await baseline('components/props/sack/index.ts') : await import('../../../components/props/sack')
+      const g = new T.Group()
+      ;[[.216, .43, .237], [.26, .41, .26], [.2, .36, .2]].forEach((size, i) => sack(g, [.3 + i * .45, size[1] * .8, 0], size as [number, number, number], [.03, i * .6, .05], 7 + i))
+      return g
+    },
+    views: props,
+  },
+  'flour-floor': {
+    async build(original) {
+      const { box } = await import('../../../engine/objects')
+      const g = new T.Group()
+      if (original) {
+        const { painted, loadPainted } = await baseline('materials/painted.ts')
+        await loadPainted()
+        box(g, [1.5, -.05, 0], [3, .1, 2], painted('flourfloor', '#e6e0d2', 1.6))
+      } else {
+        const { flourFloor } = await import('../../../components/props/flour-bag')
+        box(g, [1.5, -.05, 0], [3, .1, 2], flourFloor())
+      }
+      return g
+    },
+    views: { walk: { eye: [1.5, 1.2, 2.5], at: [1.5, 0, 0] }, close: { eye: [1.2, .5, 1.0], at: [1.2, 0, 0] }, top: { eye: [1.5, 2.2, .6], at: [1.5, 0, 0] }, angle: { eye: [3.2, .6, 1.8], at: [1.5, 0, 0] } },
+  },
   'plastic-chair': {
     async build(original) {
       const { plasticChair } = original ? await baseline('components/household/plastic-chair/index.ts')

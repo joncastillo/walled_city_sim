@@ -2,13 +2,22 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { painted } from '../../../materials/painted'
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+
+// Poly Haven concrete scan under drifts of flour. The map spans 3 m, so boxes map it at true scale.
+export function flourFloor() {
+  const floor = pbrFinish(maps, 'prop-flour-floor', { envMapIntensity: .2 })
+  floor.userData.grain = 3
+  return floor
+}
 
 let print: T.Material | undefined
 
 // Full paper flour bags lying in a stack, sagging over each other. Origin at the base centre, ends face +Z.
 export function flourStack(levels: number, seed = 1, width = .56, depth = .34) {
-  const g = new T.Group(), r = random(seed * 73 + 9), paper = painted('papersack', '#e2d6c4', .9)
+  const g = new T.Group(), r = random(seed * 73 + 9), paper = pbrFinish(maps, 'prop-flour-bag', { color: '#f2ece0', envMapIntensity: .2 })
   print ??= new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(256, 64, c => {
     c.fillStyle = '#8c2a20d0'
     c.textAlign = 'center'

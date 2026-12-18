@@ -6,6 +6,8 @@ export const scanCatalog = {
   cracked_concrete_wall: { layout: 'split', spanM: null },
   dirty_tiles: { layout: 'split', spanM: 2.26 },
   painted_metal_shutter: { layout: 'split', spanM: 2 },
+  green_metal_rust: { layout: 'split', spanM: 1 },
+  rusty_metal_02: { layout: 'split', spanM: 1 },
   peeling_painted_wall: { layout: 'split', spanM: 1.8 },
   plastered_wall: { layout: 'flat', spanM: 2 },
   weathered_brown_planks: { layout: 'split', spanM: 1.8 },

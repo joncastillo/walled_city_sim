@@ -1,4 +1,4 @@
-"""Build runtime maps for one asset or all. Usage: python tools/materials/make.py plank-shelf [food-can]"""
+"""Build runtime maps for one asset or all. Usage: python tools/materials/make.py plank-shelf [food-can ...]"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -9,13 +9,16 @@ ROOT = pbr.ROOT
 
 def main(names):
     from importlib import import_module
-    recipes = {'plank-shelf': ('plank_shelf', ROOT / 'components/retail/plank-shelf/textures'),
-               'food-can': ('food_can', ROOT / 'components/retail/goods/textures'),
-               'plastic-chair': ('plastic_chair', ROOT / 'components/household/plastic-chair/textures')}
+    props = ROOT / 'components/props'
+    recipes = {'plank-shelf': ('plank_shelf', 'run', ROOT / 'components/retail/plank-shelf/textures'),
+               'food-can': ('food_can', 'run', ROOT / 'components/retail/goods/textures'),
+               'plastic-chair': ('plastic_chair', 'run', ROOT / 'components/household/plastic-chair/textures'),
+               'flour-bag': ('shop_props', 'flour_bag', props / 'flour-bag/textures'),
+               'flour-floor': ('shop_props', 'flour_floor', props / 'flour-bag/textures'),
+               'jute-sack': ('shop_props', 'jute_sack', props / 'sack/textures')}
     for name in names or recipes:
-        module, out = recipes[name]
-        sizes = import_module(module).run(out)
-        print(name, sizes)
+        module, fn, out = recipes[name]
+        print(name, getattr(import_module(module), fn)(out))
 
 
 if __name__ == '__main__':
