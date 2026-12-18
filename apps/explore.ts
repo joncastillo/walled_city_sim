@@ -7,7 +7,8 @@ import { stairTubes } from '../world/kowloon/kwong-ming/workshop/stair-tubes'
 import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
-import { loadPeople } from '../components/characters/people'
+import { loadCrowd, loadPeople } from '../components/characters/people'
+import { work } from '../components/characters/laborer'
 import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { dialogue } from '../game/dialogue'
 import { shopTalk } from '../game/stories/shop-talk'
@@ -58,6 +59,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(true), loadVermin()])
+  await loadCrowd()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
@@ -133,6 +135,7 @@ export async function explore(
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
+    work(time, dt, pos)
     mum.update(time, dt, pos, atHome(pos.x, pos.z, pos.y))
     scurry(time,dt,pos)
     blackout(time)

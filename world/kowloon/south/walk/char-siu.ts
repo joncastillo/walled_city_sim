@@ -6,15 +6,16 @@ import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { porkShop, street } from './plan'
+import { roastKitchen } from './char-siu-back'
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
 export function charSiu(g: T.Group, scene: T.Scene) {
-  const { x, west, east } = porkShop, face = street.south, back = face + 3.8, r = random(77)
+  const { x, west, east } = porkShop, face = street.south, deep = 3.5, back = face + 3.8 + deep, r = random(77)
   const wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
-  box(g, [x, -.042, face + 1.9], [2.89, .084, 3.8], painted('redtile', '#9a8a84', 1.2))
+  box(g, [x, -.042, face + 1.9 + deep / 2], [2.89, .084, 3.8 + deep], painted('redtile', '#9a8a84', 1.2))
   box(g, [x, 1.25, back + .05], [east - west, 2.5, .1], wall)
-  for (const s of [-1, 1]) box(g, [x + s * 1.525, 1.25, face + 2.015], [.16, 2.5, 3.57], wall)
-  box(g, [x, 2.56, face + 2.015], [3.21, .12, 3.57], wall)
+  for (const s of [-1, 1]) box(g, [x + s * 1.525, 1.25, face + 2.015 + deep / 2], [.16, 2.5, 3.57 + deep], wall)
+  box(g, [x, 2.56, face + 2.015 + deep / 2], [3.21, .12, 3.57 + deep], wall)
   for (const [a, b] of [[west, x - 1.365], [x + 1.365, east]]) box(g, [(a + b) / 2, 1.25, face + .115], [b - a, 2.5, .23], wall)
   box(g, [x, 2.8, face + .115], [east - west, .6, .23], wall)
   const sign = enamel('\u{91d1}\u{8a18}\u{71d2}\u{5473}', 1.9, .46, '#e8d9b0', '#9c1f17', 0, 'KAM KEE ROAST PORK')
@@ -34,17 +35,17 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   box(g, [x - .1, 1.05, back - .012], [1.04, 2.02, .03], aged('#77807c'))
   for (const s of [-.53, .53]) box(g, [x - .1 + s * .98, 1.05, back - .034], [.05, 2.06, .025], iron)
   box(g, [x + .3, 1.06, back - .045], [.05, .2, .04], iron)
-  rod(g, [x - .8, 2.2, face + 3.3], [x + .7, 2.2, face + 3.3], .022, steel, 8)
+  rod(g, [x - .8, 2.2, back - 0.5], [x + .7, 2.2, back - 0.5], .022, steel, 8)
   for (const [dx, size] of [[-.06, 1], [.1, .95]]) {
     const pig = carcass('hanging')
-    pig.position.set(x + dx, 2.08, face + 3.3)
+    pig.position.set(x + dx, 2.08, back - 0.5)
     pig.rotation.y = Math.PI + (r() - .5) * .5
     pig.scale.setScalar(size)
     g.add(pig)
-    wire(g, [[x + dx, 2.2, face + 3.3], [x + dx, 2.07, face + 3.3]], .006, dark)
+    wire(g, [[x + dx, 2.2, back - 0.5], [x + dx, 2.07, back - 0.5]], .006, dark)
   }
   // Drum roasting oven with its lid and pipe.
-  const oven: [number, number] = [x + 1.05, face + 3.2]
+  const oven: [number, number] = [x + 1.05, back - 0.6]
   rod(g, [oven[0], 0, oven[1]], [oven[0], 1.15, oven[1]], .34, aged('#6d685a'), 28)
   for (const y of [.1, .6, 1.12]) rod(g, [oven[0], y, oven[1]], [oven[0], y + .03, oven[1]], .352, iron, 28)
   rod(g, [oven[0], 1.15, oven[1]], [oven[0], 1.2, oven[1]], .3, iron, 28)
@@ -64,10 +65,10 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   basin(x - 1.05, 0, face + 2.7, .27, '#c4561f')
   basin(x - 1.05, .1, face + 2.7, .29, '#3f6b4c')
   basin(x + 1.17, 0, face + .6, .19, '#a8281c')
-  rod(g, [x - 1.14, 0, face + 3.4], [x - 1.14, .86, face + 3.4], .24, '#2f4f78', 24)
-  rod(g, [x - .62, 0, face + 3.56], [x - .62, .62, face + 3.56], .13, '#8e9690', 20)
-  rod(g, [x - .62, .62, face + 3.56], [x - .62, .72, face + 3.56], .05, iron, 12)
-  wire(g, [[x - .62, .72, face + 3.56], [x, .5, face + 3.62], [x + .7, .12, face + 3.45], [oven[0] - .3, .14, oven[1]]], .012, '#7c3524')
+  rod(g, [x - 1.14, 0, back - 0.4], [x - 1.14, .86, back - 0.4], .24, '#2f4f78', 24)
+  rod(g, [x - .62, 0, back - 0.24], [x - .62, .62, back - 0.24], .13, '#8e9690', 20)
+  rod(g, [x - .62, .62, back - 0.24], [x - .62, .72, back - 0.24], .05, iron, 12)
+  wire(g, [[x - .62, .72, back - 0.24], [x, .5, back - 0.18], [x + .7, .12, back - 0.35], [oven[0] - .3, .14, oven[1]]], .012, '#7c3524')
   const block: [number, number] = [x + 1.1, face + 1.45]
   rod(g, [block[0], 0, block[1]], [block[0], .62, block[1]], .2, reclaimed(1), 22)
   rod(g, [block[0], .62, block[1]], [block[0], .63, block[1]], .202, '#8a6a48', 22)
@@ -82,4 +83,5 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
   box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', 1.2))
   light(scene, [x, 2.05, face + 1.9], '#ffb98a', 2.2, 3.4)
+  roastKitchen(g, scene, x, face, back)
 }

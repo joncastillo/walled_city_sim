@@ -2,7 +2,7 @@ import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { firstY,homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
 import { laneStart } from './kwong-ming/workshop/map'
-import { shop, street } from './south/walk/plan'
+import { bikeShop, passage, shop, street } from './south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
@@ -43,6 +43,8 @@ export const starts = {
   barber: { x: -.19, z: 2.23, yaw: 1.4, pitch: -.1 },
   roadEdge: { x: gate.x + 16.6, z: gate.z - 1.35, yaw: -2.39, pitch: -.68 },
   roadUp: { x: gate.x - .23, z: gate.z - 2.55, yaw: Math.PI, pitch: -1.08 },
+  cycles: { x: bikeShop.x + .3, z: passage.north - .4, yaw: 0, pitch: .32 },
+  mechanic: { x: bikeShop.x + 1.1, z: passage.north - 1.4, yaw: .9, pitch: .1 },
   bicycles: { x: 7.7, z: laneStart + .45, yaw: .9, pitch: .08 },
   roast: { x: 12.3, z: 9.6, yaw: Math.PI, pitch: .12 },
   butcher: { x: 12.3, z: 12.45, yaw: Math.PI, pitch: .34 },
