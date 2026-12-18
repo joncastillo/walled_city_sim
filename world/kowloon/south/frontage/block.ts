@@ -2,6 +2,7 @@ import * as T from 'three'
 import { balcony, type Household } from '../../../../components/architecture/balcony'
 import { box, random, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { painted } from '../../../../materials/painted'
 import { shanty, waterTank } from '../../../../components/architecture/rooftop'
 
 const edits: Record<string, Partial<Household>> = {
@@ -17,10 +18,11 @@ const edits: Record<string, Partial<Household>> = {
 }
 
 export function block() {
-  const r = random(321)
+  const r = random(321), scrap = random(907)
+  const sheets = painted('patchwork', '#d6cfc4', 1.6)
   const facade = new T.Group()
-  const cement = wallFinish('cement', 61, '#8a867d', 1)
-  const finishes = ['#a5987f','#848881','#b5aa91','#79796c','#a59585']
+  const cement = wallFinish('bare', 61, undefined, 1)
+  const finishes = ['#8c8576','#77776f','#968d7b','#6b6a62','#857a6c']
     .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
   for (let col = 0; col < 7; col++) {
     const height = [9, 11, 12, 10, 13, 13, 10][col],
@@ -43,6 +45,11 @@ export function block() {
       const patched = floor >= height - 2 && r() < .75
       if (patched || r()<.28) {
         box(bay,[0,1.45,-.15],[3.4,2.9,.3],patched ? cement : finish)
+        if (patched && scrap() < .6) {
+          // Sheets of plywood, tin and cardboard nailed over a repair, as on the top storeys in the photograph.
+          const sw = .9 + scrap() * 1.2, sh = .8 + scrap() * 1.1, sx = scrap() * 1.2 - .6
+          box(bay, [sx, 2.1 + scrap() * .5, .045], [sw, sh, .035], sheets)
+        }
         const w = 1.24+r()*.94, dx = r()*.45-.22
         box(bay,[dx,1.61,.032],[w,1.37,.085],'#202322')
         for (let j=0;j<3;j++) {

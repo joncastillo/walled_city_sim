@@ -41,7 +41,7 @@ function laundry(g: T.Group, r: () => number, x: number, y: number, z: number, s
 // One bay is 3.4 m wide. The slab faces local +Z.
 export function balcony(g: T.Group, h: Household, finish: T.Material) {
   const r = random(h.seed),
-    metal = aged(r() > 0.45 ? '#37695d' : '#64594d')
+    metal = aged(['#5b3b2c', '#3f3b36', '#6a4a35', '#4a4f44', '#57483c'][Math.floor(r() * 5)])
   const d = h.extension
   box(g, [0, 1.45, -0.16], [3.4, 2.9, 0.32], finish)
   box(g, [0, 1.54, 0.02], [2.83, 2.07, 0.08], '#1d211e')
