@@ -143,6 +143,19 @@
       "scan": null,
       "estimated": "roughness from material rules and procedural fields (never from colour); fine relief added to the art-derived normals; Krea colour unchanged",
       "tool": "tools/materials/painted_upgrade.py"
+    },
+    "butcher-floor": {
+      "object": "Kam Kee roast pork floor (world/kowloon/south/walk/char-siu.ts)",
+      "maps": "components/props/pork/textures/prop-butcher-floor-*",
+      "scan": {
+        "name": "Concrete Floor Worn 001",
+        "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+        "licence": "CC0",
+        "scale": "3 m"
+      },
+      "fromScan": "colour, normal, roughness (1k)",
+      "estimated": "standing water pools (low roughness, flattened normal), blood and grease stains, soot; reference public/references/char-siu-carcasses.jpg and barbecue-meat-factory.jpg",
+      "tool": "tools/materials/wet_floor.py"
     }
   }
 }

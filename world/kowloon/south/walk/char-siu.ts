@@ -4,15 +4,18 @@ import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
 import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
+import { pbrFinish } from '../../../../materials/pbr/maps'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { porkShop, street } from './plan'
 import { roastKitchen } from './char-siu-back'
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
 export function charSiu(g: T.Group, scene: T.Scene) {
+  const maps = import.meta.glob<string>('../../../../components/props/pork/textures/*.webp', { eager: true, query: '?url', import: 'default' })
   const { x, west, east } = porkShop, face = street.south, deep = 3.5, back = face + 3.8 + deep, r = random(77)
-  const wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
-  box(g, [x, -.042, face + 1.9 + deep / 2], [2.89, .084, 3.8 + deep], painted('redtile', '#9a8a84', 1.2))
+  const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
+  floor.userData.grain = 3
+  box(g, [x, -.042, face + 1.9 + deep / 2], [2.89, .084, 3.8 + deep], floor)
   box(g, [x, 1.25, back + .05], [east - west, 2.5, .1], wall)
   for (const s of [-1, 1]) box(g, [x + s * 1.525, 1.25, face + 2.015 + deep / 2], [.16, 2.5, 3.57 + deep], wall)
   box(g, [x, 2.56, face + 2.015 + deep / 2], [3.21, .12, 3.57 + deep], wall)

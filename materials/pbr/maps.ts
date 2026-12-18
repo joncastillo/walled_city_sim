@@ -24,6 +24,9 @@ function bakedTexture(files: MapFiles, name: string, srgb: boolean) {
   return map
 }
 
+// One shared map by name, for materials that mix baked maps with their own.
+export const bakedMap = bakedTexture
+
 export type PbrOptions = Omit<T.MeshStandardMaterialParameters, 'map' | 'normalMap' | 'roughnessMap'> & {
   normal?: number
   key?: string
