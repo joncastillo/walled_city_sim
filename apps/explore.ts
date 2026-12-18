@@ -90,20 +90,19 @@ export async function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
-  const { update: attend, keeper, barber } = staff(scene,shade)
+  const { update: attend, keeper, barber, client } = staff(scene,shade)
   const mum = readingMum(scene)
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
-  const goal = story ? errand(scene, camera, girl.model) : null
+  const goal = story ? errand(scene, camera, girl.person, keeper.model) : null
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
-  }, (story ? warnings : shopTalk).filter(s => s.with !== 'barber' || barber).map(s =>
-    s.with === 'keeper' && goal ? { ...s, onComplete: goal.collectSauce } : s
-  ))
+    ...(client && { customer: client }),
+  }, (goal ? warnings(goal) : shopTalk).filter(s => s.with !== 'barber' || barber), () => !!goal?.busy)
   const broadcast = goal && channelZero(scene, camera, girl.model, start === startAt(null), goal.conclude)
   objectTap(canvas, camera, ray => {
     if (!toggle.hidden && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
@@ -155,6 +154,7 @@ export async function explore(
       return
     }
     const { direction, yaw, pitch, running } = input(dt)
+    if (goal?.busy) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const other = talk.facing(facing)
     if (other && !walking) {

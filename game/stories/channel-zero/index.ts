@@ -16,10 +16,35 @@ const tracks = scenes.map(scene => ({
     ...line, voice: { en: voice(scene.with+'-'+i+'-en'), yue: voice(scene.with+'-'+i+'-yue') },
   })),
 }))
-export const warnings: Scene[] = tracks.filter(s => s.name).map(s => ({
-  ...s, name: s.name!, room: s.with === 'barber' ? 'Barber shop' : 'Provisions shop',
-}))
-
+export function warnings(progress: {
+  readonly hasSauce: boolean
+  readonly hasNoodles: boolean
+  readonly heardSignal: boolean
+  collectSauce(): void
+}): Scene[] {
+  const lines = (id:string) => tracks.find(s => s.with === id)!.lines
+  const salon = [...lines('barber'), ...lines('customer')]
+  let metMother = false
+  return [
+    {
+      with: 'barber', room: 'Barber shop', name: 'the barber and customer',
+      get lines() {
+        if (!metMother) return salon
+        return lines(progress.heardSignal ? 'return' : 'waiting')
+      },
+      onComplete() { metMother = true },
+    },
+    {
+      with: 'keeper', room: 'Provisions shop', name: 'Uncle Keung',
+      get lines() {
+        if (!progress.hasSauce) return lines('keeper')
+        if (progress.heardSignal) return lines('after')
+        return lines(progress.hasNoodles ? 'ready' : 'sauce')
+      },
+      onComplete() { if (!progress.hasSauce) progress.collectSauce() },
+    },
+  ]
+}
 export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Object3D, arrival:boolean, conclude: () => void) {
   const tv = receiver(scene)
   const control = document.querySelector<HTMLSelectElement>('#tongue')!

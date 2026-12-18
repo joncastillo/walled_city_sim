@@ -1,11 +1,16 @@
 import * as T from 'three'
+import type { Person } from '../../../components/characters/people'
+import { shopping, pickupTime } from './shopping'
 import { supper } from './supper'
 import { fetchVoice, silence, speak } from '../../../engine/voice'
 import scenes from './lines.json'
 import english from './voices/thought-0-en.mp3'
 import cantonese from './voices/thought-0-yue.mp3'
 
-export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Object3D) {
+export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Person, keeper: T.Object3D) {
+  const mei = player.model
+  const shop = shopping(scene,player,keeper)
+  const initial = new T.Vector3()
   const meal = supper(scene)
   const tray = scene.getObjectByName('birthday-tray')!
   const centre = tray.getWorldPosition(new T.Vector3())
@@ -78,7 +83,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       return
     }
     picked.push(nest)
-    lift = .55
+    initial.copy(nest.position)
+    lift = pickupTime
     guide()
   }
   function act() {
@@ -89,9 +95,10 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     }
     if (nearTray) inspect = !inspect
     else if (nearTable && !served) {
+      shop.putDown(meal.centre)
       meal.cook(picked)
       served = true
-      focus = 1.6
+      focus = 3.05
     } else if (nearTable) {
       meal.share()
       done = true
@@ -114,17 +121,22 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
   }
   return {
     conclude() { concluded = true; guide() },
+    get hasSauce() { return sauce },
+    get hasNoodles() { return noodles },
+    get heardSignal() { return concluded },
+    get busy() { return shop.busy || lift > 0 || focus > 0 },
     get finished() { return done && focus === 0 },
     remember,
     pick,
     collectSauce() {
       if (sauce) return
       sauce = true
-      meal.collect()
+      shop.collect()
       guide()
     },
     update(dt: number, atHome: boolean, speaking: boolean) {
       meal.update(dt)
+      shop.update(dt,camera)
       if (atHome && !remembered) remember()
       if (remaining > 0) {
         remaining = Math.max(0, remaining - dt)
@@ -138,8 +150,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       if (lift > 0) {
         lift = Math.max(0, lift - dt)
         const nest = picked[picked.length - 1]
-        nest.position.y = (.55 - lift) * .33
-        nest.scale.setScalar(T.MathUtils.smoothstep(lift, 0, .32))
+        shop.pickup(nest,initial,lift)
         if (!lift) {
           nest.visible = false
           noodles = picked.length === 2

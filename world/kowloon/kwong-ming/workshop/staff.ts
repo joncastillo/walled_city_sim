@@ -43,5 +43,5 @@ export function staff(scene:T.Scene,shade:T.Texture){
       if(person.model.visible)person.update(time+i*2.45,dt,pos)
     }
   }
-  return {update,keeper:cast[0],barber:cast[1] as typeof cast[0]|undefined}
+  return {update,client,keeper:cast[0],barber:cast[1] as typeof cast[0]|undefined}
 }
