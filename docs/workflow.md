@@ -1,5 +1,7 @@
 # Iterations
 
+Create reusable objects in `components/<category>/<slug>/` and place instances in the appropriate `world/kowloon/` module. Add every new object to the [texture queue](textures/pending.md) in the same commit, even when the first material is a placeholder. Follow the [shared refinement instructions](textures/common.md).
+
 - Record visual milestones with npm run capture. Keep useful comparisons under docs/progress.
 - Run npm run usage at milestones and before finishing. Check the weekly meter before starting more work. See [usage](usage.md).
 

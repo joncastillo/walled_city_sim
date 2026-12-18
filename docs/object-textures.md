@@ -1,53 +1,11 @@
-# Object textures
+# Texture and lighting work
 
-Goal: ultra realistic textures for every object, painted from real photographs. Lower quality versions for phones are made later from the finished ones. Never use AI generated historical photographs as references.
+Read [common instructions](textures/common.md) first. Run one of these prompts from the repository root.
 
-## Files
+- "Run docs/textures/common.md until the pending queue is empty."
+- "Run docs/textures/objects.md for bare cement."
+- "Run docs/textures/faces.md for Mei."
+- "Run docs/textures/lighting.md for the hairdresser."
+- "Run docs/textures/review.md on the supplied blind packet."
 
-- `docs/textures/pending.csv`: objects still to refine, in priority order. Columns: `id,object,kind,files,reference,notes`.
-- `docs/textures/done.csv`: finished objects. Columns: `id,object,kind,final_score,passes,date,notes`.
-- Keep both files as plain CSV, one object per line, no quotes unless a field has a comma, ASCII only.
-
-## Where textures live
-
-- `materials/painted/painted-<name>-color.webp` and `-normal.webp`: tiling surfaces (1024).
-- `materials/street/`: road and pavement, with `-phone` copies (512).
-- `materials/facades/`, `materials/liveries/`: tenement and vehicle paintings.
-- `components/characters/people/*-skin.webp`: character heads.
-- `surfaces/`: CC0 scans used by `materials/scans.ts`.
-- `.local/` (git ignored): work folders, candidates and reference crops.
-
-Phone sizes: run `python tools/textures/make-lods.py` after a batch. It makes `-mid` (1024) and `-phone` (512) copies of every master, renormalising normal maps. Keep masters large. Today the painted textures are shrunk in the browser on touch devices; moving them to the `-phone` files is a later step.
-
-## Loop
-
-1. Take the first line of `pending.csv`.
-2. Find or confirm a real photograph of that material or object (see `public/references`, `.local/reference`). Crop a small area of the material to use as the reference.
-3. Make the texture. Start from the photo crop (resized to 1024) as the Krea input with `tools/textures/paint.py` (strength 0.5 to 0.7). Inside the walled city add heavy age and wear. Outside it keep things newer and cleaner. Make it seamless and add a normal map.
-4. Score it: `python tools/textures/score.py <texture> <photo crop> --seamless`.
-5. Look at it in the game too, from the camera a player would use. The score only counts if it also looks right there. Compare against the photo.
-6. Under 90: change the prompt, strength or seed, then go back to step 3. Keep the best version. Stop at 90 or more.
-7. Install the texture, commit, then move the line from `pending.csv` to `done.csv` with the final score and number of passes.
-8. Take the next line.
-
-## Score (0 to 100, pass at 90, the quality of the Sutro Baths sample)
-
-The script measures seven things against the photo crop: fine detail, large patches, tonal range, brightness, colour variety, colour cast and no visible repeat. Tiling textures also get a seamless edge check. Each is 0 to 100 and the total is a weighted mean. The weights are in `score.py`.
-
-The game view must also show: believable scale, no stretched or blurry texels at normal distance, wear in the right places (edges, seams, below sills and pipes), and no look of a flat colour or a cartoon. If the view fails, the object fails whatever the number says.
-
-Textures are made at 1024 and up. Keep a 2048 master if the object is seen close up.
-
-## Plain materials: start from a scan
-
-For plain materials (asphalt, concrete, plaster, tile) first try a free CC0 photographic scan from Poly Haven (api.polyhaven.com/files/<name>) or ambientCG. Use it as the reference and as the base. Krea tends to lose the real look, so use it only where the result scores higher, and for things that are specific to the place (facades, shopfronts, signs, clothing). Credit the scan in materials/CREDITS.md. Asphalt passed this way.
-
-## Limits of the score
-
-The score compares against one photo crop, so it is only as good as that crop. Use a crop at least 600 pixels wide, sharp, and of the same material. A small or blurry crop made the first asphalt pass rate pale concrete above good asphalt. If the crop is weak, say so in the log, rely on the side by side look, and keep the object in the pending list until a better photo is found. Never mark an object done below 90.
-
-## Lighting
-
-Lighting uses the same idea. `tools/lighting/run.mjs` takes four street screenshots for each candidate set of values in `engine/lighting/look.ts`. `tools/lighting/grade.py` scores them against photographic bands (brightness, crushed blacks, clipped whites, colour, hot spots). Pass is 90. Look at the pictures as well as the numbers.
-
-Street lighting passed with a score of 96.0 on 18 December 2026.
+The [pending queue](textures/pending.md) owns assignments. The [completed record](textures/done.md) holds final scores and comments. Old CSV scores are historical diagnostics. Use [texture quality](texture-quality.md) for device tiers.

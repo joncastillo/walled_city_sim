@@ -1,5 +1,7 @@
 # Architecture
 
+Create reusable objects in `components/<category>/<slug>/` and place instances in the appropriate `world/kowloon/` module. Add every new object to the [texture queue](textures/pending.md) in the same commit, even when the first material is a placeholder. Follow the [shared refinement instructions](textures/common.md).
+
 - Use TypeScript, Three.js and Vite. See [texture quality](texture-quality.md) for the Python and Pillow build dependency. Run npm run dev for previews and npm run build for type checking and bundling. Blender and GLB assets are optional.
 - apps/ wires scenes together. engine/ holds shared runtime helpers. materials/ owns surface effects.
 - components/<category>/<name>/ owns one reusable object, defaults and behaviour. Provide a small public entry and standalone preview. Document inputs, units and preview command nearby.

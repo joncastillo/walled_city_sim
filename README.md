@@ -1,5 +1,7 @@
 # Kowloon Walled City
 
+Create reusable objects in `components/<category>/<slug>/` and place instances in the appropriate `world/kowloon/` module. Add every new object to the [texture queue](docs/textures/pending.md) in the same commit, even when the first material is a placeholder. Follow the [shared refinement instructions](docs/textures/common.md).
+
 [Explore Kowloon](https://kowloon.joncastillo.dev/) | [Development log](https://kowloon.joncastillo.dev/progress/)
 
 A third-person browser study of a fictional girl growing up in Kowloon.
@@ -29,3 +31,7 @@ Append a query to the local URL.
 | ?preview=sign | Enamel sign |
 
 The [alley](world/kowloon/kwong-ming/workshop/README.md) uses two approximate map junctions. The [facade](world/kowloon/south/frontage/README.md) is an unplaced study. The game is not a measured reconstruction. See [project guides](AGENTS.md) before contributing.
+
+## Lighting builds
+
+Run npm run build. The [per-scene lighting step](engine/lighting/README.md) reuses current lightmaps and regenerates stale ones before texture tiers are packed. Players need no Blender installation.

@@ -1,0 +1,43 @@
+# Pending visual work
+
+Add each new object here in its creation commit. Follow [common instructions](common.md). IDs stay stable. The coordinator records claims in the last column. Source paths are leads to verify. Legacy scores need independent review.
+
+| ID | Object | Guide | Component or source | Placement or next action | Owner and attempt |
+| --- | --- | --- | --- | --- | --- |
+| 3 | Bare cement top storeys | objects | `world/kowloon/south/frontage/block.ts` | East skyline upper bays. Vary repeated runoff and localize repairs. Verify the correct building. | Open |
+| 1 | Asphalt road | objects | `materials/street/asphalt` | Recheck the installed finish against independent evidence. | Open |
+| 2 | Paving slabs | objects | `materials/street/paving` | Recheck the installed finish against independent evidence. | Open |
+| 8 | Stair plaster | objects | `materials/painted/painted-stairplaster` | Recheck the installed finish against independent evidence. | Open |
+| 9 | Lane floor | objects | `materials/painted/painted-lanefloor` | Recheck the installed finish against independent evidence. | Open |
+| 10 | Hollow block walls | objects | `materials/painted/painted-hollowblock` | Recheck the installed finish against independent evidence. | Open |
+| 4 | Scrap patchwork | objects | `materials/painted/painted-patchwork-*` | painted from photo crop; not scored yet | Open |
+| 5 | Tenement facades (walled city blocks) | objects | `world/kowloon/south/frontage/block.ts` | remove pastel pink and teal; grey and rust with caged balconies | Open |
+| 6 | Exterior concrete wall (cracked) | objects | `materials/wall-finish.ts exterior` | replace scan with painted version | Open |
+| 7 | Plaster and oil paint halls | objects | `materials/painted/painted-oldhall-* painted-plaster-*` | heavy wear inside the walled city | Open |
+| 11 | Red tile and teal tile | objects | `materials/painted/painted-redtile-* painted-teal-*` | Locate instance and confirm scale. | Open |
+| 12 | Iron and gates | objects | `materials/painted/painted-iron-* painted-gate-*` | rust and peeling paint | Open |
+| 13 | Roof surface | objects | `materials/painted/painted-roof-*` | tin and tar felt | Open |
+| 14 | Pork flesh and pig skin | objects | `materials/painted/painted-porkflesh-* painted-pigskin-*` | match the carcass photograph | Open |
+| 15 | Sacking carton film wrap paper sack | objects | `materials/painted/painted-sacking-* carton filmwrap papersack` | Locate instance and confirm scale. | Open |
+| 16 | Rubbish and litter | objects | `materials/painted/painted-litter-*` | Locate instance and confirm scale. | Open |
+| 17 | Flour floor and grimy cream | objects | `materials/painted/painted-flourfloor-* grimycream` | Locate instance and confirm scale. | Open |
+| 18 | Taxi and private cars | objects | `materials/liveries` | outside walls so newer; 5 views each | Open |
+| 19 | Double decker bus | objects | `materials/liveries` | outside walls so newer | Open |
+| 20 | Face Uncle Keung | faces | `components/characters/people/keeper-skin.webp` | reference quality for other faces | Open |
+| 21 | Face customer | faces | `components/characters/people/customer-skin.webp` | grey hair cap; below Keung | Open |
+| 22 | Face barber | faces | `components/characters/people/barber-skin.webp` | below Keung | Open |
+| 23-mum | Mum face | faces | `components/characters/people/mum-skin.webp` | Home and conversation | Open |
+| 23-mei | Mei face | faces | `components/characters/people/mei-skin.webp` | Home and conversation | Open |
+| 24-porter | Porter face | faces | `components/characters/people/porter-skin.webp` | Verify placement before acceptance. | Open |
+| 24-clerk | Clerk face | faces | `components/characters/people/clerk-skin.webp` | Verify placement before acceptance. | Open |
+| 24-elder | Elder face | faces | `components/characters/people/elder-skin.webp` | Verify placement before acceptance. | Open |
+| 25 | Eyes | faces | `components/characters/people/eye.webp` | dull and glassy | Open |
+| 26 | Cycle shop gates and tools | objects | `components/architecture/flower-gate components/props/cycle-shop` | canvas drawn; paint from photo | Open |
+| 27 | Balcony cages and decks | objects | `components/architecture/balcony` | rust and timber | Open |
+| 28 | Clothing from photos | objects | `components/characters/people (body textures)` | Use period singlets, shorts, work shirts and rubber boots. | Open |
+| 29 | Salon steamer arms and hoods | objects | `world/kowloon/studies/hairdresser/hood.ts` | Check hinge wear and metal response above chairs. | Open |
+| 30 | Salon style portraits | objects | `world/kowloon/studies/hairdresser/styling.ts` | Verify period styles, print scale and paper edges. | Open |
+| 31 | Salon waiting chairs | objects | `components/household/plastic-chair` | Front wall. Check moulded plastic sheen and contact. | Open |
+| 32 | Salon fluorescent tube | objects | `world/kowloon/studies/hairdresser/index.ts` | Verify fixture housing and diffuser before final lighting. | Open |
+| L1 | Street day and night | lighting | `engine/lighting/look.ts` | After street layout, verify dusk transitions and wet paving. | Open |
+| L2 | Salon surface light | lighting | `world/kowloon/studies/hairdresser` | After salon layout and finishes. Check the mirror and entrance. | Open |

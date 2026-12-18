@@ -1,7 +1,7 @@
 """Score a tiling texture against a photograph of the same real material.
 Run: python tools/textures/score.py <texture.webp|png> <photo crop.jpg> [--seamless] [--albedo lo,hi]
 Both pictures are brought to the same exposure first, so a photo taken in bright sun is a fair reference. The albedo check wants the texture's own mean brightness (0-1) inside a plausible range for the material.
-Prints each criterion (0-100) and the total. 90 or more passes. See docs/object-textures.md."""
+Diagnostic similarity only. Use docs/textures/common.md for visual review."""
 import sys
 import numpy as np
 from PIL import Image
@@ -46,6 +46,8 @@ def repeat(lum):
     """Penalise a strong second peak in the autocorrelation, which is the look of a visibly repeated pattern."""
     f = np.fft.rfft2(lum - lum.mean())
     ac = np.fft.irfft2(f * np.conj(f))
+    if ac[0, 0] < 1e-12:
+        return 0.0
     ac /= ac[0, 0]
     near = np.hypot(np.minimum(np.arange(512), 512 - np.arange(512))[:, None], np.minimum(np.arange(512), 512 - np.arange(512))[None]) < 60
     ac[near] = 0
@@ -72,7 +74,7 @@ def main():
     total = sum(v * w for v, w in got.values()) / sum(w for _, w in got.values())
     for k, (v, w) in got.items():
         print(f'{k:20s} {v:5.1f}  (weight {w})')
-    print(f'TOTAL {total:.1f}  ' + ('PASS' if total >= 90 else 'refine'))
+    print(f'Diagnostic similarity {total:.1f}/100. No visual verdict.')
 
 
 main()
