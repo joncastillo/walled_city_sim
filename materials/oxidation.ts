@@ -27,8 +27,9 @@ export function aged(base: string) {
     })
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  const made = new T.MeshPhongMaterial({
-    map, normalMap: paintedMap('gate', 'normal'), normalScale: new T.Vector2(.6, .6), specular: 0x282319, shininess: 17,
+  const made = new T.MeshStandardMaterial({
+    map, normalMap: paintedMap('gate', 'normal'), normalScale: new T.Vector2(.6, .6),
+    roughnessMap: paintedMap('gate', 'rough'), roughness: 1, metalness: .1, envMapIntensity: .3,
   })
   made.userData.grain = .9
   cache.set(base, made)
