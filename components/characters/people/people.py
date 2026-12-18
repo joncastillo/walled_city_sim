@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+from hair import strands as grow
 from paint import guide, project, sample
 from rocketbox import JOINTS, NAMES, Avatar, borrow_features, younger
 
@@ -305,12 +306,12 @@ def wrapped(name, picture):
     w, h = painted.size
     pixels = np.empty(w * h * 4, dtype=np.float32)
     painted.pixels.foreach_get(pixels)
-    out = pixels.reshape(h, w, 4).copy()
+    out = enlarge(pixels.reshape(h, w, 4), picture.shape[0])
     x, y = grid(out)
     own = (x < .36) & (y > .56)
     out[own] = picture[own]
     # Krea overdraws creases, so keep half of the calmer skin underneath.
-    out[:, :, :3] = (out[:, :, :3] + enlarge(picture, w)[:, :, :3]) / 2
+    out[:, :, :3] = (out[:, :, :3] + picture[:, :, :3]) / 2
     return out
 
 
@@ -319,6 +320,8 @@ def deepen(picture):
     x, y = grid(picture)
     iris = (x > .2) & (x < .36) & (y > .83) & (picture[:, :, 0] > picture[:, :, 2] * 1.3)
     picture[iris, :3] *= .6
+    # Shade the eye whites too.
+    picture[(x > .2) & (x < .36) & (y > .83) & ~iris, :3] *= .8
     return picture
 
 
@@ -437,7 +440,10 @@ for name, who in PEOPLE.items():
     painted = Path(__file__).parent / (name + '-face.webp')
     if painted.exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
-        picture = enlarge(picture, 2048)
+        # The face fills about a third of the atlas, so desktop needs this to hold the painting.
+        picture = enlarge(picture, 2048 if PHONE else 3072)
+        # The wrapped skin fills the sides and back. The front painting goes over it.
+        picture = wrapped(name, picture)
         picture = project(head, picture, painted, name == 'mei')
     skin = cheek(picture)
     floor = body.points[:, 2].min()
@@ -478,7 +484,7 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    picture = deepen(wrapped(name, picture))
+    picture = deepen(picture)
     relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
     face = to_image(name + 'head', picture, picture.shape[0])
@@ -502,6 +508,8 @@ for name, who in PEOPLE.items():
         build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
         side_locks(head, hair, place, root)
+    if name in ('keeper', 'barber'):
+        print('STRANDS', name, grow(name, head, picture, place, root, 1800 if PHONE else 6000))
     if who['body']:
         cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)

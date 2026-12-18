@@ -19,5 +19,7 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName: 'surfaces/version.json', source: JSON.stringify(hashes) })
     },
   }],
+  // A saved file must not restart a game in progress. Refresh to see changes.
+  server: { hmr: false },
   build: { rollupOptions: { input: ['index.html', 'progress/index.html'] } },
 })

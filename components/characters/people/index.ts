@@ -14,6 +14,16 @@ export async function loadPeople() {
   source ??= (await new GLTFLoader().loadAsync(matchMedia('(pointer:coarse)').matches ? small : full)).scene
 }
 
+const wind = { value: 0 }
+// Tips drift in a light draught, each strand a little out of step.
+function breeze(material: T.Material) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.wind = wind
+    shader.vertexShader = 'uniform float wind;\nattribute vec2 uv1;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfloat tip = uv1.x * uv1.x;\ntransformed.x += sin(wind * 2.1 + uv1.y * 17.0) * tip * 0.0035;\ntransformed.z += sin(wind * 3.3 + uv1.y * 29.0) * tip * 0.0025;')
+  }
+}
+
 function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
@@ -21,6 +31,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   if (slot === 'Eyes') return glossy({ map, color: '#c4bcb6', shininess: 160, specular: '#ffffff' }, .04)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
+  if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
   if (slot === 'Head') { copy.color.set('#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   if (slot === 'Mouth') copy.color.set('#9a8a88')
@@ -80,13 +91,15 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     say(next: Cue[], seconds: () => number) { cues = next; clock = seconds },
     hush() { cues = null },
     update(time: number, dt: number) {
+      wind.value = time
       for (const key in now) goal[key] = 0
       if (cues) mouthAt(cues, clock(), goal)
       // Faces rest neutral.
       goal.smile = cues ? .05 : 0
       goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
       for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)
-      now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
+      // Older lids rest a little low.
+      now.blink = Math.max(name === 'keeper' ? .22 : name === 'mei' ? 0 : .1, Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260)
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
     },

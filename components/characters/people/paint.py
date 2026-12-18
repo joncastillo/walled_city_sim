@@ -118,6 +118,11 @@ def project(head, picture, path, child=False):
     for at in (.385, .605) if child else ():
         near = np.clip(1.6 - np.hypot((px / w - at) / .075, (1 - py / h - .345) / .022) * 1.1, 0, 1)
         paint *= (1 - .75 * near * np.clip((np.median(grey[near > .3]) * 1.06 - grey) * 7, 0, 1))[:, :, None]
+    away = np.clip((np.abs(paint - paint[4, 4]).max(axis=2) - .04) / .04, 0, 1)
+    # Pull the edge in so no backdrop grey reaches the skin.
+    for _ in range(4):
+        away = np.minimum.reduce([away, np.roll(away, 2, 0), np.roll(away, -2, 0), np.roll(away, 2, 1), np.roll(away, -2, 1)])
+    solid = away[:, :, None]
     near, _ = depth(head, view)
     size = np.array([picture.shape[1], picture.shape[0]])
     front_on = facing(head)
@@ -125,7 +130,7 @@ def project(head, picture, path, child=False):
         uv = head.uv[list(t)]
         middle = uv.mean(axis=0)
         # Skip the eyeballs, teeth and tongue, which have their own corner of the texture.
-        if abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95:
+        if (middle[0] < .36 and middle[1] < .42) or (not child and middle[1] < .4 and middle[0] > .5) or (child and (abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95)):
             continue
         hit = fill(uv * size, np.hstack([view[list(f)], front_on[list(f)][:, None]]), picture.shape)
         if hit is None:
@@ -133,10 +138,14 @@ def project(head, picture, path, child=False):
         rows, cols, blend = hit
         cell = np.clip(blend[:, :2].astype(int), 0, SIZE - 1)
         visible = blend[:, 2] < near[cell[:, 1], cell[:, 0]] + .006
-        share = np.clip((blend[:, 3] - .3) / .4, 0, 1)
+        share = np.clip((blend[:, 3] - (.3 if child else .12)) / (.4 if child else .3), 0, 1)
         offset = (blend[:, :2] - SIZE / 2) / SIZE
         # Keep the painted forehead, cheeks and chin; leave hair, ears and neck alone.
-        share = share * np.clip((.5 - np.hypot(offset[:, 0] / .62, (offset[:, 1] + .02) / .58)) / .12, 0, 1) * visible
+        if child:
+            share = share * np.clip((.5 - np.hypot(offset[:, 0] / .62, (offset[:, 1] + .02) / .58)) / .12, 0, 1) * visible
+        else:
+            # Adults take the whole painted head, ears and neck included, wherever it is not backdrop.
+            share = share * sample(solid, blend[:, :2] * np.array([w, h]) / SIZE)[:, 0] * visible
         share = (share * share * (3 - 2 * share))[:, None]
         tint = sample(paint, blend[:, :2] * np.array([w, h]) / SIZE)
         out[rows, cols, :3] = out[rows, cols, :3] * (1 - share) + tint * share
