@@ -6,7 +6,7 @@ import type { Cue } from '../../components/characters/people/mouth'
 export type Tongue = 'yue' | 'en'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
 export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
-export type Scene = { with: string, name: string, lines: Line[], onComplete?: () => void }
+export type Scene = { with: string, name: string, lines: Line[], room?: string, onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
@@ -107,14 +107,15 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     },
     // The other person while talking, for the player to face.
     facing(at: T.Vector3) { return scene ? headOf(scene.with, at) : null },
-    update(dt: number, walking: boolean) {
+    update(dt: number, walking: boolean, room: string) {
+      if (scene && (scene.room ? scene.room !== room : walking)) stop()
       if (scene && (left -= dt) <= 0) next()
       if (scene) return
       headOf(player, from)
       const previous = near
-      near = scenes.find(s => headOf(s.with, to).distanceTo(from) < 1.9) ?? null
+      near = scenes.find(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9) ?? null
       pause = walking || near !== previous ? 0 : pause + dt
-      if (near && !greeted.has(near) && pause >= .35) {
+      if (near && !greeted.has(near) && (near.room || pause >= .35)) {
         begin()
         return
       }
@@ -122,8 +123,13 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       if (near && ask.textContent !== 'Talk to ' + near.name) ask.textContent = 'Talk to ' + near.name
     },
     // Frame whoever is speaking from just beside the listener.
-    frame() {
+    frame(walking: boolean) {
       if (!scene) return false
+      if (walking) {
+        camera.fov = normalView
+        camera.updateProjectionMatrix()
+        return true
+      }
       const by = scene.lines[index].by
       const listener = by === player ? scene.with : player
       headOf(by, to)

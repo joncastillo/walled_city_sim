@@ -22,6 +22,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
   let noodles = false
   let served = false
   let done = false
+  let concluded = false
   const language = document.querySelector<HTMLSelectElement>('#tongue')!
   const line = scenes[0].lines[0]
   let remembered = false, remaining = 0, take = 0
@@ -36,7 +37,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     void fetchVoice(language.value === 'en' ? english : cantonese).then(sound => {
       if (current === take && remaining > 0) {
         remaining = sound.duration + 1.5
-        speak(sound, true)
+        speak(sound, 'thought')
       }
     }).catch(() => {})
   }
@@ -49,6 +50,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
     } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
+    } else if (concluded) {
+      objective.textContent = 'I kept my mouth shut.\nFrom the TV, my own voice answered. "Yes, Kit. I can hear you."'
     } else if (done) {
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
     } else if (served) {
@@ -62,7 +65,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     } else if (noodles) {
       objective.textContent = 'Birthday noodles for Mum.\nTalk to Uncle Keung next door at the provisions shop for soy sauce.'
     } else {
-      objective.textContent = "Mum thinks I'm just getting soy sauce. It's her birthday.\nTalk to Uncle Keung at the provisions shop."
+      objective.textContent = "Mum's birthday supper\nGet soy sauce from Uncle Keung at the provisions shop. The barber across the lane knows Kit."
     }
   }
   guide()
@@ -110,6 +113,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     } else if ((nearTray && ray.ray.intersectsBox(trayBox)) || (nearTable && ray.ray.intersectsBox(tableBox))) return act
   }
   return {
+    conclude() { concluded = true; guide() },
+    get finished() { return done && focus === 0 },
     remember,
     pick,
     collectSauce() {
