@@ -76,9 +76,6 @@ export function receiver(scene: T.Scene) {
       for (let i=-2;i<=2;i++) oval(149+i*2,reach-3,1,4-Math.abs(i),light)
       c.restore()
     }
-    c.fillStyle = light
-    c.font = 'bold 16px monospace'
-    c.fillText('CH 00',10,19)
     c.fillStyle = '#02161555'
     for (let y=0;y<208;y+=3) c.fillRect(0,y,256,1)
     c.fillStyle = '#d6ffed40'

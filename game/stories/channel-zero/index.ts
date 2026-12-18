@@ -50,7 +50,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
   const tv = receiver(scene)
   const control = document.querySelector<HTMLSelectElement>('#tongue')!
   const title = document.querySelector('header small')!
-  title.textContent = 'Kowloon / Channel Zero'
+  title.textContent = 'Kowloon Walled City'
   const panel = document.createElement('button')
   panel.id = 'broadcast'
   const label = document.createElement('b')
@@ -70,7 +70,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
     const line = tracks.find(s => s.with === part)!.lines[0]
     const tongue = language()
     const track = line.voice[tongue]
-    label.textContent = part === 'signal' ? 'CH 00   /   KIT' : 'CHANNEL ZERO   /   MEI'
+    label.textContent = part === 'signal' ? 'KIT' : 'MEI'
     words.textContent = subtitles(line)
     hint.textContent = playing ? 'Tap to skip' : 'Tap or move to begin'
     if (!playing) return
@@ -100,7 +100,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
       return
     }
     if (part !== 'intro') {
-      title.textContent = 'Channel Zero / Prologue complete'
+      title.textContent = 'Kowloon / Prologue complete'
       tv.off()
       conclude()
     }
