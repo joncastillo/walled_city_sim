@@ -7,6 +7,7 @@ import { canvasMap } from '../../../../materials/surfaces'
 import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { parked, railings, road, stalls } from './plan'
+import { lampPost } from '../../../../components/street/lamp-post'
 import { taxi } from '../../../../components/vehicles/taxi'
 
 export function roadside(g: T.Group, _scene: T.Scene) {
@@ -29,6 +30,12 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   contact.position.set(parked.x, 0.004, parked.z)
   g.add(contact)
   const { curb, farCurb, farWalk } = road
+  for (const lx of [-15.5, -6.5, 3.5, 13.5]) {
+    const lamp = lampPost(1.6)
+    lamp.position.set(lx, 0, curb + .28)
+    lamp.rotation.y = Math.PI
+    g.add(lamp)
+  }
   const slabs = paintedPaving()
   const metal = aged('#686558')
   const run = 58

@@ -1,4 +1,5 @@
 import { rainLight } from '../components/weather/rain'
+import { lampLevel } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
 
@@ -32,6 +33,7 @@ export function weather(scene: T.Scene, low: boolean) {
     const k = Number(amount.value) / 100
     const mode = select.value
     const night=clock.value==='night'
+    lampLevel.value = night ? 1 : 0
     const storm = mode === 'Storm',
       hot = mode === 'Hot summer',
       mist = mode === 'Fog'
