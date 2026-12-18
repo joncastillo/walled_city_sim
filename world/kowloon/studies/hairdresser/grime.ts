@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { stain } from '../../../../materials/stains'
+import { stain as place, type StainKind, type Facing } from '../../../../materials/stains'
 import { layout } from './layout'
+
+const stain = (p: T.Object3D, k: StainKind, at: [number, number, number], s: [number, number], f: Facing, tint?: string, op = .5, spin?: number) => place(p, k, at, s, f, tint, Math.min(.9, op * 1.4), spin)
 
 // Years of damp, hair oil and hands on a small shop. Placed where grime gathers, and left uneven on purpose.
 export function grime(g: T.Group, advance: number) {
