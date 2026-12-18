@@ -16,17 +16,19 @@ const types = {
   // Painted from photographs: plain stair render, and a hall with a chipped oil paint band.
   stairs: { asset: 'stairplaster', width: 2.3, tint: '#cfc6b4', gain: 1.1 },
   hall: { asset: 'oldhall', width: 2.1, tint: '#d8cfb6', gain: 1.5 },
+  // Bare added storeys, painted from the photograph of the north-west tenement.
+  bare: { asset: 'barecement', width: 2.6, tint: '#bdb9b0', gain: 1.1 },
 } as const
 
 function surfaceMaps(kind: keyof typeof types) {
-  if (kind !== 'stairs' && kind !== 'hall') return scan(types[kind].asset)
+  if (kind !== 'stairs' && kind !== 'hall' && kind !== 'bare') return scan(types[kind].asset)
   const name = types[kind].asset
   return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'color') }
 }
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
-  const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3, stairs: .3, hall: .34 }[kind]
+  const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3, stairs: .3, hall: .34, bare: .31 }[kind]
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
     ...surfaceMaps(kind),
@@ -68,7 +70,7 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           float run = texture2D(map, p * vec2(2.3,.19)).g;
           float blotch = texture2D(map, p.yx * .36 + .23).r;
           float moisture = smoothstep(.12,.5,.72 - run*.62 - blotch*.51);
-          finish = mix(pigment,finish,.5) * mix(vec3(1.17),vec3(.49,.52,.43),moisture*exposure);
+          finish = mix(pigment,finish,.88) * mix(vec3(1.17),vec3(.49,.52,.43),moisture*exposure);
         }
         if (coverage.w > 2.5) {
           vec2 cell = (vMapUv - vec2(coverage.y, 0.)) * coverage.x / .15;
