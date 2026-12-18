@@ -108,7 +108,6 @@ export function mess(g: T.Group) {
   room.add(unit)
   const face = new T.Mesh(new T.PlaneGeometry(.6, .3), new T.MeshStandardMaterial({ map: grille, roughness: .6 }))
   face.position.set(-.9, 2.12, wallZ + .462)
-  face.rotation.y = Math.PI
   room.add(face)
   rod(room, [-.62, 1.93, wallZ + .02], [-.62, .07, wallZ + .02], .012, '#c9c6b8', 8)
   rod(room, [-.62, .07, wallZ + .02], [-.62, .06, wallZ + .1], .012, '#c9c6b8', 8)
