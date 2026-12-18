@@ -109,5 +109,20 @@ export const photos = [
     src: '/references/study-14.jpg',
     source: gallery,
   },
+  {
+    title: 'Washing the split pig carcasses for char siu', credit: 'Ian Lambot and Greg Girard, City of Darkness', year: '1993 book, 1980s scene',
+    note: 'A worker crouches on a wet, dark floor among split carcasses. Orange and green basins, a gas cylinder, a steel cold-room door and a hanging carcass. The model for Kam Kee. Page via Reddit.',
+    src: '/references/char-siu-carcasses.jpg', source: 'https://i.redd.it/dm6tc3b2ri4e1.png',
+  },
+  {
+    title: 'Barbecued meat factory', credit: 'Greg Girard', year: '1989',
+    note: 'Roast ducks on rails, black drum ovens, gas cylinders, hanging red buckets and a hose. One worker stands in boots, another crouches at a basin of meat. Via Gigazine.',
+    src: '/references/barbecue-meat-factory.jpg', source: 'https://gigazine.net/gsc_news/en/20170411-hong-kong-city-of-darkness-revisited',
+  },
+  {
+    title: 'Fish ball factory', credit: 'Greg Girard', year: '1980s',
+    note: 'Wicker baskets on a wet floor, plastic crates and a worker carrying a basket. Via Gigazine.',
+    src: '/references/fish-ball-factory.jpg', source: 'https://gigazine.net/gsc_news/en/20170411-hong-kong-city-of-darkness-revisited',
+  },
   ...archive.filter(p=>p.id.startsWith("grs")),
 ]

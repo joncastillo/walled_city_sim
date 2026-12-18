@@ -46,6 +46,21 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     box(g, [table[0] - .1 + (i % 2) * .22, .79, table[1] - .5 + i * .22], [.2 + i % 2 * .05, .07, .15], c).rotation.y = i * 1.3
   box(g, [table[0] + .15, .76, table[1] + .2], [.16, .008, .05], steel).rotation.y = .6
   rod(g, [x - 1.05, 0, face + 5.1], [x - 1.05, .38, face + 5.1], .22, '#2f4f78', 20)
+  // After Girard's barbecued meat factory: black drum ovens, gas cylinders, hanging buckets and ducks.
+  const black = aged('#1d1d1b')
+  for (const dx of [.8, 1.25]) rod(g, [x + dx, 0, back - .5], [x + dx, 1.75, back - .5], .34, black, 22)
+  for (const [i, dz] of [-.2, .05, .3].entries()) {
+    rod(g, [x - 1.3, 0, back - 1.2 + dz], [x - 1.3, .6 + i * .02, back - 1.2 + dz], .15, '#8a8f92', 16)
+    rod(g, [x - 1.3, .6, back - 1.2 + dz], [x - 1.3, .66, back - 1.2 + dz], .05, '#4a463e', 8)
+  }
+  for (const dz of [.9, 1.3, 1.7]) {
+    const duck = carcass('hanging', 'roast')
+    duck.position.set(x - 1.38, 2.02, face + 2.6 + dz)
+    duck.rotation.y = Math.PI / 2
+    duck.scale.setScalar(.46)
+    g.add(duck)
+  }
+  rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)
   // Two workers. One chops at the block by the door, one trims at the table.
   hire(g, 'clerk', 'butcher', { top: '#d9d4c4', bottom: '#2a2c30' }, [x + .5, face + 1.45], -Math.PI / 2)
   hire(g, 'porter', 'butcher', { top: '#b9bdb7', bottom: '#33302b' }, [x + .13, table[1]], Math.PI / 2)
