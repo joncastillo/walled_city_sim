@@ -11,6 +11,7 @@ import { dryer, station } from './fittings'
 import { salonFinishes, salonSurfaces } from './indirect'
 import { chair, chairLeather, nickel } from './chair'
 import { grime } from './grime'
+import { mess } from './mess'
 
 export function hairdresser(advance=0) {
   const g = new T.Group()
@@ -69,6 +70,7 @@ export function hairdresser(advance=0) {
     g.add(seat)
   }
   grime(g, advance)
+  mess(g)
   salonFinishes(g, leather, nickel)
   salonSurfaces(g)
   return g
