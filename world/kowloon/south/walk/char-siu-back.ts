@@ -63,6 +63,6 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)
   // Two workers. One chops at the block by the door, one trims at the table.
   if (!staff) return
-  hire(g, 'clerk', 'butcher', { vest: 'shorts', top: '#d9d4c4', bottom: '#2a2c30' }, [x + .5, face + 1.45], -Math.PI / 2)
-  hire(g, 'porter', 'butcher', { vest: 'trousers', top: '#b9bdb7', bottom: '#33302b' }, [x + .13, table[1]], Math.PI / 2)
+  hire(scene, g, 'clerk', 'butcher', { vest: 'shorts', top: '#d9d4c4', bottom: '#2a2c30' }, [x + .5, face + 1.45], -Math.PI / 2)
+  hire(scene, g, 'porter', 'butcher', { vest: 'trousers', top: '#b9bdb7', bottom: '#33302b' }, [x + .13, table[1]], Math.PI / 2)
 }

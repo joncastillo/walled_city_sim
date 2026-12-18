@@ -92,11 +92,13 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
 
 // Everyone hired is updated once a frame by the explore loop. Far workers sleep.
 export const crew: ReturnType<typeof laborer>[] = []
-export function hire(parent: T.Object3D, name: PersonName, trade: keyof typeof trades, clothes: Clothes, at: [number, number], yaw: number) {
+export function hire(scene: T.Scene, parent: T.Object3D, name: PersonName, trade: keyof typeof trades, clothes: Clothes, at: [number, number], yaw: number) {
   const worker = laborer(name, trade, clothes)
   worker.model.position.set(at[0], 0, at[1])
   worker.model.rotation.y = yaw
   parent.add(worker.model)
+  // Keep the posed skin out of the stationary shop mesh.
+  scene.attach(worker.model)
   crew.push(worker)
   return worker
 }

@@ -7,7 +7,7 @@ import { hire } from '../../../../components/characters/laborer'
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
-export function cycleClutter(g: T.Group) {
+export function cycleClutter(g: T.Group, scene: T.Scene) {
   const rubberDark = '#161715', iron = '#3a3834', rag = ['#a9a28f', '#6d7f84', '#b6a27a']
   // Folding flower gates, bunched at the left jamb and half drawn on the right.
   const stack = flowerGate(1.2, 2.2, .22)
@@ -38,7 +38,7 @@ export function cycleClutter(g: T.Group) {
   repair.position.set(.38, .97, 2.12)
   repair.rotation.set(0, 0, Math.PI)
   g.add(repair)
-  hire(g, 'elder', 'mechanic', { top: '#8d958f', bottom: '#2f3238' }, [-.28, 2.12], -Math.PI / 2)
+  hire(scene, g, 'elder', 'mechanic', { top: '#8d958f', bottom: '#2f3238' }, [-.28, 2.12], -Math.PI / 2)
   // On the floor around him.
   const tyre = flatTyre()
   tyre.position.set(-.5, 0, 2.7)

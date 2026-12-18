@@ -14,7 +14,7 @@ export function cycleShop(g: T.Group, scene: T.Scene) {
   inside.rotation.y = Math.PI
   g.add(inside)
   openShop(inside, 0, 1, 0)
-  cycleClutter(inside)
+  cycleClutter(inside, scene)
   for (const s of [-1, 1]) box(inside, [s * 1.525, 1.25, 2.015], [.16, 2.5, 3.57], wall)
   box(inside, [0, 2.56, 2.015], [3.21, .12, 3.57], wall)
   const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')

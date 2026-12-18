@@ -93,9 +93,9 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
   sundries(g, scene, tile, insideFloor)
   const stall = new T.Group()
+  g.add(stall)
   charSiu(stall, scene)
   stallSurfaces(stall)
-  g.add(stall)
   dressing(g, iron)
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
