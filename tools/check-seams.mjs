@@ -152,10 +152,17 @@ try {
     for (const { x, name } of businesses)
       walk(gate.x + x, gate.z - .7, gate.x + x, gate.z + 2.75, name)
     walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')
+    const { salon, barberSpot } = await import('/world/kowloon/kwong-ming/workshop/salon.ts')
+    const { layout } = await import('/world/kowloon/studies/hairdresser/layout.ts')
     for (const radius of [0.21, 0.3]) {
+      const aisle = -1.97
       for (let i = 0; i <= 100; i++) {
-        if (!openAt((-1.97 * i) / 100, 3, radius) || !openAt(-1.97, 3 - i * 0.018, radius))
+        if (!openAt(aisle * i / 100, 3, radius) || !openAt(aisle, 3 + (barberSpot.z - 3) * i / 100, radius))
           throw Error('Blocked salon approach for radius ' + radius)
+      }
+      for (const z of layout.waiting) {
+        if (openAt(salon.x + layout.waitingX, salon.z + z, radius))
+          throw Error('Walkable salon waiting chair at ' + z)
       }
     }
   })
