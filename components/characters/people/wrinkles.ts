@@ -87,9 +87,12 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
   const mask = creaseMap(low)
   const tile = pores()
   // The shop has low candlelight while the studio already supplies a soft key.
-  const bounce = { value: 0 }
+  // Direct light, soft fill and pigment contrast for each display path.
+  const bounce = { value: new T.Vector3() }
   material.onBeforeRender = (renderer, scene) => {
-    bounce.value = scene.userData.exposure ? (renderer.getRenderTarget() ? .24 : .69) : 0
+    if (!scene.userData.exposure) bounce.value.set(1, 0, 0)
+    else if (renderer.getRenderTarget()) bounce.value.set(.17, .15, .69)
+    else bounce.value.set(.34, .78, .44)
   }
   material.onBeforeCompile = shader => {
     shader.uniforms.shopBounce = bounce
@@ -99,7 +102,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
     shader.fragmentShader = `
       uniform sampler2D folds, poreMap;
       uniform vec3 depths;
-      uniform float shopBounce;
+      uniform vec3 shopBounce;
       float crease(vec2 uv) { return dot(texture2D(folds, uv).rgb, depths); }
     ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
@@ -127,11 +130,22 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
         diffuseColor.rgb *= 1. - .195 * min(1.,crease(at));
       #endif
     `).replace('#include <opaque_fragment>', `
-      if (shopBounce > 0.) {
+      if (shopBounce.y > 0.) {
         vec3 up = mat3(viewMatrix) * normalize(vec3(1., 2., -1.));
         float wrap = clamp(.2 + .8 * dot(normal,up),0.,1.);
         vec3 soft = diffuseColor.rgb * mix(vec3(.32,.24,.20),vec3(1.2,1.04,.9),wrap);
-        outgoingLight = outgoingLight * .40 + shopBounce * soft;
+        outgoingLight = outgoingLight * shopBounce.x + shopBounce.y * soft;
+        // Keep flat pigment separate from surface relief. Compare neighbouring
+        // mip levels so the contrast correction fades with distance.
+        vec3 base = texture2D(map, vMapUv, -.45).rgb;
+        vec3 broad = texture2D(map, vMapUv, 2.2).rgb;
+        float pigment = dot(base - broad, vec3(.2126,.7152,.0722));
+        float localTone = dot(broad, vec3(.2126,.7152,.0722));
+        float detail = clamp(pigment / (localTone + .045), -.62, .32);
+        vec2 faceUV = (vMapUv * 1200. - vec2(600.,346.)) / vec2(194.,195.);
+        float face = 1. - smoothstep(.78, 1., length(faceUV));
+        float closeView = 1. - smoothstep(1.1, 2.4, length(vViewPosition));
+        outgoingLight *= 1. + shopBounce.z * detail * face * closeView;
       }
       #include <opaque_fragment>
     `)

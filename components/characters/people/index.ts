@@ -79,9 +79,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (name === 'keeper' && part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (name === 'keeper' && part.material.name.startsWith('Eyes') && look instanceof T.MeshPhongMaterial) {
-      look.color.set('#fffaf4')
-      look.specular.set('#443c38')
-      look.shininess = 125
+      look.color.set('#c9c1b7')
+      look.specular.set('#353335')
+      look.shininess = 260
       look.reflectivity = .018
     }
     if (name === 'keeper' && part.material.name.startsWith('Head') &&
