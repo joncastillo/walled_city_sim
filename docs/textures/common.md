@@ -31,7 +31,15 @@ Use these examples to judge the whole scene.
 
 ## Choose the tool
 
-**Krea paints surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
+**Private photo trials.** For personal, non-commercial experiments, you may generate from a target photo even when the project has not bought a publication licence. Record the source and any known terms. Keep the independent review photo out of generation. Keep inputs, outputs and comparisons local. Check the terms before sharing or shipping anything derived from the photo.
+
+Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Local ComfyUI must use .local/work/in and .local/work/faces on port 8199.
+
+    python tools/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
+
+Compare input.png and output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
+
+**Production surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
 
 For repeating tiles, configure one key in tools/textures/surfaces.json. Save the original first because paint.py overwrites the installed maps. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
 

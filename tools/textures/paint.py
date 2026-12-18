@@ -1,8 +1,10 @@
 """Paint tiling surfaces with a local Krea 2 model, guided by reference photographs.
 Run: python tools/textures/paint.py <photo folder> <work folder> [names]
-The photographs only set color and wear. Their pixels never enter a texture.
+The default run adjusts scan colours. Use --from-photo for a private image-to-image trial.
 ComfyUI must be listening on port 8199 with <work folder>/in and <work folder>/faces as its folders."""
+import argparse
 import json
+from uuid import uuid4
 import sys
 import time
 import urllib.request
@@ -82,6 +84,44 @@ def normals(image, depth):
     dx, dy = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) * depth, (np.roll(high, -1, 0) - np.roll(high, 1, 0)) * depth
     made = np.dstack([-dx, dy, np.ones_like(dx)])
     return made / np.linalg.norm(made, axis=2, keepdims=True) * .5 + .5
+
+
+def photo_trial(argv):
+    """Send a prepared image straight to local Krea without installing a texture."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--from-photo', required=True, type=Path)
+    parser.add_argument('--prompt', required=True)
+    parser.add_argument('--strength', type=float, default=.25)
+    parser.add_argument('--seed', type=int, default=5)
+    parser.add_argument('--source', required=True)
+    args = parser.parse_args(argv)
+    if not 0 < args.strength <= 1 or not 0 <= args.seed < 2**64:
+        parser.error('Use strength above zero through 1 and an unsigned 64-bit seed.')
+    private = (ROOT / '.local').resolve()
+    for folder in (work / 'in', work / 'faces'):
+        if not folder.resolve().is_relative_to(private) or not folder.is_dir():
+            parser.error('Use local ComfyUI input and output folders under .local.')
+    path = photos / args.from_photo
+    with Image.open(path) as source:
+        image = source.convert('RGB')
+    if any(d % 16 for d in image.size):
+        parser.error('Prepare the image with both dimensions divisible by 16 to avoid cropping.')
+    key = 'photo-' + uuid4().hex
+    trial = private / 'photo-trials' / key
+    trial.mkdir(parents=True)
+    print(trial, flush=True)
+    image.save(trial / 'input.png')
+    image.save(work / 'in' / (key + '.png'))
+    settings = dict(vars(args), from_photo=str(path), size=image.size,
+                    model='krea2_turbo_int8_convrot', status='private experiment')
+    (trial / 'settings.json').write_text(json.dumps(settings, indent=2))
+    pixels = paint(key, args.prompt, args.strength, args.seed)
+    Image.fromarray(np.rint(pixels * 255).astype('uint8')).save(trial / 'output.png')
+
+
+if __name__ == '__main__' and any(a.split('=')[0] == '--from-photo' for a in sys.argv[3:]):
+    photo_trial(sys.argv[3:])
+    raise SystemExit(0)
 
 
 for name, spec in specs.items() if __name__ == '__main__' else ():

@@ -69,7 +69,9 @@ run.json file there. Keep the review tool's own filenames unchanged.
   Use two independent real references. Never republish a private reference.
 - Diagnose the first visible defect. Use the [material pilot](material-pilot.md)
   for a surface experiment. Prefer a matching scan, measured material or
-  authored graphic. Keep Krea off unless requested. When enabled, protect
+  authored graphic. For private photo experiments, use the [direct photo
+  workflow](../docs/textures/common.md) unless the brief excludes Krea.
+  Otherwise keep Krea off unless requested. When enabled, protect
   seams, identity, lettering and geometry. Keep the original and log settings.
 - Record each stage before moving on. Use research, baseline, implementation,
   preview, validation, blind review, integration and complete. On restart,
