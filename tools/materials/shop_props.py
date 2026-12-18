@@ -75,3 +75,28 @@ def flour_floor(out):
     soft = nor * (1 - .6 * dust[..., None]) + np.array([.5, .5, 1], np.float32) * .6 * dust[..., None]
     b = str(out / 'prop-flour-floor')
     return [pbr.save_webp(b + '-color.webp', np.clip(out_c, 0, 1), 'color', 86), pbr.save_webp(b + '-normal.webp', soft, 'normal', 90), pbr.save_webp(b + '-rough.webp', out_r.astype(np.float32), 'rough', 88)]
+
+
+def rice(out):
+    """Heap of polished rice, 0.31 m tile at 512 px: each grain is a 6 x 2 mm dome, overlap by max, wrapped at the edges."""
+    r = pbr.rng(12)
+    height = np.zeros((N, N), np.float32)
+    tone = np.zeros((N, N), np.float32)
+    ar = np.arange(-9, 10)
+    for _ in range(15000):
+        cx, cy, a = r.uniform(0, N), r.uniform(0, N), r.uniform(0, 3.1416)
+        ix, iy = (int(cx) + ar) % N, (int(cy) + ar) % N
+        dx, dy = (int(cx) + ar - cx)[None, :], (int(cy) + ar - cy)[:, None]
+        u, v = (dx * np.cos(a) + dy * np.sin(a)) / 4.8, (-dx * np.sin(a) + dy * np.cos(a)) / 1.7
+        dome = np.clip(1 - u * u - v * v, 0, 1) ** .5 * r.uniform(.8, 1.3)
+        sub = np.ix_(iy, ix)
+        new = dome > height[sub]
+        height[sub] = np.where(new, dome, height[sub])
+        tone[sub] = np.where(new, r.uniform(.8, 1.0), tone[sub])
+    gaps = (height < .15).astype(np.float32)
+    colour = np.repeat((.9 * tone + .04)[..., None], 3, -1) * np.array([1, .97, .88], np.float32)
+    colour = colour * (1 - .5 * gaps[..., None])
+    rough = np.clip(.5 + .3 * gaps + .1 * (1 - tone), .35, .9).astype(np.float32)
+    n = pbr.height_to_normal(gaussian_filter(height * 3, .5, mode='wrap'), .8, wrap_x=True, wrap_y=True)
+    b = str(out / 'prop-rice-heap')
+    return [pbr.save_webp(b + '-color.webp', np.clip(colour, 0, 1), 'color', 86), pbr.save_webp(b + '-normal.webp', n, 'normal', 90), pbr.save_webp(b + '-rough.webp', rough, 'rough', 88)]

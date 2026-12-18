@@ -115,6 +115,13 @@
       "scan": null,
       "estimated": "long grain, plank seams, knife cuts, flour drifts; 0.6 m tile",
       "tool": "tools/materials/noodle_machines.py"
+    },
+    "rice-heap": {
+      "object": "rice barrels (components/retail/bulk)",
+      "maps": "components/retail/bulk/textures/prop-rice-heap-*",
+      "scan": null,
+      "estimated": "15000 grain domes at 6 x 2 mm, overlap by max, gaps dark; 0.31 m tile",
+      "tool": "tools/materials/shop_props.py rice"
     }
   }
 }
