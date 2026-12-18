@@ -1,16 +1,20 @@
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { poolGain } from '../../../engine/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.
 export const lampLevel = { value: 0 }
+// Real lights, only so nearby walls and cars take the glow. The weather sets their strength.
+export const lampLights: T.PointLight[] = []
 
 function follow(material: T.MeshBasicMaterial, dayColor: number) {
   material.onBeforeCompile = shader => {
     shader.uniforms.lamp = lampLevel
-    shader.fragmentShader = 'uniform float lamp;\n' + shader.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(' + dayColor + '), diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp;\n' : ''))
+    shader.uniforms.poolGain = poolGain
+    shader.fragmentShader = 'uniform float lamp; uniform float poolGain;\n' + shader.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(' + dayColor + '), diffuseColor.rgb, lamp);\n' + (material.transparent ? ' diffuseColor.a *= lamp * poolGain;\n' : ''))
   }
   return material
 }
@@ -42,5 +46,9 @@ export function lampPost(reach = 1.5, height = 7.2) {
   pool.position.set(0, .012, reach + .6)
   pool.renderOrder = 3
   g.add(pool)
+  const bulb = new T.PointLight('#ffc88c', 0, 16, 1.7)
+  bulb.position.set(0, height - .4, reach)
+  lampLights.push(bulb)
+  g.add(bulb)
   return g
 }

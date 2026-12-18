@@ -1,0 +1,28 @@
+id,object,kind,files,reference,notes
+1,Asphalt road,tiling,materials/street/asphalt*,public/references (Girard street photos),good but can be better: needs tyre tracks and oil and patch repairs at true scale; outside walls so newer
+2,Paving slabs,tiling,materials/street/paving*,public/references,good but can be better: chipped corners and gum; outside walls
+3,Bare cement top storeys,tiling,materials/painted/painted-barecement-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
+4,Scrap patchwork,tiling,materials/painted/painted-patchwork-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
+5,Tenement facades (walled city blocks),facade,world/kowloon/south/frontage/block.ts,.local/reference/new/exterior.jpg,remove pastel pink and teal; grey and rust with caged balconies
+6,Exterior concrete wall (cracked),scan,materials/wall-finish.ts exterior,public/references,replace scan with painted version
+7,Plaster and oil paint halls,tiling,materials/painted/painted-oldhall-* painted-plaster-*,public/references,heavy wear inside the walled city
+8,Stair plaster,tiling,materials/painted/painted-stairplaster-*,public/references,heavy wear inside
+9,Lane floor,tiling,materials/painted/painted-lanefloor-*,public/references,wet and grimy
+10,Hollow block walls,tiling,materials/painted/painted-hollowblock-*,public/references,
+11,Red tile and teal tile,tiling,materials/painted/painted-redtile-* painted-teal-*,public/references,
+12,Iron and gates,tiling,materials/painted/painted-iron-* painted-gate-*,public/references,rust and peeling paint
+13,Roof surface,tiling,materials/painted/painted-roof-*,.local/reference/new/reel.mp4,tin and tar felt
+14,Pork flesh and pig skin,tiling,materials/painted/painted-porkflesh-* painted-pigskin-*,public/references/char-siu-carcasses.jpg,match the carcass photograph
+15,Sacking carton film wrap paper sack,tiling,materials/painted/painted-sacking-* carton filmwrap papersack,public/references,
+16,Rubbish and litter,tiling,materials/painted/painted-litter-*,public/references,
+17,Flour floor and grimy cream,tiling,materials/painted/painted-flourfloor-* grimycream,public/references,
+18,Taxi and private cars,vehicle,materials/ liveries,.local/reference,outside walls so newer; 5 views each
+19,Double decker bus,vehicle,materials/ liveries,.local/reference,outside walls so newer
+20,Face Uncle Keung,character,components/characters/people/keeper-skin.webp,.local/pilot/adults.jpg,reference quality for other faces
+21,Face customer,character,components/characters/people/customer-skin.webp,.local/pilot/adults.jpg,grey hair cap; below Keung
+22,Face barber,character,components/characters/people/barber-skin.webp,.local/pilot/adults.jpg,below Keung
+23,Face Mum and Mei,character,components/characters/people/mum-skin.webp,.local/pilot/adults.jpg,hair caps
+24,Face porter clerk elder,character,components/characters/people/porter-skin.webp,.local/pilot/adults.jpg,not placed in game yet
+25,Eyes,character,components/characters/people/eye.webp,.local/pilot/adults.jpg,dull and glassy
+26,Cycle shop gates and tools,prop,components/architecture/flower-gate components/props/cycle-shop,.local/reference/new/fence.jpg,canvas drawn; paint from photo
+27,Balcony cages and decks,architecture,components/architecture/balcony,.local/reference/new/cage-a.jpg,rust and timber

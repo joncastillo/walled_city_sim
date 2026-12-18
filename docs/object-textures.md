@@ -1,0 +1,34 @@
+# Object textures
+
+Goal: ultra realistic textures for every object, painted from real photographs. Lower quality versions for phones are made later from the finished ones. Never use AI generated historical photographs as references.
+
+## Files
+
+- `docs/textures/pending.csv`: objects still to refine, in priority order. Columns: `id,object,kind,files,reference,notes`.
+- `docs/textures/done.csv`: finished objects. Columns: `id,object,kind,final_score,passes,date,notes`.
+- Keep both files as plain CSV, one object per line, no quotes unless a field has a comma, ASCII only.
+
+## Loop
+
+1. Take the first line of `pending.csv`.
+2. Find or confirm a real photograph of that material or object (see `public/references`, `.local/reference`). Crop a small area of the material to use as the reference.
+3. Make the texture. Start from the photo crop (resized to 1024) as the Krea input with `tools/textures/paint.py` (strength 0.5 to 0.7). Inside the walled city add heavy age and wear. Outside it keep things newer and cleaner. Make it seamless and add a normal map.
+4. Score it: `python tools/textures/score.py <texture> <photo crop> --seamless`.
+5. Look at it in the game too, from the camera a player would use. The score only counts if it also looks right there. Compare against the photo.
+6. Under 90: change the prompt, strength or seed, then go back to step 3. Keep the best version. Stop at 90 or more.
+7. Install the texture, commit, then move the line from `pending.csv` to `done.csv` with the final score and number of passes.
+8. Take the next line.
+
+## Score (0 to 100, pass at 90, the quality of the Sutro Baths sample)
+
+The script measures seven things against the photo crop: fine detail, large patches, tonal range, brightness, colour variety, colour cast and no visible repeat. Tiling textures also get a seamless edge check. Each is 0 to 100 and the total is a weighted mean. The weights are in `score.py`.
+
+The game view must also show: believable scale, no stretched or blurry texels at normal distance, wear in the right places (edges, seams, below sills and pipes), and no look of a flat colour or a cartoon. If the view fails, the object fails whatever the number says.
+
+Textures are made at 1024 and up. Keep a 2048 master if the object is seen close up.
+
+## Lighting
+
+Lighting uses the same idea. `tools/lighting/run.mjs` takes four street screenshots for each candidate set of values in `engine/lighting/look.ts`. `tools/lighting/grade.py` scores them against photographic bands (brightness, crushed blacks, clipped whites, colour, hot spots). Pass is 90. Look at the pictures as well as the numbers.
+
+Street lighting passed with a score of 96.0 on 18 December 2026.

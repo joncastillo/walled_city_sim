@@ -9,6 +9,7 @@ import { street } from './south/walk/plan'
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { skyGaps } from './kwong-ming/workshop/sky-gaps'
+import { look } from '../../engine/lighting/look'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {
@@ -69,12 +70,12 @@ export function daylight(scene: T.Scene, low: boolean) {
       // Towers close over the passage: daylight only arrives at its mouth.
       : T.MathUtils.smoothstep(pos.x, street.west - .4, street.west + 1.8)
     const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
-    northLight.intensity=night ? .24 : 22
-    southLight.intensity=night ? .16 : 2.2
+    northLight.intensity=night ? look.nightNorth : 22
+    southLight.intensity=night ? look.nightSouth : 2.2
     windows(night ? 0 : 1)
     sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
     clouds(time,wet,mist,approach>.01 || pos.y>12,night)
-    sun.intensity = night ? 0 : open * (summer ? 2 + summer : 1.93 - wet)
+    sun.intensity = night ? 0 : open * (summer ? 2 + summer : 1.93 - wet) * look.sun
     fog.color.lerp(sky, approach * 0.83)
     fog.density = T.MathUtils.lerp(fog.density, 0.002 + wet * 0.007 + mist * 0.14, approach)
     rooftopRain(time, above ? wet : 0)

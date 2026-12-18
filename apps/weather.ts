@@ -1,5 +1,6 @@
 import { rainLight } from '../components/weather/rain'
-import { lampLevel } from '../components/street/lamp-post'
+import { look } from '../engine/lighting/look'
+import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
 
@@ -28,12 +29,13 @@ export function weather(scene: T.Scene, low: boolean) {
   const ambient = scene.children.find((o) => o instanceof T.HemisphereLight) as T.HemisphereLight
   const shade = ambient.color.clone(), bounce = new T.Color('#ffc893')
   let previous=-1
-  let exposure=0, gloom=0
+  let exposure=0, gloom=0, openLast=0
   return (time: number, pos: T.Vector3) => {
     const k = Number(amount.value) / 100
     const mode = select.value
     const night=clock.value==='night'
     lampLevel.value = night ? 1 : 0
+    for (const lamp of lampLights) { lamp.intensity = night ? look.lampLight : 0; lamp.distance = look.lampReach }
     const storm = mode === 'Storm',
       hot = mode === 'Hot summer',
       mist = mode === 'Fog'
@@ -46,14 +48,15 @@ export function weather(scene: T.Scene, low: boolean) {
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
     gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
     const covered = (!night && pos.x > 1.3 && pos.x < 9 && pos.z > laneStart - 5.1 && pos.z < laneStart + 1.3 && pos.y < 3) ? 1 : 0
-    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? .015 : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
+    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
     // Daylight reaches the lane after bouncing off brick and rust.
     ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
     fog.color.set(night ? '#070b10' : hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
-    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? .022 : 1.65) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(3.2, 4.4, open) : T.MathUtils.lerp(2.9, 1.35, open)
+    openLast = open
+    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.65) + lightning * 2)
+    const level = night ? T.MathUtils.lerp(3.2, 4.4, open) * look.nightExposure : T.MathUtils.lerp(2.9, 1.35 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
