@@ -29,7 +29,8 @@ from all sides before spending time painting it.
    by region and age. Avoid turning freckles, brows and painted creases
    into relief. The current pored function estimates detail from brightness.
    Test a dedicated pore map separately before replacing it.
-6. Separate skin, lips, wet lid margin, cornea and hair response. Check
+6. Follow the [skin and gloss map guide](../../docs/textures/faces.md#how-to-test-skin).
+   Separate skin, lips, wet lid margin, cornea and hair response. Check
    for live eye catchlights and avoid highlights in the colour map.
    Verify the exported maps reach the runtime shader on each tier.
    Kowloon's current physical material copies scalar roughness. Adding
