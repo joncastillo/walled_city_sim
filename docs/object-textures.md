@@ -2,6 +2,10 @@
 
 Goal: ultra realistic textures for every object, painted from real photographs. Lower quality versions for phones are made later from the finished ones. Never use AI generated historical photographs as references.
 
+## Rule 1: match the reference photos
+
+Every texture must be built from real reference photographs and must keep as close a likeness to them as possible: the same material, colour, wear, scale and mood. Name the photo(s) in the progress log. Before you call a texture done, put it next to the photo and check that someone could believe both show the same thing. A texture that scores well but does not look like the reference fails. Do not remove wear or detail from the photo just to raise a score. AI generated historical photographs are never references.
+
 ## Files
 
 - `docs/textures/pending.csv`: objects still to refine, in priority order. Columns: `id,object,kind,files,reference,notes`.
@@ -22,10 +26,10 @@ Phone sizes: run `python tools/textures/make-lods.py` after a batch. It makes `-
 ## Loop
 
 1. Take the first line of `pending.csv`.
-2. Find or confirm a real photograph of that material or object (see `public/references`, `.local/reference`). Crop a small area of the material to use as the reference.
+2. Find or confirm a real photograph of that material or object (see `public/references`, `.local/reference`). Crop a small area of the material to use as the reference. Keep the photo for the side by side check in step 5.
 3. Make the texture. Start from the photo crop (resized to 1024) as the Krea input with `tools/textures/paint.py` (strength 0.5 to 0.7). Inside the walled city add heavy age and wear. Outside it keep things newer and cleaner. Make it seamless and add a normal map.
 4. Score it: `python tools/textures/score.py <texture> <photo crop> --seamless`.
-5. Look at it in the game too, from the camera a player would use. The score only counts if it also looks right there. Compare against the photo.
+5. Look at it in the game too, from the camera a player would use. The score only counts if it also looks right there. Put it next to the reference photo and judge the likeness (colour, wear, scale). Show the photo and the result together in the progress log picture.
 6. Under 90: change the prompt, strength or seed, then go back to step 3. Keep the best version. Stop at 90 or more.
 7. Install the texture, commit, then move the line from `pending.csv` to `done.csv` with the final score and number of passes.
 8. Take the next line.
