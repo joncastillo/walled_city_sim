@@ -1,3 +1,4 @@
+import { crt } from '../../../../../components/household/crt'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
@@ -17,12 +18,18 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   g.position.y = homeY
   for (const end of [c+.02,d-.02]) box(g,[x,.42,end],[b-a,.84,.034],wood)
   for (const h of [.065,.83,1.61,1.98]) box(g,[x,h,z],[b-a-.009,.035,d-c-.079],wood)
-  for (let i=0;i<6;i++) {
+  for (let i=0;i<3;i++) {
     const p = c+.09+i*.126
     const h = .14 + i%3*.042
     rod(g,[x,1.63,p],[x,1.63+h,p],.056,['#8f4430','#bbaa77','#597052'][i%3],18)
     rod(g,[x,1.63+h,p],[x,1.65+h,p],.057,'#b99557',16)
   }
+  const tv = crt()
+  tv.name = 'kitchen-set'
+  tv.scale.setScalar(.66)
+  tv.position.set(x, homeY+1.628, d-.22)
+  tv.rotation.y = -Math.PI/2
+  scene.add(tv)
   const pot = c+.21
   box(g,[x,.893,pot],[.344,.09,.34],steel)
   rod(g,[x,.939,pot],[x,.97,pot],.115,'#25211e',24)

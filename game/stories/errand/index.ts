@@ -56,7 +56,9 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
     } else if (concluded) {
-      objective.textContent = 'I kept my mouth shut.\nFrom the TV, my own voice answered. "Yes, Kit. I can hear you."'
+      objective.textContent = 'I held my breath. The little set went dark.\nFrom the table Mum called, "Mei? Did you just call me?"'
+    } else if (done && !focus) {
+      objective.textContent = "The kitchen light keeps dipping.\nGo through the opening beside the bed and check the little TV."
     } else if (done) {
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
     } else if (served) {
@@ -70,7 +72,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     } else if (noodles) {
       objective.textContent = 'Birthday noodles for Mum.\nTalk to Uncle Keung next door at the provisions shop for soy sauce.'
     } else {
-      objective.textContent = "Mum's birthday supper\nGet soy sauce from Uncle Keung at the provisions shop. The barber across the lane knows Kit."
+      objective.textContent = "Mum's birthday supper\nAsk Uncle Keung for soy sauce at the provisions shop. The barber across the lane knows Kit."
     }
   }
   guide()
@@ -164,8 +166,10 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
       if (!nearTray && inspect) { inspect = false; guide() }
       const home = !speaking && atHome && noodles && sauce && tableBox.distanceToPoint(pos) < 1.85
       if (nearTable !== home) { nearTable = home; guide() }
+      const finishing = done && focus > 0
       if (!home) focus = 0
       focus = Math.max(0, focus - dt)
+      if (finishing && !focus) guide()
       if (inspect || focus > 0) {
         mei.visible = false
         const point = inspect ? centre : meal.centre

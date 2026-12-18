@@ -6,7 +6,7 @@ import type { Cue } from '../../components/characters/people/mouth'
 export type Tongue = 'yue' | 'en'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
 export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
-export type Scene = { with: string, name: string, lines: Line[], room?: string, onComplete?: () => void }
+export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
@@ -25,6 +25,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
 
   let near: Scene | null = null, scene: Scene | null = null
   const greeted = new Set<Scene>()
+  let closeUp = false
   let pause = 0
   let index = 0, left = 0
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
@@ -77,10 +78,14 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     camera.fov = normalView
     camera.updateProjectionMatrix()
   }
-  function begin() {
+  function begin(mode: "greeting" | "click" | "key") {
+    if (scene && !closeUp && mode === "click") stop()
     if (!near || scene || busy()) return
     wake()
-    scene = { ...near }
+    closeUp = mode === "click"
+    scene = mode === "greeting"
+      ? { with: near.with, name: near.name, room: near.room, lines: near.greeting! }
+      : { ...near }
     greeted.add(near)
     index = 0
     cast[scene.with].attend?.(true)
@@ -88,11 +93,11 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     caption.hidden = false
     void line()
   }
-  ask.onclick = () => { ask.blur(); begin() }
+  ask.onclick = () => { ask.blur(); begin("click") }
   caption.onclick = next
   window.addEventListener('keydown', e => {
     if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-    if (e.code === 'KeyT') scene ? next() : begin()
+    if (e.code === 'KeyT') scene ? next() : begin("key")
     if (e.code === 'Escape') stop()
   })
 
@@ -103,10 +108,10 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   return {
     stop,
     pick(ray: T.Raycaster) {
-      if (!near || scene || busy()) return
+      if (!near || (scene && (closeUp || scene.onComplete)) || busy()) return
       const speakers = new Set([near.with, ...near.lines.map(l => l.by)])
       speakers.delete(player)
-      for (const id of speakers) if (ray.intersectObject(cast[id].model).length) return begin
+      for (const id of speakers) if (ray.intersectObject(cast[id].model).length) return () => begin("click")
     },
     // The other person while talking, for the player to face.
     facing(at: T.Vector3) {
@@ -123,8 +128,8 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       const previous = near
       near = scenes.find(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9) ?? null
       pause = walking || near !== previous ? 0 : pause + dt
-      if (near && !greeted.has(near) && (near.room || pause >= .35)) {
-        begin()
+      if (near?.greeting?.length && !greeted.has(near) && (near.room || pause >= .35)) {
+        begin("greeting")
         return
       }
       if (ask.hidden === !!near) ask.hidden = !near
@@ -133,6 +138,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     // Frame whoever is speaking from just beside the listener.
     frame(walking: boolean) {
       if (!scene) return false
+      if (!closeUp) return true
       if (walking) {
         camera.fov = normalView
         camera.updateProjectionMatrix()

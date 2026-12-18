@@ -22,8 +22,11 @@ export function speak(sound: AudioBuffer, effect?: 'thought' | 'radio') {
   silence()
   playing = new AudioBufferSourceNode(context!, { buffer: sound })
   if (effect === 'radio') {
-    const filter = new BiquadFilterNode(context!, { type: 'bandpass', frequency: 1450, Q: .7 })
-    playing.connect(filter).connect(context!.destination)
+    const band = new BiquadFilterNode(context!, { type: 'bandpass', frequency: 860, Q: .65 })
+    const curve = Float32Array.from({ length: 513 }, (_, i) => .55*Math.tanh((i-256)/68))
+    const speaker = new WaveShaperNode(context!, { curve, oversample: '2x' })
+    const cover = new BiquadFilterNode(context!, { type: 'lowpass', frequency: 1550 })
+    playing.connect(band).connect(speaker).connect(cover).connect(context!.destination)
   } else playing.connect(context!.destination)
   if (effect) {
     const echo = new DelayNode(context!, { delayTime: .115 })

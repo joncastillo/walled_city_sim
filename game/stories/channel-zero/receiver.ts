@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { tvPosition } from '../../../world/kowloon/kwong-ming/workshop/upper/dining'
-import { homeY } from '../../../world/kowloon/kwong-ming/workshop/upper/plan'
+import { homeY, extension } from '../../../world/kowloon/kwong-ming/workshop/upper/plan'
 
 // A low-resolution transmission on the flat's existing set.
 export function receiver(scene: T.Scene) {
@@ -11,12 +10,11 @@ export function receiver(scene: T.Scene) {
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   const screen = new T.Mesh(new T.PlaneGeometry(.304,.246), new T.MeshBasicMaterial({ map, toneMapped: false }))
-  const tv = new T.Group()
-  tv.position.set(tvPosition.x, homeY + tvPosition.shelf, tvPosition.z)
-  tv.rotation.y = tvPosition.yaw
+  const tv = scene.getObjectByName('kitchen-set')!
+  const lamp = scene.getObjectByName('kitchen-lamp')
+  let clock = 0
   screen.position.set(-.052,.23,.196)
   tv.add(screen)
-  scene.add(tv)
   screen.visible = false
   const centre = screen.getWorldPosition(new T.Vector3())
   const normal = screen.getWorldDirection(new T.Vector3())
@@ -66,10 +64,23 @@ export function receiver(scene: T.Scene) {
     map.needsUpdate = true
   }
   return {
+    waiting(dt:number, pos:T.Vector3, home:boolean) {
+      const nearby = home && Math.abs(pos.y-homeY) < .35
+      clock += dt
+      const phase = clock % 5
+      const dip = (at:number) => Math.exp(-((phase-at)**2)/.026)
+      lamp?.userData.dim(nearby ? 1 - .93*dip(.38) - .82*dip(1.04) : 1)
+      return nearby && pos.x < extension[1]-.32
+    },
+    off() {
+      screen.visible = false
+      lamp?.userData.dim(1)
+    },
     show(camera:T.PerspectiveCamera, t:number) {
       screen.visible = true
+      lamp?.userData.dim(.14 + .05*Math.sin(t*5))
       draw(t)
-      camera.position.copy(aim).addScaledVector(normal,Math.max(.45,.36/camera.aspect))
+      camera.position.copy(aim).addScaledVector(normal,Math.max(.35,.28/camera.aspect))
       camera.lookAt(aim)
     },
   }
