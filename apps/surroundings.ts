@@ -29,7 +29,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   }
   function use(item:Interest) {
     if (active || blocked) return
-    if (!item.touch) narration.say(item.id)
+    if (!item.touch) narration.inspect(item)
     if (item.read || item.touch) {
       fill.intensity = item.read ? 2 : .38
       active = item
@@ -79,7 +79,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       item.touch()
       const can = item.id.startsWith('can-')
       if (can) knock([215,290,385][item.id.charCodeAt(4)-65])
-      if (!onUse?.(item.id)) narration.say(can ? 'can' : item.id, item.id === 'tap')
+      if (!onUse?.(item.id)) narration.inspect(item)
     }
     const ease = T.MathUtils.smootherstep
     const reach = ease(elapsed,0,.42)-ease(elapsed,.72,1.15)
@@ -119,7 +119,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     }
     dwell = choice===near ? dwell+dt : 0
     near = choice
-    if (near?.automatic && dwell>.42) narration.say(near.id,true)
+    if (near?.automatic && dwell>.42) narration.inspect(near,true)
     const label = active?.read ? active.read+'  /  Close' : near && (typeof near.label==='string'?near.label:near.label())
     if (button.hidden === !!label) button.hidden = !label
     if (label && button.textContent!==label) button.textContent = label

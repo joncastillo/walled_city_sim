@@ -1,0 +1,35 @@
+{
+  "with": "tap",
+  "description": "Water station tap",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2
+  ],
+  "lines": [
+    {
+      "expression": "annoyed",
+      "by": "mei",
+      "en": "Someone left the tap on. My socks are wet already.",
+      "yue": "\u6709\u4eba\u5187\u9582\u6c34\u5589\u3002\u6211\u5c0d\u896a\u90fd\u6fd5\u57cb\u3002",
+      "tl": "May nag-iwan ng bukas na gripo. Basa na tuloy ang medyas ko."
+    },
+    {
+      "expression": "annoyed",
+      "by": "mei",
+      "en": "My shoes are squelching.",
+      "yue": "\u5c0d\u978b\u884c\u4e00\u6b65\u5527\u4e00\u8072\u3002",
+      "tl": "May tubig na sa loob ng sapatos ko."
+    },
+    {
+      "expression": "resigned",
+      "by": "mei",
+      "en": "I'll have to hang my socks up tonight.",
+      "yue": "\u4eca\u665a\u8981\u667e\u5c0d\u896a\u5148\u5f97\u3002",
+      "tl": "Isasampay ko mamaya ang medyas ko."
+    }
+  ]
+}

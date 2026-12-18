@@ -1,0 +1,36 @@
+{
+  "with": "noodles",
+  "description": "Noodle workshop sign",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "fascinated",
+      "by": "mei",
+      "en": "When the rollers start, I can feel them through my shoes.",
+      "yue": "\u90e8\u6a5f\u4e00\u958b\uff0c\u9694\u4f4f\u5c0d\u978b\u90fd\u9707\u5230\u6211\u5c0d\u8173\u3002",
+      "tl": "Pag umandar na ang mga rolyo, ramdam ko ang nginig hanggang sa talampakan ko."
+    },
+    {
+      "expression": "amused",
+      "by": "mei",
+      "en": "Even the sign gets flour on it.",
+      "yue": "\u9023\u500b\u62db\u724c\u90fd\u9ed0\u6652\u9eb5\u7c89\u3002",
+      "tl": "Pati karatula may harina."
+    },
+    {
+      "expression": "fondly",
+      "by": "mei",
+      "en": "Dad comes home with eyebrows like that.",
+      "yue": "\u7238\u7238\u6536\u5de5\u8fd4\u569f\u5c0d\u7709\u90fd\u4fc2\u5481\u767d\u3002",
+      "tl": "Ganyan kaputi ang kilay ni Tatay pag-uwi."
+    }
+  ]
+}

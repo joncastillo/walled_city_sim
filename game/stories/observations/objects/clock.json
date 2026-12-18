@@ -1,0 +1,36 @@
+{
+  "with": "clock",
+  "description": "Wall clocks",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "fascinated",
+      "by": "mei",
+      "en": "Look at the little red hands. They all move together.",
+      "yue": "\u4f60\u7747\u5413\u5572\u7d05\u8272\u79d2\u91dd\uff0c\u652f\u652f\u90fd\u4e00\u9f4a\u90c1\u35ce\u3002",
+      "tl": "Sabay-sabay gumalaw yung mga pulang karayom ng orasan."
+    },
+    {
+      "expression": "curious",
+      "by": "mei",
+      "en": "How does he get them all to agree?",
+      "yue": "\u4f62\u9ede\u6a23\u6821\u5230\u500b\u500b\u90fd\u5481\u6e96\u35ce\uff1f",
+      "tl": "Paano niya napagsabay lahat 'yan?"
+    },
+    {
+      "expression": "playful",
+      "by": "mei",
+      "en": "Tick. Tick. I can keep up.",
+      "yue": "\u6ef4\uff0c\u7b54\u3002\u6211\u90fd\u8ddf\u5230\u3002",
+      "tl": "Tik. Tak. Sabay kami."
+    }
+  ]
+}

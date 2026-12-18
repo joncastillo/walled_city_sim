@@ -1,0 +1,36 @@
+{
+  "with": "bicycle",
+  "description": "Bicycles",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "proud",
+      "by": "mei",
+      "en": "My brother let go of the saddle without telling me. I made it all the way to the corner.",
+      "yue": "\u963f\u54e5\u5077\u5077\u54cb\u653e\u958b\u5497\u500b\u8eca\u5c3e\u3002\u6211\u81ea\u5df1\u8e29\u5230\u53bb\u8857\u53e3\u5440\u3002",
+      "tl": "Binitiwan na pala ni Kuya ang upuan ng bisikleta. Hindi man lang niya sinabi. Umabot ako sa kanto nang mag-isa."
+    },
+    {
+      "expression": "hopeful",
+      "by": "mei",
+      "en": "I can nearly reach the pedals now.",
+      "yue": "\u6211\u5c31\u569f\u8e29\u5230\u8173\u8e0f\u5587\u3002",
+      "tl": "Malapit ko nang maabot ang pedal."
+    },
+    {
+      "expression": "proud",
+      "by": "mei",
+      "en": "Next time I'll do the turn as well.",
+      "yue": "\u4e0b\u6b21\u6211\u9023\u500b\u5f4e\u90fd\u8b58\u8f49\u3002",
+      "tl": "Sa susunod, liliko na rin ako."
+    }
+  ]
+}

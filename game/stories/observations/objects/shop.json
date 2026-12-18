@@ -1,0 +1,36 @@
+{
+  "with": "shop",
+  "description": "Provision shop sign",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "mischievous",
+      "by": "mei",
+      "en": "Uncle Keung keeps the good sweets in a tin behind the counter.",
+      "yue": "\u5f37\u53d4\u5c07\u5572\u597d\u98df\u5605\u7cd6\u6536\u57cb\u55ba\u6ac3\u6aaf\u5f8c\u9762\u500b\u9435\u7f50\u5ea6\u3002",
+      "tl": "Yung masasarap na kendi ni Tito Keung, nasa lata sa likod ng kaha."
+    },
+    {
+      "expression": "hopeful",
+      "by": "mei",
+      "en": "I wonder if he's got plum sweets.",
+      "yue": "\u5514\u77e5\u6709\u5187\u8a71\u6885\u7cd6\u5462\uff1f",
+      "tl": "May kendi pa kaya siyang plum?"
+    },
+    {
+      "expression": "wistful",
+      "by": "mei",
+      "en": "I left my coins in my other shorts.",
+      "yue": "\u5572\u6563\u7d19\u7559\u5497\u55ba\u53e6\u4e00\u689d\u77ed\u8932\u5ea6\u3002",
+      "tl": "Nasa isa kong shorts ang barya ko."
+    }
+  ]
+}

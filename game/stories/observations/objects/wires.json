@@ -1,0 +1,36 @@
+{
+  "with": "wires",
+  "description": "Overhead wiring",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "curious",
+      "by": "mei",
+      "en": "Which one goes to our flat? They all knot together up there.",
+      "yue": "\u908a\u689d\u5148\u4fc2\u99c1\u53bb\u6211\u5c4b\u4f01\u35ce\uff1f\u4e0a\u9762\u7e8f\u6652\u55ba\u4e00\u9f4a\u3002",
+      "tl": "Alin kaya diyan ang papunta sa bahay namin? Buhol-buhol na silang lahat."
+    },
+    {
+      "expression": "puzzled",
+      "by": "mei",
+      "en": "How do they find the right wire?",
+      "yue": "\u4f62\u54cb\u9ede\u6435\u5230\u908a\u689d\u6253\u908a\u689d\u35ce\uff1f",
+      "tl": "Paano nila nahahanap ang tamang kawad?"
+    },
+    {
+      "expression": "playful",
+      "by": "mei",
+      "en": "Like Mum's sewing basket, only worse.",
+      "yue": "\u4ef2\u4e82\u904e\u5abd\u54aa\u500b\u91dd\u7dda\u7c43\u3002",
+      "tl": "Mas magulo pa sa kahon ng sinulid ni Nanay."
+    }
+  ]
+}

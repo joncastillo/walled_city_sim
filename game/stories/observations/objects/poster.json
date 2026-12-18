@@ -1,0 +1,36 @@
+{
+  "with": "poster",
+  "description": "Street notice",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "thoughtful",
+      "by": "mei",
+      "en": "When Dad puts up a notice, he makes me check every digit.",
+      "yue": "\u7238\u7238\u8cbc\u8857\u62db\uff0c\u5be6\u53eb\u6211\u7747\u6e05\u695a\u6bcf\u500b\u6578\u5b57\u3002",
+      "tl": "Pag may ipinapaskil si Tatay, pinapasuri niya sa akin ang bawat numero."
+    },
+    {
+      "expression": "thoughtful",
+      "by": "mei",
+      "en": "All that writing in such a small space.",
+      "yue": "\u5481\u7d30\u5f35\u7d19\u5beb\u5497\u5481\u591a\u5b57\u3002",
+      "tl": "Ang daming nakasulat sa liit ng papel."
+    },
+    {
+      "expression": "quietly",
+      "by": "mei",
+      "en": "I should read it to Mum later.",
+      "yue": "\u9663\u9593\u8b80\u7540\u5abd\u54aa\u807d\u5148\u3002",
+      "tl": "Babasahin ko kay Nanay mamaya."
+    }
+  ]
+}

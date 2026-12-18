@@ -1,5 +1,24 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+
+const observations = 'game/stories/observations'
+for (const file of readdirSync(observations+'/objects').filter(name=>name.endsWith('.json'))) {
+  const script = JSON.parse(readFileSync(observations+'/objects/'+file,'utf8'))
+  assert.equal(script.with+'.json',file)
+  assert.ok(script.description.trim(),file)
+  for (const pool of [script.dialogue_first_seen,script.dialogue_already_seen]) {
+    assert.ok(Array.isArray(pool) && pool.length,file)
+    for (const index of pool) {
+      const line = script.lines[index]
+      assert.ok(Number.isInteger(index) && line?.expression.trim(),file)
+      for (const language of ['en','yue','tl']) {
+        const clip = observations+'/voices/'+script.with+'-'+index+'-'+language+'.mp3'
+        assert.ok(line[language]?.trim() && existsSync(clip),clip)
+      }
+    }
+  }
+}
 
 const server = await createServer({ optimizeDeps:{noDiscovery:true}, server: { middlewareMode:true, hmr:false, watch:null }, logLevel:'error' })
 try {

@@ -1,0 +1,36 @@
+{
+  "with": "repair",
+  "description": "Electronics repair sign",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "amused",
+      "by": "mei",
+      "en": "Dad says nothing is broken until this man gives up.",
+      "yue": "\u7238\u7238\u8a71\uff0c\u5462\u500b\u5e2b\u5085\u90fd\u6574\u5514\u8fd4\uff0c\u5148\u7b97\u771f\u4fc2\u58de\u3002",
+      "tl": "Sabi ni Tatay, hangga't hindi sumusuko ang mamang ito, kaya pang ayusin."
+    },
+    {
+      "expression": "thoughtful",
+      "by": "mei",
+      "en": "He kept our radio going for years.",
+      "yue": "\u6211\u54cb\u90e8\u6536\u97f3\u6a5f\u9760\u4f62\u6574\u5148\u7528\u5230\u5481\u591a\u5e74\u3002",
+      "tl": "Ilang taon ding tumagal ang radyo namin dahil sa kanya."
+    },
+    {
+      "expression": "hopeful",
+      "by": "mei",
+      "en": "Maybe he'd teach me if I asked.",
+      "yue": "\u5514\u77e5\u6211\u958b\u53e3\u4f62\u80af\u5514\u80af\u6559\u6211\u5462\uff1f",
+      "tl": "Baka turuan niya ako kung magtatanong ako."
+    }
+  ]
+}

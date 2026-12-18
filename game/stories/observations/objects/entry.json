@@ -1,0 +1,36 @@
+{
+  "with": "entry",
+  "description": "Wing On entrance",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "proud",
+      "by": "mei",
+      "en": "Wing On Building. I learnt those three characters before I could write my name.",
+      "yue": "\u6c38\u5b89\u6a13\u3002\u6211\u672a\u8b58\u5beb\u81ea\u5df1\u500b\u540d\uff0c\u5df2\u7d93\u8a8d\u5f97\u5462\u4e09\u500b\u5b57\u3002",
+      "tl": "Wing On Building. Natutuhan ko ang tatlong titik na yan bago ko pa maisulat ang pangalan ko."
+    },
+    {
+      "expression": "fondly",
+      "by": "mei",
+      "en": "Mum taught me to read that sign.",
+      "yue": "\u5abd\u54aa\u6559\u6211\u8b80\u5462\u500b\u62db\u724c\u35ce\u3002",
+      "tl": "Si Nanay ang nagturo sa akin na basahin 'yan."
+    },
+    {
+      "expression": "proud",
+      "by": "mei",
+      "en": "I can write it from memory now.",
+      "yue": "\u4f9d\u5bb6\u5514\u4f7f\u671b\u90fd\u5beb\u5f97\u51fa\u3002",
+      "tl": "Kaya ko nang isulat kahit hindi tumitingin."
+    }
+  ]
+}

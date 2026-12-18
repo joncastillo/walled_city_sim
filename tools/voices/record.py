@@ -8,6 +8,7 @@ import subprocess
 import sys
 from difflib import SequenceMatcher
 from pathlib import Path
+from scripts_for_voice import load_scenes
 
 import cmudict
 import numpy as np
@@ -23,7 +24,7 @@ story, work = Path(sys.argv[1]), Path(sys.argv[2])
 out = story / 'voices'
 out.mkdir(exist_ok=True)
 work.mkdir(parents=True, exist_ok=True)
-scenes = json.loads((story / 'lines.json').read_text())
+scenes = load_scenes(story)
 voices = json.loads((Path(__file__).parent / 'cast.json').read_text())
 VOWEL = {'aa', 'e', 'i', 'o', 'u'}
 STRENGTH = dict(aa=.85, e=.8, i=.75, o=.9, u=.9, pp=1, ff=.9, dd=.6, kk=.5, ch=.8, ss=.7, nn=.55)

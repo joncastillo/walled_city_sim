@@ -2,7 +2,6 @@
 by sending one of their earlier recordings as the reference. Needs APIKEY_FISH_AUDIO and ffmpeg.
 Run: python fish.py <story folder> <work folder>, then record.py to time the mouths again."""
 import hashlib
-import json
 import os
 import struct
 import subprocess
@@ -11,10 +10,11 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from scripts_for_voice import load_scenes
 
 story, work = Path(sys.argv[1]), Path(sys.argv[2])
 work.mkdir(parents=True, exist_ok=True)
-scenes = json.loads((story / 'lines.json').read_text(encoding='utf-8'))
+scenes = load_scenes(story)
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 # Library voices picked by hand. Other characters keep their own invented voice by reference.
 PICKED = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b8c4cc3af02a92c7d',
@@ -59,7 +59,7 @@ lines = [(f"{scene['with']}-{i}", line) for scene in scenes for i, line in enume
 for key, line in lines:
     cue = line.get('expression', '')
     if not cue.strip() or any(c in cue for c in '[]<>\r\n'):
-        raise SystemExit(f'{key}: provide a plain expression in lines.json')
+        raise SystemExit(f'{key}: provide a plain expression in the voice script')
 
 # The reference is each character's longest earlier line in that language.
 longest = {}
