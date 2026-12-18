@@ -130,7 +130,7 @@ def project(head, picture, path, child=False):
         uv = head.uv[list(t)]
         middle = uv.mean(axis=0)
         # Skip the eyeballs, teeth and tongue, which have their own corner of the texture.
-        if (middle[0] < .36 and middle[1] < .42) or (not child and middle[1] < .4 and middle[0] > .5) or (child and (abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95)):
+        if (middle[0] < .18 and middle[1] < .38) or (middle[0] < .36 and middle[1] < .2) or (not child and middle[1] < .4 and middle[0] > .5) or (child and (abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95)):
             continue
         hit = fill(uv * size, np.hstack([view[list(f)], front_on[list(f)][:, None]]), picture.shape)
         if hit is None:

@@ -308,7 +308,7 @@ def wrapped(name, picture):
     painted.pixels.foreach_get(pixels)
     out = enlarge(pixels.reshape(h, w, 4), picture.shape[0])
     x, y = grid(out)
-    own = (x < .36) & (y > .56)
+    own = ((x < .18) & (y > .62)) | ((x < .36) & (y > .8))
     out[own] = picture[own]
     # Krea overdraws creases, so keep half of the calmer skin underneath.
     out[:, :, :3] = (out[:, :, :3] + picture[:, :, :3]) / 2
