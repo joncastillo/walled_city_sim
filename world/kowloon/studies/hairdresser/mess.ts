@@ -5,6 +5,8 @@ import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+import { standFan } from '../../../../components/household/stand-fan'
+import { barberTools } from './tools'
 
 const depthX = () => layout.depth - .02
 
@@ -131,6 +133,17 @@ export function mess(g: T.Group) {
     hang.rotation.y = (i - 1) * .08
     room.add(hang)
   }
+  barberTools(room, x, top, r)
+  // A pedestal fan by the cupboard, turned at the chairs, and a small table fan at the counter end.
+  const pedestal = standFan(1.05, '#8aa28c')
+  pedestal.position.set(-.45, 0, layout.width / 2 - .3)
+  pedestal.rotation.y = -2.1
+  room.add(pedestal)
+  const small = standFan(.2, '#d9d2bc')
+  small.position.set(x + .03, top, 1.0)
+  small.rotation.y = 1.9
+  small.scale.setScalar(.8)
+  room.add(small)
   // A bucket leaning in the back corner and a cord looped along the wall to a socket.
   const bucket = new T.Mesh(new T.CylinderGeometry(.16, .12, .27, 24, 1, true), plastic('#3f6b4c', .45))
   bucket.material.side = T.DoubleSide
