@@ -1,7 +1,7 @@
 {
  "id": "paving",
  "object": "Paving slabs",
- "status": "passed",
+ "status": "queued",
  "score": 91.7,
  "notes": "Poly Haven concrete_tiles_02 slab faces rebuilt in code as irregular-bond 1.8 m tile with joints, chipped corners, damp stains, gum, cracks. Krea not used (old Krea version scored 70.4). Grime 1.5 chosen: heavier grime lowers the large-patch score (2.0 gives 85).",
  "passes": [

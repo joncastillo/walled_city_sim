@@ -41,17 +41,19 @@ def prepare(folder, kind, author, sources):
     packet = folder / 'blind'
     require(not packet.exists() and not (folder / 'key.json').exists(), 'Use a fresh attempt folder')
     reference = folder / 'reference.png'
-    files = {'reference.png': reference}
+    target = folder / 'target.png'
+    files = {'target.png': target, 'reference.png': reference}
     require(all(p.is_file() for p in sources), 'Missing source artwork')
     require(reference.is_file(), 'Missing reference.png')
+    require(target.is_file(), 'Missing target.png')
     with Image.open(reference) as ref:
         ref.load()
-        for path in sources:
+        for path in [target, *sources]:
             if path.suffix.lower() not in ('.webp','.jpg','.jpeg','.png','.tif','.tiff'):
                 continue
             with Image.open(path) as source:
                 require(source.size != ref.size or source.convert('RGB').tobytes() != ref.convert('RGB').tobytes(),
-                        'The reference duplicates source artwork')
+                        'The independent reference duplicates the target or source artwork')
     candidate = secrets.choice('AB')
     seen = set()
     for view in views:
@@ -113,6 +115,8 @@ def check(folder):
         require(item['question'] == question and type(score) is int and 0 <= score <= 5, name)
         scores.append(score)
         require(len(item['evidence'].split()) >= 5 and any(view in item['evidence'].split() for view in views), 'Cite a frame for ' + name)
+        if name == 'variation':
+            require('group' in item['evidence'].split(), 'Cite the group frame for variation')
         if score < 4:
             failures.append(name)
     score = round(100 * sum(scores) / (5 * len(scores)), 1)
@@ -128,14 +132,13 @@ def finish(folder, comment, ledger):
     pending, done = ledger / 'pending.md', ledger / 'done.md'
     queue = pending.read_text(encoding='ascii').splitlines()
     history = done.read_text(encoding='ascii')
-    marker = '## Historical measurements'
     prefix = '| ' + item + ' | '
     matches = [row for row in queue if row.startswith(prefix)]
-    require('\n\n'+marker in history and len(matches) == 1, 'Expected one pending row and a valid ledger')
+    require(history.startswith('# Completed visual reviews') and len(matches) == 1, 'Expected one pending row and a valid ledger')
     row = matches[0]
     columns = [field.strip() for field in row.split('|')]
     require(columns[3] == kind, 'Wrong rubric for ' + item)
-    require(prefix not in history.split(marker)[0], 'Already completed ' + item)
+    require(prefix not in history, 'Already completed ' + item)
     fields = [item, columns[2], str(score), date.today().isoformat(), reviewer,
               item + '/' + folder.name, comment.strip()]
     require(all(value and value.isascii() and not re.search(r'[|\r\n]', value) for value in fields),
@@ -143,7 +146,7 @@ def finish(folder, comment, ledger):
     entry = '| ' + ' | '.join(fields) + ' |'
     queue.remove(row)
     # The coordinator is the only ledger writer. Save the completed record first.
-    done.write_text(history.replace('\n\n'+marker, '\n'+entry+'\n\n'+marker, 1), encoding='ascii')
+    done.write_text(history.rstrip()+'\n'+entry+'\n', encoding='ascii')
     pending.write_text('\n'.join(queue)+'\n', encoding='ascii')
     print('Completed', item)
 

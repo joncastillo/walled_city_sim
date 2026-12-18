@@ -1,37 +1,27 @@
-# Run one fictional face pass
+# Review one face
 
-Read [common instructions](common.md) first. Invoke with "Run docs/textures/faces.md for <character>". With no target take the first pending head. Work on one character at a time, even for shared atlas or eye changes. Recheck other users of shared materials before closing a grouped row.
+Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
 
-## Assign the work to the right layer
+## What to change
 
-Treat these as five linked tasks. A skin-only improvement can be recorded as a partial pass. Keep the face pending until all five hold up together. Keep character-specific edits in components/characters/people/ and verify the shared rig on the rest of the cast.
+1. **Shape.** Turn the grey head. Check eyelid thickness, cheek volume, lip edges and jaw movement. Keep the slight asymmetry that makes this face recognizable.
+2. **Skin.** Use Krea on the matching face guide and wrapped skin map. Keep landmarks fixed. Put fine pores in normals and vary roughness across the nose, cheeks and lips. Check light through ears under backlighting. Verify the material in index.ts actually uses each map.
+3. **Eyes.** Give the cornea moving reflections and the lower lid a narrow wet edge. Aim both eyes at the listener. Include small glances, uneven pauses and blinks that close faster than they open.
+4. **Expression.** Follow the Fish Audio expression field from the story through game/dialogue/index.ts to the rig. A voice tag alone cannot animate a face. Blend brows, cheeks, lids and lip corners into each reaction. Compare Keung's concern near the candle with his warmth during the handoff. Keep tags out of subtitles.
+5. **Speech.** Check mouthAt in mouth.ts against the audio clock in index.ts. Lips meet on M, B and P. The jaw opens on vowels and cheeks follow. Stop naturally on interruption. Keep inner thoughts silent on the lips.
 
-1. **Geometry.** In people.py and the source mesh, check the silhouette untextured. Give upper and lower lids real thickness against the eyeball, cheeks soft volume, lips a rolled edge and the jaw a believable hinge. Preserve small left/right differences from the design. Do not add random lopsidedness. Turn the head and inspect neutral, blink, smile and open jaw for intersections. Correct skinning and shape keys before painting over a defect.
-2. **Skin.** Paint pigmentation in base colour. Put scale-appropriate pores in a fine detail normal and vary roughness across forehead, nose, cheek, eyelid and lip. Verify those maps survive export and are bound by the Head material in index.ts. Test subtle light scattering at thin ears and nostrils under backlight. Compare to a neutral side light. Avoid baked redness, waxy highlights and uniform noise. Preserve broad colour variation on Low even when fine detail is reduced.
-3. **Eyes.** Align lids, iris and pupils at the resting gaze. Give the cornea a moving reflection and the lower lid a narrow moisture line. Keep the sclera shaded by the lid. Animate focus on the listener, brief glances and small fixations. Use natural pauses between blinks, faster closing than opening, and lid follow on gaze changes. Check that eyes neither drift apart nor stare through Mei.
-4. **Expressions.** Trace the line's expression field from game/stories through game/dialogue/index.ts to the speaker's rig. The Fish Audio tag sets vocal direction. Carry its intent separately into the face controller. Keep it out of subtitles and mouth timing text. Map intent to brows, eyelids, cheek tension and lip corners with adjustable intensity. Blend in during anticipation and relax after the line. For Keung's candle warning use brief concern and a glance toward the flame. Contrast with his warm handoff. Avoid a fixed speaking smile or periodic brow sine wave. Inner thoughts must not move the mouth.
-5. **Speech.** Use the playing audio clock and language-specific timing data in mouth.ts (mouthAt) and index.ts (say). Preserve expression while jaw opening follows vowels, lips meet on M, B and P, and cheeks respond to the jaw. Ease between mouth shapes and inspect teeth and tongue clearance. Return to rest on interruption. After replacing a recording, follow tools/voices/README.md, use Fish expression cues and regenerate lip timings.
+## Rebuild and test
 
-## Diagnose before painting
-
-1. Read components/characters/people/README.md and inspect people.py, index.ts and the actual loaded GLB. Record age, head proportions, hairline, eyelid shape and distinctive asymmetry. Keep Mei recognizably a child. Use age-appropriate real photographs for anatomy and light response. Preserve the fictional identity. Do not transfer an actor's likeness or use an adult skin reference for Mei.
-2. Capture the baseline below. Inspect flat grey geometry, neutral diffuse skin and the final shader separately. Check profile, jaw, eyelid contact and mouth volume first. Correct shape errors in mesh or rig, alignment in UVs, highlights in materials and expression timing in animation. Log any issue beyond scope. Sharpening cannot repair these.
-3. From components/characters/people run Blender with the existing avatar sources in an isolated checkout. The guide run can also write a GLB. Keep source FBX files and guides local. If missing, record the missing build input. Never claim a loose WebP changed the shipped character.
+Run from components/characters/people in an isolated checkout. Guide export can also overwrite the GLB. Keep the original avatar files local.
 
     blender -b -P people.py -- <avatar-folder> --guide <guide-folder>
     blender -b -P people.py -- <avatar-folder>
     blender -b -P people.py -- <avatar-folder> --phone
     python phone.py
 
-For Mum use --mum --phone instead of the main cast builds. For spare heads use --crowd then python phone.py crowd. Apply the same group flags when exporting guides. See the component README for alignment. Check the generated files, size budget and all changed faces before staging.
+For Mum use --mum --phone. For spare heads use --crowd then python phone.py crowd. Check shared changes on all affected characters. Leave unplaced faces pending.
 
-4. Keep the guide landmarks fixed. Paint the wrapped <name>-skin.webp and front <name>-face.webp at compatible exposure. Align nostrils, lip corners, eyelid margins, ears and the jaw seam. Inspect the blend around the temples and hairline. Use separate material response for cornea, skin and hair.
-
-Prompt example: "Preserve the guide's exact expression, proportions, age, eyelid folds and lip boundary. Neutral diffuse colour, subtle uneven pigmentation, fine vellus hair, soft transitions around nose and ears. Keep natural asymmetry. No catchlights, painted shadows, cosmetics, smoothing, embossed pores or invented facial hair."
-
-5. Replay the same recorded line at matched timestamps, including silence before and after. Watch one full head turn, blink, lip closure and response to the listener. Use a temporary in-engine preview for an unplaced or silent character. Keep it pending until seen in its intended setting. Automatic approach must keep the normal camera.
-
-For speaking characters test a calm and a contrasting emotional line in Cantonese, English and Tagalog. Record line IDs, exact expression cues, playback language and matched timecodes. Use the same audio for A and B. Include a blink, a pause, a head turn, speech and recovery in each motion.mp4. Give the reviewer the line intent without identifying the candidate. For a silent character use a temporary rig test and a real listening reaction. Keep test dialogue out of gameplay.
+Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools/voices/README.md when replacing speech.
 
 Frames: walk front threequarter profile night blink emotion speech low
 
@@ -39,7 +29,7 @@ Capture High at normal distance and normal conversation distance in daylight. In
 
 ## Mandatory face criteria
 
-- [ ] identity - Age, proportions and individual features survive the turn and lighting change. No identity drift, copied likeness, beauty filter or adult ageing on a child.
+- [ ] likeness - Match the photo's anatomy and the established fictional design. Age, proportions and individual features survive the turn and lighting change. No identity drift, copied likeness, beauty filter or adult ageing on a child.
 - [ ] anatomy - Cheeks, jaw, nose, ears and neck hold volume in profile with plausible asymmetry. Eyelids wrap the globe. Lip corners meet without gaps, teeth clipping or collapsed cheeks.
 - [ ] eyes - Both eyes focus on the same plausible target. Moist lid margins, small gaze shifts, iris depth, sclera tint and moving catchlights read naturally. Lids close fully without frozen gaze or clockwork blinks.
 - [ ] skin - Pigmentation, fine pores, roughness and soft light scattering suit the age and survive both lights. No wax, airbrushed cheeks, uniform pore noise, baked glints or harsh face-to-neck boundary.

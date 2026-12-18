@@ -1,7 +1,7 @@
 {
  "id": "lanefloor",
  "object": "Lane floor",
- "status": "passed",
+ "status": "queued",
  "score": 90.8,
  "notes": "Poly Haven CC0 Dirty Concrete scan (Rob Tuytel), desaturated, soft wet patches and grime added in code. Old texture was gravelly mud; new reads as grimy wet concrete. Reference is the same scan, so score is partly circular; judged by eye. Phone 512 versions added.",
  "passes": [

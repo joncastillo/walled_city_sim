@@ -19,7 +19,7 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | 13 | Roof surface | objects | `materials/painted/painted-roof-*` | tin and tar felt | Open |
 | 14 | Pork flesh and pig skin | objects | `materials/painted/painted-porkflesh-* painted-pigskin-*` | match the carcass photograph | Open |
 | 15 | Sacking carton film wrap paper sack | objects | `materials/painted/painted-sacking-* carton filmwrap papersack` | Locate instance and confirm scale. | Open |
-| 16 | Rubbish and litter | objects | `materials/painted/painted-litter-*` | Locate instance and confirm scale. | Open |
+| 16 | Rubbish and litter | objects | `components/props/rubbish` and `materials/painted/painted-litter-*` | Compare all four passage piles. Vary bag shapes, surface maps and debris layouts. | Open |
 | 17 | Flour floor and grimy cream | objects | `materials/painted/painted-flourfloor-* grimycream` | Locate instance and confirm scale. | Open |
 | 18 | Taxi and private cars | objects | `materials/liveries` | outside walls so newer; 5 views each | Open |
 | 19 | Double decker bus | objects | `materials/liveries` | outside walls so newer | Open |

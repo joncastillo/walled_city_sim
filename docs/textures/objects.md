@@ -1,26 +1,30 @@
-# Run one object or surface pass
+# Review an object
 
-Read [common instructions](common.md) first. Invoke with "Run docs/textures/objects.md for <queue id or asset name>". With no target take the first eligible object. Work on one item through review. Use faces.md for heads and eyes. Clothing belongs here, including its movement on the body.
+Read [common instructions](common.md) first. Choose the requested object or the next open object in [pending.md](pending.md).
 
-## Diagnose before painting
+1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
+2. Decide what looks wrong at walking distance. Fix one cause at a time. Check relief under moving light and make sure the finish fits the material.
+3. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
+4. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
 
-1. Trace the visible mesh to its actual material and UVs. Record the real dimensions, UV repeat in metres, camera distance and what touches or shelters it. Find the largest discrepancy at walking distance. Check a second angle with flat colour and moving light. A wrong outline needs geometry. Sliding detail needs UV work. A missing contact shadow needs placement or lighting. Resolve the cause within scope or log a blocker.
-2. Choose a real construction reference and a separate evaluation photograph. For a tiled surface, compare equal physical areas. Establish what is clean, recently repaired or frequently handled. Identify where water enters, travels and dries. Photograph age, grime and discolouration are separate things.
-3. Capture the baseline below. Change one cause per attempt. Preserve a clean source master. Use a licensed scan for material structure or author the surface. Use the shared Krea instructions for local painting. Unattended paintings are candidates only.
+## Example: rubbish in the arrival passage
 
-For a painted steel gate, try "Front-on material study at 50 cm scale. Thin dull green enamel over steel. Bare polished latch path, intact paint high up, small rust blooms at welds, gravity streaks below screw heads. Diffuse even light. Preserve panel spacing. No baked shadow, text, repeated rust stamps or dramatic grading."
+Check components/props/rubbish and passageTips in world/kowloon/south/walk/plan.ts. The four existing mixes cover household, market, paper and building waste. Inspect the bags and scraps within each mix.
 
-4. Use colour for pigment, normals for actual relief, roughness for highlight spread and geometry for silhouettes. Inspect paint.py's brightness-derived normals under raking light. Remove false relief from stains and shadows. Anchor leaks and repairs in world space or a unique mask. Inspect a 3 by 3 repeat for tiles. Run optional diagnostics only on a comparable material crop.
-5. Rebuild and repeat each capture. Use the same object at natural scale. For moving props also perform the action twice and inspect hand contact, pivots and final state. For a static wall move along it past two joins.
+- Vary bag fullness, knots, folds, torn edges, stains and wetness. Make separate surface variants for plastic, paper and sacks wherever they repeat.
+- Change the pile outline, spacing and contents. Mix loose leaves near a market stall or broken masonry near repairs. Avoid scattering the same distinctive object twice.
+- A rotated or recoloured copy still reads as a duplicate if the dents or scraps match. Keep the walking path clear.
 
-Frames: walk close grazing night low
+## Capture and judge
 
-For barecement, verify the upper bays on the east skyline in south/frontage/block.ts. The standard flyover faces the west exit. In a temporary comparison camera, look from (skyline.x - 13, 29, skyline.z + 1) at (skyline.x, 30, skyline.z). Check for repeating repairs beside windows and runoff stripes unrelated to sills. Also compare from a reachable viewpoint.
+Frames: walk close grazing group night low
 
-Save High at player height in daylight, closest reachable detail, a second oblique angle and night under the local lamp. Save Low from the walk position. Keep real shelter, weather and adjacent geometry. Use the shared review command with kind objects.
+Capture daylight at walking height, close up and at an angle. Show neighbouring copies in group.png. For a unique prop include its surroundings. Repeat the walk at night and on Low. Test moving parts twice.
 
-## Mandatory object criteria
+For bare cement, face the east skyline. The normal flyover faces west. Aim from (skyline.x - 13, 29, skyline.z + 1) at (skyline.x, 30, skyline.z) to check the top storeys.
 
+- [ ] likeness - Compare the outline, scale, colour, construction and wear to target.png. Name the closest match and biggest difference.
+- [ ] variation - Inspect group.png. Repeated materials need at least three distinct variants. No obvious repeated stains, folds, cutouts, debris arrangements or mirrored text. Factory parts can share a design.
 - [ ] construction - Thickness, fasteners, joints, bevels, weight and supports make sense at actual scale. No floating, clipping or painted-on silhouette details.
 - [ ] material - The material is identifiable in diffuse and grazing light. Highlights follow the view. Glass, enamel, wood and exposed metal have distinct responses where present.
 - [ ] mapping - Grain, mortar and weave fit nearby physical landmarks. No UV stretch, mirrored lettering, obvious tile landmarks, seams, sparkle or relief from printed detail.

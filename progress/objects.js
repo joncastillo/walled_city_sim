@@ -2,7 +2,7 @@
 // { id, object, status: "queued" | "working" | "passed" | "reviewed" | "stopped", score, notes, passes: [{ n, score, note, image }] }
 // Images live in public/progress/textures and are named obj-<id>-<name>.webp.
 const logs = Object.values(import.meta.glob('./objects/*.json', { eager: true, import: 'default' }))
-const label = { queued: 'Queued', working: 'In progress', passed: 'Legacy assessment', stopped: 'Needs work', reviewed: 'Visually reviewed' }
+const label = { queued: 'Pending review', working: 'In progress', passed: 'Pending review', stopped: 'Needs work', reviewed: 'Visually reviewed' }
 
 export function renderObjects(root) {
   root.textContent = ''
@@ -12,7 +12,7 @@ export function renderObjects(root) {
     const card = document.createElement('article')
     card.className = 'mt-8'
     const head = document.createElement('h2')
-    head.textContent = log.object + (log.score != null ? ' (' + (log.status === 'reviewed' ? 'visual review ' : 'diagnostic ') + log.score + ')' : '')
+    head.textContent = log.object + (log.status === 'reviewed' && log.score != null ? ' (visual review ' + log.score + ')' : '')
     const state = document.createElement('p')
     state.className = 'text-sm text-muted'
     state.textContent = label[log.status] + (log.notes ? '. ' + log.notes : '')

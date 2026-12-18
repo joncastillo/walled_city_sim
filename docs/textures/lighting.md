@@ -1,34 +1,24 @@
-# Run one lighting refinement
+# Review one room or street
 
-Read [common instructions](common.md) first. Invoke with "Run docs/textures/lighting.md for <room or street>". Select an eligible lighting row. Work per room or connected lighting zone. Read engine/lighting/README.md and the room's placement and material code.
+Read [common instructions](common.md) first. Pick the requested area or next ready lighting row. Match the reference photo's time, weather, camera and light sources.
 
-## Timing and ownership
+## When to bake
 
-1. During layout, block in the sun, windows and practical lamps. Test a cheap bake after the shell and openings exist. Check scale, bounce and readable paths before detailed dressing. Mark this provisional.
-2. For the final bake freeze wall thickness, ceilings, doors and openings, counters, large furniture, fixed clutter, emissive fixtures, major reflectance and sky inputs. Verify the rendered room matches the baker. Record paths, transform, revision, source strengths, sky, samples and atlas size. Wait for geometry and material edits in this zone to land. Other rooms may still be in production.
-3. Keep people, carried items, moving shutters, fan blades, moving water and switchable light contributions out of static shadows and bounce. Set userData.excludeFromBake on moving subtrees to exclude both receivers and casters. The liveLight flag alone excludes receivers only. Inspect the exported bake scene for hidden casters. Use live light, contact shadows and reflections where needed. Test removal of a bottle, the moving door and a lamp switch wherever present. Uncle Keung's power outage must stay candlelit.
-4. Reopen the lighting row when an occluder moves, a wall or opening changes, a fixture changes or a large surface changes reflected colour. Rebuild affected neighbours when light crosses boundaries. A minor label edit needs a check only. Record why a previous bake remains valid. Never paint fixed room shadows into reusable colour maps.
+1. Test daylight and lamps once the shell and openings exist. Check the walking route before adding detail.
+2. Finish fixed walls, furniture, fittings, major finishes and lights. Keep people, moving doors and carried items out of the bake with userData.excludeFromBake. The liveLight flag alone still allows shadows.
+3. Run npm run build. Each room with bake-scene.ts gets a separate check. Blender only rebuilds stale surface maps. Commit surface-light.webp and surface-light.json together. Inspect any warning or unexpected fallback.
+4. Recheck after moving fixed objects or changing sky, lamps or major colours. Include neighbouring rooms when light crosses an opening. Check that switched lights and picked-up items leave no ghost shadows.
 
-## Build and inspect
+## Check the result
 
-Use Blender for derived lighting after the High materials are ready. Krea is for artwork. Surface light, reflection probes and live lights have distinct jobs. For the existing hairdresser run from the repo root with Blender on PATH or substitute its full path.
+See [bake setup](../../engine/lighting/README.md). For the salon compare /?start=salon with /?start=salon&bake=off. Keep the previous playable lighting as the baseline. If reflected geometry changed, refresh the separate HDR probe with node tools/bake-salon.mjs blender.
 
-    npm run build
-
-The prebuild discovers world/**/bake-scene.ts. Each scene has its own dependency fingerprint in .local/lightmaps. When inputs change, it exports that scene and compares its light transport inputs with surface-light.json. Blender runs only for new or changed bake data or invalid output. Reuse is safe for a dialogue edit or a code comment. A cold checkout compares scene data first. Review and commit the generated image and JSON alongside the layout before release.
-
-For a targeted check use node tools/bake-surfaces.mjs world/kowloon/studies/hairdresser. The separate HDR reflection probe is outside the surface bake. When reflection geometry changes run node tools/bake-salon.mjs blender and inspect the reflected fixtures.
-
-For another room create its own bake-scene.ts beside the layout. Export bakeScene() with room, size, lamp, lampColor, sky and samples. The build will discover the folder automatically. The salon probe command is salon-specific. Follow the salon's indirect.ts for loading, use distinct tier keys for additional rooms, and register any new asset paths in the tier builder and publish allowlist. Apply after finishes and before batching. Keep surface-light.webp and surface-light.json together. Treat a stale layout warning or a silent fallback to live lighting as a failure.
-
-Compare /?start=salon and /?start=salon&bake=off in the same light. The baseline is the previous playable lighting. Bake-off is an additional diagnostic. Walk through the doorway in both directions. Check a moving person against the fixed surroundings. Evaluate wet and dry conditions and any power change.
-
-For the street, run the dev server at 127.0.0.1:5173. Put an array such as [{"name":"baseline","look":{},"pool":1}] in .local/candidates.json. Specify all changed settings on each candidate to avoid carrying values across tests.
+For streets run the dev server on 127.0.0.1:5173. Save [{"name":"baseline","look":{},"pool":1}] in .local/candidates.json. Give each new candidate all changed settings.
 
     node tools/lighting/run.mjs .local/candidates.json
     python tools/lighting/grade.py
 
-Use these readings to locate clipped or crushed regions only. Inspect the actual scene and all four street views. Neither the street grade nor a texture score can approve a room.
+Use the readings to find clipped highlights and lost shadows. Judge the actual game in motion.
 
 Frames: approach threshold interior contact night low
 
@@ -36,6 +26,7 @@ Capture High daylight on approach, at the entrance, inside facing the opening an
 
 ## Mandatory lighting criteria
 
+- [ ] likeness - Compare the direction, contrast and shadow softness to the photo. Identify any unexplained difference.
 - [ ] sources - Direction, penumbra, colour and falloff follow windows, weather and powered fixtures. The unpowered shop stays dark away from its candles.
 - [ ] bounce - Reflected colour weakens with distance. Recesses retain detail. No universal grey fill, double lighting, black corners or glowing wall seams.
 - [ ] contact - Furniture rests on the floor, undersides darken naturally and wall joints stay grounded without heavy outlines, leaks or atlas bleeding.
