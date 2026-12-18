@@ -2,13 +2,9 @@
 
 Read [common instructions](textures/common.md) first. Match real photographs as closely as possible. For repeated materials, use at least three variants with different wear.
 
-## Start the full queue
+## Work on one task
 
-Ask the model to [run the parallel texture queue](../ai_automation/parallel-textures.md).
-
-    Read and run .\ai_automation\parallel-textures.md
-
-For a single task, use one of these prompts.
+The automated queue is disabled. Choose one prompt.
 
 - "Run docs/textures/objects.md for bare cement."
 - "Run docs/textures/faces.md for Mei."

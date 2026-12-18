@@ -10,5 +10,5 @@ Write in plain, natural English. Use ASCII. Lead with what the reader needs to d
 - Check the [plan](docs/plan.md) for scope. Keep unrelated changes intact.
 - Add every new object to the [texture queue](docs/textures/pending.md) in its creation commit.
 - For objects, faces or lighting, read the [common instructions](docs/textures/common.md) before the specialist guide.
-- For a full texture run, follow [parallel textures](ai_automation/parallel-textures.md).
+- Keep the [old texture queue](ai_automation/parallel-textures-DO-NOT-USE.md) disabled.
 - Follow the [release guide](docs/releases.md) when publishing.

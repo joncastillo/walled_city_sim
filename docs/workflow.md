@@ -5,7 +5,7 @@
 3. Inspect the result in play or test the affected logic. Run `npm run capture` for visual milestones. Keep only useful comparisons under docs/progress/.
 4. Review the diff. Commit each finished step separately with the inherited Git identity. Report changes, checks and limitations.
 
-Use parallel agents only when requested. The [visual queue](../ai_automation/parallel-textures.md) has its own five-agent procedure.
+Use parallel agents only when requested. The automated texture queue is disabled.
 
 Run `npm run usage` at milestones and before finishing. Check the [weekly meter](usage.md) before more work. Reserve 40 percent when available. Never infer the allowance from token counts.
 

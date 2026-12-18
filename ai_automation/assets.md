@@ -19,10 +19,8 @@ an agent procedure. It does not install a scheduler or resume a worker.
    a list of visible assets within its boundaries. Respect the current
    expansion freeze. Do not add new rooms to demonstrate a technique.
 3. Choose the mode. A named pilot or benchmark stays isolated, with no
-   ledger edits or publication unless requested. For a production queue,
-   follow [parallel textures](parallel-textures.md) for scheduling, claims
-   and integration. Apply the material choices below in place of automatic
-   painting. A worker owns one assignment and never starts another queue.
+   ledger edits or publication unless requested. Stop if asked to run the disabled
+   production queue.
 4. Find the actual geometry, material, instances, lighting, interaction
    and preview. Look for a reusable component before introducing a new one.
    Map shared files and other users. Give one writer ownership of a shared

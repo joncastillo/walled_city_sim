@@ -1,6 +1,6 @@
-# Run the texture queue
+# Disabled texture queue
 
-When asked to run this file, coordinate the work from the repository root. Start the agents and process the queue. If asked only to review or edit this guide, leave the queue alone.
+Do not run or resume this procedure. Kept for reference only.
 
 ## Start or resume
 
