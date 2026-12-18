@@ -22,5 +22,5 @@ function surface(name: string, tile: number, roughness: number, relief: number) 
   return m
 }
 
-export const paintedAsphalt = () => surface('asphalt', 5, .86, 1.1)
+export const paintedAsphalt = () => surface('asphalt', 10, .86, 1.1)
 export const paintedPaving = () => surface('paving', 1.8, .82, .9)

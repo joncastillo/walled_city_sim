@@ -1,5 +1,4 @@
 id,object,kind,files,reference,notes
-1,Asphalt road,tiling,materials/street/asphalt*,needs a sharp road photograph (current reference is 218x74),pass 2 installed (score 55.2 of 90); looks right in game; patches are too rectangular; outside walls so newer
 2,Paving slabs,tiling,materials/street/paving*,public/references,good but can be better: chipped corners and gum; outside walls
 3,Bare cement top storeys,tiling,materials/painted/painted-barecement-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
 4,Scrap patchwork,tiling,materials/painted/painted-patchwork-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet

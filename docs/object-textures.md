@@ -27,6 +27,10 @@ The game view must also show: believable scale, no stretched or blurry texels at
 
 Textures are made at 1024 and up. Keep a 2048 master if the object is seen close up.
 
+## Plain materials: start from a scan
+
+For plain materials (asphalt, concrete, plaster, tile) first try a free CC0 photographic scan from Poly Haven (api.polyhaven.com/files/<name>) or ambientCG. Use it as the reference and as the base. Krea tends to lose the real look, so use it only where the result scores higher, and for things that are specific to the place (facades, shopfronts, signs, clothing). Credit the scan in materials/CREDITS.md. Asphalt passed this way.
+
 ## Limits of the score
 
 The score compares against one photo crop, so it is only as good as that crop. Use a crop at least 600 pixels wide, sharp, and of the same material. A small or blurry crop made the first asphalt pass rate pale concrete above good asphalt. If the crop is weak, say so in the log, rely on the side by side look, and keep the object in the pending list until a better photo is found. Never mark an object done below 90.
