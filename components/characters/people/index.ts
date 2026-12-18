@@ -75,14 +75,17 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
+    // The GLB already contains the portrait map sized for this tier.
+    if (name === 'keeper' && part.material.name.startsWith('Head') && look.map)
+      look.map.userData.tierSized = true
     if (name === 'keeper' && part.material.name.startsWith('Eyes') && look instanceof T.MeshPhongMaterial) {
       look.color.set('#fffaf4')
-      look.specular.set('#b6afaa')
+      look.specular.set('#443c38')
       look.shininess = 125
-      look.reflectivity = .09
+      look.reflectivity = .018
     }
     if (name === 'keeper' && part.material.name.startsWith('Head') &&
-        look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).has('wrinkles'))
+        look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
       wrinkle = addWrinkles(look, tier === 'low')
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
     // Faces also get some, so a single lamp never leaves half of one black.

@@ -55,7 +55,7 @@ function pores() {
   const size = 256
   let seed = 837
   const next = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  const values = new Float32Array(size * size * 2)
+  const values = new Float32Array(size * size * 4)
   for (let i = 0; i < 1450; i++) {
     const x = next()*size, y = next()*size, r = 1.1 + next()*2.2
     const depth = .22 + next()*.45
@@ -63,14 +63,17 @@ function pores() {
       for(let u = Math.floor(x)-4; u <= x+4; u++) {
         const dx = (u-x)/r, dy = (v-y)/r
         const slope = depth * Math.max(0, 1-dx*dx-dy*dy)
-        const index = ((v & 255)*size + (u & 255))*2
+        const index = ((v & 255)*size + (u & 255))*4
         values[index] -= dx*slope
         values[index+1] -= dy*slope
+        values[index+2] = Math.max(values[index+2], slope*slope)
       }
     }
   }
-  const data = Uint8Array.from(values, n => Math.round(127.5 + 127.5 * Math.max(-1,Math.min(1,n))))
-  const tile = new T.DataTexture(data,size,size,T.RGFormat)
+  const data = Uint8Array.from(values, (n,i) => i % 4 < 2
+    ? Math.round(127.5 + 127.5 * Math.max(-1,Math.min(1,n)))
+    : Math.round(n * 255))
+  const tile = new T.DataTexture(data,size,size,T.RGBAFormat)
   tile.wrapS = tile.wrapT = T.RepeatWrapping
   tile.generateMipmaps = true
   tile.magFilter = T.LinearFilter
@@ -83,13 +86,20 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
   const strength = new T.Vector3()
   const mask = creaseMap(low)
   const tile = pores()
+  // The shop has low candlelight while the studio already supplies a soft key.
+  const bounce = { value: 0 }
+  material.onBeforeRender = (renderer, scene) => {
+    bounce.value = scene.userData.exposure ? (renderer.getRenderTarget() ? .24 : .69) : 0
+  }
   material.onBeforeCompile = shader => {
+    shader.uniforms.shopBounce = bounce
     shader.uniforms.poreMap = { value: tile }
     shader.uniforms.folds = { value: mask }
     shader.uniforms.depths = { value: strength }
     shader.fragmentShader = `
       uniform sampler2D folds, poreMap;
       uniform vec3 depths;
+      uniform float shopBounce;
       float crease(vec2 uv) { return dot(texture2D(folds, uv).rgb, depths); }
     ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       #include <normal_fragment_maps>
@@ -107,10 +117,23 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
         float nose = 1. - smoothstep(.45,1.,length((p-vec2(0.,244.))/vec2(45.,49.)));
         float forehead = 1. - smoothstep(.50,1.,length((p-vec2(0.,100.))/vec2(172.,75.)));
         vec2 grain = texture2D(poreMap, vNormalMapUv*31.).rg * 2. - 1.;
-        slope += grain * (cheek + nose + .52 * forehead) * 1.45;
+        // Larger pores remain readable when the fine field reaches its mip limit.
+        vec3 cavity = texture2D(poreMap, vNormalMapUv*8. + vec2(.31,.47)).rgb;
+        vec2 large = cavity.rg * 2. - 1.;
+        float zone = cheek + nose + .52 * forehead;
+        slope += (grain * 1.3 + large * 1.2) * zone;
+        diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);
         normal = normalize(normal + tbn * vec3(slope,0.));
-        diffuseColor.rgb *= 1. - .105 * min(1.,crease(at));
+        diffuseColor.rgb *= 1. - .195 * min(1.,crease(at));
       #endif
+    `).replace('#include <opaque_fragment>', `
+      if (shopBounce > 0.) {
+        vec3 up = mat3(viewMatrix) * normalize(vec3(1., 2., -1.));
+        float wrap = clamp(.2 + .8 * dot(normal,up),0.,1.);
+        vec3 soft = diffuseColor.rgb * mix(vec3(.32,.24,.20),vec3(1.2,1.04,.9),wrap);
+        outgoingLight = outgoingLight * .40 + shopBounce * soft;
+      }
+      #include <opaque_fragment>
     `)
   }
   material.customProgramCacheKey = () => 'keeper-wrinkles-v1'

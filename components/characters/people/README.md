@@ -25,3 +25,8 @@ The audio clock drives the mouth and brow accents. A warm line lifts
 the cheeks. A concerned line draws the brows together. Leave inner
 thoughts silent. Run node ai_automation/face-capture.mjs A --acting
 from a fresh checkout to compare the three keeper lines on High and Low.
+
+Keung's face uses three crease masks and a separate pore texture. The
+dialogue camera frames his head more closely. Click him to check the
+result in the shop. Use ?start=keeper&textures=high and compare with
+Low. Add &wrinkles=off to disable the skin shader including its fill light.

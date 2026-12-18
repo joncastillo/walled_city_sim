@@ -38,7 +38,10 @@ def model(raw, limit):
     doc = json.loads(raw[20:20+length])
     data = memoryview(raw)[28+length:]
     assert len(doc['buffers']) == 1 and 'uri' not in doc['buffers'][0]
-    images = {im['bufferView'] for im in doc['images']}
+    # Keep enough of Keung's atlas for the dialogue portrait. The face
+    # occupies roughly a third of the width. Leave other materials alone.
+    images = {im['bufferView']: limit * 2 if im.get('name') == 'keeperhead' else limit
+              for im in doc['images']}
     # Keep all geometry, skins and animations byte-identical. Only offsets change.
     result = bytearray()
     end = 0
@@ -48,7 +51,7 @@ def model(raw, limit):
         end = offset + view['byteLength']
         chunk = data[offset:end]
         if i in images:
-            chunk = resize(bytes(chunk), limit)
+            chunk = resize(bytes(chunk), images[i])
         result.extend(bytes(-len(result) % 4))
         view.update(byteOffset=len(result), byteLength=len(chunk))
         result.extend(chunk)

@@ -41,7 +41,7 @@ try {
       page.on('pageerror',e=>errors.push(e.message))
       page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
       page.on('response',r=>{if(r.status()>=400) errors.push(r.url())})
-      await page.goto(server.resolvedUrls.local[0]+'face-test.html?textures='+tier+(wrinkles && mode==='E'?'&wrinkles':''))
+      await page.goto(server.resolvedUrls.local[0]+'face-test.html?textures='+tier+(wrinkles && mode==='E'?'':'&wrinkles=off'))
       const stats = await page.evaluate(async ({mode,tier,acting,wrinkles})=>{
         const T=await import('/face-three.js')
         const quality=await import('/engine/quality.ts')

@@ -7,7 +7,7 @@ import { choice, language, type Tongue, type Words } from './language'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
 export type Line = Words & { by: string, expression?: string, voice: Record<Tongue, Voice> }
 export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
-export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
+export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3, frameHeight?: number }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
 export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Record<string, Speaker>, scenes: Scene[], busy = () => false) {
@@ -156,9 +156,14 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       camera.position.y = to.y + (from.y - to.y) * .25
       const portrait = cast[by].portrait
       if (portrait) camera.position.copy(to).add(portrait)
-      camera.lookAt(to.x, to.y - .045, to.z)
-      if (camera.fov !== 40) {
-        camera.fov = 40
+      // Keep the head in frame across viewing distances and narrow screens.
+      const height = cast[by].frameHeight
+      camera.lookAt(to.x, to.y - (height ? .027 : .045), to.z)
+      const fov = height
+        ? T.MathUtils.radToDeg(2 * Math.atan(Math.max(height, .285 / camera.aspect) / (2 * camera.position.distanceTo(to))))
+        : 40
+      if (Math.abs(camera.fov - fov) > .01) {
+        camera.fov = fov
         camera.updateProjectionMatrix()
       }
       return true

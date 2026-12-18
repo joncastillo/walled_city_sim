@@ -7,7 +7,7 @@ export function fitTextures(scene: T.Scene, limit = 512) {
     const material = (object as T.Mesh).material
     for (const skin of Array.isArray(material) ? material : material ? [material] : [])
       for (const value of Object.values(skin)) {
-        if (!(value instanceof T.Texture) || seen.has(value) || value instanceof T.DataTexture) continue
+        if (!(value instanceof T.Texture) || seen.has(value) || value.userData.tierSized || value instanceof T.DataTexture) continue
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
         if (!image || !('width' in image) || Math.max(image.width, image.height) <= limit) continue
