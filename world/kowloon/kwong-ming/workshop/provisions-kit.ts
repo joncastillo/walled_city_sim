@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { standFan } from '../../../../components/household/stand-fan'
 import { jalousie } from '../../../../components/architecture/jalousie'
+import { shrine } from '../../../../components/household/shrine'
 
 // What a shopkeeper keeps at hand: a two pan balance, an abacus and a small table fan. Loose, so out of any baked light.
 export function provisionsKit(g: T.Group) {
@@ -52,6 +53,11 @@ export function provisionsKit(g: T.Group) {
   abacus.position.set(3.05, top, 1.36)
   abacus.rotation.y = -.25
   room.add(abacus)
+
+  const altar = shrine()
+  altar.position.set(1.85, 1.15, 2.425)
+  altar.rotation.y = Math.PI
+  room.add(altar)
 
   const louvre = jalousie(.62, .8, '#5f6e66')
   louvre.position.set(4.55, 1.75, 2.434)

@@ -5,6 +5,7 @@ import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+import { shrine } from '../../../../components/household/shrine'
 import { jalousie } from '../../../../components/architecture/jalousie'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
@@ -135,6 +136,12 @@ export function mess(g: T.Group) {
     room.add(hang)
   }
   barberTools(room, x, top, r)
+  // A small shrine high on the back wall, above the counter at the far end.
+  const altar = shrine()
+  altar.position.set(-layout.depth + .01, 1.5, -1.3)
+  altar.rotation.y = Math.PI / 2
+  altar.scale.setScalar(.85)
+  room.add(altar)
   // A louvred window in the side wall onto the light well, above the pedestal fan.
   const louvre = jalousie(.5, .72)
   louvre.position.set(-.1, 1.7, layout.width / 2 - .005)
