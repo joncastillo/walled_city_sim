@@ -1,0 +1,15 @@
+{
+ "id": "asphalt",
+ "object": "Asphalt road",
+ "status": "passed",
+ "score": 90.5,
+ "notes": "Poly Haven scan with repair patches. Krea did not beat the scan.",
+ "passes": [
+  {
+   "n": 1,
+   "score": 25.8,
+   "note": "before",
+   "image": "/progress/textures/asphalt-passes.webp"
+  }
+ ]
+}

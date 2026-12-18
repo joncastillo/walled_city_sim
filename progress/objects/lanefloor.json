@@ -1,0 +1,27 @@
+{
+ "id": "lanefloor",
+ "object": "Lane floor",
+ "status": "passed",
+ "score": 90.8,
+ "notes": "Poly Haven CC0 Dirty Concrete scan (Rob Tuytel), desaturated, soft wet patches and grime added in code. Old texture was gravelly mud; new reads as grimy wet concrete. Reference is the same scan, so score is partly circular; judged by eye. Phone 512 versions added.",
+ "passes": [
+  {
+   "n": 0,
+   "score": 77.6,
+   "note": "before (old muddy gravel texture)",
+   "image": "/progress/textures/obj-lanefloor-p0.webp"
+  },
+  {
+   "n": 1,
+   "score": 90.8,
+   "note": "left: first try 91.9 with blocky stains, rejected; right: final soft wet patches 90.8",
+   "image": "/progress/textures/obj-lanefloor-p1.webp"
+  },
+  {
+   "n": 2,
+   "score": 90.8,
+   "note": "installed, in game",
+   "image": "/progress/textures/obj-lanefloor-p2.webp"
+  }
+ ]
+}

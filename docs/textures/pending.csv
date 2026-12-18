@@ -1,13 +1,8 @@
 id,object,kind,files,reference,notes
-2,Paving slabs,tiling,materials/street/paving*,public/references,good but can be better: chipped corners and gum; outside walls
-3,Bare cement top storeys,tiling,materials/painted/painted-barecement-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
 4,Scrap patchwork,tiling,materials/painted/painted-patchwork-*,.local/reference/new/exterior.jpg,painted from photo crop; not scored yet
 5,Tenement facades (walled city blocks),facade,world/kowloon/south/frontage/block.ts,.local/reference/new/exterior.jpg,remove pastel pink and teal; grey and rust with caged balconies
 6,Exterior concrete wall (cracked),scan,materials/wall-finish.ts exterior,public/references,replace scan with painted version
 7,Plaster and oil paint halls,tiling,materials/painted/painted-oldhall-* painted-plaster-*,public/references,heavy wear inside the walled city
-8,Stair plaster,tiling,materials/painted/painted-stairplaster-*,public/references,heavy wear inside
-9,Lane floor,tiling,materials/painted/painted-lanefloor-*,public/references,wet and grimy
-10,Hollow block walls,tiling,materials/painted/painted-hollowblock-*,public/references,
 11,Red tile and teal tile,tiling,materials/painted/painted-redtile-* painted-teal-*,public/references,
 12,Iron and gates,tiling,materials/painted/painted-iron-* painted-gate-*,public/references,rust and peeling paint
 13,Roof surface,tiling,materials/painted/painted-roof-*,.local/reference/new/reel.mp4,tin and tar felt

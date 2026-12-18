@@ -1,0 +1,33 @@
+{
+ "id": "paving",
+ "object": "Paving slabs",
+ "status": "passed",
+ "score": 91.7,
+ "notes": "Poly Haven concrete_tiles_02 slab faces rebuilt in code as irregular-bond 1.8 m tile with joints, chipped corners, damp stains, gum, cracks. Krea not used (old Krea version scored 70.4). Grime 1.5 chosen: heavier grime lowers the large-patch score (2.0 gives 85).",
+ "passes": [
+  {
+   "n": 0,
+   "score": 70.4,
+   "note": "before (Krea slabs)",
+   "image": "/progress/textures/obj-paving-p0.webp"
+  },
+  {
+   "n": 1,
+   "score": 78,
+   "note": "Poly Haven concrete_tiles_02 slabs rebuilt as 1.8 m tile in code; coarse patches too strong",
+   "image": "/progress/textures/obj-paving-p1.webp"
+  },
+  {
+   "n": 2,
+   "score": 91.7,
+   "note": "Lighter joints, less tone drift per slab, grime 1.5; installed",
+   "image": "/progress/textures/obj-paving-p2.webp"
+  },
+  {
+   "n": 3,
+   "score": 91.7,
+   "note": "Installed in game (Tung Tau Tsuen Road pavement)",
+   "image": "/progress/textures/obj-paving-final.webp"
+  }
+ ]
+}

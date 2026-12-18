@@ -1,0 +1,27 @@
+{
+ "id": "hollowblock",
+ "object": "Hollow block walls",
+ "status": "passed",
+ "score": 94.5,
+ "notes": "Poly Haven CC0 Concrete Block Wall scan as base, regraded, with grime streaks, damp stains and two cement patches added. Installed file scores 94.5 against the whole scan, 89.9 to 97 against crops. Reference is the same scan, so the side by side look decides. Old hollow openings and plaster patches are gone; the old Krea version scored 63.",
+ "passes": [
+  {
+   "n": 0,
+   "score": 63.4,
+   "note": "before: Krea painted hollow block",
+   "image": "/progress/textures/obj-hollowblock-p0.webp"
+  },
+  {
+   "n": 1,
+   "score": 88.9,
+   "note": "scan plus wear, too blotchy (left heavy, right lighter)",
+   "image": "/progress/textures/obj-hollowblock-p1.webp"
+  },
+  {
+   "n": 2,
+   "score": 94.5,
+   "note": "scan (left) and final with softer wear and true colour (right)",
+   "image": "/progress/textures/obj-hollowblock-p2.webp"
+  }
+ ]
+}

@@ -8,6 +8,17 @@ Goal: ultra realistic textures for every object, painted from real photographs. 
 - `docs/textures/done.csv`: finished objects. Columns: `id,object,kind,final_score,passes,date,notes`.
 - Keep both files as plain CSV, one object per line, no quotes unless a field has a comma, ASCII only.
 
+## Where textures live
+
+- `materials/painted/painted-<name>-color.webp` and `-normal.webp`: tiling surfaces (1024).
+- `materials/street/`: road and pavement, with `-phone` copies (512).
+- `materials/facades/`, `materials/liveries/`: tenement and vehicle paintings.
+- `components/characters/people/*-skin.webp`: character heads.
+- `surfaces/`: CC0 scans used by `materials/scans.ts`.
+- `.local/` (git ignored): work folders, candidates and reference crops.
+
+Phone sizes: run `python tools/textures/make-lods.py` after a batch. It makes `-mid` (1024) and `-phone` (512) copies of every master, renormalising normal maps. Keep masters large. Today the painted textures are shrunk in the browser on touch devices; moving them to the `-phone` files is a later step.
+
 ## Loop
 
 1. Take the first line of `pending.csv`.

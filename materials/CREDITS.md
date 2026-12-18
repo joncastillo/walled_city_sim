@@ -9,3 +9,8 @@
 The pictures in painted/ are fictional surfaces made with a local Krea 2 model. See tools/textures. They are not evidence.
 
 - Aerial Asphalt 01 by Rob Tuytel, Poly Haven, CC0. Road asphalt in materials/street, lightly edited.
+- Dirty Concrete by Rob Tuytel, Poly Haven, CC0. Lane floor in materials/painted, desaturated with soft wet patches and grime added.
+- Grey Plaster 02 by Rob Tuytel, Poly Haven, CC0. Stair plaster in materials/painted, desaturated with soft damp streaks added.
+- Concrete Block Wall by Rob Tuytel, Poly Haven, CC0. Base of painted-hollowblock in materials/painted, regraded with grime streaks and cement patches added in code.
+- Concrete Wall 007 by Poly Haven, CC0. Source of materials/painted/painted-barecement-color.webp, with added rain streaks, repair mortar, rust and mould.
+- [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02), Poly Haven, CC0. Paving slabs in materials/street, slabs resampled and rebuilt with joints, wear and grime.

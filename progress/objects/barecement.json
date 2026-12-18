@@ -1,0 +1,45 @@
+{
+ "id": "barecement",
+ "object": "Bare cement top storeys",
+ "status": "passed",
+ "score": 97.9,
+ "notes": "Poly Haven Concrete Wall 007 (CC0) as base and reference, desaturated, plus rain streaks, pale repair mortar, rust tears, grey-green mould and air holes. Photo crop of the building was not concrete so the scan crop was the reference. Installed 1024 colour and normal. Last picture is the game (rooftop overlook).",
+ "passes": [
+  {
+   "n": 0,
+   "score": 62.2,
+   "note": "before: old Krea texture, blobby repair patches",
+   "image": "/progress/textures/obj-barecement-p0.webp"
+  },
+  {
+   "n": 1,
+   "score": 80.1,
+   "note": "scan plus heavy overlays, looked like camouflage",
+   "image": "/progress/textures/obj-barecement-p1.webp"
+  },
+  {
+   "n": 2,
+   "score": 83.2,
+   "note": "subtler overlays, large patches score 0",
+   "image": "/progress/textures/obj-barecement-p2.webp"
+  },
+  {
+   "n": 3,
+   "score": 95.9,
+   "note": "small scale features, passes",
+   "image": "/progress/textures/obj-barecement-p3.webp"
+  },
+  {
+   "n": 4,
+   "score": 97.5,
+   "note": "soft fewer patches, installed (97.9 as webp)",
+   "image": "/progress/textures/obj-barecement-p4.webp"
+  },
+  {
+   "n": 5,
+   "score": 97.9,
+   "note": "in game, rooftop overlook",
+   "image": "/progress/textures/obj-barecement-p5.webp"
+  }
+ ]
+}

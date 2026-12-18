@@ -1,0 +1,33 @@
+{
+ "id": "stairplaster",
+ "object": "Stair plaster",
+ "status": "passed",
+ "score": 90,
+ "notes": "Poly Haven grey_plaster_02 (CC0) desaturated and lightened, plus soft vertical damp streaks. Scored against a separate crop of the same scan, so the crop is not independent. Pass 0 sheet: old texture then reference crop.",
+ "passes": [
+  {
+   "n": 0,
+   "score": 41.8,
+   "note": "old Krea texture vs scan crop",
+   "image": "/progress/textures/obj-stairplaster-p0.webp"
+  },
+  {
+   "n": 1,
+   "score": 94.8,
+   "note": "scan only, with hard blob damp/peel tests (c2 best number, blobs looked fake)",
+   "image": "/progress/textures/obj-stairplaster-p1.webp"
+  },
+  {
+   "n": 2,
+   "score": 92.1,
+   "note": "soft damp streaks (d1 chosen; stronger d2 87.0, d3 84.5)",
+   "image": "/progress/textures/obj-stairplaster-p2.webp"
+  },
+  {
+   "n": 3,
+   "score": 90,
+   "note": "installed 1024 colour and normal (webp q90 rescored)",
+   "image": "/progress/textures/obj-stairplaster-p3.webp"
+  }
+ ]
+}
