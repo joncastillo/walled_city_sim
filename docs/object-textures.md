@@ -4,7 +4,9 @@ Read [common instructions](textures/common.md) first. Match real photographs as 
 
 ## Start the full queue
 
-> Read AGENTS.md and docs/textures/common.md. Start five parallel agents on separate items in docs/textures/pending.md. Match real reference photos, make at least three variants for repeated materials and get an independent review. Have one coordinator move accepted items to done.md with scores and comments. Refill open slots until the queue is empty or every remaining item is blocked. Report blockers.
+Ask the model to [run the parallel texture queue](../ai_automation/parallel-textures.md).
+
+    Read and run .\ai_automation\parallel-textures.md
 
 For a single task, use one of these prompts.
 
