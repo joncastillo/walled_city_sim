@@ -1,9 +1,9 @@
-"""Make mid and small copies of every master texture for weaker devices.
+"""Optional offline exports. Vite uses tools/texture_tiers.py for the game.
 Run: python tools/textures/make-lods.py [--dry] [folder ...]   (default folders: materials)
 Masters are any .webp or .png without a -mid or -phone suffix. For name.webp this writes
 name-mid.webp (longest side 1024) and name-phone.webp (longest side 512). A copy is skipped when the master
 is already that small, or when the copy is newer than the master. Normal maps (name contains 'normal') are
-renormalised after shrinking so the relief stays correct. Keep the masters large; the game loads the -phone copies on touch devices."""
+renormalised after shrinking so the relief stays correct."""
 import sys
 from pathlib import Path
 

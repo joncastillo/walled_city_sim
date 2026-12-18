@@ -16,3 +16,10 @@ otherwise. The browser cannot report actual free video memory.
 Use ?textures=low, ?textures=mid or ?textures=high for a test run.
 The menu saves the choice. Applying it restarts the scene. A failed startup
 or graphics context loss limits quality in that tab on the next attempt.
+
+Use one High master per map. Store unique prop maps at
+components/<category>/<slug>/textures/prop-<slug>-<map>.webp. The basename
+must be unique and use lowercase letters, digits and hyphens. Pass that
+basename and the imported URL to textureURL after quality selection.
+Do not commit generated Mid and Low copies. Existing offline copies are
+excluded from automatic generation. The production bundle uses dist/tiers.

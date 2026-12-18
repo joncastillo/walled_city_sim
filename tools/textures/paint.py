@@ -87,7 +87,10 @@ def normals(image, depth):
 for name, spec in specs.items() if __name__ == '__main__' else ():
     if len(sys.argv) > 3 and name not in sys.argv[3:]:
         continue
-    scan = np.asarray(Image.open(ROOT / spec['scan']).convert('RGB').resize((1024, 1024), Image.LANCZOS)) / 255
+    side = spec.get('size', 2048)
+    if side not in (1024, 2048):
+        raise ValueError('Choose a 1024 or 2048 master')
+    scan = np.asarray(Image.open(ROOT / spec['scan']).convert('RGB').resize((side, side), Image.LANCZOS)) / 255
     patch = np.asarray(Image.open(photos / spec['photo']).convert('RGB').crop(spec['patch'])) / 255
     Image.fromarray((toned(scan, patch, spec['light']) * 255).astype('uint8')).save(work / 'in' / f'{name}.png')
     image = tiled(paint(name, spec['text'], spec['strength'], spec.get('seed', 5)))
