@@ -1,5 +1,31 @@
 import * as T from 'three'
 import { rod } from '../../../../engine/objects'
+import { glossy } from '../../../../materials/shop-reflection'
+
+// Keep the centre clear and reflect more light towards the edges.
+// Move small ridges down the stream without a second scene render.
+function fallingWater(height: number) {
+  const clock = { value: 0 }
+  const material = glossy({
+    color: '#d9edf1', transparent: true, depthWrite: false, opacity: .095, shininess: 110,
+  }, .34)
+  material.onBeforeCompile = shader => {
+    shader.uniforms.waterTime = clock
+    shader.vertexShader = 'uniform float waterTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float fall = 1.0 - uv.y;
+      float wave = sin(fall * 51.0 - waterTime * 16.0);
+      transformed.xz *= 1.0 + fall * .095 * wave;
+      transformed.x += .0015 * fall * sin(fall * 17.0 - waterTime * 7.0);
+    `)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      diffuseColor.a += .72 * edge * edge + .28 * min(1.0, length(reflectedLight.directSpecular));
+      #include <opaque_fragment>
+    `)
+  }
+  return { mesh: new T.Mesh(new T.CylinderGeometry(.009,.005,height,12,36),material), clock }
+}
 
 // Both taps use the same turn, falling water, and ripples at the impact point.
 export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean) {
@@ -9,15 +35,14 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   rod(handle,[-.052,0,0],[.052,0,0],.012,'#a58955',16)
   rod(handle,[0,-.012,0],[0,.012,0],.015,'#bc8755',16)
   const height = end.y - floor
-  const stream = new T.Mesh(new T.CylinderGeometry(.01,.006,height,9),
-    new T.MeshPhongMaterial({ color:'#cce5ed',transparent:true,opacity:.72,shininess:90 }))
+  const { mesh: stream, clock } = fallingWater(height)
   stream.position.copy(end)
   scene.add(stream)
   const puddle = new T.Group()
   puddle.position.set(end.x,floor+.003,end.z)
   scene.add(puddle)
   const pool = new T.Mesh(new T.CircleGeometry(1,64), new T.MeshPhongMaterial({
-    color:'#628d9b', transparent:true, opacity:.56, depthWrite:false, shininess:100, specular:'#e1e8e9',
+    color:'#628d9b', transparent:true, opacity:.27, depthWrite:false, shininess:100, specular:'#e1e8e9',
   }))
   pool.rotation.x = -Math.PI/2
   puddle.add(pool)
@@ -35,8 +60,10 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
     puddle.add(ring)
     return ring
   })
+  const spray = glossy({color:'#e4f2f4',transparent:true,depthWrite:false,opacity:.52},.3)
+  const bead = new T.SphereGeometry(.003,5,4)
   const drops = Array.from({length:12},() => {
-    const drop = new T.Mesh(new T.SphereGeometry(.003,5,4),stream.material)
+    const drop = new T.Mesh(bead,spray)
     scene.add(drop)
     return drop
   })
@@ -44,6 +71,7 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   let flow = open ? 1 : 0, level = open ? .38 : 0, age = 0
   function update(dt:number) {
     age += dt
+    clock.value = age
     flow = T.MathUtils.damp(flow,open ? 1 : 0,14,dt)
     level = T.MathUtils.clamp(level + (flow>.12 ? .16 : -.24)*dt,0,1)
     handle.rotation.y = (1-flow)*1.54 + (basin ? Math.PI/2 : 0)
@@ -59,10 +87,10 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
       ring.material.opacity = flow*.76*(1-t)
     })
     drops.forEach((drop,i)=>{
-      const t = (age*4+i/12)%1
+      const t = (age*(3.2 + (i%4)*.32)+i/12)%1
       const radius = (.054+.07*(i%3)/2)*t*(basin ? .54 : 1)
-      drop.visible = stream.visible
-      drop.position.set(end.x+radius*Math.cos(i*2.4),floor+.014+.18*t*(1-t),end.z+radius*Math.sin(i*2.4))
+      drop.visible = flow > (i + .5) / drops.length
+      drop.position.set(end.x+radius*Math.cos(i*2.4),floor+.004+(.11+.035*(i%4))*t*(1-t),end.z+radius*Math.sin(i*2.4))
     })
   }
   update(0)
