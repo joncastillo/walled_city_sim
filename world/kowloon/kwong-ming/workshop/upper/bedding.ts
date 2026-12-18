@@ -2,6 +2,7 @@ import * as T from 'three'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { random } from '../../../../../engine/objects'
 import { bed, firstY } from './plan'
+import { weave } from '../../../../../components/household/cloth'
 
 function ticking() {
   const r = random(38)
@@ -26,7 +27,7 @@ function ticking() {
       c.fillRect(r() * 512, r() * 640, 1, 3)
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: 0.96, side: T.DoubleSide })
+  return weave(new T.MeshStandardMaterial({ map, roughness: 0.96, side: T.DoubleSide }), 1.14, 1.63)
 }
 
 export function bedding(g: T.Group) {

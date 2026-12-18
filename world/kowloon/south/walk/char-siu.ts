@@ -84,7 +84,7 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   box(g, [x - 1.3, 1.62, face + 1.9], [.28, .035, 1.3], reclaimed(2))
   for (let i = 0; i < 3; i++) basin(x - 1.3, 1.64, face + 1.45 + i * .43, .11 + r() * .03, i === 1 ? '#3f6b4c' : '#b9481c')
   box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
-  box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', 1.2))
-  light(scene, [x, 2.05, face + 1.9], '#ffb98a', 2.2, 3.4)
+  box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', .8))
+  light(scene, [x, 2.05, face + 1.9], '#ffb98a', 1.3, 3.4)
   roastKitchen(g, scene, x, face, back)
 }

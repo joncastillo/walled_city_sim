@@ -156,6 +156,25 @@
       "fromScan": "colour, normal, roughness (1k)",
       "estimated": "standing water pools (low roughness, flattened normal), blood and grease stains, soot; reference public/references/char-siu-carcasses.jpg and barbecue-meat-factory.jpg",
       "tool": "tools/materials/wet_floor.py"
+    },
+    "cotton-weave": {
+      "object": "bed ticking and quilts (workshop/upper/bedding.ts, flat-fabric.ts)",
+      "maps": "components/household/cloth/textures/prop-cotton-weave-normal, -rough",
+      "scan": null,
+      "estimated": "plain weave tile, 64 threads per 6 cm, slubs; colour stays the printed canvas pattern",
+      "tool": "tools/materials/cloth.py"
+    },
+    "bicycles": {
+      "object": "components/street/bicycle",
+      "code": "materials/shop-metal.ts bikePaint, bikeSteel, bikeRubber",
+      "scan": {
+        "name": "Rusty Metal 02",
+        "url": "https://polyhaven.com/a/rusty_metal_02",
+        "licence": "CC0",
+        "authors": "Rob Tuytel",
+        "scale": "1 m"
+      },
+      "estimated": "tints and metalness"
     }
   }
 }

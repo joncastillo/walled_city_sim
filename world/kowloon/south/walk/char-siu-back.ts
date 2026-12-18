@@ -26,9 +26,9 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   box(g, [x - .45, 2.0, range], [2.1, .5, 1.05], soot)
   rod(g, [x - .45, 2.25, range], [x - .45, 2.56, range], .2, soot, 14)
   light(scene, [x - .45, .6, range - .7], '#ff8a3a', 2.4, 3.2)
-  light(scene, [x, 2.15, face + 5.3], '#ffd9a6', 2.2, 3.6)
+  light(scene, [x, 2.15, face + 5.3], '#ffd9a6', 1.4, 3.6)
   box(g, [x, 2.45, face + 5.3], [1.1, .05, .1], '#4a463c')
-  box(g, [x, 2.42, face + 5.3], [1.06, .02, .07], glow('#fff0d6', 1.3))
+  box(g, [x, 2.42, face + 5.3], [1.06, .02, .07], glow('#fff0d6', .8))
   // Roast pork across the room on a rail.
   rod(g, [x - 1.3, 2.18, face + 4.4], [x + .3, 2.18, face + 4.4], .02, steel, 8)
   for (const [i, dx] of [-1, -.55, -.1, .25].entries()) {

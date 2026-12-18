@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { box } from '../../../../../engine/objects'
+import { weave } from '../../../../../components/household/cloth'
 import type { household } from './households'
 
 const cotton=['#803931','#415d64','#817247','#715061'].map(color=>{
@@ -13,7 +14,7 @@ const cotton=['#803931','#415d64','#817247','#715061'].map(color=>{
       c.fillRect(0,i,256,1)
     }
   })
-  return new T.MeshLambertMaterial({map,side:T.DoubleSide})
+  return weave(new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide}),.69,1.21)
 })
 
 export function quilt(g:T.Group,x:number,y:number,id:number,rumpled=false) {
