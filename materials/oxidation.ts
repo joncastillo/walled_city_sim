@@ -1,3 +1,4 @@
+import { tier as textureTier } from '../engine/quality'
 import * as T from 'three'
 import { canvasMap } from './canvas-map'
 import { onceLoaded, paintedMap } from './painted'
@@ -7,7 +8,7 @@ const cache = new Map<string, T.Material>()
 // Keep the base paint where the painted picture shows paint, and its rust where the paint has failed.
 export function aged(base: string) {
   if (cache.has(base)) return cache.get(base)!
-  const size = matchMedia('(pointer:coarse)').matches ? 256 : 512
+  const size = textureTier !== 'high' ? 256 : 512
   const hex = new T.Color(base).getHex(), color = [hex >> 16, hex >> 8 & 255, hex & 255]
   const map = canvasMap(size, size, c => {
     c.fillStyle = base

@@ -1,14 +1,7 @@
 import * as T from 'three'
 import { grime } from '../engine/objects'
 
-// Full size pictures would exhaust a phone's texture memory.
-const phone = matchMedia('(pointer:coarse)').matches
-function shrink(image: HTMLImageElement) {
-  const small = document.createElement('canvas')
-  small.width = small.height = 512
-  small.getContext('2d')!.drawImage(image, 0, 0, 512, 512)
-  return small
-}
+import { textureURL } from '../engine/quality'
 
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
 type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork'
@@ -18,7 +11,7 @@ const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>(
 
 function picture(file: string) {
   const path = './painted/painted-' + file + '.webp'
-  if (!pictures.has(path)) pictures.set(path, new T.ImageLoader().loadAsync(files[path]).then(image => phone ? shrink(image) : image))
+  if (!pictures.has(path)) pictures.set(path, new T.ImageLoader().loadAsync(textureURL('painted-'+file+'.webp',files[path])))
   return pictures.get(path)!
 }
 

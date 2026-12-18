@@ -1,3 +1,4 @@
+import { tier as textureTier } from '../../../../engine/quality'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/surfaces'
@@ -24,7 +25,7 @@ const colors = [
 ]
 // Rotate upright boards into landscape slots so letters use the long axis.
 const columns = 4
-const scale = matchMedia('(pointer:coarse)').matches ? 1 :
+const scale = textureTier !== 'high' ? 1 :
   new URLSearchParams(location.search).get('signs')==='4k' ? 4 : 2
 const slotWidth = 256*scale
 const slotHeight = 96*scale

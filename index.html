@@ -44,6 +44,12 @@
           <option>Hot summer</option>
         </select>
         <input type="range" aria-label="Intensity" id="amount" value="65" />
+        <select id="textures" aria-label="Texture quality">
+          <option value="auto">Auto textures</option>
+          <option value="low">Low textures</option>
+          <option value="mid">Mid textures</option>
+          <option value="high">High textures</option>
+        </select>
         <select id="tongue" aria-label="Spoken language">
           <option value="yue">Cantonese voices</option>
           <option value="en">English voices</option>
@@ -65,9 +71,10 @@
       const status = document.querySelector('#startup')
       import('/apps/main.ts')
         .then(({ start }) => start())
-        .then(() => { status.hidden = true })
+        .then(() => { if (!status.querySelector('a')) status.hidden = true })
         .catch((error) => {
           console.error(error)
+          if (status.querySelector('a')) return
           const able = document.createElement('canvas').getContext('webgl2')
           status.textContent = able
             ? 'The game could not finish loading. Reload the page. (' + String(error?.message ?? 'A file did not arrive').slice(0, 140) + ')'

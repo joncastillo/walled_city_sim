@@ -1,11 +1,11 @@
 import * as T from 'three'
+import { textureURL } from './quality'
 import { hold } from '../materials/painted'
 
 // Wrap paintings of five straight views around a model. Each face takes the view it points at most.
 // Plain materials are replaced, while glowing lamps and drawn labels keep their own.
 export type View = 'left' | 'right' | 'front' | 'back' | 'top'
 
-const phone = matchMedia('(pointer:coarse)').matches
 const sheets = new Map<string, T.Texture>()
 
 function sheet(url: string) {
@@ -57,7 +57,8 @@ export function drape(model: T.Group, files: Record<string, string>, name: strin
       const key = look.uuid + view
       if (!parts.has(key)) {
         const skin = look.clone()
-        skin.map = sheet(files[`./paint/${name}-${view}${phone ? '-phone' : ''}.webp`])
+        const file = name+'-'+view+'.webp'
+        skin.map = sheet(textureURL(file,files['./paint/'+file]))
         skin.color.set('#ffffff')
         parts.set(key, { look: skin, at: [], normal: [], uv: [] })
       }

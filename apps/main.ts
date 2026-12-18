@@ -1,11 +1,13 @@
+import { configureTextures, tier } from '../engine/quality'
 import { fitTextures } from '../engine/phone-textures'
 import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 
 const canvas = document.querySelector('canvas')!
-const mobile = matchMedia('(pointer:coarse)').matches
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
+const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile)
@@ -52,13 +54,14 @@ export async function start() {
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
-  fitTextures(scene)
+  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024)
   await warm(scene)
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
       try {
         frame(ms)
         renderer.setAnimationLoop(frame)
+        ready()
         resolve()
       } catch (error) {
         queueMicrotask(() => renderer.setAnimationLoop(null))

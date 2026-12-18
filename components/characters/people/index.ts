@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
-import small from './people-phone.glb?url'
+import { textureURL } from '../../../engine/quality'
 import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
@@ -15,8 +15,8 @@ let source: T.Group | undefined
 export async function loadPeople(family = false) {
   const loader = new GLTFLoader()
   const [cast, home] = await Promise.all([
-    source ?? loader.loadAsync(matchMedia('(pointer:coarse)').matches ? small : full).then(asset => asset.scene),
-    family && !source?.getObjectByName('mum') ? loader.loadAsync(mum) : null,
+    source ?? loader.loadAsync(textureURL('people.glb',full)).then(asset => asset.scene),
+    family && !source?.getObjectByName('mum') ? loader.loadAsync(textureURL('mum.glb',mum)) : null,
   ])
   source = cast
   if (home) source.add(home.scene)
@@ -25,7 +25,7 @@ export async function loadPeople(family = false) {
 // Spare people for streets and stairs. Call after loadPeople. They share one small file on every device.
 export async function loadCrowd() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(crowd)).scene)
+  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(textureURL('crowd.glb',crowd))).scene)
 }
 
 const wind = { value: 0 }

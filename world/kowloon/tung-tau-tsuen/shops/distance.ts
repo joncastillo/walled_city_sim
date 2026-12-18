@@ -1,10 +1,10 @@
 import * as T from 'three'
+import { textureURL } from '../../../../engine/quality'
 import { serviceCourt } from './service-court'
 import { hold } from '../../../../materials/painted'
 
 // Past the walking boundary, one painted facade per block limits geometry on phones.
 const files = import.meta.glob<string>('../../../../materials/facades/*.webp', { eager: true, query: '?url', import: 'default' })
-const phone = matchMedia('(pointer:coarse)').matches
 const paintings = new Map<number, T.Texture>()
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
@@ -14,7 +14,8 @@ function tenement(seed: number, floors: number) {
     const map = new T.Texture()
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
-    const url = files[`../../../../materials/facades/tenement-${kind}${phone ? '-phone' : ''}.webp`]
+    const key = 'tenement-'+kind+'.webp'
+    const url = textureURL(key,files['../../../../materials/facades/'+key])
     hold(new T.ImageLoader().loadAsync(url).then(image => { map.image = image; map.needsUpdate = true }))
     paintings.set(kind, map)
   }

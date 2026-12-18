@@ -1,8 +1,7 @@
 import * as T from 'three'
 
-// Safari restarts a page that holds too many large textures, so phones get none over 512 pixels.
+// Cap procedural textures after construction. File-backed maps are sized before download.
 export function fitTextures(scene: T.Scene, limit = 512) {
-  if (!matchMedia('(pointer:coarse)').matches) return
   const seen = new Set<T.Texture>()
   scene.traverse(object => {
     const material = (object as T.Mesh).material

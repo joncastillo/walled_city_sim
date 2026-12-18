@@ -1,3 +1,4 @@
+import { tier as textureTier } from '../../../engine/quality'
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
@@ -18,7 +19,7 @@ export type Pack = { name: string, caption: string, color: string, accent: strin
 
 // One printed package face with an illustration, rubbed corners, scratches and shelf dust.
 export function packLabel({ name, caption, color, accent, picture }: Pack, seed = 1) {
-  const scale = matchMedia('(pointer:coarse)').matches ? 1 : 2
+  const scale = textureTier !== 'high' ? 1 : 2
   const map = canvasMap(256 * scale, 320 * scale, c => {
     const r = random(seed * 397 + 11), paper = '#f3e6c8', layout = seed % 3
     c.scale(scale, scale)
