@@ -21,13 +21,13 @@ export function stairTubes(scene: T.Scene) {
     tube.position.y = -.014
     fixture.add(tube)
     scene.add(fixture)
-    return { glass, lamp: light(scene, [x, y - .16, z - .05], '#c2ded0', 1.7, 3.5), seed: i * 137 + 11 }
+    return { glass, lamp: light(scene, [x, y - .16, z - .05], '#c2ded0', .7, 3.5), seed: i * 137 + 11 }
   })
   // Weaker tubes that stay lit at the turns. They share one lamp, moved to the turn nearest the viewer.
   const back = hall[0] - nextFlight.tread * nextFlight.steps / 2 - 1.3
   const turns: T.Vector3Tuple[] = [[-(bend + landing) / 2, firstY + 2.05, rear + .06],
     ...[0, 1, 2, 3, 4].map(level => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
-  const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.9) })
+  const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.5) })
   for (const [x, y, z] of turns) {
     box(scene, [x, y + .03, z - .025], [.5, .045, .05], '#7d8075')
     const tube = new T.Mesh(new T.CylinderGeometry(.015, .015, .44, 10), steady)
@@ -35,7 +35,7 @@ export function stairTubes(scene: T.Scene) {
     tube.position.set(x, y, z + .01)
     scene.add(tube)
   }
-  const shared = light(scene, turns[0], '#bcd8cc', 1.3, 3.6)
+  const shared = light(scene, turns[0], '#bcd8cc', .4, 3.6)
   const at = new T.Vector3(), best = new T.Vector3()
   const chance = (n: number) => random(n)()
   return (time: number, pos: T.Vector3) => {
@@ -50,8 +50,8 @@ export function stairTubes(scene: T.Scene) {
       const failing = chance(seed + Math.floor(time / 2.3)) < .35
       const tick = chance(seed * 3 + Math.floor(time * 17))
       const level = failing && tick < .45 ? (tick < .2 ? .06 : .4) : .93 + .07 * Math.sin(time * 41 + seed)
-      lamp.intensity = 1.7 * level
-      glass.color.set('#d8f2dc').multiplyScalar(.25 + 1.5 * level)
+      lamp.intensity = .7 * level
+      glass.color.set('#d8f2dc').multiplyScalar(.15 + .8 * level)
     }
   }
 }

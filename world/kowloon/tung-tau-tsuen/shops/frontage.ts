@@ -19,7 +19,7 @@ export function frontage(g: T.Group) {
   const cement = wallFinish('cement', 61, '#a19b8c')
   const shutter = worn('shutter', 35)
   const metal = aged('#5e5849')
-  const tube = glow('#ffe2ae', 1.9)
+  const tube = glow('#ffe2ae', 1.0)
   const sign = frontageSigns(g)
   const r = random(212)
   for (const side of [-1, 1]) {
@@ -33,7 +33,7 @@ export function frontage(g: T.Group) {
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !businesses.some(b => b.bay === i)) {
         box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube)
-        if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 2.3, 2.1)
+        if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
       }

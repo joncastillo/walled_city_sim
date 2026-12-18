@@ -65,7 +65,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   const lime = paint
   const rail = aged('#785342')
   const metal = '#44504b'
-  const tube = glow('#ecffdb', 2.4)
+  const tube = glow('#ecffdb', 1.1)
   const base = firstY - thickness
   const cap = roof.y + pitch - thickness
 

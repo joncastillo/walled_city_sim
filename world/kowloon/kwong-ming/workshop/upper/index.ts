@@ -142,11 +142,11 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   windowWall(hallEnd - partition, end + partition, laundry[3],
     secondY, secondCeiling, -19.14, -16.95, 0.96, 1.18, false)
 
-  const tube = glow('#d5f2d4', 2.8)
+  const tube = glow('#d5f2d4', 1.2)
   for (const [x, y, z] of [[-10.83, 4.98, -1.44], [-18.21, 7.72, -0.72]]) {
     box(g, [x, y + 0.08, z], [0.94, 0.13, 0.13], iron)
     rod(g, [x - 0.41, y, z], [x + 0.41, y, z], 0.027, tube)
-    light(scene, [x, y - 0.18, z], '#b7dec7', 4.7, 3.6)
+    light(scene, [x, y - 0.18, z], '#b7dec7', 1.8, 3.6)
   }
   rod(g, [entry - 0.06, 5.08, -0.88], [start + 0.08, 5.08, -0.88], 0.018, earth)
   for (const x of [-7.8, -8.98, -10.56, -12.48])
