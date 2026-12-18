@@ -1,6 +1,8 @@
 # Texture and lighting work
 
-Read [common instructions](textures/common.md) first. Use this prompt to start the full queue.
+Read [common instructions](textures/common.md) first. Match real photographs as closely as possible. For repeated materials, use at least three variants with different wear.
+
+## Start the full queue
 
 > Read AGENTS.md and docs/textures/common.md. Start five parallel agents on separate items in docs/textures/pending.md. Match real reference photos, make at least three variants for repeated materials and get an independent review. Have one coordinator move accepted items to done.md with scores and comments. Refill open slots until the queue is empty or every remaining item is blocked. Report blockers.
 
