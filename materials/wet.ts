@@ -57,6 +57,12 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
      float coverage=pool*(.6+.4*pool);
      gl_FragColor=vec4(reflected,min(.56,fresnel)*coverage);`,
     )
+  const reflect = mirror.onBeforeRender
+  mirror.onBeforeRender = function (...args) {
+    reflect.apply(this, args)
+    this.userData.reflectedCamera = args[2].uuid
+    this.userData.reflectedAt = args[0].info.render.frame
+  }
   mirror.name='pavement-reflection'
   scene.add(mirror)
   return floor

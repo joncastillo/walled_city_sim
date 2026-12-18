@@ -49,7 +49,9 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   tier = order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   if (valid(interrupted)) save('texture-limit',limit)
   select.value = valid(preference) && requested === tier ? preference : 'auto'
-  select.options[0].textContent = 'Auto textures (' + (select.value === 'auto' ? tier : auto) + ')'
+  select.options[0].textContent = requested !== tier
+    ? 'Fallback textures (' + tier + ')'
+    : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {

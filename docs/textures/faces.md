@@ -1,25 +1,46 @@
 # Review one face
 
-Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
+See [how to create a face](../create-faces.md). Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
 
 ## What to change
 
 1. **Shape.** Turn the grey head. Check eyelid thickness, cheek volume, lip edges and jaw movement. Keep the slight asymmetry that makes this face recognizable.
-2. **Skin.** Use Krea on the matching face guide and wrapped skin map. Keep landmarks fixed. Put fine pores in normals and vary roughness across the nose, cheeks and lips. Check light through ears under backlighting. Verify the material in index.ts actually uses each map.
+2. **Skin.** Keep the existing painting for material tests. Follow [the skin test](#how-to-test-skin) below.
 3. **Eyes.** Give the cornea moving reflections and the lower lid a narrow wet edge. Aim both eyes at the listener. Include small glances, uneven pauses and blinks that close faster than they open.
 4. **Expression.** Follow the Fish Audio expression field from the story through game/dialogue/index.ts to the rig. A voice tag alone cannot animate a face. Blend brows, cheeks, lids and lip corners into each reaction. Compare Keung's concern near the candle with his warmth during the handoff. Keep tags out of subtitles.
 5. **Speech.** Check mouthAt in mouth.ts against the audio clock in index.ts. Lips meet on M, B and P. The jaw opens on vowels and cheeks follow. Stop naturally on interruption. Keep inner thoughts silent on the lips.
 
+## How to test skin
+
+Keep the same face and turn it under a fixed light. A freckle should stay flat. A pore should catch light differently as the head turns.
+
+| Map | What the game uses | What to test |
+| --- | --- | --- |
+| Colour | Krea painted the front and the unwrapped head. | Keep both paintings unchanged. |
+| Normal | The base comes from Rocketbox. The shader adds pores and expression folds independently of colour. | Check that a painted spot stays flat under side light. |
+| Roughness | Each character has a generated map for cheeks, forehead, nose, lips and lids. | Try sharper highlights on the nose and softer ones on the cheeks. Keep the eyes and hair separate. |
+
+Glossiness and roughness describe the same control in opposite directions. For a matching linear gloss map, use `roughness = 1 - glossiness`. Store only roughness for the game. Dark areas look glossy and bright areas look matte.
+
+Keung's source has a specular image, which describes reflection strength. It has no separate gloss map. Use the specular image only as a guide to where shine might vary. Simply inverting it cannot recover measured roughness.
+
+See [the comparison](../../ai_automation/face-medium.md). Before shipping, check that the exporter and game loader both keep the maps. Turn the head in daylight and at night on High and Low.
+
+## Check eyes and hair separately
+
+1. **Eyes first.** Keep the skin fixed. Check that the iris can be seen around the pupil. Test a smooth reflective cornea and a thin wet lower lid. Move the light. The reflection should move across the eye and disappear behind a closed lid.
+2. **Hair next.** Inspect the forehead, temples and crown against light and dark backgrounds. Break up the solid edge with fine grey strands that follow the growth direction. Keep skin sheen off the scalp hair. Watch for flicker on Low.
+
 ## Rebuild and test
 
-Run from components/characters/people in an isolated checkout. Guide export can also overwrite the GLB. Keep the original avatar files local.
+Run from components/characters/people in an isolated checkout. Use --guide-only to preserve the GLB. Keep the original avatar files local.
 
-    blender -b -P people.py -- <avatar-folder> --guide <guide-folder>
+    blender -b -P people.py -- <avatar-folder> --guide <guide-folder> --guide-only
     blender -b -P people.py -- <avatar-folder>
     blender -b -P people.py -- <avatar-folder> --phone
     python phone.py
 
-For Mum use --mum --phone. For spare heads use --crowd then python phone.py crowd. Check shared changes on all affected characters. Leave unplaced faces pending.
+For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
 
 Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools/voices/README.md when replacing speech.
 

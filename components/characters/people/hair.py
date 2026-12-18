@@ -4,7 +4,7 @@ import numpy as np
 
 
 def strands(name, head, picture, place, root, count, length=.012):
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(7 if name == 'keeper' else sum(map(ord, name)))
     faces = [(f, t) for kind, f, t in head.faces if kind == 'head' and len(f) == 3]
     corners = np.array([f for f, _ in faces])
     uvs = np.array([head.uv[list(t)] for _, t in faces])
@@ -35,8 +35,10 @@ def strands(name, head, picture, place, root, count, length=.012):
         along = comb - out * (comb @ out)
         along /= max(np.linalg.norm(along), 1e-6)
         side = np.cross(out, along)
-        reach = length * rng.uniform(.6, 1.35)
-        lift = reach * rng.uniform(.12, .42)
+        # A few longer loose strands break up the silhouette.
+        loose = rng.random() < .045
+        reach = length * rng.uniform(.6, 1.35) * (1.4 if loose else 1)
+        lift = reach * (rng.uniform(.45, .72) if loose else rng.uniform(.12, .42))
         base = len(points)
         for k in range(segments + 1):
             t = k / segments

@@ -16,7 +16,11 @@ Use these examples to judge the whole scene.
 - [Koenji Station, Tokyo](https://github.com/norio/tokyo-platform) - compare scale, surface response, indirect light and detail that survives a moving camera. Inspect its [lighting implementation](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts).
 - [Sutro Baths, San Francisco](https://x.com/sharifshameem/status/2131470229683548483) and [reconstruction notes](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) - compare architectural proportions, historical evidence and coherent light across the room.
 
-## Run the queue
+## Choose a task
+
+The automated queue is paused. Pick the assigned item in [pending.md](pending.md) and follow the [object](objects.md), [face](faces.md) or [lighting](lighting.md) guide. Use [review.md](review.md) for blind reviews.
+
+## Coordinated passes (only when explicitly requested)
 
 1. Start five parallel agents. Give each a separate worktree and one independent row from [pending.md](pending.md). If fewer slots are available, work in waves. For a named task, stay with that target.
 2. One coordinator records the owner, attempt and files. Only the coordinator edits the ledgers. Take turns on shared files, GPU jobs, bakes and merges.
@@ -31,7 +35,15 @@ Use these examples to judge the whole scene.
 
 ## Choose the tool
 
-**Krea paints surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
+**Private photo trials.** For personal, non-commercial experiments, you may generate from a target photo even when the project has not bought a publication licence. Record the source and any known terms. Keep the independent review photo out of generation. Keep inputs, outputs and comparisons local. Check the terms before sharing or shipping anything derived from the photo.
+
+Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Local ComfyUI must use .local/work/in and .local/work/faces on port 8199.
+
+    python tools/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
+
+Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
+
+**Production surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
 
 For repeating tiles, configure one key in tools/textures/surfaces.json. Save the original first because paint.py overwrites the installed maps. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
 
@@ -46,6 +58,17 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 - Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
 - Light coming through walls? Check openings and wall thickness. Blender calculates shadows and bounce from the room. Run npm run build to refresh changed lightmaps.
 
+## Check a Krea painting
+
+Run Ollama locally with `qwen3-vl:8b-instruct` installed. [portrait.py](../../tools/textures/portrait.py) and [paint.py](../../tools/textures/paint.py) call [judge.py](../../tools/textures/judge.py) automatically. It compares the guide and the saved colour painting on this computer.
+
+- For faces, check likeness, feature positions, skin and lighting.
+- For surfaces, check the material, detail, lighting and a two-by-two repeat.
+- Each score must reach 4 out of 5. A lower score tries the next seed, up to three paintings in total. A missing or invalid verdict stops the run as unrated.
+- Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
+
+The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Only the in-game review can approve the result.
+
 ## Make variants and device sizes
 
 For every repeating material, ship at least three variants named <name>-v1, -v2 and -v3. Match the same target photo. Change stains, cracks and repairs without erasing wear to raise a score. Select variants by position and avoid matching neighbours. Check the group from both walking directions and after reload.
@@ -54,7 +77,7 @@ Name the source photo in the review log. Show the target beside each variant and
 
 Paint High first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
-Vite runs tools/texture_tiers.py to make [Mid and Low](../texture-quality.md) from each master. Restart after edits. Never repaint tiers separately. Players need neither Krea nor Blender.
+Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
 
 ## Run the judge
 

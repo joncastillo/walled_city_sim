@@ -61,6 +61,7 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
   const choice = prints[kind]
   // Turning and wear draw on their own sequence, so the stock keeps its places.
   const scuff = random(seed * 977 + 3), rims = [metal, glossy({ color: '#8d7a60' }, .2), glossy({ color: '#7a4a2a' }, .12)]
+  const handling = random(seed * 379 + 29)
   let x = a, print = Math.floor(r() * choice.length), left = 2 + Math.floor(r() * 4)
   while (x < b) {
     const radius = kind === 'tins' ? .037 : .042
@@ -68,31 +69,42 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
     if (x + wide > b) break
     if (!left--) { print = (print + 1) % choice.length; left = 2 + Math.floor(r() * 5) }
     const at = x + wide / 2, repeat = kind === 'tins' || kind === 'flat' ? 2 : 1
-    let h = y(at)
-    const levels = Math.max(1, stack - (r() < .22 ? 1 : 0))
+    // Seat the stack on the same two contact points as its base.
+    const half = wide / 2 - .002
+    const leftEdge = y(at - half), rightEdge = y(at + half)
+    const pile = new T.Group()
+    const clearance = kind === 'paper' ? .012 : .043
+    const setback = clearance * (handling() * 1.65 - .95)
+    pile.position.set(at, (leftEdge + rightEdge) / 2, z + setback)
+    pile.rotation.z = Math.atan2(rightEdge - leftEdge, 2 * half)
+    g.add(pile)
+    let h = 0
+    const levels = handling() < .32 ? 1 : Math.max(1, stack - (r() < .26 ? 1 : 0))
     for (let level = 0; level < levels && r() > .03; level++) {
-      const nudge = (r() - .5) * .012, turn = (r() - .5) * .16
+      const nudge = (r() - .5) * .003
+      const offset = (handling() - .5) * (kind === 'paper' ? .009 : .017)
+      const turn = (r() - .5) * (kind === 'paper' ? .075 : .26)
       const wear = Math.floor(scuff() ** 1.6 * 3), look = printed(choice[print], repeat, wear)
       if (kind === 'tins' || kind === 'flat') {
         const tall = kind === 'tins' ? .096 : .036
-        const body = rod(g, [at + nudge, h, z + nudge], [at + nudge, h + tall, z + nudge], radius, look, 16)
+        const body = rod(pile, [nudge, h, offset], [nudge, h + tall, offset], radius, look, 16)
         body.rotateY(scuff() * Math.PI * 2)
-        for (const end of [.002, tall - .002]) rod(g, [at + nudge, h + end - .002, z + nudge], [at + nudge, h + end + .0025, z + nudge], radius + .0014, rims[wear], 16)
+        for (const end of [.002, tall - .002]) rod(pile, [nudge, h + end - .002, offset], [nudge, h + end + .0025, offset], radius + .0014, rims[wear], 16)
         h += tall + .001
       } else if (kind === 'boxes') {
         const tall = .035 + r() * .03
-        box(g, [at + nudge, h + tall / 2, z], [wide - .006, tall, .1], look).rotation.y = turn
+        box(pile, [nudge, h + tall / 2, offset], [wide - .014, tall, .1], look).rotation.y = turn
         h += tall
       } else {
         // Rolls show as soft lumps under a tight printed wrapper.
         const pack = new T.Mesh(new RoundedBoxGeometry(.228, .104, .15, 3, .03), look)
-        pack.position.set(at + nudge, h + .052, z + nudge)
+        pack.position.set(nudge, h + .052, offset)
         pack.rotation.y = turn
-        g.add(pack)
-        h += .102
+        pile.add(pack)
+        h += .104
       }
     }
-    x += wide + (r() < .07 ? .03 + r() * .05 : .002)
+    x += wide + (handling() < .13 ? .034 + r() * .063 : .005 + .008 * handling())
   }
 }
 
@@ -115,19 +127,48 @@ export function plankShelf(length: number, tiers: { y: number, kind: Stock, stac
   const g = new T.Group(), iron = aged('#4a4136')
   const bays = Math.max(1, Math.round(length / 1.1)), bay = length / bays
   for (const [row, { y, kind, stack }] of tiers.entries()) {
-    const sag = (x: number) => y - .02 * Math.sin(Math.PI * (x % bay) / bay) ** 2 - .006 * Math.sin(x * 1.7 + row * 2)
+    const build = random(seed * 7919 + row * 104729)
+    const lean = (build() - .5) * .032
+    const mounts = Array.from({length: bays + 1}, (_, i) => ({
+      x: i === 0 ? .03 : i === bays ? length - .03 : i * bay + (build() - .5) * .12,
+      top: y + lean * (i * bay - length / 2) + (build() - .5) * .012,
+      dip: .004 + build() ** 2 * .018,
+      skew: (build() - .5) * .022,
+    }))
     const steps = bays * 8
-    const plank = new T.BoxGeometry(length, THICK, depth, steps, 1, 1), at = plank.attributes.position
+    // Interpolate between the actual board vertices, including each support.
+    const profile = [{x: 0, top: mounts[0].top}]
+    for (let i = 0; i < bays; i++) {
+      const a = mounts[i], b = mounts[i + 1]
+      for (let j = 0; j < 8; j++) {
+        const t = j / 8
+        profile.push({x: a.x + (b.x - a.x) * t, top: a.top + (b.top - a.top) * t - 4 * a.dip * t * (1-t)})
+      }
+    }
+    profile.push(mounts[bays], {x: length, top: mounts[bays].top})
+    const sag = (x: number) => {
+      const i = profile.findIndex(p => p.x >= x)
+      if (i <= 0) return profile[i === 0 ? 0 : profile.length - 1].top
+      const a = profile[i-1], b = profile[i]
+      return a.top + (b.top - a.top) * (x - a.x) / (b.x - a.x)
+    }
+    const plank = new T.BoxGeometry(length, THICK, depth, steps + 2, 1, 1), at = plank.attributes.position
     boardUV(plank)
-    for (let i = 0; i < at.count; i++) at.setY(i, at.getY(i) + sag(at.getX(i) + length / 2) - THICK / 2)
+    for (let i = 0; i < at.count; i++) {
+      const {x} = profile[Math.round((at.getX(i) / length + .5) * (steps + 2))]
+      at.setX(i, x - length / 2)
+      at.setY(i, at.getY(i) + sag(x) - THICK / 2)
+    }
     plank.computeVertexNormals()
     const board = new T.Mesh(plank, pbrFinish(maps, 'prop-plank-shelf-v' + (1 + (seed + row) % 3), { color: '#ffffff', envMapIntensity: .15 }))
     board.position.set(length / 2, 0, depth / 2)
     g.add(board)
-    for (let i = 0; i <= bays; i++) {
-      const x = Math.min(length - .03, Math.max(.03, i * bay)), h = sag(x) - .03
+    for (const {x, top, skew} of mounts) {
+      const h = top - .032
       rod(g, [x, h, .006], [x, h, depth - .03], .006, iron, 6)
-      rod(g, [x, h - .12, .006], [x, h, depth - .05], .005, iron, 6)
+      rod(g, [x + skew, h - .12, .006], [x, h, depth - .05], .005, iron, 6)
+      // Uneven fixing heads on the front of each bracket.
+      rod(g, [x, h, depth - .032], [x + skew * .25, h, depth - .024], .007, iron, 8)
     }
     stockRun(g, kind, .03, length - .03, sag, depth * .56, stack, seed * 7 + row)
   }

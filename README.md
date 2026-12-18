@@ -4,6 +4,13 @@
 
 Explore a fictional version of Kowloon Walled City in 1989. Mei is preparing Mum's birthday supper. Start by asking Uncle Keung for soy sauce at the provisions shop.
 
+## Creation guides
+
+- [How to create a face](docs/create-faces.md)
+- [How to create an object](docs/create-objects.md)
+- [How to create a room or scene](docs/create-scenes.md)
+- [How to add sound effects and voices](docs/create-audio.md)
+
 ## Controls
 
 - Walk with WASD or the arrow keys. Hold Shift to run. Drag to look or turn with Q and E.
@@ -18,7 +25,7 @@ Install Node 22, Python 3.11 or later and Pillow with WebP support. From the pro
     npm ci
     npm run dev
 
-Open the URL printed by Vite. For production, run `npm run build`. It checks [room lighting](engine/lighting/README.md), generates [texture tiers](docs/texture-quality.md) and writes dist/. A cold lighting check needs Chrome. Changed lightmaps also need Blender and NumPy.
+Open the URL printed by Vite. For production, run `npm run build`. It checks [room lighting](engine/lighting/README.md), generates [texture tiers](docs/textures/quality.md) and writes dist/. A cold lighting check needs Chrome. Changed lightmaps also need Blender and NumPy.
 
 ## Views
 

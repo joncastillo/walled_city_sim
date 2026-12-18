@@ -36,8 +36,34 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + '\n', encoding='ascii')
 
 
+def painting_sources(sources, kind):
+    from judge import RUNS, RULES
+
+    paths = {path.resolve() for path in sources}
+    reports = {path for path in paths if path.name == 'judge.json'}
+    for path in paths:
+        if path.is_relative_to(RUNS.resolve()) or path.with_name('judge.json').is_file():
+            reports.add(path.with_name('judge.json'))
+    for report in reports:
+        require(report.is_file(), 'Missing painting check ' + str(report))
+        data = json.loads(report.read_text())
+        category = data.get('kind')
+        require(category in ('face', 'surface') and data.get('status') == 'pending in-game review',
+                'Only passing game paintings can enter review')
+        require(kind == ('faces' if category == 'face' else 'objects'), 'Wrong painting category')
+        artwork = report.with_name(data['candidate'])
+        require(artwork in paths and artwork.is_file() and digest(artwork) == data['sha256'],
+                'Include the original screened painting unchanged')
+        scores = data['criteria']
+        require(set(scores) == set(RULES[category]) | {'lighting'} and
+                all(type(row['score']) is int and 4 <= row['score'] <= 5 for row in scores.values()),
+                'Painting did not pass every criterion')
+    return sorted(paths | reports)
+
+
 def prepare(folder, kind, author, sources):
     views, gates, version = rubric(kind)
+    sources = painting_sources(sources, kind)
     packet = folder / 'blind'
     require(not packet.exists() and not (folder / 'key.json').exists(), 'Use a fresh attempt folder')
     reference = folder / 'reference.png'

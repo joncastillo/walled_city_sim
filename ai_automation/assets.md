@@ -19,10 +19,8 @@ an agent procedure. It does not install a scheduler or resume a worker.
    a list of visible assets within its boundaries. Respect the current
    expansion freeze. Do not add new rooms to demonstrate a technique.
 3. Choose the mode. A named pilot or benchmark stays isolated, with no
-   ledger edits or publication unless requested. For a production queue,
-   follow [parallel textures](parallel-textures.md) for scheduling, claims
-   and integration. Apply the material choices below in place of automatic
-   painting. A worker owns one assignment and never starts another queue.
+   ledger edits or publication unless requested. Stop if asked to run the disabled
+   production queue.
 4. Find the actual geometry, material, instances, lighting, interaction
    and preview. Look for a reusable component before introducing a new one.
    Map shared files and other users. Give one writer ownership of a shared
@@ -71,7 +69,9 @@ run.json file there. Keep the review tool's own filenames unchanged.
   Use two independent real references. Never republish a private reference.
 - Diagnose the first visible defect. Use the [material pilot](material-pilot.md)
   for a surface experiment. Prefer a matching scan, measured material or
-  authored graphic. Keep Krea off unless requested. When enabled, protect
+  authored graphic. For private photo experiments, use the [direct photo
+  workflow](../docs/textures/common.md) unless the brief excludes Krea.
+  Otherwise keep Krea off unless requested. When enabled, protect
   seams, identity, lettering and geometry. Keep the original and log settings.
 - Record each stage before moving on. Use research, baseline, implementation,
   preview, validation, blind review, integration and complete. On restart,

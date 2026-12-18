@@ -94,7 +94,7 @@ export async function explore(
   const { goal, scenes, broadcast } = storySession(story, scene, camera, girl.person, keeper.model, objects, start === startAt(null))
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
-    keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
+    keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend, frameHeight: .34 },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
     ...(client && { customer: client }),
   }, scenes.filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)

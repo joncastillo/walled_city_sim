@@ -1,5 +1,37 @@
 import * as T from 'three'
 import { rod } from '../../../../engine/objects'
+import { impactFilm } from '../../../../materials/impact-film'
+import { glossy } from '../../../../materials/shop-reflection'
+
+// Keep the centre clear and reflect more light towards the edges.
+// Move small ridges down the stream without a second scene render.
+function fallingWater(height: number) {
+  const clock = { value: 0 }
+  const material = glossy({
+    color: '#9baba9', transparent: true, depthWrite: false, opacity: .16, shininess: 110,
+  }, .53)
+  material.onBeforeCompile = shader => {
+    shader.uniforms.waterTime = clock
+    shader.vertexShader = 'varying float ridge; uniform float waterTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float fall = 1.0 - uv.y;
+      float phase = sqrt(.06 + fall) * 54. - waterTime * 24.;
+      float wave = sin(phase) + .45 * cos(phase * 1.73);
+      ridge = wave;
+      transformed.xz *= 1.0 + fall * .095 * wave;
+      transformed.x += .0015 * fall * sin(fall * 17.0 - waterTime * 7.0);
+    `)
+    shader.fragmentShader = 'varying float ridge;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      normal = normalize(normal + .16 * ridge * mat3(viewMatrix)[1]);
+    `).replace('#include <opaque_fragment>', `
+      float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      diffuseColor.a += .72 * edge * edge + .28 * min(1.0, length(reflectedLight.directSpecular));
+      #include <opaque_fragment>
+    `)
+  }
+  return { mesh: new T.Mesh(new T.CylinderGeometry(.009,.005,height,12,36),material), clock }
+}
 
 // Both taps use the same turn, falling water, and ripples at the impact point.
 export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean) {
@@ -9,41 +41,26 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   rod(handle,[-.052,0,0],[.052,0,0],.012,'#a58955',16)
   rod(handle,[0,-.012,0],[0,.012,0],.015,'#bc8755',16)
   const height = end.y - floor
-  const stream = new T.Mesh(new T.CylinderGeometry(.01,.006,height,9),
-    new T.MeshPhongMaterial({ color:'#cce5ed',transparent:true,opacity:.72,shininess:90 }))
+  const { mesh: stream, clock } = fallingWater(height)
   stream.position.copy(end)
   scene.add(stream)
   const puddle = new T.Group()
   puddle.position.set(end.x,floor+.003,end.z)
   scene.add(puddle)
-  const pool = new T.Mesh(new T.CircleGeometry(1,64), new T.MeshPhongMaterial({
-    color:'#628d9b', transparent:true, opacity:.56, depthWrite:false, shininess:100, specular:'#e1e8e9',
-  }))
-  pool.rotation.x = -Math.PI/2
+  const basin = floor > .1
+  const { mesh: pool, impact } = impactFilm(basin, clock)
   puddle.add(pool)
-  const p = pool.geometry.attributes.position
-  for (let i=1;i<p.count;i++) {
-    const a = Math.atan2(p.getY(i),p.getX(i))
-    const r = .9+.06*Math.sin(5*a)+.04*Math.cos(9*a)
-    p.setXY(i,p.getX(i)*r,p.getY(i)*r)
-  }
-  const ripples = [0,1,2].map(() => {
-    const ring = new T.Mesh(new T.RingGeometry(.96,1,40),
-      new T.MeshBasicMaterial({color:'#e9fcff',transparent:true,depthWrite:false}))
-    ring.rotation.x = -Math.PI/2
-    ring.position.y = .002
-    puddle.add(ring)
-    return ring
-  })
+  const spray = glossy({color:'#e4f2f4',transparent:true,depthWrite:false,opacity:.34},.3)
+  const bead = new T.SphereGeometry(.002,6,5)
   const drops = Array.from({length:12},() => {
-    const drop = new T.Mesh(new T.SphereGeometry(.003,5,4),stream.material)
+    const drop = new T.Mesh(bead,spray)
     scene.add(drop)
     return drop
   })
-  const basin = floor > .1
   let flow = open ? 1 : 0, level = open ? .38 : 0, age = 0
   function update(dt:number) {
     age += dt
+    clock.value = age
     flow = T.MathUtils.damp(flow,open ? 1 : 0,14,dt)
     level = T.MathUtils.clamp(level + (flow>.12 ? .16 : -.24)*dt,0,1)
     handle.rotation.y = (1-flow)*1.54 + (basin ? Math.PI/2 : 0)
@@ -53,16 +70,15 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
     puddle.visible = level>.001
     const size = Math.sqrt(level)
     puddle.scale.set(basin ? .108*size : .44*size,1,basin ? .135*size : .58*size)
-    ripples.forEach((ring,i)=>{
-      const t = (age*1.34+i/3)%1
-      ring.scale.setScalar(.04+.78*t)
-      ring.material.opacity = flow*.76*(1-t)
-    })
+    impact.value = T.MathUtils.damp(impact.value,flow,6,dt)
     drops.forEach((drop,i)=>{
-      const t = (age*4+i/12)%1
-      const radius = (.054+.07*(i%3)/2)*t*(basin ? .54 : 1)
-      drop.visible = stream.visible
-      drop.position.set(end.x+radius*Math.cos(i*2.4),floor+.014+.18*t*(1-t),end.z+radius*Math.sin(i*2.4))
+      const period = .165 + .066 * Math.sin(i * 17.7)
+      const cycle = age / period + i * .618
+      const t = (cycle % 1) * period
+      const angle = i * 2.4 + Math.floor(cycle) * 1.72
+      const radius = (.21 + .17 * Math.cos(i * 3.7)) * t * (basin ? .68 : 1)
+      drop.visible = flow > (i + .5) / drops.length
+      drop.position.set(end.x + radius * Math.cos(angle),floor + .004 + 4.905*t*(period-t),end.z + radius * Math.sin(angle))
     })
   }
   update(0)

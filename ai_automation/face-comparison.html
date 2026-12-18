@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Uncle Keung | Skin study</title>
+<style>
+body{margin:3vw;background:#181918;color:#eee;font:16px/1.5 system-ui}
+h1{font:normal 36px Georgia;margin:0}p{color:#c4c2b8}
+select,button{font:inherit;color:inherit;background:#303430;padding:.45em;border:1px solid #646762;border-radius:6px;margin:4px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:8px}
+a{display:block;overflow:hidden;background:#111;color:#ebce89}
+img,video{display:block;width:100%}.close img{aspect-ratio:3/4;object-fit:cover}
+h2{font-size:16px;color:#ebce89}
+</style>
+<h1>Uncle Keung / Skin study</h1>
+<p>Same painting, pose and studio lights. Look at the cheek texture and the highlight on the nose. Open a still for full size.</p>
+<select id="group" aria-label="Compare"><option value="">Across models</option><option>Sonnet</option><option>Fable</option><option>Astra</option></select>
+<select id="mode" aria-label="Treatment"></select>
+<select id="view" aria-label="View"></select>
+<label><input id="crop" type="checkbox" checked> Close crop</label>
+<button id="play" hidden>Replay with audio</button>
+<main></main>
+<p>High unless labelled Mid or Low. Night uses a dim studio light. Motion uses English audio. The skin glow is an approximation.</p>
+<script>
+const $ = id => document.getElementById(id)
+const modes = {B:'Normals',C:'Roughness',D:'Both',E:'Both + skin glow'}
+for(const [key,label] of Object.entries(modes)) $('mode').add(new Option(label,key))
+$('mode').value='D'
+for(const v of 'front threequarter profile walk night blink emotion speech speech-tl speech-yue mid low motion'.split(' '))
+  $('view').add(new Option(v,v))
+const main=document.querySelector('main')
+function draw(){
+  const model=$('group').value, view=$('view').value, motion=view==='motion'
+  $('mode').disabled=!!model
+  $('play').hidden=!motion
+  $('crop').disabled=motion
+  main.className=$('crop').checked?'close':''
+  main.replaceChildren()
+  function panel(name,key,label){
+    const src='../.local/face-medium/'+name.toLowerCase()+'/.local/face-captures/02/'+key+'/'+view
+    const section=document.createElement('section')
+    section.innerHTML='<h2>'+key+' / '+label+'</h2>'+(motion?'<video muted playsinline preload="auto" src="'+src+'.mp4"></video>':'<a href="'+src+'.png"><img alt="'+label+'" src="'+src+'.png"></a>')
+    main.append(section)
+  }
+  panel('control','A','Current game')
+  if(model) for(const [key,label] of Object.entries(modes)) panel(model,key,label)
+  else for(const name of ['Sonnet','Fable','Astra']) panel(name,$('mode').value,name)
+}
+$('play').onclick=()=>document.querySelectorAll('video').forEach((v,i)=>{v.muted=i!==0;v.currentTime=0;v.play()})
+document.onchange=draw
+draw()
+</script>
+</html>

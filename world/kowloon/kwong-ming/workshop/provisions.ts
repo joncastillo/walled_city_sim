@@ -83,6 +83,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   function cabinet(x:number,z:number,yaw:number,base:number,rows:number,seed:number) {
     const g=new T.Group()
     const wood=reclaimed(seed)
+    const shift=random(seed*943+13)
     g.rotation.y=yaw
     if(yaw>0) g.scale.x=.79
     g.position.set(x,base,z)
@@ -128,19 +129,20 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         const h=.134+.154*rng()
         const kind=seed===2 && row===1 && i===0 ? 2 : Math.floor(rng()*packages.length)
         const pack=packages[kind]
-        const turn=-Math.PI/2+.24*(rng()-.5)
+        const turn=-Math.PI/2+.32*(rng()-.5)
+        const front=pack==='carton' ? -.088+.016*(shift()-.5) : -.091+.033*(shift()-.5)
         const face={Print:printed[kind]}
-        if(rng()>.14) good(g,'carton',[.092,y+.02,z],-Math.PI/2,{Print:printed[(kind+seed)%6]},
+        if(rng()>.14) good(g,'carton',[.092,y+.02,z],-Math.PI/2+.15*(shift()-.5),{Print:printed[(kind+seed)%6]},
           [1.02,(.14+rng()*.146)/.2,.78])
         if(pack==='mung') mung(g,y+.02,z)
-        else if(pack==='packet') good(g,'packet',[-.086,y+.02,z],turn,face,[1,.87+.27*rng(),1])
-        else if(pack==='jar') good(g,'tin',[-.086,y+.02,z],scuff()*Math.PI*2,{Print:label(kind),Trim:lids[i%2]},[.88,h/.2,.88])
+        else if(pack==='packet') good(g,'packet',[front,y+.02,z],turn,face,[1,.87+.27*rng(),1])
+        else if(pack==='jar') good(g,'tin',[front,y+.02,z],scuff()*Math.PI*2,{Print:label(kind),Trim:lids[i%2]},[.88,h/.2,.88])
         else if(pack==='can') {
           // Cans face the aisle with the label seam at the back. The draws match the old label picks.
           const yaw=-Math.PI/2+.5*(scuff()-.5), variant=scuff()<.45 ? (scuff()<.5 ? 2 : 3) : 1
-          good(g,'can',[-.09,y+.02,z],yaw,{Print:canLabel(kind,variant),Metal:canMetal(variant)},[1.3,h/.14,1.3])
+          good(g,'can',[front,y+.02,z],yaw,{Print:canLabel(kind,variant),Metal:canMetal(variant)},[1.3,h/.14,1.3])
         }
-        else good(g,'carton',[-.086,y+.02,z],turn,face,[1,h/.2,1])
+        else good(g,'carton',[front,y+.02,z],turn,face,[1,h/.2,.82])
       }
     }
   }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
+import { box, light, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 let flameLook: T.SpriteMaterial | undefined, haloLook: T.SpriteMaterial | undefined, band: T.Material | undefined
@@ -36,7 +36,7 @@ function looks() {
 }
 
 // A lit candle in its own wax on a tin lid. Keep it out of batched groups and call flicker each frame.
-export function candle(height = .13, seed = 1) {
+export function candle(height = .13, seed = 1, power = .52) {
   const g = new T.Group(), r = random(seed * 31 + 7)
   rod(g, [0, 0, 0], [0, .006, 0], .045, '#6d675c', 24)
   const profile = [[.036, .006], [.026, .012], [.015, .022], [.0125, .05], [.0118, height - .004], [.0095, height], [.004, height - .004], [0, height - .005]]
@@ -47,20 +47,30 @@ export function candle(height = .13, seed = 1) {
   }
   rod(g, [0, height - .006, 0], [.0015, height + .009, 0], .0011, '#1a1310', 5)
   const [flameMap, haloMap] = looks()
-  const flame = new T.Sprite(flameMap), halo = new T.Sprite(haloMap)
+  const flame = new T.Sprite(flameMap.clone()), halo = new T.Sprite(haloMap.clone())
   flame.center.set(.5, .12)
   flame.position.y = height + .004
   halo.position.y = height + .025
-  halo.scale.setScalar(.34)
+  const glow = light(g, [0,height+.024,0], '#ffa451', power, 2.35)
+  glow.name = 'candlelight'
   g.add(flame, halo)
   const phase = r() * 40
   function flicker(time: number) {
     const t = time + phase
-    const breath = .86 + .09 * Math.sin(t * 7.3 + 2 * Math.sin(t * 2.1)) + .07 * Math.sin(t * 17.7 + Math.sin(t * 5.3))
+    const breath = .86 + .13 * Math.sin(t * 7.3 + 2 * Math.sin(t * 2.1)) + .09 * Math.sin(t * 17.7 + Math.sin(t * 5.3))
     const gust = .78 + .22 * T.MathUtils.smoothstep(Math.sin(t * .61) + Math.sin(t * 1.37), -1.75, -1.2)
     const level = breath * gust
     flame.scale.set(.023 * (1.2 - level * .25), .052 * level, 1)
-    flame.position.x = .0025 * Math.sin(t * 4.7)
+    // Pivot the tip around the wick. Each candle has its own draft.
+    const lean = .17 * Math.sin(t * 4.7) + .09 * Math.sin(t * 10.3) + .38 * (1 - gust)
+    flame.material.rotation = lean
+    flame.material.opacity = .7 + .28 * level
+    const centre = height + .005 + .019 * level
+    glow.position.set(-Math.sin(lean) * .019, centre, .003 * Math.sin(t * 6.7))
+    glow.intensity = power * level ** 1.45
+    halo.position.copy(glow.position)
+    halo.scale.setScalar(.19 + .16 * level)
+    halo.material.opacity = .31 * level
     return level
   }
   flicker(0)

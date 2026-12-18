@@ -32,13 +32,18 @@ def resize(raw, limit):
         return out.getvalue()
 
 
+PORTRAITS = {name + 'head' for name in 'keeper barber customer mei mum porter clerk elder'.split()}
+
 def model(raw, limit):
     magic, version, size, length, kind = struct.unpack_from('<4sIIII', raw)
     assert magic == b'glTF' and version == 2 and size == len(raw) and kind == 0x4e4f534a
     doc = json.loads(raw[20:20+length])
     data = memoryview(raw)[28+length:]
     assert len(doc['buffers']) == 1 and 'uri' not in doc['buffers'][0]
-    images = {im['bufferView'] for im in doc['images']}
+    # Keep enough of each face atlas for the dialogue portrait. The face
+    # occupies roughly a third of the width. Leave other materials alone.
+    images = {im['bufferView']: limit * 2 if im.get('name', '') in PORTRAITS else limit
+              for im in doc['images']}
     # Keep all geometry, skins and animations byte-identical. Only offsets change.
     result = bytearray()
     end = 0
@@ -48,7 +53,7 @@ def model(raw, limit):
         end = offset + view['byteLength']
         chunk = data[offset:end]
         if i in images:
-            chunk = resize(bytes(chunk), limit)
+            chunk = resize(bytes(chunk), images[i])
         result.extend(bytes(-len(result) % 4))
         view.update(byteOffset=len(result), byteLength=len(chunk))
         result.extend(chunk)
@@ -69,10 +74,11 @@ def generate():
             key = (path.relative_to(root/'public').as_posix() if path.suffix == '.jpg' else path.name)
             if key in files:
                 raise ValueError('Duplicate texture key ' + key)
-            raw = path.read_bytes()
+            original = path.read_bytes()
             variants = {}
             for tier, limit in [('mid', 1024), ('low', 512)]:
                 # Start low with the existing simplified character geometry.
+                raw = original
                 if key == 'people.glb' and tier == 'low':
                     raw = path.with_name('people-phone.glb').read_bytes()
                 if path.parent.name == 'painted':
@@ -88,7 +94,7 @@ def generate():
                     with NamedTemporaryFile(dir=cache, delete=False) as tmp:
                         tmp.write(result)
                     Path(tmp.name).replace(target)
-                if path.suffix == '.glb' and target.stat().st_size == len(raw) and target.read_bytes() == raw:
+                if path.suffix == '.glb' and target.stat().st_size == len(original) and target.read_bytes() == original:
                     continue
                 variants[tier] = target.name
             files[key] = variants

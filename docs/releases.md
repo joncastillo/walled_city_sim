@@ -1,12 +1,12 @@
 # Publish a release
 
-Use a clean main checkout with the local usage and release history. A fresh clone lacks these records. Check the [build requirements](../README.md), Chrome and the authenticated Wrangler CLI.
+1. Follow the [build instructions](../README.md) on your feature branch. Commit any changed lightmap and its JSON.
+2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep private photos, account data and raw logs out of Git and `dist/`.
+3. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
+4. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/) and [progress page](https://kowloon.joncastillo.dev/progress/).
 
-1. Build the feature branch. Commit any changed lightmap and its JSON. Merge into main when ready to release.
-2. Check the local post-commit hook and .local/last-release. On a configured checkout the hook attempts publication every two first-parent commits.
-3. For a manual release run `npm run release`. It checks seams, captures affected views, updates the progress report, builds dist/ and checks its contents.
-4. The script deploys to Cloudflare, then pushes that commit to origin/main. Verify the remote commit, .local/last-release, [game](https://kowloon.joncastillo.dev/) and [progress page](https://kowloon.joncastillo.dev/progress/).
+## Recover from failure
 
-A failed push can leave the site ahead of Git. Fetch main, reconcile changes and retry from a clean checkout. Never force-push.
+Fix failed checks before retrying. Cloudflare deploys before the Git push, so a failed push can leave the site ahead of Git. Fetch and reconcile main, then retry from a clean checkout. Never force-push.
 
-Only dist/ is public. Keep private photos, account data and raw usage logs local. Run `npm run report` to refresh the public summary without deploying. Reload the game to see new code, geometry and generated textures.
+Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.

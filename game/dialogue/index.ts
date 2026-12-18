@@ -5,9 +5,9 @@ import type { Cue } from '../../components/characters/people/mouth'
 
 import { choice, language, type Tongue, type Words } from './language'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
-export type Line = Words & { by: string, voice: Record<Tongue, Voice> }
+export type Line = Words & { by: string, expression?: string, voice: Record<Tongue, Voice> }
 export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
-export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
+export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3, frameHeight?: number }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
 export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Record<string, Speaker>, scenes: Scene[], busy = () => false) {
@@ -37,7 +37,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   async function line() {
     const muted = choice.value === 'off', current = ++turn
     const tongue = language()
-    const { by, en, voice } = scene!.lines[index]
+    const { by, en, voice, expression } = scene!.lines[index]
     const { url, seconds, cues } = voice[tongue]
     for (const { person } of Object.values(cast)) person.hush()
     silence()
@@ -48,7 +48,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     const sound = muted ? null : await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])
     if (!scene || current !== turn) return
     const quiet = performance.now()
-    cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000)
+    cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000, expression)
     left = seconds + .45
     const after = scene.lines[index + 1]
     if (after && !muted) void fetchVoice(after.voice[tongue].url).catch(() => {})
@@ -156,9 +156,14 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       camera.position.y = to.y + (from.y - to.y) * .25
       const portrait = cast[by].portrait
       if (portrait) camera.position.copy(to).add(portrait)
-      camera.lookAt(to.x, to.y - .045, to.z)
-      if (camera.fov !== 40) {
-        camera.fov = 40
+      // Keep the head in frame across viewing distances and narrow screens.
+      const height = cast[by].frameHeight
+      camera.lookAt(to.x, to.y - (height ? .027 : .045), to.z)
+      const fov = height
+        ? T.MathUtils.radToDeg(2 * Math.atan(Math.max(height, .285 / camera.aspect) / (2 * camera.position.distanceTo(to))))
+        : 40
+      if (Math.abs(camera.fov - fov) > .01) {
+        camera.fov = fov
         camera.updateProjectionMatrix()
       }
       return true
