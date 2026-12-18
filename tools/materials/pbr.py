@@ -61,13 +61,10 @@ def noise(shape, cells, seed, wrap_x=False, octaves=4):
     total, amp, norm = np.zeros(shape, np.float32), 1.0, 0.0
     cy, cx = cells
     for _ in range(octaves):
-        grid = r.random((cy + 2, cx + 2)).astype(np.float32)
-        if wrap_x:
-            grid[:, -1] = grid[:, 0]
-            grid[:, -2] = grid[:, 0] if cx == 0 else grid[:, -2]
+        grid = r.random((cy, cx) if wrap_x else (cy + 2, cx + 2)).astype(np.float32)
         ys, xs = np.linspace(0, cy, h, endpoint=False), np.linspace(0, cx, w, endpoint=False)
         gy, gx = np.meshgrid(ys, xs, indexing='ij')
-        layer = map_coordinates(grid, [gy, gx], order=3, mode='wrap' if wrap_x else 'nearest')
+        layer = map_coordinates(grid, [gy, gx], order=3, mode='grid-wrap' if wrap_x else 'nearest')
         total += amp * layer
         norm += amp
         amp *= .5

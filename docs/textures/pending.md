@@ -42,4 +42,5 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | L1 | Street day and night | lighting | `engine/lighting/look.ts` | After street layout, verify dusk transitions and wet paving. | Open |
 | L2 | Salon surface light | lighting | `world/kowloon/studies/hairdresser` | After salon layout and finishes. Check the mirror and entrance. | Open |
 | M1 | Plank shelf boards | objects | `components/retail/plank-shelf` | Scan boards, 3 variants, High/Mid/Low checked in game. Phone hardware untested. | Done (batch 1, unpublished) |
+| M3 | Plastic chair resin | objects | `components/household/plastic-chair` | Shared 0.3 m resin tile tinted per chair. Review page checked; salon loads on High and Low with no errors. In-game framing of the chairs not yet done, so not counted. | Provisional |
 | M2 | Printed round can | objects | `components/retail/goods` (can) | Wrapped label, 6 products x 3 wear variants, tinplate ends. Phone hardware untested. | Done (batch 1, unpublished) |

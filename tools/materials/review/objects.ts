@@ -14,6 +14,26 @@ const baseline = (path: string) => import(/* @vite-ignore */ '/.local/baseline/'
 const row = [[0, 1, .134], [1, 2, .17], [2, 3, .21], [3, 1, .15], [4, 2, .25], [5, 3, .19]] as const
 
 export const entries: Record<string, Entry> = {
+  'plastic-chair': {
+    async build(original) {
+      const { plasticChair } = original ? await baseline('components/household/plastic-chair/index.ts')
+        : await import('../../../components/household/plastic-chair')
+      const g = new T.Group()
+      for (const [i, c] of ['#56766c', '#865044', '#a94a32'].entries()) {
+        const chair = plasticChair(c)
+        chair.position.set(.3 + i * .55, 0, .3)
+        chair.rotation.y = -.5 + i * .5
+        g.add(chair)
+      }
+      return g
+    },
+    views: {
+      walk: { eye: [1.1, 1.0, 2.1], at: [1.0, .4, .3] },
+      close: { eye: [.7, .75, 1.0], at: [.5, .4, .3] },
+      top: { eye: [1.0, 1.6, 1.0], at: [1.0, .3, .3] },
+      angle: { eye: [2.2, .8, 1.3], at: [1.0, .4, .3] },
+    },
+  },
   'food-can': {
     async build(original) {
       const g = new T.Group()
