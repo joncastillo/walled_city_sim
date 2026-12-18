@@ -39,6 +39,10 @@ if (views.length) {
 run('npm run report')
 run('npm run build')
 
+const comparisons = new Set(git('ls-files', 'public/progress/compare/').split('\n')
+  .filter(name => /^public\/progress\/compare\/(?:[1-9]|10)\/[a-z0-9-]+\.webp$/.test(name))
+  .map(name => name.slice('public/'.length)))
+
 const references = new Set(git('ls-files', 'public/references/').split('\n')
   .filter(name => /^public\/references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(name))
   .map(name => name.slice('public/'.length)))
@@ -49,7 +53,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
-    /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
+    /^progress\/(index\.html|compare\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/
   const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
@@ -58,7 +62,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
   const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
     const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(repair|water|tap|mother|handoff|alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
-  if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || tier.test(file) || report.test(file) || salonStudy.test(file) || references.has(file) || painted.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+  if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || painted.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()
