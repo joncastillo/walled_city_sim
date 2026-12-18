@@ -60,10 +60,11 @@ export function hairdresser(advance=0) {
   sweep(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
-  for (const [i,x] of layout.waiting.entries()){
+  // Waiting chairs stand against the front wall, under the plastic sheet, facing into the shop.
+  for (const [i,z] of layout.waiting.entries()){
     const seat=plasticChair(i ? '#517d75' : '#a94a32')
-    seat.position.set(x,0,layout.waitingZ)
-    seat.rotation.y=i ? -.35 : .22
+    seat.position.set(layout.waitingX,0,z)
+    seat.rotation.y=-Math.PI/2+(i ? -.12 : .1)
     g.add(seat)
   }
   salonFinishes(g, leather, nickel)

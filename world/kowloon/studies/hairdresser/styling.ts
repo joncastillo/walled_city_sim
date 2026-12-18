@@ -142,6 +142,8 @@ function styleCards(g: T.Group) {
   const cards = new T.Mesh(new T.PlaneGeometry(1.16, .331),
     new T.MeshStandardMaterial({ map, roughness: .5, alphaTest: .5 }))
   cards.rotation.y = Math.PI / 2
-  cards.position.set(-layout.depth + .006, 2.12, .85)
+  // Centred between the two steamers.
+  cards.scale.setScalar(.82)
+  cards.position.set(-layout.depth + .006, 2.12, (layout.seats[0] + layout.seats[1]) / 2)
   g.add(cards)
 }

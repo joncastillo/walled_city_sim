@@ -2,6 +2,25 @@ import * as T from 'three'
 import { rod, wire } from '../../../../engine/objects'
 import { nickel } from './chair'
 
+function joint(g: T.Group, at: [number, number, number], r: number) {
+  const ball = new T.Mesh(new T.SphereGeometry(r, 16, 12), nickel)
+  ball.position.set(...at)
+  g.add(ball)
+}
+
+// A wall bracket, a two part swing arm with knuckles, and a fork that holds the hood at its side pivots.
+function arm(g: T.Group, at: number, enamel: T.Material) {
+  const wall = -2.155, shoulder: [number, number, number] = [-2.1, 2.4, at], elbow: [number, number, number] = [-1.84, 2.47, at], wrist: [number, number, number] = [-1.7, 2.43, at]
+  rod(g, [wall, 2.4, at], [-2.1, 2.4, at], .062, enamel, 20)
+  rod(g, [wall, 2.4, at - .09], [wall, 2.4, at + .09], .03, nickel, 12)
+  rod(g, shoulder, elbow, .026, enamel, 14)
+  rod(g, elbow, wrist, .022, enamel, 14)
+  for (const p of [shoulder, elbow, wrist]) joint(g, p, .04)
+  rod(g, [wrist[0], wrist[1], at - .232], [wrist[0], wrist[1], at + .232], .02, nickel, 10)
+  for (const s of [-1, 1]) rod(g, [wrist[0], wrist[1], at + s * .232], [-1.66, 2.05, at + s * .232], .014, nickel, 8)
+  wire(g, [[-2.14, 2.37, at + .05], [-1.95, 2.32, at + .1], [-1.7, 2.1, at + .21]], .007, '#1c1a17')
+}
+
 export function dryer(g: T.Group, at: number) {
   const head = new T.Group()
   // Pulled out on its arms behind the customer's chair.
@@ -34,7 +53,6 @@ export function dryer(g: T.Group, at: number) {
   for (const s of [-1,1]) {
     rod(head,[0,0,s*.207],[0,0,s*.247],.037,nickel,20)
     rod(head,[0,0,s*.247],[0,0,s*.254],.02,'#3f3930',16)
-    wire(g,[[-2.14,2.37,at],[-1.93,2.33,at+s*.232],[-1.66,2.05,at+s*.232]],.014,nickel)
   }
-  rod(g,[-2.155,2.37,at],[-2.12,2.37,at],.062,enamel,20)
+  arm(g, at, enamel)
 }
