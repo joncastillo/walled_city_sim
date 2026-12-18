@@ -2,6 +2,9 @@ import * as T from 'three'
 import { box, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { aged } from '../../../materials/oxidation'
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 const brands = [['\u{91d1}\u{7345}', '#b3271e', '#f4e3ae'], ['\u{6d77}\u{71d5}', '#e9e2d0', '#1d4c86'], ['\u{7d05}\u{68c9}', '#e8dfc9', '#b02a22'], ['\u{7fe0}\u{7389}', '#2c6a4b', '#eddcaa'], ['\u{96d9}\u{9db4}', '#c9a03a', '#5f1d16']]
 
@@ -28,18 +31,7 @@ export function cigaretteCase(width = .64, height = .92, seed = 88) {
   }) }))
   sign.position.set(0, height - .108, depth - .004)
   g.add(sign)
-  const packs = brands.map(([name, ground, ink]) => new T.MeshLambertMaterial({ map: canvasMap(96, 144, c => {
-    c.fillStyle = ground
-    c.fillRect(0, 0, 96, 144)
-    c.fillStyle = ink
-    c.fillRect(0, 36, 96, 5)
-    c.beginPath()
-    c.arc(48, 72, 20, 0, 7)
-    c.fill()
-    c.textAlign = 'center'
-    c.font = 'bold 32px "KaiTi",serif'
-    c.fillText(name, 48, 126)
-  }) }))
+  const packs = brands.map((_, i) => pbrFinish(maps, 'prop-cigarette-pack-' + i, { normalFrom: 'prop-cigarette-pack', roughFrom: 'prop-cigarette-pack', envMapIntensity: .5 }))
   const rows = 6, gap = (height - .24) / rows
   for (let row = 0; row < rows; row++) {
     const y = .03 + row * gap

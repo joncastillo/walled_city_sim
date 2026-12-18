@@ -29,19 +29,21 @@ export type PbrOptions = Omit<T.MeshStandardMaterialParameters, 'map' | 'normalM
   key?: string
   // Use another set's normal map, for relief shared between products.
   normalFrom?: string
+  // Likewise for roughness.
+  roughFrom?: string
   // Stretch the top and bottom rows past the ends instead of repeating them.
   clampV?: boolean
 }
 
 // One standard material per name and option set. Roughness is read from the map alone.
-export function pbrFinish(files: MapFiles, name: string, { normal = 1, key = '', normalFrom, clampV, ...rest }: PbrOptions = {}) {
-  const id = name + '|' + normal + '|' + key + '|' + normalFrom + '|' + clampV
+export function pbrFinish(files: MapFiles, name: string, { normal = 1, key = '', normalFrom, roughFrom, clampV, ...rest }: PbrOptions = {}) {
+  const id = name + '|' + normal + '|' + key + '|' + normalFrom + '|' + roughFrom + '|' + clampV
   if (!finishes.has(id)) {
     const made = new T.MeshStandardMaterial({
       roughness: 1, metalness: 0, ...rest,
       map: bakedTexture(files, name + '-color', true),
       normalMap: bakedTexture(files, (normalFrom ?? name) + '-normal', false),
-      roughnessMap: bakedTexture(files, name + '-rough', false),
+      roughnessMap: bakedTexture(files, (roughFrom ?? name) + '-rough', false),
       normalScale: new T.Vector2(normal, normal),
     })
     made.name = name

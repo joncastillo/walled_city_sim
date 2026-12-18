@@ -129,6 +129,13 @@
       "scan": null,
       "estimated": "orange peel, chips to rust, grime streaks, scuffs; 0.8 m tile, tinted in game",
       "tool": "tools/materials/shop_props.py fridge_enamel"
+    },
+    "cigarette-pack": {
+      "object": "counter cigarette packs (components/retail/cigarette-case)",
+      "maps": "components/retail/cigarette-case/textures/prop-cigarette-pack-*",
+      "scan": null,
+      "estimated": "flat print redrawn at 192 x 288; shared cellophane crinkle relief and fold line; glossy wrap roughness",
+      "tool": "tools/materials/cigarette_pack.py"
     }
   }
 }
