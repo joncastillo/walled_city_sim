@@ -21,7 +21,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
   const spot = new T.Vector3()
   const trayBox = new T.Box3().setFromCenterAndSize(centre.clone().add(new T.Vector3(0,.045,0)), new T.Vector3(.7,.11,.5))
   const tableBox = new T.Box3().setFromCenterAndSize(meal.centre.clone().add(new T.Vector3(0,0,-.302)), new T.Vector3(.65,.2,1.1))
-  const prompt = document.querySelector<HTMLButtonElement>('#action')!
+
   const objective = document.querySelector<HTMLElement>('#objective')!
   let sauce = false
   let noodles = false
@@ -54,17 +54,17 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     if (remaining > 0) {
       objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
     } else if (inspect) {
-      objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
+      objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nClick a nest to take it, or click outside the tray to step back.'
     } else if (concluded) {
-      objective.textContent = 'Mum calls, "Still hungry?"\nI clamp both hands over my mouth. Something inside me says yes.'
+      objective.textContent = 'Prologue complete - All missions finished.\nYou can keep exploring the Walled City.'
     } else if (done && !focus) {
       objective.textContent = "The kitchen light keeps dipping.\nGo through the opening beside the bed and check the little TV."
     } else if (done) {
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
     } else if (served) {
-      objective.textContent = 'One egg between us. Mum always gives it to me.'
+      objective.textContent = 'One egg between us. Mum always gives it to me. Click the table to give it to her.'
     } else if (nearTable) {
-      objective.textContent = 'Tap the table to make supper for Mum.'
+      objective.textContent = 'Click the table to make supper for Mum.'
     } else if (sauce && noodles) {
       objective.textContent = 'Supper for two.\nTake the stairs opposite the noodles. Pass the bar to our red door on 3/F.'
     } else if (sauce) {
@@ -108,17 +108,18 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     }
     guide()
   }
-  prompt.onclick = () => { prompt.blur(); act() }
   window.addEventListener('keydown', e => {
     if (e.repeat || e.target !== document.body) return
     if (inspect && /^Digit[1-6]$/.test(e.code)) choose(nests[Number(e.code.slice(-1)) - 1])
-    if ((e.code === 'Space' && !prompt.hidden) || (inspect && e.code === 'Escape')) act()
+    if ((e.code === 'Space' && (nearTray || nearTable)) || (inspect && e.code === 'Escape')) act()
   })
   function pick(ray: T.Raycaster) {
     if (lift > 0 || focus > 0 || done) return
     if (inspect) {
       const nest = nests.find(n => n.visible && ray.ray.distanceToPoint(n.getWorldPosition(spot)) < .095)
       if (nest) return () => choose(nest)
+      if (!ray.ray.intersectsBox(trayBox)) return act
+      return () => {}
     } else if ((nearTray && ray.ray.intersectsBox(trayBox)) || (nearTable && ray.ray.intersectsBox(tableBox))) return act
   }
   return {
@@ -177,12 +178,6 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
         camera.position.copy(point).add(spot.set(0, h, inspect ? -.14 : .14))
         camera.lookAt(point)
       }
-      prompt.style.bottom = inspect ? '9%' : ''
-      const hidden = done || lift > 0 || focus > 0 || !(nearTray || nearTable)
-      if (prompt.hidden !== hidden) prompt.hidden = hidden
-      const label = inspect ? 'Leave tray' : nearTray ? 'Inspect noodle tray'
-        : served ? 'Give Mum the whole egg' : 'Cook soy sauce noodles'
-      if (prompt.textContent !== label) prompt.textContent = label
     },
   }
 }

@@ -135,5 +135,15 @@
       }
     ],
     "with": "reveal"
+  },
+  {
+    "with": "ending",
+    "lines": [
+      {
+        "by": "mei",
+        "en": "Mum asks if I'm still hungry. I press both hands over my mouth. Something inside me says yes.",
+        "yue": "\u963f\u5abd\u554f\u6211\u4ef2\u809a\u5514\u809a\u9913\u3002\u6211\u7528\u5169\u96bb\u624b\u63a9\u5be6\u500b\u53e3\u3002\u500b\u809a\u5165\u9762\u6709\u628a\u8072\u7b54\u4f62\uff0c\u9913\u5440\u3002"
+      }
+    ]
   }
 ]

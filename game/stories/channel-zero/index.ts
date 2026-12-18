@@ -57,13 +57,13 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
   const hint = document.createElement('em')
   panel.append(label, words, hint)
   document.querySelector('main')!.append(panel)
-  let part: 'intro' | 'signal' | 'reveal' | null = arrival ? 'intro' : null
+  let part: 'intro' | 'signal' | 'reveal' | 'ending' | null = arrival ? 'intro' : null
   let playing = false, ended = false, elapsed = 0, length = 0, take = 0
   const objective = document.querySelector<HTMLElement>('#objective')!
 
   function render() {
     panel.hidden = !part
-    panel.classList.toggle('signal', part !== 'intro')
+    panel.classList.toggle('signal', part === 'signal' || part === 'reveal')
     objective.hidden = !!part
     if (!part) return
     const line = tracks.find(s => s.with === part)!.lines[0]
@@ -92,8 +92,14 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
       render()
       return
     }
+    if (part === 'reveal' && !interrupted) {
+      tv.off()
+      part = 'ending'
+      render()
+      return
+    }
     if (part !== 'intro') {
-      title.textContent = 'Channel Zero / End of prologue'
+      title.textContent = 'Channel Zero / Prologue complete'
       tv.off()
       conclude()
     }
@@ -129,7 +135,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
       }
       if (!part || !playing) return
       elapsed += dt
-      if (part !== 'intro') {
+      if (part === 'signal' || part === 'reveal') {
         if (!home) { silence(); return finish(true) }
         mei.visible = false
         tv.show(camera, elapsed, part === 'reveal')
