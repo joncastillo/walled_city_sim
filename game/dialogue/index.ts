@@ -3,9 +3,9 @@ import { fetchVoice, silence, speak, wake } from '../../engine/voice'
 import type { Person } from '../../components/characters/people'
 import type { Cue } from '../../components/characters/people/mouth'
 
-export type Tongue = 'yue' | 'en'
+import { choice, language, type Tongue, type Words } from './language'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
-export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
+export type Line = Words & { by: string, voice: Record<Tongue, Voice> }
 export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
 
@@ -27,8 +27,6 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   let index = 0, left = 0
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
   const normalView = camera.fov
-  const choice = document.querySelector<HTMLSelectElement>('#tongue')!
-  choice.value = localStorage.getItem('tongue') ?? 'yue'
   choice.onchange = () => {
     localStorage.setItem('tongue', choice.value)
     choice.blur()
@@ -38,13 +36,13 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   let turn = 0
   async function line() {
     const muted = choice.value === 'off', current = ++turn
-    const tongue: Tongue = choice.value === 'en' ? 'en' : 'yue'
-    const { by, yue, en, voice } = scene!.lines[index]
+    const tongue = language()
+    const { by, en, voice } = scene!.lines[index]
     const { url, seconds, cues } = voice[tongue]
     for (const { person } of Object.values(cast)) person.hush()
     silence()
-    spoken.textContent = tongue === 'en' ? en : yue
-    meaning.textContent = tongue === 'en' ? yue : en
+    spoken.textContent = scene!.lines[index][tongue]
+    meaning.textContent = tongue === 'yue' ? en : ''
     left = Infinity
     // Without sound the same timing still moves the lips and subtitles.
     const sound = muted ? null : await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])

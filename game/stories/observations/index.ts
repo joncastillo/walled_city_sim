@@ -1,4 +1,5 @@
 import { fetchVoice, silence, speak } from '../../../engine/voice'
+import { subtitles, type Words } from '../../dialogue/language'
 import scenes from './lines.json'
 
 const sounds = import.meta.glob<string>('./voices/*.mp3', { query:'?url', import:'default', eager:true })
@@ -10,7 +11,7 @@ export function thoughts(parent:HTMLElement) {
   box.setAttribute('aria-live','polite')
   parent.append(box)
   const language = document.querySelector<HTMLSelectElement>('#tongue')!
-  const entries = new Map<string,{en:string,yue:string,clips:Record<string,string>}>()
+  const entries = new Map<string,Words & {clips:Record<string,string>}>()
   function register(lines:typeof scenes, clips:Record<string,string>) {
     for (const entry of lines) {
       if (entries.has(entry.with)) throw Error('Duplicate thought ' + entry.with)
@@ -36,7 +37,7 @@ export function thoughts(parent:HTMLElement) {
     current = id
     const ticket = ++turn
     const tongue = language.value
-    box.textContent = (tongue==='yue' ? line.yue+'\n' : '') + line.en
+    box.textContent = subtitles(line)
     box.hidden = false
     remaining = 5.5
     if (tongue==='off') return

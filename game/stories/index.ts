@@ -8,7 +8,7 @@ import { shopTalk } from './shop-talk'
 export interface WorldActions {
   say(id:string):void
   listen(fn:(id:string)=>boolean):void
-  register(lines:{with:string,lines:{by:string,en:string,yue:string}[]}[], sounds:Record<string,string>):void
+  register(lines:{with:string,lines:{by:string,en:string,yue:string,tl:string}[]}[], sounds:Record<string,string>):void
 }
 
 export interface Chapter {

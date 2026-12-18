@@ -58,13 +58,17 @@ lines = [(f"{scene['with']}-{i}", line) for scene in scenes for i, line in enume
 # The reference is each character's longest earlier line in that language.
 longest = {}
 for key, line in lines:
-    for tongue in ('yue', 'en'):
+    for tongue in ('yue', 'en', 'tl'):
+        if tongue not in line:
+            continue
         who = (line['by'], tongue)
         if who not in longest or len(line[tongue]) > len(longest[who][1]):
             longest[who] = (story / 'voices' / f'{key}-{tongue}.mp3', line[tongue])
 only = sys.argv[3:]
 for key, line in lines:
-    for tongue in ('yue', 'en'):
+    for tongue in ('yue', 'en', 'tl'):
+        if tongue not in line:
+            continue
         name = f'{key}-{tongue}'
         out = work / (name + '.mp3')
         if out.exists() or (only and name not in only):

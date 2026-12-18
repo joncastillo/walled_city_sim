@@ -5,6 +5,8 @@ import { shopping, pickupTime } from './shopping'
 import { supper } from './supper'
 import { fetchVoice, silence, speak } from '../../../engine/voice'
 import scenes from './lines.json'
+import { captions, subtitles } from '../../dialogue/language'
+import tagalog from './voices/thought-0-tl.mp3'
 import english from './voices/thought-0-en.mp3'
 import cantonese from './voices/thought-0-yue.mp3'
 
@@ -40,7 +42,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     silence()
     guide()
     if (language.value === 'off') return
-    void fetchVoice(language.value === 'en' ? english : cantonese).then(sound => {
+    void fetchVoice(language.value === 'tl' ? tagalog : language.value === 'en' ? english : cantonese).then(sound => {
       if (current === take && remaining > 0) {
         remaining = sound.duration + 1.5
         speak(sound, 'thought')
@@ -51,11 +53,12 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     if (remaining > 0) remember()
   })
 
+  captions.addEventListener('change',guide)
   const chapter = createChapter(guide)
   function guide() {
     objective.classList.toggle('exercise', !remaining && chapter.notebook)
-    if (remaining > 0) {
-      objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
+    if (remaining > 0 && captions.value === 'on') {
+      objective.textContent = "Mei's thoughts\n" + subtitles(line)
     } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nClick a nest to take it, or click outside the tray to step back.'
     } else if (concluded) {

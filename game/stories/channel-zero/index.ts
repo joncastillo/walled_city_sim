@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { language, subtitles } from '../../dialogue/language'
 import type { Scene, Voice } from '../../dialogue'
 import { fetchVoice, silence, speak } from '../../../engine/voice'
 import { receiver } from './receiver'
@@ -13,7 +14,7 @@ function voice(key: string): Voice {
 const tracks = scenes.map(scene => ({
   ...scene,
   lines: scene.lines.map((line,i) => ({
-    ...line, voice: { en: voice(scene.with+'-'+i+'-en'), yue: voice(scene.with+'-'+i+'-yue') },
+    ...line, voice: { tl: voice(scene.with+'-'+i+'-tl'), en: voice(scene.with+'-'+i+'-en'), yue: voice(scene.with+'-'+i+'-yue') },
   })),
 }))
 export function warnings(progress: {
@@ -67,10 +68,10 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
     objective.hidden = !!part
     if (!part) return
     const line = tracks.find(s => s.with === part)!.lines[0]
-    const tongue = control.value === 'en' ? 'en' : 'yue'
+    const tongue = language()
     const track = line.voice[tongue]
     label.textContent = part === 'signal' ? 'CH 00   /   KIT' : 'CHANNEL ZERO   /   MEI'
-    words.textContent = (tongue === 'yue' ? line.yue + '\n' : '') + line.en
+    words.textContent = subtitles(line)
     hint.textContent = playing ? 'Tap to skip' : 'Tap or move to begin'
     if (!playing) return
     const current = ++take
