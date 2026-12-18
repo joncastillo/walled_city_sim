@@ -10,3 +10,11 @@ Use a clean main checkout with the local usage and release history. A fresh clon
 A failed push can leave the site ahead of Git. Fetch main, reconcile changes and retry from a clean checkout. Never force-push.
 
 Only dist/ is public. Keep private photos, account data and raw usage logs local. Run `npm run report` to refresh the public summary without deploying. Reload the game to see new code, geometry and generated textures.
+
+## Add a progress view
+
+Map changed files to cameras in `tools/capture-plan.mjs`. For a new view,
+update `world/kowloon/starts.ts`, `tools/capture.mjs`, `tools/timeline.py`,
+`progress/report.js` and the allowlist in `tools/publish.mjs`.
+Describe the visible change in the commit subject. The timeline reads
+first-parent commit subjects.
