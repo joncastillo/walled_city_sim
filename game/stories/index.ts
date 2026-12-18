@@ -1,7 +1,7 @@
 import type * as T from 'three'
 import type { Person } from '../../components/characters/people'
 import { errand } from './errand'
-import { channelZero, warnings } from './channel-zero'
+import { prologue, warnings } from './prologue'
 import { trail } from './knocks'
 import { shopTalk } from './shop-talk'
 
@@ -26,6 +26,6 @@ export function storySession(enabled:boolean, scene:T.Scene, camera:T.Perspectiv
   mei:Person, keeper:T.Object3D, objects:WorldActions, arrival:boolean) {
   if (!enabled) return { goal:null, scenes:shopTalk, broadcast:null }
   const goal = errand(scene,camera,mei,keeper,guide=>trail(scene,camera,mei.model,objects,guide))
-  const broadcast = channelZero(scene,camera,mei.model,arrival,goal.conclude)
+  const broadcast = prologue(scene,camera,mei.model,arrival,goal.conclude)
   return { goal, scenes:warnings(goal), broadcast }
 }

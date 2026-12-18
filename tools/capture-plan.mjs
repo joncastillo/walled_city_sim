@@ -100,7 +100,7 @@ export function capturePlan(last, head) {
     result.add('water')
     result.add('tap')
   }
-  if (changed.some(file => /^game\/(dialogue|stories\/(channel-zero|errand))\//.test(file))) {
+  if (changed.some(file => /^game\/(dialogue|stories\/(prologue|errand))\//.test(file))) {
     result.add('mother')
     result.add('handoff')
   }

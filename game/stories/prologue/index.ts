@@ -46,7 +46,7 @@ export function warnings(progress: {
     },
   ]
 }
-export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Object3D, arrival:boolean, conclude: () => void) {
+export function prologue(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Object3D, arrival:boolean, conclude: () => void) {
   const tv = receiver(scene)
   const control = document.querySelector<HTMLSelectElement>('#tongue')!
   const title = document.querySelector('header small')!
