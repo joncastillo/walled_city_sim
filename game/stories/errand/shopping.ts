@@ -12,6 +12,8 @@ export function shopping(scene: T.Scene, mei: Person, keeper: T.Object3D) {
   const offer = insertArm(scene, 'keeper', 'L')
   const pick = insertArm(scene, 'mei', 'R')
   const grip = carryPoint(mei, 'L', .021)
+  const bounce = new T.AmbientLight(0xffdab1,0)
+  scene.add(bounce)
   const bottle = new T.Group()
   const start = new V(3.24,.888,1.35)
   bottle.position.copy(start)
@@ -27,6 +29,7 @@ export function shopping(scene: T.Scene, mei: Person, keeper: T.Object3D) {
   const last = new V()
   function exchange(dt: number, camera: T.PerspectiveCamera) {
     time += dt
+    bounce.intensity = .48
     const reach = ease(time,0,.55)
     const lift = ease(time,.65,1.28)
     const take = ease(time,.95,1.52)
@@ -52,6 +55,7 @@ export function shopping(scene: T.Scene, mei: Person, keeper: T.Object3D) {
     point.z -= .43*(1-take)
     receive.place(point, along.set(-.2,.24,1), palm.set(-1,0,0), .13+.72*ease(time,1.36,1.6))
     if (time >= 2.6) {
+      bounce.intensity = 0
       time = -1
       carried = true
       last.copy(mei.model.position)

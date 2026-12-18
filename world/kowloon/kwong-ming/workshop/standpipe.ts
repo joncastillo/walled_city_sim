@@ -1,10 +1,11 @@
+import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 
-export function standpipe(shell: T.Group, z: number) {
+export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
   g.position.z = z
   shell.add(g)
@@ -35,7 +36,8 @@ export function standpipe(shell: T.Group, z: number) {
     rod(g,[x,.765,-.26],[x,.765,-.43],.022,iron)
     rod(g,[x,.77,-.43],[x,.68,-.43],.019,iron)
     rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
-    rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
+    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
+    else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
     if (i !== 1) wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840')
   }
@@ -55,7 +57,11 @@ export function standpipe(shell: T.Group, z: number) {
     const can=waterCan()
     can.position.set(x,0,z)
     can.rotation.y=angle
-    g.add(can)
+    if (x === 1.18) {
+      can.name = 'loose-water-can'
+      can.position.z += g.position.z
+      scene.add(can)
+    } else g.add(can)
   }
   for(let i=0;i<8;i++){
     const x=-1.72+rng()*.61

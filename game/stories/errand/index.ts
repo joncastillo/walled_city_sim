@@ -124,6 +124,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     get hasSauce() { return sauce },
     get hasNoodles() { return noodles },
     get heardSignal() { return concluded },
+    get occupied() { return shop.busy || inspect || focus>0 || remaining>0 },
     get busy() { return shop.busy || lift > 0 || focus > 0 },
     get finished() { return done && focus === 0 },
     remember,

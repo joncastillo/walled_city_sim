@@ -1,3 +1,4 @@
+import { notice } from './notices'
 import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
 import { crt } from '../../../../components/household/crt'
@@ -49,7 +50,15 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
   const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), new T.MeshLambertMaterial({ color: '#41604d', side: T.DoubleSide }))
   shade.position.set(3.79, 1.22, -4.94)
   g.add(shade)
-  rod(g, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
+  const lamp = rod(scene, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
+  lamp.name = 'bench-lamp'
+  const beam = new T.Mesh(new T.CircleGeometry(.17,32), new T.MeshBasicMaterial({
+    color:'#ffbd67',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,
+  }))
+  beam.rotation.x = -Math.PI/2
+  beam.position.set(3.79,.856,-4.94)
+  beam.name = 'bench-beam'
+  scene.add(beam)
   telephone(g, 2.86, .845, -5.1)
   rod(g, [3.2, 0, -4.38], [3.2, .46, -4.38], .03, iron)
   rod(g, [3.2, .46, -4.38], [3.2, .5, -4.38], .16, '#7d3a28', 24)
@@ -74,9 +83,12 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
   })
   const tested = crt()
   const screen = new T.Mesh(new T.PlaneGeometry(.3, .23), new T.MeshBasicMaterial({ map: snow, color: '#9fb3c8' }))
-  screen.position.set(-.05, .235, .176)
+  screen.name = 'test-screen'
+  screen.position.set(-.05, .235, .196)
   tested.add(screen)
-  put(tested, 4.72, .845, -4.94, -.75)
+  tested.position.set(4.72,.845,-4.94)
+  tested.rotation.y = -.75
+  scene.add(tested)
   // The dividing wall carries spares, belts and coils of wire.
   for (const y of [1.5, 1.86, 2.2]) {
     box(g, [3.25, y, south - .12], [2.6, .025, .23], wood)
@@ -92,10 +104,15 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
     }
   }
   put(boxFan(.42), 4.6, 0, south - .12, Math.PI)
-  put(boxFan(.36), 4.6, .43, south - .12, Math.PI + .1)
+  const fan = boxFan(.36)
+  fan.name = 'bench-fan'
+  fan.position.set(4.6,.43,south-.12)
+  fan.rotation.y = Math.PI + .1
+  scene.add(fan)
   const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
   sign.position.set(.882, 2.32, -3.53)
   sign.rotation.y = -Math.PI / 2
+  notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',.78,.21)
   g.add(sign)
   box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
   box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', 2.4))

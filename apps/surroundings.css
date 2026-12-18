@@ -1,0 +1,32 @@
+main #inspect {
+  bottom: 8%;
+  left: auto;
+  right: 3%;
+  max-width: min(340px, 42vw);
+  padding: 10px 14px;
+  transform: none;
+  color: #ffdfa6;
+  background: #111a19eb;
+  border: 1px solid #f5d59988;
+  font: 600 14px/1.4 system-ui;
+}
+#thought {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  width: min(500px,78vw);
+  text-align: center;
+  padding: 10px 16px;
+  font: italic 17px/1.45 Georgia,serif;
+  background: #0a1619d9;
+  border-radius: 4px;
+  white-space: pre-line;
+}
+@media (pointer:fine) {
+  #inspect::before {content: 'F  /  '; color:#f9ab5c}
+}
+@media (max-width:600px),(pointer:coarse) {
+  main #inspect {bottom:var(--bottom);right:var(--right);max-width:52vw}
+  #thought {bottom:29%;font-size:14px}
+}
