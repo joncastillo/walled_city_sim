@@ -24,20 +24,20 @@ export function warnings(progress: {
 }): Scene[] {
   const lines = (id:string) => tracks.find(s => s.with === id)!.lines
   const salon = [...lines('barber'), ...lines('customer')]
-  let metMother = false
+  const keeper = lines('keeper')
   return [
     {
       with: 'barber', room: 'Barber shop', name: 'the barber and customer',
+      greeting: salon,
       get lines() {
-        if (!metMother) return salon
         return lines(progress.heardSignal ? 'return' : 'waiting')
       },
-      onComplete() { metMother = true },
     },
     {
       with: 'keeper', room: 'Provisions shop', name: 'Uncle Keung',
+      greeting: keeper.slice(0, 2),
       get lines() {
-        if (!progress.hasSauce) return lines('keeper')
+        if (!progress.hasSauce) return [...lines('request'), keeper[2]]
         if (progress.heardSignal) return lines('after')
         return lines(progress.hasNoodles ? 'ready' : 'sauce')
       },

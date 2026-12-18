@@ -6,7 +6,7 @@ import type { Cue } from '../../components/characters/people/mouth'
 export type Tongue = 'yue' | 'en'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
 export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
-export type Scene = { with: string, name: string, lines: Line[], room?: string, onComplete?: () => void }
+export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
@@ -77,10 +77,12 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     camera.fov = normalView
     camera.updateProjectionMatrix()
   }
-  function begin() {
+  function begin(automatic = false) {
     if (!near || scene || busy()) return
     wake()
-    scene = { ...near }
+    scene = automatic
+      ? { with: near.with, name: near.name, room: near.room, lines: near.greeting! }
+      : { ...near }
     greeted.add(near)
     index = 0
     cast[scene.with].attend?.(true)
@@ -106,7 +108,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       if (!near || scene || busy()) return
       const speakers = new Set([near.with, ...near.lines.map(l => l.by)])
       speakers.delete(player)
-      for (const id of speakers) if (ray.intersectObject(cast[id].model).length) return begin
+      for (const id of speakers) if (ray.intersectObject(cast[id].model).length) return () => begin()
     },
     // The other person while talking, for the player to face.
     facing(at: T.Vector3) {
@@ -123,8 +125,8 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       const previous = near
       near = scenes.find(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9) ?? null
       pause = walking || near !== previous ? 0 : pause + dt
-      if (near && !greeted.has(near) && (near.room || pause >= .35)) {
-        begin()
+      if (near?.greeting?.length && !greeted.has(near) && (near.room || pause >= .35)) {
+        begin(true)
         return
       }
       if (ask.hidden === !!near) ask.hidden = !near

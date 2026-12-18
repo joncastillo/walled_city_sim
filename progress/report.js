@@ -6,7 +6,7 @@ const get = id => document.getElementById(id)
 const names = {
   water: 'Running water at the standpipe',
   tap: 'Mei turns off the tap',
-  mother: "Kit's mother in the salon",
+  mother: "A customer remembers Kit",
   handoff: 'Uncle Keung hands Mei the soy sauce',
   tea: 'Tea and soap counters',
   plumbing: 'Plumbing supplies',

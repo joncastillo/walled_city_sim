@@ -41,8 +41,8 @@
       },
       {
         "by": "keeper",
-        "en": "Here, take Mum's soy sauce. Make sure you get home safe.",
-        "yue": "\u55f1\uff0c\u651e\u4f4f\u4f60\u5abd\u54aa\u652f\u8c49\u6cb9\u3002\u8fd4\u5c4b\u4f01\u5c0f\u5fc3\u5572\u5440\u3002"
+        "en": "Here you go. Tell your mum I saved her the last bottle.",
+        "yue": "\u55f1\uff0c\u62ce\u4f4f\u3002\u8a71\u7540\u4f60\u963f\u5abd\u77e5\uff0c\u6700\u5f8c\u55f0\u652f\u6211\u7559\u5497\u7540\u4f62\u3002"
       }
     ]
   },
@@ -61,8 +61,8 @@
     "lines": [
       {
         "by": "customer",
-        "en": "Kit's my son. Mei, if you see him, tell him I'm still waiting here.",
-        "yue": "\u963f\u5091\u4fc2\u6211\u500b\u4ed4\u3002\u963f\u7f8e\uff0c\u5982\u679c\u4f60\u898b\u5230\u4f62\uff0c\u8a71\u7540\u4f62\u77e5\uff0c\u6211\u4ef2\u55ba\u5ea6\u7b49\u7dca\u4f62\u3002"
+        "en": "I know Kit. Last time I was here, he swept up the hair for a sweet.",
+        "yue": "\u6211\u8a8d\u5f97\u963f\u5091\u5440\u3002\u4e0a\u6b21\u6211\u569f\u526a\u982d\u9aee\uff0c\u4f62\u5e6b\u624b\u6383\u5730\uff0c\u63db\u5497\u7c92\u7cd6\u98df\u3002"
       }
     ]
   },
@@ -111,9 +111,19 @@
     "lines": [
       {
         "by": "customer",
-        "en": "You heard him too, didn't you? Please, tell me what he said.",
-        "yue": "\u4f60\u90fd\u807d\u5230\u4f62\u628a\u8072\uff0c\u4fc2\u54aa\u5440\uff1f\u5514\u8a72\u4f60\uff0c\u8a71\u7540\u6211\u77e5\u4f62\u8b1b\u5497\u5572\u4e5c\u3002"
+        "en": "Mei, that voice on the radio... Was that really you?",
+        "yue": "\u963f\u7f8e\uff0c\u982d\u5148\u6536\u97f3\u6a5f\u55f0\u628a\u8072\u2026\u2026\u771f\u4fc2\u4f60\u569f\u35ce\uff1f"
       }
     ]
+  },
+  {
+    "lines": [
+      {
+        "by": "mei",
+        "en": "Uncle Keung, did you put a bottle of soy sauce aside for Mum?",
+        "yue": "\u5f37\u53d4\uff0c\u4f60\u6709\u5187\u5e6b\u6211\u963f\u5abd\u7559\u652f\u8c49\u6cb9\u5440\uff1f"
+      }
+    ],
+    "with": "request"
   }
 ]

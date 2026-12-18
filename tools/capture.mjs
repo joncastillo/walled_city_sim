@@ -56,7 +56,7 @@ try {
   }
   await interaction('tap','water',11,['f'])
   await interaction('mother','salon',11,['t','t'])
-  await interaction('handoff','keeper',31,['t','t','t'])
+  await interaction('handoff','keeper',31,['t','t','t','t','t'])
   if(wants('moon')){
     await page.goto(url+'?start=moon&time=night')
     await capture('moon',['',6])

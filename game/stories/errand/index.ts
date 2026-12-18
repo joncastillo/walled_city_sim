@@ -70,7 +70,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     } else if (noodles) {
       objective.textContent = 'Birthday noodles for Mum.\nTalk to Uncle Keung next door at the provisions shop for soy sauce.'
     } else {
-      objective.textContent = "Mum's birthday supper\nGet soy sauce from Uncle Keung at the provisions shop. The barber across the lane knows Kit."
+      objective.textContent = "Mum's birthday supper\nAsk Uncle Keung for soy sauce at the provisions shop. The barber across the lane knows Kit."
     }
   }
   guide()
