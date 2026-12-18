@@ -84,19 +84,15 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
       wrinkle = addWrinkles(look, tier === 'low', name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
-      // Match the head's soft fill in the alley and keep cloth matte near shop bulbs.
+      // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
       look.specularIntensity = cloth ? .12 : .21
       if (!cloth) look.color.set('#c9bfaf')
-      else {
-        look.roughness = .86
-        look.emissiveMap = look.map
-        look.emissive.copy(look.color).multiplyScalar(.055)
-      }
+      else look.roughness = .86
     }
-    // Warm light reflected off the bedroom wall, without another dynamic lamp.
-    // Faces also get some, so a single lamp never leaves half of one black.
-    if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
+    // Stationary characters retain their soft reflected fill.
+    if (name !== 'mei' && look instanceof T.MeshPhysicalMaterial &&
+        (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
       look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
     }

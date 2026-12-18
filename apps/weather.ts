@@ -56,7 +56,7 @@ export function weather(scene: T.Scene, low: boolean) {
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
     openLast = open
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.65) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(3.2, 4.4, open) * look.nightExposure : T.MathUtils.lerp(2.9, 1.35 * look.dayExposure, open)
+    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.9, 1.35 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
