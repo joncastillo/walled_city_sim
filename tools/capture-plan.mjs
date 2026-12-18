@@ -94,6 +94,14 @@ export function capturePlan(last, head) {
   if (!last || !/^[a-f0-9]{40}$/.test(last)) return []
   const changed = execFileSync('git', ['diff', '--name-only', last, head], { encoding: 'utf8' }).split('\n')
   const result = new Set()
+  if (changed.some(file => /^(game\/stories\/observations\/|apps\/surroundings\.)|\/(standpipe|running-water)\.ts$/.test(file))) {
+    result.add('water')
+    result.add('tap')
+  }
+  if (changed.some(file => /^game\/(dialogue|stories\/(channel-zero|errand))\//.test(file))) {
+    result.add('mother')
+    result.add('handoff')
+  }
   const doors = changed.includes('components/architecture/panel-door/index.ts')
   if (doors) {
     result.add('threshold')

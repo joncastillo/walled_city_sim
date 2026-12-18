@@ -1,3 +1,4 @@
+import { notice } from './notices'
 import * as T from 'three'
 import { wallWriting } from '../../../../components/signs/wall-writing'
 import { start, near } from './stair-plan'
@@ -15,6 +16,7 @@ export function wallAdverts(g: T.Group) {
   ], [{ x: 372, y: 84, length: 110, angle: -.6 }, { x: 130, y: 262, length: 110, angle: -.6 }], 31)
   stair.rotation.y = Math.PI
   stair.position.set(-start - 1.42, 2.05, near - .006)
+  notice(g,stair,'stairs','Wing On Building. Metalworks on 1/F. Bar and laundry on 2/F.',2,1.5)
   g.add(stair)
 
   const west = crossings[0]
@@ -27,5 +29,6 @@ export function wallAdverts(g: T.Group) {
   ], [{ x: 285, y: 140, length: 190, angle: 0 }], 57)
   entry.rotation.y = Math.PI / 2
   entry.position.set(west.west + .006, 1.75, west.at.z)
+  notice(g,entry,'entry','Wing On Building / Kwong Ming Street. Barber and provisions this way.',2,2)
   g.add(entry)
 }

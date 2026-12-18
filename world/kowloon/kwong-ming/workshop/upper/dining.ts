@@ -4,10 +4,12 @@ import * as T from 'three'
 import { crt } from '../../../../../components/household/crt'
 import { box, paint, rod, wire } from '../../../../../engine/objects'
 
+export const tvPosition = { x: -8.19, z: -4.42, yaw: -1.32, shelf: .82 }
+
 export function television(g: T.Group, y: number) {
   const tv = crt()
-  tv.position.set(-8.19, y, -4.42)
-  tv.rotation.y = -1.32
+  tv.position.set(tvPosition.x, y, tvPosition.z)
+  tv.rotation.y = tvPosition.yaw
   g.add(tv)
   wire(
     g,
@@ -53,7 +55,7 @@ export function bowl(g: T.Group, x: number, y: number, z: number) {
 }
 
 export function dining(g: T.Group, floor: number) {
-  television(g, floor + 0.82)
+  television(g, floor + tvPosition.shelf)
   const steel = '#bbb9ad'
   const y = floor + 0.765
   const [left,right,back,front]=table

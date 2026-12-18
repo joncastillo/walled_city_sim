@@ -1,3 +1,4 @@
+import { exploreObjects } from './surroundings'
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
 import { powerCut } from '../world/kowloon/kwong-ming/workshop/power-cut'
@@ -10,6 +11,7 @@ import { loadPeople } from '../components/characters/people'
 import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { dialogue } from '../game/dialogue'
 import { shopTalk } from '../game/stories/shop-talk'
+import { warnings, channelZero } from '../game/stories/channel-zero'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
@@ -58,6 +60,7 @@ export async function explore(
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(true), loadVermin()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
+
   const shutters = scene.getObjectByName('laundry-window')!
   const toggle = document.createElement('button')
   toggle.hidden=true
@@ -65,6 +68,7 @@ export async function explore(
   document.querySelector('#action')!.before(toggle)
   let open = true
   toggle.onclick=()=>{
+    objects.laundry()
     open=!open
     toggle.textContent=open?'Close window':'Hang washing'
   }
@@ -76,11 +80,12 @@ export async function explore(
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('h1')!
-  const girl = mei(),
+  const girl = mei({ schoolbag: false }),
     pos = girl.model.position
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
+  const objects = exploreObjects(scene,camera,girl.model)
   lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 3, 64, 64, 64)
@@ -89,26 +94,28 @@ export async function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
-  const { update: attend, keeper, barber } = staff(scene,shade)
+  const { update: attend, keeper, barber, client } = staff(scene,shade)
   const mum = readingMum(scene)
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
-  const goal = story ? errand(scene, camera, girl.model) : null
+  const goal = story ? errand(scene, camera, girl.person, keeper.model) : null
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
-  }, shopTalk.filter(s => s.with !== 'barber' || barber).map(s =>
-    s.with === 'keeper' && goal ? { ...s, onComplete: goal.collectSauce } : s
-  ))
+    ...(client && { customer: client }),
+  }, (goal ? warnings(goal) : shopTalk).filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)
+  const broadcast = goal && channelZero(scene, camera, girl.model, start === startAt(null), goal.conclude)
   objectTap(canvas, camera, ray => {
     if (!toggle.hidden && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
       return () => toggle.click()
+    if (broadcast?.active || objects.busy) return
+    if (objects.reading) return objects.pick(ray)
     if (goal && mum.model.visible && atHome(pos.x, pos.z, pos.y) && ray.intersectObject(mum.model).length)
       return goal.remember
-    return goal?.pick(ray) ?? talk.pick(ray)
+    return goal?.pick(ray) ?? talk.pick(ray) ?? objects.pick(ray)
   })
   const scurry = vermin(scene, low)
 
@@ -143,7 +150,7 @@ export async function explore(
     drive.update(dt,pos)
     spin?.(time)
     animateSign?.(time)
-    swayTowels(time)
+    swayTowels(time,dt)
     if (orbit(dt)) {
       talk.stop()
       updateLeaks(dt, updateWeather(time, camera.position))
@@ -152,10 +159,10 @@ export async function explore(
       return
     }
     const { direction, yaw, pitch, running } = input(dt)
-    if (direction.lengthSq() > .01) talk.stop()
-    talk.update(dt, direction.lengthSq() > .01)
+    if (goal?.busy || objects.busy) direction.set(0,0,0)
+    const walking = direction.lengthSq() > .01
     const other = talk.facing(facing)
-    if (other) {
+    if (other && !walking) {
       const delta = Math.atan2(pos.x - other.x, pos.z - other.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7))
     }
@@ -173,6 +180,7 @@ export async function explore(
     }
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
+    talk.update(dt, walking, place)
     toggle.hidden = place!=='Laundry'
     shutters.userData.slide(open, dt)
     if (label.textContent !== place) label.textContent = place
@@ -205,7 +213,10 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
-    const speaking = talk.frame()
-    goal?.update(dt, atHome(pos.x, pos.z, pos.y), speaking)
+    const speaking = talk.frame(walking)
+    const home = atHome(pos.x, pos.z, pos.y)
+    goal?.update(dt, home, speaking)
+    broadcast?.update(dt, speaking, home, !!goal?.finished)
+    objects.update(dt,place,!!(speaking || goal?.occupied || broadcast?.active),walking)
   }
 }

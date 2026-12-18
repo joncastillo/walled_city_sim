@@ -17,7 +17,7 @@ scenes = json.loads((story / 'lines.json').read_text(encoding='utf-8'))
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 # Library voices picked by hand. Other characters keep their own invented voice by reference.
 PICKED = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b8c4cc3af02a92c7d',
-          'barber': '47eec8ee3b7941b58ef57b1b7294202e'}
+          'customer': '21d8216af9ad4a9a96149845ecd89850', 'barber': '47eec8ee3b7941b58ef57b1b7294202e'}
 
 
 def pack(value):

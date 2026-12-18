@@ -1,3 +1,4 @@
+import { notice } from './notices'
 import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
@@ -16,7 +17,7 @@ import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
 import { barredDoor, rollerShutter } from './metalwork'
 
-export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutter: T.Material) {
+export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   thresholdWear(g,salon.enabled && !salon.closed)
   if (salon.enabled) {
     const study = hairdresser(salon.advance)
@@ -29,7 +30,7 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   } else {
     box(g, [-1.6, 1.7, 2], [0.2, 3.4, 4], wall)
   }
-  washstand(g)
+  washstand(g,scene)
   const [, , start, end] = fixtures[3]
   const contact = new T.Vector4((start + end) / 2, (end - start) / 2, .077, .68)
   const crateWall = wallFinish('cement', 21, '#a49a89', 1.04, contact)
@@ -64,12 +65,14 @@ export function frontages(g: T.Group, wall: T.Material, tiles: T.Material, shutt
   poster.position.set(-1.491,1.37,-6.51)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
+  notice(g,poster,'poster','Private property. No trespassing.',.29,.346)
   g.add(poster)
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
   warning.position.set(-1.49,1.93,-6.47)
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
+  notice(g,warning,'poster','Warning. Poisonous rat bait has been laid nearby.',.46,.28)
   g.add(warning)
 
   const returnWall=wallFinish('exterior',38,'#928b79',.86)

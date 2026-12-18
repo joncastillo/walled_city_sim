@@ -39,9 +39,13 @@ export function hangTowels(scene: T.Scene) {
     cloth.position.set(1.286, 2.18, z)
     cloth.rotation.y = -Math.PI / 2
     scene.add(cloth)
+    cloth.name = 'wash-towel-' + i
+    let touch = 0
+    cloth.userData.flick = () => { touch = 1 }
     const rest = p.array.slice()
-    return (time: number) => {
-      const sway = .017 * Math.sin(time * 1.05 - i * .49) + .007 * Math.sin(time * .64 + i)
+    return (time: number, dt:number) => {
+      touch = Math.max(0,touch-dt*.66)
+      const sway = .17*touch*touch*Math.sin(17*(1-touch)) + .017 * Math.sin(time * 1.05 - i * .49) + .007 * Math.sin(time * .64 + i)
       for (let n = 0; n < p.count; n++) {
         const d = -p.getY(n) / length
         const ripple = .006 * Math.sin(1.7 * time - 3 * d + 9 * p.getX(n) + i)
@@ -51,7 +55,7 @@ export function hangTowels(scene: T.Scene) {
       geometry.computeVertexNormals()
     }
   })
-  return (time: number) => {
-    for (const sway of cloths) sway(time)
+  return (time: number, dt:number) => {
+    for (const sway of cloths) sway(time,dt)
   }
 }

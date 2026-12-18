@@ -44,6 +44,19 @@ try {
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
+  async function interaction(name, start, frames, keys) {
+    if (!wants(name)) return
+    await page.goto(url+'?start='+start)
+    await page.waitForFunction(() => window.frame !== undefined, null, { polling: 50, timeout: 150000 })
+    await page.selectOption('#tongue','off')
+    await page.evaluate(() => window.move('',4))
+    for (const key of keys) await page.keyboard.press(key)
+    await capture(name, ['',frames])
+    await page.evaluate(() => localStorage.removeItem('tongue'))
+  }
+  await interaction('tap','water',11,['f'])
+  await interaction('mother','salon',11,['t','t'])
+  await interaction('handoff','keeper',31,['t','t','t'])
   if(wants('moon')){
     await page.goto(url+'?start=moon&time=night')
     await capture('moon',['',6])

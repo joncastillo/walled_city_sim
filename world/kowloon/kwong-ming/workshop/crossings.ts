@@ -56,7 +56,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         shell.add(pile)
       }
       passageWalls(shell)
-      standpipe(shell, far)
+      standpipe(shell, far, scene)
       // A single weak bulb over the taps. Its position is inferred.
       const bulb: [number, number, number] = [.05, 2.42, far - .3]
       wire(shell, [[bulb[0] + .1, 3.2, far - .03], [bulb[0] + .02, 2.9, far - .22], bulb], .006, '#1c1a17')

@@ -1,11 +1,16 @@
 import * as T from 'three'
+import type { Person } from '../../../components/characters/people'
+import { shopping, pickupTime } from './shopping'
 import { supper } from './supper'
 import { fetchVoice, silence, speak } from '../../../engine/voice'
 import scenes from './lines.json'
 import english from './voices/thought-0-en.mp3'
 import cantonese from './voices/thought-0-yue.mp3'
 
-export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Object3D) {
+export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Person, keeper: T.Object3D) {
+  const mei = player.model
+  const shop = shopping(scene,player,keeper)
+  const initial = new T.Vector3()
   const meal = supper(scene)
   const tray = scene.getObjectByName('birthday-tray')!
   const centre = tray.getWorldPosition(new T.Vector3())
@@ -22,6 +27,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
   let noodles = false
   let served = false
   let done = false
+  let concluded = false
   const language = document.querySelector<HTMLSelectElement>('#tongue')!
   const line = scenes[0].lines[0]
   let remembered = false, remaining = 0, take = 0
@@ -36,7 +42,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     void fetchVoice(language.value === 'en' ? english : cantonese).then(sound => {
       if (current === take && remaining > 0) {
         remaining = sound.duration + 1.5
-        speak(sound, true)
+        speak(sound, 'thought')
       }
     }).catch(() => {})
   }
@@ -49,6 +55,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
     } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
+    } else if (concluded) {
+      objective.textContent = 'I kept my mouth shut.\nFrom the TV, my own voice answered. "Yes, Kit. I can hear you."'
     } else if (done) {
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
     } else if (served) {
@@ -62,7 +70,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     } else if (noodles) {
       objective.textContent = 'Birthday noodles for Mum.\nTalk to Uncle Keung next door at the provisions shop for soy sauce.'
     } else {
-      objective.textContent = "Mum thinks I'm just getting soy sauce. It's her birthday.\nTalk to Uncle Keung at the provisions shop."
+      objective.textContent = "Mum's birthday supper\nGet soy sauce from Uncle Keung at the provisions shop. The barber across the lane knows Kit."
     }
   }
   guide()
@@ -75,7 +83,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       return
     }
     picked.push(nest)
-    lift = .55
+    initial.copy(nest.position)
+    lift = pickupTime
     guide()
   }
   function act() {
@@ -86,9 +95,10 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     }
     if (nearTray) inspect = !inspect
     else if (nearTable && !served) {
+      shop.putDown(meal.centre)
       meal.cook(picked)
       served = true
-      focus = 1.6
+      focus = 3.05
     } else if (nearTable) {
       meal.share()
       done = true
@@ -110,16 +120,24 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     } else if ((nearTray && ray.ray.intersectsBox(trayBox)) || (nearTable && ray.ray.intersectsBox(tableBox))) return act
   }
   return {
+    conclude() { concluded = true; guide() },
+    get hasSauce() { return sauce },
+    get hasNoodles() { return noodles },
+    get heardSignal() { return concluded },
+    get occupied() { return shop.busy || inspect || focus>0 || remaining>0 },
+    get busy() { return shop.busy || lift > 0 || focus > 0 },
+    get finished() { return done && focus === 0 },
     remember,
     pick,
     collectSauce() {
       if (sauce) return
       sauce = true
-      meal.collect()
+      shop.collect()
       guide()
     },
     update(dt: number, atHome: boolean, speaking: boolean) {
       meal.update(dt)
+      shop.update(dt,camera)
       if (atHome && !remembered) remember()
       if (remaining > 0) {
         remaining = Math.max(0, remaining - dt)
@@ -133,8 +151,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
       if (lift > 0) {
         lift = Math.max(0, lift - dt)
         const nest = picked[picked.length - 1]
-        nest.position.y = (.55 - lift) * .33
-        nest.scale.setScalar(T.MathUtils.smoothstep(lift, 0, .32))
+        shop.pickup(nest,initial,lift)
         if (!lift) {
           nest.visible = false
           noodles = picked.length === 2

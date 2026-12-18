@@ -1,3 +1,4 @@
+import { notice } from './notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
 import { tips } from './plan'
@@ -81,7 +82,7 @@ export function street(scene: T.Scene, low: boolean) {
   factory(shell, scene)
   repairStall(shell, scene)
   stair(shell, scene)
-  frontages(shell, wall, tiles, shutter)
+  frontages(shell, scene, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
   if (salon.enabled) {
     const baked = !low && new URLSearchParams(location.search).get('bake') !== 'off'
@@ -140,6 +141,7 @@ export function street(scene: T.Scene, low: boolean) {
   header.position.set(.882, 2.32, -2.47)
   header.rotation.y = -Math.PI / 2
   for (const z of [-2.47, -3.53]) box(shell,[.928,2.33,z],[.059,.3,.84],rust)
+  notice(shell,header,'noodles','Sang Kee Noodle Factory',.8,.26)
   shell.add(header)
   const [a, b, c, d] = fixtures[3]
   const crateWidth = b - a

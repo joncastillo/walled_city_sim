@@ -1,3 +1,4 @@
+import { runningWater } from './running-water'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -86,7 +87,7 @@ function basinGeometry() {
   return geometry
 }
 
-export function washstand(g: T.Group) {
+export function washstand(g: T.Group, scene:T.Scene) {
   g.add(new T.Mesh(basinGeometry(), ceramic()))
   const iron = aged('#6d5946')
   const brass = aged('#8c8060')
@@ -110,7 +111,6 @@ export function washstand(g: T.Group) {
   wire(g, [[1.43, 0.935, tapZ], [1.386, 0.966, tapZ], [1.295, 0.973, tapZ],
     [1.223, 0.944, tapZ], [1.204, 0.912, tapZ]], 0.015, brass)
   rod(g, [1.204, 0.904, tapZ], [1.204, 0.928, tapZ], 0.020, brass, 12)
-  rod(g, [1.43, 1.006, tapZ - 0.048], [1.43, 1.006, tapZ + 0.048], 0.013, brass)
-  rod(g, [1.43, 1.007, tapZ], [1.43, 1.017, tapZ], 0.013, '#c0b598', 12)
+  runningWater(scene,new T.Vector3(1.43,1.006,tapZ),new T.Vector3(1.204,.904,tapZ),.692,false)
   rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
 }

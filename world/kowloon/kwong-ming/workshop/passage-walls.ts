@@ -1,3 +1,4 @@
+import { notice } from './notices'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -43,7 +44,14 @@ const trades = [['\u{901a}\u{6e20}', '\u{5ec1}\u{6240}\u{5eda}\u{623f} \u{5373}\
 
 function bill(seed: number) {
   const r = random(seed)
-  const [head, line] = trades[Math.floor(r() * trades.length)]
+  const trade = Math.floor(r() * trades.length)
+  const [head, line] = trades[trade]
+  const translation = [
+    'Blocked drains / Kitchens and toilets. Call anytime.', 'Second-floor flat to let. Water and electricity included.',
+    'Master Chan / Traditional treatment for joint pain.', 'Buying old appliances and furniture.',
+    'Alterations and replacement zips.', 'House moves at low rates.', 'English and maths tutoring.',
+    'Plumbing and electrical repairs.', 'Domestic work available.', 'Dentist / Dentures and extractions.',
+  ][trade]
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
@@ -118,7 +126,10 @@ function bill(seed: number) {
     c.globalCompositeOperation = 'source-over'
     c.restore()
   })
-  return new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+
+  const sheet = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
+  sheet.name = translation
+  return sheet
 }
 
 // Stains, repairs, paper and pipes along the arrival passage. Placements are inferred.
@@ -148,7 +159,9 @@ export function passageWalls(g: T.Group) {
   let sheet = 0
   for (const [side, x, y, sheets] of clusters) for (let i = 0; i < sheets; i++) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
-    hang(bill(211 + sheet++ * 29), side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
+    const poster = bill(211 + sheet++ * 29)
+    hang(poster, side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
+    notice(g,poster,'poster',poster.name,.24,.34)
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {

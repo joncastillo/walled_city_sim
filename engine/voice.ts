@@ -18,11 +18,14 @@ export function silence() {
   playing = undefined
 }
 // Play a recording and return a clock of the seconds heard so far.
-export function speak(sound: AudioBuffer, thought = false) {
+export function speak(sound: AudioBuffer, effect?: 'thought' | 'radio') {
   silence()
   playing = new AudioBufferSourceNode(context!, { buffer: sound })
-  playing.connect(context!.destination)
-  if (thought) {
+  if (effect === 'radio') {
+    const filter = new BiquadFilterNode(context!, { type: 'bandpass', frequency: 1450, Q: .7 })
+    playing.connect(filter).connect(context!.destination)
+  } else playing.connect(context!.destination)
+  if (effect) {
     const echo = new DelayNode(context!, { delayTime: .115 })
     const soft = new GainNode(context!, { gain: .14 })
     playing.connect(echo).connect(soft).connect(context!.destination)
