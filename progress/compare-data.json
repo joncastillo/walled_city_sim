@@ -1,0 +1,805 @@
+{
+ "baseline": "384ae9db4c78b1e06b63571ea6e134587498a200",
+ "objects": [
+  {
+   "id": 3,
+   "name": "Bare cement top storeys",
+   "pubTarget": false,
+   "pubRef": true,
+   "runs": {
+    "sonnet": {
+     "commit": "4adf6ed",
+     "tokens": 86910,
+     "toolCalls": 97,
+     "seconds": 449,
+     "result": "candidate",
+     "score": 48.9,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 2,
+      "material": 2,
+      "mapping": 2,
+      "history": 3,
+      "integration": 2,
+      "use": 3,
+      "tiers": 2
+     },
+     "reason": "Strongest improvement: B replaces the flat ochre wash with grey concrete and vertical drip streaks under sills (close, group), closer to the grey stained facade in target.png. Worst remaining defect: the grazing left wall shows a blobby bubbled relief that reads as printed noise, and windows remain flat green slabs. B also changes the wall and balcony layout in close and low, so those frames do not match A's framing.",
+     "evidence": {
+      "likeness": "close right wall: B shows grey concrete with dark vertical drips under the sill, the closest match to target.png's stained grey walls; biggest difference is the warm beige cast and flat windows without frames, AC units or antennas.",
+      "variation": "group upper right tower: B panels vary between grey streaked, cracked and beige render, at least three looks, but the same drip comb pattern repeats under several windows, so repetition is visible.",
+      "construction": "close lower right window: B windows are still flat green slabs with a single bar and no frame depth, and the close layout changed from A, so the geometry reads as placeholder.",
+      "material": "grazing left wall: B relief is a field of round bubbles and flakes that looks like printed blistering rather than cement render; the concrete reads only in diffuse light in close.",
+      "mapping": "grazing left wall: B shows large blob shapes and a hard horizontal seam between the bubbled panel and the plain lower panel, a visible tile landmark and texture edge.",
+      "history": "close below the upper sill: B drips start at sills and run down with gravity, which is plausible, but the same streak density covers protected and exposed areas alike.",
+      "integration": "close under the balcony slab: B has no contact shadow or darkening where the slab meets the wall, and lighting is flat, so the balcony looks pasted on.",
+      "use": "walk right building face: B grey facade reads as old concrete at walking distance and fits the period, but the flat windows break the closest view in close.",
+      "tiers": "low centre wall: B on Low is much darker than close and the streak detail is crushed into near black, an unresolved doubt about exposure or tier quality."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 3,
+     "formalCheck": "review.py check could not run: a source file changed after the packet was prepared; score computed from review.json"
+    },
+    "fable": {
+     "commit": "f98e6ac",
+     "tokens": 107322,
+     "toolCalls": 92,
+     "seconds": 640,
+     "result": "candidate",
+     "score": 48.9,
+     "scores": {
+      "likeness": 3,
+      "variation": 2,
+      "construction": 2,
+      "material": 3,
+      "mapping": 2,
+      "history": 3,
+      "integration": 2,
+      "use": 3,
+      "tiers": 2
+     },
+     "reason": "Strongest improvement: B turns the ochre wall into grey cement with drips starting under the balcony slab (close), much closer to target.png. Worst remaining defect: the same pale oval render patch sits beside many windows in group, and hard panel seams cut across the wall in close and grazing. walk and night show no visible change from A.",
+     "evidence": {
+      "likeness": "close left wall under the balcony: B grey cement with dark drips from the slab is the closest match to target.png; biggest difference is that walk and night look unchanged from A and windows stay flat.",
+      "variation": "group upper towers: B repeats the same pale oval patch to the left of many windows, an obvious repeated stain, so three distinct variants are not evident.",
+      "construction": "close lower windows: B keeps flat green slab windows with one bar and no reveal depth, unchanged from A, which reads as placeholder construction.",
+      "material": "grazing left wall: B reads as grey pitted concrete with some relief, but the pits are rounded blobs and look printed rather than eroded render.",
+      "mapping": "close right of the downpipe: B shows a hard vertical seam and a horizontal seam at balcony height where grey panels meet, obvious texture edges rather than construction joints.",
+      "history": "close under the balcony: B drips begin at the slab and run down with gravity, which is correct, but the pale patch beside the window has no cause such as a repair edge.",
+      "integration": "close under the balcony slab: B has no contact shadow or damp darkening where the slab joins the wall, so the balcony floats visually against flat light.",
+      "use": "group middle facade: B grey walls read as aged concrete at walking distance, but the change is invisible in walk and night, an unresolved doubt.",
+      "tiers": "low centre wall: B on Low is far darker than close and crushes the drips and patch into murky grey, an unresolved doubt about exposure."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 1,
+   "name": "Asphalt road",
+   "pubTarget": true,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "85bd156",
+     "tokens": 71230,
+     "toolCalls": 72,
+     "seconds": 486,
+     "result": "baseline",
+     "score": 51.1,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 3,
+      "material": 2,
+      "mapping": 3,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B adds crack lines that give some age, but A keeps a finer, sharper road grain with tyre marks, which is closer to the target asphalt. Worst remaining defect: A is too pale and pinkish white, reading as concrete or render rather than the grey asphalt in target.png; B is worse with blurred oversized blotches in close and low.",
+     "evidence": {
+      "likeness": "walk and close on the carriageway: A is a pale pinkish white surface, while the target is mid-grey asphalt; closest match is the fine grain, biggest difference is the colour.",
+      "variation": "group across the whole road: a single uniform pale surface with faint tyre arcs, no distinct variants, patches or stains are visible anywhere in the shot.",
+      "construction": "grazing at road level near the car: flat surface meets the kerb correctly, but no relief, camber or gutter channel is visible as in the target.",
+      "material": "close and grazing on the near lane: the speckled pale surface reads as concrete or terrazzo, not asphalt, and shows no binder darkness or worn sheen.",
+      "mapping": "close and group on the lane: no hard seams or mirrored marks, but the tyre arc pattern looks like one stamped overlay, which is a visible flaw.",
+      "history": "close near the lane marking: wear is only faint curved tyre marks, a generic overlay; no cracks, kerb gutter dirt or water staining like the target shows.",
+      "integration": "walk and night under the parked cars: shadows sit correctly, but the very bright road washes out under daylight and lacks the damp kerb edge of the target.",
+      "use": "walk at player height: reads as a road at distance but too clean and pale for a 1989 street beside the walled city.",
+      "tiers": "low on the near lane: silhouette and lane marking survive and grain stays readable, but the surface softens to a flat brown wash with little material identity."
+     },
+     "passesThreshold": false,
+     "checks": "seams only",
+     "note": "First capture timed out on a cold start and was repeated; no repaint.",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "3603e99",
+     "tokens": 103691,
+     "toolCalls": 93,
+     "seconds": 762,
+     "result": "candidate",
+     "score": 55.6,
+     "scores": {
+      "likeness": 3,
+      "variation": 2,
+      "construction": 3,
+      "material": 3,
+      "mapping": 2,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B replaces A's pale pinkish smooth slab with grey asphalt with visible aggregate and settlement cracks, much closer to the grey carriageway in target.png. Worst remaining defect: a straight dark diagonal line with a tone change on either side crosses the road in walk, close and low, reading as a texture or mesh seam rather than a real joint.",
+     "evidence": {
+      "likeness": "walk and close on the carriageway: B is grey asphalt like the target road, closest match is the mid-grey tone, but it is still lighter and has far coarser white stones than the fine dark target surface.",
+      "variation": "group across the whole carriageway: one uniform grey asphalt with the same speckle everywhere, no distinct patched or stained variants are visible, so three variants are not shown.",
+      "construction": "grazing at road level near the car: the surface lies flat with correct kerb contact, but large rounded pebbles bulge out of the asphalt at a scale too big for a road wearing course.",
+      "material": "close and grazing on the near lane: reads as asphalt in diffuse light, but bright white chips sparkle evenly and there is no darker binder sheen or oil polish in wheel tracks.",
+      "mapping": "walk and close left of the lane marking: a straight dark line with lighter tone on one side cuts diagonally across the road, a visible seam or tile edge, not a physical joint.",
+      "history": "close and low in the near lane: cracks add age, but they are uniformly black painted lines with no gutter staining, patch repairs or wheel track polish as in the target.",
+      "integration": "night and walk under the parked cars: car shadows sit correctly on the road, but the asphalt stays evenly lit with no damp gutter or water at the kerb as the target shows.",
+      "use": "walk at player height: reads as a period asphalt street at distance, but the diagonal seam line stays visible and distracts through the walking view.",
+      "tiers": "low on the near lane: silhouette and cracks survive and aggregate stays sharp, but the seam line and bright chip contrast remain, so the doubt about the seam caps this."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "One Pillow tone pass after Krea (band flattening, desaturation, regenerated normals).",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "name": "Paving slabs",
+   "pubTarget": true,
+   "pubRef": true,
+   "runs": {
+    "sonnet": {
+     "commit": "5244f99",
+     "tokens": 66880,
+     "toolCalls": 65,
+     "seconds": 174,
+     "result": "candidate",
+     "score": 48.9,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 2,
+      "material": 3,
+      "mapping": 2,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B replaces A's grouted square paving, which copies the reference rather than the target, with continuous cracked cement closer to the target pavement. Worst remaining defect: B's surface is far too pale and cream against the grey target, and its wide dark crack bands repeat at even spacing down the path in group and walk.",
+     "evidence": {
+      "likeness": "close and walk on the pavement: B is continuous cracked cement like the target, the closest match, but it is cream instead of the target's grey and the kerb is a flat tan strip with no weathered granite blocks or gutter.",
+      "variation": "group along the full path: the same wide horizontal crack bands with dark infill recur at regular intervals, so one tile reads as repeated; I see one variant, not three, scored 2.",
+      "construction": "close and low at the kerb edge: the kerb is an untextured flat tan box with no bevel or wear, and the deep looking cracks are painted with no matching relief at the slab surface.",
+      "material": "grazing and close on the slab: exposed aggregate pebbles read as cement, but they look like flat printed dots with little response to the grazing light and the overall tone is too bright.",
+      "mapping": "walk and group down the path: crack bands and spall shapes tile visibly every few metres with obvious landmark repetition, and aggregate scale looks too large beside the kerb blocks.",
+      "history": "close and walk on the pavement: cracks and stains are spread evenly as generic grunge, with no wear concentrated along the walking line, kerb edge or near doorways as in the target.",
+      "integration": "night under the street light: the pale path reads plausibly cool and does not glow, but the kerb has no contact shading against the road and the cracks look like black decals.",
+      "use": "walk at eye height: reads as an old pavement at walking distance, but the repeated cracks become distracting in a moving view and the cream tone fights the target period street.",
+      "tiers": "low frame at the close view: silhouette and crack pattern survive, but the whole surface shifts to a muddy brown and the reference photo independence is an unresolved doubt, so at most 3."
+     },
+     "passesThreshold": false,
+     "checks": "seams only",
+     "note": "",
+     "extras": 2,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "82a126d",
+     "tokens": 94974,
+     "toolCalls": 78,
+     "seconds": 906,
+     "result": "candidate",
+     "score": 57.8,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B moves from A's cream grouted square paving, which copies the reference, to grey cast cement slabs with patchy stains that match the target tone. Worst remaining defect: the white aggregate flecks and flake marks look printed and oversized with no relief, and the kerb is still a flat untextured tan strip.",
+     "evidence": {
+      "likeness": "walk and group on the pavement: B's grey cement and dark wet patches are the closest match to the target, but the target's weathered granite kerb, gutter and fine crack joints are missing.",
+      "variation": "group down the path: the first slab has light scuffs, the second a dark central stain and the far slabs plainer patches, roughly three variants at 3, 3 and 2, though repetition is hard to rule out at distance.",
+      "construction": "close at the slab joint: B shows a straight slab joint near the bottom edge, which makes sense, but the kerb is an untextured box with no bevel and the slab joint has no relief.",
+      "material": "grazing and close on the slab: the grey matte surface reads as cement, but the white flake marks look like painted chips with no response to the grazing light.",
+      "mapping": "close on the slab surface: the aggregate flecks are oversized compared with the kerb blocks and the larger white flakes sit flat like decals; no obvious tiling landmark is seen in walk.",
+      "history": "walk and group on the path: stains are random patches spread over the slabs rather than following the walking line, kerb edge or drainage, so wear does not follow use.",
+      "integration": "night under the street light: the slabs darken sensibly and stains stay visible without glowing, but the kerb has no contact shading and does not meet the road convincingly.",
+      "use": "walk at eye height: the grey pavement reads at walking distance and suits the period street, but the large printed white flecks become noticeable in the close view.",
+      "tiers": "low frame at the close view: the slab joint and flecks keep their shape, but the surface goes muddy brown and the reference photo independence is an unresolved doubt, so at most 3."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "Colour maps darkened after Krea.",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "name": "Stair plaster",
+   "pubTarget": false,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "fb6dd5f",
+     "tokens": 80626,
+     "toolCalls": 72,
+     "seconds": 628,
+     "result": "baseline",
+     "score": 57.8,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 2
+     },
+     "reason": "A is better: its strongest improvement over B is believable grey-brown stained concrete without B's dense identical rust-red vertical drip lines and blobby embossed relief that cover every wall in group and close. Worst remaining defect in A: the wall is darker and barer than the pale painted pillar in target.png, and the close patch shows a pale rectangular overlay.",
+     "evidence": {
+      "likeness": "close and group: A shows grey-brown mottled concrete with dark grime, closest to the grimy upper band of target.png, but the biggest difference is colour and paint: the target pillar is pale cream plaster carrying large hand-painted characters and arrows, while A walls are darker brown and mostly bare.",
+      "variation": "group: left wall coarse speckled render, right wall smoother stained concrete, end wall paler with the torn notice, three variants scored 3, 3, 3; distinct but the same dark grime blotch scale repeats on both side walls.",
+      "construction": "close at the lower left patch: the exposed aggregate patch carries pale rectangular translucent blocks inside its outline, which reads as a painted overlay rather than a real spall with depth; wall thickness and stair junction are otherwise plausible.",
+      "material": "grazing on the left wall: coarse speckled relief reads as sandy render, close shows concrete pores and small brick-red chips; identifiable, but the left wall relief is uniformly noisy and lacks the smoother troweled plaster seen in reference.png.",
+      "mapping": "close inside the spalled patch: faint lighter rectangles show a texture tile or decal edge, and grazing on the right patch repeats the same rectangle; no stretch on the walls but the tile landmark is visible.",
+      "history": "walk and group on both side walls: dark grime is spread as broad blotches rather than following hand height, stair nosing or leaks; plausible aged concrete but close to a uniform dirt filter, unlike the targeted scuffs in reference.png.",
+      "integration": "night along the side walls: the walls fall to near black with the grain crushed, and walk shows the wall base meeting the stair with no contact darkening or moisture line; the fluorescent falloff at the top is believable.",
+      "use": "walk at walking distance the stairwell reads as an old Kowloon concrete passage that fits the period, but close shows the patch overlay artifact, so the closest view does not fully survive inspection.",
+      "tiers": "low frame of the close view: the wall is so dark that the concrete pores, chips and patch edge are lost and material identity is barely readable; this crushed detail is a regression risk and the Mid check is not shown."
+     },
+     "passesThreshold": false,
+     "checks": "seams only",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json"
+    },
+    "fable": {
+     "commit": "61486ee",
+     "tokens": 101889,
+     "toolCalls": 90,
+     "seconds": 553,
+     "result": "baseline",
+     "score": 57.8,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 2
+     },
+     "reason": "A is better: its strongest advantage over B is varied, believable concrete grime and pores, while B looks like a clean, evenly orange-tan embossed plaster with a visible square tile seam at the right of close and the same finish on every wall in group. Worst remaining defect in A: darker and barer than the pale painted pillar in target.png, with a pale rectangular overlay inside the close patch.",
+     "evidence": {
+      "likeness": "close and group: A grey-brown mottled concrete matches the grimy texture of target.png better than B, whose pale tan is nearer the target cream but flat; biggest difference for A is colour and the missing large hand-painted characters on a pale plaster pillar.",
+      "variation": "group: left wall coarse speckled render, right wall smoother stained concrete, end wall paler with the torn notice, three variants scored 3, 3, 3; distinct but the same dark grime blotch scale repeats on both side walls.",
+      "construction": "close at the lower left patch: the exposed aggregate patch carries pale rectangular translucent blocks inside its outline, which reads as a painted overlay rather than a real spall with depth; wall thickness and stair junction are otherwise plausible.",
+      "material": "grazing on the left wall: coarse speckled relief reads as sandy render, close shows concrete pores and small brick-red chips; identifiable, but the left wall relief is uniformly noisy and lacks the smoother troweled plaster seen in reference.png.",
+      "mapping": "close inside the spalled patch: faint lighter rectangles show a texture tile or decal edge, and grazing on the right patch repeats the same rectangle; no stretch on the walls but the tile landmark is visible.",
+      "history": "walk and group on both side walls: dark grime is spread as broad blotches rather than following hand height, stair nosing or leaks; plausible aged concrete but close to a uniform dirt filter, unlike the targeted scuffs in reference.png.",
+      "integration": "night along the side walls: the walls fall to near black with the grain crushed, and walk shows the wall base meeting the stair with no contact darkening or moisture line; the fluorescent falloff at the top is believable.",
+      "use": "walk at walking distance the stairwell reads as an old Kowloon concrete passage that fits the period, but close shows the patch overlay artifact, so the closest view does not fully survive inspection.",
+      "tiers": "low frame of the close view: the wall is so dark that the concrete pores, chips and patch edge are lost and material identity is barely readable; this crushed detail is a regression risk and the Mid check is not shown."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "One fixed colour pass after Krea.",
+     "extras": 4,
+     "formalCheck": "review.py check rejected the packet: variation evidence did not cite a frame name; score computed from review.json"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "name": "Lane floor",
+   "pubTarget": true,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "8954490",
+     "tokens": 71570,
+     "toolCalls": 79,
+     "seconds": 270,
+     "result": "candidate",
+     "score": 53.3,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 3,
+      "material": 2,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "B is better: the strongest improvement is real slab structure, hairline cracks and patched spalls on the floor in close and grazing where A is a blurred brown smudge. Worst remaining defect: the floor stays warm brown and dry and matte, nothing like the grey wet sheen of target.png, and pale flaked patches in close read like peeled paint rather than worn cement.",
+     "evidence": {
+      "likeness": "close and grazing foreground floor: B is warm brown and dry while target.png is grey wet concrete with puddle sheen; closest match is the cracked slab layout, biggest difference is colour and missing wetness.",
+      "variation": "group floor down the passage: B shows the same dark blotch shapes and pitting at a regular spacing behind the rubbish, so I cannot count three distinct variants; variant scores near 2, far 2, mid 3.",
+      "construction": "close at the step edge into the wet passage: B slab joints and cracks sit flat and continuous, but the floor has no real relief or thickness at chipped spalls, which are only painted.",
+      "material": "grazing foreground floor near the tap: B reads as dull painted plaster, highlights do not move with the view and there is no wet response like the target and reference photos.",
+      "mapping": "close centre patch: crack lines follow the slab and no obvious tile seam shows, but the pale flaked patch outlines in close and walk look printed rather than physical.",
+      "history": "walk around the jerrycans: B darkens under the tap and along paths, but the pale flaking in close is paint-like wear that a cement floor would not show; generic pitting everywhere.",
+      "integration": "grazing near the black drum: B floor meets the puddle decal and drum without a dark wet halo, and the dry floor disagrees with the reflective wet passage beside it in close.",
+      "use": "walk view at walking distance: B reads as an old floor and fits the period, but at the closest close view the flaked patches look artificial.",
+      "tiers": "low foreground floor: B keeps the cracks and patch shapes with no new aliasing, but the material reads as a muddy flat smear with detail crushed; Mid not available to check."
+     },
+     "passesThreshold": false,
+     "checks": "seams only",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "8c3e50e",
+     "tokens": 94272,
+     "toolCalls": 83,
+     "seconds": 369,
+     "result": "candidate",
+     "score": 48.9,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 3,
+      "material": 2,
+      "mapping": 2,
+      "history": 3,
+      "integration": 2,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "B is better: the strongest improvement is a greyer cement tone with damp dark patches and slab joints in close and grazing, nearer the target than A, which is a blurred uniform brown smudge. Worst remaining defect: bright white outlines around every crack and damp patch in close, walk and night look painted and artificial, and the coarse pebble aggregate reads as terrazzo rather than worn wet cement.",
+     "evidence": {
+      "likeness": "close foreground floor: B grey tone and damp dark patches are the closest match to target.png, but coarse exposed pebbles and white edged cracks differ sharply from the smooth wet concrete in the photo.",
+      "variation": "group floor in mid passage: B repeats the same white edged streak and damp blot shape seen in close and walk, so three distinct variants are not visible; variant scores near 2, mid 2, far 3.",
+      "construction": "close left of centre: B slab joints and a raised patched slab edge read at scale, but cracks are flat bright lines without depth.",
+      "material": "grazing foreground near the tap: B reads as terrazzo aggregate rather than cement, and the damp patches lack the reflective sheen seen in target and reference photos.",
+      "mapping": "close lower right: B white crack outlines and oversized pebbles look like printed detail, and the aggregate scale is too large against the jerrycans in walk.",
+      "history": "walk below the jerrycans: B damp patches gather near the tap and walls, which is plausible, but the white rimmed cracks look like a decal rather than wear.",
+      "integration": "night foreground below the jerrycans: B white outlines stay bright in low light, a bright outline defect that does not agree with the dim bulb.",
+      "use": "walk view at walking distance: B reads as an old floor, but the closest close view shows the artificial white crack rims.",
+      "tiers": "low foreground floor: B keeps the patch silhouettes and joints without aliasing, but the white crack rims remain the most visible feature; Mid not available to check."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "name": "Hollow block walls",
+   "pubTarget": true,
+   "pubRef": true,
+   "runs": {
+    "sonnet": {
+     "commit": "dc46d86",
+     "tokens": 71458,
+     "toolCalls": 53,
+     "seconds": 507,
+     "result": "candidate",
+     "score": 51.1,
+     "scores": {
+      "likeness": 3,
+      "variation": 0,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: in close A shows grey aggregate concrete blocks with recessed mortar joints in running bond, far closer to target.png than the dark brown streaked blocks of B. Worst remaining defect: the aggregate is coarse dark pebble-like and every block has the same tone, and the patch never appears in group.",
+     "evidence": {
+      "likeness": "close centre patch: A grey blocks with mortar joints are the closest match to target.png, but the biggest difference is darker, coarser pebble aggregate and no beige or blue-grey block-to-block colour shifts.",
+      "variation": "group shows only the stairwell walls and handrail; the exposed block patch is not in the shot, so no variants can be counted and evidence is missing.",
+      "construction": "close mid patch: joints are recessed and consistent in width, but mortar has no squeezed beads or gaps as in target.png and block faces have no edge chamfer, so depth looks shallow.",
+      "material": "grazing left wall patch: aggregate relief reads as concrete under side light, but the stones are too large and dark, closer to pebble-dash than the fine crushed aggregate in reference.png.",
+      "mapping": "close lower right patch: courses stay level and fit the doorway scale, but one vertical joint near the right rim misaligns and the speckle density is identical on every block.",
+      "history": "close patch edge: blocks look evenly clean and dark while the surrounding plaster is heavily stained, with no mortar runs, chips or drip trails like target.png, so wear ignores exposure.",
+      "integration": "walk overhead patch: the patch sits under the plaster lip plausibly, but the plaster rim has a bright cut-out outline and no shadow onto the blocks.",
+      "use": "walk top-down view: the patch reads as block wall at walking distance and fits the period, but at close the identical aggregate on each block looks procedural.",
+      "tiers": "low centre patch: block grid stays readable in low without new aliasing, but the dark aggregate merges into a near-flat grey and night crushes the joints almost entirely."
+     },
+     "passesThreshold": false,
+     "checks": "seams only",
+     "note": "",
+     "extras": 2,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "c66fbb2",
+     "tokens": 118531,
+     "toolCalls": 109,
+     "seconds": 454,
+     "result": "candidate",
+     "score": 51.1,
+     "scores": {
+      "likeness": 3,
+      "variation": 0,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: in close A replaces the dark brown streaked blocks of B with grey concrete blocks in running bond that read like target.png. Worst remaining defect: every block in close has the same flat tone and round pinhole pattern, unlike the varied beige to blue-grey blocks in target.png, and the patch never appears in group.",
+     "evidence": {
+      "likeness": "close centre patch: A grey blocks and running bond are the closest match to target.png, but the biggest difference is uniform tone with no beige or blue-grey blocks and pinholes instead of fine granular aggregate.",
+      "variation": "group shows only the stairwell walls and handrail; the exposed block patch is not in the shot, so no variants can be counted and evidence is missing.",
+      "construction": "close mid patch: joints read as thin raised light lines rather than recessed mortar beds with squeezed-out mortar as in target.png, so block thickness and joint depth look painted.",
+      "material": "grazing left wall patch: A reads as concrete block with relief, but the regular round pits look like sponge or foam rather than the fine crushed aggregate of reference.png.",
+      "mapping": "close lower patch: block courses stay level and scale fits the doorway, but the same pit pattern repeats across neighbouring blocks, a visible tile landmark.",
+      "history": "close patch edge: blocks stay clean and even while the surrounding plaster is heavily stained, with no mortar runs, chips or water drip like target.png, so wear does not follow exposure.",
+      "integration": "walk overhead patch: tone sits plausibly under the plaster edge, but the broken plaster lip has a bright outline at the rim that looks cut out rather than shadowed.",
+      "use": "walk top-down view: the patch reads as blocks at walking distance and fits the period, but at close the uniform pitting reveals a synthetic texture.",
+      "tiers": "low centre patch: block grid and joints stay readable in low with no new aliasing, but grey tone flattens and pit relief blurs; night also crushes most detail."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "name": "Scrap patchwork",
+   "pubTarget": false,
+   "pubRef": true,
+   "runs": {
+    "sonnet": {
+     "commit": "297720e",
+     "tokens": 65907,
+     "toolCalls": 54,
+     "seconds": 288,
+     "result": "baseline",
+     "score": 51.1,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 2,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 2,
+      "use": 2,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: A places varied patchwork panels beside and above windows that read like the boarded repairs in target.png (close, group), while B pastes similar checker patches over window glass in group. Worst remaining defect: A patches are flat decals with no thickness, shadow or runoff staining, and the walk and night frames do not show them.",
+     "evidence": {
+      "likeness": "close at the wall left of the lower window, A shows a patchwork of planks, cardboard and rusty tin like the boarded panels in target.png, but it is a single flat rectangle on a clean wall instead of overlapping boards nailed over an opening on a weathered parapet.",
+      "variation": "group across both towers, A shows about five patches of different size and outline (upper right above window, beside window, lower left, lower right corner); scores 4, 3, 3, 3, 3; the same orange tin and cardboard swatches recur in each, so they read as one texture recropped.",
+      "construction": "close at the patch edges, A has no board thickness, nail heads, battens or overlap shadows, and the black square hole at the top reads as a painted void, so the panel looks like a decal rather than fixed boards.",
+      "material": "grazing on the wall left of the window, A still identifies wood grain, corrugated cardboard and rusted metal by colour, but there is no relief or sheen change in the raking light, so the materials look printed.",
+      "mapping": "close inside the patch, A grain runs consistently and no mirrored text is visible, but the hard rectangular tile boundaries between pieces and the uniform scale of the cardboard grid look like an atlas layout, not physical boards.",
+      "history": "close below the patch, A shows no rain streaks, rust bleed or dirt running down onto the concrete and the pieces look evenly fresh, unlike the leaking stained boards in target.png, so wear does not follow gravity.",
+      "integration": "close and night at the patch border, A casts no shadow and has no contact darkening on the wall; walk and night frames do not show the patch at all, so integration with light cannot be confirmed.",
+      "use": "group reads the patches at distance, but the walk frame shows only balconies with no patch in view, so the object is not shown at walking distance and the target appears missing from that required shot.",
+      "tiers": "low at the same wall, A keeps the patch outline and colour blocks with no new aliasing, but darker exposure crushes the cardboard and plank detail into flat brown so material identity weakens."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "Krea ran without the GPU lock (path error); output files were prefixed to avoid clashes.",
+     "extras": 3,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "0f32af4",
+     "tokens": 102538,
+     "toolCalls": 96,
+     "seconds": 457,
+     "result": "baseline",
+     "score": 51.1,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 2,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 2,
+      "use": 2,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B replaces A thin flat rust strips with a varied patchwork of planks, cardboard and tin that resembles the boarded panels in target.png (close, group). Worst remaining defect: patches are flat decals with no thickness, shadow or runoff staining, and the walk and night frames do not show them.",
+     "evidence": {
+      "likeness": "close at the wall left of the lower window, B shows a patchwork of planks, cardboard and rusty tin like the boarded panels in target.png, but it is a single flat rectangle on a clean wall instead of overlapping boards nailed over an opening on a weathered parapet.",
+      "variation": "group across both towers, B shows about five patches of different size and outline (upper right above window, beside window, lower left, lower right corner); scores 4, 3, 3, 3, 3; the same orange tin and cardboard swatches recur in each, so they read as one texture recropped.",
+      "construction": "close at the patch edges, B has no board thickness, nail heads, battens or overlap shadows, and the black square hole at the top reads as a painted void, so the panel looks like a decal rather than fixed boards.",
+      "material": "grazing on the wall left of the window, B still identifies wood grain, corrugated cardboard and rusted metal by colour, but there is no relief or sheen change in the raking light, so the materials look printed.",
+      "mapping": "close inside the patch, B grain runs consistently and no mirrored text is visible, but the hard rectangular tile boundaries between pieces and the uniform scale of the cardboard grid look like an atlas layout, not physical boards.",
+      "history": "close below the patch, B shows no rain streaks, rust bleed or dirt running down onto the concrete and the pieces look evenly fresh, unlike the leaking stained boards in target.png, so wear does not follow gravity.",
+      "integration": "close and night at the patch border, B casts no shadow and has no contact darkening on the wall; walk and night frames do not show the patch at all, so integration with light cannot be confirmed.",
+      "use": "group reads the patches at distance, but the walk frame shows only balconies with no patch in view, so the object is not shown at walking distance and the target appears missing from that required shot.",
+      "tiers": "low at the same wall, B keeps the patch outline and colour blocks with no new aliasing, but darker exposure crushes the cardboard and plank detail into flat brown so material identity weakens."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 3,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "name": "Tenement facades",
+   "pubTarget": false,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "7442e2a",
+     "tokens": 60153,
+     "toolCalls": 45,
+     "seconds": 120,
+     "result": "baseline",
+     "score": 53.3,
+     "scores": {
+      "likeness": 2,
+      "variation": 2,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: B gives the window panes a green glass tone that reflects blue at night instead of A's black voids. Worst remaining defect: every grille, floor and canopy shares one uniform orange rust, with no tangled wires or mixed paint colours like target.png.",
+     "evidence": {
+      "likeness": "walk and group: the caged balconies and hanging laundry match the target outline best, but B paints every grille the same bright orange rust. The target has dark grimy brown, green and cream grilles under a mass of hanging wires, and B has almost no wires.",
+      "variation": "group across the whole facade: every cage repeats the same orange rust and identical bar spacing, and the same flat T-shirt shapes recur in rows. Only the clothes colours change, so B shows fewer than three distinct grille variants.",
+      "construction": "close at the front railing: bar thickness and cage framing read plausibly, but the grey panel leaning on the rail and the potted plant are blocky low-poly shapes. The bamboo poles end abruptly without visible fixings.",
+      "material": "grazing along the left cage bars: the rust reads as metal, but it is a flat painted pattern with no change in highlight as the view changes. The glass in close is an untextured green card with no reflection in daylight.",
+      "mapping": "grazing on the near vertical bars: the rust blotches stretch lengthwise along each bar, and the same blotch scale appears on floors and ceiling soffits. The texture ignores the bar joints.",
+      "history": "walk and close on the rails and floors: rust covers every surface evenly, including sheltered soffits and protected corners. Wear does not follow hands, water runs or repairs, so it reads as a uniform filter.",
+      "integration": "night on the lower balconies: the glass now picks up blue sky light, which helps, but the cages cast weak contact shadow onto the wall. The laundry looks pasted flat against the bars instead of hanging in front of them.",
+      "use": "walk at walking height: the building reads as a 1980s Kowloon block with caged balconies. In close, though, the plant, panel and flat glass look like placeholder props.",
+      "tiers": "low on the close view: the silhouette and the rust identity survive with no new aliasing, but the image goes muddy and dark, and the glass and wall cracks lose definition compared with close."
+     },
+     "passesThreshold": false,
+     "checks": "build only",
+     "note": "Code and tint changes only. No Krea paint and no variants.",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "b483d7f",
+     "tokens": 115688,
+     "toolCalls": 115,
+     "seconds": 888,
+     "result": "candidate",
+     "score": 53.3,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 2,
+      "mapping": 2,
+      "history": 2,
+      "integration": 3,
+      "use": 3,
+      "tiers": 3
+     },
+     "reason": "Strongest improvement: A adds sagging overhead wires, ornamental scrollwork grilles, green and cream painted cages and vertical drip stains on the walls, which is much closer to target.png. Worst remaining defect: an oversized cream-on-rust camouflage fleck pattern covers every bar and the leaning panel at the wrong scale.",
+     "evidence": {
+      "likeness": "walk and group on the central balconies: the sagging wires, scroll grilles and mixed green, cream and rust cages are the closest match to target.png. The biggest difference is that the target metal is dark grimy brown, while A covers it with bright cream flecks.",
+      "variation": "group across the facade: cages now differ in green, cream and rust paint, and some are ornamental, giving at least three variants. However, the same cream fleck pattern repeats on every bar, and the laundry rows repeat identical shapes.",
+      "construction": "close at the front railing: the bar spacing and cage frames make sense at this scale, and the wires in walk hang with believable sag. The leaning panel and the potted plant are still blocky low-poly shapes.",
+      "material": "grazing along the left cage bars: the white and brown blotches look like camouflage paint, not flaking enamel over rust. There is no difference between paint and bare metal in the highlights, which makes the bars look artificial.",
+      "mapping": "close on the leaning panel: an obvious repeating camouflage cell pattern tiles across the panel. In grazing, the cream flecks are oversized on the bars and ignore the joints, which looks like printed detail.",
+      "history": "close and grazing on the rails and floor: cream flecks are scattered evenly on the floor, bars and soffits, regardless of touch or shelter. The vertical drips on the wall in walk follow gravity, but the metal wear reads as generic grunge.",
+      "integration": "night on the central cages: the wires and grilles darken consistently with the facade, and the glass reflects blue sky. The bright cream flecks still glow against the dark, and the laundry has no cast shadow on the bars.",
+      "use": "walk at walking height: it reads strongly as a crowded Kowloon block, with the wires and grilles of the period. In close, the camouflage flecks and placeholder props break the effect.",
+      "tiers": "low on the close view: the silhouette, green grilles and rust identity survive with no new aliasing. The flecks become muddy smears, and the shadowed areas crush to dark brown."
+     },
+     "passesThreshold": false,
+     "checks": "tsc+seams",
+     "note": "First capture timed out and was repeated with no code change.",
+     "extras": 2,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "name": "Exterior concrete wall",
+   "pubTarget": false,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "6a5f1fd",
+     "tokens": 77250,
+     "toolCalls": 79,
+     "seconds": 318,
+     "result": "baseline",
+     "score": 64.4,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 4,
+      "tiers": 4
+     },
+     "reason": "A replaces B's uniform near-black pebbledash, which has no stains or variation and goes almost black in low, with cracked render and damp mould at the base; worst remaining defect is the warm beige tone and white marble-like steps instead of the target's grey render with heavy black mould.",
+     "evidence": {
+      "likeness": "close centre wall panel: A shows beige plaster with cracks and lower mould, the closest match to the target's stained render, but it is warmer and lighter than the grey render with heavy black streaks in target.png.",
+      "variation": "group left wall versus the back walls: A varies crack and peel placement (left wall about 3, rear walls about 3, right wall about 3), but all share the same beige tone and mould band so they read as close siblings.",
+      "construction": "walk right doorstep and group left step: A paints the step blocks as bright white marble-like slabs that look too clean and thin beside the rough walls, while the wall corners and openings sit correctly.",
+      "material": "grazing right wall: A cracks and peeled edges catch light plausibly as cement render, but the surface stays fairly flat and the relief barely changes between close and grazing views.",
+      "mapping": "grazing and walk right walls: A repeats a similar diagonal crack and peel shape on several wall faces, a visible tile landmark, though there is no stretch or mirrored text.",
+      "history": "close lower wall: A darkens the bottom with damp mould as gravity suggests, but the dirt is a fairly even overlay and lacks the long black run-off streaks under openings seen in target.png.",
+      "integration": "night left alcove: A walls sit correctly in shadow and contact the floor, but the white step slabs stay bright and read as baked highlights against the dark corridor.",
+      "use": "walk corridor at walking height: A reads clearly as old cement render in a 1980s alley and survives the close view without obvious breakup.",
+      "tiers": "low centre panel: A keeps the crack outlines and render identity at the dimmer low view with no new blur or aliasing, only darker exposure."
+     },
+     "passesThreshold": false,
+     "checks": "none",
+     "note": "",
+     "extras": 2,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "c89c28b",
+     "tokens": 104247,
+     "toolCalls": 100,
+     "seconds": 684,
+     "result": "baseline",
+     "score": 64.4,
+     "scores": {
+      "likeness": 3,
+      "variation": 3,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 3,
+      "use": 4,
+      "tiers": 4
+     },
+     "reason": "B replaces A's artificial pebbled blister relief and the vertical black streak artifacts on the grazing right wall with believable cracked render; worst remaining defect is the warm beige tone and white marble-like steps instead of the target's grey render with heavy black mould.",
+     "evidence": {
+      "likeness": "close centre wall panel: B shows beige plaster with cracks and lower mould, the closest match to the target's stained render, but it is warmer and lighter than the grey render with heavy black streaks in target.png.",
+      "variation": "group left wall versus the back walls: B varies crack and peel placement (left wall about 3, rear walls about 3, right wall about 3), but all share the same beige tone and mould band so they read as close siblings.",
+      "construction": "walk right doorstep and group left step: B paints the step blocks as bright white marble-like slabs that look too clean and thin beside the rough walls, while the wall corners and openings sit correctly.",
+      "material": "grazing right wall: B cracks and peeled edges catch light plausibly as cement render, but the surface stays fairly flat and the relief barely changes between close and grazing views.",
+      "mapping": "grazing and walk right walls: B repeats a similar diagonal crack and peel shape on several wall faces, a visible tile landmark, though there is no stretch or mirrored text.",
+      "history": "close lower wall: B darkens the bottom with damp mould as gravity suggests, but the dirt is a fairly even overlay and lacks the long black run-off streaks under openings seen in target.png.",
+      "integration": "night left alcove: B walls sit correctly in shadow and contact the floor, but the white step slabs stay bright and read as baked highlights against the dark corridor.",
+      "use": "walk corridor at walking height: B reads clearly as old cement render in a 1980s alley and survives the close view without obvious breakup.",
+      "tiers": "low centre panel: B keeps the crack outlines and render identity at the dimmer low view with no new blur or aliasing, only darker exposure."
+     },
+     "passesThreshold": false,
+     "checks": "build+seams",
+     "note": "",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "name": "Plaster and oil paint halls",
+   "pubTarget": false,
+   "pubRef": false,
+   "runs": {
+    "sonnet": {
+     "commit": "7a1001e",
+     "tokens": 76125,
+     "toolCalls": 80,
+     "seconds": 702,
+     "result": "candidate",
+     "score": 71.1,
+     "scores": {
+      "likeness": 4,
+      "variation": 3,
+      "construction": 3,
+      "material": 4,
+      "mapping": 3,
+      "history": 3,
+      "integration": 4,
+      "use": 4,
+      "tiers": 4
+     },
+     "reason": "B is far closer to target.png: smooth cream plaster with fine hairline cracks, nail holes and soft grime instead of the blotchy camouflage peel of A; worst remaining defect is the green dado reduced to faint ghost smears with no clean paint edge.",
+     "evidence": {
+      "likeness": "close on the pillar face, B matches the cream plaster, hairline cracks and grey smudges of target.png; biggest difference is the faint green wash near the floor that the target lacks.",
+      "variation": "group on both walls, B shows different crack paths on the left (long diagonal) and right (short vertical) walls and different green patches, but nail holes and grime look similar; variants left 3, right 3, far 3.",
+      "construction": "walk on the left wall, B dado band has lost its top edge so the green appears as floating smears, which does not read as a physical paint layer.",
+      "material": "grazing on the right wall, B shows a fine stippled render relief that catches light convincingly and reads as painted plaster under the view-dependent sheen.",
+      "mapping": "grazing on the left wall, B green smears sit at random heights with no relation to the former dado line or door frames, so the mask does not fit physical landmarks.",
+      "history": "group at the lower walls, B wears the green paint away evenly along the whole corridor rather than at touch or kick height, which reads as a blend fade not use.",
+      "integration": "night along the corridor, B walls take the lamp falloff smoothly, contact with floor and door frames is clean and there are no bright outlines.",
+      "use": "walk down the corridor, B walls read as old painted plaster at walking distance and the cracks and holes survive the close view without blur.",
+      "tiers": "low on the pillar face, B keeps the nail holes and grime readable with no new blur or aliasing; plaster stipple softens but identity holds."
+     },
+     "passesThreshold": false,
+     "checks": "none",
+     "note": "One capture was repeated after a code error; no repaint.",
+     "extras": 3,
+     "formalCheck": "review.py check ran and scored the packet"
+    },
+    "fable": {
+     "commit": "4b360b1",
+     "tokens": 112134,
+     "toolCalls": 79,
+     "seconds": 479,
+     "result": "baseline",
+     "score": 62.2,
+     "scores": {
+      "likeness": 3,
+      "variation": 2,
+      "construction": 3,
+      "material": 3,
+      "mapping": 3,
+      "history": 3,
+      "integration": 4,
+      "use": 3,
+      "tiers": 4
+     },
+     "reason": "B replaces the heavy orange-peel pitting of A with warm cream paint and peeling on the green dado, much closer to the target plaster colour; worst remaining defect is a uniform camouflage-like blotch and crackle pattern repeated over every wall with no distinct variants.",
+     "evidence": {
+      "likeness": "close on the main wall, B matches the warm cream tone of target.png but replaces its smooth plaster, hairline cracks and hand smudges with even mottled blotches outlined by cracks.",
+      "variation": "group on the left and right walls, B shows the same blotch and crackle pattern at the same scale everywhere; I cannot identify three distinct variants (left near 2, left far 2, right 2).",
+      "construction": "grazing on the right wall, B peel edges show almost no paint thickness and the flakes read as shallow normal relief, not lifted layers over render.",
+      "material": "grazing on the left wall, B reads as painted render in diffuse light but the dado peel and the upper paint have nearly the same sheen, so paint and exposed render barely differ.",
+      "mapping": "group on both near walls, B blotches repeat at one fixed scale with no relation to the door frames or pipe, giving a visible tiled camouflage rhythm.",
+      "history": "walk on the left dado, B peeling at kick height follows friction well, but the upper wall is evenly mottled like a dirt filter with no clean sheltered areas.",
+      "integration": "night along the corridor, B wall shading falls off smoothly from the ceiling lamp and meets the floor and door frames without bright outlines or baked highlights.",
+      "use": "close on the pillar face, B holds up at walking distance but the dark crack outlines around every blotch look painted and artificial at the closest view.",
+      "tiers": "low on the pillar face, B keeps the mottled paint identity and green dado edge with no new blur, aliasing or broken normals."
+     },
+     "passesThreshold": false,
+     "checks": "tsc+seams",
+     "note": "Full npm run build not run (tsc and seams only).",
+     "extras": 4,
+     "formalCheck": "review.py check ran and scored the packet"
+    }
+   }
+  }
+ ]
+}

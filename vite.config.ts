@@ -30,5 +30,5 @@ export default defineConfig({
   }],
   // A saved file must not restart a game in progress. Refresh to see changes.
   server: { hmr: false },
-  build: { rollupOptions: { input: ['index.html', 'progress/index.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'progress/index.html', 'progress/compare.html'] } },
 })
