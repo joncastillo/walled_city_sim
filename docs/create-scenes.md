@@ -8,7 +8,9 @@ flowchart TD
   B --> C{Can Mei walk through?}
   C -->|No| B
   C -->|Yes| D[Place furniture and lamps]
-  D --> E[Add materials and test daylight]
+  D --> J[Check scale, reach and rough lighting]
+  J --> K[Refine shape and materials for each distinct object]
+  K --> E[Check copies and clearances in place]
   E --> F{Does it move or switch?}
   F -->|Yes| G[Keep it live]
   F -->|No| H[Bake fixed light if needed]
@@ -23,6 +25,8 @@ flowchart TD
 3. Place simple boxes first. Check the steps, sightlines and clearances from Mei's height. Run `npm run check:seams` with Chrome. Inspect any gaps, curves and rotated items yourself.
 
 ## Make it feel occupied
+
+Run the [room workflow](../ai_automation/room.md) once for the room. Check the shape and the finish of each object, including items that already have textures. Keep the first lighting simple until the fixed contents settle.
 
 Bring in [reusable objects](create-objects.md). Leave a gap where a customer pulled out a chair. Place wear under feet and around handles. Keep a clear route for the occupants. Add [characters](create-faces.md) and [sound](create-audio.md) once the spaces work.
 

@@ -36,7 +36,7 @@ python tools/voices/fish.py game/stories/prologue .local/voice-prologue keeper-0
 
 Listen before copying the approved MP3 into the story's `voices/` folder. The script uses ffmpeg for loudness and caches takes in the work folder. Prefer one work folder per story.
 
-4. Check that all expected recordings exist. Run the timing tool for spoken lines. Its [dependencies](../tools/voices/record.py) include a CUDA GPU. Missing English or Cantonese takes can trigger fallback synthesis. Missing Tagalog takes stop the run.
+4. Check that all expected recordings exist. Run the timing tool for spoken lines. Its [dependencies](../tools/voices/record.py) include a CUDA GPU. Missing English or Cantonese takes can trigger fallback synthesis. Missing Tagalog takes stop the run unless you select local synthesis with `--local-tagalog`. Use `--languages en yue` to time just those languages.
 
 ```sh
 python tools/voices/record.py game/stories/prologue .local/voice-prologue
@@ -45,3 +45,9 @@ python tools/voices/record.py game/stories/prologue .local/voice-prologue
 5. Review `voices/timing.json`. The [story loader](../game/stories/prologue/index.ts) pairs each recording with its cues. The audio clock drives [mouth shapes](../components/characters/people/mouth.ts) and the direction drives [expressions](../components/characters/people/expression.ts). Inner thoughts need no lip animation.
 
 Check all three languages. Listen for pronunciation and volume changes. Watch the lips meet on M, B and P. Skip a line midway, restart the conversation and try voices off. Subtitles should still make sense.
+
+## Give someone a conversation
+
+Use [neighbours](../game/stories/neighbours/lines.json) as a template. The first line plays once when Mei pauses within 1.9 metres. Click the person or press T for the exchange. Escape ends it. Register the speaker in [explore.ts](../apps/explore.ts). Keep story actions available.
+
+The [gesture player](../components/characters/people/speech-gesture.ts) adds a short head and upper-body movement when someone speaks. Walking, hand placement and work still use the game rigs. To rebuild the three gestures, put the [MotionBricks SOMA FP32 model](https://github.com/NVlabs/motionbricks/tree/54fc563aeaaf819a753d72cc9fdc6713989cdd43/motionbricks/assets/onnx/soma) in `.local/soma.onnx`. Install NumPy, SciPy and ONNX Runtime for Python 3.11 or newer. Run `python tools/gestures.py .local/soma.onnx`. Only the generated angles ship with the game.

@@ -1,14 +1,18 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { tier } from '../../../../engine/quality'
 import { layout } from './layout'
 
 export function salonMirror(x: number, z: number, mobile: boolean) {
   const width = 3.15, height = .98
+  // Supersample the reflected view on High even when the canvas is below 4K.
+  const high = !mobile && tier === 'high'
+  const limit = mobile ? 1024 : high ? 4096 : 2048
   const glass = new Reflector(new T.PlaneGeometry(width, height), {
     color: new T.Color(.48, .49, .48),
     textureWidth: 1,
     textureHeight: 1,
-    multisample: 0,
+    multisample: high ? 2 : 0,
     clipBias: 0.001,
   })
   const target = glass.getRenderTarget()
@@ -29,8 +33,8 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     material.depthWrite = material.colorWrite
     if (!material.colorWrite) return
     renderer.getDrawingBufferSize(size)
-    const scale = Math.min(1, (mobile ? 800 : 2048) / Math.max(size.x, size.y))
-    target.setSize(Math.round(size.x*scale), Math.round(size.y*scale))
+    const scale = Math.min(high ? 1.5 : 1, limit / Math.max(size.x, size.y))
+    target.setSize(Math.max(1, Math.round(size.x * scale)), Math.max(1, Math.round(size.y * scale)))
     reflect(renderer, scene, camera, geometry, material, group)
   }
   glass.layers.set(1)

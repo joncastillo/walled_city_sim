@@ -1,5 +1,7 @@
 # Material maps
 
+These tools make textures. Follow the [object guide](../../docs/textures/objects.md) to check the mesh first and the assembled object afterwards.
+
 Reusable tool for colour, normal and roughness maps. Colour is sRGB, normals are OpenGL (green up), roughness is linear grey.
 
 - pbr.py: shared helpers (height to normal, normal blend, dents, scratches, noise, webp save).

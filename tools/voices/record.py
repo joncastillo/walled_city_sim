@@ -1,11 +1,11 @@
 """Record story lines with invented voices and time mouth shapes to the sound.
 Run: python record.py <story folder> <work folder>. Needs a CUDA GPU, ffmpeg, voxcpm, openai-whisper,
 ToJyutping and cmudict. Delete a recording to make it again."""
+import argparse
 import json
 import re
 import shutil
 import subprocess
-import sys
 from difflib import SequenceMatcher
 from pathlib import Path
 from scripts_for_voice import load_scenes
@@ -20,7 +20,13 @@ from voxcpm import VoxCPM
 from whisper.timing import find_alignment
 from whisper.tokenizer import get_tokenizer
 
-story, work = Path(sys.argv[1]), Path(sys.argv[2])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('story', type=Path)
+parser.add_argument('work', type=Path)
+parser.add_argument('--languages', nargs='+', choices=('en','yue','tl'))
+parser.add_argument('--local-tagalog', action='store_true', help='Allow local VoxCPM2 Tagalog synthesis')
+args = parser.parse_args()
+story, work = args.story, args.work
 out = story / 'voices'
 out.mkdir(exist_ok=True)
 work.mkdir(parents=True, exist_ok=True)
@@ -81,7 +87,7 @@ def record(path, text, who, tongue, take=0):
         soundfile.write(sample, speaker.generate(text=f"({voices[who]['voice']}){voices[who]['sample']}", cfg_value=2.0,
                                                  inference_timesteps=20), rate)
     torch.manual_seed(voices[who].get('seed', 11) + take * 13)
-    style = voices[who]['style'][tongue]
+    style = 'Speaks conversational Tagalog, natural Manila pronunciation' if tongue == 'tl' else voices[who]['style'][tongue]
     sound = speaker.generate(text=f'({style}){text}', reference_wav_path=str(sample), cfg_value=2.0, inference_timesteps=20)
     loud = np.flatnonzero(np.abs(sound) > .02 * np.abs(sound).max())
     sound = sound[max(0, loud[0] - int(.06 * rate)):loud[-1] + int(.18 * rate)]
@@ -132,10 +138,11 @@ def sounds(text, tongue):
     return ' '.join(re.sub(r'\d', '', sound) for _, sound in get_jyutping_list(text) if sound)
 
 
-timing = {}
+existing = out / 'timing.json'
+timing = json.loads(existing.read_text()) if existing.exists() and args.languages else {}
 for scene in scenes:
     for i, line in enumerate(scene['lines']):
-        for tongue in ('yue', 'en', 'tl'):
+        for tongue in (args.languages or ('yue', 'en', 'tl')):
             if tongue not in line:
                 continue
             key = f"{scene['with']}-{i}-{tongue}"
@@ -143,7 +150,7 @@ for scene in scenes:
             if path.exists():
                 timing[key], heard = time_lips(path, line[tongue], tongue)
             else:
-                if tongue == 'tl':
+                if tongue == 'tl' and not args.local_tagalog:
                     raise SystemExit('Generate the Tagalog take with fish.py first: ' + key)
                 # Keep the take whose transcript sounds closest to the line.
                 best = -1

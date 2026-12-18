@@ -1,5 +1,7 @@
 # Pending visual work
 
+A full [object pass](objects.md) checks shape, materials and placement. Keep surface-only results labelled as such until the assembled object passes.
+
 Add each new object here in its creation commit. Follow [common instructions](common.md). IDs stay stable. The coordinator records claims in the last column. Source paths are leads to verify. Legacy scores need independent review.
 
 | ID | Object | Guide | Component or source | Placement or next action | Owner and attempt |
@@ -22,7 +24,7 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | 16 | Rubbish and litter | objects | `components/props/rubbish` and `materials/painted/painted-litter-*` | Compare all four passage piles. Vary bag shapes, surface maps and debris layouts. | Open |
 | 17 | Flour floor and grimy cream | objects | `materials/painted/painted-flourfloor-* grimycream` | Locate instance and confirm scale. | Open |
 | 18 | Taxi and private cars | objects | `materials/liveries` | outside walls so newer; 5 views each | Open |
-| 19 | Double decker bus | objects | `materials/liveries` | outside walls so newer | Open |
+| 19 | Double decker bus | objects | `components/vehicles/double-decker` | [Vehicle pass](../create-objects.md#vehicles-and-machines). Check recessed doors, window seals, wheels, tread and panel relief close up and in motion. | Open |
 | 20 | Face Uncle Keung | faces | `components/characters/people/keeper-skin.webp` | reference quality for other faces | Open |
 | 21 | Face customer | faces | `components/characters/people/customer-skin.webp` | grey hair cap; below Keung | Open |
 | 22 | Face barber | faces | `components/characters/people/barber-skin.webp` | below Keung | Open |
@@ -39,6 +41,8 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | 30 | Salon style portraits | objects | `world/kowloon/studies/hairdresser/styling.ts` | Verify period styles, print scale and paper edges. | Open |
 | 31 | Salon waiting chairs | objects | `components/household/plastic-chair` | Front wall. Check moulded plastic sheen and contact. | Open |
 | 32 | Salon fluorescent tube | objects | `world/kowloon/studies/hairdresser/index.ts` | Verify fixture housing and diffuser before final lighting. | Open |
+| W1 | Butcher vests and flip-flops | objects | `components/characters/people/work-clothes.ts` | Check the block and rear table in the pork workshop. | Open |
+| W2 | Handwritten water can labels | objects | `world/kowloon/kwong-ming/workshop/standpipe.ts` | Check all three letters by the taps. | Open |
 | L1 | Street day and night | lighting | `engine/lighting/look.ts` | After street layout, verify dusk transitions and wet paving. | Open |
 | L2 | Salon surface light | lighting | `world/kowloon/studies/hairdresser` | After salon layout and finishes. Check the mirror and entrance. | Open |
 | M1 | Plank shelf boards | objects | `components/retail/plank-shelf` | Scan boards, 3 variants, High/Mid/Low checked in game. Phone hardware untested. | Done (batch 1, unpublished) |

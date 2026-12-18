@@ -4,8 +4,8 @@ Start with a shelf and a printed can. The shelf needs grain you can see in side 
 
 ```mermaid
 flowchart TD
-  A[Measure the object] --> B{Does it change the outline?}
-  B -->|Yes| C[Model the shape]
+  A[Measure the object] --> B{Does it change depth, outline or movement?}
+  B -->|Yes| C[Model the parts and test the fit]
   B -->|No| D[Choose the surface]
   C --> D
   D --> E{Matching material scan?}
@@ -16,12 +16,16 @@ flowchart TD
   G -->|New Krea painting| J{Codex or Claude Code approves?}
   J -->|Yes| H
   J -->|No| K[Retry up to twice, then inspect the scores]
-  H --> I[Turn the light and check in the room]
+  H --> I[Check the assembled object from several angles in the room]
+  I -->|Shape fails| C
+  I -->|Finish fails| D
 ```
 
 ## Build the shape
 
 Put the model, local behaviour and a short README under `components/<category>/<slug>/`. Use metres. Document the pivot so another room can place the object correctly. Add it to the [queue](textures/pending.md) in the same commit.
+
+Check both [construction and materials](textures/objects.md) before closing a queue row. Reuse existing maps when they still fit. Remap new faces and move wear to the new contact points.
 
 Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a surface catches light. It cannot change the silhouette.
 
@@ -43,6 +47,16 @@ Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a
 For the "shimmer map", start with roughness. If a source supplies linear glossiness, use `roughness = 1 - glossiness`. Specular strength describes how much light reflects and cannot be inverted into roughness. A metal lid also needs an appropriate metal material. The paper label does not.
 
 [scans.ts](../materials/scans.ts) loads `Diffuse`, `nor_gl` and `Rough` from `public/surfaces/`. A separate height image is optional. Use the [shared guide](textures/common.md) for prop filenames and review commands. Vite runs [texture_tiers.py](../tools/texture_tiers.py) automatically. Restart it after replacing artwork.
+
+## Vehicles and machines
+
+Use the double-decker as a test. Match one wheel, a doorway and a window to photos of the same bus type. Check their size against the body before repeating them.
+
+1. Model the silhouette and the gaps that reveal depth. Recess the door steps and window glass. Add rounded frames, rubber seals, sliding channels, hinges, handles and the metal lip at each opening.
+2. Round the tyre shoulders. Give the rim depth, cut the vents and add the hub, bolts and valve. Model the large tread grooves. Use a repeating normal for fine cuts and raised sidewall lettering. Check wheel rotation and road contact.
+3. Paint the livery and destination signs at readable scale. Keep the glass, seals, paint, exposed metal and tyres on separate materials. Keep reflections live. Check the five projections in `engine/drape.ts` for seams and unwanted paint on fittings.
+4. Use local normal and roughness maps for stamped panels, scratches, rain tracks and polished edges. Keep dirt near drains, seams and wheel spray. Vary wear between repeated windows.
+5. Walk around the near side and watch the bus pass in daylight and wet night light. Save a close view of the door, wheel and window in grazing light. Check High, Mid and Low. Simplify distant geometry after the close views pass.
 
 ## Place it
 

@@ -3,8 +3,8 @@ export type Words = Record<Tongue, string>
 export const choice = document.querySelector<HTMLSelectElement>('#tongue')!
 export const captions = document.querySelector<HTMLSelectElement>('#subtitles')!
 
-choice.value = localStorage.getItem('tongue') ?? 'yue'
-if (!choice.value) choice.value = 'yue'
+choice.value = localStorage.getItem('tongue') ?? 'en'
+if (!choice.value) choice.value = 'en'
 captions.value = localStorage.getItem('subtitles') === 'on' ? 'on' : 'off'
 
 export function language(): Tongue {

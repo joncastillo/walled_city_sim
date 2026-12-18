@@ -1,3 +1,5 @@
+import { sandals, workClothes } from './work-clothes'
+import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { tier } from '../../../engine/quality'
 import * as T from 'three'
@@ -12,7 +14,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
-export type Clothes = { top?: string, bottom?: string }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers' }
 
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
@@ -84,26 +86,24 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
       wrinkle = addWrinkles(look, tier === 'low', name)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
-      // Match the head's soft fill in the alley and keep cloth matte near shop bulbs.
+      // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
       look.specularIntensity = cloth ? .12 : .21
       if (!cloth) look.color.set('#c9bfaf')
-      else {
-        look.roughness = .86
-        look.emissiveMap = look.map
-        look.emissive.copy(look.color).multiplyScalar(.055)
-      }
+      else look.roughness = .86
     }
-    // Warm light reflected off the bedroom wall, without another dynamic lamp.
-    // Faces also get some, so a single lamp never leaves half of one black.
-    if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
+    // Stationary characters retain their soft reflected fill.
+    if (name !== 'mei' && look instanceof T.MeshPhysicalMaterial &&
+        (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
       look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
     }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
-      const skin = new T.SkinnedMesh(part.geometry, look)
+      const geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts') : part.geometry
+      const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
       skin.frustumCulled = false
       model.add(mesh = skin)
@@ -120,6 +120,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  if (clothes.vest) sandals(bones, inverse, clothes.vest === 'shorts')
+  const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   return {
@@ -135,11 +137,13 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     say(next: Cue[], seconds: () => number, direction = '') {
       cues = next
       clock = seconds
+      gesture.begin(direction)
       perform = performanceFor(direction, cues)
     },
     hush() { cues = null },
     update(time: number, dt: number, smile = 0) {
       wind.value = time
+      gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {
         const seconds = clock()
