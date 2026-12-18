@@ -2,7 +2,6 @@ import * as T from 'three'
 import { candle } from '../../../../components/household/candle'
 import { sparks } from '../../../../components/electrical/sparks'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { light } from '../../../../engine/objects'
 
 // Story: Uncle Keung's meter in the bank by the stairs has failed, so he trades by candlelight.
 const meter = { x: -.728, y: 1.7, z: -3.396 }
@@ -10,12 +9,11 @@ const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.
 
 export function powerCut(scene: T.Scene) {
   const candles = stands.map(([x, y, z, height], i) => {
-    const one = candle(height, i + 1)
+    const one = candle(height, i + 1, [.82, .56, .38][i])
     one.model.position.set(x, y, z)
     scene.add(one.model)
     return one
   })
-  const glow = light(scene, [3.42, 1.16, 1.38], '#ff9d45', 1, 4.4)
   const fault = sparks()
   fault.model.position.set(meter.x, meter.y, meter.z)
   fault.model.rotation.y = Math.PI / 2
@@ -42,8 +40,7 @@ export function powerCut(scene: T.Scene) {
   fault.model.add(tag)
   scene.add(fault.model)
   return (time: number) => {
-    const levels = candles.map(one => one.flicker(time))
-    glow.intensity = 1.5 * (levels[0] * .7 + levels[1] * .3)
+    for (const one of candles) one.flicker(time)
     return fault.update(time)
   }
 }
