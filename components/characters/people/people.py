@@ -315,13 +315,18 @@ def wrapped(name, picture):
     return out
 
 
-def deepen(picture):
-    """Darken the bright irises so the eyes do not stare."""
-    x, y = grid(picture)
-    iris = (x > .2) & (x < .36) & (y > .83) & (picture[:, :, 0] > picture[:, :, 2] * 1.3)
-    picture[iris, :3] *= .6
-    # Shade the eye whites too.
-    picture[(x > .2) & (x < .36) & (y > .83) & ~iris, :3] *= .8
+def painted_eye(picture):
+    """Swap the bright stock eyeball for the painted one."""
+    eye = bpy.data.images.load(str(Path(__file__).with_name('eye.webp')))
+    w, h = eye.size
+    pixels = np.empty(w * h * 4, dtype=np.float32)
+    eye.pixels.foreach_get(pixels)
+    size = picture.shape[0]
+    left, right, top = int(size * .2), int(size * .36), size - int(size * .83)
+    rows, cols = np.mgrid[0:top, 0:right - left] + .5
+    at = np.stack([cols.ravel() * w / (right - left), rows.ravel() * h / top], axis=1)
+    # Rows count up from the bottom of the atlas, where the eye sits.
+    picture[:top, left:right, :3] = sample(pixels.reshape(h, w, 4)[:, :, :3], at).reshape(top, right - left, 3)
     return picture
 
 
@@ -491,7 +496,11 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    picture = deepen(picture)
+    if name != 'mei':
+        picture = painted_eye(picture)
+    # Grown lids rest lower than the stock open stare.
+    lid = {'keeper': .27, 'barber': .16, 'customer': .13}.get(name, 0)
+    head.points += lid * head.move(*SHAPES['blink'])
     relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
     face = to_image(name + 'head', picture, picture.shape[0])

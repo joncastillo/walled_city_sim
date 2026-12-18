@@ -35,7 +35,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return glossy({ map, color: '#c4bcb6', shininess: 160, specular: '#ffffff' }, .04)
+  if (slot === 'Eyes') return glossy({ map, color: '#8f8884', shininess: 90, specular: '#4a4a4a' }, .012)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
@@ -65,9 +65,10 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
-    if (name === 'mum' && look instanceof T.MeshPhysicalMaterial) {
+    // Faces also get some, so a single lamp never leaves half of one black.
+    if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
-      look.emissive.copy(look.color).multiplyScalar(.17)
+      look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
     }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
@@ -110,8 +111,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       goal.smile = cues ? .05 : smile
       goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
       for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)
-      // Older lids rest a little low.
-      now.blink = Math.max(name === 'keeper' ? .22 : name === 'mei' ? 0 : .1, Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260)
+      now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
     },
