@@ -13,7 +13,7 @@ flowchart TD
   E -->|No| G[Keep or paint the colour and author relief]
   F --> H[Set the scale and shine]
   G -->|Existing artwork| H
-  G -->|New Krea painting| J{Local judge passes?}
+  G -->|New Krea painting| J{Codex or Claude Code approves?}
   J -->|Yes| H
   J -->|No| K[Retry up to twice, then inspect the scores]
   H --> I[Turn the light and check in the room]

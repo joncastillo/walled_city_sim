@@ -60,12 +60,14 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 
 ## Check a Krea painting
 
-Run Ollama locally with `qwen3-vl:8b-instruct` installed. [portrait.py](../../tools/textures/portrait.py) and [paint.py](../../tools/textures/paint.py) call [judge.py](../../tools/textures/judge.py) automatically. It compares the guide and the saved colour painting on this computer.
+The Codex or Claude Code session making the texture judges each painting. Stay in the same session. [judge.py](../../tools/textures/judge.py) coordinates the handoff without calling another model.
 
-- For faces, check likeness, feature positions, skin and lighting.
-- For surfaces, check the material, detail, lighting and a two-by-two repeat.
-- Each score must reach 4 out of 5. A lower score tries the next seed, up to three paintings in total. A missing or invalid verdict stops the run as unrated.
-- Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
+1. Start [portrait.py](../../tools/textures/portrait.py) or [paint.py](../../tools/textures/paint.py) as a background command and watch its output. The script waits up to 15 minutes per painting.
+2. Open the printed attempt folder. Read `request.json`. View `guide.png`, the named painting and, for surfaces, `repeat.png`. Inspect fine detail at full size. Only use images cleared for this session. Leave restricted inputs unrated.
+3. Copy the `response` object into a temporary file. Set `reviewer` to `codex` or `claude-code`. Keep the hash. Give each criterion a score from 0 to 5 and at least five words describing visible evidence. Rename the completed file to `verdict.json` in that folder.
+4. Check the command output. If a score falls below 4, review the next seed in its new folder. Stop after three attempts. A timeout or invalid answer leaves the painting unrated. Never invent a pass to keep a batch moving.
+
+Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
 
 The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Only the in-game review can approve the result.
 

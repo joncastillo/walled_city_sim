@@ -37,7 +37,7 @@ def write(path, data):
 
 
 def painting_sources(sources, kind):
-    from judge import RUNS, RULES
+    from judge import REVIEWERS, RUNS, RULES
 
     paths = {path.resolve() for path in sources}
     reports = {path for path in paths if path.name == 'judge.json'}
@@ -47,6 +47,7 @@ def painting_sources(sources, kind):
     for report in reports:
         require(report.is_file(), 'Missing painting check ' + str(report))
         data = json.loads(report.read_text())
+        require(data.get('reviewer') in REVIEWERS, 'Missing Codex or Claude Code painting review')
         category = data.get('kind')
         require(category in ('face', 'surface') and data.get('status') == 'pending in-game review',
                 'Only passing game paintings can enter review')

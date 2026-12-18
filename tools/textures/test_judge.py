@@ -31,10 +31,36 @@ class PaintingCheck(unittest.TestCase):
                 for key in [*judge.RULES['surface'], 'lighting']}
 
     def generate(self, *answers):
-        with patch.object(judge, 'vision', side_effect=answers) as model:
-            path = judge.screen('surface', self.image, 'brick', 12, self.render, folder=self.root)
-            self.assertEqual(len(model.call_args.args[1]), 3)
-            return path
+        replies = iter(answers)
+
+        def respond(dest):
+            self.assertTrue((dest / 'repeat.png').exists())
+            reply = json.loads((dest / 'request.json').read_text())['response']
+            scores = next(replies)
+            if isinstance(scores, Exception):
+                raise scores
+            reply.update(reviewer='codex', criteria=scores)
+            return reply
+
+        with patch.object(judge, 'wait_for_review', side_effect=respond):
+            return judge.screen('surface', self.image, 'brick', 12, self.render, folder=self.root)
+
+    def test_session_verdict(self):
+        for reviewer in ('codex', 'claude-code', 'unknown'):
+            self.root = self.root / reviewer
+            def submit(seconds):
+                dest = self.root / 'attempt-1'
+                verdict = json.loads((dest / 'request.json').read_text())['response']
+                verdict.update(reviewer=reviewer, criteria=self.verdict(5))
+                (dest / 'verdict.json').write_text(json.dumps(verdict))
+
+            with patch.object(judge.time, 'sleep', side_effect=submit):
+                if reviewer == 'unknown':
+                    with self.assertRaises(SystemExit):
+                        judge.screen('surface', self.image, 'brick', 1, self.render, folder=self.root)
+                else:
+                    path = judge.screen('surface', self.image, 'brick', 1, self.render, folder=self.root)
+                    self.assertEqual(json.loads(path.with_name('judge.json').read_text())['reviewer'], reviewer)
 
     def test_retry_and_bind_to_review(self):
         path = self.generate(self.verdict(3), self.verdict(4))
