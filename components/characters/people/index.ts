@@ -45,7 +45,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return glossy({ map, color: '#b9b0a8', shininess: 90, specular: '#4a4a4a' }, .012)
+  if (slot === 'Eyes') return glossy({ map, color: '#c4c5ca', shininess: 260, specular: '#353535' }, .018)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
@@ -76,17 +76,11 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
     // The GLB already contains the portrait map sized for this tier.
-    if (name === 'keeper' && part.material.name.startsWith('Head') && look.map)
+    if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
-    if (name === 'keeper' && part.material.name.startsWith('Eyes') && look instanceof T.MeshPhongMaterial) {
-      look.color.set('#c9c1b7')
-      look.specular.set('#353335')
-      look.shininess = 260
-      look.reflectivity = .018
-    }
-    if (name === 'keeper' && part.material.name.startsWith('Head') &&
+    if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low')
+      wrinkle = addWrinkles(look, tier === 'low', name)
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
     // Faces also get some, so a single lamp never leaves half of one black.
     if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {

@@ -13,6 +13,10 @@ from paint import guide, project, sample
 from rocketbox import JOINTS, NAMES, Avatar, borrow_features, younger
 
 args = sys.argv[sys.argv.index('--') + 1:]
+if '--guide-only' in args and '--guide' not in args:
+    raise ValueError('--guide-only needs --guide folder')
+if '--guide' in args:
+    Path(args[args.index('--guide') + 1]).mkdir(parents=True, exist_ok=True)
 home = Path(args[0]).resolve()
 # Phones get one smoothing pass less, since every point also carries the face shapes.
 PHONE = '--phone' in args
@@ -468,6 +472,8 @@ for name, who in PEOPLE.items():
     # Faces retouched from a front view live beside this file. Make their guides with --guide folder.
     if '--guide' in args:
         guide(head, picture, Path(args[args.index('--guide') + 1]).resolve() / (name + '.png'))
+        if '--guide-only' in args:
+            continue
     painted = Path(__file__).parent / (name + '-face.webp')
     if painted.exists() or Path(__file__).with_name(name + '-skin.webp').exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
@@ -476,7 +482,8 @@ for name, who in PEOPLE.items():
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
         if painted.exists():
-            picture = project(head, picture, painted, name == 'mei', keeper=name == 'keeper')
+            picture = project(head, picture, painted, name == 'mei', keeper=name == 'keeper',
+                              fade_neck=name in ('keeper', 'mum', 'porter', 'clerk', 'elder'))
     skin = cheek(picture)
     floor = body.points[:, 2].min()
     scale = who['height'] / (head.points[:, 2].max() - floor)
@@ -561,6 +568,9 @@ for name, who in PEOPLE.items():
     print('PERSON', name, 'scale', round(scale, 3), {k: len(v) for k, v in parts.items()},
           {j: place(body.joint(j)[None])[0].round(3).tolist() for j in ('hips', 'torso', 'head', 'armL', 'handL', 'kneeL', 'ankleL')},
           'chin', place(head.bones['MBottomLip'][None])[0].round(3))
+
+if '--guide-only' in args and '--guide' in args:
+    sys.exit(0)
 
 bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_name(output)), export_format='GLB', export_yup=True,
                           export_morph=True, export_morph_normal=False, export_skins=True, export_animations=False,

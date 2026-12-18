@@ -13,8 +13,7 @@ otherwise. The browser cannot report actual free video memory.
 - Low uses 512 pixels (384 for painted surfaces), the lighter character
   mesh and the reduced lighting path.
 
-Keung's dialogue portrait keeps a 2048 colour atlas on Mid and the
-1024 phone atlas on Low. Other textures keep the usual limits. The
+Face colour maps keep up to 2048 pixels on Mid and 1024 on Low. Other textures keep the usual limits. The
 menu shows Fallback and the active tier after a forced downgrade.
 
 Use ?textures=low, ?textures=mid or ?textures=high for a test run.

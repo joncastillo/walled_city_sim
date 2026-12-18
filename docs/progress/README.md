@@ -1,5 +1,26 @@
 # Visual record
 
+## 19 December 2026
+
+Mum, Porter, Clerk and Elder now have front paintings made from their
+fictional model guides. Checked neutral and smiling views of all eight
+characters in Chrome on High, Mid and Low. Low was loading the desktop
+cast when the phone textures needed no resizing. It now loads the phone
+mesh with 1024 colour maps and 512 normals. No phone was connected.
+
+A printed beans label rendered at 512 x 640 on High and 256 x 320
+on Mid and Low. Front and angled samples matched at 4x and 8x
+anisotropic filtering. Keep 4x for these labels.
+
+Kimodo generated 14 seconds of movement for the shop handoff in one
+unconstrained run (SOMA RP v1.2, seed 89, 50 steps). The hips rose from
+0.58 m to 1.01 m. The right hand lowered from 1.19 m at 5.5 seconds to
+0.48 m at 8.5 seconds. The final seated position missed the chair by
+1.87 m horizontally. Test chair and hand targets before using this in
+the game. There was no physical bottle or child in the test.
+
+## Earlier views
+
 17 December 2026. Chrome, 960 x 600, normal rain setting. These are game screenshots, not historical evidence.
 
 | First playable alley | More varied frontages | Light and surface pass |

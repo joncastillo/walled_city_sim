@@ -90,7 +90,7 @@ def guide(head, picture, path):
     image.save()
 
 
-def project(head, picture, path, child=False, keeper=False):
+def project(head, picture, path, child=False, keeper=False, fade_neck=False):
     """Lay the painted front view over the skin, fading where the face turns to the side."""
     image = bpy.data.images.load(str(path))
     w, h = image.size
@@ -130,7 +130,7 @@ def project(head, picture, path, child=False, keeper=False):
         uv = head.uv[list(t)]
         middle = uv.mean(axis=0)
         # Skip the eyeballs, teeth and tongue, which have their own corner of the texture.
-        if (middle[0] < .18 and middle[1] < .38) or (middle[0] < .36 and middle[1] < .2) or (not child and not keeper and middle[1] < .4 and middle[0] > .5) or (child and (abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95)):
+        if (middle[0] < .18 and middle[1] < .38) or (middle[0] < .36 and middle[1] < .2) or (not child and not fade_neck and middle[1] < .4 and middle[0] > .5) or (child and (abs(middle[0] - .5) > .26 or not .45 < middle[1] < .95)):
             continue
         hit = fill(uv * size, np.hstack([view[list(f)], front_on[list(f)][:, None]]), picture.shape)
         if hit is None:
@@ -146,7 +146,7 @@ def project(head, picture, path, child=False, keeper=False):
         else:
             # Adults take the whole painted head, ears and neck included, wherever it is not backdrop.
             share = share * sample(solid, blend[:, :2] * np.array([w, h]) / SIZE)[:, 0] * visible
-        if keeper:
+        if fade_neck:
             # Fade the portrait below the chin on both sides of the neck.
             share *= np.clip((offset[:, 1] + .39) / .12, 0, 1)
         share = (share * share * (3 - 2 * share))[:, None]
