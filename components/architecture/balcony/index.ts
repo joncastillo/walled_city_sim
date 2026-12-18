@@ -64,8 +64,18 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
     box(g, [(j - 2) * .69, 1.55, .133], [.036, 1.98, .055], metal)
   for (const y of [.56, transom, 2.54])
     box(g, [0, y, .128], [2.8, .04, .04], metal)
-  box(g, [0, 0.08, d * 0.5], [3.4, 0.16, d + 0.23], finish)
-  for (const x of [-1.55, 1.55]) rod(g, [x, 0.13, d], [x, 2.84, d], 0.036, metal)
+  // The floor is a thin deck of boards on steel angles and slanted brackets, not a concrete slab.
+  box(g, [0, 0.06, d * 0.5], [3.3, 0.05, d + 0.1], aged('#4a3b2e'))
+  for (const x of [-1.62, 1.62]) box(g, [x, 0.04, d * 0.5], [0.05, 0.1, d + 0.1], metal)
+  box(g, [0, 0.04, d + 0.03], [3.3, 0.1, 0.05], metal)
+  for (const x of [-1.5, -0.5, 0.5, 1.5]) rod(g, [x, -0.34, 0.02], [x, 0.02, d - 0.05], 0.022, metal, 4)
+  for (const x of [-1.5, -0.5, 0.5, 1.5]) box(g, [x, 0.02, d * 0.5], [0.05, 0.05, d], metal)
+  for (const x of [-1.55, 1.55]) rod(g, [x, 0.08, d], [x, 2.84, d], 0.036, metal)
+  // Side bars close the cage as well, as in the photographs.
+  if (h.cage) for (const x of [-1.55, 1.55]) {
+    for (let j = 1; j < 5; j++) box(g, [x, 1.4, j * d / 5], [0.023, 2.76, 0.023], metal)
+    for (const y of [0.21, 1.1, 2.13, 2.72]) box(g, [x, y, d / 2], [0.04, 0.045, d], metal)
+  }
   const height = h.cage ? 2.83 : 1.05
   const bars = 14+h.seed%9
   for (let j = 0; j <= bars; j++) {
@@ -98,12 +108,12 @@ export function balcony(g: T.Group, h: Household, finish: T.Material) {
   for (let j = 0; j < 3; j++) {
     if (r() < 0.42) continue
     const x = -1.27 + j * 0.33
-    rod(g, [x, 0.18, d - 0.15], [x, 0.43, d - 0.15], 0.128, '#83462e')
+    rod(g, [x, 0.09, d - 0.15], [x, 0.34, d - 0.15], 0.128, '#83462e')
     for (let i = 0; i < 5; i++)
       rod(
         g,
-        [x, 0.43, d - 0.15],
-        [x + r() * 0.32 - 0.16, 0.51 + r() * 0.36, d - r() * 0.29],
+        [x, 0.34, d - 0.15],
+        [x + r() * 0.32 - 0.16, 0.42 + r() * 0.36, d - r() * 0.29],
         0.043,
         '#486134',
         5,
