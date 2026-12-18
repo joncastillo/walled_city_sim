@@ -25,6 +25,15 @@ export function grime(g: T.Group, advance: number) {
   stain(g, 'smudge', [-1.84, top, .35], [.55, 2.6], 'y-', soot, .42)
   stain(g, 'smudge', [-1.9, top, -1.38], [1.2, .9], 'y-', yellow, .4, .5)
   stain(g, 'soot', [back, top, side - .02], [.9, .9], 'y-', soot, .5)
+  // Broad, soft unevenness: darker upper corners, a damp tide line above the tile and fading near the ceiling.
+  for (const [x, z, face] of [[back, side - .02, 1], [back, -side + .02, 2]] as const)
+    stain(g, 'soot', [x, top, z], [1.9, 1.9], 'y-', soot, .55, face === 1 ? 0 : Math.PI / 2)
+  stain(g, 'soot', [advance - .3, top, side - .02], [1.6, 1.6], 'y-', soot, .4, -Math.PI / 2)
+  stain(g, 'smudge', [-1.1, 1.18, side], [2.6, .5], 'z-', damp, .5, 0)
+  stain(g, 'smudge', [-1.0, 1.2, -side], [2.8, .5], 'z+', damp, .5, 0)
+  stain(g, 'smudge', [back, 1.8, 0], [3.0, 1.4], 'x+', damp, .4, 0)
+  stain(g, 'smudge', [-1.1, top - .25, side], [3.2, .9], 'z-', soot, .35)
+  stain(g, 'smudge', [-1.1, top - .25, -side], [3.2, .9], 'z+', soot, .35)
   // Foot traffic, wet and dirty around the chairs and the door.
   for (const [i, z] of seats.entries()) stain(g, 'smudge', [chairX - .05, .004, z], [1.05 + i * .2, 1.0], 'y+', oil, .3, i)
   stain(g, 'smudge', [advance - .45, .004, .98], [.9, .8], 'y+', '#2b2418', .32)

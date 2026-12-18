@@ -3,7 +3,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+
+const depthX = () => layout.depth - .02
 
 // Loose things a working shop leaves out. Kept out of the baked light because they get moved and added to.
 export function mess(g: T.Group) {
@@ -57,6 +60,78 @@ export function mess(g: T.Group) {
   towel.position.set(x + .1, top + .012, .02)
   room.add(towel)
 
+  // Bottles, cups and tubs crowd the counter, with a few things set down where they were last used.
+  const bottle = (z: number, h: number, rad: number, color: string, cap: string, tilt = 0, shelf = top, dx = 0) => {
+    const body = new T.Mesh(new T.LatheGeometry([[0, 0], [rad, 0], [rad, h * .6], [rad * .5, h * .8], [rad * .36, h * .86], [rad * .36, h], [0, h]].map(([a, b]) => new T.Vector2(a, b)), 18),
+      new T.MeshPhysicalMaterial({ color, roughness: .3, clearcoat: .3, transparent: color === '#cfd8d2', opacity: color === '#cfd8d2' ? .55 : 1 }))
+    body.position.set(x + dx, shelf, z)
+    body.rotation.set(tilt, r() * 6, 0)
+    room.add(body)
+    const lid = new T.Mesh(new T.CylinderGeometry(rad * .42, rad * .42, h * .12, 10), plastic(cap, .5))
+    lid.position.set(x + dx, shelf + h * (1 + .05), z)
+    lid.rotation.copy(body.rotation)
+    room.add(lid)
+  }
+  bottle(-1.52, .2, .032, '#3f8f58', '#e8e4d6', .05)
+  bottle(-1.43, .22, .03, '#d8dde0', '#c43a2e', -.03)
+  bottle(.5, .13, .035, '#e7c342', '#3b7ac6')
+  bottle(1.36, .17, .03, '#c9d6e8', '#2a2a28', .08)
+  const cup = new T.Mesh(new T.CylinderGeometry(.045, .036, .09, 18, 1, true), plastic('#f0c53d', .35))
+  cup.material.side = T.DoubleSide
+  cup.position.set(x - .01, top + .045, .12)
+  room.add(cup)
+  const tub = new T.Mesh(new T.CylinderGeometry(.06, .058, .07, 20), plastic('#2d5fa6', .4))
+  tub.position.set(x + .02, top + .035, -.62)
+  room.add(tub)
+  for (const [i, z] of [-.95, -.1, .88].entries()) {
+    const low = .606
+    if (i === 0) { const tin = new T.Mesh(new T.CylinderGeometry(.05, .05, .06, 18), plastic('#a8392c', .5)); tin.position.set(x + .01, low + .03, z); room.add(tin) }
+    if (i === 1) { const bowl = new T.Mesh(new T.SphereGeometry(.09, 16, 10, 0, 6.3, 0, 1.45), plastic('#7fa7a0', .4)); bowl.material.side = T.DoubleSide; bowl.scale.y = .55; bowl.position.set(x, low + .04, z); room.add(bowl) }
+    if (i === 2) for (let k = 0; k < 5; k++) { const rag = box(room, [x + (r() - .5) * .04, low + .006 + k * .012, z], [.22 + r() * .03, .01, .17 + r() * .03], ['#c9c2b0', '#b4bcc4', '#d4cdb8'][k % 3]); rag.rotation.y = (r() - .5) * .5 }
+  }
+  // A window air conditioner with a drip pipe, a conduit along the ceiling, and striped towels on a rail.
+  const wallZ = -layout.width / 2 + .004
+  const grille = canvasMap(256, 128, c => {
+    c.fillStyle = '#9b9684'
+    c.fillRect(0, 0, 256, 128)
+    c.fillStyle = '#2b2a27'
+    c.fillRect(18, 18, 220, 70)
+    c.fillStyle = '#4a4943'
+    for (let y = 22; y < 86; y += 6) c.fillRect(22, y, 212, 2)
+    c.fillStyle = '#8f8a78'
+    c.fillRect(18, 98, 220, 16)
+    c.fillStyle = '#00000030'
+    for (let i = 0; i < 40; i++) c.fillRect(Math.random() * 0 + (i * 53) % 250, 90 + (i * 29) % 36, 8, 2)
+  })
+  const unit = new T.Mesh(new T.BoxGeometry(.62, .4, .46), plastic('#8f8a76', .85))
+  unit.position.set(-.9, 2.12, wallZ + .23)
+  room.add(unit)
+  const face = new T.Mesh(new T.PlaneGeometry(.6, .3), new T.MeshStandardMaterial({ map: grille, roughness: .6 }))
+  face.position.set(-.9, 2.12, wallZ + .462)
+  face.rotation.y = Math.PI
+  room.add(face)
+  rod(room, [-.62, 1.93, wallZ + .02], [-.62, .07, wallZ + .02], .012, '#c9c6b8', 8)
+  rod(room, [-.62, .07, wallZ + .02], [-.62, .06, wallZ + .1], .012, '#c9c6b8', 8)
+  rod(room, [-depthX(), 2.58, -1.52], [-.4, 2.58, -1.52], .013, '#8e9288', 8)
+  for (const cx of [-1.8, -1.25, -.7, -.45]) box(room, [cx, 2.575, -1.52], [.04, .03, .036], '#6c6e66')
+  const stripe = canvasMap(64, 128, c => {
+    c.fillStyle = '#c9c3b0'
+    c.fillRect(0, 0, 64, 128)
+    c.fillStyle = '#4e6fa6'
+    for (const y of [12, 22, 104, 114]) c.fillRect(0, y, 64, 5)
+    c.fillStyle = '#00000014'
+    for (let i = 0; i < 20; i++) c.fillRect(0, i * 6.4, 64, 1)
+  })
+  rod(room, [-1.95, 1.55, wallZ + .07], [-1.15, 1.55, wallZ + .07], .008, '#9a9a92', 8)
+  for (const [i, tx] of [-1.8, -1.55, -1.3].entries()) {
+    const hang = new T.Mesh(new T.PlaneGeometry(.2, .42 - i * .03, 6, 8), new T.MeshStandardMaterial({ map: stripe, roughness: 1, side: T.DoubleSide }))
+    const q = hang.geometry.attributes.position
+    for (let k = 0; k < q.count; k++) q.setZ(k, Math.sin(q.getX(k) * 40 + i) * .006 + (.21 - q.getY(k)) * .02)
+    hang.geometry.computeVertexNormals()
+    hang.position.set(tx, 1.55 - (.42 - i * .03) / 2 + .015, wallZ + .08)
+    hang.rotation.y = (i - 1) * .08
+    room.add(hang)
+  }
   // A bucket leaning in the back corner and a cord looped along the wall to a socket.
   const bucket = new T.Mesh(new T.CylinderGeometry(.16, .12, .27, 24, 1, true), plastic('#3f6b4c', .45))
   bucket.material.side = T.DoubleSide

@@ -16,7 +16,7 @@ import { mess } from './mess'
 export function hairdresser(advance=0) {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = wallFinish('paint', 41, '#dcc48e', .34),
+  const wall = wallFinish('paint', 41, '#b3a470', .34),
     tile = tiles(depth + advance, .91),
     steel = aged('#78634a')
   const span = width + 0.44
