@@ -21,6 +21,16 @@ const props = {
 }
 
 export const entries: Record<string, Entry> = {
+  'pulse-bag': {
+    async build(original) {
+      const { pulseBag } = original ? await baseline('components/props/pulse-bag/index.ts') : await import('../../../components/props/pulse-bag')
+      const g = new T.Group()
+      const bag = pulseBag(new T.MeshBasicMaterial({ color: '#c8b070' }), ['#89953f', '#798332', '#acaa52', '#767527'])
+      for (const i of [0, 1, 2]) { const s = new T.Group(); bag(s, 0, 0); s.position.set(.35 + i * .3, 0, 0); s.rotation.y = Math.PI / 2; g.add(s) }
+      return g
+    },
+    views: { walk: { eye: [.6, .35, 1.0], at: [.6, .1, 0] }, close: { eye: [.35, .2, .45], at: [.35, .1, 0] }, top: { eye: [.6, .8, .4], at: [.6, .1, 0] }, angle: { eye: [1.0, .3, .7], at: [.5, .1, 0] } },
+  },
   'flour-bag': {
     async build(original) {
       const { flourStack } = original ? await baseline('components/props/flour-bag/index.ts') : await import('../../../components/props/flour-bag')

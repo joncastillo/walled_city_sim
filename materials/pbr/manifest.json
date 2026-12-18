@@ -93,6 +93,14 @@
       },
       "estimated": "red-brown paint tint over the grey scan",
       "status": "implemented, not framed in game"
+    },
+    "pulse-bag": {
+      "object": "components/props/pulse-bag",
+      "maps": "textures/prop-pulse-bag-*, prop-pulse-film-*",
+      "scan": null,
+      "estimated": "bean domes in the height map (overlap by max), hilum marks, film wrinkles; palette tints the neutral bean tones",
+      "tool": "tools/materials/pulse_bag.py",
+      "status": "review page checked; not framed in game"
     }
   }
 }

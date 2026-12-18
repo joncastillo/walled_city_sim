@@ -1,34 +1,17 @@
 import * as T from 'three'
-import { canvasMap } from '../../../materials/canvas-map'
-import { box, random } from '../../../engine/objects'
+import { pbrFinish } from '../../../materials/pbr/maps'
+import { box } from '../../../engine/objects'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 // Shelf origin in metres, front towards -X. Preview with ?start=stock.
 export function pulseBag(label:T.Material, colors:string[]) {
-  const r=random(981)
-  const beans=canvasMap(512,768,c=>{
-    c.fillStyle='#30331a'
-    c.fillRect(0,0,512,768)
-    for(let j=-1;j<62;j++)for(let i=-1;i<35;i++){
-      c.save()
-      c.translate(i*15+7*(j%2)+4*r(),j*13+4*r())
-      c.rotate(r()*Math.PI)
-      c.beginPath()
-      c.ellipse(0,0,8.8,6.7,0,0,Math.PI*2)
-      const tone=c.createRadialGradient(-2,-2,1,0,0,8)
-      tone.addColorStop(0,colors[Math.floor(r()*colors.length)])
-      tone.addColorStop(1,'#34391a')
-      c.fillStyle=tone
-      c.fill()
-      if(r()<.38){
-        c.fillStyle='#efe7ad'
-        c.fillRect(-3,2,6,1.6)
-      }
-      c.restore()
-    }
-  })
-  const filling=new T.MeshLambertMaterial({map:beans})
-  const film=new T.MeshPhongMaterial({color:'#f4f4d7',opacity:.13,transparent:true,
-    depthWrite:false,shininess:72,specular:'#ffffff',side:T.DoubleSide})
+  // Beans are baked by tools/materials/pulse_bag.py. The palette tints the neutral bean tones.
+  const tint=new T.Color(0,0,0)
+  for(const c of colors) tint.add(new T.Color(c))
+  tint.multiplyScalar(.8/colors.length)
+  const filling=pbrFinish(maps,'prop-pulse-bag',{color:tint,key:colors.join(),envMapIntensity:.3})
+  const film=pbrFinish(maps,'prop-pulse-film',{color:'#f4f4d7',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,envMapIntensity:.6})
   return (group:T.Group,y:number,z:number)=>{
     const g=new T.Group()
     g.position.set(-.086,y,z)
