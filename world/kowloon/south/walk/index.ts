@@ -8,6 +8,7 @@ import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
 import { passage, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
 import { charSiu } from './char-siu'
+import { stallSurfaces } from './indirect'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -91,7 +92,10 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
   sundries(g, scene, tile, insideFloor)
-  charSiu(g, scene)
+  const stall = new T.Group()
+  charSiu(stall, scene)
+  stallSurfaces(stall)
+  g.add(stall)
   dressing(g, iron)
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {

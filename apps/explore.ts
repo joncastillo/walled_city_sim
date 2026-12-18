@@ -41,6 +41,7 @@ import { canvasMap } from '../materials/surfaces'
 
 import { barberPole } from '../world/kowloon/studies/hairdresser/pole'
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
+import { loadStallLight } from '../world/kowloon/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 
@@ -57,7 +58,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(true), loadVermin()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
   await loadCrowd()
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)

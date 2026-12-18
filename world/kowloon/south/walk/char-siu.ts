@@ -10,7 +10,7 @@ import { porkShop, street } from './plan'
 import { roastKitchen } from './char-siu-back'
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.
-export function charSiu(g: T.Group, scene: T.Scene) {
+export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const maps = import.meta.glob<string>('../../../../components/props/pork/textures/*.webp', { eager: true, query: '?url', import: 'default' })
   const { x, west, east } = porkShop, face = street.south, deep = 3.5, back = face + 3.8 + deep, r = random(77)
   const floor = pbrFinish(maps, 'prop-butcher-floor', { envMapIntensity: .9 }), wall = painted('oldhall', '#3b3a33', 2), dark = '#2c2925', iron = aged('#4e4b42'), steel = aged('#9a9d96')
@@ -86,5 +86,5 @@ export function charSiu(g: T.Group, scene: T.Scene) {
   box(g, [x, 2.42, face + 1.9], [1.24, .06, .11], iron)
   box(g, [x, 2.38, face + 1.9], [1.2, .025, .08], glow('#e8f4e2', .8))
   light(scene, [x, 2.05, face + 1.9], '#ffb98a', 1.3, 3.4)
-  roastKitchen(g, scene, x, face, back)
+  roastKitchen(g, scene, x, face, back, staff)
 }

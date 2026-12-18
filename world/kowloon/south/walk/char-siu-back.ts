@@ -5,7 +5,7 @@ import { aged } from '../../../../materials/oxidation'
 import { hire } from '../../../../components/characters/laborer'
 
 // The deep end of Kam Kee: a brick range with big pots, roast pork on a rail, a steel prep table and two workers.
-export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number) {
+export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number, staff = true) {
   const brick = '#5b4a3e', soot = aged('#2e2b27'), steel = aged('#9a9d96')
   const range = back - .8
   box(g, [x - .45, .45, range], [1.9, .9, .9], brick)
@@ -62,6 +62,7 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   }
   rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)
   // Two workers. One chops at the block by the door, one trims at the table.
+  if (!staff) return
   hire(g, 'clerk', 'butcher', { vest: 'shorts', top: '#d9d4c4', bottom: '#2a2c30' }, [x + .5, face + 1.45], -Math.PI / 2)
   hire(g, 'porter', 'butcher', { vest: 'trousers', top: '#b9bdb7', bottom: '#33302b' }, [x + .13, table[1]], Math.PI / 2)
 }
