@@ -35,7 +35,7 @@ vec3 film(vec3 color) {
   vec3 x2 = x*x, x4 = x2*x2;
   x = 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + .4298*x2 + .1191*x - .00232;
   float grey = dot(x, vec3(.2126,.7152,.0722));
-  x = mix(vec3(grey), x, 1.08);
+  x = mix(vec3(grey), x, .92);
   return pow(max(outset * x, 0.), vec3(2.2));
 }
 
