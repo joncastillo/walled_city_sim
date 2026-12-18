@@ -1,0 +1,36 @@
+{
+  "with": "pole",
+  "description": "Barber pole",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "playful",
+      "by": "mei",
+      "en": "I try to follow one red stripe all the way up. I always lose it.",
+      "yue": "\u6211\u6b21\u6b21\u90fd\u60f3\u7747\u4f4f\u689d\u7d05\u7d0b\u8f49\u5230\u4e0a\u9802\uff0c\u6b21\u6b21\u90fd\u8ddf\u7529\u3002",
+      "tl": "Sinusundan ko ng tingin yung isang pulang guhit. Lagi ko siyang nawawala sa kalagitnaan."
+    },
+    {
+      "expression": "curious",
+      "by": "mei",
+      "en": "Does it ever get to the top?",
+      "yue": "\u4f62\u6703\u5514\u6703\u8f49\u5230\u4e0a\u9802\u35ce\uff1f",
+      "tl": "Umaabot kaya sa tuktok 'yan?"
+    },
+    {
+      "expression": "amused",
+      "by": "mei",
+      "en": "I blinked. Lost it again.",
+      "yue": "\u7728\u5497\u5413\u773c\uff0c\u53c8\u8ddf\u7529\u5497\u3002",
+      "tl": "Pumikit lang ako. Nawala na naman."
+    }
+  ]
+}

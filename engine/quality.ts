@@ -1,0 +1,85 @@
+declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', string>>>
+export type Tier = 'low' | 'mid' | 'high'
+export let tier:Tier = 'mid'
+const order:Tier[] = ['low','mid','high']
+const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
+const valid = (value:string | null):value is Tier => order.includes(value as Tier)
+
+export function textureURL(key:string, original:string) {
+  const file = tier === 'high' ? undefined : __TEXTURE_TIERS__[key]?.[tier]
+  return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
+}
+
+export function detect(gl:WebGL2RenderingContext):Tier {
+  const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
+  const threads = navigator.hardwareConcurrency
+  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+  if (matchMedia('(pointer:coarse)').matches || max <= 4096 ||
+      (memory && memory <= 4) || (threads && threads <= 4)) return 'low'
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
+  if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'
+  // Browsers do not expose free VRAM. Reserve high for a known capable GPU.
+  if (threads >= 8 && max >= 16384 && /GeForce RTX|Radeon RX [6-9]\d{3}|Apple M[2-9] (Pro|Max|Ultra)/i.test(gpu)) return 'high'
+  return 'mid'
+}
+
+function read(key:string) {
+  try { return sessionStorage.getItem(key) } catch { return null }
+}
+function save(key:string, value?:string) {
+  try {
+    if (value) sessionStorage.setItem(key,value)
+    else sessionStorage.removeItem(key)
+  } catch { /* Storage can be blocked. */ }
+}
+
+export function configureTextures(gl: WebGL2RenderingContext) {
+  const select = document.querySelector<HTMLSelectElement>('#textures')!
+  const url = new URL(location.href)
+  let preference = url.searchParams.get('textures')
+  if (!preference) {
+    try { preference = localStorage.getItem('textures') } catch { /* Use Auto. */ }
+  }
+  const auto = detect(gl)
+  const interrupted = read('loading-textures')
+  const cap = read('texture-limit')
+  const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
+  const requested = valid(preference) ? preference : auto
+  tier = order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  if (valid(interrupted)) save('texture-limit',limit)
+  select.value = valid(preference) && requested === tier ? preference : 'auto'
+  select.options[0].textContent = 'Auto textures (' + (select.value === 'auto' ? tier : auto) + ')'
+  select.dataset.active = tier
+  select.onchange = () => {
+    if (!confirm('Changing textures restarts the game. Restart now?')) {
+      select.value = valid(preference) && requested === tier ? preference : 'auto'
+      return
+    }
+    save('texture-limit')
+    save('loading-textures')
+    try {
+      localStorage.setItem('textures',select.value)
+      url.searchParams.delete('textures')
+    } catch { url.searchParams.set('textures',select.value) }
+    location.assign(url.href)
+  }
+  // A renderer process can die without firing a context-loss event.
+  save('loading-textures',tier)
+  const ready = () => save('loading-textures')
+  window.addEventListener('pagehide',ready)
+  gl.canvas.addEventListener('webglcontextlost',()=>{
+    ready()
+    const retry = lower(tier)
+    save('texture-limit',retry)
+    const status = document.querySelector<HTMLElement>('#startup')!
+    status.hidden = false
+    status.textContent = 'Graphics interrupted. '
+    const link = document.createElement('a')
+    link.href = location.href
+    link.textContent = 'Restart with ' + retry + ' textures'
+    link.style.color = '#ffcf93'
+    status.append(link)
+  })
+  return ready
+}

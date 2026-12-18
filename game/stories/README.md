@@ -11,8 +11,8 @@ Use knocks/ as a worked example.
   the rules without a browser. Add a wrong answer and an out-of-order case.
 - index.ts maps scene objects to events and plays cues. Keep input here.
   Pick returns an action for a click. Hover must never advance a mission.
-- lines.json and voices/ contain English and Cantonese thoughts. Register
-  unique IDs. Use lowercase letters and name clips id-0-en.mp3 and id-0-yue.mp3.
+- lines.json and voices/ contain English, Cantonese and Tagalog thoughts. Register
+  unique IDs. Use lowercase letters and name clips id-0-en.mp3, id-0-yue.mp3 and id-0-tl.mp3.
 - A chapter reports busy only while it owns input, and complete when supper
   can begin. The errand owns the groceries, dinner and final objective.
 

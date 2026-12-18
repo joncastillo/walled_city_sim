@@ -1,0 +1,36 @@
+{
+  "with": "laundry",
+  "description": "Family laundry",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "fond",
+      "by": "mei",
+      "en": "I know our washing from down below. Mum always pairs the socks.",
+      "yue": "\u6211\u55ba\u6a13\u4e0b\u90fd\u8a8d\u5f97\u6211\u54cb\u5572\u886b\u3002\u5abd\u54aa\u667e\u896a\u4e00\u5b9a\u4e00\u5c0d\u5c0d\u5481\u667e\u3002",
+      "tl": "Kahit mula sa baba, kilala ko ang sampay namin. Laging magkaparis ang pagsampay ni Nanay sa mga medyas."
+    },
+    {
+      "expression": "concerned",
+      "by": "mei",
+      "en": "I hope Mum took the sheets in.",
+      "yue": "\u5e0c\u671b\u5abd\u54aa\u6536\u5497\u5572\u5e8a\u55ae\u5566\u3002",
+      "tl": "Sana naipasok na ni Nanay ang mga kumot."
+    },
+    {
+      "expression": "amused",
+      "by": "mei",
+      "en": "Once my vest landed on a neighbour's dinner.",
+      "yue": "\u6709\u6b21\u6211\u4ef6\u5e95\u886b\u8dcc\u5497\u843d\u9694\u7c6c\u789f\u9938\u5ea6\u3002",
+      "tl": "Minsan nalaglag ang sando ko sa ulam ng kapitbahay."
+    }
+  ]
+}

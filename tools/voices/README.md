@@ -4,6 +4,8 @@ record.py gives each character in cast.json an invented voice with [VoxCPM2](htt
 
 fish.py now records the lines instead, on [Fish Audio](https://fish.audio)'s free API model with these library voices. It needs APIKEY_FISH_AUDIO and sends the line text to Fish. Run record.py afterwards to time the mouths.
 
+Give every line a plain expression such as "terrified whisper" in its expression field. fish.py adds the [Fish expression tag](https://docs.fish.audio/developer-guide/core-features/emotions) to every language only at synthesis. Keep tags out of subtitles and reference transcripts. Use a separate work folder per story. Changing the expression or words invalidates the cached take. Review the MP3s before copying them into voices and running record.py.
+
 | Character | Voice ID |
 | --- | --- |
 | Mei | 83c19893c4974594839bd2d101b1fd66 |

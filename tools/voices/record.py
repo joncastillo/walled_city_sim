@@ -8,6 +8,7 @@ import subprocess
 import sys
 from difflib import SequenceMatcher
 from pathlib import Path
+from scripts_for_voice import load_scenes
 
 import cmudict
 import numpy as np
@@ -23,7 +24,7 @@ story, work = Path(sys.argv[1]), Path(sys.argv[2])
 out = story / 'voices'
 out.mkdir(exist_ok=True)
 work.mkdir(parents=True, exist_ok=True)
-scenes = json.loads((story / 'lines.json').read_text())
+scenes = load_scenes(story)
 voices = json.loads((Path(__file__).parent / 'cast.json').read_text())
 VOWEL = {'aa', 'e', 'i', 'o', 'u'}
 STRENGTH = dict(aa=.85, e=.8, i=.75, o=.9, u=.9, pp=1, ff=.9, dd=.6, kk=.5, ch=.8, ss=.7, nn=.55)
@@ -47,6 +48,14 @@ def cantonese(text):
         shapes += [{'i': 'i', 'u': 'u', 'm': 'pp', 'p': 'pp', 'n': 'nn', 't': 'dd', 'ng': None, 'k': None}.get(end)]
         units.append((letter, [s for s in shapes if s]))
     return units
+
+
+def tagalog(text):
+    groups = {'aa':'a', 'e':'e', 'i':'iy', 'o':'o', 'u':'uw', 'pp':'bmp', 'kk':'gkq',
+              'dd':'dtr', 'nn':'ln', 'ss':'sz', 'ff':'fv', 'ch':'cj'}
+    shapes = {c:shape for shape, letters in groups.items() for c in letters}
+    return [(word, [shapes[c] for c in word.lower() if c in shapes])
+            for word in re.findall(r"[A-Za-z']+", text)]
 
 
 def english(text):
@@ -92,12 +101,12 @@ def time_lips(path, text, tongue):
     tokens = get_tokenizer(True, num_languages=ears.num_languages, language=tongue, task='transcribe')
     mel = whisper.log_mel_spectrogram(whisper.pad_or_trim(sound), ears.dims.n_mels).to(ears.device)
     spans = []
-    for word in find_alignment(ears, tokens, tokens.encode((' ' if tongue == 'en' else '') + text), mel, int(seconds * 100)):
+    for word in find_alignment(ears, tokens, tokens.encode((' ' if tongue != 'yue' else '') + text), mel, int(seconds * 100)):
         letters = re.sub(r"[^\w']", '', word.word)
         for i in range(len(letters) if tongue == 'yue' else bool(letters)):
             size = (word.end - word.start) / (len(letters) if tongue == 'yue' else 1)
             spans.append((word.start + i * size, word.start + (i + 1) * size))
-    units = cantonese(text) if tongue == 'yue' else english(text)
+    units = {'yue': cantonese, 'en': english, 'tl': tagalog}[tongue](text)
     if len(spans) != len(units):
         print('  counts differ', len(spans), len(units))
     level = np.sqrt(np.convolve(sound ** 2, np.ones(800) / 800, mode='same'))
@@ -118,7 +127,7 @@ def time_lips(path, text, tongue):
 
 
 def sounds(text, tongue):
-    if tongue == 'en':
+    if tongue != 'yue':
         return re.sub(r'[^a-z ]', '', text.lower())
     return ' '.join(re.sub(r'\d', '', sound) for _, sound in get_jyutping_list(text) if sound)
 
@@ -126,12 +135,16 @@ def sounds(text, tongue):
 timing = {}
 for scene in scenes:
     for i, line in enumerate(scene['lines']):
-        for tongue in ('yue', 'en'):
+        for tongue in ('yue', 'en', 'tl'):
+            if tongue not in line:
+                continue
             key = f"{scene['with']}-{i}-{tongue}"
             path = out / (key + '.mp3')
             if path.exists():
                 timing[key], heard = time_lips(path, line[tongue], tongue)
             else:
+                if tongue == 'tl':
+                    raise SystemExit('Generate the Tagalog take with fish.py first: ' + key)
                 # Keep the take whose transcript sounds closest to the line.
                 best = -1
                 for take in range(6):

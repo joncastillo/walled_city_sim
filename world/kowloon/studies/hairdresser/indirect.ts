@@ -2,6 +2,7 @@ import { scan } from '../../../../materials/scans'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import url from './salon.hdr?url'
+import { textureURL } from '../../../../engine/quality'
 import surfaceUrl from './surface-light.webp?url'
 import info from './surface-light.json'
 import { applySurfaceBake, cloneFinish } from '../../../../engine/lighting/surface-bake'
@@ -11,7 +12,7 @@ let surfaces: T.Texture | undefined
 
 export async function loadSurfaceLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
-  surfaces = await new T.TextureLoader().loadAsync(surfaceUrl)
+  surfaces = await new T.TextureLoader().loadAsync(textureURL('surface-light.webp',surfaceUrl))
   surfaces.colorSpace = T.SRGBColorSpace
   surfaces.generateMipmaps = false
   surfaces.minFilter = T.LinearFilter

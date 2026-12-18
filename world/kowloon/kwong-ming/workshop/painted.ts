@@ -1,9 +1,10 @@
+import { tier as textureTier } from '../../../../engine/quality'
 import * as T from 'three'
 import { enamel } from '../../../../components/signs/enamel'
 import { random } from '../../../../engine/objects'
 
 export function painted(text:string,w:number,h:number,bg:string,fg:string,subtitle='') {
-  const scale = matchMedia('(pointer:coarse)').matches ? 1 : 2
+  const scale = textureTier !== 'high' ? 1 : 2
   const face = enamel(text,w,h,bg,fg,0,subtitle,scale)
   const map = face.material.map!
   const canvas = map.image as HTMLCanvasElement

@@ -1,0 +1,36 @@
+{
+  "with": "fan",
+  "description": "Desk fan",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "playful",
+      "by": "mei",
+      "en": "I used to sing into the fan to make my voice wobble.",
+      "yue": "\u6211\u4ee5\u524d\u6210\u65e5\u5c0d\u4f4f\u98a8\u6247\u5531\u6b4c\uff0c\u628a\u8072\u9707\u5413\u9707\u5413\u3002",
+      "tl": "Dati, kumakanta ako sa harap ng bentilador para manginig ang boses ko."
+    },
+    {
+      "expression": "playful",
+      "by": "mei",
+      "en": "I like the sound it makes as it slows down.",
+      "yue": "\u6211\u937e\u610f\u807d\u4f62\u8d8a\u8f49\u8d8a\u6162\u55f0\u628a\u8072\u3002",
+      "tl": "Gusto ko yung tunog pag bumabagal na."
+    },
+    {
+      "expression": "fondly",
+      "by": "mei",
+      "en": "My brother used to pretend he was a robot.",
+      "yue": "\u963f\u54e5\u4ee5\u524d\u6210\u65e5\u626e\u6a5f\u68b0\u4eba\u3002",
+      "tl": "Kunwari robot si Kuya dati."
+    }
+  ]
+}

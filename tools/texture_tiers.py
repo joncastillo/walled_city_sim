@@ -1,0 +1,98 @@
+"""Create content-addressed game texture variants. Sources are never overwritten."""
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+import struct
+from PIL import Image, __version__
+
+root = Path(__file__).resolve().parents[1]
+cache = root / '.local' / 'texture-tiers'
+cache.mkdir(parents=True, exist_ok=True)
+recipe = Path(__file__).read_bytes() + __version__.encode()
+patterns = [
+    'materials/painted/*.webp', 'materials/street/*.webp', 'materials/facades/*.webp',
+    'components/vehicles/*/paint/*.webp', 'public/surfaces/**/*.jpg',
+    'world/kowloon/studies/hairdresser/surface-light.webp',
+    'components/characters/people/people.glb', 'components/characters/people/mum.glb',
+    'components/characters/people/crowd.glb',
+]
+
+
+def resize(raw, limit):
+    with Image.open(BytesIO(raw)) as image:
+        if max(image.size) <= limit:
+            return raw
+        fmt = image.format
+        image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+        out = BytesIO()
+        image.save(out, format=fmt, quality=88, method=3, subsampling=0)
+        return out.getvalue()
+
+
+def model(raw, limit):
+    magic, version, size, length, kind = struct.unpack_from('<4sIIII', raw)
+    assert magic == b'glTF' and version == 2 and size == len(raw) and kind == 0x4e4f534a
+    doc = json.loads(raw[20:20+length])
+    data = memoryview(raw)[28+length:]
+    assert len(doc['buffers']) == 1 and 'uri' not in doc['buffers'][0]
+    images = {im['bufferView'] for im in doc['images']}
+    # Keep all geometry, skins and animations byte-identical. Only offsets change.
+    result = bytearray()
+    end = 0
+    for i, view in enumerate(doc['bufferViews']):
+        offset = view.get('byteOffset', 0)
+        assert offset >= end and view['buffer'] == 0
+        end = offset + view['byteLength']
+        chunk = data[offset:end]
+        if i in images:
+            chunk = resize(bytes(chunk), limit)
+        result.extend(bytes(-len(result) % 4))
+        view.update(byteOffset=len(result), byteLength=len(chunk))
+        result.extend(chunk)
+    doc['buffers'][0]['byteLength'] = len(result)
+    result.extend(bytes(-len(result) % 4))
+    header = json.dumps(doc, separators=(',', ':')).encode()
+    header += b' ' * (-len(header) % 4)
+    return (struct.pack('<4sIIII', magic, version, 28+len(header)+len(result), len(header), kind)
+            + header + struct.pack('<I4s', len(result), b'BIN\0') + result)
+
+
+def generate():
+    files = {}
+    for pattern in patterns:
+        for path in sorted(root.glob(pattern)):
+            if path.stem.endswith('-phone') or '4k' in path.parts:
+                continue
+            key = (path.relative_to(root/'public').as_posix() if path.suffix == '.jpg' else path.name)
+            if key in files:
+                raise ValueError('Duplicate texture key ' + key)
+            raw = path.read_bytes()
+            variants = {}
+            for tier, limit in [('mid', 1024), ('low', 512)]:
+                # Start low with the existing simplified character geometry.
+                if key == 'people.glb' and tier == 'low':
+                    raw = path.with_name('people-phone.glb').read_bytes()
+                if path.parent.name == 'painted':
+                    limit = limit * 3 // 4
+                digest = sha256(recipe + str(limit).encode() + raw).hexdigest()[:20]
+                if path.suffix != '.glb':
+                    with Image.open(BytesIO(raw)) as image:
+                        if max(image.size) <= limit:
+                            continue
+                target = cache / f'{tier}-{digest}{path.suffix}'
+                if not target.exists():
+                    result = model(raw, limit) if path.suffix == '.glb' else resize(raw, limit)
+                    with NamedTemporaryFile(dir=cache, delete=False) as tmp:
+                        tmp.write(result)
+                    Path(tmp.name).replace(target)
+                if path.suffix == '.glb' and target.stat().st_size == len(raw) and target.read_bytes() == raw:
+                    continue
+                variants[tier] = target.name
+            files[key] = variants
+    return files
+
+
+if __name__ == '__main__':
+    print(json.dumps(generate(), sort_keys=True))

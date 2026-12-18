@@ -1,7 +1,7 @@
 """Record the story lines with Fish Audio's free model, keeping each character's invented voice
 by sending one of their earlier recordings as the reference. Needs APIKEY_FISH_AUDIO and ffmpeg.
 Run: python fish.py <story folder> <work folder>, then record.py to time the mouths again."""
-import json
+import hashlib
 import os
 import struct
 import subprocess
@@ -10,10 +10,11 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from scripts_for_voice import load_scenes
 
 story, work = Path(sys.argv[1]), Path(sys.argv[2])
 work.mkdir(parents=True, exist_ok=True)
-scenes = json.loads((story / 'lines.json').read_text(encoding='utf-8'))
+scenes = load_scenes(story)
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 # Library voices picked by hand. Other characters keep their own invented voice by reference.
 PICKED = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b8c4cc3af02a92c7d',
@@ -55,27 +56,42 @@ def speak(text, voice):
 
 
 lines = [(f"{scene['with']}-{i}", line) for scene in scenes for i, line in enumerate(scene['lines'])]
+for key, line in lines:
+    cue = line.get('expression', '')
+    if not cue.strip() or any(c in cue for c in '[]<>\r\n'):
+        raise SystemExit(f'{key}: provide a plain expression in the voice script')
+
 # The reference is each character's longest earlier line in that language.
 longest = {}
 for key, line in lines:
-    for tongue in ('yue', 'en'):
+    for tongue in ('yue', 'en', 'tl'):
+        if tongue not in line:
+            continue
         who = (line['by'], tongue)
         if who not in longest or len(line[tongue]) > len(longest[who][1]):
             longest[who] = (story / 'voices' / f'{key}-{tongue}.mp3', line[tongue])
 only = sys.argv[3:]
 for key, line in lines:
-    for tongue in ('yue', 'en'):
+    for tongue in ('yue', 'en', 'tl'):
+        if tongue not in line:
+            continue
         name = f'{key}-{tongue}'
         out = work / (name + '.mp3')
-        if out.exists() or (only and name not in only):
+        prompt = f"[{line['expression']}] {line[tongue]}"
+        stamp = work / (name + '.prompt.sha256')
+        digest = hashlib.sha256(prompt.encode()).hexdigest()
+        if only and name not in only:
+            continue
+        if out.exists() and stamp.exists() and stamp.read_text() == digest:
             continue
         sample, words = longest[(line['by'], tongue)]
         voice = ({'reference_id': PICKED[line['by']]} if line['by'] in PICKED else
                  {'references': [{'audio': sample.read_bytes(), 'text': words}]})
-        sound, model = speak(line[tongue], voice)
+        sound, model = speak(prompt, voice)
         raw = work / (name + '.raw.mp3')
         raw.write_bytes(sound)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-af', 'loudnorm=I=-18:TP=-2', '-ac', '1',
                         '-ar', '44100', '-b:a', '80k', str(out)], check=True)
         raw.unlink()
+        stamp.write_text(digest)
         print('recorded', name, model, out.stat().st_size, flush=True)

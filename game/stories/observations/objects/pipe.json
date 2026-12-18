@@ -1,0 +1,36 @@
+{
+  "with": "pipe",
+  "description": "Water pipe",
+  "dialogue_first_seen": [
+    0,
+    1
+  ],
+  "dialogue_already_seen": [
+    1,
+    2,
+    0
+  ],
+  "lines": [
+    {
+      "expression": "hushed",
+      "by": "mei",
+      "en": "If I put my ear close, I can hear somebody doing the washing upstairs.",
+      "yue": "\u884c\u57cb\u5572\u807d\uff0c\u807d\u5230\u6a13\u4e0a\u6709\u4eba\u6d17\u886b\u3002",
+      "tl": "Pag inilapit ko ang tenga ko, dinig ko yung naglalaba sa itaas."
+    },
+    {
+      "expression": "curious",
+      "by": "mei",
+      "en": "That little knock travels down the pipe.",
+      "yue": "\u55f0\u4e0b\u7be4\u7be4\u8072\u9806\u4f4f\u689d\u5589\u843d\u569f\u3002",
+      "tl": "Bumaba sa tubo yung katok."
+    },
+    {
+      "expression": "thoughtful",
+      "by": "mei",
+      "en": "I wonder who else is listening.",
+      "yue": "\u5514\u77e5\u4ef2\u6709\u908a\u500b\u807d\u7dca\u5462\uff1f",
+      "tl": "Sino pa kaya ang nakikinig?"
+    }
+  ]
+}
