@@ -42,7 +42,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return glossy({ map, color: '#8f8884', shininess: 90, specular: '#4a4a4a' }, .012)
+  if (slot === 'Eyes') return glossy({ map, color: '#b9b0a8', shininess: 90, specular: '#4a4a4a' }, .012)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
