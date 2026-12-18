@@ -28,6 +28,7 @@ import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
+import { objectTap } from './object-tap'
 import { controls } from './controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
@@ -71,7 +72,6 @@ export async function explore(
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
-  const goal = story ? errand() : null
   const start = startAt(new URLSearchParams(location.search).get('start'))
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
@@ -94,6 +94,7 @@ export async function explore(
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
+  const goal = story ? errand(scene, camera, girl.model) : null
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
@@ -101,7 +102,9 @@ export async function explore(
   }, shopTalk.filter(s => s.with !== 'barber' || barber).map(s =>
     s.with === 'keeper' && goal ? { ...s, onComplete: goal.collectSauce } : s
   ))
+  objectTap(canvas, camera, ray => goal?.pick(ray) ?? talk.pick(ray))
   const scurry = vermin(scene, low)
+
   const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
@@ -142,7 +145,7 @@ export async function explore(
     }
     const { direction, yaw, pitch, running } = input(dt)
     if (direction.lengthSq() > .01) talk.stop()
-    talk.update(dt)
+    talk.update(dt, direction.lengthSq() > .01)
     const other = talk.facing(facing)
     if (other) {
       const delta = Math.atan2(pos.x - other.x, pos.z - other.z) - girl.model.rotation.y
@@ -169,7 +172,6 @@ export async function explore(
       route.textContent = hint
       route.hidden = !hint
     }
-    goal?.update(pos.x, pos.z, atHome(pos.x, pos.z, pos.y))
     updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
@@ -194,6 +196,7 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
-    talk.frame()
+    const speaking = talk.frame()
+    goal?.update(dt, atHome(pos.x, pos.z, pos.y), speaking)
   }
 }

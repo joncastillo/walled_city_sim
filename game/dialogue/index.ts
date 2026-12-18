@@ -24,6 +24,8 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   main.append(ask, caption)
 
   let near: Scene | null = null, scene: Scene | null = null
+  const greeted = new Set<Scene>()
+  let pause = 0
   let index = 0, left = 0
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
   const normalView = camera.fov
@@ -79,6 +81,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     if (!near || scene) return
     wake()
     scene = near
+    greeted.add(scene)
     index = 0
     cast[scene.with].attend?.(true)
     ask.hidden = true
@@ -99,13 +102,22 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   }
   return {
     stop,
+    pick(ray: T.Raycaster) {
+      if (near && !scene && ray.intersectObject(cast[near.with].model).length) return begin
+    },
     // The other person while talking, for the player to face.
     facing(at: T.Vector3) { return scene ? headOf(scene.with, at) : null },
-    update(dt: number) {
+    update(dt: number, walking: boolean) {
       if (scene && (left -= dt) <= 0) next()
       if (scene) return
       headOf(player, from)
+      const previous = near
       near = scenes.find(s => headOf(s.with, to).distanceTo(from) < 1.9) ?? null
+      pause = walking || near !== previous ? 0 : pause + dt
+      if (near && !greeted.has(near) && pause >= .35) {
+        begin()
+        return
+      }
       if (ask.hidden === !!near) ask.hidden = !near
       if (near && ask.textContent !== 'Talk to ' + near.name) ask.textContent = 'Talk to ' + near.name
     },

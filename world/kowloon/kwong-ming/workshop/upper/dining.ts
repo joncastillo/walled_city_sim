@@ -68,8 +68,10 @@ export function dining(g: T.Group, floor: number) {
   box(g,[right+.003,y-.022,cz],[.006,.027,front-back-.01],steel)
   for(const x of [cx-.193,cx+.193]) for(const z of [cz-.302,cz+.302]){
     bowl(g,x,y,z)
+    const rest = z > cz ? .1 * Math.sign(cx - x) : 0
+    const height = y + (rest ? .004 : .071)
     for(const d of [0,.013])
-      rod(g,[x+d,y+.071,z-.11],[x-.025+d,y+.071,z+.11],.0035,'#89362a')
+      rod(g,[x+rest+d,height,z-.11],[x+rest+d-.012,height,z+.11],.0035,'#89362a')
     const foot=cx+Math.sign(x-cx)*.153
     rod(g,[foot,floor+.39,z],[foot,floor+.425,z],.138,'#884531',20)
     for(const dx of [-.07,.07]) for(const dz of [-.08,.08])

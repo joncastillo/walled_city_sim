@@ -60,7 +60,7 @@ export function factory(parent: T.Group, scene: T.Scene) {
   const tray = new T.Group()
   tray.position.set(-.46, .415, .1)
   noodleTray(tray)
-  group.add(tray)
+  scene.add(tray)
   accounts(group)
   for (const [i, levels] of [8, 9, 7].entries()) {
     const bags = flourStack(levels, i + 2)

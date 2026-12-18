@@ -17,6 +17,7 @@ export const stockLabels = () => [
 export function noodleTray(g:T.Group) {
   const wood=new T.MeshStandardMaterial({...scan('wood_table_001'),roughness:.92})
   const tray=new T.Group()
+  tray.name='birthday-tray'
   tray.position.set(2.88,.91,-1.19)
   tray.rotation.y=.07
   g.add(tray)
@@ -34,6 +35,19 @@ export function noodleTray(g:T.Group) {
       path.push(new T.Vector3(radius*Math.cos(a)*1.15,.024+j*.00034+.005*Math.sin(a*2.2),radius*Math.sin(a)))
     }
     const nest=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),216,.0035,5),noodle)
+    nest.name='noodle-nest'
+    nest.userData.whole=i===1 || i===5
+    if(!nest.userData.whole){
+      const indices=nest.geometry.index!
+      const kept:number[]=[]
+      for(let j=0;j<indices.count;j+=3){
+        const p=nest.geometry.attributes.position
+        const k=indices.getX(j)
+        if(p.getX(k)<Math.abs(p.getZ(k))*1.6)
+          kept.push(k,indices.getX(j+1),indices.getX(j+2))
+      }
+      nest.geometry.setIndex(kept)
+    }
     nest.position.set((i%3-1)*.207,0,(i<3?-.098:.098)+.009*r())
     nest.rotation.y=r()*.8
     tray.add(nest)
