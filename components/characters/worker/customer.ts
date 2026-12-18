@@ -43,11 +43,15 @@ export function customer(){
   const at=chin.getWorldPosition(new T.Vector3())
   self.model.position.set(0,1.195-at.y,-.1-at.z)
   model.add(self.model)
-  return {model,update(t:number,dt:number){
+  const visitor = new T.Vector3()
+  return {model,update(t:number,dt:number,mei:T.Vector3){
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     neck.rotation.x=-.05+.03*Math.sin(t*.4)+.05*glance
-    neck.rotation.y=T.MathUtils.damp(neck.rotation.y,.34*glance,3,dt)
+    model.worldToLocal(visitor.copy(mei))
+    const turn = visitor.lengthSq() < 3.24 && visitor.z < .2
+      ? T.MathUtils.clamp(Math.atan2(-visitor.x,-visitor.z),-.58,.58) : .34*glance
+    neck.rotation.y=T.MathUtils.damp(neck.rotation.y,turn,3,dt)
     self.update(t,dt)
   }}
 }

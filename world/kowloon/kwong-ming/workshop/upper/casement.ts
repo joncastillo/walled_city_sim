@@ -4,6 +4,7 @@ import { hangingCloth } from '../../../../../components/household/clothesline'
 
 export function casements(scene:T.Scene,glass:T.Material,x:number,y:number,z:number,w:number,h:number) {
   const poles = new T.Group()
+  poles.position.z = z
   const leaves:T.Group[] = []
   const pitch = w/5
   for (const i of [-1,1]) {
@@ -23,7 +24,7 @@ export function casements(scene:T.Scene,glass:T.Material,x:number,y:number,z:num
     leaf.add(pane)
     leaves.push(leaf)
     const bamboo = new T.Group()
-    bamboo.position.set(center,y-h/2+.093,z)
+    bamboo.position.set(center,y-h/2+.093,0)
     bamboo.rotation.y = -Math.PI/2
     poles.add(bamboo)
     rod(bamboo,[-.23,0,0],[1.58,0,0],.019,'#ac8656')
@@ -36,9 +37,16 @@ export function casements(scene:T.Scene,glass:T.Material,x:number,y:number,z:num
   assembly.name='laundry-window'
   assembly.add(...leaves,poles)
   scene.add(assembly)
-  assembly.userData.open = (open:boolean)=>{
-    poles.visible=open
-    for (const leaf of leaves) leaf.rotation.y=open ? -1.42 : 0
+  let progress = 1
+  assembly.userData.slide = (open:boolean, dt:number)=>{
+    const next = T.MathUtils.clamp(progress + (open ? dt : -dt), 0, 1)
+    if (next === progress) return
+    progress = next
+    const extension = T.MathUtils.smoothstep(progress, .47, 1)
+    poles.visible = extension > 0
+    poles.position.z = z - .18 * (1 - extension)
+    poles.scale.z = Math.max(.001, extension)
+
+    for (const leaf of leaves) leaf.rotation.y = -1.42 * T.MathUtils.smoothstep(progress, 0, .47)
   }
-  assembly.userData.open(true)
 }

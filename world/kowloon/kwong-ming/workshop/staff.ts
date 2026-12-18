@@ -36,7 +36,7 @@ export function staff(scene:T.Scene,shade:T.Texture){
   function update(time:number,dt:number,pos:T.Vector3){
     if(client){
       client.model.visible=client.model.position.distanceToSquared(pos)<100
-      if(client.model.visible)client.update(time,dt)
+      if(client.model.visible)client.update(time,dt,pos)
     }
     for(const [i,person] of cast.entries()){
       person.model.visible=person.model.position.distanceToSquared(pos)<100

@@ -65,7 +65,6 @@ export async function explore(
   let open = true
   toggle.onclick=()=>{
     open=!open
-    shutters.userData.open(open)
     toggle.textContent=open?'Close window':'Hang washing'
   }
   const updateWeather = weather(scene, low)
@@ -102,10 +101,14 @@ export async function explore(
   }, shopTalk.filter(s => s.with !== 'barber' || barber).map(s =>
     s.with === 'keeper' && goal ? { ...s, onComplete: goal.collectSauce } : s
   ))
-  objectTap(canvas, camera, ray => goal?.pick(ray) ?? talk.pick(ray))
+  objectTap(canvas, camera, ray => {
+    if (!toggle.hidden && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
+      return () => toggle.click()
+    return goal?.pick(ray) ?? talk.pick(ray)
+  })
   const scurry = vermin(scene, low)
 
-  const play = roofPlay(scene, roof.y, shade)
+  const play = roofPlay(scene, roof.y, shade, pos)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
     new T.MeshBasicMaterial({
@@ -166,6 +169,7 @@ export async function explore(
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
     toggle.hidden = place!=='Laundry'
+    shutters.userData.slide(open, dt)
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)
     if (route.textContent !== hint) {
