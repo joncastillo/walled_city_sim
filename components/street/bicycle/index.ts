@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../engine/objects'
-import { bikePaint, bikeRubber, bikeSteel } from '../../../materials/shop-metal'
+import { bikePaint, bikeRubber, bikeSaddle, bikeSteel } from '../../../materials/shop-metal'
 
 
 export function bicycle(color: string, stepThrough: boolean) {
-  const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), frame = bikePaint(color)
+  const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), saddle = bikeSaddle(), frame = bikePaint(color)
   for (const x of [-.52, .52]) {
     for (const [radius, thickness, finish] of [[.321, .019, rubber], [.299, .009, steel]] as const) {
       const wheel = new T.Mesh(new T.TorusGeometry(radius, thickness, 6, 36), finish)
@@ -31,7 +31,8 @@ export function bicycle(color: string, stepThrough: boolean) {
   }
   box(g, [-.532, .726, 0], [.395, .022, .154], steel)
   rod(g, seat, [-.25, .91, 0], .015, steel)
-  box(g, [-.232, .918, 0], [.234, .05, .135], '#462f20')
+  box(g, [-.262, .918, 0], [.15, .05, .16], saddle)
+  box(g, [-.14, .912, 0], [.1, .04, .07], saddle)
   rod(g, stem, [.355, .986, 0], .017, steel)
   wire(g, [[.23, 1, -.25], [.35, .986, -.14], [.35, .986, .14], [.23, 1, .25]], .013, steel)
   for (const s of [-1, 1]) {

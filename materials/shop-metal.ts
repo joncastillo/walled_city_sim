@@ -43,4 +43,7 @@ export const bikeSteel = () => bikeMaterial('steel', () => {
   made.userData.grain = 1
   return made
 })
+// Worn saddle leather: dark brown, with a polished top where the rider sits.
+export const bikeSaddle = () => bikeMaterial('saddle', () =>
+  new T.MeshStandardMaterial({ color: '#2e2018', roughness: .82, metalness: 0, envMapIntensity: .15 }))
 export const bikeRubber = () => bikeMaterial('rubber', () => new T.MeshStandardMaterial({ color: '#1e1f1d', roughness: .88, metalness: 0, envMapIntensity: .15 }))
