@@ -28,10 +28,10 @@ const views = {
   walk: [2.19,.82,-.98,.08],
   close: [3.10,.88,0,.12],
   grazing: [2.24,.81,-1.12,.08],
-  group: [3.10,1.92,0,.05],
-  night: [3.10,1.92,0,.05],
-  mid: [3.10,1.92,0,.05],
-  low: [3.10,1.92,0,.05]
+  group: [2.19,.82,-.98,-.30],
+  night: [2.19,.82,-.98,-.30],
+  mid: [2.19,.82,-.98,-.30],
+  low: [2.19,.82,-.98,-.30]
 }
 const server = await createServer({
   server:{host:'127.0.0.1',port:0,hmr:false,watch:null},logLevel:'error',
