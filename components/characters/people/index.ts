@@ -71,6 +71,12 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
+    if (name === 'keeper' && part.material.name.startsWith('Eyes') && look instanceof T.MeshPhongMaterial) {
+      look.color.set('#fffaf4')
+      look.specular.set('#b6afaa')
+      look.shininess = 125
+      look.reflectivity = .09
+    }
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
     // Faces also get some, so a single lamp never leaves half of one black.
     if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
@@ -114,7 +120,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       wind.value = time
       for (const key in now) goal[key] = 0
       if (cues) mouthAt(cues, clock(), goal)
-      // Faces rest neutral.
+      // Bring the lips together gently at rest without fighting speech.
+      if (name === 'keeper' && !cues) goal.pp = .32 * (1 - smile)
       goal.smile = cues ? .05 : smile
       goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
       for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)

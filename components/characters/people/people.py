@@ -470,7 +470,7 @@ for name, who in PEOPLE.items():
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
         if painted.exists():
-            picture = project(head, picture, painted, name == 'mei', short_hair=name == 'keeper')
+            picture = project(head, picture, painted, name == 'mei', keeper=name == 'keeper')
     skin = cheek(picture)
     floor = body.points[:, 2].min()
     scale = who['height'] / (head.points[:, 2].max() - floor)
@@ -504,6 +504,7 @@ for name, who in PEOPLE.items():
         slot = slot_of(head, kind, t, who)
         if kind == 'head' and f[0] in tails:
             continue
+        # The short cut uses the painted scalp and grown strands alone.
         if slot == 'Hair' and name == 'keeper':
             continue
         if not who['body'] and head.points[f][:, 2].min() < collar:
