@@ -8,3 +8,9 @@
 
 - Keep each component's public API small. Document its units and how to preview it.
 - Use metres. Give each surface one owner and derive adjoining edges from the same plan coordinates. End paving and reflections at the same seam. Never stack faces to hide gaps.
+
+## Check geometry changes
+
+Run `npm run check:seams` with Chrome installed. The check samples exposed faces of axis-aligned boxes with at least one side of 0.5 m or more. It includes thin slab edges but can miss small overlaps.
+
+Inspect curves, rotated props and decals in motion. Walk through entrances and check that residents have room to work.

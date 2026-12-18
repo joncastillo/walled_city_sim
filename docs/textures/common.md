@@ -16,7 +16,11 @@ Use these examples to judge the whole scene.
 - [Koenji Station, Tokyo](https://github.com/norio/tokyo-platform) - compare scale, surface response, indirect light and detail that survives a moving camera. Inspect its [lighting implementation](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts).
 - [Sutro Baths, San Francisco](https://x.com/sharifshameem/status/2131470229683548483) and [reconstruction notes](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) - compare architectural proportions, historical evidence and coherent light across the room.
 
-## Run the queue
+## Choose a task
+
+The automated queue is paused. Pick the assigned item in [pending.md](pending.md) and follow the [object](objects.md), [face](faces.md) or [lighting](lighting.md) guide. Use [review.md](review.md) for blind reviews.
+
+## Coordinated passes (only when explicitly requested)
 
 1. Start five parallel agents. Give each a separate worktree and one independent row from [pending.md](pending.md). If fewer slots are available, work in waves. For a named task, stay with that target.
 2. One coordinator records the owner, attempt and files. Only the coordinator edits the ledgers. Take turns on shared files, GPU jobs, bakes and merges.
@@ -62,7 +66,7 @@ Name the source photo in the review log. Show the target beside each variant and
 
 Paint High first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
-Vite runs tools/texture_tiers.py to make [Mid and Low](../texture-quality.md) from each master. Restart after edits. Never repaint tiers separately. Players need neither Krea nor Blender.
+Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
 
 ## Run the judge
 

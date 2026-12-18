@@ -1,0 +1,21 @@
+# Texture quality
+
+Choose a tier in the game menu. The game saves your choice and restarts.
+For a test run, add `?textures=high`, `?textures=mid` or `?textures=low` to the URL.
+
+| Maximum long edge in pixels | High | Mid | Low |
+| --- | --- | --- | --- |
+| Standard maps | Original | 1024 | 512 |
+| Maps in `materials/painted/` | Original | 768 | 384 |
+| Face colour maps | Original | 2048 | 1024 |
+
+Smaller originals stay at their existing size. Low also loads the simplified cast.
+Touch controls and mobile rendering stay active on coarse-pointer devices even when you select High.
+
+## Automatic selection
+
+Auto picks Low for a coarse pointer, limited memory, few CPU threads, a small maximum texture size or software rendering. High requires a recognized GPU, at least eight threads and support for 16384-pixel textures. Other devices use Mid.
+
+After an interrupted startup or graphics context loss, the next load in that tab may use a lower tier. The menu shows the active fallback. Change the menu setting to retry.
+
+See [quality selection](../../engine/quality.ts) and [texture generation](../../tools/texture_tiers.py) for the exact rules.

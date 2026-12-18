@@ -52,3 +52,11 @@ In a private peeling paint trial, Krea at 0.25 kept the photographed
 pattern. At 0.50 it invented sharper edges. A colour-matched scan kept
 its own cracks. Check the source crop before spending time on a run.
 The first crop showed branches. No trial images ship with the game.
+
+## Add a progress view
+
+Map changed files to cameras in `tools/capture-plan.mjs`. For a new view,
+update `world/kowloon/starts.ts`, `tools/capture.mjs`, `tools/timeline.py`,
+`progress/report.js` and the allowlist in `tools/publish.mjs`.
+Describe the visible change in the commit subject. The timeline reads
+first-parent commit subjects.

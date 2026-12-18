@@ -18,7 +18,7 @@ Install Node 22, Python 3.11 or later and Pillow with WebP support. From the pro
     npm ci
     npm run dev
 
-Open the URL printed by Vite. For production, run `npm run build`. It checks [room lighting](engine/lighting/README.md), generates [texture tiers](docs/texture-quality.md) and writes dist/. A cold lighting check needs Chrome. Changed lightmaps also need Blender and NumPy.
+Open the URL printed by Vite. For production, run `npm run build`. It checks [room lighting](engine/lighting/README.md), generates [texture tiers](docs/textures/quality.md) and writes dist/. A cold lighting check needs Chrome. Changed lightmaps also need Blender and NumPy.
 
 ## Views
 

@@ -48,7 +48,7 @@ Keep the colour, OpenGL normal and roughness maps aligned. Use sRGB for
 colour only. Keep shadows and highlights out of the colour map. Check
 repeated materials in a 3 by 3 grid and from both walking directions.
 For a production candidate, make at least three distinct, stable variants
-and follow the [quality tiers](../docs/texture-quality.md).
+and follow the [quality tiers](../docs/textures/quality.md).
 
 ### Example: a shelf of soup or crab meat cans
 
