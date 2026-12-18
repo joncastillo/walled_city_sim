@@ -4,6 +4,9 @@ import { plasticChair } from '../../components/household/plastic-chair'
 import { plankShelf } from '../../components/retail/plank-shelf'
 import { good, loadGoods } from '../../components/retail/goods'
 import takes from './takes.json'
+import { bottlePass } from './bottle'
+import { faceTrack, spokenAt, voices } from './english'
+import { chairContacts } from './chair'
 
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
 const up = v(0,1,0)
@@ -56,6 +59,7 @@ function stage(canvas, frames) {
   scene.add(floor)
   const keeper=person('keeper',{top:'#6f8b80',bottom:'#4a4650'})
   const mei=person('mei')
+  const keeperFace=faceTrack(keeper), meiFace=faceTrack(mei)
   const {bones}=keeper
   const scale=bones.hips.position.y
   const at=(x,y,z)=>v(x,y,z).multiplyScalar(scale)
@@ -65,12 +69,14 @@ function stage(canvas, frames) {
   const shelf=plankShelf(1.1,[{y:.78*scale,kind:'tins',stack:1},{y:1.18*scale,kind:'boxes',stack:1},{y:1.69*scale,kind:'tins',stack:0}],.26,6)
   shelf.rotation.y=-Math.PI/2
   shelf.position.copy(at(1.85,0,-.53))
-  scene.add(shelf,plasticChair())
+  const chair=plasticChair()
+  scene.add(shelf,chair)
+  const settle=chairContacts(chair,keeper,scale)
   const onShelf=at(1.624,1.69,.205)
-  const bottle=good(scene,'soda',onShelf.toArray())
+  const bottle=good(scene,'sauce',onShelf.toArray())
   scene.traverse(o=>{if(o.isMesh && o!==floor){o.castShadow=true;o.receiveShadow=true}})
   const hold = at(.779,1.15,1.138)
-  const downInHand = v(0,-.1,0)
+  const pass=bottlePass(keeper,mei,bottle,onShelf,hold)
   function draw(frame){
     const points=frames[frame].map(([x,y,z])=>v(x,y,z).multiplyScalar(.001*scale))
     const hipX=direction(points,22,26)
@@ -93,32 +99,29 @@ function stage(canvas, frames) {
       const footX=toe.clone().cross(up).normalize()
       setWorld(bones['ankle'+side],basis(footX,footX.clone().cross(toe).normalize(),toe.negate()))
     }
-    // Both rigs use identical prop-contact rules only near the two contact events.
-    const pickup=1-smooth(Math.abs(frame-142),0,10)
-    const give=1-smooth(Math.abs(frame-243),0,10)
-    const palm=bones.handR.getWorldPosition(v())
-    if(pickup || give) keeper.reach('R',palm.lerp(pickup ? onShelf.clone().sub(downInHand) : hold,pickup || give))
-    keeper.close('R',smooth(frame,132,142)*(1-smooth(frame,243,251))*.8)
-    const wait=mei.model.localToWorld(v(.16,.58,-.08))
-    const receive=wait.lerp(hold,smooth(frame,208,240)*(1-smooth(frame,247,280)))
-    mei.reach('R',receive)
-    mei.close('R',smooth(frame,235,244)*.8)
-    const hand=bones.handR.getWorldPosition(v()).add(downInHand)
-    const girl=mei.bones.handR.getWorldPosition(v()).add(downInHand)
-    if(frame<142) bottle.position.copy(onShelf)
-    else if(frame<243) bottle.position.copy(hand).lerp(onShelf,1-smooth(frame,142,147))
-    else bottle.position.copy(hand).lerp(girl,smooth(frame,243,248))
+    if(document.querySelector("#contacts").checked)settle(frame,points)
+    pass(frame)
+    const line=spokenAt(frame/30)
+    keeperFace(line?.by==='keeper' ? line : null,frame/30)
+    meiFace(line?.by==='mei' ? line : null,frame/30)
     renderer.render(scene,camera)
   }
+  draw.joints=()=>({
+    ...Object.fromEntries(["hips","ankleL","ankleR","elbowR","handR","elbowL","handL","gripR"].map(key=>[key,bones[key].getWorldPosition(v()).toArray()])),
+    bottle:bottle.position.toArray(),
+    mei:Object.fromEntries(["elbowR","handR","elbowL","handL","gripR"].map(key=>[key,mei.bones[key].getWorldPosition(v()).toArray()])),
+  })
   return draw
 }
 
 await Promise.all([loadPeople(),loadGoods()])
 const draws=[...document.querySelectorAll('canvas')].map((canvas,i)=>stage(canvas,takes[i?'Kimodo':'MotionBricks']))
 const play=document.querySelector('#play'), seek=document.querySelector('#seek'), speed=document.querySelector('#speed')
-let playing=true, elapsed=0, previous=performance.now(), last=-1
+let audible=false, playing=true, elapsed=0, previous=performance.now(), last=-1
 function display(frame){
   for(const draw of draws) draw(frame)
+  const line=spokenAt(frame/30)
+  document.querySelector('#caption').textContent=line ? (line.by==='mei' ? 'Mei: ' : 'Uncle Keung: ')+line.en : ''
   seek.value=frame
   document.querySelector('#beat').textContent=beats.filter(([start])=>start<=frame).at(-1)[1]
   document.querySelector('#time').textContent=(frame/30).toFixed(1)+' / 12.0 s'
@@ -126,6 +129,7 @@ function display(frame){
 }
 function advance(now){
   if(playing)elapsed=(elapsed+Math.max(0,now-previous)*.001*Number(speed.value))%12
+  voices(elapsed,playing && audible,Number(speed.value))
   previous=now
   const frame=Math.min(359,Math.floor(elapsed*30+1e-7))
   if(last!==frame)display(frame)
@@ -134,6 +138,21 @@ function advance(now){
 play.disabled=false
 play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play'}
 seek.oninput=()=>{elapsed=Number(seek.value)/30;display(Number(seek.value))}
-window.studyFrame=frame=>{playing=false;elapsed=frame/30;display(frame)}
+window.studyFrame=frame=>{playing=false;elapsed=frame/30;display(frame);return draws.map(draw=>draw.joints())}
 display(0)
 requestAnimationFrame(advance)
+
+document.querySelector("#contacts").onchange=()=>display(last)
+
+document.querySelector('#english').onclick=()=>{
+  audible=true
+  playing=true
+  play.textContent='Pause'
+  elapsed=0
+  previous=performance.now()
+  // Unlock both recordings during this gesture on browsers that restrict autoplay.
+  voices(.2,true,Number(speed.value))
+  voices(7.55,true,Number(speed.value))
+  voices(0,false,1)
+  display(0)
+}

@@ -6,8 +6,10 @@
 h1{font:normal clamp(26px,3.4vw,50px) Georgia,serif;margin:0 0 .34em}header span,footer{font-size:clamp(11px,1.2vw,17px)}
 .panels{display:grid;grid-template-columns:1fr 1fr;gap:3px}article{background:#d8d2c4;min-width:0}h2{font:600 clamp(15px,1.65vw,23px) system-ui;margin:0;background:#273d38;color:#fff;padding:.5em .85em}article+article h2{background:#40515c}
 canvas{display:block;width:100%;aspect-ratio:1.4}footer{border-bottom:1px solid #9caaa0;padding:1em 0}strong{font-weight:600}.controls{padding:.8em 0}input{flex:1;accent-color:#375c50}button,select{font:inherit;background:#fffaf0;border:1px solid #9caaa0;padding:.32em .7em;color:inherit}button{min-width:5em}
+#caption{margin:0;min-height:2.5em;display:grid;place-items:center;text-align:center;padding:.3em;font:500 clamp(14px,1.5vw,22px) system-ui;background:#27312f;color:white}
 </style></head><body><main><header><h1>The bottle handoff</h1><span>Uncle Keung &amp; Mei</span></header>
 <div class="panels"><article><h2>MotionBricks</h2><canvas></canvas></article><article><h2>Kimodo</h2><canvas></canvas></article></div>
+<p id="caption"></p>
 <footer><strong id="beat">Loading the shopkeepers...</strong><span id="time"></span></footer>
-<div class="controls"><button id="play" disabled>Pause</button><input id="seek" aria-label="Playback position" type="range" min="0" max="359" value="0"><select id="speed" aria-label="Playback speed"><option value="1">1x</option><option value=".5">0.5x</option><option value=".25">0.25x</option></select></div>
+<div class="controls"><label><input id="contacts" type="checkbox" checked> Chair and floor contacts</label><button id="english">Play with English voices</button><button id="play" disabled>Pause</button><input id="seek" aria-label="Playback position" type="range" min="0" max="359" value="0"><select id="speed" aria-label="Playback speed"><option value="1">1x</option><option value=".5">0.5x</option><option value=".25">0.25x</option></select></div>
 </main><script type="module" src="./viewer.js"></script></body></html>

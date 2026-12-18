@@ -101,6 +101,19 @@ try {
   if (only === 'bottle') {
     await page.goto(url + 'tools/bottle-study/', { waitUntil: 'commit' })
     await page.waitForFunction(() => typeof window.studyFrame === 'function', null, { polling: 100, timeout: 120000 })
+    // The upright bottle used to pass through the keeper's forearm before pickup.
+    await page.evaluate(() => {
+      for (let frame = 0; frame < 360; frame++) for (const pose of window.studyFrame(frame)) {
+        for (const actor of [pose, pose.mei]) for (const side of ['L', 'R']) {
+          const a = actor['elbow' + side], b = actor['hand' + side]
+          for (let step = 0; step <= 24; step++) {
+            const [x, y, z] = a.map((start, i) => start + (b[i] - start) * step / 24 - pose.bottle[i])
+            const gap = Math.hypot(x, y - Math.min(.272, Math.max(0, y)), z)
+            if (!Number.isFinite(gap) || gap < .065) throw Error('Bottle crosses a forearm at frame ' + frame)
+          }
+        }
+      }
+    })
     for (const [name, frame] of [['shelf', 142], ['handoff', 243], ['seated', 359]]) {
       await page.evaluate(i => window.studyFrame(i), frame)
       await page.locator('main').screenshot({ path: dir + '/bottle-' + name + '.jpg' })
