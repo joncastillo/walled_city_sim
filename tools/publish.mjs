@@ -56,7 +56,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const report =
     /^progress\/(index\.html|compare\.html|material-study\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/
-  const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
+  const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks|green_metal_rust|rusty_metal_02)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
   const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
   const tier = /^tiers\/(mid|low)-[0-9a-f]{20}\.(webp|jpg|glb)$/
