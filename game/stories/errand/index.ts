@@ -56,7 +56,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
     } else if (concluded) {
-      objective.textContent = 'I held my breath. The little set went dark.\nFrom the table Mum called, "Mei? Did you just call me?"'
+      objective.textContent = 'Mum calls, "Still hungry?"\nI clamp both hands over my mouth. Something inside me says yes.'
     } else if (done && !focus) {
       objective.textContent = "The kitchen light keeps dipping.\nGo through the opening beside the bed and check the little TV."
     } else if (done) {

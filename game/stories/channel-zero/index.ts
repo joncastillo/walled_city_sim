@@ -57,19 +57,19 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
   const hint = document.createElement('em')
   panel.append(label, words, hint)
   document.querySelector('main')!.append(panel)
-  let part: 'intro' | 'signal' | null = arrival ? 'intro' : null
+  let part: 'intro' | 'signal' | 'reveal' | null = arrival ? 'intro' : null
   let playing = false, ended = false, elapsed = 0, length = 0, take = 0
   const objective = document.querySelector<HTMLElement>('#objective')!
 
   function render() {
     panel.hidden = !part
-    panel.classList.toggle('signal', part === 'signal')
+    panel.classList.toggle('signal', part !== 'intro')
     objective.hidden = !!part
     if (!part) return
     const line = tracks.find(s => s.with === part)!.lines[0]
     const tongue = control.value === 'en' ? 'en' : 'yue'
     const track = line.voice[tongue]
-    label.textContent = part === 'intro' ? 'CHANNEL ZERO   /   MEI' : 'CH 00   /   TOMORROW   /   MEI'
+    label.textContent = part === 'signal' ? 'CH 00   /   KIT' : 'CHANNEL ZERO   /   MEI'
     words.textContent = (tongue === 'yue' ? line.yue + '\n' : '') + line.en
     hint.textContent = playing ? 'Tap to skip' : 'Tap or move to begin'
     if (!playing) return
@@ -81,13 +81,18 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
     void fetchVoice(track.url).then(buffer => {
       if (current !== take || !part) return
       length = elapsed + buffer.duration + 1
-      speak(buffer, part === 'intro' ? 'thought' : 'radio')
+      speak(buffer, part === 'signal' ? 'radio' : 'thought')
     }).catch(() => {})
   }
   function finish(interrupted = false) {
     if (!part) return
     if (!interrupted) silence()
-    if (part === 'signal') {
+    if (part === 'signal' && !interrupted) {
+      part = 'reveal'
+      render()
+      return
+    }
+    if (part !== 'intro') {
       title.textContent = 'Channel Zero / End of prologue'
       tv.off()
       conclude()
@@ -124,10 +129,10 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
       }
       if (!part || !playing) return
       elapsed += dt
-      if (part === 'signal') {
-        if (!home) return finish()
+      if (part !== 'intro') {
+        if (!home) { silence(); return finish(true) }
         mei.visible = false
-        tv.show(camera, elapsed)
+        tv.show(camera, elapsed, part === 'reveal')
       }
       if (elapsed >= length) finish()
     },
