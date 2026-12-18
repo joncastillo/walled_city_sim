@@ -35,6 +35,12 @@ export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concret
   const lamp = homeY+2.23
   wire(g, [[b, lamp, z], [x,lamp+.04,z], [x,lamp,z]], .012, '#41382d')
   rod(g, [x, lamp, z], [x,lamp-.06,z], .14, '#445648', 24)
-  rod(g, [x, lamp-.06,z], [x,lamp-.08,z], .11, glow('#fff3cd', 2), 24)
-  light(scene, [x,lamp-.2,z], '#ffdeb0', 2.65, 3.35)
+  const bulb = glow('#fff3cd', 2)
+  rod(g, [x, lamp-.06,z], [x,lamp-.08,z], .11, bulb, 24)
+  const source = light(scene, [x,lamp-.2,z], '#ffdeb0', 2.65, 3.35)
+  source.name = 'kitchen-lamp'
+  source.userData.dim = (level:number) => {
+    source.intensity = 2.65 * level
+    bulb.color.set('#fff3cd').multiplyScalar(.04 + 1.96 * level)
+  }
 }

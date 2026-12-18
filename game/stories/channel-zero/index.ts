@@ -89,6 +89,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
     if (!interrupted) silence()
     if (part === 'signal') {
       title.textContent = 'Channel Zero / End of prologue'
+      tv.off()
       conclude()
     }
     take++
@@ -116,7 +117,7 @@ export function channelZero(scene:T.Scene, camera:T.PerspectiveCamera, mei:T.Obj
     get active() { return !!part },
     update(dt:number, speaking:boolean, home:boolean, supper:boolean) {
       if (speaking || (home && part === 'intro')) finish(true)
-      if (supper && home && !ended) {
+      if (supper && !ended && tv.waiting(dt, mei.position, home) && !speaking) {
         ended = true
         part = 'signal'
         begin()
