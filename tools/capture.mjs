@@ -98,6 +98,15 @@ try {
     await page.goto(url + '?preview=rubber')
     await capture('rubber', ['', 5])
   }
+  if (only === 'bottle') {
+    await page.goto(url + 'tools/bottle-study/', { waitUntil: 'commit' })
+    await page.waitForFunction(() => typeof window.studyFrame === 'function', null, { polling: 100, timeout: 120000 })
+    for (const [name, frame] of [['shelf', 142], ['handoff', 243], ['seated', 359]]) {
+      await page.evaluate(i => window.studyFrame(i), frame)
+      await page.locator('main').screenshot({ path: dir + '/bottle-' + name + '.jpg' })
+    }
+    if (errors.length) throw Error(errors.join('\n'))
+  }
   if (wants('flight')) {
     await page.goto(url + '?preview=facade')
     await capture('flight', ['', 48])
