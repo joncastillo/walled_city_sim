@@ -14,13 +14,13 @@ function load(name: string, color: boolean) {
 }
 
 // Painted road and pavement. Each picture covers `tile` metres, which box() reads from userData.grain.
-function surface(name: string, tile: number, roughness: number, relief: number) {
+function surface(name: string, tile: number, relief: number) {
   const m = new T.MeshStandardMaterial({
-    map: load(name, true), normalMap: load(name + '-normal', false), normalScale: new T.Vector2(relief, relief), roughness,
+    map: load(name, true), normalMap: load(name + '-normal', false), roughnessMap: load(name + '-rough', false), normalScale: new T.Vector2(relief, relief), roughness: 1,
   })
   m.userData.grain = tile
   return m
 }
 
-export const paintedAsphalt = () => surface('asphalt', 10, .86, 1.1)
-export const paintedPaving = () => surface('paving', 1.8, .82, .9)
+export const paintedAsphalt = () => surface('asphalt', 10, 1.1)
+export const paintedPaving = () => surface('paving', 1.8, .9)

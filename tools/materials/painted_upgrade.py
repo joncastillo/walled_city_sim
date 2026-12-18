@@ -101,3 +101,16 @@ def run(names=None):
             continue
         out[name] = run_one(name, recipe, 100 + i * 13)
     return out
+
+
+def street():
+    """Roughness for the road and paving pictures in materials/street (rules plus procedural fields, not colour)."""
+    dest = pbr.ROOT / 'materials' / 'street'
+    asphalt = .9 + .05 * 2 * (field(301, 9) - .5)
+    asphalt -= .2 * np.clip((field(302, 4) - .55) * 4, 0, 1)  # polished wheel paths and worn patches
+    asphalt -= .5 * np.clip((field(303, 40, 2) - .78) * 9, 0, 1)  # oil and wet spots
+    paving = .82 + .07 * 2 * (field(311, 7) - .5)
+    paving -= .3 * np.clip((field(312, 5) - .58) * 4, 0, 1)  # damp slabs
+    paving += .1 * np.clip((field(313, 30, 2) - .7) * 6, 0, 1)  # dust in the joints
+    return [pbr.save_webp(dest / 'asphalt-rough.webp', np.clip(asphalt, .2, .97), 'rough', 88),
+            pbr.save_webp(dest / 'paving-rough.webp', np.clip(paving, .2, .97), 'rough', 88)]

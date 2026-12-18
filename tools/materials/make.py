@@ -24,7 +24,8 @@ def main(names):
                'cotton-weave': ('cloth', 'weave', ROOT / 'components/household/cloth/textures'),
                'jute-sack': ('shop_props', 'jute_sack', props / 'sack/textures')}
     if names and names[0] == 'painted':
-        print(import_module('painted_upgrade').run(names[1:] or None))
+        mod = import_module('painted_upgrade')
+        print(mod.street() if names[1:] == ['street'] else mod.run(names[1:] or None))
         return
     for name in names or recipes:
         module, fn, out = recipes[name]
