@@ -1,5 +1,9 @@
 import * as T from 'three'
 import { supper } from './supper'
+import { fetchVoice, silence, speak } from '../../../engine/voice'
+import scenes from './lines.json'
+import english from './voices/thought-0-en.mp3'
+import cantonese from './voices/thought-0-yue.mp3'
 
 export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Object3D) {
   const meal = supper(scene)
@@ -18,9 +22,32 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
   let noodles = false
   let served = false
   let done = false
+  const language = document.querySelector<HTMLSelectElement>('#tongue')!
+  const line = scenes[0].lines[0]
+  let remembered = false, remaining = 0, take = 0
+
+  function remember() {
+    remembered = true
+    remaining = 11
+    const current = ++take
+    silence()
+    guide()
+    if (language.value === 'off') return
+    void fetchVoice(language.value === 'en' ? english : cantonese).then(sound => {
+      if (current === take && remaining > 0) {
+        remaining = sound.duration + 1.5
+        speak(sound, true)
+      }
+    }).catch(() => {})
+  }
+  language.addEventListener('change', () => {
+    if (remaining > 0) remember()
+  })
 
   function guide() {
-    if (inspect) {
+    if (remaining > 0) {
+      objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
+    } else if (inspect) {
       objective.textContent = 'Long noodles for a long life. Pick two rings without gaps. (' + picked.length + '/2)\nTap a nest or press 1-6, left to right from the top.'
     } else if (done) {
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
@@ -53,6 +80,10 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
   }
   function act() {
     if (done || lift > 0 || focus > 0) return
+    if (remaining > 0) {
+      silence()
+      remaining = 0
+    }
     if (nearTray) inspect = !inspect
     else if (nearTable && !served) {
       meal.cook(picked)
@@ -79,6 +110,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     } else if ((nearTray && ray.ray.intersectsBox(trayBox)) || (nearTable && ray.ray.intersectsBox(tableBox))) return act
   }
   return {
+    remember,
     pick,
     collectSauce() {
       if (sauce) return
@@ -88,6 +120,15 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, mei: T.Objec
     },
     update(dt: number, atHome: boolean, speaking: boolean) {
       meal.update(dt)
+      if (atHome && !remembered) remember()
+      if (remaining > 0) {
+        remaining = Math.max(0, remaining - dt)
+        if (!atHome) {
+          silence()
+          remaining = 0
+        }
+        if (!remaining) guide()
+      }
       const pos = mei.position
       if (lift > 0) {
         lift = Math.max(0, lift - dt)

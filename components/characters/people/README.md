@@ -1,6 +1,6 @@
 # People
 
-Three whole bodies (keeper, barber, Mei) and one head and neck (customer), all fictional. Await loadPeople(), then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
+Four whole bodies (keeper, barber, Mei, Mum) and one head and neck (customer), all fictional. Await loadPeople() or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 
@@ -9,6 +9,8 @@ The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/M
 To rebuild, put each avatar's facial FBX and textures in one folder per avatar, then run:
 
     blender -b -P people.py -- <folder> [preview.png]
+
+Build Mum separately with --mum --phone after the avatar folder. Both device sizes use mum.glb.
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
 

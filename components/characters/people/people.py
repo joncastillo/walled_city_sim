@@ -423,6 +423,13 @@ def slot_of(source, kind, t, who):
     return 'Limbs'
 
 
+output = 'people-phone.glb' if PHONE else 'people.glb'
+if '--mum' in args:
+    output = 'mum.glb'
+    PEOPLE = {'mum': dict(head='Female_Adult_03', body='Female_Adult_03', height=1.58,
+                          top=[(.3, 0, .7, .27), (.3, .52, .7, 1)],
+                          bottom=[(0, .56, .3, 1), (.7, .56, 1, 1)])}
+
 roots = []
 for name, who in PEOPLE.items():
     head, body = avatar(who['head']), avatar(who['body'] or who['head'])
@@ -523,7 +530,7 @@ for name, who in PEOPLE.items():
           {j: place(body.joint(j)[None])[0].round(3).tolist() for j in ('hips', 'torso', 'head', 'armL', 'handL', 'kneeL', 'ankleL')},
           'chin', place(head.bones['MBottomLip'][None])[0].round(3))
 
-bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_name('people-phone.glb' if PHONE else 'people.glb')), export_format='GLB', export_yup=True,
+bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_name(output)), export_format='GLB', export_yup=True,
                           export_morph=True, export_morph_normal=False, export_skins=True, export_animations=False,
                           export_image_format='WEBP', export_image_quality=86)
 

@@ -7,6 +7,7 @@ import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
 import { loadPeople } from '../components/characters/people'
+import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { dialogue } from '../game/dialogue'
 import { shopTalk } from '../game/stories/shop-talk'
 import { loadGoods } from '../components/retail/goods'
@@ -54,7 +55,7 @@ export async function explore(
   const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
-  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(), loadVermin()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadPainted(), loadPeople(true), loadVermin()])
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
   const shutters = scene.getObjectByName('laundry-window')!
@@ -89,6 +90,7 @@ export async function explore(
     c.fillRect(0, 0, 128, 128)
   })
   const { update: attend, keeper, barber } = staff(scene,shade)
+  const mum = readingMum(scene)
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
@@ -104,6 +106,8 @@ export async function explore(
   objectTap(canvas, camera, ray => {
     if (!toggle.hidden && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
       return () => toggle.click()
+    if (goal && mum.model.visible && atHome(pos.x, pos.z, pos.y) && ray.intersectObject(mum.model).length)
+      return goal.remember
     return goal?.pick(ray) ?? talk.pick(ray)
   })
   const scurry = vermin(scene, low)
@@ -131,6 +135,7 @@ export async function explore(
   return (time: number, dt: number) => {
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
+    mum.update(time, dt, pos, atHome(pos.x, pos.z, pos.y))
     scurry(time,dt,pos)
     blackout(time)
     smoulder(time)

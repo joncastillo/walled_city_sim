@@ -18,10 +18,15 @@ export function silence() {
   playing = undefined
 }
 // Play a recording and return a clock of the seconds heard so far.
-export function speak(sound: AudioBuffer) {
+export function speak(sound: AudioBuffer, thought = false) {
   silence()
   playing = new AudioBufferSourceNode(context!, { buffer: sound })
   playing.connect(context!.destination)
+  if (thought) {
+    const echo = new DelayNode(context!, { delayTime: .115 })
+    const soft = new GainNode(context!, { gain: .14 })
+    playing.connect(echo).connect(soft).connect(context!.destination)
+  }
   const start = context!.currentTime + .03
   playing.start(start)
   return () => context!.currentTime - start - (context!.outputLatency || context!.baseLatency || 0)

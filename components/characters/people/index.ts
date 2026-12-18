@@ -2,16 +2,23 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import small from './people-phone.glb?url'
+import mum from './mum.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
-export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei'
+export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum'
 export type Clothes = { top?: string, bottom?: string }
 
 let source: T.Group | undefined
-export async function loadPeople() {
-  source ??= (await new GLTFLoader().loadAsync(matchMedia('(pointer:coarse)').matches ? small : full)).scene
+export async function loadPeople(family = false) {
+  const loader = new GLTFLoader()
+  const [cast, home] = await Promise.all([
+    source ?? loader.loadAsync(matchMedia('(pointer:coarse)').matches ? small : full).then(asset => asset.scene),
+    family && !source?.getObjectByName('mum') ? loader.loadAsync(mum) : null,
+  ])
+  source = cast
+  if (home) source.add(home.scene)
 }
 
 const wind = { value: 0 }
@@ -57,6 +64,11 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
+    // Warm light reflected off the bedroom wall, without another dynamic lamp.
+    if (name === 'mum' && look instanceof T.MeshPhysicalMaterial) {
+      look.emissiveMap = look.map
+      look.emissive.copy(look.color).multiplyScalar(.17)
+    }
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
@@ -90,12 +102,12 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     // The clock gives seconds into the recording, so lips follow the sound itself.
     say(next: Cue[], seconds: () => number) { cues = next; clock = seconds },
     hush() { cues = null },
-    update(time: number, dt: number) {
+    update(time: number, dt: number, smile = 0) {
       wind.value = time
       for (const key in now) goal[key] = 0
       if (cues) mouthAt(cues, clock(), goal)
       // Faces rest neutral.
-      goal.smile = cues ? .05 : 0
+      goal.smile = cues ? .05 : smile
       goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
       for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)
       // Older lids rest a little low.
