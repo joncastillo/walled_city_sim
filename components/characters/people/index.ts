@@ -3,11 +3,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import small from './people-phone.glb?url'
 import mum from './mum.glb?url'
+import crowd from './crowd.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
-export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum'
+export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
 export type Clothes = { top?: string, bottom?: string }
 
 let source: T.Group | undefined
@@ -19,6 +20,12 @@ export async function loadPeople(family = false) {
   ])
   source = cast
   if (home) source.add(home.scene)
+}
+
+// Spare people for streets and stairs. Call after loadPeople. They share one small file on every device.
+export async function loadCrowd() {
+  if (!source) throw Error('Call loadPeople first')
+  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(crowd)).scene)
 }
 
 const wind = { value: 0 }

@@ -3,12 +3,14 @@ Run after people.py --phone: python components/characters/people/phone.py"""
 import io
 import json
 import struct
+import sys
 from pathlib import Path
 
 from PIL import Image
 
 here = Path(__file__).parent
-data = (here / 'people-phone.glb').read_bytes()
+name = sys.argv[1] if len(sys.argv) > 1 else 'people-phone'
+data = (here / (name + '.glb')).read_bytes()
 size = struct.unpack('<I', data[12:16])[0]
 book = json.loads(data[20:20 + size])
 body = data[28 + size:]
@@ -31,6 +33,6 @@ packed += b'\0' * (-len(packed) % 4)
 book['buffers'][0]['byteLength'] = len(packed)
 text = json.dumps(book, separators=(',', ':')).encode()
 text += b' ' * (-len(text) % 4)
-(here / 'people-phone.glb').write_bytes(
+(here / (name + '.glb')).write_bytes(
     struct.pack('<4sII', b'glTF', 2, 28 + len(text) + len(packed)) + struct.pack('<I4s', len(text), b'JSON') + text
     + struct.pack('<I4s', len(packed), b'BIN\0') + packed)

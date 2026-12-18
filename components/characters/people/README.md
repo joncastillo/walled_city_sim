@@ -10,10 +10,12 @@ To rebuild, put each avatar's facial FBX and textures in one folder per avatar, 
 
     blender -b -P people.py -- <folder> [preview.png]
 
+Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd, then run phone.py crowd. Clerk and elder borrow Uncle Keung's features and dye so they look Chinese.
+
 Build Mum separately with --mum --phone after the avatar folder. Both device sizes use mum.glb.
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
 
-A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; only the keeper has one so far.
+A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
 Phones load people-phone.glb with 1024 px heads and one smoothing pass less. A 3072 px picture takes 50 MB of graphics memory once unpacked, which made iPhones close the page. Run phone.py after every people.py build.

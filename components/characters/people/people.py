@@ -435,28 +435,42 @@ if '--mum' in args:
                           top=[(.3, 0, .7, .27), (.3, .52, .7, 1)],
                           bottom=[(0, .56, .3, 1), (.7, .56, 1, 1)])}
 
+if '--crowd' in args:
+    # Spare people for streets and stairs. They share the keeper's and barber's body textures.
+    output, PHONE = 'crowd.glb', True
+    PEOPLE = {
+        'porter': dict(head='Male_Adult_10', body='Male_Adult_08', height=1.68,
+                       top=SHIRT + [(0, .44, .3, .727), (.7, .44, 1, .727)], bottom=LEGS),
+        'clerk': dict(head='Male_Adult_02', body='Business_Male_06', height=1.74, face='Male_Adult_09', child=False, blend=.7, dye=.3,
+                      top=SHIRT + [(0, .44, .3, .835), (.7, .44, 1, .835)], bottom=LEGS),
+        'elder': dict(head='Male_Adult_03', body='Male_Adult_08', height=1.6, face='Male_Adult_09', child=False, blend=.7, dye=.7, aged=('Business_Male_07', 'Male_Adult_10'),
+                      top=SHIRT + [(0, .44, .3, .727), (.7, .44, 1, .727)], bottom=LEGS),
+    }
+
 roots = []
 for name, who in PEOPLE.items():
     head, body = avatar(who['head']), avatar(who['body'] or who['head'])
     picture = head.image('head')
     if 'face' in who:
         donor = avatar(who['face'])
-        borrow_features(head, donor, .85)
-        younger(head)
-        picture = dark_haired(picture, donor.image('head'))
+        borrow_features(head, donor, who.get('blend', .85))
+        if who.get('child', True):
+            younger(head)
+            picture = dark_haired(picture, donor.image('head'))
     if 'aged' in who:
         picture = aged(picture, *(avatar(a).image('head') for a in who['aged']))
     # Faces retouched from a front view live beside this file. Make their guides with --guide folder.
     if '--guide' in args:
         guide(head, picture, Path(args[args.index('--guide') + 1]).resolve() / (name + '.png'))
     painted = Path(__file__).parent / (name + '-face.webp')
-    if painted.exists():
+    if painted.exists() or Path(__file__).with_name(name + '-skin.webp').exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
         # The face fills about a third of the atlas, so desktop needs this to hold the painting.
         picture = enlarge(picture, 2048 if PHONE else 3072)
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
-        picture = project(head, picture, painted, name == 'mei')
+        if painted.exists():
+            picture = project(head, picture, painted, name == 'mei')
     skin = cheek(picture)
     floor = body.points[:, 2].min()
     scale = who['height'] / (head.points[:, 2].max() - floor)
@@ -499,7 +513,7 @@ for name, who in PEOPLE.items():
     if name != 'mei':
         picture = painted_eye(picture)
     # Grown lids rest lower than the stock open stare.
-    lid = {'keeper': .27, 'barber': .16, 'customer': .13}.get(name, 0)
+    lid = {'keeper': .27, 'barber': .16, 'customer': .13, 'elder': .25, 'porter': .12, 'clerk': .14}.get(name, 0)
     head.points += lid * head.move(*SHAPES['blink'])
     relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
     bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
@@ -509,6 +523,8 @@ for name, who in PEOPLE.items():
         strands = head.image('opacity')
         if 'aged' in who:
             strands[:, :, :3] = strands[:, :, :3] * .6 + .22
+        if 'dye' in who:
+            strands[:, :, :3] *= who['dye']
         looks['Hair'] = material('Hair', to_image(name + 'hair', strands, 1024), None, True, .6)
     for slot, faces in parts.items():
         build(name, slot, looks[slot], head, faces, place, root, slot != 'Hair')
@@ -524,7 +540,7 @@ for name, who in PEOPLE.items():
         build(name, 'Fringe', hair, head, over, place, root, False)
         head.points = saved
         side_locks(head, hair, place, root)
-    if name in ('keeper', 'barber'):
+    if name in ('keeper', 'barber', 'porter', 'clerk', 'elder'):
         print('STRANDS', name, grow(name, head, picture, place, root, 1800 if PHONE else 6000))
     if who['body']:
         cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
