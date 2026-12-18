@@ -8,7 +8,7 @@ flowchart TD
   B -->|Yes| C[Keep the colour]
   B -->|Features shifted| D[Align eyes and lips]
   B -->|Missing detail| E[Paint a front guide with Krea]
-  E --> J{Local judge passes?}
+  E --> J{Codex or Claude Code approves?}
   J -->|Yes| D --> C
   J -->|No| K[Retry up to twice, then inspect the scores]
   C --> F[Add pores, folds and shine]
