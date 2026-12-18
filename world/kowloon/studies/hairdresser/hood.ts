@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { rod, wire } from '../../../../engine/objects'
 import { nickel } from './chair'
+import { paintedMap } from '../../../../materials/painted'
 
 function joint(g: T.Group, at: [number, number, number], r: number) {
   const ball = new T.Mesh(new T.SphereGeometry(r, 16, 12), nickel)
@@ -31,7 +32,13 @@ export function dryer(g: T.Group, at: number) {
     const section = profile.map(([r, y]) => new T.Vector2(r, y))
     head.add(new T.Mesh(new T.LatheGeometry(section, 36), material))
   }
-  const enamel = new T.MeshPhongMaterial({ color: '#dbc9a5', shininess: 48, specular: 0x46413b })
+  // Cream stoved enamel: glossy clearcoat over a worn base, with the gate scan's roughness and relief for chips and pitting.
+  const wear = paintedMap('gate', 'rough'), pits = paintedMap('gate', 'normal')
+  for (const t of [wear, pits]) { t.wrapS = t.wrapT = T.RepeatWrapping }
+  const enamel = new T.MeshPhysicalMaterial({
+    color: '#d3c19c', roughness: .75, roughnessMap: wear, normalMap: pits, normalScale: new T.Vector2(.25, .25),
+    metalness: .05, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .6,
+  })
   const smoked = new T.MeshPhongMaterial({
     color: '#574338', transparent: true, opacity: .63, depthWrite: false,
     side: T.DoubleSide, specular: 0x999184, shininess: 78,
