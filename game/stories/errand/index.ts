@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Person } from '../../../components/characters/people'
+import type { ChapterFactory } from '..'
 import { shopping, pickupTime } from './shopping'
 import { supper } from './supper'
 import { fetchVoice, silence, speak } from '../../../engine/voice'
@@ -7,7 +8,7 @@ import scenes from './lines.json'
 import english from './voices/thought-0-en.mp3'
 import cantonese from './voices/thought-0-yue.mp3'
 
-export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Person, keeper: T.Object3D) {
+export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Person, keeper: T.Object3D, createChapter: ChapterFactory) {
   const mei = player.model
   const shop = shopping(scene,player,keeper)
   const initial = new T.Vector3()
@@ -50,7 +51,9 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     if (remaining > 0) remember()
   })
 
+  const chapter = createChapter(guide)
   function guide() {
+    objective.classList.toggle('exercise', !remaining && chapter.notebook)
     if (remaining > 0) {
       objective.textContent = "Mei's thoughts\n" + (language.value === 'yue' ? line.yue + '\n' : '') + line.en
     } else if (inspect) {
@@ -63,6 +66,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
       objective.textContent = '"Happy birthday, Mum."\nMum cuts the egg in two. I watch her measure the halves. I still get the bigger one.'
     } else if (served) {
       objective.textContent = 'One egg between us. Mum always gives it to me. Click the table to give it to her.'
+    } else if (chapter.objective) {
+      objective.textContent = chapter.objective
     } else if (nearTable) {
       objective.textContent = 'Click the table to make supper for Mum.'
     } else if (sauce && noodles) {
@@ -114,6 +119,8 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     if ((e.code === 'Space' && (nearTray || nearTable)) || (inspect && e.code === 'Escape')) act()
   })
   function pick(ray: T.Raycaster) {
+    const puzzle = chapter.pick(ray)
+    if (puzzle) return puzzle
     if (lift > 0 || focus > 0 || done) return
     if (inspect) {
       const nest = nests.find(n => n.visible && ray.ray.distanceToPoint(n.getWorldPosition(spot)) < .095)
@@ -128,7 +135,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
     get hasNoodles() { return noodles },
     get heardSignal() { return concluded },
     get occupied() { return shop.busy || inspect || focus>0 || remaining>0 },
-    get busy() { return shop.busy || lift > 0 || focus > 0 },
+    get busy() { return chapter.busy || shop.busy || lift > 0 || focus > 0 },
     get finished() { return done && focus === 0 },
     remember,
     pick,
@@ -138,7 +145,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
       shop.collect()
       guide()
     },
-    update(dt: number, atHome: boolean, speaking: boolean) {
+    update(dt: number, atHome: boolean, speaking: boolean, room:string) {
       meal.update(dt)
       shop.update(dt,camera)
       if (atHome && !remembered) remember()
@@ -150,6 +157,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
         }
         if (!remaining) guide()
       }
+      chapter.update(dt,room,sauce && noodles,atHome,!speaking && !remaining && !focus && !done && !shop.busy)
       const pos = mei.position
       if (lift > 0) {
         lift = Math.max(0, lift - dt)
@@ -165,7 +173,7 @@ export function errand(scene: T.Scene, camera: T.PerspectiveCamera, player: Pers
       nearTray = !speaking && !noodles && Math.abs(pos.y) < .3 && pos.z < centre.z &&
         Math.hypot(pos.x - centre.x, pos.z - centre.z) < 1.65 && pos.x > 1.7
       if (!nearTray && inspect) { inspect = false; guide() }
-      const home = !speaking && atHome && noodles && sauce && tableBox.distanceToPoint(pos) < 1.85
+      const home = !speaking && atHome && chapter.complete && noodles && sauce && tableBox.distanceToPoint(pos) < 1.85
       if (nearTable !== home) { nearTable = home; guide() }
       const finishing = done && focus > 0
       if (!home) focus = 0

@@ -10,6 +10,14 @@ export function thoughts(parent:HTMLElement) {
   box.setAttribute('aria-live','polite')
   parent.append(box)
   const language = document.querySelector<HTMLSelectElement>('#tongue')!
+  const entries = new Map<string,{en:string,yue:string,clips:Record<string,string>}>()
+  function register(lines:typeof scenes, clips:Record<string,string>) {
+    for (const entry of lines) {
+      if (entries.has(entry.with)) throw Error('Duplicate thought ' + entry.with)
+      entries.set(entry.with,{...entry.lines[0],clips})
+    }
+  }
+  register(scenes,sounds)
   const heard = new Set<string>()
   let current = '', remaining = 0, turn = 0
   function stop() {
@@ -21,7 +29,7 @@ export function thoughts(parent:HTMLElement) {
   }
   function say(id:string, automatic=false) {
     if (automatic && (current || heard.has(id))) return
-    const line = scenes.find(s=>s.with===id)?.lines[0]
+    const line = entries.get(id)
     if (!line) return
     stop()
     heard.add(id)
@@ -32,14 +40,14 @@ export function thoughts(parent:HTMLElement) {
     box.hidden = false
     remaining = 5.5
     if (tongue==='off') return
-    void fetchVoice(sounds['./voices/'+id+'-0-'+tongue+'.mp3']).then(buffer=>{
+    void fetchVoice(line.clips['./voices/'+id+'-0-'+tongue+'.mp3']).then(buffer=>{
       if (ticket !== turn) return
       remaining = buffer.duration+.85
       speak(buffer,'thought')
     }).catch(()=>{})
   }
   language.addEventListener('change',()=>{ if (current) say(current) })
-  return { say, stop, update(dt:number) {
+  return { register, say, stop, update(dt:number) {
     if (current && (remaining-=dt)<=0) stop()
   }}
 }

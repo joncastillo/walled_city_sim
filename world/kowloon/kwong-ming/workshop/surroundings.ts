@@ -32,10 +32,16 @@ export function surroundings(scene:T.Scene) {
     {touch:tap.userData.toggle,view:new V(.12,.26,-.53),automatic:true})
   add('sink',()=>sink.userData.isOpen()?'Turn off basin tap':'Run basin tap',sink.position,new V(.86,.55,.83),
     {touch:sink.userData.toggle,view:new V(-.65,.33,-.16)})
-  const can = get('loose-water-can')
-  let knock = 0
-  add('can','Tap water tin',can.position.clone().add(new V(0,.24,0)),new V(.37,.54,.39),
-    {touch:()=>{knock=1},view:new V(-.12,.29,-.61)})
+  const cans = ['A','B','C'].map(id=>{
+    const model = get('can-'+id)
+    let knock = 0
+    add(model.name,'Knock on '+id,model.position.clone().add(new V(0,.24,0)),new V(.4,.52,.4),
+      {touch:()=>{knock=1},view:new V(-.04,.24,-.63)})
+    return (dt:number)=>{
+      knock = Math.max(0,knock-dt*1.25)
+      model.rotation.z = .068*knock*knock*Math.sin(19*(1-knock))
+    }
+  })
   if (salon.enabled && !salon.closed)
     add('pole','Watch barber pole',new V(-.63,1.66,3.78),new V(.28,1.08,.28),{automatic:true})
   for (const z of [7.1,1.5,-6.6,-11.2])
@@ -82,8 +88,7 @@ export function surroundings(scene:T.Scene) {
     update(dt:number) {
       tap.userData.update(dt)
       sink.userData.update(dt)
-      knock = Math.max(0,knock-dt*1.25)
-      can.rotation.z = .068*knock*knock*Math.sin(19*(1-knock))
+      for (const tick of cans) tick(dt)
       speed = T.MathUtils.damp(speed,fan ? 17 : 0,fan ? 3 : 1.5,dt)
       rotor.rotation.z -= speed*dt
       snowy.offset.y = (snowy.offset.y+dt*3.1)%1

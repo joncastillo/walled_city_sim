@@ -1,0 +1,33 @@
+#objective.exercise {
+  background: repeating-linear-gradient(#0000 0 19px,#58758030 19px 20px), #e8d9af;
+  border-left: 3px double #a24c3c;
+  padding: 8px 12px;
+  max-width: min(275px,42vw);
+  color: #30373b;
+  text-shadow: none;
+  font: 600 13px/20px monospace;
+  white-space: pre-line;
+  transform: rotate(-1deg);
+}
+@media (max-width:600px) {
+  #objective.exercise { font-size:11px; line-height:15px; padding:5px; background:#e8d9af }
+}
+main.at-board #controls-toggle, main.at-board #inspect, main.at-board #pad, main.at-board footer,
+main.at-board header > :not(#objective), main.at-board aside { display:none }
+main.at-board header {
+  top: 2%;
+  left: 50%;
+  width: min(90vw,580px);
+  transform: translateX(-50%);
+}
+main.at-board #objective, main.at-board #thought {
+  background:#101b1cec;
+  max-width:none;
+  text-align:center;
+  border:0;
+  padding:6px 10px;
+  font-size:clamp(12px,2vh,16px);
+}
+main.at-board #thought {bottom:2%;font-size:clamp(12px,2vh,16px)}
+main:has(.exercise) #thought { bottom:3%; font-size:14px }
+main:has(.exercise) footer { display:none }
