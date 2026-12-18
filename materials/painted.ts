@@ -26,7 +26,7 @@ function ready(map: T.Texture, file: string, color: boolean) {
   return map
 }
 
-export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal') {
+export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | 'rough') {
   const file = name + '-' + kind
   if (!maps.has(file)) maps.set(file, ready(new T.Texture(), file, kind === 'color'))
   return maps.get(file)!
@@ -42,8 +42,8 @@ const cache = new Map<string, T.MeshStandardMaterial>()
 export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
   const key = name + tint + tile
   if (!cache.has(key)) {
-    const made = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'),
-      color: tint, roughness: .8, envMapIntensity: .35 })
+    const made = new T.MeshStandardMaterial({ map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'rough'),
+      color: tint, roughness: 1, envMapIntensity: .35 })
     made.userData.grain = tile
     cache.set(key, made)
   }

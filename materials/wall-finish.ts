@@ -23,7 +23,7 @@ const types = {
 function surfaceMaps(kind: keyof typeof types) {
   if (kind !== 'stairs' && kind !== 'hall' && kind !== 'bare') return scan(types[kind].asset)
   const name = types[kind].asset
-  return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'color') }
+  return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'rough') }
 }
 
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
@@ -32,7 +32,7 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
   const surface = new T.MeshStandardMaterial({
     ...surfaceMaps(kind),
-    roughness: kind === 'ceramic' ? .36 : kind === 'tile' ? 0.65 : 0.91,
+    roughness: kind === 'ceramic' ? .36 : kind === 'tile' ? 0.65 : kind === 'stairs' || kind === 'hall' || kind === 'bare' ? 1 : 0.91,
     normalScale: new T.Vector2(relief, relief),
     color: tint || spec.tint,
   })

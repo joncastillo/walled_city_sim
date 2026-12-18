@@ -34,8 +34,8 @@ function scar(kind: Kind, width: number, height: number, seed: number, tint: str
   const uv = shape.attributes.uv, dx = r(), dy = r()
   shape.setAttribute('uv1', uv.clone())
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width / 1.1 + dx, uv.getY(i) * height / 1.1 + dy)
-  return new T.Mesh(shape, new T.MeshStandardMaterial({ map: paintedMap(kind, 'color'), normalMap: paintedMap(kind, 'normal'),
-    color: tint, roughness: .85, alphaMap: mask, alphaTest: .5 }))
+  return new T.Mesh(shape, new T.MeshStandardMaterial({ map: paintedMap(kind, 'color'), normalMap: paintedMap(kind, 'normal'), roughnessMap: paintedMap(kind, 'rough'),
+    color: tint, roughness: 1, alphaMap: mask, alphaTest: .5 }))
 }
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.

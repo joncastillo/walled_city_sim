@@ -136,6 +136,13 @@
       "scan": null,
       "estimated": "flat print redrawn at 192 x 288; shared cellophane crinkle relief and fold line; glossy wrap roughness",
       "tool": "tools/materials/cigarette_pack.py"
+    },
+    "painted-upgrade": {
+      "object": "materials/painted: barecement, grimycream, hollowblock, iron, gate, teal, roof, plaster, stairplaster, oldhall, lanefloor, patchwork, redtile, pigskin, porkflesh, litter, carton, papersack, sacking, filmwrap, flourfloor",
+      "maps": "materials/painted/painted-*-rough.webp and micro relief added to painted-*-normal.webp",
+      "scan": null,
+      "estimated": "roughness from material rules and procedural fields (never from colour); fine relief added to the art-derived normals; Krea colour unchanged",
+      "tool": "tools/materials/painted_upgrade.py"
     }
   }
 }

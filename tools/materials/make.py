@@ -21,6 +21,9 @@ def main(names):
                'fridge-enamel': ('shop_props', 'fridge_enamel', ROOT / 'components/retail/cold-case/textures'),
                'cigarette-pack': ('cigarette_pack', 'run', ROOT / 'components/retail/cigarette-case/textures'),
                'jute-sack': ('shop_props', 'jute_sack', props / 'sack/textures')}
+    if names and names[0] == 'painted':
+        print(import_module('painted_upgrade').run(names[1:] or None))
+        return
     for name in names or recipes:
         module, fn, out = recipes[name]
         print(name, getattr(import_module(module), fn)(out))

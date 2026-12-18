@@ -67,8 +67,8 @@ let carton: T.Material | undefined
 
 // Trodden paper and peelings spreading out from a tip, ragged at the edges.
 function litter(random: () => number) {
-  return trodden ??= new T.MeshStandardMaterial({ map: paintedMap('litter', 'color'), normalMap: paintedMap('litter', 'normal'),
-    color: '#b9b2a6', roughness: .55, transparent: true, depthWrite: false, alphaMap: canvasMap(256, 256, c => {
+  return trodden ??= new T.MeshStandardMaterial({ map: paintedMap('litter', 'color'), normalMap: paintedMap('litter', 'normal'), roughnessMap: paintedMap('litter', 'rough'),
+    color: '#b9b2a6', roughness: .8, transparent: true, depthWrite: false, alphaMap: canvasMap(256, 256, c => {
       c.fillStyle = '#000'
       c.fillRect(0, 0, 256, 256)
       for (let i = 0; i < 90; i++) {
@@ -240,7 +240,7 @@ let next = 0
 
 let board: T.Material | undefined
 function cardboard() {
-  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), color: '#a8937a', roughness: .85 })
+  return board ??= new T.MeshStandardMaterial({ map: paintedMap('carton', 'color'), normalMap: paintedMap('carton', 'normal'), roughnessMap: paintedMap('carton', 'rough'), color: '#a8937a', roughness: 1 })
 }
 
 // A tip against a wall. Origin at the wall foot, +X into the lane, length along Z in metres.

@@ -19,7 +19,8 @@ function surface(slot: string, finish: Finish) {
   if (!skins.has(key)) {
     const roast = finish === 'roast'
     const map = slot === 'Flesh' ? paintedMap('porkflesh', 'color') : slot === 'Skin' ? paintedMap('pigskin', 'color') : null
-    skins.set(key, new T.MeshPhysicalMaterial({ map, roughness: roast ? .28 : .42, clearcoat: roast ? .8 : .35, clearcoatRoughness: .3,
+    const kind = slot === 'Flesh' ? 'porkflesh' : slot === 'Skin' ? 'pigskin' : null
+    skins.set(key, new T.MeshPhysicalMaterial({ map, normalMap: kind && paintedMap(kind, 'normal'), roughnessMap: kind && paintedMap(kind, 'rough'), roughness: kind ? roast ? .6 : 1 : roast ? .28 : .42, clearcoat: roast ? .8 : .35, clearcoatRoughness: .3,
       color: slot === 'Bone' ? (roast ? '#b06a35' : '#a8906a') : roast ? '#a8441a' : slot === 'Flesh' ? '#c9a29a' : '#b58676' }))
   }
   return skins.get(key)!
