@@ -9,3 +9,7 @@ Reviewed 2026-12-17 against the [1985 plan](https://www.chunghwabook.com.hk/blog
 - 4/F and 5/F each have three front bedsits, one private toilet and a shared WC. Rear rooms number one and two respectively. The roof is a short playable section.
 
 Keep these addresses fictional. No reliable match warrants moving a tenant. The smaller 5/F rear bedroom gains its own inferred window. Edit rear doors, window spans and toilet assignments in workshop/upper/floor-data.ts.
+
+## Check room locations
+
+Check original sources before assigning a room to an address. Keep uncertain layouts easy to move. Record measurements and dated sources beside the plan. Distinguish observations, estimates and fictional details. Never use generated images as historical evidence.
