@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Keung | Moving wrinkles</title>
+<style>
+body{margin:2vw auto;max-width:1300px;padding:0 2vw;background:#171918;color:#ddd;font:16px/1.5 system-ui}
+h1{font:normal 34px Georgia;color:#eee}button,select{font:inherit;background:#282d2a;color:#eee;border:1px solid #676d68;padding:7px;border-radius:5px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:1vw}h2{font-size:17px;color:#ebcd97}
+section{min-width:0}a{display:block;overflow:hidden}
+img,video{width:100%;display:block}
+.detail img{width:2560px;max-width:none;position:absolute;left:calc(50% - 980px);top:-638px}
+.detail a{position:relative;height:530px}
+.zoom img{aspect-ratio:1;object-fit:cover;transform:scale(1.74);transform-origin:50% 38%}
+</style>
+<h1>Uncle Keung / Expression lines</h1>
+<p>Start with the cheek below the eye. Switch to moving light to see the forehead creases. Open a still for full size.</p>
+<select id="view" aria-label="View"></select>
+<label><input type="checkbox" checked id="zoom"> Close crop</label>
+<button id="play">Play both</button>
+<main></main>
+<script>
+const view=document.querySelector('#view'),main=document.querySelector('main'),play=document.querySelector('#play'),zoom=document.querySelector('#zoom')
+for(const k of 'macro test left right front concerned emotion warm blink threequarter night motion low warm-low'.split(' ')) view.add(new Option(({macro:'Pores at full resolution',test:'Original normals off / on',left:'Side light 1',right:'Side light 2',emotion:'Smile',motion:'Moving light and speech'})[k]||k,k))
+function show(){
+ main.replaceChildren()
+ const movie=view.value==='motion'
+ play.hidden=!movie
+ zoom.disabled=movie
+ const detail=view.value==='macro'||view.value==='test'
+ main.className=zoom.checked?(detail?'detail':'zoom'):''
+ for(const [key,label] of [['A','Current face'],['E','Wrinkles and pores']]){
+  const test=view.value==='test'
+  const path='../.local/face-captures/relief/'+(test?'A':key)+'/'+(test?(key==='A'?'flat':'macro'):view.value)
+  const heading=test?(key==='A'?'Normal map off':'Original normal map on'):key+' / '+label
+  const col=document.createElement('section')
+  col.innerHTML='<h2>'+heading+'</h2>'+(movie?'<video preload="auto" muted playsinline src="'+path+'.mp4"></video>':'<a href="'+path+'.png"><img src="'+path+'.png" alt="'+label+'"></a>')
+  main.append(col)
+ }
+}
+document.onchange=show
+play.onclick=()=>document.querySelectorAll('video').forEach((v,i)=>{v.currentTime=0;v.muted=i===1;v.play()})
+show()
+</script>
+</html>
+

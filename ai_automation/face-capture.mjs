@@ -5,10 +5,12 @@ import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-const acting = process.argv.includes('--acting')
-const modes = process.argv.slice(2).filter(arg => arg !== '--acting')
+const wrinkles = process.argv.includes('--wrinkles')
+const acting = wrinkles || process.argv.includes('--acting')
+const modes = process.argv.slice(2).filter(arg => arg !== '--acting' && arg !== '--wrinkles')
 if (!modes.length || modes.some(m => !/^[ABCDE]$/.test(m))) throw Error('Supply A or B C D E')
-const root = acting ? '.local/face-captures/acting' : '.local/face-captures/02'
+if(wrinkles && modes.some(m => m!=='A' && m!=='E')) throw Error('The wrinkle comparison uses A and E')
+const root = wrinkles ? '.local/face-captures/relief' : acting ? '.local/face-captures/acting' : '.local/face-captures/02'
 const voice = 'game/stories/prologue/voices/keeper-0-en.mp3'
 const server = await createServer({
   optimizeDeps:{noDiscovery:true,include:['three','three/addons/loaders/GLTFLoader.js']},cacheDir:'.local/face-vite', logLevel:'error',
@@ -39,8 +41,8 @@ try {
       page.on('pageerror',e=>errors.push(e.message))
       page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
       page.on('response',r=>{if(r.status()>=400) errors.push(r.url())})
-      await page.goto(server.resolvedUrls.local[0]+'face-test.html?textures='+tier)
-      const stats = await page.evaluate(async ({mode,tier,acting})=>{
+      await page.goto(server.resolvedUrls.local[0]+'face-test.html?textures='+tier+(wrinkles && mode==='E'?'&wrinkles':''))
+      const stats = await page.evaluate(async ({mode,tier,acting,wrinkles})=>{
         const T=await import('/face-three.js')
         const quality=await import('/engine/quality.ts')
         const {loadPeople,person}=await import('/components/characters/people/index.ts')
@@ -61,7 +63,7 @@ try {
         })
         if(!skin) throw Error('Head material missing')
         const colour=skin.map, normal=skin.normalMap
-        if(mode!=='A'){
+        if(!wrinkles && mode!=='A'){
           const trial=await import('/components/characters/people/skin-trial.ts')
           await trial.applySkin(skin,mode,tier==='low')
           if(skin.map!==colour) throw Error('Changed face painting')
@@ -83,6 +85,9 @@ try {
         const blink=(2.5*Math.PI-6)/1.49
         window.pose=(view,language='en')=>{
           actor.hush()
+          if(wrinkles) skin.normalScale.setScalar(view==='flat'?0:1)
+          key.position.set(view==='left'?-3:3,view==='left'||view==='right'?1:3,-2)
+          if(!wrinkles) key.position.set(2,3,-2)
           const night=view==='night'
           key.color.set(night?0xffb16d:0xffe3ca)
           key.intensity=night?.95:1.8
@@ -97,6 +102,7 @@ try {
             actor.say(t.cues,()=>t.cues.find(c=>c[1]==='pp')[0],acting ? directions[0].expression : '')
           }
           actor.update(view==='blink'?blink:0,2,view==='emotion'?.85:0)
+          if(view==='macro'||view==='flat') return draw(.24,.345)
           draw(view==='profile'?1.52:view==='threequarter'?.70:0,view==='walk'?2.35:.72)
         }
         window.animateFace=(frame)=>{
@@ -109,12 +115,13 @@ try {
           window.speechTime=time-.5
           if(frame===101) actor.hush()
           actor.update(time,.05,frame>105?.45:0)
-          draw(.7*Math.sin(time*Math.PI/3))
+          if(wrinkles) key.position.set(3.5*Math.sin(time*Math.PI/3),1.3,-2)
+          draw(wrinkles ? 0 : .7*Math.sin(time*Math.PI/3), wrinkles ? .58 : .72)
         }
         window.pose('front')
         ready()
         return {tier,normalChanged:skin.normalMap!==normal,roughness:skin.roughness,roughnessMap:!!skin.roughnessMap}
-      },{mode,tier,acting})
+      },{mode,tier,acting,wrinkles})
       console.log(mode,stats)
       async function save(name,frame){
         const data=await page.evaluate(({name,frame})=>{
@@ -131,6 +138,7 @@ try {
         }
       }
       if(tier==='high'){
+        if(wrinkles) for(const side of ['left','right','macro','flat']) await save(side)
         for(const shot of ['front','walk','threequarter','profile','night','blink','emotion','speech','speech-tl','speech-yue']) await save(shot)
         fs.mkdirSync(path.join(out,'sequence'))
         for(let i=0;i<120;i++) await save('sequence/'+i,i)

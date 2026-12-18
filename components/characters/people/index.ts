@@ -1,3 +1,5 @@
+import { addWrinkles } from './wrinkles'
+import { tier } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
@@ -69,6 +71,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   const model = new T.Group(), faces: T.Mesh[] = []
   model.add(bones.hips)
   model.updateMatrixWorld(true)
+  let wrinkle: ReturnType<typeof addWrinkles> | undefined
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     const look = dress(part.material, clothes)
@@ -78,6 +81,9 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       look.shininess = 125
       look.reflectivity = .09
     }
+    if (name === 'keeper' && part.material.name.startsWith('Head') &&
+        look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).has('wrinkles'))
+      wrinkle = addWrinkles(look, tier === 'low')
     // Warm light reflected off the bedroom wall, without another dynamic lamp.
     // Faces also get some, so a single lamp never leaves half of one black.
     if (look instanceof T.MeshPhysicalMaterial && (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
@@ -139,6 +145,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
       now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
+      wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
     },

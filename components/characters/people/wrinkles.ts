@@ -1,0 +1,126 @@
+import * as T from 'three'
+
+// Coordinates in an 800 x 600 crop of the keeper atlas at 2400 px.
+// Trace folds directly so pigmentation and beard hair stay flat.
+const folds = [
+  ['red', [
+    'M116 157 Q202 105 315 124 C377 134 375 171 425 141 S504 104 679 163',
+    'M101 209 C225 149 230 182 324 162 C362 156 372 207 424 190 S603 195 696 200',
+    'M144 233 Q198 180 333 207 Q357 215 373 212',
+    'M176 238 Q273 204 370 240 M425 232 Q581 193 647 245',
+  ]],
+  ['lime', [
+    'M368 212 C398 219 376 278 392 317',
+    'M426 222 Q405 245 441 299',
+    'M348 307 Q385 332 416 314 L447 318',
+  ]],
+  ['blue', [
+    'M155 384 Q123 402 73 401 M151 391 Q107 430 73 436',
+    'M151 389 Q159 481 242 456 M170 418 Q181 461 250 431',
+    'M654 384 Q696 420 756 402 M660 390 Q706 438 743 432',
+    'M643 396 Q631 467 552 465 M620 417 Q587 456 541 437',
+  ]],
+] as const
+
+function creaseMap(low: boolean) {
+  const canvas = document.createElement('canvas')
+  const scale = low ? .5 : 1
+  canvas.width = 800 * scale
+  canvas.height = 600 * scale
+  const pen = canvas.getContext('2d')!
+  pen.scale(scale, scale)
+  pen.fillRect(0, 0, 800, 600)
+  pen.lineCap = 'round'
+  pen.globalCompositeOperation = 'lighter'
+  for (const [colour, paths] of folds) {
+    pen.strokeStyle = colour
+    for (const path of paths) {
+      const curve = new Path2D(path)
+      // Soft shoulders around a narrow depression.
+      for (let width = 14; width >= 2; width -= 2) {
+        pen.lineWidth = width
+        pen.globalAlpha = .22 * Math.exp(-((width - 5) ** 2) / 26)
+        pen.stroke(curve)
+      }
+    }
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.flipY = false
+  return map
+}
+
+// Tile a signed slope field. Each small depression has a random radius
+// and a soft edge. Mip filtering averages distant slopes back to flat.
+function pores() {
+  const size = 256
+  let seed = 837
+  const next = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+  const values = new Float32Array(size * size * 2)
+  for (let i = 0; i < 1450; i++) {
+    const x = next()*size, y = next()*size, r = 1.1 + next()*2.2
+    const depth = .22 + next()*.45
+    for(let v = Math.floor(y)-4; v <= y+4; v++) {
+      for(let u = Math.floor(x)-4; u <= x+4; u++) {
+        const dx = (u-x)/r, dy = (v-y)/r
+        const slope = depth * Math.max(0, 1-dx*dx-dy*dy)
+        const index = ((v & 255)*size + (u & 255))*2
+        values[index] -= dx*slope
+        values[index+1] -= dy*slope
+      }
+    }
+  }
+  const data = Uint8Array.from(values, n => Math.round(127.5 + 127.5 * Math.max(-1,Math.min(1,n))))
+  const tile = new T.DataTexture(data,size,size,T.RGFormat)
+  tile.wrapS = tile.wrapT = T.RepeatWrapping
+  tile.generateMipmaps = true
+  tile.magFilter = T.LinearFilter
+  tile.minFilter = T.LinearMipmapLinearFilter
+  tile.needsUpdate = true
+  return tile
+}
+
+export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean) {
+  const strength = new T.Vector3()
+  const mask = creaseMap(low)
+  const tile = pores()
+  material.onBeforeCompile = shader => {
+    shader.uniforms.poreMap = { value: tile }
+    shader.uniforms.folds = { value: mask }
+    shader.uniforms.depths = { value: strength }
+    shader.fragmentShader = `
+      uniform sampler2D folds, poreMap;
+      uniform vec3 depths;
+      float crease(vec2 uv) { return dot(texture2D(folds, uv).rgb, depths); }
+    ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      #ifdef USE_NORMALMAP_TANGENTSPACE
+        vec2 at = (vNormalMapUv * 2400.0 - vec2(800.,320.)) / vec2(800.,600.);
+        vec2 stepUV = vec2(1.5) / vec2(800.,600.);
+        vec2 slope = vec2(
+          crease(at + vec2(stepUV.x,0.)) - crease(at - vec2(stepUV.x,0.)),
+          crease(at + vec2(0.,stepUV.y)) - crease(at - vec2(0.,stepUV.y))
+        );
+        // Positive mask values mean negative height. Normals point into the fold.
+        vec2 p = vNormalMapUv * 1200.0 - vec2(600.,140.);
+        p.x = abs(p.x);
+        float cheek = 1. - smoothstep(.45,1.,length((p-vec2(112.,270.))/vec2(78.,59.)));
+        float nose = 1. - smoothstep(.45,1.,length((p-vec2(0.,244.))/vec2(45.,49.)));
+        float forehead = 1. - smoothstep(.50,1.,length((p-vec2(0.,100.))/vec2(172.,75.)));
+        vec2 grain = texture2D(poreMap, vNormalMapUv*31.).rg * 2. - 1.;
+        slope += grain * (cheek + nose + .52 * forehead) * 1.45;
+        normal = normalize(normal + tbn * vec3(slope,0.));
+        diffuseColor.rgb *= 1. - .105 * min(1.,crease(at));
+      #endif
+    `)
+  }
+  material.customProgramCacheKey = () => 'keeper-wrinkles-v1'
+  material.needsUpdate = true
+  material.addEventListener('dispose', () => { mask.dispose(); tile.dispose() })
+  return (pose: Record<string, number>) => {
+    strength.set(
+      .65 + .78 * pose.brows + .36 * pose.worry,
+      .44 + .80 * pose.knit + .29 * pose.worry,
+      .32 + .45 * pose.cheeks + .40 * pose.smile + .10 * pose.blink,
+    )
+  }
+}
