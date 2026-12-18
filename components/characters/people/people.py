@@ -541,7 +541,7 @@ for name, who in PEOPLE.items():
         head.points = saved
         side_locks(head, hair, place, root)
     if name in ('keeper', 'barber', 'porter', 'clerk', 'elder', 'customer', 'mum'):
-        print('STRANDS', name, grow(name, head, picture, place, root, 1800 if PHONE else 6000))
+        print('STRANDS', name, grow(name, head, picture, place, root, 1800 if PHONE else 4200))
     if who['body']:
         cloth = to_image(name + 'body', dyeable(body.image('body'), [who['top'], who['bottom']], skin), 1024)
         folds = to_image(name + 'folds', body.image('body', 'normal'), 1024, True)
