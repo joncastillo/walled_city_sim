@@ -1,13 +1,13 @@
 import * as T from 'three'
-import { box, paint, rod, wire, type XYZ } from '../../../engine/objects'
+import { box, rod, wire, type XYZ } from '../../../engine/objects'
+import { bikePaint, bikeRubber, bikeSteel } from '../../../materials/shop-metal'
 
-const rubber = '#232422', steel = '#999483'
 
 export function bicycle(color: string, stepThrough: boolean) {
-  const g = new T.Group()
+  const g = new T.Group(), rubber = bikeRubber(), steel = bikeSteel(), frame = bikePaint(color)
   for (const x of [-.52, .52]) {
     for (const [radius, thickness, finish] of [[.321, .019, rubber], [.299, .009, steel]] as const) {
-      const wheel = new T.Mesh(new T.TorusGeometry(radius, thickness, 6, 36), paint(finish))
+      const wheel = new T.Mesh(new T.TorusGeometry(radius, thickness, 6, 36), finish)
       wheel.position.set(x, .34, 0)
       g.add(wheel)
     }
@@ -20,13 +20,13 @@ export function bicycle(color: string, stepThrough: boolean) {
   }
   const crank: XYZ = [-.08, .29, 0], stem: XYZ = [.356, .817, 0]
   const seat: XYZ = [-.223, .812, 0]
-  rod(g, crank, stem, .022, color)
-  rod(g, crank, seat, .019, color)
-  rod(g, stepThrough ? [-.128, .462, 0] : seat, stem, .017, color)
+  rod(g, crank, stem, .022, frame)
+  rod(g, crank, seat, .019, frame)
+  rod(g, stepThrough ? [-.128, .462, 0] : seat, stem, .017, frame)
   for (const z of [-.046, .046]) {
-    rod(g, [.52, .34, z], stem, .015, color)
-    rod(g, [-.52, .34, z], seat, .011, color)
-    rod(g, [-.52, .34, z], crank, .011, color)
+    rod(g, [.52, .34, z], stem, .015, frame)
+    rod(g, [-.52, .34, z], seat, .011, frame)
+    rod(g, [-.52, .34, z], crank, .011, frame)
     rod(g, [-.52, .34, z], [-.694, .726, z], .007, steel)
   }
   box(g, [-.532, .726, 0], [.395, .022, .154], steel)

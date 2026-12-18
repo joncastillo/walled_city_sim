@@ -24,3 +24,23 @@ function sheet(kind: keyof typeof paints, tint: string) {
 
 export const gatePaint = (tint = '#ffffff') => sheet('gate', tint)
 export const tealPaint = (tint = '#ffffff') => sheet('teal', tint)
+
+// Bicycle parts: worn painted frame tubes and bare steel (Rusty Metal 02 scan, 1 m), and rubber.
+const bikeCache = new Map<string, T.MeshStandardMaterial>()
+function bikeMaterial(key: string, make: () => T.MeshStandardMaterial) {
+  if (!bikeCache.has(key)) bikeCache.set(key, make())
+  return bikeCache.get(key)!
+}
+export const bikePaint = (color: string) => bikeMaterial('paint' + color, () => {
+  const { map, normalMap, roughnessMap } = scan('rusty_metal_02')
+  const made = new T.MeshStandardMaterial({ map, normalMap, roughnessMap, color: new T.Color(color).multiplyScalar(1.15), roughness: .9, metalness: .3, envMapIntensity: .5 })
+  made.userData.grain = 1
+  return made
+})
+export const bikeSteel = () => bikeMaterial('steel', () => {
+  const { map, normalMap, roughnessMap } = scan('rusty_metal_02')
+  const made = new T.MeshStandardMaterial({ map, normalMap, roughnessMap, color: '#9aa8a8', roughness: .8, metalness: .6, envMapIntensity: .6 })
+  made.userData.grain = 1
+  return made
+})
+export const bikeRubber = () => bikeMaterial('rubber', () => new T.MeshStandardMaterial({ color: '#1e1f1d', roughness: .88, metalness: 0, envMapIntensity: .15 }))
