@@ -5,6 +5,7 @@ import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+import { jalousie } from '../../../../components/architecture/jalousie'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
 
@@ -134,6 +135,11 @@ export function mess(g: T.Group) {
     room.add(hang)
   }
   barberTools(room, x, top, r)
+  // A louvred window in the side wall onto the light well, above the pedestal fan.
+  const louvre = jalousie(.5, .72)
+  louvre.position.set(-.1, 1.7, layout.width / 2 - .005)
+  louvre.rotation.y = Math.PI
+  room.add(louvre)
   // A pedestal fan by the cupboard, turned at the chairs, and a small table fan at the counter end.
   const pedestal = standFan(1.05, '#8aa28c')
   pedestal.position.set(-.45, 0, layout.width / 2 - .3)
