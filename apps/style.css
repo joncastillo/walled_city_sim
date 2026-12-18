@@ -68,6 +68,8 @@ h1 {
   margin: 5px 0 11px;
 }
 p {
+  max-width: 34ch;
+  white-space: pre-line;
   border-left: 2px solid #f4a653;
   margin: 0;
   padding-left: 10px;

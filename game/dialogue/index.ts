@@ -6,7 +6,7 @@ import type { Cue } from '../../components/characters/people/mouth'
 export type Tongue = 'yue' | 'en'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
 export type Line = { by: string, yue: string, en: string, voice: Record<Tongue, Voice> }
-export type Scene = { with: string, name: string, lines: Line[] }
+export type Scene = { with: string, name: string, lines: Line[], onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void }
 
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
@@ -58,7 +58,11 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   function next() {
     if (!scene) return
     if (++index < scene.lines.length) void line()
-    else stop()
+    else {
+      const complete = scene.onComplete
+      stop()
+      complete?.()
+    }
   }
   function stop() {
     if (!scene) return

@@ -71,7 +71,7 @@ export async function explore(
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
   document.querySelector<HTMLElement>('#objective')!.hidden = !story
-  const goal = story ? errand() : () => {}
+  const goal = story ? errand() : null
   const start = startAt(new URLSearchParams(location.search).get('start'))
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
@@ -98,7 +98,9 @@ export async function explore(
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
-  }, shopTalk.filter(s => s.with !== 'barber' || barber))
+  }, shopTalk.filter(s => s.with !== 'barber' || barber).map(s =>
+    s.with === 'keeper' && goal ? { ...s, onComplete: goal.collectSauce } : s
+  ))
   const scurry = vermin(scene, low)
   const play = roofPlay(scene, roof.y, shade)
   const shadow = new T.Mesh(
@@ -167,7 +169,7 @@ export async function explore(
       route.textContent = hint
       route.hidden = !hint
     }
-    goal(pos.x, pos.z, atHome(pos.x, pos.z, pos.y))
+    goal?.update(pos.x, pos.z, atHome(pos.x, pos.z, pos.y))
     updateLeaks(dt, updateWeather(time, pos))
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
