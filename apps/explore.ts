@@ -62,16 +62,7 @@ export async function explore(
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
   const shutters = scene.getObjectByName('laundry-window')!
-  const toggle = document.createElement('button')
-  toggle.hidden=true
-  toggle.textContent='Close window'
-  document.querySelector('#action')!.before(toggle)
-  let open = true
-  toggle.onclick=()=>{
-    objects.laundry()
-    open=!open
-    toggle.textContent=open?'Close window':'Hang washing'
-  }
+  let open = true, inLaundry = false
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const story = new URLSearchParams(location.search).get('story') !== 'off'
@@ -109,8 +100,8 @@ export async function explore(
   }, (goal ? warnings(goal) : shopTalk).filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)
   const broadcast = goal && channelZero(scene, camera, girl.model, start === startAt(null), goal.conclude)
   objectTap(canvas, camera, ray => {
-    if (!toggle.hidden && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
-      return () => toggle.click()
+    if (inLaundry && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
+      return () => { objects.laundry(); open = !open }
     if (broadcast?.active || objects.busy) return
     if (objects.reading) return objects.pick(ray)
     if (goal && mum.model.visible && atHome(pos.x, pos.z, pos.y) && ray.intersectObject(mum.model).length)
@@ -181,7 +172,7 @@ export async function explore(
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
     talk.update(dt, walking, place)
-    toggle.hidden = place!=='Laundry'
+    inLaundry = place === 'Laundry'
     shutters.userData.slide(open, dt)
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)

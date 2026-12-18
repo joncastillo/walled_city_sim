@@ -35,7 +35,6 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
   for (let i = 0; i < 4; i++) put(set(), 2.5 + i * .44, .46 + .02 * (i % 2), -5.06, (r() - .5) * .3)
   put(set(), 2.42, .845, -5.08, .15)
   put(set(), 2.46, 1.02, -5.12, -.1)
-  put(crt(), 4.28, .845, -5.04, -.3)
   // A set with its back off, in pieces on newspaper.
   box(g, [3.36, .848, -4.9], [.62, .003, .44], '#b9b09a').rotation.y = .06
   put(crt(), 3.3, .85, -4.98, 2.8)
@@ -68,7 +67,7 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
     box(g, [5.22, y - .015, -4.2], [.48, .03, 2.14], wood)
     for (let i = 0; i < 4; i++) {
       const z = -5 + i * .535
-      if (r() < .68) put(crt(), 5.18 + r() * .05, y, z, -Math.PI / 2 + (r() - .5) * .16)
+      if (r() < .68) put(crt(), 5.215 + r() * .015, y, z, -Math.PI / 2 + (r() - .5) * .05)
       else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }
@@ -86,8 +85,8 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
   screen.name = 'test-screen'
   screen.position.set(-.05, .235, .196)
   tested.add(screen)
-  tested.position.set(4.72,.845,-4.94)
-  tested.rotation.y = -.75
+  tested.position.set(4.27,.845,-4.99)
+  tested.rotation.y = -.36
   scene.add(tested)
   // The dividing wall carries spares, belts and coils of wire.
   for (const y of [1.5, 1.86, 2.2]) {

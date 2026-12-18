@@ -144,9 +144,6 @@ button {
   font: bold 15px system-ui;
   cursor: pointer;
 }
-#talk {
-  bottom: 13%;
-}
 #caption {
   position: absolute;
   left: 50%;

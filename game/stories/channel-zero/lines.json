@@ -4,8 +4,8 @@
     "lines": [
       {
         "by": "mei",
-        "en": "Kit's been missing for three days. This morning I saw him on TV, at our table. He was eating Mum's birthday noodles. I haven't even bought them yet.",
-        "yue": "\u963f\u5091\u5514\u898b\u5497\u4e09\u65e5\u3002\u4eca\u671d\u6211\u55ba\u96fb\u8996\u898b\u5230\u4f62\u3002\u4f62\u5750\u55ba\u6211\u5c4b\u4f01\uff0c\u98df\u7dca\u5abd\u54aa\u5605\u58fd\u9eb5\u3002\u5572\u9eb5\u6211\u90fd\u4ef2\u672a\u8cb7\u558e\u3002"
+        "en": "Kit's been missing for three days. I woke up with a tooth under my tongue. A little V chipped out of the edge. I counted mine twice. They're all there.",
+        "yue": "\u963f\u5091\u5514\u898b\u5497\u4e09\u65e5\u3002\u4eca\u671d\u7793\u9192\uff0c\u689d\u8137\u5e95\u6709\u96bb\u7259\u3002\u7259\u908a\u5d29\u5497\u500b\u7d30\u7d30\u5605\u4e09\u89d2\u5f62\u3002\u6211\u6578\u5497\u5169\u6b21\uff0c\u81ea\u5df1\u5572\u7259\u4e00\u96bb\u90fd\u5187\u5c11\u3002"
       }
     ]
   },
@@ -20,8 +20,8 @@
       },
       {
         "by": "barber",
-        "en": "I saw both of them on channel zero. The clock on the screen was a day ahead.",
-        "yue": "\u6211\u55ba\u96f6\u865f\u53f0\u898b\u5230\u4f62\u54cb\u5169\u500b\u3002\u500b\u756b\u9762\u4e0a\u9762\u5605\u6642\u9418\uff0c\u5feb\u5497\u4e00\u65e5\u3002"
+        "en": "Both on the back stairs. Wait for someone you know before you go up, all right?",
+        "yue": "\u5169\u500b\u90fd\u4fc2\u55ba\u5f8c\u6a13\u68af\u5514\u898b\u5605\u3002\u7b49\u57cb\u8b58\u5605\u4eba\u5148\u597d\u4e00\u9f4a\u4e0a\u6a13\uff0c\u77e5\u5514\u77e5\u5440\uff1f"
       }
     ]
   },
@@ -31,13 +31,13 @@
     "lines": [
       {
         "by": "keeper",
-        "en": "Ah Mei, those missing kids all answered the same voice on the telly.",
-        "yue": "\u963f\u7f8e\uff0c\u55f0\u5572\u5514\u898b\u5497\u5605\u7d30\u8def\uff0c\u500b\u500b\u90fd\u61c9\u904e\u96fb\u8996\u5165\u9762\u55f0\u628a\u8072\u3002"
+        "en": "Ah Mei, Kit's mum was here again. She's been out looking for him all night.",
+        "yue": "\u963f\u7f8e\uff0c\u963f\u5091\u500b\u5abd\u54aa\u5571\u5571\u53c8\u569f\u904e\u3002\u4f62\u6435\u5497\u963f\u5091\u6210\u665a\u5587\u3002"
       },
       {
         "by": "keeper",
-        "en": "If it calls your name, don't answer. Even if it sounds like you.",
-        "yue": "\u5982\u679c\u4f62\u53eb\u4f60\u500b\u540d\uff0c\u5343\u7948\u5514\u597d\u61c9\u3002\u5c31\u7b97\u628a\u8072\u540c\u4f60\u4e00\u6a21\u4e00\u6a23\u90fd\u5514\u597d\u61c9\u3002"
+        "en": "Mind your sleeve by that candle. The meter sparked again and now we've got no power.",
+        "yue": "\u5c0f\u5fc3\u4ef6\u886b\u8896\uff0c\u5514\u597d\u6382\u5230\u652f\u881f\u71ed\u3002\u500b\u96fb\u9336\u53c8\u7206\u706b\u82b1\uff0c\u6210\u9593\u8216\u90fd\u5187\u96fb\u5587\u3002"
       },
       {
         "by": "keeper",
@@ -51,8 +51,8 @@
     "lines": [
       {
         "by": "mei",
-        "en": "Ah Mei? It's me. Kit's here with me. I can see Mum at the table. I've been calling her for hours. Will you call her for me?",
-        "yue": "\u963f\u7f8e\uff1f\u4fc2\u6211\u5440\u3002\u963f\u5091\u540c\u6211\u55ba\u5ea6\u3002\u6211\u898b\u5230\u963f\u5abd\u5750\u55ba\u98ef\u67b1\u5ea6\u3002\u6211\u53eb\u5497\u4f62\u597d\u8010\u5587\u3002\u4f60\u5e6b\u6211\u53eb\u4f62\u4e00\u8072\uff0c\u597d\u5514\u597d\uff1f"
+        "en": "Mei? It's Kit. Please don't swallow. The little ones are still breathing. Open your mouth. Wider. Let us out.",
+        "yue": "\u963f\u7f8e\uff1f\u6211\u4fc2\u963f\u5091\u5440\u3002\u6c42\u5413\u4f60\uff0c\u5514\u597d\u541e\u3002\u5572\u7d30\u8def\u4ef2\u6709\u6c23\u35ce\u3002\u64d8\u5927\u500b\u53e3\u3002\u518d\u5927\u5572\u3002\u653e\u6211\u54cb\u51fa\u53bb\u5440\u3002"
       }
     ]
   },
@@ -61,8 +61,8 @@
     "lines": [
       {
         "by": "customer",
-        "en": "I know Kit. Last time I was here, he swept up the hair for a sweet.",
-        "yue": "\u6211\u8a8d\u5f97\u963f\u5091\u5440\u3002\u4e0a\u6b21\u6211\u569f\u526a\u982d\u9aee\uff0c\u4f62\u5e6b\u624b\u6383\u5730\uff0c\u63db\u5497\u7c92\u7cd6\u98df\u3002"
+        "en": "Kit slipped on those wet steps once. Chipped a little V in his front tooth. He'd whistle through it to make me laugh.",
+        "yue": "\u963f\u5091\u6709\u6b21\u55ba\u6a13\u68af\u8de3\u89aa\uff0c\u96bb\u9580\u7259\u5d29\u5497\u500b\u4e09\u89d2\u5f62\u3002\u4f62\u6210\u65e5\u7528\u500b\u7abf\u5439\u53e3\u54e8\uff0c\u6c39\u6211\u7b11\u3002"
       }
     ]
   },
@@ -101,8 +101,8 @@
     "lines": [
       {
         "by": "keeper",
-        "en": "Mei? I just heard you on the radio. You said you were with Kit.",
-        "yue": "\u963f\u7f8e\uff1f\u6211\u5571\u5571\u55ba\u6536\u97f3\u6a5f\u807d\u5230\u4f60\u628a\u8072\u3002\u4f60\u8a71\u4f60\u540c\u963f\u5091\u55ba\u57cb\u4e00\u9f4a\u3002"
+        "en": "Mei, hold still. Is that a little hand moving under your chin?",
+        "yue": "\u963f\u7f8e\uff0c\u54aa\u90c1\u4f4f\u3002\u4f60\u4e0b\u5df4\u5e95\u4e0b\uff0c\u4fc2\u54aa\u6709\u96bb\u5c0f\u624b\u55ba\u5ea6\u90c1\u5440\uff1f"
       }
     ]
   },
@@ -111,8 +111,8 @@
     "lines": [
       {
         "by": "customer",
-        "en": "Mei, that voice on the radio... Was that really you?",
-        "yue": "\u963f\u7f8e\uff0c\u982d\u5148\u6536\u97f3\u6a5f\u55f0\u628a\u8072\u2026\u2026\u771f\u4fc2\u4f60\u569f\u35ce\uff1f"
+        "en": "Mei? Do that whistle again. For a moment I thought Kit was back.",
+        "yue": "\u963f\u7f8e\uff1f\u4f60\u518d\u5439\u591a\u6b21\u5416\u3002\u6211\u982d\u5148\u4ef2\u4ee5\u70ba\u963f\u5091\u8fd4\u5497\u569f\u6dfb\u3002"
       }
     ]
   },
@@ -125,5 +125,25 @@
       }
     ],
     "with": "request"
+  },
+  {
+    "lines": [
+      {
+        "by": "mei",
+        "en": "That's my reflection. My mouth opens all the way down to my chest. Kit's holding the little ones. He's trying to climb out.",
+        "yue": "\u55f0\u500b\u4fc2\u6211\u500b\u5012\u5f71\u3002\u6211\u500b\u53e3\u4e00\u8def\u88c2\u5230\u843d\u5fc3\u53e3\u3002\u963f\u5091\u652c\u4f4f\u5572\u7d30\u8def\uff0c\u60f3\u722c\u8fd4\u51fa\u569f\u3002"
+      }
+    ],
+    "with": "reveal"
+  },
+  {
+    "with": "ending",
+    "lines": [
+      {
+        "by": "mei",
+        "en": "Mum asks if I'm still hungry. I press both hands over my mouth. Something inside me says yes.",
+        "yue": "\u963f\u5abd\u554f\u6211\u4ef2\u809a\u5514\u809a\u9913\u3002\u6211\u7528\u5169\u96bb\u624b\u63a9\u5be6\u500b\u53e3\u3002\u500b\u809a\u5165\u9762\u6709\u628a\u8072\u7b54\u4f62\uff0c\u9913\u5440\u3002"
+      }
+    ]
   }
 ]

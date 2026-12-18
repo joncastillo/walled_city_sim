@@ -12,16 +12,13 @@ export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean
 // Nearby people offer a chat. Words, subtitles, voice and camera follow one line at a time.
 export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Record<string, Speaker>, scenes: Scene[], busy = () => false) {
   const main = document.querySelector('main')!
-  const ask = document.createElement('button')
-  ask.id = 'talk'
-  ask.hidden = true
   const caption = document.createElement('div')
   caption.id = 'caption'
   caption.hidden = true
   caption.setAttribute('aria-live', 'polite')
   const spoken = document.createElement('strong'), meaning = document.createElement('span')
   caption.append(spoken, meaning)
-  main.append(ask, caption)
+  main.append(caption)
 
   let near: Scene | null = null, scene: Scene | null = null
   const greeted = new Set<Scene>()
@@ -89,11 +86,9 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     greeted.add(near)
     index = 0
     cast[scene.with].attend?.(true)
-    ask.hidden = true
     caption.hidden = false
     void line()
   }
-  ask.onclick = () => { ask.blur(); begin("click") }
   caption.onclick = next
   window.addEventListener('keydown', e => {
     if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
@@ -123,7 +118,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       if (scene && (scene.room ? scene.room !== room : walking)) stop()
       if (scene && (left -= dt) <= 0) next()
       if (scene) return
-      if (busy()) { ask.hidden = true; return }
+      if (busy()) return
       headOf(player, from)
       const previous = near
       near = scenes.find(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9) ?? null
@@ -132,8 +127,6 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
         begin("greeting")
         return
       }
-      if (ask.hidden === !!near) ask.hidden = !near
-      if (near && ask.textContent !== 'Talk to ' + near.name) ask.textContent = 'Talk to ' + near.name
     },
     // Frame whoever is speaking from just beside the listener.
     frame(walking: boolean) {
