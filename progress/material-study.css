@@ -1,0 +1,34 @@
+:root {color-scheme:dark; background:#101716; color:#f2eddf; font:16px/1.55 system-ui,sans-serif; --gold:#ecc089; --line:#36433f}
+body {margin:0 auto; max-width:1920px; padding:0 clamp(14px,3vw,64px) 5rem}
+header,.controls,nav {display:flex; align-items:center; flex-wrap:wrap; gap:10px 20px}
+header {justify-content:space-between; padding:1rem 0; border-bottom:1px solid var(--line); color:#b2bcb5; font-size:.9rem}
+a {color:var(--gold); text-underline-offset:4px}
+h1,h2,h3 {font:normal 2rem/1.1 Georgia,serif; margin:1.4rem 0 .75rem}
+h1 {font-size:clamp(2.3rem,4.6vw,5rem); margin:.5rem 0; letter-spacing:-.035em}
+.kicker {color:var(--gold); font: .8rem monospace; text-transform:uppercase; letter-spacing:.15em; margin-top:2.6rem}
+.lead,.text {max-width:78ch}
+p {color:#c5cec7}
+.controls {padding:1.25rem 0 .9rem; margin-top:1.6rem; border-top:1px solid var(--line)}
+button,select {background:#1d2926; color:inherit; padding:.45rem .8rem; font:inherit; border:1px solid var(--line); border-radius:4px; cursor:pointer}
+input {accent-color:var(--gold); vertical-align:middle}
+button:hover,select:hover {border-color:var(--gold)}
+button[aria-pressed=true] {background:var(--gold); color:#161814}
+nav {gap:6px; font-size:.93rem}
+#frames {display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:12px; margin-top:1.1rem}
+figure {margin:0}
+figure a {display:block; padding:.5rem 0; text-decoration:none}
+figure a:hover {text-decoration:underline}
+figure div {aspect-ratio:16/9; overflow:hidden; background:#080c0b}
+figure img {width:100%; display:block; transform-origin:0 0; touch-action:none; cursor:grab; user-select:none}
+figure img:active {cursor:grabbing}
+.hint {font-size:.88rem; color:#a4afa9}
+.text {margin:3rem auto 0}
+article {border-top:1px solid var(--line); margin-top:1.6rem}
+details {margin:.6rem 0; background:#18221f; padding:.7rem 1rem}
+summary {cursor:pointer; color:var(--gold)}
+dt {font-weight:bold; text-transform:capitalize}
+dd {margin:0 0 .75rem; color:#c5cec7}
+@media(max-width:1100px){#frames.four {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){#frames,#frames.four {grid-template-columns:1fr}}
+.maps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}
+.maps img {display:block; width:100%; aspect-ratio:1; margin-bottom:.5rem}

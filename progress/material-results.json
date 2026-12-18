@@ -1,0 +1,401 @@
+{
+  "models": {
+    "sonnet": {
+      "name": "Sonnet",
+      "method": "Sonnet fits whole planks across each panel and varies their width and tint. Its wear follows the edges of shelves and uprights, darkening and smoothing the wood.",
+      "reviews": [
+        {
+          "title": "Boards / Boards preferred (64.4/100)",
+          "reason": "Blind A = original. Blind B = boards. B wins narrowly. Its wider back boards and fewer seams are closer to the broad, quiet panels in both photos, and it removes most of the bright parallel lines seen on the side panels in A. The worst remaining defect is colour: the wood is still saturated red-orange, while the photos show a muted grey-brown. B also has a stronger pale glare on the upper left shelf than A.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In close the middle cabinet back shows about four broad boards in B against about eight narrow strips in A, so B is nearer to the wide plain panels in the target photo. The biggest difference is colour, since B is still red-orange with visible plank grooves where the target is muted grey-brown and nearly seamless."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group the three neighboring cabinets in B differ in board seam positions and grain, with no obvious copied stain. Left cabinet scores 4 for uneven board widths and distinct shelf edge grain, middle scores 3 and right scores 3 because their visible backs are small and share the same orange tone and similar streaks. The lowest score is used."
+            },
+            "construction": {
+              "score": 4,
+              "evidence": "In walk the shelf edges and uprights look the same thickness in A and B and meet without visible gaps or clipping. B has fewer, wider back boards, which look more plausible for shop cabinets than the narrow strips in A. No fasteners are visible in either set."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing both sets read as wood, and B shows clearer flowing grain on the lower left upright than A. However, the upper left shelf top in B has a brighter, whiter sheen beside the biscuit bags, which looks rough and bleached compared with the calmer shelf in A."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In group the grain follows the length of the shelf edges and runs vertically on the back boards in both sets. A has several thin bright lines down the left cabinet side panel, while B has one main bright line there. That remaining line and the pale streaks under the top shelf still look like mapping or normal map faults."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk the shelf edges in B show broader dark and light grain changes than the more even edges in A, which suggests age. Neither set shows clear handling wear concentrated at the front edges, and the grey, dry shelf tops do not match the smooth stained shelves in the photos."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night the shelves in B sit in believable shadow under the stock, and the side panel has fewer glowing lines than A. One bright vertical line remains in the near-black left side panel, and the pale streaks under the top shelf stay too bright for their surroundings."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In walk the cabinets in B read immediately as old timber shop shelving, and the wider boards are less busy behind the goods than the strips in A. Joins look continuous across the still views. No motion clip was supplied, so stability during a camera move could not be checked."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low both sets keep the cabinet outline, shelf edges and board divisions. B keeps its wide boards readable and has fewer bright side lines than A, but its shelf edge grain turns soft and very dark, and one bright vertical line remains. No Mid frame was supplied."
+            }
+          }
+        },
+        {
+          "title": "Boards with wear / With wear preferred (62.2/100)",
+          "reason": "Blind A = original. Blind B = with wear. B is modestly better. Its strongest improvement is wider back and side boards with fewer grooves, closer to the broad dark panels in both photos, and fewer bright slits in the side panels. Its worst remaining defects are the orange-red stain, far warmer than the grey-brown target, and a stronger pale glare on the upper shelf top than A shows.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In close behind the shampoo bottles, B shows about four broad back boards where A shows many narrow strips, so B is nearer the wide plain panels in the target photo. The biggest difference in both is the saturated orange-red stain and visible plank grooves against the target's grey-brown, nearly seamless boards."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group the three neighboring cabinets in B differ in board widths, groove positions and grain, and I see no obvious repeated stain. Left cabinet scores 4, middle 3, right 3, because the middle and right backs are mostly hidden by stock and share a very similar tone. A also varies but its narrower strips read as a more regular rhythm."
+            },
+            "construction": {
+              "score": 3,
+              "evidence": "In group the shelf lips, uprights and shelf thickness look the same in A and B and are plausible in size. B has one main bright vertical slit in the left cabinet side panel where A has several, so B looks more solid, but the remaining slit still reads as a light leak. No fasteners are visible in either."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing on the upper left shelf top, B shows a strong pale sheen broken up by fine grain, while A stays duller and more even. B responds more clearly to the light and still reads as wood, but the patch is nearly white and looks too glossy for old dry shelving."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In walk the grain follows the length of the shelf lips and uprights in both sets, with no clear stretching. B has larger grain figure on the left outer upright and wider boards that suit the cabinet better than the narrow strips in A. The fine white streaks under the top shelf in the group view remain in both."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk B shows more tonal change along the upper shelf lip, with dark patches and a paler worn right end, where A is more uniform. This suggests handling, but the wear is not clearly concentrated at touch points and the red finish looks fresher than the dull wood in the photos."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night both sets keep matching dark contact under the stock and similar shadowed side panels. B reduces the several bright vertical lines of A to one main line in the left cabinet, but that line still glows against near-black wood, and the shelf top behind the candles is brighter than in A."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In walk the B cabinets read at once as sturdy old shop shelving, and the wider boards leave a calmer background behind the stock than the closely spaced grooves in A. Shelf edges and uprights stay continuous in the still views. No motion clip was supplied, so movement was not checked."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low B keeps the shelf silhouette, wide boards and wood identity, and it has fewer thin bright side lines than A. The grain softens in both, and the B shelf top behind the candles turns into blurred pale streaks. No Mid frame was supplied, so that tier was not checked."
+            }
+          }
+        },
+        {
+          "title": "Wear against boards / Tie",
+          "reason": "Blind A = boards. Blind B = with wear. I could not reliably distinguish the wood in A and B in any of the six matched frame pairs. Grain, colour, edge wear and highlights look the same at the size shown to me. I scored side A for the tie. The strongest shared quality is readable plank grain with solid shelf thickness. The worst shared defect is the saturated red-orange wood, where both photos show a darker, greyer brown with a flatter finish. Pale lines at the board joints are a second defect.",
+          "criteria": {
+            "likeness": {
+              "score": 2,
+              "evidence": "In group the thick shelf fronts and uprights of A match the sturdy shelving in the target, but the wood is much redder and more orange than its grey-brown boards. The separate vertical back planks also differ from the broad smooth panels in the photo. I cannot distinguish B from A here."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group I checked the three neighboring cabinets on the left wall of A. The near cabinet scores 3, with varied plank tones, the middle scores 3, with a paler worn upright, and the far one scores 3, with redder wood and little visible detail. No stain obviously repeats, but three distinct variants are not clearly proven. B looks the same."
+            },
+            "construction": {
+              "score": 3,
+              "evidence": "In group the shelf boards of A have believable thickness and meet the uprights, but thin pale lines run down the inner back corner of the near cabinet and under its top shelf. They read as open gaps or lit seams. No fasteners are evident, and B shows the same lines."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing the top shelf of A is clearly wood with raised grain, but the highlight beside the biscuit bags turns almost white and looks coarse and silvery. The photos show a flatter, more even sheen. I see no reliable difference in B."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In close the grain of A runs along the shelf fronts and up the posts as real boards would, without obvious stretching. The grain is bold and somewhat large on the narrow shelf edges compared with the fine grain in the photos. B has the same visible grain placement."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk the front edges and posts of A have lighter rubbed areas and the recessed back boards stay darker, which suits handling. The mottled orange and dark staining is heavier than the restrained wear in the photos. I cannot distinguish the wear in B."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night the recesses of A darken plausibly and the shelves ground the stock, but the pale joint lines stay bright beside nearly black side panels. That contrast looks detached from the surrounding light. B shows the same result."
+            },
+            "use": {
+              "score": 3,
+              "evidence": "In walk the cabinets of A read immediately as sturdy wooden shop shelving and the joins look continuous from this angle. The strong red colour weakens the period match, and still frames cannot confirm stability during a camera move. B is visually indistinguishable."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low the silhouette, plank divisions and wood identity of A survive, but the shelf-edge grain becomes soft and smeared and the upper boards fall into heavy shadow. The pale joint lines remain visible. B shows the same softness, and no Mid frame was found to inspect."
+            }
+          }
+        }
+      ]
+    },
+    "fable": {
+      "name": "Fable",
+      "method": "Fable samples grey, painted and brown strips from different parts of the scan. It lightens the paths where stock slides and darkens hand contact on the uprights.",
+      "reviews": [
+        {
+          "title": "Boards / Original preferred (66.7/100)",
+          "reason": "Blind A = boards. Blind B = original. B is a narrow winner. Its strongest improvement is calmer, finer grain on the shelf edges and less glare on the upper shelf top, closer to the smooth dark boards in the photos. Its worst remaining defect is the saturated orange-brown plank wood, with bright slits between the side boards, where the photos show neutral dark brown flat panels.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In group the B upper left shelf edge has quieter, finer grain than A, which shows a dark central knot and pale worn patches, so B is nearer the smooth target edges. The biggest difference in both is orange plank backing instead of dark neutral flat panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group the three neighboring B cabinets show different plank joints and grain: left scores 4, middle 3 and right 3. No stain obviously repeats, but the middle and right cabinets share very similar color and wear. A has more distinct knots but is not clearly more varied."
+            },
+            "construction": {
+              "score": 3,
+              "evidence": "In group both sets have the same believable shelf thickness and upright supports. B shows three bright slits in the left cabinet side above the peanut tin where A shows two, so its side boards look slightly more gapped. No fasteners are clearly visible in either."
+            },
+            "material": {
+              "score": 4,
+              "evidence": "In grazing the B upper shelf top keeps visible board grain with a softer sheen, while A has a stronger pale glare beside the biscuit bag. B reads more like dry stained wood, though its color remains too orange."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In close the B grain runs along the shelf edges and uprights without obvious stretching, and the middle back boards have finer streaks than the blotchier A boards. Broken white streaks under the top left shelf remain in group for both sets."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk the B front edges have restrained, even wear, while A has paler rubbed patches and dark knots on the upper left edge. B suits the sheltered photo cabinets better, but shows little distinct wear at places hands would touch."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night both sets share the same warm light and stock contact shadows, with no clear difference there. B still has thin bright lines against the nearly black left cabinet side, and they are slightly more numerous than in A."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In walk the B shelves read clearly as old timber at walking distance, and the calmer edges distract less from the stock than the knotted A edge. Joins look continuous in the still views, but no motion clip was supplied."
+            },
+            "tiers": {
+              "score": 4,
+              "evidence": "In low both sets keep the shelf silhouette, plank joints and wood identity. B has a plainer upper left edge, while A keeps a blurred dark knot there. Fine grain softens in both, and I see no new broken relief in B."
+            }
+          }
+        },
+        {
+          "title": "Boards with wear / With wear preferred (62.2/100)",
+          "reason": "Blind A = original. Blind B = with wear. B is a narrow preference. Its strongest improvement is clearer variation between boards: distinct knots, browner back boards and lengthwise grain on the shelf edges of the nearest cabinet, with a more readable sheen on the shelf tops. Its worst remaining defect is that the wood is still far too orange, red and rustic beside the dark, smooth, grey-brown boards in both photos. Bright slits also remain between the side boards in both sets.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In the walk frame, the nearest cabinet in B has browner back boards and a tan-brown upper shelf edge, slightly closer to the target than the redder boards in A. The biggest difference from the target is that both sets remain orange-red and heavily planked, where the photo shows dark grey-brown, nearly smooth panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In the group frame, B scores 4 for the near cabinet with separate knots on its upper shelf edge and post, 3 for the middle cabinet with redder streaked boards, and 3 for the far cabinet, where differences are hard to read. A has plainer shelf edges and more similar red boards. I saw no obvious repeated stain in B, but the far two cabinets share a similar tone."
+            },
+            "construction": {
+              "score": 3,
+              "evidence": "In the group frame, shelf thickness, posts and supports look the same in A and B, and I cannot distinguish their geometry. Both show thin bright slits between the upper side boards of the near cabinet, which read as open gaps or light leaks, and no fasteners are visible. B shows fewer slits there, but they are still distracting."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In the grazing frame, the upper shelf top under the biscuit bags in B has a stronger directional sheen that brings out the grain, while A looks flatter and greyer. B reads more clearly as worn finished wood, but the highlight is nearly white near the front edge and is glossier than the matte shelves in the photos."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In the close frame, grain follows the length of the shelf edges and posts in both sets, with no obvious stretch or tile seam. B has a cleaner middle shelf edge and more distinct streaks on the back boards than A. The coarse streaks and dark plank joints in B still look oversized beside the fine grain in the photos."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In the walk frame, B has paler wear along the upper shelf edge and around the near post, which suggests handling more clearly than the even red-brown edge in A. The blotchy streaks on its back boards also appear in sheltered areas, so the ageing is heavier and less selective than the smooth protected panels in the photos."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In the night frame, stock contact and shelf shadows look equivalent in A and B, and the wood takes the warm room light in both. B has a brighter hot strip on the upper shelf beside the biscuit bag and a lit near post, while both keep harsh white lines under the top shelf and bright slits in the side boards."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In the walk frame, B reads immediately as old timber shop shelving, and its varied knots and lighter front edge separate the near boards better than A. Shelf and post joins look continuous in the still views. No motion clip was supplied, so continuity during a camera move is not confirmed."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In the low frame, both sets keep the cabinet silhouette and plank divisions. B retains a visible knot on the near post and clearer sheen on the candle shelf than A. Fine grain on the dark back boards is soft in both, and B keeps bright streaks under the top shelf. The Mid tier was not supplied and is unchecked."
+            }
+          }
+        },
+        {
+          "title": "Wear against boards / Boards preferred (64.4/100)",
+          "reason": "Blind A = with wear. Blind B = boards. B wins by a narrow margin. Its upright posts and shelf edges have a softer, more even sheen, closer to the smooth matte boards in the photos, while A shows harsher streaked glints and a rougher pitted knot on the nearest post. Most board faces look the same in both sets. The worst remaining defect in both is the saturated orange-red wood, which is far from the dark grey-brown stain in the photos.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In group the B nearest upright is smoother and more matte than A, so it is slightly closer to the photographed boards. The biggest difference in both is the orange-red colour against the dark grey-brown target, along with separate back planks where the target has broad flat panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group I checked the three neighboring cabinets in B and scored the near one 3, the middle one 3 and the far one 3. Grain and plank tone shift between them and no stain obviously repeats, but all three share a similar red-brown treatment. I cannot distinguish A from B on variety."
+            },
+            "construction": {
+              "score": 4,
+              "evidence": "In close both sets show the same thick shelf fronts, paired uprights and feet resting on the floor. I cannot distinguish A from B in construction. No floating or clipping boards are visible, though fasteners and joints are hard to make out."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing the B near upright carries a broad soft sheen, while A breaks into sharper streaks and dark pits around the knot. B reads more like worn finished timber, but the pale glare on the upper shelf board is still strong in both."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In group the grain follows the length of shelves and posts in both, and B has less gritty relief on the near upright than A. Fine white broken lines still sparkle under the top left shelf in both sets."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk the B post and shelf edges look gently rubbed, while A has a rougher pitted patch on the near post. Wear in B is plausible but faint, and I see no clear concentration at the places hands would touch most."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night the B near upright catches the warm light more softly than A, which shows a brighter streaked edge. Shelf shadows and contact look the same in both, and the bright lines at the side board gaps remain distracting in each."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In walk the B cabinets read clearly as sturdy wooden shop shelving, with a calmer near post than A. Shelf and post joins look continuous across the still views, but no motion clip was supplied to check them through a camera move."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low both sets keep the cabinet outline and recognizable wood, and B has a slightly less speckled near upright than A. Shelf front grain is visibly blurred in both and the scene is much darker than the high setting. No Mid frame was supplied."
+            }
+          }
+        }
+      ]
+    },
+    "astra": {
+      "name": "Astra",
+      "method": "Astra wraps the scan around the board corners, darkens the finish and softens the relief. Four narrow tracks follow the stock positions. Wear lightens the exposed lip and reduces roughness along each track.",
+      "reviews": [
+        {
+          "title": "Boards / Boards preferred (62.2/100)",
+          "reason": "Blind A = original. Blind B = boards. B is the modest winner. Its strongest improvement is darker, smoother boards with finer grain and fewer bright slits at the cabinet side, closer to the dark stained shelving in both photos than the mottled orange wood in A. Its worst remaining defect is a saturated red mahogany cast with abrupt red to tan shifts, where the photos show a neutral grey brown.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In close the B uprights and shelf edges are darker and smoother than the bright orange brown of A, so B is nearer the target in value. The biggest difference is hue, since B is strongly red while the target is grey brown. Both also show narrow vertical planks where the target has broad plain panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group the three neighboring B cabinets differ: the left has dark red boards turning tan at right, scored 3, the middle has smoother red boards, scored 4, and the far one has a redder frame with browner backing, scored 4. A shows nearly the same orange mottling on all three. The lowest B score is used because the left cabinet changes tone abruptly."
+            },
+            "construction": {
+              "score": 4,
+              "evidence": "In walk the shelf thickness, paired uprights and board joints look the same in A and B, and I cannot distinguish their geometry. Shelves meet the uprights without visible gaps or clipping. No fasteners are visible in either set."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing the B top shelf edge catches a soft tan sheen near the peanut tin and shows fine grain, so it reads as stained timber. A stays more evenly orange and mottled there. The deep red areas of B look closer to tinted varnish than to the matte brown wood in the photos."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In group the B grain runs along the shelf edges and vertically on the back boards, with finer figure than the blotchy boards in A. B also has fewer bright lines between the side boards of the left cabinet. Broken white slits and specks remain under its top shelf, so sparkle is reduced but not removed."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In walk the B front edge of the upper shelf is paler and rubbed while the recessed boards stay dark, which suggests handling wear. A spreads similar mottling over edges and sheltered boards alike. The B pale patches end suddenly and do not all follow likely touch points."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night the B boards sit darker behind the stock and the lit right side of the left cabinet falls off toward shadow, while A stays more evenly orange. The inner side of the left cabinet is nearly black in both sets. Thin bright slits still stand out against that dark side in B."
+            },
+            "use": {
+              "score": 3,
+              "evidence": "In walk the B cabinets read at once as dark old shop shelving and separate the stock more clearly than the orange wood of A. The shelf joins stay continuous across the supplied still views. The red cast is still noticeable at walking distance and weakens the match to the period exhibit."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low the B shelf outlines, plank joints and tan back boards remain readable, and the fine scratchy highlights under the top shelf are fewer than in A. The B left boards and lower shelf edges sink close to black, losing more grain than A. The Mid tier was not supplied, so I could not check it."
+            }
+          }
+        },
+        {
+          "title": "Boards with wear / Original preferred (64.4/100)",
+          "reason": "Blind A = with wear. Blind B = original. B is preferred because its boards and shelf edges read as brown timber with visible grain, while A shifts to saturated red-brown and loses grain in shadow. Both are still redder and more rustic than the neutral dark walnut-brown cabinets in the photos. The worst remaining defect in B is bright broken streaking under the upper left shelf and thin pale lines in the side board gaps, which are stronger than in A.",
+          "criteria": {
+            "likeness": {
+              "score": 3,
+              "evidence": "In the close view the B uprights and shelf fronts are mid brown, nearer the target cabinets than the deep red uprights in A. The biggest difference is that B is still too orange and uses narrow knotty planks where the target has broad, smooth, dark brown panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In the group view I checked the three neighboring cabinets in B: left 4 with dark knotted backboards, middle 3 with lighter orange boards, right 3 with similar boards mostly hidden by stock. No stain obviously repeats, but the middle and right cabinets look alike and three distinct variants cannot be confirmed. A shows a stronger tone change between left and middle, but its middle boards turn flat red."
+            },
+            "construction": {
+              "score": 4,
+              "evidence": "In the walk view both sets show the same thick shelf fronts, paired uprights and supported shelves, and I cannot distinguish their geometry. B makes the front edges and plank divisions easier to read because they are less lost in dark red shadow. No fasteners are visible in either set."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In the grazing view the B upper shelf shows matte grey-brown board grain, while A has a broader, shinier pale glare on the same shelf. B reads more clearly as dry timber, but its side board gaps catch thin bright lines that do not look like wood."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In the group view B grain runs along the shelf fronts and vertically on the backboards, with knots at a believable size. However, the underside of the upper left shelf breaks into dense white streaks, more widespread than the few thin lines and specks in A."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In the close view B has small knots and modest darkening along the shelf fronts without heavy grunge, while A looks like a more uniform red stain. Neither set shows clear wear concentrated at hand height or on the most used shelf edges."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In the night view B keeps brown detail on the left backboards and shelf fronts where A falls to darker red. B also leaves bright vertical lines in the nearly black side panel of the left cabinet, and these look detached from the surrounding shadow."
+            },
+            "use": {
+              "score": 4,
+              "evidence": "In the walk view the B cabinets read at once as ordinary brown timber shop shelving, and the grain holds on the nearest upright. A reads as redder varnished wood with less visible grain. Joins look continuous in both sets, though only still frames were supplied."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In the low view B keeps plank divisions, brown color and some grain on the left backboards, where A sinks into dark red with less board detail. B still shows bright streaks under the upper left shelf, and grain softens in both sets. No Mid frame was supplied to check."
+            }
+          }
+        },
+        {
+          "title": "Wear against boards / Tie",
+          "reason": "Blind A = with wear. Blind B = boards. I could not distinguish the wood in A from B in any of the six matched pairs, including a second look at the group pair. Grain, colour, highlights and wear appear the same, so neither shows an improvement. I scored A as the nominal side for the tie. Its strongest quality is readable plank grain with believable board thickness. Its worst remaining defect is a saturated red-orange stain, where both photos show a neutral grey-brown wood with a flatter finish.",
+          "criteria": {
+            "likeness": {
+              "score": 2,
+              "evidence": "In group the uprights and shelf edges of A and B look identical. The thick square shelf fronts are the closest match to the photos. The biggest difference is the red-orange stain and narrow plank backs, where the photos show grey-brown wood and broad plain back panels."
+            },
+            "variation": {
+              "score": 3,
+              "evidence": "In group I see no difference between A and B across the three neighboring cabinets. Left cabinet scores 3 for varied plank tone and a visible knot, middle scores 3 for redder, plainer backs, and right scores 3 because little wood is visible. No stain obviously repeats, but three distinct variants cannot be confirmed."
+            },
+            "construction": {
+              "score": 3,
+              "evidence": "In close the paired uprights, shelf fronts and feet have the same believable thickness in A and B. Shelves meet the posts cleanly, but no fasteners or joint details are visible, and in the group view thin bright lines show along the upper left shelf boards."
+            },
+            "material": {
+              "score": 3,
+              "evidence": "In grazing the upper left shelf top shows the same pale sheen along the grain in A and B, so it reads as wood. The grey shelf tops look like a different timber from the red uprights, and the stain is more saturated than in the photos."
+            },
+            "mapping": {
+              "score": 3,
+              "evidence": "In walk the grain runs along the shelf fronts and up the posts identically in A and B, with no obvious stretch. The blotchy figure on the upper left shelf front looks coarse for a board that size. I cannot distinguish the two sets."
+            },
+            "history": {
+              "score": 3,
+              "evidence": "In close the shelf fronts and posts carry the same mild tonal mottling in A and B, without heavy grunge. Wear is not clearly concentrated where hands or stock would rub, so the history is plausible but generic. I cannot distinguish the two sets."
+            },
+            "integration": {
+              "score": 3,
+              "evidence": "In night the warm light falls across the left back boards and shelf edges identically in A and B, and stock sits firmly on the shelves. Broken white specks and lines along the upper left shelf boards look like a rendering flaw, and the side recess falls to near black."
+            },
+            "use": {
+              "score": 3,
+              "evidence": "In walk the cabinets read clearly as wooden shop shelving at this distance in both A and B, with no visible difference. The red tone weakens the match to the period exhibit. Only still frames were supplied, so continuity through a camera move is unverified."
+            },
+            "tiers": {
+              "score": 3,
+              "evidence": "In low the cabinet outline and plank divisions survive equally in A and B, and the surface still reads as wood. Fine grain softens on the left back boards and shelf fronts, and dark areas lose detail. No Mid frame was supplied, so that tier is unchecked."
+            }
+          }
+        }
+      ]
+    }
+  },
+  "finding": "Adding wear never won a direct comparison. The reviewer saw no clear difference for Sonnet or Astra and preferred Fable without wear. Against the original, four of six treatments won a preference, but none reached 4 out of 5 on every criterion. We kept the original. The next trial should match the darker, less orange finish in the photos before adding more detail."
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wood on the provisions shelves | Kowloon</title>
+  <link rel="stylesheet" href="./material-study.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <a href="/progress/">&lt; Development log</a>
+    <span>Kwong Ming Street / Provisions shop</span>
+  </header>
+  <main>
+    <p class="kicker">Material study 01 &nbsp; / &nbsp; Timber</p>
+    <h1>One scan, three sets of shelves</h1>
+    <p class="lead">Follow the grain along the shelf edges. Does it run the length of the board?
+      Switch on wear and look where hands grip the uprights and tins slide across the wood.</p>
+    <div class="controls">
+      <label>Compare <select id="layout">
+        <option value="C">All models with wear</option>
+        <option value="B">All models without wear</option>
+        <option value="sonnet">Sonnet against original</option>
+        <option value="fable">Fable against original</option>
+        <option value="astra">Astra against original</option>
+      </select></label>
+      <label id="include"><input type="checkbox" id="baseline" checked> Original</label>
+      <label>Zoom <input id="zoom" type="range" min="1" max="8" step=".1" value="1"></label>
+      <button id="reset">Reset view</button>
+    </div>
+    <nav id="views" aria-label="Camera and quality"></nav>
+    <section id="frames" aria-label="Matched images"></section>
+    <p class="hint">Drag a zoomed image to move all views. Double-click to inspect a detail. Open a title for the full 2560 x 1440 capture.</p>
+    <section class="text">
+      <h2>What changed?</h2>
+      <p id="finding"></p>
+      <div id="results"></div>
+      <h2>What did the extra detail cost?</h2>
+      <p>The original three cabinets use 30 boxes, or 360 triangles before batching.
+        Sonnet subdivided the same panels to interpolate wear across their faces,
+        bringing that count to 128,868 triangles in both versions. Astra and Fable each kept 360 triangles
+        and calculated wear in the fragment shader. Fable's first wear capture failed because
+        some panels lacked the wear attribute. Fable corrected the mismatch and retried.
+        A Vite permissions error prevented Astra from capturing its frames directly.
+        The coordinator ran the same script on its unchanged submission.</p>
+      <p>These counts cover the cabinet wood only. Shader work also costs time.
+        We did not measure comparable frame times or test a physical phone.</p>
+      <h2>Three images behind the wood</h2>
+      <p>The colour image carries the grain. The purple normal map tilts the light response at each point.
+        The grey roughness map spreads or sharpens reflections. None of these maps moves the outline of the shelf.</p>
+      <div class="maps">
+        <a href="/surfaces/weathered_brown_planks/2k/Diffuse.jpg"><img loading="lazy" src="/surfaces/weathered_brown_planks/1k/Diffuse.jpg" alt="Weathered planks with brown grain">Colour</a>
+        <a href="/surfaces/weathered_brown_planks/2k/nor_gl.jpg"><img loading="lazy" src="/surfaces/weathered_brown_planks/1k/nor_gl.jpg" alt="OpenGL normals for the plank ridges">Normal</a>
+        <a href="/surfaces/weathered_brown_planks/1k/Rough.jpg"><img loading="lazy" src="/surfaces/weathered_brown_planks/1k/Rough.jpg" alt="Roughness values for the same planks">Roughness</a>
+      </div>
+      <h2>How we compared them</h2>
+      <p>Sonnet 5.5, Fable 5.2 and GPT-6.3 Astra used game revision ffd2002. The original already uses <a href="https://polyhaven.com/a/weathered_brown_planks">Weathered Brown Planks</a>,
+        a CC0 scan from Poly Haven. We kept its colour, normal and roughness maps. Each model worked at medium effort
+        on the same three cabinets. First it adjusted the boards and their surface finish. Then it added wear.
+        The fourth cabinet and the shop stock stayed outside the assignment. No Krea images were requested.</p>
+      <p>We replayed fixed camera positions from the same game revision with the story off. Medium and Low show
+        quality settings at the same resolution. They do not measure phone performance.
+        The gallery uses compressed WebP copies. Reviews used the PNG captures.</p>
+      <p>We compared each treatment with the original and then compared the two treatments directly. For each pair, a fresh Claude Opus 5.5 session
+        reviewed six views, with Medium kept for inspection. The score belongs to the preferred set.
+        A change passes only when the reviewer prefers it and every criterion reaches 4 out of 5.
+        Separate verdicts against the original cannot establish a head-to-head winner.
+        Blind letters in the notes were randomized separately for every pair.</p>
+      <p>For judging, the coordinator supplied two views of a 1960s grocery exhibit at the Hong Kong Museum of History,
+        photographed by <a href="https://commons.wikimedia.org/wiki/File:Grocery_stores_in_Hong_Kong,_1960s_(HKMH).jpg">Mk2010</a>
+        and <a href="https://commons.wikimedia.org/wiki/File:Grocery_stores_in_Hong_Kong_1960s.JPG">Gzdavidwong</a>.
+        They show the finish and proportions of shelves in one reconstruction. They cannot establish the
+        exact appearance of a Kowloon shop in 1989.</p>
+      <p>Reference access differed during production. Sonnet finished before the shared photos were available.
+        Fable received them during its run. Astra had access from the start. Authors could also research other
+        examples. Each submission had one reviewer per pairing. Small differences may reflect reviewer judgment.</p>
+    </section>
+  </main>
+  <script type="module" src="./material-study.js"></script>
+</body>
+</html>

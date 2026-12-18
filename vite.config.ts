@@ -29,6 +29,8 @@ export default defineConfig({
     },
   }],
   // A saved file must not restart a game in progress. Refresh to see changes.
-  server: { hmr: false },
-  build: { rollupOptions: { input: ['index.html', 'progress/index.html', 'progress/compare.html'] } },
+  server: { host: '127.0.0.1', hmr: false },
+  // Worktrees can share node_modules but need separate optimized imports.
+  cacheDir: '.local/vite',
+  build: { rollupOptions: { input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html'] } },
 })
