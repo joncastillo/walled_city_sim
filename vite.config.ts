@@ -1,7 +1,13 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+
+const tiers: Record<string, Record<string,string>> = JSON.parse(
+  execFileSync('python', ['tools/texture_tiers.py'], { encoding:'utf8' }),
+)
+const variants = new Set(Object.values(tiers).flatMap(row=>Object.values(row)))
 
 const hashes: Record<string, string> = {}
 for (const file of readdirSync('public/surfaces', { recursive: true, encoding: 'utf8' })) {
@@ -11,11 +17,14 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 }
 
 export default defineConfig({
-  define: { __SURFACE_HASHES__: JSON.stringify(hashes) },
+  define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
   plugins: [tailwindcss(), {
     name: 'surface-versions',
     apply: 'build',
     generateBundle() {
+      for (const file of variants) {
+        this.emitFile({ type:'asset', fileName:'tiers/'+file, source:readFileSync('.local/texture-tiers/'+file) })
+      }
       this.emitFile({ type: 'asset', fileName: 'surfaces/version.json', source: JSON.stringify(hashes) })
     },
   }],
