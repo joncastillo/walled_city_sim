@@ -17,6 +17,7 @@ import { candlePack } from '../../../../components/household/candle'
 import { plasticSheet } from '../../../../components/weather/plastic-sheet'
 import { broomRack } from './broom-rack'
 import { provisionsWear } from './provisions-wear'
+import { provisionsKit } from './provisions-kit'
 
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const wood = reclaimed(2)
@@ -153,4 +154,5 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   counterClutter(g)
   shopTreats(g)
   provisionsWear(g)
+  provisionsKit(g)
 }
