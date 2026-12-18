@@ -41,3 +41,5 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | 32 | Salon fluorescent tube | objects | `world/kowloon/studies/hairdresser/index.ts` | Verify fixture housing and diffuser before final lighting. | Open |
 | L1 | Street day and night | lighting | `engine/lighting/look.ts` | After street layout, verify dusk transitions and wet paving. | Open |
 | L2 | Salon surface light | lighting | `world/kowloon/studies/hairdresser` | After salon layout and finishes. Check the mirror and entrance. | Open |
+| M1 | Plank shelf boards | objects | `components/retail/plank-shelf` | Scan boards, 3 variants, High/Mid/Low checked in game. Phone hardware untested. | Done (batch 1, unpublished) |
+| M2 | Printed round can | objects | `components/retail/goods` (can) | Wrapped label, 6 products x 3 wear variants, tinplate ends. Phone hardware untested. | Done (batch 1, unpublished) |

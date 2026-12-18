@@ -4,7 +4,9 @@ import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { aged } from '../../../materials/oxidation'
 import { glossy } from '../../../materials/shop-reflection'
-import { reclaimed } from '../../../materials/reclaimed'
+import { pbrFinish } from '../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 export type Stock = 'tins' | 'flat' | 'boxes' | 'paper'
 type Print = [name: string, caption: string, ground: string, ink: string]
@@ -94,6 +96,20 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
   }
 }
 
+const THICK = .026
+
+// Map a box onto the baked board strip: 2.56 m x 0.32 m, grain along the length.
+// Rows 0-168 hold the top, measured from the wall at 800 px per metre. Rows 184-205 hold the front edge.
+function boardUV(plank: T.BoxGeometry) {
+  const { position: at, normal, uv } = plank.attributes
+  const along = plank.parameters.width / 2, back = plank.parameters.depth / 2
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i) + along, z = at.getZ(i) + back, flat = Math.abs(normal.getY(i)) > .5
+    const row = flat ? z * 800 : 184 + (THICK / 2 - at.getY(i)) * 800
+    uv.setXY(i, Math.abs(normal.getX(i)) > .5 ? z * 800 / 2048 : x / 2.56, 1 - row / 256)
+  }
+}
+
 // Long boards on iron brackets, sagging between them. Origin at the left end on the wall, front faces +Z.
 export function plankShelf(length: number, tiers: { y: number, kind: Stock, stack: number }[], depth = .2, seed = 1) {
   const g = new T.Group(), iron = aged('#4a4136')
@@ -101,14 +117,11 @@ export function plankShelf(length: number, tiers: { y: number, kind: Stock, stac
   for (const [row, { y, kind, stack }] of tiers.entries()) {
     const sag = (x: number) => y - .02 * Math.sin(Math.PI * (x % bay) / bay) ** 2 - .006 * Math.sin(x * 1.7 + row * 2)
     const steps = bays * 8
-    const plank = new T.BoxGeometry(length, .026, depth, steps, 1, 1), at = plank.attributes.position, uv = plank.attributes.uv
-    for (let i = 0; i < at.count; i++) {
-      const x = at.getX(i) + length / 2
-      at.setY(i, at.getY(i) + sag(x) - .013)
-      uv.setXY(i, uv.getX(i) * length, uv.getY(i) * .3 + row * .23)
-    }
+    const plank = new T.BoxGeometry(length, THICK, depth, steps, 1, 1), at = plank.attributes.position
+    boardUV(plank)
+    for (let i = 0; i < at.count; i++) at.setY(i, at.getY(i) + sag(at.getX(i) + length / 2) - THICK / 2)
     plank.computeVertexNormals()
-    const board = new T.Mesh(plank, reclaimed(seed + row))
+    const board = new T.Mesh(plank, pbrFinish(maps, 'prop-plank-shelf-v' + (1 + (seed + row) % 3), { color: '#ffffff', envMapIntensity: .15 }))
     board.position.set(length / 2, 0, depth / 2)
     g.add(board)
     for (let i = 0; i <= bays; i++) {

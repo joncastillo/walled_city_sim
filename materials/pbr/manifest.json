@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "plank-shelf": {
+      "object": "components/retail/plank-shelf",
+      "maps": "components/retail/plank-shelf/textures/prop-plank-shelf-v{1,2,3}-{color,normal,rough}.webp",
+      "scan": {
+        "name": "Weathered Brown Planks",
+        "url": "https://polyhaven.com/a/weathered_brown_planks",
+        "licence": "CC0",
+        "authors": "Dimitrios Savva (photography), Rico Cilliers (processing)",
+        "scale": "2048 px = 1.8 m, 13 planks",
+        "used": [
+          "diffuse 2k",
+          "normal GL 2k",
+          "roughness 2k",
+          "displacement 2k"
+        ],
+        "originals": ".local/scans/weathered_brown_planks (not tracked)"
+      },
+      "fromScan": "plank colour, fine grain relief, base roughness, plank gaps",
+      "estimated": "dirt at the wall, polished front edge, tin rings, dents, gouges, butt joint, front-edge slice. Heights are authored, not read from colour.",
+      "strip": "2048x256 px = 2.56 m x 0.32 m, 800 px per metre, grain along the board",
+      "verified": [
+        "High/Mid/Low in game",
+        "review page 4-way compare",
+        "normal convention matches scan (G corr 0.96)"
+      ]
+    },
+    "food-can": {
+      "object": "components/retail/goods (can)",
+      "maps": "components/retail/goods/textures/prop-food-can-*",
+      "scan": null,
+      "fromScan": "none",
+      "estimated": "all relief and wear (seam overlap, creases, dents, scratches, tears, rust pits, tinplate lid). Ink stays flat. Roughness comes from layer masks: paper, ink, lacquered litho ink, bare metal, rust.",
+      "art": "components/retail/goods/art (fictional Krea pictures, kept)",
+      "label": "768x320 px wraps 0.41 m x 0.17 m once, seam at back",
+      "tool": "tools/materials/food_can.py"
+    }
+  }
+}
