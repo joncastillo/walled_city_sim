@@ -1,6 +1,14 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap, worn } from '../../../../materials/surfaces'
+import { pbrFinish } from '../../../../materials/pbr/maps'
+
+const maps = import.meta.glob<string>('../../../../components/props/flour-bag/textures/*.webp', { eager: true, query: '?url', import: 'default' })
+const baked = (name: string, metalness: number) => {
+  const m = pbrFinish(maps, name, { metalness, envMapIntensity: .3 })
+  m.userData.grain = .6
+  return m
+}
 
 type Patch = [number, number, number, number, number]
 const powder = [209, 197, 168]
@@ -74,17 +82,8 @@ export function flourFinishes() {
   paving.dispose()
   return {
     floor,
-    bench: surface(621, '#77624c', 0, 0.68, [
-      [0.11, 0.68, 0.33, 0.11, 0.45], [0.48, 0.49, 0.36, 0.33, 0.49],
-      [0.64, 0.33, 0.22, 0.32, 0.49], [0.88, 0.78, 0.28, 0.25, 0.57],
-    ]),
-    cast: surface(93, '#514d44', 0.49, 0.58, [
-      [0.24, 0.17, 0.47, 0.43, 0.74], [0.84, 0.25, 0.38, 0.52, 0.65],
-      [0.55, 0.58, 0.36, 0.17, 0.33], [0.86, 0.83, 0.19, 0.23, 0.42],
-    ]),
-    steel: surface(29, '#777c76', 0.76, 0.39, [
-      [0.2, 0.09, 0.49, 0.22, 0.68], [0.87, 0.15, 0.4, 0.20, 0.52],
-      [0.46, 0.89, 0.6, 0.15, 0.75], [0.73, 0.54, 0.16, 0.13, 0.17],
-    ]),
+    bench: baked('prop-noodle-bench', 0),
+    cast: baked('prop-noodle-cast', .35),
+    steel: baked('prop-noodle-steel', .6),
   }
 }

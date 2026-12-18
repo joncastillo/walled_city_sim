@@ -101,6 +101,20 @@
       "estimated": "bean domes in the height map (overlap by max), hilum marks, film wrinkles; palette tints the neutral bean tones",
       "tool": "tools/materials/pulse_bag.py",
       "status": "review page checked; not framed in game"
+    },
+    "noodle-machines": {
+      "object": "noodle roller, mixer, cutter (flour.ts cast, steel)",
+      "maps": "components/props/flour-bag/textures/prop-noodle-cast-*, prop-noodle-steel-*",
+      "scan": null,
+      "estimated": "sand-cast pebbling and chips, brushed steel streaks and scratches, flour drifts; 0.6 m tile",
+      "tool": "tools/materials/noodle_machines.py"
+    },
+    "noodle-bench": {
+      "object": "noodle workshop bench (flour.ts bench)",
+      "maps": "components/props/flour-bag/textures/prop-noodle-bench-*",
+      "scan": null,
+      "estimated": "long grain, plank seams, knife cuts, flour drifts; 0.6 m tile",
+      "tool": "tools/materials/noodle_machines.py"
     }
   }
 }

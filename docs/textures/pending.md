@@ -50,4 +50,6 @@ Add each new object here in its creation commit. Follow [common instructions](co
 | M7 | Counter ice chest (row 11, teal) | objects | `world/kowloon/kwong-ming/workshop/keeper-wall.ts` | Green Metal Rust scan. Checked at keeper start on High/Mid/Low. Flatter than the old painted mottling. Red tile not started. | Done (batch 1, unpublished) |
 | M8 | Gates and barred door sheets (row 12) | objects | `materials/shop-metal.ts` | Rusty Metal 02 scan, tinted. Loads without errors but no framed in-game view yet. | Provisional |
 | M9 | Mung bean bag | objects | `components/props/pulse-bag` | Baked bean relief, film wrinkle tile. Review page checked, tsc clean. Cabinet starts tried; bag not framed in game, so not counted. | Provisional |
+| N1 | Noodle machines: roller, mixer, cutter | objects | `world/kowloon/kwong-ming/workshop/flour.ts` cast, steel | Baked cast iron and brushed steel with flour drifts. Noodles start High/Mid/Low checked, no errors. | Done (batch 2, unpublished) |
+| N2 | Noodle workshop bench | objects | `flour.ts` bench | Baked plank grain, seams, cuts and flour. Same checks. | Done (batch 2, unpublished) |
 | - | Batch 1 skips | objects | - | Row 29 steamer arms: hairdresser study, outside the shop area. Row 14 pork: used only in the south walk char siu, outside the shop. Row 16 rubbish: not started. Red tile: not started. | Open |
