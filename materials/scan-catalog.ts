@@ -7,7 +7,7 @@ export const scanCatalog = {
   dirty_tiles: { layout: 'split', spanM: 2.26 },
   painted_metal_shutter: { layout: 'split', spanM: 2 },
   peeling_painted_wall: { layout: 'split', spanM: 1.8 },
-  plastered_wall: { layout: 'flat', spanM: 2 },
+  plastered_wall: { layout: 'plaster', spanM: 2 },
   weathered_brown_planks: { layout: 'split', spanM: 1.8 },
   wood_table_001: { layout: 'flat', spanM: null }
 } as const
@@ -21,6 +21,7 @@ export function scanFile(id: ScanId, channel: ScanChannel, high: boolean, fullFl
     throw new Error('Supply the base colour map for ' + id)
   }
   let folder = ''
+  if (layout === 'plaster' && high) folder = '2k/'
   if (layout === 'floor' && high && fullFloor) folder = '4k/'
   if (layout === 'split') folder = high && channel !== 'Rough' ? '2k/' : '1k/'
   return id + '/' + folder + channel + '.jpg'

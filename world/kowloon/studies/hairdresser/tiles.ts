@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { tier } from '../../../../engine/quality'
 import { layout } from './layout'
 
 export function tiles(width: number, height: number, floor = false) {
   function layer(relief: boolean) {
     const rng = random(74)
-    const pixelsPerMetre = floor ? 256 : 384
+    const pixelsPerMetre = floor ? 256 : tier === 'high' ? 1024 : 384
     const map = canvasMap(Math.round(width * pixelsPerMetre), Math.round(height * pixelsPerMetre), c => {
       c.scale(pixelsPerMetre, pixelsPerMetre)
       c.fillStyle = relief ? '#222' : '#75685b'
