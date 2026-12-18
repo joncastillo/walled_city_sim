@@ -1,13 +1,13 @@
-# Iterations
+# Development workflow
 
-Create reusable objects in `components/<category>/<slug>/` and place instances in the appropriate `world/kowloon/` module. Add every new object to the [texture queue](textures/pending.md) in the same commit, even when the first material is a placeholder. Follow the [shared refinement instructions](textures/common.md).
+1. Check the branch and working tree. Work on a separate branch and leave other contributors' changes intact.
+2. Change one component or integration at a time. Add new objects to [pending.md](textures/pending.md) in the same commit.
+3. Inspect the result in play or test the affected logic. Run `npm run capture` for visual milestones. Keep only useful comparisons under docs/progress/.
+4. Review the diff. Commit each finished step separately with the inherited Git identity. Report changes, checks and limitations.
 
-- Record visual milestones with npm run capture. Keep useful comparisons under docs/progress.
-- Run npm run usage at milestones and before finishing. Check the weekly meter before starting more work. See [usage](usage.md).
+Use parallel agents only when requested. The [visual queue](textures/common.md) has its own five-agent procedure.
 
-- Work on one component or integration at a time. State the visible outcome. Commit completed steps separately with the inherited Git identity. Leave unrelated files alone.
-- Keep tests minimal to conserve tokens and repository space. Inspect visual work or check the affected logic. Expand only for shared risks or failures. Avoid large logs and committed test captures.
-- Avoid parallel agents and open-ended refinement unless requested. Preserve 40 percent of the weekly allowance when the meter is available. Never infer it from token counts. Report commits, checks and uncertainty.
+Run `npm run usage` at milestones and before finishing. Check the [weekly meter](usage.md) before more work. Reserve 40 percent when available. Never infer the allowance from token counts.
 
 ## Local unattended passes
 

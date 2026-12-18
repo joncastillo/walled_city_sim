@@ -12,7 +12,7 @@ Freeze expansion. Judge the 10 m around Kwong Ming Street shops from the alley, 
 
 [Koenji lighting](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts) precomputes light transport. Our home field only approximates contact shade. [Port Solana](https://github.com/RezAIT00/port-solana/blob/main/src/materials/runoff.js) ties runoff to sills. [Eclipse Tokyo](https://github.com/shim0114/eclipse-tokyo/blob/main/src/world/district_probe.js) stores nearby architecture for reflections.
 
-[Character target](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/xikhar-960467.md) is a preview with unknown asset provenance. Plan an original rigged Mei with tested foot contact and mobile detail levels. Never use generated imagery as historical evidence.
+[Character target](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/xikhar-960467.md) is a preview with unknown asset provenance. Test foot contact and mobile detail levels on Mei. Never use generated imagery as historical evidence.
 
 Aim for the environmental realism of [Koenji Station](https://github.com/norio/tokyo-platform), while using Kowloon records for historical details. Prove one alley at walking height before expanding. Compare fixed views in motion. Use scanned CC0 materials at real scale, varied roughness, contact shadows and consistent bounced light. Judge Mei's anatomy and gait separately.
 
@@ -20,11 +20,11 @@ Aim for the environmental realism of [Koenji Station](https://github.com/norio/t
 
 1. Verify sources, prototype the alley and workshop, then check scale and camera clearance.
 2. Refine materials, weather, movement, sound and interactions. Benchmark on an actual phone.
-3. Add residents, recorded Cantonese dialogue, daily routines and memory. Local AI is opt-in. Keep clues and saves compatible without models.
-4. Expand to rooftops, neighbouring streets, later childhood chapters and a mystery.
+3. Expand resident routines and memory. Local AI is opt-in. Keep clues and saves compatible without models.
+4. Extend the routes and story in later childhood chapters.
 
 ## Detail goals
 
 - Give each section its own plan, sightlines and household changes. Reuse parts. Avoid repeating whole facades or prop clusters.
-- Replace Mei's stand-in with a realistically proportioned rig. Check weight shifts, turning, stride, foot contact on stairs, hand contact and facial movement in close-up.
+- Review Mei's proportions on the playable rig. Check weight shifts, turning, stride, foot contact on stairs, hand contact and facial movement in close-up.
 - Confine direct rain to outdoor areas or mapped openings. Keep pipe leaks and wall seepage tied to physical sources.

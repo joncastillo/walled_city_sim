@@ -1,6 +1,6 @@
 # People
 
-Four whole bodies (keeper, barber, Mei, Mum) and one head and neck (customer), all fictional. Await loadPeople() or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
+Four whole bodies (keeper, barber, Mei, Mum) and one head and neck (customer), all fictional. Await loadPeople() for the base cast or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 
@@ -10,7 +10,7 @@ To rebuild, put each avatar's facial FBX and textures in one folder per avatar, 
 
     blender -b -P people.py -- <folder> [preview.png]
 
-Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd, then run phone.py crowd. Clerk and elder borrow Uncle Keung's features and dye so they look Chinese.
+Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd, then run phone.py crowd.
 
 Build Mum separately with --mum --phone after the avatar folder. Both device sizes use mum.glb.
 
@@ -18,4 +18,4 @@ Faces are repainted from the front. Add --guide <folder> to write flat guide vie
 
 A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
-Phones load people-phone.glb with 1024 px heads and one smoothing pass less. A 3072 px picture takes 50 MB of graphics memory once unpacked, which made iPhones close the page. Run phone.py after every people.py build.
+Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/texture-quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
