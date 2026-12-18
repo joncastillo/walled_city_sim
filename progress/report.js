@@ -191,7 +191,7 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const panel = ['photos', 'usage'].includes(tab) ? tab : 'timeline'
+    const panel = ['photos', 'usage', 'textures'].includes(tab) ? tab : 'timeline'
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]

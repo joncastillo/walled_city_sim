@@ -1,5 +1,5 @@
 """Write people-phone.glb, the same people with small pictures. Phones stop a page that uses too much texture memory.
-Run after people.py: python components/characters/people/phone.py"""
+Run after people.py --phone: python components/characters/people/phone.py"""
 import io
 import json
 import struct
@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 here = Path(__file__).parent
-data = (here / 'people.glb').read_bytes()
+data = (here / 'people-phone.glb').read_bytes()
 size = struct.unpack('<I', data[12:16])[0]
 book = json.loads(data[20:20 + size])
 body = data[28 + size:]

@@ -13,6 +13,8 @@ from rocketbox import JOINTS, NAMES, Avatar, borrow_features, younger
 
 args = sys.argv[sys.argv.index('--') + 1:]
 home = Path(args[0]).resolve()
+# Phones get one smoothing pass less, since every point also carries the face shapes.
+PHONE = '--phone' in args
 
 # Cloth areas are left, top, right, bottom in the body texture, measured from its top left.
 SHIRT, LEGS = [(.3, 0, .7, 1)], [(0, 0, .3, .44), (.7, 0, 1, .44)]
@@ -294,22 +296,69 @@ def split(faces):
     return edges, np.stack([np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))], axis=1).reshape(-1, 3)
 
 
+def wrapped(name, picture):
+    """Lay a painting of the whole unwrapped head over the skin, keeping the mouth and eye pieces."""
+    path = Path(__file__).with_name(name + '-skin.webp')
+    if not path.exists():
+        return picture
+    painted = bpy.data.images.load(str(path))
+    w, h = painted.size
+    pixels = np.empty(w * h * 4, dtype=np.float32)
+    painted.pixels.foreach_get(pixels)
+    out = pixels.reshape(h, w, 4).copy()
+    x, y = grid(out)
+    own = (x < .36) & (y > .56)
+    out[own] = picture[own]
+    # Krea overdraws creases, so keep half of the calmer skin underneath.
+    out[:, :, :3] = (out[:, :, :3] + enlarge(picture, w)[:, :, :3]) / 2
+    return out
+
+
+def deepen(picture):
+    """Darken the bright irises so the eyes do not stare."""
+    x, y = grid(picture)
+    iris = (x > .2) & (x < .36) & (y > .83) & (picture[:, :, 0] > picture[:, :, 2] * 1.3)
+    picture[iris, :3] *= .6
+    return picture
+
+
+def pored(relief, picture, strength):
+    """Add pores and creases from the painting to the smooth relief map."""
+    size = picture.shape[0]
+    base = enlarge(relief, size)
+    tone = light(picture)
+    fine = tone - blur(tone, 4)
+    up, right = np.gradient(fine)
+    normal = base[:, :, :3] * 2 - 1
+    normal[:, :, 0] -= right * strength
+    normal[:, :, 1] -= up * strength
+    normal /= np.maximum(np.linalg.norm(normal, axis=2), 1e-6)[:, :, None]
+    base[:, :, :3] = normal * .5 + .5
+    return base
+
+
 def build(name, slot, look, source, faces, place, root, shapes):
     used = sorted({i for _, f, _ in faces for i in f})
     place_of = {v: i for i, v in enumerate(used)}
     corners = np.array([[place_of[i] for i in f] for _, f, _ in faces])
     uv = np.array([source.uv[list(t)] for _, _, t in faces])
     weights = source.weights[used]
-    shape_of = lambda moved: place(moved)[used]
-    if slot in ('Head', 'Fringe', 'Limbs'):
+    levels = []
+    for _ in range(1):
         edges, finer = split(corners)
         weights = np.vstack([weights, (weights[edges[:, 0]] + weights[edges[:, 1]]) / 2])
         a, b, c = uv[:, 0], uv[:, 1], uv[:, 2]
         ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
         uv = np.stack([np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))], axis=1).reshape(-1, 3, 2)
-        rough = corners
-        shape_of = lambda moved: rounded(place(moved)[used], edges, rough)
+        levels.append((edges, corners))
         corners = finer
+
+    def shape_of(moved):
+        points = place(moved)[used]
+        for edges, rough in levels:
+            points = rounded(points, edges, rough)
+        return points
+
     points = shape_of(source.points)
     mesh = bpy.data.meshes.new(name + slot)
     mesh.from_pydata(points.tolist(), [], corners.tolist())
@@ -429,7 +478,9 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    bumps = to_image(name + 'headbumps', flat_forehead(relief) if name == 'mei' else relief, 1024, True)
+    picture = deepen(wrapped(name, picture))
+    relief = pored(flat_forehead(relief) if name == 'mei' else relief, picture, 2)
+    bumps = to_image(name + 'headbumps', relief, 1024 if PHONE else 2048, True)
     face = to_image(name + 'head', picture, picture.shape[0])
     looks = {'Head': material('Head', face, bumps, False, .52), 'Eyes': material('Eyes', face), 'Mouth': material('Mouth', face)}
     if 'Hair' in parts:
@@ -464,11 +515,11 @@ for name, who in PEOPLE.items():
           {j: place(body.joint(j)[None])[0].round(3).tolist() for j in ('hips', 'torso', 'head', 'armL', 'handL', 'kneeL', 'ankleL')},
           'chin', place(head.bones['MBottomLip'][None])[0].round(3))
 
-bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_suffix('.glb')), export_format='GLB', export_yup=True,
+bpy.ops.export_scene.gltf(filepath=str(Path(__file__).with_name('people-phone.glb' if PHONE else 'people.glb')), export_format='GLB', export_yup=True,
                           export_morph=True, export_morph_normal=False, export_skins=True, export_animations=False,
                           export_image_format='WEBP', export_image_quality=86)
 
-if len(args) > 1:
+if len(args) > 1 and not PHONE:
     scene = bpy.context.scene
     for i, root in enumerate(roots):
         root.location.x = (1.5 - i) * .62

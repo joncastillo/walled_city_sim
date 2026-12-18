@@ -52,8 +52,10 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
     /^progress\/(index\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/
   const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
-  const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
-  if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || report.test(file) || references.has(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+  const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
+  const liveries = /^assets\/(taxi|blue|beige|bus)-(left|right|front|back|top)(-phone)?-[a-zA-Z0-9_-]+\.webp$/
+    const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
+  if (!path.isFile() || !(file === 'surfaces/version.json' || app.test(file) || report.test(file) || references.has(file) || painted.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()

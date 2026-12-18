@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, glow, rod, type XYZ } from '../../../engine/objects'
+import { drape } from '../../../engine/drape'
 import { canvasMap } from '../../../materials/canvas-map'
 
-export function taxi(bodyColor?: string) {
+const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '?url', import: 'default' })
+
+export function taxi(bodyColor?: string, bare = false) {
   const g = new T.Group()
   const red = new T.MeshPhongMaterial({ color: bodyColor ?? '#a52218', shininess: 50 })
   const chrome = new T.MeshPhongMaterial({ color: '#acaba5', shininess: 75 })
@@ -67,5 +70,6 @@ export function taxi(bodyColor?: string) {
   }
   box(g, [2.234, 0.68, 0], [0.018, 0.199, 0.707], trim)
   for (let i = 0; i < 5; i++) box(g, [2.246, 0.6 + i * 0.04, 0], [0.011, 0.01, 0.69], chrome)
-  return g
+  // Private cars share the shape, each with its own paintings.
+  return bare ? g : drape(g, files, !bodyColor ? 'taxi' : bodyColor === '#40586c' ? 'blue' : 'beige')
 }

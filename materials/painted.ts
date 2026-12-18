@@ -57,6 +57,9 @@ export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
   return cache.get(key)!
 }
 
+// Let other pictures join the wait before the first frame.
+export const hold = (arriving: Promise<void>) => { loading.push(arriving) }
+
 ready(grime, 'grime-color', true)
 export async function loadPainted() {
   await Promise.all(loading)

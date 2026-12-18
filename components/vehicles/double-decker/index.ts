@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { drape } from '../../../engine/drape'
 import { canvasMap } from '../../../materials/canvas-map'
 import { box, glow, paint, rod } from '../../../engine/objects'
 
-export function doubleDecker() {
+const files = import.meta.glob<string>('./paint/*.webp', { eager: true, query: '?url', import: 'default' })
+
+export function doubleDecker(bare = false) {
   const g = new T.Group()
   const cream = '#e5d8af', red = '#94251b', rubber = '#211f1a'
   const glass = new T.MeshPhongMaterial({color:'#283e42',shininess:38})
@@ -62,5 +65,5 @@ export function doubleDecker() {
       box(g,[-5.161,1.58+j*.075,s*.537],[.022,.043,.882],'#4e4a3e')
   }
   box(g,[-5.185,.733,0],[.032,.154,.518],'#e5b859')
-  return g
+  return bare ? g : drape(g, files, 'bus')
 }
