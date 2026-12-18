@@ -11,8 +11,7 @@ import { loadCrowd, loadPeople } from '../components/characters/people'
 import { work } from '../components/characters/laborer'
 import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { dialogue } from '../game/dialogue'
-import { shopTalk } from '../game/stories/shop-talk'
-import { warnings, channelZero } from '../game/stories/channel-zero'
+import { storySession } from '../game/stories'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
@@ -37,7 +36,6 @@ import { controls } from './controls'
 import { cameraBoom } from '../engine/boom'
 import { startAt } from '../world/kowloon/starts'
 import { weather } from './weather'
-import { errand } from '../game/stories/errand'
 import { canvasMap } from '../materials/surfaces'
 
 import { barberPole } from '../world/kowloon/studies/hairdresser/pole'
@@ -93,14 +91,13 @@ export async function explore(
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
-  const goal = story ? errand(scene, camera, girl.person, keeper.model) : null
+  const { goal, scenes, broadcast } = storySession(story, scene, camera, girl.person, keeper.model, objects, start === startAt(null))
   const talk = dialogue(camera, 'mei', {
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
     ...(client && { customer: client }),
-  }, (goal ? warnings(goal) : shopTalk).filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)
-  const broadcast = goal && channelZero(scene, camera, girl.model, start === startAt(null), goal.conclude)
+  }, scenes.filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)
   objectTap(canvas, camera, ray => {
     if (inLaundry && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
       return () => { objects.laundry(); open = !open }
@@ -209,7 +206,7 @@ export async function explore(
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
     const speaking = talk.frame(walking)
     const home = atHome(pos.x, pos.z, pos.y)
-    goal?.update(dt, home, speaking)
+    goal?.update(dt, home, speaking, place)
     broadcast?.update(dt, speaking, home, !!goal?.finished)
     objects.update(dt,place,!!(speaking || goal?.occupied || broadcast?.active),walking)
   }

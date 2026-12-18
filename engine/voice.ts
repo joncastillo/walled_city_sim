@@ -37,3 +37,35 @@ export function speak(sound: AudioBuffer, effect?: 'thought' | 'radio') {
   playing.start(start)
   return () => context!.currentTime - start - (context!.outputLatency || context!.baseLatency || 0)
 }
+
+// A short, damped impact. Keep it separate from the current line of speech.
+export function knock(pitch:number, delay=0) {
+  if (!context || document.querySelector<HTMLSelectElement>('#tongue')?.value === 'off') return
+  const start = context.currentTime + delay
+  for (const ratio of [1, 1.62, 2.35]) {
+    const tone = new OscillatorNode(context, {frequency:pitch*ratio})
+    const envelope = new GainNode(context)
+    envelope.gain.setValueAtTime(.073/ratio,start)
+    envelope.gain.exponentialRampToValueAtTime(.0001,start+.34/ratio)
+    tone.connect(envelope).connect(context.destination)
+    tone.start(start)
+    tone.stop(start+.36)
+  }
+}
+export function whistle() {
+  if (!context || document.querySelector<HTMLSelectElement>('#tongue')?.value === 'off') return
+  const t = context.currentTime
+  const sound = new OscillatorNode(context)
+  const gain = new GainNode(context)
+  gain.gain.setValueAtTime(0,t)
+  for (const [delay, hz] of [[0,920],[.24,1240],[.5,920]]) {
+    const at = t + delay
+    sound.frequency.setValueAtTime(hz*.94,at)
+    sound.frequency.linearRampToValueAtTime(hz,at+.06)
+    gain.gain.linearRampToValueAtTime(.027,at+.045)
+    gain.gain.linearRampToValueAtTime(0,at+.2)
+  }
+  sound.connect(gain).connect(context.destination)
+  sound.start(t)
+  sound.stop(t+.71)
+}

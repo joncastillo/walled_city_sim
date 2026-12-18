@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
@@ -53,15 +54,22 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
       [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5])
   }
-  for(const [x,z,angle] of [[1.18,-.309,.21],[.54,.235,-.28],[1.37,.46,.84]]){
-    const can=waterCan()
-    can.position.set(x,0,z)
-    can.rotation.y=angle
-    if (x === 1.18) {
-      can.name = 'loose-water-can'
-      can.position.z += g.position.z
-      scene.add(can)
-    } else g.add(can)
+  for (const [i,id] of ['A','B','C'].entries()) {
+    const can = waterCan(['#99382a','#847348','#3d736c'][i])
+    can.name = 'can-'+id
+    can.position.set(1.14-i*.48,0,z-.65)
+    const map = canvasMap(96,96,c=>{
+      c.fillStyle = '#f3dfb2'
+      c.font = 'bold 82px sans-serif'
+      c.textAlign = 'center'
+      c.fillText(id,48,80)
+    })
+    const tag = new T.Mesh(new T.PlaneGeometry(.16,.16),new T.MeshBasicMaterial({map,transparent:true}))
+    const bounds = new T.Box3().setFromObject(can)
+    tag.position.set(0,.24,bounds.min.z-can.position.z-.002)
+    tag.rotation.y = Math.PI
+    can.add(tag)
+    scene.add(can)
   }
   for(let i=0;i<8;i++){
     const x=-1.72+rng()*.61

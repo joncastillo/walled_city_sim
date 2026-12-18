@@ -10,8 +10,8 @@ const places: [ClockStyle, string, number, number, number, number][] = [
   ['round', '#2f6f63', 4.5, 2.02, -.69, Math.PI],
   // The repair stall hangs its finished work behind the bench.
   ['square', '#b8ad94', 2.42, 2.02, -5.306, 0], ['round', '#d9d2bd', 2.8, 1.72, -5.306, 0], ['square', '#8e3128', 2.95, 2.24, -5.306, 0],
-  ['round', '#2d4f7c', 3.2, 1.83, -5.306, 0], ['round', '#e0dac8', 3.6, 2.06, -5.306, 0], ['round', '#b5652a', 3.96, 1.74, -5.306, 0],
-  ['square', '#4d6670', 4.15, 2.28, -5.306, 0], ['round', '#39393a', 4.42, 1.8, -5.306, 0],
+  ['round', '#2d4f7c', 3.2, 1.83, -5.306, 0], ['round', '#e0dac8', 3.6, 2.06, -5.306, 0], ['round', '#b5652a', 2.39, 1.53, -5.306, 0],
+  ['square', '#4d6670', 4.15, 2.28, -5.306, 0], ['round', '#39393a', 3.52, 1.53, -5.306, 0],
   ['round', '#c9b98e', -10.33, homeY + 1.82, -2.252, Math.PI],
 ]
 

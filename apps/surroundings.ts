@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
+import { knock } from '../engine/voice'
 import { thoughts } from '../game/stories/observations'
 import './surroundings.css'
 
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {
   const world = surroundings(scene)
+  let onUse: ((id:string)=>boolean) | undefined
   const main = document.querySelector('main')!
   const narration = thoughts(main)
   const fill = new T.AmbientLight(0xfff1da,0)
@@ -27,7 +29,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   }
   function use(item:Interest) {
     if (active || blocked) return
-    narration.say(item.id, item.id === 'tap')
+    if (!item.touch) narration.say(item.id)
     if (item.read || item.touch) {
       fill.intensity = item.read ? 2 : .38
       active = item
@@ -48,7 +50,8 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function allowed(item:Interest,room:string) {
     if (item.room && item.room!==room) return false
     const distance = Math.hypot(item.at.x-mei.position.x,item.at.z-mei.position.z)
-    if (distance > (item.touch ? 1.46 : 2.35) || Math.abs(mei.position.y)>.35) return false
+    const reach = item.id.startsWith('can-') ? 2.55 : item.touch ? 1.46 : 2.35
+    if (distance > reach || Math.abs(mei.position.y)>.35) return false
     if (item.read && item.view && aim.subVectors(mei.position,item.at).dot(item.view)<0) return false
     return true
   }
@@ -72,7 +75,12 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (!item.touch) return
     const previous = elapsed
     elapsed += dt
-    if (previous<.55 && elapsed>=.55) item.touch()
+    if (previous<.55 && elapsed>=.55) {
+      item.touch()
+      const can = item.id.startsWith('can-')
+      if (can) knock([215,290,385][item.id.charCodeAt(4)-65])
+      if (!onUse?.(item.id)) narration.say(can ? 'can' : item.id, item.id === 'tap')
+    }
     const ease = T.MathUtils.smootherstep
     const reach = ease(elapsed,0,.42)-ease(elapsed,.72,1.15)
     const twist = ease(elapsed,.5,.78)
@@ -116,6 +124,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (button.hidden === !!label) button.hidden = !label
     if (label && button.textContent!==label) button.textContent = label
   }
-  return {update,pick,get busy(){return !!active?.touch},get reading(){return !!active?.read},
+  return {update,pick, say:narration.say, register:narration.register, listen(fn:typeof onUse){onUse=fn},get busy(){return !!active?.touch},get reading(){return !!active?.read},
     laundry:()=>narration.say('laundry')}
 }
