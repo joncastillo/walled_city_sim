@@ -18,6 +18,7 @@ def main(names):
                'pulse-bag': ('pulse_bag', 'beans', props / 'pulse-bag/textures'),
                'noodle-machines': ('noodle_machines', 'run', props / 'flour-bag/textures'),
                'rice-heap': ('shop_props', 'rice', ROOT / 'components/retail/bulk/textures'),
+               'fridge-enamel': ('shop_props', 'fridge_enamel', ROOT / 'components/retail/cold-case/textures'),
                'jute-sack': ('shop_props', 'jute_sack', props / 'sack/textures')}
     for name in names or recipes:
         module, fn, out = recipes[name]

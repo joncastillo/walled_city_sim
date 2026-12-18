@@ -122,6 +122,13 @@
       "scan": null,
       "estimated": "15000 grain domes at 6 x 2 mm, overlap by max, gaps dark; 0.31 m tile",
       "tool": "tools/materials/shop_props.py rice"
+    },
+    "fridge-enamel": {
+      "object": "drinks cooler shell (components/retail/cold-case)",
+      "maps": "components/retail/cold-case/textures/prop-fridge-enamel-*",
+      "scan": null,
+      "estimated": "orange peel, chips to rust, grime streaks, scuffs; 0.8 m tile, tinted in game",
+      "tool": "tools/materials/shop_props.py fridge_enamel"
     }
   }
 }

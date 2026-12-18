@@ -100,3 +100,31 @@ def rice(out):
     n = pbr.height_to_normal(gaussian_filter(height * 3, .5, mode='wrap'), .8, wrap_x=True, wrap_y=True)
     b = str(out / 'prop-rice-heap')
     return [pbr.save_webp(b + '-color.webp', np.clip(colour, 0, 1), 'color', 86), pbr.save_webp(b + '-normal.webp', n, 'normal', 90), pbr.save_webp(b + '-rough.webp', rough, 'rough', 88)]
+
+
+def fridge_enamel(out):
+    """Enamelled steel of the drinks cooler, 0.8 m tile at 512 px. Estimated: glossy enamel with orange peel, chips down
+    to rust, vertical grime streaks, scuffs. Colour is near-white; the game tints it."""
+    r = pbr.rng(44)
+    peel = pbr.noise((N, N), (150, 150), 1, wrap_x=True, octaves=2) - .5
+    height = peel * .35
+    chips = np.zeros((N, N), np.float32)
+    for _ in range(60):
+        cy, cx = r.uniform(0, N), r.uniform(0, N)
+        rad = r.uniform(2, 9)
+        pbr.stamp(chips, cy, cx, rad, rad * r.uniform(.6, 1.4), 1.0, r.uniform(0, 3.14))
+    chips = np.clip(chips * 2, 0, 1)
+    height -= chips * 1.2
+    for _ in range(14):  # scuffs and scratches
+        x0, y0, ln, a = r.uniform(0, N), r.uniform(0, N), r.uniform(30, 130), r.uniform(0, 6.28)
+        pbr.scratch(height, x0, y0, x0 + ln * np.cos(a), y0 + ln * np.sin(a), 1, -r.uniform(.3, .8))
+    streak = np.clip((pbr.noise((N, N), (3, 60), 2, wrap_x=True, octaves=2) - .5) * 3, 0, 1)
+    grime = np.clip(streak * pbr.noise((N, N), (4, 4), 3, wrap_x=True) * 1.6, 0, 1)
+    tone = .93 + .05 * pbr.noise((N, N), (10, 10), 5, wrap_x=True)
+    colour = np.repeat(tone[..., None], 3, -1) * np.array([1, .99, .95], np.float32)
+    colour = colour * (1 - .3 * grime[..., None]) + np.array([.42, .34, .24], np.float32) * .3 * grime[..., None]
+    colour = colour * (1 - chips[..., None]) + np.array([.36, .2, .12], np.float32) * chips[..., None]
+    rough = np.clip(.28 + .3 * grime + .1 * np.abs(peel) + .5 * chips, .2, .9).astype(np.float32)
+    n = pbr.height_to_normal(gaussian_filter(height, .5, mode='wrap'), 1.0, wrap_x=True, wrap_y=True)
+    b = str(out / 'prop-fridge-enamel')
+    return [pbr.save_webp(b + '-color.webp', np.clip(colour, 0, 1), 'color', 86), pbr.save_webp(b + '-normal.webp', n, 'normal', 90), pbr.save_webp(b + '-rough.webp', rough, 'rough', 88)]
