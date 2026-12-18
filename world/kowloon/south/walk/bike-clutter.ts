@@ -2,12 +2,25 @@ import * as T from 'three'
 import { box, rod, paint } from '../../../../engine/objects'
 import { bicycle } from '../../../../components/street/bicycle'
 import { flatTyre, floorPump, handPump, priceTag, spanner, stain } from '../../../../components/props/cycle-shop'
+import { flowerGate, jambStrip } from '../../../../components/architecture/flower-gate'
 import { hire } from '../../../../components/characters/laborer'
 
 // Inside the cycle shop: x across (counter on the left), z from the street to the back wall.
 // Placement and prices are inferred from photographs of Hong Kong bicycle repair stalls.
 export function cycleClutter(g: T.Group) {
   const rubberDark = '#161715', iron = '#3a3834', rag = ['#a9a28f', '#6d7f84', '#b6a27a']
+  // Folding flower gates, bunched at the left jamb and half drawn on the right.
+  const stack = flowerGate(1.2, 2.2, .22)
+  stack.position.set(-1.28, 0, .16)
+  g.add(stack)
+  const half = flowerGate(1.3, 2.2, .62)
+  half.position.set(.1, 0, .2)
+  g.add(half)
+  for (const x of [1.31, -1.31]) {
+    const strip = jambStrip(2.2)
+    strip.position.set(x, 1.15, .14)
+    g.add(strip)
+  }
   // Two bicycles for sale on the right, each with a paper tag tied to its handlebar.
   const sale = bicycle('#7a2f2a', true)
   sale.position.set(1.1, 0, 2.78)
