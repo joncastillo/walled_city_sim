@@ -4,6 +4,7 @@ import { photos } from './references'
 
 const get = id => document.getElementById(id)
 const names = {
+  repair: 'Television repair bench',
   water: 'Running water at the standpipe',
   tap: 'Mei turns off the tap',
   mother: "A customer remembers Kit",

@@ -5,7 +5,7 @@ import shutil
 import subprocess
 
 
-VIEWS = ["alley", "water", "tap", "mother", "handoff", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
+VIEWS = ["alley", "repair", "water", "tap", "mother", "handoff", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
          "stair", "laundry", "flight", "threshold", "neighbours", "washroom", "rooftop",
          "postman", "boards", "shutter", "climb", "overlook", "drying", "line", "fourth", "fifth", "bar", "metal", "steps", "lips",
          "tea", "plumbing", "treatment", "herbs", "provisions", "clinic", "grocer", "bicycles", "meters", "lowerSteps", "shopWash", "fresh", "bounce", "accounts", "noodles", "streetWC", "barWC", "firstHall", "flats", "booths", "panFlat", "stock", "shared", "joined", "sinkCorner", "moon", "night", "keeper", "partition", "slider", "salon", "roadUp", "nightWindow", "northFeed", "southFeed", "kitchenette", "vent", "renter"]
