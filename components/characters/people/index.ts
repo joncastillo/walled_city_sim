@@ -5,6 +5,7 @@ import { textureURL } from '../../../engine/quality'
 import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
 import { glossy } from '../../../materials/shop-reflection'
+import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
@@ -103,6 +104,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   return {
     model, bones, head: bones.chin as T.Object3D,
@@ -114,17 +116,28 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     },
     get talking() { return cues !== null },
     // The clock gives seconds into the recording, so lips follow the sound itself.
-    say(next: Cue[], seconds: () => number) { cues = next; clock = seconds },
+    say(next: Cue[], seconds: () => number, direction = '') {
+      cues = next
+      clock = seconds
+      perform = performanceFor(direction, cues)
+    },
     hush() { cues = null },
     update(time: number, dt: number, smile = 0) {
       wind.value = time
       for (const key in now) goal[key] = 0
-      if (cues) mouthAt(cues, clock(), goal)
-      // Bring the lips together gently at rest without fighting speech.
-      if (name === 'keeper' && !cues) goal.pp = .32 * (1 - smile)
-      goal.smile = cues ? .05 : smile
-      goal.brows = cues ? .18 + .18 * Math.sin(time * 2.3) : 0
-      for (const key in now) now[key] = T.MathUtils.damp(now[key], goal[key], key === 'smile' || key === 'brows' ? 4 : 32, dt)
+      if (cues) {
+        const seconds = clock()
+        mouthAt(cues, seconds, goal)
+        perform(seconds, goal)
+      } else {
+        if (name === 'keeper') goal.pp = .32 * (1 - smile)
+        goal.smile = smile
+        goal.cheeks = .55 * smile
+      }
+      for (const key in now) {
+        const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
+        now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
+      }
       now.blink = Math.max(0, Math.sin(time * 1.49 + name.length)) ** 260
       for (const face of faces) for (const key in face.morphTargetDictionary)
         face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]

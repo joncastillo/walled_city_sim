@@ -30,6 +30,12 @@ PEOPLE = {
 }
 SHAPES = {'smile': ('AK_44_MouthSmileLeft', 'AK_45_MouthSmileRight'), 'blink': ('AU_45_Blink',),
           'brows': ('AK_03_BrowInnerUp', 'AK_04_BrowOuterUpLeft', 'AK_05_BrowOuterUpRight')}
+SHAPES.update({
+    'worry': ('AK_03_BrowInnerUp',),
+    'knit': ('AK_01_BrowDownLeft', 'AK_02_BrowDownRight'),
+    'cheeks': ('AK_07_CheekSquintLeft', 'AK_08_CheekSquintRight'),
+    'frown': ('AK_30_MouthFrownLeft', 'AK_31_MouthFrownRight'),
+})
 for key in ('01_PP', '02_FF', '04_DD', '05_KK', '06_CH', '07_SS', '08_nn', '10_aa', '11_E', '12_I', '13_O', '14_U'):
     SHAPES[key[3:].lower()] = ('AA_VI_' + key,)
 

@@ -19,3 +19,9 @@ Faces are repainted from the front. Add --guide <folder> to write flat guide vie
 A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
 Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/texture-quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
+
+For dialogue, pass the line's expression to say(cues, clock, expression).
+The audio clock drives the mouth and brow accents. A warm line lifts
+the cheeks. A concerned line draws the brows together. Leave inner
+thoughts silent. Run node ai_automation/face-capture.mjs A --acting
+from a fresh checkout to compare the three keeper lines on High and Low.

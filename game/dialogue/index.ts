@@ -5,7 +5,7 @@ import type { Cue } from '../../components/characters/people/mouth'
 
 import { choice, language, type Tongue, type Words } from './language'
 export type Voice = { url: string, seconds: number, cues: Cue[] }
-export type Line = Words & { by: string, voice: Record<Tongue, Voice> }
+export type Line = Words & { by: string, expression?: string, voice: Record<Tongue, Voice> }
 export type Scene = { with: string, name: string, lines: Line[], greeting?: Line[], room?: string, onComplete?: () => void }
 export type Speaker = { person: Person, model: T.Object3D, attend?: (on: boolean) => void, portrait?: T.Vector3 }
 
@@ -37,7 +37,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   async function line() {
     const muted = choice.value === 'off', current = ++turn
     const tongue = language()
-    const { by, en, voice } = scene!.lines[index]
+    const { by, en, voice, expression } = scene!.lines[index]
     const { url, seconds, cues } = voice[tongue]
     for (const { person } of Object.values(cast)) person.hush()
     silence()
@@ -48,7 +48,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     const sound = muted ? null : await Promise.race([fetchVoice(url).catch(() => null), new Promise<null>(done => setTimeout(done, 4000, null))])
     if (!scene || current !== turn) return
     const quiet = performance.now()
-    cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000)
+    cast[by].person.say(cues, sound ? speak(sound) : () => (performance.now() - quiet) / 1000, expression)
     left = seconds + .45
     const after = scene.lines[index + 1]
     if (after && !muted) void fetchVoice(after.voice[tongue].url).catch(() => {})
