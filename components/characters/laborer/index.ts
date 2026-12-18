@@ -17,7 +17,7 @@ export const trades = {
     { name: 'trim', seconds: [4, 8], often: 2, pose(t, p) {
       p.right.set(.12 + wave(t, 3, .07), .74, -.46)
       p.left.set(-.18, .72 + wave(t, 2, .02), -.42)
-      p.lean = -.36; p.nod = -.45; p.gripRight = .75; p.gripLeft = .7
+      p.turn = wave(t, 3, .08); p.lean = -.36; p.nod = -.45; p.gripRight = .75; p.gripLeft = .7
     } },
     { name: 'turn the meat', seconds: [3, 5], pose(t, p) {
       p.left.set(-.3, .8 + wave(t, 2, .05), -.5); p.right.set(.3, .78, -.5)
@@ -31,9 +31,9 @@ export const trades = {
   // Bent over a bike on a stand or the floor, half a metre ahead and low.
   mechanic: [
     { name: 'wrench', seconds: [5, 9], often: 3, pose(t, p) {
-      const pull = (t * .9) % 1
-      p.right.set(.12 + .08 * pull, .5, -.5); p.left.set(-.1, .46, -.46)
-      p.lean = -.55; p.nod = -.3; p.look = .05; p.gripRight = .8; p.gripLeft = .65
+      const pull = .5 - .5 * Math.cos(t * 3.6)
+      p.right.set(.08 + .15 * pull, .54 + .12 * pull, -.51 + .09 * pull); p.left.set(-.1, .46, -.46)
+      p.turn = .13 * pull; p.lean = -.55 + .09 * pull; p.nod = -.3; p.look = .05; p.gripRight = .8; p.gripLeft = .65
     } },
     { name: 'pump', seconds: [4, 7], often: 2, pose(t, p) {
       const push = .5 + .5 * Math.sin(t * 3)
@@ -55,7 +55,8 @@ export const trades = {
 export function laborer(name: PersonName, trade: keyof typeof trades, clothes: Clothes = {}) {
   const self = person(name, clothes)
   const { model, bones } = self
-  const day = routine(trades[trade]), height = bones.hips.position.y
+  const actions = trades[trade]
+  const day = routine(actions, name === 'porter' && trade === 'butcher' ? actions[1] : actions[0]), height = bones.hips.position.y
   bones.hips.position.set(0, height - .02, 0)
   for (const side of ['L', 'R'] as const) {
     const out = side === 'L' ? -1 : 1

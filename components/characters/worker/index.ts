@@ -10,19 +10,19 @@ function barberDay(work: T.Vector3): Action[] {
   const { x, y, z } = work
   return [
     { name: 'roll', seconds: [5, 9], often: 3, pose(t, p) {
-      p.right.set(x + .07 + wave(t, 2.3, .012), y + .07 + wave(t, 3.1, .016), z + .1)
+      p.right.set(x + .07 + wave(t, 2.3, .035), y + .07 + wave(t, 2.3, .035), z + .1 + wave(t, 2.3, .02))
       p.left.set(x - .08, y + .05 + wave(t, 1.7, .01), z + .1 + wave(t, 2.3, .01))
-      p.lean = -.12; p.nod = -.34; p.look = wave(t, .6, .08); p.gripLeft = .5; p.gripRight = .62
+      p.turn = wave(t, 1.15, .08); p.lean = -.12; p.nod = -.34; p.look = wave(t, .6, .08); p.gripLeft = .5; p.gripRight = .62
     } },
     { name: 'comb', seconds: [4, 7], often: 2, pose(t, p) {
-      const stroke = (t * .62) % 1
+      const stroke = .5 - .5 * Math.cos(t * 3.2)
       p.right.set(x + .11, y + .13 - .2 * stroke, z + .07 + .05 * Math.sin(stroke * Math.PI))
       p.left.set(x - .09, y + .09, z + .11)
       p.lean = -.09; p.nod = -.28; p.look = .1; p.gripLeft = .35; p.gripRight = .7
     } },
     { name: 'inspect', seconds: [3, 5], often: 1.4, pose(t, p) {
       p.right.set(.25, 1.08, -.2); p.left.set(-.22, 1.02, -.2)
-      p.turn = .12; p.lean = .04; p.nod = -.1; p.look = .28 * Math.sign(Math.sin(t * 1.3)); p.gripRight = .7
+      p.turn = .12; p.lean = .04; p.nod = -.1; p.look = .28 * Math.sin(t * 1.3); p.gripRight = .7
     } },
     { name: 'rest', seconds: [4, 8], often: 1.2, pose(t, p) {
       p.right.set(.27, .86, -.02); p.left.set(-.2, 1.02, -.1)
@@ -38,9 +38,11 @@ function barberDay(work: T.Vector3): Action[] {
 // The keeper sits with a ledger to the left and a cash box to the right.
 const keeperDay: Action[] = [
   { name: 'write', seconds: [6, 11], often: 3, pose(t, p) {
-    p.right.set(-.15 + .05 * ((t * .35) % 1) + wave(t, 13, .004), .95, -.42 + wave(t, 9, .004))
+    const line = (t * .35) % 1
+    const reset = T.MathUtils.smoothstep(line, .78, 1)
+    p.right.set(-.2 + .12 * (line - reset), .95 + .035 * Math.sin(Math.PI * reset), -.42 + wave(t, 9, .008))
     p.left.set(-.31, .94, -.4)
-    p.lean = -.16; p.nod = -.42; p.look = .16; p.gripRight = .72; p.gripLeft = .12
+    p.turn = .12 - .1 * (line - reset); p.lean = -.16; p.nod = -.42; p.look = .22 - .14 * (line - reset); p.gripRight = .72; p.gripLeft = .12
   } },
   { name: 'count', seconds: [4, 7], often: 1.5, pose(t, p) {
     p.left.set(-.06, 1.02, -.34); p.right.set(.05 + wave(t, 5, .03), 1.04 + wave(t, 5, .012), -.34)
