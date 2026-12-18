@@ -4,8 +4,8 @@ Start with a shelf and a printed can. The shelf needs grain you can see in side 
 
 ```mermaid
 flowchart TD
-  A[Measure the object] --> B{Does it change the outline?}
-  B -->|Yes| C[Model the shape]
+  A[Measure the object] --> B{Does it change depth, outline or movement?}
+  B -->|Yes| C[Model the parts and test the fit]
   B -->|No| D[Choose the surface]
   C --> D
   D --> E{Matching material scan?}
@@ -16,12 +16,16 @@ flowchart TD
   G -->|New Krea painting| J{Codex or Claude Code approves?}
   J -->|Yes| H
   J -->|No| K[Retry up to twice, then inspect the scores]
-  H --> I[Turn the light and check in the room]
+  H --> I[Check the assembled object from several angles in the room]
+  I -->|Shape fails| C
+  I -->|Finish fails| D
 ```
 
 ## Build the shape
 
 Put the model, local behaviour and a short README under `components/<category>/<slug>/`. Use metres. Document the pivot so another room can place the object correctly. Add it to the [queue](textures/pending.md) in the same commit.
+
+Check both [construction and materials](textures/objects.md) before closing a queue row. Reuse existing maps when they still fit. Remap new faces and move wear to the new contact points.
 
 Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a surface catches light. It cannot change the silhouette.
 

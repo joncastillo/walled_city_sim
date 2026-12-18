@@ -1,5 +1,7 @@
 # Pending visual work
 
+A full [object pass](objects.md) checks shape, materials and placement. Keep surface-only results labelled as such until the assembled object passes.
+
 Add each new object here in its creation commit. Follow [common instructions](common.md). IDs stay stable. The coordinator records claims in the last column. Source paths are leads to verify. Legacy scores need independent review.
 
 | ID | Object | Guide | Component or source | Placement or next action | Owner and attempt |

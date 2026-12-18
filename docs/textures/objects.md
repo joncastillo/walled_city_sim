@@ -1,11 +1,18 @@
-# Review an object
+# Build and review an object
 
 Read [common instructions](common.md) first. Choose the requested object or the next open object in [pending.md](pending.md).
 
+## Check shape and materials together
+
+Follow the [room workflow](../../ai_automation/room.md)
+for a full scene. For each object, record what changed or passed in each step.
+
 1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
-2. Decide what looks wrong at walking distance. Fix one cause at a time. Check relief under moving light and make sure the finish fits the material.
-3. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
-4. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
+2. Inspect the shape from the front, side and a low angle. Model visible depth, cutouts, thickness, supports, fasteners and edge bevels. Check pivots and clearances. Test moving parts before painting them. See the [bus example](../create-objects.md#vehicles-and-machines).
+3. Reuse good scans and artwork. Fit the UVs to the finished parts. Keep lettering flat. Use normals for shallow relief and roughness for shine. Replace fake shadows and marks tied to old edges. [Map tools](../../tools/materials/README.md) generate surface maps only.
+4. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
+5. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
+6. Verify the assembled object in its actual placement. Check the nearest view, contact with the floor, collision and neighbouring copies. Leave the row open if construction or material checks fail.
 
 ## Make repeated stock look handled
 
@@ -33,7 +40,7 @@ For bare cement, face the east skyline. The normal flyover faces west. Aim from 
 
 - [ ] likeness - Compare the outline, scale, colour, construction and wear to target.png. Name the closest match and biggest difference.
 - [ ] variation - Inspect group.png. Repeated materials need at least three distinct variants. No obvious repeated stains, folds, cutouts, debris arrangements or mirrored text. Factory parts can share a design.
-- [ ] construction - Thickness, fasteners, joints, bevels, weight and supports make sense at actual scale. No floating, clipping or painted-on silhouette details.
+- [ ] construction - Thickness, fasteners, joints, bevels, weight and supports make sense at actual scale. No floating, clipping or painted-on recesses. Check depth from the side.
 - [ ] material - The material is identifiable in diffuse and grazing light. Highlights follow the view. Glass, enamel, wood and exposed metal have distinct responses where present.
 - [ ] mapping - Grain, mortar and weave fit nearby physical landmarks. No UV stretch, mirrored lettering, obvious tile landmarks, seams, sparkle or relief from printed detail.
 - [ ] history - Wear follows touch, friction, repairs, shelter and gravity. Smooth protected areas remain. No uniform dirt filter, generic grunge or inappropriate modern finish.

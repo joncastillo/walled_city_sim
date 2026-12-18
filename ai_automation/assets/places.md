@@ -1,5 +1,7 @@
 # Buildings, environments and light
 
+For a room, follow [room.md](../room.md) to choose the scope and run the object and lighting steps.
+
 Use the [contract](contract.md). Start with one connected route. Keep a
 reference camera at walking height and a second at the closest usable view.
 

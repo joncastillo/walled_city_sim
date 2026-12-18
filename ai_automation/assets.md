@@ -8,9 +8,21 @@ Start with a named asset, a scene or a queue range. For example:
 If asked only to edit these instructions, do not launch a run. This is
 an agent procedure. It does not install a scheduler or resume a worker.
 
+For a room, start with [room.md](room.md). It selects creation, full
+refinement or a specific change and calls this workflow for each object.
+
+## Complete each object
+
+Follow [shape and materials](../docs/textures/objects.md) for each distinct
+object in scope. Check every placement. Record shape, materials and the
+in-game result separately, including what passed unchanged. A surface
+experiment may finish with geometry open. A full object needs both.
+If an item is blocked, record why and continue to the next independent
+item. A batch boundary is a reporting point. Continue through the scope.
+
 ## Decide what to do
 
-1. Read [AGENTS.md](../AGENTS.md), the project plan, architecture, workflow
+1. Read [AGENTS.md](../AGENTS.md), the project plan, architecture
    and [common visual rules](../docs/textures/common.md). Check the branch,
    active workers, existing claims, pause state and allowance. Keep the
    weekly reserve. Never clear a pause marker or resume an unrelated job.
