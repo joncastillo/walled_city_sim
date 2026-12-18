@@ -4,42 +4,49 @@
     "name": "Uncle Keung",
     "lines": [
       {
+        "expression": "concerned",
         "by": "keeper",
         "yue": "\u963f\u7f8e,\u5c0f\u5fc3\u884c\u5440,\u5187\u96fb\u5440\u3002",
         "en": "Careful, Ah Mei. The power is out.",
         "tl": "Ingat, Ah Mei. Walang kuryente."
       },
       {
+        "expression": "curious",
         "by": "mei",
         "yue": "\u5f37\u53d4,\u9ede\u89e3\u9ede\u6d0b\u71ed\u5605?",
         "en": "Uncle Keung, why are you using candles?",
         "tl": "Tito Keung, bakit po kayo gumagamit ng kandila?"
       },
       {
+        "expression": "frustrated",
         "by": "keeper",
         "yue": "\u500b\u96fb\u9336\u53c8\u7206\u706b\u82b1,\u807d\u65e5\u5148\u6709\u4eba\u569f\u6574\u3002",
         "en": "The meter is sparking again. Nobody can fix it until tomorrow.",
         "tl": "Kumikislap na naman ang metro. Bukas pa may darating para mag-ayos."
       },
       {
+        "expression": "matter of fact",
         "by": "mei",
         "yue": "\u5abd\u54aa\u53eb\u6211\u8cb7\u8c49\u6cb9\u3002",
         "en": "Mum sent me for soy sauce.",
         "tl": "Pinabili po ako ni Nanay ng toyo."
       },
       {
+        "expression": "helpful",
         "by": "keeper",
         "yue": "\u55ba\u6700\u9ad8\u55f0\u683c,\u7d05\u8272\u84cb\u55f0\u652f\u3002",
         "en": "Top shelf, the one with the red cap.",
         "tl": "Sa pinakataas na istante, yung pula ang takip."
       },
       {
+        "expression": "uncertain",
         "by": "mei",
         "yue": "\u5481\u9ed1,\u6211\u7747\u5514\u5230\u5440\u3002",
         "en": "It is so dark. I can't see it.",
         "tl": "Ang dilim po. Hindi ko makita."
       },
       {
+        "expression": "reassuring",
         "by": "keeper",
         "yue": "\u7b49\u9663\u5566,\u6211\u62ce\u652f\u6d0b\u71ed\u5e6b\u4f60\u7167\u3002",
         "en": "Wait a moment. I will bring a candle over.",
@@ -52,18 +59,21 @@
     "name": "the barber",
     "lines": [
       {
+        "expression": "teasing",
         "by": "barber",
         "yue": "\u7d30\u8def\u5973,\u53c8\u569f\u907f\u96e8\u5440?",
         "en": "Hiding from the rain again, little one?",
         "tl": "Nakikisilong ka na naman, bata?"
       },
       {
+        "expression": "complaining",
         "by": "mei",
         "yue": "\u5916\u9762\u5572\u6c34\u6ef4\u5230\u6211\u6210\u982d\u90fd\u4fc2\u3002",
         "en": "The pipes outside dripped all over my head.",
         "tl": "Tumulo po sa ulo ko yung tubig sa mga tubo sa labas."
       },
       {
+        "expression": "amused",
         "by": "barber",
         "yue": "\u5750\u4f4e\u5566,\u5514\u597d\u6382\u5572\u9aee\u6372\u5440\u3002",
         "en": "Sit down then, and leave the curlers alone.",
