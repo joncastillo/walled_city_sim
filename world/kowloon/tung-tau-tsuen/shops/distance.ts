@@ -1,50 +1,32 @@
 import * as T from 'three'
 import { serviceCourt } from './service-court'
-import { random } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
+import { hold } from '../../../../materials/painted'
 
-// Past the walking boundary, use one facade texture per block to limit geometry on phones.
+// Past the walking boundary, one painted facade per block limits geometry on phones.
+const files = import.meta.glob<string>('../../../../materials/facades/*.webp', { eager: true, query: '?url', import: 'default' })
+const phone = matchMedia('(pointer:coarse)').matches
+const paintings = new Map<number, T.Texture>()
+
+// Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
 function tenement(seed: number, floors: number) {
-  const r = random(seed)
-  const map = canvasMap(512, floors * 112, (c) => {
-    const height = c.canvas.height
-    c.fillStyle = ['#8b8270', '#9b9d94', '#77786c', '#5d6257'][seed % 4]
-    c.fillRect(0, 0, 512, height)
-    for (let i = 0; i < 1800; i++) {
-      c.fillStyle = r() > 0.6 ? '#efe6c80d' : '#110c0814'
-      c.fillRect(r() * 512, r() * height, r() * 12, 18 + r() * 158)
-    }
-    for (let i = 0; i < floors; i++) {
-      const y = i * 112
-      c.fillStyle = '#19191180'
-      c.fillRect(0, y, 512, 6)
-      for (let j = 0; j < 4; j++) {
-        const x = j * 128 + 7
-        c.fillStyle = '#161c1c'
-        c.fillRect(x, y + 23, 110, 63)
-        for (let k = 0; k < 4; k++) {
-          c.fillStyle = r() < 0.09 ? '#dab884' : r() < 0.6 ? '#435157' : '#252c2a'
-          c.fillRect(x + k * 26 + 4, y + 26, 24, 56)
-        }
-        if (r() < 0.4) {
-          c.fillStyle = '#32332f'
-          c.fillRect(x + 16, y + 71, 40, 29)
-          c.fillStyle = '#bab6a7'
-          c.fillRect(x + 19, y + 68, 37, 25)
-        }
-        if (r() < 0.47) {
-          c.fillStyle = '#1e2825'
-          for (let k = 0; k < 12; k++) c.fillRect(x + k * 9, y + 21, 2, 68)
-        }
-      }
-    }
-    c.fillStyle = '#282724'
-    c.fillRect(0, height - 99, 512, 99)
-    for (let j = 0; j < 4; j++) {
-      c.fillStyle = ['#a48869', '#826655', '#595e4e', '#ab804f'][j]
-      c.fillRect(j * 128 + 3, height - 110, 121, 22)
-    }
-  })
+  const kind = Math.abs(seed) % 4
+  if (!paintings.has(kind)) {
+    const map = new T.Texture()
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+    const url = files[`../../../../materials/facades/tenement-${kind}${phone ? '-phone' : ''}.webp`]
+    hold(new T.ImageLoader().loadAsync(url).then(image => { map.image = image; map.needsUpdate = true }))
+    paintings.set(kind, map)
+  }
+  const shared = paintings.get(kind)!
+  const map = floors < 8 ? shared.clone() : shared
+  if (floors < 8) {
+    map.repeat.y = floors / 8
+    hold(new Promise<void>(done => {
+      const wait = () => { if (shared.image) { map.needsUpdate = true; done() } else setTimeout(wait, 30) }
+      wait()
+    }))
+  }
   return new T.MeshLambertMaterial({ map })
 }
 
