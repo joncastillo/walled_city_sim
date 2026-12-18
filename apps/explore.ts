@@ -8,7 +8,8 @@ import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
 import { loadCrowd, loadPeople } from '../components/characters/people'
-import { work } from '../components/characters/laborer'
+import { neighbours } from '../game/stories/neighbours'
+import { crew, work } from '../components/characters/laborer'
 import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { dialogue } from '../game/dialogue'
 import { storySession } from '../game/stories'
@@ -92,19 +93,24 @@ export async function explore(
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
   const { goal, scenes, broadcast } = storySession(story, scene, camera, girl.person, keeper.model, objects, start === startAt(null))
-  const talk = dialogue(camera, 'mei', {
+  const speakers = {
+    ...Object.fromEntries(crew.map(worker => [worker.name,worker])),
+    mum,
     mei: { person: girl.person, model: girl.model },
     keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend, frameHeight: .34 },
     ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
     ...(client && { customer: client }),
-  }, scenes.filter(s => s.with !== 'barber' || barber), () => !!goal?.busy || objects.busy)
+  }
+  const conversations = [...scenes, ...neighbours].filter(s => Object.hasOwn(speakers, s.with))
+  const talk = dialogue(camera, 'mei', speakers, conversations,
+    () => !!goal?.busy || !!goal?.occupied || !!broadcast?.active || objects.busy)
   objectTap(canvas, camera, ray => {
     if (inLaundry && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
       return () => { objects.laundry(); open = !open }
     if (broadcast?.active || objects.busy) return
     if (objects.reading) return objects.pick(ray)
     if (goal && mum.model.visible && atHome(pos.x, pos.z, pos.y) && ray.intersectObject(mum.model).length)
-      return goal.remember
+      return talk.pick(ray) ?? goal.remember
     return goal?.pick(ray) ?? talk.pick(ray) ?? objects.pick(ray)
   })
   const scurry = vermin(scene, low)

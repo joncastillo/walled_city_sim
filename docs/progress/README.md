@@ -2,6 +2,25 @@
 
 ## 19 December 2026
 
+### Talking to neighbours
+
+Pause near the butcher, his helper, the bicycle mechanic, the salon
+customer or Mum for a greeting. Click or press T to talk. The new
+exchanges have 45 local synthetic takes across English, Cantonese and
+Tagalog. Pronunciation still needs a fluent listening pass. A Chrome
+check exercised seven greetings and replies, decoded all new clips and
+checked speech gestures on all eight rigs. Three gestures were generated
+offline with NVIDIA MotionBricks. Walking and hand contact use the game
+rigs. English voices and subtitles off are the defaults for new players.
+
+### Night streets and the salon
+
+Removed Mei's constant glow and lowered the night sky fill and outdoor
+exposure. The salon uses a filtered 2048 lightmap. Checked the wall
+and tile close-ups in Chrome. High uses 2K plaster and a supersampled
+mirror. The water cans have handwritten tape labels. Both butchers wear
+vests and flip-flops. Physical phones remain untested.
+
 ### Portraits and running water
 
 All eight High models now use 3072 px colour and 2048 px normals.

@@ -64,14 +64,14 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
     bones[`ankle${side}`].rotation.x = .1
   }
   const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
-  let greeting = 0, near = false
+  let greeting = 0, near = false, listening = false
   function update(t: number, dt: number, target: T.Vector3) {
     model.worldToLocal(eye.copy(target))
     const close = eye.lengthSq() < 2.2 ** 2
     if (close && !near) greeting = 2.4
     near = close
     greeting -= dt
-    const watch = greeting > 0 && eye.z < .3
+    const watch = listening || (greeting > 0 && eye.z < .3)
     const pose = day.update(dt)
     const toward = T.MathUtils.clamp(Math.atan2(-eye.x, -eye.z), -1.1, 1.1)
     bones.torso.rotation.y = T.MathUtils.damp(bones.torso.rotation.y, pose.turn, 4, dt)
@@ -87,7 +87,7 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
     self.close('R', pose.gripRight)
     self.update(t, dt)
   }
-  return { model, update }
+  return { name, model, person:self, update, attend(on:boolean) { listening = on } }
 }
 
 // Everyone hired is updated once a frame by the explore loop. Far workers sleep.

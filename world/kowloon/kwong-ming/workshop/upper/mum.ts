@@ -47,5 +47,5 @@ export function readingMum(scene: T.Scene) {
     }
     mum.update(time, dt, .48*attention)
   }
-  return { model, update }
+  return { model, person:mum, update }
 }

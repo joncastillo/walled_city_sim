@@ -22,7 +22,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
 
   let near: Scene | null = null, scene: Scene | null = null
   const greeted = new Set<Scene>()
-  let closeUp = false
+  let closeUp = false, greeting = false
   let pause = 0
   let index = 0, left = 0
   const from = new T.Vector3(), to = new T.Vector3(), side = new T.Vector3()
@@ -69,21 +69,24 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
     silence()
     turn++
     scene = null
+    greeting = false
     caption.hidden = true
     camera.fov = normalView
     camera.updateProjectionMatrix()
   }
   function begin(mode: "greeting" | "click" | "key") {
-    if (scene && near && !closeUp && mode === "click") {
+    if (scene && near && greeting && mode !== "greeting") {
       // Keep the current warning playing when the player starts a conversation.
       scene = { ...near, lines: [...scene.lines, ...near.lines] }
-      closeUp = true
+      greeting = false
+      closeUp = mode === "click"
       return
     }
     if (!near || scene || busy()) return
     wake()
     closeUp = mode === "click"
-    scene = mode === "greeting"
+    greeting = mode === "greeting"
+    scene = greeting
       ? { with: near.with, name: near.name, room: near.room, lines: near.greeting! }
       : { ...near }
     greeted.add(near)
@@ -95,7 +98,7 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   caption.onclick = next
   window.addEventListener('keydown', e => {
     if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-    if (e.code === 'KeyT') scene ? next() : begin("key")
+    if (e.code === 'KeyT') scene && !greeting ? next() : begin("key")
     if (e.code === 'Escape') stop()
   })
 
@@ -106,10 +109,15 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
   return {
     stop,
     pick(ray: T.Raycaster) {
-      if (!near || (scene && (closeUp || scene.onComplete)) || busy()) return
-      const speakers = new Set([near.with, ...near.lines.map(l => l.by)])
-      speakers.delete(player)
-      for (const id of speakers) if (ray.intersectObject(cast[id].model).length) return () => begin("click")
+      if (!near || (scene && !greeting) || busy()) return
+      headOf(player, from)
+      const hits = scenes.flatMap(s => {
+        if (s !== near && (s.room || scene || headOf(s.with,to).distanceTo(from) >= 1.9)) return []
+        const hit = ray.intersectObject(cast[s.with].model)[0]
+        return hit ? [{s, distance:hit.distance}] : []
+      })
+      const hit = hits.sort((a,b) => a.distance-b.distance)[0]
+      if (hit) return () => { near = hit.s; begin("click") }
     },
     // The other person while talking, for the player to face.
     facing(at: T.Vector3) {
@@ -124,7 +132,12 @@ export function dialogue(camera: T.PerspectiveCamera, player: string, cast: Reco
       if (busy()) return
       headOf(player, from)
       const previous = near
-      near = scenes.find(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9) ?? null
+      // Prefer a pending story greeting. Then choose the nearest speaker, even
+      // when two people share a counter or a shop.
+      const local = scenes.filter(s => s.room ? s.room === room : headOf(s.with, to).distanceTo(from) < 1.9)
+      near = local.find(s => s.room && s.greeting?.length && !greeted.has(s))
+        ?? local.sort((a,b) => headOf(a.with,to).distanceToSquared(from) - headOf(b.with,to).distanceToSquared(from))[0]
+        ?? null
       pause = walking || near !== previous ? 0 : pause + dt
       if (near?.greeting?.length && !greeted.has(near) && (near.room || pause >= .35)) {
         begin("greeting")
