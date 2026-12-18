@@ -7,6 +7,14 @@ Read [common instructions](common.md) first. Choose the requested object or the 
 3. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
 4. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
 
+## Make repeated stock look handled
+
+Group matching products, then vary the gaps, depth and stack heights.
+Leave a few spaces where someone took an item. Let nearby packs sit
+flat or turn sideways. Keep some rows tidy. Use a stable seed so a
+return visit shows the same arrangement. Check support, clearance and
+the view from the aisle before adding more clutter.
+
 ## Example: rubbish in the arrival passage
 
 Check components/props/rubbish and passageTips in world/kowloon/south/walk/plan.ts. The four existing mixes cover household, market, paper and building waste. Inspect the bags and scraps within each mix.

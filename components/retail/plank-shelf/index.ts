@@ -59,6 +59,7 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
   const choice = prints[kind]
   // Turning and wear draw on their own sequence, so the stock keeps its places.
   const scuff = random(seed * 977 + 3), rims = [metal, glossy({ color: '#8d7a60' }, .2), glossy({ color: '#7a4a2a' }, .12)]
+  const handling = random(seed * 379 + 29)
   let x = a, print = Math.floor(r() * choice.length), left = 2 + Math.floor(r() * 4)
   while (x < b) {
     const radius = kind === 'tins' ? .037 : .042
@@ -70,34 +71,38 @@ export function stockRun(g: T.Group, kind: Stock, a: number, b: number, y: (x: n
     const half = wide / 2 - .002
     const leftEdge = y(at - half), rightEdge = y(at + half)
     const pile = new T.Group()
-    pile.position.set(at, (leftEdge + rightEdge) / 2, z)
+    const clearance = kind === 'paper' ? .012 : .043
+    const setback = clearance * (handling() * 1.65 - .95)
+    pile.position.set(at, (leftEdge + rightEdge) / 2, z + setback)
     pile.rotation.z = Math.atan2(rightEdge - leftEdge, 2 * half)
     g.add(pile)
     let h = 0
-    const levels = Math.max(1, stack - (r() < .22 ? 1 : 0))
+    const levels = handling() < .32 ? 1 : Math.max(1, stack - (r() < .26 ? 1 : 0))
     for (let level = 0; level < levels && r() > .03; level++) {
-      const nudge = (r() - .5) * .012, turn = (r() - .5) * .16
+      const nudge = (r() - .5) * .003
+      const offset = (handling() - .5) * (kind === 'paper' ? .009 : .017)
+      const turn = (r() - .5) * (kind === 'paper' ? .075 : .26)
       const wear = Math.floor(scuff() ** 1.6 * 3), look = printed(choice[print], repeat, wear)
       if (kind === 'tins' || kind === 'flat') {
         const tall = kind === 'tins' ? .096 : .036
-        const body = rod(pile, [nudge, h, nudge], [nudge, h + tall, nudge], radius, look, 16)
+        const body = rod(pile, [nudge, h, offset], [nudge, h + tall, offset], radius, look, 16)
         body.rotateY(scuff() * Math.PI * 2)
-        for (const end of [.002, tall - .002]) rod(pile, [nudge, h + end - .002, nudge], [nudge, h + end + .0025, nudge], radius + .0014, rims[wear], 16)
+        for (const end of [.002, tall - .002]) rod(pile, [nudge, h + end - .002, offset], [nudge, h + end + .0025, offset], radius + .0014, rims[wear], 16)
         h += tall + .001
       } else if (kind === 'boxes') {
         const tall = .035 + r() * .03
-        box(pile, [nudge, h + tall / 2, 0], [wide - .006, tall, .1], look).rotation.y = turn
+        box(pile, [nudge, h + tall / 2, offset], [wide - .014, tall, .1], look).rotation.y = turn
         h += tall
       } else {
         // Rolls show as soft lumps under a tight printed wrapper.
         const pack = new T.Mesh(new RoundedBoxGeometry(.228, .104, .15, 3, .03), look)
-        pack.position.set(nudge, h + .052, nudge)
+        pack.position.set(nudge, h + .052, offset)
         pack.rotation.y = turn
         pile.add(pack)
         h += .104
       }
     }
-    x += wide + (r() < .07 ? .03 + r() * .05 : .002)
+    x += wide + (handling() < .13 ? .034 + r() * .063 : .005 + .008 * handling())
   }
 }
 
