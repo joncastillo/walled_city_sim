@@ -14,7 +14,7 @@ Freeze expansion. Judge the 10 m around Kwong Ming Street shops from the alley, 
 
 [Character target](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/xikhar-960467.md) is a preview with unknown asset provenance. Test foot contact and mobile detail levels on Mei. Never use generated imagery as historical evidence.
 
-Aim for the environmental realism of [Koenji Station](https://github.com/norio/tokyo-platform), while using Kowloon records for historical details. Prove one alley at walking height before expanding. Compare fixed views in motion. Use scanned CC0 materials at real scale, varied roughness, contact shadows and consistent bounced light. Judge Mei's anatomy and gait separately.
+Aim for the environmental realism of [Koenji Station](https://github.com/norio/tokyo-platform), while using Kowloon records for historical details. Prove one alley at walking height before expanding. Compare fixed views in motion. Use [shared procedural finishes or matching CC0 scans](textures/common.md#choose-the-tool) at real scale. Check roughness, contact shadows and bounced light. Judge Mei's anatomy and gait separately.
 
 [Catwalk study](https://x.com/teddyaisi/article/2132481408660623437) is a rendering benchmark only. Review six passes on one view. Check edge highlights, reflected sign color, surface wear, contact shadows and movement. Keep historical claims tied to archival sources.
 

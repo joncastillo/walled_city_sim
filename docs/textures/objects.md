@@ -42,7 +42,7 @@ Capture daylight at walking height, close up and at an angle. Show neighbouring 
 For bare cement, face the east skyline. The normal flyover faces west. Aim from (skyline.x - 13, 29, skyline.z + 1) at (skyline.x, 30, skyline.z) to check the top storeys.
 
 - [ ] likeness - Compare the outline, scale, colour, construction and wear to target.png. Name the closest match and biggest difference.
-- [ ] variation - Inspect group.png. Repeated materials need at least three distinct variants. No obvious repeated stains, folds, cutouts, debris arrangements or mirrored text. Factory parts can share a design.
+- [ ] variation - For repeated assets, compare three placements in group.png. They can share a base texture. No obvious repeated stains, folds, cutouts, debris arrangements or mirrored text. Factory parts can share a design.
 - [ ] construction - Thickness, fasteners, joints, bevels, weight and supports make sense at actual scale. No floating, clipping or painted-on recesses. Check depth from the side.
 - [ ] material - The material is identifiable in diffuse and grazing light. Highlights follow the view. Glass, enamel, wood and exposed metal have distinct responses where present.
 - [ ] mapping - Grain, mortar and weave fit nearby physical landmarks. No UV stretch, mirrored lettering, obvious tile landmarks, seams, sparkle or relief from printed detail.

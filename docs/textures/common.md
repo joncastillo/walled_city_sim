@@ -39,6 +39,24 @@ before a final wrap. Use the review rules for the requested mode.
 
 ## Choose the tool
 
+For a new repeating wall, ground surface or tile, write or reuse a texture generator.
+Set the pattern in metres. Build tile courses and grout from the same grid.
+Place damp below a leaking pipe and chips along exposed edges. Bake costly
+patterns once and reuse the maps. Keep a licensed scan if it already
+matches the reference and fits the phone budget.
+
+Use Krea for distinctive artwork that code cannot capture well, such as
+a carton illustration or a patch of peeling paint. Set readable lettering
+by hand. Use period photos to check what belongs in the scene.
+
+Try one surface before extending it along the street. Compare the old and
+new versions with the reference at the same scale and light. If the grout
+is too wide, fix its width in the generator and check again. Repeat until
+the finish matches up close and at walking distance. If progress stalls,
+keep the best version and record the mismatch in the ledger. For a
+phone optimisation, check texture memory and frame times on the affected
+tier. A baked procedural map still costs memory at its decoded size.
+
 **Private photo trials.** For personal, non-commercial experiments, you may generate from a target photo even when the project has not bought a publication licence. Record the source and any known terms. Keep the independent review photo out of generation. Keep inputs, outputs and comparisons local. Check the terms before sharing or shipping anything derived from the photo.
 
 Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Local ComfyUI must use .local/work/in and .local/work/faces on port 8199.
@@ -47,7 +65,7 @@ Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Loc
 
 Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
 
-**Production surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
+**Painting a production map.** Start with a cleared source or UV guide. Describe the scale and wear. Ask for even light, keep shadows out of the colour map and protect seams and facial landmarks.
 
 For repeating tiles, configure one key in tools/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
 
@@ -77,11 +95,11 @@ The scripts leave game files alone. Try a passing painting in a test checkout. I
 
 ## Make variants and device sizes
 
-For every repeating material, ship at least three variants named <name>-v1, -v2 and -v3. Match the same target photo. Change stains, cracks and repairs without erasing wear to raise a score. Select variants by position and avoid matching neighbours. Check the group from both walking directions and after reload.
+Check at least three placements of a repeating material together. Share the base maps. Vary tint, repairs or wear by position so each placement survives reload. Add a separate map when a distinctive mark still repeats in play. Inspect the group from both directions.
 
 Name the source photo in the review log. Show the target beside each variant and score each one. Include all variants in the group capture. Publish the comparison only when photo rights permit. Otherwise keep it local and publish game captures with attribution.
 
-Paint High first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
+For painted maps, make the High master first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
 Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
 

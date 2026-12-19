@@ -28,8 +28,8 @@ needs the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality).
   the barber opening only. Add supported gaps to the [Checklist](textures/pending.md)
   before refining them. Keep the playable boundary fixed.
 - Inspect lane walls, extensions, balconies and roof sheds against the
-  named photos. Check close views and the walking route. Reuse suitable
-  licensed scans at real scale before requesting new artwork.
+  named photos. Check close views and the walking route. Use the
+  [surface guide](textures/common.md#choose-the-tool) for repeating finishes.
 - For Mei, compare the same face poses and light. Check proportions,
   mouth shadows and skin response using existing assets. Prepare blind
   comparisons even when a new painting or final review is blocked.
@@ -117,10 +117,9 @@ the improvement in the default browser scene before extending it.
    visible depth and bake fine relief from detailed geometry where useful.
    Keep reusable procedural parts in code. Bake fixed lighting after layout
    and materials settle.
-2. Use local Krea to create or improve face colour, fabric patterns, packaging and
-   wear variations. Start from approved fictional guides or cleared artwork.
-   Use historical photos for comparison only. Preserve identity, text and
-   seams. Keep existing art or matching scans when they work better.
+2. Build repeating walls, ground and tiles with shared procedural
+   materials. Use Krea for distinctive artwork, such as a face painting
+   or an illustrated label. Follow the [surface guide](textures/common.md#choose-the-tool).
 3. The active Codex or Claude Code session must [inspect every painting](textures/common.md#check-a-krea-painting).
    Keep failed or unrated candidates out of the game. Check normals and
    roughness separately. A dark printed mark is not a dent.
@@ -143,7 +142,7 @@ disappears at a distance on Low, its floor and boundaries must still hold.
 The [seam check](conventions.md#check-geometry-changes) samples box faces.
 It cannot prove a route is open or a boundary is closed.
 
-Add new objects to the [queue](textures/pending.md) in their creation
+Add new objects to the [ledger](textures/pending.md) in their creation
 commit. Follow the [object checks](textures/objects.md) and
 [map tools](../tools/materials/README.md).
 Check High, Mid and Low.
@@ -306,7 +305,9 @@ Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
 For changes to tier selection or loading, verify [automatic Low](textures/quality.md#automatic-selection)
 in a fresh phone session before forcing tiers. Check the network requests
-and the simplified cast. A forced Low screenshot alone cannot test Auto.
+and the simplified cast. Then select the affected tier in the menu and walk
+the same route. For phone High, confirm the full cast meshes and smaller
+face maps load, and that High stays selected.
 
 Every contributor follows the [progress instructions](progress/README.md#update-the-progress-page).
 Keep [Scoring and generations](progress/README.md#scoring-and-generations)
