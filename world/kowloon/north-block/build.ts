@@ -24,6 +24,7 @@ import { streetDoor, wallPapers } from './signage'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 import { casement, groundWindow } from './windows'
+import { alleyFittings, door, wallHoses } from './fittings'
 
 // Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
 class Soup {
@@ -214,10 +215,10 @@ export function northBlock() {
         detail.add(board)
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
-          const [x, z] = at(u, .04)
-          soup.box(r() < .5 ? '#4a3a2b' : '#505a54', x, 1.02, z, .95, 2.05, .1, yaw)
+          // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
+          const sheet = r() < .5, ajar = r() < .4
+          door(soup, at, yaw, u, li * 53 + i * 5 + Math.round(u * 10), { sheet, ajar: ajar ? .3 : 0 })
           if (u - 2.2 > -L / 2 + .6) groundWindow(soup, { at, yaw, u: u - 2.2, y: 1.5, seed: 0, dark, bars })
-          if (r() < .4) { const [sx, sz] = at(u + 1.4, .06); soup.box('#6c6f6a', sx, 1.1, sz, 1.8, 2.2, .1, yaw) }
         }
       }
       // Upper floors: barred windows every 2.4 m, rails along the road side, an air conditioner here and there.
@@ -262,6 +263,8 @@ export function northBlock() {
         const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
         soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
       }
+      // Thick black hoses climb road and cross lane walls (fittings.ts); the road ones keep clear of the shop opening.
+      if (L > 2.5) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
       if (nearAlley && !street && L > 2.5) {
         // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
@@ -348,6 +351,8 @@ export function northBlock() {
       }
     }
   }
+  // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
+  alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9, low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
     const rr = random(9091)
