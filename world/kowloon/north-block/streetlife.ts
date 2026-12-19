@@ -1,3 +1,4 @@
+import { streetProps } from './street-props'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
@@ -114,6 +115,7 @@ export async function streetLife(scene: T.Scene) {
     c.rotation.y = i % 2 ? .05 : -.04
     root.add(c)
   })
+  streetProps(root, blockers, free, low)
   scene.add(root)
   return root
 }

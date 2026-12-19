@@ -1,0 +1,83 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+
+// Small things that stand about on the pavement, all merged into one mesh: folding tables with bowls and stools
+// (U22-04), stacked plastic crates (U16-03), tied sacks (U13-01), a bank of letter boxes (U28-02) and a drum for
+// burning paper offerings with loose sheets round it (U19-02, U19-03).
+type Block = { x: number, z: number, hw: number, hd: number }
+
+export function streetProps(root: T.Group, blockers: Block[], free: (x: number) => boolean, low: boolean) {
+  const parts: T.BufferGeometry[] = []
+  let seed = 91
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const add = (g: T.BufferGeometry, color: string, x: number, y: number, z: number, yaw = 0) => {
+    const flat = g.index ? g.toNonIndexed() : g
+    flat.rotateY(yaw).translate(x, y, z)
+    const c = new T.Color(color), n = flat.attributes.position.count
+    flat.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3))
+    flat.deleteAttribute('uv')
+    parts.push(flat)
+  }
+  const box = (color: string, x: number, y: number, z: number, w: number, h: number, d: number, yaw = 0) => add(new T.BoxGeometry(w, h, d), color, x, y, z, yaw)
+  const tube = (color: string, x: number, y: number, z: number, top: number, bottom: number, h: number, open = false) => add(new T.CylinderGeometry(top, bottom, h, 10, 1, open), color, x, y, z)
+  const floor = .09
+  const put = (x: number, z: number, hw: number, hd: number, make: () => void) => {
+    if (!free(x)) return
+    make()
+    blockers.push({ x, z, hw, hd })
+  }
+
+  const table = (x: number, z: number) => put(x, z, .75, .55, () => {
+    tube('#8a5a3a', x, floor + .66, z, .42, .42, .04)
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .6; box('#4a3a2c', x + Math.cos(a) * .25, floor + .32, z + Math.sin(a) * .25, .04, .64, .04) }
+    for (let k = 0; k < 4; k++) { const a = r() * 6, d = r() * .28; tube('#d9d5c8', x + Math.cos(a) * d, floor + .71, z + Math.sin(a) * d, .07, .045, .06) }
+    tube('#7d8a86', x + .05, floor + .78, z - .08, .06, .08, .2)
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.2 + r(), sx = x + Math.cos(a) * .66, sz = z + Math.sin(a) * .5
+      tube(['#b23a30', '#2f6d8c', '#8a7a52'][k], sx, floor + .41, sz, .15, .15, .04)
+      for (let l = 0; l < 3; l++) box('#3b3430', sx + Math.cos(l * 2.1) * .1, floor + .2, sz + Math.sin(l * 2.1) * .1, .03, .4, .03)
+    }
+  })
+  const crates = (x: number, z: number) => put(x, z, .5, .3, () => {
+    for (let c = 0; c < 2; c++) for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++) {
+      const cx = x - .25 + c * .5 + (r() - .5) * .05, y = floor + .14 + k * .29, color = ['#b23a30', '#2f6fb0', '#3f7a52', '#c9a23a'][Math.floor(r() * 4)], yaw = (r() - .5) * .15
+      box(color, cx, y - .11, z, .44, .04, .34, yaw)
+      box(color, cx, y + .11, z + .16, .44, .04, .02, yaw)
+      box(color, cx, y + .11, z - .16, .44, .04, .02, yaw)
+      for (const sx of [-.21, -.07, .07, .21]) { box(color, cx + sx, y, z + .16, .025, .24, .02, yaw); box(color, cx + sx, y, z - .16, .025, .24, .02, yaw) }
+    }
+  })
+  const sacks = (x: number, z: number) => put(x, z, .55, .35, () => {
+    for (let k = 0; k < 5; k++) {
+      const sx = x + (k % 3 - 1) * .33 + (r() - .5) * .08, y = floor + (k > 2 ? .5 : .2), color = ['#a89a7c', '#8f8672', '#b8ad94'][k % 3]
+      const g = new T.IcosahedronGeometry(.22, 1)
+      g.scale(.95, 1.05 + r() * .25, .8)
+      add(g, color, sx, y, z + (r() - .5) * .1, r() * 3)
+      tube('#6e6350', sx, y + .24, z, .035, .07, .08)
+    }
+  })
+  const mail = (x: number) => put(x, 1.56, .5, .08, () => {
+    box('#4d5a52', x, 1.3, 1.6, .98, .66, .1)
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const bx = x - .36 + i * .24, y = 1.09 + j * .21
+      box(['#7d857c', '#6f756c', '#8a8a7a'][(i + j) % 3], bx, y, 1.545, .21, .18, .015)
+      box('#1c1d1b', bx, y + .04, 1.535, .12, .016, .006)
+      if (r() < .4) box('#d8d2bd', bx + .02, y + .075, 1.53, .09, .06, .004, (r() - .5) * .5)
+    }
+  })
+  const drum = (x: number, z: number) => put(x, z, .28, .28, () => {
+    tube('#5a3a2a', x, floor + .28, z, .22, .2, .56, true)
+    for (const y of [.06, .3, .54]) add(new T.TorusGeometry(.22, .012, 4, 14).rotateX(Math.PI / 2), '#3a2a22', x, floor + y, z)
+    tube('#1c1a18', x, floor + .2, z, .19, .19, .02)
+    for (let k = 0; k < 14; k++) box(k % 3 ? '#cbb26a' : '#b8473a', x + (r() - .5) * 1.1, floor + .006 + k * .0005, z + (r() - .5) * .5, .1, .004, .07, r() * 3)
+    for (let k = 0; k < 5; k++) box('#7a1f18', x + .34 + k * .03, floor + .16, z + .05, .008, .32, .008)
+  })
+
+  table(-28, -1.1); crates(-20.5, 1.2); drum(-17.8, -2.2); mail(-11.6); sacks(14.8, 1.2)
+  if (!low) { table(22.5, -1.1); crates(31, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
+
+  if (!parts.length) return
+  const mesh = new T.Mesh(mergeGeometries(parts)!, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
+  mesh.name = 'street-props'
+  root.add(mesh)
+}
