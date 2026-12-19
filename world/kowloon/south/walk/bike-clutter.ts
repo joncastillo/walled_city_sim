@@ -24,10 +24,10 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   }
   // Two bicycles for sale on the right, each with a paper tag tied to its handlebar.
   const sale = bicycle('#7a2f2a', true)
-  sale.position.set(1.1, 0, 2.78)
+  sale.position.set(1.12, 0, 2.95)
   sale.rotation.y = Math.PI / 2
   g.add(sale)
-  for (const [z, price] of [[1.36, '480'], [2.78, '560']] as const) {
+  for (const [z, price] of [[1.36, '480'], [2.95, '560']] as const) {
     const tag = priceTag(price)
     tag.scale.setScalar(1.7)
     tag.position.set(1.1 + .06, 1.01, z - .4)
@@ -36,7 +36,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   }
   // A customer's bicycle upside down on its saddle, with the mechanic bent over it.
   const repair = bicycle('#2d2f31', false)
-  repair.position.set(.38, .97, 2.12)
+  repair.position.set(.04, .97, 2.12)
   repair.rotation.set(0, 0, Math.PI)
   g.add(repair)
   // On the floor around him.
@@ -100,19 +100,12 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   // Cartons of spares stacked in the back corner, against the counter.
   for (const [x, y, z, w, d, h] of [[-1.05, 0, 3.35, .5, .4, .32], [-.95, .32, 3.35, .42, .36, .27], [-.3, 0, 3.45, .4, .3, .26]] as const)
     box(g, [x, y + h / 2, z], [w, h, d], '#a98c60').rotation.y = x * .1
-  // Old frames and a stack of tyres crammed by the door, and boxes under the counter.
-  for (const [x, z, color, lean] of [[-.5, .5, '#4d5a4a', .22], [-.42, .72, '#6d3b2f', -.18], [.45, .45, '#33363a', .3]] as const) {
-    const old = bicycle(color, x > 0)
-    old.position.set(x, 0, z)
-    old.rotation.set(lean, Math.PI / 2 + lean * .5, 0)
-    g.add(old)
-  }
-  for (let i = 0; i < 6; i++) {
-    const ring = new T.Mesh(new T.TorusGeometry(.3, .024, 6, 28), paint(i % 2 ? rubberDark : '#2a2b29'))
-    ring.rotation.x = Math.PI / 2
-    ring.position.set(.8 + (i % 2) * .02, .03 + i * .05, .55)
-    g.add(ring)
-  }
+  // One old frame by the door. Each bicycle has its own floor: the sale pair end to end on the right, the repair
+  // in the middle.
+  const old = bicycle('#4d5a4a', false)
+  old.position.set(-.45, 0, .95)
+  old.rotation.set(.12, Math.PI / 2, 0, 'YXZ') // Turned first, then leaned sideways: the wheels stay on the floor.
+  g.add(old)
   for (const [x, z, w, d, h, turn] of [[-.7, 1.9, .4, .5, .3, .2], [-.72, 2.5, .35, .4, .5, -.3], [.1, 3.3, .5, .35, .25, .1], [1.0, 3.3, .4, .4, .45, .4]] as const)
     box(g, [x, h / 2, z], [w, h, d], '#9b8260').rotation.y = turn
   for (const [x, z] of [[-.3, 1.45], [-.1, 3.1], [.65, 1.85], [.95, 2.2]] as const) {
@@ -130,5 +123,5 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
 }
 
 export function cycleMechanic(g: T.Group) {
-  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.28, 2.12], -Math.PI / 2)
+  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.52, 2.12], -Math.PI / 2)
 }
