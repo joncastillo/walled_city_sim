@@ -53,7 +53,7 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
 // the left, one over the cycle shop on the right.
 // A small mark sprayed beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
 // both measured in play to sit on flat wall; in shop order.
-const spots: [number, number][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [.2, -.06], [1.62, -.005]]
+const spots: [number, number, number?][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [2.2, -.022, .48], [1.62, -.005]]
 
 export function billboards() {
   const g = new T.Group()
@@ -86,8 +86,8 @@ export function billboards() {
     c.beginPath(); path([[136, 62], [169, 62], [226, 190], [193, 190]]); c.fill()
   })
   shops.forEach((s, i) => {
-    const [along, into] = spots[i], sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === 1 ? astra : sonnet)
-    sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), 1.45, s.z + s.tz * along + s.nz * (into - .012))
+    const [along, into, high = 1.45] = spots[i], sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === 1 ? astra : sonnet)
+    sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), high, s.z + s.tz * along + s.nz * (into - .012))
     sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .06, 'YXZ')
     g.add(sheet)
   })

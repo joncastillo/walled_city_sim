@@ -1,10 +1,9 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { batch, box, random, rod, wire } from '../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../engine/objects'
 import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { doorAircon } from './aircon'
-import { counterStock } from './counter'
 import { layout } from './layout'
 import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
@@ -65,29 +64,6 @@ export function mess(g: T.Group, advance: number) {
   towel.position.set(x + .1, top + .012, .02)
   room.add(towel)
 
-  // Bottles, cups and tubs crowd the counter, with a few things set down where they were last used.
-  const bottle = (z: number, h: number, rad: number, color: string, cap: string, tilt = 0, shelf = top, dx = 0) => {
-    const body = new T.Mesh(new T.LatheGeometry([[0, 0], [rad, 0], [rad, h * .6], [rad * .5, h * .8], [rad * .36, h * .86], [rad * .36, h], [0, h]].map(([a, b]) => new T.Vector2(a, b)), 18),
-      new T.MeshPhysicalMaterial({ color, roughness: .3, clearcoat: .3, transparent: color === '#cfd8d2', opacity: color === '#cfd8d2' ? .55 : 1 }))
-    body.position.set(x + dx, shelf, z)
-    body.rotation.set(tilt, r() * 6, 0)
-    room.add(body)
-    const lid = new T.Mesh(new T.CylinderGeometry(rad * .42, rad * .42, h * .12, 10), plastic(cap, .5))
-    lid.position.set(x + dx, shelf + h * (1 + .05), z)
-    lid.rotation.copy(body.rotation)
-    room.add(lid)
-  }
-  bottle(-1.52, .2, .032, '#3f8f58', '#e8e4d6', .05)
-  bottle(-1.43, .22, .03, '#d8dde0', '#c43a2e', -.03)
-  bottle(.5, .13, .035, '#e7c342', '#3b7ac6')
-  bottle(1.36, .17, .03, '#c9d6e8', '#2a2a28', .08)
-  const cup = new T.Mesh(new T.CylinderGeometry(.045, .036, .09, 18, 1, true), plastic('#f0c53d', .35))
-  cup.material.side = T.DoubleSide
-  cup.position.set(x - .01, top + .045, .12)
-  room.add(cup)
-  const tub = new T.Mesh(new T.CylinderGeometry(.06, .058, .07, 20), plastic('#2d5fa6', .4))
-  tub.position.set(x + .02, top + .035, -.62)
-  room.add(tub)
   for (const [i, z] of [-.95, -.1, .88].entries()) {
     const low = .606
     if (i === 0) { const tin = new T.Mesh(new T.CylinderGeometry(.05, .05, .06, 18), plastic('#a8392c', .5)); tin.position.set(x + .01, low + .03, z); room.add(tin) }
@@ -98,10 +74,6 @@ export function mess(g: T.Group, advance: number) {
   doorAircon(room, advance)
   rod(room, [-depthX(), 2.58, -1.52], [-.4, 2.58, -1.52], .013, '#8e9288', 8)
   for (const cx of [-1.8, -1.25, -.7, -.45]) box(room, [cx, 2.575, -1.52], [.04, .03, .036], '#6c6e66')
-  const stock = new T.Group()
-  counterStock(stock)
-  batch(stock)
-  room.add(stock)
   barberTools(room, x, top, r)
   // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
   for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {

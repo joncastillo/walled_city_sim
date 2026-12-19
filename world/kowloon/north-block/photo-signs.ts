@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
+import { painted } from './signboards'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
 // (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
@@ -121,6 +122,7 @@ function face(b: Board, w: number, h: number) {
     }
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(60,45,28,' + (.03 + (i % 5) * .014) + ')'; c.fillRect((i * 137) % cw, (i * 71) % ch, 2 + i % 6, 5 + i % 23) }
   })
+  painted(map, 'sign-photo-' + boards.indexOf(b))
   // Lit by the tubes under them at night.
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
 }

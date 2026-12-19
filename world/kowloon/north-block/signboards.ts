@@ -22,10 +22,24 @@ function sheet(i: number, upright: boolean) {
     text.forEach((ch, k) => c.fillText(ch, upright ? w / 2 : w * (k + .5) / text.length, upright ? h * (k + .5) / text.length : h / 2 + 2))
     for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(55,42,28,' + (.05 + r() * .13) + ')'; c.fillRect(r() * w, r() * h * .7, 2 + r() * 4, 8 + r() * h * .4) }
   })
+  painted(map, 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))
   // A little of its own colour stands in for the tubes that lit these boards.
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
+
+// The boards' faces repainted by a local Krea model from their own lettered canvases (public/signs). The canvas stays
+// as it is until the painting arrives, or if there is none.
+export function painted(map: T.CanvasTexture, name: string) {
+  map.name = name
+  const art = new Image()
+  art.onload = () => {
+    const canvas = map.image as HTMLCanvasElement
+    canvas.getContext('2d')!.drawImage(art, 0, 0, canvas.width, canvas.height)
+    map.needsUpdate = true
+  }
+  art.src = '/signs/' + name + '.webp'
+}
 
 // One road face. at(u, out) puts a point u along the face and out from it. `from` is the lowest sign height, raised where
 // shops or the owner's painted boards need the first floor.
