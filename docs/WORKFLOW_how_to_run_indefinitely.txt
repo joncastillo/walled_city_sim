@@ -50,14 +50,16 @@ Use this when one agent should keep working in one chat for hours. It has
 no CONTINUE line and no per-step report, because a report invites the
 agent to end its turn. Start it in a fresh session on a dedicated work
 branch. Delete .local/STOP first. Create .local/STOP later to end the run.
+It names no scene, so it carries on across scenes without edits.
 
     Run ai_automation/WORKFLOW.md in Autonomous Realism Mode.
     Pull origin/main once at the start, then only when a step needs it.
     Check .local/STOP before each step. If it exists, stop. Otherwise
     do not end your turn.
-    Read the scene brief, .local/reviews/<scene>/plan.md and the
-    ledger. Skip setup. Read review clicks between passes and before
-    publishing. Record and acknowledge them.
+    Find the scene yourself: use the plan.md under .local/reviews/ that
+    changed most recently, and the ledger. Skip setup. Read review
+    clicks between passes and before publishing. Record and acknowledge
+    them.
     Use the shared Blender reference and the matching playable view.
     Create a missing comparison before moving to another area.
     Use up to four parallel workstreams for independent work, one
@@ -65,8 +67,11 @@ branch. Delete .local/STOP first. Create .local/STOP later to end the run.
     objects before claiming new ones.
     Keep working without ending your turn. Stay on the same object
     until it meets its target, stalls or is blocked. Then take the next
-    ready object from the queue. Stop only when .local/STOP exists, the
-    queue is empty or the usage limit is reached.
+    ready object. When no object is ready, run the scene inventory
+    subtask to find what is missing or still unconvincing, add it to the
+    queue and continue. Do this again and again. Create new original
+    objects and scenes when the inventory shows gaps.
+    Stop only when .local/STOP exists or the usage limit is reached.
     Do not report between steps. Add a Working row to the ledger when a
     task starts. At each checkpoint record the best commit, evidence and
     next action in plan.md. Deploy verified steps with
