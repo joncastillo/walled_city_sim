@@ -1,0 +1,50 @@
+HOW TO REUSE THE SCENE WORKFLOW
+
+Copy only ai_automation/ into the new project. Keep its subfolders intact.
+
+    new-project/
+      ai_automation/             Shared instructions
+        WORKFLOW.md              Start here
+        subtasks/                Specialist guides
+      docs/
+        scene-workflow.md        Optional settings for this project
+
+Leave Kowloon's docs/scene-workflow.md, AGENTS.md, assets, credentials,
+local files and schedules behind. Keep the destination's own instructions.
+Copying these guides does not install tools or start a worker.
+
+FIRST RUN
+
+Open the new project in Codex or Claude Code. Replace the scene and goal
+in this prompt. Include any limits on time, cost or publication.
+
+    Follow ai_automation/WORKFLOW.md in Autonomous Realism Mode.
+    Create a forest clearing at dusk. Make the campfire visible from
+    the bridge and the path easy to follow. Inspect existing work first.
+    Render the scene, compare it with the supplied references and improve
+    the biggest visible problem. Keep the best version. Work locally.
+    Save confirmed project settings in docs/scene-workflow.md.
+
+For an existing scene, say what to refine and what to preserve. For
+historical work, identify the location and reference sources.
+
+WHAT STAYS WITH EACH PROJECT
+
+The agent reads docs/scene-workflow.md if present. During an editing run
+it can create that file when it has confirmed settings worth reusing.
+Examples include the default scene, engine, reference folder, preview
+command, performance checks and release rules. No template is required.
+
+Keep changing tasks, attempt counts and next actions in the project's
+private checklist. Reopen the same checkout to resume. Another worktree
+may have the code but lack the local evidence.
+
+UPDATING LATER
+
+Compare the new ai_automation/ folder with the installed one. Merge shared
+improvements and review obsolete guides before removing them. Leave
+docs/scene-workflow.md in place. Omit subtasks/kowloon.md from older copies.
+
+Test one task manually before scheduling repeats. For scheduling examples
+see docs/WORKFLOW_how_to_run_indefinitely.txt in the source repository.
+Adapt the paths, limits and permissions to the new project.
