@@ -8,10 +8,11 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { flowerGate } from '../../../components/architecture/flower-gate'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
+import { fixtures } from '../kwong-ming/workshop/plan'
 
 // Shops carved into the ground floor of lots along alley B. Each has a frame on its lane face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
-export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
+export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions' | 'noodle' | 'repair', notch?: Plan[], x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
 
 // Select the lane-facing edge near each point. The fraction places the whole fitted room inside its lot.
 export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
@@ -20,8 +21,20 @@ export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Pla
   { lot: 13, kind: 'store', at: .39, face: [1.7, 32.9] },
   { lot: 9, kind: 'dentist', at: .42, face: [1.0, 24.3] }, // the whole face: a tall clinic (P17)
   { lot: 1, kind: 'provisions', at: .5, face: [1.65, 8.25] },
+  { lot: 1, kind: 'noodle', at: .5, face: [1.37, 5.92] },
+  { lot: 2, kind: 'repair', at: .5, face: [-1.47, 3.35] },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [2.8, 5.9] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [2.8, 5.9], noodle: [1.03, 7.4], repair: [2.6, 4.1] } as const
+
+// Where the older lane's models sit. noodle: world = model + (x, z). repair: model x = into + x, model z = z - sideways.
+export const noodle = { x: 3.05, z: 7.515 }
+export const repair = { x: 1.6, z: -4.2 }
+// The factory is wider than its frontage: a passage between the hairdresser and the provisions shop leads back to it.
+const noodleNotch: Plan[] = [[1.633, 6.55], [4.4, 6.55], [4.4, 6.84], [8.75, 6.84], [8.75, 4.52], [4.4, 4.52], [4.4, 5.52], [1.115, 5.52]]
+// Fittings inside one of the older rooms, from the older lane's own list.
+const fitted = (z0: number, z1: number) => fixtures.filter(([a, , c, d]) => a >= 1.6 && c >= z0 && d <= z1)
+const noodleFittings = fitted(-2.95, -.7), repairFittings = fitted(-5.35, -3.05)
+const blocked = (list: number[][], x: number, z: number, r: number) => list.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
 
 // Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts).
 export const keung = { front: 1.07, middle: 1.22 }
@@ -55,6 +68,8 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   let nx = -tz, nz = tx
   const mid: Plan = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
+  // The factory's doorway sits across the lot's short slanted corner, squared to the passage.
+  if (kind === 'noodle') return { lot, kind, notch: noodleNotch, x: 1.37, z: 6.035, nx: 1, nz: 0, tx: 0, tz: -1, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
   return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
 })
 
@@ -106,6 +121,15 @@ export function shopAt(x: number, z: number, r: number) {
       return into > -.3 && into <= -.05 && Math.abs(along) < 1.6 || walkable(x, z, r, salon.advance)
     }
     if (furniture[s.kind]?.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)) return false
+    if (s.kind === 'noodle') {
+      if (x > 1 && x < 4.9 && z > 5.52 + r && z < 6.55 - r) return true
+      const mx = x - noodle.x, mz = z - noodle.z
+      return mx > 1.4 + r && mx < 5.5 - r && mz > -2.94 + r && mz < -.68 - r && !blocked(noodleFittings, mx, mz, r)
+    }
+    if (s.kind === 'repair') {
+      const mx = into + repair.x, mz = repair.z - (dx * s.nz - dz * s.nx)
+      return into > -.3 && mz > -5.33 + r && mz < -3.06 - r && mx < 5.5 - r && !blocked(repairFittings, mx, mz, r)
+    }
     if (s.kind === 'provisions') {
       // The shop model's own frame: x runs in from the frontage at 1.07, z across it. Shelves line z < .4, the counter z > 1.28.
       const x = into + keung.front, z = -dx * s.nz + dz * s.nx + keung.middle
@@ -223,7 +247,7 @@ export function shopGate(s: Shop) {
   const gate = new T.Group()
   // The barber's gate folds to the other jamb, clear of the doorway.
   const side = s.kind === 'barber' ? 1 : -1
-  foldGate(gate, side, 0, 2.5, s.width - .1, s.kind === 'barber' ? .85 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
+  foldGate(gate, side, 0, 2.5, s.width - (s.kind === 'repair' ? .35 : .1), s.kind === 'barber' ? .85 : s.kind === 'repair' ? .6 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
   gate.position.set(0, 0, -.1 - 1.43)
   gate.rotation.y = -side * Math.PI / 2
   return gate

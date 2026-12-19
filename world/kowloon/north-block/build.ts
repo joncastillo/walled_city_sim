@@ -28,6 +28,7 @@ import { layout } from '../studies/hairdresser/layout'
 import { salonMirror } from '../studies/hairdresser/mirror'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
+import { laneWorkshop } from './lane-workshops'
 import { barberPole } from '../studies/hairdresser/pole'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
@@ -48,7 +49,7 @@ class Soup {
     // Neighbouring lots' doors and pipes run through the notches cut for the modelled shops; none may stand in a room.
     const b = g.boundingBox!, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2
     if (b.min.y < 2.5 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && shops.some(s => {
-      if (s.kind !== 'dentist' && s.kind !== 'store') return false
+      if (s.kind !== 'dentist' && s.kind !== 'store' && s.kind !== 'repair') return false
       const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
       return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
     })) return
@@ -185,7 +186,9 @@ export function northBlock(fittings: Promise<void>[]) {
       const a = poly[s.edge], k = ground.findIndex(p => p === a)
       const o: Plan = [s.x, s.z], t: Plan = [s.tx, s.tz], n: Plan = [s.nx, s.nz], w = s.width / 2
       const pt = (u: number, d: number): Plan => [o[0] + t[0] * u + n[0] * d, o[1] + t[1] * u + n[1] * d]
-      ground = [...ground.slice(0, k + 1), pt(-w, 0), pt(-w, s.depth), pt(w, s.depth), pt(w, 0), ...ground.slice(k + 1)]
+      // A shop with its own outline takes the place of the corner it opens on.
+      ground = s.notch ? [...ground.slice(0, k), ...s.notch, ...ground.slice(k + 1)]
+        : [...ground.slice(0, k + 1), pt(-w, 0), pt(-w, s.depth), pt(w, s.depth), pt(w, 0), ...ground.slice(k + 1)]
     }
     const solid = (pts: Plan[], from: number, to: number) => {
       const g = new T.ExtrudeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, z))), { depth: to - from, bevelEnabled: false })
@@ -723,7 +726,7 @@ export function northBlock(fittings: Promise<void>[]) {
     lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
-    if (s.kind !== 'dentist') front.add(shopGate(s)) // The clinic has its own closed front.
+    if (s.kind !== 'dentist' && s.kind !== 'noodle' && s.kind !== 'cycle') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
@@ -782,6 +785,7 @@ export function northBlock(fittings: Promise<void>[]) {
     }
     if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
+    if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room, false)

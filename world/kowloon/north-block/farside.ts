@@ -130,6 +130,33 @@ function estateTile(seed: number, wall: string) {
   })
 }
 
+// A sprig of small pointed leaves, clear between them, so a crown shows sky through its edge.
+function leaves() {
+  const map = paint(256, c => {
+    const q = random(415)
+    for (let i = 0; i < 520; i++) {
+      const a = q() * 7, d = Math.sqrt(q()) * 118, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, tone = 46 + q() * 58 - y * .12
+      c.fillStyle = 'rgb(' + Math.round(tone * .72) + ',' + Math.round(tone + 14) + ',' + Math.round(tone * .46) + ')'
+      c.beginPath()
+      c.ellipse(x, y, 7 + q() * 6, 2.5 + q() * 3, q() * 7, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  return map
+}
+
+// Sprigs set around a rounded head, each facing its own way.
+function crown() {
+  const q = random(416), list: T.BufferGeometry[] = []
+  for (let i = 0; i < (low ? 12 : 30); i++) {
+    const a = q() * Math.PI * 2, up = q() * 2 - 1, out = Math.sqrt(1 - up * up) * (.5 + q() * .6)
+    const g = new T.PlaneGeometry(1.5, 1.5)
+    g.rotateX((q() - .5) * 1.6).rotateY(q() * 7).translate(Math.cos(a) * out * 1.3, up * 1.05, Math.sin(a) * out * 1.3)
+    list.push(g)
+  }
+  return merge(list)
+}
+
 export function farSide(scene: T.Scene) {
   const root = new T.Group(), r = random(1982)
   root.name = 'far-side'
@@ -187,7 +214,7 @@ export function farSide(scene: T.Scene) {
   for (const y of [.55, 1.05]) { const rail = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); rail.position.set(0, y, -31); root.add(rail) }
   const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
-  many(new T.IcosahedronGeometry(1.5, 1), new T.MeshLambertMaterial({ color: '#3f5a36', flatShading: true }), trees.map(([px, pz, s]) => [px, 3.5 + s * .5, pz, s]))
+  many(crown(), new T.MeshLambertMaterial({ map: leaves(), alphaTest: .5, side: T.DoubleSide, emissive: '#1a2614' }), trees.map(([px, pz, s]) => [px, 3.6 + s * .5, pz, s]))
   // Small park shelters under the trees: four posts and a shallow tiled roof with a bench (U29-03).
   const posts: [number, number, number, number][] = [], roofs: [number, number, number, number][] = [], seats: [number, number, number, number][] = []
   for (const px of low ? [-20, 34] : [-58, -20, 9, 34, 61]) {

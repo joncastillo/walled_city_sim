@@ -13,7 +13,8 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { noodleBay, stallWall } from './plan'
 
 // Clock, radio and television repairs. Trade and fittings are inferred.
-export function repairStall(parent: T.Group, scene: T.Scene) {
+// signX is where the sign hangs, lamp the point light's strength (0 for none); the north block sets both.
+export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lamp: strength = 4.4, tube = 2.4 } = {}) {
   const g = new T.Group(), r = random(318), wood = reclaimed(2), iron = aged('#5a564b')
   parent.add(g)
   const { inner, rear, north } = noodleBay, south = stallWall - .06
@@ -109,11 +110,11 @@ export function repairStall(parent: T.Group, scene: T.Scene) {
   fan.rotation.y = Math.PI + .1
   scene.add(fan)
   const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
-  sign.position.set(.882, 2.32, -3.53)
+  sign.position.set(signX, 2.32, -3.53)
   sign.rotation.y = -Math.PI / 2
   notice(parent,sign,'repair','Repairs / Clocks, radios and televisions',.78,.21)
   g.add(sign)
   box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
-  box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', 2.4))
-  light(scene, [3.35, 2.1, -4.2], '#ffcd88', 4.4, 4.2)
+  box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))
+  if (strength) light(scene, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
 }

@@ -13,7 +13,9 @@ import { noodleTray } from './stock'
 import { factoryStock, rearStock } from './factory-stock'
 import { flourFinishes } from './flour'
 
-export function factory(parent: T.Group, scene: T.Scene) {
+// half builds only the noodle side, without the repair stall's half of the walls (north block). lamp is the point light's
+// strength, 0 for none.
+export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 4.6, tube = 3 } = {}) {
   const group=new T.Group()
   parent.add(group)
   const tile = wallFinish('tile', 99, '#b9b9a5', .23),
@@ -22,9 +24,10 @@ export function factory(parent: T.Group, scene: T.Scene) {
   const flour = flourFinishes()
   const {inner,rear,south}=noodleBay
   box(group, [(inner+rear)/2,-.05,(stallWall+.06+south)/2], [rear-inner,.1,south-stallWall-.06], flourFloor())
-  box(group, [5.58, 1.5, -3], [0.16, 3, 4.65], tile)
-  for (const z of [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
-  box(group, [3.6, 3, -3], [3.8, 0.12, 4.65], metal)
+  const mid = half ? (stallWall - .595) / 2 : -3, span = half ? -.595 - stallWall : 4.65
+  box(group, [5.58, 1.5, mid], [0.16, 3, span], tile)
+  for (const z of half ? [-0.595] : [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
+  box(group, [3.6, 3, mid], [3.8, 0.12, span], metal)
   for (const [i, [a, b, c, d]] of fixtures.slice(0, 3).entries()) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
     const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], flour.bench)
@@ -76,8 +79,8 @@ export function factory(parent: T.Group, scene: T.Scene) {
   box(group, [3.32, 1.5, stallWall], [4.3, 2.88, .12], tile)
   flourDust(group)
   box(group, [3.3, 2.62, -2.02], [1.28, 0.07, 0.13], metal)
-  box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', 3))
-  light(scene, [3.2, 2.12, -2.05], '#ffcd88', 4.6, 3.9)
+  box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', tube))
+  if (lamp) light(scene, [3.2, 2.12, -2.05], '#ffcd88', lamp, 3.9)
 }
 
 // Fresh noodles dry over bamboo poles above the machines.
