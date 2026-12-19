@@ -750,11 +750,11 @@ export function northBlock(fittings: Promise<void>[]) {
       // A live reflection is a second render of the scene, so only High pays for it, and only close by.
       const liveMirror = tier === 'high' && !matchMedia('(pointer: coarse)').matches
       const pane = salonMirror(0, 0, !liveMirror)
-      // The reflection redraws the whole street, so from further than 5 m the glass keeps the last picture it took.
+      // The reflection redraws the whole street, so from beyond the lane (9 m) the glass keeps the last picture it took.
       let taken = false
       const reflect = pane.onBeforeRender.bind(pane), here = new T.Vector3(), eye = new T.Vector3()
       if (liveMirror) pane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
-        if (taken && here.setFromMatrixPosition(pane.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > 5) return
+        if (taken && here.setFromMatrixPosition(pane.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > 9) return
         taken = true
         reflect(renderer, scene, camera, geometry, material, group)
       }
@@ -771,7 +771,7 @@ export function northBlock(fittings: Promise<void>[]) {
       ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
         const near = room.position.distanceToSquared(at) < 100
         barber.model.visible = client.model.visible = near
-        if (liveMirror) pane.visible = room.position.distanceToSquared(at) < 36
+        if (liveMirror) pane.visible = near
         if (!near) return
         barber.update(time, dt, at)
         client.update(time, dt, at)
