@@ -58,7 +58,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     let h = .01 * Math.sin(ss * .9 + seed) + .005 * Math.sin(ss * 2.3 + o * 3)
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
     // A drain channel along the right side, as in study-0 and blue5.
-    const gutter = Math.abs(o + width * .3) < .065
+    const gutter = Math.abs(o + width * .3) < .09
     // Concrete broken into lumps, and a rough channel worn along the middle (P22).
     h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
     h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o + width * .08 - .03 * Math.sin(ss * 1.7)) / .075))
@@ -194,7 +194,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   // Black water running in the gutter along the right side.
   const gp: number[] = [], gi: number[] = [], gu: number[] = []
   pts.forEach((p, i) => {
-    for (const [side, o] of [-width * .3 - .1, -width * .3 + .1].entries()) {
+    for (const [side, o] of [-width * .3 - .125, -width * .3 + .125].entries()) {
       const ragged = o + .022 * Math.sin(p.s * 9 + side * 3) * Math.sin(p.s * 3.7 + side)
       gp.push(p.x + p.nx * ragged, -.014 + .007 * Math.sin(p.s * 6.3 + side), p.z + p.nz * ragged)
       gu.push(side * .25, p.s / tileLength)
@@ -206,7 +206,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setAttribute('uv', new T.Float32BufferAttribute(gu, 2))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#9c8866', roughness: .14, metalness: .3, envMap: sheen() })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#b4b4ae', roughness: .14, metalness: .3, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))

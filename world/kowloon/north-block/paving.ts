@@ -75,7 +75,7 @@ export function paving(seed: number) {
     })
     for (const { shape, tone } of repairs) thrice(c, () => fill(c, shape, 'rgba(' + tone + ',' + (tone - 3) + ',' + (tone - 9) + ',.8)'))
     grain(c, 70000, ['rgba(20,18,15,.5)', 'rgba(20,18,15,.3)', 'rgba(180,174,160,.35)', 'rgba(120,96,70,.35)'], 4)
-    walls(c, '58,40,20', .8)
+    walls(c, '34,31,27', .6)
     // Pale silt washed along the channel and left where the water slowed.
     const silt = random(seed + 9)
     for (let i = 0; i < 260; i++) {
@@ -266,5 +266,15 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.rotation.set(0, turn, 0)
     dummy.scale.set(1, 1, .3 + q() * .6)
   })
-  return [rubble, paper, pipes]
+  // Litter trodden into the wet: wrappers, fag ends, leaves and card, thick along both sides (P22).
+  const tints = ['#d8d3c4', '#d8d3c4', '#a83a2e', '#c99a3a', '#3f6a8a', '#8a6a42', '#4e6a40', '#c9c9c4']
+  const scraps = many(new T.PlaneGeometry(1, 1, 3, 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ roughness: .4, side: T.DoubleSide }), Math.round(length * 22), () => {
+    const [x, y, z] = place(q() * length, q() < .6 ? (q() < .7 ? -1 : 1) * width * (.22 + q() * .26) : (q() - .5) * width * .9), d = .018 + q() * q() * .06
+    dummy.position.set(x, y + .008 + q() * .006, z)
+    dummy.rotation.set((q() - .5) * .5, q() * 7, (q() - .5) * .5)
+    dummy.scale.set(d, 1, d * (.25 + q() * .7))
+  })
+  const tint = new T.Color()
+  for (let i = 0; i < scraps.count; i++) scraps.setColorAt(i, tint.set(tints[Math.floor(q() * tints.length)]))
+  return [rubble, paper, pipes, scraps]
 }

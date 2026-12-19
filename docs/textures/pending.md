@@ -180,3 +180,4 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-20 | G69 clinic (P05, P19) | Concrete paving apron, warmer front, one wrap at back right, raised casts on wider bases | `original/dentist.glb` | Study captures and High walk check. Not graded | Provisional |
 | 2026-12-20 | G69 clinic (P05, P19) | Warmer front paint and tiles, mint and white plaster, chips, raised ledge lip; study framing drops lane fittings | `original/dentist.glb` | Study captures. Not graded | Provisional |
 | 2026-12-20 | G69 clinic front (P05) | Paler paint, pink-white tile, deeper stained basin | `original/dentist.glb` | Study capture. Walk check not rerun (rim height only). Not graded | Provisional |
+| 2026-12-20 | G69 clinic front (P05) | Broad deep basin standing out into the lane, larger pails and standpipe, raised left paving | `original/dentist.glb`, `shops.ts` | High walk check reaches the dentist and the alley end. Not graded | Provisional |
