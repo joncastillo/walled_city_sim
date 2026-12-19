@@ -46,18 +46,19 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   const last = line[line.length - 1], prev = line[line.length - 2]
   const ll = Math.hypot(last[0] - prev[0], last[1] - prev[1])
   pts.push({ x: last[0], z: last[1], nx: -(last[1] - prev[1]) / ll, nz: (last[0] - prev[0]) / ll, s })
-  const across = 17
+  const across = 41
   // Pits in (distance along, offset across) space: a few deep ones and many shallow pockmarks.
   const pits: { s: number, o: number, rad: number, depth: number }[] = []
-  for (let i = 0; i < s * .55; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .9, rad: .25 + r() * .32, depth: .07 + r() * .1 })
+  for (let i = 0; i < s * .55; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .9, rad: .25 + r() * .32, depth: .012 + r() * .02 })
   // Large shallow dents that hold standing water, and many pockmarks and chips (study-0, moma96, blue5).
-  for (let i = 0; i < s * .35; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .7, rad: .45 + r() * .55, depth: .05 + r() * .05 })
-  for (let i = 0; i < s * 14; i++) pits.push({ s: r() * s, o: (r() - .5) * width, rad: .04 + r() * .09, depth: .02 + r() * .05 })
+  for (let i = 0; i < s * .35; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .7, rad: .45 + r() * .55, depth: .01 + r() * .015 })
+  for (let i = 0; i < s * 14; i++) pits.push({ s: r() * s, o: (r() - .5) * width, rad: .04 + r() * .09, depth: .004 + r() * .012 })
   const height = (ss: number, o: number) => {
-    let h = .03 * Math.sin(ss * .9 + seed) + .02 * Math.sin(ss * 2.3 + o * 3) + .018 * Math.cos(o * 2.4 + ss * .5)
+    let h = .01 * Math.sin(ss * .9 + seed) + .005 * Math.sin(ss * 2.3 + o * 3)
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
     // A drain channel along the right side, as in study-0 and blue5.
-    h -= .09 * Math.max(0, 1 - Math.abs(o + width * .3) / .13) ** .6
+    const gutter = Math.abs(o + width * .3) < .1
+    if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
       if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
@@ -105,7 +106,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     }
   })
   concrete.wrapS = concrete.wrapT = T.RepeatWrapping
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: .3, metalness: .08 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: .5, metalness: .04 })))
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {
@@ -122,7 +123,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   // Black water running in the gutter along the right side.
   const gp: number[] = [], gi: number[] = []
   pts.forEach((p, i) => {
-    for (const o of [-width * .3 - .085, -width * .3 + .085]) gp.push(p.x + p.nx * o, height(p.s, -width * .3) + .035, p.z + p.nz * o)
+    for (const o of [-width * .3 - .085, -width * .3 + .085]) gp.push(p.x + p.nx * o, -.035, p.z + p.nz * o)
     if (i) gi.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2)
   })
   const gutter = new T.BufferGeometry()
@@ -131,7 +132,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.computeVertexNormals()
   g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#15191a', roughness: .05, metalness: .5 })))
   for (const p of pits) {
-    if (p.depth < .05 || p.rad < .25) continue
+    if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))
     const c = pts[k]
     // An irregular outline: perfect discs read as paint spots.
@@ -144,7 +145,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     }
     const disc = new T.Mesh(shape, water)
     disc.rotation.x = -Math.PI / 2
-    disc.position.set(c.x + c.nx * p.o, height(p.s, p.o) + p.depth * .5 * (1 - 0) * .6 + .004, c.z + c.nz * p.o)
+    disc.position.set(c.x + c.nx * p.o, height(p.s, p.o) + p.depth * .5 + .004, c.z + c.nz * p.o)
     disc.scale.z = .75 + r() * .5
     g.add(disc)
   }

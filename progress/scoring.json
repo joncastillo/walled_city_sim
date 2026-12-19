@@ -42,7 +42,7 @@
     "name": "Lane cables, painted marks, notices and wet ground",
     "state": "Provisional",
     "date": "2026-12-19",
-    "note": "Still far below the 90 target. Next: more fixtures that light the lane, wetter rougher floor, heavier wall staining.",
+    "note": "Still far below the 90 target. Next: damp stains and streaks, a lower heavier tangle of pipes, things standing in the lane, visible tubes receding.",
     "generations": [
       {
         "image": "/progress/textures/score-g89-before.webp",
@@ -81,7 +81,12 @@
       },
       {
         "image": "/progress/textures/score-g89-7.webp",
-        "note": "Lane floor now drawn (it faced downwards), strapped pipes, lamp fittings, tubes, rubbish"
+        "note": "Lane floor now drawn (it faced downwards), strapped pipes, lamp fittings, tubes, rubbish",
+        "score": 43
+      },
+      {
+        "image": "/progress/textures/score-g89-8.webp",
+        "note": "Flat concrete path with a straight gutter, plain doors between the gates. Not regraded yet"
       }
     ]
   }

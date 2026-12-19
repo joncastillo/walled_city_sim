@@ -92,7 +92,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
         piece(here, next, radius, color)
         joint(here, radius * .85, '#3a3129')
         if (r() < .28) piece(next, spot(Math.min(end, s + .9), side * (half + .02), y - r() * .1), .012, '#33302a') // bracket
-        if (r() < .12) { const tee = spot(Math.min(end, s + .9), side * out, y - .25 - r() * .5); piece(next, tee, radius * .8, color); joint(next, radius, color); joint(tee, radius * .8, color) }
+        if (r() < .12) { const tee = spot(Math.min(end, s + .9), side * out, .12); piece(next, tee, radius * .8, color); joint(next, radius, color); soup.box('#3b332b', tee.x, .09, tee.z, radius * 3, .1, radius * 3, 0) }
         if (r() < .05) soup.add(new T.TorusGeometry(.055, .011, 5, 10).rotateX(Math.PI / 2).translate(next.x, next.y + radius + .03, next.z), '#7d2a20')
         here = next
       }
@@ -190,6 +190,24 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       tubeLamp.rotation.y = yaw
       decals.push(tubeLamp)
     }
+  }
+
+  // Plain doors between the gates: a painted steel or plank leaf in a concrete frame, a lock plate and a worn step.
+  const leaves = ['#3b4a44', '#4a4238', '#2f3a48', '#5a3b30', '#57584f']
+  for (const side of [-1, 1]) for (let s = 6 + r() * 2 + (side > 0 ? 0 : 1.9); s < total - 2; s += (low ? 5 : 3.1) + r() * 2) {
+    const p = at(s, side * (half - .04)), q = at(s - .5, side * (half - .04)), e = at(s + .5, side * (half - .04))
+    if (skip(p.x, p.z) || skip(q.x, q.z) || skip(e.x, e.z)) continue
+    const yaw = Math.atan2(p.dx, p.dz), leaf = leaves[Math.floor(r() * leaves.length)]
+    const bar = (u: number, y: number, out: number, deep: number, tall: number, long: number, color: string) => {
+      const c = at(s + u, side * (half - out))
+      soup.box(color, c.x, y, c.z, deep, tall, long, yaw)
+    }
+    bar(0, 1.0, .01, .02, 1.95, .8, leaf)
+    for (let u = -.3; u <= .31; u += .15) bar(u, 1.0, .022, .008, 1.9, .012, '#1c1a17')
+    for (const u of [-.46, .46]) bar(u, 1.03, .045, .09, 2.06, .12, '#45423a')
+    bar(0, 2.11, .05, .1, .14, 1.06, '#4e4a41')
+    bar(.27, 1.02, .03, .02, .16, .07, '#8a7a52')
+    bar(0, .055, .1, .2, .11, 1.0, '#5a574e')
   }
 
   // In a few stretches the services knot together low overhead (P22): pipes crossing at every angle with great bends,
