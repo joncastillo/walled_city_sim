@@ -38,6 +38,10 @@ For each change, record the location, source and date if known, visible
 landmarks, supported dimensions, estimates, decision and walk result.
 Keep private captures local. Update the entry when evidence changes.
 
+### Cross-lane panel (2026-12-19)
+
+A large flat grey panel stood in the cross-lane view (camera at the lane start, looking east) in the reviewed build. It is absent now that the wall stair, its roof and its two doors are off, and the same camera shows none, so it was the stair gallery geometry (the 0.95 by 1.96 m doors or the roof sheet), not a lane wall. The cross-lane view is still nearly black in both builds: only alley B has lamps.
+
 ### Alley B stair and gallery - open question
 
 - **Plan.** On the [resident plan](../public/references/study-3.png), follow
@@ -126,3 +130,10 @@ Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and 
 ## Scale check
 
 At 0.27 m per pixel the lots measure 6 to 15 m along the road and 6 to 15 m deep. Lot 9 holds units 15, 16, 17, 45 and 46 in 14.6 m, so about 2.9 m a unit, which matches a narrow shop front. The traced alley is 43 m long and the block fits inside the city's 190 m north edge. The scale is kept. Re-check it if a lot with a known unit count looks wrong.
+
+### Verification, 2026-12-19
+
+- **Plan.** The north edge of the resident plan (study-3.png crop) runs about 702 px along the orange boundary, so 0.27 m per pixel gives 190 m. That is the fit, not a test.
+- **Independent figures.** The 1965 survey scale bar gives the same north edge as about 190 m (above). A published description of the 1898 walled city gives a parallelogram of about 700 ft by 400 ft, roughly 213 m by 122 m, and about 2.6 ha (my conversion, [Wikipedia](https://en.wikipedia.org/wiki/Kowloon_Walled_City), reports vary). The 1985 city is not the 1898 wall, so this brackets the scale and does not pin it.
+- **Result.** 0.27 m per pixel is supported to about plus or minus 10 percent. If the long edge is closer to 213 m the plan would be about 11 percent larger (0.30 m per pixel). Nothing in the model depends on one lot being exact, so the scale stays at 0.27. Measuring the survey's north edge directly on grs8.jpg would narrow this and has not been done.
+- **Lane width.** The orange lane band on the plan is about 8 px (2.2 m at this scale), against 1 to 1.5 m in the photographs, so the plan draws lanes about 1.5 times wider than they are. The model's 1.5 m lane follows the photographs.

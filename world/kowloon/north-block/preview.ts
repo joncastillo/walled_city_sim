@@ -8,6 +8,7 @@ import { shops } from './shops'
 import { pointAt, stair, storeyRise } from './elevation'
 import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
+import { tier } from '../../../engine/quality'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
 // Camera spots come from the traced alley, so they stay inside it when the trace is refitted.
@@ -71,6 +72,14 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   }
   // Weak tube light every 8 m along alley B, the only light inside the lane.
   for (const [x, z] of [3, 11, 19, 27, 35, 43].map(s => alleyBMetres[Math.min(alleyBMetres.length - 1, Math.round(s / 4))])) {
+    const lamp = new T.PointLight('#cfe8d8', 9, 7, 1.6)
+    lamp.position.set(x, 2.5, z)
+    scene.add(lamp)
+  }
+  // The cross lane has the same weak tube light, so it is not black: every 8 m along it, fewer on Low.
+  const crossLine = crossLane.map(fromPlan)
+  for (let k = 0; k < (tier === 'low' ? 2 : 4); k++) {
+    const [x, z] = crossLine[Math.min(crossLine.length - 1, 3 + k * 6)]
     const lamp = new T.PointLight('#cfe8d8', 9, 7, 1.6)
     lamp.position.set(x, 2.5, z)
     scene.add(lamp)

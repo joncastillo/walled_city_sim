@@ -318,6 +318,13 @@ export function northBlock() {
           plain[tone].part.box(x, h / 2, z, .8, h, step + .02, yaw)
           // A course of hollow blocks on a lower patch: darker bands every 0.2 m.
           if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
+          // Mould and damp streaks on the lane face, as on the lot walls they now cover (A showed them, B had lost them).
+          if (lr() < (low ? .25 : .55)) {
+            const size = 1 + lr() * 1.6, decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(lr() * 3)])
+            decal.position.set(px + nx * side * (alleyWidth / 2 - .012), 1.2 + lr() * 2.2, pz + nz * side * (alleyWidth / 2 - .012))
+            decal.rotation.y = Math.atan2(-nx * side, -nz * side)
+            decals.push(decal)
+          }
           // Slab edges at each floor, and a vertical pipe or two (study-0, moma96).
           const face = alleyWidth / 2 - .02
           for (let q = 1; q < Math.min(h / storey, 9); q++) soup.box('#4a4b47', px + nx * side * (face + .0), q * storey + (lr() - .5) * .1, pz + nz * side * (face + .0), .07, .12, step, yaw)
