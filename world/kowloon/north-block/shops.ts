@@ -2,7 +2,7 @@ import { lots } from './lots'
 import { fromPlan, type Plan } from './plan'
 import { walkable } from '../studies/hairdresser/layout'
 import * as T from 'three'
-import { salon } from '../kwong-ming/workshop/salon'
+import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 
 // Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
@@ -57,7 +57,12 @@ export function insideShop(x: number, z: number, r: number) {
   return shops.some(s => {
     const dx = x - s.x, dz = z - s.z
     const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
-    if (s.kind === 'barber') return into > -.3 && (into < salon.advance + .58 && Math.abs(along) < 1.6 ? true : false) || walkable(salon.advance - into, along, r, salon.advance)
+    // The north block salon is mirrored (mirrorSalon), so its own collision is read with the sideways axis flipped.
+    if (s.kind === 'barber') {
+      const x = salon.advance - into, z = -along
+      if (Math.hypot(x - (barberSpot.x - salon.x), z - (barberSpot.z - salon.z)) < barberSpot.radius + r) return false
+      return into > -.3 && into <= -.05 && Math.abs(along) < 1.6 || walkable(x, z, r, salon.advance)
+    }
     return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
   })
 }
@@ -66,8 +71,10 @@ export function insideShop(x: number, z: number, r: number) {
 // and its top band is cut through with diamonds (study-4, study-14). The cycle shop leaves it half shut; the barber pushes it right back.
 export function shopGate(s: Shop) {
   const gate = new T.Group()
-  foldGate(gate, -1, 0, 2.5, s.width - .1, s.kind === 'cycle' ? .6 : .85, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
+  // The barber's gate folds to the other jamb, clear of the doorway.
+  const side = s.kind === 'barber' ? 1 : -1
+  foldGate(gate, side, 0, 2.5, s.width - .1, s.kind === 'cycle' ? .6 : .85, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
   gate.position.set(0, 0, -.1 - 1.43)
-  gate.rotation.y = Math.PI / 2
+  gate.rotation.y = -side * Math.PI / 2
   return gate
 }
