@@ -48,7 +48,8 @@ const barred: WindowType = { w: .4, h: 1.06, draw(k, y) {
 // P24: a narrow steel window of mottled grey-green panes in violet light, a stay slanting across it.
 const steel: WindowType = { w: .42, h: 1.04, draw(k, y) {
   set(k, y, 'steel', '#55534c')
-  glazing(k, y, .42, 1.04, 2, 3, .052, '#1e1a24', .018, () => k.r() < .6 ? 'speck' : 'speckDim')
+  let row = 0 // Panes are asked for foot first, so the lowest of each column is the grimy one.
+  glazing(k, y, .42, 1.04, 2, 3, .052, '#1e1a24', .018, () => (row++ % 3 ? 'speck' : 'speckDim'))
   part(k, '#1e1a24', .075, y, .072, .009, 1.04, .008)
   k.pane('rust', 0, y - .2, .078, .53, .024, undefined, 0, -.7)
   // The oil drum that stands before it.
@@ -80,13 +81,10 @@ const timber: WindowType = { w: .66, h: .96, draw(k, y) {
   for (const u of [-.325, 0, .325]) k.pane('grain', u, y, .05, u ? .036 : .052, .96)
   for (let j = 0; j <= 4; j++) k.pane('grain', (k.r() - .5) * .006, y - .48 + j * .24, .047, j % 4 ? .032 : .044, .66, undefined, 0, Math.PI / 2 + (k.r() - .5) * .02)
   for (const s of [-1, 1]) {
-    const u = s * .395, wide = .13
-    // Chips knocked out of the arris.
-    for (let i = 0; i < 5; i++) k.pane('void', u - s * wide / 2, y + (k.r() - .5) * .95, .096, .006 + k.r() * .01, .012 + k.r() * .03, undefined, 0, (k.r() - .5) * .5)
-    part(k, '#6e5c58', u, y, .06, wide, 1.08, .06)
-    k.pane('grain', u, y, .092, wide, 1.08)
-    for (const e of [-1, 1]) k.pane('grain', u + e * (wide / 2 + .002), y, .062, .06, 1.08, undefined, e * Math.PI / 2)
-    k.pane('haze', u + s * .012, y + (k.r() - .5) * .5, .094, .008, .2 + k.r() * .2, undefined, 0, (k.r() - .5) * .08)
+    const u = s * .4, wide = .14
+    part(k, '#5e4c4c', u, y, .07, wide - .045, 1.1, .08)
+    k.pane('jamb', u, y, .122, wide, 1.12)
+    k.pane('jamb', u - s * (wide / 2 - .02), y, .085, .075, 1.1, undefined, Math.PI / 2)
   }
   k.pane('grain', 0, y + .52, .1, .1, .86, undefined, 0, Math.PI / 2)
   for (const [u, v, roll] of [[-.3, .42, -1], [-.4, .25, .15]]) k.pane('cable', u, y + v, .11, .3, .012, undefined, 0, roll)
@@ -94,20 +92,17 @@ const timber: WindowType = { w: .66, h: .96, draw(k, y) {
 
 // U14 upper wall: a flat dim mesh shutter in rough pale plaster, loose cables crossing it.
 const shutter: WindowType = { w: .62, h: .86, draw(k, y) {
-  set(k, y, 'shutter', '#8a827c')
+  set(k, y, 'shutter', '#3c3844')
   k.pane('flat', 0, y, .012, .62, .86)
-  k.pane('mesh', 0, y, .022, .62, .86, meshTile * .6)
+  k.pane('meshDark', 0, y, .022, .62, .86, meshTile * .6)
   part(k, '#2a2326', 0, y, .036, .05, .86, .02)
-  // The end of a tin pipe hood, up at the left.
-  part(k, '#77707c', -.36, y + .53, .13, .2, .045, .14)
-  part(k, '#5c5662', -.36, y + .47, .11, .15, .08, .09)
-  part(k, '#4a454e', -.4, y + .62, .1, .05, .16, .05)
-  // Its pipe bends out of the wall and down into a wide tin cap.
-  for (const [u, v, roll] of [[-.33, .58, -.5], [-.25, .6, 0], [-.18, .57, .6]]) k.pane('black', u, y + v, .14, .1, .05, undefined, 0, -roll)
-  part(k, '#5c5662', -.15, y + .52, .14, .09, .05, .09)
-  part(k, '#77707c', -.15, y + .485, .14, .15, .025, .13)
-  for (const [u, v, w, roll] of [[-.33, .58, .1, .5], [-.25, .6, .09, 0], [-.18, .57, .1, -.6]]) k.pane('iron', u, y + v, .17, w, .04, undefined, 0, roll)
-  k.pane('iron', -.15, y + .5, .21, .16, .05)
+  // A pipe climbs beside the window and hooks over its head into a tin hood.
+  const hook = [[-.37, .04], [-.37, .39], [-.35, .45], [-.3, .485], [-.21, .495], [-.14, .475], [-.11, .445]]
+  for (let i = 1; i < hook.length; i++) {
+    const [u0, v0] = hook[i - 1], [u1, v1] = hook[i]
+    k.pane('rust', (u0 + u1) / 2, y + (v0 + v1) / 2, .14, Math.hypot(u1 - u0, v1 - v0) + .012, .028, undefined, 0, Math.atan2(v1 - v0, u1 - u0))
+  }
+  part(k, '#4a454e', -.11, y + .435, .13, .12, .04, .1)
   for (const s of [-1, 1]) { part(k, '#221c1e', s * .3, y, .03, .03, .86, .014); part(k, '#221c1e', 0, y + s * .42, .032, .62, .03, .014) }
   for (const [v, roll] of [[-.18, .16], [-.3, -.05], [.34, .09]]) k.pane('cable', 0, y + v, .095 + k.r() * .02, 1.05, .012, undefined, 0, roll)
 } }

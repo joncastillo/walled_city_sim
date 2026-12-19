@@ -58,7 +58,25 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     }
     // The glaring lamp under the dark canopy further on (P23), with faint beams.
     const top = near(39.9, -1, .45, 2.85)
-    lamp(decals, top, '#9cc4ff', 4, 4.5, 1.1)
+    lamp(decals, top, '#9cc4ff', 5, 4.5, 1.9)
+    lamp(decals, top, '#ffffff', 0, 1, .55) // The hot core of the glare.
+    lamp(decals, near(37.9, 1, .7, 2.2), '#5f84c0', 2.2, 3) // A faint blue fill, so the near walls are not blank.
+    // Dense fine tangle under the canopy, and wet patches on the walls that catch the bulb (P23).
+    const flex = new T.MeshStandardMaterial({ color: '#10141a', roughness: .3, metalness: .5 })
+    for (let k = 0; k < 110; k++) {
+      const s = 37.9 + (k * 37 % 100) * .022, y = 2.4 + (k * 17 % 29) * .032, side = k % 2 ? 1 : -1
+      const b = near(s + (k * 13 % 11) * .09 - .35, k % 3 ? -side : side, .08 + (k % 5) * .09, y + (k % 7 - 3) * .09)
+      const a = near(s, side, .04, y), m = a.clone().lerp(b, .5)
+      m.y = Math.max(2.25, m.y - .08 - (k % 4) * .08)
+      const curve = new T.CatmullRomCurve3([a, m, b]), radius = .003 + (k % 6) * .0012
+      if (takeSpace(curveStretches(curve, radius, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 16, radius, 4), flex))
+    }
+    const damp = new T.MeshStandardMaterial({ color: '#33404c', roughness: .12, metalness: .55, transparent: true, opacity: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
+    for (let k = 0; k < 26; k++) {
+      const side = k % 2 ? 1 : -1, p = near(38 + (k * 7 % 26) * .085, side, .012, 1.6 + (k * 11 % 17) * .1), n = at(38 + (k * 7 % 26) * .085, 0)
+      const patch = new T.CircleGeometry(.05 + (k % 5) * .025, 9).scale(.6, 1.6, 1).rotateY(Math.atan2(-n.nx * side, -n.nz * side)).translate(p.x, p.y, p.z)
+      decals.push(new T.Mesh(patch, damp))
+    }
     for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
     // A sharp bulb in the halo, and wet pipes slanting across just this side of it.
     decals.push(new T.Mesh(new T.SphereGeometry(.045, 10, 8).translate(top.x, top.y, top.z), new T.MeshBasicMaterial({ color: '#f4f8ff' })))

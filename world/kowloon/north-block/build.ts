@@ -153,6 +153,11 @@ const boards = [
 export function northBlock(fittings: Promise<void>[]) {
   const root = new T.Group()
   clearSpace() // Every pipe, cable and hose below asks for its room first (pipe-space.ts).
+  // The clinic's name board is claimed before them, so none hangs across it.
+  for (const s of shops) if (s.kind === 'dentist') for (const y of [2.6, 2.95]) for (const d of [-.45, -.95, -1.45]) {
+    const at = (a: number) => new T.Vector3(s.x + s.tx * a + s.nx * d, y, s.z + s.tz * a + s.nz * d)
+    takeSpace([[at(-2.5), at(2.6), .25]])
+  }
   const soup = new Soup(), mould = mouldTextures()
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres

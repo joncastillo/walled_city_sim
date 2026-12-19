@@ -115,8 +115,8 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     const base = floor(s, o)
     const clean = (soup as Parts & { raw?: Parts }).raw ?? soup // Its own colours, not rusted over.
     // A pale stone tank with a lid, ringed low and at the middle by galvanised pipe on short stubs.
-    clean.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#c4c0ae', base.x, base.y + .23, base.z, yaw)
-    soup.add(new T.BoxGeometry(.23, .06, .37, 2, 1, 4), '#8c887a', base.x, base.y + .49, base.z, yaw)
+    clean.add(new T.BoxGeometry(.23, .56, .48, 3, 6, 6), '#c4c0ae', base.x, base.y + .28, base.z, yaw)
+    soup.add(new T.BoxGeometry(.26, .06, .51, 2, 1, 4), '#8c887a', base.x, base.y + .59, base.z, yaw)
     // The floor round the tank is black with standing water.
     // Laid over the floor's own rise and fall, or the floor breaks through it in black shards.
     const pool = new T.RingGeometry(0, .95, 40, 24).rotateX(-Math.PI / 2), middle = floor(s, half - .55), verts = pool.getAttribute('position')
@@ -125,7 +125,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     soaked.position.set(middle.x, middle.y + .012, middle.z)
     decals.push(soaked)
     // Rust runs and green damp blotched on the tank.
-    for (let k = 0; k < 14; k++) { const p = v(s - .15 + r() * .3, o - .104, base.y + .06 + r() * .36); soup.box(pick(['#5a3820', '#4a5240', '#3a342a']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
+    for (let k = 0; k < 14; k++) { const p = v(s - .15 + r() * .3, o - .119, base.y + .06 + r() * .45); soup.box(pick(['#5a3820', '#4a5240', '#3a342a']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
     // Black, red and grey hose lying in loops over the floor in front.
     for (let k = 0; k < (low ? 8 : 26); k++) {
       const a = s - .55 + r() * .5, far = .3 + r() * .45, out = () => half - .3 - r() * .55
@@ -151,7 +151,12 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     // Hose left in loose loops on the wet floor.
     for (let k = 0; k < 5; k++) {
       const c = floor(s - .45 + k * .22, o - .34 - (k % 2) * .14, .025 + k * .006)
-      clean.add(new T.TorusGeometry(.11 + (k % 3) * .035, .016, 6, 24).rotateX(Math.PI / 2).scale(1.25, 1, .85), ['#1b1c1e', '#5c2018', '#4a4c44'][k % 3], c.x, c.y, c.z, k)
+      soup.add(new T.TorusGeometry(.11 + (k % 3) * .035, .016, 6, 24).rotateX(Math.PI / 2).scale(1.25, 1, .85), ['#1b1c1e', '#5c2018', '#4a4c44'][k % 3], c.x, c.y, c.z, k)
+    }
+    // Ragged muck trodden into the wet round the tank.
+    for (let k = 0; k < 90; k++) {
+      const p = floor(s - .9 + (k * 37 % 90) * .02, o - .2 - (k * 23 % 41) * .017, .019)
+      clean.add(new T.CircleGeometry(.004 + (k % 7) * .003, 5).rotateX(-Math.PI / 2).scale(1.5, 1, 1), ['#3b2f1e', '#57503c', '#262a22', '#6a604a'][k % 4], p.x, p.y, p.z, k)
     }
     const bucket = floor(s - .3, o - .42, .13)
     clean.add(new T.CylinderGeometry(.14, .11, .26, 14, 1, true), '#3c9ae8', bucket.x, bucket.y, bucket.z)

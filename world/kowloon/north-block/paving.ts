@@ -88,7 +88,7 @@ export function paving(seed: number) {
     const mud = random(seed + 13)
     for (let i = 0; i < 800; i++) {
       const x = mud() * wide, y = mud() * long, d = 2 + mud() * mud() * 22
-      c.fillStyle = 'rgba(62,42,20,' + (.12 + mud() * .3) + ')'
+      c.fillStyle = 'rgba(38,26,13,' + (.25 + mud() * .4) + ')'
       for (let j = 0; j < 16; j++) { c.beginPath(); c.arc(x + (mud() - .5) * d * 3, y + (mud() - .5) * d * 4, d * (.08 + mud() * .35), 0, 7); thrice(c, () => c.fill()) }
     }
     // Water beading on the grit: small cold glints, thick in the wet places.
@@ -96,7 +96,7 @@ export function paving(seed: number) {
       const cx = shape.reduce((a, p) => a + p[0], 0) / shape.length, cy = shape.reduce((a, p) => a + p[1], 0) / shape.length
       for (let i = 0; i < 46; i++) {
         const p = shape[Math.floor(mud() * shape.length)], t = mud(), d = 1 + mud() * mud() * 3.5
-        c.fillStyle = 'rgba(205,215,222,' + (.18 + mud() * .55) + ')'
+        c.fillStyle = 'rgba(190,196,196,' + (.1 + mud() * .35) + ')'
         c.fillRect(cx + (p[0] - cx) * t, cy + (p[1] - cy) * t, d, d * (.6 + mud()))
       }
     }
@@ -247,8 +247,8 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     return mesh
   }
   const atEdge = () => (q() < .5 ? -1 : 1) * width * (.5 - q() * q() * .25) * .96
-  const rubble = many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4d4a43', roughness: .55, flatShading: true }), Math.round(length * 7), () => {
-    const [x, y, z] = place(q() * length, q() < .7 ? atEdge() : (q() - .5) * width * .8), d = .008 + q() * q() * .045
+  const rubble = many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#332c22', roughness: .35, flatShading: true }), Math.round(length * 2), () => {
+    const [x, y, z] = place(q() * length, q() < .7 ? atEdge() : (q() - .5) * width * .8), d = .006 + q() * q() * .022
     dummy.position.set(x, y + d * .25, z)
     dummy.rotation.set(q() * 7, q() * 7, q() * 7)
     dummy.scale.set(d * (1 + q()), d * .55, d)
@@ -265,12 +265,5 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.rotation.set(0, turn, 0)
     dummy.scale.set(1, 1, .3 + q() * .6)
   })
-  // Lumps of broken concrete lying proud of the floor, mostly to the sides.
-  const broken = many(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#3a3125', roughness: .5, metalness: .05, flatShading: true, envMap: sheen() }), Math.round(length * 9), () => {
-    const [x, y, z] = place(q() * length, (q() < .5 ? -1 : 1) * width * (.2 + q() * .24)), d = .035 + q() * q() * .12
-    dummy.position.set(x, y - d * .08, z)
-    dummy.rotation.set((q() - .5) * .5, q() * 7, (q() - .5) * .5)
-    dummy.scale.set(d * (.8 + q()), d * .42, d * (.8 + q() * .8))
-  })
-  return [rubble, paper, pipes, broken]
+  return [rubble, paper, pipes]
 }

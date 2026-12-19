@@ -66,13 +66,17 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     gap = .35
     if (!fits(0)) { side = -side; if (!fits(0)) { lift = .62; if (!fits(lift)) continue } }
     gap = (low ? 8 : 2.6) + r() * 2
-    if (!lit++ && !low) lamp(decals, v(s - .35, side * (half - .8), 2.3 + lift), '#f2ecd8', 4.5, 2.8)
-    for (const [du, low0, wide, tall] of [[.09, 2.03, .17, .42], [.36, 1.97, .32, .3], [.67, 2.08, .2, .2], [.13, 1.62, .24, .22], [.66, 1.7, .17, .46], [.37, 1.58, .3, .28], [.4, 2.22, .24, .12]]) {
+    const big = lit === 1 ? 1.4 : 1 // The second huddle, under the lamp, is the large one (U28).
+    if (lit++ === 1 && !low) lamp(decals, v(s - .35, side * (half - .8), 2.3 + lift), '#f2ecd8', 4.5, 2.8)
+    for (let [du, low0, wide, tall] of [[.09, 2.03, .17, .42], [.36, 1.97, .32, .3], [.67, 2.08, .2, .2], [.13, 1.62, .24, .22], [.66, 1.7, .17, .46], [.37, 1.58, .3, .28], [.4, 2.22, .24, .12]]) {
       if (r() < .08) continue
-      const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
+      wide *= big; tall *= big
+      const t = s + du * big, y = 1.95 + (low0 - 1.95) * big + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
       const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
       const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => ((soup as Parts & { raw?: Parts }).raw ?? soup).add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
+      const dent = (p: T.Vector3) => soup.add(new T.IcosahedronGeometry(1, 0).scale(.004, .006 + r() * .012, .012 + r() * .028), '#4a3a2c', p.x, p.y, p.z, yaw)
+      if (big > 1) for (let k = 0; k < 3; k++) dent(v(t + (r() - .5) * wide * .8, side * (half - .13 - out), y + (r() - .5) * tall * .8))
       iron(c, .07 + out, tall, wide, pick(['#2c2f2c', '#3a2a20', '#9a9c8c', '#44463e', '#24221f']))
       iron(lid, .012, tall - .04, wide - .035, pick(['#3c3f3a', '#4a3426', '#aaa791', '#55564c']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.

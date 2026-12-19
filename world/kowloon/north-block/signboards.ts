@@ -38,6 +38,7 @@ function sheet(i: number, upright: boolean) {
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: named ? .14 : .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
+const chain = new T.MeshLambertMaterial({ color: '#8d857a', emissive: '#2a2621' }) // Galvanised, so the links read against the wall.
 
 // Four heavy characters filling the board, two small ones set between the middle pair, and years of runs and grime.
 function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: () => number) {
@@ -62,7 +63,7 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   const s = soft.getContext('2d')!
   s.filter = 'blur(1.6px)'; s.drawImage(layer, 0, 0)
   const px = s.getImageData(0, 0, w, h)
-  for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.max(0, Math.min(255, (px.data[i] - 88) * 5))
+  for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.max(0, Math.min(255, (px.data[i] - 74) * 5))
   s.putImageData(px, 0, 0)
   c = face
   // Yellowing in patches.
@@ -90,7 +91,14 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   film.addColorStop(0, 'rgba(90,86,74,.04)'); film.addColorStop(1, 'rgba(70,62,48,.42)')
   c.fillStyle = film; c.fillRect(0, 0, w, h)
   for (let k = 0; k < 70; k++) { c.fillStyle = 'rgba(70,58,42,' + (.05 + r() * .16) + ')'; c.fillRect(r() * w, r() * r() * h, 1 + r() * 4, 20 + r() * h * .6) }
-  for (let k = 0; k < 900; k++) { c.fillStyle = r() < .5 ? 'rgba(40,32,22,.25)' : 'rgba(235,230,215,.3)'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3) }
+  for (let k = 0; k < 60; k++) {
+    const x = r() * w, y = r() * h, d = 8 + r() * r() * 46
+    for (let j = 0; j < 7; j++) {
+      const px = x + (r() - .5) * d * 1.6, py = y + (r() - .5) * d, rad = d * (.25 + r() * .5), g = c.createRadialGradient(px, py, 0, px, py, rad)
+      g.addColorStop(0, 'rgba(62,62,58,' + (.04 + r() * .1) + ')'); g.addColorStop(1, 'rgba(62,62,58,0)')
+      c.fillStyle = g; c.fillRect(px - rad, py - rad, rad * 2, rad * 2)
+    }
+  }
   // The raised metal frame round the face.
   c.strokeStyle = '#8d877a'; c.lineWidth = 9; c.strokeRect(5, 5, w - 10, h - 10)
   c.strokeStyle = '#4a443a'; c.lineWidth = 2; c.strokeRect(11, 11, w - 22, h - 22)
@@ -103,9 +111,9 @@ export function hang(part: Part, iron: T.Material, x: number, y: number, z: numb
   const bar = y + h / 2 + .13
   // Chain: links turned turn about.
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
-    const link = new T.TorusGeometry(.017, .0045, 4, 8).scale(1, 1.35, 1)
+    const link = new T.TorusGeometry(.02, .006, 5, 10).scale(1, 1.35, 1)
     if (k % 2) link.rotateY(Math.PI / 2)
-    part(link, iron, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
+    part(link, chain, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
   }
   if (flat) {
     part(new T.BoxGeometry(w + .12, .035, .035), iron, x, bar, z)
@@ -192,7 +200,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
     hang(part, rim, x, y, z, w, h, true, z + .36)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
-    if (text === 8) for (const [dx, dy, bw, bh, t] of [[.06, .5, 1.8, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
+    if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.3, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
       part(new T.BoxGeometry(bw, bh, .05), rim, x + dx, y + dy, z + .2)
       part(new T.PlaneGeometry(bw - .03, bh - .03), face(t, false), x + dx, y + dy, z + .17, Math.PI)
     }
