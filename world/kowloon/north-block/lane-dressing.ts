@@ -238,6 +238,35 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     if (r() < .35) soup.box(['#6e6a5e', '#4a5560', '#7a5a4a'][Math.floor(r() * 3)], tie.x, y - .14, tie.z, .02, .2 + r() * .18, .08 + r() * .1, r() * 3)
   }
 
+  // Plank shelves slung overhead between brackets, loaded with tied sacks and boxes (U13-01).
+  for (let s = 16 + r() * 4; s < total - 3; s += 15 + r() * 9) {
+    const side = r() < .5 ? -1 : 1, p = at(s + .5, side * (half - .2)), turn = Math.atan2(p.dx, p.dz), y = 2.42
+    if (skip(p.x, p.z)) continue
+    soup.box('#6a5038', p.x, y, p.z, .34, .04, 1.1, turn)
+    for (const d of [.05, .95]) { const q = at(s + d, side * (half - .12)); soup.box('#33302b', q.x, y - .05, q.z, .22, .05, .05, turn) }
+    for (let k = 0; k < 3; k++) {
+      const q = at(s + .2 + k * .32, side * (half - .2)), bag = new T.IcosahedronGeometry(.14, 1)
+      bag.scale(.9, .8 + r() * .5, 1.05)
+      if (r() < .7) soup.add(bag.translate(q.x, y + .14, q.z), ['#a89a7c', '#8f8672', '#6f7a6a'][k % 3])
+      else soup.box('#8a6a48', q.x, y + .14, q.z, .24, .24, .28, turn + (r() - .5) * .3)
+    }
+  }
+
+  // Electricity meter boards: a row of small boxes with dials, hung lids and tails of cable rising to the bundle (U12).
+  for (let s = 8 + r() * 3; s < total - 3; s += 12 + r() * 7) {
+    const side = r() < .5 ? -1 : 1, p = at(s + .3, side * (half - .04)), turn = Math.atan2(p.dx, p.dz)
+    if (skip(p.x, p.z)) continue
+    soup.box('#4a4134', p.x, 1.72, p.z, .025, .52, .72, turn)
+    for (let k = 0, n = 2 + Math.floor(r() * 2); k < n; k++) {
+      const q = at(s + .05 + k * .23, side * (half - .085)), y = 1.68 + (r() - .5) * .14
+      soup.box(['#8b8f86', '#57534a', '#3f4a44'][Math.floor(r() * 3)], q.x, y, q.z, .09, .24 + r() * .08, .17, turn)
+      const f = at(s + .05 + k * .23, side * (half - .133))
+      soup.box('#d9d4c2', f.x, y + .04, f.z, .006, .07, .09, turn)
+      if (r() < .35) soup.box('#6d6a5e', f.x, y - .19, f.z, .006, .13, .15, turn + .25)
+      tube([[q.x, y + .14, q.z], [(q.x + p.x) / 2, 2.2 + r() * .15, (q.z + p.z) / 2], [p.x, 2.55 + r() * .3, p.z]], .006, '#101112')
+    }
+  }
+
   // Water points: a standpipe up the wall with its tap, black hose coiled on the floor below and a loose length running
   // off along the gutter with brass couplings (U17-02, U17-03).
   for (let s = 14 + r() * 3; s < total - 3; s += 13 + r() * 8) {

@@ -418,6 +418,17 @@ export function northBlock() {
         for (let k = 0; k <= n; k++) soup.box('#4c4f4c', a[0] + (b[0] - a[0]) * k / n, height + .62, a[1] + (b[1] - a[1]) * k / n, .04, 1, .04, turn)
         for (const y of [.75, 1.12]) soup.box('#4c4f4c', (a[0] + b[0]) / 2, height + y, (a[1] + b[1]) / 2, len, .035, .035, turn)
       }
+      // A patch of chain mesh fence with creeper and pot shrubs growing through it (U08-02).
+      for (let k = 0; k < (low ? 1 : 2); k++) {
+        const x = cx + (q() - .5) * 7, z = cz + (q() - .5) * 7, turn = q() * 3, ux = Math.cos(turn), uz = -Math.sin(turn)
+        if (!inside([x - 1.3, z - 1.3], poly) || !inside([x + 1.3, z + 1.3], poly)) continue
+        for (let i = -5; i <= 5; i++) for (const lean of [-.6, .6]) soup.add(new T.BoxGeometry(.012, 1.45, .012).rotateZ(lean), '#777c78', x + ux * i * .22, height + .9, z + uz * i * .22, turn)
+        for (const y of [.35, 1.45]) soup.box('#5c615d', x, height + y, z, 2.5, .03, .03, turn)
+        for (let i = 0, n = low ? 6 : 18; i < n; i++) {
+          const t = (q() - .5) * 2.4, leaf = .09 + q() * .16
+          soup.add(new T.IcosahedronGeometry(leaf, 0), ['#3f5a34', '#557040', '#31442a'][i % 3], x + ux * t, height + .3 + q() * q() * 1.2, z + uz * t, i)
+        }
+      }
       for (let k = 0, n = low ? 1 : 3; k < n; k++) {
         const x = cx + (q() - .5) * 8, z = cz + (q() - .5) * 8, w = 1.4 + q() * 1.8, h = 1.6 + q() * 1.8, d = 1.2 + q() * 1.6, turn = q() * .3
         if (!inside([x - 1.2, z - 1.2], poly) || !inside([x + 1.2, z + 1.2], poly)) continue
