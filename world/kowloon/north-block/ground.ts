@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { debris, lid, mosaic, paving, sheen, stone, tileLength } from './paving'
+import { debris, lid, mosaic, paving, sheen, stone, studs, tileLength } from './paving'
 import type { Plan } from './plan'
 
 // Every ribbon built here, so the walker can ask how high the floor is under her feet.
@@ -61,7 +61,8 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     const gutter = Math.abs(o + width * .3) < .1
     // Concrete broken into lumps, and a rough channel worn along the middle (P22).
     h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
-    h -= .022 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .07)
+    h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .075))
+    h += .007 * Math.sin(ss * 17 + o * 41 + Math.sin(o * 13)) * Math.sin(o * 29 - ss * 5)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
@@ -76,8 +77,8 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const o = (j / (across - 1) - .5) * width
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
-      const shade = .82 + h * 3.2 + (r() - .5) * .16
-      color.push(shade * .66, shade * .68, shade * .68)
+      const shade = .82 + h * 5 + (r() - .5) * .22
+      color.push(shade * .64, shade * .57, shade * .47)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -92,24 +93,43 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 1.6, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: .9 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 3, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: 1.3 })))
   g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
     const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
-    const o = kind === 2 ? width * .34 : -width * (.05 + r() * .05) // Clear of the gutter and beside the channel.
+    const o = kind === 2 ? width * .34 : kind === 1 ? width * (.13 + r() * .01) : -width * (.05 + r() * .05) // Clear of the gutter; lids right of the channel.
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
     piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : -.001), p.z + p.nz * o)
     piece.rotation.y = turn + (r() - .5) * .08
+    if (kind === 1) piece.add(...studs(piece.material as T.Material))
     g.add(piece)
     // A step of old mosaic beside each drain lid (P22).
     if (kind === 1) {
-      const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .24, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .15))]
+      const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .27, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .15))]
       step.position.set(q.x + q.nx * so, height(q.s, so), q.z + q.nz * so)
       step.rotation.y = turn + .06
+      // Its worn nosing, ribbed, on the side towards the lid.
+      for (let k = 0; k < 3; k++) {
+        const rib = new T.Mesh(new T.BoxGeometry(.012, .016, .62), new T.MeshStandardMaterial({ color: '#8b8677', roughness: .4 }))
+        rib.position.set(.13 + k * .022, .022 - k * .005, 0)
+        step.add(rib)
+      }
       g.add(step)
+      // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
+      const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
+        const a = pts[Math.max(0, Math.round((at - ds) / .15))]
+        mesh.position.set(a.x + a.nx * lo, height(a.s, lo) + up, a.z + a.nz * lo)
+        g.add(mesh)
+      }
+      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 1), new T.MeshStandardMaterial({ color: '#b39a9c', roughness: .15, flatShading: true, transparent: true, opacity: .8 }))
+      bag.scale.set(.8, .28, 1.6); bag.rotation.y = turn + .6
+      lay(bag, .6, o - .08, .015)
+      const stub = new T.Mesh(new T.CylinderGeometry(.03, .03, .34, 9).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#77776f', roughness: .2, metalness: .4 }))
+      stub.rotation.y = turn + 1
+      lay(stub, .65, o - .34, .025)
     }
   }
   // Water standing in the deep pits.

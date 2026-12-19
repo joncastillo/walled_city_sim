@@ -15,9 +15,11 @@ let flat: T.MeshLambertMaterial[] | null = null, tall: T.MeshLambertMaterial[] |
 function sheet(i: number, upright: boolean) {
   const n = i % texts.length, clinic = n === 8 // The named clinic of U26: black on white, two small characters set inside.
   const text = [...texts[n]], [paper, ink] = clinic ? ['#e9e4d2', '#171614'] : colours[i % colours.length], r = random(40 + i)
-  const map = canvasMap(upright ? 96 : 384, upright ? 384 : 96, c => {
+  const named = clinic && !upright // U26's board, lettered as photographed.
+  const map = canvasMap(upright ? 96 : named ? 768 : 384, upright ? 384 : named ? 278 : 96, c => {
     const w = c.canvas.width, h = c.canvas.height
     c.fillStyle = paper; c.fillRect(0, 0, w, h)
+    if (named) { lettered(c, text, ink, r); return }
     c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10)
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = '900 ' + Math.min(70, Math.floor(360 / text.length)) + 'px ' + FONT
@@ -27,27 +29,52 @@ function sheet(i: number, upright: boolean) {
       c.fillText(ch, x, y)
       c.strokeText(ch, x, y)
     })
-    if (clinic && !upright) {
-      c.font = '900 24px ' + FONT
-      c.fillText('\u{798f}', w / 2, h * .28)
-      c.fillText('\u{5229}', w / 2, h * .74)
-    }
     // Rust weeping from the two hanging screws.
     for (const x of [w * .12, w * .88]) { c.fillStyle = 'rgba(120,58,22,.5)'; c.beginPath(); c.arc(x, 7, 3, 0, 7); c.fill(); c.fillRect(x - 1, 7, 2, h * (.25 + r() * .5)) }
     for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(55,42,28,' + (.05 + r() * .13) + ')'; c.fillRect(r() * w, r() * h * .7, 2 + r() * 4, 8 + r() * h * .4) }
   })
-  painted(map, 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))
+  if (!named) painted(map, 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))
   // A little of its own colour stands in for the tubes that lit these boards.
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
+
+// Four heavy characters filling the board, two small ones set between the middle pair, and years of runs and grime.
+function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: () => number) {
+  const w = c.canvas.width, h = c.canvas.height
+  const write = (ch: string, x: number, y: number, size: number, wide: number) => {
+    c.save(); c.translate(x, y); c.scale(wide, 1)
+    c.font = '900 ' + size + 'px ' + FONT
+    c.fillStyle = c.strokeStyle = ink; c.lineWidth = size * .032; c.lineJoin = 'round'
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0)
+    c.restore()
+  }
+  text.forEach((ch, k) => write(ch, w * [.13, .358, .657, .872][k], h * .53, h * .635, 1))
+  write('\u{798f}', w * .51, h * .22, h * .19, 1)
+  write('\u{5229}', w * .495, h * .83, h * .19, 1)
+  // Grey film, heavier towards the edges, and thin runs from the top rail.
+  const film = c.createRadialGradient(w / 2, h / 2, h * .3, w / 2, h / 2, w * .6)
+  film.addColorStop(0, 'rgba(90,86,74,.04)'); film.addColorStop(1, 'rgba(70,62,48,.42)')
+  c.fillStyle = film; c.fillRect(0, 0, w, h)
+  for (let k = 0; k < 70; k++) { c.fillStyle = 'rgba(70,58,42,' + (.05 + r() * .16) + ')'; c.fillRect(r() * w, r() * r() * h, 1 + r() * 4, 20 + r() * h * .6) }
+  for (let k = 0; k < 900; k++) { c.fillStyle = r() < .5 ? 'rgba(40,32,22,.25)' : 'rgba(235,230,215,.3)'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3) }
+  // The raised metal frame round the face.
+  c.strokeStyle = '#8d877a'; c.lineWidth = 9; c.strokeRect(5, 5, w - 10, h - 10)
+  c.strokeStyle = '#4a443a'; c.lineWidth = 2; c.strokeRect(11, 11, w - 22, h - 22)
+}
 
 // As photographed (U26): a bar above each board, the board hung from it on two short chains, and the bar carried
 // back to the wall. Returns the space the board and its iron take.
 type Part = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => unknown
 export function hang(part: Part, iron: T.Material, x: number, y: number, z: number, w: number, h: number, flat: boolean, wall: number) {
   const bar = y + h / 2 + .13
-  for (const s of [-1, 1]) part(new T.BoxGeometry(.014, .13, .014), iron, flat ? x + s * w * .38 : x, bar - .065, flat ? z : z + s * w * .38)
+  // Chain: links turned turn about.
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
+    const link = new T.TorusGeometry(.017, .0045, 4, 8).scale(1, 1.35, 1)
+    if (k % 2) link.rotateY(Math.PI / 2)
+    part(link, iron, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
+  }
   if (flat) {
     part(new T.BoxGeometry(w + .12, .035, .035), iron, x, bar, z)
     for (const s of [-1, 1]) part(new T.BoxGeometry(.035, .035, Math.max(.02, wall - z)), iron, x + s * (w / 2 + .05), bar, (wall + z) / 2)
@@ -86,12 +113,13 @@ const flats: Row[] = [
   [11.8, 3.7, 2.0, .58, 8], [11.8, 7.3, 1.7, .5, 11],
   [15.4, 5.1, 1.8, .52, 1],
   [19, 3.85, 1.6, .5, 13], [19, 6.6, 1.9, .55, 3],
-  [22.6, 4.5, 2.0, .56, 6],
+  [22.6, 4.7, 1.94, .7, 8],
+  [22.3, 5.57, 2.1, .46, 1], [23.0, 3.95, 1.3, .3, 4], // Crowding it above and below, as in U26.
   [26.2, 3.7, 1.7, .5, 2], [26.2, 7.0, 1.5, .46, 12],
   [29.8, 5.3, 1.9, .54, 10],
   [34, 3.9, 1.8, .52, 5], [38, 4.8, 1.7, .5, 9],
   [-24.4, 3.8, 1.8, .54, 4], [-24.4, 6.5, 1.6, .48, 0],
-  [-28, 4.7, 1.9, .55, 8],
+  [-28, 4.7, 1.9, .55, 6],
   [-31.6, 3.7, 1.6, .5, 1], [-31.6, 7.1, 1.8, .52, 6],
   [-35.2, 5.0, 1.7, .5, 13],
   [-38.8, 3.9, 1.9, .55, 3], [-42.4, 4.6, 1.6, .48, 11],

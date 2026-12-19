@@ -11,7 +11,7 @@ export function paving(seed: number) {
   const q = random(seed)
   const joints: number[] = []
   for (let y = 0; y < tileLength - .6; y += .7 + q() * 1.1) joints.push(y)
-  const tones = joints.map(() => 60 + q() * 28)
+  const tones = joints.map(() => 50 + q() * 22)
   // An irregular outline: wet ground and repairs have edges, not soft round fades.
   const blob = (x: number, y: number, rx: number, ry: number) => {
     const phase = q() * 7, points: [number, number][] = []
@@ -22,7 +22,7 @@ export function paving(seed: number) {
     return points
   }
   const wet: [number, number][][] = []
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 130; i++) {
     const place = q(), y = q() * tileLength
     const x = place < .35 ? q() * .16 : place < .6 ? across - q() * .16 : place < .75 ? .3 + (q() - .5) * .1 : .2 + q() * 1.1
     const at = place < .9 ? y : joints[Math.floor(q() * joints.length)]
@@ -70,7 +70,7 @@ export function paving(seed: number) {
   const map = canvasMap(wide, long, c => {
     joints.forEach((y, i) => {
       const end = joints[i + 1] ?? tileLength
-      c.fillStyle = 'rgb(' + tones[i] + ',' + (tones[i] - 3) + ',' + (tones[i] - 10) + ')'
+      c.fillStyle = 'rgb(' + tones[i] + ',' + (tones[i] - 5) + ',' + (tones[i] - 14) + ')'
       c.fillRect(0, y * ppm, wide, (end - y) * ppm + 1)
     })
     for (const { shape, tone } of repairs) thrice(c, () => fill(c, shape, 'rgba(' + tone + ',' + (tone - 3) + ',' + (tone - 9) + ',.8)'))
@@ -84,6 +84,22 @@ export function paving(seed: number) {
       thrice(c, () => { c.beginPath(); c.ellipse(x, y, 2 + silt() * 12, 4 + silt() * 40, (silt() - .5) * .3, 0, 7); c.fill() })
     }
     for (const shape of wet) thrice(c, () => { c.filter = 'blur(9px)'; fill(c, shape, 'rgba(10,12,13,.3)') })
+    // Black gritty silt lying in clots between the raised lumps.
+    const mud = random(seed + 13)
+    for (let i = 0; i < 800; i++) {
+      const x = mud() * wide, y = mud() * long, d = 2 + mud() * mud() * 22
+      c.fillStyle = 'rgba(30,22,13,' + (.1 + mud() * .28) + ')'
+      for (let j = 0; j < 16; j++) { c.beginPath(); c.arc(x + (mud() - .5) * d * 3, y + (mud() - .5) * d * 4, d * (.08 + mud() * .35), 0, 7); thrice(c, () => c.fill()) }
+    }
+    // Water beading on the grit: small cold glints, thick in the wet places.
+    for (const shape of wet) {
+      const cx = shape.reduce((a, p) => a + p[0], 0) / shape.length, cy = shape.reduce((a, p) => a + p[1], 0) / shape.length
+      for (let i = 0; i < 46; i++) {
+        const p = shape[Math.floor(mud() * shape.length)], t = mud(), d = 1 + mud() * mud() * 3.5
+        c.fillStyle = 'rgba(205,215,222,' + (.18 + mud() * .55) + ')'
+        c.fillRect(cx + (p[0] - cx) * t, cy + (p[1] - cy) * t, d, d * (.6 + mud()))
+      }
+    }
     jointLines(c, 'rgba(14,12,9,.85)', .012)
     const k = random(seed + 7)
     c.strokeStyle = 'rgba(15,13,10,.7)'
@@ -109,14 +125,21 @@ export function paving(seed: number) {
     c.fillRect(0, 0, wide, long)
     grain(c, 9000, ['#8c8c8c', '#e8e8e8'], 9)
     walls(c, '40,40,40', .5)
-    for (const shape of wet) thrice(c, () => { c.filter = 'blur(4px)'; fill(c, shape, '#222222') })
+    for (const shape of wet) thrice(c, () => { c.filter = 'blur(4px)'; fill(c, shape, '#0e0e0e') })
     jointLines(c, '#262626', .03)
   })
   const bump = canvasMap(wide / 2, long / 2, c => {
     c.scale(.5, .5)
     c.fillStyle = '#808080'
     c.fillRect(0, 0, wide, long)
-    grain(c, 30000, ['#6a6a6a', '#989898'], 5)
+    grain(c, 30000, ['#585858', '#aaaaaa'], 7)
+    const lump = random(seed + 15)
+    for (let i = 0; i < 1500; i++) {
+      const x = lump() * wide, y = lump() * long, d = 4 + lump() * lump() * 26, g = c.createRadialGradient(x, y, 0, x, y, d)
+      const v = lump() < .55 ? '215,215,215' : '40,40,40'
+      g.addColorStop(0, 'rgba(' + v + ',.55)'); g.addColorStop(1, 'rgba(' + v + ',0)')
+      c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+    }
     for (const shape of wet) thrice(c, () => fill(c, shape, 'rgba(120,120,120,.85)'))
     jointLines(c, '#303030', .014)
   })
@@ -157,7 +180,22 @@ export function lid(seed: number) {
     c.arc(64, 64, 59, 0, 7)
     c.stroke()
   })
-  return new T.MeshStandardMaterial({ map, roughness: .35, metalness: .55 })
+  return new T.MeshStandardMaterial({ map, roughness: .28, metalness: .6, envMap: sheen(), envMapIntensity: 1.2 })
+}
+
+// The lid's domed studs and raised rim, standing proud of its face.
+export function studs(material: T.Material) {
+  const spots: [number, number][] = [[0, 0]]
+  for (let ring = 1; ring < 4; ring++) for (let i = 0; i < ring * 7; i++) {
+    const a = i / (ring * 7) * Math.PI * 2
+    spots.push([Math.cos(a) * ring * .05, Math.sin(a) * ring * .05])
+  }
+  const steel = new T.MeshStandardMaterial({ color: '#77726a', roughness: .2, metalness: .65, envMap: sheen(), envMapIntensity: 1.4 })
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(.017, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel, spots.length), at = new T.Matrix4()
+  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeTranslation(x, .015, z)))
+  const rim = new T.Mesh(new T.TorusGeometry(.19, .012, 5, 32).rotateX(Math.PI / 2), material)
+  rim.position.y = .016
+  return [mesh, rim]
 }
 
 // Two centimetre glass mosaic in grey grout, cracked away here and there.
@@ -184,7 +222,7 @@ export function sheen() {
     c.fillRect(0, 0, 256, 128)
     c.fillStyle = '#4a5a6e'
     c.fillRect(0, 0, 256, 9)
-    for (let i = 0; i < 26; i++) { c.fillStyle = q() < .75 ? '#d8ecff' : '#ffcf8a'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
+    for (let i = 0; i < 70; i++) { c.fillStyle = q() < .8 ? '#d8ecff' : '#ffcf8a'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
   })
   map.mapping = T.EquirectangularReflectionMapping
   return map
@@ -215,11 +253,11 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.rotation.set((q() - .5) * .25, q() * 7, (q() - .5) * .25)
     dummy.scale.set(d, 1, d * (.4 + q() * .7))
   })
-  const pipes = many(new T.CylinderGeometry(.022, .022, 1, 7).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#5b554a', roughness: .3, metalness: .5 }), Math.max(1, Math.round(length / 7)), () => {
+  const pipes = many(new T.CylinderGeometry(.022, .022, 1, 7).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#5b554a', roughness: .3, metalness: .5 }), Math.max(1, Math.round(length / 4)), () => {
     const s = q() * (length - 2) + 1, [x, y, z, turn] = place(s, width * .06 + .03 * Math.sin(s * 1.7))
     dummy.position.set(x, y + .012, z)
     dummy.rotation.set(0, turn, 0)
-    dummy.scale.set(1, 1, .5 + q() * .9)
+    dummy.scale.set(1, 1, .3 + q() * .6)
   })
   return [rubble, paper, pipes]
 }
