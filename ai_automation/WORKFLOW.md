@@ -41,6 +41,29 @@ Use one session unless the user asks for parallel work. With a team,
 give each agent one task, its inputs, the files it owns and a check.
 One person owns each shared file. Take turns on the GPU.
 
+### Run agents to save tokens
+
+When the user asks for fresh sessions or agents, this overrides the
+"parallel agents only when requested" line in AGENTS.md. Start one agent
+per remaining slice, one at a time, so they never edit the same files.
+
+- Give each agent a self-contained prompt: the slice, the files to read,
+  the rules that matter, the capture cap and whether it may deploy. It does
+  not see the parent conversation.
+- Cap captures at one or two per slice. Read an image only when a decision
+  depends on it. A screenshot costs far more than a log line.
+- Tell the agent to read only the guides it needs, to skip `WORKFLOW.md`
+  sections that do not apply, and to resume from the checklist rather than
+  re-reading old reports.
+- Ask for a short final report: commit, evidence paths, verdict, open
+  issues. The parent does not need the agent's working notes.
+- The parent starts the next agent only after the previous commit lands, and
+  does the deploy itself. Agents do not deploy unless told to.
+- Use a cheaper model for mechanical work such as docs, queue rows and
+  progress notes. Keep the stronger model for judging images.
+- A long-running loop re-sends its whole context each tick. Prefer a new
+  agent per slice over one loop that grows for hours.
+
 ## Start or resume
 
 1. Check existing files, version control if available, active jobs, pauses
