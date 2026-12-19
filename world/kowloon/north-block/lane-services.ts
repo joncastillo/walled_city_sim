@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { wearPaint } from './paper-wear'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
@@ -130,6 +131,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       c.fillStyle = 'rgba(128,26,18,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
       for (const [x, text, size] of [[200, '\u{6b64}\u{4e95}\u{6c34}', 58], [134, '\u{4e0d}\u{9069}\u{5b9c}', 58], [72, '\u{98f2}\u{7528}', 58], [24, '\u{5e02}\u{653f}\u{7e3d}\u{7f72}', 30]] as const)
         [...text].forEach((ch, i) => { c.font = '900 ' + size + 'px serif'; c.fillText(ch, x, 48 + i * (size + 14)) })
+      wearPaint(c, 977)
     }) })
     const p = at(s, half - .03), note = new T.Mesh(new T.PlaneGeometry(.56, .84), red)
     note.position.set(p.x, base.y + 1.45, p.z)

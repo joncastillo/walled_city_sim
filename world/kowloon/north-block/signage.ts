@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box } from '../../../engine/objects'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
+import { wearPaint, wearSheet } from './paper-wear'
 
 // Pasted posters and painted graffiti on lane and road faces, as small alpha-cut canvas decals (study-0, study-4, moma96,
 // blue5, city3). All text is made up. The Low tier gets fewer sheets and fewer variants, and every sheet is shared by material
@@ -41,22 +42,7 @@ function poster(i: number, seed: number) {
   s.text.forEach((ch, k) => { x.font = '900 ' + big + 'px ' + FONT; x.fillText(ch, 64, 22 + big / 2 + k * big * .98) })
   x.fillStyle = s.accent
   for (let k = 0; k < 4; k++) x.fillRect(14 + r() * 8, 150 + k * 9, 60 + r() * 40, 3)
-  // Fold creases, a sun-faded band and a brown water run.
-  x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, 0, 128, 70 * r())
-  x.fillStyle = 'rgba(40,30,20,.22)'; x.fillRect(0, 96, 128, 1.5)
-  const run = x.createLinearGradient(0, 0, 0, 192)
-  run.addColorStop(0, 'rgba(70,48,28,0)'); run.addColorStop(1, 'rgba(70,48,28,' + (.2 + r() * .3) + ')')
-  x.fillStyle = run; x.fillRect(0, 0, 128, 192)
-  // Torn: a bitten corner, a ragged lower edge and a strip peeled away.
-  x.globalCompositeOperation = 'destination-out'
-  const corner = r() * 4 | 0, cx = corner & 1 ? 128 : 0, cy = corner & 2 ? 192 : 0
-  x.beginPath(); x.moveTo(cx, cy)
-  for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; x.lineTo(cx + (cx ? -1 : 1) * Math.cos(a) * (18 + r() * 34), cy + (cy ? -1 : 1) * Math.sin(a) * (18 + r() * 34)) }
-  x.closePath(); x.fill()
-  x.beginPath(); x.moveTo(0, 192)
-  for (let k = 0; k <= 16; k++) x.lineTo(k * 8, 192 - r() * (r() < .5 ? 30 : 8))
-  x.lineTo(128, 192); x.closePath(); x.fill()
-  if (r() < .6) { x.beginPath(); x.moveTo(r() * 90, 0); x.lineTo(r() * 90 + 30, 0); x.lineTo(r() * 90 + 20, 70 * r() + 40); x.lineTo(r() * 90, 50 * r()); x.closePath(); x.fill() }
+  wearSheet(x, seed + 1)
   return mat(c)
 }
 
@@ -74,9 +60,7 @@ function scrawl(i: number, seed: number) {
   if (g.circle) { x.lineWidth = 6; x.beginPath(); x.ellipse(128, 64, 52, 54, 0, 0, Math.PI * 2 * .94); x.stroke() }
   // Paint runs below the strokes.
   for (let k = 0; k < 6; k++) { const px = 40 + r() * 176; x.fillRect(px, 70 + r() * 20, 2 + r(), 12 + r() * 36) }
-  // Worn: patches scraped back to the wall.
-  x.globalCompositeOperation = 'destination-out'
-  for (let k = 0; k < 14; k++) { x.globalAlpha = .4 + r() * .5; x.beginPath(); x.arc(r() * 256, r() * 128, 3 + r() * 10, 0, 7); x.fill() }
+  wearPaint(x, seed + 1)
   return mat(c)
 }
 

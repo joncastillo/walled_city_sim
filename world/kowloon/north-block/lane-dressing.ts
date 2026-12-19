@@ -1,6 +1,7 @@
 import { laneFloorAt } from './ground'
 import { laneWindows } from './lane-windows'
 import { claimed, claimOpening } from './wall-claims'
+import { wearPaint, wearSheet } from './paper-wear'
 import { laneServices } from './lane-services'
 import { lanePipes } from './lane-pipes'
 import { laneCables } from './lane-cables'
@@ -359,11 +360,14 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   }
 
   // Head height. Each mark is one painted canvas, reused along the lane.
-  const mark = (w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) =>
-    new T.MeshLambertMaterial({
-      map: canvasMap(256, Math.round(256 * h / w), c => draw(c, 256, Math.round(256 * h / w))),
+  let marks = 0
+  const mark = (w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, wear = wearPaint) => {
+    const seed = 940 + marks++ * 13
+    return new T.MeshLambertMaterial({
+      map: canvasMap(256, Math.round(256 * h / w), c => { draw(c, 256, Math.round(256 * h / w)); wear(c, seed) }),
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
     })
+  }
   const hand = '"SignBrush", "KaiTi", "Comic Sans MS", cursive'
   const write = (c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, ink: string, max = 240) => {
     c.fillStyle = ink
@@ -385,12 +389,12 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       write(c, 'RAT POISON LAID HERE', w / 2, h * .42, 20, '#222')
       write(c, '\u{8b66}\u{544a}', w / 2, h * .65, 34, '#a8261c')
       write(c, '\u{6b64}\u{8655}\u{653e}\u{6709}\u{9f20}\u{9925}', w / 2, h * .87, 22, '#222')
-    })],
+    }, wearSheet)],
     [.24, .32, mark(.24, .32, (c, w, h) => {
       paper(c, w, h)
       write(c, '\u{505c}\u{6c34}\u{901a}\u{77e5}', w / 2, h * .14, 46, '#a8261c')
       for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(30,30,30,.6)'; c.fillRect(24, h * (.3 + i * .09), w - 48 - (i % 3) * 30, 5) }
-    })],
+    }, wearSheet)],
   ]
   const numbers = ['17', '23\u{865f}', '5', '31', '2\u{6a13}', '46'].map(text =>
     [.3, .2, mark(.3, .2, (c, w, h) => write(c, text, w / 2, h / 2, 120, 'rgba(196,92,30,.92)'))] as [number, number, T.Material])
