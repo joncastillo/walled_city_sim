@@ -1,7 +1,7 @@
 {
   "G75": {
     "name": "Road boards west of the lane, matched to a period photo",
-    "note": "Published while still below the 90 target.",
+    "note": "Sign wear and lighting are on the work branch. Target 90.",
     "generations": [
       {
         "image": "/progress/textures/score-g75-0.webp",
@@ -35,6 +35,11 @@
       {
         "image": "/progress/textures/score-g75-6.webp",
         "note": "Fittings on the walls, City towers rebuilt"
+        },
+        {
+          "image": "/progress/textures/sign-spill.webp",
+          "score": 74,
+          "note": "Weathered boards and shop light. Work branch."
       }
     ]
   },

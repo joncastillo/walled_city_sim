@@ -80,15 +80,15 @@
   "G75": {
     "criterion": "Likeness to a period night photo",
     "scorer": "Self-score, awaiting review",
-    "score": 70,
+    "score": 74,
     "max": 100,
-    "note": "Target 90",
+    "note": "Work branch. Target 90.",
     "criteria": {
       "Placement": 80,
       "Proportions": 70,
       "Construction": 70,
-      "Materials": 60,
-      "Lighting": 70,
+      "Materials": 74,
+      "Lighting": 80,
       "Overall likeness": 70
     },
     "criteriaMax": 100

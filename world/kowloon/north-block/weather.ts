@@ -58,6 +58,7 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
 
   const day = new T.Color('#8f9aa3'), tint = new T.Color(), fogTint = new T.Color()
   const bright = scene.userData.exposure as number | undefined
+  const boards = scene.getObjectByName('road-boards')
   let now = { night: false, mode: 'Clear', k: .65, flash: 0 }
   scene.userData.enclose = (x: number, z: number) => {
     const e = enclosure(x, z), { night, mode, k, flash } = now
@@ -84,6 +85,7 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
   return (time: number, at: T.Vector3) => {
     const mode = select?.value ?? 'Clear', night = clock?.value === 'night', k = Number(amount?.value ?? 65) / 100
     const flash = mode === 'Storm' ? Math.pow(Math.max(0, Math.cos(time * .78)), 130) * k : 0
+    if (night !== now.night) boards?.userData.setNight(night)
     now = { night, mode, k, flash }
     scene.userData.enclose(at.x, at.z)
     if (bright !== undefined) scene.userData.exposure = night ? bright * .92 : bright

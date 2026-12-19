@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
+import { paintedPanel, weatherSign } from '../../../materials/painted-sign'
 import { facadeTile, slab } from './farside'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
@@ -45,12 +46,14 @@ const boards: Board[] = [
   { box: [789, 877, 846, 952], ground: paper, down: true, lines: [['\u{9673}\u{9f8d}\u{73cd}', red, .46], ['\u{91ab}\u{751f}', black, .46]] },
 ]
 
-function face(b: Board, w: number, h: number) {
-  const scale = 512 / Math.max(w, h)
-  const map = canvasMap(Math.max(64, Math.round(w * scale)), Math.max(64, Math.round(h * scale)), c => {
+function face(b: Board, w: number, h: number, resolution = 512) {
+  const scale = resolution / Math.max(w, h)
+  return canvasMap(Math.round(w * scale), Math.round(h * scale), c => {
     const cw = c.canvas.width, ch = c.canvas.height, short = Math.min(cw, ch)
     c.fillStyle = b.ground; c.fillRect(0, 0, cw, ch)
-    c.strokeStyle = b.ground === paper ? black : paper; c.lineWidth = 4; c.strokeRect(4, 4, cw - 8, ch - 8)
+    const rule = resolution / 128
+    c.strokeStyle = b.ground === paper ? black : paper; c.lineWidth = rule
+    c.strokeRect(rule, rule, cw - 2 * rule, ch - 2 * rule)
     c.textAlign = 'center'; c.textBaseline = 'middle'
     let used = 0
     const total = b.lines.reduce((sum, l) => sum + l[2], 0)
@@ -77,15 +80,15 @@ function face(b: Board, w: number, h: number) {
       }
       used += size
     }
-    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(60,45,28,' + (.03 + (i % 5) * .014) + ')'; c.fillRect((i * 137) % cw, (i * 71) % ch, 2 + i % 6, 5 + i % 23) }
+    weatherSign(c, b.box[0] * 997 + b.box[1])
   })
-  // Lit by the tubes under them at night.
-  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
 }
 
 // wallAt gives the built front behind a point (facade-depth.ts), or null where there is none to fix to.
 export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   const g = new T.Group(), rim = new T.MeshLambertMaterial({ color: '#2f2a25' })
+  g.name = 'road-boards'
+  const finishes: { colour: T.Color, night: T.Color }[] = []
   const part = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, yaw = 0) => {
     const m = new T.Mesh(geometry, material)
     m.position.set(x, y, z)
@@ -103,26 +106,40 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     const w = b.flat ? far - near : (r - l) * m, h = (bottom - t) * m
     const x = photo.x - d, y = photo.eye + (photo.vy - cy) * m
     const z = photo.z + (b.flat ? out : (photo.vx - cx) * m)
-    const art = face(b, w, h)
+    const panel = paintedPanel(face(b, w, h), w - .03, h - .03)
+    // The street lamps have no shadow maps. In P02 the return against the wall
+    // is shaded, upper panels catch warm spill and the low ones face shop tubes.
+    const night = new T.Color('#ffebdf').lerp(new T.Color('#ae7778'), T.MathUtils.smoothstep(y, 3.2, 5))
+    if (b.flat) night.set('#635862')
+    finishes.push({ colour: panel.material.color, night })
     if (b.flat) {
       part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
-      part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
+      part(panel.geometry, panel.material, x, y, z - .045, Math.PI)
       continue
     }
     // Perpendicular to the wall, lettered on both sides, on an angle bracket with one strut.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
-    for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
+    for (const s of [-1, 1]) part(s < 0 ? panel.geometry.clone() : panel.geometry, panel.material, x + s * .045, y, z, s * Math.PI / 2)
     const reach = (wallAt(x, y) ?? wall) - z
     for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
     part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
   }
 
   // Far down the street the boards crowd into a lit mass too small to read: copies of the near ones, shrunk and packed.
-  const small = boards.filter(b => !b.flat).map(b => face(b, (b.box[2] - b.box[0]) / 100, (b.box[3] - b.box[1]) / 100))
+  const projecting = boards.filter(b => !b.flat)
+  const small = projecting.map(b => {
+    const map = face(b, b.box[2] - b.box[0], b.box[3] - b.box[1], 128)
+    return new T.MeshLambertMaterial({ map, emissive: '#ffe0cc', emissiveMap: map, emissiveIntensity: 0 })
+  })
+  g.userData.setNight = (on: boolean) => {
+    for (const finish of finishes) finish.colour.set(on ? finish.night : 0xffffff)
+    // Beyond the last simulated tube the distant cluster still catches shop light.
+    for (const m of small) m.emissiveIntensity = on ? .14 : 0
+  }
   let n = 977
   const pick = () => (n = (n * 16807) % 2147483647) / 2147483647
   for (let i = 0; i < 46; i++) {
-    const j = Math.floor(pick() * small.length), b = boards.filter(b => !b.flat)[j]
+    const j = Math.floor(pick() * small.length), b = projecting[j]
     const aspect = (b.box[2] - b.box[0]) / (b.box[3] - b.box[1]), h = aspect < 1 ? 1.2 + pick() * 1.2 : .45 + pick() * .35
     part(new T.PlaneGeometry(h * aspect, h), small[j], -18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2, Math.PI / 2)
   }
