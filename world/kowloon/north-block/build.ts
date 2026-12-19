@@ -11,6 +11,7 @@ import { infill } from './infill'
 import { shareMaterials } from './settle'
 import { signboards } from './signboards'
 import { photoSigns } from './photo-signs'
+import { laneDressing } from './lane-dressing'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { abreast, cycleRoom, shopGate, shops } from './shops'
@@ -467,6 +468,8 @@ export function northBlock() {
   }
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
   alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
+  // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
+  laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 6 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
     const rr = random(9091)
