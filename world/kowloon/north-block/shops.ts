@@ -81,7 +81,7 @@ export function recess(s: Shop) {
 // Counters and heavy furniture that stop walking, as [along0, along1, into0, into1] in the shop's frame.
 const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]>> = {
   // Counter and chair, then the sacks, crates and cartons along both side walls.
-  store: [[-1.1, .5, 1.74, 2.9], [1.2, 1.7, 1.2, 3.4], [-1.7, -1.1, 1.2, 3.4], [-1.7, -.8, 1.2, 1.55]],
+  store: [[-1.1, .5, 1.74, 2.9], [1.2, 1.7, 1.2, 3.4], [-1.7, -1.1, 1.2, 3.4], [-1.7, -.8, 1.2, 1.55], [1.4, 1.7, .58, .86]],
   dentist: [[.52, 1.48, .36, .88], [-.62, .32, 1.6, 2.5], [1.04, 1.5, 2.45, 3.45], [-1.15, -.65, .97, 1.33]],
 }
 
