@@ -62,7 +62,7 @@ in their creation commit. Test each placement, including repeated copies.
    and roughness. Follow the [painting check](../docs/textures/common.md#check-a-krea-painting)
    for new Krea artwork when enabled. Keep private inputs local.
 3. Check the assembled object close up, in side light and at walking
-   distance. Repair failures and repeat. Continue to the next item
+   distance. Retry within the [run limits](workflow.md#when-to-stop). Continue to the next item
    when one is blocked. Record what remains open.
 4. Add or check the requested [people](../docs/create-faces.md),
    [sound and dialogue](../docs/create-audio.md). Keep the route playable
@@ -89,6 +89,7 @@ Own this step in the same run. Follow the [lighting guide](../docs/textures/ligh
    Check High, Mid and Low, including close walls and moving shadows.
    Compare with the bake disabled where supported.
 
+[Update progress](../docs/progress/README.md#update-the-progress-page).
 Report the room, changes, reused assets, lighting checks, evidence and
 open issues. Keep unreviewed work provisional. Publish only when asked,
 using the [release guide](../docs/releases.md).

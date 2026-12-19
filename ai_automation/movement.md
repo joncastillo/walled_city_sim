@@ -15,8 +15,9 @@ and record the time it happens.
    doubtful moment slowly or use a close-up if a hand is hidden.
 4. Keep the change if the fault is gone and the other actions still
    pass. Otherwise keep the accepted take. Log the verdict, clip, time, visible
-   evidence and next change in the attempt's `run.json`. Stop when the
-   action passes or the existing run limit is reached.
+   evidence and next change in the attempt's `run.json`. The capture command
+   records capture status only. A saved video still needs review. Follow
+   the [run limits](workflow.md#when-to-stop) and [update progress](../docs/progress/README.md#update-the-progress-page).
 
 | Check | What to look for |
 | --- | --- |

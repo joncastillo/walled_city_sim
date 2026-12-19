@@ -11,6 +11,10 @@ an agent procedure. It does not install a scheduler or resume a worker.
 For a room, start with [room.md](room.md). It selects creation, full
 refinement or a specific change and calls this workflow for each object.
 
+Use the [run limits](workflow.md#when-to-stop) and
+[update progress](../docs/progress/README.md#update-the-progress-page)
+even when working on one asset.
+
 ## Complete each object
 
 Follow [shape and materials](../docs/textures/objects.md) for each distinct
