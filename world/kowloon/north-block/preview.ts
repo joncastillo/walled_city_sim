@@ -55,6 +55,35 @@ function distTo(x: number, z: number, line: Plan[]) {
   return best
 }
 
+// Low evening sun from over the road, so boards, balconies and ledges throw shadows down the city front. The block does not
+// move, so the shadow map is drawn once, and again after the loaded shop models arrive.
+function daylight(scene: T.Scene, sun: T.DirectionalLight) {
+  scene.userData.exposure = 1.15
+  sun.position.set(-34, 52, -30)
+  sun.target.position.set(0, 8, 8)
+  scene.add(sun.target)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(4096, 4096)
+  Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 48, bottom: -48, near: 5, far: 170 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.bias = -.0004
+  sun.shadow.normalBias = .04
+  sun.shadow.autoUpdate = false
+  const cast = () => {
+    scene.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      o.receiveShadow = true
+      // The estate over the road would lay one hard slab of shade across the whole carriageway.
+      const across = o.parent?.name === 'far-side'
+      o.castShadow = !across && ![o.material].flat().some(m => m.transparent || m instanceof T.MeshBasicMaterial)
+    })
+    sun.shadow.needsUpdate = true
+  }
+  cast()
+  setTimeout(cast, 2500)
+  setTimeout(cast, 9000)
+}
+
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   await Promise.all([loadRubbish(), loadPainted(), loadPeople(true), loadGoods(), loadProduce()])
   await loadCrowd()
@@ -128,6 +157,8 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   ;(await import('./farside')).farSide(scene)
   ;await (await import('./streetlife')).streetLife(scene)
   ;(await import('./furniture')).furniture(scene)
+  // The same test as the renderer's: phones and lower settings have no shadow or shading pass.
+  if (tier === 'high' && !matchMedia('(pointer:coarse)').matches && new URLSearchParams(location.search).get('light') !== 'flat') daylight(scene, sun)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
   if (params.get('debug')) (window as unknown as { __kw: unknown }).__kw = { scene, camera, T, exporter: (await import('three/addons/exporters/GLTFExporter.js')).GLTFExporter }

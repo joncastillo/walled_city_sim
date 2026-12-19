@@ -17,7 +17,9 @@ export async function start() {
   const query = new URLSearchParams(location.search)
   // The traced north block is the default. ?area=lane or any ?start= opens the old lane.
   const mode = query.get('preview') ?? (query.get('area') === 'lane' || query.has('start') ? null : 'block')
-  const cinematic = (!mode || mode === 'facade') && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
+  const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
+  const cinematic = (!mode || mode === 'facade' || blockLit) && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   const { draw, warm } = cinematic
