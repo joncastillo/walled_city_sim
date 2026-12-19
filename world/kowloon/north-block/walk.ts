@@ -42,6 +42,23 @@ export function openAt(x: number, z: number, r = .2, y = 0) {
   return grids[r < .1 ? 1 : 0]?.open(x, z) ?? false
 }
 
+// Hiding a room must not change the shader's light count. The fittings are
+// stationary, but a candle animates its lamp in the fitting's local coordinates.
+function keepShopLights(scene: T.Scene, rooms: T.Object3D[]) {
+  const lamps: T.PointLight[] = []
+  for (const room of rooms) room.traverse(o => {
+    if (o instanceof T.PointLight) lamps.push(o)
+  })
+  for (const lamp of lamps) {
+    const fitting = new T.Group()
+    lamp.parent!.updateWorldMatrix(true, false)
+    fitting.matrix.copy(lamp.parent!.matrixWorld)
+    fitting.matrixAutoUpdate = false
+    scene.add(fitting)
+    fitting.add(lamp)
+  }
+}
+
 export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   document.querySelector('main')!.hidden = false
   await loadPeople(true)
@@ -58,6 +75,8 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const behind = new T.Vector3()
   const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
+  // Phones already draw a fixed pool of lights.
+  if (tier !== 'low' && !matchMedia('(pointer:coarse)').matches) keepShopLights(scene, rooms)
   return (time: number, dt: number) => {
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
     for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)

@@ -1,4 +1,12 @@
 {
+  "SHOPLIGHT": {
+    "kind": "check",
+    "criterion": "Shop transitions without shader creation",
+    "scorer": "Chrome WebGL trace on desktop High",
+    "score": 4,
+    "max": 4,
+    "note": "Two transitions on two walks. Startup pauses remain."
+  },
   "BIKE": {
     "kind": "check",
     "criterion": "Nine solid objects and one clear entry for both Mei and camera on three tiers",
