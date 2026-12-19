@@ -29,6 +29,9 @@ export async function loadSalonLight() {
   probe.mapping = T.EquirectangularReflectionMapping
 }
 
+// The desktop reflection probe, once loaded.
+export const salonProbe = () => probe
+
 export function salonFinishes(room: T.Group, vinyl: T.Material, nickel: T.Material) {
   if (!probe) return
   const cache = new Map<T.Material,T.Material>()
@@ -48,10 +51,14 @@ export function salonFinishes(room: T.Group, vinyl: T.Material, nickel: T.Materi
       if (m === nickel) mat.color.set('#d4d1c8')
       if (m.name === 'reclaimed timber') mat.envMapIntensity=.15
       if (m === vinyl) {
+        // Glossy red vinyl (study-9): the leather scan gives only its creases.
         Object.assign(mat,scan('brown_leather',m.map))
-        mat.normalScale.set(.39,.39)
-        mat.roughness=.63
-        mat.color.set('#e6c4b6')
+        mat.map=null
+        mat.roughnessMap=null
+        mat.normalScale.set(.18,.18)
+        mat.roughness=.32
+        mat.color.set('#6c110e')
+        mat.envMapIntensity=.9
       }
       cache.set(m,mat)
     }

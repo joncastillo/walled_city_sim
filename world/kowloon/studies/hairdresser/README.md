@@ -14,6 +14,8 @@ The two rows of hairstyle cards are fictional portraits from a local image model
 
 Curved metal arm supports and rolled red arm pads follow the photo. The adjustable headrest, chair profiles, stock, tile sizes and hood mechanism are inferred. The photo does not establish whether the hood used steam.
 
+The second pass on study-9 adds a blue mosaic floor, striped towels on hangers, a curler tray on a stand, a crowded counter, a two-pane mirror, red vinyl with chrome tube arms and a window air conditioner over the doorway. Sizes and positions are estimates from that one photo. The north block mirrors the whole room with mirrorSalon so the doorway is on the right; insideShop in north-block/shops.ts flips its collision to match.
+
 Cushion sections use metres from the pedestal centre at floor level. Run `blender -b --factory-startup -P cushions.py` here and commit cushions.glb. Preview at /?start=salon.
 
 The build checks the surface lightmap automatically. Rebuild the separate desktop reflection probe from the repo root with `node tools/bake-salon.mjs path/to/blender`. Cycles uses averaged surface colours and a fixed tube. Compare /?start=salon with /?start=salon&bake=off. The mirror stays live.

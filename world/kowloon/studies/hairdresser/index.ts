@@ -12,16 +12,19 @@ import { salonFinishes, salonSurfaces } from './indirect'
 import { chair, chairLeather, nickel } from './chair'
 import { grime } from './grime'
 import { mess } from './mess'
+import { mosaic } from './floor'
+import { hangingTowels } from './hangers'
+import { curlerStand } from './stand'
 
 export function hairdresser(advance=0) {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = wallFinish('paint', 41, '#b3a470', .34),
+  const wall = wallFinish('paint', 41, '#b9a46a', .34),
     tile = tiles(depth + advance, .91),
     steel = aged('#78634a')
   const span = width + 0.44
   const length = depth+advance
-  box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], tiles(depth, span, true))
+  box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], mosaic(depth, span))
   box(g, [(advance-depth)/2, ceiling + 0.095, 0], [length, 0.19, span], wall)
   box(g, [advance-0.084, (3.33 + ceiling + 0.19) / 2, 0], [0.168, 3.33 - ceiling - 0.19, span], wall)
   box(g, [-depth - 0.08, ceiling / 2, 0], [0.16, ceiling, span], wall)
@@ -34,7 +37,7 @@ export function hairdresser(advance=0) {
   facade.position.x=advance
   facade.userData.liveLight = true
   g.add(facade)
-  if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],tiles(advance,width,true))
+  if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],mosaic(advance,width))
   const half = width / 2
   const frontWidth = half + entryStart
   const front = box(facade, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, frontWidth], tiles(frontWidth, .9))
@@ -52,6 +55,8 @@ export function hairdresser(advance=0) {
   box(facade, [0, 2.27, 0], [0.159, 0.06, width], steel)
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)
   box(g, [-depth + 0.055, 1.43, 0], [0.01, 0.986, 3.16], '#68726c')
+  // The mirror is two panes with a chrome strip between them (study-9).
+  box(g, [-depth + .072, 1.43, .12], [.014, .99, .03], nickel).userData.excludeFromBake = true
   box(g, [-1.84, 2.365, .335], [.085, .055, 2.19], steel)
   for (const z of [-.69, 1.36])
     rod(g, [-1.84, 2.385, z], [-1.84, ceiling, z], .009, steel)
@@ -70,7 +75,9 @@ export function hairdresser(advance=0) {
     g.add(seat)
   }
   grime(g, advance)
-  mess(g)
+  mess(g, advance)
+  hangingTowels(g, advance)
+  curlerStand(g)
   salonFinishes(g, leather, nickel)
   salonSurfaces(g)
   return g

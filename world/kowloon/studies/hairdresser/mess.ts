@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
-import { canvasMap } from '../../../../materials/canvas-map'
+import { doorAircon } from './aircon'
+import { counterStock } from './counter'
 import { layout } from './layout'
 import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
@@ -13,7 +14,7 @@ import { barberTools } from './tools'
 const depthX = () => layout.depth - .02
 
 // Loose things a working shop leaves out. Kept out of the baked light because they get moved and added to.
-export function mess(g: T.Group) {
+export function mess(g: T.Group, advance: number) {
   const room = new T.Group(), r = random(404)
   room.userData.excludeFromBake = true
   g.add(room)
@@ -93,54 +94,18 @@ export function mess(g: T.Group) {
     if (i === 1) { const bowl = new T.Mesh(new T.SphereGeometry(.09, 16, 10, 0, 6.3, 0, 1.45), plastic('#7fa7a0', .4)); bowl.material.side = T.DoubleSide; bowl.scale.y = .55; bowl.position.set(x, low + .04, z); room.add(bowl) }
     if (i === 2) for (let k = 0; k < 5; k++) { const rag = box(room, [x + (r() - .5) * .04, low + .006 + k * .012, z], [.22 + r() * .03, .01, .17 + r() * .03], ['#c9c2b0', '#b4bcc4', '#d4cdb8'][k % 3]); rag.rotation.y = (r() - .5) * .5 }
   }
-  // A window air conditioner with a drip pipe, a conduit along the ceiling, and striped towels on a rail.
-  const wallZ = -layout.width / 2 + .004
-  const grille = canvasMap(256, 128, c => {
-    c.fillStyle = '#9b9684'
-    c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#2b2a27'
-    c.fillRect(18, 18, 220, 70)
-    c.fillStyle = '#4a4943'
-    for (let y = 22; y < 86; y += 6) c.fillRect(22, y, 212, 2)
-    c.fillStyle = '#8f8a78'
-    c.fillRect(18, 98, 220, 16)
-    c.fillStyle = '#00000030'
-    for (let i = 0; i < 40; i++) c.fillRect(Math.random() * 0 + (i * 53) % 250, 90 + (i * 29) % 36, 8, 2)
-  })
-  const unit = new T.Mesh(new T.BoxGeometry(.62, .4, .46), plastic('#8f8a76', .85))
-  unit.position.set(-.9, 2.12, wallZ + .23)
-  room.add(unit)
-  const face = new T.Mesh(new T.PlaneGeometry(.6, .3), new T.MeshStandardMaterial({ map: grille, roughness: .6 }))
-  face.position.set(-.9, 2.12, wallZ + .462)
-  room.add(face)
-  rod(room, [-.62, 1.93, wallZ + .02], [-.62, .07, wallZ + .02], .012, '#c9c6b8', 8)
-  rod(room, [-.62, .07, wallZ + .02], [-.62, .06, wallZ + .1], .012, '#c9c6b8', 8)
+  // A window air conditioner over the doorway and a conduit along the ceiling.
+  doorAircon(room, advance)
   rod(room, [-depthX(), 2.58, -1.52], [-.4, 2.58, -1.52], .013, '#8e9288', 8)
   for (const cx of [-1.8, -1.25, -.7, -.45]) box(room, [cx, 2.575, -1.52], [.04, .03, .036], '#6c6e66')
-  const stripe = canvasMap(64, 128, c => {
-    c.fillStyle = '#c9c3b0'
-    c.fillRect(0, 0, 64, 128)
-    c.fillStyle = '#4e6fa6'
-    for (const y of [12, 22, 104, 114]) c.fillRect(0, y, 64, 5)
-    c.fillStyle = '#00000014'
-    for (let i = 0; i < 20; i++) c.fillRect(0, i * 6.4, 64, 1)
-  })
-  rod(room, [-1.95, 1.55, wallZ + .07], [-1.15, 1.55, wallZ + .07], .008, '#9a9a92', 8)
-  for (const [i, tx] of [-1.8, -1.55, -1.3].entries()) {
-    const hang = new T.Mesh(new T.PlaneGeometry(.2, .42 - i * .03, 6, 8), new T.MeshStandardMaterial({ map: stripe, roughness: 1, side: T.DoubleSide }))
-    const q = hang.geometry.attributes.position
-    for (let k = 0; k < q.count; k++) q.setZ(k, Math.sin(q.getX(k) * 40 + i) * .006 + (.21 - q.getY(k)) * .02)
-    hang.geometry.computeVertexNormals()
-    hang.position.set(tx, 1.55 - (.42 - i * .03) / 2 + .015, wallZ + .08)
-    hang.rotation.y = (i - 1) * .08
-    room.add(hang)
-  }
+  counterStock(room)
   barberTools(room, x, top, r)
   // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
   for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {
     const blade = enamel('男女理髮', .27, .86, '#d9d1b8', '#a02a20')
     blade.position.set(.42, 2.18, -layout.width / 2 + .34 + face)
     blade.rotation.y = yaw
+    blade.userData.lettering = true
     room.add(blade)
   }
   rod(room, [.02, 2.62, -layout.width / 2 + .34], [.5, 2.62, -layout.width / 2 + .34], .012, '#2f2b26', 8)
