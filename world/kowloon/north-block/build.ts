@@ -20,7 +20,7 @@ import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
-import { wallPapers } from './signage'
+import { streetDoor, wallPapers } from './signage'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 
@@ -194,6 +194,11 @@ export function northBlock() {
           gate.position.set(gx, 0, gz)
           gate.rotation.y = yaw + Math.PI / 2
           detail.add(gate)
+          const door = streetDoor(li + id)
+          const [dx, dz] = at(w / 2 - .6, .1)
+          door.position.set(dx, 0, dz)
+          door.rotation.y = yaw
+          detail.add(door)
           const lamp = hungTube(Math.min(1.2, w - .3), r() < .3 ? .3 : 0)
           const [lx, lz] = at(0, .45)
           lamp.position.set(lx, 2.85, lz)

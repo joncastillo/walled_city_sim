@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { box } from '../../../engine/objects'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 
@@ -121,4 +122,21 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
     if (clear(u)) continue
     put(scrawls2![Math.floor(r() * scrawls2!.length)], u, 1.0 + r() * 1.4, .9 + r() * .6, .45 + r() * .3, .035, (r() - .5) * .08)
   }
+}
+
+// A door in the open side of a road shop opening, beside the pushed-back gate (study-4, city3): a framed leaf, panels or a louvred
+// vent, a handle and a threshold step. Local frame: x along the face, +z out of the wall, origin at the foot of the door's middle.
+const leaves = ['#5a3f2a', '#3f5a48', '#6b5a3a', '#4a4f55']
+export function streetDoor(seed: number) {
+  const g = new T.Group(), r = random(9100 + seed), tone = leaves[Math.floor(r() * leaves.length)]
+  const wood = new T.MeshLambertMaterial({ color: tone }), frame = new T.MeshLambertMaterial({ color: '#2d2b27' }), brass = new T.MeshLambertMaterial({ color: '#a58a4a' })
+  const w = .86, h = 2.05
+  box(g, [0, h / 2, 0], [w, h, .04], wood)
+  for (const e of [-1, 1]) box(g, [e * (w / 2 + .04), (h + .08) / 2, -.005], [.08, h + .08, .07], frame)
+  box(g, [0, h + .04, -.005], [w + .16, .08, .07], frame)
+  box(g, [0, .03, .04], [w + .16, .06, .14], frame)
+  if (r() < .5) for (const y of [.55, 1.45]) box(g, [0, y, .025], [w - .24, .6, .012], frame)
+  else for (let k = 0; k < 7; k++) box(g, [0, 1.3 + k * .08, .026], [w - .22, .02, .014], frame)
+  box(g, [w / 2 - .08, 1.0, .05], [.03, .12, .03], brass)
+  return g
 }
