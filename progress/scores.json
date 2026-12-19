@@ -84,5 +84,21 @@
       "Overall likeness": 70
     },
     "criteriaMax": 100
+  },
+  "G89": {
+    "criterion": "Lane likeness to period lane photos",
+    "scorer": "Independent grader, blind to which version was newer",
+    "score": 50,
+    "max": 100,
+    "note": "Before the pass: 43. Target 90",
+    "criteria": {
+      "Placement": 50,
+      "Proportions": 60,
+      "Construction": 50,
+      "Materials": 40,
+      "Lighting": 50,
+      "Overall likeness": 50
+    },
+    "criteriaMax": 100
   }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import type { Plan } from './plan'
 
 // Every ribbon built here, so the walker can ask how high the floor is under her feet.
@@ -85,7 +86,18 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.computeVertexNormals()
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .05 })))
   // Water standing in the deep pits.
-  const water = new T.MeshStandardMaterial({ color: '#2a363c', roughness: .02, metalness: .7, transparent: true, opacity: .9 })
+  // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
+  const edge = canvasMap(128, 128, c => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128)
+    const q = random(seed + 3)
+    for (let k = 0; k < 40; k++) {
+      const a = q() * 7, d = q() * 34, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, g = c.createRadialGradient(x, y, 0, x, y, 8 + q() * 20)
+      g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = g; c.fillRect(0, 0, 128, 128)
+    }
+  })
+  edge.colorSpace = T.NoColorSpace
+  const water = new T.MeshStandardMaterial({ color: '#3a4244', roughness: .06, metalness: .35, transparent: true, depthWrite: false, alphaMap: edge })
   for (const p of pits) {
     if (p.depth < .05 || p.rad < .25) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))

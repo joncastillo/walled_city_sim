@@ -58,7 +58,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
 
   // Water pipe as in the postman photograph (P09): straight lengths with elbows, tees, collars, brackets and valves,
   // many to a wall, each household's own, dropping to the ground or turning into the wall at its end.
-  const metal = ['#6b4632', '#8a8d85', '#4f6257', '#2b2a27', '#a89b80', '#7a5138']
+  const metal = ['#3f2c20', '#4c4e48', '#2c3630', '#1b1a18', '#5a5344', '#46301f']
   const up = new T.Vector3(0, 1, 0)
   const piece = (a: T.Vector3, b: T.Vector3, radius: number, color: string) => {
     const d = b.clone().sub(a), length = d.length()

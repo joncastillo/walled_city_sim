@@ -531,7 +531,7 @@ export function northBlock() {
       for (let k = 0; k < n; k++) {
         const pipe = k < 2
         run(s0 + br() * 1.5, s1, wallSide - (k % 2) * .11 + (br() - .5) * .03, 2.4 + Math.floor(k / 2) * .14 + br() * .05, pipe ? .035 + br() * .025 : .012 + br() * .01,
-          pipe ? (br() < .6 ? rust : '#7b7d78') : (br() < .8 ? '#16181a' : '#44382c'))
+          pipe ? (br() < .6 ? '#432f22' : '#45473f') : (br() < .8 ? '#16181a' : '#44382c'))
       }
       if (s1 >= total) break
       s0 = s1 - 1.5
