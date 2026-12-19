@@ -194,7 +194,7 @@ export function northBlock() {
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? (mine.length > 1 ? L : Math.min(L - .8, 3.4)) : undefined })
       // A face with two shops keeps its ground floor clear of the usual lintel, hanging sign and hoses.
       const paired = street && mine.length > 1
-      if (street && Math.max(a[1], b[1]) < 3) signboards(detail, { at, yaw, L, seed: li * 31 + i, from: mine.length ? 5.1 : 3.3 })
+      if (street && Math.max(a[1], b[1]) < 3) signboards(detail, { at, yaw, L, seed: li * 31 + i, from: mine.length ? 5.1 : 3.3, top: height })
       // Ground floor: shop opening on the road, doors and shutters on the alley.
       if (street) {
         const w = Math.min(L - .8, 3.4)
