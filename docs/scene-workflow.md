@@ -65,6 +65,13 @@ or both without asking for permission per asset, including when improving
 existing artwork. Respect explicit exclusions and fixed benchmark rules.
 Keep the retired worker disabled and leave `.local/PAUSE` in place.
 
+For scene realism, the scene owner starts with the
+[barber threshold and alley](create-scenes.md#match-the-north-block-in-blender)
+unless the assignment names another area. On resume, check for a usable
+Cycles comparison even if the checklist predates this step. Keep one
+comparison per significant scene and share it with object owners. Verify
+the improvement in the default browser scene before extending it.
+
 1. In Blender, check scale, silhouette, joints, contact and UVs. Model
    visible depth and bake fine relief from detailed geometry where useful.
    Keep reusable procedural parts in code. Bake fixed lighting after layout

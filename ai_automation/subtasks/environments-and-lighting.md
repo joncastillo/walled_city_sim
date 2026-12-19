@@ -31,9 +31,8 @@ reference camera at walking height and a second at the closest usable view.
 
 ## Lighting
 
-Separate sky, powered
-fixtures, practical emitters and reflected light. Check openings and
-power states before compensating with exposure.
+Separate sky, powered fixtures, practical emitters and reflected light.
+Check openings and power states before compensating with exposure.
 
 - Inspect grey geometry, normals and wall thickness. Trace leaks and
   implausible shadows to an actual emitter or opening. Check direct light,
@@ -41,6 +40,9 @@ power states before compensating with exposure.
 - Keep people, animals, doors, carried objects and moving mechanisms out
   of static bakes.
   Test dynamic shade at rest and after moving. Test pickup and switch-off.
+- Trace one surface from the bake input to the material in the viewer.
+  Check which meshes receive light and which cast shadows. Compare the
+  same view with and without the bake. Watch for double lighting.
 - If using baked light, rebuild only affected data after fixed surfaces
   or lights change. Refresh reflection probes if their surroundings change.
 - Match approach, doorway crossing, interior, contact, night and reduced quality.

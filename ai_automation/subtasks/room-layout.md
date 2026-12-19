@@ -45,7 +45,8 @@ flowchart LR
   B --> G[Check layout and objects]
   D --> G
   F --> G
-  G --> H[Test interactions] --> I[Check lighting] --> J[Walk the route]
+  G --> K[Match a reference view for realistic 3D]
+  K --> H[Test interactions] --> I[Check lighting] --> J[Walk the route]
 ```
 
 ## Work in dependency order
@@ -53,6 +54,8 @@ flowchart LR
 1. Check the [structure and services](environments-and-lighting.md#assemble-a-place).
    Use the same measurements for geometry and collision. Test daylight,
    fixture positions and walking clearance with rough furniture first.
+   For realistic 3D, start the [Blender comparison](blender-reference.md)
+   here. Share the camera and the biggest visible gaps with object owners.
 2. Give each affected design one owner for the [object pass](object-and-material-pass.md#object-realism-pass).
    Start independent designs together when parallel work is requested.
    Recheck copies, supports and neighbours after merging. For placement alone,
@@ -63,6 +66,7 @@ flowchart LR
 4. [Finish the lighting](environments-and-lighting.md#lighting) after fixed
    contents settle. Walk in and out by day and night. Check reflections,
    moving shadows and the view from adjacent rooms.
-5. Confirm the room is visible in the captures.
+5. Compare the integrated room with the reference render from the same
+   camera. Confirm the captures show the intended playable scene.
    Return to the [integration checks](../WORKFLOW.md#finish-and-update-progress)
    once for the room.

@@ -60,7 +60,7 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 - Wrong silhouette, folds or contact? Fix the mesh or pivot. Edit simple procedural shapes in TypeScript. Paint cannot make a handle stand away from a door.
 - Stretched checker squares? Correct the UV unwrap, seams and padding. Bake fine relief into normals when the silhouette already works.
 - Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
-- Light coming through walls? Check openings and wall thickness. Blender calculates shadows and bounce from the room. Run npm run build to refresh changed lightmaps.
+- Light coming through walls? Check openings, wall thickness and [bake coverage](lighting.md#check-the-north-block). Run `npm run build` to refresh stale maps in registered rooms.
 
 ## Check a Krea painting
 

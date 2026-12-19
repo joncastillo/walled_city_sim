@@ -18,7 +18,10 @@ SHARED PROMPT
     Run ai_automation/WORKFLOW.md in Autonomous Realism Mode.
     Check .local/STOP and the usage budget before work and between steps.
     If stopped, out of budget or already running, do no work.
-    Resume the scene checklist. Use parallel agents for independent
+    Resume the scene checklist. For scene realism, have the coordinator
+    check the shared Blender reference and the matching playable view.
+    Create missing comparisons before expanding to another area.
+    Use parallel agents for independent
     work as described in WORKFLOW.md. Choose up to four workstreams
     within the shared budget. Give each owner one object to refine
     from modelling through in-game review. Resume unfinished objects

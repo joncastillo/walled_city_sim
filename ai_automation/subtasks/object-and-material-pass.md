@@ -14,7 +14,9 @@ For a focused test, change only what the brief permits.
 1. **Set the target.** Name the object, reference views, normal viewing
    distance and performance budget if known. Save the initial render.
    Use a neutral close-up to isolate details and a fixed view in the scene
-   to judge whether they matter.
+   to judge whether they matter. Reuse the scene owner's
+   [Blender comparison](blender-reference.md) when available. Model
+   complex parts in Blender and check the exported result in place.
 2. **Compare.** Inspect both views beside the reference. Check scale and
    proportions, construction, material response, wear, reflections and
    overall likeness. Record where the most distracting difference appears.

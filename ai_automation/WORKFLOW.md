@@ -33,9 +33,13 @@ This mode replaces the fixed task order, revision counts and independent
 approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
-Choose tools for the visible problem. Preserve good existing work.
-If a tool is unavailable, record the limitation and continue independent
-work. Follow the project's rules for references and generated assets.
+For a realistic 3D scene, the scene owner starts a
+[Blender reference pass](subtasks/blender-reference.md) after checking
+layout. Use it to decide what to model, light and test in the final viewer.
+Reuse that comparison across object assignments. Keep a narrower brief
+or a fixed benchmark within its limits.
+Preserve good work and follow project rules for references and generated
+assets. If a tool is unavailable, record the gap and continue ready work.
 
 1. **Look.** Open the strongest relevant references and the current render.
    Follow the normal route first. Choose a repeatable view and a nearby
@@ -44,8 +48,9 @@ work. Follow the project's rules for references and generated assets.
    where it appears and what would count as a fix. Prioritise broken
    routes and unsupported layout before decoration. Choose the method
    yourself. A material change cannot fix a missing recess.
-3. **Change and render.** Make one testable change. Inspect the result
-   beside the best version and the reference at matched scale and lighting.
+3. **Change and render.** Make one testable change. If the offline render
+   already matches the source, fix the difference in the final viewer.
+   Compare with the best version at matched scale and lighting.
    Check it in motion and from the control view. For a lighting edit,
    hold the camera and materials fixed.
 4. **Decide.** Record what improved, what still looks artificial and any
@@ -187,6 +192,7 @@ A room includes its objects and lighting.
 | Request | Start here |
 | --- | --- |
 | Create, refine or edit any scene | [Layout and dependencies](subtasks/room-layout.md) |
+| Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/blender-reference.md) |
 | Make or improve an item, character or group of assets | [Shape and materials](subtasks/object-and-material-pass.md) |
 | Change a street, water effect or light | [Environments](subtasks/environments-and-lighting.md) or [lighting](subtasks/environments-and-lighting.md#lighting) |
 | Change an action or line | [Movement](subtasks/character-motion-review.md), trigger timing and audio playback |
