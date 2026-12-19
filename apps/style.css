@@ -11,7 +11,19 @@ canvas, main {
   height: 100dvh;
 }
 #controls-toggle {
+  top: 5%;
+  right: 4%;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  padding: 6px 14px;
+  font: 14px system-ui;
+}
+#controls-toggle[aria-expanded="false"] + aside {
   display: none;
+}
+#controls-toggle[aria-expanded="true"] + aside {
+  top: calc(5% + 40px);
 }
 aside > * {
   box-sizing: border-box;

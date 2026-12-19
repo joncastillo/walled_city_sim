@@ -14,9 +14,14 @@ export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobi
   window.visualViewport?.addEventListener('resize',resize)
   resize()
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
+  // On a desktop the panel starts open, on a phone it starts closed. Either can be hidden.
+  if(!matchMedia('(pointer: coarse), (max-width: 600px)').matches){
+    toggle.setAttribute('aria-expanded','true')
+    toggle.textContent='Hide panel'
+  }
   toggle.onclick=()=>{
     const open=toggle.getAttribute('aria-expanded')!=='true'
     toggle.setAttribute('aria-expanded',String(open))
-    toggle.textContent=open?'Close':'Controls'
+    toggle.textContent=open?(matchMedia('(pointer: coarse), (max-width: 600px)').matches?'Close':'Hide panel'):'Controls'
   }
 }
