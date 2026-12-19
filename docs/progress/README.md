@@ -2,6 +2,13 @@
 
 ## 19 December 2026
 
+### Wah Sing store labels
+
+The sundry store's cartons, tins, bottles and hanging snacks now carry
+painted artwork with readable invented brands. The snacks are puffed foil
+bags instead of flat cards. Checked from the road and inside on desktop
+High. No phone was tested.
+
 ### Talking to neighbours
 
 Pause near the butcher, his helper, the bicycle mechanic, the salon

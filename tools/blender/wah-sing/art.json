@@ -1,0 +1,182 @@
+[
+ {
+  "name": "snack_prawn",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 41,
+  "prompt": "A snack bag front: cheerful painted pile of pink prawn crackers and one red prawn on a bright red and orange sunburst background, decorative band at the top left empty. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_plum",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 42,
+  "prompt": "A preserved plum snack bag front: hand painted dark red salted plums with a green leaf on a teal and cream background with plum blossom ornament, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_peanut",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 43,
+  "prompt": "A roasted peanut snack bag front: hand painted peanuts in shells on a golden yellow background with brown stripes, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_cuttle",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 44,
+  "prompt": "A dried squid snack bag front: hand painted squid and blue waves on a white and navy background with a red corner flash, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_milk",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 45,
+  "prompt": "A vintage condensed milk tin label illustration: a friendly cow head in an oval medallion with wheat ears, navy blue and cream. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_fish",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 46,
+  "prompt": "A vintage canned fish label illustration: two silver dace fish with black beans in an oval, vermilion red and yellow. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_tea",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 47,
+  "prompt": "A vintage Chinese tea tin illustration: misty mountains, tea bushes and a crane inside a round gold frame, deep green. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_bisc",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 48,
+  "prompt": "A vintage biscuit tin illustration: assorted biscuits and a garden pavilion, ochre and brown, ornate cartouche. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_pack",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 49,
+  "prompt": "A sheet of six small ornate heraldic crests and medallions in gold, crimson and navy on plain cream paper, evenly spaced in two rows of three. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_drink",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 50,
+  "prompt": "A vintage soft drink bottle label illustration: orange slices and soda bubbles, red white and orange. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "paper_wrap",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 51,
+  "prompt": "Seamless brown kraft wrapping paper, creased, folded corners, tied with thin pink string, flat even light, photograph, no text"
+ },
+ {
+  "name": "wallpaper",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 71,
+  "prompt": "Old 1970s Hong Kong wallpaper, small faded tan and olive floral trellis pattern on yellowed cream paper, slightly foxed, seamless repeating pattern, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "dado_a",
+  "size": [
+   768,
+   768
+  ],
+  "seed": 72,
+  "prompt": "A single square glazed ceramic wall tile filling the whole frame, 1970s Hong Kong, a large brown and mustard chrysanthemum medallion inside a circle on cream, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "dado_b",
+  "size": [
+   768,
+   768
+  ],
+  "seed": 73,
+  "prompt": "A single square glazed ceramic wall tile filling the whole frame, 1970s, one plain pale grey-beige circle outline on cream glaze, fine crazing, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "floor",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 74,
+  "prompt": "Top-down photograph of an old worn terrazzo floor in a small Hong Kong shop, dark ox-blood red and brown stone chips, scuffed, dirty, hairline cracks, matte, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "mahogany",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 76,
+  "prompt": "Old dark reddish brown varnished wood board, vertical grain, scratched, rubbed pale at edges and hand height, grimy, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "formica",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 77,
+  "prompt": "Old cream formica counter top seen from above, fine grey speckle, coffee rings, scratches, ink marks, worn matte patches, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "steel",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 78,
+  "prompt": "Old brushed stainless steel panel, fingerprints, fine scratches, dull water spots, slight grease, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "grime",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 90,
+  "prompt": "Badly water damaged interior wall paint in an old tenement, large brown tide marks and drips running down from the top, black mould in patches, greasy dirt, cracks, on off-white plaster, flat straight-on photograph, even light, no objects, no text"
+ },
+ {
+  "name": "emblem_peony",
+  "size": [
+   1024,
+   768
+  ],
+  "seed": 95,
+  "prompt": "Painted decoration of a 1970s Chinese thermos flask body: large pink and red peonies with green leaves and a small bird on a glossy pale yellow enamel background, repeating horizontal band, flat straight-on 2D artwork, no text, no object outline"
+ }
+]
