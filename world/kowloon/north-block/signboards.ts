@@ -31,14 +31,15 @@ const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 // shops or the owner's painted boards need the first floor.
 // Boards are only proposed here. placeSignboards puts them up one at a time, in order, once the balcony cages are known,
 // and leaves out any that would cross a board already up, its brackets, or a cage.
-type Proposal = { board: T.Object3D, arms: T.Object3D[] }
+type Proposal = { board: T.Object3D, arms: T.Object3D[], tall: boolean }
 const proposals: Proposal[] = []
 export const signSolids: T.Box3[] = []
 
 export function placeSignboards(into: T.Object3D) {
   const up: T.Box3[] = [], brackets: T.Box3[] = []
   const bounds = (o: T.Object3D) => { o.updateMatrixWorld(true); return new T.Box3().setFromObject(o) }
-  for (const { board, arms } of proposals) {
+  // Tall standing boards first: there are fewer places for them, and they carry the look of the street.
+  for (const { board, arms } of [...proposals].sort((a, b) => +b.tall - +a.tall)) {
     const box = bounds(board), reach = arms.map(bounds), wide = box.clone().expandByScalar(.08)
     if (up.some(b => b.intersectsBox(wide)) || brackets.some(b => b.intersectsBox(box)) || signSolids.some(b => b.intersectsBox(box))) continue
     if (reach.some(a => up.some(b => b.intersectsBox(a)))) continue
@@ -71,7 +72,7 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
       face.rotation.y = sides ? s * Math.PI / 2 : 0
       g.add(face)
     }
-    proposals.push({ board: g, arms: [] })
+    proposals.push({ board: g, arms: [], tall: sides })
   }
   // A thin arm back to the wall, so a board standing clear of the balconies does not float.
   const arm = (u: number, y: number, out: number) => {

@@ -50,11 +50,12 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   })
   const sacks = (x: number, z: number) => put(x, z, .55, .35, () => {
     for (let k = 0; k < 5; k++) {
-      const sx = x + (k % 3 - 1) * .33 + (r() - .5) * .08, y = floor + (k > 2 ? .5 : .2), color = ['#a89a7c', '#8f8672', '#b8ad94'][k % 3]
-      const g = new T.IcosahedronGeometry(.22, 1)
-      g.scale(.95, 1.05 + r() * .25, .8)
-      add(g, color, sx, y, z + (r() - .5) * .1, r() * 3)
-      tube('#6e6350', sx, y + .24, z, .035, .07, .08)
+      const sx = x + (k % 3 - 1) * .33 + (r() - .5) * .08, y = floor + (k > 2 ? .56 : .2)
+      // A slumped hessian sack: wide at the foot, drawn in to a tied neck.
+      const h = .26 + r() * .08, at = z + (r() - .5) * .1
+      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h / 2, at, .19, .25, h)
+      tube(['#75674b', '#665b45', '#837457'][k % 3], sx, y - .2 + h + .04, at, .06, .19, .08)
+      tube('#3a3226', sx, y - .2 + h + .1, at, .065, .045, .05)
     }
   })
   const mail = (x: number) => put(x, 1.56, .5, .08, () => {
@@ -109,7 +110,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
 
   // Canvas and tin awnings over the ground-floor fronts, each a little different in drop and length (U02-03, U04-03,
   // U29-02).
-  for (const [x, color, stripe] of [[-25, '#3f6a58', '#3f6a58'], [-17, '#b9b4a2', '#8a3a30'], [10.5, '#8d968f', '#8d968f'], [23, '#3f6a58', '#c9c4b0'], [30.5, '#b9b4a2', '#b9b4a2'], [-37, '#7a5a44', '#7a5a44']] as [number, string, string][]) {
+  for (const [x, color, stripe] of [[-25, '#3f6a58', '#3f6a58'], [-17, '#b9b4a2', '#8a3a30'], [6, '#8d968f', '#8d968f'], [23, '#3f6a58', '#c9c4b0'], [30.5, '#b9b4a2', '#b9b4a2'], [-37, '#7a5a44', '#7a5a44']] as [number, string, string][]) {
     if (!free(x) || (low && x > 20)) continue
     const wide = 1.9 + r() * .9, deep = .7 + r() * .3, y = 2.62 + r() * .1, n = Math.round(wide / .2), front = 1.64 - deep
     for (let k = 0; k < n; k++) {
