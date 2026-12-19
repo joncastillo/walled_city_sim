@@ -11,6 +11,7 @@ import { casement, groundWindow } from './windows'
 import { door, wallHoses, type Parts } from './fittings'
 import { wallPapers } from './signage'
 import { rubbishPile } from '../../../components/props/rubbish'
+import { shareMaterials } from './settle'
 
 // Closes the block and finishes the gaps between lots, so every place that can be walked to has a floor and walls.
 // The perimeter walls are not traced from the plan. They stand where the trace stops and butt against the towers in
@@ -206,6 +207,7 @@ export function yard() {
   dress({ a: [12, 13], b: [13.8, 13], poly: corner, seed: 702, floors: 4 })
 
   detail.add(...decals, ...piles)
+  shareMaterials(detail)
   batch(detail)
   if (soup.parts.length) root.add(new T.Mesh(mergeGeometries(soup.parts)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime })))
   root.add(detail, floor())

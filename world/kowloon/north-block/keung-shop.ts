@@ -4,12 +4,16 @@ import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { worker } from '../../../components/characters/worker'
 import { provisions } from '../kwong-ming/workshop/provisions'
+import { settle, shareMaterials } from './settle'
 import { keung, shops, type Shop } from './shops'
 
 // Uncle Keung's provisions shop, moved here from the older lane and set beside the hairdresser.
 export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   const stock = new T.Group()
   provisions(stock, wallFinish('tile', 94, '#a8b4ad', .48), wallFinish('cement', 14, '#aca597', .91))
+  // The stock never moves, and unmerged it took about 2,700 draw calls.
+  shareMaterials(stock)
+  settle(stock)
   // The model's +x must point into the lot.
   room.rotation.y = Math.atan2(-s.nz, s.nx)
   room.position.set(s.x - s.nx * keung.front + s.nz * keung.middle, 0, s.z - s.nz * keung.front - s.nx * keung.middle)
