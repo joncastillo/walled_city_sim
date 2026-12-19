@@ -125,7 +125,9 @@ The site opens the north block by default. Use `?area=lane` or any `?start=` lin
 
 ## Walking it
 
-Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Lots are solid until their units get doors. The code is in `north-block/walk.ts`.
+Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Mei can also walk every open gap between the lots. Lots are solid until their units get doors.
+
+`collision.ts` reads the walkable ground from the meshes: anything drawn between 0.22 m and 1.45 m blocks, so new props need no collision code. Shop rooms keep their own rules. `yard.ts` closes the edges of the block, dresses the lot backs and floors the gaps. The edge walls are invented to hide untraced ground and butt against the towers in `neighbours.ts`. The code is in `north-block/walk.ts`.
 
 ## Scale check
 
