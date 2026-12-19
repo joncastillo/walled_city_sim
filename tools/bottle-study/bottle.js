@@ -5,14 +5,6 @@ const up=v(0,1,0)
 const smooth=T.MathUtils.smoothstep
 const position=bone=>bone.getWorldPosition(v())
 
-function pointBone(bone,child,to){
-  const from=position(bone)
-  const actual=position(child).sub(from).normalize()
-  const wanted=to.clone().sub(from).normalize()
-  const world=new T.Quaternion().setFromUnitVectors(actual,wanted).multiply(bone.getWorldQuaternion(new T.Quaternion()))
-  bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(world))
-}
-
 // Approach from the character's side of the bottle. The wrist stays a palm's
 // length behind the fingers, with the elbow below and behind the wrist.
 function grasp(person,base,height,weight){
@@ -21,18 +13,28 @@ function grasp(person,base,height,weight){
   const shoulder=position(arm), center=base.clone().addScaledVector(up,height)
   const facing=center.clone().sub(shoulder).setY(0).normalize()
   const palm=b.gripR.position.length()
-  const wanted=center.clone().addScaledVector(facing,-(.034+palm))
-  const target=position(wrist).lerp(wanted,weight)
-  const axis=target.clone().sub(shoulder).normalize()
+  // Tip the palm towards the shelf on a high reach so the wrist follows the forearm.
+  const incline=T.MathUtils.clamp((center.y-shoulder.y+.06)*1.5,-.12,.6)
+  const fingers=facing.clone().addScaledVector(up,incline).normalize()
+  const wanted=center.clone().addScaledVector(facing,-.034).addScaledVector(fingers,-palm)
+  const axis=wanted.clone().sub(shoulder).normalize()
   const a=elbow.position.length(), c=wrist.position.length()
-  const distance=T.MathUtils.clamp(shoulder.distanceTo(target),Math.abs(a-c)+.001,a+c-.001)
+  const distance=T.MathUtils.clamp(shoulder.distanceTo(wanted),Math.abs(a-c)+.001,a+c-.001)
   const along=(distance*distance+a*a-c*c)/(2*distance)
-  const pole=v(0,-1,0).addScaledVector(facing,-.6).projectOnPlane(axis).normalize()
-  const bend=shoulder.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
-  pointBone(arm,elbow,bend)
-  pointBone(elbow,wrist,target)
-  const tip=position(wrist).add(facing)
-  pointBone(wrist,b.gripR,tip)
+  const right=v(1,0,0).applyQuaternion(b.torso.getWorldQuaternion(new T.Quaternion()))
+  const pole=v(0,-1,0).addScaledVector(right,.65).projectOnPlane(axis).normalize()
+  const upper=axis.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+  const lower=axis.clone().multiplyScalar(distance).sub(upper).normalize()
+  upper.normalize()
+  // The rig bends the elbow about local X. Use one hinge for both bones.
+  const hinge=upper.clone().cross(lower).normalize()
+  const y=upper.clone().negate()
+  const shoulderWorld=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(hinge,y,hinge.clone().cross(y)))
+  const local=arm.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(shoulderWorld)
+  arm.quaternion.slerp(local,weight)
+  elbow.quaternion.slerp(new T.Quaternion().setFromAxisAngle(v(1,0,0),upper.angleTo(lower)),weight)
+  const palmDirection=fingers.applyQuaternion(elbow.getWorldQuaternion(new T.Quaternion()).invert())
+  wrist.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(b.gripR.position.clone().normalize(),palmDirection),weight)
 }
 
 export function bottlePass(keeper,mei,bottle,onShelf,hold){
@@ -57,6 +59,7 @@ export function bottlePass(keeper,mei,bottle,onShelf,hold){
     const pickup=smooth(frame,87,107)*(1-smooth(frame,243,258))
     // Release sideways past the bottle, before his work pose takes over.
     const retreat=base.clone().addScaledVector(out,-.14*(1-smooth(frame,108,141)+smooth(frame,244,257)))
+    retreat.y-=.32*(1-smooth(frame,97,139))
     grasp(keeper,retreat,.15,pickup)
     keeper.close('R',smooth(frame,136,144)*(1-smooth(frame,242,248))*.76)
     const wait=mei.model.localToWorld(v(.16,.58,-.08))

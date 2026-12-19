@@ -100,6 +100,8 @@ function stage(canvas, frames) {
       setWorld(bones['ankle'+side],basis(footX,footX.clone().cross(toe).normalize(),toe.negate()))
     }
     if(document.querySelector("#contacts").checked)settle(frame,points)
+    bones.handR.quaternion.identity()
+    mei.bones.handR.quaternion.identity()
     pass(frame)
     const line=spokenAt(frame/30)
     keeperFace(line?.by==='keeper' ? line : null,frame/30)
@@ -109,6 +111,7 @@ function stage(canvas, frames) {
   draw.joints=()=>({
     ...Object.fromEntries(["hips","ankleL","ankleR","elbowR","handR","elbowL","handL","gripR"].map(key=>[key,bones[key].getWorldPosition(v()).toArray()])),
     bottle:bottle.position.toArray(),
+    reachRotations:["armR","elbowR","handR"].map(key=>bones[key].quaternion.toArray()),
     mei:Object.fromEntries(["elbowR","handR","elbowL","handL","gripR"].map(key=>[key,mei.bones[key].getWorldPosition(v()).toArray()])),
   })
   return draw

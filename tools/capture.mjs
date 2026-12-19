@@ -103,7 +103,15 @@ try {
     await page.waitForFunction(() => typeof window.studyFrame === 'function', null, { polling: 100, timeout: 120000 })
     // The upright bottle used to pass through the keeper's forearm before pickup.
     await page.evaluate(() => {
-      for (let frame = 0; frame < 360; frame++) for (const pose of window.studyFrame(frame)) {
+      const previous = []
+      for (let frame = 0; frame < 360; frame++) for (const [take, pose] of window.studyFrame(frame).entries()) {
+        // Compare consecutive local rotations. A flipped elbow can still clear the bottle.
+        if (frame >= 87 && frame <= 160) pose.reachRotations.forEach((q, joint) => {
+          const dot = q.reduce((sum, value, axis) => sum + value * previous[take][joint][axis], 0)
+          const degrees = 2 * Math.acos(Math.min(1, Math.abs(dot))) * 180 / Math.PI
+          if (!(degrees <= 30)) throw Error('Shelf reach snaps on take ' + take + ' at frame ' + frame)
+        })
+        previous[take] = pose.reachRotations
         for (const actor of [pose, pose.mei]) for (const side of ['L', 'R']) {
           const a = actor['elbow' + side], b = actor['hand' + side]
           for (let step = 0; step <= 24; step++) {
