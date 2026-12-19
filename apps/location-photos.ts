@@ -4,12 +4,12 @@ import './location-photos.css'
 
 const areas: Record<string, string[]> = {
   'Tung Tau Tsuen Road': ['study-5', 'city4'],
-  'Alley B': ['study-0', 'study-10'],
-  'Cross lane': ['study-10'],
-  'Back lanes': ['study-0'],
-  'Kwong Ming Street': ['study-10', 'study-0'],
-  'North passage': ['study-0'],
-  'South passage': ['study-0'],
+  'Alley B': ['moma96', 'study-0', 'study-10'],
+  'Cross lane': ['study-4', 'study-10'],
+  'Back lanes': ['study-4', 'study-0'],
+  'Kwong Ming Street': ['moma96', 'study-10', 'study-0'],
+  'North passage': ['study-4', 'study-0'],
+  'South passage': ['study-4', 'study-0'],
   'Barber shop': ['study-9'],
   'Dentist': ['moma98', 'city4'],
   'Noodle workshop': ['study-8', 'study-7'],
