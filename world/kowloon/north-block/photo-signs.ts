@@ -1,4 +1,3 @@
-import { signBoxes } from './signboards'
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
@@ -82,7 +81,7 @@ const spaceOf = (b: Board, { w, h, x, y, z }: ReturnType<typeof matched>) => {
 const place = (b: Board) => slots.get(b)!
 
 // The space the boards take, so nothing else is built through them.
-export const taken = boards.map(b => {
+const taken = boards.map(b => {
   const { w, h, x, y, z } = place(b), sx = b.flat ? w : .12, sz = b.flat ? .12 : w
   return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2, z + sz / 2)).expandByScalar(.06)
 })
@@ -150,21 +149,6 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     const reach = (wallAt(x, y) ?? wall) - z
     for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
     part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
-  }
-
-  // Far down the street the boards crowd into a lit mass too small to read: copies of the near ones, shrunk and packed.
-  const small = boards.filter(b => !b.flat).map(b => face(b, (b.box[2] - b.box[0]) / 100, (b.box[3] - b.box[1]) / 100))
-  let n = 977
-  const copies: T.Box3[] = []
-  const pick = () => (n = (n * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < 70; i++) {
-    const j = Math.floor(pick() * small.length), b = boards.filter(b => !b.flat)[j]
-    const aspect = (b.box[2] - b.box[0]) / (b.box[3] - b.box[1]), h = aspect < 1 ? 1.2 + pick() * 1.2 : .45 + pick() * .35
-    const at = new T.Vector3(-18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2)
-    const box = new T.Box3().setFromCenterAndSize(at, new T.Vector3(.1, h, h * aspect))
-    if (throughBoard(box) || copies.some(c => c.intersectsBox(box)) || signBoxes.some(c => c.intersectsBox(box))) continue
-    copies.push(box.expandByVector(new T.Vector3(.3, .05, .05)))
-    part(new T.PlaneGeometry(h * aspect, h), small[j], at.x, at.y, at.z, Math.PI / 2)
   }
 
   // Tall street lamps, placed where their heads show in the photograph.

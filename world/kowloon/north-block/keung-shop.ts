@@ -53,7 +53,7 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
 // the left, one over the cycle shop on the right.
 // A small mark sprayed beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
 // both measured in play to sit on flat wall; in shop order.
-const spots: [number, number][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [-1.2, -.18], [1.62, -.005]]
+const spots: [number, number][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [-.55, -.16], [1.62, -.005]]
 
 export function billboards() {
   const g = new T.Group()

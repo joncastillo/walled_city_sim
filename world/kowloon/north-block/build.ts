@@ -10,14 +10,14 @@ import { lots } from './lots'
 import { infill } from './infill'
 import { settle, shareMaterials } from './settle'
 import { clearSpace, curveStretches, takeSpace } from './pipe-space'
-import { placeSignboards, signSolids, signboards } from './signboards'
-import { photoSigns, taken, throughBoard } from './photo-signs'
+import { boardSpaces, streetBoards } from './signboards'
+import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { abreast, cycleRoom, shopGate, shops } from './shops'
+import { abreast, cycleRoom, groundHeight, shopGate, shops } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -212,9 +212,9 @@ export function northBlock() {
       g.translate(0, to, 0)
       return g
     }
-    const geo = mine.length ? solid(poly, 3.0, height) : solid(poly, 0, height)
+    const GH = groundHeight(id), geo = mine.length ? solid(poly, GH, height) : solid(poly, 0, height)
     const finish = poly.some(p => p[1] < 3) ? painted[li * 5 % painted.length] : finishes[li % finishes.length]
-    if (mine.length) root.add(new T.Mesh(solid(ground, 0, 3.0), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish]))
+    if (mine.length) root.add(new T.Mesh(solid(ground, 0, GH), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish]))
     const mass = new T.Mesh(geo, [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish])
     root.add(mass)
     poly.forEach((a, i) => {
@@ -235,7 +235,6 @@ export function northBlock() {
       // A face with a shop in it keeps its ground floor for the shop.
       const shopHere = mine.some(s => s.edge === i)
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
-      if (street && Math.max(a[1], b[1]) < 3) signboards(detail, { at, yaw, L, seed: li * 31 + i, from: 3.3, top: height })
       // Ground floor: gated openings on the road, doors and shutters on the alley. Shop faces are left to the shop.
       if (shopHere) { /* the shop builds its own front */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
@@ -284,6 +283,7 @@ export function northBlock() {
         for (let u = -L / 2 + 1.2; u < L / 2 - .5; u += 2.4) {
           if (r() < .12) continue
           const y = f * storey + 1.25
+          if (shopHere && y < GH + .4) continue // the shop's own room and front fill this height
           const [x, z] = at(u, .035)
           const open = r() < .18
           casement(soup, { at, yaw, u, y, seed: li * 1009 + i * 53 + f * 7 + Math.round(u * 10), dark: open ? '#0d0f10' : dark, bars })
@@ -305,8 +305,7 @@ export function northBlock() {
             // The whole cage gives way to a documented board; the other boards give way to the cage (signboards.ts).
             const bulk = new T.Box3().setFromPoints([-1, 1].flatMap(s => [.04, D + .26].map(o => { const [x, z] = at(u + s * (W / 2 + .1), o); return new T.Vector3(x, y0, z) })))
             bulk.max.y = y0 + H + .15
-            if (throughBoard(bulk)) continue
-            signSolids.push(bulk)
+            if (throughBoard(bulk) || boardSpaces.some(b => b.intersectsBox(bulk))) continue
             const [bx0, bz0] = at(u, .04 + D / 2)
             soup.box('#8d887b', bx0, y0 + .04, bz0, W + .1, .08, D + .08, yaw)
             soup.box('#6d695f', bx0, y0 + H + .04, bz0, W + .12, .08, D + .1, yaw)
@@ -741,7 +740,7 @@ export function northBlock() {
     lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
-    front.add(shopGate(s))
+    if (s.kind !== 'dentist') front.add(shopGate(s)) // The clinic has its own closed front.
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
@@ -815,8 +814,6 @@ export function northBlock() {
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals, ...piles, ...tubes)
-  signSolids.push(...taken) // Generated boards give way to the photographed ones.
-  placeSignboards(detail)
   shareMaterials(detail)
   batch(detail)
   for (const d of decals) if (d.userData.paper) claim(new T.Box3().setFromObject(d))
@@ -830,6 +827,7 @@ export function northBlock() {
     }
   // The matched road front hangs on the walls just built.
   const signs = photoSigns(facadeDepth(root))
+  root.add(streetBoards(facadeDepth(root, -50, 45)))
   shareMaterials(signs)
   batch(signs)
   root.add(signs)

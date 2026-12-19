@@ -18,11 +18,11 @@ export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist'
 export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
   { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
   { lot: 1, kind: 'barber', at: .5, face: [1.15, 3.45] },
-  { lot: 9, kind: 'store', at: .27, face: [.8, 24.55] },
-  { lot: 9, kind: 'dentist', at: .76, face: [.8, 24.55] },
+  { lot: 13, kind: 'store', at: .5, face: [1.3, 33.9] },
+  { lot: 9, kind: 'dentist', at: .5, face: [.8, 24.55] }, // the whole face: a tall clinic (P17)
   { lot: 1, kind: 'provisions', at: .5, face: [1.65, 8.25] },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6], provisions: [2.8, 5.9] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [2.8, 5.9] } as const
 
 // Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts).
 export const keung = { front: 1.07, middle: 1.22 }
@@ -82,10 +82,16 @@ export function recess(s: Shop) {
 const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]>> = {
   // Counter and chair, then the sacks, crates and cartons along both side walls.
   store: [[-1.1, .5, 1.74, 2.9], [1.2, 1.7, 1.2, 3.4], [-1.7, -1.1, 1.2, 3.4], [-1.7, -.8, 1.2, 1.55], [1.4, 1.7, .58, .86]],
-  dentist: [[.52, 1.48, .36, .88], [-.62, .32, 1.6, 2.5], [1.04, 1.5, 2.45, 3.45], [-1.15, -.65, .97, 1.33]],
+  // Along runs the opposite way to the model's x: case, chair and stool, unit and tank, cabinet of casts, wall cabinet,
+  // spittoon, partition counter.
+  // The first two are the street front either side of the door.
+  dentist: [[-3.1, .35, -.14, .16], [1.25, 3.1, -.14, .16], [-1.2, .25, 1.4, 1.8], [1.6, 3.05, .2, .8], [-1.4, -.45, 1.7, 2.75], [-.2, .1, 2.45, 2.75], [-2.75, -1.75, 1.55, 2.6], [2.55, 3.1, 2.35, 3.85], [-3.1, -2.55, 2.55, 4.15], [-2.05, .9, 3.85, 4.8]],
 }
 
 // Is (x, z) inside a shop room, with a clearance of r?
+// How high a shop's opening runs before the floors above start.
+export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 5.2 : 3.0
+
 export function insideShop(x: number, z: number, r: number) {
   return shops.some(s => {
     const dx = x - s.x, dz = z - s.z

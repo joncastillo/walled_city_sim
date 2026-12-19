@@ -29,95 +29,68 @@ const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 
 // One road face. at(u, out) puts a point u along the face and out from it. `from` is the lowest sign height, raised where
 // shops or the owner's painted boards need the first floor.
-// Boards are only proposed here. placeSignboards puts them up one at a time, in order, once the balcony cages are known,
-// and leaves out any that would cross a board already up, its brackets, or a cage.
-type Proposal = { board: T.Object3D, arms: T.Object3D[], tall: boolean }
-const proposals: Proposal[] = []
-export const signSolids: T.Box3[] = []
-export const signBoxes: T.Box3[] = [] // where the boards ended up, for the far copies (photo-signs.ts)
+// The boards beyond the stretch matched to the photograph (photo-signs.ts), placed one by one. Each column of the street
+// has its boards written out below: position along the road (x), height, width, height of the board and its wording.
+// Flat boards are centred on a column; standing boards sit midway to the next one, so none can cross another.
+type Row = [x: number, y: number, w: number, h: number, text: number]
+const flats: Row[] = [
+  [4.6, 3.75, 1.9, .55, 0], [4.6, 6.4, 1.6, .48, 7],
+  [8.2, 4.35, 1.7, .5, 4],
+  [11.8, 3.7, 2.0, .58, 8], [11.8, 7.3, 1.7, .5, 11],
+  [15.4, 5.1, 1.8, .52, 1],
+  [19, 3.85, 1.6, .5, 13], [19, 6.6, 1.9, .55, 3],
+  [22.6, 4.5, 2.0, .56, 6],
+  [26.2, 3.7, 1.7, .5, 2], [26.2, 7.0, 1.5, .46, 12],
+  [29.8, 5.3, 1.9, .54, 10],
+  [34, 3.9, 1.8, .52, 5], [38, 4.8, 1.7, .5, 9],
+  [-24.4, 3.8, 1.8, .54, 4], [-24.4, 6.5, 1.6, .48, 0],
+  [-28, 4.7, 1.9, .55, 8],
+  [-31.6, 3.7, 1.6, .5, 1], [-31.6, 7.1, 1.8, .52, 6],
+  [-35.2, 5.0, 1.7, .5, 13],
+  [-38.8, 3.9, 1.9, .55, 3], [-42.4, 4.6, 1.6, .48, 11],
+]
+const talls: Row[] = [
+  [6.4, 5.4, .62, 2.6, 9], [10, 6.6, .55, 2.2, 1], [13.6, 5.0, .65, 2.8, 4], [17.2, 7.0, .55, 2.3, 8], [20.8, 5.3, .6, 2.5, 13],
+  [24.4, 6.4, .55, 2.2, 0], [28, 4.9, .62, 2.6, 3], [31.9, 6.7, .55, 2.3, 6], [36, 5.6, .6, 2.4, 11],
+  [-22.6, 5.6, .6, 2.5, 2], [-26.2, 6.8, .55, 2.2, 10], [-29.8, 5.1, .65, 2.8, 5], [-33.4, 6.5, .55, 2.3, 12], [-37, 5.4, .6, 2.5, 7], [-40.6, 6.2, .55, 2.2, 4],
+]
 
-export function placeSignboards(into: T.Object3D) {
-  signBoxes.length = 0
-  const up = signBoxes, brackets: T.Box3[] = []
-  const bounds = (o: T.Object3D) => { o.updateMatrixWorld(true); return new T.Box3().setFromObject(o) }
-  // Tall standing boards first: there are fewer places for them, and they carry the look of the street.
-  for (const { board, arms } of [...proposals].sort((a, b) => +b.tall - +a.tall)) {
-    const box = bounds(board), reach = arms.map(bounds), wide = box.clone().expandByScalar(.08)
-    if (up.some(b => b.intersectsBox(wide)) || brackets.some(b => b.intersectsBox(box)) || signSolids.some(b => b.intersectsBox(box))) continue
-    if (reach.some(a => up.some(b => b.intersectsBox(a)))) continue
-    up.push(box)
-    brackets.push(...reach)
-    into.add(board, ...arms)
-  }
-  proposals.length = 0
-  signSolids.length = 0
-}
+// The space they take, so that no cage is built through one.
+export const boardSpaces = [
+  ...flats.map(([x, y, w, h]) => new T.Box3(new T.Vector3(x - w / 2 - .1, y - h / 2 - .1, -.6), new T.Vector3(x + w / 2 + .1, y + h / 2 + .1, 1.9))),
+  ...talls.map(([x, y, , h]) => new T.Box3(new T.Vector3(x - .25, y - h / 2 - .1, -.6), new T.Vector3(x + .25, y + h / 2 + .1, 1.9))),
+]
 
-export function signboards(into: T.Object3D, face: { at: (u: number, out: number) => [number, number], yaw: number, L: number, seed: number, from: number, top: number }) {
-  flat ??= Array.from({ length: low ? 6 : 14 }, (_, i) => sheet(i, false))
-  tall ??= Array.from({ length: low ? 6 : 14 }, (_, i) => sheet(i + 5, true))
-  const r = random(5200 + face.seed * 7), { L, at, yaw, from, top } = face
-  if (L < 2.5) return
-  const pick = (list: T.MeshLambertMaterial[]) => list[Math.floor(r() * list.length)]
-  const put = (w: number, h: number, d: number, m: T.Material, u: number, y: number, out: number, turn: number, sides: boolean) => {
-    // The stretch matched to the photograph keeps only its documented boards (photo-signs.ts).
-    const [wx, wz] = at(u, out)
-    if (wx > -22 && wx < 1 && wz < 2.6) return
-    // One material per mesh, or the detail batch cannot merge them: a dark box with lettered planes just proud of it.
-    const g = new T.Group(), [x, z] = at(u, out)
-    g.position.set(x, y, z)
-    g.rotation.y = yaw + turn
-    g.add(new T.Mesh(new T.BoxGeometry(w, h, d), rim))
-    for (const s of sides ? [-1, 1] : [1]) {
-      const face = new T.Mesh(new T.PlaneGeometry(sides ? d : w, h), m)
-      face.position.set(sides ? s * (w / 2 + .004) : 0, 0, sides ? 0 : d / 2 + .004)
-      face.rotation.y = sides ? s * Math.PI / 2 : 0
-      g.add(face)
-    }
-    proposals.push({ board: g, arms: [], tall: sides })
+// wallAt gives the built front behind a point (facade-depth.ts), or null where there is nothing to fix a board to.
+export function streetBoards(wallAt: (x: number, y: number) => number | null) {
+  const g = new T.Group()
+  const part = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, yaw = 0) => {
+    const mesh = new T.Mesh(geo, m)
+    mesh.position.set(x, y, z)
+    mesh.rotation.y = yaw
+    g.add(mesh)
   }
-  // A thin arm back to the wall, so a board standing clear of the balconies does not float.
-  const arm = (u: number, y: number, out: number) => {
-    const [wx, wz] = at(u, out)
-    if (wx > -22 && wx < 1 && wz < 2.6) return
-    const m = new T.Mesh(new T.BoxGeometry(.05, .05, out), rim), [x, z] = at(u, out / 2)
-    m.position.set(x, y, z)
-    m.rotation.y = yaw
-    proposals[proposals.length - 1]?.arms.push(m)
-    // The strut that makes it a triangle, down to the wall (U11-02, U26-03).
-    const stay = new T.Mesh(new T.BoxGeometry(.035, .035, Math.hypot(out * .8, .6)), rim), [sx, sz] = at(u, out * .4)
-    stay.position.set(sx, y - .3, sz)
-    stay.rotation.set(-Math.atan2(.6, out * .8), yaw, 0, 'YXZ')
-    proposals[proposals.length - 1]?.arms.push(stay)
+  const art = new Map<string, T.MeshLambertMaterial>()
+  const face = (text: number, tall: boolean) => {
+    const key = text + (tall ? 't' : 'f')
+    if (!art.has(key)) art.set(key, sheet(text, tall))
+    return art.get(key)!
   }
-  // Flat boards up to about the sixth floor, packed edge to edge low down and thinning out above. The lowest row sits on
-  // the wall; the rest stand out past the balconies.
-  const rows = low ? 4 : 7
-  for (let row = 0; row < rows; row++) {
-    const y0 = from + row * 1.75
-    if (y0 > top - 1.5) break
-    for (let u = -L / 2 + .15 + r() * .6; u < L / 2 - 1.1;) {
-      const w = Math.min(1.4 + r() * 1.9, L / 2 - u - .1), h = w * (.25 + r() * .07)
-      if (w > 1 && r() < [.95, .8, .65, .55, .45, .3, .18][row]) {
-        const y = y0 + r() * .7, out = row ? .72 + r() * .45 : .22 + r() * .14
-        put(w, h, .08, pick(flat), u + w / 2, y, out, 0, false)
-        if (row) for (const s of [-1, 1]) arm(u + w / 2 + s * w * .38, y + h * .3, out)
-      }
-      u += w + .05 + r() * .45
-    }
+  for (const [x, y, w, h, text] of flats) {
+    const wall = wallAt(x, y)
+    if (wall === null) continue
+    // In front of the frontmost wall behind either end, so a stepped front cannot swallow half a board.
+    const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .16
+    part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
+    part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
   }
-  // Tall boards standing out from the wall, lettered on both sides, some running up several floors.
-  for (let u = -L / 2 + .6 + r(); u < L / 2 - .4; u += (low ? 2.6 : 1.35) + r() * 1.1) {
-    const h = 2 + r() * r() * 4, y = Math.min(from + .2 + h / 2 + r() * 5.5, top - h / 2)
-    if (y - h / 2 < from) continue
-    const out = .45 + h * .13 + r() * .35
-    put(.1, h, h * .25, pick(tall), u, y, out, 0, true)
-    for (const s of [-1, 1]) arm(u, y + s * h * .4, out - h * .125)
+  for (const [x, y, d, h, text] of talls) {
+    const wall = wallAt(x, y)
+    if (wall === null) continue
+    const z = wall - .3 - d / 2
+    part(new T.BoxGeometry(.08, h, d), rim, x, y, z)
+    for (const s of [-1, 1]) part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
+    for (const edge of [h / 2 - .08, -h / 2 + .08]) part(new T.BoxGeometry(.035, .035, .34), rim, x, y + edge, wall - .15)
   }
-  // Now and then one along the roof edge.
-  if (L > 5 && r() < .3) {
-    const w = Math.min(L - 1, 4 + r() * 2.5)
-    put(w, w * .24, .1, pick(flat), (r() - .5) * (L - w), top + w * .12 + .4, .1, 0, false)
-    for (const s of [-1, 1]) { const [x, z] = at(s * w * .4, .02), post = new T.Mesh(new T.BoxGeometry(.07, .8, .07), rim); post.position.set(x, top + .2, z); into.add(post) }
-  }
+  return g
 }

@@ -136,36 +136,39 @@ export function farSide(scene: T.Scene) {
   const front = -38
   const trim: T.BufferGeometry[] = []
   const facade: T.BufferGeometry[][] = [[], [], []], ends: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
-  // Long slabs with open ground between them; a stair and lift core breaks each roofline.
-  let x = -96, i = 0
-  while (x < 96) {
-    const w = 30 + r() * 10, floors = 14 + Math.floor(r() * 3), top = 3 + floors * 2.75, z = front - (i % 2 ? 7 : 0)
-    facade[i % 3].push(slab(x, x + w, 3, top, z - 11, z, 12.8, 11))
-    // The dark stair and refuse bay that cuts each long face.
-    const bay = x + w * (.25 + r() * .5)
-    ends.push(slab(bay, bay + 2.4, 3, top, z, z + .1, 6.4, 6))
-    for (let y = 3; y < top; y += 2.75) trim.push(slab(bay, bay + 2.4, y, y + .5, z + .1, z + .18, 6.4, 6))
+  // Mei Tung Estate as in the 1989 aerial: one long, continuous slab of about nine storeys with a flat roof, in three
+  // lengths that step a little, cream washed. Nothing stands west of it: that end is Carpenter Road.
+  let i = 0
+  for (const [x0, x1, floors, back0] of [[-40, 4, 9, 0], [4, 52, 9, 2.2], [52, 100, 8, 0]] as const) {
+    const top = 3 + floors * 2.75, z = front - back0
+    facade[i % 3].push(slab(x0, x1, 3, top, z - 11, z, 12.8, 11))
     // The ground floor stands well back behind its columns, under a projecting slab (U23-03).
-    ends.push(slab(x, x + w, 0, 3, z - 11, z - 2.8, 6.4, 6))
-    trim.push(slab(x - .3, x + w + .3, 2.85, 3.15, z - 1, z + 1.3, 6.4, 6))
-    for (let px = x + 2.7; px < x + w - 1; px += 5.4) trim.push(slab(px, px + 3.2, .2, 2.3, z - 2.8, z - 2.74, 6.4, 6))
-    for (let px = x + 1; px < x + w; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
-    ends.push(slab(x + w * .42, x + w * .42 + 4.5, 0, top + 3, z - 12, z - 9, 6.4, 6))
-    x += w + 6 + r() * 4
+    ends.push(slab(x0, x1, 0, 3, z - 11, z - 2.8, 6.4, 6))
+    trim.push(slab(x0 - .3, x1 + .3, 2.85, 3.15, z - 1, z + 1.3, 6.4, 6))
+    for (let px = x0 + 1; px < x1; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
+    for (let px = x0 + 2.7; px < x1 - 4; px += 5.4) trim.push(slab(px, px + 3.2, .2, 2.3, z - 2.8, z - 2.74, 6.4, 6))
+    // Pale stair shafts at intervals, a roof parapet and the lift and tank houses on top.
+    for (let bx = x0 + 9; bx < x1 - 4; bx += 19) {
+      trim.push(slab(bx, bx + 2.2, 3, top + .6, z, z + .25, 6.4, 6))
+      for (let y = 4.4; y < top - 1; y += 2.75) ends.push(slab(bx + .6, bx + 1.6, y, y + .9, z + .25, z + .28, 6.4, 6))
+      trim.push(slab(bx - 1, bx + 3.2, top, top + 2.2, z - 7, z - 3, 6.4, 6))
+    }
+    trim.push(slab(x0, x1, top, top + .7, z - .25, z, 6.4, 6))
     i++
   }
-  for (let bx = -100; bx < 100; bx += 26 + r() * 12) back.push(slab(bx, bx + 14 + r() * 8, 0, 36 + r() * 14, -84, -72, 6.4, 5.5))
+  // Tung Tau Estate's taller towers behind, toward the east end.
+  for (let bx = 24; bx < 110; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 40 + r() * 8, -92, -80, 6.4, 5.5))
 
-  const colours = ['#c6c5b8', '#bcc0b6', '#c8c2b0']
+  const colours = ['#d3c4a2', '#d8cbab', '#cdbd9a']
   const mats = colours.map((w, k) => {
     // A little of its own light, so the shaded face still reads pale as in the photographs.
     const map = estateTile(300 + k, w)
-    return new T.MeshLambertMaterial({ map, emissive: '#fff0d8', emissiveMap: map, emissiveIntensity: .12 })
+    return new T.MeshLambertMaterial({ map, emissive: '#ffe6c0', emissiveMap: map, emissiveIntensity: .14 })
   })
   facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), mats[k])) })
   root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#55554d' })))
-  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#9c9b90' })))
-  root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#a9a89c') })))
+  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#b3a88e' })))
+  root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#c9b49c') })))
 
   // Road surface past the existing plane (it stops at z -16.4), a far pavement, a railing and a row of street trees.
   const ground = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))

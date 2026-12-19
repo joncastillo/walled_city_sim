@@ -48,9 +48,9 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
   if (kind === 'store') shopkeeper(room)
   if (!low) {
     // One light inside: a daylight tube in the clinic, a warm bulb under the enamel shade over the sundry counter.
-    const lamp = kind === 'store' ? new T.PointLight('#ffc47a', 1.6, 4.5, 1.6) : new T.PointLight('#eef4ff', 2.6, 6, 1.5)
+    const lamp = kind === 'store' ? new T.PointLight('#ffc47a', 1.6, 4.5, 1.6) : new T.PointLight('#eef4ff', 6, 10, 1.5)
     if (kind === 'store') lamp.position.set(-.55, 2.12, 1.95)
-    else lamp.position.set(0, 2.45, 1.8)
+    else lamp.position.set(.2, 4.6, 2.1) // the tube high in the tall clinic
     room.add(lamp)
   }
 }
