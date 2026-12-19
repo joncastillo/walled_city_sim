@@ -7,6 +7,45 @@ session. Read only the guides you need.
 > Follow ai_automation/WORKFLOW.md to create a forest clearing. Make the
 > path from the bridge to the campfire easy to follow at dusk.
 
+## Autonomous realism mode
+
+Use this mode when asked to improve realism autonomously. Keep the project
+scope, evidence rules, budget and release checks. Use the task list as an
+inventory. Choose the next improvement from what you see in the scene.
+This mode replaces the fixed task order, revision counts and independent
+approval step below. Fixed benchmarks and explicitly requested blind
+reviews keep their original rules.
+
+1. **Look.** Open the strongest relevant references and the current render.
+   Follow the normal route first. Choose a repeatable view and a nearby
+   control view. Keep a baseline and the best working version.
+2. **Diagnose.** Name the biggest visible difference from the reference,
+   where it appears and what would count as a fix. Prioritise broken
+   routes and unsupported layout before decoration. Choose the method
+   yourself. A material change cannot fix a missing recess.
+3. **Change and render.** Make one testable change. Inspect the result
+   beside the best version and the reference at matched scale and lighting.
+   Check it in motion and from the control view. For a lighting edit,
+   hold the camera and materials fixed.
+4. **Decide.** Record what improved, what still looks artificial and any
+   regression. Keep only a visible gain that survives normal use and the
+   applicable checks. Otherwise undo only your own unsuccessful edit.
+5. **Repeat.** Reassess the whole view after each gain. Pick the largest
+   remaining gap, including newly visible problems within scope. Commit,
+   update progress and push at meaningful checkpoints. Continue without
+   asking the user to choose the next task.
+
+Stop a line of work after two consecutive attempts without a visible gain
+or when you have no new explanation to test. Switch to another ready gap.
+Carry that history across restarts. Revisit a stalled issue only with new
+evidence. Stop the run at a pause, time or spending limit, or when no
+supported improvement remains. Save the best commit and next action.
+
+Label results **self-reviewed**. Optional human feedback can guide another
+pass. Never wait for votes or claim independent approval. If you cannot
+inspect the render, keep it provisional and work on another task. Deploy
+only where authorised and after the project's release checks pass.
+
 ## Set up the project
 
 For a new project, copy this folder once. No other repository is required.
@@ -23,7 +62,8 @@ instructions in `subtasks/kowloon.md`. Other projects can omit that file.
    awaiting review. Finish existing scenes before expanding unless the
    brief sets a different priority. Assess each item before editing.
    Finish one at a time and continue through that list within the run
-   limits. Skip claimed, paused or blocked work. Do not start another pass.
+   limits. Skip claimed, paused or blocked work. In autonomous realism
+   mode, reassess priorities after each improvement.
 4. If the list is exhausted, report results and blockers. Ask for a brief
    only if no project instructions or handoff establish a target.
 
@@ -93,7 +133,7 @@ visible from the bridge at dusk." If everything passes, skip generation.
 ## Choose a starting point
 
 Use only checks that apply to the medium and style.
-Work through the requested scope once. A room includes its objects and lighting.
+A room includes its objects and lighting.
 
 | Request | Start here |
 | --- | --- |
@@ -130,7 +170,7 @@ geometry stays **partially complete** in a realism pass.
 2. Capture as many views as needed to see the change and its neighbours.
    Reuse matching frames. If an asset is hidden, take a better angle.
    If inspection is unavailable, mark it unverified and continue elsewhere.
-3. Give an independent reviewer shuffled A/B evidence through the
+3. For formal review, give an independent reviewer shuffled A/B evidence through the
    [human review page](#human-review-page) for final acceptance.
    Keep the result provisional until the required checks and review pass.
    Serve the packet with
@@ -141,7 +181,7 @@ geometry stays **partially complete** in a realism pass.
 
 ### Human review page
 
-Provide a local browser page for each visual comparison. Reuse one viewer
+Provide a local browser page when handing a comparison to a human. Reuse one viewer
 across tasks. Give the human reviewer a link or file path and a short
 instruction. They should never have to edit a data file.
 
@@ -171,6 +211,9 @@ lighting. Use normal play. A fixed-step capture cannot measure live speed.
   Record missing measurements. Label phone emulation separately.
 
 ## When to stop
+
+For [autonomous realism](#autonomous-realism-mode), use its stopping rules
+above. For a standard run, use the following limits.
 
 - Start with the existing result. If it passes, keep it. Otherwise change
   one cause and compare the same view or line. Keep the best verified take.
