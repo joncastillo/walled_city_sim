@@ -32,7 +32,7 @@ export function alongB(x: number, z: number) {
 
 // One wall stair up to a first-storey gallery, as in study-4 and blue5. It hugs the left wall of alley B.
 // Up one flight, along a roofed passageway at first-storey level, and down a second flight (blue5, study-1).
-export const stair = { s: 13, treads: 12, tread: .3, width: .8, edge: alleyWidth / 2 - .08, run: 11 }
+export const stair = { s: 13, treads: 12, tread: .3, width: .7, edge: alleyWidth / 2 - .08, run: 11 }
 export const stairRise = storeyRise / stair.treads
 
 // Height of the stair or gallery at (x, z), or -1 when the point is not on it.
