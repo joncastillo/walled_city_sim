@@ -30,7 +30,10 @@ const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], denti
 export const noodle = { x: 3.05, z: 7.515 }
 export const repair = { x: 1.6, z: -4.2 }
 // The factory is wider than its frontage: a passage between the hairdresser and the provisions shop leads back to it.
-const noodleNotch: Plan[] = [[1.633, 6.55], [4.4, 6.55], [4.4, 6.84], [8.75, 6.84], [8.75, 4.52], [4.4, 4.52], [4.4, 5.52], [1.115, 5.52]]
+const passageSouth = 6.55, passageNorth = 5.52
+function wallXAtZ(a: Plan, b: Plan, z: number) {
+  return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])
+}
 // Fittings inside one of the older rooms, from the older lane's own list.
 const fitted = (z0: number, z1: number) => fixtures.filter(([a, , c, d]) => a >= 1.6 && c >= z0 && d <= z1)
 const noodleFittings = fitted(-2.95, -.7), repairFittings = fitted(-5.35, -3.05)
@@ -69,9 +72,38 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const mid: Plan = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
   // The factory's doorway sits across the lot's short slanted corner, squared to the passage.
-  if (kind === 'noodle') return { lot, kind, notch: noodleNotch, x: 1.37, z: 6.035, nx: 1, nz: 0, tx: 0, tz: -1, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
+  if (kind === 'noodle') {
+    const south: Plan = [wallXAtZ(poly[(best + poly.length - 1) % poly.length], a, passageSouth), passageSouth]
+    const north: Plan = [wallXAtZ(b, poly[(best + 2) % poly.length], passageNorth), passageNorth]
+    const notch: Plan[] = [south, [4.4, passageSouth], [4.4, 6.84], [8.75, 6.84], [8.75, 4.52], [4.4, 4.52], [4.4, passageNorth], north]
+    return { lot, kind, notch, x: (north[0] + south[0]) / 2, z: (passageNorth + passageSouth) / 2,
+      nx: 1, nz: 0, tx: 0, tz: -1, edge: best, width: passageSouth - passageNorth, depth: sizes[kind][1] }
+  }
   return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
 })
+
+// Cut the same ground-floor rooms out of the rendered building and its collision footprint.
+export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
+  let ground = poly
+  // Insert openings from the far end of an edge first. Cut the two-vertex corner last.
+  const ordered = [...rooms].sort((p, q) => Number(!!p.notch) - Number(!!q.notch) ||
+    (q.x - p.x) * p.tx + (q.z - p.z) * p.tz)
+  for (const room of ordered) {
+    const index = ground.indexOf(poly[room.edge])
+    if (room.notch) {
+      ground = [...ground.slice(0, index), ...room.notch, ...ground.slice(index + 2)]
+      continue
+    }
+    const point = (along: number, into: number): Plan => [
+      room.x + room.tx * along + room.nx * into,
+      room.z + room.tz * along + room.nz * into,
+    ]
+    const half = room.width / 2
+    ground = [...ground.slice(0, index + 1), point(-half, 0), point(-half, room.depth),
+      point(half, room.depth), point(half, 0), ...ground.slice(index + 1)]
+  }
+  return ground
+}
 
 // Is a point in the lane in front of a shop, where no extension, door or lamp may stand? reach is how far out to look.
 export function abreast(x: number, z: number, pad: number, reach = 1.6) {
@@ -106,6 +138,16 @@ const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]
 // How high a shop's opening runs before the floors above start.
 export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 5.2 : 3.0
 
+// Inside a fitted room, its furniture and clearances decide where Mei can stand.
+export function onShopFloor(x: number, z: number) {
+  return shops.some(room => {
+    if (room.notch) return inside([x, z], room.notch)
+    const dx = x - room.x, dz = z - room.z
+    const into = dx * room.nx + dz * room.nz
+    return into > 0 && into < room.depth && Math.abs(dx * room.tx + dz * room.tz) < room.width / 2
+  })
+}
+
 export function insideShop(x: number, z: number, r: number) {
   return shopAt(x, z, r) !== undefined
 }
@@ -122,7 +164,9 @@ export function shopAt(x: number, z: number, r: number) {
     }
     if (furniture[s.kind]?.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)) return false
     if (s.kind === 'noodle') {
-      if (x > 1 && x < 4.9 && z > 5.52 + r && z < 6.55 - r) return true
+      const notch = s.notch!
+      const mouth = wallXAtZ(notch[0], notch[notch.length - 1], z)
+      if (x > mouth - .2 && x < 4.9 && z > passageNorth + r && z < passageSouth - r) return true
       const mx = x - noodle.x, mz = z - noodle.z
       return mx > 1.4 + r && mx < 5.5 - r && mz > -2.94 + r && mz < -.68 - r && !blocked(noodleFittings, mx, mz, r)
     }

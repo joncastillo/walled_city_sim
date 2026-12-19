@@ -150,13 +150,15 @@ model IDs. The plan gives no height for either building.
 
 ### Shop buildings and adjoining lots
 
-The resident plan supplies the ground outlines. The game places five shops in
-four of them. Lot 1 holds the barber and provisions shop, lot 3 the bicycle
+The resident plan supplies the ground outlines. The game places seven shops in
+five of them. Lot 1 holds the barber, provisions shop and noodle factory,
+lot 2 the repair stall, lot 3 the bicycle
 shop, lot 9 the clinic and lot 13 the sundry store. Their addresses, interiors
 and upper floors are inferred. The clinic and store sit off-centre along
 their walls so the back corners fit inside their lots.
 
 All 16 traced footprints were checked against the plan. At the edge of the
 play area, lots 5, 6 and 14 stop where the surrounding scenery begins.
-Background towers and perimeter walls still approximate the city beyond this
-block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).
+Run `node tools/map-trace/check-shop-routes.mjs` from the project root to
+check that Mei can reach each interior from the road. Background towers
+and perimeter walls still approximate the city beyond this block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).

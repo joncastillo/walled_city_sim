@@ -18,7 +18,7 @@ import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { abreast, cycleRoom, groundHeight, shopGate, shops } from './shops'
+import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -178,18 +178,7 @@ export function northBlock(fittings: Promise<void>[]) {
     const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length
     // The mass: an extruded outline, so the footprint is exactly the plan's.
     const mine = shops.filter(s => s.lot === id)
-    let ground = poly
-    // A shop is a notch cut into the ground floor, open to the road, with the floors above bridging it.
-    // Furthest along an edge first, so two shops on one face keep the outline in order.
-    mine.sort((p, q) => ((q.x - p.x) * p.tx + (q.z - p.z) * p.tz))
-    for (const s of mine) {
-      const a = poly[s.edge], k = ground.findIndex(p => p === a)
-      const o: Plan = [s.x, s.z], t: Plan = [s.tx, s.tz], n: Plan = [s.nx, s.nz], w = s.width / 2
-      const pt = (u: number, d: number): Plan => [o[0] + t[0] * u + n[0] * d, o[1] + t[1] * u + n[1] * d]
-      // A shop with its own outline takes the place of the corner it opens on.
-      ground = s.notch ? [...ground.slice(0, k), ...s.notch, ...ground.slice(k + 1)]
-        : [...ground.slice(0, k + 1), pt(-w, 0), pt(-w, s.depth), pt(w, s.depth), pt(w, 0), ...ground.slice(k + 1)]
-    }
+    const ground = groundOutline(poly, mine)
     const solid = (pts: Plan[], from: number, to: number) => {
       const g = new T.ExtrudeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, z))), { depth: to - from, bevelEnabled: false })
       g.rotateX(Math.PI / 2)
