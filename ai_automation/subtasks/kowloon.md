@@ -16,13 +16,22 @@ When no scene is named, use the [Kwong Ming brief](../../docs/overhaul.md).
 Stay inside its small playable area. Resume the current slice or work
 down the [slice list](../../docs/overhaul.md#slices) in order. Check recent
 commits, the [object queue](../../docs/textures/pending.md) and the game
-before trusting an old status. If S1 is still open, check alley width
-and cables before redoing any floor work.
+before trusting an old status. A slice marked built or unreviewed still
+needs the [visual checks](../WORKFLOW.md#check-visual-quality).
+
+- Inspect lane walls, extensions, balconies and roof sheds against the
+  named photos. Check close views and the walking route. Reuse suitable
+  licensed scans at real scale before requesting new artwork.
+- For Mei, compare the same face poses and light. Check proportions,
+  mouth shadows and skin response using existing assets. Prepare blind
+  comparisons even when a new painting or final review is blocked.
+- Walk the route, compare scale with the plan and inspect Low as well
+  as High and Mid. Hand off missing physical phone checks explicitly.
 
 Use the queue to check ownership and dependencies within each slice.
 Older requests for review-only locations do not expand the scope.
-Keep Krea off. Record progress after each meaningful result. The default
-run does not authorize publication or start the retired worker.
+Keep Krea off. Record progress after each meaningful result. Follow the
+[push and deployment steps](#push-and-deploy) unless the user limits publication.
 
 ## Assets
 
@@ -128,5 +137,16 @@ checks once for the combined change. Reuse results if the inputs still match.
 3. Run `npm run report` and open `/progress/` to verify the notes and views.
 4. Check remaining allowance with `npm run usage`.
 
-Report the commit, evidence, verdict and untested devices. Only publish
-when requested, following the [release guide](../../docs/releases.md).
+## Push and deploy
+
+1. After each tested step, push the work branch to the project remote.
+   Verify the remote commit. Keep provisional work off main. Never include
+   private references, captures or unrelated edits.
+2. After each accepted playable slice, the coordinator follows the
+   [release guide](../../docs/releases.md) on clean main. Check the release
+   hook first. If still unpublished and the release tools are available,
+   run `npm run release`. It deploys before pushing main.
+3. Verify `origin/main`, `.local/last-release`, the live game and progress
+   page. Report the branch, pushed and deployed commits, verdict, untested
+   devices and any blocker. If deployment succeeded but the push failed,
+   reconcile main before another release. Continue independent work.

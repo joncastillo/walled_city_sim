@@ -19,7 +19,9 @@ instructions in `subtasks/kowloon.md`. Other projects can omit that file.
 2. Otherwise resume ready work assigned to this session in the current
    project brief. If there is none, take the first unclaimed, ready item
    in the brief's priority order. Check the project guide for defaults.
-3. Record the open items in scope at the start. Assess each before editing.
+3. List unfinished work at the start, including placeholders and results
+   awaiting review. Finish existing scenes before expanding unless the
+   brief sets a different priority. Assess each item before editing.
    Finish one at a time and continue through that list within the run
    limits. Skip claimed, paused or blocked work. Do not start another pass.
 4. If the list is exhausted, report results and blockers. Ask for a brief
@@ -41,28 +43,13 @@ Use one session unless the user asks for parallel work. With a team,
 give each agent one task, its inputs, the files it owns and a check.
 One person owns each shared file. Take turns on the GPU.
 
-### Run agents to save tokens
+### Hand off a slice
 
-When the user asks for fresh sessions or agents, this overrides the
-"parallel agents only when requested" line in AGENTS.md. Start one agent
-per remaining slice, one at a time, so they never edit the same files.
-
-- Give each agent a self-contained prompt: the slice, the files to read,
-  the rules that matter, the capture cap and whether it may deploy. It does
-  not see the parent conversation.
-- Cap captures at one or two per slice. Read an image only when a decision
-  depends on it. A screenshot costs far more than a log line.
-- Tell the agent to read only the guides it needs, to skip `WORKFLOW.md`
-  sections that do not apply, and to resume from the checklist rather than
-  re-reading old reports.
-- Ask for a short final report: commit, evidence paths, verdict, open
-  issues. The parent does not need the agent's working notes.
-- The parent starts the next agent only after the previous commit lands, and
-  does the deploy itself. Agents do not deploy unless told to.
-- Use a cheaper model for mechanical work such as docs, queue rows and
-  progress notes. Keep the stronger model for judging images.
-- A long-running loop re-sends its whole context each tick. Prefer a new
-  agent per slice over one loop that grows for hours.
+When agents are requested, give each the scope, owned files, reference
+views, checks and remaining budget. Run one writer at a time for shared
+files. The author must inspect the rendered result. Give the coordinator
+the commit, evidence paths, verdict and open issues. The coordinator
+handles integration and release. Keep the independent review separate.
 
 ## Start or resume
 
@@ -118,6 +105,36 @@ Work through the requested scope once. A room includes its objects and lighting.
 If a known problem needs a different tool, try one alternative on the
 same shot or line for up to 20 minutes. Check licence, cost and performance.
 
+## Check visual quality
+
+For each asset or shared design, record what passed and what remains open.
+Check each placement in context. Skip a stage only if it does not apply
+to the brief. A blockout can meet a layout milestone. Flat placeholder
+geometry stays **partially complete** in a realism pass.
+
+| Stage | What to check |
+| --- | --- |
+| Shape | Match proportions, silhouettes, recesses, joints, hardware and contact. |
+| Materials | Use a suitable scan, painting or authored surface. Check real scale, UVs and seams. |
+| Relief and shine | In moving light, check normals and roughness. Use displacement or geometry for visible depth. |
+| Variation | Compare neighbouring copies. Place wear, dirt and misalignment where use or construction explains them. |
+| Lighting | Check contact shadows, bounce, reflections and moving objects under the intended light. |
+| Performance | Compare the integrated scene with the baseline on target devices. Record untested tiers. |
+
+### Inspect the actual result
+
+1. The author opens the reference and matched before and after views.
+   Check both the closest useful view and the normal viewing distance.
+   Watch motion at normal speed. Record a specific difference and any
+   regression with the frame or timestamp. Logs and scores alone cannot pass.
+2. Capture as many views as needed to see the change and its neighbours.
+   Reuse matching frames. If an asset is hidden, take a better angle.
+   If inspection is unavailable, mark it unverified and continue elsewhere.
+3. Give an independent reviewer shuffled A/B evidence for final acceptance.
+   Keep the result provisional until the required checks and review pass.
+   If no reviewer is available, save the comparison and continue ready work.
+   Report visible gains and remaining gaps. Never infer realism from code.
+
 ## Measure performance
 
 For stills, compare render time and peak memory at matching output settings.
@@ -136,19 +153,18 @@ lighting. Use normal play. A fixed-step capture cannot measure live speed.
 
 - Start with the existing result. If it passes, keep it. Otherwise change
   one cause and compare the same view or line. Keep the best verified take.
-- For a fixed benchmark follow its specified count. Otherwise allow
-  three candidate revisions per task, four for a movement action,
-  and two whole-scene reviews including the first. Count previous attempts
-  after a restart. A new seed, folder, agent or defect does not reset the
-  task limit. Count one planned batch as one revision. A later batch counts again.
-- Stop sooner after two attempts without improvement, a repeated approach
-  with no new evidence, a pause or the spending limit. For a missing tool,
-  reference or independent reviewer, record the blocker once. Continue
-  independent tasks. End the run when nothing is ready.
-- Ask an independent reviewer to compare shuffled A and B evidence. Watch
-  motion at normal speed and listen to the mix. Record the fault, timestamp,
-  owner and verdict. Keep unreviewed results provisional. Never accept a
-  regression to meet a deadline. Report remaining faults at the limit.
+- Keep fixed benchmark limits. Otherwise list distinct, visible defects
+  during assessment, each with a stage and a pass test. Allow three
+  revisions per listed defect, four for a movement action. A material
+  fix does not spend the allowance for a separate lighting defect.
+- Keep counts across restarts and handoffs. Renaming a defect, switching
+  stages or changing seeds cannot reset it. Count one planned batch as
+  one revision. Inspecting frames is not a revision. Record newly found
+  unrelated work for the next run. Fix or revert regressions before merging.
+- Stop that fix after two consecutive attempts without improvement or
+  when no new approach is supported by evidence. Keep the best verified
+  result, log the remaining fault and continue the list. Stop the run
+  on a pause, budget limit or when nothing is ready.
 
 ## Finish and update progress
 
@@ -160,4 +176,11 @@ Run the project's applicable checks once for the combined changes. If
 there is no test suite, record what you inspected manually and what remains
 untested. Each contributor updates the project progress log or the scene
 checklist with the change, evidence and open issues. Keep private material
-out of public notes. Publish only when requested.
+out of public notes.
+
+Commit each tested step. Where authorized, push the working branch after
+each meaningful step and before handoff. Verify the remote commit. The
+coordinator deploys accepted changes when permitted by the project release
+guide. Record the last pushed and live commits separately. If blocked,
+preserve the work, explain why and continue independent tasks. Retry only
+when the cause changes. Never force-push or bypass failed checks.

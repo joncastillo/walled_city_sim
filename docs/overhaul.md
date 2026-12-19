@@ -25,7 +25,9 @@ Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy
 
 ## Slices
 
-Each slice ends in a deployed build and a row in docs/textures/pending.md.
+Treat the table as a work log. Built geometry can still need materials,
+lighting or review. Apply the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality)
+before closing a slice. Keep the object queue and progress notes current.
 
 | Slice | Scope | State |
 |---|---|---|
@@ -81,7 +83,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 
 - Follow the [room workflow](../ai_automation/subtasks/room-layout.md) and [asset guide](../ai_automation/subtasks/object-and-material-pass.md). Check each [object](textures/objects.md) in place. Krea stays off and the retired queue stays paused.
 - Judging: tools/realism/score.py for statistics after each change, and an independent blind review (docs/textures/review.md) at the end of each batch, by an agent that did not make the change.
-- Deploy after each finished step with the release script.
+- [Push each tested step and deploy accepted slices](../ai_automation/subtasks/kowloon.md#push-and-deploy) when possible.
 
 ## Notes
 
