@@ -97,5 +97,77 @@
   ],
   "seed": 51,
   "prompt": "Seamless brown kraft wrapping paper, creased, folded corners, tied with thin pink string, flat even light, photograph, no text"
+ },
+ {
+  "name": "wallpaper",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 71,
+  "prompt": "Old 1970s Hong Kong wallpaper, small faded tan and olive floral trellis pattern on yellowed cream paper, slightly foxed, seamless repeating pattern, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "dado_a",
+  "size": [
+   768,
+   768
+  ],
+  "seed": 72,
+  "prompt": "A single square glazed ceramic wall tile filling the whole frame, 1970s Hong Kong, a large brown and mustard chrysanthemum medallion inside a circle on cream, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "dado_b",
+  "size": [
+   768,
+   768
+  ],
+  "seed": 73,
+  "prompt": "A single square glazed ceramic wall tile filling the whole frame, 1970s, one plain pale grey-beige circle outline on cream glaze, fine crazing, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "floor",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 74,
+  "prompt": "Top-down photograph of an old worn terrazzo floor in a small Hong Kong shop, dark ox-blood red and brown stone chips, scuffed, dirty, hairline cracks, matte, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "mahogany",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 76,
+  "prompt": "Old dark reddish brown varnished wood board, vertical grain, scratched, rubbed pale at edges and hand height, grimy, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "formica",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 77,
+  "prompt": "Old cream formica counter top seen from above, fine grey speckle, coffee rings, scratches, ink marks, worn matte patches, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "steel",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 78,
+  "prompt": "Old brushed stainless steel panel, fingerprints, fine scratches, dull water spots, slight grease, photograph, flat straight-on scan, perfectly even diffuse light, no shadows, no perspective, no text. "
+ },
+ {
+  "name": "grime",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 90,
+  "prompt": "Badly water damaged interior wall paint in an old tenement, large brown tide marks and drips running down from the top, black mould in patches, greasy dirt, cracks, on off-white plaster, flat straight-on photograph, even light, no objects, no text"
  }
 ]

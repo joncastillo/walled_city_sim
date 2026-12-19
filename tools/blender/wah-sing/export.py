@@ -45,7 +45,7 @@ for o in meshes:
         mat = bpy.data.materials.get(key)
         if not mat:
             mat = bpy.data.materials.new(key); mat.use_nodes = True; t2 = mat.node_tree; p = t2.nodes['Principled BSDF']
-            p.inputs['Roughness'].default_value = src.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value
+            for slot in ('Roughness', 'Metallic'): p.inputs[slot].default_value = src.node_tree.nodes['Principled BSDF'].inputs[slot].default_value
             t = t2.nodes.new('ShaderNodeTexImage'); t.image = img
             mix = t2.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
             mix.inputs[7].default_value = (*tint, 1)
@@ -69,7 +69,7 @@ for key, objs in groups.items():
 # The painted graphics keep 1024; scanned walls and floors are only seen from a few metres, so 512 is enough.
 for img in bpy.data.images:
     if not img.size[0]: continue
-    cap = 2048 if 'atlas' in img.filepath else 1024 if 'shop' in os.path.normpath(img.filepath).split(os.sep) else 512
+    cap = 2048 if 'atlas' in img.filepath or 'walls' in img.filepath else 1024 if 'shop' in os.path.normpath(img.filepath).split(os.sep) else 512
     if img.size[0] > cap: img.scale(cap, max(1, round(img.size[1] * cap / img.size[0])))
 print('draws', len(groups), 'tris', sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons))
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=False, export_lights=False, export_cameras=False, export_apply=True, export_image_format='JPEG', export_jpeg_quality=82)

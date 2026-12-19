@@ -122,29 +122,4 @@ def board(name, w, h, bg, ink, big, small):
     age(im, 9, 120).save(os.path.join(out, name + '.png'))
 board('sign_store', 1024, 256, '#d9d0ae', '#15523a', '華 星 士 多', 'WAH SING STORE')
 
-# faded floral wallpaper and the printed dado tiles of blue3, both seamless
-paper = Image.new('RGB', (512, 512), '#9d8a66'); d = ImageDraw.Draw(paper, 'RGBA')
-def sprig(x, y, turn):
-    for k in range(9):
-        a = turn + k * .7; r = 14 + k * 4
-        px, py = x + math.cos(a) * r, y + math.sin(a) * r
-        for ox in (-512, 0, 512):
-            for oy in (-512, 0, 512):
-                d.ellipse((px + ox - 9, py + oy - 5, px + ox + 9, py + oy + 5), fill=(84, 66, 40, 105))
-                if k % 4 == 0:
-                    for p in range(5): d.ellipse((px + ox + math.cos(p * 1.26) * 9 - 6, py + oy + math.sin(p * 1.26) * 9 - 6, px + ox + math.cos(p * 1.26) * 9 + 6, py + oy + math.sin(p * 1.26) * 9 + 6), fill=(190, 172, 130, 150))
-for i in range(4):
-    for j in range(4): sprig(i * 128 + (j % 2) * 64 + rng.randint(-14, 14), j * 128 + rng.randint(-14, 14), rng.random() * 6)
-age(paper, 14, 260).save(os.path.join(out, 'paper.png'))
-tile = Image.new('RGB', (512, 512), '#cfc8b4'); d = ImageDraw.Draw(tile)
-for i in range(2):
-    for j in range(2):
-        x, y = i * 256, j * 256
-        d.rectangle((x, y, x + 255, y + 255), outline='#7d776a', width=4); d.rectangle((x + 16, y + 16, x + 240, y + 240), fill='#a39b89'); d.ellipse((x + 20, y + 20, x + 236, y + 236), outline='#e1dac4', width=12)
-        if (i + j) % 2 == 0:
-            for k in range(12):
-                a = k * math.pi / 6; cx, cy = x + 128 + math.cos(a) * 62, y + 128 + math.sin(a) * 62
-                d.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill='#d9d2bc', outline='#9b7a3c', width=4)
-            d.ellipse((x + 82, y + 82, x + 174, y + 174), fill='#a5762f'); d.ellipse((x + 108, y + 108, x + 148, y + 148), fill='#5c5034')
-age(tile, 10, 160).save(os.path.join(out, 'tile.png'))
 print('ok', len(rects))

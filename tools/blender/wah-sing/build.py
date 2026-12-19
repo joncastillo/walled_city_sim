@@ -6,34 +6,40 @@ from shopkit import *
 out, samples = start(11)
 W, D, H = 3.2, 3.8, 2.75   # width, depth, height in metres; street at y = 0, shop goes to +y; +x is the viewer's right
 
-wall = scanmat('peeling_painted_wall', .5, (.6, .55, .42))
-floor = scanmat('dirty_tiles', .9, (.55, .53, .5))
-ceil = scanmat('plastered_wall', .5, (.62, .58, .48))
-dark = scanmat('wood_table_001', 1.3, (.5, .34, .24), .5)
+ceil = scanmat('plastered_wall', .5, (.4, .36, .28))
+def painted(name, tiles, tint=(1, 1, 1), rough=.7, metal=0):
+    m = image_mat(name if tint == (1, 1, 1) else '%s_%.2f' % (name, tint[0]), os.path.join(SHOP, name + '.png'), tint, rough)
+    m['tiles'] = tiles; m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = metal
+    return m
+dark = painted('mahogany', 1.4, rough=.4)
 plank = scanmat('weathered_brown_planks', .9, (.55, .42, .3))
-paper = image_mat('paper', os.path.join(SHOP, 'paper.png'), (.95, .93, .9), .85); paper['tiles'] = 1.6
-tiles = image_mat('dado', os.path.join(SHOP, 'tile.png'), (.9, .9, .88), .3); tiles['tiles'] = 2.3
 sign = image_mat('signface', os.path.join(SHOP, 'sign_store.png'), rough=.35)
 steel = plain('steel', (.32, .32, .32), .3, 1); iron = plain('iron', (.04, .04, .04), .5, .6)
-alum = plain('alum', (.45, .46, .46), .35, 1); formica = plain('formica', (.56, .53, .44), .25)
+alum = painted('steel', 1.2, rough=.34, metal=.45); formica = painted('formica', .8, (.82, .79, .72), rough=.28)
 black = plain('bakelite', (.012, .012, .012), .18); cream = plain('cream', (.62, .58, .46), .4)
 
-# shell
-box('floor', (0, D / 2, -.05), (W + .1, D, .1), floor)
+# shell: each wall and the floor is one quad with its own quarter of walls.png (wear.py), so stains never repeat
+walls = image_mat('walls', os.path.join(SHOP, 'walls.png'), rough=.72)
+def quad(name, pts, qx, qy):
+    e = 1.5 / 2048; u0, v0, u1, v1 = qx * .5 + e, (1 - qy) * .5 + e, qx * .5 + .5 - e, (1 - qy) * .5 + .5 - e
+    me = bpy.data.meshes.new(name); me.from_pydata(pts, [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name='UVMap').data
+    for i, c in enumerate(((u0, v0), (u1, v0), (u1, v1), (u0, v1))): uv[i].uv = c
+    return link(name, me, walls)
+x = W / 2 - .008; D0 = D; D = D - .008   # just inside the building's own walls, which share these planes in the game
+shell = [quad('shellBack', [(-x, D, 0), (x, D, 0), (x, D, H), (-x, D, H)], 0, 0),
+         quad('shellLeft', [(-x, 0, 0), (-x, D, 0), (-x, D, H), (-x, 0, H)], 1, 0),
+         quad('shellRight', [(x, D, 0), (x, 0, 0), (x, 0, H), (x, D, H)], 0, 1),
+         quad('shellFloor', [(-x, 0, .002), (x, 0, .002), (x, D, .002), (-x, D, .002)], 1, 1)]
+D = D0
 box('ceiling', (0, D / 2, H + .05), (W + .1, D, .1), ceil)
-box('wallL', (-W / 2 - .06, D / 2, H / 2), (.1, D, H), wall); box('wallR', (W / 2 + .06, D / 2, H / 2), (.1, D, H), wall)
-box('wallB', (0, D + .06, H / 2), (W + .2, .1, H), wall)
 box('fascia', (0, .03, 2.76), (W + .1, .04, .5), scanmat('weathered_brown_planks', .9, (.16, .2, .18)))   # thin, above the gate's cut band
-# wallpaper over printed dado tiles on the back and side walls
-sheet('paperB', (0, D - .004, 1.88), W, 1.74, paper); sheet('dadoB', (0, D - .006, .505), W, 1.01, tiles)
-for s, face in ((-1, '+x'), (1, '-x')):
-    sheet('paperS', (s * (W / 2 - .004), D / 2, 1.88), D, 1.74, paper, face); sheet('dadoS', (s * (W / 2 - .006), D / 2, .505), D, 1.01, tiles, face)
-    box('rail', (s * (W / 2 - .012), D / 2, 1.02), (.02, D, .035), dark)
+for s in (-1, 1): box('rail', (s * (W / 2 - .012), D / 2, 1.02), (.02, D, .035), dark)
 box('railB', (0, D - .014, 1.02), (W, .025, .035), dark)
 
 # The goods cabinet of blue3: a dark wooden case, five shelves, neat stacks of cartons with gaps between.
 CX, CW, CB, CT = -.42, 1.5, .98, 2.5
-box('caseBack', (CX, D - .02, (CB + CT) / 2), (CW, .025, CT - CB), scanmat('wood_table_001', 1.3, (.34, .22, .15), .7))
+box('caseBack', (CX, D - .02, (CB + CT) / 2), (CW, .025, CT - CB), painted('mahogany', 1.4, (.6, .58, .55), .7))
 for x in (CX - CW / 2, CX - .1, CX + CW / 2): box('caseSide', (x, D - .14, (CB + CT) / 2), (.045, .27, CT - CB + .04), dark, bevel=.004)
 levels = [1.0, 1.3, 1.6, 1.9, 2.2]
 for z in levels + [CT]: box('caseShelf', (CX, D - .14, z), (CW, .27, .028), dark, bevel=.003)
@@ -89,7 +95,7 @@ sheet('clockface', (1.3, D - .068, 2.3), .3, .3, atlas(), rect=uvrect('clock'))
 # Counter in front of the case: dark wood with a cream formica top, the black rotary telephone and paper clutter.
 KX, KY, KW = .3, 2.05, 1.6
 box('counterBase', (KX, KY + .03, .43), (KW - .08, .5, .86), dark, bevel=.006)
-panel = scanmat('wood_table_001', 1.3, (.36, .22, .14), .45)
+panel = painted('mahogany', 1.4, (.6, .58, .55), .45)
 for k in range(3): box('panel', (KX - .5 + k * .5, KY - .225, .45), (.42, .012, .6), panel, bevel=.004)
 box('counterEdge', (KX, KY, .885), (KW, .62, .05), dark, bevel=.008)
 box('counterTop', (KX, KY, .915), (KW - .05, .57, .014), formica)
@@ -206,5 +212,31 @@ box('pavement', (0, -1.0, -.06), (14, 1.9, .1), plain('pave', (.12, .11, .1), .9
 outer = scanmat('peeling_painted_wall', .5, (.3, .28, .24))
 for sx in (-1, 1): box('bldg', (sx * (W / 2 + 1.75), -.1, 3), (3.3, .5, 7), outer)
 light('street', 'POINT', 250, (1, .62, .3), (-2.2, -4, 4.2), size=.15)
+
+# Contact shading: bake ambient occlusion onto the shell on the GPU and multiply it into the wall painting.
+import numpy as np
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 512
+prefs = bpy.context.preferences.addons['cycles'].preferences
+try:
+    prefs.compute_device_type = 'OPTIX'; prefs.get_devices()
+    for d in prefs.devices: d.use = d.type == 'OPTIX'
+    sc.cycles.device = 'GPU'
+except Exception: pass
+sc.world = bpy.data.worlds.new('ao'); sc.world.light_settings.distance = .45
+ao = bpy.data.images.new('ao', 2048, 2048, float_buffer=True); ao.generated_color = (1, 1, 1, 1); ao.colorspace_settings.name = 'Non-Color'
+nodes = walls.node_tree.nodes; target = nodes.new('ShaderNodeTexImage'); target.image = ao; nodes.active = target
+bpy.ops.object.select_all(action='DESELECT')
+for o in shell: o.select_set(True)
+bpy.context.view_layer.objects.active = shell[0]
+bpy.ops.object.bake(type='AO', margin=3, use_clear=False)
+source = next(n for n in nodes if n.type == 'TEX_IMAGE' and n != target)
+a = np.empty(2048 * 2048 * 4, np.float32); source.image.pixels.foreach_get(a)
+s = np.empty(2048 * 2048 * 4, np.float32); ao.pixels.foreach_get(s)
+a = a.reshape(2048, 2048, 4); s = s.reshape(2048, 2048, 4)[..., 0]
+for _ in range(2): s = (s + np.roll(s, 2, 0) + np.roll(s, -2, 0) + np.roll(s, 2, 1) + np.roll(s, -2, 1)) / 5
+a[..., :3] *= (.3 + .7 * np.clip(s, 0, 1) ** .8)[..., None]
+done = bpy.data.images.new('walls_ao', 2048, 2048); done.pixels.foreach_set(a.ravel())
+done.filepath_raw = os.path.join(SHOP, 'walls_ao.png'); done.file_format = 'PNG'; done.save()
+source.image = bpy.data.images.load(done.filepath_raw); nodes.remove(target)
 
 finish(out, samples, '0.3', [('street', (.2, -3.2, 1.6), (0, 2, 1.3), 60), ('inside', (.05, .25, 1.55), (-.12, 3.0, 1.3), 68)], 'store.blend')
