@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { windowMaterials, type WindowMaterials } from './lane-window-maps'
 import { part } from './lane-window-parts'
-import { windowTypes, type Kit } from './lane-window-types'
+import { frosted, windowTypes, type Kit } from './lane-window-types'
 import type { Parts } from './fittings'
 import { claimed, claimOpening } from './wall-claims'
 
@@ -35,17 +35,20 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
     const yaw = Math.atan2(-p.nx * side, -p.nz * side)
     const spot = (u: number, out: number): [number, number] => { // Stains and pasted sheets stand up to 45 mm proud of the plan line; the glass sits in front of them.
       const c = at(s + u, side * (half - .042 - out)); return [c.x, c.z] }
-    const kit: Kit = { soup, at: spot, yaw, r: own, m, pane(material, u, y, out, w, h, tile) {
+    const kit: Kit = { soup, at: spot, yaw, r: own, pane(material, u, y, out, w, h, tile, turn = 0, roll = 0) {
       const g = new T.PlaneGeometry(w, h)
       if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile) }
       const [x, z] = spot(u, out)
-      g.rotateY(yaw).translate(x, y, z)
+      g.rotateZ(roll).rotateY(yaw + turn).translate(x, y, z)
       planes.set(material, [...(planes.get(material) || []), g])
     } }
     const y = 1.5 + (own() - .5) * .08
     type.draw(kit, y)
-    // A rusty tin hood over some.
-    if (own() < .35) part(kit, own() < .5 ? '#5a4030' : '#4c5550', 0, y + type.h / 2 + .13, .08, type.w + .26, .025, .16)
+    // A rusty tin hood over some; a frosted casement on the floor above others, kept clear of pipes.
+    if (n % 3 === 2) {
+      claimOpening([a.x, a.z], [b.x, b.z], 3.7)
+      frosted.draw(kit, 2.95)
+    } else if (own() < .35) part(kit, own() < .5 ? '#5a4030' : '#4c5550', 0, y + type.h / 2 + .2, .08, type.w + .26, .025, .16)
   }
   // The shared stream is drawn as before so nothing placed later moves. A second pass with its own stream fills bare wall.
   for (let s = 7 + r() * 3; s < total - 3; s += 7 + r() * 5) place(s, r() < .5 ? -1 : 1)

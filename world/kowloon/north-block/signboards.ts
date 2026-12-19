@@ -6,20 +6,34 @@ import { canvasMap } from '../../../materials/canvas-map'
 // The road face of the walled city was crowded with the boards of its unlicensed dentists and doctors (Girard's photos of
 // the Tung Tau Tsuen Road front). Every name here is invented. Sheets share materials, so the detail group merges them.
 const low = tier === 'low'
-const FONT = '"Microsoft JhengHei", "PingFang HK", "Noto Sans CJK TC", sans-serif'
+// Sign writers used a heavy brush regular script. The boards' paintings in public/signs are made from these canvases.
+const FONT = '"DFKai-SB", "KaiTi", "SignBrush", serif'
 const texts = ['\u{7259}\u{79d1}\u{91ab}\u{751f}', '\u{9673}\u{6c0f}\u{7259}\u{79d1}', '\u{897f}\u{91ab}\u{8a3a}\u{6240}', '\u{9472}\u{7259}\u{812b}\u{7259}', '\u{674e}\u{6587}\u{7259}\u{91ab}', '\u{4e2d}\u{91ab}\u{8dcc}\u{6253}', '\u{7259}\u{75db}\u{5373}\u{6b62}', '\u{9ec3}\u{6c0f}\u{897f}\u{91ab}', '\u{5927}\u{773e}\u{8a3a}\u{6240}', '\u{5f35}\u{6a39}\u{8f1d}\u{7259}\u{79d1}', '\u{897f}\u{91ab}\u{6797}\u{5fd7}\u{826f}', '\u{5bcc}\u{58eb}\u{7259}\u{79d1}\u{6240}', '\u{65b0}\u{8208}\u{91ab}\u{52d9}\u{6240}', '\u{5149}\u{660e}\u{7259}\u{91ab}']
 const colours = [['#e9e4d2', '#a5231c'], ['#e9e4d2', '#1c1c1a'], ['#e9e4d2', '#1f3f86'], ['#a5231c', '#f2e7c4'], ['#e9e4d2', '#1c1c1a'], ['#e8b423', '#1c1c1a'], ['#1b1b19', '#e8b84a'], ['#e9e4d2', '#a5231c'], ['#21498f', '#eee8d6'], ['#d9691e', '#161412'], ['#e3d9b4', '#1f4a3a']]
 
 let flat: T.MeshLambertMaterial[] | null = null, tall: T.MeshLambertMaterial[] | null = null
 function sheet(i: number, upright: boolean) {
-  const text = [...texts[i % texts.length]], [paper, ink] = colours[i % colours.length], r = random(40 + i)
+  const n = i % texts.length, clinic = n === 8 // The named clinic of U26: black on white, two small characters set inside.
+  const text = [...texts[n]], [paper, ink] = clinic ? ['#e9e4d2', '#171614'] : colours[i % colours.length], r = random(40 + i)
   const map = canvasMap(upright ? 96 : 384, upright ? 384 : 96, c => {
     const w = c.canvas.width, h = c.canvas.height
     c.fillStyle = paper; c.fillRect(0, 0, w, h)
     c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10)
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = '900 ' + Math.min(70, Math.floor(360 / text.length)) + 'px ' + FONT
-    text.forEach((ch, k) => c.fillText(ch, upright ? w / 2 : w * (k + .5) / text.length, upright ? h * (k + .5) / text.length : h / 2 + 2))
+    c.strokeStyle = ink; c.lineWidth = 3.4; c.lineJoin = 'round' // Loaded brush: thicker than the face is drawn.
+    text.forEach((ch, k) => {
+      const x = upright ? w / 2 : w * (k + .5) / text.length, y = upright ? h * (k + .5) / text.length : h / 2 + 2
+      c.fillText(ch, x, y)
+      c.strokeText(ch, x, y)
+    })
+    if (clinic && !upright) {
+      c.font = '900 24px ' + FONT
+      c.fillText('\u{798f}', w / 2, h * .28)
+      c.fillText('\u{5229}', w / 2, h * .74)
+    }
+    // Rust weeping from the two hanging screws.
+    for (const x of [w * .12, w * .88]) { c.fillStyle = 'rgba(120,58,22,.5)'; c.beginPath(); c.arc(x, 7, 3, 0, 7); c.fill(); c.fillRect(x - 1, 7, 2, h * (.25 + r() * .5)) }
     for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(55,42,28,' + (.05 + r() * .13) + ')'; c.fillRect(r() * w, r() * h * .7, 2 + r() * 4, 8 + r() * h * .4) }
   })
   painted(map, 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))

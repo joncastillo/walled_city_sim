@@ -26,7 +26,7 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
   const tube = (points: T.Vector3[], radius: number, color: string, tension = .5) => {
     const curve = new T.CatmullRomCurve3(points, false, 'catmullrom', tension)
     if (!takeSpace(curveStretches(curve, radius, points.length * 6))) return false
-    soup.add(new T.TubeGeometry(curve, points.length * (low ? 4 : 8), radius, low ? 5 : 7), color)
+    soup.add(new T.TubeGeometry(curve, points.length * (low ? 6 : 14), radius, low ? 5 : 7), color)
     return true
   }
   // A crumpled rag hung by its top edge, seen from both sides.
@@ -50,6 +50,8 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
       const arm = wall(s, .11, y - .03), c = wall(s, .025, y + .34)
       soup.box('#4a3628', arm.x, arm.y, arm.z, .2, .025, .03, yawAt(s))
       soup.box('#4a3628', c.x, c.y, c.z, .025, .75, .035, yawAt(s))
+      // A flat brace from the arm's end back down to the wall.
+      tube([wall(s, .2, y - .045), wall(s, .025, y - .2)], .008, '#3a2c22')
     }
     for (let k = 0, n = low ? 3 : 7; k < n && y < 3.25; k++) {
       const radius = .011 + r() * r() * .045, color = pick(metals), deep = .095 + r() * .05
@@ -62,7 +64,7 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
       if (r() < .4) points.unshift(wall(a - .3, deep, y + .7 + r() * .5), wall(a - .07, deep, y + .05))
       if (tube(points, radius, color, .15)) {
         const from = wall(a, deep, y), to = wall(b, deep, y)
-        for (let t = .12 + r() * .2; t < .95; t += .3 + r() * .25) disc(from, to, t, radius * 1.3, .045, pick(['#4c4a42', '#6b4a35', '#c9c5b4']))
+        for (let t = .12 + r() * .2; t < .95; t += .16 + r() * .18) disc(from, to, t, radius * (1.25 + r() * .25), .025 + r() * .04, pick(['#4c4a42', '#6b4a35', '#c9c5b4']))
         if (radius > .028 && r() < .8) {
           const t = .3 + r() * .4, p = from.clone().lerp(to, t)
           disc(from, to, t, radius * 1.45, .13, '#6a6d66')
@@ -83,22 +85,29 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
     const side = r() < .5 ? -1 : 1
     gap = .4
     if (!open(s) || !open(s + 1.2)) continue
-    gap = (low ? 5 : 2.6) + r() * 1.5
+    gap = (low ? 4 : 1.1) + r() * .8
     const color = pick(metals), radius = .016 + r() * .026, rise = .7 + r() * .9
-    for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++) {
+    for (let k = 0, n = 3 + Math.floor(r() * 4); k < n; k++) {
       const t = s + k * (radius * 2 + .06), y = 2.35 + r() * .2
       tube([v(t, side * (half - .03), y), v(t + .45, 0, y + rise / 2), v(t + .9, -side * (half - .03), y + rise)], radius * (.7 + r() * .5), r() < .7 ? color : pick(metals), 0)
     }
   }
 
+  // Fine pale wire looped over everything, wall to wall and along.
+  for (let s = 10.4; s < total - 2; s += (low ? .8 : .22) + r() * .2) {
+    if (!open(s)) continue
+    const o = (r() - .5) * half * 1.8, y = 2.45 + r() * .9, far = .3 + r() * 1.1, p = (r() < .5 ? -1 : 1) * (half - .03)
+    tube([v(s, o, y), v(s + far / 2, (o + p) / 2 + (r() - .5) * .2, y - .08 - r() * .12), v(s + far, p, y + (r() - .5) * .3)], .0025 + r() * .002, pick(['#d8d6c8', '#c4c0ae', '#b8b4a6', '#8a2a22', '#7f9488']))
+  }
+
   // The hose curtain either side of the water point, red and black, down the wall to the floor (lane-services.ts).
   let s = total * .55
   while (s < total - 2 && !open(s)) s += .5
-  const hoses = ['#8c2a22', '#b0402e', '#15161a', '#15161a', '#2b2c2a', '#8a8a72']
-  for (let k = 0, n = low ? 10 : 26; k < n; k++) {
+  const hoses = ['#8c2a22', '#15161a', '#15161a', '#15161a', '#2b2c2a', '#8a8a72']
+  for (let k = 0, n = low ? 10 : 40; k < n; k++) {
     const a = s + (k % 2 ? .36 + r() * .55 : -.45 - r() * .45), o = half - .035 - r() * .08, x = (r() - .5) * .3
     const points = [v(a + x, o, 3 + r() * .5), v(a, o, 2.2 + r() * .3), v(a + (r() - .5) * .18, o, 1.1 + r() * .4), v(a + (r() - .5) * .22, o, .25 + r() * .35), v(a + (r() - .5) * .5, o - r() * .08, .05)]
     if (points.some(p => claimed(new T.Box3(p, p)))) continue
-    tube(points, .011 + r() * .012, pick(hoses))
+    tube(points, .009 + r() * r() * .022, pick(hoses))
   }
 }
