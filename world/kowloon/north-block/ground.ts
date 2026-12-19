@@ -58,7 +58,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     let h = .01 * Math.sin(ss * .9 + seed) + .005 * Math.sin(ss * 2.3 + o * 3)
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
     // A drain channel along the right side, as in study-0 and blue5.
-    const gutter = Math.abs(o + width * .3) < .1
+    const gutter = Math.abs(o + width * .3) < .065
     // Concrete broken into lumps, and a rough channel worn along the middle (P22).
     h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
     h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o + width * .08 - .03 * Math.sin(ss * 1.7)) / .075))
@@ -69,7 +69,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .016 * (noise(ss * 5, o * 6) - .5) + .016 * (noise(ss * 13, o * 14) - .5) + .01 * (noise(ss * 29, o * 31) - .5)
     // Broken pieces of slab standing proud, with short sharp edges.
     h += .016 * Math.min(1, Math.max(0, (noise(ss * 6 + 31, o * 6 + 17) - .6) * 9)) - .012 * Math.min(1, Math.max(0, (noise(ss * 8 + 5, o * 8 + 53) - .66) * 9))
-    if (gutter) return -.06 // A straight cut with flat bed and square sides.
+    if (gutter) return -.032 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
       if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
@@ -91,7 +91,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 5 + (r() - .5) * .22
       const damp = .55 + .9 * noise(p.s * 3.1 + 7, o * 4.3)
-      color.push(shade * damp * .46, shade * damp * .35, shade * damp * .23)
+      color.push(shade * damp * .44, shade * damp * .355, shade * damp * .25)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -182,9 +182,9 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   // Black water running in the gutter along the right side.
   const gp: number[] = [], gi: number[] = [], gu: number[] = []
   pts.forEach((p, i) => {
-    for (const [side, o] of [-width * .3 - .135, -width * .3 + .135].entries()) {
+    for (const [side, o] of [-width * .3 - .1, -width * .3 + .1].entries()) {
       const ragged = o + .022 * Math.sin(p.s * 9 + side * 3) * Math.sin(p.s * 3.7 + side)
-      gp.push(p.x + p.nx * ragged, -.028 + .012 * Math.sin(p.s * 6.3 + side), p.z + p.nz * ragged)
+      gp.push(p.x + p.nx * ragged, -.014 + .007 * Math.sin(p.s * 6.3 + side), p.z + p.nz * ragged)
       gu.push(side * .25, p.s / tileLength)
     }
     if (i) gi.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2)
@@ -194,7 +194,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setAttribute('uv', new T.Float32BufferAttribute(gu, 2))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#a88a62', roughness: .14, metalness: .3, envMap: sheen() })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#9c8866', roughness: .14, metalness: .3, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))

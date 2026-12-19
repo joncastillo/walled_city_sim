@@ -189,8 +189,8 @@ export function studs(material: T.Material) {
   // Cast in offset rows, each stud a little out of true and some worn or clogged away (P22).
   const worn = random(91)
   for (let row = -5; row <= 5; row++) for (let col = -5; col <= 5; col++) {
-    const px = (col + (row & 1) * .5) * .036 + (worn() - .5) * .011, pz = row * .032 + (worn() - .5) * .011
-    if (Math.hypot(px, pz) < .165 && worn() > .1) spots.push([px, pz])
+    const px = (col + (row & 1) * .5) * .036 + (worn() - .5) * .024, pz = row * .032 + (worn() - .5) * .024
+    if (Math.hypot(px, pz) < .165 && worn() > .24) spots.push([px, pz])
   }
   const steel = new T.MeshStandardMaterial({ color: '#645f55', roughness: .25, metalness: .7, envMap: sheen(), envMapIntensity: 1.1 })
   const mesh = new T.InstancedMesh(new T.SphereGeometry(.013, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.35, 1, .8), steel, spots.length), at = new T.Matrix4()
@@ -223,14 +223,14 @@ export function sheen() {
     const q = random(83)
     c.fillStyle = '#07090b'
     c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#65707a'
+    c.fillStyle = '#77706a'
     c.fillRect(0, 0, 256, 16)
     for (let i = 0; i < 16; i++) {
       const x = q() * 256, y = 16 + q() * 40, g = c.createRadialGradient(x, y, 0, x, y, 10 + q() * 16)
-      g.addColorStop(0, 'rgba(240,246,255,.95)'); g.addColorStop(1, 'rgba(215,225,235,0)')
+      g.addColorStop(0, 'rgba(250,246,238,.95)'); g.addColorStop(1, 'rgba(235,224,206,0)')
       c.fillStyle = g; c.fillRect(x - 28, y - 28, 56, 56)
     }
-    for (let i = 0; i < 70; i++) { c.fillStyle = q() < .5 ? '#f4f8ff' : '#c4d0dc'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
+    for (let i = 0; i < 70; i++) { c.fillStyle = q() < .5 ? '#fbf8f0' : '#d0ccc2'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
   })
   map.mapping = T.EquirectangularReflectionMapping
   return map
