@@ -29,16 +29,39 @@ export function bicycle(color: string, stepThrough: boolean) {
     rod(g, [-.52, .34, z], crank, .011, frame)
     rod(g, [-.52, .34, z], [-.694, .726, z], .007, steel)
   }
-  box(g, [-.532, .726, 0], [.395, .022, .154], steel)
+  for (const z of [-.072, -.024, .024, .072]) rod(g, [-.73, .726, z], [-.335, .726, z], .006, steel, 5)
+  for (const x of [-.73, -.53, -.335]) rod(g, [x, .726, -.078], [x, .726, .078], .007, steel, 5)
   rod(g, seat, [-.25, .91, 0], .015, steel)
-  box(g, [-.262, .918, 0], [.15, .05, .16], saddle)
-  box(g, [-.14, .912, 0], [.1, .04, .07], saddle)
+  // A sprung leather saddle: a broad rounded seat drawing in to a narrow nose.
+  const shape = new T.Shape()
+  shape.moveTo(-.34, 0)
+  shape.bezierCurveTo(-.35, .075, -.285, .095, -.235, .07)
+  shape.bezierCurveTo(-.19, .032, -.13, .024, -.085, .018)
+  shape.quadraticCurveTo(-.06, 0, -.085, -.018)
+  shape.bezierCurveTo(-.13, -.024, -.19, -.032, -.235, -.07)
+  shape.bezierCurveTo(-.285, -.095, -.35, -.075, -.34, 0)
+  const seatTop = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .018, bevelSize: .009, bevelThickness: .012, bevelSegments: 2, curveSegments: 6 }).rotateX(-Math.PI / 2).translate(0, .91, 0), saddle)
+  g.add(seatTop)
+  for (const z of [-.04, .04]) rod(g, [-.3, .91, z], [-.25, .875, z * .4], .006, steel, 5)
+  // Mudguards over both wheels and a bell by the grip.
+  for (const [x, from, sweep] of [[-.52, .15, 2.55], [.52, .5, 1.9]] as const) {
+    const guard = new T.Mesh(new T.TorusGeometry(.352, .014, 4, 24, sweep), frame)
+    guard.position.set(x, .34, 0)
+    guard.rotation.z = from
+    guard.scale.z = 2.2
+    g.add(guard)
+  }
+  const bell = new T.Mesh(new T.SphereGeometry(.028, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), steel)
+  bell.position.set(.33, 1.012, .11)
+  g.add(bell)
   rod(g, stem, [.355, .986, 0], .017, steel)
   wire(g, [[.23, 1, -.25], [.35, .986, -.14], [.35, .986, .14], [.23, 1, .25]], .013, steel)
   for (const s of [-1, 1]) {
     rod(g, [.23, 1, s * .25], [.31, .992, s * .18], .02, rubber)
     rod(g, [-.08, .29, s * .056], [-.08, .29 + s * .148, s * .056], .012, steel)
-    box(g, [-.08, .29 + s * .148, s * .105], [.066, .025, .098], rubber)
+    // A rattrap pedal: two rubber blocks in a thin steel cage.
+    for (const k of [-.026, .026]) box(g, [-.08 + k, .29 + s * .148, s * .105], [.018, .022, .09], rubber)
+    for (const k of [-.046, .046]) box(g, [-.08, .29 + s * .148, s * .105 + k], [.08, .01, .006], steel)
   }
   rod(g, [-.08, .29, .04], [-.08, .29, .055], .09, steel, 18)
   for (const s of [-1, 1])
