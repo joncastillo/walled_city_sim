@@ -68,7 +68,7 @@ the game. There was no physical bottle or child in the test.
 
 [Alley](2026-12-17/86976ec/alley.jpg) / [Stair](2026-12-17/86976ec/stair.jpg) / [Aircraft](2026-12-17/86976ec/flight.jpg)
 
-Run npm run capture on a clean revision for fixed camera routes. Archive only the useful views. Screenshots are stored by Sydney date and short Git revision.
+Run npm run capture on a clean revision for fixed camera routes. Screenshots go in `.local/captures/` by Sydney date and short Git revision. Copy selected views here for the project history.
 
 ## 19 December 2026
 

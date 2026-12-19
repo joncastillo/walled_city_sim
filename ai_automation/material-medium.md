@@ -29,11 +29,11 @@ Use new URLSearchParams(location.search).get('woodTrial') to select:
 - C uses B plus localized wear. Show where stock slides or hands touch.
   Keep wear out of protected areas. Change nothing else between B and C.
 
-Use the unchanged capture script from your checkout. It copies the common
+Run the shared capture script from your trial checkout. It copies the common
 A frames from the control. Do not enter another trial or change the control.
 
-    node ai_automation/material-capture.mjs B
-    node ai_automation/material-capture.mjs C
+    node ../../../tools/visual-review/material-capture.mjs B
+    node ../../../tools/visual-review/material-capture.mjs C
 
 Use .local/reviews/provisions-wood/B and C as separate attempt folders.
 Copy the same target.png and reference.png into each. Follow the pilot
@@ -67,7 +67,7 @@ branches only if clean and available. Keep original evidence and use
 fresh working directories for a repeat. Use the lockfile dependencies,
 Chrome and the same GPU. In control run the following once.
 
-    node ai_automation/material-capture.mjs A
+    node ../../../tools/visual-review/material-capture.mjs A
 
 Verify the cabinet row is visible in all seven captures. Choose the
 same pair of licensed photos for all three authors before the next run.

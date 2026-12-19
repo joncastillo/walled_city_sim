@@ -24,7 +24,7 @@ Glossiness and roughness describe the same control in opposite directions. For a
 
 Keung's source has a specular image, which describes reflection strength. It has no separate gloss map. Use the specular image only as a guide to where shine might vary. Simply inverting it cannot recover measured roughness.
 
-See [the comparison](../../ai_automation/face-medium.md). Before shipping, check that the exporter and game loader both keep the maps. Turn the head in daylight and at night on High and Low.
+See [the comparison guide](../../ai_automation/face-medium.md). Before shipping, check that the exporter and game loader both keep the maps. Turn the head in daylight and at night on High and Low.
 
 ## Check eyes and hair separately
 

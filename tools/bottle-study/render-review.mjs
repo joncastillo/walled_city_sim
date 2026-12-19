@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 export async function renderReview(page, dir) {
-  const frames = await mkdtemp(join(tmpdir(), 'kowloon-handoff-'))
+  const frames = await mkdtemp(join(dir, 'frames-'))
   try {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.addStyleTag({ content: 'header,h2,.controls{display:none}main{padding:0}footer{padding:.5em}' })

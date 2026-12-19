@@ -48,22 +48,8 @@ The coordinator supplies the same reference packet for evaluation.
 Use the local TypeScript compiler if available. Stop when the code is
 ready. Return files, technique, risks, checks and any missing steps.
 
-## Local results
-
-Open [the comparison](face-comparison.html) from this checkout. Pick a
-model to see all five versions, or pick a treatment to compare models.
-Use Motion to replay the turn with English dialogue.
-
-Sonnet 5.5, Fable 5.2 and Astra 6.3 ran at medium effort. The combined
-maps (D) look similar at conversation distance. Sonnet E adds a red tint
-near the hairline and also softens the normals. Fable E wraps light around
-shadow edges. Astra E varies that effect by region. None simulates light
-passing through the ear.
-
-Keep the current game material. The dark eyes and solid hairline stand
-out more than the skin differences. Test [eyes and hair](../docs/textures/faces.md#check-eyes-and-hair-separately)
-next. This was a studio comparison with shuffled model order for D and E.
-It has no independent score, phone hardware check or in-game approval.
+Open the [comparison viewer](../tools/visual-review/face-comparison.html) after capture.
+Save findings under `.local/reviews/keeper-skin/`.
 
 ## Repeat the captures
 
@@ -76,8 +62,8 @@ with ffmpeg. Preserve the original channels and orientation.
 From each fresh checkout with Chrome, ffmpeg and project dependencies
 available, run the matching command. Run one checkout at a time.
 
-    node ../../../ai_automation/face-capture.mjs A
-    node ../../../ai_automation/face-capture.mjs B C D E
+    node ../../../tools/visual-review/face-capture.mjs A
+    node ../../../tools/visual-review/face-capture.mjs B C D E
 
 The first command is for the control only. The second is for each trial.
 The viewer reads .local/face-captures/02 inside each checkout.

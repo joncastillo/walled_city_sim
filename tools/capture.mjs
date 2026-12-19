@@ -9,7 +9,7 @@ const motionReview = process.argv.includes('--motion-review')
 const reviewRoot = '.local/reviews/handoff'
 if (motionReview) await mkdir(reviewRoot, { recursive: true })
 const dir = motionReview ? await mkdtemp(reviewRoot + '/' + revision + '-') :
-  process.env.KOWLOON_CAPTURE || 'docs/progress/' + date + '/' + revision
+  process.env.KOWLOON_CAPTURE || '.local/captures/' + date + '/' + revision
 await mkdir(dir, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
 let browser
