@@ -1,4 +1,5 @@
 import { laneFloorAt } from './ground'
+import { claimOpening } from './wall-claims'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
 // All wording, numbers and names here are invented.
@@ -193,6 +194,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       const c = at(s + u, side * (half - out))
       soup.box(color, c.x, y, c.z, deep, tall, long, yaw)
     }
+    claimOpening([q.x, q.z], [e.x, e.z])
     bar(0, 1.08, .012, .02, 2.1, wide, '#08090a')
     for (let u = -wide / 2; u <= wide / 2 + .001; u += low ? .13 : .075) bar(u, 1.08, .045, .03, 2.1, .03)
     for (const y of [.12, 1.05, 1.72, 2.12]) bar(0, y, .062, .02, .06, wide + .06)
@@ -212,6 +214,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       const c = at(s + u, side * (half - out))
       soup.box(color, c.x, y, c.z, deep, tall, long, yaw)
     }
+    claimOpening([q.x, q.z], [e.x, e.z])
     bar(0, 1.0, .01, .02, 1.95, .8, leaf)
     for (let u = -.3; u <= .31; u += .15) bar(u, 1.0, .022, .008, 1.9, .012, '#1c1a17')
     for (const u of [-.46, .46]) bar(u, 1.03, .045, .09, 2.06, .12, '#45423a')
@@ -321,6 +324,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     m.position.set(p.x, y, p.z)
     m.rotation.y = Math.atan2(-p.nx * side, -p.nz * side)
     m.rotation.z = (r() - .5) * .06
+    m.userData.paper = true
     decals.push(m)
   }
   // Trades and addresses brushed down the plaster between doors (P22), all invented.

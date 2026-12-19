@@ -189,11 +189,11 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'cool', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'tube', -1], [13, 'tube', 1], [16, 'cool', -1]]
-  for (const [i, [k, kind, side]] of alleySet.entries()) if (!lowTier || i === 0 || i === 2 || i === 5) lamp(alleyBMetres, k, kind, side)
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[9, 'cool', 1], [13, 'tube', -1]] // Shop fronts have their own tubes; the lane has few.
+  for (const [i, [k, kind, side]] of alleySet.entries()) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
-  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'cool', -1], [15, 'window', 1], [21, 'cool', -1]]
-  for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
+  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]
+  for (const [i, [k, kind, side]] of crossSet.entries()) lamp(crossLine, k, kind, side)
   ;(await import('./farside')).farSide(scene)
   ;await (await import('./streetlife')).streetLife(scene)
   ;(await import('./furniture')).furniture(scene)

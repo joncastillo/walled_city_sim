@@ -104,6 +104,7 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
     const [x, z] = face.at(u, out)
     d.position.set(x, y, z)
     d.rotation.set(0, face.yaw, tilt)
+    d.userData.paper = true
     decals.push(d)
   }
   const area = Math.max(0, L - 1.6)

@@ -1,3 +1,4 @@
+import { claimOpening } from './wall-claims'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 
@@ -38,6 +39,7 @@ export function door(p: Parts, at: At, yaw: number, u: number, seed: number, o: 
   const r = random(seed), w = .78 + r() * .14, sheet = !!o.sheet, ajar = o.ajar ?? 0, base = o.base ?? 0
   const hinge = r() < .5 ? 1 : -1, hu = u - hinge * w / 2, ft = sheet ? '#2f3331' : '#2e261e'
   const put = (c: string, du: number, y: number, out: number, sx: number, sy: number, sz: number) => { const [x, z] = at(u + du, base + out); p.box(c, x, y, z, sx, sy, sz, yaw) }
+  claimOpening(at(u - w / 2, base + .05), at(u + w / 2, base + .05))
   // Step, then the two posts and the lintel standing proud of the wall by about 6 cm, and the dark recess behind the leaf.
   put('#55534c', 0, .045, .06, w + .22, .09, .16)
   for (const s of [-1, 1]) put(ft, s * (w / 2 + .04), 1.04, .0, .08, 2.08, .12)

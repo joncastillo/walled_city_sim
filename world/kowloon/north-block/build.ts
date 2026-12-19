@@ -13,6 +13,7 @@ import { signboards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
+import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { abreast, cycleRoom, shopGate, shops } from './shops'
@@ -40,7 +41,7 @@ import { alleyFittings, door, wallHoses } from './fittings'
 // Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
 class Soup {
   parts: T.BufferGeometry[] = []
-  add(geo: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0) {
+  add(geo: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0, strap = false) {
     const g = geo.index ? geo.toNonIndexed() : geo
     g.rotateY(yaw)
     g.translate(x, y, z)
@@ -57,13 +58,22 @@ class Soup {
     })) return
     // Nor may balcony iron, air coolers or pipes pass through a shop's hanging board.
     if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 2.2 && b.max.y - b.min.y < 3 && throughBoard(b)) return
+    // Pipes, hoses, their joints and straps give way to doors and pasted sheets (wall-claims.ts).
+    if (geo.type === 'CylinderGeometry' || geo.type === 'TubeGeometry' || geo.type === 'SphereGeometry' || geo.type === 'TorusGeometry' || strap) {
+      g.computeBoundingBox()
+      if (g.boundingBox!.min.y < 2.3 && g.boundingBox!.max.x - g.boundingBox!.min.x < 1.2 && g.boundingBox!.max.z - g.boundingBox!.min.z < 1.2) g.userData.gives = true
+    }
     this.parts.push(g)
+  }
+  strap(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
+    this.add(new T.BoxGeometry(sx, sy, sz), color, x, y, z, yaw, true)
   }
   box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
     this.add(new T.BoxGeometry(sx, sy, sz), color, x, y, z, yaw)
   }
   mesh() {
-    return new T.Mesh(mergeGeometries(this.parts)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
+    const clear = this.parts.filter(g => !(g.userData.gives && claimed(g.boundingBox!)))
+    return new T.Mesh(mergeGeometries(clear)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
   }
 }
 
@@ -227,6 +237,7 @@ export function northBlock() {
           gate.position.set(gx, 0, gz)
           gate.rotation.y = yaw + Math.PI / 2
           detail.add(gate)
+          claimOpening(at(-w / 2, .08), at(w / 2, .08), 2.4)
           const door = streetDoor(li + id)
           const [dx, dz] = at(w / 2 - .6, .1)
           door.position.set(dx, 0, dz)
@@ -465,8 +476,8 @@ export function northBlock() {
             if (abreast(x, z, .1)) continue
             soup.add(pipe, paintOf, x, h / 2, z, 0)
             // Held by a strap to the wall every metre or so, standing on a concrete foot.
-            for (let y = .5; y < Math.min(h, 7); y += 1.15) soup.box('#2b2520', x + nx * side * .02, y, z + nz * side * .02, .13, .045, .13, yaw)
-            soup.box('#504e46', x, .07, z, .15, .14, .15, yaw)
+            for (let y = .5; y < Math.min(h, 7); y += 1.15) soup.strap('#2b2520', x + nx * side * .02, y, z + nz * side * .02, .13, .045, .13, yaw)
+            soup.strap('#504e46', x, .07, z, .15, .14, .15, yaw)
           }
           for (let q = 1; q < Math.min(h / storey, 8); q++) if (lr() < .55) {
             const y = q * storey + 1.4, ix = px + nx * side * (face - .0), iz = pz + nz * side * (face - .0)
@@ -714,6 +725,7 @@ export function northBlock() {
   detail.add(...decals, ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
+  for (const d of decals) if (d.userData.paper) claim(new T.Box3().setFromObject(d))
   root.add(soup.mesh(), detail, billboards())
   for (const p of plain) if (p.part.parts.length) {
       // Street and sky bounce: undersides of the slabs were pure black, so give them a faint lift of their own colour.
