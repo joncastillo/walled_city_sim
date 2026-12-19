@@ -13,6 +13,7 @@ export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
   { lot: 2, kind: 'cycle', at: .5 },
   { lot: 1, kind: 'barber', at: .5 },
   { lot: 12, kind: 'store', at: .5 },
+  { lot: 14, kind: 'dentist', at: .5 },
 ]
 const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6] } as const
 
