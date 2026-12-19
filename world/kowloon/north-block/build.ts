@@ -7,6 +7,7 @@ import { rubbishPile } from '../../../components/props/rubbish'
 import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
+import { infill } from './infill'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { shopGate, shops } from './shops'
@@ -143,8 +144,8 @@ export function northBlock() {
   const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
 
-  lots.forEach(({ id, poly: plan }, li) => {
-    let poly = plan.map(fromPlan)
+  ;[...lots.map(l => ({ id: l.id, poly: l.poly.map(fromPlan), filler: false })), ...infill()].forEach(({ id, poly: outline, filler }, li) => {
+    let poly = outline
     const area = poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)
     if (area < 0) poly = poly.reverse()
     const height = (8 + Math.floor(r() * 7)) * storey, tone = walls[li % walls.length]
@@ -181,10 +182,12 @@ export function northBlock() {
       if (inside([mid[0] + n[0] * .3, mid[1] + n[1] * .3], poly)) n = [-n[0], -n[1]]
       const t: Plan = [n[1], -n[0]], yaw = Math.atan2(n[0], n[1])
       const at = (u: number, out: number): Plan => [mid[0] + t[0] * u + n[0] * out, mid[1] + t[1] * u + n[1] * out]
-      const street = Math.max(a[1], b[1]) < 3
+      // Infill plots behind the front row also show windows on the faces that look back over it to the road.
+      const street = Math.max(a[1], b[1]) < 3 || (filler && n[1] < -.9)
       const nearAlley = distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4
       if (!street && !nearAlley) return
-      const lit = street ? 11 : 8
+      // No window above the roof: the shortest towers are eight storeys.
+      const lit = Math.min(street ? 11 : 8, height / storey)
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? (mine.length > 1 ? L : Math.min(L - .8, 3.4)) : undefined })
       // A face with two shops keeps its ground floor clear of the usual lintel, hanging sign and hoses.
       const paired = street && mine.length > 1
