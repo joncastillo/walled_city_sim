@@ -4,6 +4,7 @@ import { renderUsage } from './usage'
 import reading from './reading.json'
 import { photos } from './references'
 import { renderObjects } from './objects'
+import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
 function scorecard(key, fallback) {
@@ -101,6 +102,31 @@ for (const [title, states, empty] of stages) {
   }
   group.append(list)
   get('work-list').append(group)
+}
+
+get('questions').hidden = reviews.length === 0
+for (const review of reviews) {
+  const item = document.createElement('li')
+  const title = document.createElement('a')
+  title.href = review.url
+  title.target = '_blank'
+  title.rel = 'noopener'
+  title.className = 'link font-semibold'
+  title.textContent = review.title
+  const ask = document.createElement('p')
+  ask.className = 'mt-1 text-sm text-muted'
+  ask.textContent = review.ask + ' (updated ' + review.updated + ')'
+  item.append(title, ask)
+  for (const [label, url] of review.also) {
+    const more = document.createElement('a')
+    more.href = url
+    more.target = '_blank'
+    more.rel = 'noopener'
+    more.className = 'link mr-4 text-sm'
+    more.textContent = label
+    item.append(more)
+  }
+  get('question-list').append(item)
 }
 
 const notes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
