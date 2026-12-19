@@ -9,7 +9,7 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { lots } from './lots'
 import { infill } from './infill'
 import { shareMaterials } from './settle'
-import { signboards } from './signboards'
+import { placeSignboards, signSolids, signboards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
@@ -287,6 +287,11 @@ export function northBlock() {
             // In the stretch matched to the night photograph the ironwork reads dark (photo-signs.ts).
             const matched = at(u, 0)[0] > -22 && at(u, 0)[0] < 1 && at(u, 0)[1] < 4
             const painted = ['#7fae8a', '#c7bd9c', '#4f9485', '#b4674f'][Math.floor(q() * 4)], frame = matched ? '#2b2f29' : painted
+            // The whole cage gives way to a documented board; the other boards give way to the cage (signboards.ts).
+            const bulk = new T.Box3().setFromPoints([-1, 1].flatMap(s => [.04, D + .26].map(o => { const [x, z] = at(u + s * (W / 2 + .1), o); return new T.Vector3(x, y0, z) })))
+            bulk.max.y = y0 + H + .15
+            if (throughBoard(bulk)) continue
+            signSolids.push(bulk)
             const [bx0, bz0] = at(u, .04 + D / 2)
             soup.box('#8d887b', bx0, y0 + .04, bz0, W + .1, .08, D + .08, yaw)
             soup.box('#6d695f', bx0, y0 + H + .04, bz0, W + .12, .08, D + .1, yaw)
@@ -790,6 +795,7 @@ export function northBlock() {
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals, ...piles, ...tubes)
+  placeSignboards(detail)
   shareMaterials(detail)
   batch(detail)
   for (const d of decals) if (d.userData.paper) claim(new T.Box3().setFromObject(d))

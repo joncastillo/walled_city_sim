@@ -29,6 +29,27 @@ const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 
 // One road face. at(u, out) puts a point u along the face and out from it. `from` is the lowest sign height, raised where
 // shops or the owner's painted boards need the first floor.
+// Boards are only proposed here. placeSignboards puts them up one at a time, in order, once the balcony cages are known,
+// and leaves out any that would cross a board already up, its brackets, or a cage.
+type Proposal = { board: T.Object3D, arms: T.Object3D[] }
+const proposals: Proposal[] = []
+export const signSolids: T.Box3[] = []
+
+export function placeSignboards(into: T.Object3D) {
+  const up: T.Box3[] = [], brackets: T.Box3[] = []
+  const bounds = (o: T.Object3D) => { o.updateMatrixWorld(true); return new T.Box3().setFromObject(o) }
+  for (const { board, arms } of proposals) {
+    const box = bounds(board), reach = arms.map(bounds), wide = box.clone().expandByScalar(.08)
+    if (up.some(b => b.intersectsBox(wide)) || brackets.some(b => b.intersectsBox(box)) || signSolids.some(b => b.intersectsBox(box))) continue
+    if (reach.some(a => up.some(b => b.intersectsBox(a)))) continue
+    up.push(box)
+    brackets.push(...reach)
+    into.add(board, ...arms)
+  }
+  proposals.length = 0
+  signSolids.length = 0
+}
+
 export function signboards(into: T.Object3D, face: { at: (u: number, out: number) => [number, number], yaw: number, L: number, seed: number, from: number, top: number }) {
   flat ??= Array.from({ length: low ? 6 : 14 }, (_, i) => sheet(i, false))
   tall ??= Array.from({ length: low ? 6 : 14 }, (_, i) => sheet(i + 5, true))
@@ -50,7 +71,7 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
       face.rotation.y = sides ? s * Math.PI / 2 : 0
       g.add(face)
     }
-    into.add(g)
+    proposals.push({ board: g, arms: [] })
   }
   // A thin arm back to the wall, so a board standing clear of the balconies does not float.
   const arm = (u: number, y: number, out: number) => {
@@ -59,12 +80,12 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
     const m = new T.Mesh(new T.BoxGeometry(.05, .05, out), rim), [x, z] = at(u, out / 2)
     m.position.set(x, y, z)
     m.rotation.y = yaw
-    into.add(m)
+    proposals[proposals.length - 1]?.arms.push(m)
     // The strut that makes it a triangle, down to the wall (U11-02, U26-03).
     const stay = new T.Mesh(new T.BoxGeometry(.035, .035, Math.hypot(out * .8, .6)), rim), [sx, sz] = at(u, out * .4)
     stay.position.set(sx, y - .3, sz)
     stay.rotation.set(-Math.atan2(.6, out * .8), yaw, 0, 'YXZ')
-    into.add(stay)
+    proposals[proposals.length - 1]?.arms.push(stay)
   }
   // Flat boards up to about the sixth floor, packed edge to edge low down and thinning out above. The lowest row sits on
   // the wall; the rest stand out past the balconies.
