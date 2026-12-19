@@ -1,5 +1,8 @@
 # Street life: evidence and limits
 
+Use the [photo guide](photo-guide.md) for street details, alleys,
+workshops and the estate opposite. Check the location notes before building.
+
 - Greg Girard, "Kowloon Walled City - Tung Tau Tsuen Road facade", 1987
   (printed 2015), M+ collection: people, shops and uneven signage on the
   northern edge. M+ identifies dentists, shops and other ordinary services
