@@ -90,6 +90,8 @@ export async function streetLife(scene: T.Scene) {
   await loadProduce()
   const root = new T.Group()
   root.name = 'street-life'
+  const blockers: { x: number, z: number, hw: number, hd: number }[] = []
+  scene.userData.blockers = blockers
   const free = (x: number) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > 3.6)
   // [x, z, kind, yaw, width]: z -2.1 is the kerb stalls (pavement edge is z -2.6), z .85 the carts against the wall.
   const kerb: [number, string, Produce[]][] = [[-24, 'a', ['apple', 'pear', 'lychee']], [-8.5, 'b', ['ginger', 'onion', 'potato']], [11, 'c', ['lime', 'lychee', 'apple']], [26, 'd', ['potato', 'ginger', 'onion']]]
@@ -98,6 +100,7 @@ export async function streetLife(scene: T.Scene) {
     if (!free(x)) return
     const s = stall(kind, 40 + i, 1.8 + (i % 2) * .4)
     s.position.set(x, .09, -2.05)
+    blockers.push({ x, z: -2.05, hw: 1.05, hd: .75 })
     s.rotation.y = Math.PI * 0 + (i % 2 ? .04 : -.03)
     root.add(s)
   })
@@ -107,6 +110,7 @@ export async function streetLife(scene: T.Scene) {
     if (!free(x)) return
     const c = cart(kind, 70 + i)
     c.position.set(x, .09, .82)
+    blockers.push({ x, z: .82, hw: .85, hd: .5 })
     c.rotation.y = i % 2 ? .05 : -.04
     root.add(c)
   })

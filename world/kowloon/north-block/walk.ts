@@ -55,12 +55,14 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .2, pos.y) && road.clear(pos.x + step.x, pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .2, pos.y) && road.clear(pos.x, pos.z + step.z)) pos.z += step.z
+    const stalls: { x: number, z: number, hw: number, hd: number }[] = scene.userData.blockers ?? []
+    const free = (x: number, z: number) => road.clear(x, z) && stalls.every(b => Math.abs(x - b.x) > b.hw + .2 || Math.abs(z - b.z) > b.hd + .2)
+    if (openAt(pos.x + step.x, pos.z, .2, pos.y) && free(pos.x + step.x, pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .2, pos.y) && free(pos.x, pos.z + step.z)) pos.z += step.z
     // Along a diagonal wall neither axis alone may be free. Try the same step turned a little either way so Mei slides.
     if (pos.x === last.x && pos.z === last.z && step.lengthSq() > 0) for (const a of [.35, -.35, .7, -.7]) {
       const sx = step.x * Math.cos(a) - step.z * Math.sin(a), sz = step.x * Math.sin(a) + step.z * Math.cos(a)
-      if (openAt(pos.x + sx, pos.z + sz, .2, pos.y)) { pos.x += sx; pos.z += sz; break }
+      if (openAt(pos.x + sx, pos.z + sz, .2, pos.y) && free(pos.x + sx, pos.z + sz)) { pos.x += sx; pos.z += sz; break }
     }
     // On level ground the feet follow the pitted lane floor, eased so the height never moves more than 2 cm a frame.
     const base = floorAt(pos.x, pos.z, pos.y)
