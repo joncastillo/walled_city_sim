@@ -89,25 +89,47 @@ The first crop showed branches. No trial images ship with the game.
 
 ## Update the progress page
 
-Each agent writes a short public note in
-`progress/updates/YYYY-MM-DD-topic.md` with its change. Use a unique
-topic for each task. Update the same note as review progresses.
-Contributors working on one task give their results to its owner.
-Keep drafts, run logs, private images and internal details in `.local/`.
+### Checklist
 
-Use a heading and one plain paragraph. Say what changed for the player,
-what you checked and what remains open. Label studies and untested work.
-For example:
+Record every new or refined object and scene in the [ledger](../textures/pending.md).
+Use one stable ID per artifact. Append a dated row when queued, when work
+starts and when it changes status. In the public What field, name the
+artifact and current action. Record blockers and the next check at handoff.
+The Checklist shows the latest report per ID at build time. It includes archived scores from `history.md` and accepted reviews from `done.md`. Keep logs,
+private inputs and evidence paths out of public fields.
 
-    # Barber shop walls
+### Milestones
 
-    The tiles look sharper near the towel rail. Checked the same view
-    in Chrome before and after the lighting change. Phone testing is open.
+Only publish changes a player can see, hear or use, and important test
+results. Combine related changes in one note. Keep routine edits, retries
+and task handoffs in the ledger or local log. Move superseded notes to
+`progress/updates/archive/`.
 
-The page reads these files at build time, newest date first. No index
-edit is needed. Check Recent updates at `/progress/` with `npm run dev`.
-Run `npm run report` for the timeline and usage data. Do not edit generated
-files in `public/progress/`. Only the requested release goes live.
+Write `progress/updates/YYYY-MM-DD-topic.md`. Use a short heading, one
+clear visual and at most 40 words. State the result and the most important
+remaining limitation. Use a matched comparison, gameplay capture, labelled
+diagram or score breakdown. Example from the current lane:
+
+    # A clear path through Alley B
+    ![Concrete walls and overhead cables along Alley B](/progress/textures/dec19-alley.webp)
+    The unsupported stair and gallery are gone. A scripted walk passed in both directions. A phone walkthrough is still open.
+    Score: WALK
+
+Use a public WebP in `public/progress/textures/` with a lowercase name
+and hyphens. Stage that file explicitly with `git add -f` after checking
+rights and privacy. Never stage a whole capture folder.
+
+### Scores
+
+Use the ledger ID after `Score:`. In [scores.json](../../progress/scores.json),
+record the criterion, scorer, actual score and maximum. Include individual
+criteria where available. Use `null` for unscored work. Keep the evidence
+in the ledger. Distinguish test counts, plan checks, image statistics,
+preferences and independent visual scores. Refresh or remove stale scores
+when the artifact changes. Never turn a vote into a realism score.
+
+Check `/progress/` and `/progress/#checklist` locally with `npm run dev`.
+Run `npm run report` for timeline and usage data. Keep generated files local.
 
 ## Add a progress view
 

@@ -1,0 +1,70 @@
+{
+  "MAP": {
+    "criterion": "North block plan match",
+    "scorer": "Map trace judge",
+    "score": 97.1,
+    "max": 100,
+    "note": "Weighted total. Pass mark 95. Measures layout and documentation, not realism.",
+    "criteria": {
+      "Alley alignment": 99,
+      "Lots on building fill": 99.6,
+      "Clear boundaries": 97.2,
+      "Lot coverage": 89.5,
+      "Door access": 100,
+      "Lot edge alignment": 97.5,
+      "References recorded": 100
+    }
+  },
+  "WALK": {
+    "criterion": "Routes open both ways",
+    "scorer": "Scripted walk",
+    "score": 2,
+    "max": 2,
+    "note": "Alley B and cross lane"
+  },
+  "G26": {
+    "criterion": "Gate shape, finish and lighting",
+    "scorer": "Awaiting visual review",
+    "score": null
+  },
+  "G25": {
+    "criterion": "Wall clearance and cable placement",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G27": {
+    "criterion": "Roofline and extension materials",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G28": {
+    "criterion": "Balcony detail and skyline match",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G29": {
+    "criterion": "Clothing fit and footwear",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G30": {
+    "criterion": "Brow alignment during expressions",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G31": {
+    "criterion": "Navigation between versions",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G33": {
+    "criterion": "Concrete scale, relief and repetition",
+    "scorer": "Pending",
+    "score": null
+  },
+  "G36": {
+    "criterion": "Alley appearance and historical placement",
+    "scorer": "Pending",
+    "score": null
+  }
+}

@@ -1,15 +1,15 @@
 # Object and scene ledger
 
-Record every object or scene you create or refine here, in the same commit as the change. One row per result. Do not edit old rows to hide a failure: add a new row. Keep private evidence in `.local/` and name its path.
+Record every object or scene you create or refine here, in the same commit as the change. Give each distinct object, scene or check a stable ID. Append a row for each stage using the same ID. Do not edit old rows to hide a failure: add a new row. Keep private evidence in `.local/` and name its path.
 
 Columns:
 
 - Date: YYYY-MM-DD.
-- ID: next G number (G31 on), or a slice name.
-- What: the object or scene, and whether it was created or refined. Say "scene" for a location or room.
+- ID: use a unique G number or a short task ID. The latest dated row wins, with the last entry breaking ties.
+- What: the object or scene, and whether it was created or refined. Name the artifact and action in plain English. Date, ID, What and Status are public. Keep private paths in Files or Evidence only.
 - Files: where the change lives.
 - Evidence and limits: the view or check, the photo it follows, and what was not checked (hand walk, Low, phone, independent review).
-- Status: Provisional until an independent reviewer passes it, then Verified. Use Defective or Blocked with a reason when it applies.
+- Status: Queued, Working, Blocked, Defective, Provisional, Self-reviewed, Verified, Done or Superseded. Give a reason for blocks. Reserve Verified for independent review and Done for completed non-visual checks. Record the next stage at handoff. See the [Checklist instructions](../progress/README.md#update-the-progress-page).
 
 Follow [common instructions](common.md) and the [object checks](objects.md). The earlier queue (rows 1 to 28, O1 to O6, G1 to G24) was cleared on 2026-12-19. Recover it from git history or `.local/archive/pending-2026-12-19.md`.
 
@@ -29,3 +29,12 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-19 | G36 | Wall stair, gallery and their doors switched off; lane back to 1.5 m (refined scene, supersedes G24, G32, G34, G35) | `world/kowloon/north-block/elevation.ts`, `build.ts`, `awnings.ts`, `plan.ts` | No reference places the stair in alley B (docs/map-block.md). Route test: ground and cross lane open both ways, 0 blocked. Alley and cross views, High. Independent review of the earlier build: 19 of 22 for the candidate; this build not re-reviewed. Not hand-walked | Provisional |
 | 2026-12-19 | G37 | Cross lane lamps (4, 2 on Low) (refined scene lighting) | `world/kowloon/north-block/preview.ts` | Same camera as the reviewed packet: cross lane view High and Low, wall and rubbish now readable. Adds point lights (4 High/Mid, 2 Low): phone cost not measured. Self-reviewed only | Provisional |
 | 2026-12-19 | G38 | Mould and damp decals on the lane lining (refined G33) | `world/kowloon/north-block/build.ts` | Restores the green mould the lining had hidden; alley view High matches A for mould and keeps the scanned walls. Self-reviewed only; fewer decals on Low | Provisional |
+| 2026-12-19 | G32 | Earlier lane widening | - | Replaced by G36 | Superseded |
+| 2026-12-19 | G34 | Stair tread finish | - | Disabled in G36 | Superseded |
+| 2026-12-19 | G35 | Stair awning filter | - | Disabled in G36 | Superseded |
+| 2026-12-19 | MAP | North block preview against the resident plan | tools/map-trace/judge.py | Plan check only. Does not verify scale, headroom or appearance. | Done |
+| 2026-12-19 | WALK | Alley B and cross lane route test | docs/map-block.md | G36 scripted test, both directions. Manual check still open. | Done |
+| 2026-12-19 | Q1 | Alley B manual walkthrough on Mid and a physical phone | - | Follow up G36 | Queued |
+| 2026-12-19 | Q2 | Caged balcony close-up and skyline comparison | - | Follow up G28 | Queued |
+| 2026-12-19 | Q3 | Mei's face comparison in motion | - | Follow up G30 | Queued |
+| 2026-12-19 | Q4 | Alley door frames and hardware | - | Overhaul S2 | Queued |

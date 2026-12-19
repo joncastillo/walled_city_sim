@@ -5,7 +5,7 @@ Use this to keep the realism workflow going without a person at the keyboard. It
 ## Start
 
 1. Stop any self-paced loop: `/loop stop`.
-2. Start a fixed loop: `/loop 30m run ai_automation/WORKFLOW.md. Pull origin/main first. Never edit the workflow documents. Continue the next eligible realism task. Update the checklist with the best commit and next action before the tick ends.`
+2. Start a fixed loop: `/loop 20m run ai_automation/WORKFLOW.md. Pull origin/main first. Never edit the workflow documents. Continue the next eligible realism task. Update the checklist with the best commit and next action before the tick ends.`
 3. Allow the commands the run needs, so a refusal does not park it. Add them with `/update-config`: `Bash(node .local/publish-here.mjs:*)`, `Bash(node .local/reviews/*)`, `Bash(npm run capture:*)`, `Bash(npm run build:*)`, `Bash(git push origin realism-s1:*)`. Keep force-pushes and deletes off the list.
 4. Keep the session open on a machine that will not sleep. The loop stops when the session closes and expires after 30 days. For a run that survives that, use `/schedule`, which starts from a fresh checkout without the local servers or `.local/` packets.
 
