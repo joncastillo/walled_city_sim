@@ -5,6 +5,25 @@ For an exterior use terrain, boundaries and paths. For a still or sequence,
 block the composition and camera first. Check only visible or contributing
 elements, including off-camera shadows, reflections and sounds.
 
+## Check the evidence before changing a route
+
+For a reconstruction, record the source, date if known, exact location
+and what it shows. Separate evidence for appearance from evidence for
+placement. A stair photo can show how to build steps without showing
+which alley they belong in.
+
+Trace both ends of each proposed connection on the plan. Check levels
+against a section or a view tied to that location. Mark estimates and
+conflicts. Keep unsupported routes out of the reconstruction. If one
+already exists, flag it for review before building anything on top of it.
+
+Test the ground route and each supported upper route in both directions.
+Check turns, landings, headroom, overhead boards and the camera. Compare
+what is drawn with where the player can stand. Record blocked points with
+a view and location. A clear plan line alone cannot prove passage in 3D.
+
+## Choose the scope
+
 - **Create.** Confirm the requested room is missing. Block out walls,
   openings, levels, services and collision from shared measurements.
   Place rough furniture and lamps. Test the doorway, camera and walking
