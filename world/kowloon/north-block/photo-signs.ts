@@ -145,12 +145,11 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
       part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
       continue
     }
-    // Perpendicular to the wall, lettered on both sides, on an angle bracket with one strut.
+    // Perpendicular to the wall, lettered on both sides, on two arms.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
     for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
     const reach = (wallAt(x, y) ?? wall) - z
     for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
-    part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
   }
 
   // Tall street lamps, placed where their heads show in the photograph.
