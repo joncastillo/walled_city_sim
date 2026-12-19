@@ -14,9 +14,11 @@ if (existsSync(from)) {
   mkdirSync(to + '/img', { recursive: true })
   const copy = path => {
     if (!path) return undefined
-    if (typeof path !== 'string' || !path.startsWith('/.local/')) throw Error('Unexpected study image path')
-    const file = resolve(local, path.slice('/.local/'.length)), kind = extname(file).toLowerCase()
-    if (!file.startsWith(local + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
+    const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
+    if (!prefix) throw Error('Unexpected study image path')
+    const root = prefix === '/.local/' ? local : resolve(local, '../docs/research/photos')
+    const file = resolve(root, path.slice(prefix.length)), kind = extname(file).toLowerCase()
+    if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
     const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind
     copyFileSync(file, to + '/img/' + name)
     return '/private/img/' + name
