@@ -10,7 +10,7 @@ For a test run, add `?textures=high`, `?textures=mid` or `?textures=low` to the 
 | Face colour maps | Original | 2048 | 1024 |
 
 Smaller originals stay at their existing size. Low also loads the simplified cast.
-Touch controls and mobile rendering stay active on coarse-pointer devices even when you select High.
+On a coarse-pointer device, High keeps the full character meshes, painted surfaces and street detail. It loads the cast with up to 2048 px face colour maps and selects the 1K wall and floor scans before download. Desktop High uses the original cast textures.
 
 ## Automatic selection
 

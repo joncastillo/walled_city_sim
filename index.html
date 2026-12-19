@@ -7,6 +7,33 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Kowloon - Walled City</title>
+    <script>
+      // This must run before the bundled entry, even if that file fails to load.
+      function recoverGameModule() {
+        const url = new URL(location.href)
+        const alreadyRetried = url.searchParams.has('module-retry')
+        url.searchParams.set('module-retry', Date.now().toString(36))
+        if (!alreadyRetried) {
+          location.replace(url.href)
+          return
+        }
+        function showRetry() {
+          const status = document.querySelector('#startup')
+          const link = document.createElement('a')
+          link.href = url.href
+          link.textContent = 'Try loading the game again'
+          status.replaceChildren('A game file could not load. ', link)
+          status.hidden = false
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', showRetry, { once: true })
+        } else showRetry()
+      }
+      window.addEventListener('error', event => {
+        const script = event.target
+        if (script instanceof HTMLScriptElement && script.type === 'module' && script.src) recoverGameModule()
+      }, true)
+    </script>
     <style>
       body {
         margin: 0;
@@ -72,11 +99,23 @@
       const status = document.querySelector('#startup')
       import('/apps/main.ts')
         .then(({ start }) => start())
-        .then(() => { if (!status.querySelector('a')) status.hidden = true })
+        .then(() => {
+          if (!status.querySelector('a')) status.hidden = true
+          const url = new URL(location.href)
+          if (url.searchParams.has('module-retry')) {
+            url.searchParams.delete('module-retry')
+            history.replaceState(history.state, '', url.href)
+          }
+        })
         .catch((error) => {
           console.error(error)
           if (status.querySelector('a')) return
-          const able = document.createElement('canvas').getContext('webgl2')
+          const message = String(error?.message ?? '')
+          if (/failed to (?:open|load) (?:a |the )?module|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|failed to load module script|unable to preload css/i.test(message)) {
+            recoverGameModule()
+            return
+          }
+          const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
           status.textContent = able
             ? 'The game could not finish loading. Reload the page. (' + String(error?.message ?? 'A file did not arrive').slice(0, 140) + ')'
             : 'The game could not start. Try a browser with WebGL 2 support, or close other tabs that use 3D graphics.'
