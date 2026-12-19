@@ -23,7 +23,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     const b = pad.getBoundingClientRect()
     stick
       .set(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2)
-      .divideScalar(38)
+      .divideScalar(b.width / 2)
       .clampLength(0, 1)
     pad.style.setProperty('--x', stick.x * 30 + 'px')
     pad.style.setProperty('--y', stick.y * 30 + 'px')
@@ -57,7 +57,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     const z = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp')
     const direction = new T.Vector3(x + stick.x, 0, z + stick.y)
     direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), turn)
-    const running = !!pressed('ShiftLeft', 'ShiftRight')
+    const running = stick.lengthSq() >= .9 ** 2 || !!pressed('ShiftLeft', 'ShiftRight')
     return { direction, yaw: turn, pitch: tilt, running }
   }
 }
