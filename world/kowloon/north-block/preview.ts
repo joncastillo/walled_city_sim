@@ -123,6 +123,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
   ;(await import('./farside')).farSide(scene)
   await (await import('./streetlife')).streetLife(scene)
+  ;(await import('./furniture')).furniture(scene)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
   if (params.get('debug')) (window as unknown as { __kw: unknown }).__kw = { scene, camera, T, exporter: (await import('three/addons/exporters/GLTFExporter.js')).GLTFExporter }
