@@ -12,7 +12,7 @@ import { shareMaterials } from './settle'
 import { signboards } from './signboards'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { cycleRoom, shopGate, shops } from './shops'
+import { abreast, cycleRoom, shopGate, shops } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -194,19 +194,18 @@ export function northBlock() {
       if (!street && !nearAlley) return
       // No window above the roof: the shortest towers are eight storeys.
       const lit = Math.min(street ? 11 : 8, height / storey)
-      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? (mine.length > 1 ? L : Math.min(L - .8, 3.4)) : undefined })
-      // A face with two shops keeps its ground floor clear of the usual lintel, hanging sign and hoses.
-      const paired = street && mine.length > 1
-      if (street && Math.max(a[1], b[1]) < 3) signboards(detail, { at, yaw, L, seed: li * 31 + i, from: mine.length ? 5.1 : 3.3, top: height })
-      // Ground floor: shop opening on the road, doors and shutters on the alley.
-      if (street) {
+      // A face with a shop in it keeps its ground floor for the shop.
+      const shopHere = mine.some(s => s.edge === i)
+      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
+      if (street && Math.max(a[1], b[1]) < 3) signboards(detail, { at, yaw, L, seed: li * 31 + i, from: 3.3, top: height })
+      // Ground floor: gated openings on the road, doors and shutters on the alley. Shop faces are left to the shop.
+      if (shopHere) { /* the shop builds its own front */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
         const [x, z] = at(0, .03)
-        // Shop lots have an open notch here; a dark slab would hide the lit room behind it.
-        if (!mine.length) soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
+        soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
-        if (!paired) soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
-        if (!mine.length) {
+        soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
+        {
           // A pleated steel gate pushed sideways along a head rail with a cut band along the top (study-4, study-14), and a
           // bare tube hung over the door, mostly dark (city2, study-1).
           const gate = new T.Group()
@@ -231,7 +230,7 @@ export function northBlock() {
         const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
-        if (!paired) detail.add(board)
+        detail.add(board)
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
@@ -324,11 +323,12 @@ export function northBlock() {
       // Pipes: rust and grey runs up the wall.
       for (let k = 0; k < L / 3.2; k++) {
         const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
-        soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
+        const pipe = new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), paintOf = r() < .6 ? rust : '#7b7d78'
+        if (!shopHere) soup.add(pipe, paintOf, x, height * .45, z, 0) // None across a shop front.
       }
       // Thick black hoses climb road and cross lane walls (fittings.ts); the road ones keep clear of the shop opening.
-      if (L > 2.5 && !paired) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
-      if (nearAlley && !street && L > 2.5) {
+      if (L > 2.5 && !shopHere) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
+      if (nearAlley && !street && L > 2.5 && !shopHere) {
         // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
           const u = (r() - .5) * (L - 1), [x, z] = at(u, .16)
@@ -338,7 +338,7 @@ export function northBlock() {
           tubes.push(tube)
         }
       }
-      if (nearAlley && !street) {
+      if (nearAlley && !street && !shopHere) {
         // Mould and damp streaks on the lower walls, and litter at the foot.
         for (let k = 0; k < Math.max(1, Math.floor(L / (low ? 4.4 : 2.2))); k++) {
           const u = -L / 2 + r() * L, size = 1.1 + r() * 1.5
@@ -385,6 +385,11 @@ export function northBlock() {
           const h = storey * (5 + Math.floor(lr() * 9)) + lr() * 1.2
           const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = Math.floor(lr() * plain.length)
           const x = px + nx * side * o, z = pz + nz * side * o
+          // In front of a shop the extension only starts above the door, and nothing hangs on it below.
+          if (abreast(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, .65)) {
+            plain[tone].part.box(x, (h + 3.1) / 2, z, .8, h - 3.1, step + .02, yaw)
+            continue
+          }
           plain[tone].part.box(x, h / 2, z, .8, h, step + .02, yaw)
           // A course of hollow blocks on a lower patch: darker bands every 0.2 m.
           if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
@@ -415,7 +420,7 @@ export function northBlock() {
     }
   }
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
-  alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9, low)
+  alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
     const rr = random(9091)
@@ -425,7 +430,7 @@ export function northBlock() {
       for (let u = .5 + rr() * 2; u < len - .5; u += 3 + rr() * 5) {
         if (rr() < (low ? .55 : .25)) continue
         const side = rr() < .5 ? -1 : 1, px = ax + dx * u, pz = az + dz * u
-        if (pz < 6 || distToLine([px, pz], cross) < 1.7) continue
+        if (pz < 6 || distToLine([px, pz], cross) < 1.7 || abreast(px, pz, .6, 2.4)) continue
         const pile = rubbishPile(.5 + rr() * .5, .2 + rr() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
         const face = alleyWidth / 2 - .03
         pile.position.set(px + nx * side * face, 0, pz + nz * side * face)
@@ -561,11 +566,12 @@ export function northBlock() {
   // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
   for (const s of shops) {
     if (s.kind === 'provisions') continue // It has its own barred front and door.
+    // Under the overhanging extensions there is room for a tube at door height only.
     const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
     const lamp = hungTube(Math.min(1.2, s.width - .6), s.kind === 'barber' ? .3 : 0)
-    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : s.kind === 'barber' ? 2.85 : 2.52, -.4)
+    lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
     front.add(shopGate(s))
@@ -592,7 +598,15 @@ export function northBlock() {
       client.model.position.set(layout.chairX, 0, layout.seats[0])
       client.model.rotation.y = Math.PI / 2
       // A live reflection is a second render of the scene, so only High pays for it, and only close by.
-      const pane = salonMirror(0, 0, true) // A live reflection redraws the whole street (about 7,100 draw calls).
+      const pane = salonMirror(0, 0, tier !== 'high')
+      // The reflection redraws the whole street, so from further than 5 m the glass keeps the last picture it took.
+      let taken = false
+      const reflect = pane.onBeforeRender.bind(pane), here = new T.Vector3(), eye = new T.Vector3()
+      if (tier === 'high') pane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+        if (taken && here.setFromMatrixPosition(pane.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > 5) return
+        taken = true
+        reflect(renderer, scene, camera, geometry, material, group)
+      }
       // The block camera draws only layer 0.
       pane.layers.set(0)
       salonRoom.add(barber.model, client.model, pane)

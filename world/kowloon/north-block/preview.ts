@@ -11,6 +11,7 @@ import { shops } from './shops'
 import { pointAt, stair, storeyRise } from './elevation'
 import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
+import { abreast } from './shops'
 import { tier } from '../../../engine/quality'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
@@ -18,6 +19,11 @@ import { tier } from '../../../engine/quality'
 function views(): Record<string, [number, number, number, number, number, number]> {
   const a = alleyBMetres, c = crossLane.map(fromPlan), at = (k: number) => a[Math.min(k, a.length - 1)]
   const spot = (from: Plan, to: Plan, y = 1.65): [number, number, number, number, number, number] => [from[0], y, from[1], to[0], y - .05, to[1]]
+  // From the lane, a little to one side: the lane is too narrow to face a shop square on from far off.
+  const front = (i: number, along = 1.5): [number, number, number, number, number, number] => {
+    const s = shops[i]
+    return [s.x - s.nx * 1.15 + s.tx * along, 1.6, s.z - s.nz * 1.15 + s.tz * along, s.x + s.nx * .8 - s.tx * .2, 1.25, s.z + s.nz * .8 - s.tz * .2]
+  }
   return {
     top: [8, 120, 40, 8, 0, 40],
     road: [-8, 1.7, -9, 4, 3, 2],
@@ -26,11 +32,9 @@ function views(): Record<string, [number, number, number, number, number, number
     alley: spot(at(4), at(9)),
     alley2: spot(at(12), at(18)),
     cross: spot(c[0], c[c.length - 1]),
-    cycle: [shops[0].x - shops[0].nx * 4.2, 1.6, shops[0].z - shops[0].nz * 4.2, shops[0].x + shops[0].nx * 2, 1.2, shops[0].z + shops[0].nz * 2],
-    barber: [shops[1].x - shops[1].nx * 4.2, 1.6, shops[1].z - shops[1].nz * 4.2, shops[1].x + shops[1].nx * 2, 1.2, shops[1].z + shops[1].nz * 2],
+    cycle: front(0), barber: front(1), store: front(2), dentist: front(3), provisions: front(4),
     barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
-    provisions: [shops[4].x - shops[4].nx * 3.2, 1.6, shops[4].z - shops[4].nz * 3.2, shops[4].x + shops[4].nx * 2, 1.2, shops[4].z + shops[4].nz * 2],
-    pair: [(shops[1].x + shops[4].x) / 2 - shops[1].nx * 7.5, 1.7, (shops[1].z + shops[4].z) / 2 - shops[1].nz * 7.5, (shops[1].x + shops[4].x) / 2, 2.6, (shops[1].z + shops[4].z) / 2],
+    pair: front(1, 3.4),
     stair: (() => { const a = pointAt(stair.s - 3), b = pointAt(stair.s + 4); return [a.x, 1.6, a.z, b.x + b.nx * .5, 1.8, b.z + b.nz * .5] })(),
     passage: (() => { const a = pointAt(stair.s + 4 * stair.tread * 3 + 3), b = pointAt(stair.s + 12 * stair.tread + 9); return [a.x + a.nx * .45, storeyRise + 1.55, a.z + a.nz * .45, b.x + b.nx * .45, storeyRise + 1.4, b.z + b.nz * .45] })(),
     gallery: (() => { const a = pointAt(stair.s + 5), b = pointAt(stair.s + 9); return [a.x + a.nx * .5, storeyRise + 1.5, a.z + a.nz * .5, b.x + b.nx * .6, storeyRise + 1.1, b.z + b.nz * .6] })(),
@@ -121,6 +125,8 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     const a = line[Math.min(line.length - 2, k)], b = line[Math.min(line.length - 1, k + 1)]
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len
     const f = fit[kind], wall = alleyWidth / 2 - .04
+    // Lamps cross to the other wall rather than hang in front of a shop.
+    if (abreast(a[0] - dz * side * wall, a[1] + dx * side * wall, .5)) side = side === 1 ? -1 : 1
     const wx = a[0] - dz * side * wall, wz = a[1] + dx * side * wall, yaw = Math.atan2(-dz, dx)
     const into = (m: number) => [wx + dz * side * m, wz - dx * side * m] as const
     const light = new T.PointLight(f.color, f.power, f.reach, 1.6)

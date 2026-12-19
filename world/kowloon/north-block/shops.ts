@@ -1,5 +1,5 @@
 import { lots } from './lots'
-import { fromPlan, type Plan } from './plan'
+import { alleyBMetres, alleyWidth, fromPlan, type Plan } from './plan'
 import { walkable } from '../studies/hairdresser/layout'
 import * as T from 'three'
 import { box, glow, light, random, rod } from '../../../engine/objects'
@@ -8,17 +8,18 @@ import { flowerGate } from '../../../components/architecture/flower-gate'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 
-// Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
+// Shops carved into the ground floor of lots along alley B. Each has a frame on its lane face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
 export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
 
-export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
-  { lot: 2, kind: 'cycle', at: .5 },
-  // The hairdresser and Uncle Keung's provisions share the building left of alley B's mouth.
-  { lot: 1, kind: 'barber', at: .7 },
-  { lot: 12, kind: 'store', at: .5 },
-  { lot: 14, kind: 'dentist', at: .5 },
-  { lot: 1, kind: 'provisions', at: .29 },
+// `face` is a point beside the wall the shop opens in. Lot 1, left of the lane mouth, is the building for the shops GPT Astra
+// made (the hairdresser and Uncle Keung's); the others are in lots 3 and 9, further up the lane.
+export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
+  { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
+  { lot: 1, kind: 'barber', at: .5, face: [1.15, 3.45] },
+  { lot: 9, kind: 'store', at: .27, face: [.8, 24.55] },
+  { lot: 9, kind: 'dentist', at: .76, face: [.8, 24.55] },
+  { lot: 1, kind: 'provisions', at: .5, face: [1.65, 8.25] },
 ]
 const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6], provisions: [2.8, 5.9] } as const
 
@@ -42,15 +43,12 @@ export function lotMetres(id: number): Plan[] {
   return poly
 }
 
-export const shops: Shop[] = shopSites.map(({ lot, kind, at }) => {
+export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const poly = lotMetres(lot)
-  // The road face is the longest edge whose middle is nearest the road.
   let best = -1, score = 1e9
   poly.forEach((a, i) => {
-    const b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
-    if (L < 5) return
-    const s = (a[1] + b[1]) / 2 - L * .05
-    if (s < score) { score = s; best = i }
+    const b = poly[(i + 1) % poly.length], d = Math.hypot((a[0] + b[0]) / 2 - face[0], (a[1] + b[1]) / 2 - face[1])
+    if (d < score) { score = d; best = i }
   })
   const a = poly[best], b = poly[(best + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
   const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L
@@ -59,6 +57,25 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at }) => {
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
   return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
 })
+
+// Is a point in the lane in front of a shop, where no extension, door or lamp may stand? reach is how far out to look.
+export function abreast(x: number, z: number, pad: number, reach = 1.6) {
+  return shops.some(s => {
+    const dx = x - s.x, dz = z - s.z, into = dx * s.nx + dz * s.nz
+    return into > -reach && into < .4 && Math.abs(dx * s.tx + dz * s.tz) < s.width / 2 + pad
+  })
+}
+
+// How far a shop front sits back from the edge of the lane.
+export function recess(s: Shop) {
+  let near = 1e9
+  for (let i = 0; i < alleyBMetres.length - 1; i++) {
+    const [ax, az] = alleyBMetres[i], [bx, bz] = alleyBMetres[i + 1], dx = bx - ax, dz = bz - az
+    const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.z - az) * dz) / (dx * dx + dz * dz || 1)))
+    near = Math.min(near, Math.hypot(s.x - ax - t * dx, s.z - az - t * dz))
+  }
+  return Math.max(0, near - alleyWidth / 2)
+}
 
 // Counters and heavy furniture that stop walking, as [along0, along1, into0, into1] in the shop's frame.
 const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]>> = {
@@ -84,7 +101,8 @@ export function insideShop(x: number, z: number, r: number) {
       if (x > .6 && x < 1.5) return z > .1 + r && z < 1.14 - r
       return x >= 1.5 && x < 4.4 - r && z > .38 + r && z < 1.27 - r
     }
-    return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
+    // The cycle shop's bicycles stand a little proud of its doorway, so its open floor starts further out.
+    return Math.abs(along) < s.width / 2 - r - .12 && into > (s.kind === 'cycle' ? -.55 : -.3) && into < s.depth - r - .1
   })
 }
 
