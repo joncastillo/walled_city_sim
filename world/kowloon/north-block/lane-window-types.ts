@@ -37,10 +37,10 @@ const barred: WindowType = { w: .4, h: 1.06, draw(k, y) {
     k.pane('rust', u, y - drop / 2, .05 + k.r() * .03, .01 + k.r() * .016, 1.06 - drop, undefined, 0, (k.r() - .5) * .14)
   }
   for (const v of [-.34, .06, .4]) k.pane('rust', (k.r() - .5) * .08, y + v + (k.r() - .5) * .1, .082, .34 + k.r() * .1, .018, undefined, 0, (k.r() - .5) * .22)
-  for (const [u, v, h, roll] of [[-.11, .4, .3, .2], [.05, .46, .2, -.5], [.11, .1, .24, -.15]]) k.pane('rag', u, y + v - h / 2, .09, .06 + k.r() * .04, h, undefined, 0, roll)
+  for (const [u, v, h, roll] of [[-.11, .4, .3, .2], [.05, .46, .2, -.5], [.11, .1, .24, -.15]]) k.pane('oldRag', u, y + v - h * .3, .09, .03 + k.r() * .02, h * .6, undefined, 0, roll)
   // A slat of broken shutter leaning inside, catching the light from above.
-  k.pane('sheen', .055, y + .2, .014, .045, .52, undefined, 0, .24)
-  k.pane('sheen', .1, y - .22, .013, .022, .4, undefined, 0, .08)
+  k.pane('haze', .055, y + .2, .014, .028, .42, undefined, 0, .24)
+  k.pane('haze', .1, y - .22, .013, .014, .32, undefined, 0, .08)
   for (const [u, v, h] of [[-.198, .18, .2], [-.196, -.24, .09], [.197, -.02, .13]]) k.pane('sheen', u * .97, y + v, .086, .012, h)
   for (let i = 0; i < 6; i++) k.pane('glint', (k.r() - .5) * .34, y + (k.r() - .3) * .7, .012 + k.r() * .07, .005 + k.r() * .007, .012 + k.r() * .03, undefined, 0, (k.r() - .5) * .5)
 } }
@@ -49,7 +49,8 @@ const barred: WindowType = { w: .4, h: 1.06, draw(k, y) {
 const steel: WindowType = { w: .42, h: 1.04, draw(k, y) {
   set(k, y, 'steel', '#55534c')
   glazing(k, y, .42, 1.04, 2, 3, .052, '#1e1a24', .018, () => k.r() < .6 ? 'speck' : 'speckDim')
-  k.pane('rust', 0, y - .2, .07, .53, .024, undefined, 0, -.7)
+  part(k, '#1e1a24', .075, y, .072, .009, 1.04, .008)
+  k.pane('rust', 0, y - .2, .078, .53, .024, undefined, 0, -.7)
   // The oil drum that stands before it.
   k.drum(-.19, .17, 1.3)
 } }
@@ -61,16 +62,10 @@ const grille: WindowType = { w: .48, h: 1.08, draw(k, y) {
   k.pane('mesh', 0, y, .064, .48, 1.08, meshTile)
   for (const s of [-1, 1]) { part(k, '#35281e', s * .235, y, .07, .018, 1.08, .012); part(k, '#35281e', 0, y + s * .531, .07, .48, .018, .012) }
   part(k, '#3e2a1e', 0, y + .12, .072, .48, .012, .01)
-  part(k, '#6c665a', 0, y - .62, .12, .68, .14, .23)
-  // Lumps of render standing proud along the edge.
-  for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1; k.pane('haze', s * (.255 + k.r() * .03), y - .52 + (i >> 1) * .1 + k.r() * .04, .09, .012 + k.r() * .016, .025 + k.r() * .05, undefined, 0, (k.r() - .5) * .5) }
+  part(k, '#6c665a', 0, y - .62, .14, .7, .16, .28)
   part(k, '#4e483e', -.2, y - .71, .09, .2, .07, .15)
   part(k, '#55524b', .34, y + .1, .115, .065, 1.5, .06)
   k.pane('iron', .34, y + .1, .147, .055, 1.5)
-  // A small pierced iron box bracketed to the pipe.
-  part(k, '#26231f', .32, y - .14, .15, .1, .15, .06)
-  k.pane('iron', .32, y - .14, .181, .095, .145)
-  for (let i = 0; i < 6; i++) part(k, '#8a857a', .3 + (i % 2) * .035, y - .18 + (i >> 1) * .035, .182, .014, .014, .004)
   for (const v of [-.3, .45]) part(k, '#2e241c', .34, y + v, .118, .065, .035, .05)
   // The fitting on the pipe: a collar, a stub and its stop tap.
   part(k, '#6a5a44', .34, y + .08, .12, .075, .11, .07)
@@ -81,11 +76,12 @@ const grille: WindowType = { w: .48, h: 1.08, draw(k, y) {
 // U14: a chunky grid in weathered pinkish timber over dusty glass, between two long split jambs.
 const timber: WindowType = { w: .66, h: .96, draw(k, y) {
   set(k, y, 'timber', '#8e827a')
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) k.pane(k.r() < .5 ? 'dust' : 'dustLow', (i - .5) * .33, y + (j - 1.5) * .24, .016, .33, .24)
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) k.pane((['dust', 'dustLow', 'dustB', 'dustC'] as const)[(i * 3 + j) % 4], (i - .5) * .33, y + (j - 1.5) * .24, .016, .33, .24, undefined, 0, k.r() < .5 ? Math.PI : 0)
   for (const u of [-.325, 0, .325]) k.pane('grain', u, y, .05, u ? .036 : .052, .96)
   for (let j = 0; j <= 4; j++) k.pane('grain', (k.r() - .5) * .006, y - .48 + j * .24, .047, j % 4 ? .032 : .044, .66, undefined, 0, Math.PI / 2 + (k.r() - .5) * .02)
   for (const s of [-1, 1]) {
-    const u = s * .378, wide = .095
+    const u = s * .395, wide = .13
+    for (let i = 0; i < 7; i++) k.pane('rust', u + (k.r() - .5) * wide * .5, y + (k.r() - .5) * .9, .095, .012 + k.r() * .025, .02 + k.r() * .05, undefined, 0, k.r() * 3)
     part(k, '#6e5c58', u, y, .06, wide, 1.08, .06)
     k.pane('grain', u, y, .092, wide, 1.08)
     for (const e of [-1, 1]) k.pane('grain', u + e * (wide / 2 + .002), y, .062, .06, 1.08, undefined, e * Math.PI / 2)
@@ -109,6 +105,8 @@ const shutter: WindowType = { w: .62, h: .86, draw(k, y) {
   for (const [u, v, roll] of [[-.33, .58, -.5], [-.25, .6, 0], [-.18, .57, .6]]) k.pane('black', u, y + v, .14, .1, .05, undefined, 0, -roll)
   part(k, '#5c5662', -.15, y + .52, .14, .09, .05, .09)
   part(k, '#77707c', -.15, y + .485, .14, .15, .025, .13)
+  for (const [u, v, w, roll] of [[-.33, .58, .1, .5], [-.25, .6, .09, 0], [-.18, .57, .1, -.6]]) k.pane('iron', u, y + v, .17, w, .04, undefined, 0, roll)
+  k.pane('iron', -.15, y + .5, .21, .16, .05)
   for (const s of [-1, 1]) { part(k, '#221c1e', s * .3, y, .03, .03, .86, .014); part(k, '#221c1e', 0, y + s * .42, .032, .62, .03, .014) }
   for (const [v, roll] of [[-.18, .16], [-.3, -.05], [.34, .09]]) k.pane('cable', 0, y + v, .095 + k.r() * .02, 1.05, .012, undefined, 0, roll)
 } }
@@ -119,21 +117,22 @@ export const windowTypes = [barred, steel, grille, timber, shutter]
 export const frosted: WindowType = { w: .7, h: .9, draw(k, y) {
   set(k, y, 'casement', '#4a453c')
   k.pane('void', 0, y, .006, .7, .9)
-  for (const u of [-.35, 0, .35]) k.pane('black', u, y, .09, .04, .94)
+  for (const u of [-.35, 0, .35]) k.pane('steelRust', u, y, .09, .04, .94)
   part(k, '#050505', 0, y + .39, .05, .7, .12, .07)
-  for (const v of [-.45, .45]) k.pane('black', 0, y + v, .092, .74, .045)
+  for (const v of [-.45, .45]) k.pane('steelRust', 0, y + v, .092, .74, .045)
   for (const [s, turn] of [[-1, .25], [1, .6]]) {
     const leaf = .33, u = s * (.35 - Math.cos(turn) * leaf / 2), out = .1 + Math.sin(turn) * leaf / 2, yaw = k.yaw + s * turn
     const [x, z] = k.at(u, out)
     const rows = s > 0 ? 4 : 3, tall = .87 / rows
     for (let j = 0; j < rows; j++) k.pane(k.r() < .3 ? 'frostShade' : 'frost', u, y - .435 + (j + .5) * tall, out, leaf, tall, undefined, s * turn)
-    for (let j = 0; j <= rows; j++) k.soup.box('#17100c', x, y - .435 + j * tall, z, leaf, .024, .028, yaw)
+    for (let j = 0; j <= rows; j++) k.soup.box('#3a2c20', x, y - .435 + j * tall, z, leaf, .024, .028, yaw)
     for (const e of [-1, 1]) {
       const [ex, ez] = k.at(u + e * Math.cos(turn) * leaf / 2, out - e * s * Math.sin(turn) * leaf / 2)
-      k.soup.box('#17100c', ex, y, ez, .022, .89, .028, yaw)
+      k.soup.box('#3a2c20', ex, y, ez, .022, .89, .028, yaw)
     }
   }
-  k.pane('sheen', -.03, y - .05, .34, 1.1, .007, undefined, 0, .85)
+  k.pane('cord', .08, y - .02, .34, .72, .007, undefined, 0, -.6)
+  k.pane('cord', .05, y - .1, .342, .5, .004, undefined, 0, -.8)
   // Rust weeping from the hinges, and flakes of it along the frame.
   for (let i = 0; i < 16; i++) k.pane('rust', [-.35, 0, .35][i % 3] + (k.r() - .5) * .03, y + (k.r() - .5) * .9, .115, .008 + k.r() * .016, .02 + k.r() * .08)
 } }

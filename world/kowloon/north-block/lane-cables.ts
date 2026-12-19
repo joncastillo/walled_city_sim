@@ -73,8 +73,8 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
       const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
       const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
-      iron(c, .07 + out, tall, wide, pick(['#6b6f62', '#74452c', '#b9bbaa', '#8a8a7a', '#5e4a38']))
-      iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#cfccb6', '#a09c88']))
+      iron(c, .07 + out, tall, wide, pick(['#2c2f2c', '#3a2a20', '#9a9c8c', '#44463e', '#24221f']))
+      iron(lid, .012, tall - .04, wide - .035, pick(['#3c3f3a', '#4a3426', '#aaa791', '#55564c']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
       for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
         const p = v(t + (col - 2) * wide * .13, side * (half - .125 - out), y - tall * .08 - row * tall * .08)

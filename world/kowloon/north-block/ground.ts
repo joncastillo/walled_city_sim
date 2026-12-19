@@ -64,6 +64,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .075))
     h += .007 * Math.sin(ss * 17 + o * 41 + Math.sin(o * 13)) * Math.sin(o * 29 - ss * 5)
     h += .011 * Math.sin(ss * 5.3 + o * 9 + 2 * Math.sin(o * 6 + ss * 2)) * Math.sin(ss * 3.7 - o * 13)
+    h += .014 * Math.max(0, Math.sin(ss * 3.1 + 4 * o) * Math.sin(o * 8 - ss * 1.9) - .2)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
@@ -79,7 +80,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 5 + (r() - .5) * .22
-      color.push(shade * .64, shade * .57, shade * .47)
+      color.push(shade * .66, shade * .56, shade * .43)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -156,7 +157,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setAttribute('position', new T.Float32BufferAttribute(gp, 3))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#23231e', roughness: .12, metalness: .35, envMap: sheen() })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#2b2114', roughness: .1, metalness: .35, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))

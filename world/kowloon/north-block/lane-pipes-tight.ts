@@ -29,9 +29,9 @@ export function lanePipesTight(soup: Parts, { at, total, half, skip, low }: Lane
     for (const u of [.45, 1.35]) { const p = wall(u, .012, 2.75); soup.box('#14110e', p.x, p.y, p.z, .012, .9, .92, yawAt(s + u)) }
     for (let k = 0, y = 2.3; k < (low ? 7 : 15) && y < 3.15; k++, y += .034 + r() * .022) {
       const deep = .07 + (k % 3) * .012
-      tube([wall(r() * .15, .03, y), wall(.14 + r() * .1, deep, y), wall(1.7 + r() * .1, deep, y - r() * .03), wall(1.86 + r() * .1, .03, y)], .007 + r() * .009, pick(['#eceee4', '#cfd2c6', '#a9ada4', '#f2eedc', '#a8714a']))
+      tube([wall(r() * .15, .03, y), wall(.14 + r() * .1, deep, y), wall(1.7 + r() * .1, deep, y - r() * .03), wall(1.86 + r() * .1, .03, y)], .007 + r() * .009, pick(['#8d9089', '#777b72', '#5c5f58', '#99968a', '#6e4a34']))
     }
-    for (let k = 0; k < 4; k++) { const u = .15 + k * .42 + r() * .15; tube([wall(u, .15, 2.28), wall(u + (k % 2 ? .7 : -.4), .15, 3.2)], .018, '#d8c8a8') }
+    for (let k = 0; k < 4; k++) { const u = .15 + k * .42 + r() * .15; tube([wall(u, .15, 2.28), wall(u + (k % 2 ? .7 : -.4), .15, 3.2)], .018, '#6e6455') }
     // The big main: along under the rack, then up through a wide elbow.
     tube([wall(-.1, .21, 2.34), wall(.6, .21, 2.34), wall(1.2, .21, 2.35), wall(1.42, .21, 2.45), wall(1.5, .21, 2.7), wall(1.52, .2, 3.6)], .07, '#dfe2d6')
     // Flanged unions on the main, and a concrete ledge with its ragged lip over the rack.
@@ -51,7 +51,7 @@ export function lanePipesTight(soup: Parts, { at, total, half, skip, low }: Lane
       const u = .05 + r() * 1.6, deep = .24 + r() * .14, lean = (r() < .5 ? -1 : 1) * (.2 + r() * .5), y = 2.25 + r() * .15
       const points = [wall(u, deep, y), wall(u + lean, deep, y + .65 + r() * .3), wall(u + lean * 1.3, .03, y + 1.1 + r() * .3)]
       const radius = .012 + r() * r() * .022
-      tube(points, radius, pick(['#8f948a', '#a8714a', '#6e422c', '#c9ccbf', '#55584f']))
+      tube(points, radius, pick(['#62665e', '#6a4630', '#4a2e20', '#80837a', '#3a3d37']))
       for (const f of [.15 + r() * .2, .65 + r() * .2]) {
         const p = points[0].clone().lerp(points[1], f), along = points[1].clone().sub(points[0]).normalize()
         const g = new T.CylinderGeometry(radius * 1.6, radius * 1.6, .05, 8).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), along))
@@ -61,7 +61,7 @@ export function lanePipesTight(soup: Parts, { at, total, half, skip, low }: Lane
     // Ragged fine wire hanging across the whole of it.
     for (let k = 0; k < (low ? 6 : 30); k++) {
       const u = r() * 1.7, deep = .28 + r() * .2, y = 2.75 + r() * .5
-      tube([wall(u, deep, y), wall(u + r() * .2, deep + r() * .1, Math.max(2.24, y - .2 - r() * .5)), wall(u + .2 + r() * .5, deep, y - r() * .3)], .002 + r() * .004, pick(['#15120f', '#8a8474', '#5a4332', '#b8b4a6']))
+      tube([wall(u, deep, y), wall(u + r() * .2, deep + r() * .1, Math.max(2.24, y - .2 - r() * .5)), wall(u + .2 + r() * .5, deep, y - r() * .3)], .002 + r() * .004, pick(['#15120f', '#15120f', '#3a2c20', '#2c2f2c']))
     }
     // Cracks running through the ledge face.
     for (let k = 0, u = .2, y = 3.33; k < 26; k++, u += .05, y += (r() - .5) * .07) { const p = wall(u, .188, y); soup.box('#14110e', p.x, p.y, p.z, .006, .008 + r() * .012, .07, yawAt(s + u)) }

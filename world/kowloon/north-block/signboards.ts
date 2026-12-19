@@ -18,7 +18,7 @@ function sheet(i: number, upright: boolean) {
   const named = clinic && !upright // U26's board, lettered as photographed.
   const map = canvasMap(upright ? 96 : named ? 768 : 384, upright ? 384 : named ? 278 : 96, c => {
     const w = c.canvas.width, h = c.canvas.height
-    c.fillStyle = named ? '#cbc6b4' : paper; c.fillRect(0, 0, w, h)
+    c.fillStyle = named ? '#c6bb97' : paper; c.fillRect(0, 0, w, h)
     if (named) { lettered(c, text, ink, r); return }
     c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10)
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
@@ -45,7 +45,7 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   const write = (ch: string, x: number, y: number, size: number, wide: number) => {
     c.save(); c.translate(x, y); c.scale(wide, 1)
     c.font = '900 ' + size + 'px ' + FONT
-    c.fillStyle = c.strokeStyle = ink; c.lineWidth = size * .018; c.lineJoin = 'round'
+    c.fillStyle = c.strokeStyle = ink; c.lineWidth = size * .028; c.lineJoin = 'round'
     c.textAlign = 'center'; c.textBaseline = 'middle'
     c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0)
     // A loaded brush drags: the same stroke laid again a little down and across.
@@ -56,7 +56,7 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   write('\u{798f}', w * .51, h * .22, h * .19, 1)
   write('\u{5229}', w * .495, h * .83, h * .19, 1)
   // Blotched damp, and long rusty runs under the rail and the chain screws.
-  for (let k = 0; k < 34; k++) {
+  for (let k = 0; k < 70; k++) {
     const x = r() * w, y = r() < .6 ? r() * h * .25 : h - r() * h * .2, d = 14 + r() * 60, g = c.createRadialGradient(x, y, 0, x, y, d)
     g.addColorStop(0, 'rgba(84,70,48,' + (.12 + r() * .22) + ')'); g.addColorStop(1, 'rgba(84,70,48,0)')
     c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
@@ -127,7 +127,7 @@ const flats: Row[] = [
   [15.4, 5.1, 1.8, .52, 1],
   [19, 3.85, 1.6, .5, 13], [19, 6.6, 1.9, .55, 3],
   [22.6, 4.7, 1.94, .7, 8],
-  [22.3, 5.47, 2.1, .46, 1], [23.0, 4.03, 1.3, .3, 4], [21.18, 4.75, .5, .42, 2], [24.0, 4.6, .5, .42, 7], // Crowding it above and below, as in U26.
+  [22.3, 5.54, 2.1, .6, 1], [23.0, 3.96, 1.5, .42, 4], [21.18, 4.75, .5, .42, 2], [24.0, 4.6, .5, .42, 7], // Crowding it above and below, as in U26.
   [26.2, 3.7, 1.7, .5, 2], [26.2, 7.0, 1.5, .46, 12],
   [29.8, 5.3, 1.9, .54, 10],
   [34, 3.9, 1.8, .52, 5], [38, 4.8, 1.7, .5, 9],

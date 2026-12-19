@@ -55,10 +55,11 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const fan = fans[1] ?? fans[0]
     if (fan) {
       lamp(decals, near(fan.s + 1.35, fan.side, 1, 2.05), '#fff2dc', 5, 3)
-      const top = near(fan.s + 2.6, fan.side, .55, 2.95)
-      lamp(decals, top, '#9cc4ff', 3, 4.5, 1.2)
-      for (const [du, inward] of [[1.4, 1.1], [2.1, .2], [3.2, .9]]) shaft(decals, top, near(fan.s + du, fan.side, inward, 1.5), .5, '#5d8fe0')
     }
+    // The glaring lamp under the dark canopy further on (P23), with faint beams.
+    const top = near(39.9, -1, .45, 2.85)
+    lamp(decals, top, '#9cc4ff', 4, 4.5, 1.1)
+    for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
   }
   if (lamps.length) decals.push(new T.Mesh(mergeGeometries(lamps)!, new T.MeshBasicMaterial({ color: '#dcebff' })))
   // Red characters brushed on the wall behind each fan of hose (U07), all in one mesh.
@@ -104,7 +105,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   const up = new T.Vector3(0, 1, 0)
   const piece = (a: T.Vector3, b: T.Vector3, radius: number, color: string) => {
     const d = b.clone().sub(a), length = d.length()
-    if (length < .01 || !takeSpace([[a.clone(), b.clone(), radius]])) return
+    // Overhead lengths also stay off claimed wall, such as the casements upstairs.
+    if (length < .01 || (Math.min(a.y, b.y) > 2.4 && claimed(new T.Box3().setFromPoints([a, b]))) || !takeSpace([[a.clone(), b.clone(), radius]])) return
     const g = new T.CylinderGeometry(radius, radius, length, low ? 5 : 7, 1, true)
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up, d.divideScalar(length)))
     g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
@@ -134,7 +136,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
         joint(here, radius * .85, '#3a3129')
         if (r() < .28) piece(next, spot(Math.min(end, s + .9), side * (half + .02), y - r() * .1), .012, '#33302a') // bracket
         if (r() < .12) { const tee = spot(Math.min(end, s + .9), side * out, .12); piece(next, tee, radius * .8, color); joint(next, radius, color); soup.box('#3b332b', tee.x, .09, tee.z, radius * 3, .1, radius * 3, 0) }
-        if (r() < .05) soup.add(new T.TorusGeometry(.055, .011, 5, 10).rotateX(Math.PI / 2).translate(next.x, next.y + radius + .03, next.z), '#7d2a20')
+        if (r() < .05 && !claimed(new T.Box3(next, next))) soup.add(new T.TorusGeometry(.055, .011, 5, 10).rotateX(Math.PI / 2).translate(next.x, next.y + radius + .03, next.z), '#7d2a20')
         here = next
       }
     }

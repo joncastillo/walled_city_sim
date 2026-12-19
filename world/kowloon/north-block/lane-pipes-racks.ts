@@ -101,7 +101,7 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
     gap = .35
     if (!open(s)) continue
     const foot = v(s, side * (half - .1), 2.3), head = v(s, side * (half - .1), 3.15), y = 2.62
-    if (!takeSpace([[foot, head, .075]])) continue
+    if (claimed(new T.Box3().setFromPoints([foot, head, v(s - .15, side * (half - .25), 2.3), v(s + .15, side * (half - .25), 2.3)])) || !takeSpace([[foot, head, .075]])) continue
     gap = (low ? 6 : 2.6) + r() * 1.5
     const t = (y - foot.y) / (head.y - foot.y)
     disc(foot, head, .5, .035, .85, '#6b6e66')

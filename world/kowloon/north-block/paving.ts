@@ -75,7 +75,7 @@ export function paving(seed: number) {
     })
     for (const { shape, tone } of repairs) thrice(c, () => fill(c, shape, 'rgba(' + tone + ',' + (tone - 3) + ',' + (tone - 9) + ',.8)'))
     grain(c, 42000, ['rgba(20,18,15,.5)', 'rgba(20,18,15,.3)', 'rgba(180,174,160,.35)', 'rgba(120,96,70,.35)'], 4)
-    walls(c, '16,13,9', .85)
+    walls(c, '58,40,20', .8)
     // Pale silt washed along the channel and left where the water slowed.
     const silt = random(seed + 9)
     for (let i = 0; i < 260; i++) {
@@ -88,7 +88,7 @@ export function paving(seed: number) {
     const mud = random(seed + 13)
     for (let i = 0; i < 800; i++) {
       const x = mud() * wide, y = mud() * long, d = 2 + mud() * mud() * 22
-      c.fillStyle = 'rgba(30,22,13,' + (.1 + mud() * .28) + ')'
+      c.fillStyle = 'rgba(62,42,20,' + (.12 + mud() * .3) + ')'
       for (let j = 0; j < 16; j++) { c.beginPath(); c.arc(x + (mud() - .5) * d * 3, y + (mud() - .5) * d * 4, d * (.08 + mud() * .35), 0, 7); thrice(c, () => c.fill()) }
     }
     // Water beading on the grit: small cold glints, thick in the wet places.
@@ -191,8 +191,8 @@ export function studs(material: T.Material) {
     spots.push([Math.cos(a) * ring * .05, Math.sin(a) * ring * .05])
   }
   const steel = new T.MeshStandardMaterial({ color: '#645f55', roughness: .25, metalness: .7, envMap: sheen(), envMapIntensity: 1.1 })
-  const mesh = new T.InstancedMesh(new T.BoxGeometry(.03, .009, .016), steel, spots.length), at = new T.Matrix4()
-  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeRotationY(-Math.atan2(z, x) + Math.PI / 2).setPosition(x, .019, z)))
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(.016, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel, spots.length), at = new T.Matrix4()
+  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeTranslation(x, .015, z)))
   const rim = new T.Mesh(new T.TorusGeometry(.19, .012, 5, 32).rotateX(Math.PI / 2), material)
   rim.position.y = .016
   return [mesh, rim]
@@ -209,7 +209,8 @@ export function mosaic(seed: number) {
       c.fillStyle = ['#b4ad99', '#918c7d', '#c6bfa8', '#54696d', '#6e382c', '#38332c', '#8d7650'][Math.floor(q() * 7 * (.4 + q() * .6))]
       c.fillRect(x + .5 + q() * 1.5, y + .5 + q() * 1.5, cell - 1.5 - q() * 2.5, cell - 1.5 - q() * 2.5)
     }
-    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(30,25,18,' + (.2 + q() * .4) + ')'; c.beginPath(); c.arc(q() * 96, q() * 288, 6 + q() * 22, 0, 7); c.fill() }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(48,34,18,' + (.12 + q() * .3) + ')'; c.fillRect(q() * 96, q() * q() * 288, 1 + q() * 4, 1 + q() * 4) }
+    c.fillStyle = 'rgba(52,38,20,.08)'; c.fillRect(0, 0, 96, 288) // wet grime
   })
   return new T.MeshStandardMaterial({ map, roughness: .3, metalness: .05 })
 }
@@ -265,11 +266,11 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.scale.set(1, 1, .3 + q() * .6)
   })
   // Lumps of broken concrete lying proud of the floor, mostly to the sides.
-  const broken = many(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4a453c', roughness: .3, metalness: .15, flatShading: true, envMap: sheen() }), Math.round(length * 5), () => {
-    const [x, y, z] = place(q() * length, (q() < .5 ? -1 : 1) * width * (.2 + q() * .24)), d = .03 + q() * q() * .09
+  const broken = many(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#3a3125', roughness: .5, metalness: .05, flatShading: true, envMap: sheen() }), Math.round(length * 9), () => {
+    const [x, y, z] = place(q() * length, (q() < .5 ? -1 : 1) * width * (.2 + q() * .24)), d = .035 + q() * q() * .12
     dummy.position.set(x, y - d * .08, z)
     dummy.rotation.set((q() - .5) * .5, q() * 7, (q() - .5) * .5)
-    dummy.scale.set(d * (.8 + q()), d * .3, d * (.8 + q() * .8))
+    dummy.scale.set(d * (.8 + q()), d * .42, d * (.8 + q() * .8))
   })
   return [rubble, paper, pipes, broken]
 }

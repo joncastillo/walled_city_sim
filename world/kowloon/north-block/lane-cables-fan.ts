@@ -37,7 +37,7 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
       soup.add(skin, pick(pale))
       const tint = skin.getAttribute('color')
       for (let i = 0; i < q0.count; i++) {
-        const f = .62 + .38 * Math.abs(Math.sin(q0.getX(i) * 23 + q0.getY(i) * 41) * Math.sin(q0.getZ(i) * 31 + i * .7))
+        const f = .4 + .42 * Math.abs(Math.sin(q0.getX(i) * 23 + q0.getY(i) * 41) * Math.sin(q0.getZ(i) * 31 + i * .7))
         const crust = Math.sin(q0.getX(i) * 11 + 2) * Math.sin(q0.getY(i) * 17) * Math.sin(q0.getZ(i) * 13) > .22
         tint.setXYZ(i, tint.getX(i) * f * (crust ? .55 : 1), tint.getY(i) * f * (crust ? .34 : .98), tint.getZ(i) * f * (crust ? .2 : .93))
       }
@@ -48,8 +48,8 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         const phase = r() * 6
         for (let i = 0; i < q.count; i++) {
           const x = q.getX(i), y = q.getY(i)
-          const torn = .55 + .45 * Math.abs(Math.sin(y * 41 + x * 57 + phase))
-          q.setXYZ(i, x * torn, y * (.7 + .3 * torn) + .03 * Math.sin(x * 47 + phase), .045 * Math.sin(x * 52 + y * 29 + phase) + .03 * Math.sin(y * 61 - x * 33))
+          const torn = .8 + .2 * Math.sin(y * 23 + x * 19 + phase)
+          q.setXYZ(i, x * torn, y + .012 * Math.sin(x * 27 + phase), .028 * Math.sin(x * 29 + y * 17 + phase) + .014 * Math.sin(y * 31 - x * 21))
         }
         g.computeVertexNormals()
         const color = pick(['#ddd8c6', '#b9b09a', '#a8826e', '#e6e2d2', '#93382a'])

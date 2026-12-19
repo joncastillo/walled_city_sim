@@ -119,7 +119,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     // Laid over the floor's own rise and fall, or the floor breaks through it in black shards.
     const pool = new T.RingGeometry(0, .95, 40, 24).rotateX(-Math.PI / 2), middle = floor(s, half - .55), verts = pool.getAttribute('position')
     for (let i = 0; i < verts.count; i++) verts.setY(i, laneFloorAt(middle.x + verts.getX(i), middle.z + verts.getZ(i)) - middle.y)
-    const soaked = new T.Mesh(pool, new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
+    const soaked = new T.Mesh(pool, new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
     soaked.position.set(middle.x, middle.y + .012, middle.z)
     decals.push(soaked)
     // Rust runs and green damp blotched on the tank.
@@ -140,11 +140,11 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     rod(v(s - .42, o, top), v(s + .42, o, top), .022, '#9aa09a')
     for (const [i, d] of [-.38, -.16, .06, .28, .4].entries()) {
       const tap = v(s + d, o - .04, top - .02)
-      rod(v(s + d, o, top), tap, .012, '#7a6434')
-      knuckle(tap, .018, '#6a5428')
-      rod(tap, tap.clone().setY(top - .06), .01, '#7a6434')
-      knuckle(v(s + d, o, top + .025), .009, '#7a6434')
-      bend([tap.clone().setY(top - .06), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
+      rod(v(s + d, o, top), tap, .019, '#9a7c3a')
+      knuckle(tap, .028, '#84682e')
+      rod(tap, tap.clone().setY(top - .08), .016, '#9a7c3a')
+      knuckle(v(s + d, o, top + .04), .015, '#9a7c3a')
+      bend([tap.clone().setY(top - .08), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
     }
     for (const d of [-.42, .42]) rod(floor(s + d, o), v(s + d, o, top), .016, '#9aa09a')
     const bucket = floor(s - .24, o - .36, .12)

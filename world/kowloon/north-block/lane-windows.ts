@@ -7,7 +7,7 @@ import { windowMaterials, type WindowMaterials } from './lane-window-maps'
 import { part } from './lane-window-parts'
 import { frosted, windowTypes, type Kit } from './lane-window-types'
 import type { Parts } from './fittings'
-import { claimed, claimOpening } from './wall-claims'
+import { claim, claimed, claimOpening } from './wall-claims'
 import { takeSpace } from './pipe-space'
 
 type Lane = {
@@ -22,7 +22,10 @@ export function reserveUpperWindows({ at, total, half, skip }: Pick<Lane, 'at' |
     const side = spots.length % 2 ? 1 : -1, p = at(s, side * (half - .045))
     if (skip(p.x, p.z) || (p.z > 37 && p.z < 38)) continue
     const run = [2.6, 2.95, 3.3].map(h => [-reach, reach].map(u => { const c = at(s + u, side * (half - .17)); return new T.Vector3(c.x, h, c.z) }))
-    if (takeSpace(run.map(([from, to]) => [from, to, .17]))) spots.push({ s, side })
+    if (!takeSpace(run.map(([from, to]) => [from, to, .17]))) continue
+    // Claimed too, so that pipe brackets and stubs stay off it.
+    claim(new T.Box3().setFromPoints([-reach, reach].flatMap(u => [0, .45].map((out, i) => { const c = at(s + u, side * (half - out)); return new T.Vector3(c.x, i ? 3.4 : 2.5, c.z) }))))
+    spots.push({ s, side })
   }
   return spots
 }
@@ -42,7 +45,7 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
         g.scale(1, 1, .8).rotateY(yaw).translate(x, high, z)
         planes.set(material, [...(planes.get(material) || []), g])
       }
-      add(new T.CylinderGeometry(r, r, h, 16, 1, false, -Math.PI / 2, Math.PI), 'drum', h / 2)
+      add(new T.CylinderGeometry(r, r, h, 16, 1, false, -Math.PI / 2, Math.PI), 'ribbed', h / 2)
       for (const v of [.06, .5, .96]) add(new T.CylinderGeometry(r + .008, r + .008, .025, 16, 1, false, -Math.PI / 2, Math.PI), 'rust', h * v)
     }, pane(material, u, y, out, w, h, tile, turn = 0, roll = 0) {
       const g = new T.PlaneGeometry(w, h)
@@ -77,7 +80,6 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
   for (const s of upper) {
     const reach = frosted.w / 2 + .13, p = at(s.s, s.side * (half - .045))
     const a = at(s.s - reach, s.side * (half - .045)), b = at(s.s + reach, s.side * (half - .045))
-    if (claimed(new T.Box3().setFromPoints([new T.Vector3(a.x, 2.5, a.z), new T.Vector3(b.x, 3.4, b.z)]))) continue
     claimOpening([a.x, a.z], [b.x, b.z], 3.7)
     frosted.draw(kitAt(s.s, s.side, p), 2.95)
   }
