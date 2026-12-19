@@ -1,0 +1,69 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import type { Plan } from './plan'
+
+// A ribbon of alley floor along a centre line, uneven and pitted: a slow swell, a crown down the middle,
+// many small pockmarks and a few deep pits, with water standing in the deepest. Metres.
+export function alleyGround(line: Plan[], width: number, seed: number) {
+  const r = random(seed)
+  const g = new T.Group()
+  // Resample the centre line every 0.3 m.
+  const pts: { x: number, z: number, nx: number, nz: number, s: number }[] = []
+  let s = 0
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1]
+    const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len
+    for (let t = 0; t < len; t += .3) pts.push({ x: ax + dx * t, z: az + dz * t, nx: -dz, nz: dx, s: s + t })
+    s += len
+  }
+  const last = line[line.length - 1], prev = line[line.length - 2]
+  const ll = Math.hypot(last[0] - prev[0], last[1] - prev[1])
+  pts.push({ x: last[0], z: last[1], nx: -(last[1] - prev[1]) / ll, nz: (last[0] - prev[0]) / ll, s })
+  const across = 11
+  // Pits in (distance along, offset across) space: a few deep ones and many shallow pockmarks.
+  const pits: { s: number, o: number, rad: number, depth: number }[] = []
+  for (let i = 0; i < s * .55; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .9, rad: .25 + r() * .32, depth: .07 + r() * .1 })
+  for (let i = 0; i < s * 9; i++) pits.push({ s: r() * s, o: (r() - .5) * width, rad: .05 + r() * .1, depth: .015 + r() * .035 })
+  const height = (ss: number, o: number) => {
+    let h = .03 * Math.sin(ss * .9 + seed) + .02 * Math.sin(ss * 2.3 + o * 3) + .018 * Math.cos(o * 2.4 + ss * .5)
+    h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
+    for (const p of pits) {
+      const d = Math.hypot(p.s - ss, p.o - o) / p.rad
+      if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
+    }
+    return h
+  }
+  const position: number[] = [], color: number[] = [], index: number[] = []
+  pts.forEach((p, i) => {
+    for (let j = 0; j < across; j++) {
+      const o = (j / (across - 1) - .5) * width
+      const h = height(p.s, o)
+      position.push(p.x + p.nx * o, h, p.z + p.nz * o)
+      const shade = .5 + h * 2.2 + (r() - .5) * .08
+      color.push(shade * .62, shade * .6, shade * .56)
+      if (i > 0 && j > 0) {
+        const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
+        index.push(a, c, b, b, c, d)
+      }
+    }
+  })
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })))
+  // Water standing in the deep pits.
+  const water = new T.MeshStandardMaterial({ color: '#161d21', roughness: .04, metalness: .3, transparent: true, opacity: .82 })
+  for (const p of pits) {
+    if (p.depth < .09 || p.rad < .25) continue
+    const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .3)))
+    const c = pts[k]
+    const disc = new T.Mesh(new T.CircleGeometry(p.rad * .72, 18), water)
+    disc.rotation.x = -Math.PI / 2
+    disc.position.set(c.x + c.nx * p.o, height(p.s, p.o) + p.depth * .5 * (1 - 0) * .6 + .004, c.z + c.nz * p.o)
+    disc.scale.z = .75 + r() * .5
+    g.add(disc)
+  }
+  return g
+}

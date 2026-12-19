@@ -34,7 +34,8 @@ export async function start() {
       ? await (await import('../components/characters/mei/preview')).preview(scene, camera, canvas)
         : mode === 'sign'
           ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
-          : mode === 'pipe'
+          : mode === 'block' ? await (await import('../world/kowloon/north-block/preview')).preview(scene, camera)
+    : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)
   const relight = mobile ? mobileLights(scene) : null

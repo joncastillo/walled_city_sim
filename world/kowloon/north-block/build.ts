@@ -1,0 +1,213 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { grime, random } from '../../../engine/objects'
+import { rubbishPile } from '../../../components/props/rubbish'
+import { enamel } from '../../../components/signs/enamel'
+import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
+import { lots } from './lots'
+import { alleyGround } from './ground'
+
+// Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
+class Soup {
+  parts: T.BufferGeometry[] = []
+  add(geo: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0) {
+    const g = geo.index ? geo.toNonIndexed() : geo
+    g.rotateY(yaw)
+    g.translate(x, y, z)
+    const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
+    g.setAttribute('color', new T.BufferAttribute(col, 3))
+    this.parts.push(g)
+  }
+  box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
+    this.add(new T.BoxGeometry(sx, sy, sz), color, x, y, z, yaw)
+  }
+  mesh() {
+    return new T.Mesh(mergeGeometries(this.parts)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
+  }
+}
+
+const storey = 2.9
+const walls = ['#8c8576', '#77776f', '#968d7b', '#6b6a62', '#857a6c', '#7d8279']
+const dark = '#1c2022', bars = '#4a4a44', rust = '#6b4a35'
+
+function inside(p: Plan, poly: Plan[]) {
+  let c = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j]
+    if (zi > p[1] !== zj > p[1] && p[0] < (xj - xi) * (p[1] - zi) / (zj - zi) + xi) c = !c
+  }
+  return c
+}
+
+function distToLine(p: Plan, line: Plan[]) {
+  let best = 1e9
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1]
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / l2))
+    best = Math.min(best, Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz))
+  }
+  return best
+}
+
+// Blotches of black and green mould with brown water streaks, drawn once and shared.
+function mouldTextures() {
+  return [11, 29, 47].map(seed => {
+    const r = random(seed), c = document.createElement('canvas')
+    c.width = 256; c.height = 512
+    const x = c.getContext('2d')!
+    for (let i = 0; i < 26; i++) {
+      const cx = r() * 256, cy = 120 + r() * 392, rad = 12 + r() * 52
+      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad)
+      const green = r() < .45
+      gr.addColorStop(0, green ? 'rgba(52,70,36,.8)' : 'rgba(16,20,16,.85)')
+      gr.addColorStop(.6, green ? 'rgba(40,58,30,.4)' : 'rgba(22,28,22,.35)')
+      gr.addColorStop(1, 'rgba(20,24,20,0)')
+      x.fillStyle = gr
+      x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2)
+    }
+    for (let i = 0; i < 9; i++) {
+      const sx = r() * 256, len = 120 + r() * 340
+      const gr = x.createLinearGradient(0, 0, 0, len)
+      gr.addColorStop(0, 'rgba(58,42,28,.5)'); gr.addColorStop(1, 'rgba(58,42,28,0)')
+      x.fillStyle = gr
+      x.fillRect(sx, 0, 3 + r() * 8, len)
+    }
+    const map = new T.CanvasTexture(c)
+    map.colorSpace = T.SRGBColorSpace
+    return new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  })
+}
+
+const boards = [
+  ['\u{897f}\u{91ab}\u{8a3a}\u{6240}', '#dacbb0', '#342820'], ['\u{7259}\u{79d1}\u{91ab}\u{751f}', '#e5d9bb', '#772c22'],
+  ['\u{4e2d}\u{91ab}\u{85e5}\u{884c}', '#d5b36a', '#3c3123'], ['\u{570b}\u{8853}\u{8dcc}\u{6253}', '#383e43', '#e2bc6a'],
+  ['\u{8336}\u{9910}\u{5ef3}', '#8a2c23', '#e7c078'], ['\u{4e94}\u{91d1}\u{96dc}\u{8ca8}', '#d7cfb7', '#29352a'],
+].map(([text, paper, ink], i) => enamel(text, .5, 1.5 + (i % 3) * .3, paper, ink))
+
+export function northBlock() {
+  const root = new T.Group()
+  const soup = new Soup(), mould = mouldTextures()
+  const r = random(7001)
+  const alley = alleyBMetres
+  const cross = crossLane.map(fromPlan)
+  const litter = random(515)
+  const decals: T.Mesh[] = []
+  const piles: T.Group[] = []
+
+  lots.forEach(({ id, poly: plan }, li) => {
+    let poly = plan.map(fromPlan)
+    const area = poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)
+    if (area < 0) poly = poly.reverse()
+    const height = (9 + Math.floor(r() * 6)) * storey, tone = walls[li % walls.length]
+    const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length
+    // The mass: an extruded outline, so the footprint is exactly the plan's.
+    const shape = new T.Shape(poly.map(([x, z]) => new T.Vector2(x, z)))
+    const geo = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
+    geo.rotateX(Math.PI / 2)
+    geo.translate(0, height, 0)
+    soup.add(geo, tone)
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length]
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (L < 1.4) return
+      const mid: Plan = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+      let n: Plan = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]
+      if (inside([mid[0] + n[0] * .3, mid[1] + n[1] * .3], poly)) n = [-n[0], -n[1]]
+      const t: Plan = [n[1], -n[0]], yaw = Math.atan2(n[0], n[1])
+      const at = (u: number, out: number): Plan => [mid[0] + t[0] * u + n[0] * out, mid[1] + t[1] * u + n[1] * out]
+      const street = Math.max(a[1], b[1]) < 3
+      const nearAlley = distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4
+      if (!street && !nearAlley) return
+      const lit = street ? 11 : 8
+      // Ground floor: shop opening on the road, doors and shutters on the alley.
+      if (street) {
+        const w = Math.min(L - .8, 3.4)
+        const [x, z] = at(0, .03)
+        soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
+        const [sx, sz] = at(0, .08)
+        soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
+        const b0 = boards[(li + id) % boards.length]
+        const board = new T.Mesh(b0.geometry, b0.material)
+        const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
+        board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
+        board.rotation.y = yaw + Math.PI / 2
+        root.add(board)
+      } else {
+        for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
+          const [x, z] = at(u, .04)
+          soup.box(r() < .5 ? '#4a3a2b' : '#505a54', x, 1.02, z, .95, 2.05, .1, yaw)
+          if (r() < .4) { const [sx, sz] = at(u + 1.4, .06); soup.box('#6c6f6a', sx, 1.1, sz, 1.8, 2.2, .1, yaw) }
+        }
+      }
+      // Upper floors: barred windows every 2.4 m, rails along the road side, an air conditioner here and there.
+      for (let f = 1; f < lit; f++) {
+        for (let u = -L / 2 + 1.2; u < L / 2 - .5; u += 2.4) {
+          if (r() < .12) continue
+          const y = f * storey + 1.25
+          const [x, z] = at(u, .035)
+          const open = r() < .18
+          soup.box(open ? '#0d0f10' : dark, x, y, z, 1.15, 1.1, .08, yaw)
+          for (const k of [-.3, 0, .3]) { const [bx, bz] = at(u + k, .09); soup.box(bars, bx, y, bz, .025, 1.1, .03, yaw) }
+          const [sx, sz] = at(u, .12)
+          soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          if (r() < .1) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
+        }
+      }
+      // Pipes: rust and grey runs up the wall.
+      for (let k = 0; k < L / 3.2; k++) {
+        const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
+        soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
+      }
+      if (nearAlley && !street) {
+        // Mould and damp streaks on the lower walls, and litter at the foot.
+        for (let k = 0; k < Math.max(1, Math.floor(L / 2.2)); k++) {
+          const u = -L / 2 + r() * L, size = 1.1 + r() * 1.5
+          const decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(r() * 3)])
+          const [x, z] = at(u, .02)
+          decal.position.set(x, 1.1 + r() * 2.2, z)
+          decal.rotation.y = yaw
+          decals.push(decal)
+        }
+        if (L > 2.5 && r() < .8) {
+          const pile = rubbishPile(Math.min(1.6, L * .5), .5 + r() * .3, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
+          const [x, z] = at((r() - .5) * (L - 1.6), 0)
+          pile.position.set(x, 0, z)
+          pile.rotation.y = Math.atan2(-n[1], n[0])
+          piles.push(pile)
+        }
+      }
+    })
+    // A flat roof slab with a tank.
+    soup.box('#6f6a60', cx, height + .12, cz, 1.2, .24, 1.2)
+  })
+
+  // Cables strung across the alley at several heights.
+  const wr = random(88)
+  for (let i = 0; i < 46; i++) {
+    const k = Math.floor(wr() * (alley.length - 1)), t = wr()
+    const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
+    const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
+    const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len
+    const w = alleyWidth / 2 + .25, y = 2.6 + wr() * 7
+    const curve = new T.CatmullRomCurve3([
+      new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .25 - wr() * .35, pz), new T.Vector3(px - nx * w, y + .05, pz - nz * w)])
+    soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
+  }
+
+  root.add(soup.mesh(), ...decals, ...piles)
+  root.add(alleyGround(alley, alleyWidth, 41))
+  root.add(alleyGround(cross, alleyWidth * .9, 43))
+  // The road, its pavement and a dark ground under the whole block.
+  const under = new T.Mesh(new T.PlaneGeometry(500, 500), new T.MeshLambertMaterial({ color: '#2a2925' }))
+  under.rotation.x = -Math.PI / 2; under.position.y = -.06
+  root.add(under)
+  const road = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))
+  road.rotation.x = -Math.PI / 2; road.position.set(0, -.04, -9.4)
+  root.add(road)
+  const walk = new T.Mesh(new T.BoxGeometry(300, .14, 2.6), new T.MeshLambertMaterial({ color: '#8d8a82', map: grime }))
+  walk.position.set(0, .02, -1.3)
+  root.add(walk)
+  return root
+}
