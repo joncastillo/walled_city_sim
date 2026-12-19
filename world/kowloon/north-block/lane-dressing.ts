@@ -223,6 +223,21 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     bar(0, .055, .1, .2, .11, 1.0, '#5a574e')
   }
 
+  // Flexible hose slung in loose loops between anchored ends, bound into bundles here and there, with rags caught in
+  // them, and pale sleeved joints on the straight runs (U07-01 to U07-03).
+  for (let s = 10.5 + r() * 2; s < total - 2; s += (low ? 4.5 : 2.2) + r() * 1.8) {
+    const side = r() < .5 ? -1 : 1, y = 2.55 + r() * .55, span = 1 + r() * 1.6, color = ['#101112', '#101112', '#2b2f2c', '#3b2a1e'][Math.floor(r() * 4)]
+    for (let k = 0, strands = low ? 1 : 2 + Math.floor(r() * 3); k < strands; k++) {
+      const o = side * (half - .08 - r() * .14), sag = .12 + r() * .4
+      const a = at(s, o), m = at(s + span / 2, o - side * r() * .3), b = at(s + span, o)
+      tube([[a.x, y + k * .03, a.z], [m.x, Math.max(2.28, y - sag), m.z], [b.x, y + r() * .2 - .1, b.z]], .008 + r() * .014, color)
+    }
+    const tie = spot(s + .08, side * (half - .13), y)
+    soup.add(new T.TorusGeometry(.05, .014, 5, 9).rotateY(Math.atan2(at(s, 0).dx, at(s, 0).dz)).translate(tie.x, tie.y, tie.z), '#8b877a')
+    soup.add(new T.CylinderGeometry(.04, .04, .22, 7).rotateX(Math.PI / 2).rotateY(Math.atan2(at(s, 0).dx, at(s, 0).dz)).translate(tie.x, tie.y + .12, tie.z), '#b9b6aa')
+    if (r() < .35) soup.box(['#6e6a5e', '#4a5560', '#7a5a4a'][Math.floor(r() * 3)], tie.x, y - .14, tie.z, .02, .2 + r() * .18, .08 + r() * .1, r() * 3)
+  }
+
   // In a few stretches the services knot together low overhead (P22): pipes crossing at every angle with great bends,
   // and black rubber hose running up the walls into them.
   for (let knot = 11; knot < total - 4; knot += 13 + r() * 7) {

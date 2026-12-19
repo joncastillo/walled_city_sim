@@ -292,6 +292,24 @@ export function northBlock() {
             soup.box('#6d695f', bx0, y0 + H + .04, bz0, W + .12, .08, D + .1, yaw)
             // A painted sheet panel along the foot of the grille and a tin hood over it (city4).
             { const [px, pz] = at(u, .06 + D); soup.box(frame, px, y0 + .27, pz, W, .4, .03, yaw); soup.box(frame, px, y0 + H + .1, pz, W + .2, .05, .4, yaw) }
+            // Under the floor: close set ribs, a brace at each end down to the wall and its plate (U05-02, U02-02).
+            for (let k = 0; k <= (low ? 4 : 11); k++) { const [ux, uz] = at(u - W / 2 + .06 + k * (W - .12) / (low ? 4 : 11), .04 + D / 2); soup.box(frame, ux, y0 - .025, uz, .03, .05, D, yaw) }
+            for (const s of [-1, 1]) {
+              for (let k = 0; k < 5; k++) { const [ux, uz] = at(u + s * (W / 2 - .08), .08 + D * (1 - k / 5) * .9); soup.box(frame, ux, y0 - .05 - k * .11, uz, .035, .12, D * .2, yaw) }
+              const [px, pz] = at(u + s * (W / 2 - .08), .05)
+              soup.box(frame, px, y0 - .28, pz, .09, .62, .02, yaw)
+            }
+            // Some bays are boarded or screened in with sheet, unevenly (U05-01, U01-01).
+            if (q() < .45) {
+              const from = -W / 2 + .1 + q() * W * .45, wide = .4 + q() * .65, tall = .35 + q() * .6, [px, pz] = at(u + from + wide / 2, .03 + D)
+              soup.box(['#3f6f66', '#8a8f88', '#a7a08a', '#6b4a38'][Math.floor(q() * 4)], px, y0 + H - .1 - tall / 2, pz, wide, tall, .015, yaw)
+            }
+            // Pot plants crowded along the foot of the rail.
+            if (!low && q() < .5) for (let k = 0, n = 2 + Math.floor(q() * 4), from = (q() - .5) * W * .6; k < n; k++) {
+              const [px, pz] = at(u + from + k * .19, D - .06), big = .7 + q() * .6
+              soup.add(new T.CylinderGeometry(.07 * big, .05 * big, .12 * big, 6), '#9a5238', px, y0 + .08 + .06 * big, pz, 0)
+              soup.add(new T.IcosahedronGeometry(.11 * big, 0), ['#3f5a34', '#54703c', '#33482c'][k % 3], px, y0 + .14 + .14 * big, pz, k)
+            }
             // The room behind: dark, or lit warm on some, spilling light onto the floor of the cage.
             const warm = q() < .4
             const [wx, wz] = at(u, .06)
@@ -389,6 +407,20 @@ export function northBlock() {
     })
     // A flat roof slab with a tank, and one or two tin and block sheds, as on the roofs in panorama.jpg.
     soup.box('#6f6a60', cx, height + .12, cz, 1.2, .24, 1.2)
+    // Thickets of television aerials, each a thin mast with cross elements at odd angles (U08-01).
+    {
+      const q = random(li * 577 + 41)
+      for (let c = 0, clumps = low ? 2 : 5; c < clumps; c++) {
+        const ax = cx + (q() - .5) * 7, az = cz + (q() - .5) * 7
+        for (let k = 0, n = low ? 2 : 3 + Math.floor(q() * 5); k < n; k++) {
+          const x = ax + (q() - .5) * 1.6, z = az + (q() - .5) * 1.6
+          if (!inside([x, z], poly)) continue
+          const tall = 1.2 + q() * 2.4, turn = q() * 3
+          soup.box('#3a3d3c', x, height + tall / 2, z, .035, tall, .035, turn)
+          for (let e = 0, bars = 2 + Math.floor(q() * 4); e < bars; e++) soup.box('#55585a', x, height + tall - e * .17, z, .35 + q() * .55, .018, .018, turn)
+        }
+      }
+    }
     for (let k = 0; k < 2; k++) {
       const sx = cx + (r() - .5) * 5, sz = cz + (r() - .5) * 5
       if (!inside([sx, sz], poly)) continue
