@@ -28,6 +28,11 @@ in this prompt. Include any limits on time, cost or publication.
 For an existing scene, say what to refine and what to preserve. For
 historical work, identify the location and reference sources.
 
+To run independent work together, add this line to the prompt:
+
+    Use parallel agents for independent tasks. Choose up to four
+    workstreams based on the available resources and shared budget.
+
 WHAT STAYS WITH EACH PROJECT
 
 The agent reads docs/scene-workflow.md if present. During an editing run

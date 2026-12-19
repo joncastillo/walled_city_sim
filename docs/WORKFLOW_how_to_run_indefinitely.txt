@@ -18,8 +18,11 @@ SHARED PROMPT
     Run ai_automation/WORKFLOW.md in Autonomous Realism Mode.
     Check .local/STOP and the usage budget before work and between steps.
     If stopped, out of budget or already running, do no work.
-    Resume the scene checklist. Complete one useful improvement and
-    inspect the render. Preserve unrelated edits. Never edit workflow
+    Resume the scene checklist. Use parallel agents for independent
+    work as described in WORKFLOW.md. Choose up to four workstreams
+    within the shared budget. Complete one tested improvement per
+    active workstream. Inspect the renders. Join or stop workers before
+    the next tick. Preserve unrelated edits. Never edit workflow
     instructions during this run. Record the best commit, evidence and
     next action in .local/reviews/<scene>/plan.md. Work locally unless
     explicitly authorised to publish. Report the result. End with the

@@ -78,8 +78,8 @@ only where authorised and after the project's release checks pass.
 3. List unfinished work at the start, including placeholders and results
    awaiting review. Finish existing scenes before expanding unless the
    brief sets a different priority. Assess each item before editing.
-   Finish one at a time and continue through that list within the run
-   limits. Skip claimed, paused or blocked work. In autonomous realism
+   Start independent work together when [parallel work](#parallel-work)
+   is requested. Skip claimed, paused or blocked work. In autonomous realism
    mode, reassess priorities after each improvement.
 4. If the list is exhausted, report results and blockers. Ask for a brief
    only if no project instructions or handoff establish a target.
@@ -96,17 +96,44 @@ only where authorised and after the project's release checks pass.
 - For an empty project, choose the requested tools or an available
   compatible setup. Check for prior work before creating files.
 
-Use one session unless the user asks for parallel work. With a team,
-give each agent one task, its inputs, the files it owns and a check.
-One person owns each shared file. Take turns on the GPU.
+### Parallel work
 
-### Hand off a slice
+Use one session unless the user requests parallel work. With that request,
+one coordinator chooses how many agents to run. Start with up to four
+independent workstreams, including any work the coordinator takes on.
+Use fewer if tasks overlap, memory is tight or the shared budget is low.
+If delegation is unavailable, continue in one session.
 
-When agents are requested, give each the scope, owned files, reference
-views, checks and remaining budget. Run one writer at a time for shared
-files. The author must inspect the rendered result. Give the coordinator
-the commit, evidence paths, verdict and open issues. The coordinator
-handles integration and release. Keep the independent review separate.
+| Workstream | Start immediately | Wait only for |
+| --- | --- | --- |
+| Layout and modelling | Check references, routes, scale and geometry | Confirmed dimensions before fitting adjacent parts |
+| Materials | Refine existing surfaces and prepare reusable scans | Stable mesh and UVs before painting a new object's final maps |
+| Characters and animation | Improve faces, rigs, clothing and motion | Final furniture and props before checking reach and contact |
+| Lighting and review | Inspect current renders, test exposure and light sources | Fixed geometry, finishes and fixtures before the final bake |
+
+Split off audio, object modelling or independent review when useful.
+Keep each assignment inside the brief. For example, a wall artist can
+work on the concrete while a modeller moves a doorway. Share the scale
+and mapping method first. Recheck the join after merging.
+
+1. After the initial assessment, record each task's owner, base commit,
+   inputs, files, dependencies and pass test in the checklist. Agree on
+   dimensions, pivots, UVs and attachment points where work meets.
+2. Give each writer a separate branch and worktree or equivalent isolated
+   workspace. Assign one writer per shared file. Use separate output
+   folders. Check that each worker has the required local inputs.
+3. Start ready tasks together. Queue heavy renders, generation and bakes
+   one at a time per shared GPU. Keep CPU work moving. As each task
+   finishes, start the next ready one without waiting for the whole team.
+   If an input changes, notify anyone using it and repeat affected checks.
+4. Each author inspects the result and returns the commit, evidence,
+   progress entry and open issues. The coordinator integrates one tested
+   change at a time, checks shared boundaries and runs final checks on
+   the combined scene. Only the coordinator publishes. For a blind review,
+   choose someone who did not work on the change or see the answer key.
+5. Share one time and usage budget. Pass stop requests to every worker.
+   Before resuming, check outstanding assignments and commits so a new
+   session never duplicates work already running.
 
 ## Start or resume
 

@@ -35,6 +35,20 @@ Older requests for review-only locations do not expand the scope.
 Update the ledger as work changes. Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
 
+## Parallel handoff
+
+Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)
+when requested. The coordinator checks existing claims, allocates ledger
+IDs and records the current owner and stage. Each writer includes only
+their assigned rows in the same commit as the object or scene change.
+The coordinator preserves all rows when merging and combines related
+progress notes. One person updates shared scores and runs releases.
+
+Keep each worktree's drafts and captures separate. Give the active Krea
+session exclusive use of shared ComfyUI inputs and outputs until judging
+finishes. Schedule Blender bakes and performance measurements separately
+from competing GPU jobs. Keep layout, code and reference work moving.
+
 ## Blender and Krea
 
 Blender and local Krea are enabled for all Kowloon workflows. Use either
