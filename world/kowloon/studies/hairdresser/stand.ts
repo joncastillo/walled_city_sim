@@ -1,15 +1,15 @@
 import * as T from 'three'
-import { random, rod } from '../../../../engine/objects'
+import { batch, random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { layout } from './layout'
 import { nickel } from './chair'
 
 // The barber's rolling tray of curlers, at his elbow (study-9).
 export function curlerStand(g: T.Group) {
-  const room = new T.Group(), r = random(515)
-  room.userData.excludeFromBake = true
+  const merged = new T.Group(), room = new T.Group(), r = random(515)
+  merged.userData.excludeFromBake = true
   room.position.set(layout.stand.x, 0, layout.stand.z)
-  g.add(room)
+  merged.add(room)
   rod(room, [0, 0, 0], [0, .024, 0], .12, nickel, 24)
   rod(room, [0, .02, 0], [0, .93, 0], .017, nickel, 12)
   const rim = [[0, .925], [.155, .925], [.165, .933], [.168, .995], [.172, 1], [.163, 1.002], [.156, .94], [0, .937]]
@@ -24,4 +24,6 @@ export function curlerStand(g: T.Group) {
     rod(room, [x - dx, y, z - dz], [x + dx, y + (r() - .5) * .012, z + dz], .014, finishes[i % finishes.length], 8)
   }
   rod(room, [-.035, .985, .02], [-.035, 1.008, .02], .05, finishes[1], 20)
+  batch(merged)
+  g.add(merged)
 }

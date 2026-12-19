@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, random, rod, wire } from '../../../../engine/objects'
+import { batch, box, random, rod, wire } from '../../../../engine/objects'
 import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { doorAircon } from './aircon'
@@ -98,7 +98,10 @@ export function mess(g: T.Group, advance: number) {
   doorAircon(room, advance)
   rod(room, [-depthX(), 2.58, -1.52], [-.4, 2.58, -1.52], .013, '#8e9288', 8)
   for (const cx of [-1.8, -1.25, -.7, -.45]) box(room, [cx, 2.575, -1.52], [.04, .03, .036], '#6c6e66')
-  counterStock(room)
+  const stock = new T.Group()
+  counterStock(stock)
+  batch(stock)
+  room.add(stock)
   barberTools(room, x, top, r)
   // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
   for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {

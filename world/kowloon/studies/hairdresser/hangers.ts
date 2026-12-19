@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random, rod, wire } from '../../../../engine/objects'
+import { batch, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
 
@@ -47,7 +47,6 @@ function towel(g: T.Object3D, cloth: T.Material, at: [number, number, number], y
 export function hangingTowels(g: T.Group, advance: number) {
   const room = new T.Group()
   room.userData.excludeFromBake = true
-  g.add(room)
   const cloth = stripes(), side = -layout.width / 2 + .075, front = advance - .24
   rod(room, [-1.95, 1.99, side], [-.3, 1.99, side], .008, '#8d8d85', 8)
   for (const [i, x] of [-1.79, -1.52, -1.27, -.86, -.55].entries())
@@ -58,4 +57,6 @@ export function hangingTowels(g: T.Group, advance: number) {
     towel(room, cloth, [front, 2.238, z], Math.PI / 2 + (i % 3 - 1) * .1, .4 + (i % 2) * .06, i + 7)
   // One on the pier beside the doorway.
   towel(room, cloth, [advance - .12, 2.1, 1.66], -Math.PI / 2, .46, 3)
+  batch(room)
+  g.add(room)
 }

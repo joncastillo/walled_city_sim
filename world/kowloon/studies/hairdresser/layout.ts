@@ -14,7 +14,7 @@ export const layout = {
   entryEnd: 1.54,
   // The curler tray beside the barber and the pedestal fan inside the doorway.
   stand: { x: -.95, z: .36, r: .17 },
-  fan: { x: -.45, z: 1.48, r: .2 },
+  fan: { x: -.45, z: 1.48, r: .16 },
 }
 
 export function walkable(x: number, z: number, r: number, advance=0) {
