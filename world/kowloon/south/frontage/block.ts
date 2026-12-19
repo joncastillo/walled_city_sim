@@ -4,6 +4,14 @@ import { box, random, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { painted } from '../../../../materials/painted'
 import { shanty, waterTank } from '../../../../components/architecture/rooftop'
+import { enamel } from '../../../../components/signs/enamel'
+
+// Boards for clinics, dentists, herbalists and tea rooms. Their textures are shared by every copy.
+const boards = [
+  ['\u{897f}\u{91ab}\u{8a3a}\u{6240}', '#dacbb0', '#342820'], ['\u{7259}\u{79d1}\u{91ab}\u{751f}', '#e5d9bb', '#772c22'],
+  ['\u{4e2d}\u{91ab}\u{85e5}\u{884c}', '#d5b36a', '#3c3123'], ['\u{570b}\u{8853}\u{8dcc}\u{6253}', '#383e43', '#e2bc6a'],
+  ['\u{8336}\u{9910}\u{5ef3}', '#8a2c23', '#e7c078'], ['\u{4e94}\u{91d1}\u{96dc}\u{8ca8}', '#d7cfb7', '#29352a'],
+].map(([text, paper, ink], i) => enamel(text, .5, 1.5 + (i % 3) * .3, paper, ink))
 
 const edits: Record<string, Partial<Household>> = {
   '0-3': { unit: 'right' },
@@ -75,6 +83,17 @@ export function block() {
       hut.position.set(x + (s ? -.9 : -.5), roof + .14, depth - 1.9 - s * 1.5)
       hut.rotation.y = (r() - .5) * .5
       facade.add(hut)
+    }
+    // Boards stand out from the wall over the street, as in the photographs of the main road.
+    const sign = random(col * 53 + 11)
+    for (let floor = 1; floor < Math.min(height - 2, 6); floor++) {
+      if (sign() < .45) continue
+      const src = boards[Math.floor(sign() * boards.length)]
+      const board = new T.Mesh(src.geometry, src.material)
+      board.rotation.y = Math.PI / 2
+      board.position.set(x + (sign() - .5) * 2.6, floor * 2.9 + 1.2 + sign() * .6, depth + .75 + sign() * .3)
+      facade.add(board)
+      rod(facade, [board.position.x, board.position.y + .6, depth + .05], [board.position.x, board.position.y + .6, board.position.z], .012, '#2a2926', 5)
     }
     rod(facade, [x + 1.66, 0, depth + 0.18], [x + 1.66, roof, depth + 0.18], 0.069, '#735446')
     for (let a = 0; a < 3; a++) {
