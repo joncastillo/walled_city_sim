@@ -38,6 +38,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (mat.name === 'shop_glint') { mat.emissive = new T.Color('#dfe8e4'); mat.emissiveIntensity = .25 } // daylight on the panes
       // Printed goods, paper and tiles carry a little of their own colour, standing in for bounce light (Low has no lamps here).
       if (mat.map && !mat.emissiveMap) { mat.emissiveMap = mat.map; mat.emissive = mat.color.clone(); mat.emissiveIntensity = .1; mat.needsUpdate = true }
+      if (mat.name.startsWith('tex_clinic_basin')) mat.emissiveIntensity = 0 // wet stone takes only the light that falls on it
       if (mat.name === 'shop_glow') { mat.emissive = new T.Color('#fff2cc'); mat.emissiveIntensity = .7 }
       if (low && mat.name === 'shop_glass') mesh.visible = false
     })
