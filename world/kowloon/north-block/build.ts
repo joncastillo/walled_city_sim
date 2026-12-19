@@ -407,6 +407,25 @@ export function northBlock() {
     })
     // A flat roof slab with a tank, and one or two tin and block sheds, as on the roofs in panorama.jpg.
     soup.box('#6f6a60', cx, height + .12, cz, 1.2, .24, 1.2)
+    // Rails along the roof edges and a few rooftop rooms with their own doors and tin lids, so the tops step up and
+    // down instead of ending flat (U21-02).
+    {
+      const q = random(li * 911 + 7)
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1])
+        if (len < 2.5 || q() < .3) continue
+        const turn = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), n = Math.floor(len / (low ? 2.4 : 1.1))
+        for (let k = 0; k <= n; k++) soup.box('#4c4f4c', a[0] + (b[0] - a[0]) * k / n, height + .62, a[1] + (b[1] - a[1]) * k / n, .04, 1, .04, turn)
+        for (const y of [.75, 1.12]) soup.box('#4c4f4c', (a[0] + b[0]) / 2, height + y, (a[1] + b[1]) / 2, len, .035, .035, turn)
+      }
+      for (let k = 0, n = low ? 1 : 3; k < n; k++) {
+        const x = cx + (q() - .5) * 8, z = cz + (q() - .5) * 8, w = 1.4 + q() * 1.8, h = 1.6 + q() * 1.8, d = 1.2 + q() * 1.6, turn = q() * .3
+        if (!inside([x - 1.2, z - 1.2], poly) || !inside([x + 1.2, z + 1.2], poly)) continue
+        soup.box(['#8d8577', '#77806f', '#96846d', '#6f7478'][Math.floor(q() * 4)], x, height + .24 + h / 2, z, w, h, d, turn)
+        soup.box(['#4f5f58', '#7a4a3a', '#8a8a82'][Math.floor(q() * 3)], x, height + .28 + h, z, w + .35, .06, d + .35, turn)
+        soup.box('#232320', x - (d / 2 + .02) * Math.sin(turn), height + .95, z - (d / 2 + .02) * Math.cos(turn), .7, 1.4, .03, turn)
+      }
+    }
     // Thickets of television aerials, each a thin mast with cross elements at odd angles (U08-01).
     {
       const q = random(li * 577 + 41)

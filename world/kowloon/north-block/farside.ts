@@ -140,7 +140,10 @@ export function farSide(scene: T.Scene) {
     const bay = x + w * (.25 + r() * .5)
     ends.push(slab(bay, bay + 2.4, 3, top, z, z + .1, 6.4, 6))
     for (let y = 3; y < top; y += 2.75) trim.push(slab(bay, bay + 2.4, y, y + .5, z + .1, z + .18, 6.4, 6))
-    ends.push(slab(x, x + w, 0, 3, z - 11, z - .8, 6.4, 6))
+    // The ground floor stands well back behind its columns, under a projecting slab (U23-03).
+    ends.push(slab(x, x + w, 0, 3, z - 11, z - 2.8, 6.4, 6))
+    trim.push(slab(x - .3, x + w + .3, 2.85, 3.15, z - 1, z + 1.3, 6.4, 6))
+    for (let px = x + 2.7; px < x + w - 1; px += 5.4) trim.push(slab(px, px + 3.2, .2, 2.3, z - 2.8, z - 2.74, 6.4, 6))
     for (let px = x + 1; px < x + w; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
     ends.push(slab(x + w * .42, x + w * .42 + 4.5, 0, top + 3, z - 12, z - 9, 6.4, 6))
     x += w + 6 + r() * 4
