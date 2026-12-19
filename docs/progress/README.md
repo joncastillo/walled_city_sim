@@ -105,7 +105,7 @@ results. Combine related changes in one note. Keep routine edits, retries
 and task handoffs in the ledger or local log. Move superseded notes to
 `progress/updates/archive/`.
 
-Write `progress/updates/YYYY-MM-DD-topic.md`. Use a short heading, one
+Write `progress/updates/YYYY-MM-DD-topic.md`. End the note with a `Time: YYYY-MM-DD HH:MM (UTC+offset)` line in local time. Use a short heading, one
 clear visual and at most 40 words. State the result and the most important
 remaining limitation. Use a matched comparison, gameplay capture, labelled
 diagram or score breakdown. Example from the current lane:
