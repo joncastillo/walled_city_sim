@@ -4,6 +4,23 @@ Start here. This is the only entry point. The guides in `subtasks/` cover
 individual steps. When asked to run this workflow, do the work in this
 session. Read only the guides you need.
 
+## Project settings
+
+Copy the whole `ai_automation/` folder to the project root. Keep shared
+methods here and project details outside it.
+
+1. Read the host project's instructions and `docs/scene-workflow.md` if
+   present. Follow any project guides they link to for the current task.
+2. If there is no guide, start from the request and inspect the project.
+   A named scene is enough. No manual setup is needed.
+3. During an editing run, create `docs/scene-workflow.md` when you have
+   confirmed settings worth reusing. Keep it short. Link to existing
+   instructions for scope, references, tools, checks and releases. Test
+   commands before recording them as working.
+4. On later runs, preserve hand-written guidance. Update only confirmed
+   changes. Keep temporary tasks and results in the checklist. Never turn
+   a one-off request into a default or carry permissions between projects.
+
 > Follow ai_automation/WORKFLOW.md to create a forest clearing. Make the
 > path from the bridge to the campfire easy to follow at dusk.
 
@@ -16,12 +33,9 @@ This mode replaces the fixed task order, revision counts and independent
 approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
-Use **Blender and Krea** as the primary tools where available and
-authorised. Start in Blender for shape, UVs, rigging and light bakes.
-Use Krea for colour artwork and variations. Keep good existing work.
-Choose the tool that addresses the visible problem. If one is unavailable,
-record the limitation and continue work that does not depend on it.
-Follow the project's rules for reference images and generated assets.
+Choose tools for the visible problem. Preserve good existing work.
+If a tool is unavailable, record the limitation and continue independent
+work. Follow the project's rules for references and generated assets.
 
 1. **Look.** Open the strongest relevant references and the current render.
    Follow the normal route first. Choose a repeatable view and a nearby
@@ -54,10 +68,6 @@ inspect the render, keep it provisional and work on another task. Deploy
 only where authorised and after the project's release checks pass.
 
 ## Set up the project
-
-For a new project, copy this folder once. No other repository is required.
-Follow the host project's instructions. In Kowloon, also follow the
-instructions in `subtasks/kowloon.md`. Other projects can omit that file.
 
 ### Choose the work
 
@@ -204,8 +214,7 @@ instruction. They should never have to edit a data file.
 
 For stills, compare render time and peak memory at matching output settings.
 For changes that affect playback, compare the same route before and after.
-Match device, browser, canvas pixel dimensions, active quality tier and
-lighting. Use normal play. A fixed-step capture cannot measure live speed.
+Match device, renderer, output resolution, quality settings and lighting. Use normal play. A fixed-step capture cannot measure live speed.
 
 - Warm up for 5 seconds. Record frame intervals for 10 seconds, three times
   per version. Compare the median of the three typical (p50) and slow (p95)

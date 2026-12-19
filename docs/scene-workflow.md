@@ -1,24 +1,25 @@
 # Kowloon project instructions
 
-Use this guide only in the Kowloon repository. Follow [AGENTS.md](../../AGENTS.md),
-the [plan](../../docs/plan.md) and [usage limits](../../docs/usage.md).
+Start with the [shared workflow](../ai_automation/WORKFLOW.md). Apply these
+settings only in Kowloon. Follow [AGENTS.md](../AGENTS.md),
+the [plan](plan.md) and [usage limits](usage.md).
 Leave `.local/PAUSE` in place and the retired worker off. Store the checklist
 in `.local/reviews/<scene>/plan.md`. Use dated references for local details.
 
-Read the [common rules](../../docs/textures/common.md) before work on objects,
-faces or lighting. Use the [room walkthrough](../../docs/create-scenes.md),
-[triggers](../../game/stories/README.md) and [audio guide](../../docs/create-audio.md)
+Read the [common rules](textures/common.md) before work on objects,
+faces or lighting. Use the [room walkthrough](create-scenes.md),
+[triggers](../game/stories/README.md) and [audio guide](create-audio.md)
 as needed. Keep exploration playable with the story disabled.
 
 ## Default run
 
-When no scene is named, use the [Kwong Ming brief](../../docs/overhaul.md).
-Stay inside its small playable area. Use the [slice list](../../docs/overhaul.md#slices)
-in order for standard runs. For [autonomous realism](../WORKFLOW.md#autonomous-realism-mode),
+When no scene is named, use the [Kwong Ming brief](overhaul.md).
+Stay inside its small playable area. Use the [slice list](overhaul.md#slices)
+in order for standard runs. For [autonomous realism](../ai_automation/WORKFLOW.md#autonomous-realism-mode),
 choose the most visible gap in the current playable scene. Check recent
-commits, the [object queue](../../docs/textures/pending.md) and the game
+commits, the [object queue](textures/pending.md) and the game
 before trusting an old status. A slice marked built or unreviewed still
-needs the [visual checks](../WORKFLOW.md#check-visual-quality).
+needs the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality).
 
 - Inspect lane walls, extensions, balconies and roof sheds against the
   named photos. Check close views and the walking route. Reuse suitable
@@ -36,8 +37,8 @@ Update the ledger as work changes. Follow the
 
 ## Blender and Krea
 
-Autonomous realism runs may use local Blender and Krea without asking
-again for each asset. Respect explicit exclusions and fixed benchmark rules.
+Blender and local Krea are the primary tools for Kowloon. Autonomous
+realism runs may use them without asking again for each asset. Respect explicit exclusions and fixed benchmark rules.
 Keep the retired worker disabled and leave `.local/PAUSE` in place.
 
 1. In Blender, check scale, silhouette, joints, contact and UVs. Model
@@ -48,7 +49,7 @@ Keep the retired worker disabled and leave `.local/PAUSE` in place.
    wear variations. Start from approved fictional guides or cleared artwork.
    Use historical photos for comparison only. Preserve identity, text and
    seams. Keep existing art or matching scans when they work better.
-3. The active Codex or Claude Code session must [inspect every painting](../../docs/textures/common.md#check-a-krea-painting).
+3. The active Codex or Claude Code session must [inspect every painting](textures/common.md#check-a-krea-painting).
    Keep failed or unrated candidates out of the game. Check normals and
    roughness separately. A dark printed mark is not a dent.
 4. Compare the best candidate with the previous version in the game under
@@ -58,20 +59,20 @@ Keep the retired worker disabled and leave `.local/PAUSE` in place.
 ## Assets
 
 Before changing stairs, bridges, overhead structures or alley clearance,
-follow the [route evidence check](room-layout.md#check-the-evidence-before-changing-a-route).
-For the north block, record the decision in the [map notes](../../docs/map-block.md#route-evidence).
+follow the [route evidence check](../ai_automation/subtasks/room-layout.md#check-the-evidence-before-changing-a-route).
+For the north block, record the decision in the [map notes](map-block.md#route-evidence).
 Check existing structures too, even if a previous slice says done.
 
-Add new objects to the [queue](../../docs/textures/pending.md) in their creation
-commit. Follow the [object checks](../../docs/textures/objects.md) and
-[map tools](../../tools/materials/README.md).
+Add new objects to the [queue](textures/pending.md) in their creation
+commit. Follow the [object checks](textures/objects.md) and
+[map tools](../tools/materials/README.md).
 Check High, Mid and Low.
 
 ## Asset review
 
 In autonomous realism mode, inspect the relevant specialist views yourself.
 Compare with the named photo and the previous best render. Record the
-change, evidence, limitations and status in the [ledger](../../docs/textures/pending.md)
+change, evidence, limitations and status in the [ledger](textures/pending.md)
 in the same commit. A self-reviewed improvement can ship after the
 [final checks](#final-checks). Leave independent review open. Never run
 `review.py finish` or claim a blind score for self-reviewed work.
@@ -89,16 +90,16 @@ explicit review request. Do not substitute the optional viewer's verdict.
 
 Save each attempt under `.local/reviews/<id>/<attempt>/`. Record base commit,
 commands, seeds, inputs, checks and verdict in `run.json`. Preserve earlier
-attempts. Follow the [run limits](../WORKFLOW.md#when-to-stop).
+attempts. Follow the [run limits](../ai_automation/WORKFLOW.md#when-to-stop).
 
-For motion alone use the [video check](character-motion-review.md).
+For motion alone use the [video check](../ai_automation/subtasks/character-motion-review.md).
 For `objects`, `faces` or `lighting`, use the specialist frame list and
-[review rules](../../docs/textures/review.md). Replace the placeholders
+[review rules](textures/review.md). Replace the placeholders
 below and include every changed master.
 
     python tools/textures/review.py prepare <folder> <kind> <author> <source-file> ...
 
-Use the [human review page](../WORKFLOW.md#human-review-page) with only
+Use the [human review page](../ai_automation/WORKFLOW.md#human-review-page) with only
 `blind/` and the review instructions. Keep viewer code in `tools/` and
 private packets under `.local/`. Never serve the parent folder or publish
 the evidence on the progress page.
@@ -114,32 +115,32 @@ Turn quick comments into specific follow-up checks on the scene checklist.
 
     python tools/textures/review.py check <folder>
 
-Only the coordinator may [finish a verified row](../../docs/textures/common.md#run-the-judge)
+Only the coordinator may [finish a verified row](textures/common.md#run-the-judge)
 after integration. Return the commit, evidence, open issues and
-[progress note](../WORKFLOW.md#finish-and-update-progress).
+[progress note](../ai_automation/WORKFLOW.md#finish-and-update-progress).
 
 ## Cast
 
-Read the [face guide](../../docs/textures/faces.md) and
-[cast notes](../../components/characters/people/README.md). Use the prescribed
-poses, audio and languages for the [skin and gloss test](../../docs/textures/faces.md#how-to-test-skin).
+Read the [face guide](textures/faces.md) and
+[cast notes](../components/characters/people/README.md). Use the prescribed
+poses, audio and languages for the [skin and gloss test](textures/faces.md#how-to-test-skin).
 
-[portrait.py](../../tools/textures/portrait.py)
+[portrait.py](../tools/textures/portrait.py)
    takes a square fictional guide for a frontal painting. Check the
    `<name>-face.webp` alignment separately from the `<name>-skin.webp`
-   wrap in [the exporter](../../components/characters/people/people.py).
-[The skin shader](../../components/characters/people/wrinkles.ts)
+   wrap in [the exporter](../components/characters/people/people.py).
+[The skin shader](../components/characters/people/wrinkles.ts)
    already adds pores, folds and a roughness map. Check those inputs before
    increasing strength. In moving side light, wrinkles should look recessed.
 
 ## Lighting
 
-Read the [lighting guide](../../docs/textures/lighting.md) and the
-[bake notes](../../engine/lighting/README.md). Set `userData.excludeFromBake` on moving subtrees.
+Read the [lighting guide](textures/lighting.md) and the
+[bake notes](../engine/lighting/README.md). Set `userData.excludeFromBake` on moving subtrees.
 
 - For fixed geometry, finishes, lamps or openings, check the affected
   `bake-scene.ts` inputs. Run `npm run build` once after the edits.
-  [The bake script](../../tools/bake-surfaces.mjs) checks for stale inputs.
+  [The bake script](../tools/bake-surfaces.mjs) checks for stale inputs.
   Check the log for reuse, rebuilds or fallback. Commit changed
   `surface-light.webp` and `surface-light.json` together. Moving an excluded
   prop alone needs no static rebake. Check separate reflection probes when
@@ -152,7 +153,7 @@ Read the [lighting guide](../../docs/textures/lighting.md) and the
 - engine/ owns generic rendering, animation, collision queries, resource
   lifetimes and quality selection. Never import a place, character or story.
 - public/surfaces/<scan-id>/ owns licensed runtime scan images only.
-  [Scan metadata](../../materials/scan-catalog.ts) describes files and scale.
+  [Scan metadata](../materials/scan-catalog.ts) describes files and scale.
   Never put a scan in an individual prop folder or edit its pixels in place.
 - materials/ owns surface response and reusable effects. Supply maps,
   scale and local wear parameters. Keep generated or painted variations
@@ -169,7 +170,7 @@ Read the [lighting guide](../../docs/textures/lighting.md) and the
 
 ## Character motion
 
-Use the [movement review](character-motion-review.md) with matched clips
+Use the [movement review](../ai_automation/subtasks/character-motion-review.md) with matched clips
 from the actual scene. For example, check that Mei grips the bottle
 before Keung releases it. Watch the feet, wrist, sleeve and bottle together.
 Record the timestamp and verdict. If a hand is hidden, get another angle.
@@ -179,7 +180,7 @@ Record the timestamp and verdict. If a hand is hidden, get another angle.
 Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
 
-Every contributor follows the [progress instructions](../../docs/progress/README.md#update-the-progress-page).
+Every contributor follows the [progress instructions](progress/README.md#update-the-progress-page).
 Record every object and scene in the ledger, including queued artifacts
 and work in progress. Group related results into one visual milestone.
 Use at most 40 words. Show the criterion, scorer and score or mark it
@@ -200,7 +201,7 @@ checks once for the combined change. Reuse results if the inputs still match.
    private references, captures or unrelated edits.
 2. After each accepted playable slice or tested, self-reviewed milestone
    in autonomous realism mode, the coordinator follows the
-   [release guide](../../docs/releases.md) on clean main. Check the release
+   [release guide](releases.md) on clean main. Check the release
    hook first. If still unpublished and the release tools are available,
    run `npm run release`. It deploys before pushing main.
 3. Verify `origin/main`, `.local/last-release`, the live game and progress
