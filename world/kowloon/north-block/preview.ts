@@ -147,8 +147,10 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       part(new T.BoxGeometry(.62, .04, .05), glow(kind === 'tube' ? '#e8fff0' : '#e0efff'), .2, f.y)
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
-      for (const turn of [0, Math.PI / 2]) part(new T.TorusGeometry(.075, .004, 4, 12).rotateY(turn), bracket, .22, f.y)
-      part(new T.SphereGeometry(.05, 8, 6), glow('#fff0c8'), .22, f.y)
+      part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
+      part(new T.ConeGeometry(.11, .07, 12, 1, true), bracket, .22, f.y + .075) // tin shade
+      part(new T.CylinderGeometry(.022, .022, .05, 8), bracket, .22, f.y + .045) // holder
+      part(new T.SphereGeometry(.04, 8, 6), glow('#fff0c8'), .22, f.y)
     } else if (kind === 'window') {
       // A lit window is a pale quad on the wall face with a dark frame.
       part(new T.PlaneGeometry(.7, .8), new T.MeshBasicMaterial({ color: '#ffd9a0', side: T.DoubleSide }), .0, f.y)

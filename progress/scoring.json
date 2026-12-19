@@ -76,7 +76,12 @@
       },
       {
         "image": "/progress/textures/score-g89-6.webp",
-        "note": "Steel gates and low pipe knots. Not regraded yet"
+        "note": "Steel gates and low pipe knots",
+        "score": 43
+      },
+      {
+        "image": "/progress/textures/score-g89-7.webp",
+        "note": "Lane floor now drawn (it faced downwards), strapped pipes, lamp fittings, tubes, rubbish"
       }
     ]
   }

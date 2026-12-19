@@ -88,16 +88,16 @@
   "G89": {
     "criterion": "Lane likeness to period lane photos",
     "scorer": "Independent grader, blind to which version was newer",
-    "score": 50,
+    "score": 43,
     "max": 100,
-    "note": "Before the pass: 43. Target 90",
+    "note": "Fresh grader on the version with gates. Earlier grader gave 43 before the pipework and 50 after; graders differ by several points. Target 90",
     "criteria": {
       "Placement": 50,
-      "Proportions": 60,
-      "Construction": 50,
+      "Proportions": 50,
+      "Construction": 40,
       "Materials": 40,
-      "Lighting": 50,
-      "Overall likeness": 50
+      "Lighting": 40,
+      "Overall likeness": 40
     },
     "criteriaMax": 100
   }

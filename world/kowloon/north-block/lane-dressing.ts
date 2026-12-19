@@ -1,3 +1,4 @@
+import { laneFloorAt } from './ground'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
 // All wording, numbers and names here are invented.
@@ -147,29 +148,20 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     if (r() < .75) patch(heads[Math.floor(r() * 3)], s + .3, side, .7 + r() * .5, 1.4 + r() * 1.1, 1.7 + r() * .5)
   }
 
-  // Underfoot: an open drain along one side and the litter nobody clears, kept to the edges.
-  const slot = new T.MeshLambertMaterial({ color: '#08090a' })
-  for (let s = 3; s < total - 1; s += 1) {
-    const a = at(s, -(half - .2))
-    if (skip(a.x, a.z)) continue
-    const m = new T.Mesh(new T.BoxGeometry(.14, .012, 1.01), slot)
-    m.position.set(a.x, .008, a.z)
-    m.rotation.y = Math.atan2(a.dx, a.dz)
-    decals.push(m)
-  }
+  // Underfoot: the litter nobody clears, kept to the edges (the open gutter is part of the ground).
   // Greyed and trodden, gathered in drifts against the walls rather than sprinkled evenly.
   const scraps = ['#8f8a7a', '#726d60', '#6d5538', '#7a3b40', '#3c5266', '#857340', '#44423a', '#a09c90']
-  for (let drift = 1; drift < total - 1; drift += .8 + r() * 1.4) for (let k = 0, side = r() < .5 ? -1 : 1, count = (low ? 3 : 7) + Math.floor(r() * 9); k < count; k++) {
+  for (let drift = 1; drift < total - 1; drift += .8 + r() * 1.4) for (let k = 0, side = r() < .5 ? -1 : 1, count = (low ? 2 : 4) + Math.floor(r() * 6); k < count; k++) {
     const p = at(drift + (r() - .5) * .7, side * (half - .06 - r() * r() * .4))
     const color = scraps[Math.floor(r() * scraps.length)], kind = r()
     if (kind < .72) {
       const g = new T.PlaneGeometry(.04 + r() * .14, .03 + r() * .1, 2, 1)
       g.attributes.position.setZ(1, r() * .035) // crumpled
-      g.rotateX(-Math.PI / 2).rotateY(r() * 7).translate(p.x, .018 + r() * .006, p.z)
+      g.rotateX(-Math.PI / 2).rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + .012 + r() * .006, p.z)
       g.computeVertexNormals()
       soup.add(g, color)
-    } else if (kind < .8) soup.add(new T.CylinderGeometry(.033, .033, .11, 7).rotateZ(Math.PI / 2).rotateY(r() * 7).translate(p.x, .045, p.z), color)
-    else soup.add(new T.DodecahedronGeometry(.05 + r() * .09).scale(1.3, .55, 1).rotateY(r() * 7).translate(p.x, .04, p.z), ['#2a2721', '#4a4438', '#1d1f22'][Math.floor(r() * 3)])
+    } else if (kind < .8) soup.add(new T.CylinderGeometry(.033, .033, .11, 7).rotateZ(Math.PI / 2).rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + .035, p.z), color)
+    else soup.add(new T.DodecahedronGeometry(.05 + r() * .09).scale(1.3, .55, 1).rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + .03, p.z), ['#2a2721', '#4a4438', '#1d1f22'][Math.floor(r() * 3)])
   }
 
   // Folding steel gates, shut across doorways down both sides (P22, P24): a frame, close set upright bars, a band of
@@ -230,6 +222,48 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     for (let k = 0; k < 3; k++) soup.box(['#5a4731', '#6d5a40', '#43362a'][k], b.x - side * b.nx * k * .03, .55, b.z - side * b.nz * k * .03, .025, 1.1 - k * .12, .2, Math.atan2(b.dx, b.dz))
     const c = at(s + 2.5, (r() - .5) * .4)
     soup.add(new T.CylinderGeometry(.23, .23, .014, 20).translate(c.x, .022, c.z), '#24211d')
+  }
+
+  // Sacks, bags and sludge heaped against the foot of the walls.
+  const sacks = ['#1d1e1c', '#2b2a25', '#6c6a60', '#4f4334', '#3a4650', '#8d897b']
+  for (let s = 4; s < total - 2; s += (low ? 6 : 3.2) + r() * 3) {
+    const side = r() < .5 ? -1 : 1
+    for (let k = 0, n = 3 + Math.floor(r() * 5); k < n; k++) {
+      const p = at(s + (r() - .5) * .8, side * (half - .1 - r() * .16))
+      if (skip(p.x, p.z)) continue
+      const size = .07 + r() * .12, g = new T.IcosahedronGeometry(size, 1), v = g.getAttribute('position')
+      // Creases: each corner pushed in or out by where it is, so shared corners stay together.
+      for (let i = 0; i < v.count; i++) {
+        const f = .7 + .6 * Math.abs(Math.sin(v.getX(i) * 91 + v.getY(i) * 47 + v.getZ(i) * 73 + k))
+        v.setXYZ(i, v.getX(i) * f, v.getY(i) * f * .75, v.getZ(i) * f)
+      }
+      g.computeVertexNormals()
+      soup.add(g.rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + size * .4 + (k > 3 ? .09 : 0), p.z), sacks[Math.floor(r() * sacks.length)])
+    }
+  }
+
+  // Bare fluorescent tubes in wire guards down the lane, each washing the wall behind it with a cold pool of light.
+  const pool = canvasMap(128, 128, c => {
+    const fade = c.createRadialGradient(64, 40, 0, 64, 64, 64)
+    fade.addColorStop(0, 'rgba(150,200,185,.55)'); fade.addColorStop(.45, 'rgba(110,160,150,.2)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
+  })
+  const spill = new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending })
+  for (let s = 8 + r() * 3, n = 0; s < total - 1; s += 4.5 + r() * 3, n++) {
+    const side = n % 2 ? -1 : 1, p = at(s, side * (half - .09))
+    if (skip(p.x, p.z)) continue
+    const yaw = Math.atan2(p.dx, p.dz), y = 2.05 + r() * .3
+    const back = at(s, side * (half - .03))
+    soup.box('#2c302f', back.x, y + .045, back.z, .05, .05, .68, yaw)
+    const lamp = new T.Mesh(new T.BoxGeometry(.035, .035, .6), glowing)
+    lamp.position.set(p.x, y, p.z)
+    lamp.rotation.y = yaw
+    decals.push(lamp)
+    for (let k = -2; k <= 2; k++) { const c = at(s + k * .13, side * (half - .09)); soup.add(new T.TorusGeometry(.04, .0035, 4, 8).rotateY(yaw).translate(c.x, y, c.z), '#1b1d1c') }
+    const c = at(s, side * (half - .05)), wash = new T.Mesh(new T.PlaneGeometry(1.9, 2.3), spill)
+    wash.position.set(c.x, y - .5, c.z)
+    wash.rotation.y = Math.atan2(-side * p.nx, -side * p.nz)
+    decals.push(wash)
   }
 
   // Head height. Each mark is one painted canvas, reused along the lane.

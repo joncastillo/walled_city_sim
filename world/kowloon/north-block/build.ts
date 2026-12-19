@@ -450,7 +450,11 @@ export function northBlock() {
           for (let q = 0; q < 2; q++) if (lr() < .6) {
             const pipe = new T.CylinderGeometry(.035 + lr() * .03, .035 + lr() * .03, h, 6), paintOf = lr() < .5 ? rust : '#7b7d78'
             const x = px + nx * side * (face - .02) + dx * (lr() - .5) * step, z = pz + nz * side * (face - .02) + dz * (lr() - .5) * step
-            if (!abreast(x, z, .1)) soup.add(pipe, paintOf, x, h / 2, z, 0)
+            if (abreast(x, z, .1)) continue
+            soup.add(pipe, paintOf, x, h / 2, z, 0)
+            // Held by a strap to the wall every metre or so, standing on a concrete foot.
+            for (let y = .5; y < Math.min(h, 7); y += 1.15) soup.box('#2b2520', x + nx * side * .02, y, z + nz * side * .02, .13, .045, .13, yaw)
+            soup.box('#504e46', x, .07, z, .15, .14, .15, yaw)
           }
           for (let q = 1; q < Math.min(h / storey, 8); q++) if (lr() < .55) {
             const y = q * storey + 1.4, ix = px + nx * side * (face - .0), iz = pz + nz * side * (face - .0)
@@ -470,6 +474,8 @@ export function northBlock() {
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
   alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
   // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
+  root.add(alleyGround(alley, alleyWidth, 41)) // Before the dressing, which rests things on it.
+  root.add(alleyGround(cross, alleyWidth * .9, 43))
   laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 6 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
@@ -530,8 +536,8 @@ export function northBlock() {
       const n = 3 + Math.floor(br() * 3)
       for (let k = 0; k < n; k++) {
         const pipe = k < 2
-        run(s0 + br() * 1.5, s1, wallSide - (k % 2) * .11 + (br() - .5) * .03, 2.4 + Math.floor(k / 2) * .14 + br() * .05, pipe ? .035 + br() * .025 : .012 + br() * .01,
-          pipe ? (br() < .6 ? '#432f22' : '#45473f') : (br() < .8 ? '#16181a' : '#44382c'))
+        run(s0 + br() * 1.5, s1, wallSide - (k % 2) * .11 + (br() - .5) * .03, 2.4 + Math.floor(k / 2) * .14 + br() * .05, pipe ? .018 + br() * .024 : .008 + br() * .009,
+          pipe ? (br() < .6 ? '#2f231c' : '#343732') : (br() < .8 ? '#16181a' : '#44382c'))
       }
       if (s1 >= total) break
       s0 = s1 - 1.5
@@ -709,11 +715,9 @@ export function northBlock() {
   shareMaterials(signs)
   batch(signs)
   root.add(signs)
-  root.add(alleyGround(alley, alleyWidth, 41))
-  root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.
   const under = new T.Mesh(new T.PlaneGeometry(500, 500), new T.MeshLambertMaterial({ color: '#2a2925' }))
-  under.rotation.x = -Math.PI / 2; under.position.y = -.06
+  under.rotation.x = -Math.PI / 2; under.position.y = -.34 // Below the deepest pit and gutter of the lane floors.
   root.add(under)
   // Painted asphalt and paving slabs, darkened so the wet pavement does not glare against the block.
   const asphalt = paintedAsphalt(), slabs = paintedPaving()

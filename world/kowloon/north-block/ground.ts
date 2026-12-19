@@ -65,26 +65,47 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     return h
   }
   ribbons.push({ pts, width, total: s, height })
-  const position: number[] = [], color: number[] = [], index: number[] = []
+  const position: number[] = [], color: number[] = [], index: number[] = [], uv: number[] = []
   pts.forEach((p, i) => {
     for (let j = 0; j < across; j++) {
       const o = (j / (across - 1) - .5) * width
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 3.2 + (r() - .5) * .16
-      color.push(shade * .62, shade * .6, shade * .56)
+      color.push(shade * .66, shade * .68, shade * .68)
+      uv.push(o / width + .5, p.s / width)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
-        index.push(a, c, b, b, c, d)
+        index.push(a, b, c, b, d, c)
       }
     }
   })
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(index)
   geo.computeVertexNormals()
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .05 })))
+  // Stained, patched and cracked concrete: one tile covers a square of lane as wide as the lane.
+  const concrete = canvasMap(512, 512, c => {
+    const q = random(seed + 11)
+    c.fillStyle = '#66645e'; c.fillRect(0, 0, 512, 512)
+    for (let k = 0; k < 90; k++) {
+      const x = q() * 512, y = q() * 512, rad = 12 + q() * q() * 110, tone = q() < .68 ? '18,17,15' : '150,147,136', fade = c.createRadialGradient(x, y, 0, x, y, rad)
+      fade.addColorStop(0, 'rgba(' + tone + ',' + (.18 + q() * .35) + ')'); fade.addColorStop(1, 'rgba(' + tone + ',0)')
+      c.fillStyle = fade; c.fillRect(0, 0, 512, 512)
+    }
+    for (let k = 0; k < 2600; k++) { c.fillStyle = q() < .7 ? 'rgba(14,13,11,.55)' : 'rgba(170,166,154,.35)'; const d = 1 + q() * q() * 5; c.fillRect(q() * 512, q() * 512, d, d) }
+    c.strokeStyle = 'rgba(18,16,14,.8)'
+    for (let k = 0; k < 14; k++) {
+      let x = q() * 512, y = q() * 512, a = q() * 7
+      c.lineWidth = .8 + q() * 2.4; c.beginPath(); c.moveTo(x, y)
+      for (let i = 0; i < 12; i++) { a += (q() - .5) * 1.3; x += Math.cos(a) * 16; y += Math.sin(a) * 16; c.lineTo(x, y) }
+      c.stroke()
+    }
+  })
+  concrete.wrapS = concrete.wrapT = T.RepeatWrapping
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: .3, metalness: .08 })))
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {
@@ -98,6 +119,17 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   })
   edge.colorSpace = T.NoColorSpace
   const water = new T.MeshStandardMaterial({ color: '#3a4244', roughness: .06, metalness: .35, transparent: true, depthWrite: false, alphaMap: edge })
+  // Black water running in the gutter along the right side.
+  const gp: number[] = [], gi: number[] = []
+  pts.forEach((p, i) => {
+    for (const o of [-width * .3 - .085, -width * .3 + .085]) gp.push(p.x + p.nx * o, height(p.s, -width * .3) + .035, p.z + p.nz * o)
+    if (i) gi.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2)
+  })
+  const gutter = new T.BufferGeometry()
+  gutter.setAttribute('position', new T.Float32BufferAttribute(gp, 3))
+  gutter.setIndex(gi)
+  gutter.computeVertexNormals()
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#15191a', roughness: .05, metalness: .5 })))
   for (const p of pits) {
     if (p.depth < .05 || p.rad < .25) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))
