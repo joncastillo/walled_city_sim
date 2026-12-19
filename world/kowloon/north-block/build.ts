@@ -47,6 +47,14 @@ class Soup {
     const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
     g.setAttribute('color', new T.BufferAttribute(col, 3))
+    // Neighbouring lots' doors and pipes run through the notches cut for the modelled shops; none may stand in a room.
+    g.computeBoundingBox()
+    const b = g.boundingBox!, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2
+    if (b.min.y < 2.5 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && shops.some(s => {
+      if (s.kind !== 'dentist' && s.kind !== 'store') return false
+      const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
+      return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
+    })) return
     this.parts.push(g)
   }
   box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
