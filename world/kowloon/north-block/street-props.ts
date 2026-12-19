@@ -127,12 +127,12 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   lorry(-31, '#3f5f74')
   if (!low) lorry(33, '#8a3a2a')
 
-  bakery(24.8, 1.15); basins(-14.2, 1.15)
+  bakery(24.8, 1.15); basins(-10, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }
   fence(-52, -1.6, 9); fence(44, -1.6, 9)
 
-  table(-28, -1.1); crates(-20.5, 1.2); drum(-17.8, -2.2); mail(-11.6); sacks(14.8, 1.2)
-  if (!low) { table(22.5, -1.1); crates(31, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
+  table(-28, -1.1); crates(-17.3, 1.2); drum(-17.8, -2.2); mail(-11.6); sacks(13, 1.2)
+  if (!low) { table(22.5, -1.1); crates(32.2, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
 
   // Shop fronts carry the light on this lane: a bare fluorescent tube in a tin trough under the sign, and a small wall
   // fan beside it (U09-01). The dentist's front already has its own tube.
