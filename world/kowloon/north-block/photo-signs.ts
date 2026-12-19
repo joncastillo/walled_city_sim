@@ -62,7 +62,7 @@ function matched(b: Board) {
 // that would cross one already up is moved along the road until it is clear.
 const slots = new Map<Board, ReturnType<typeof matched>>()
 const spaceOf = (b: Board, { w, h, x, y, z }: ReturnType<typeof matched>) => {
-  const sx = b.flat ? w : .14, sz = b.flat ? .14 : w
+  const sx = b.flat ? w + .2 : .16, sz = b.flat ? .14 : w
   return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2 + .16, z + sz / 2 + (b.flat ? .2 : 1)))
 }
 {
