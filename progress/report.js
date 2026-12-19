@@ -1,9 +1,10 @@
 import checklist from 'virtual:checklist'
 import scores from './scores.json'
+import generations from './scoring.json'
 import { renderUsage } from './usage'
 import reading from './reading.json'
 import { photos } from './references'
-import { renderObjects } from './objects'
+import { logs, renderObjects } from './objects'
 import { renderScoring } from './scoring'
 import reviews from './reviews.json'
 
@@ -132,15 +133,17 @@ for (const review of reviews) {
 
 const notes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
 const paths = Object.keys(notes).sort().reverse()
+const captures = []
 get('updates').hidden = paths.length === 0
 for (const path of paths) {
   const [heading, ...lines] = notes[path].trim().split(/\r?\n/)
   const scoreIndex = lines.findIndex(line => line.startsWith('Score: '))
-  const key = scoreIndex < 0 ? null : lines.splice(scoreIndex, 1)[0].slice(7).trim()
+  const keys = scoreIndex < 0 ? [] : lines.splice(scoreIndex, 1)[0].slice(7).split(',').map(id => id.trim()).filter(Boolean)
   const entry = document.createElement('article')
   const visual = lines.find(line => line.startsWith('!['))
   const match = visual?.match(/^!\[([^\]]+)\]\((\/progress\/textures\/[a-z0-9-]+\.webp)\)$/)
   if (match) {
+    for (const key of keys) captures.push({ key, image: match[2], label: heading.replace(/^# /, ''), note: match[1] })
     const image = new Image()
     image.alt = match[1]
     image.src = match[2]
@@ -162,7 +165,9 @@ for (const path of paths) {
   stamp.className = 'mt-3 text-xs text-muted'
   stamp.textContent = path.split('/').pop().slice(0, 10)
   entry.append(stamp, title, text)
-  if (key) entry.append(scorecard(key))
+  for (const key of keys) {
+    if (keys.length === 1 || scores[key]) entry.append(scorecard(key))
+  }
   get('notes').append(entry)
 }
 const names = {
@@ -358,7 +363,7 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const panel = ['photos', 'usage', 'textures', 'checklist', 'objects', 'scoring'].includes(tab) ? tab : 'timeline'
+    const panel = ['photos', 'usage', 'textures', 'checklist', 'scoring', 'objects'].includes(tab) ? tab : 'timeline'
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
@@ -370,7 +375,9 @@ function archive(builds) {
     get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
     menu(false)
     if (panel === 'objects') renderObjects(get('objects'))
-    if (panel === 'scoring') renderScoring(get('scoring'), { checklist, scores, notes, scorecard, enlarge })
+    if (panel === 'scoring' && !get('score-totals').childElementCount) {
+      renderScoring({ checklist, scores, logs, captures, generations }, scorecard, enlarge)
+    }
     if (panel !== 'timeline' || !entry) return
     const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
     const earlier = entries.slice(index + 1).find(e => e.views[view])

@@ -48,7 +48,9 @@ export default defineConfig({
             result = { criterion: key === 'L1' ? 'Day and night lighting' : 'Texture similarity',
               score: Number(row[3]), max: 100, scorer: 'Legacy diagnostic', note: 'Visual review pending' }
           }
-          if (!items.has(key) || items.get(key).date <= date) items.set(key, { date, key, name, state, result })
+          if (!items.has(key) || items.get(key).date <= date) {
+            items.set(key, { date, key, name, state, result, accepted: file === 'done' })
+          }
         }
       }
       return 'export default ' + JSON.stringify([...items.values()].reverse())

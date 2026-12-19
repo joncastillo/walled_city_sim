@@ -162,6 +162,7 @@ owners report source quality, uncertainty and coverage separately.
   folder. Keep private inputs outside version control.
 - For an empty project, choose the requested tools or an available
   compatible setup. Check for prior work before creating files.
+  For a new game, include the [base features and progress page](subtasks/_setup_base-project.md).
 
 ### Parallel work
 
@@ -401,7 +402,8 @@ Use [When to check](#when-to-check) for the combined change. Reuse the
 last matching view or clip. Include adjacent areas, saves or replay only
 when affected. Document every object and its current stage in the checklist.
 List queued artifacts, active work, blockers and completed results.
-Where the project has a progress page, publish only authorised major
+Update [Scoring](subtasks/_setup_base-project.md#progress-page) with the
+latest result and public generation images. Publish only authorised major
 milestones. Lead with a picture, comparison or diagram
 and a short caption. Show the criterion, scorer and measured score with
 its scale, or mark it unscored. Keep private evidence local.

@@ -1,105 +1,124 @@
-// The Scoring tab: every component that carries a score or pictures, whether it has been accepted, and its generations.
-// A component is accepted only when the ledger calls it Verified or Done; a self-score never accepts anything.
-import extra from './scoring.json'
-
-const logs = Object.values(import.meta.glob('./objects/*.json', { eager: true, import: 'default' }))
-
-function components(checklist, scores, notes) {
-  const all = new Map()
-  const get = (key, fields) => {
-    if (!all.has(key)) all.set(key, { key, generations: [], ...fields })
-    return all.get(key)
+// The ledger owns acceptance. A generation or diagnostic score never grants it.
+export function scoringRows({ checklist, scores, logs, captures, generations }) {
+  const rows = new Map(checklist.map(item => [item.key, { ...item, images: [] }]))
+  function entry(key, name) {
+    if (!rows.has(key)) rows.set(key, { key, name, state: 'Unreviewed', images: [] })
+    return rows.get(key)
   }
-  for (const item of checklist) {
-    if (item.state === 'Superseded' || /^Q\d/.test(item.key)) continue
-    get(item.key, { name: item.name, state: item.state, date: item.date, result: item.result })
+  for (const [key, score] of Object.entries(scores)) {
+    const row = entry(key, score.criterion)
+    if (!row.accepted) row.result = score
   }
-  for (const [key, entry] of Object.entries(extra)) {
-    const c = get(key, { state: entry.state || 'Provisional', date: entry.date })
-    c.name = entry.name
-    c.note = entry.note
-    c.generations.push(...entry.generations)
-  }
-  // Pictures published with the progress notes belong to the IDs on their Score line.
-  for (const [path, text] of Object.entries(notes).sort()) {
-    const ids = text.match(/^Score: (.+)$/m)?.[1].split(',').map(id => id.trim().split(' ')[0])
-    const picture = text.match(/!\[[^\]]*\]\((\/progress\/textures\/[a-z0-9-]+\.webp)\)/)?.[1]
-    if (!ids || !picture) continue
-    for (const id of ids) {
-      const c = all.get(id)
-      // The hand-made list above is complete where it exists.
-      if (c && !extra[id]) c.generations.push({ image: picture, note: path.split('/').pop().slice(0, 10) })
+  for (const [key, record] of Object.entries(generations)) {
+    const row = entry(key, record.name)
+    row.name = record.name || row.name
+    row.note = record.note
+    row.date ||= record.date
+    if (row.state === 'Unreviewed') row.state = record.state || 'Provisional'
+    for (const [i, pass] of record.generations.entries()) {
+      row.images.push({ image: pass.image, label: pass.note || 'Pass ' + (i + 1),
+        score: pass.score, max: pass.max || row.result?.max || 100 })
     }
   }
-  for (const c of all.values()) c.result = scores[c.key] || c.result
-  // Surfaces from the texture loop, which have their own pass logs.
   for (const log of logs) {
-    all.set('object-' + log.id, {
-      key: log.id, name: log.object, state: log.status === 'reviewed' ? 'Visually reviewed' : 'Pending review',
-      result: log.score == null ? null : { criterion: 'Texture similarity', scorer: 'Texture loop', score: log.score, max: 100 },
-      generations: log.passes.filter(p => p.image).map(p => ({ image: p.image, score: p.score, note: 'Pass ' + p.n })),
-    })
-  }
-  return [...all.values()]
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text != null) node.textContent = text
-  return node
-}
-
-function card(c, scorecard, enlarge) {
-  const accepted = ['Verified', 'Done'].includes(c.state)
-  const article = element('article', 'border-t border-line py-5')
-  const head = element('div', 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1')
-  const short = c.name.length > 90 ? c.name.split(/[:.;] | \(/)[0].replace(/^(.{90})\s.*$/, '$1...') : c.name
-  const title = element('h3', 'm-0 text-base font-semibold', c.key + '  ' + short)
-  const scored = c.result?.score != null
-  const value = element('strong', 'text-xl text-amber', scored ? c.result.score + ' / ' + c.result.max : 'Not scored')
-  head.append(title, value)
-  const badge = element('p', 'mt-1 text-sm ' + (accepted ? 'text-amber' : 'text-muted'),
-    (accepted ? 'Accepted' : 'Not accepted') + ' (' + c.state + ')')
-  article.append(head, badge)
-  if (c.note) article.append(element('p', 'mt-1 text-sm text-muted', c.note))
-  if (scored) article.append(scorecard(c.key, c.result))
-  if (c.generations.length) {
-    const row = element('div', 'mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-6')
-    for (const g of c.generations) {
-      const label = [g.note, g.score != null ? String(g.score) : ''].filter(Boolean).join(': ')
-      const figure = element('figure', 'm-0')
-      const button = element('button', 'block w-full cursor-zoom-in')
-      const image = element('img', 'aspect-square w-full rounded border border-line object-cover')
-      image.loading = 'lazy'
-      image.src = g.image
-      image.alt = c.key + ' ' + (label || 'capture')
-      button.append(image)
-      button.onclick = () => enlarge(image.alt, [image])
-      figure.append(button, element('figcaption', 'mt-1 text-xs text-muted', label))
-      row.append(figure)
+    const row = entry(log.key || log.id, log.object)
+    for (const pass of log.passes) {
+      row.images.push({
+        image: pass.image, note: pass.note, label: 'Pass ' + pass.n,
+        score: pass.score, max: pass.max || 100,
+      })
     }
-    article.append(row)
   }
-  return article
+  for (const capture of captures) {
+    if (!generations[capture.key]?.generations.length) entry(capture.key, capture.label).images.push(capture)
+  }
+  for (const row of rows.values()) {
+    row.images = row.images.filter((item, i, all) =>
+      /^\/progress\/textures\/[a-z0-9-]+\.webp$/.test(item.image) &&
+      all.findIndex(other => other.image === item.image) === i)
+    row.legacy = row.state === 'Recheck' && !scores[row.key]
+    row.check = !row.accepted && (row.result?.kind === 'check' || row.state === 'Done')
+    row.scored = !row.legacy && row.result?.score != null
+  }
+  // Show the components with comparisons first, then the remaining ledger.
+  return [...rows.values()].sort((a, b) =>
+    Number(b.scored) - Number(a.scored) || b.images.length - a.images.length ||
+    (b.date || '').localeCompare(a.date || ''))
 }
 
-export function renderScoring(root, { checklist, scores, notes, scorecard, enlarge }) {
-  if (root.childElementCount) return
-  const all = components(checklist, scores, notes).sort((a, b) =>
-    Number(b.result?.score != null) - Number(a.result?.score != null) || b.generations.length - a.generations.length || String(b.date || '').localeCompare(String(a.date || '')))
-  const accepted = c => ['Verified', 'Done'].includes(c.state)
-  const shown = c => c.result?.score != null || c.generations.length
-  const groups = [
-    ['Accepted', all.filter(c => accepted(c) && shown(c)), true],
-    ['Not accepted yet', all.filter(c => !accepted(c) && shown(c)), true],
-    ['No score or picture yet', all.filter(c => !shown(c)), false],
-  ]
-  for (const [title, items, open] of groups) {
-    const group = element('details', 'mt-6')
-    group.open = open
-    group.append(element('summary', 'cursor-pointer font-serif text-2xl', title + ' (' + items.length + ')'))
-    for (const c of items) group.append(card(c, scorecard, enlarge))
-    root.append(group)
+function node(tag, classes, text) {
+  const el = document.createElement(tag)
+  el.className = classes
+  if (text != null) el.textContent = text
+  return el
+}
+
+function gallery(row, enlarge) {
+  const strip = node('div', 'mt-3 flex flex-wrap gap-3')
+  for (const pass of row.images) {
+    const figure = node('figure', 'w-[calc(50%-0.4rem)] sm:w-40')
+    const button = node('button', 'zoom border border-line hover:border-amber')
+    const img = new Image()
+    img.loading = 'lazy'
+    img.src = pass.image
+    img.alt = [row.key, pass.label, pass.note].filter(Boolean).join(' / ')
+    button.onclick = () => enlarge(img.alt, [img])
+    button.append(img)
+    const caption = pass.label + (pass.score == null ? '' : ' (' + pass.score + '/' + pass.max + ')')
+    figure.append(button, node('figcaption', 'text-xs', caption))
+    strip.append(figure)
   }
+  return strip
+}
+
+export function renderScoring(data, scorecard, enlarge) {
+  const rows = scoringRows(data)
+  const get = id => document.getElementById(id)
+  const list = get('score-list'), search = get('score-search'), filter = get('score-filter')
+  const match = {
+    all: () => true, images: row => row.images.length > 0, scored: row => row.scored,
+    accepted: row => row.accepted, open: row => !row.accepted && !row.check,
+    missing: row => !row.scored, legacy: row => row.legacy,
+  }
+  for (const [label, count] of [
+    ['Records', rows.length],
+    ['Scored', rows.filter(match.scored).length],
+    ['Accepted', rows.filter(match.accepted).length],
+  ]) {
+    const tile = node('div', '', label)
+    tile.append(node('strong', '', count))
+    get('score-totals').append(tile)
+  }
+
+  function render() {
+    const q = search.value.trim().toLowerCase()
+    const shown = rows.filter(row => match[filter.value](row) &&
+      [row.key, row.name, row.state, row.result?.criterion, row.result?.scorer].join(' ').toLowerCase().includes(q))
+    get('score-count').textContent = shown.length
+      ? shown.length + ' of ' + rows.length + ' shown. Select a thumbnail for the full image.'
+      : 'No matching records. Try another search or filter.'
+    list.replaceChildren()
+    for (const row of shown) {
+      const item = node('article', 'py-5')
+      item.dataset.key = row.key
+      const head = node('div', 'flex flex-wrap items-center gap-2 text-xs')
+      const decision = row.accepted ? 'Accepted' : row.check ? 'Check only' : 'Not accepted yet'
+      head.append(node('b', 'text-amber', row.key),
+        node('span', row.accepted ? 'rounded bg-emerald-900 px-2 py-1 text-emerald-100' : 'rounded bg-panel px-2 py-1 text-ivory', decision),
+        node('span', 'text-muted', row.state),
+        node('span', 'ml-auto text-muted', row.date))
+      const body = node('div', 'mt-2 grid gap-x-5 lg:grid-cols-[1.4fr_1fr]')
+      const title = node('h2', 'mt-1 text-base font-medium leading-snug', row.name)
+      const result = scorecard(row.key, row.result)
+      if (row.legacy) result.prepend(node('div', 'mb-1 text-xs text-amber', 'Historical only / No current score'))
+      if (!row.result) result.classList.add('lg:text-right')
+      body.append(title, result)
+      item.append(head, body)
+      if (row.note) item.append(node('p', 'mt-1 text-sm text-muted', row.note))
+      if (row.images.length) item.append(gallery(row, enlarge))
+      list.append(item)
+    }
+  }
+  search.oninput = filter.onchange = render
+  render()
 }

@@ -4,4 +4,5 @@
 
 The repair shop reads from the road. The store and clinic are rebuilt with printed goods, jaw casts and a period chair. Phones are untested.
 
+Score: G63, G65, G69
 Time: 2026-12-19 21:55 (UTC+11)
