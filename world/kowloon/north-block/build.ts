@@ -312,6 +312,9 @@ export function northBlock() {
               soup.add(new T.CylinderGeometry(.07 * big, .05 * big, .12 * big, 6), '#9a5238', px, y0 + .08 + .06 * big, pz, 0)
               soup.add(new T.IcosahedronGeometry(.11 * big, 0), ['#3f5a34', '#54703c', '#33482c'][k % 3], px, y0 + .14 + .14 * big, pz, k)
             }
+            // Water stains run down the wall under the bay, and a small vent sits beside it (U23-01).
+            for (let k = 0; k < (low ? 2 : 5); k++) { const tall = .25 + q() * .8, [sx, sz] = at(u - W / 2 + q() * W, .006); soup.box(['#5a5142', '#4a463b', '#6b5a44'][k % 3], sx, y0 - tall / 2 - .02, sz, .025 + q() * .05, tall, .004, yaw) }
+            if (q() < .5) { const x = u + (q() < .5 ? -1 : 1) * (W / 2 + .16); const [vx, vz] = at(x, .02); soup.box('#3a3b37', vx, y0 + .9, vz, .2, .2, .02, yaw); for (let k = 0; k < 4; k++) { const [gx, gz] = at(x, .035); soup.box('#7d8079', gx, y0 + .84 + k * .04, gz, .17, .012, .01, yaw) } }
             // The room behind: dark, or lit warm on some, spilling light onto the floor of the cage.
             const warm = q() < .4
             const [wx, wz] = at(u, .06)
