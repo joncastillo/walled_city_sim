@@ -366,10 +366,10 @@ export function northBlock() {
     }
     for (let k = 0; k < stair.treads; k++) {
       const a = along(stair.s + (k + .5) * stair.tread, c)
-      soup.box('#76726a', a.x, stairRise * (k + 1) / 2, a.z, stair.width, stairRise * (k + 1), stair.tread - .004, a.yaw)
+      plain[1].part.box(a.x, stairRise * (k + 1) / 2, a.z, stair.width, stairRise * (k + 1), stair.tread - .004, a.yaw)
     }
     const flight = stair.treads * stair.tread, mid = along(stair.s + flight + stair.run / 2, c)
-    soup.box('#6c6a63', mid.x, storeyRise - .07, mid.z, stair.width, .14, stair.run, mid.yaw)
+    plain[1].part.box(mid.x, storeyRise - .07, mid.z, stair.width, .14, stair.run, mid.yaw)
     const open = c - stair.width / 2 + .02
     for (let u = 0; u <= stair.run; u += .16) {
       const a = along(stair.s + flight + u, open)
@@ -384,7 +384,7 @@ export function northBlock() {
     // The way down at the far end, a mirror of the way up, with its rail.
     for (let k = 0; k < stair.treads; k++) {
       const a = along(stair.s + flight + stair.run + (k + .5) * stair.tread, c), h = Math.max(.02, storeyRise - stairRise * (k + 1))
-      soup.box('#76726a', a.x, h / 2, a.z, stair.width, h, stair.tread - .004, a.yaw)
+      plain[1].part.box(a.x, h / 2, a.z, stair.width, h, stair.tread - .004, a.yaw)
     }
     const top = along(stair.s + flight + stair.run, open), end = along(stair.s + 2 * flight + stair.run, open)
     soup.add(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(top.x, storeyRise + .95, top.z), new T.Vector3(end.x, .95, end.z)), 1, .025, 6), '#2f3331')
