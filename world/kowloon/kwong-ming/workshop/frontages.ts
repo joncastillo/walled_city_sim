@@ -17,6 +17,7 @@ import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
 import { barredDoor, rollerShutter } from './metalwork'
 import { foldGate } from './fold-gate'
+import { hungTube } from '../../../../components/household/hung-tube'
 
 export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.Material, shutter: T.Material) {
   thresholdWear(g,salon.enabled && !salon.closed)
@@ -86,6 +87,9 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
       box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall)
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
+    const lamp=hungTube(Math.min(1.2,width-.3),i===0?.3:0)
+    lamp.position.set(side*.5,height-.1,z)
+    g.add(lamp)
     if(i===1) foldGate(bay,side,z,height,width,.55)
     else if(i<2) rollerShutter(bay,side,z,height,width,shutter)
     else barredDoor(bay,side,z,width,i-2)
