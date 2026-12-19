@@ -10,7 +10,7 @@ Reports stay in `.local/usage/`. Use `history.csv` for a date range. Each row in
 
 ## Weekly allowance
 
-Run `npm run usage` at milestones and before finishing. Check the weekly meter before more work. Reserve 40 percent when available. Token counts cannot tell you how much allowance remains.
+Run `npm run usage` at milestones and before finishing. Report the weekly meter in the progress note. There is no reserve to hold back. Token counts cannot tell you how much allowance remains.
 
 ## Order the per-model lines
 
