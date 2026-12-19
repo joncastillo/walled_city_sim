@@ -21,6 +21,12 @@ commits, the [object queue](textures/pending.md) and the game
 before trusting an old status. A slice marked built or unreviewed still
 needs the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality).
 
+- Include the outside street in the [scene inventory](../ai_automation/subtasks/_workflow_scene-inventory.md).
+  Compare the north block's `road`, `roadup` and `mouth` views with the
+  [edge descriptions](overhaul.md) and period photos. Check the ground,
+  shop approaches, drainage, street fixtures and opposite view. G61 covers
+  the barber opening only. Add supported gaps to the [Checklist](textures/pending.md)
+  before refining them. Keep the playable boundary fixed.
 - Inspect lane walls, extensions, balconies and roof sheds against the
   named photos. Check close views and the walking route. Reuse suitable
   licensed scans at real scale before requesting new artwork.

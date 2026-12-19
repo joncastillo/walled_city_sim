@@ -53,6 +53,9 @@ and permissions in the host project. Never require the source repository.
 Use this mode when asked to improve realism autonomously. Keep the project
 scope, evidence rules, budget and release checks. Use the task list as an
 inventory. Choose the next improvement from what you see in the scene.
+Before picking an object, [look for missing scene content](subtasks/_workflow_scene-inventory.md).
+Add supported work even if nobody named the object. An empty queue
+does not establish that the scene is complete.
 This mode replaces the fixed task order, revision counts and independent
 approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
@@ -177,9 +180,9 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
    and budget. Keep benchmarks separate from production.
 2. Look for the scene checklist (`plan.md`) and earlier attempts first.
    Check linked review packets for new feedback, including on restart.
-   On a matching restart, skip the initial assessment and resume the first
-   ready task. Review pending evidence before making another take. Recheck
-   only items affected by changed inputs.
+   On a matching restart, reuse the assessment. If the checklist only
+   covers existing assets, fill in the missing area inventory once.
+   Resume ready work. Revisit only changed or newly visible areas.
 3. For a first run, a handoff or work missing from the checklist, assess
    the affected items below. Keep other entries and prior attempt counts.
 
@@ -194,7 +197,9 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
    Test the [first route](subtasks/_setup_scene-brief.md) with the intended
    player and camera. Capture the first working draft. Compare each item
    with the brief and the [relevant guide](#choose-a-starting-point).
-3. Classify each item before editing or generating anything. A progress
+3. For scene work, [identify missing features](subtasks/_workflow_scene-inventory.md)
+   before classifying items. For a narrow task, stay within the assignment.
+   Classify each item before editing or generating anything. A progress
    note alone cannot verify a result.
 
 | Status | Next action |
@@ -219,6 +224,7 @@ A room includes its objects and lighting.
 
 | Request | Start here |
 | --- | --- |
+| Decide what belongs in a scene | [Scene inventory](subtasks/_workflow_scene-inventory.md) |
 | Create, refine or edit any scene | [Layout and dependencies](subtasks/_workflow_room-layout.md) |
 | Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/_workflow_blender-reference.md) |
 | Make or improve an item, character or group of assets | [Shape and materials](subtasks/_workflow_object-and-material-pass.md) |
