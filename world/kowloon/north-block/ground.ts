@@ -131,6 +131,18 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         step.add(rib)
       }
       g.add(step)
+      // Just short of the lid the old pour has broken away and been capped higher: a ragged ledge to step over (P22).
+      const ledge = new T.PlaneGeometry(width * .8, .5, 48, 16).rotateX(-Math.PI / 2), lv = ledge.getAttribute('position'), luv = ledge.getAttribute('uv')
+      const mid = pts[Math.max(0, Math.round((at - 1.05) / .05))]
+      for (let i = 0; i < lv.count; i++) {
+        const u = lv.getX(i), v = lv.getZ(i), edge = .2 + .05 * Math.sin(u * 17 + at) + .03 * Math.sin(u * 43)
+        const lift = Math.min(1, Math.max(0, (edge - Math.abs(v)) / .05)) * Math.min(1, Math.max(0, (width * .4 - Math.abs(u)) / .12))
+        const lo = u + width * .08, on = pts[Math.max(0, Math.min(pts.length - 1, Math.round((mid.s + v) / .05)))]
+        lv.setXYZ(i, on.x + on.nx * lo, height(on.s, lo) - .006 + lift * (.042 + .012 * Math.sin(u * 31 + v * 23) * Math.sin(v * 37)), on.z + on.nz * lo)
+        luv.setXY(i, lo / width + .5, on.s / tileLength)
+      }
+      ledge.computeVertexNormals()
+      g.add(new T.Mesh(ledge, new T.MeshStandardMaterial({ map: floor.map, color: '#8d7a5c', roughness: .2, metalness: .15, bumpMap: floor.bump, bumpScale: 4, envMap: sheen(), side: T.DoubleSide })))
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
         const a = pts[Math.max(0, Math.round((at - ds) / .05))]
