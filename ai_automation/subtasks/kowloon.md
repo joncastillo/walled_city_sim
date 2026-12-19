@@ -10,6 +10,20 @@ faces or lighting. Use the [room walkthrough](../../docs/create-scenes.md),
 [triggers](../../game/stories/README.md) and [audio guide](../../docs/create-audio.md)
 as needed. Keep exploration playable with the story disabled.
 
+## Default run
+
+When no scene is named, use the [Kwong Ming brief](../../docs/overhaul.md).
+Stay inside its small playable area. Resume the current slice or work
+down the [slice list](../../docs/overhaul.md#slices) in order. Check recent
+commits, the [object queue](../../docs/textures/pending.md) and the game
+before trusting an old status. If S1 is still open, check alley width
+and cables before redoing any floor work.
+
+Use the queue to check ownership and dependencies within each slice.
+Older requests for review-only locations do not expand the scope.
+Keep Krea off. Record progress after each meaningful result. The default
+run does not authorize publication or start the retired worker.
+
 ## Assets
 
 Add new objects to the [queue](../../docs/textures/pending.md) in their creation

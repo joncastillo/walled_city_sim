@@ -1,16 +1,31 @@
 # Run a scene from research to play
 
 Start here. This is the only entry point. The guides in `subtasks/` cover
-individual steps. Read only the ones you need. Nothing runs automatically.
+individual steps. When asked to run this workflow, do the work in this
+session. Read only the guides you need.
 
 > Follow ai_automation/WORKFLOW.md to create a forest clearing. Make the
 > path from the bridge to the campfire easy to follow at dusk.
 
 ## Set up the project
 
-Copy this folder into the project. No other repository is required.
+For a new project, copy this folder once. No other repository is required.
 Follow the host project's instructions. In Kowloon, also follow the
 instructions in `subtasks/kowloon.md`. Other projects can omit that file.
+
+### Choose the work
+
+1. If the user named a scene or task, stay within that scope.
+2. Otherwise resume ready work assigned to this session in the current
+   project brief. If there is none, take the first unclaimed, ready item
+   in the brief's priority order. Check the project guide for defaults.
+3. Record the open items in scope at the start. Assess each before editing.
+   Finish one at a time and continue through that list within the run
+   limits. Skip claimed, paused or blocked work. Do not start another pass.
+4. If the list is exhausted, report results and blockers. Ask for a brief
+   only if no project instructions or handoff establish a target.
+
+### Check the setup
 
 - Identify the scene, viewer or player, intended style and one test for
   success. For a still use a camera view, for a sequence use a time range,
