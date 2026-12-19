@@ -7,15 +7,20 @@ import { foldGate } from '../kwong-ming/workshop/fold-gate'
 
 // Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
-export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
+export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
 
 export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
   { lot: 2, kind: 'cycle', at: .5 },
-  { lot: 1, kind: 'barber', at: .5 },
+  // The hairdresser and Uncle Keung's provisions share the building left of alley B's mouth.
+  { lot: 1, kind: 'barber', at: .7 },
   { lot: 12, kind: 'store', at: .5 },
   { lot: 14, kind: 'dentist', at: .5 },
+  { lot: 1, kind: 'provisions', at: .29 },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6], provisions: [2.8, 5.9] } as const
+
+// Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts).
+export const keung = { front: 1.07, middle: 1.22 }
 
 function inside(p: Plan, poly: Plan[]) {
   let c = false
@@ -62,6 +67,12 @@ export function insideShop(x: number, z: number, r: number) {
       const x = salon.advance - into, z = -along
       if (Math.hypot(x - (barberSpot.x - salon.x), z - (barberSpot.z - salon.z)) < barberSpot.radius + r) return false
       return into > -.3 && into <= -.05 && Math.abs(along) < 1.6 || walkable(x, z, r, salon.advance)
+    }
+    if (s.kind === 'provisions') {
+      // The shop model's own frame: x runs in from the frontage at 1.07, z across it. Shelves line z < .4, the counter z > 1.28.
+      const x = into + keung.front, z = -dx * s.nz + dz * s.nx + keung.middle
+      if (x > .6 && x < 1.5) return z > .1 + r && z < 1.14 - r
+      return x >= 1.5 && x < 4.4 - r && z > .38 + r && z < 1.27 - r
     }
     return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
   })
