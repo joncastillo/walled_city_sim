@@ -116,5 +116,5 @@ g = Image.fromarray((a * 255).astype('uint8')); d = ImageDraw.Draw(g, 'RGBA')
 for _ in range(120):
     x, y, t, l = rng.random() * 1024, rng.random() * 1024, rng.uniform(-.5, .5), rng.uniform(8, 80)
     d.line((x, y, x + l, y + l * t), fill=(110, 96, 74, rng.randint(30, 110)), width=1)
-g.resize((512, 512), Image.LANCZOS).save(os.path.join(out, 'formica.png'))
+g.crop((0, 0, 1024, 384)).save(os.path.join(out, 'top.png'))
 print('ok walls')

@@ -67,7 +67,7 @@ def box(name, loc, size, mat, rot=0, bevel=0, tilt=0):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     o = link(name, me, mat); o.location = loc; o.rotation_euler = (tilt, 0, rot)
     if bevel:
-        md = o.modifiers.new('bv', 'BEVEL'); md.width = bevel; md.segments = 2 if bevel < .02 else 3; md.limit_method = 'ANGLE'
+        md = o.modifiers.new('bv', 'BEVEL'); md.width = bevel; md.segments = 1 if bevel < .006 else 2 if bevel < .02 else 3; md.limit_method = 'ANGLE'
     return o
 
 def uvrect(name):

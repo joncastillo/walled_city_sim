@@ -73,6 +73,22 @@ snack('snack_c', 2, 'snack_peanut', '花生', 'ROAST PEANUTS', '#fdf0c8', '#5c2a
 snack('snack_d', 3, 'snack_cuttle', '魷魚絲', 'DRIED SQUID', '#c4231c', '#ffffff')
 put('kraft', 1536, 1024, pic('paper_wrap', 512, 256, .02))
 
+# Cards on the drinks cabinet, a folded newspaper, a bill and the thermos flask's painted body.
+def cell0(w, h, bg): im = Image.new('RGB', (w, h), bg); return im, ImageDraw.Draw(im)
+im, d = cell0(512, 128, '#a8231c'); d.rectangle((6, 6, 506, 122), outline='#f0d27a', width=4); text(d, 256, 66, '冰凍汽水  啤酒', 62, '#f6ecd0'); put('drinks', 1536, 1280, im)
+im, d = cell0(512, 128, '#e8ddb6'); text(d, 256, 40, '汽水 $1.5   鮮奶 $2   啤酒 $4', 34, '#8c2318'); text(d, 256, 94, '樽按金 五毫  請交還', 34, '#1d2f5f'); put('prices', 1536, 1408, im)
+im, d = cell0(512, 384, '#d3ccb8'); text(d, 256, 36, '華僑日報', 56, '#1c1a17'); d.line((14, 70, 498, 70), fill='#1c1a17', width=4); text(d, 256, 110, '九龍城寨清拆賠償談判', 40, '#1c1a17')
+for c in range(4):
+    for r in range(22):
+        x, y = 18 + c * 122, 146 + r * 10
+        if c < 2 and r < 9: continue
+        d.line((x, y, x + rng.randint(70, 108), y), fill='#4f4a42', width=4)
+d.rectangle((18, 144, 244, 232), fill='#6f6a60'); put('news', 1300, 1536, im)
+im, d = cell0(200, 384, '#e9c9bf'); text(d, 100, 30, '華星士多', 34, '#7a2030'); text(d, 100, 64, '收 據', 24, '#7a2030')
+for r in range(10): d.line((14, 100 + r * 26, 186, 100 + r * 26), fill='#a5707c', width=2); d.line((20, 94 + r * 26, 20 + rng.randint(30, 140), 92 + r * 26 + rng.randint(-3, 3)), fill='#2a3566', width=3)
+put('bill', 1830, 1536, im)
+put('thermos', 1300, 1920, pic('emblem_peony', 512, 128))
+
 # Wall papers: calendar, scroll, clock and switches.
 def cell(w, h, bg): im = Image.new('RGB', (w, h), bg); return im, ImageDraw.Draw(im)
 im, d = cell(400, 512, '#efe9d6'); d.rectangle((0, 0, 400, 104), fill='#a8231c'); text(d, 200, 42, '新 企 業', 58, '#f0d27a'); text(d, 200, 86, '石油氣  電話 3-827 046', 22, '#f0d27a')

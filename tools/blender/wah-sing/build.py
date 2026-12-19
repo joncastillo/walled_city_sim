@@ -15,7 +15,8 @@ dark = painted('mahogany', 1.4, rough=.4)
 plank = scanmat('weathered_brown_planks', .9, (.55, .42, .3))
 sign = image_mat('signface', os.path.join(SHOP, 'sign_store.png'), rough=.35)
 steel = plain('steel', (.32, .32, .32), .3, 1); iron = plain('iron', (.04, .04, .04), .5, .6)
-alum = painted('steel', 1.2, rough=.34, metal=.45); formica = painted('formica', .8, (.82, .79, .72), rough=.28)
+alum = painted('steel', 1.2, rough=.34, metal=.45)
+formica = image_mat('top', os.path.join(SHOP, 'top.png'), (.74, .7, .6), .3)
 black = plain('bakelite', (.012, .012, .012), .18); cream = plain('cream', (.62, .58, .46), .4)
 
 # shell: each wall and the floor is one quad with its own quarter of walls.png (wear.py), so stains never repeat
@@ -55,13 +56,27 @@ def parcel(x, z, w, h, n=1):
     for k in range(n):
         label_box('parcel', (x + random.uniform(-.01, .01), D - .17, z + .016 + h / 2 + k * (h + .002)), (w, .18, h), 'kraft', rot=random.uniform(-.04, .04), bevel=.008)
 
-def tin(x, y, z, cell, r=.043, h=.11):
-    cyl('tin', (x, y, z + h / 2), r, h, alum, seg=12, bevel=.004); wrap('tinl', (x, y, z + h / 2), r + .0012, h * .76, cell, seg=12)
+# A turned shape from (radius, height) rings, for bottles, the thermos and jars.
+def lathe(name, loc, rings, mat, seg=12):
+    verts, faces = [], []
+    for r, z in rings:
+        for i in range(seg): a = 2 * math.pi * i / seg - math.pi * 1.5; verts.append((r * math.cos(a), r * math.sin(a), z))
+    for j in range(len(rings) - 1):
+        for i in range(seg): q = j * seg; faces.append((q + i, q + (i + 1) % seg, q + seg + (i + 1) % seg, q + seg + i))
+    faces.append(tuple(range(seg))[::-1]); faces.append(tuple(range((len(rings) - 1) * seg, len(rings) * seg)))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.uv_layers.new(name='UVMap')
+    for p in me.polygons: p.use_smooth = len(p.vertices) == 4
+    o = link(name, me, mat); o.location = loc
+    return o
 
-def bottle(x, y, z, cell, liquid, r=.033, h=.15):
-    m = plain('liq_%d' % liquid, [(.09, .035, .012), (.03, .11, .04), (.3, .12, .02)][liquid], .12)
-    cyl('bottle', (x, y, z + h / 2), r, h, m, seg=10); cyl('neck', (x, y, z + h + .03), r, .06, m, seg=10, r2=.011)
-    cyl('cap', (x, y, z + h + .065), .013, .016, plain('cap', (.45, .03, .02), .4, .6), seg=8); wrap('botl', (x, y, z + h * .5), r + .0012, h * .42, cell, seg=10)
+def tin(x, y, z, cell, r=.043, h=.11):
+    lathe('tin', (x, y, z), [(r * .93, 0), (r, .005), (r, h - .005), (r * .93, h)], alum, 10); wrap('tinl', (x, y, z + h / 2), r + .0012, h * .76, cell, seg=10)
+
+def bottle(x, y, z, cell, liquid, r=.031, h=.15):
+    m = plain('liq_%d' % liquid, [(.05, .018, .008), (.02, .08, .03), (.42, .15, .01)][liquid], .08)
+    lathe('bottle', (x, y, z), [(r, .004), (r, h * .26), (r * .9, h * .42), (r, h * .72), (.015, h * 1.06), (.012, h * 1.38)], m, 8)
+    cyl('cap', (x, y, z + h * 1.4), .0145, .012, plain('cap', (.45, .03, .02), .4, .6), seg=8)
+    wrap('botl', (x, y, z + h * .5), r + .0012, h * .36, cell, seg=8)
 
 L, R = CX - CW / 2 + .09, CX - .04   # left and right bays
 # top shelf: white packs in a block on the right, parcels of brown paper beside them
@@ -98,8 +113,12 @@ box('counterBase', (KX, KY + .03, .43), (KW - .08, .5, .86), dark, bevel=.006)
 panel = painted('mahogany', 1.4, (.6, .58, .55), .45)
 for k in range(3): box('panel', (KX - .5 + k * .5, KY - .225, .45), (.42, .012, .6), panel, bevel=.004)
 box('counterEdge', (KX, KY, .885), (KW, .62, .05), dark, bevel=.008)
-box('counterTop', (KX, KY, .915), (KW - .05, .57, .014), formica)
+box('counterSlab', (KX, KY, .912), (KW - .05, .57, .012), dark)
 T = .922
+x0, x1, y0, y1 = KX - KW / 2 + .025, KX + KW / 2 - .025, KY - .285, KY + .285
+me = bpy.data.meshes.new('counterTop'); me.from_pydata([(x0, y0, .919), (x1, y0, .919), (x1, y1, .919), (x0, y1, .919)], [], [(0, 1, 2, 3)])
+for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): (me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')).data[i].uv = c
+top = link('counterTop', me, formica)
 PX = KX - .52
 box('phoneFoot', (PX, KY - .02, T + .03), (.2, .2, .06), black, bevel=.022)
 box('phoneTop', (PX, KY + .02, T + .085), (.13, .13, .07), black, bevel=.028, tilt=-.25)
@@ -116,25 +135,69 @@ cyl('jar', (KX - .2, KY + .17, T + .09), .068, .18, glass(), seg=16)
 for j in range(16): cyl('sweet', (KX - .2 + random.uniform(-.04, .04), KY + .17 + random.uniform(-.04, .04), T + .012 + j * .008), .016, .012, plain('sweet%d' % (j % 3), [(.4, .12, .05), (.55, .38, .08), (.45, .08, .08)][j % 3], .35), seg=8)
 cyl('jarlid', (KX - .2, KY + .17, T + .19), .072, .022, redlid, seg=16)
 
-# Glass-fronted bottle cabinet on the left wall (the fridge at the left edge of blue3).
+# Counter clutter: abacus, flask, enamel mug, newspaper and bills.
+wood2 = painted('mahogany', 3.0, (1.0, .9, .75), .35)
+AX, AY = KX - .14, KY - .14
+for dy in (-.075, .075): box('abFrame', (AX, AY + dy, T + .014), (.36, .016, .022), wood2, rot=0, bevel=.003)
+for dx in (-.18, .18): box('abEnd', (AX + dx, AY, T + .014), (.016, .166, .022), wood2, bevel=.003)
+box('abBar', (AX, AY + .032, T + .016), (.35, .009, .016), wood2)
+bead = plain('bead', (.035, .014, .008), .25)
+for k in range(13):
+    x = AX - .156 + k * .026
+    rod('abRod', (x, AY - .07, T + .014), (x, AY + .07, T + .014), .0016, iron, 4)
+    up = random.randint(0, 4)
+    for j in range(5): cyl('bead', (x, AY - .06 + j * .0115 + (.022 if j >= 5 - up else 0), T + .016), .0115, .0095, bead, axis='Y', seg=8)
+    for j in range(2): cyl('bead', (x, AY + .045 + j * .0115 + (.007 if j else 0), T + .016), .0115, .0095, bead, axis='Y', seg=8)
+TX, TY = KX + .5, KY + .14
+lathe('flask', (TX, TY, T), [(.062, 0), (.065, .012), (.065, .03)], alum, 16)
+wrap('flaskBody', (TX, TY, T + .15), .0625, .24, 'thermos', seg=18)
+lathe('flaskTop', (TX, TY, T + .27), [(.064, 0), (.05, .03), (.028, .04), (.028, .06), (.034, .062), (.032, .105), (.02, .11)], alum, 16)
+for a, b in (((TX + .06, TY, T + .25), (TX + .105, TY, T + .24)), ((TX + .105, TY, T + .24), (TX + .105, TY, T + .1)), ((TX + .105, TY, T + .1), (TX + .062, TY, T + .08))): rod('flaskHandle', a, b, .008, alum, 8)
+enamel = plain('enamel', (.66, .66, .6), .15); blue = plain('enamelblue', (.02, .05, .2), .2)
+MX, MY = KX + .12, KY - .17
+lathe('mug', (MX, MY, T), [(.036, 0), (.04, .008), (.042, .085)], enamel, 16); lathe('mugRim', (MX, MY, T + .083), [(.0435, 0), (.0435, .007), (.037, .007)], blue, 16)
+for a, b in (((MX + .04, MY, T + .07), (MX + .068, MY, T + .06)), ((MX + .068, MY, T + .06), (MX + .068, MY, T + .03)), ((MX + .068, MY, T + .03), (MX + .04, MY, T + .018))): rod('mugHandle', a, b, .0055, enamel, 6)
+def flat_paper(cell, x, y, w, h, z, turn):
+    o = sheet('paper', (x, y, z), w, h, atlas(), rect=uvrect(cell)); o.rotation_euler = (-math.pi / 2, 0, turn)
+flat_paper('news', KX - .28, KY + .08, .3, .225, T + .012, .14); box('newsFold', (KX - .28, KY + .08, T + .006), (.29, .215, .01), plain('newsedge', (.5, .47, .4), .9), rot=.14)
+for k in range(3): flat_paper('bill', KX + .37 + random.uniform(-.02, .02), KY - .14 + random.uniform(-.02, .02), .085, .16, T + .002 + k * .0015, random.uniform(-.5, .5))
+for k in range(7): cyl('coin', (KX - .38 + random.uniform(-.06, .06), KY - .18 + random.uniform(-.03, .03), T + .002), .012, .003, plain('brass', (.45, .3, .08), .3, .8), seg=10)
+
+# Stainless drinks cabinet on the left wall (the fridge at the left edge of blue3): wire racks, sliding glass.
 FX, FY, FW = -W / 2 + .2, 2.35, 1.15
+inner = plain('fridgein', (.11, .12, .11), .5)
 box('fridgeBase', (FX, FY, .3), (.4, FW, .6), alum, bevel=.008)
+for k in range(9): box('vent', (FX + .202, FY - .2 + k * .05, .16), (.004, .022, .16), inner)
 box('fridgeTop', (FX, FY, 2.14), (.4, FW, .14), alum, bevel=.008)
-box('fridgeBack', (-W / 2 + .02, FY, 1.34), (.03, FW, 1.48), plain('fridgein', (.6, .63, .62), .4))
-for y in (FY - FW / 2 + .02, FY, FY + FW / 2 - .02): box('mullion', (FX + .2, y, 1.34), (.035, .045, 1.5), steel)
-for z in (.62, 1.34, 2.05): box('frail', (FX + .2, FY, z), (.035, FW, .035), steel)
-box('fridgeEnd', (FX, FY - FW / 2 + .012, 1.34), (.38, .016, 1.46), glass())
-box('fridgeGlass', (FX + .19, FY, 1.34), (.006, FW - .05, 1.42), glass())
-china = plain('china', (.66, .65, .6), .2)
-for s, z in enumerate((.62, .98, 1.34, 1.7)):
-    box('wire', (FX, FY, z - .006), (.36, FW - .06, .01), steel)
-    for k in range(9):
-        y = FY - FW / 2 + .09 + k * .12
-        if random.random() < .18: continue
-        if s < 2: bottle(FX + .08, y, z, 'bot_soda' if s == 0 else 'bot_sauce', 0 if s == 0 else 2)
-        elif s == 2: tin(FX + .07, y, z, 'tin_milk' if k < 5 else 'tin_malt', .048, .13)
+sheet('drinks', (FX + .204, FY, 2.14), .72, .11, atlas(), '+x', rect=uvrect('drinks'))
+box('fridgeBack', (-W / 2 + .02, FY, 1.34), (.03, FW, 1.48), inner)
+for y in (FY - FW / 2 + .015, FY + FW / 2 - .015): box('mullion', (FX + .19, y, 1.34), (.03, .035, 1.48), alum, bevel=.004)
+box('fridgeEndL', (FX - .02, FY + FW / 2 - .012, 1.34), (.36, .016, 1.46), alum)
+box('fridgeEnd', (FX, FY - FW / 2 + .012, 1.34), (.38, .006, 1.46), glass())
+for s, (y, dx) in enumerate(((FY - .265, .19), (FY + .265, .178))):   # two sliding doors, one in front of the other
+    box('pane', (FX + dx, y, 1.34), (.004, .55, 1.4), glass())
+    for z in (.625, 2.055): box('doorRail', (FX + dx, y, z), (.012, .56, .03), alum)
+    for e in (-.275, .275): box('doorSide', (FX + dx, y + e, 1.34), (.012, .018, 1.43), alum)
+    box('handle', (FX + dx + .014, y + (.22 if s == 0 else -.22), 1.3), (.012, .016, .22), iron, bevel=.004)
+sheet('prices', (FX + .199, FY - .27, 1.47), .3, .075, atlas(), '+x', rect=uvrect('prices'), roll=.03)
+china = plain('china', (.55, .54, .48), .18)
+for s, z in enumerate((.63, .98, 1.34, 1.7)):
+    for k in range(8): rod('wire', (FX - .17 + k * .05, FY - FW / 2 + .02, z - .004), (FX - .17 + k * .05, FY + FW / 2 - .02, z - .004), .0028, steel, 4)
+    rod('wireF', (FX + .17, FY - FW / 2 + .02, z - .004), (FX + .17, FY + FW / 2 - .02, z - .004), .006, steel, 6)
+    y = FY - FW / 2 + .085
+    while y < FY + FW / 2 - .06:
+        if random.random() < .08: y += .08; continue
+        if s < 2:
+            kind = ('bot_soda', 0) if s == 0 else random.choice([('bot_soda', 2), ('bot_soda', 2), ('bot_sauce', 0)])
+            for row in (.09, .015, -.06): 
+                if row == .09 or random.random() < .6: bottle(FX + row + random.uniform(-.008, .008), y + random.uniform(-.006, .006), z, *kind)
+            y += .075
+        elif s == 2:
+            if y < FY - .2: tin(FX + .03, y + .045, z, 'tin_bisc', .085, .17); y += .2
+            else: tin(FX + .08 + random.uniform(-.015, .015), y, z, 'tin_milk' if y < FY + .2 else 'tin_malt', .043, .1); y += .098
         else:
-            for j in range(random.randint(1, 3)): cyl('cup', (FX + .07, y, z + .045 + j * .05), .038, .085, china, seg=12, r2=.044)
+            for j in range(random.randint(2, 4)): lathe('cup', (FX + .07, y, z + j * .04), [(.026, 0), (.036, .006), (.041, .06), (.038, .06)], china, 9)
+            y += .1
 
 # Plank shelves on the right wall: tins, soap, parcels, a gap here and there; crates and a sack below.
 for z in (1.15, 1.55, 1.95):
@@ -223,20 +286,23 @@ try:
     sc.cycles.device = 'GPU'
 except Exception: pass
 sc.world = bpy.data.worlds.new('ao'); sc.world.light_settings.distance = .45
-ao = bpy.data.images.new('ao', 2048, 2048, float_buffer=True); ao.generated_color = (1, 1, 1, 1); ao.colorspace_settings.name = 'Non-Color'
-nodes = walls.node_tree.nodes; target = nodes.new('ShaderNodeTexImage'); target.image = ao; nodes.active = target
+baking = []
+for mat, objs, w, h in ((walls, shell, 2048, 2048), (formica, [top], 1024, 384)):
+    ao = bpy.data.images.new(mat.name + '_ao', w, h, float_buffer=True); ao.generated_color = (1, 1, 1, 1); ao.colorspace_settings.name = 'Non-Color'
+    nodes = mat.node_tree.nodes; source = next(n for n in nodes if n.type == 'TEX_IMAGE'); target = nodes.new('ShaderNodeTexImage'); target.image = ao; nodes.active = target
+    baking.append((mat, objs, w, h, ao, source, target))
 bpy.ops.object.select_all(action='DESELECT')
-for o in shell: o.select_set(True)
+for o in shell + [top]: o.select_set(True)
 bpy.context.view_layer.objects.active = shell[0]
 bpy.ops.object.bake(type='AO', margin=3, use_clear=False)
-source = next(n for n in nodes if n.type == 'TEX_IMAGE' and n != target)
-a = np.empty(2048 * 2048 * 4, np.float32); source.image.pixels.foreach_get(a)
-s = np.empty(2048 * 2048 * 4, np.float32); ao.pixels.foreach_get(s)
-a = a.reshape(2048, 2048, 4); s = s.reshape(2048, 2048, 4)[..., 0]
-for _ in range(2): s = (s + np.roll(s, 2, 0) + np.roll(s, -2, 0) + np.roll(s, 2, 1) + np.roll(s, -2, 1)) / 5
-a[..., :3] *= (.3 + .7 * np.clip(s, 0, 1) ** .8)[..., None]
-done = bpy.data.images.new('walls_ao', 2048, 2048); done.pixels.foreach_set(a.ravel())
-done.filepath_raw = os.path.join(SHOP, 'walls_ao.png'); done.file_format = 'PNG'; done.save()
-source.image = bpy.data.images.load(done.filepath_raw); nodes.remove(target)
+for mat, objs, w, h, ao, source, target in baking:
+    a = np.empty(w * h * 4, np.float32); source.image.pixels.foreach_get(a)
+    s = np.empty(w * h * 4, np.float32); ao.pixels.foreach_get(s)
+    a = a.reshape(h, w, 4); s = s.reshape(h, w, 4)[..., 0]
+    for _ in range(2): s = (s + np.roll(s, 2, 0) + np.roll(s, -2, 0) + np.roll(s, 2, 1) + np.roll(s, -2, 1)) / 5
+    a[..., :3] *= (.3 + .7 * np.clip(s, 0, 1) ** .8)[..., None]
+    done = bpy.data.images.new(mat.name + '_shaded', w, h); done.pixels.foreach_set(a.ravel())
+    done.filepath_raw = os.path.join(SHOP, mat.name + '_shaded.png'); done.file_format = 'PNG'; done.save()
+    source.image = bpy.data.images.load(done.filepath_raw); mat.node_tree.nodes.remove(target)
 
 finish(out, samples, '0.3', [('street', (.2, -3.2, 1.6), (0, 2, 1.3), 60), ('inside', (.05, .25, 1.55), (-.12, 3.0, 1.3), 68)], 'store.blend')

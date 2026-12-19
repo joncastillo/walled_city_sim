@@ -27,7 +27,7 @@ def flat(name, col, rough=.7, emit=False, alpha=1):
         b.inputs['Alpha'].default_value = alpha
         if hasattr(m, 'blend_method'): m.blend_method = 'BLEND'
     return m
-glassm = flat('shop_glass', (.8, .9, .9, 1), .05, False, .16)
+glassm = flat('shop_glass', (.3, .38, .37, 1), .05, False, .13)
 emitm = flat('shop_glow', (1, .95, .8, 1), .4, True)
 vm = bpy.data.materials.new('shop_vcol'); vm.use_nodes = True; nt = vm.node_tree; b = nt.nodes['Principled BSDF']
 cn = nt.nodes.new('ShaderNodeVertexColor'); cn.layer_name = 'Col'; nt.links.new(cn.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .55

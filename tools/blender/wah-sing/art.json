@@ -169,5 +169,14 @@
   ],
   "seed": 90,
   "prompt": "Badly water damaged interior wall paint in an old tenement, large brown tide marks and drips running down from the top, black mould in patches, greasy dirt, cracks, on off-white plaster, flat straight-on photograph, even light, no objects, no text"
+ },
+ {
+  "name": "emblem_peony",
+  "size": [
+   1024,
+   768
+  ],
+  "seed": 95,
+  "prompt": "Painted decoration of a 1970s Chinese thermos flask body: large pink and red peonies with green leaves and a small bird on a glossy pale yellow enamel background, repeating horizontal band, flat straight-on 2D artwork, no text, no object outline"
  }
 ]
