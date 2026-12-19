@@ -90,14 +90,27 @@
           <option value="off">Subtitles off</option>
           <option value="on">Subtitles on</option>
         </select>
+        <select hidden id="photo-setting" aria-label="Location photos">
+          <option value="on">Location photos on</option>
+          <option value="off">Location photos off</option>
+        </select>
         <a id="flyover" href="?preview=facade">View flyover</a>
         <a href="?area=lane">Original version</a>
         <a href="?">New version</a>
         <a href="/progress/" target="_blank" rel="noopener">Progress</a>
         <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub</a>      </aside>
       <div id="pad"></div>
+      <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>
       <footer>Left click to interact &nbsp; / &nbsp; WASD &nbsp; Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; Q E or Del PgDn Turn</footer>
     </main>
+    <dialog id="photo-view" aria-labelledby="photo-title">
+      <button type="button" autofocus>Close photo</button>
+      <img alt="" />
+      <h2 id="photo-title"></h2>
+      <a target="_blank" rel="noopener"></a>
+      <p></p>
+      <audio controls preload="none" aria-label="Mei's commentary"></audio>
+    </dialog>
     <script type="module">
       const status = document.querySelector('#startup')
       import('/apps/main.ts')

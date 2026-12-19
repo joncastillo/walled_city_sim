@@ -1,0 +1,52 @@
+#photo-tray {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(58px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 5px;
+  max-width: 48vw;
+  overflow-x: auto;
+  pointer-events: auto;
+}
+#photo-tray[hidden] { display: none }
+#photo-tray button, #photo-view button {
+  position: static;
+  transform: none;
+}
+#photo-tray button {
+  padding: 3px;
+  background: #e9dfcd;
+}
+#photo-tray img { display: block; width: 58px; height: 48px; object-fit: cover }
+#photo-view {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 94vw;
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #756c5a;
+  background: #151917;
+  color: #fffae9;
+  font: 16px/1.4 system-ui;
+}
+#photo-view::backdrop { background: #070907df }
+#photo-view img { display: block; max-width: 100%; max-height: 59dvh; margin: auto; object-fit: contain }
+@media (max-height: 480px) {
+  #photo-view { width: min(90vw, 680px) }
+  #photo-view img { max-height: max(100px, calc(90dvh - 205px)) }
+}
+#photo-view h2 { margin: 8px 0 2px; font: 24px Georgia, serif }
+#photo-view a { color: #ffd294 }
+#photo-view p { margin: 10px 0; max-width: 60ch }
+#photo-view audio { max-width: 100%; vertical-align: middle }
+#photo-view button {
+  position: sticky;
+  top: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: block;
+  margin: 0 0 6px auto;
+  padding: 10px 16px;
+}
