@@ -10,7 +10,7 @@ import { lots } from './lots'
 import { infill } from './infill'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { shopGate, shops } from './shops'
+import { cycleRoom, shopGate, shops } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -551,7 +551,7 @@ export function northBlock() {
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
     const lamp = hungTube(Math.min(1.2, s.width - .6), s.kind === 'barber' ? .3 : 0)
-    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : 2.85, -.4)
+    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : s.kind === 'barber' ? 2.85 : 2.52, -.4)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
     front.add(shopGate(s))
@@ -600,8 +600,10 @@ export function northBlock() {
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room)
+      cycleRoom(room, low)
       const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')
-      sign.position.set(0, 2.82, -.02)
+      // Clear of the road lintel, and off centre so the facade downpipe does not cross the lettering.
+      sign.position.set(-.45, 2.84, -.16)
       sign.rotation.y = Math.PI
       room.add(sign)
     }
