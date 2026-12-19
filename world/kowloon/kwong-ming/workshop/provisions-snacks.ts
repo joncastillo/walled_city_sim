@@ -1,53 +1,71 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire } from '../../../../engine/objects'
+
+// Many small identical things become one instanced mesh each, to keep draw calls low on phones.
+export function scatter(parent: T.Object3D, geometry: T.BufferGeometry, material: T.MeshStandardMaterial,
+  frame: T.Object3D, items: { at: [number, number, number], scale?: [number, number, number], tilt?: number, color: string }[]) {
+  const dummy = new T.Object3D(), tint = new T.Color(), parts: T.BufferGeometry[] = []
+  items.forEach(item => {
+    dummy.position.set(...item.at)
+    dummy.rotation.set(0, 0, item.tilt ?? 0)
+    dummy.scale.set(...(item.scale ?? [1, 1, 1]))
+    dummy.updateMatrix()
+    const part = geometry.clone().applyMatrix4(dummy.matrix.clone().premultiply(frame.matrix))
+    tint.set(item.color)
+    const colors = new Float32Array(part.attributes.position.count * 3)
+    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i)
+    part.setAttribute('color', new T.BufferAttribute(colors, 3))
+    parts.push(part)
+  })
+  const paint = material.clone()
+  paint.vertexColors = true
+  const mesh = new T.Mesh(mergeGeometries(parts), paint)
+  parent.add(mesh)
+  return mesh
+}
 
 // Small things people buy by the piece: eggs, boiled sweets, and snack packets clipped on a hooked rail.
 export function snacks(room: T.Group, top: number) {
   const pulp = new T.MeshStandardMaterial({ color: '#b6a07a', roughness: .95 })
-  const egg = (tone: string) => new T.MeshStandardMaterial({ color: tone, roughness: .55 })
-  // A 5 by 6 pulp tray of eggs, a few brown, one cracked and tilted.
-  const makeTray = () => {
-  const tray = new T.Group()
-  box(tray, [0, .012, 0], [.3, .024, .25], pulp)
   const tones = ['#e8dcc0', '#e2d3b2', '#c99a6a', '#d6b78a']
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
-    const k = i * 5 + j
-    if (k === 7 || k === 21) continue
-    const m = new T.Mesh(new T.SphereGeometry(.024, 10, 8), egg(tones[(k * 7) % 4]))
-    m.scale.set(.82, 1.15, .82)
-    m.position.set(-.125 + i * .05, .04, -.1 + j * .05)
-    m.rotation.z = ((k * 13) % 5 - 2) * .04
-    tray.add(m)
-  }
-  return tray
-  }
+  const eggMaterial = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55 })
+  const eggs: Parameters<typeof scatter>[4] = []
   // Trays are stacked three high in a plastic crate on the floor, as they arrive from the farm.
   const crate = new T.Group()
   box(crate, [0, .11, 0], [.4, .22, .34], new T.MeshStandardMaterial({ color: '#2f6b9a', roughness: .5 }))
   crate.position.set(2.45, 0, .98)
   crate.rotation.y = .2
   room.add(crate)
-  for (let n = 0; n < 2; n++) {
-    const t = makeTray()
-    t.position.set(2.45, .22 + n * .025, .98)
-    t.rotation.y = .2 + n * .1
-    room.add(t)
+  for (let n = 0; n < 3; n++) {
+    const frame = new T.Object3D()
+    frame.position.set(2.45, .22 + n * .025, .98)
+    frame.rotation.y = .2 + n * .1
+    frame.updateMatrix()
+    box(room, [2.45, .232 + n * .025, .98], [.3, .024, .25], pulp).rotation.y = .2 + n * .1
+    const local: typeof eggs = []
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
+      const k = i * 5 + j + n * 7
+      if (k % 19 === 7) continue
+      local.push({ at: [-.125 + i * .05, .05, -.1 + j * .05], scale: [.82, 1.15, .82], tilt: ((k * 13) % 5 - 2) * .04, color: tones[(k * 7) % 4] })
+    }
+    scatter(room, new T.SphereGeometry(.024, 8, 6), eggMaterial, frame, local)
   }
 
-  // A lidded glass jar of boiled sweets in red, yellow, green and white, with a scoop.
-  const sweets = new T.Group()
+  // A lidded glass jar of boiled sweets in red, yellow, green and white.
   const colours = ['#c8281e', '#e0b020', '#3a9a48', '#e9e4d6']
+  const jar = new T.Object3D()
+  jar.position.set(3.33, top, 1.6)
+  jar.updateMatrix()
+  const candy: typeof eggs = []
   for (let i = 0; i < 90; i++) {
-    const a = i * 2.4, r = Math.sqrt((i * 37 % 90) / 90) * .06, y = .01 + Math.floor(i / 22) * .033
-    const s = new T.Mesh(new T.SphereGeometry(.014, 8, 6), new T.MeshStandardMaterial({ color: colours[i % 4], roughness: .25 }))
-    s.scale.y = .7
-    s.position.set(Math.cos(a) * r, y + .02, Math.sin(a) * r)
-    sweets.add(s)
+    const a = i * 2.4, r = Math.sqrt((i * 37 % 90) / 90) * .06
+    candy.push({ at: [Math.cos(a) * r, .03 + Math.floor(i / 22) * .033, Math.sin(a) * r], scale: [1, .7, 1], color: colours[i % 4] })
   }
-  rod(sweets, [0, 0, 0], [0, .17, 0], .075, new T.MeshPhongMaterial({ color: '#d8e0d6', transparent: true, opacity: .22, depthWrite: false, shininess: 80 }), 24)
-  rod(sweets, [0, .17, 0], [0, .195, 0], .07, new T.MeshStandardMaterial({ color: '#b3261f', roughness: .45 }), 24)
-  sweets.position.set(3.33, top, 1.6)
-  room.add(sweets)
+  scatter(room, new T.SphereGeometry(.014, 6, 5), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .25 }), jar, candy)
+  const glass = new T.MeshPhongMaterial({ color: '#d8e0d6', transparent: true, opacity: .22, depthWrite: false, shininess: 80 })
+  rod(room, [3.33, top, 1.6], [3.33, top + .17, 1.6], .075, glass, 20)
+  rod(room, [3.33, top + .17, 1.6], [3.33, top + .195, 1.6], .07, new T.MeshStandardMaterial({ color: '#b3261f', roughness: .45 }), 20)
 
   // Snack packets clipped to a rail on S hooks, hung high on the north wall.
   const rail = new T.Group()

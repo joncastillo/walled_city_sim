@@ -1,5 +1,5 @@
 import { configureTextures, tier } from '../engine/quality'
-import { fitTextures } from '../engine/phone-textures'
+import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
@@ -62,6 +62,7 @@ export async function start() {
         frame(ms)
         renderer.setAnimationLoop(frame)
         ready()
+        if (tier === 'low') setInterval(() => releaseBitmaps(scene, renderer), 6000)
         resolve()
       } catch (error) {
         queueMicrotask(() => renderer.setAnimationLoop(null))
