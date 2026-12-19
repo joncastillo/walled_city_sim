@@ -3,7 +3,16 @@
 Use this file to build or resume a scene. Starting from scratch with
 an incomplete brief? Run [SETUP.md](SETUP.md) first, then return here.
 For an existing scene, read its brief and resume without another interview.
-Do the work in this session. Read only the guides you need.
+Choose one visible problem, fix it and check it in play. Use the
+[task table](#choose-a-starting-point) to find the guide you need.
+
+For repeating walls, ground and tiles, write or reuse a texture generator.
+Compare one surface with the reference at the same scale and lighting.
+Fix the biggest visible difference and compare again. Keep refining until
+it matches up close and at walking distance. If progress stalls, keep the
+best version and record what still differs. Use the project's painting
+tool for distinctive details the generator cannot reproduce. A painted
+poster, for example, can have procedurally torn edges.
 
 ## When to check
 
@@ -28,7 +37,7 @@ the affected view. A motion verdict requires seeing the action.
 
 ## Project settings
 
-Copy the whole `ai_automation/` folder to the project root. Keep shared
+When bringing this workflow to another project, copy `ai_automation/` to its root. Keep shared
 methods here. Keep names, maps, asset paths, commands, review formats
 and permissions in the host project. Never require the source repository.
 
@@ -137,19 +146,14 @@ owners report source quality, uncertainty and coverage separately.
 
 ### Choose the work
 
-1. If the user named a scene or task, stay within that scope.
-2. Otherwise resume ready work assigned to this session in the current
-   project brief. If there is none, choose an unclaimed, ready item.
-   Use the brief's priority order for standard runs and the largest
-   visible gap for autonomous realism. Check the project guide for defaults.
-3. List unfinished work at the start, including placeholders and results
-   awaiting review. Finish existing scenes before expanding unless the
-   brief sets a different priority. Assess each item before editing.
-   Start independent work together when [parallel work](#parallel-work)
-   is requested. Skip claimed, paused or blocked work. In autonomous realism
-   mode, reassess priorities within each assignment after every gain.
-4. If the list is exhausted, report results and blockers. Ask for a brief
-   only if no project instructions or handoff establish a target.
+1. Stay within the user's brief. Resume assigned work first, then look for
+   unclaimed work. Check the ledger for placeholders and pending reviews.
+2. Follow the brief's order in a standard run. In autonomous realism,
+   choose the largest visible gap and reassess after each improvement.
+   Finish existing scenes before expanding unless the brief says otherwise.
+3. Skip paused or blocked items. Use [parallel work](#parallel-work) when
+   requested. If nothing is ready, report the blocker. Ask for a brief
+   only when the project and handoff give you no target.
 
 ### Check the setup
 
@@ -213,15 +217,11 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
 
 ## Start or resume
 
-1. Check existing files, version control if available, active jobs, pauses
-   and budget. Keep benchmarks separate from production.
-2. Look for the scene checklist (`plan.md`) and earlier attempts first.
-   Check linked review packets for new feedback, including on restart.
-   On a matching restart, reuse the assessment. If the checklist only
-   covers existing assets, fill in the missing area inventory once.
-   Resume ready work. Revisit only changed or newly visible areas.
-3. For a first run, a handoff or work missing from the checklist, assess
-   the affected items below. Keep other entries and prior attempt counts.
+1. Check the worktree, active jobs, pause files and remaining budget.
+2. Open the scene checklist and any new review feedback. Reuse earlier
+   checks when the inputs still match. Keep the attempt counts.
+3. Assess new or changed work below. If the list only covers props,
+   check what is missing from the scene. Keep benchmarks separate.
 
 ### Initial assessment
 
@@ -269,6 +269,7 @@ A room includes its objects and lighting.
 | Create, refine or edit any scene | [Layout and dependencies](subtasks/_workflow_room-layout.md) |
 | Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/_workflow_blender-reference.md) |
 | Make or improve an item, character or group of assets | [Shape and materials](subtasks/_workflow_object-and-material-pass.md) |
+| Make a repeating wall, floor or tile | [Choose a surface method](subtasks/_workflow_object-and-material-pass.md#fix-the-first-visible-problem) |
 | Change a street, water effect or light | [Environments](subtasks/_workflow_environments-and-lighting.md) or [lighting](subtasks/_workflow_environments-and-lighting.md#lighting) |
 | Create or change a character action | [Generate movement](subtasks/_workflow_character-motion-generation.md) |
 | Review motion or dialogue | [Movement review](subtasks/_workflow_character-motion-review.md), trigger timing and audio playback |
@@ -286,7 +287,7 @@ geometry stays **partially complete** in a realism pass.
 | Stage | What to check |
 | --- | --- |
 | Shape | Match proportions, silhouettes, recesses, joints, hardware and contact. |
-| Materials | Use a suitable scan, painting or authored surface. Check real scale, UVs and seams. |
+| Materials | Check real scale, UVs and seams. View shared patterns across neighbouring surfaces. |
 | Relief and shine | In moving light, check normals and roughness. Use displacement or geometry for visible depth. |
 | Variation | Compare neighbouring copies. Place wear, dirt and misalignment where use or construction explains them. |
 | Lighting | Check contact shadows, bounce, reflections and moving objects under the intended light. |

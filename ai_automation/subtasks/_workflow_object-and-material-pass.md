@@ -69,13 +69,13 @@ the seated pose in the cab.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
    before painting. Reuse existing maps where they still fit.
-3. Choose a matching scan, authored graphic or existing material. Use the
-   project material tools for fine relief and finish.
-   Hold camera, mesh and light still. Check colour alone, then add normals
-   and roughness separately. A printed stain should stay flat.
-4. Generate artwork only when authorized. Review each candidate against
-   the guide image, seams, lettering and repeat pattern before installing.
-   Check the selected painting under the scene lighting.
+3. For repeating surfaces, build the pattern in code at real scale and
+   share it across placements. Bake expensive detail once. Keep an existing
+   material or licensed scan when it already works.
+4. For distinctive artwork the pattern cannot supply, use a cleared image
+   or the project's approved painting tool. Check lettering and seams.
+   With the camera and light fixed, add colour, normals and roughness in
+   turn. A printed stain should stay flat.
 5. Check close up, in side light and at the intended viewing distance.
    Test interaction, repeated placements and supported quality settings.
    Record shape, material and integration separately. A surface test

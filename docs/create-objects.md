@@ -8,14 +8,11 @@ flowchart TD
   B -->|Yes| C[Model the parts and test the fit]
   B -->|No| D[Choose the surface]
   C --> D
-  D --> E{Matching material scan?}
-  E -->|Yes| F[Use the matching maps]
-  E -->|No| G[Keep or paint the colour and author relief]
+  D --> E{Repeating surface?}
+  E -->|Yes| F[Reuse a material or build a shared pattern]
+  E -->|No| G[Reuse artwork or paint the distinctive detail]
   F --> H[Set the scale and shine]
-  G -->|Existing artwork| H
-  G -->|New Krea painting| J{Codex or Claude Code approves?}
-  J -->|Yes| H
-  J -->|No| K[Retry up to twice, then inspect the scores]
+  G --> H
   H --> I[Check the assembled object from several angles in the room]
   I -->|Shape fails| C
   I -->|Finish fails| D
@@ -31,6 +28,10 @@ Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a
 
 ## Choose the images
 
+Build repeating walls, paving and tile in code. Share one base and place
+wear where it happens. Follow the [surface guide](textures/common.md#choose-the-tool)
+for the in-game comparison. For other finishes:
+
 - **Existing artwork.** Keep good Krea labels and their variations. Only repaint the parts that need it.
 - **Scanned material.** Start with [the catalogue](../materials/scan-catalog.ts) and [credits](../materials/CREDITS.md). For a new scan, check its licence, record the source and repeat width, and keep raw files under `.local/scans/<id>/`. Use the same crop and scale for every map.
 - **Krea.** Use it for missing colour artwork or a particular pattern of wear. Keep shadows and highlights out of the painting. [The local paint tool](../tools/textures/paint.py) uses a scan and a colour sample. It [checks the painting](textures/common.md#check-a-krea-painting) before you try it in the game. Its generated normal estimates relief from brightness. Inspect it carefully before use. Never give printed letters or a painted shadow physical depth.
@@ -39,7 +40,7 @@ Model a bent shelf edge, rolled can rim or deep dent. A normal map changes how a
 
 | Image | Where to get it | Check |
 | --- | --- | --- |
-| Base colour | Scan diffuse image, existing art or Krea | Use sRGB. Keep printing here. |
+| Base colour | Procedural pattern, scan diffuse image, existing art or Krea | Use sRGB. Keep printing here. |
 | Height | A matching scan's height or displacement channel, or a hand-made mask of the dents | Check the supplier's black and white convention. Without measured scale, depth is an estimate. |
 | Normal | Prefer the scan's OpenGL normal. Otherwise use a height-to-normal filter on the height mask. | Keep it in linear data space. Move a light across the dent and check that it sinks inward. |
 | Roughness | Use the matching roughness scan or paint masks for paper, exposed metal, worn varnish and dirt. | Dark gives tight reflections. Light gives broad ones. Use linear data. |
