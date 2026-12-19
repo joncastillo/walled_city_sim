@@ -37,7 +37,7 @@ function draw(){
   main.className=$('crop').checked?'close':''
   main.replaceChildren()
   function panel(name,key,label){
-    const src='../.local/face-medium/'+name.toLowerCase()+'/.local/face-captures/02/'+key+'/'+view
+    const src='../../.local/face-medium/'+name.toLowerCase()+'/.local/face-captures/02/'+key+'/'+view
     const section=document.createElement('section')
     section.innerHTML='<h2>'+key+' / '+label+'</h2>'+(motion?'<video muted playsinline preload="auto" src="'+src+'.mp4"></video>':'<a href="'+src+'.png"><img alt="'+label+'" src="'+src+'.png"></a>')
     main.append(section)

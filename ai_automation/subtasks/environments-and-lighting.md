@@ -1,8 +1,6 @@
 # Buildings, environments and light
 
-For a room, follow [room.md](../room.md) to choose the scope and run the object and lighting steps.
-
-Use the [contract](contract.md). Start with one connected route. Keep a
+Use the [contract](reusable-components.md). Start with one connected route. Keep a
 reference camera at walking height and a second at the closest usable view.
 
 ## Assemble a place
@@ -33,8 +31,7 @@ reference camera at walking height and a second at the closest usable view.
 
 ## Lighting
 
-Read the [lighting guide](../../docs/textures/lighting.md) and the
-[bake notes](../../engine/lighting/README.md). Separate sky, powered
+Separate sky, powered
 fixtures, practical emitters and reflected light. Check openings and
 power states before compensating with exposure.
 
@@ -42,28 +39,16 @@ power states before compensating with exposure.
   implausible shadows to an actual emitter or opening. Check direct light,
   then indirect response, then reflections and camera adaptation.
 - Keep people, animals, doors, carried objects and moving mechanisms out
-  of static bakes. Set userData.excludeFromBake on the correct subtree.
+  of static bakes.
   Test dynamic shade at rest and after moving. Test pickup and switch-off.
-- Build after changes to fixed geometry, finishes, lamps or openings.
-  Verify the affected lightmaps and metadata together. Recheck affected
-  neighbors, reflections and Low fallbacks. Never ship a diagnostic toggle
-  as the only way to see a gain.
-- Match approach, doorway crossing, interior, contact, night and Low.
+- If using baked light, rebuild only affected data after fixed surfaces
+  or lights change. Refresh reflection probes if their surroundings change.
+- Match approach, doorway crossing, interior, contact, night and reduced quality.
   Include wet and dry and bounce on and off where supported. Record the
   same walk with exposure settling. Inspect moving people under both light
-  sources and check the playable scene on a phone.
+  sources and check the playable scene on a phone when available.
 
-## Critique and repeat
-
-For an authorized iterative run, give an independent reviewer anonymous
-short clips of the same path and a real comparison reference. Ask which
-visible cues break realism first. Require the frame, location, physical
-reason and confidence. Do not reveal the author or desired answer.
-
-Turn each supported observation into one test. For example, if a chair
-floats, check leg contact before increasing shadow strength. If paving
-repeats across a corner, inspect the mapping scale before repainting.
-Re-render the failed view and a neighboring control. Keep a change only
-if it survives normal play and the fixed review gates. Stop at the run
-limit or when there is no testable improvement. A reviewer believing a
-render is real does not establish historical accuracy or physical scale.
+If a chair floats, check leg contact before increasing shadow strength.
+If paving repeats across a corner, inspect mapping scale before repainting.
+Compare the failed view and a neighbouring control within the
+[review limits](../WORKFLOW.md#when-to-stop).

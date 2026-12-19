@@ -45,7 +45,7 @@ Compare input.png and attempt-1/output.png in the printed .local/photo-trials fo
 
 **Production surfaces.** Start with the best licensed scan or UV guide. Describe scale, material, age, touch points and water paths. Ask for even diffuse light. Protect lettering, seams and facial landmarks. Keep shadows and reflections out of the colour map. Keep the scan if it looks closer.
 
-For repeating tiles, configure one key in tools/textures/surfaces.json. Save the original first because paint.py overwrites the installed maps. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
+For repeating tiles, configure one key in tools/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
 
     python tools/textures/paint.py .local/reference .local/work gate
 

@@ -68,7 +68,7 @@ the game. There was no physical bottle or child in the test.
 
 [Alley](2026-12-17/86976ec/alley.jpg) / [Stair](2026-12-17/86976ec/stair.jpg) / [Aircraft](2026-12-17/86976ec/flight.jpg)
 
-Run npm run capture on a clean revision for fixed camera routes. Archive only the useful views. Screenshots are stored by Sydney date and short Git revision.
+Run npm run capture on a clean revision for fixed camera routes. Screenshots go in `.local/captures/` by Sydney date and short Git revision. Copy selected views here for the project history.
 
 ## 19 December 2026
 
@@ -86,6 +86,28 @@ In a private peeling paint trial, Krea at 0.25 kept the photographed
 pattern. At 0.50 it invented sharper edges. A colour-matched scan kept
 its own cracks. Check the source crop before spending time on a run.
 The first crop showed branches. No trial images ship with the game.
+
+## Update the progress page
+
+Each agent writes a short public note in
+`progress/updates/YYYY-MM-DD-topic.md` with its change. Use a unique
+topic for each task. Update the same note as review progresses.
+Contributors working on one task give their results to its owner.
+Keep drafts, run logs, private images and internal details in `.local/`.
+
+Use a heading and one plain paragraph. Say what changed for the player,
+what you checked and what remains open. Label studies and untested work.
+For example:
+
+    # Barber shop walls
+
+    The tiles look sharper near the towel rail. Checked the same view
+    in Chrome before and after the lighting change. Phone testing is open.
+
+The page reads these files at build time, newest date first. No index
+edit is needed. Check Recent updates at `/progress/` with `npm run dev`.
+Run `npm run report` for the timeline and usage data. Do not edit generated
+files in `public/progress/`. Only the requested release goes live.
 
 ## Add a progress view
 

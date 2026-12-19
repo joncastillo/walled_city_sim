@@ -1,0 +1,48 @@
+# Lay out a scene and check the result
+
+Choose one path for the requested area. The room below is an example.
+For an exterior use terrain, boundaries and paths. For a still or sequence,
+block the composition and camera first. Check only visible or contributing
+elements, including off-camera shadows, reflections and sounds.
+
+- **Create.** Confirm the requested room is missing. Block out walls,
+  openings, levels, services and collision from shared measurements.
+  Place rough furniture and lamps. Test the doorway, camera and walking
+  route before spending time on detail. If someone asked to edit a
+  room you cannot find, check alternate names and ask before building it.
+- **Refine.** Capture the current room first. List visible surfaces,
+  fixtures, objects, copies, lights and interactions. Compare them with
+  references. Keep good work and correct scale, placement and clearances.
+- **Modify.** Capture the affected view. Change the requested part and
+  follow its dependencies, including supports, collision, reach, sound,
+  shadows and reflections. Preserve unrelated work. For example, a moved
+  chair can reuse its maps. A new chair goes through the full object pass.
+
+```mermaid
+flowchart LR
+  A[Create] --> B[Block out room]
+  C[Refine] --> D[Inspect whole room]
+  E[Modify] --> F[Trace affected parts]
+  B --> G[Check layout and objects]
+  D --> G
+  F --> G
+  G --> H[Test interactions] --> I[Check lighting] --> J[Walk the route]
+```
+
+## Work in dependency order
+
+1. Check the [structure and services](environments-and-lighting.md#assemble-a-place).
+   Use the same measurements for geometry and collision. Test daylight,
+   fixture positions and walking clearance with rough furniture first.
+2. Run the [object pass](object-and-material-pass.md) once for each affected
+   design. Recheck its copies, supports and neighbours. For placement alone,
+   check fit and contact before changing any shared component.
+3. Test [reach and movement](character-motion-review.md) with the final
+   furniture. Check sound and dialogue at the
+   trigger, on interruption and replay, with subtitles and with sound off.
+4. [Finish the lighting](environments-and-lighting.md#lighting) after fixed
+   contents settle. Walk in and out by day and night. Check reflections,
+   moving shadows and the view from adjacent rooms.
+5. Confirm the room is visible in the captures.
+   Return to the [integration checks](../WORKFLOW.md#finish-and-update-progress)
+   once for the room.

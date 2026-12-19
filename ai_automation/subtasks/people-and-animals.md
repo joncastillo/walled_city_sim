@@ -1,43 +1,34 @@
 # People and animals
 
-Use the [asset contract](contract.md). Keep identity, shape, surface,
+Use the [asset contract](reusable-components.md). Keep identity, shape, surface,
 motion and scene direction separately replaceable. Review the real rig
 from all sides before spending time painting it.
 
 ## People
 
-1. Read the [face guide](../../docs/textures/faces.md) and
-   [cast notes](../../components/characters/people/README.md). Preserve
-   fictional identity, age, topology, joint names and existing expression
+For a change to acting, gait or hand contact, use the [movement review](character-motion-review.md).
+
+1. Preserve fictional identity, age, topology, joint names and existing expression
    channels. Use consented or licensed anatomical references. Do not
    transplant the identity of a real person.
 2. Capture the neutral grey head at front, profile and three-quarter.
    Check skull volume, ear placement, socket depth, eyelid thickness,
    lip seal, teeth clearance and the neck junction. Correct anatomy on
    the mesh. Repeat at the extremes of jaw, eye and brow movement.
-3. Export a guide in an isolated checkout. Save a UV checker, landmarks
-   and masks for lips, eyelids, brows, ears, mouth and eye islands.
-   Check the seam behind the ears and the hairline. Keep UV changes
-   versioned with the rig and reproject dependent maps together.
-4. Author flat skin colour without shadows or glints. When Krea is
-   enabled use the actual unwrapped guide at low strength. For Kowloon
-   keep <name>-face.webp for frontal alignment and <name>-skin.webp for
-   the full wrap. The current exporter blends the wrap at half strength.
-   Check alignment on the moving mesh before accepting a painting.
-5. Preserve the avatar normal map. For shape changes bake tangent-space
-   normals from a detailed head onto the final UVs. Mask fine pore relief
-   by region and age. Avoid turning freckles, brows and painted creases
-   into relief. The current pored function estimates detail from brightness.
-   Test a dedicated pore map separately before replacing it.
-6. Follow the [skin and gloss map guide](../../docs/textures/faces.md#how-to-test-skin).
-   Separate skin, lips, wet lid margin, cornea and hair response. Check
-   for live eye catchlights and avoid highlights in the colour map.
-   Verify the exported maps reach the runtime shader on each tier.
-   Kowloon's current physical material copies scalar roughness. Adding
-   a roughness image also requires export and runtime wiring.
+3. Check the UVs around the lips, lids, ears, hairline and neck. If the
+   unwrap changes, update the rig and reproject dependent maps together.
+4. Keep freckles and blemishes in the colour map. Remove painted shadows
+   and glints. Check frontal alignment separately from the full wrap.
+5. Preserve the avatar normals. Bake new tangent-space normals from a
+   detailed mesh when the underlying shape changes. Avoid deriving relief
+   from pigment. Check existing pore, wrinkle and roughness inputs before
+   increasing strength. In moving side light, wrinkles should look recessed.
+6. Compare cheeks, lips, wet lid margins, corneas and hair under the same
+   lamp. Look for moving eye reflections and natural shadow at the roots.
+   Check the final render at each supported quality level, including a dim interior.
 7. Test gaze tracking, a complete blink, emotional anticipation, dialogue
-   and relaxation. Check silent listening. Use the face guide's exact
-   poses, audio and languages. Protect identity on the simplified mesh.
+   and relaxation. Check silent listening. Match poses, audio
+   and language across takes. Protect identity on the simplified mesh.
 8. For bodies and clothes, test contact at heel strike, full weight,
    toe-off, stairs, turns, reaching and sitting. Fit cloth to the rig.
    Check weave scale, seams, folds at joints, hair roots and collisions.

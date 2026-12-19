@@ -23,7 +23,7 @@ Low uses the simplified people-phone.glb mesh. After a main cast --phone export,
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
 the cheeks. A concerned line draws the brows together. Leave inner
-thoughts silent. Run node ai_automation/face-capture.mjs A --acting
+thoughts silent. Run node tools/visual-review/face-capture.mjs A --acting
 from a fresh checkout to compare the three keeper lines on High and Low.
 
 Add --guide-only with --guide <folder> to export front views without

@@ -79,7 +79,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 
 ## Process
 
-- Follow ai_automation/room.md and ai_automation/assets.md for each room and object. Krea stays off and the retired queue stays paused.
+- Follow the [room workflow](../ai_automation/subtasks/room-layout.md) and [asset guide](../ai_automation/subtasks/object-and-material-pass.md). Check each [object](textures/objects.md) in place. Krea stays off and the retired queue stays paused.
 - Judging: tools/realism/score.py for statistics after each change, and an independent blind review (docs/textures/review.md) at the end of each batch, by an agent that did not make the change.
 - Deploy after each finished step with the release script.
 

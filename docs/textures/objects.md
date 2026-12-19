@@ -4,8 +4,7 @@ Read [common instructions](common.md) first. Choose the requested object or the 
 
 ## Check shape and materials together
 
-Follow the [room workflow](../../ai_automation/room.md)
-for a full scene. For each object, record what changed or passed in each step.
+For a full scene, use the [room layout guide](../../ai_automation/subtasks/room-layout.md) once per room. For each object, record what changed or passed in each step.
 
 1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
 2. Inspect the shape from the front, side and a low angle. Model visible depth, cutouts, thickness, supports, fasteners and edge bevels. Check pivots and clearances. Test moving parts before painting them. See the [bus example](../create-objects.md#vehicles-and-machines).

@@ -26,7 +26,7 @@ flowchart TD
 
 ## Make it feel occupied
 
-Run the [room workflow](../ai_automation/room.md) once for the room. Check the shape and the finish of each object, including items that already have textures. Keep the first lighting simple until the fixed contents settle.
+Run the [scene workflow](../ai_automation/WORKFLOW.md) once for the room. Check the shape and the finish of each object, including items that already have textures. Keep the first lighting simple until the fixed contents settle.
 
 Bring in [reusable objects](create-objects.md). Leave a gap where a customer pulled out a chair. Place wear under feet and around handles. Keep a clear route for the occupants. Add [characters](create-faces.md) and [sound](create-audio.md) once the spaces work.
 

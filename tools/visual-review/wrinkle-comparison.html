@@ -31,7 +31,7 @@ function show(){
  main.className=zoom.checked?(detail?'detail':'zoom'):''
  for(const [key,label] of [['A','Current face'],['E','Wrinkles and pores']]){
   const test=view.value==='test'
-  const path='../.local/face-captures/relief/'+(test?'A':key)+'/'+(test?(key==='A'?'flat':'macro'):view.value)
+  const path='../../.local/face-captures/relief/'+(test?'A':key)+'/'+(test?(key==='A'?'flat':'macro'):view.value)
   const heading=test?(key==='A'?'Normal map off':'Original normal map on'):key+' / '+label
   const col=document.createElement('section')
   col.innerHTML='<h2>'+heading+'</h2>'+(movie?'<video preload="auto" muted playsinline src="'+path+'.mp4"></video>':'<a href="'+path+'.png"><img src="'+path+'.png" alt="'+label+'"></a>')

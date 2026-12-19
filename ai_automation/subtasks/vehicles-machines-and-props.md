@@ -1,6 +1,6 @@
 # Manufactured assets
 
-Use the [contract](contract.md). Separate the underlying material from
+Use the [contract](reusable-components.md). Separate the underlying material from
 manufacturing marks, printed information and wear accumulated in use.
 
 ## Mechanisms
@@ -10,7 +10,8 @@ manufacturing marks, printed information and wear accumulated in use.
    and the functional states that matter to a player. Keep estimates local.
 2. Block out the main volumes. Check front, side, top and three-quarter
    outlines before modelling details. Compare door thickness, panel gaps,
-   wheel wells and ground clearance. Put bolts through plausible supports.
+   wheel wells and ground clearance. On a bus, model recessed doors,
+   window seals and tyre profiles before painting shallow surface detail. Put bolts through plausible supports.
 3. Build one hierarchy per assembly. Separate fixed body, articulated
    parts, indicators and replaceable options. Record hinge axes, local
    rest pose, limits, units, clearance and attachment points. Derive
@@ -32,7 +33,7 @@ manufacturing marks, printed information and wear accumulated in use.
    Supply liveries and labels separately so another place can replace them.
 8. Exercise two full cycles and reverse partway. Capture the entire sweep,
    contact, views through glass and clearance beside a person. Check the
-   mechanism in mirrored placements and at Low. Exclude moving assemblies
+   mechanism in mirrored placements and at the lowest supported quality. Exclude moving assemblies
    from static bakes and check stopped and removed states for ghost shadows.
 
 ## Everyday items
@@ -47,13 +48,15 @@ manufacturing marks, printed information and wear accumulated in use.
    stable wear seeds. Share clean factory parts. For the same product,
    repeat its identity and vary damage. Show at least three realizations
    of a repeated finish, preserving protected marks and consistent scale.
-4. Follow the [can example](../material-pilot.md#example-a-shelf-of-soup-or-crab-meat-cans).
+4. For cans, distinguish paper labels from print on metal. Wrap the label
+   to the measured circumference with the seam at the back. Check that
+   logos stay round, lettering reads correctly and metal rims stay bare.
    For glass jars distinguish glass, contents, lid and label. For degradable
    food vary shape, maturity and placement. Avoid cloning one damaged piece.
 5. For cloth and paper orient the weave, folds and print on the cut pattern.
    For chairs, model joints and check foot contact on a slope. For signs,
    verify the wording with a reliable reference. Keep translated content
-   and date-specific artwork in project data and protect legibility at Low.
+   and date-specific artwork in project data and protect legibility at the lowest supported quality.
 6. Inspect a full shelf, a single item in context and the nearest usable
    distance. Test reload, touch, pickup, return and disappearance when
    supported. Check for texture swimming, decal bleed and repeated stains.

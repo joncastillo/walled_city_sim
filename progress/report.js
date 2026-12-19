@@ -4,6 +4,22 @@ import { photos } from './references'
 import { renderObjects } from './objects'
 
 const get = id => document.getElementById(id)
+// Each contributor owns a short public note. Never read private run folders.
+const notes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
+const paths = Object.keys(notes).sort().reverse()
+get('updates').hidden = paths.length === 0
+for (const path of paths) {
+  const [heading, ...lines] = notes[path].trim().split(/\r?\n/)
+  const entry = document.createElement('article')
+  const title = document.createElement('h2')
+  const text = document.createElement('p')
+  title.className = 'mt-4 font-semibold'
+  title.textContent = heading.replace(/^# /, '')
+  text.className = 'mt-1 text-sm text-muted'
+  text.textContent = lines.join(' ').trim()
+  entry.append(title, text)
+  get('notes').append(entry)
+}
 const names = {
   repair: 'Television repair bench',
   water: 'Running water at the standpipe',
