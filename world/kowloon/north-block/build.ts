@@ -21,6 +21,7 @@ import { salonMirror } from '../studies/hairdresser/mirror'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
 import { barberPole } from '../studies/hairdresser/pole'
+import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
@@ -577,9 +578,14 @@ export function northBlock() {
       const client = customer()
       client.model.position.set(layout.chairX, 0, layout.seats[0])
       client.model.rotation.y = Math.PI / 2
-      const pane = salonMirror(0, 0, true)
+      // A live reflection is a second render of the scene, so only High pays for it, and only close by.
+      const pane = salonMirror(0, 0, true) // A live reflection redraws the whole street (about 7,100 draw calls).
+      // The block camera draws only layer 0.
+      pane.layers.set(0)
       salonRoom.add(barber.model, client.model, pane)
       const spin = barberPole(salonRoom, [.87, 0, 1.78])
+      // The doorway goes on the right, as in study-9.
+      mirrorSalon(salonRoom)
       // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
       if (!low) {
         const glow = new T.PointLight('#ffd49a', 5, 7, 1.5)
@@ -589,6 +595,7 @@ export function northBlock() {
       ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
         const near = room.position.distanceToSquared(at) < 100
         barber.model.visible = client.model.visible = near
+        if (tier === 'high') pane.visible = room.position.distanceToSquared(at) < 36
         if (!near) return
         barber.update(time, dt, at)
         client.update(time, dt, at)

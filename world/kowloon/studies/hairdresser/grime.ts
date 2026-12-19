@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { stain as place, type StainKind, type Facing } from '../../../../materials/stains'
 import { layout } from './layout'
+import { random } from '../../../../engine/objects'
 
 const stain = (p: T.Object3D, k: StainKind, at: [number, number, number], s: [number, number], f: Facing, tint?: string, op = .5, spin?: number) => place(p, k, at, s, f, tint, Math.min(.9, op * 1.4), spin)
 
@@ -34,6 +35,22 @@ export function grime(g: T.Group, advance: number) {
   stain(g, 'smudge', [back, 1.8, 0], [3.0, 1.4], 'x+', damp, .4, 0)
   stain(g, 'smudge', [-1.1, top - .25, side], [3.2, .9], 'z-', soot, .35)
   stain(g, 'smudge', [-1.1, top - .25, -side], [3.2, .9], 'z+', soot, .35)
+  // More years of it: streaks from the ceiling and greasy patches all round, from a fixed seed (study-9).
+  const r = random(958)
+  const walls: [Facing, (u: number, y: number) => [number, number, number], number, number][] = [
+    ['x+', (u, y) => [back + .001, y, u], -side + .3, side - .3],
+    ['z-', (u, y) => [u, y, side - .001], -depth + .3, advance - .3],
+    ['z+', (u, y) => [u, y, -side + .001], -depth + .3, advance - .3],
+  ]
+  for (const [face, at, from, to] of walls) {
+    for (let i = 0; i < 5; i++) {
+      const tall = .5 + r() * .9
+      stain(g, 'run', at(from + r() * (to - from), ceiling - tall / 2 - .01), [.14 + r() * .34, tall], face, i % 2 ? damp : yellow, .35)
+    }
+    for (let i = 0; i < 7; i++)
+      stain(g, i % 3 ? 'smudge' : 'splash', at(from + r() * (to - from), 1 + r() * 1.35), [.22 + r() * .5, .18 + r() * .45],
+        face, i % 2 ? oil : damp, .4)
+  }
   // Foot traffic, wet and dirty around the chairs and the door.
   for (const [i, z] of seats.entries()) stain(g, 'smudge', [chairX - .05, .004, z], [1.05 + i * .2, 1.0], 'y+', oil, .3, i)
   stain(g, 'smudge', [advance - .45, .004, .98], [.9, .8], 'y+', '#2b2418', .32)

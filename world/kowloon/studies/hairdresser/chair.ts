@@ -56,8 +56,10 @@ export function chair(group: T.Group, x: number, z: number, leather: T.Material)
   rod(g,[.366,1.181,0],[.369,1.181,0],.007,nickel,12)
   for (const s of [-1, 1]) {
     const side = s * 0.286
-    wire(g, [[-0.155, 0.462, side], [-0.234, 0.559, side], [-0.252, 0.686, side],
-      [-0.203, 0.706, side], [-.104,.718,side], [.147,.713,side], [.192,.704,side]], .015, nickel)
+    // A heavy chrome tube loops round under each red arm pad (study-9).
+    const out = s * .333
+    wire(g, [[.13, .44, s * .27], [-.19, .455, out], [-.268, .53, out], [-.272, .66, out], [-.215, .724, out],
+      [-.04, .734, out], [.14, .726, out], [.215, .675, out], [.21, .52, out], [.13, .44, s * .27]], .021, nickel)
     wire(g,[[.145,.45,s*.184],[.194,.483,side],[.201,.626,side],
       [.185,.706,side],[.201,.894,s*.263],[.24,1.026,s*.21]],.014,nickel)
     rod(g,[.185,.706,side],[.185,.706,s*.313],.023,enamel,16)

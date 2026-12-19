@@ -2,13 +2,16 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tier } from '../../../../engine/quality'
 import { layout } from './layout'
+import { salonProbe } from './indirect'
 
 export function salonMirror(x: number, z: number, mobile: boolean) {
   const width = 3.15, height = .98
   // Supersample the reflected view on High even when the canvas is below 4K.
   if (mobile) {
     // A second full render of the scene per frame is too much for a phone. Use a dull silvered pane instead.
-    const pane = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ color: '#5d6662', roughness: .22, metalness: .85 }))
+    const pane = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ color: '#c4ccc6', roughness: .1, metalness: 1, envMap: salonProbe() ?? null, envMapIntensity: 2.4,
+      // Never let the glass fall to black where the probe is dim.
+      emissive: '#1e1c16' }))
     pane.layers.set(1)
     pane.rotation.y = Math.PI / 2
     pane.position.set(x - layout.depth + 0.063, 1.43, z)
@@ -17,7 +20,7 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
   const high = !mobile && tier === 'high'
   const limit = mobile ? 1024 : high ? 4096 : 2048
   const glass = new Reflector(new T.PlaneGeometry(width, height), {
-    color: new T.Color(.48, .49, .48),
+    color: new T.Color(.6, .61, .59),
     textureWidth: 1,
     textureHeight: 1,
     multisample: high ? 2 : 0,
@@ -30,7 +33,8 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
   glass.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
     // Project the entire pane onto the front wall. Keep reflections alive
     // through the doorway until even the nearest edge is hidden.
-    const eye = camera.position
+    // In the pane's own frame, so a moved, turned or mirrored salon still works.
+    const eye = glass.parent!.worldToLocal(camera.getWorldPosition(new T.Vector3()))
     const dx = eye.x - glass.position.x
     const t = dx > 0 ? Math.min(1, (x - glass.position.x) / dx) : 0
     const halfHeight = (1 - t) * height / 2

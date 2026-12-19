@@ -12,6 +12,9 @@ export const layout = {
   chairRadius: 0.37,
   entryStart: 0.43,
   entryEnd: 1.54,
+  // The curler tray beside the barber and the pedestal fan inside the doorway.
+  stand: { x: -.95, z: .36, r: .17 },
+  fan: { x: -.45, z: 1.48, r: .16 },
 }
 
 export function walkable(x: number, z: number, r: number, advance=0) {
@@ -20,6 +23,7 @@ export function walkable(x: number, z: number, r: number, advance=0) {
   if (x >= advance-0.09-r || x <= -l.depth + l.shelfDepth + r || Math.abs(z) >= l.width / 2 - r) return false
   if (x < -1.33+r && z < -1.54+r) return false
   if (x > l.waitingX - .27 - r && z > l.waiting[0] - .25 - r && z < l.waiting[1] + .25 + r) return false
+  if ([l.stand, l.fan].some(p => Math.hypot(x - p.x, z - p.z) < p.r + r)) return false
   const c = l.cupboard
   if (z > l.width/2-c.depth-r && x > c.left-r && x < c.right+r) return false
   return l.seats.every((seat) => {
