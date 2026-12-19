@@ -97,15 +97,16 @@ export function mouldTextures() {
     const r = random(seed), c = document.createElement('canvas')
     c.width = 256; c.height = 512
     const x = c.getContext('2d')!
-    for (let i = 0; i < 26; i++) {
-      const cx = r() * 256, cy = 120 + r() * 392, rad = 12 + r() * 52
-      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad)
-      const green = r() < .45
-      gr.addColorStop(0, green ? 'rgba(52,70,36,.8)' : 'rgba(16,20,16,.85)')
-      gr.addColorStop(.6, green ? 'rgba(40,58,30,.4)' : 'rgba(22,28,22,.35)')
-      gr.addColorStop(1, 'rgba(20,24,20,0)')
-      x.fillStyle = gr
-      x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2)
+    // Colonies of small spots, thickest towards the wet foot of the wall. Soft round blobs read as smudges on the lens.
+    for (let i = 0; i < 34; i++) {
+      const cx = 30 + r() * 196, cy = 80 + 402 * Math.sqrt(r()), spread = 8 + r() * 30, green = r() < .35
+      x.fillStyle = green ? 'rgba(54,72,36,.09)' : 'rgba(18,20,16,.1)'
+      for (let k = 0; k < 90; k++) {
+        const d = spread * r() ** .8, t = r() * Math.PI * 2, size = .6 + r() * r() * 5
+        x.beginPath()
+        x.ellipse(cx + Math.cos(t) * d, cy + Math.sin(t) * d * 1.35, size, size * (.7 + r()), r() * 3, 0, Math.PI * 2)
+        x.fill()
+      }
     }
     for (let i = 0; i < 9; i++) {
       const sx = r() * 256, len = 120 + r() * 340
