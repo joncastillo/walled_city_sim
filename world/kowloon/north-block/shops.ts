@@ -55,12 +55,17 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at }) => {
   return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
 })
 
+// Counters and heavy furniture that stop walking, as [along0, along1, into0, into1] in the shop's frame.
+const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]>> = {
+  store: [[-1.1, .5, 1.74, 2.36], [1.2, 1.6, 1.77, 2.93], [-1.6, -1.18, 1.3, 2.1]],}
+
 // Is (x, z) inside a shop room, with a clearance of r?
 export function insideShop(x: number, z: number, r: number) {
   return shops.some(s => {
     const dx = x - s.x, dz = z - s.z
     const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
     if (s.kind === 'barber') return into > -.3 && (into < salon.advance + .58 && Math.abs(along) < 1.6 ? true : false) || walkable(salon.advance - into, along, r, salon.advance)
+    if (furniture[s.kind]?.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)) return false
     return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
   })
 }
@@ -125,10 +130,10 @@ export function cycleRoom(room: T.Group, low: boolean) {
 }
 
 // The pleated steel shutter across a road shop, in the shop's frame (origin mid-opening, +z into the lot). It folds sideways to one jamb
-// and its top band is cut through with diamonds (study-4, study-14). The cycle shop and the barber push it right back.
+// and its top band is cut through with diamonds (study-4, study-14). The road shops push it right back.
 export function shopGate(s: Shop) {
   const gate = new T.Group()
-  foldGate(gate, -1, 0, 2.5, s.width - .1, s.kind === 'cycle' ? 1 : .85, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
+  foldGate(gate, -1, 0, 2.5, s.width - .1, s.kind === 'barber' ? .85 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
   gate.position.set(0, 0, -.1 - 1.43)
   gate.rotation.y = Math.PI / 2
   return gate

@@ -540,7 +540,7 @@ export function northBlock() {
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
     const lamp = hungTube(Math.min(1.2, s.width - .6), s.kind === 'barber' ? .3 : 0)
-    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : 2.85, -.4)
+    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : s.kind === 'barber' ? 2.85 : 2.52, -.4)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
     front.add(shopGate(s))
