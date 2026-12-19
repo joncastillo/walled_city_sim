@@ -18,6 +18,7 @@ import { customer } from '../../../components/characters/worker/customer'
 import { layout } from '../studies/hairdresser/layout'
 import { salonMirror } from '../studies/hairdresser/mirror'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
+import { keungShop, billboards } from './keung-shop'
 import { barberPole } from '../studies/hairdresser/pole'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
@@ -152,6 +153,8 @@ export function northBlock() {
     const mine = shops.filter(s => s.lot === id)
     let ground = poly
     // A shop is a notch cut into the ground floor, open to the road, with the floors above bridging it.
+    // Furthest along an edge first, so two shops on one face keep the outline in order.
+    mine.sort((p, q) => ((q.x - p.x) * p.tx + (q.z - p.z) * p.tz))
     for (const s of mine) {
       const a = poly[s.edge], k = ground.findIndex(p => p === a)
       const o: Plan = [s.x, s.z], t: Plan = [s.tx, s.tz], n: Plan = [s.nx, s.nz], w = s.width / 2
@@ -182,7 +185,9 @@ export function northBlock() {
       const nearAlley = distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4
       if (!street && !nearAlley) return
       const lit = street ? 11 : 8
-      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? Math.min(L - .8, 3.4) : undefined })
+      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? (mine.length > 1 ? L : Math.min(L - .8, 3.4)) : undefined })
+      // A face with two shops keeps its ground floor clear of the usual lintel, hanging sign and hoses.
+      const paired = street && mine.length > 1
       // Ground floor: shop opening on the road, doors and shutters on the alley.
       if (street) {
         const w = Math.min(L - .8, 3.4)
@@ -190,7 +195,7 @@ export function northBlock() {
         // Shop lots have an open notch here; a dark slab would hide the lit room behind it.
         if (!mine.length) soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
-        soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
+        if (!paired) soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
         if (!mine.length) {
           // A pleated steel gate pushed sideways along a head rail with a cut band along the top (study-4, study-14), and a
           // bare tube hung over the door, mostly dark (city2, study-1).
@@ -216,7 +221,7 @@ export function northBlock() {
         const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
-        detail.add(board)
+        if (!paired) detail.add(board)
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
@@ -279,7 +284,7 @@ export function northBlock() {
               }
             }
           }
-          if (r() < .1) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
+          if (r() < .1 && !(street && mine.length && f === 1)) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
         }
       }
       // Residents' own extensions on the road face: rough concrete and hollow block boxes on the upper floors, a barred window,
@@ -305,7 +310,7 @@ export function northBlock() {
         soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
       }
       // Thick black hoses climb road and cross lane walls (fittings.ts); the road ones keep clear of the shop opening.
-      if (L > 2.5) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
+      if (L > 2.5 && !paired) wallHoses(soup, at, yaw, L, li * 97 + i * 13 + 5, street ? 14 : 9, street ? .1 : .03, street ? Math.min(L - .8, 3.4) / 2 + .3 : 0, low)
       if (nearAlley && !street && L > 2.5) {
         // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
@@ -538,6 +543,7 @@ export function northBlock() {
   }
   // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
   for (const s of shops) {
+    if (s.kind === 'provisions') continue // It has its own barred front and door.
     const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
@@ -587,6 +593,7 @@ export function northBlock() {
       })
     }
     if (s.kind === 'store' || s.kind === 'dentist') originalShop(room, s.kind, low)
+    if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room)
@@ -599,7 +606,7 @@ export function northBlock() {
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals, ...piles, ...tubes)
   batch(detail)
-  root.add(soup.mesh(), detail)
+  root.add(soup.mesh(), detail, billboards())
   for (const p of plain) if (p.part.parts.length) {
       // Street and sky bounce: undersides of the slabs were pure black, so give them a faint lift of their own colour.
       const m = p.make() as T.MeshStandardMaterial

@@ -3,6 +3,8 @@ import { northBlock } from './build'
 import { yard } from './yard'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { loadRubbish } from '../../../components/props/rubbish'
+import { loadGoods } from '../../../components/retail/goods'
+import { loadProduce } from '../../../components/retail/produce'
 import { loadPainted } from '../../../materials/painted'
 import { loadCrowd, loadPeople } from '../../../components/characters/people'
 import { shops } from './shops'
@@ -27,6 +29,8 @@ function views(): Record<string, [number, number, number, number, number, number
     cycle: [shops[0].x - shops[0].nx * 4.2, 1.6, shops[0].z - shops[0].nz * 4.2, shops[0].x + shops[0].nx * 2, 1.2, shops[0].z + shops[0].nz * 2],
     barber: [shops[1].x - shops[1].nx * 4.2, 1.6, shops[1].z - shops[1].nz * 4.2, shops[1].x + shops[1].nx * 2, 1.2, shops[1].z + shops[1].nz * 2],
     barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
+    provisions: [shops[4].x - shops[4].nx * 3.2, 1.6, shops[4].z - shops[4].nz * 3.2, shops[4].x + shops[4].nx * 2, 1.2, shops[4].z + shops[4].nz * 2],
+    pair: [(shops[1].x + shops[4].x) / 2 - shops[1].nx * 7.5, 1.7, (shops[1].z + shops[4].z) / 2 - shops[1].nz * 7.5, (shops[1].x + shops[4].x) / 2, 2.6, (shops[1].z + shops[4].z) / 2],
     stair: (() => { const a = pointAt(stair.s - 3), b = pointAt(stair.s + 4); return [a.x, 1.6, a.z, b.x + b.nx * .5, 1.8, b.z + b.nz * .5] })(),
     passage: (() => { const a = pointAt(stair.s + 4 * stair.tread * 3 + 3), b = pointAt(stair.s + 12 * stair.tread + 9); return [a.x + a.nx * .45, storeyRise + 1.55, a.z + a.nz * .45, b.x + b.nx * .45, storeyRise + 1.4, b.z + b.nz * .45] })(),
     gallery: (() => { const a = pointAt(stair.s + 5), b = pointAt(stair.s + 9); return [a.x + a.nx * .5, storeyRise + 1.5, a.z + a.nz * .5, b.x + b.nx * .6, storeyRise + 1.1, b.z + b.nz * .6] })(),
@@ -52,7 +56,7 @@ function distTo(x: number, z: number, line: Plan[]) {
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
-  await Promise.all([loadRubbish(), loadPainted(), loadPeople(true)])
+  await Promise.all([loadRubbish(), loadPainted(), loadPeople(true), loadGoods(), loadProduce()])
   await loadCrowd()
   await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')
@@ -122,6 +126,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'bulb', -1], [15, 'window', 1], [21, 'cool', -1]]
   for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
   ;(await import('./farside')).farSide(scene)
+  ;(await import('./neighbours')).neighbours(scene)
   await (await import('./streetlife')).streetLife(scene)
   ;(await import('./furniture')).furniture(scene)
   const params = new URLSearchParams(location.search)
