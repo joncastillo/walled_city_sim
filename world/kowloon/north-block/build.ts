@@ -11,6 +11,7 @@ import { infill } from './infill'
 import { shareMaterials } from './settle'
 import { signboards } from './signboards'
 import { photoSigns } from './photo-signs'
+import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
@@ -692,7 +693,7 @@ export function northBlock() {
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
-  detail.add(...decals, ...piles, ...tubes, ...photoSigns().children)
+  detail.add(...decals, ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
   root.add(soup.mesh(), detail, billboards())
@@ -703,6 +704,11 @@ export function northBlock() {
       m.emissiveIntensity = .07
       root.add(p.part.mesh(m))
     }
+  // The matched road front hangs on the walls just built.
+  const signs = photoSigns(facadeDepth(root))
+  shareMaterials(signs)
+  batch(signs)
+  root.add(signs)
   root.add(alleyGround(alley, alleyWidth, 41))
   root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.

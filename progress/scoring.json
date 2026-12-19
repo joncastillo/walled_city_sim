@@ -1,7 +1,7 @@
 {
   "G75": {
     "name": "Road boards west of the lane, matched to a period photo",
-    "note": "Not in the live game yet: it is on the work branch until it reaches 90.",
+    "note": "Published while still below the 90 target.",
     "generations": [
       {
         "image": "/progress/textures/score-g75-0.webp",
@@ -31,6 +31,10 @@
         "image": "/progress/textures/score-g75-5.webp",
         "score": 70,
         "note": "Parked van, lit road"
+      },
+      {
+        "image": "/progress/textures/score-g75-6.webp",
+        "note": "Fittings on the walls, City towers rebuilt"
       }
     ]
   },
@@ -38,7 +42,7 @@
     "name": "Lane cables, painted marks, notices and wet ground",
     "state": "Provisional",
     "date": "2026-12-19",
-    "note": "Not in the live game yet. No score: the camera is not matched to a photo.",
+    "note": "No score yet: the camera is not matched to a photo.",
     "generations": [
       {
         "image": "/progress/textures/score-g89-before.webp",

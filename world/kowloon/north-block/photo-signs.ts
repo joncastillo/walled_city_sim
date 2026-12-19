@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
+import { facadeTile, slab } from './farside'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
 // (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
@@ -82,7 +83,8 @@ function face(b: Board, w: number, h: number) {
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
 }
 
-export function photoSigns() {
+// wallAt gives the built front behind a point (facade-depth.ts), or null where there is none to fix to.
+export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   const g = new T.Group(), rim = new T.MeshLambertMaterial({ color: '#2f2a25' })
   const part = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, yaw = 0) => {
     const m = new T.Mesh(geometry, material)
@@ -110,7 +112,7 @@ export function photoSigns() {
     // Perpendicular to the wall, lettered on both sides, on an angle bracket with one strut.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
     for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
-    const reach = wall - z
+    const reach = (wallAt(x, y) ?? wall) - z
     for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
     part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
   }
@@ -160,10 +162,14 @@ export function photoSigns() {
   const lit = (m: T.MeshLambertMaterial) => { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .26; return m }
   const pleated = lit(shut(false)), roller = lit(shut(true))
   for (const [x, w, m] of [[-6.15, 2.1, pleated], [-3.7, 2.3, roller], [-18.7, 2.2, pleated]] as const)
-    part(new T.PlaneGeometry(w, 2.5), m, x, 1.27, wall - .09, Math.PI)
+  {
+    const zl = wallAt(x - w / 2 + .3, 1.6) ?? wall, zr = wallAt(x + w / 2 - .3, 1.6) ?? wall
+    const slope = Math.abs(zr - zl) < .5 ? (zr - zl) / (w - .6) : 0
+    part(new T.PlaneGeometry(w, 2.5), m, x, 1.27, (zl + zr) / 2 - .09, Math.PI - Math.atan(slope))
+  }
   // The tubes under the boards that light the pavement.
   const tube = new T.MeshBasicMaterial({ color: '#f4f8ff' })
-  for (const x of [-18.4, -12.6, -7.2, -3.4]) part(new T.BoxGeometry(1.2, .05, .05), tube, x, 2.66, wall - .42)
+  for (const x of [-18.4, -12.6, -7.2, -3.4]) part(new T.BoxGeometry(1.2, .05, .05), tube, x, 2.66, (wallAt(x, 2.66) ?? wall) - .06)
 
   // Upper floors: iron cages hung off the windows, some with washing, a few windows lit behind them, as the photograph
   // shows above the boards. Their exact spacing is not legible, so it is varied from a fixed seed.
@@ -173,13 +179,59 @@ export function photoSigns() {
   const lamp = ['#dcebff', '#ffdfa6'].map(color => new T.MeshLambertMaterial({ color: '#3a3830', emissive: color, emissiveIntensity: .55 }))
   for (let floor = 1; floor < 6; floor++) for (let x = -21 + rand(); x < -1.6; x += 1.5 + rand() * .5) {
     if (rand() < .2) continue
-    const w = 1 + rand() * .45, h = 1.15 + rand() * .5, deep = .34 + rand() * .3, y = floor * 2.9 + 1.45, z = wall - deep
-    if (rand() < .2) part(new T.PlaneGeometry(w * .7, h * .7), lamp[rand() < .6 ? 0 : 1], x, y, wall - .07, Math.PI)
-    for (let k = 0; k <= 6; k++) part(new T.BoxGeometry(.018, h, .018), bar, x - w / 2 + k * w / 6, y, z)
-    for (const edge of [-h / 2, 0, h / 2]) part(new T.BoxGeometry(w, .025, .025), bar, x, y + edge, z)
-    for (const side of [-w / 2, w / 2]) for (const edge of [-h / 2, h / 2]) part(new T.BoxGeometry(.025, .025, deep), bar, x + side, y + edge, z + deep / 2)
-    part(new T.BoxGeometry(w, .04, deep), bar, x, y - h / 2, z + deep / 2)
-    if (rand() < .3) part(new T.PlaneGeometry(.35 + rand() * .3, .5 + rand() * .25), cloth[Math.floor(rand() * 3)], x + (rand() - .5) * w * .5, y - .1, z - .03)
+    const w = 1 + rand() * .45, h = 1.15 + rand() * .5, deep = .34 + rand() * .3, y = floor * 2.9 + 1.45
+    const lit = rand() < .2, warm = rand() < .6 ? 0 : 1, washing = rand() < .3
+    // Fixed only where both ends find a wall that runs more or less straight between them.
+    const zl = wallAt(x - w / 2, y), zr = wallAt(x + w / 2, y)
+    if (zl === null || zr === null || Math.abs(zr - zl) > .45) continue
+    const yaw = -Math.atan((zr - zl) / w), cos = Math.cos(yaw), sin = Math.sin(yaw), mid = (zl + zr) / 2
+    // u runs along the wall and out stands off it.
+    const hang = (geometry: T.BufferGeometry, material: T.Material, u: number, v: number, out: number, turn = 0) =>
+      part(geometry, material, x + u * cos - out * sin, v, mid - u * sin - out * cos, yaw + turn)
+    if (lit) hang(new T.PlaneGeometry(w * .7, h * .7), lamp[warm], 0, y, .03, Math.PI)
+    for (let k = 0; k <= 6; k++) hang(new T.BoxGeometry(.018, h, .018), bar, -w / 2 + k * w / 6, y, deep)
+    for (const edge of [-h / 2, 0, h / 2]) hang(new T.BoxGeometry(w, .025, .025), bar, 0, y + edge, deep)
+    for (const side of [-w / 2, w / 2]) for (const edge of [-h / 2, h / 2]) hang(new T.BoxGeometry(.025, .025, deep), bar, side, y + edge, deep / 2)
+    hang(new T.BoxGeometry(w, .04, deep), bar, 0, y - h / 2, deep / 2)
+    if (washing) hang(new T.PlaneGeometry(.35 + rand() * .3, .5 + rand() * .25), cloth[Math.floor(rand() * 3)], (rand() - .5) * w * .5, y - .1, deep + .03)
+  }
+
+  console.log('wallprobe', JSON.stringify([-20, -16, -12, -8, -4, -2].map(x => [x, ...[1.6, 4.3, 7.2, 10.1, 13].map(y => wallAt(x, y)?.toFixed(2) ?? null)])))
+  // Drainpipes down the front, water pipes run along it, and wiring draped from floor to floor, as thick on the upper
+  // storeys as in the photograph. In front of the cages, behind the boards.
+  const pipePaint = ['#4b4f47', '#6b4a37', '#8a8c82'].map(color => new T.MeshLambertMaterial({ color })), flex = new T.MeshLambertMaterial({ color: '#0e0f11' })
+  let w = 6113
+  const roll = () => (w = (w * 16807) % 2147483647) / 2147483647
+  const line = (points: [number, number, number][], radius: number, m: T.Material) =>
+    part(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p))), points.length * 6, radius, 4), m, 0, 0, 0)
+  // Every piece takes its depth from the wall behind it and stops where the wall does.
+  for (let x = -21; x < -1.6; x += 1.3 + roll() * 1.9) {
+    const top = 9 + roll() * 9, m = pipePaint[Math.floor(roll() * 3)], r = .03 + roll() * .035
+    for (let y = 2.9; y < top; y += 1.45) {
+      const z = wallAt(x, y + .7)
+      if (z === null) continue
+      part(new T.CylinderGeometry(r, r, 1.47, 6), m, x, y + .72, z - r - .02)
+      part(new T.BoxGeometry(r * 3.2, .06, r * 3.2), m, x, y + .1, z - r - .02)
+    }
+  }
+  for (let y = 3.1; y < 15; y += 1.45) {
+    if (roll() < .3) continue
+    const a = -21 + roll() * 9, b = Math.min(-1.6, a + 4 + roll() * 12), m = pipePaint[Math.floor(roll() * 3)], r = .018 + roll() * .025
+    let run: [number, number, number][] = []
+    const lay = () => { if (run.length > 1) line(run, r, m); run = [] }
+    for (let x = a; x <= b; x += .6) {
+      const z = wallAt(x, y)
+      if (z === null || (run.length && Math.abs(z - r - .03 - run[run.length - 1][2]) > .3)) lay()
+      if (z !== null) run.push([x, y - roll() * .03, z - r - .03])
+    }
+    lay()
+  }
+  for (let i = 0; i < 90; i++) {
+    const x = -21 + roll() * 17, y = 3 + roll() * 13, x2 = Math.min(-1.5, x + .8 + roll() * 3.4), y2 = y + (roll() - .5) * 2.2
+    const sag = .15 + roll() * .5, radius = .006 + roll() * .009
+    const za = wallAt(x, y), zb = wallAt(x2, y2)
+    if (za === null || zb === null || Math.abs(zb - za) > .6) continue
+    line([[x, y, za - .02], [(x + x2) / 2, (y + y2) / 2 - sag, Math.min(za, zb) - .1 - roll() * .15], [x2, y2, zb - .02]], radius, flex)
   }
 
   // A white van at the kerb: its place and size follow the one in the photograph, about 23 m down the road.
@@ -197,28 +249,36 @@ export function photoSigns() {
   part(new T.BoxGeometry(.03, .13, .5), plate, vx + .08, .68, vz)
   part(new T.BoxGeometry(.14, .16, 1.78), tyre, vx + .06, .46, vz)
 
-  // The towers that close the view west, beyond the model's own frontage: where they stand and how tall follows the
-  // skyline right of the vanishing point. Seen only from far off, so each is a box with a painted window grid.
-  const windows = [0, 1, 2].map(seed => {
-    const map = canvasMap(256, 512, c => {
-      let n = seed * 71 + 13
-      const r = () => (n = (n * 16807) % 2147483647) / 2147483647
-      c.fillStyle = ['#59544a', '#4b4c49', '#625848'][seed]; c.fillRect(0, 0, 256, 512)
-      for (let y = 10; y < 500; y += 30) {
-        c.fillStyle = 'rgba(20,18,15,.55)'; c.fillRect(0, y + 22, 256, 4)
-        for (let x = 6; x < 246; x += 24) { c.fillStyle = r() < .2 ? ['#ffe2a8', '#cfe8ff', '#ffd089'][Math.floor(r() * 3)] : '#14161a'; c.fillRect(x, y + r() * 3, 14 + r() * 5, 17) }
+  // The City's own frontage carrying on west, beyond the model. The aerial photographs (P20, P21) show thin buildings
+  // packed side by side, each its own height and colour, hung with cages and crowded with huts and aerials on top.
+  {
+    let n = 2903
+    const r = () => (n = (n * 16807) % 2147483647) / 2147483647
+    const walls = ['#7d715c', '#66645a', '#8b7a64', '#5d665c', '#9a8d74', '#6f5f55']
+    const faces = walls.map((colour, i) => {
+      const map = facadeTile(500 + i, colour)
+      return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
+    })
+    const hut = new T.MeshLambertMaterial({ color: '#4c4a44' }), pole = new T.MeshLambertMaterial({ color: '#1f2022' })
+    const glow = ['#ffe2a8', '#cfe8ff'].map(color => new T.MeshBasicMaterial({ color }))
+    // [distance west of the lens, metres right of its axis, width of the cluster, height]
+    const clusters: [number, number, number, number][] = [[64, -3, 11, 27], [78, 2, 9, 34], [92, 9, 12, 44], [104, 19, 13, 39], [118, 30, 11, 30], [128, 41, 15, 27], [140, 54, 17, 22]]
+    for (const [d, right, width, height] of clusters) {
+      for (let across = -width / 2; across < width / 2 - 1;) {
+        const w = Math.min(width / 2 - across, 2.4 + r() * 3), h = height * (.78 + r() * .34), x = photo.x - d + r() * 5, z = photo.z - right - across - w / 2
+        part(slab(-5, 5, 0, h, -w / 2, w / 2, 6.4, 6), faces[Math.floor(r() * faces.length)], x, 0, z)
+        // Cages and balconies standing off the side that faces the viewer, unevenly.
+        for (let y = 4; y < h - 2; y += 2.9) if (r() < .5) part(new T.BoxGeometry(.5 + r() * .5, 1.1 + r() * .5, w * (.4 + r() * .55)), r() < .5 ? hut : pole, x + 5.2, y, z + (r() - .5) * w * .3)
+        for (let y = 3.5; y < h - 1; y += 2.9) if (r() < .22) part(new T.PlaneGeometry(.55 + r() * .5, .8), glow[r() < .6 ? 0 : 1], x + 5.75, y, z + (r() - .5) * w * .7, Math.PI / 2)
+        part(new T.BoxGeometry(2 + r() * 3, 1 + r() * 1.8, w * (.4 + r() * .4)), hut, x + r() * 3, h + .7, z)
+        for (let k = 0; k < 2; k++) if (r() < .6) {
+          const tall = 1.5 + r() * 3, ax = x + r() * 4, az = z + (r() - .5) * w
+          part(new T.BoxGeometry(.06, tall, .06), pole, ax, h + tall / 2, az)
+          part(new T.BoxGeometry(.06, .06, .9), pole, ax, h + tall, az)
+        }
+        across += w
       }
-    })
-    const glow = canvasMap(256, 512, c => {
-      c.drawImage(map.image as HTMLCanvasElement, 0, 0)
-      const d = c.getImageData(0, 0, 256, 512)
-      for (let i = 0; i < d.data.length; i += 4) if (d.data[i] < 180 && d.data[i + 2] < 180) d.data[i] = d.data[i + 1] = d.data[i + 2] = 0
-      c.putImageData(d, 0, 0)
-    })
-    return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: glow, emissiveIntensity: .7 })
-  })
-  // [distance west of the lens, metres right of its axis, width across the view, height]
-  const towers: [number, number, number, number][] = [[64, -3, 9, 27], [78, 2, 8, 34], [92, 9, 11, 46], [104, 19, 12, 40], [118, 30, 10, 29], [128, 41, 14, 26], [140, 54, 16, 20]]
-  towers.forEach(([d, right, w, h], i) => part(new T.BoxGeometry(12, h, w), windows[i % 3], photo.x - d, h / 2, photo.z - right))
+    }
+  }
   return g
 }

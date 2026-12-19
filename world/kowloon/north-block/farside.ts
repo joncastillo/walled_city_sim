@@ -129,7 +129,11 @@ export function farSide(scene: T.Scene) {
   for (let bx = -100; bx < 100; bx += 26 + r() * 12) back.push(slab(bx, bx + 14 + r() * 8, 0, 36 + r() * 14, -84, -72, 6.4, 5.5))
 
   const colours = ['#cfc6ac', '#bfc3b4', '#c9b7a4']
-  const mats = colours.map((w, k) => new T.MeshLambertMaterial({ map: estateTile(300 + k, w) }))
+  const mats = colours.map((w, k) => {
+    // Warmed a little of its own, so the shaded side still reads as the cream of the aerial photographs (P21).
+    const map = estateTile(300 + k, w)
+    return new T.MeshLambertMaterial({ map, emissive: '#ffdcae', emissiveMap: map, emissiveIntensity: .16 })
+  })
   facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), mats[k])) })
   root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#8f8b7c' })))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#a9a89c') })))
@@ -152,6 +156,17 @@ export function farSide(scene: T.Scene) {
   const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(new T.IcosahedronGeometry(1.5, 1), new T.MeshLambertMaterial({ color: '#3f5a36', flatShading: true }), trees.map(([px, pz, s]) => [px, 3.5 + s * .5, pz, s]))
+  // The hills north of the town, behind the estate in the aerial photographs (P20). Hazed by hand, since at this range
+  // the scene's fog would erase them.
+  for (const [z, base, colour, seed] of [[-150, 26, '#5d6d68', 7], [-175, 46, '#7d8d94', 19]] as const) {
+    const q = random(seed), ridge = new T.Shape()
+    ridge.moveTo(-320, 0)
+    for (let px = -320; px <= 320; px += 20) ridge.lineTo(px, base * (.7 + q() * .5) + 6 * Math.sin(px / 47 + seed))
+    ridge.lineTo(320, 0)
+    const hill = new T.Mesh(new T.ShapeGeometry(ridge), new T.MeshLambertMaterial({ color: colour, fog: false }))
+    hill.position.z = z
+    root.add(hill)
+  }
   scene.add(root)
   return root
 }
