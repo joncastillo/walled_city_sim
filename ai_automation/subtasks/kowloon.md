@@ -35,6 +35,11 @@ Keep Krea off. Record progress after each meaningful result. Follow the
 
 ## Assets
 
+Before changing stairs, bridges, overhead structures or alley clearance,
+follow the [route evidence check](room-layout.md#check-the-evidence-before-changing-a-route).
+For the north block, record the decision in the [map notes](../../docs/map-block.md#route-evidence).
+Check existing structures too, even if a previous slice says done.
+
 Add new objects to the [queue](../../docs/textures/pending.md) in their creation
 commit. Follow the [object checks](../../docs/textures/objects.md) and
 [map tools](../../tools/materials/README.md). When Krea is authorized, the

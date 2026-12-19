@@ -29,11 +29,41 @@ Why this block:
 
 ## State
 
-Chosen. Survey scale measured. Resident plan scale fitted at 0.27 m per pixel, to check against one lot width. Road line and alley B traced as data in world/kowloon/north-block/plan.ts, and checked against the map with tools/map-trace/overlay.py. Lots, alley A and the cross lane, and the 3D generation are next.
+The [plan data](../world/kowloon/north-block/plan.ts) includes both alleys
+and the cross lane. The fitted scale is an estimate. See the scale check below.
+
+## Route evidence
+
+For each change, record the location, source and date if known, visible
+landmarks, supported dimensions, estimates, decision and walk result.
+Keep private captures local. Update the entry when evidence changes.
+
+### Alley B stair and gallery - open question
+
+- **Plan.** On the [resident plan](../public/references/study-3.png), follow
+  the orange lane from Tung Tau Tsuen Road near units 15 to 17, past the
+  cross lane near pixel (518, 211). The band is continuous. It does not
+  establish an upper connection or rule one out.
+- **Placement.** At commit `6a166d6` the model starts a stair 13 m along
+  alley B and joins two flights with an 11 m gallery at 2.9 m height.
+  These are model settings. The cited [study 1](../public/references/study-1.jpg),
+  [study 4](../public/references/study-4.jpg) and [blue 5](../public/references/blue5.webp)
+  have no documented landmark match locating both flights here.
+- **Reported obstruction.** The stair obstructs the lane and boards appear
+  across the upper route. Awnings at 3.0 to 4.2 m could intersect the
+  walking space above the gallery. Check their actual positions in play.
+  The 1.8 m lane width is a gameplay choice, not a measured clearance.
+- **Decision pending.** Require a location match and evidence of both
+  landings before accepting this connection. Otherwise preserve the
+  continuous ground path and keep the speculative connection out of the
+  historical layout. Record the route check in both directions, including
+  the cross-lane turn. No walk result is claimed here.
 
 ## Judging the layout against the map
 
-Run `python -I tools/map-trace/judge.py --min 95`. It scores the block data against the resident plan and exits with 1 under the threshold. The layout is accepted only at 95 or above.
+Run `python -I tools/map-trace/judge.py --min 95`. A score of 95 or above
+is required for the plan check. It does not verify stair placement, overhead
+clearance or the playable route. Check those separately before acceptance.
 
 - Alley trace on map: alley points sit on the orange or peach bands.
 - Lots on building fill: outlines do not cover alley bands.
