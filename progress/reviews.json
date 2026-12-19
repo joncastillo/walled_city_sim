@@ -28,5 +28,12 @@
     "url": "http://127.0.0.1:5318/",
     "also": [],
     "updated": "2026-12-19"
+  },
+  {
+    "title": "Dr Lau dental clinic, original shop built by Claude Sonnet 5.5",
+    "ask": "What looks least like the photographs? Open the page and tell me the biggest gap.",
+    "url": "http://127.0.0.1:5320/",
+    "also": [],
+    "updated": "2026-12-19"
   }
 ]
