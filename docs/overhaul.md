@@ -82,7 +82,7 @@ before closing a slice. Keep the object queue and progress notes current.
 ## Process
 
 - Follow the [room workflow](../ai_automation/subtasks/room-layout.md) and [asset guide](../ai_automation/subtasks/object-and-material-pass.md). Check each [object](textures/objects.md) in place. Krea stays off and the retired queue stays paused.
-- Judging: tools/realism/score.py for statistics after each change, and an independent blind review (docs/textures/review.md) at the end of each batch, by an agent that did not make the change.
+- Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
 - [Push each tested step and deploy accepted slices](../ai_automation/subtasks/kowloon.md#push-and-deploy) when possible.
 
 ## Notes

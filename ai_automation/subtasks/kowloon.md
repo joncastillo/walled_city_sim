@@ -13,8 +13,9 @@ as needed. Keep exploration playable with the story disabled.
 ## Default run
 
 When no scene is named, use the [Kwong Ming brief](../../docs/overhaul.md).
-Stay inside its small playable area. Resume the current slice or work
-down the [slice list](../../docs/overhaul.md#slices) in order. Check recent
+Stay inside its small playable area. Use the [slice list](../../docs/overhaul.md#slices)
+in order for standard runs. For [autonomous realism](../WORKFLOW.md#autonomous-realism-mode),
+choose the most visible gap in the current playable scene. Check recent
 commits, the [object queue](../../docs/textures/pending.md) and the game
 before trusting an old status. A slice marked built or unreviewed still
 needs the [visual checks](../WORKFLOW.md#check-visual-quality).
@@ -47,6 +48,24 @@ active Codex or Claude Code session [judges each painting](../../docs/textures/c
 Check High, Mid and Low.
 
 ## Asset review
+
+In autonomous realism mode, inspect the relevant specialist views yourself.
+Compare with the named photo and the previous best render. Record the
+change, evidence, limitations and status in the [ledger](../../docs/textures/pending.md)
+in the same commit. A self-reviewed improvement can ship after the
+[final checks](#final-checks). Leave independent review open. Never run
+`review.py finish` or claim a blind score for self-reviewed work.
+
+For optional human feedback, prepare anonymised pairs in a private folder
+as `blind/<pair>/X.png` and `blind/<pair>/Y.png` with references in `refs/`.
+Run `node tools/visual-review/blind-page.mjs <folder>` and give the owner
+the local `review.html` path. Its votes are separate from formal review.
+Continue working without waiting for feedback.
+
+### Formal independent review
+
+Use this path for standard runs, fixed benchmarks requiring it or an
+explicit review request. Do not substitute the optional viewer's verdict.
 
 Save each attempt under `.local/reviews/<id>/<attempt>/`. Record base commit,
 commands, seeds, inputs, checks and verdict in `run.json`. Preserve earlier
@@ -158,7 +177,8 @@ checks once for the combined change. Reuse results if the inputs still match.
 1. After each tested step, push the work branch to the project remote.
    Verify the remote commit. Keep provisional work off main. Never include
    private references, captures or unrelated edits.
-2. After each accepted playable slice, the coordinator follows the
+2. After each accepted playable slice or tested, self-reviewed milestone
+   in autonomous realism mode, the coordinator follows the
    [release guide](../../docs/releases.md) on clean main. Check the release
    hook first. If still unpublished and the release tools are available,
    run `npm run release`. It deploys before pushing main.

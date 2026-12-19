@@ -83,6 +83,10 @@ Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each mas
 
 ## Run the judge
 
+This section covers formal independent review. For [autonomous realism](../../ai_automation/WORKFLOW.md#autonomous-realism-mode),
+inspect the matched views yourself and follow the [Kowloon review instructions](../../ai_automation/subtasks/kowloon.md#asset-review).
+Keep the technical checks below. Only an independent pass can move a row to done.
+
 Capture matching before/ and candidate/ PNGs under the attempt folder. Use every name on the guide's Frames line. Match camera, resolution, exposure, time, weather and pose. Confirm the target appears in the shot. Include matched motion.mp4 clips for faces, lighting and moving objects.
 
 Use Python 3 and Pillow. Replace the example ID, guide, author and files. Include the source artwork and changed masters.
