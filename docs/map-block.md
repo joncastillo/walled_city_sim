@@ -82,6 +82,12 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops are notches in the ground floor of road-facing lots (`shops.ts`). Hop Kee Cycles is on lot 2. The barber salon is on lot 1, built from the lane's salon with its collision (`layout.walkable`) turned to face into the lot.
 
+## Elevation and light
+
+- **No elevation map exists for the 1980s.** The Lands Department open data has Kowloon Peninsula sheets for 1963 and 1970 only. The 1970 sheet (HE08, 1.7 m a pixel, downloaded to .local/maps and not committed) shows Kowloon City with no contours or spot heights, so the site is treated as flat. The 1965 survey and the 1985 map give no heights either.
+- **The climbs in the photographs are stairs to upper levels and sills**, not slopes: study-1 (steps beside a shop), study-4 and blue5 (a flight up the side of a lane), blue3 (a stair over a shop counter). Floors also dip to a drain channel (study-0, moma96, blue5).
+- **Light:** lanes are dark by day because 10 to 14 storey walls stand about 2 m apart, with awnings, cables and pipes over the gap. In the block the sky and sun fade out with enclosure (`preview.ts`, `enclosure`), so the lane is lit by tubes, doorways and shop light only.
+
 ## Walking it
 
 Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Lots are solid until their units get doors. The code is in `north-block/walk.ts`.

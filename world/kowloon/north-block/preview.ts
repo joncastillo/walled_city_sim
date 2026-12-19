@@ -27,18 +27,46 @@ function views(): Record<string, [number, number, number, number, number, number
   }
 }
 
+const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+// 0 in the open on the road, 1 inside an alley.
+export function enclosure(x: number, z: number) {
+  const d = Math.min(distTo(x, z, alleyBMetres), distTo(x, z, crossLane.map(fromPlan)))
+  return (1 - sm(.6, 2.4, d)) * sm(1, 4, z)
+}
+function distTo(x: number, z: number, line: Plan[]) {
+  let best = 1e9
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz))
+  }
+  return best
+}
+
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   await Promise.all([loadRubbish(), loadPainted(), loadPeople(true)])
   await loadCrowd()
   await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
-  scene.add(northBlock(), new T.HemisphereLight('#a9b6c4', '#3b3832', 1.5))
+  const sky = new T.HemisphereLight('#a9b6c4', '#3b3832', 1.5)
+  scene.add(northBlock(), sky)
   const sun = new T.DirectionalLight('#ffe8c4', 1.1)
   sun.position.set(-30, 60, 20)
   scene.add(sun)
-  for (const [x, z] of [[1, 12], [6, 30], [10, 44], [3, 62]]) {
-    const lamp = new T.PointLight('#cfe8d8', 14, 9, 1.6)
+  // Daylight does not reach the floor of a 2 m lane between 12-storey walls (study-0, study-4, moma96, blue5). Sky and sun
+  // fade out with how enclosed the viewer is, so the lane is lit only by tubes, doorways and shop light.
+  scene.userData.enclose = (x: number, z: number) => {
+    const e = enclosure(x, z)
+    sky.intensity = 1.5 - 1.28 * e
+    sun.intensity = 1.1 * (1 - e)
+    const dim = new T.Color('#8f9aa3').multiplyScalar(1 - .55 * e)
+    ;(scene.background as T.Color).copy(dim)
+    ;(scene.fog as T.Fog).color.copy(dim)
+  }
+  // Weak tube light every 8 m along alley B, the only light inside the lane.
+  for (const [x, z] of [3, 11, 19, 27, 35, 43].map(s => alleyBMetres[Math.min(alleyBMetres.length - 1, Math.round(s / 4))])) {
+    const lamp = new T.PointLight('#cfe8d8', 9, 7, 1.6)
     lamp.position.set(x, 2.5, z)
     scene.add(lamp)
   }
@@ -50,5 +78,6 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const all = views(), v = all[name] || all.mouth
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
+  scene.userData.enclose(v[0], v[2])
   return () => {}
 }

@@ -42,6 +42,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   return (time: number, dt: number) => {
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
     for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)
+    scene.userData.enclose?.(pos.x, pos.z)
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()
