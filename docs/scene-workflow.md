@@ -37,15 +37,16 @@ Update the ledger as work changes. Follow the
 
 ## Blender and Krea
 
-Blender and local Krea are the primary tools for Kowloon. Autonomous
-realism runs may use them without asking again for each asset. Respect explicit exclusions and fixed benchmark rules.
+Blender and local Krea are enabled for all Kowloon workflows. Use either
+or both without asking for permission per asset, including when improving
+existing artwork. Respect explicit exclusions and fixed benchmark rules.
 Keep the retired worker disabled and leave `.local/PAUSE` in place.
 
 1. In Blender, check scale, silhouette, joints, contact and UVs. Model
    visible depth and bake fine relief from detailed geometry where useful.
    Keep reusable procedural parts in code. Bake fixed lighting after layout
    and materials settle.
-2. Use local Krea for missing face colour, fabric patterns, packaging and
+2. Use local Krea to create or improve face colour, fabric patterns, packaging and
    wear variations. Start from approved fictional guides or cleared artwork.
    Use historical photos for comparison only. Preserve identity, text and
    seams. Keep existing art or matching scans when they work better.
