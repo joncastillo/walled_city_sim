@@ -99,7 +99,6 @@ try {
         traverse(-9.35,-1.1)
       }
       if (level===2) {
-        if(openAt(-6.91,-1.1,.21,y)) throw Error('Former hall toilet open')
         traverse(-9.35,-1.1)
         traverse(-9.35,-2.74)
         traverse(-8.74,-2.74)

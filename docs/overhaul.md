@@ -54,6 +54,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 - Some windows are only an open grating with no glass. Not every window is glazed.
 - Factories are also where the workers sleep, as in the photographs: bunks or bedding rolled in the workshop, not separate bedrooms.
 - Drop anything unsourced or implied. Removed so far: the 2/F bar and booths (now workshops, side room left empty), the 4/F furnished renter room, and the rear queen bed.
+- Toilets sit in the same place on every floor, because one soil stack runs from roof to ground. The shared toilet is at the end of the corridor on 2/F to 5/F (1/F has the stair landing there, so the stack runs behind it), and the private pans stack in bay 0 on 3/F to 5/F. The attic toilet is above the one below it, on the same pipe.
 - Check before placing: which unit is on the other side of this wall? If it is a shop, no window.
 
 ## What faces each edge (grs8.jpg 1965 survey, study-3.png, map-1985.png)
