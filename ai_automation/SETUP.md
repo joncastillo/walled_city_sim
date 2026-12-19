@@ -8,10 +8,11 @@ revisit the brief or a new scene needs its own decisions.
    `docs/scene-workflow.md` if present. Check for an existing scene,
    player, camera and controls. Summarise what is already known.
 2. Ask the [scene questions](subtasks/_setup_scene-questions.md) in
-   small groups. Skip answered or irrelevant questions. Offer a concrete
+   one group at a time. Skip answered or irrelevant questions. Offer a concrete
    suggestion when the user is unsure. Accept "you decide" and label
    your choices. Leave unresolved decisions visible.
-3. Save the [scene brief](subtasks/_setup_scene-brief.md). Show the user
+3. Save the [scene brief](subtasks/_setup_scene-brief.md). Skip builds
+   and tests during setup. Show the user
    the starting view, playable boundary and first test in a few lines.
 4. For setup alone, stop here. If asked to build too, continue directly
    to [WORKFLOW.md](WORKFLOW.md) with the brief. Ask only if a missing

@@ -13,6 +13,10 @@ and aim, vertical field of view, resolution, time, light state and exposure.
 Match the playable camera in Blender. Check that nearby and distant edges
 line up before judging detail. Record any differences in colour management.
 
+Before rendering again, check what changed. Reuse the Cycles image for
+runtime-only fixes. For a local material change, preview the affected
+region first. Save a new full frame only when the reference needs updating.
+
 Use a connected Blender MCP session or run Blender with a local Python
 script. Verify you can open the rendered image. Keep the source scene or
 rebuild script, settings and outputs in the project's approved locations.
@@ -48,9 +52,10 @@ interaction points. Bake fine relief to a normal map where useful. Check
 the [lighting path](_workflow_environments-and-lighting.md#lighting) before baking
 static light. Keep view-dependent highlights out of base colour.
 
-Inspect the photo, Cycles render, playable baseline and playable candidate
-together. Walk past the change and check the second angle. Record the
-visible gain, remaining difference and [performance](../WORKFLOW.md#measure-performance).
+Use the photo, Cycles render and playable baseline to judge the candidate.
+Check a second angle when depth is unclear. Record the visible gain and
+remaining difference. [Measure performance](../WORKFLOW.md#measure-performance)
+only when needed.
 Use the playable pair for review and scoring. Keep offline studies separate.
 If only the offline version improves, leave the task open.
 

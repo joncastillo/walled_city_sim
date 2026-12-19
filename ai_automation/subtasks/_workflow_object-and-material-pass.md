@@ -1,7 +1,8 @@
 # Check shape and materials in play
 
 Work on the named asset, scene inventory or assigned tasks. Refine
-the shared design, then inspect every placement. A batch boundary is a
+the shared design once. Group identical placements and inspect exceptions
+such as different scale, support or lighting. A batch boundary is a
 reporting point. Continue through the scope, skipping blocked items.
 Keep experiments separate from production assets.
 
@@ -13,7 +14,7 @@ For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
    distance and performance budget if known. Save the initial render.
-   Use a neutral close-up to isolate details and a fixed view in the scene
+   Use a neutral close-up if needed to isolate details and a fixed view in the scene
    to judge whether they matter. Reuse the scene owner's
    [Blender comparison](_workflow_blender-reference.md) when available. Model
    complex parts in Blender and check the exported result in place.
@@ -21,7 +22,7 @@ For a focused test, change only what the brief permits.
    proportions, construction, material response, wear, reflections and
    overall likeness. Record where the most distracting difference appears.
 3. **Refine.** Choose one cause and use the steps below. Render again at
-   the same angle and lighting. Check a second angle and any moving parts.
+   the same angle and lighting. Change the angle if depth or motion is unclear.
    Compare with the best version and the reference. Keep the change only if
    it helps in play without a regression.
 4. **Repeat on this object.** After two consecutive misses on one defect,
@@ -51,7 +52,7 @@ the seated pose in the cab.
 
 | Subject | Recipe | Evidence |
 | --- | --- | --- |
-| Character action or handoff | [Movement](_workflow_character-motion-review.md) | matched video clips |
+| Character action or handoff | [Generate movement](_workflow_character-motion-generation.md) | timing, contact and release |
 | Face, eyes, hair, person, clothing | [People](_workflow_people-and-animals.md#people) | expressions and garment fit |
 | Animals and animated creatures | [Animals](_workflow_people-and-animals.md#animals) | rest and movement |
 | Vehicles, machines, hinges and appliances | [Mechanisms](_workflow_vehicles-machines-and-props.md#mechanisms) | clearances through a full cycle |

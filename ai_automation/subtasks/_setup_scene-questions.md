@@ -20,8 +20,9 @@ describes a walk instead of metres, propose a size based on that walk.
 - If there is a lead, who are they? Ask for their name, role, age range,
   height, appearance and clothing. What do they want here? Do we have
   an existing character or design to reuse?
-- Where do they start, which way do they face and what can they do?
-  Which actions need animation, interaction or speech in the first scene?
+- Where do they start and which way do they face? What is the first
+  complete action, such as picking up a tool or greeting a neighbour?
+  Who or what must be within reach? Which actions can wait?
 - For third person, should the camera follow behind, sit over a shoulder
   or orbit? What must stay visible in a doorway or narrow passage?
 

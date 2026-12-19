@@ -42,11 +42,10 @@ and rights. Keep private originals out of distributable assets.
 
 ## Prove reuse
 
-For a new or changed shared component, test two placements with different
-rotations, seeds and finishes. Move or remove one and reload the other.
-Check bounds, anchors, shadows, map orientation and saved state in play.
-Use a local preview if needed. For a placement-only edit, check the
-affected scene directly.
+For placement alone, leave the shared design unchanged. If a change
+could leak state between instances, use two existing placements with
+different rotations or finishes. Change or remove one and check the other.
+Avoid building a separate demo when the scene already shows the issue.
 
-Check imports for reverse dependencies and [measure the cost](../WORKFLOW.md#measure-performance).
+Keep imports independent of the scene. [Measure cost](../WORKFLOW.md#measure-performance) when required.
 Report any untested reuse or device.

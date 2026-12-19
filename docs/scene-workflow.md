@@ -94,6 +94,14 @@ follow the [route evidence check](../ai_automation/subtasks/_workflow_room-layou
 For the north block, record the decision in the [map notes](map-block.md#route-evidence).
 Check existing structures too, even if a previous slice says done.
 
+For changed routes, props or seams, [check passage and boundaries](../ai_automation/subtasks/_workflow_room-layout.md#check-passage-and-boundaries).
+In the north block, compare [movement and floor height](../world/kowloon/north-block/walk.ts)
+with the visible layout. Walk Mei through intended openings and try to
+slip around blocked corners. Turn the camera at the join. If a shop
+disappears at a distance on Low, its floor and boundaries must still hold.
+The [seam check](conventions.md#check-geometry-changes) samples box faces.
+It cannot prove a route is open or a boundary is closed.
+
 Add new objects to the [queue](textures/pending.md) in their creation
 commit. Follow the [object checks](textures/objects.md) and
 [map tools](../tools/materials/README.md).
@@ -227,6 +235,16 @@ Read the [lighting guide](textures/lighting.md) and the
 
 ## Character motion
 
+Use the [motion generation guide](../ai_automation/subtasks/_workflow_character-motion-generation.md)
+for new actions. The shared [character rig](../components/characters/people/index.ts)
+already plays three offline NVIDIA MotionBricks gestures during dialogue.
+Reuse them for speech. See [how to rebuild them](create-audio.md#give-someone-a-conversation).
+
+The [generator](../tools/gestures.py) writes only upper-body angles to
+`gestures.json`. It cannot export a walk or a handoff. Keep working game
+controllers. For full-body clips, add a separate export and playback path
+with bone mapping and contact events before claiming support.
+
 Use the [movement review](../ai_automation/subtasks/_workflow_character-motion-review.md) with matched clips
 from the actual scene. For example, check that Mei grips the bottle
 before Keung releases it. Watch the feet, wrist, sleeve and bottle together.
@@ -234,9 +252,14 @@ Record the timestamp and verdict. If a hand is hidden, get another angle.
 
 ## Final checks
 
+Skip optional tests. For instructions alone, review the edited text and
+links. Skip gameplay, captures, benchmarks and release builds. For a
+playable milestone, the coordinator handles the required checks below
+once after integration. Workers reuse matching evidence.
+
 Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
-For rendering changes, verify [automatic Low](textures/quality.md#automatic-selection)
+For changes to tier selection or loading, verify [automatic Low](textures/quality.md#automatic-selection)
 in a fresh phone session before forcing tiers. Check the network requests
 and the simplified cast. A forced Low screenshot alone cannot test Auto.
 
