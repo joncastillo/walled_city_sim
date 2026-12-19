@@ -115,17 +115,10 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     const base = floor(s, o)
     const clean = (soup as Parts & { raw?: Parts }).raw ?? soup // Its own colours, not rusted over.
     // A pale stone tank with a lid, ringed low and at the middle by galvanised pipe on short stubs.
-    clean.add(new T.BoxGeometry(.23, .56, .48, 3, 6, 6), '#c4c0ae', base.x, base.y + .28, base.z, yaw)
-    soup.add(new T.BoxGeometry(.26, .06, .51, 2, 1, 4), '#8c887a', base.x, base.y + .59, base.z, yaw)
-    // The floor round the tank is black with standing water.
-    // Laid over the floor's own rise and fall, or the floor breaks through it in black shards.
-    const pool = new T.RingGeometry(0, .95, 40, 24).rotateX(-Math.PI / 2), middle = floor(s, half - .55), verts = pool.getAttribute('position')
-    for (let i = 0; i < verts.count; i++) verts.setY(i, laneFloorAt(middle.x + verts.getX(i), middle.z + verts.getZ(i)) - middle.y)
-    const soaked = new T.Mesh(pool, new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
-    soaked.position.set(middle.x, middle.y + .012, middle.z)
-    decals.push(soaked)
+    clean.add(new T.BoxGeometry(.23, .72, .5, 3, 6, 6), '#b9b5a2', base.x, base.y + .36, base.z, yaw)
+    soup.add(new T.BoxGeometry(.26, .06, .51, 2, 1, 4), '#8c887a', base.x, base.y + .75, base.z, yaw)
     // Rust runs and green damp blotched on the tank.
-    for (let k = 0; k < 14; k++) { const p = v(s - .15 + r() * .3, o - .119, base.y + .06 + r() * .45); soup.box(pick(['#5a3820', '#4a5240', '#3a342a']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
+    for (let k = 0; k < 44; k++) { const p = v(s - .23 + r() * .46, o - .119, base.y + .06 + r() * .62); soup.box(pick(['#8f7c60', '#878a78', '#776e5c']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
     // Black, red and grey hose lying in loops over the floor in front.
     for (let k = 0; k < (low ? 8 : 26); k++) {
       const a = s - .55 + r() * .5, far = .3 + r() * .45, out = () => half - .3 - r() * .55
@@ -137,7 +130,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       for (const [i, end] of rail.entries()) { rod(end, v(s + (i ? .42 : -.42), half - .05, base.y + y), .034, '#a4aaa2'); knuckle(end, .046, '#8d928a') }
       for (const d of [-.3, -.08, .14, .34]) rod(v(s + d - .02, o - .15, base.y + y), v(s + d + .02, o - .15, base.y + y), .045, '#70746c')
     }
-    const top = base.y + .64
+    const top = base.y + .86
     takeSpace([[v(s - .46, o, top), v(s + .46, o, top), .05]])
     rod(v(s - .42, o, top), v(s + .42, o, top), .022, '#9aa09a')
     for (const [i, d] of [-.38, -.16, .06, .28, .4].entries()) {

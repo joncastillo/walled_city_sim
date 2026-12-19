@@ -38,7 +38,7 @@ function sheet(i: number, upright: boolean) {
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: named ? .14 : .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
-const chain = new T.MeshLambertMaterial({ color: '#8d857a', emissive: '#2a2621' }) // Galvanised, so the links read against the wall.
+const chain = new T.MeshLambertMaterial({ color: '#77706a', emissive: '#0e0d0b' }) // Galvanised, so the links read against the wall.
 
 // Four heavy characters filling the board, two small ones set between the middle pair, and years of runs and grime.
 function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: () => number) {
@@ -62,6 +62,14 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   soft.width = w; soft.height = h
   const s = soft.getContext('2d')!
   s.filter = 'blur(1.6px)'; s.drawImage(layer, 0, 0)
+  // The brush loads unevenly: swellings along some strokes, dry nicks out of others.
+  s.filter = 'blur(2px)'
+  const ink0 = s.getImageData(0, 0, w, h).data
+  for (let k = 0; k < 420; k++) {
+    const x = Math.floor(r() * w), y = Math.floor(r() * h)
+    if (ink0[(y * w + x) * 4 + 3] < 60) continue
+    s.fillStyle = ink; s.beginPath(); s.ellipse(x, y, 2 + r() * 5, 1 + r() * 2, -.5 + r() * .4, 0, 7); s.fill()
+  }
   const px = s.getImageData(0, 0, w, h)
   for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.max(0, Math.min(255, (px.data[i] - 74) * 5))
   s.putImageData(px, 0, 0)
@@ -75,6 +83,14 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   c.drawImage(soft, 0, 0)
   write('\u{798f}', w * .51, h * .22, h * .19, 1)
   write('\u{5229}', w * .495, h * .83, h * .19, 1)
+  // A few broad grey stains of very unlike size and strength, ragged at the edges.
+  for (const [sx, sy, sd, sa] of [[.04, .8, 130, .4], [.3, .06, 60, .3], [.58, .7, 34, .22], [.93, .2, 100, .34], [.76, .97, 55, .38]]) {
+    for (let j = 0; j < 26; j++) {
+      const x = w * sx + (r() - .5) * sd * 1.8, y = h * sy + (r() - .5) * sd, d = sd * (.08 + r() * r() * .5), g = c.createRadialGradient(x, y, 0, x, y, d)
+      g.addColorStop(0, 'rgba(58,56,50,' + sa * (.3 + r() * .5) + ')'); g.addColorStop(1, 'rgba(58,56,50,0)')
+      c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+    }
+  }
   // Blotched damp, and long rusty runs under the rail and the chain screws.
   for (let k = 0; k < 70; k++) {
     const x = r() * w, y = r() < .6 ? r() * h * .25 : h - r() * h * .2, d = 14 + r() * 60, g = c.createRadialGradient(x, y, 0, x, y, d)
@@ -111,7 +127,7 @@ export function hang(part: Part, iron: T.Material, x: number, y: number, z: numb
   const bar = y + h / 2 + .13
   // Chain: links turned turn about.
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
-    const link = new T.TorusGeometry(.02, .006, 5, 10).scale(1, 1.35, 1)
+    const link = new T.TorusGeometry(.013, .0036, 4, 10).scale(1, 1.8, 1)
     if (k % 2) link.rotateY(Math.PI / 2)
     part(link, chain, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
   }

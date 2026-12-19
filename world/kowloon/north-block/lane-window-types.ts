@@ -48,8 +48,10 @@ const barred: WindowType = { w: .4, h: 1.06, draw(k, y) {
 // P24: a narrow steel window of mottled grey-green panes in violet light, a stay slanting across it.
 const steel: WindowType = { w: .42, h: 1.04, draw(k, y) {
   set(k, y, 'steel', '#55534c')
-  let row = 0 // Panes are asked for foot first, so the lowest of each column is the grimy one.
-  glazing(k, y, .42, 1.04, 2, 3, .052, '#1e1a24', .018, () => (row++ % 3 ? 'speck' : 'speckDim'))
+  k.pane('steelSheet', 0, y, .052, .42, 1.04)
+  // Painted steel bars, worn enough to catch the light.
+  for (const u of [-.21, 0, .21]) part(k, '#6c627e', u, y, .064, u ? .029 : .018, 1.04, .022)
+  for (let v = 0; v <= 3; v++) part(k, '#6c627e', 0, y - .52 + v * 1.04 / 3, .066, .42, v % 3 ? .018 : .029, .022)
   part(k, '#1e1a24', .075, y, .072, .009, 1.04, .008)
   k.pane('rust', 0, y - .2, .078, .53, .024, undefined, 0, -.7)
   // The oil drum that stands before it.
@@ -96,13 +98,17 @@ const shutter: WindowType = { w: .62, h: .86, draw(k, y) {
   k.pane('flat', 0, y, .012, .62, .86)
   k.pane('meshDark', 0, y, .022, .62, .86, meshTile * .6)
   part(k, '#2a2326', 0, y, .036, .05, .86, .02)
+  // Faced in their own dull paint, or the lane light turns them blue.
+  k.pane('trim', 0, y, .048, .05, .86)
+  k.pane('trim', 0, y - .465, .122, .78, .07)
   // A pipe climbs beside the window and hooks over its head into a tin hood.
   const hook = [[-.37, .04], [-.37, .39], [-.35, .45], [-.3, .485], [-.21, .495], [-.14, .475], [-.11, .445]]
   for (let i = 1; i < hook.length; i++) {
     const [u0, v0] = hook[i - 1], [u1, v1] = hook[i]
-    k.pane('rust', (u0 + u1) / 2, y + (v0 + v1) / 2, .14, Math.hypot(u1 - u0, v1 - v0) + .012, .028, undefined, 0, Math.atan2(v1 - v0, u1 - u0))
+    k.pane('pipeDark', (u0 + u1) / 2, y + (v0 + v1) / 2, .14, Math.hypot(u1 - u0, v1 - v0) + .012, .028, undefined, 0, Math.atan2(v1 - v0, u1 - u0))
   }
-  part(k, '#4a454e', -.11, y + .435, .13, .12, .04, .1)
+  part(k, '#34302e', -.11, y + .435, .13, .12, .04, .1)
+  k.pane('pipeDark', -.11, y + .435, .182, .12, .04)
   for (const s of [-1, 1]) { part(k, '#221c1e', s * .3, y, .03, .03, .86, .014); part(k, '#221c1e', 0, y + s * .42, .032, .62, .03, .014) }
   for (const [v, roll] of [[-.18, .16], [-.3, -.05], [.34, .09]]) k.pane('cable', 0, y + v, .095 + k.r() * .02, 1.05, .012, undefined, 0, roll)
 } }

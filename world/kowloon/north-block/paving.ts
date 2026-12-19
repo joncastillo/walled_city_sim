@@ -191,8 +191,8 @@ export function studs(material: T.Material) {
     spots.push([Math.cos(a) * ring * .05, Math.sin(a) * ring * .05])
   }
   const steel = new T.MeshStandardMaterial({ color: '#645f55', roughness: .25, metalness: .7, envMap: sheen(), envMapIntensity: 1.1 })
-  const mesh = new T.InstancedMesh(new T.SphereGeometry(.016, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel, spots.length), at = new T.Matrix4()
-  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeTranslation(x, .015, z)))
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(.016, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.35, 1, .8), steel, spots.length), at = new T.Matrix4()
+  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeRotationY(Math.PI / 2 - Math.atan2(z, x)).setPosition(x, .015, z)))
   const rim = new T.Mesh(new T.TorusGeometry(.19, .012, 5, 32).rotateX(Math.PI / 2), material)
   rim.position.y = .016
   return [mesh, rim]

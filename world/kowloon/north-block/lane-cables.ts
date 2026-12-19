@@ -107,6 +107,16 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       for (let k = 0; k < 11; k++) { const p = v(s + from + k * .04, side * (half - (k % 2 ? .075 : .045)), 1.88 + lift); soup.box(k % 2 ? '#8f938a' : '#555a52', p.x, p.y, p.z, .022, .74, .034, yawAt(s + from)) }
       for (const y of [1.52, 2.24]) { const p = v(s + from + .2, side * (half - .085), y + lift); soup.box('#4a3a2c', p.x, p.y, p.z, .02, .035, .46, yawAt(s + from + .2)) }
     }
+    // Rust bleeding over the big cases, and a thick ragged bundle sagging just above them (U28).
+    if (big > 1 && !low) {
+      for (let k = 0; k < 46; k++) { const p = v(s + (k * 37 % 46) * .022, side * (half - .17), 1.55 + lift + (k * 17 % 23) * .034); soup.box(['#5a3018', '#7a4420', '#2c1c10'][k % 3], p.x, p.y, p.z, .004, .012 + (k % 5) * .012, .006 + (k % 4) * .005, yawAt(s)) }
+      for (let k = 0; k < 14; k++) {
+        const o = side * (half - .13 - (k % 5) * .045), y = 2.42 + lift + (k % 4) * .06
+        wire([v(s - .3, o, y + .15), v(s + .25 + (k % 3) * .2, o, Math.max(2.27, y - .1 - (k % 5) * .03)), v(s + 1.2, o, y + .1)], .006 + (k % 4) * .006, ['#111214', '#5a5348', '#8a8474', '#3b2a1e'][k % 4])
+        const p = v(s + (k * 5 % 14) * .075, o, y - .08)
+        soup.add(new T.IcosahedronGeometry(.035 + (k % 3) * .02, 1).scale(.8, 1.5, .5), ['#8d8878', '#a79f8c', '#6b6458'][k % 3], p.x, p.y, p.z, k)
+      }
+    }
     // The ragged bundle drooping over the huddle, with scraps knotted into it.
     for (let k = 0; k < (low ? 5 : 16); k++) {
       const a = s - .15 + r() * .2, o = side * (half - .1 - r() * .12), y = 2.5 + lift * .6 + r() * .25

@@ -81,7 +81,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 5 + (r() - .5) * .22
-      color.push(shade * .52, shade * .43, shade * .32)
+      color.push(shade * .46, shade * .36, shade * .25)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -96,7 +96,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 3, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: 1.3 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 3, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: .95 })))
   g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
@@ -121,20 +121,43 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         step.add(rib)
       }
       g.add(step)
+      // Around the lid (P22): the surface broken into a ragged lip, black with wet grime.
+      const ring = new T.RingGeometry(.2, .31, 56, 4).rotateX(-Math.PI / 2), rv = ring.getAttribute('position'), ruv = ring.getAttribute('uv')
+      for (let i = 0; i < rv.count; i++) {
+        const x = rv.getX(i), z = rv.getZ(i), a = Math.atan2(z, x), d = Math.hypot(x, z), out = (d - .2) / .11
+        const f = 1 + out * (.09 * Math.sin(a * 5 + at) + .06 * Math.sin(a * 11 - at))
+        const wx = piece.position.x + x * f, wz = piece.position.z + z * f, lo = (wx - p.x) * p.nx + (wz - p.z) * p.nz, ds = (wx - p.x) * p.nz - (wz - p.z) * p.nx
+        rv.setXYZ(i, wx, height(p.s + ds, lo) + .002 + Math.sin(out * Math.PI) * Math.max(0, .007 + .008 * Math.sin(a * 9 + d * 40) * Math.sin(a * 4)), wz)
+        ruv.setXY(i, .5 + x, at / tileLength + z / tileLength)
+      }
+      ring.computeVertexNormals()
+      g.add(new T.Mesh(ring, new T.MeshStandardMaterial({ color: '#241b0f', roughness: .24, metalness: .1, envMap: sheen(), envMapIntensity: .7, side: T.DoubleSide })))
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
         const a = pts[Math.max(0, Math.round((at - ds) / .15))]
         mesh.position.set(a.x + a.nx * lo, height(a.s, lo) + up, a.z + a.nz * lo)
         g.add(mesh)
       }
-      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 1), new T.MeshStandardMaterial({ color: '#b39a9c', roughness: .15, flatShading: true, transparent: true, opacity: .8 }))
-      bag.scale.set(.8, .28, 1.6); bag.rotation.y = turn + .6
+      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 3), new T.MeshStandardMaterial({ color: '#9a7d82', roughness: .1, flatShading: true, transparent: true, opacity: .72, envMap: sheen() }))
+      const bv = bag.geometry.getAttribute('position')
+      for (let i = 0; i < bv.count; i++) {
+        const x = bv.getX(i), y = bv.getY(i), z = bv.getZ(i), f = 1 + .22 * Math.sin(x * 90 + z * 40) * Math.sin(y * 70 - z * 60)
+        bv.setXYZ(i, x * f, y * f, z * f)
+      }
+      bag.geometry.computeVertexNormals()
+      bag.scale.set(.9, .4, 1.4); bag.rotation.y = turn + .6
       lay(bag, .6, o - .08, .015)
       const stub = new T.Mesh(new T.CylinderGeometry(.03, .03, .34, 9).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#77776f', roughness: .2, metalness: .4 }))
       stub.rotation.y = turn + 1
       lay(stub, .65, o - .34, .025)
     }
   }
+  // The service pipe lying in its worn groove down the middle, the whole length of the lane.
+  const run = pts.filter((_, i) => i % 3 === 0).map(p => {
+    const o = width * .06 + .03 * Math.sin(p.s * 1.7)
+    return new T.Vector3(p.x + p.nx * o, height(p.s, o) + .006, p.z + p.nz * o)
+  })
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(run), run.length * 2, .028, 7), new T.MeshStandardMaterial({ color: '#45453d', roughness: .3, metalness: .5, envMap: sheen() })))
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {

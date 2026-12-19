@@ -153,19 +153,27 @@ function speckled(seed: number, base: string) {
   })
 }
 
-// A thin film of dust on glass, the dim room showing through: shelf, hanging cloth and a doorway (U14).
+// Dark glass under a thin, soft film of dust, a dim shape or two far inside the room (U14).
 function dusty(seed: number) {
   return canvasMap(px, px, c => {
     const q = random(seed)
-    c.fillStyle = '#241c21'; c.fillRect(0, 0, px, px)
-    for (let i = 0; i < 5; i++) {
-      c.fillStyle = q() < .6 ? 'rgba(6,4,7,.6)' : 'rgba(128,96,100,.3)'
-      c.filter = 'blur(5px)'; c.fillRect(q() * px, q() * px, 30 + q() * 90, 20 + q() * 90); c.filter = 'none'
-    }
-    const foot = c.createLinearGradient(0, px, 0, 0)
-    foot.addColorStop(0, 'rgba(184,140,150,.42)'); foot.addColorStop(1, 'rgba(184,140,150,.06)')
+    c.fillStyle = '#1c161a'; c.fillRect(0, 0, px, px)
+    for (let i = 0; i < 4; i++) blot(c, q() * px, q() * px, 50 + q() * 90, q() < .6 ? '4,3,5' : '112,88,94', .45)
+    const foot = c.createLinearGradient(0, px, 0, px * .3)
+    foot.addColorStop(0, 'rgba(176,136,144,.3)'); foot.addColorStop(1, 'rgba(176,136,144,0)')
     c.fillStyle = foot; c.fillRect(0, 0, px, px)
-    for (let i = 0; i < 7000; i++) { c.fillStyle = 'rgba(220,190,192,' + q() * .25 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(210,184,188,' + q() * .14 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
+  })
+}
+
+// One sheet for the whole steel window, so no two panes carry the same grime: pale wall behind, violet dirt creeping up (P24).
+function steelSheet(seed: number) {
+  return canvasMap(168, 416, c => {
+    const q = random(seed)
+    c.fillStyle = '#a2a29e'; c.fillRect(0, 0, 168, 416)
+    for (let i = 0; i < 90; i++) { const x = q() * 168, y = q() * 416, r = 8 + q() * 34; blot(c, x, y, r, '240,240,228', .45); blot(c, x, y + r * .8, r, '66,60,76', .25) }
+    for (let i = 0; i < 170; i++) { const up = q() * q(); blot(c, q() * 168, 416 - up * 380, 8 + q() * 36, '56,20,80', .42 * (1 - up)) }
+    for (let i = 0; i < 6000; i++) { c.fillStyle = q() < .5 ? 'rgba(238,238,232,' + q() * .6 + ')' : 'rgba(34,26,40,' + q() * .6 + ')'; c.fillRect(q() * 168, q() * 416, 1, 1) }
   })
 }
 
@@ -173,7 +181,11 @@ function dusty(seed: number) {
 function jambWood(seed: number) {
   const map = grain(seed), c = (map.image as HTMLCanvasElement).getContext('2d')!, q = random(seed + 1)
   c.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < 34; i++) { c.beginPath(); c.arc(q() < .5 ? 0 : 64, q() * 512, 3 + q() * q() * 16, 0, 7); c.fill() }
+  for (let i = 0; i < 34; i++) { c.beginPath(); c.arc(q() < .5 ? 0 : 64, q() * 512, 5 + q() * q() * 25, 0, 7); c.fill() }
+  c.globalCompositeOperation = 'source-over'
+  // Bruises and missing flakes within the face, dark where the old wood shows.
+  c.globalCompositeOperation = 'source-atop'
+  for (let i = 0; i < 16; i++) { const x = q() * 64, y = q() * 512, r = 3 + q() * 10; blot(c, x, y, r * 1.6, '46,26,22', .95); blot(c, x, y + r, r, '240,222,214', .25) }
   c.globalCompositeOperation = 'source-over'
   map.needsUpdate = true
   return map
@@ -227,7 +239,7 @@ function rag(seed: number) {
 
 // Square welded wire at 1.5 cm, one tile 0.24 m across, sagging, dull and clotted with dirt (P33).
 export const meshTile = .24
-function wire() {
+function wire(rust = true) {
   return canvasMap(px, px, c => {
     const q = random(19), cell = px / 16
     c.lineWidth = 2; c.strokeStyle = '#4c4943'
@@ -241,9 +253,9 @@ function wire() {
       c.stroke()
     }
     c.globalCompositeOperation = 'source-atop'
-    for (let i = 0; i < 160; i++) blot(c, q() * px, q() * px, 8 + q() * 26, q() < .25 ? '95,62,40' : '30,28,24', .5)
+    for (let i = 0; rust && i < 160; i++) blot(c, q() * px, q() * px, 8 + q() * 26, q() < .25 ? '95,62,40' : '30,28,24', .5)
     c.globalCompositeOperation = 'source-over'
-    for (let i = 0; i < 40; i++) blot(c, q() * px, q() * px, 3 + q() * 7, '40,34,24', .9)
+    for (let i = 0; rust && i < 40; i++) blot(c, q() * px, q() * px, 3 + q() * 7, '40,34,24', .9)
   })
 }
 
@@ -257,7 +269,7 @@ export function windowMaterials() {
     pale: flat(mottled(31, '#939a8c', .5), .13, '#c0a4f0'), paleDim: flat(mottled(47, '#7e857c', .5), .08, '#b092ee'), paleLow: flat(mottled(83, '#878f84', .5), .1, '#b89cee'),
     frost: Object.assign(flat(obscured(59, '#b4b6aa'), .62, '#fff4e0'), { color: new T.Color('#f0dcc0') }), frostShade: Object.assign(flat(obscured(67, '#74776c'), .32, '#fff4e0'), { color: new T.Color('#e0ccb0') }),
     cord: flat(stained('#8a6a44', 43, 'rgba(50,34,20,.4)', 60), .14), steelRust: flat(stained('#4a3a2c', 45, 'rgba(140,76,32,.45)', 130), .14),
-    ribbed: flat(ribbed(37), .14),
+    ribbed: flat(ribbed(37), .34),
     dustB: flat(dusty(131), .2), dustC: flat(dusty(151), .15),
     speck: flat(speckled(31, '#aaaaa6'), .24, '#d8d4e0'), speckDim: flat(speckled(47, '#96968f'), .18, '#ccc4dc'),
     dust: flat(dusty(61), .2), dustLow: flat(dusty(89), .12), grain: flat(grain(23), .3, '#ffd4dc'), jamb: cut(jambWood(29), .32, '#ffd4dc'), drum: flat(stained('#46283c', 37, 'rgba(34,14,26,.25)', 130), .13),
@@ -268,7 +280,8 @@ export function windowMaterials() {
     rust: flat(stained('#34241a', 7, 'rgba(132,66,26,.5)', 110), .1), black: flat(stained('#17120f', 17, 'rgba(150,72,26,.65)', 150), .12),
     glint: flat(stained('#d8ccae', 13, 'rgba(70,58,40,.3)', 60), .28),
     cable: flat(stained('#0e0d0d', 9, 'rgba(50,44,40,.3)', 60)),
-    mesh: cut(wire(), .2), meshDark: Object.assign(cut(wire(), .08), { color: new T.Color('#8a828c') }),
+    mesh: cut(wire(), .2), meshDark: Object.assign(cut(wire(false), .08), { color: new T.Color('#86827e') }),
+    steelSheet: flat(steelSheet(31), .24, '#d8d0e4'), trim: flat(stained('#2a2422', 51, 'rgba(12,10,10,.25)', 60), .05), pipeDark: flat(stained('#1e1b1a', 53, 'rgba(80,72,66,.25)', 90), .04),
     barred: Object.assign(wall('barred', 101, '#ff9c48', .7), { color: new T.Color('#ffc890'), emissiveIntensity: .09 }), steel: wall('steel', 103, '#a88cd0', .5), grille: wall('grille', 107, '#ffffff', 1.8),
     timber: wall('timber', 109), shutter: wall('shutter', 113, '#d890b0', .25), casement: wall('casement', 127),
   }
