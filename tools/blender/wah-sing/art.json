@@ -1,0 +1,101 @@
+[
+ {
+  "name": "snack_prawn",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 41,
+  "prompt": "A snack bag front: cheerful painted pile of pink prawn crackers and one red prawn on a bright red and orange sunburst background, decorative band at the top left empty. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_plum",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 42,
+  "prompt": "A preserved plum snack bag front: hand painted dark red salted plums with a green leaf on a teal and cream background with plum blossom ornament, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_peanut",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 43,
+  "prompt": "A roasted peanut snack bag front: hand painted peanuts in shells on a golden yellow background with brown stripes, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "snack_cuttle",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 44,
+  "prompt": "A dried squid snack bag front: hand painted squid and blue waves on a white and navy background with a red corner flash, top third left plain. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_milk",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 45,
+  "prompt": "A vintage condensed milk tin label illustration: a friendly cow head in an oval medallion with wheat ears, navy blue and cream. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_fish",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 46,
+  "prompt": "A vintage canned fish label illustration: two silver dace fish with black beans in an oval, vermilion red and yellow. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_tea",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 47,
+  "prompt": "A vintage Chinese tea tin illustration: misty mountains, tea bushes and a crane inside a round gold frame, deep green. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_bisc",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 48,
+  "prompt": "A vintage biscuit tin illustration: assorted biscuits and a garden pavilion, ochre and brown, ornate cartouche. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_pack",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 49,
+  "prompt": "A sheet of six small ornate heraldic crests and medallions in gold, crimson and navy on plain cream paper, evenly spaced in two rows of three. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "emblem_drink",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 50,
+  "prompt": "A vintage soft drink bottle label illustration: orange slices and soda bubbles, red white and orange. flat 2D printed packaging artwork filling the whole frame, straight on, scanned print, 1980s Hong Kong offset lithography, slightly misregistered inks, no border around the sheet, absolutely no text, no letters, no writing. "
+ },
+ {
+  "name": "paper_wrap",
+  "size": [
+   1024,
+   1024
+  ],
+  "seed": 51,
+  "prompt": "Seamless brown kraft wrapping paper, creased, folded corners, tied with thin pink string, flat even light, photograph, no text"
+ }
+]
