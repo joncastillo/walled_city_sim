@@ -184,7 +184,8 @@ export function northBlock() {
       if (street) {
         const w = Math.min(L - .8, 3.4)
         const [x, z] = at(0, .03)
-        soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
+        // Shop lots have an open notch here; a dark slab would hide the lit room behind it.
+        if (!mine.length) soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
         soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
         if (!mine.length) {
@@ -530,6 +531,12 @@ export function northBlock() {
       const pane = salonMirror(0, 0, true)
       salonRoom.add(barber.model, client.model, pane)
       const spin = barberPole(salonRoom, [.87, 0, 1.78])
+      // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
+      if (!low) {
+        const glow = new T.PointLight('#ffd49a', 5, 7, 1.5)
+        glow.position.set(s.x + s.nx * 1.3, 2.45, s.z + s.nz * 1.3)
+        root.add(glow)
+      }
       ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
         const near = room.position.distanceToSquared(at) < 100
         barber.model.visible = client.model.visible = near
