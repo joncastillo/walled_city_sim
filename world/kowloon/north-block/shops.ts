@@ -13,13 +13,12 @@ import { foldGate } from '../kwong-ming/workshop/fold-gate'
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
 export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
 
-// `face` is a point beside the wall the shop opens in. Lot 1, left of the lane mouth, is the building for the shops GPT Astra
-// made (the hairdresser and Uncle Keung's); the others are in lots 3 and 9, further up the lane.
+// Select the lane-facing edge near each point. The fraction places the whole fitted room inside its lot.
 export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
   { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
   { lot: 1, kind: 'barber', at: .5, face: [1.15, 3.45] },
-  { lot: 13, kind: 'store', at: .5, face: [1.3, 33.9] },
-  { lot: 9, kind: 'dentist', at: .5, face: [.8, 24.55] }, // the whole face: a tall clinic (P17)
+  { lot: 13, kind: 'store', at: .39, face: [1.7, 32.9] },
+  { lot: 9, kind: 'dentist', at: .42, face: [1.0, 24.3] }, // the whole face: a tall clinic (P17)
   { lot: 1, kind: 'provisions', at: .5, face: [1.65, 8.25] },
 ]
 const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [2.8, 5.9] } as const
