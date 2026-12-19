@@ -24,6 +24,8 @@ SHARED PROMPT
     Check .local/STOP and the usage budget before work and between steps.
     If stopped, out of budget or already running, do no work.
     Read the existing scene brief and resume the checklist. Skip setup.
+    Read new review clicks using the project's feedback instructions
+    between passes and before publishing. Record and acknowledge them.
     For scene realism, have the coordinator
     check the shared Blender reference and the matching playable view.
     Create missing comparisons before expanding to another area.

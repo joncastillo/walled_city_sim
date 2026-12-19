@@ -2,9 +2,8 @@
 // Quick comments are guidance only. A full review is a separate export. Nothing here approves a change.
 const $ = s => document.querySelector(s)
 let M, state, cur = 0, tf = { s: 1, x: 0, y: 0 }, showRef = true, mode = 'quick'
-const store = () => 'visual-review:' + M.packet
+const store = () => 'visual-review:' + M.packetId
 const isVideo = f => /\.(mp4|webm)$/i.test(f)
-const defaultQuestions = ['Scale and proportion', 'Material and surface', 'Light and shadow', 'Wear and variation', 'No visible artefacts']
 
 fetch('/manifest.json').then(r => r.json()).then(m => {
   M = m
@@ -15,20 +14,65 @@ fetch('/manifest.json').then(r => r.json()).then(m => {
   $('#refs').innerHTML = M.refs.map(r => '<figure><img src="/files/' + r.file + '" title="' + r.name + '"><figcaption>' + r.name + '</figcaption></figure>').join('')
   $('#refs').hidden = !M.refs.length
   document.querySelectorAll('#refs img').forEach(i => i.onclick = () => overlay(i.src, i.title))
+  if (!M.pairs.length) { $('#saved').textContent = 'No comparison pairs found'; return }
   go(0)
+  if (state.pending) save(state.pending)
+  else checkRead()
 })
 
 const P = () => M.pairs[cur]
-const S = () => state.pairs[P().id] ||= { vote: '', unlike: '', notes: [], full: { winner: '', reason: '', scores: {} } }
-function save() {
+const entries = () => mode === 'full' ? (state.formal ||= {}) : state.pairs
+const entryKey = p => mode === 'full' && M.criteria ? 'overall' : p.id
+const S = () => entries()[entryKey(P())] ||= { vote: '', unlike: '', notes: [], full: { winner: '', reason: '', scores: {} } }
+let saving = Promise.resolve(), latest = 0
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: 'POST', headers: { 'X-Review-Packet': M.packetId }, body, keepalive: body.length < 16000,
+  })
+  if (!response.ok) throw Error('Save failed')
+  return response.json()
+}
+function save(kind = mode) {
+  const id = ++latest
+  state.pending = kind
   localStorage.setItem(store(), JSON.stringify(state))
-  fetch('/draft', { method: 'POST', body: JSON.stringify({ packet: M.packet, savedAt: new Date().toISOString(), state }) }).then(() => { $('#saved').textContent = 'Draft saved ' + new Date().toLocaleTimeString() }).catch(() => { $('#saved').textContent = 'Saved in this browser only' })
+  $('#saved').textContent = 'Saving...'
+  $('#saved').classList.remove('failed')
+  $('#retry').hidden = true
+  const body = JSON.stringify({ packet: M.packet, savedAt: new Date().toISOString(), mode: kind, state })
+  saving = saving.then(async () => {
+    try {
+      const { revision } = await post('/draft', body)
+      if (revision) state.revision = revision
+      if (id !== latest) return
+      delete state.pending
+      localStorage.setItem(store(), JSON.stringify(state))
+      $('#saved').textContent = revision ? 'Queued for agent' : 'Full review draft saved'
+    } catch {
+      if (id !== latest) return
+      $('#saved').textContent = 'Browser only. Check the review server.'
+      $('#saved').classList.add('failed')
+      $('#retry').hidden = false
+    }
+  })
   progress()
 }
+$('#retry').onclick = () => save(state.pending)
+async function checkRead() {
+  if (!state?.revision || state.pending || mode !== 'quick') return
+  const revision = state.revision
+  try {
+    const status = await (await fetch('/status')).json()
+    if (state.pending || mode !== 'quick' || state.revision !== revision) return
+    $('#saved').textContent = status.revision !== revision ? 'Another review has updated this packet'
+      : status.read === revision ? 'Read by agent' : 'Queued for agent'
+  } catch { /* The saved copy remains on disk while the server is offline. */ }
+}
+setInterval(checkRead, 3000)
 function progress() {
-  const done = M.pairs.filter(p => state.pairs[p.id]?.vote).length
-  $('#progress').textContent = done + ' of ' + M.pairs.length + ' judged'
-  document.querySelectorAll('#list a').forEach((a, i) => { a.classList.toggle('done', !!state.pairs[M.pairs[i].id]?.vote); a.classList.toggle('cur', i === cur) })
+  const done = M.pairs.filter(p => entries()[p.id]?.vote).length
+  $('#progress').textContent = mode === 'full' && M.criteria ? 'One verdict across all views' : done + ' of ' + M.pairs.length + ' judged'
+  document.querySelectorAll('#list a').forEach((a, i) => { a.classList.toggle('done', !!entries()[M.pairs[i].id]?.vote); a.classList.toggle('cur', i === cur) })
 }
 function go(i) {
   cur = Math.max(0, Math.min(M.pairs.length - 1, i)); tf = { s: 1, x: 0, y: 0 }
@@ -54,8 +98,18 @@ function apply() {
   document.querySelectorAll('.pane .inner').forEach(el => { el.style.transform = 'translate(' + tf.x + 'px,' + tf.y + 'px) scale(' + tf.s + ')' })
   document.querySelectorAll('.dot').forEach(d => { d.style.transform = 'scale(' + 1 / tf.s + ')' })
 }
+function mediaRect(pane) {
+  const media = pane.querySelector('img,video'), r = media.getBoundingClientRect()
+  const w = media.naturalWidth || media.videoWidth, h = media.naturalHeight || media.videoHeight
+  if (!w || !h) return
+  const scale = Math.min(r.width / w, r.height / h)
+  const width = w * scale, height = h * scale
+  return { width, height, left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2 }
+}
 function wire(pane) {
   let down = null
+  const media = pane.querySelector('img,video')
+  media.addEventListener(isVideo(media.src) ? 'loadedmetadata' : 'load', drawNotes)
   pane.addEventListener('wheel', e => {
     e.preventDefault()
     const r = pane.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = e.deltaY < 0 ? 1.2 : 1 / 1.2, ns = Math.max(1, Math.min(16, tf.s * k))
@@ -64,26 +118,43 @@ function wire(pane) {
     apply()
   }, { passive: false })
   pane.addEventListener('mousedown', e => { down = { x: e.clientX, y: e.clientY, tx: tf.x, ty: tf.y, moved: false } })
-  addEventListener('mousemove', e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 4) down.moved = true; if (down.moved) { tf.x = down.tx + dx; tf.y = down.ty + dy; apply() } })
+  pane.addEventListener('mousemove', e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 4) down.moved = true; if (down.moved) { tf.x = down.tx + dx; tf.y = down.ty + dy; apply() } })
   pane.addEventListener('mouseup', e => {
     const d = down; down = null
     if (!d || d.moved) return
-    const r = pane.getBoundingClientRect(), x = ((e.clientX - r.left - tf.x) / tf.s) / r.width, y = ((e.clientY - r.top - tf.y) / tf.s) / r.height
+    const r = mediaRect(pane)
+    if (!r || e.button !== 0 || e.target.closest('.dot')) return
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
     if (x < 0 || x > 1 || y < 0 || y > 1) return
-    const text = prompt('Note for ' + pane.dataset.side + ' at this spot (what looks wrong or unlike the reference):')
-    if (!text) return
+    const text = ''
     const v = pane.querySelector('video')
     S().notes.push({ view: P().id, side: pane.dataset.side, x: +x.toFixed(4), y: +y.toFixed(4), zoom: +tf.s.toFixed(2), clipTime: v ? +v.currentTime.toFixed(3) : null, text })
     save(); drawNotes()
+    $('#notes .note:last-child input')?.focus({ preventScroll: true })
   })
-  addEventListener('mouseup', () => { down = null })
+  pane.addEventListener('mouseleave', () => { down = null })
 }
 function drawNotes() {
   document.querySelectorAll('.dot').forEach(d => d.remove())
   const s = S()
-  s.notes.forEach((n, i) => { const pane = document.querySelector('.pane[data-side="' + n.side + '"] .inner'); if (!pane) return; const d = document.createElement('span'); d.className = 'dot'; d.textContent = i + 1; d.style.left = n.x * 100 + '%'; d.style.top = n.y * 100 + '%'; pane.append(d) })
+  s.notes.forEach((n, i) => {
+    if (n.view !== P().id) return
+    const pane = document.querySelector('.pane[data-side="' + n.side + '"] .inner')
+    if (!pane) return
+    const r = mediaRect(pane), frame = pane.getBoundingClientRect()
+    if (!r) return
+    const dot = document.createElement('span')
+    dot.className = 'dot'
+    dot.textContent = i + 1
+    dot.style.left = (r.left - frame.left + n.x * r.width) / frame.width * 100 + '%'
+    dot.style.top = (r.top - frame.top + n.y * r.height) / frame.height * 100 + '%'
+    pane.append(dot)
+  })
   $('#notes').innerHTML = s.notes.map((n, i) => '<div class="note"><b>' + (i + 1) + ' ' + n.side + '</b><input type="text" value="' + n.text.replace(/"/g, '&quot;') + '" data-i="' + i + '"><button data-del="' + i + '">x</button></div>').join('')
-  $('#notes').querySelectorAll('input').forEach(inp => inp.oninput = () => { s.notes[+inp.dataset.i].text = inp.value; save() })
+  $('#notes').querySelectorAll('input').forEach(inp => {
+    inp.placeholder = 'Optional note about this spot'
+    inp.oninput = () => { s.notes[+inp.dataset.i].text = inp.value; save() }
+  })
   $('#notes').querySelectorAll('button').forEach(b => b.onclick = () => { s.notes.splice(+b.dataset.del, 1); save(); drawNotes() })
   apply()
 }
@@ -110,7 +181,16 @@ $('#native').onclick = () => {
   tf.s = Math.max(1, img.naturalWidth / shown); tf.x = r.width / 2 * (1 - tf.s); tf.y = r.height / 2 * (1 - tf.s); apply()
 }
 $('#toggleRef').onclick = () => { showRef = !showRef; go(cur) }
-document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => { mode = r.value; fullPanel() })
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
+  if (!M || state.pending) {
+    document.querySelector('input[name=mode][value=' + mode + ']').checked = true
+    return
+  }
+  mode = r.value
+  $('#saved').textContent = mode === 'full' ? 'Private draft. Export when complete.' : 'Quick feedback goes to the local agent queue.'
+  go(cur)
+  checkRead()
+})
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); if (e.key === 'Escape') $('#overlay').hidden = true })
 // Motion: one clock for every video.
 const vids = () => [...document.querySelectorAll('video')]
@@ -122,8 +202,17 @@ setInterval(() => { const v = vids()[0]; if (v && v.duration) { $('#clock').text
 // Export: quick comments and a full review are different files and neither approves anything.
 $('#exportBtn').onclick = () => {
   const full = mode === 'full', kind = full ? 'full-review' : 'quick-feedback'
-  const body = { kind, packet: M.packet, exportedAt: new Date().toISOString(), approval: 'not given: the coordinator decides after the checks', reviewer: state.reviewer || null,
-    pairs: M.pairs.map(p => { const s = state.pairs[p.id] || {}; return { id: p.id, winner: s.vote || null, unlike: s.unlike || '', notes: s.notes || [], ...(full ? { reason: s.full?.reason || '', scores: s.full?.scores || {} } : {}) } }) }
-  fetch('/export/' + (full ? 'full' : 'quick'), { method: 'POST', body: JSON.stringify(body, null, 1) }).then(() => { $('#saved').textContent = 'Exported ' + new Date().toLocaleTimeString() })
+  let body = { kind, packet: M.packet, exportedAt: new Date().toISOString(), approval: 'not given: the coordinator decides after the checks', reviewer: full ? state.reviewer : null,
+    pairs: M.pairs.map(p => { const s = entries()[p.id] || {}; return { id: p.id, winner: s.vote || null, unlike: s.unlike || '', notes: s.notes || [], ...(full ? { reason: s.full?.reason || '', scores: s.full?.scores || {} } : {}) } }) }
+  if (full && M.criteria) {
+    const { vote, full: f } = S()
+    const winner = ['Tie', 'Neither'].includes(vote) ? vote.toLowerCase() : vote
+    const criteria = Object.fromEntries(M.criteria.map((key, i) => {
+      const question = M.questions[i]
+      return [key, { question, score: null, evidence: '', ...f.scores[question] }]
+    }))
+    body = { reviewer: state.reviewer, winner, reason: f.reason, criteria }
+  }
+  post('/export/' + (full ? 'full' : 'quick'), JSON.stringify(body)).catch(() => { $('#saved').textContent = 'Download only. Server export failed.' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(body, null, 1)], { type: 'application/json' })); a.download = full ? 'review-answers.json' : 'feedback.json'; a.click()
 }

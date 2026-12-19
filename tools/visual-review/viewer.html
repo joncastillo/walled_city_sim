@@ -10,7 +10,8 @@
   <label class="mode"><input type="radio" name="mode" value="quick" checked> Quick comments</label>
   <label class="mode"><input type="radio" name="mode" value="full"> Full review</label>
   <button id="exportBtn">Export feedback</button>
-  <span id="saved"></span>
+  <span id="saved" role="status">Quick feedback goes to the local agent queue.</span>
+  <button id="retry" hidden>Retry save</button>
 </header>
 <div id="layout">
   <nav id="list"></nav>
@@ -21,7 +22,7 @@
       <button id="reset">Reset zoom</button>
       <button id="native">Full resolution</button>
       <button id="toggleRef">Hide reference</button>
-      <span id="hint">Scroll to zoom both images, drag to pan, click to leave a note.</span>
+      <span id="hint">Click to flag a spot. Add a note below if needed. Drag to pan, scroll to zoom.</span>
     </div>
     <div id="motion" hidden>
       <button id="play">Play both</button>

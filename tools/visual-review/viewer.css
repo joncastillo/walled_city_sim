@@ -40,4 +40,6 @@ textarea { height: 56px }
 #overlay { position: fixed; inset: 0; background: #000e; z-index: 10; overflow: auto; text-align: center; cursor: zoom-out }
 #overlay img { max-width: 100%; }
 #overlay.full img { max-width: none }
-#saved { font-size: 12px; color: #6fcf7f; min-width: 110px }
+header { flex-wrap: wrap }
+#saved { font-size: 13px; color: #6fcf7f; min-width: 110px }
+#saved.failed { color: #ffb482 }
