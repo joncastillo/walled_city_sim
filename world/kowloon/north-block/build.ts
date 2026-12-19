@@ -8,6 +8,7 @@ import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { infill } from './infill'
+import { shareMaterials } from './settle'
 import { signboards } from './signboards'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
@@ -629,6 +630,7 @@ export function northBlock() {
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals, ...piles, ...tubes)
+  shareMaterials(detail)
   batch(detail)
   root.add(soup.mesh(), detail, billboards())
   for (const p of plain) if (p.part.parts.length) {

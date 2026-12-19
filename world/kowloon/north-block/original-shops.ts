@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { settle, shareMaterials } from './settle'
 import sundry from './original/sundry.glb?url'
 import dentist from './original/dentist.glb?url'
 
@@ -24,6 +25,9 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (mat.name === 'shop_glow') { mat.emissive = new T.Color('#fff2cc'); mat.emissiveIntensity = 1.1 }
       if (low && mat.name === 'shop_glass') mesh.visible = false
     })
+    // The fitted room never moves; unmerged it was several hundred draw calls.
+    shareMaterials(model)
+    settle(model)
     room.add(model)
   })
   if (!low) {
