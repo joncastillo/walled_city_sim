@@ -22,10 +22,10 @@ The automated queue is paused. Pick the assigned item in [pending.md](pending.md
 
 ## Coordinated passes (only when explicitly requested)
 
-1. Start five parallel agents. Give each a separate worktree and one independent row from [pending.md](pending.md). If fewer slots are available, work in waves. For a named task, stay with that target.
-2. One coordinator records the owner, attempt and files. Only the coordinator edits the ledgers. Take turns on shared files, GPU jobs, bakes and merges.
-3. Follow [objects](objects.md), [faces](faces.md) or [lighting](lighting.md). Finish fixed furniture and surfaces before the final room bake. Have another agent review each attempt blind.
-4. Refill each free slot until the queue is empty. Keep failed items open with a specific next step. If all remaining work is blocked, record why and stop.
+Follow the [parallel workflow](../../ai_automation/WORKFLOW.md#parallel-work)
+and [Kowloon handoff](../scene-workflow.md#parallel-handoff). Work on
+existing materials while geometry changes elsewhere. Wait for stable UVs
+before a final wrap. Use the review rules for the requested mode.
 
 ## Create and place an object
 

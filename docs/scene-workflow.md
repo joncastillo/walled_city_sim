@@ -35,17 +35,32 @@ Older requests for review-only locations do not expand the scope.
 Update the ledger as work changes. Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
 
+## Parallel handoff
+
+Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)
+when requested. The coordinator checks existing claims, allocates ledger
+IDs and records the current owner and stage. Each writer includes only
+their assigned rows in the same commit as the object or scene change.
+The coordinator preserves all rows when merging and combines related
+progress notes. One person updates shared scores and runs releases.
+
+Keep each worktree's drafts and captures separate. Give the active Krea
+session exclusive use of shared ComfyUI inputs and outputs until judging
+finishes. Schedule Blender bakes and performance measurements separately
+from competing GPU jobs. Keep layout, code and reference work moving.
+
 ## Blender and Krea
 
-Blender and local Krea are the primary tools for Kowloon. Autonomous
-realism runs may use them without asking again for each asset. Respect explicit exclusions and fixed benchmark rules.
+Blender and local Krea are enabled for all Kowloon workflows. Use either
+or both without asking for permission per asset, including when improving
+existing artwork. Respect explicit exclusions and fixed benchmark rules.
 Keep the retired worker disabled and leave `.local/PAUSE` in place.
 
 1. In Blender, check scale, silhouette, joints, contact and UVs. Model
    visible depth and bake fine relief from detailed geometry where useful.
    Keep reusable procedural parts in code. Bake fixed lighting after layout
    and materials settle.
-2. Use local Krea for missing face colour, fabric patterns, packaging and
+2. Use local Krea to create or improve face colour, fabric patterns, packaging and
    wear variations. Start from approved fictional guides or cleared artwork.
    Use historical photos for comparison only. Preserve identity, text and
    seams. Keep existing art or matching scans when they work better.

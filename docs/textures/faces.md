@@ -5,7 +5,7 @@ See [how to create a face](../create-faces.md). Read [common instructions](commo
 ## What to change
 
 1. **Shape.** Turn the grey head. Check eyelid thickness, cheek volume, lip edges and jaw movement. Keep the slight asymmetry that makes this face recognizable.
-2. **Skin.** Keep the existing painting for material tests. Follow [the skin test](#how-to-test-skin) below.
+2. **Skin.** Krea and Blender are enabled. Use them to improve existing paintings or geometry without asking again. Save the original for [comparison](#how-to-test-skin).
 3. **Eyes.** Give the cornea moving reflections and the lower lid a narrow wet edge. Aim both eyes at the listener. Include small glances, uneven pauses and blinks that close faster than they open.
 4. **Expression.** Follow the Fish Audio expression field from the story through game/dialogue/index.ts to the rig. A voice tag alone cannot animate a face. Blend brows, cheeks, lids and lip corners into each reaction. Compare Keung's concern near the candle with his warmth during the handoff. Keep tags out of subtitles.
 5. **Speech.** Check mouthAt in mouth.ts against the audio clock in index.ts. Lips meet on M, B and P. The jaw opens on vowels and cheeks follow. Stop naturally on interruption. Keep inner thoughts silent on the lips.
@@ -16,7 +16,7 @@ Keep the same face and turn it under a fixed light. A freckle should stay flat. 
 
 | Map | What the game uses | What to test |
 | --- | --- | --- |
-| Colour | Krea painted the front and the unwrapped head. | Keep both paintings unchanged. |
+| Colour | The front painting blends into the head wrap. | Repaint either or both with Krea. Check identity, skin tone and seams at the hairline, ears and neck. |
 | Normal | The base comes from Rocketbox. The shader adds pores and expression folds independently of colour. | Check that a painted spot stays flat under side light. |
 | Roughness | Each character has a generated map for cheeks, forehead, nose, lips and lids. | Try sharper highlights on the nose and softer ones on the cheeks. Keep the eyes and hair separate. |
 
@@ -24,7 +24,9 @@ Glossiness and roughness describe the same control in opposite directions. For a
 
 Keung's source has a specular image, which describes reflection strength. It has no separate gloss map. Use the specular image only as a guide to where shine might vary. Simply inverting it cannot recover measured roughness.
 
-Keep the painting and camera fixed. Compare the original with normals alone, roughness alone and both together. Before shipping, check that the exporter and game loader both keep the maps. Turn the head in daylight and at night on High and Low.
+1. **Compare paintings.** [Screen each candidate](common.md#check-a-krea-painting). Compare it with the original using the same pose, camera, lighting and material settings.
+2. **Test relief and shine.** Use the same chosen painting within this comparison so you can see what each map changes. Try normals alone, roughness alone and both together. You can revise the painting and repeat the comparison.
+3. **Check in play.** Confirm the maps reach the game. Turn the head, blink and speak in daylight and at night on High, Mid and Low. Keep the version that looks better in motion and preserves the character's identity.
 
 ## Check eyes and hair separately
 
