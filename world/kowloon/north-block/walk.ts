@@ -4,6 +4,7 @@ import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
 import { loadPeople } from '../../../components/characters/people'
 import { insideShop } from './shops'
+import { tier } from '../../../engine/quality'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -40,7 +41,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
-    for (const room of rooms) room.visible = room.position.distanceTo(pos) < 24
+    for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()
