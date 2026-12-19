@@ -7,13 +7,14 @@ import { foldGate } from '../kwong-ming/workshop/fold-gate'
 
 // Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
-export type Shop = { lot: number, kind: 'cycle' | 'barber', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
+export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
 
 export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
   { lot: 2, kind: 'cycle', at: .5 },
   { lot: 1, kind: 'barber', at: .5 },
+  { lot: 12, kind: 'store', at: .5 },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [3.0, 3.6] } as const
 
 function inside(p: Plan, poly: Plan[]) {
   let c = false

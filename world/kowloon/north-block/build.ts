@@ -9,6 +9,7 @@ import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { shopGate, shops } from './shops'
+import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
@@ -583,6 +584,7 @@ export function northBlock() {
         spin(time)
       })
     }
+    if (s.kind === 'store' || s.kind === 'dentist') originalShop(room, s.kind, low)
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room)
