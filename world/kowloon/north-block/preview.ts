@@ -119,6 +119,8 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'bulb', -1], [15, 'window', 1], [21, 'cool', -1]]
   for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
+  ;(await import('./farside')).farSide(scene)
+  await (await import('./streetlife')).streetLife(scene)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
   if (params.get('debug')) (window as unknown as { __kw: unknown }).__kw = { scene, camera, T, exporter: (await import('three/addons/exporters/GLTFExporter.js')).GLTFExporter }
