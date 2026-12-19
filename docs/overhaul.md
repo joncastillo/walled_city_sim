@@ -34,9 +34,16 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 | S2 | Shop doors: sideways sliding metal frames with cutout tops, hung tubes over doorways | First gate placed (O2); more doors and tubes open |
 | S3 | Joined stairs and the patchwork concrete and hollow block extensions | Open |
 | S4 | Building heights and the outside skyline | Open |
-| S5 | Layout against the map, closing off other sections | Open |
+| S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | Open, rule recorded |
 | S6 | Clothing from the photos | Open |
 | S7 | Mei's face | Open |
+
+## Layout rule for shop units (from the user)
+
+- Shops are laid end to end and back to back: one shop's back wall is the next shop's back wall. So windows and doors on opposite sides of a block run parallel, and a back wall has no window onto a neighbour.
+- Corner units and perimeter units are the exceptions. A perimeter unit has its back on the alley and its front on the street, so its back can carry a door to the alley, while the front is an opening to the store.
+- Every window carries a screen, an iron grating or both. This is for security. No bare glass.
+- Check before placing: which unit is on the other side of this wall? If it is a shop, no window.
 
 ## Cross-section reading (panorama.jpg, arranz.jpg)
 
