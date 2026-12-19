@@ -42,7 +42,8 @@ export function overhangs(g: T.Group, concrete: T.Material) {
       }
       const pipeX = x - side*.064
       rod(g, [pipeX, 3.37, mid-span*.39], [pipeX, 3.5+height, mid-span*.39], .049, steel, 7)
-      for (let i = 0; i < count; i++) {
+      // Windows are drawn on the lower eight floors only; above that the lane is black and the walls are plain.
+      for (let i = 0; i < Math.min(count, 8); i++) {
         const sill = 4.31 + i * 2.74
         const offset = mid + (bay % 2 ? -.12 : .16)
         const windowX = x - side*.022

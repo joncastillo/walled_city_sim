@@ -38,6 +38,22 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 | S6 | Clothing from the photos | Open |
 | S7 | Mei's face | Open |
 
+## Cross-section reading (panorama.jpg, arranz.jpg)
+
+- Buildings are 10 to 14 storeys, never more than 14 (flight path limit). The lane walls now rise 11 to 14 storeys (O4).
+- Ground floor: shops and light industry open to the lanes: butchers and meat cutting, fish balls, roast meat, bean curd, noodles, leather tanning, brush making, precision parts, dentists with showcases of false teeth, a bird shop, a tai chi studio, an elderly centre.
+- Floors 1 to 5: small metal fabrication and workshops; most of the 700 or so industrial premises sat between the ground and fifth floors.
+- Above: homes of 40 sq ft per person, doubled front doors, bunk beds, laundry, TVs. A few schools, kindergartens and a Salvation Army floor. Brothels and gambling rooms appear as pink rooms.
+- Stair cores are shared and run through the middle of each block; floors differ in height from one building to the next, so slabs do not line up.
+- Roofs: antennas, water tanks, laundry, pigeon lofts and rough sheds, with pigeon racing and play areas. Rooftop rubbish: TVs, mattresses.
+- Plan: floor programme per building should follow this when rooms are built (S5).
+
+## Process
+
+- Follow ai_automation/room.md and ai_automation/assets.md for each room and object. Krea stays off and the retired queue stays paused.
+- Judging: tools/realism/score.py for statistics after each change, and an independent blind review (docs/textures/review.md) at the end of each batch, by an agent that did not make the change.
+- Deploy after each finished step with the release script.
+
 ## Notes
 
 - Museum accuracy means each choice names a photo. Record the photo beside the change.
