@@ -8,7 +8,7 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { shops } from './shops'
+import { shopGate, shops } from './shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
@@ -425,13 +425,7 @@ export function northBlock() {
     lamp.position.set(0, s.kind === 'cycle' ? 3.25 : 2.85, -.4)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
-    if (s.kind === 'cycle') {
-      const gate = new T.Group()
-      foldGate(gate, -1, 0, 2.5, s.width - .1, .6, '#9aa19a')
-      gate.position.set(0, 0, -.1 - 1.43)
-      gate.rotation.y = Math.PI / 2
-      front.add(gate)
-    }
+    front.add(shopGate(s))
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
