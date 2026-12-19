@@ -252,7 +252,7 @@ export function northBlock() {
           // Tin hoods over some road windows, in whatever paint each household had. A separate draw, so nothing else moves.
           if (street) {
             const h = random(li * 613 + i * 97 + f * 29 + Math.round(u * 10))
-            if (h() < .3) { const [hx, hz] = at(u, .22); soup.box(['#5f8f72', '#9a5a41', '#b8ad8e', '#4d7f8c'][Math.floor(h() * 4)], hx, y + .66, hz, 1.45, .05, .42, yaw) }
+            if (h() < .3 && !(at(u, 0)[0] > -22 && at(u, 0)[0] < 1)) { const [hx, hz] = at(u, .22); soup.box(['#5f8f72', '#9a5a41', '#b8ad8e', '#4d7f8c'][Math.floor(h() * 4)], hx, y + .66, hz, 1.45, .05, .42, yaw) }
           }
           const [sx, sz] = at(u, .12)
           soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
@@ -261,7 +261,9 @@ export function northBlock() {
             // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).
             for (let k = 0; k < 6; k++) r() // keeps the old draw count, so the rest of the facade does not move
             const q = random(li * 7919 + i * 131 + f * 17 + Math.round(u * 10)), W = 2.2, D = .75, H = 1.4, y0 = y - .78
-            const frame = ['#7fae8a', '#c7bd9c', '#4f9485', '#b4674f'][Math.floor(q() * 4)]
+            // In the stretch matched to the night photograph the ironwork reads dark (photo-signs.ts).
+            const matched = at(u, 0)[0] > -22 && at(u, 0)[0] < 1 && at(u, 0)[1] < 4
+            const painted = ['#7fae8a', '#c7bd9c', '#4f9485', '#b4674f'][Math.floor(q() * 4)], frame = matched ? '#2b2f29' : painted
             const [bx0, bz0] = at(u, .04 + D / 2)
             soup.box('#8d887b', bx0, y0 + .04, bz0, W + .1, .08, D + .08, yaw)
             soup.box('#6d695f', bx0, y0 + H + .04, bz0, W + .12, .08, D + .1, yaw)

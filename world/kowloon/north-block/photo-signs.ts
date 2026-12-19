@@ -115,6 +115,25 @@ export function photoSigns() {
     part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
   }
 
+  // Far down the street the boards crowd into a lit mass too small to read: copies of the near ones, shrunk and packed.
+  const small = boards.filter(b => !b.flat).map(b => face(b, (b.box[2] - b.box[0]) / 100, (b.box[3] - b.box[1]) / 100))
+  let n = 977
+  const pick = () => (n = (n * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 46; i++) {
+    const j = Math.floor(pick() * small.length), b = boards.filter(b => !b.flat)[j]
+    const aspect = (b.box[2] - b.box[0]) / (b.box[3] - b.box[1]), h = aspect < 1 ? 1.2 + pick() * 1.2 : .45 + pick() * .35
+    part(new T.PlaneGeometry(h * aspect, h), small[j], -18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2, Math.PI / 2)
+  }
+
+  // Tall street lamps, placed where their heads show in the photograph.
+  const pole = new T.MeshLambertMaterial({ color: '#4a4f4c' }), head = new T.MeshBasicMaterial({ color: '#eef6ff' })
+  for (const [px, py, d] of [[1048, 942, 24], [1674, 1112, 38], [1476, 1190, 56]]) {
+    const x = photo.x - d, y = photo.eye + (photo.vy - py) * d / photo.f, z = photo.z - (px - photo.vx) * d / photo.f
+    part(new T.CylinderGeometry(.07, .1, y, 8), pole, x, y / 2, z - .9)
+    part(new T.BoxGeometry(.07, .07, .9), pole, x, y, z - .45)
+    part(new T.SphereGeometry(.2, 10, 8), head, x, y - .06, z)
+  }
+
   // Kerb railing along the pavement edge, open at the alley mouth.
   const iron = new T.MeshLambertMaterial({ color: '#8f908a' })
   for (let x = -30; x < -2.4; x += 2.2) {
