@@ -161,7 +161,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     clean.add(new T.CircleGeometry(.088, 14).rotateX(-Math.PI / 2), '#1d3c52', bucket.x, bucket.y + .05, bucket.z)
     clean.add(new T.TorusGeometry(.095, .006, 5, 20).rotateX(Math.PI / 2), '#5c92b4', bucket.x, bucket.y + .09, bucket.z)
     // Black wet and green slime behind the tank and along the foot of the wall.
-    const slime = new T.MeshStandardMaterial({ color: '#0b100c', roughness: .08, metalness: .65, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 })
+    const slime = new T.MeshStandardMaterial({ color: '#0b100c', roughness: .08, metalness: .65, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }) // -5 showed it through the clinic's paving
     for (let k = 0; k < 120; k++) {
       const p = floor(s - 1.2 + (k * 29 % 120) * .02, half - .05 - (k * 13 % 17) * .028, .022)
       decals.push(new T.Mesh(new T.CircleGeometry(.03 + (k % 5) * .022, 9).rotateX(-Math.PI / 2).scale(1.4, 1, .8).rotateY(k).translate(p.x, p.y, p.z), slime))

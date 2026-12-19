@@ -266,13 +266,19 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.rotation.set(0, turn, 0)
     dummy.scale.set(1, 1, .3 + q() * .6)
   })
-  // Litter trodden into the wet: wrappers, fag ends, leaves and card, thick along both sides (P22).
-  const tints = ['#d8d3c4', '#d8d3c4', '#a83a2e', '#c99a3a', '#3f6a8a', '#8a6a42', '#4e6a40', '#c9c9c4']
-  const scraps = many(new T.PlaneGeometry(1, 1, 3, 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ roughness: .4, side: T.DoubleSide }), Math.round(length * 22), () => {
-    const [x, y, z] = place(q() * length, q() < .6 ? (q() < .7 ? -1 : 1) * width * (.22 + q() * .26) : (q() - .5) * width * .9), d = .018 + q() * q() * .06
-    dummy.position.set(x, y + .008 + q() * .006, z)
-    dummy.rotation.set((q() - .5) * .5, q() * 7, (q() - .5) * .5)
-    dummy.scale.set(d, 1, d * (.25 + q() * .7))
+  // A few crumpled wrappers and leaves, dulled by the wet, mostly along the sides (P22).
+  const crumple = new T.PlaneGeometry(1, 1, 4, 4).rotateX(-Math.PI / 2), cv = crumple.getAttribute('position')
+  for (let i = 0; i < cv.count; i++) {
+    const x = cv.getX(i), z = cv.getZ(i), f = 1 + .3 * Math.sin(x * 11 + z * 7)
+    cv.setXYZ(i, x * f, .22 * Math.abs(Math.sin(x * 9 + z * 4) * Math.sin(z * 8 - x * 3)), z * f)
+  }
+  crumple.computeVertexNormals()
+  const tints = ['#77736a', '#6a5b48', '#5f6660', '#705049', '#868276']
+  const scraps = many(crumple, new T.MeshStandardMaterial({ roughness: .3, flatShading: true, side: T.DoubleSide }), Math.round(length * 3), () => {
+    const [x, y, z] = place(q() * length, (q() < .5 ? -1 : 1) * width * (.2 + q() * .26)), d = .035 + q() * .05
+    dummy.position.set(x, y + .004, z)
+    dummy.rotation.set((q() - .5) * .3, q() * 7, (q() - .5) * .3)
+    dummy.scale.set(d, d, d * (.5 + q() * .5))
   })
   const tint = new T.Color()
   for (let i = 0; i < scraps.count; i++) scraps.setColorAt(i, tint.set(tints[Math.floor(q() * tints.length)]))
