@@ -25,6 +25,8 @@ views first. Stay inside the agreed boundaries.
 ## Turn gaps into work
 
 - Compare the findings with existing assets, placements and open tasks.
+  For a [photo match](_workflow_photo-matching.md), include extra objects,
+  repeated patterns and filled gaps that contradict the target.
   Separate missing features from misplaced, hidden or poorly lit ones.
   Reuse a suitable asset before creating a new one.
 - For reconstructions, confirm the location and period. If placement is

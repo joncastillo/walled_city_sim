@@ -7,6 +7,10 @@ For stills delivered from Blender, skip the runtime transfer.
 
 ## 1. Match the view
 
+For a reconstruction, [match the original camera](_workflow_photo-matching.md#match-the-camera-first)
+and use it in both Blender and the player. Keep the normal gameplay
+camera available to check the result in motion.
+
 Save the source photos and the best playable frame separately. Pick a
 second angle that reveals depth. Record the scene revision, camera position
 and aim, vertical field of view, resolution, time, light state and exposure.

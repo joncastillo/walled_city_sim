@@ -10,7 +10,8 @@ Keep experiments separate from production assets.
 
 In [autonomous realism mode](../WORKFLOW.md#autonomous-realism-mode),
 stay with one object from the first reference to the final in-game view.
-For a focused test, change only what the brief permits.
+Use the [quality target](../WORKFLOW.md#quality-target) for the in-game
+result. For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
    distance and performance budget if known. Save the initial render.
@@ -18,7 +19,7 @@ For a focused test, change only what the brief permits.
    to judge whether they matter. Reuse the scene owner's
    [Blender comparison](_workflow_blender-reference.md) when available. Model
    complex parts in Blender and check the exported result in place.
-2. **Compare.** Inspect both views beside the reference. Check scale and
+2. **Compare.** Inspect the matched view beside the reference. Check scale and
    proportions, construction, material response, wear, reflections and
    overall likeness. Record where the most distracting difference appears.
 3. **Refine.** Choose one cause and use the steps below. Render again at

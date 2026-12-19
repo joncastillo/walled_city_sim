@@ -58,6 +58,20 @@ Use the active session for research. Leave `tools/research.py`, the retired
 worker and `.local/PAUSE` alone. Report [reference coverage](progress/README.md#reference-coverage)
 at handoff.
 
+## Match the street photograph
+
+Revisit G75 using [photo matching](../ai_automation/subtasks/_workflow_photo-matching.md).
+Confirm which frontage and date `city4.jpg` shows before tracing it.
+If it shows another block, use it for construction and find the correct
+view for placement. Match the camera to the road edge and window bays.
+
+For each visible sign, record the facade, position, size, direction,
+lettering and support. Replace random placement on documented bays in
+[signboards.ts](../world/kowloon/north-block/signboards.ts) with measured
+placements. Preserve blank wall space. Keep the separate
+[comparison credits](../world/kowloon/north-block/keung-shop.ts) out of
+historical evidence. Report any visible credits as a deliberate difference.
+
 ## Parallel handoff
 
 Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)
@@ -139,8 +153,12 @@ in the same commit. Use the specialist criteria and the
 [common scoring scale](textures/common.md#run-the-judge). Keep before and
 best scores with the evidence. Send the coordinator the criterion scores,
 scorer and limits for the [progress page](progress/README.md#scores).
-Label estimates as self-review. A self-reviewed improvement can ship after the
-[final checks](#final-checks). Leave independent review open. Never run
+Apply the [quality target](../ai_automation/WORKFLOW.md#quality-target)
+to autonomous visual work. Record the weakest criterion and next fix.
+Image statistics, map scores and research coverage cannot certify a
+photo match. Keep below-target work Provisional on the work branch.
+Only a passing self-review can ship after the [final checks](#final-checks).
+Leave independent review open. Never run
 `review.py finish` or claim a blind score for self-reviewed work.
 
 For optional human feedback, prepare anonymised pairs in a private folder
@@ -305,7 +323,7 @@ checks once for the combined change. Reuse results if the inputs still match.
 1. After each tested step, push the work branch to the project remote.
    Verify the remote commit. Keep provisional work off main. Never include
    private references, captures or unrelated edits.
-2. After each accepted playable slice or tested, self-reviewed milestone
+2. After each accepted playable slice or passing, self-reviewed milestone
    in autonomous realism mode, the coordinator follows the
    [release guide](releases.md) on clean main. Check the release
    hook first. If still unpublished and the release tools are available,
