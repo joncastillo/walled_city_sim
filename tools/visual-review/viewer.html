@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual review</title>
+<link rel="stylesheet" href="/viewer.css">
+<header>
+  <b id="title">Visual review</b>
+  <span id="progress"></span>
+  <span class="grow"></span>
+  <label class="mode"><input type="radio" name="mode" value="quick" checked> Quick comments</label>
+  <label class="mode"><input type="radio" name="mode" value="full"> Full review</label>
+  <button id="exportBtn">Export feedback</button>
+  <span id="saved"></span>
+</header>
+<div id="layout">
+  <nav id="list"></nav>
+  <main>
+    <div id="bar">
+      <b id="pairName"></b>
+      <button id="prev">Previous</button><button id="next">Next</button>
+      <button id="reset">Reset zoom</button>
+      <button id="native">Full resolution</button>
+      <button id="toggleRef">Hide reference</button>
+      <span id="hint">Scroll to zoom both images, drag to pan, click to leave a note.</span>
+    </div>
+    <div id="motion" hidden>
+      <button id="play">Play both</button>
+      <input id="seek" type="range" min="0" max="1000" value="0">
+      <button id="stepBack">-1 frame</button><button id="stepFwd">+1 frame</button>
+      <span id="clock"></span>
+    </div>
+    <div id="panes"></div>
+    <section id="vote">
+      <div id="choices"></div>
+      <label>What still looks unlike the reference?<textarea id="unlike"></textarea></label>
+      <div id="notes"></div>
+    </section>
+    <section id="full" hidden></section>
+  </main>
+</div>
+<div id="refs"></div>
+<div id="overlay" hidden><img><p></p></div>
+<script src="/viewer.js"></script>

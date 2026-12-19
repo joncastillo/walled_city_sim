@@ -133,9 +133,9 @@ geometry stays **partially complete** in a realism pass.
 3. Give an independent reviewer shuffled A/B evidence through the
    [human review page](#human-review-page) for final acceptance.
    Keep the result provisional until the required checks and review pass.
-   Always build an HTML page for the reviewer with
-   `node tools/visual-review/blind-page.mjs <folder>`. It shows each pair
-   side by side, with the references, and saves verdicts for download.
+   Serve the packet with
+   `node tools/visual-review/blind-server.mjs <folder>` and give the reviewer
+   the printed link. It is the reusable human review page.
    If no reviewer is available, save the comparison and continue ready work.
    Report visible gains and remaining gaps. Never infer realism from code.
 
