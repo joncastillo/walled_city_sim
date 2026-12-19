@@ -32,7 +32,6 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-19 | G32 | Earlier lane widening | - | Replaced by G36 | Superseded |
 | 2026-12-19 | G34 | Stair tread finish | - | Disabled in G36 | Superseded |
 | 2026-12-19 | G35 | Stair awning filter | - | Disabled in G36 | Superseded |
-| 2026-12-19 | MAP | North block preview against the resident plan | tools/map-trace/judge.py | Plan check only. Does not verify scale, headroom or appearance. | Done |
 | 2026-12-19 | WALK | Alley B and cross lane route test | docs/map-block.md | G36 scripted test, both directions. Manual check still open. | Done |
 | 2026-12-19 | Q1 | Alley B manual walkthrough on Mid and a physical phone | - | Follow up G36 | Queued |
 | 2026-12-19 | Q2 | Caged balcony close-up and skyline comparison | - | Follow up G28 | Queued |
@@ -79,3 +78,4 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-19 | G66 | Caged balconies on road faces made deeper and readable (writer 1) | build.ts balcony block | Photos blue1, study-12, study-11 | Working |
 | 2026-12-19 | G67 | Far side of Tung Tau Tsuen Road: tenements facing the block (writer 2) | new far-side file | Photos city4, study-5, blue0 | Working |
 | 2026-12-19 | G68 | Market stalls and carts on the pavement (writer 2) | new street-life file | Existing stall components reused | Working |
+| 2026-12-19 | G69 | Dr Lau dental clinic: a second original shop built from scratch in Blender by Claude Sonnet 5.5 (dental chair, lamp, drill, trolley, jaw-cast cabinet, bench, desk, enamel sign), reference moma98 and study-9 | - | First Cycles pass in progress | Working |

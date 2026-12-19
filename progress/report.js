@@ -61,7 +61,6 @@ for (const item of checklist) {
   if (!stages.some(([, states]) => states.includes(item.state))) item.state = 'Provisional'
 }
 const latest = checklist.map(item => item.date).sort().at(-1)
-get('map-score').append(scorecard('MAP'))
 get('snapshot').textContent = latest
   ? 'Last reported ' + latest + ' / Updated with each build. No live monitoring.'
   : 'No updates recorded yet.'
