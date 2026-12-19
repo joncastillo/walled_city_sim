@@ -36,6 +36,16 @@ function darkGlass(seed: number) {
   })
 }
 
+// A year of dust on glass: pale, blotched and streaked, with nothing to see through it.
+function dusty(seed: number) {
+  return canvasMap(px, px, c => {
+    const q = random(seed)
+    c.fillStyle = '#8c7a78'; c.fillRect(0, 0, px, px)
+    for (let i = 0; i < 500; i++) { c.fillStyle = q() < .5 ? 'rgba(200,180,170,.18)' : 'rgba(60,40,45,.18)'; c.beginPath(); c.arc(q() * px, q() * px, 3 + q() * 18, 0, 7); c.fill() }
+    dirt(c, q)
+  })
+}
+
 // Faded striped cotton hung behind the glass.
 function curtain(base: string, seed: number) {
   return canvasMap(px, px, c => {
@@ -66,6 +76,7 @@ export function windowMaterials() {
   const flat = (map: T.Texture, glow = 0) => new T.MeshLambertMaterial({ map, emissive: glow ? '#ffffff' : '#000000', emissiveMap: glow ? map : null, emissiveIntensity: glow })
   return {
     lit: flat(frosted(31), .42), dim: flat(frosted(47), .16), dark: flat(darkGlass(53), .35),
+    shade: flat(dusty(67), .05), dusty: flat(dusty(71), .22),
     red: flat(curtain('#b8563e', 5), .35), green: flat(curtain('#64947a', 9), .3),
     mesh: new T.MeshLambertMaterial({ map: wire(), alphaTest: .4, side: T.DoubleSide }),
   }

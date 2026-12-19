@@ -24,6 +24,8 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
     const type = windowTypes[n % windowTypes.length], reach = type.w / 2 + .13
     const p = at(s, side * (half - .045)), a = at(s - reach, side * (half - .045)), b = at(s + reach, side * (half - .045))
     if (skip(p.x, p.z) || skip(a.x, a.z) || skip(b.x, b.z)) return
+    // Near the mouth a building face stands proud of the lane line and would bury the window.
+    if (p.z < 14) return
     // Only where no door, gate or pasted sheet already has the wall.
     const area = new T.Box3().setFromPoints([new T.Vector3(a.x, .9, a.z), new T.Vector3(b.x, 2.2, b.z)])
     if (claimed(area) || decals.some(d => d.userData.paper && area.containsPoint(d.position))) return
@@ -31,8 +33,8 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
     n++
     placed.push({ s, side })
     const yaw = Math.atan2(-p.nx * side, -p.nz * side)
-    const spot = (u: number, out: number): [number, number] => { // The lane wall's plaster and stains stand a little proud of the plan line.
-      const c = at(s + u, side * (half - .025 - out)); return [c.x, c.z] }
+    const spot = (u: number, out: number): [number, number] => { // Stains and pasted sheets stand up to 45 mm proud of the plan line; the glass sits in front of them.
+      const c = at(s + u, side * (half - .042 - out)); return [c.x, c.z] }
     const kit: Kit = { soup, at: spot, yaw, r: own, m, pane(material, u, y, out, w, h, tile) {
       const g = new T.PlaneGeometry(w, h)
       if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile) }

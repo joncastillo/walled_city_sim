@@ -123,5 +123,5 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
 }
 
 export function cycleMechanic(g: T.Group) {
-  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.52, 2.12], -Math.PI / 2)
+  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.1, 2.72], 0)
 }

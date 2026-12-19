@@ -2,11 +2,14 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
+import { lanePipeRacks } from './lane-pipes-racks'
 import { takeSpace, type Stretch } from './pipe-space'
 
 // The pipe canopy overhead: racks of parallel pipe on angle-iron bearers, and swan necks that come down out of the
 // dark, run a way and go back up (P22, P23, P37). Heights in metres; nothing here is below 2.4.
-export function lanePipes(soup: Parts, { at, total, half, skip, low }: Lane) {
+export function lanePipes(soup: Parts, lane: Lane) {
+  const { at, total, half, skip, low } = lane
+  lanePipeRacks(soup, lane) // The near racks take their room first.
   const r = random(3317)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const v = (s: number, o: number, y: number) => { const p = at(s, o); return new T.Vector3(p.x, y, p.z) }
