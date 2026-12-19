@@ -60,6 +60,11 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
     m.position.set(x, y, z)
     m.rotation.y = yaw
     into.add(m)
+    // The strut that makes it a triangle, down to the wall (U11-02, U26-03).
+    const stay = new T.Mesh(new T.BoxGeometry(.035, .035, Math.hypot(out * .8, .6)), rim), [sx, sz] = at(u, out * .4)
+    stay.position.set(sx, y - .3, sz)
+    stay.rotation.set(-Math.atan2(.6, out * .8), yaw, 0, 'YXZ')
+    into.add(stay)
   }
   // Flat boards up to about the sixth floor, packed edge to edge low down and thinning out above. The lowest row sits on
   // the wall; the rest stand out past the balconies.

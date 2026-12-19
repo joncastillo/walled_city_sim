@@ -107,6 +107,26 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     blockers.push({ x: x + sheets * .46, z, hw: sheets * .46, hd: .15 })
   }
 
+  // Small parked lorries along the kerb (U23-02, U24-02).
+  const lorry = (x: number, color: string) => {
+    const z = -3.9
+    box('#22231f', x, .55, z, 3.9, .18, 1.5)
+    box(color, x - 1.35, 1.3, z, 1.15, 1.35, 1.65)
+    box('#2b3438', x - 1.93, 1.55, z, .02, .55, 1.4)
+    for (const s of [-1, 1]) box('#2b3438', x - 1.35, 1.55, z + s * .835, .8, .5, .02)
+    box('#5a4a38', x + .6, .72, z, 2.55, .12, 1.7)
+    for (const s of [-1, 1]) box(color, x + .6, 1.02, z + s * .82, 2.55, .5, .06)
+    box(color, x + 1.86, 1.02, z, .06, .5, 1.7)
+    for (let k = 0; k < 7; k++) box(['#8a6a48', '#a89a7c', '#3f6f66'][k % 3], x - .3 + (k % 4) * .55, 1.02 + Math.floor(k / 4) * .45, z + (r() - .5) * .8, .5, .42, .55 + r() * .3, (r() - .5) * .2)
+    for (const dx of [-1.35, 1.25]) for (const s of [-1, 1]) {
+      add(new T.CylinderGeometry(.34, .34, .22, 14).rotateX(Math.PI / 2), '#161616', x + dx, .34, z + s * .72)
+      add(new T.CylinderGeometry(.14, .14, .24, 10).rotateX(Math.PI / 2), '#8a8d86', x + dx, .34, z + s * .72)
+    }
+    blockers.push({ x, z, hw: 2.05, hd: .9 })
+  }
+  lorry(-31, '#3f5f74')
+  if (!low) lorry(33, '#8a3a2a')
+
   bakery(24.8, 1.15); basins(-14.2, 1.15)
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }
   fence(-52, -1.6, 9); fence(44, -1.6, 9)

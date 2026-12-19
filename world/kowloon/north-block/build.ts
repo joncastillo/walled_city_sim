@@ -283,7 +283,7 @@ export function northBlock() {
           if (street && f > 1 && r() < .3) {
             // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).
             for (let k = 0; k < 6; k++) r() // keeps the old draw count, so the rest of the facade does not move
-            const q = random(li * 7919 + i * 131 + f * 17 + Math.round(u * 10)), W = 2.2, D = .75, H = 1.4, y0 = y - .78
+            const q = random(li * 7919 + i * 131 + f * 17 + Math.round(u * 10)), W = 2.2, D = q() < .45 ? .55 : .92, H = 1.4, y0 = y - .78
             // In the stretch matched to the night photograph the ironwork reads dark (photo-signs.ts).
             const matched = at(u, 0)[0] > -22 && at(u, 0)[0] < 1 && at(u, 0)[1] < 4
             const painted = ['#7fae8a', '#c7bd9c', '#4f9485', '#b4674f'][Math.floor(q() * 4)], frame = matched ? '#2b2f29' : painted
@@ -299,6 +299,8 @@ export function northBlock() {
               const [px, pz] = at(u + s * (W / 2 - .08), .05)
               soup.box(frame, px, y0 - .28, pz, .09, .62, .02, yaw)
             }
+            // Sheet closes one end of some cages (U05-01).
+            if (q() < .4) { const [px, pz] = at(u + (q() < .5 ? -W : W) / 2, .04 + D / 2); soup.box(['#3f6f66', '#8a8f88', '#7a6a52'][Math.floor(q() * 3)], px, y0 + H * .55, pz, .015, H * (.55 + q() * .35), D - .06, yaw) }
             // Some bays are boarded or screened in with sheet, unevenly (U05-01, U01-01).
             if (q() < .45) {
               const from = -W / 2 + .1 + q() * W * .45, wide = .4 + q() * .65, tall = .35 + q() * .6, [px, pz] = at(u + from + wide / 2, .03 + D)
@@ -316,7 +318,7 @@ export function northBlock() {
             soup.box(warm ? '#f0c878' : '#1a1c1e', wx, y0 + .7, wz, W - .3, H - .3, .02, yaw)
             if (warm) { const [px, pz] = at(u, .04 + D / 2); soup.box('#b89a60', px, y0 + .085, pz, W - .4, .01, D - .1, yaw) }
             // Grille: corner posts, a top and bottom rail and thin bars on the front; posts and rails on both ends.
-            const nb = low ? 5 : 9
+            const nb = low ? 7 : 15
             for (let k = 0; k <= nb; k++) { const [gx, gz] = at(u - W / 2 + k * W / nb, .04 + D); soup.box(frame, gx, y0 + H / 2, gz, k % nb ? .018 : .045, H, k % nb ? .018 : .045, yaw) }
             for (const hy of low ? [.1, H - .05] : [.1, H * .5, H - .05]) { const [gx, gz] = at(u, .04 + D); soup.box(frame, gx, y0 + hy, gz, W, .035, .035, yaw) }
             for (const s of [-1, 1]) {

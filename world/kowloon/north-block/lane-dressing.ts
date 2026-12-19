@@ -238,6 +238,15 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     if (r() < .35) soup.box(['#6e6a5e', '#4a5560', '#7a5a4a'][Math.floor(r() * 3)], tie.x, y - .14, tie.z, .02, .2 + r() * .18, .08 + r() * .1, r() * 3)
   }
 
+  // Pale lagged pipes that run a way along one wall, then elbow up into the dark (U07-01).
+  for (let s = 9 + r() * 4; s < total - 8; s += 9 + r() * 6) {
+    const side = r() < .5 ? -1 : 1, y = 2.48 + r() * .5, pale = ['#b9b6aa', '#a9aca2', '#c4bda8'][Math.floor(r() * 3)], end = s + 2 + r() * 2.5
+    let a = spot(s, side * (half - .1), y)
+    for (let t = s + .8; t < end; t += .8) { const b = spot(t, side * (half - .1), y + (r() - .5) * .04); piece(a, b, .045, pale); a = b }
+    piece(a, a.clone().setY(y + 1.2 + r()), .045, pale)
+    soup.add(new T.SphereGeometry(.062, 8, 6), '#77756c', a.x, a.y, a.z, 0)
+  }
+
   // Plank shelves slung overhead between brackets, loaded with tied sacks and boxes (U13-01).
   for (let s = 16 + r() * 4; s < total - 3; s += 15 + r() * 9) {
     const side = r() < .5 ? -1 : 1, p = at(s + .5, side * (half - .2)), turn = Math.atan2(p.dx, p.dz), y = 2.42

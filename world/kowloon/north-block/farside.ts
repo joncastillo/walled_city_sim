@@ -117,7 +117,12 @@ function estateTile(seed: number, wall: string) {
       rect('rgba(20,20,18,.5)', x + 6, y + 116, 116, 8)
       rect('#c9c7ba', x + 4, y + 124, 120, 4)
       // Washing on poles and over the rail, a box cooler now and then.
-      for (let n = Math.floor(r() * 7); n > 0; n--) rect(pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']), x + 10 + r() * 92, y + pick([34, 56, 74]) + r() * 6, 8 + r() * 18, 14 + r() * 28)
+      for (let n = 2 + Math.floor(r() * 9); n > 0; n--) {
+        const gx = x + 10 + r() * 92, gy = y + pick([34, 56, 74]) + r() * 6, gw = 8 + r() * 18, gh = 14 + r() * 28
+        rect(pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']), gx, gy, gw, gh)
+        // A fold down the garment and the peg at its top.
+        rect('rgba(20,18,16,.25)', gx + gw * (.3 + r() * .4), gy + 2, 2, gh - 2); rect('#4a4438', gx + 2, gy - 3, 2, 5)
+      }
       if (r() < .14) { const ax = x + 16 + r() * 72; rect('#b9bab2', ax, y + 58, 24, 17); rect('#5d5f5a', ax + 3, y + 62, 18, 9) }
     }
     for (let col = 0; col <= 4; col++) { rect('#dedcd0', col * 128 - 6, 0, 12, 512); rect('rgba(30,28,22,.25)', col * 128 + 6, 0, 4, 512) }
