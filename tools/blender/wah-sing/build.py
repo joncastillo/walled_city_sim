@@ -263,6 +263,39 @@ lathe('shade', (.55, 1.95, 2.22), [(.15, 0), (.12, .045), (.05, .085), (.022, .1
 lathe('shadeIn', (.55, 1.95, 2.219), [(.022, .09), (.05, .08), (.115, .042), (.145, .001)], plain('china', (.55, .54, .48), .18), 18)
 lathe('bulb', (.55, 1.95, 2.17), [(.004, 0), (.03, .02), (.034, .045), (.016, .085)], plain('bulbglow', (1, .8, .5), .3, emit=(1, .75, .42), emit_strength=6), 10)
 
+pipe = plain('pipe', (.25, .22, .16), .4, .8)
+# The doorway shrine to the earth god, with its incense and oranges.
+sx_, sy_ = -W / 2 + .11, .72
+red = plain('shrinered', (.32, .012, .008), .45); gold = plain('gold', (.6, .4, .08), .3, .8)
+box('shrineBack', (sx_ - .07, sy_, .2), (.02, .24, .36), red, bevel=.004)
+for dy in (-.11, .11): box('shrineSide', (sx_ - .02, sy_ + dy, .18), (.11, .018, .32), red, bevel=.004)
+box('shrineRoof', (sx_ - .01, sy_, .38), (.15, .28, .03), red, bevel=.008); box('shrineRidge', (sx_ - .02, sy_, .405), (.1, .24, .02), gold, bevel=.005)
+box('shrineBase', (sx_, sy_, .02), (.17, .28, .04), red, bevel=.006)
+u0, v0, u1, v1 = uvrect('scroll'); sheet('shrineSign', (sx_ - .058, sy_, .25), .17, .17, atlas(), '+x', rect=(u0, v1 - (v1 - v0) * .29, u1, v1 - (v1 - v0) * .02))
+lathe('censer', (sx_ + .03, sy_, .04), [(.028, 0), (.038, .04), (.042, .055)], gold, 10)
+for k in range(5): rod('joss', (sx_ + .03 + random.uniform(-.012, .012), sy_ + random.uniform(-.015, .015), .09), (sx_ + .03 + random.uniform(-.03, .03), sy_ + random.uniform(-.03, .03), .23), .0016, red, 4)
+orange = plain('orange', (.75, .26, .008), .45)
+for dx, dy, dz in ((.04, -.085, .07), (.04, .085, .07)): lathe('orange', (sx_ + dx, sy_ + dy, dz - .03), [(.012, 0), (.028, .012), (.032, .03), (.026, .05), (.008, .058)], orange, 8)
+
+# A small wall fan over the shelves' end.
+FAx, FAy, FAz = W / 2 - .13, .95, 2.28
+box('fanMount', (W / 2 - .02, FAy, FAz), (.04, .09, .12), cream, bevel=.01)
+rod('fanArm', (W / 2 - .03, FAy, FAz), (FAx + .03, FAy, FAz), .018, cream, 8)
+cyl('fanMotor', (FAx, FAy, FAz), .045, .09, cream, axis='X', seg=12, bevel=.008)
+for x_, rr in ((FAx - .1, .14), (FAx - .075, .165), (FAx - .05, .14)):
+    for k in range(20):
+        a, b = k * math.pi / 10, (k + 1) * math.pi / 10
+        rod('fanRing', (x_, FAy + rr * math.cos(a), FAz + rr * math.sin(a)), (x_, FAy + rr * math.cos(b), FAz + rr * math.sin(b)), .0022, steel, 4)
+for k in range(14):
+    a = k * math.pi / 7
+    rod('fanSpoke', (FAx - .108, FAy, FAz), (FAx - .075, FAy + .165 * math.cos(a), FAz + .165 * math.sin(a)), .0016, steel, 4)
+for k in range(3):
+    a = k * math.tau / 3 + .3
+    o = box('fanBlade', (FAx - .072, FAy + .07 * math.cos(a), FAz + .07 * math.sin(a)), (.006, .1, .07), plain('fanblue', (.08, .2, .28), .3), tilt=a, bevel=.002)
+
+# Cable runs across the ceiling.
+for a_, b_ in (((-1.2, .2, H - .012), (-1.2, 3.75, H - .012)), ((-1.2, 1.9, H - .012), (-.6, 1.9, H - .012)), ((.6, 1.9, H - .012), (.55, 1.95, H - .012)), ((1.3, 3.75, H - .012), (1.3, .2, H - .012))): rod('cable', a_, b_, .009, pipe, 6)
+
 # Snacks: puffed foil bags with crimped ends, stapled down strings from a wire by the door.
 gloss = image_mat('atlas_gloss', os.path.join(SHOP, 'atlas.png'), (.99, .99, .99), .3)
 def pouch(cell, loc, w, h, t, roll=0, turn=0, nu=8, nv=12):

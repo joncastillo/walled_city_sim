@@ -2,7 +2,7 @@
 # walls.png quadrants: back wall (top left), left wall (top right), right wall (bottom left), floor (bottom right).
 import os, random
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 data = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '.local', 'wah-sing')
 art, out = os.path.join(data, 'art'), os.path.join(data, 'surfaces', 'shop'); os.makedirs(out, exist_ok=True)
 rng = random.Random(21); np.random.seed(21)
@@ -80,6 +80,19 @@ def wall(width, seed, stains, pictures):
     a = np.where(rail, np.array([.22, .12, .08]) * (.6 + noise(Q, Q, 160)[..., None] * .7), a)
     return a
 
+# Prints pasted to the plaster: yellowed, taped at the corners, with a thin shadow.
+def paste(a, width, name, x, top, w, h, words):
+    ppm_x, ppm_y = Q / width, Q / H
+    art_ = Image.open(os.path.join(art, name + '.png')).convert('RGB').resize((600, 800), Image.LANCZOS); d = ImageDraw.Draw(art_)
+    for text_, xy, size, fill in words: d.text(xy, text_, font=ImageFont.truetype('C:/Windows/Fonts/msjhbd.ttc', size), fill=fill, anchor='mm')
+    p = np.asarray(art_, np.float32) / 255
+    p = (p * .8 + p.mean(2, keepdims=True) * .2) * np.array([.9, .84, .68]) * (.82 + fbm(600, 800)[..., None] * .3)
+    pw, ph = int(w * ppm_x), int(h * ppm_y); px, py = int(x * ppm_x), int((H - top) * ppm_y)
+    a[py + 5:py + ph + 5, px + 3:px + pw + 3] *= .62
+    base = img(a); base.paste(img(p).resize((pw, ph), Image.LANCZOS), (px, py)); d = ImageDraw.Draw(base, 'RGBA')
+    for cx, cy in ((px, py), (px + pw, py)): d.polygon([(cx - 12, cy), (cx, cy - 10), (cx + 12, cy), (cx, cy + 10)], fill=(190, 165, 105, 190))
+    return np.asarray(base, np.float32) / 255
+
 def floor():
     t = load('floor')[300:, :724]
     t = t / blur(t, 60) * t.mean((0, 1))
@@ -97,8 +110,10 @@ def floor():
 atlas = np.zeros((2 * Q, 2 * Q, 3), np.float32)
 # stains: left edge (m), top (m), width, height, strength (negative mirrors the art)
 atlas[:Q, :Q] = wall(W, 1, [(.0, 0, .9, 1.5, .8), (2.35, 0, .8, .75, -.6)], [(2.55, .75, .34, .46)])
-atlas[:Q, Q:] = wall(D, 2, [(1.9, 0, 1.3, 1.75, -.95), (.2, 0, .7, .6, .5)], [(.7, .55, .5, .38), (2.95, .9, .3, .4)])
+atlas[:Q, Q:] = wall(D, 2, [(1.9, 0, 1.3, 1.75, -.95), (.2, 0, .7, .6, .5)], [(2.95, .9, .3, .4)])
+atlas[:Q, Q:] = paste(atlas[:Q, Q:].copy(), D, 'poster_carp', 1.2, 2.0, .48, .64, [('恭喜發財', (300, 764), 62, '#ffe9a0')])
 atlas[Q:, :Q] = wall(D, 3, [(.1, 0, 1.0, 1.2, .7), (2.6, 0, 1.1, 1.7, .85)], [(1.2, .6, .42, .3)])
+atlas[Q:, :Q] = paste(atlas[Q:, :Q].copy(), D, 'poster_drink', D - 1.08, 1.98, .48, .64, [('橙寶', (156, 100), 130, '#c4521a'), ('汽水  冰凍更好飲', (156, 232), 33, '#1d3f7f')])
 atlas[Q:, Q:] = floor()
 img(atlas).save(os.path.join(out, 'walls.png'))
 

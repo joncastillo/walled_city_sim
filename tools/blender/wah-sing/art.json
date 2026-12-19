@@ -178,5 +178,23 @@
   ],
   "seed": 95,
   "prompt": "Painted decoration of a 1970s Chinese thermos flask body: large pink and red peonies with green leaves and a small bird on a glossy pale yellow enamel background, repeating horizontal band, flat straight-on 2D artwork, no text, no object outline"
+ },
+ {
+  "name": "poster_drink",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 131,
+  "prompt": "1970s Hong Kong soft drink advertising poster illustration: a tall glass bottle of orange soda with ice splashes and sliced oranges against a deep blue to turquoise background, painted gouache style, top quarter left as plain background, no text, no letters, flat straight on print"
+ },
+ {
+  "name": "poster_carp",
+  "size": [
+   768,
+   1024
+  ],
+  "seed": 132,
+  "prompt": "Traditional Chinese New Year print: two golden red carp leaping among pink lotus flowers and green leaves, clouds and waves, red border, bright lithograph, no text, no letters, flat straight on print"
  }
 ]
