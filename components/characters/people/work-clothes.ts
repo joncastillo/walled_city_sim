@@ -3,7 +3,7 @@ import { rod } from '../../../engine/objects'
 import type { Bones, Joint } from './skeleton'
 
 // Cut the vest and hems in the unposed mesh, so their edges follow the skin.
-export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean) {
+export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean, bare = false, boots = false) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
   const height = shorts ? 1.74 : 1.68
@@ -14,7 +14,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
     cut.set([across, y / height, z], i*3)
     // Narrow the trouser legs into calves, and flatten the old shoe inside the foot.
     if (y < .63) {
-      const foot = 1 - T.MathUtils.smoothstep(y,.075,.145)
+      const foot = boots ? 0 : 1 - T.MathUtils.smoothstep(y,.075,.145)
       const calf = shorts ? .31*(1-T.MathUtils.smoothstep(y,.55,.63)) : 0
       const centre = side * (.106 + .022 * foot)
       points.setXYZ(i, centre + (x-centre)*(1-T.MathUtils.lerp(calf,.4,foot)),
@@ -27,7 +27,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts
+  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncut = tailor;')
@@ -43,7 +43,9 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
         1.0-smoothstep(${shorts ? '.351,.353' : '.064,.067'},y);
       vec3 flesh = vec3(.52,.275,.153) * (.94+.13*diffuseColor.g);
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
+      ${bare ? 'if (y > .55) skin = 1.0;' : ''}
       diffuseColor.rgb = mix(diffuseColor.rgb,flesh,skin);
+      ${boots ? 'if (y < .17) diffuseColor.rgb = vec3(.045,.045,.05);' : ''}
     `)
   }
   return geometry

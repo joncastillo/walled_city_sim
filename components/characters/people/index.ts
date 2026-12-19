@@ -14,7 +14,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers' }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean }
 
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
@@ -102,7 +102,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
       const geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts') : part.geometry
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots) : part.geometry
       const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
       skin.frustumCulled = false
@@ -120,7 +120,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   })
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
-  if (clothes.vest) sandals(bones, inverse, clothes.vest === 'shorts')
+  if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0

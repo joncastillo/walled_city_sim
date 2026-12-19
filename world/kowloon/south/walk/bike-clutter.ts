@@ -38,7 +38,7 @@ export function cycleClutter(g: T.Group) {
   repair.position.set(.38, .97, 2.12)
   repair.rotation.set(0, 0, Math.PI)
   g.add(repair)
-  hire(g, 'elder', 'mechanic', { top: '#8d958f', bottom: '#2f3238' }, [-.28, 2.12], -Math.PI / 2)
+  hire(g, 'elder', 'mechanic', { top: '#a9b4b9', bottom: '#6f7377' }, [-.28, 2.12], -Math.PI / 2)
   // On the floor around him.
   const tyre = flatTyre()
   tyre.position.set(-.5, 0, 2.7)

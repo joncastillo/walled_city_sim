@@ -4,7 +4,7 @@ import { box } from '../../../../../engine/objects'
 import { homeY, tvSeats } from './plan'
 
 export function readingMum(scene: T.Scene) {
-  const mum = person('mum', { top: '#568e88', bottom: '#403e52' })
+  const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047' })
   const { model, bones } = mum
   const [a,b,c,d] = tvSeats[0]
   model.position.set((a+b)/2, homeY, (c+d)/2)
