@@ -262,14 +262,7 @@ export function northBlock() {
         soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
       }
       if (nearAlley && !street && L > 2.5) {
-        // Bundles of horizontal pipes at head height along the wall, as in the alley photographs.
-        for (let k = 0; k < 3; k++) {
-          const y = 2.2 + k * .24 + r() * .08, rad = .035 + r() * .035
-          const len = L - .4, [x, z] = at(0, .1 + k * .05)
-          const pipe = new T.CylinderGeometry(rad, rad, len, 7)
-          pipe.rotateZ(Math.PI / 2)
-          soup.add(pipe, k === 1 ? '#8a8b84' : rust, x, y, z, yaw)
-        }
+        // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
           const u = (r() - .5) * (L - 1), [x, z] = at(u, .16)
           const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#dff3e5', 2.2))
@@ -288,11 +281,14 @@ export function northBlock() {
           decal.rotation.y = yaw
           decals.push(decal)
         }
-        if (L > 2.5 && r() < (low ? .4 : .8)) {
-          const pile = rubbishPile(Math.min(1.6, L * .5), .5 + r() * .3, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
-          const [x, z] = at((r() - .5) * (L - 1.6), 0)
+        // Rubbish lies scattered and lined along the wall foot in low, thin strips, never heaped (study-0, blue5).
+        if (L > 2.5 && distToLine(mid, cross) < 3.4) for (let u = -L / 2 + .8; u < L / 2 - .8; u += 2.4 + r() * 2.2) {
+          if (r() < (low ? .6 : .35)) continue
+          const pile = rubbishPile(.6 + r() * .5, .22 + r() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
+          const [x, z] = at(u, 0)
           pile.position.set(x, 0, z)
           pile.rotation.y = Math.atan2(-n[1], n[0])
+          pile.scale.y = .55
           piles.push(pile)
         }
       }
@@ -351,26 +347,97 @@ export function northBlock() {
       }
     }
   }
+  // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
+  {
+    const rr = random(9091)
+    for (let k = 0; k < alley.length - 1; k++) {
+      const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
+      const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx
+      for (let u = .5 + rr() * 2; u < len - .5; u += 3 + rr() * 5) {
+        if (rr() < (low ? .55 : .25)) continue
+        const side = rr() < .5 ? -1 : 1, px = ax + dx * u, pz = az + dz * u
+        if (pz < 6 || distToLine([px, pz], cross) < 1.7) continue
+        const pile = rubbishPile(.5 + rr() * .5, .2 + rr() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
+        const face = alleyWidth / 2 - .03
+        pile.position.set(px + nx * side * face, 0, pz + nz * side * face)
+        pile.rotation.y = Math.atan2(nz * side, -nx * side)
+        pile.scale.y = .55
+        piles.push(pile)
+      }
+    }
+  }
   // Cables strung across the alley at several heights, and runs along the walls.
   const wr = random(88)
-  for (let i = 0; i < (low ? 50 : 130); i++) {
+  for (let i = 0; i < (low ? 8 : 18); i++) {
     const k = Math.floor(wr() * (alley.length - 1)), t = wr()
     const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
     const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
     const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len
-    const w = alleyWidth / 2 + .25, y = 2.6 + wr() * 7
+    const w = alleyWidth / 2 + .25, y = 5 + wr() * 7
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .25 - wr() * .35, pz), new T.Vector3(px - nx * w, y + .05, pz - nz * w)])
     soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
   }
-  // Bundled runs along both walls at several heights, drooping between brackets.
-  for (let i = 0; i < (low ? 30 : 80); i++) {
-    const k = Math.floor(wr() * (alley.length - 1)), side = wr() < .5 ? -1 : 1, t0 = wr() * .7
-    const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
-    const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx
-    const span = Math.min(len * (1 - t0), 2 + wr() * 3), y = 2.2 + wr() * 8, o = alleyWidth / 2 - .06 - wr() * .1
-    const p = (u: number, dy: number) => new T.Vector3(ax + dx * (len * t0 + u) + nx * side * o, y + dy, az + dz * (len * t0 + u) + nz * side * o)
-    soup.add(new T.TubeGeometry(new T.CatmullRomCurve3([p(0, 0), p(span / 2, -.1 - wr() * .12), p(span, 0)]), 8, .015 + wr() * .02, 4), wr() < .75 ? '#16181a' : '#44382c')
+  // Pipes and cables run forward along the lane in one bundle on the left wall, with a few tangles across it (study-0, moma96, blue0).
+  // The bundle sits 0.2 m clear of the wall so the vertical pipes (face - 0.02) pass behind it and never cut through it.
+  {
+    const lane = alley.map(([x, z]) => new T.Vector3(x, 0, z)), seg: { s: number, len: number }[] = []
+    let total = 0
+    for (let k = 0; k < lane.length - 1; k++) { const len = lane[k].distanceTo(lane[k + 1]); seg.push({ s: total, len }); total += len }
+    // The point on the lane at distance s, shifted o to the left of travel and raised to y.
+    const lanePoint = (s: number, o: number, y: number) => {
+      let k = 0
+      while (k < seg.length - 1 && s > seg[k].s + seg[k].len) k++
+      const t = Math.max(0, Math.min(1, (s - seg[k].s) / seg[k].len)), a = lane[k], b = lane[k + 1]
+      const dx = (b.x - a.x) / seg[k].len, dz = (b.z - a.z) / seg[k].len
+      return new T.Vector3(a.x + (b.x - a.x) * t - dz * o, y, a.z + (b.z - a.z) * t + dx * o)
+    }
+    // A run from s0 to s1 at offset o: straight between brackets every 2.5 m, sagging a little.
+    const run = (s0: number, s1: number, o: number, y: number, rad: number, color: string, sag = .04) => {
+      const pts: T.Vector3[] = []
+      for (let s = s0, i = 0; s <= s1; s += 1.25, i++) pts.push(lanePoint(s, o, y - (i % 2 ? sag : 0)))
+      if (pts.length > 1) soup.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 3, rad, 5), color)
+    }
+    const br = random(4242)
+    const wallSide = alleyWidth / 2 - .22
+    // Long runs: three to five pipes and cables stacked in a bundle, broken into 8 to 18 m lengths that overlap.
+    for (let s0 = -2; s0 < total; ) {
+      const s1 = Math.min(total, s0 + 8 + br() * 10)
+      const n = 3 + Math.floor(br() * 3)
+      for (let k = 0; k < n; k++) {
+        const pipe = k < 2
+        run(s0 + br() * 1.5, s1, wallSide - (k % 2) * .11 + (br() - .5) * .03, 2.4 + Math.floor(k / 2) * .14 + br() * .05, pipe ? .035 + br() * .025 : .012 + br() * .01,
+          pipe ? (br() < .6 ? rust : '#7b7d78') : (br() < .8 ? '#16181a' : '#44382c'))
+      }
+      if (s1 >= total) break
+      s0 = s1 - 1.5
+    }
+    // A second thinner bundle higher up on the same side, and a few cables higher still on the other.
+    for (let s0 = 3; s0 < total; s0 += 9 + br() * 9) run(s0, Math.min(total, s0 + 6 + br() * 8), wallSide - .02, 4.1 + br() * 2.5, .014 + br() * .01, '#16181a')
+    for (let s0 = 6; s0 < total; s0 += 12 + br() * 10) run(s0, Math.min(total, s0 + 5 + br() * 7), -wallSide + .05, 3.6 + br() * 3, .012 + br() * .01, '#16181a')
+    // Occasional horizontal tangles that cross the lane, kept above 3 m.
+    for (const s of [9, 21, 34, 46]) if (s < total) {
+      for (let k = 0; k < 4; k++) {
+        const y = 3.1 + br() * 2.2, q = s + (br() - .5) * 2
+        const curve = new T.CatmullRomCurve3([lanePoint(q, wallSide, y), lanePoint(q + br() - .5, 0, y - .3 - br() * .3), lanePoint(q + (br() - .5) * 2, -wallSide, y + br() * .4)])
+        soup.add(new T.TubeGeometry(curve, 10, .012 + br() * .008, 4), '#16181a')
+      }
+    }
+    // One very convoluted section: forty loose cables knotted over ten metres, all above 3.4 m.
+    const knot = Math.min(total - 8, 27)
+    for (let k = 0; k < (low ? 16 : 40); k++) {
+      const q = knot + br() * 9, pts: T.Vector3[] = []
+      for (let j = 0; j < 5; j++) pts.push(lanePoint(q + (br() - .3) * 3 + j * .9, (br() - .5) * (alleyWidth - .1) + (j % 2 ? -.25 : .25) * (br() < .5 ? 1 : -1), 3.4 + br() * 2.4))
+      soup.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 14, .01 + br() * .012, 4), br() < .75 ? '#16181a' : '#44382c')
+    }
+    // White cables leave the bundle and go in through open windows: each ends at a dark window cut in the right wall.
+    for (let s = 5; s < total - 3; s += 6 + br() * 6) {
+      const win = 1 + Math.floor(br() * 2), wy = win * storey + 1.4, face = alleyWidth / 2 - .02
+      const end = lanePoint(s + .6, -face + .02, wy), mid = lanePoint(s, -wallSide + .1, (wy + 2.6) / 2 - .3)
+      soup.add(new T.TubeGeometry(new T.CatmullRomCurve3([lanePoint(s - 1.2, wallSide, 2.6), lanePoint(s - .4, 0, 2.9 + br() * .4), mid, end]), 16, .008, 4), '#e8e6dc')
+      const wall = lanePoint(s + .6, -face - .01, wy), ahead = lanePoint(s + 1.6, 0, 0), here = lanePoint(s + .6, 0, 0)
+      soup.box('#0d0f10', wall.x, wy, wall.z, .05, .7, .6, Math.atan2(ahead.x - here.x, ahead.z - here.z))
+    }
   }
 
   // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5. Off: no source places it here.
@@ -415,9 +482,10 @@ export function northBlock() {
       soup.box('#4a3a2b', door.x, storeyRise + .98, door.z, .08, 1.96, .95, door.yaw)
     }
   }
-  // Tin and board awnings over the alley, lowering the ceiling in places.
-  for (const a of awnings) {
-    const sheet = new T.BoxGeometry(awningWidth, .03, a.depth)
+  // A few board bridges over the alley, as thin as a plank.
+  // The photographs show open sky above the lanes (study-0, moma96): only three thin board bridges stay, narrow strips set high.
+  for (const a of awnings.filter((_, i) => i % 3 === 1)) {
+    const sheet = new T.BoxGeometry(awningWidth, .03, .16)
     sheet.rotateX(a.tilt)
     soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][a.color], a.x, a.y, a.z, a.yaw)
   }
