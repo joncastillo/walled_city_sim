@@ -17,6 +17,7 @@ function views(): Record<string, [number, number, number, number, number, number
   return {
     top: [8, 120, 40, 8, 0, 40],
     road: [-8, 1.7, -9, 4, 3, 2],
+    roadup: [-6, 1.7, -8, 8, 17, 1],
     mouth: [at(0)[0], 1.65, -3.5, at(4)[0], 1.7, at(4)[1]],
     alley: spot(at(4), at(9)),
     alley2: spot(at(12), at(18)),

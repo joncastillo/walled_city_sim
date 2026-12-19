@@ -42,6 +42,20 @@ class Soup {
   }
 }
 
+// Boxes merged by material, for surfaces that take a scanned or painted finish at real scale (the finish projects its own UVs).
+class Plain {
+  parts: T.BufferGeometry[] = []
+  box(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
+    const g = new T.BoxGeometry(sx, sy, sz)
+    g.rotateY(yaw)
+    g.translate(x, y, z)
+    this.parts.push(g)
+  }
+  mesh(material: T.Material) {
+    return new T.Mesh(mergeGeometries(this.parts)!, material)
+  }
+}
+
 const storey = 2.9
 const walls = ['#8c8576', '#77776f', '#968d7b', '#6b6a62', '#857a6c', '#7d8279']
 const dark = '#1c2022', bars = '#4a4a44', rust = '#6b4a35'
@@ -109,6 +123,13 @@ export function northBlock() {
   const cross = crossLane.map(fromPlan)
   const litter = random(515)
   const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
+  // Extension walls take scanned concrete, painted bare cement and cracked render, so no wall is flat colour.
+  const plain = [
+    { tint: '#8a8880', make: () => wallFinish('bare', 61, '#8a8880', .9), part: new Plain() },
+    { tint: '#6f706b', make: () => wallFinish('cement', 62, '#6f706b', .9), part: new Plain() },
+    { tint: '#8d877b', make: () => wallFinish('exterior', 63, '#8d877b', .9), part: new Plain() },
+    { tint: '#5f605c', make: () => wallFinish('bare', 64, '#5f605c', .9), part: new Plain() },
+  ]
   const detail = new T.Group()
   const decals: T.Mesh[] = []
   const tubes: T.Mesh[] = []
@@ -215,9 +236,9 @@ export function northBlock() {
       if (street && L > 3) {
         for (let q = 0; q < 2 + Math.floor(r() * 3); q++) {
           const f = 4 + Math.floor(r() * (lit - 5)), w = 1.8 + r() * 2.6, d = .55 + r() * .6, u = (r() - .5) * (L - w - .6)
-          const block = r() < .5, tone = block ? '#8f8c84' : ['#7d7b74', '#6e6d68', '#9a9689'][Math.floor(r() * 3)]
+          const block = r() < .5, tone = Math.floor(r() * plain.length)
           const [x, z] = at(u, d / 2 + .03), y = f * storey + storey / 2 - .1
-          soup.box(tone, x, y, z, w, storey - .45, d, yaw)
+          plain[tone].part.box(x, y, z, w, storey - .45, d, yaw)
           const [fx, fz] = at(u, d + .035)
           if (block) for (let k = 0; k < 6; k++) soup.box('#55554f', fx, y - storey / 2 + .5 + k * .4, fz, w, .03, .02, yaw)
           soup.box(dark, fx, y + .1, fz, w * .55, .9, .03, yaw)
@@ -291,9 +312,9 @@ export function northBlock() {
           const px = ax + dx * (u + step / 2), pz = az + dz * (u + step / 2)
           if (pz < 6 || distToLine([px, pz], cross) < 1.7) continue
           const h = storey * (5 + Math.floor(lr() * 9)) + lr() * 1.2
-          const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = ['#7c7a72', '#6a6b66', '#8a857a', '#5f605c', '#74706a'][Math.floor(lr() * 5)]
+          const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = Math.floor(lr() * plain.length)
           const x = px + nx * side * o, z = pz + nz * side * o
-          soup.box(tone, x, h / 2, z, .8, h, step + .02, yaw)
+          plain[tone].part.box(x, h / 2, z, .8, h, step + .02, yaw)
           // A course of hollow blocks on a lower patch: darker bands every 0.2 m.
           if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
           // Slab edges at each floor, and a vertical pipe or two (study-0, moma96).
@@ -453,6 +474,7 @@ export function northBlock() {
   detail.add(...decals, ...piles, ...tubes)
   batch(detail)
   root.add(soup.mesh(), detail)
+  for (const p of plain) if (p.part.parts.length) root.add(p.part.mesh(p.make()))
   root.add(alleyGround(alley, alleyWidth, 41))
   root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.
