@@ -262,6 +262,7 @@ A room includes its objects and lighting.
 | Request | Start here |
 | --- | --- |
 | Decide what belongs in a scene | [Scene inventory](subtasks/_workflow_scene-inventory.md) |
+| Check building and shop footprints | [Plan tracing](subtasks/_workflow_plan-tracing.md) |
 | Reconstruct a photographed view | [Photo matching](subtasks/_workflow_photo-matching.md) |
 | Find missing evidence | [Research](subtasks/_workflow_reference-research.md) |
 | Prepare annotated crops and descriptions | [Visual extraction](subtasks/_workflow_visual-extraction.md) |

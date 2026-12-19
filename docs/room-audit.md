@@ -12,4 +12,4 @@ Keep these addresses fictional. No reliable match warrants moving a tenant. The 
 
 ## Check room locations
 
-Check original sources before assigning a room to an address. Keep uncertain layouts easy to move. Record measurements and dated sources beside the plan. Distinguish observations, estimates and fictional details. Never use generated images as historical evidence.
+Use the [plan tracing guide](../ai_automation/subtasks/_workflow_plan-tracing.md). Record dated evidence for a tenancy beside the building plan.

@@ -1,22 +1,6 @@
-# How to create an object
+# Build a Kowloon object
 
-Start with a shelf and a printed can. The shelf needs grain you can see in side light. The can needs a readable label that stays flat as it turns.
-
-```mermaid
-flowchart TD
-  A[Measure the object] --> B{Does it change depth, outline or movement?}
-  B -->|Yes| C[Model the parts and test the fit]
-  B -->|No| D[Choose the surface]
-  C --> D
-  D --> E{Repeating surface?}
-  E -->|Yes| F[Reuse a material or build a shared pattern]
-  E -->|No| G[Reuse artwork or paint the distinctive detail]
-  F --> H[Set the scale and shine]
-  G --> H
-  H --> I[Check the assembled object from several angles in the room]
-  I -->|Shape fails| C
-  I -->|Finish fails| D
-```
+Start with the [object and material pass](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Use the shelf and printed can below to check shape, wear and scale in the game.
 
 ## Build the shape
 
@@ -38,14 +22,9 @@ for the in-game comparison. For other finishes:
 
 ## Get depth and shine right
 
-| Image | Where to get it | Check |
-| --- | --- | --- |
-| Base colour | Procedural pattern, scan diffuse image, existing art or Krea | Use sRGB. Keep printing here. |
-| Height | A matching scan's height or displacement channel, or a hand-made mask of the dents | Check the supplier's black and white convention. Without measured scale, depth is an estimate. |
-| Normal | Prefer the scan's OpenGL normal. Otherwise use a height-to-normal filter on the height mask. | Keep it in linear data space. Move a light across the dent and check that it sinks inward. |
-| Roughness | Use the matching roughness scan or paint masks for paper, exposed metal, worn varnish and dirt. | Dark gives tight reflections. Light gives broad ones. Use linear data. |
-
-For the "shimmer map", start with roughness. If a source supplies linear glossiness, use `roughness = 1 - glossiness`. Specular strength describes how much light reflects and cannot be inverted into roughness. A metal lid also needs an appropriate metal material. The paper label does not.
+Use the [surface map guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md#choose-the-surface-maps).
+On the shelf, check the dent in side light. On the can, turn the printed
+label past the light and check that the lettering stays flat.
 
 [scans.ts](../materials/scans.ts) loads `Diffuse`, `nor_gl` and `Rough` from `public/surfaces/`. A separate height image is optional. Use the [shared guide](textures/common.md) for prop filenames and review commands. Vite runs [texture_tiers.py](../tools/texture_tiers.py) automatically. Restart it after replacing artwork.
 

@@ -1,20 +1,6 @@
-# How to create a face
+# Build a Kowloon face
 
-Start with the person you want the player to recognize. Keep the same pose and camera while you work. A new haircut and a new lamp can both change how old someone looks.
-
-```mermaid
-flowchart TD
-  A[Fit the head and test a blink] --> B{What needs work?}
-  B -->|Colour looks right| C[Choose the better painting]
-  B -->|Features shifted| D[Align eyes and lips]
-  B -->|Colour or painted detail| E[Create or revise the painting with Krea]
-  E --> J{Codex or Claude Code approves?}
-  J -->|Yes| D --> C
-  J -->|No| K[Retry up to twice, then inspect the scores]
-  C --> F[Add pores, folds and shine]
-  F --> G[Check hair and eyes in motion]
-  G --> H[Compare the studio with the game]
-```
+Follow the [character guide](../ai_automation/subtasks/_workflow_people-and-animals.md). Use the same pose and light when comparing a new face with the current rig.
 
 ## 1. Make the guide
 

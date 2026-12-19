@@ -83,3 +83,14 @@ the seated pose in the cab.
 
 Save each attempt separately. Record inputs, settings, checks and verdict.
 Use the project's review process and the [run limits](../WORKFLOW.md#when-to-stop).
+
+## Choose the surface maps
+
+Keep ink, lettering and freckles in base colour. Use geometry when the
+outline changes. Use height or a normal map for small dents. Turn the
+light across the surface to check that a dent slopes inward.
+
+Use roughness for the width of a highlight and metalness for exposed
+metal. Paper stays nonmetallic. For a linear glossiness map, roughness
+is one minus glossiness. Specular strength measures something different.
+Keep colour in sRGB and normals and roughness in linear data.
