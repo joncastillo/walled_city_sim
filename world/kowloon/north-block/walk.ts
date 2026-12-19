@@ -2,7 +2,6 @@ import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
-import { loadPeople } from '../../../components/characters/people'
 import { insideShop } from './shops'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
@@ -44,7 +43,6 @@ export function openAt(x: number, z: number, r = .2, y = 0) {
 
 export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   document.querySelector('main')!.hidden = false
-  await loadPeople(true)
   // Read the walls before Mei and the traffic join the scene.
   buildWalkable(scene)
   const input = controls(canvas, Math.PI, .12)
@@ -60,7 +58,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
-    for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)
+    for (const room of rooms) room.visible = room.position.distanceToSquared(pos) < (tier === 'low' ? 16 ** 2 : 24 ** 2)
     scene.userData.enclose?.(pos.x, pos.z)
     for (const tick of tickers) tick(time, dt, pos)
     road.update(dt, pos)

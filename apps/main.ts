@@ -43,19 +43,14 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)
   const relight = mobile ? mobileLights(scene) : null
+  const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0
   function frame(ms: number) {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
-    if (relight) {
-      const far = canvas.hasAttribute('data-orbit') || camera.position.y > 12 ? 70 : tier === 'low' ? 17 : 32
-      if (camera.far !== far) {
-        camera.far = far
-        camera.updateProjectionMatrix()
-      }
-      relight(camera)
-    }
+    relight?.(camera)
     draw(scene)
+    cleanTextures?.(ms)
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
@@ -69,7 +64,6 @@ export async function start() {
         renderer.setAnimationLoop(frame)
         ready()
         if (mobile) crashLog(renderer, camera, tier)
-        if (tier === 'low') setInterval(() => releaseBitmaps(scene, renderer), 6000)
         resolve()
       } catch (error) {
         queueMicrotask(() => renderer.setAnimationLoop(null))
