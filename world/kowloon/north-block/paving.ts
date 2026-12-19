@@ -74,7 +74,7 @@ export function paving(seed: number) {
       c.fillRect(0, y * ppm, wide, (end - y) * ppm + 1)
     })
     for (const { shape, tone } of repairs) thrice(c, () => fill(c, shape, 'rgba(' + tone + ',' + (tone - 3) + ',' + (tone - 9) + ',.8)'))
-    grain(c, 42000, ['rgba(20,18,15,.5)', 'rgba(20,18,15,.3)', 'rgba(180,174,160,.35)', 'rgba(120,96,70,.35)'], 4)
+    grain(c, 70000, ['rgba(20,18,15,.5)', 'rgba(20,18,15,.3)', 'rgba(180,174,160,.35)', 'rgba(120,96,70,.35)'], 4)
     walls(c, '58,40,20', .8)
     // Pale silt washed along the channel and left where the water slowed.
     const silt = random(seed + 9)
@@ -225,7 +225,7 @@ export function sheen() {
     c.fillRect(0, 0, 256, 16)
     for (let i = 0; i < 16; i++) {
       const x = q() * 256, y = 16 + q() * 40, g = c.createRadialGradient(x, y, 0, x, y, 10 + q() * 16)
-      g.addColorStop(0, 'rgba(215,225,235,.75)'); g.addColorStop(1, 'rgba(215,225,235,0)')
+      g.addColorStop(0, 'rgba(240,246,255,.95)'); g.addColorStop(1, 'rgba(215,225,235,0)')
       c.fillStyle = g; c.fillRect(x - 28, y - 28, 56, 56)
     }
     for (let i = 0; i < 70; i++) { c.fillStyle = q() < .5 ? '#f4f8ff' : '#c4d0dc'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }

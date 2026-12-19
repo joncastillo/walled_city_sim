@@ -123,7 +123,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     // Black, red and grey hose lying in loops over the floor in front.
     for (let k = 0; k < (low ? 8 : 26); k++) {
       const a = s - .55 + r() * .5, far = .3 + r() * .45, out = () => half - .3 - r() * .55
-      bend([floor(a, half - .12, .03), floor(a + far * .3, out(), .02), floor(a + far * .7, out(), .035), floor(a + far, half - .14, .02)], .016, pick(['#121314', '#121314', '#7d2a20', '#7a7c70']))
+      bend([floor(a, half - .12, .03), floor(a + far * .3, out(), .02), floor(a + far * .7, out(), .035), floor(a + far, half - .14, .02)], [.009, .016, .025][k % 3], pick(['#121314', '#121314', '#4a1c16', '#4c4e44']))
     }
     for (const y of [.2, .46]) {
       const rail = [v(s - .42, o - .15, base.y + y), v(s + .42, o - .15, base.y + y)]
@@ -154,12 +154,18 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     }
     for (let k = 0; k < 4; k++) {
       const p = floor(s - .6 + k * .36, o - .42 - (k % 2) * .12, .02 + k * .004)
-      soup.add(new T.TorusGeometry(.17 + (k % 3) * .04, .019, 6, 30).rotateX(Math.PI / 2).scale(1.3, 1, .8), '#0d0e10', p.x, p.y, p.z, k * 1.7)
+      soup.add(new T.TorusGeometry(.17 + (k % 3) * .04, [.012, .028, .019, .009][k], 6, 30).rotateX(Math.PI / 2).scale(1.3, 1, .8), '#0d0e10', p.x, p.y, p.z, k * 1.7)
     }
-    const bucket = floor(s - .3, o - .42, .13)
-    clean.add(new T.CylinderGeometry(.14, .11, .26, 14, 1, true), '#3c9ae8', bucket.x, bucket.y, bucket.z)
-    clean.add(new T.CircleGeometry(.13, 14).rotateX(-Math.PI / 2), '#2a5c80', bucket.x, bucket.y + .07, bucket.z)
-    clean.add(new T.TorusGeometry(.14, .01, 5, 20).rotateX(Math.PI / 2), '#6cc0ff', bucket.x, bucket.y + .13, bucket.z)
+    const bucket = floor(s - .66, o - .34, .09)
+    clean.add(new T.CylinderGeometry(.095, .075, .18, 14, 1, true), '#2f6f9e', bucket.x, bucket.y, bucket.z)
+    clean.add(new T.CircleGeometry(.088, 14).rotateX(-Math.PI / 2), '#1d3c52', bucket.x, bucket.y + .05, bucket.z)
+    clean.add(new T.TorusGeometry(.095, .006, 5, 20).rotateX(Math.PI / 2), '#5c92b4', bucket.x, bucket.y + .09, bucket.z)
+    // Black wet and green slime behind the tank and along the foot of the wall.
+    const slime = new T.MeshStandardMaterial({ color: '#0b100c', roughness: .08, metalness: .65, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 })
+    for (let k = 0; k < 40; k++) {
+      const p = floor(s - .8 + (k * 29 % 40) * .04, half - .06 - (k * 13 % 11) * .025, .02)
+      decals.push(new T.Mesh(new T.CircleGeometry(.025 + (k % 5) * .018, 7).rotateX(-Math.PI / 2).scale(1.4, 1, .8).rotateY(k).translate(p.x, p.y, p.z), slime))
+    }
     // A pale drain mat pierced in rows.
     for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#b7ae86' : '#8f8a6a', p.x, p.y, p.z, .036, .012, .042, yaw) }
     // A warm bulb over the taps, and light on the wet.

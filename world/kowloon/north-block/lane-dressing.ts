@@ -61,6 +61,19 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     lamp(decals, top, '#9cc4ff', 5, 4.5, 1.9)
     lamp(decals, top, '#ffffff', 0, 1, .55) // The hot core of the glare.
     lamp(decals, near(37.9, 1, .7, 2.2), '#5f84c0', 2.2, 3) // A faint blue fill, so the near walls are not blank.
+    // Angle-iron braces in zigzag under both sides, and curled ends of fine wire.
+    const brace = new T.MeshStandardMaterial({ color: '#232c36', roughness: .35, metalness: .65 })
+    for (let k = 0; k < 16; k++) {
+      const side = k % 2 ? 1 : -1, s = 38.1 + Math.floor(k / 2) * .24
+      const line = new T.LineCurve3(near(s, side, .05, 2.55 + (k % 4 < 2 ? 0 : .5)), near(s + .24, side, .42, 2.55 + (k % 4 < 2 ? .5 : 0)))
+      if (takeSpace(curveStretches(line, .014, 6))) decals.push(new T.Mesh(new T.TubeGeometry(line, 1, .014, 4), brace))
+    }
+    for (let k = 0; k < 90; k++) {
+      const s = 37.9 + (k * 41 % 90) * .022, from = near(s, k % 2 ? 1 : -1, .12 + (k % 7) * .09, 2.45 + (k * 13 % 19) * .045)
+      const points = [0, 1, 2, 3, 4].map(i => from.clone().add(new T.Vector3(Math.sin(k + i * 2.3) * .1, Math.cos(k * 3 + i * 1.7) * .08 - i * .02, Math.sin(k * 7 + i * 3.1) * .1)))
+      const curve = new T.CatmullRomCurve3(points)
+      if (takeSpace(curveStretches(curve, .0022, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 14, .0022, 3), brace))
+    }
     // Stiff thick lengths crossing straight under the glare.
     const iron = new T.MeshStandardMaterial({ color: '#1b222b', roughness: .3, metalness: .7 })
     for (let k = 0; k < 7; k++) {
@@ -71,7 +84,6 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     // A second bare bulb hung in front of the dark mass, so the glare is seen from below.
     const bare = near(38.7, -1, .66, 2.45)
     lamp(decals, bare, '#e4efff', .25, 2, .14)
-    decals.push(new T.Mesh(new T.SphereGeometry(.035, 10, 8).translate(bare.x, bare.y, bare.z), new T.MeshBasicMaterial({ color: '#ffffff' })))
     // Dense fine tangle under the canopy, and wet patches on the walls that catch the bulb (P23).
     const flex = new T.MeshStandardMaterial({ color: '#10141a', roughness: .3, metalness: .5 })
     for (let k = 0; k < 110; k++) {
@@ -83,14 +95,29 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       if (takeSpace(curveStretches(curve, radius, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 16, radius, 4), flex))
     }
     const damp = new T.MeshStandardMaterial({ color: '#33404c', roughness: .12, metalness: .55, transparent: true, opacity: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
-    for (let k = 0; k < 26; k++) {
+    for (let k = 0; k < 60; k++) {
       const side = k % 2 ? 1 : -1, p = near(38 + (k * 7 % 26) * .085, side, .012, 1.6 + (k * 11 % 17) * .1), n = at(38 + (k * 7 % 26) * .085, 0)
       const patch = new T.CircleGeometry(.08 + (k % 5) * .04, 9).scale(.6, 1.6, 1).rotateY(Math.atan2(-n.nx * side, -n.nz * side)).translate(p.x, p.y, p.z)
       decals.push(new T.Mesh(patch, damp))
     }
     for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
-    // A sharp bulb in the halo, and wet pipes slanting across just this side of it.
-    decals.push(new T.Mesh(new T.SphereGeometry(.085, 12, 10).translate(top.x, top.y, top.z), new T.MeshBasicMaterial({ color: '#f4f8ff' })))
+    // A fierce tube under a tin hood, with the streaks a lens makes of it.
+    const hot = new T.MeshBasicMaterial({ color: '#ffffff' })
+    const streak = new T.MeshBasicMaterial({ map: canvasMap(128, 128, c => {
+      c.translate(64, 64)
+      for (const [turn, long, wide] of [[0, 62, 3], [.5, 40, 2], [-.6, 52, 2.5], [1.5, 30, 2]]) {
+        c.save(); c.rotate(turn); c.scale(long / wide, 1)
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, wide)
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+        c.fillStyle = g; c.fillRect(-wide, -wide, wide * 2, wide * 2); c.restore()
+      }
+    }), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, color: '#cfe4ff' })
+    for (const [p, size] of [[near(38.7, -1, .66, 2.45), .8], [top, 1.1]] as const) {
+      const n0 = at(39, 0), face = Math.atan2(n0.dx, n0.dz)
+      decals.push(new T.Mesh(new T.CapsuleGeometry(.018, size * .2, 3, 8).rotateZ(1.1).rotateY(face).translate(p.x, p.y, p.z), hot))
+      decals.push(new T.Mesh(new T.PlaneGeometry(size, size).rotateY(face).translate(p.x, p.y, p.z), streak))
+      decals.push(new T.Mesh(new T.ConeGeometry(.11, .07, 9, 1, true).rotateZ(-.45).rotateY(face).translate(p.x, p.y + .07, p.z), new T.MeshStandardMaterial({ color: '#2a333d', roughness: .3, metalness: .8, side: T.DoubleSide })))
+    }
     const wet = new T.MeshStandardMaterial({ color: '#27313c', roughness: .18, metalness: .75 })
     for (let k = 0; k < 22; k++) {
       const s = 38 + k * .083, side = k % 2 ? 1 : -1, y = 2.45 + (k * 7 % 11) * .07, radius = .016 + (k * 5 % 7) * .006

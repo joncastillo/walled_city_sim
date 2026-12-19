@@ -176,9 +176,11 @@ function steelSheet(seed: number) {
     c.fillStyle = '#a2a29e'; c.fillRect(0, 0, 168, 416)
     for (let i = 0; i < 90; i++) { const x = q() * 168, y = q() * 416, r = 8 + q() * 34; blot(c, x, y, r, '240,240,228', .45); blot(c, x, y + r * .8, r, '66,60,76', .25) }
     for (let i = 0; i < 170; i++) { const up = q() * q(); blot(c, q() * 168, 416 - up * 380, 8 + q() * 36, '48,34,58', .34 * (1 - up)) }
-    // Runs of dirt from the head and smears where hands have been.
-    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(40,32,40,' + (.08 + q() * .2) + ')'; c.fillRect(q() * 168, q() * q() * 260, 1 + q() * 3, 30 + q() * 150) }
-    for (let i = 0; i < 40; i++) blot(c, q() * 168, q() * 416, 4 + q() * 16, '36,28,34', .4)
+    // Grime in ragged clumps of every size, thicker towards the frame; nothing ruled or repeated.
+    for (let i = 0; i < 70; i++) {
+      const x = q() < .5 ? q() * q() * 90 : 168 - q() * q() * 90, y = q() * 416
+      for (let k = 2 + q() * 14; k > 0; k--) blot(c, x + (q() - .5) * 34, y + (q() - .5) * 46, 2 + q() * q() * 17, q() < .7 ? '38,28,42' : '70,48,34', .2 + q() * .3)
+    }
     for (let i = 0; i < 6000; i++) { c.fillStyle = q() < .5 ? 'rgba(220,220,214,' + q() * .25 + ')' : 'rgba(34,26,40,' + q() * .5 + ')'; c.fillRect(q() * 168, q() * 416, 1, 1) }
   })
 }
@@ -275,7 +277,7 @@ export function windowMaterials() {
     pale: flat(mottled(31, '#939a8c', .5), .13, '#c0a4f0'), paleDim: flat(mottled(47, '#7e857c', .5), .08, '#b092ee'), paleLow: flat(mottled(83, '#878f84', .5), .1, '#b89cee'),
     frost: Object.assign(flat(obscured(59, '#b4b6aa'), .62, '#fff4e0'), { color: new T.Color('#f0dcc0') }), frostShade: Object.assign(flat(obscured(67, '#74776c'), .32, '#fff4e0'), { color: new T.Color('#e0ccb0') }),
     cord: flat(stained('#8a6a44', 43, 'rgba(50,34,20,.4)', 60), .14), steelRust: flat(stained('#4a3a2c', 45, 'rgba(140,76,32,.45)', 130), .14),
-    ribbed: Object.assign(flat(ribbed(37), .14), { color: new T.Color('#9a8c96') }),
+    ribbed: Object.assign(flat(ribbed(37), .09, '#b490ec'), { color: new T.Color('#6e5e76') }),
     dustB: flat(dusty(131), .2), dustC: flat(dusty(151), .15),
     speck: flat(speckled(31, '#aaaaa6'), .24, '#d8d4e0'), speckDim: flat(speckled(47, '#96968f'), .18, '#ccc4dc'),
     dust: flat(dusty(61), .2), dustLow: flat(dusty(89), .12), grain: flat(grain(23), .17, '#ffd4dc'), jamb: cut(jambWood(29), .13, '#ffd4dc'), drum: flat(stained('#46283c', 37, 'rgba(34,14,26,.25)', 130), .13),
@@ -287,7 +289,7 @@ export function windowMaterials() {
     glint: flat(stained('#d8ccae', 13, 'rgba(70,58,40,.3)', 60), .28),
     cable: flat(stained('#0e0d0d', 9, 'rgba(50,44,40,.3)', 60)),
     mesh: cut(wire(), .2), meshDark: Object.assign(cut(wire(false), .08), { color: new T.Color('#86827e') }),
-    steelSheet: flat(steelSheet(31), .17, '#d8d0e4'), trim: flat(stained('#2a2422', 51, 'rgba(12,10,10,.25)', 60), .05), pipeDark: flat(stained('#1e1b1a', 53, 'rgba(80,72,66,.25)', 90), .04),
+    steelSheet: flat(steelSheet(31), .15, '#b490ec'), steelBar: flat(stained('#3a3040', 57, 'rgba(14,10,18,.55)', 150), .07, '#c0a8dc'), trim: flat(stained('#2a2422', 51, 'rgba(12,10,10,.25)', 60), .05), pipeDark: flat(stained('#1e1b1a', 53, 'rgba(80,72,66,.25)', 90), .04),
     barred: Object.assign(wall('barred', 101, '#ff9c48', .7), { color: new T.Color('#ffc890'), emissiveIntensity: .09 }), steel: wall('steel', 103, '#a88cd0', .5), grille: wall('grille', 107, '#ffffff', 1.8),
     timber: wall('timber', 109), shutter: wall('shutter', 113, '#d890b0', .25), casement: wall('casement', 127),
   }

@@ -52,6 +52,9 @@ const steel: WindowType = { w: .42, h: 1.04, draw(k, y) {
   // Painted steel bars, worn enough to catch the light.
   for (const u of [-.21, 0, .21]) part(k, '#6c627e', u, y, .064, u ? .029 : .018, 1.04, .022)
   for (let v = 0; v <= 3; v++) part(k, '#6c627e', 0, y - .52 + v * 1.04 / 3, .066, .42, v % 3 ? .018 : .029, .022)
+  // Worn faces in the violet light, no two bars quite alike.
+  for (const u of [-.21, 0, .21]) k.pane('steelBar', u, y, .077, u ? .026 : .015, 1.04)
+  for (let v = 0; v <= 3; v++) k.pane('steelBar', 0, y - .52 + v * 1.04 / 3, .0785, .42, v % 3 ? .015 : .026, undefined, v % 2 ? Math.PI : 0)
   part(k, '#1e1a24', .075, y, .072, .009, 1.04, .008)
   k.pane('rust', 0, y - .2, .078, .53, .024, undefined, 0, -.7)
   // The oil drum that stands before it.

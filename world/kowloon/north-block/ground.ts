@@ -66,7 +66,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .011 * Math.sin(ss * 5.3 + o * 9 + 2 * Math.sin(o * 6 + ss * 2)) * Math.sin(ss * 3.7 - o * 13)
     h += .014 * Math.max(0, Math.sin(ss * 3.1 + 4 * o) * Math.sin(o * 8 - ss * 1.9) - .2)
     h += .016 * Math.sin(ss * 8.3 + 3 * Math.sin(o * 7)) * Math.sin(o * 15 + 2 * Math.sin(ss * 4.1)) * Math.max(0, Math.sin(ss * 2.2 + o * 3) + .4)
-    h += .03 * (noise(ss * 5, o * 6) - .5) + .014 * (noise(ss * 13, o * 14) - .5)
+    h += .016 * (noise(ss * 5, o * 6) - .5) + .016 * (noise(ss * 13, o * 14) - .5) + .01 * (noise(ss * 29, o * 31) - .5)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
@@ -104,7 +104,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 3, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: .95 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 4.5, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: 1.25 })))
   g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
@@ -113,7 +113,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
-    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : kind === 1 ? .018 : -.001), p.z + p.nz * o)
+    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : kind === 1 ? .012 : -.001), p.z + p.nz * o)
     piece.rotation.y = turn + (r() - .5) * .08
     if (kind === 1) piece.add(...studs(piece.material as T.Material))
     g.add(piece)
@@ -129,24 +129,13 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         step.add(rib)
       }
       g.add(step)
-      // Around the lid (P22): the surface broken into a ragged lip, black with wet grime.
-      const ring = new T.RingGeometry(.2, .31, 56, 4).rotateX(-Math.PI / 2), rv = ring.getAttribute('position'), ruv = ring.getAttribute('uv')
-      for (let i = 0; i < rv.count; i++) {
-        const x = rv.getX(i), z = rv.getZ(i), a = Math.atan2(z, x), d = Math.hypot(x, z), out = (d - .2) / .11
-        const f = 1 + out * (.09 * Math.sin(a * 5 + at) + .06 * Math.sin(a * 11 - at))
-        const wx = piece.position.x + x * f, wz = piece.position.z + z * f, lo = (wx - p.x) * p.nx + (wz - p.z) * p.nz, ds = (wx - p.x) * p.nz - (wz - p.z) * p.nx
-        rv.setXYZ(i, wx, height(p.s + ds, lo) + .002 + Math.sin(out * Math.PI) * Math.max(0, .012 + .02 * Math.sin(a * 9 + d * 40) * Math.sin(a * 4)), wz)
-        ruv.setXY(i, .5 + x, at / tileLength + z / tileLength)
-      }
-      ring.computeVertexNormals()
-      g.add(new T.Mesh(ring, new T.MeshStandardMaterial({ color: '#231a0e', roughness: .3, metalness: .1, envMap: sheen(), envMapIntensity: .7, side: T.DoubleSide })))
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
         const a = pts[Math.max(0, Math.round((at - ds) / .15))]
         mesh.position.set(a.x + a.nx * lo, height(a.s, lo) + up, a.z + a.nz * lo)
         g.add(mesh)
       }
-      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 3), new T.MeshStandardMaterial({ color: '#9a7d82', roughness: .1, flatShading: true, transparent: true, opacity: .72, envMap: sheen() }))
+      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 3), new T.MeshStandardMaterial({ color: '#9a7d82', roughness: .1, transparent: true, opacity: .62, envMap: sheen() }))
       const bv = bag.geometry.getAttribute('position')
       for (let i = 0; i < bv.count; i++) {
         const x = bv.getX(i), y = bv.getY(i), z = bv.getZ(i), f = 1 + .22 * Math.sin(x * 90 + z * 40) * Math.sin(y * 70 - z * 60)

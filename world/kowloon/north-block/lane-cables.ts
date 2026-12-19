@@ -91,6 +91,10 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       for (let i = 0; i < uv.count; i++) uv.setY(i, (names.length - 1 - line + uv.getY(i)) / names.length)
       const face2 = v(t, side * (half - .128 - out), y + tall * .33), n = at(t, 0)
       labels.push(label.rotateY(Math.atan2(n.nx * -side, n.nz * -side)).translate(face2.x, face2.y, face2.z))
+      if (big > 1) {
+        const p = v(t, side * (half - .132 - out), y - tall * .24)
+        labels.push(labels[labels.length - 1].clone().translate(p.x - face2.x, p.y - face2.y, p.z - face2.z))
+      }
       soup.box('#cfcab6', dial.x, y + tall * .2, dial.z, .006, .05, .07, yaw)
       soup.box('#171614', dial.x, y + tall * .08, dial.z, .008, .012, wide * .6, yaw)
       // A mail slot under a little hood, and on some a round meter glass.
@@ -113,10 +117,29 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     // Rust bleeding over the big cases, and a thick ragged bundle sagging just above them (U28).
     if (big > 1 && !low) {
       // A folding shutter drawn shut beside them: deep pleats, two rails and a row of cast lattice (U28).
-      if (takeSpace([.1, .3, .5].map(d => [v(s - d, side * (half - .07), .2), v(s - d, side * (half - .07), 2.2), .02] as [T.Vector3, T.Vector3, number]))) {
-        for (let k = 0; k < 15; k++) { const p = v(s - .6 + k * .038, side * (half - (k % 2 ? .085 : .045)), 1.14); soup.box(k % 2 ? '#8a8d84' : '#4c504a', p.x, p.y, p.z, .02, 2.18, .034, yawAt(s - .3)) }
-        for (const y of [.07, 1.3, 2.24]) { const p = v(s - .33, side * (half - .098), y); soup.box('#3c332a', p.x, p.y, p.z, .012, .04, .58, yawAt(s - .3)) }
-        for (let k = 0; k < 7; k++) { const p = v(s - .56 + k * .076, side * (half - .1), 2.02); soup.add(new T.TorusGeometry(.028, .007, 4, 8).rotateY(yawAt(s - .3) + Math.PI / 2), '#2a2620', p.x, p.y, p.z) }
+      if (takeSpace([.1, .4, .7].map(d => [v(s - d, side * (half - .075), .2), v(s - d, side * (half - .075), 2.2), .02] as [T.Vector3, T.Vector3, number]))) {
+        const iron = (s1: number, deep: number, y: number, thick: number, tall: number, long: number, color: string, wear: number) => {
+          const p = v(s1, side * (half - deep), y), g = new T.BoxGeometry(thick, tall, long, 1, 60, 3)
+          ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, color, p.x, p.y, p.z, yawAt(s1))
+          mottle(g, '#3a2414', wear)
+        }
+        for (let k = 0; k < 11; k++) iron(s - .82 + k * .074, k % 2 ? .092 : .048, 1.14, .018, 2.18, .066, k % 2 ? '#a5a697' : '#66685e', .8)
+        for (const y of [.07, 1.25, 2.24]) iron(s - .45, .106, y, .012, .05, .82, '#3c332a', .5)
+        // The leading leaf, cast with a column of pierced rosettes.
+        iron(s - .06, .1, 1.14, .014, 2.18, .1, '#b4b4a4', .7)
+        for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .06, side * (half - .112), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
+      }
+      // Lagged pipes come down in a ragged knot over the alley, hung with torn scraps.
+      for (let k = 0; k < 9; k++) {
+        const u = .75 + (k % 3) * .05, o = side * (half - .2 - (k % 5) * .07)
+        wire([v(s + u + .5, o, 3.6), v(s + u + (k % 4) * .06, o, 2.8), v(s + u - .1 + (k % 2) * .2, o - side * .05, 2.3 + (k % 3) * .06)], k < 3 ? .03 : .008, ['#6e685a', '#8d877a', '#3a342a'][k % 3])
+      }
+      for (let k = 0; k < 40; k++) {
+        const p = v(s + .65 + (k * 7 % 13) * .03, side * (half - .2 - (k % 6) * .06), 2.26 + (k * 11 % 17) * .045)
+        const rag = new T.PlaneGeometry(.04 + (k % 3) * .025, .1 + (k % 5) * .03, 3, 5), q = rag.getAttribute('position')
+        for (let i = 0; i < q.count; i++) q.setXYZ(i, q.getX(i) * (.4 + Math.abs(Math.sin(i * 7 + k))), q.getY(i) + .02 * Math.sin(i * 5 + k), .025 * Math.sin(i * 3 + k))
+        rag.computeVertexNormals()
+        for (const turn of [0, Math.PI]) soup.add(rag.clone(), ['#8d8878', '#6b6458', '#a79f8c'][k % 3], p.x, p.y, p.z, k + turn)
       }
       for (let k = 0; k < 14; k++) {
         const o = side * (half - .13 - (k % 5) * .045), y = 2.42 + lift + (k % 4) * .06
