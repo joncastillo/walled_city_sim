@@ -1,5 +1,6 @@
 import { random } from '../../../engine/objects'
 import { alleyBMetres, alleyWidth } from './plan'
+import { alongB, stair } from './elevation'
 
 // Tin and board sheets over alley B. Position, length along the lane, tilt and height, so the build and the clearance
 // checks read the same data. The 3.0 to 4.2 m height sits inside the headroom of the 2.9 m gallery (route evidence in
@@ -12,6 +13,8 @@ export const awnings = (() => {
     const depth = 1.2 + ar() * 1.4, tilt = (ar() - .5) * .12, y = 3.0 + ar() * 1.2
     out.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, y, depth, yaw: Math.atan2(bx - ax, bz - az), tilt, color: i % 4 })
   }
-  return out
+  // Nothing hangs over the wall stair or the gallery: a walker needs 1.8 m and the awnings sat 0.4 to 1.2 m above the treads.
+  const flight = stair.treads * stair.tread, end = stair.s + 2 * flight + stair.run
+  return out.filter(a => { const s = alongB(a.x, a.z).s; return s + a.depth / 2 < stair.s - .3 || s - a.depth / 2 > end + .3 })
 })()
 export const awningWidth = alleyWidth + .5
