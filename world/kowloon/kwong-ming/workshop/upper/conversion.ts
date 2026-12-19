@@ -1,10 +1,11 @@
 import { sealedDoor } from './sealed-door'
 import { kitchenette } from './kitchen'
 import { loft } from './loft'
+import { attic } from './attic'
 import * as T from 'three'
 import { box, glow, light, rod, wire } from '../../../../../engine/objects'
 import { wallFinish } from '../../../../../materials/wall-finish'
-import { extension, homeCeiling, homeY, opening, partition, loftCeiling } from './plan'
+import { extension, homeCeiling, homeY, opening, partition, loftCeiling, loftY } from './plan'
 
 export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concrete: T.Material) {
   const [a, b, c, d] = extension
@@ -22,13 +23,18 @@ export function conversion(g: T.Group, scene: T.Scene, tile: T.Material, concret
   sealedDoor(g,paint,scene)
   panel(b, b + t, c, opening[0], homeY, high)
   panel(b, b + t, opening[1], d, homeY, high)
-  panel(b, b + t, opening[0], opening[1], homeY + 2.13, high)
+  // At loft level the same opening leads through into the room above the flat.
+  panel(b, b + t, opening[0], opening[1], homeY + 2.13, loftY - .05)
+  panel(b, b + t, opening[0], opening[1], loftY - .05, loftY + .008, concrete)
+  panel(b, b + t, opening[0], opening[1], loftY + 2.13, high)
   panel(b, b + t, opening[0], opening[1], homeY, homeY + .008, concrete)
   loft(g,scene,concrete)
+  attic(g)
   const wood = '#634936'
   for (const edge of opening)
     box(g, [b + t / 2, homeY + 1.07, edge], [t + .042, 2.14, .048], wood)
   box(g, [b + t / 2, homeY + 2.13, (opening[0] + opening[1]) / 2], [t + .046, .082, 1.2], wood)
+  for (const edge of opening) box(g, [b + t / 2, loftY + 1.07, edge], [t + .042, 2.14, .048], wood)
 
   kitchenette(g, scene)
   const z = -3.52

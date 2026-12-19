@@ -76,7 +76,7 @@ def generate():
                 raise ValueError('Duplicate texture key ' + key)
             original = path.read_bytes()
             variants = {}
-            for tier, limit in [('mid', 1024), ('low', 512)]:
+            for tier, limit in [('mid', 1024), ('low', 384)]:
                 # Start low with the existing simplified character geometry.
                 raw = original
                 if key == 'people.glb' and tier == 'low':

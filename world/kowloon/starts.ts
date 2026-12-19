@@ -1,7 +1,7 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { firstY,homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
-import { laneStart } from './kwong-ming/workshop/map'
+import { laneStart, seal } from './kwong-ming/workshop/map'
 import { bikeShop, passage, shop, street } from './south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
@@ -9,12 +9,17 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
-  arrival: { x: street.west - .5, z: laneStart, yaw: Math.PI / 2 },
+  // The passage is walled off at the seal, so the opening is just inside it, looking back toward the lane.
+  arrival: { x: seal - .7, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
   fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
   overlook: { x:-23.05,y:roof.y,z:-5.19,yaw:.076,pitch:.36 },
   moon: { x:roof.east-.79,y:roof.y,z:-1.14,yaw:Math.PI/2,pitch:-1.06 },
+  attic: { x: -11.0, y: loftY, z: -2.7, yaw: -Math.PI / 2, pitch: .05 },
+  atticRoom: { x: -9.12, y: loftY, z: -2.7, yaw: 0, pitch: .12 },
+  atticToilet: { x: -11.4, y: loftY, z: -4.1, yaw: Math.PI, pitch: .1 },
+  pigeons: { x: roof.west + 1.5, y: roof.y, z: roof.north + 2.6, yaw: 0, pitch: .1 },
   rooftop: { x: roof.east - .79, y: roof.y, z: -1.14, yaw: Math.PI/2 },
   bar: { x:-9.46,z:.91,y:secondY,yaw:2.88 },
   metal: { x:-11.77,z:.83,y:firstY,yaw:Math.PI },
@@ -29,6 +34,7 @@ export const starts = {
   firstHall: { x:-7.97,z:-1.47,y:firstY,yaw:Math.PI/2,pitch:.09 },
   trades: { x:-12.12,z:-1.43,y:secondY,yaw:-1.93 },
   streetWC: { x:-1.55,z:-5.15,yaw:2.33,pitch:.58 },
+  wcThird: { x:-6.84,z:-.95,y:homeY,yaw:-.81,pitch:.03 },
   barWC: { x:-6.84,z:-.95,y:secondY,yaw:-.81,pitch:.03 },
   vent: { x:-7.26,z:-1.09,y:loftY,yaw:-Math.PI/2,pitch:-.34 },
   shared: { x:-8.19,z:-1.07,y:loftY,yaw:-Math.PI/2 },

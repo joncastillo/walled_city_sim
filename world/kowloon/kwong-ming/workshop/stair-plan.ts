@@ -1,6 +1,6 @@
 import { inCommonToilet } from './plan'
-import { homeY,homeCeiling,loftCeiling } from './upper/plan'
-import { inAnnex,ladder,loftOpen,loftHeight } from './upper/loft-plan'
+import { homeY,homeCeiling,loftCeiling,loftY } from './upper/plan'
+import { inAnnex,ladder,loftOpen,loftHeight,gateStrip } from './upper/loft-plan'
 import { hasSharedToilet, corridorEdge, residentialRoute, householdFloor, pitch, rowEnd } from './upper/households'
 import {
   firstCeiling,
@@ -47,6 +47,7 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
   if (inAnnex(x,z) && (ladder(x,z) || y>homeY+.52)) return loftOpen(x,z,r,y)
   if (hasSharedToilet(y) && x>=rowEnd-r)
     return inCommonToilet(x-rowEnd,z+1.1,r)
+  if (gateStrip(x,z,r,y)) return true
   if (y > homeY+.5) return false
   if (Math.abs(y-homeY)<.53) return inUpperRoom(x,z,r) && z<hall[0]+.45
   if (y > firstY+.3) return false
@@ -57,6 +58,7 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
 export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {
   if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
   if (x < rowEnd && residentialRoute(x,z,0,y)) return firstY + householdFloor(y)*pitch
+  if (gateStrip(x,z,0,y)) return loftY
   if (inAnnex(x,z) && y>=homeY-.1) return loftHeight(x,z,y)
   if (hasSharedToilet(y) && inCommonToilet(x-rowEnd,z+1.1,0)) return firstY+householdFloor(y)*pitch
   if (Math.abs(y-homeY)<.53 && inStair(x,z,0,y)) return homeY

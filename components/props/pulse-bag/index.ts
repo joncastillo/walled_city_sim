@@ -26,6 +26,25 @@ export function pulseBag(label:T.Material, colors:string[]) {
         p.setXYZ(i,p.getX(i),v,(clear ? .004+crease:0)+.071*puff)
       }
       geo.computeVertexNormals()
+      // Map the picture along the bulged surface, not the flat plane, so the beans do not smear on the steep sides.
+      const nx = 19, ny = 25, uv = geo.attributes.uv
+      for (let r = 0; r < ny; r++) {
+        const run = [0]
+        for (let c = 1; c < nx; c++) {
+          const a = r * nx + c - 1, b = a + 1
+          run.push(run[c - 1] + Math.hypot(p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a)))
+        }
+        for (let c = 0; c < nx; c++) uv.setX(r * nx + c, run[c] / run[nx - 1])
+      }
+      for (let c = 0; c < nx; c++) {
+        const run = [0]
+        for (let r = 1; r < ny; r++) {
+          const a = (r - 1) * nx + c, b = a + nx
+          run.push(run[r - 1] + Math.hypot(p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a)))
+        }
+        for (let r = 0; r < ny; r++) uv.setY(r * nx + c, 1 - run[r] / run[ny - 1])
+      }
+      uv.needsUpdate = true
       const face=new T.Mesh(geo,clear?film:filling)
       face.rotation.y=side*Math.PI/2
       g.add(face)

@@ -22,7 +22,7 @@ try {
         if (!openAt(x + ((toX - x) * i) / 400, z + ((toZ - z) * i) / 400))
           throw Error('Blocked approach to ' + destination)
       }
-      if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination)
+      if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination + ' got ' + placeAt(toX, toZ))
     }
     walk(0,.64,3.2,.64,'Provisions shop')
     if(openAt(1.8,-4.86,.21,0) || !openAt(2.01,-4.86,.21,0) || openAt(1.8,-3,.21,0))
@@ -36,15 +36,15 @@ try {
     for (const z of [-5.7,-4.3]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through ground toilet wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
-    walk(0, 8, 15.8, 8, 'South street')
-    walk(15.8, 8, 15.8, 14, 'Sundries shop')
-    walk(12.3, 8, 12.3, 12.5, 'Roast pork workshop')
-    walk(5.5, 8, 5.5, 5.2, 'Bicycle repair')
+    // The south passage is walled off, so the south street is not part of play.
+    if (openAt(15.8, 8) || openAt(12.3, 8)) throw Error('South street is reachable')
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (openAt(-2.2, laneStart) || openAt(-1.7, -12)) throw Error('Removed side lane is open')
-    walk(0, laneStart, 10, laneStart, 'South street')
+    if (openAt(7.6, laneStart)) throw Error('Passage seal is open')
+    walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
+    walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')
     walk(0, -1.1, -4.265, -1.1, 'Stairwell')
     walk(-4.265, -1.1, -4.265, -5.02, 'First floor')
     walk(-4.265, -5.02, -6.2, -5.02, 'First floor')
@@ -99,7 +99,6 @@ try {
         traverse(-9.35,-1.1)
       }
       if (level===2) {
-        if(openAt(-6.91,-1.1,.21,y)) throw Error('Former hall toilet open')
         traverse(-9.35,-1.1)
         traverse(-9.35,-2.74)
         traverse(-8.74,-2.74)

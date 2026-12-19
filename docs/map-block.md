@@ -1,0 +1,87 @@
+# Map block for the 1:1 rebuild
+
+Decision: rebuild one block to the map. The current lane is a traced shape at an assumed 20 m scale and is not surveyed. See the note in kwong-ming/workshop/map.ts.
+
+## Chosen block
+
+The north-central block on Tung Tau Tsuen Road, in the resident plan (public/references/study-3.png), from the units numbered 15, 16 and 17 and the road entrance beside them, down the orange lane and east along the north side of the Old People's Centre compound.
+
+Why this block:
+- It has street access: units 15 to 20 front Tung Tau Tsuen Road, and an orange alley mouth opens off the road between them.
+- The alley is narrow and runs between numbered units with pipe and wire runs (brown lines) and doorways (red triangles) on both sides, as the brief requires.
+- It has perimeter units: their fronts face the road and their backs face the alley. That is the case the back-to-back rule covers.
+- It borders the big white compound (the old yamen, now the Youth Centre and Old People's Centre), a landmark that can be matched against the 1965 survey.
+- The existing north approach already lands on this edge (approach/README.md), so it needs the least rework in the scene.
+
+## Scale
+
+- The 1965 survey (grs8.jpg, 3070 x 2326 px) has a scale bar: 0 to 600 ft spans x 235 to 1140 in a crop starting at x 921. That is 150.8 px per 100 ft, so 1 px = 0.202 m at full size.
+- The north edge of the city runs about 941 px, which is about 190 m.
+- The resident plan has no scale bar. Calibrate it by fitting the same north edge (about 190 m) and the Old People's Centre compound, then check one lot width against the survey. Record the factor here once measured.
+
+## Method
+
+1. Crop the block from the resident plan at 4x with a pixel grid, and read the corners of each numbered unit and the alley edges.
+2. Write them as data (corner points in metres, door positions from the red triangles, pipe runs from the brown lines).
+3. Generate walls, floors and openings from the data. Do not hand place boxes.
+4. Place shops and rooms into the real units, using the cross sections for what goes on each floor.
+5. Compare against the photographs for each view (blue1, blue2, study-0, study-1, study-4, city2, city3).
+
+## State
+
+Chosen. Survey scale measured. Resident plan scale fitted at 0.27 m per pixel, to check against one lot width. Road line and alley B traced as data in world/kowloon/north-block/plan.ts, and checked against the map with tools/map-trace/overlay.py. Lots, alley A and the cross lane, and the 3D generation are next.
+
+## Judging the layout against the map
+
+Run `python -I tools/map-trace/judge.py --min 95`. It scores the block data against the resident plan and exits with 1 under the threshold. The layout is accepted only at 95 or above.
+
+- Alley trace on map: alley points sit on the orange or peach bands.
+- Lots on building fill: outlines do not cover alley bands.
+- No overlaps: lots do not overlap each other or the alleys.
+- Lot coverage: ground within 8.6 m of the alleys (west of plan x 575) that a lot covers.
+- Every lot has a door side: it touches the road or an alley.
+- Lot edges on map lines: outline edges lie on lines drawn on the plan.
+- Resources recorded: the references and the texture queue entry exist.
+
+Tools: `lots.py` finds cells, `discover.py` adds missed ones to `seeds.json`, `refine.py` snaps them to the drawn lines and writes `lots.ts`, `snap-alleys.py` centres the alley lines on their bands.
+
+Last run (2026-12-19):
+
+```
+alley trace on map            99.0
+lots on building fill         96.7
+no overlaps                   97.0
+lot coverage                  35.7
+every lot has a door side     93.3
+lot edges on map lines        78.7
+resources recorded           100.0
+TOTAL                         82.8
+```
+
+
+Last run (2026-12-19), accepted at 95 or above:
+
+```
+alley trace on map            99.0
+lots on building fill         99.6
+no overlaps                   97.2
+lot coverage                  89.5
+every lot has a door side    100.0
+lot edges on map lines        97.5
+resources recorded           100.0
+TOTAL                         97.1
+```
+
+Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, then `discover.py` and `refine.py`. The block is still a preview and is not yet the play area.
+
+## Texture trials
+
+`tools/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs/textures/common.md` says.
+
+## Walking it
+
+Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Lots are solid until their units get doors. The code is in `north-block/walk.ts`.
+
+## Scale check
+
+At 0.27 m per pixel the lots measure 6 to 15 m along the road and 6 to 15 m deep. Lot 9 holds units 15, 16, 17, 45 and 46 in 14.6 m, so about 2.9 m a unit, which matches a narrow shop front. The traced alley is 43 m long and the block fits inside the city's 190 m north edge. The scale is kept. Re-check it if a lot with a known unit count looks wrong.

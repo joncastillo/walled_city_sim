@@ -6,12 +6,23 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
+import { passage, seal, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
 import { charSiu } from './char-siu'
 import { stallSurfaces } from './indirect'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
+import { wallFinish } from '../../../../materials/wall-finish'
+
+// Hollow block laid across the passage past the cycle shop with a plank and a patch of tin, so the lane ends here.
+function sealPassage(g: T.Group, iron: T.Material) {
+  const cement = wallFinish('bare', 61, undefined, 1)
+  const mid = (passage.north + passage.south) / 2, span = passage.south - passage.north
+  box(g, [seal + .1, 1.635, mid], [.2, 3.27, span + .1], cement)
+  box(g, [seal - .02, 1.1, mid - .3], [.04, 1.4, .9], iron)
+  for (const dz of [-.6, -.2, .2]) box(g, [seal - .03, 1.0, mid + dz + .05], [.025, 1.7, .17], '#6b5a44')
+  box(g, [seal - .03, 2.0, mid + .45], [.03, .5, .7], '#7a7468')
+}
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -22,6 +33,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   paving.color.set('#a9a49c')
   paving.roughness = 0.66
   exitElevation(g)
+  sealPassage(g, aged('#636859'))
   const skyline = block()
   skyline.position.set(anchor.x, 0, anchor.z)
   skyline.rotation.y = anchor.yaw

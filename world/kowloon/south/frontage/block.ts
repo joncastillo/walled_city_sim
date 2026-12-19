@@ -4,6 +4,15 @@ import { box, random, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { painted } from '../../../../materials/painted'
 import { shanty, waterTank } from '../../../../components/architecture/rooftop'
+import { enamel } from '../../../../components/signs/enamel'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+
+// Boards for clinics, dentists, herbalists and tea rooms. Their textures are shared by every copy.
+const boards = [
+  ['\u{897f}\u{91ab}\u{8a3a}\u{6240}', '#dacbb0', '#342820'], ['\u{7259}\u{79d1}\u{91ab}\u{751f}', '#e5d9bb', '#772c22'],
+  ['\u{4e2d}\u{91ab}\u{85e5}\u{884c}', '#d5b36a', '#3c3123'], ['\u{570b}\u{8853}\u{8dcc}\u{6253}', '#383e43', '#e2bc6a'],
+  ['\u{8336}\u{9910}\u{5ef3}', '#8a2c23', '#e7c078'], ['\u{4e94}\u{91d1}\u{96dc}\u{8ca8}', '#d7cfb7', '#29352a'],
+].map(([text, paper, ink], i) => enamel(text, .5, 1.5 + (i % 3) * .3, paper, ink))
 
 const edits: Record<string, Partial<Household>> = {
   '0-3': { unit: 'right' },
@@ -76,6 +85,17 @@ export function block() {
       hut.rotation.y = (r() - .5) * .5
       facade.add(hut)
     }
+    // Boards stand out from the wall over the street, as in the photographs of the main road.
+    const sign = random(col * 53 + 11)
+    for (let floor = 1; floor < Math.min(height - 2, 6); floor++) {
+      if (sign() < .45) continue
+      const src = boards[Math.floor(sign() * boards.length)]
+      const board = new T.Mesh(src.geometry, src.material)
+      board.rotation.y = Math.PI / 2
+      board.position.set(x + (sign() - .5) * 2.6, floor * 2.9 + 1.2 + sign() * .6, depth + .75 + sign() * .3)
+      facade.add(board)
+      rod(facade, [board.position.x, board.position.y + .6, depth + .05], [board.position.x, board.position.y + .6, board.position.z], .012, '#2a2926', 5)
+    }
     rod(facade, [x + 1.66, 0, depth + 0.18], [x + 1.66, roof, depth + 0.18], 0.069, '#735446')
     for (let a = 0; a < 3; a++) {
       const px = x + r() * 3 - 1.5,
@@ -87,5 +107,30 @@ export function block() {
         rod(facade, [px + 0.25 * k, y, z - 0.34], [px + 0.25 * k, y, z + 0.34], 0.012, '#332f29')
     }
   }
+  // Potted plants on balcony rails and sills, as in city4 and study-5. One merged mesh keeps the draw count at one.
+  const pots: T.BufferGeometry[] = []
+  const green = ['#4f6b3a', '#5c7a40', '#3f5b34', '#6b8545'].map(c => new T.Color(c)), clay = new T.Color('#7a4a35')
+  const plant = random(77)
+  const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: T.Color) => {
+    const g = new T.BoxGeometry(w, h, d).toNonIndexed()
+    g.translate(x, y, z)
+    const n = g.attributes.position.count, col = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
+    g.setAttribute('color', new T.BufferAttribute(col, 3))
+    g.deleteAttribute('uv')
+    pots.push(g)
+  }
+  for (let col = 0; col < 7; col++) {
+    const x0 = (col - 3) * 3.4, z0 = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
+    for (let floor = 0; floor < [9, 11, 12, 10, 13, 13, 10][col] - 2; floor++) {
+      if (plant() > .3) continue
+      const x = x0 + (plant() - .5) * 2.4, y = floor * 2.9 + .95, z = z0 + .58 + plant() * .15
+      add(.3, .2, .22, x, y, z, clay)
+      for (let k = 0; k < 3; k++)
+        add(.16 + plant() * .1, .22 + plant() * .18, .16 + plant() * .08, x + (k - 1) * .09, y + .2 + plant() * .06, z, green[Math.floor(plant() * 4)])
+    }
+  }
+  const plants = new T.Mesh(mergeGeometries(pots)!, new T.MeshLambertMaterial({ vertexColors: true }))
+  facade.add(plants)
   return facade
 }

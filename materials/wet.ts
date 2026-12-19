@@ -4,13 +4,54 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 
+// Poured floor worn into shallow pits and slow dips, as in the alley photographs (study-0, moma96).
+// Only ever lowers the surface, so the reflection film above stays clear of it.
+const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
+// Deep holes broken out of the slab, one candidate per 1.1 m cell. Plane coordinates: x across, y along.
+const deepCell = 1.1
+function deepPits(y0: number, y1: number) {
+  const out: { x: number, y: number, r: number, depth: number }[] = []
+  for (let gx = -2; gx <= 1; gx++) for (let gy = Math.floor(y0 / deepCell); gy <= Math.ceil(y1 / deepCell); gy++) {
+    if (hash(gx + 40, gy + 9) > .42) continue
+    out.push({ x: (gx + hash(gx + 3, gy)) * deepCell + .4, y: (gy + hash(gy + 8, gx)) * deepCell, r: .13 + hash(gx, gy + 21) * .2, depth: .045 + hash(gy, gx + 17) * .07 })
+  }
+  return out.filter(p => Math.abs(p.x) < 1.35)
+}
+
+function pitFloor(geo: T.PlaneGeometry, y0: number, y1: number) {
+  const soft = (x: number, y: number) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
+    return hash(ix, iy) * (1 - u) * (1 - v) + hash(ix + 1, iy) * u * (1 - v) + hash(ix, iy + 1) * (1 - u) * v + hash(ix + 1, iy + 1) * u * v
+  }
+  const pos = geo.attributes.position
+  const deep = deepPits(y0, y1)
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i)
+    let drop = (soft(x * 1.3, y * 1.3) - .3) * .04 + soft(x * 5, y * 5) * .008 + soft(x * 3, y * 11) * .012
+    const cell = .32
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const gx = cx + dx, gy = cy + dy
+      if (hash(gx, gy + 7) > .55) continue
+      const px = (gx + hash(gx, gy)) * cell, py = (gy + hash(gy, gx + 3)) * cell
+      const r = .035 + hash(gx + 5, gy) * .07, d = Math.hypot(x - px, y - py)
+      if (d < r) drop += (1 - d / r) ** 1.6 * (.008 + hash(gy, gx) * .014)
+    }
+    for (const p of deep) { const d = Math.hypot(x - p.x, y - p.y) / p.r; if (d < 1) drop += (1 - d * d) ** 1.3 * p.depth }
+    pos.setZ(i, -Math.max(0, drop))
+  }
+  geo.computeVertexNormals()
+}
+
 export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const concrete = patchConcrete(concreteFloor())
   const mask=depressions()
   rainOnConcrete(concrete,mask,(to-from)/3)
   concrete.color.set('#aba79d')
   concrete.roughness = .94
-  const geo = new T.PlaneGeometry(3, to - from)
+  const geo = new T.PlaneGeometry(3, to - from, low ? 1 : 50, low ? 1 : Math.ceil((to - from) / .06))
+  if (!low) pitFloor(geo, -(to - from) / 2, (to - from) / 2)
   const uv = geo.attributes.uv
   for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*(to-from)/3)
   const floor = new T.Mesh(geo, concrete)

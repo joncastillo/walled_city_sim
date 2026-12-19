@@ -13,7 +13,7 @@ type Floor = {
 export const floors: Floor[] = [
   { rear:['wide'], privateToilets:[], sharedToilet:false },
   { rear:[], privateToilets:[], sharedToilet:true },
-  { rear:[], privateToilets:[0,2], sharedToilet:false },
+  { rear:[], privateToilets:[0,2], sharedToilet:true },
   { rear:['wide'], privateToilets:[0], sharedToilet:true },
-  { rear:['small','wide'], privateToilets:[1], sharedToilet:true },
+  { rear:['small','wide'], privateToilets:[0], sharedToilet:true },
 ]

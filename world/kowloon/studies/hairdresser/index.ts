@@ -10,11 +10,13 @@ import { styling } from './styling'
 import { dryer, station } from './fittings'
 import { salonFinishes, salonSurfaces } from './indirect'
 import { chair, chairLeather, nickel } from './chair'
+import { grime } from './grime'
+import { mess } from './mess'
 
 export function hairdresser(advance=0) {
   const g = new T.Group()
   const { depth, width, ceiling, entryStart, entryEnd } = layout
-  const wall = wallFinish('paint', 41, '#dcc48e', .34),
+  const wall = wallFinish('paint', 41, '#b3a470', .34),
     tile = tiles(depth + advance, .91),
     steel = aged('#78634a')
   const span = width + 0.44
@@ -67,6 +69,8 @@ export function hairdresser(advance=0) {
     seat.rotation.y=-Math.PI/2+(i ? -.12 : .1)
     g.add(seat)
   }
+  grime(g, advance)
+  mess(g)
   salonFinishes(g, leather, nickel)
   salonSurfaces(g)
   return g

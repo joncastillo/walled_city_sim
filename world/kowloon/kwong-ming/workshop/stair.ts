@@ -5,6 +5,7 @@ import { bareBlock } from '../../../../components/architecture/bare-block'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { stairPaper } from './stair-paper'
+import { stairRail } from './stair-rail'
 import { upper } from './upper'
 import { firstCeiling, hall } from './upper/plan'
 import {
@@ -71,6 +72,7 @@ export function stair(g: T.Group, scene: T.Scene) {
     const x = -start - i*tread, y = .84 + i*rise
     if (i % 3 === 0) rod(g, [x,y,near], [x,y,near-.12], .019, handrail)
   }
+  stairRail(g, -start, rise, -bend, turnY + rise, near - .12)
   rod(g, [-start,.84,near-.12], [-bend,turnY+.84,near-.12], .036, handrail)
   rod(g, [-bend,turnY+.84,near-.12], [-divider+.12,turnY+.84,near-.12], .036, handrail)
   rod(g, [-divider+.12,turnY+.84,near-.12], [-divider+.12,turnY+.84,north], .036, handrail)

@@ -36,12 +36,12 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
-  if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Bar'
+  if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Workshop'
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
     if (z<hall[0]) return level ? 'Rear flat '+(level+1)+'/F' : 'Storeroom'
     if (z>corridorEdge && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
-    if (z>corridorEdge && level===1) return 'Bar'
+    if (z>corridorEdge && level===1) return 'Workshop'
     if (z > corridorEdge) return 'Neighbouring flat ' + (level+1) + '/F'
     if (level > 0) return (level+1) + ' / F'
   }

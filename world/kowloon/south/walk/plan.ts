@@ -1,9 +1,10 @@
-import { crossings, halfWidth, laneStart } from '../../kwong-ming/workshop/map'
+import { crossings, halfWidth, laneStart, seal } from '../../kwong-ming/workshop/map'
 import { shopEntry } from '../../tung-tau-tsuen/shops/plan'
 
 export const street = { west: 9, east: 24.3, north: 5.1, south: 11.9 }
 export const exitFront = { x: street.west, z: laneStart, yaw: Math.PI / 2 }
 export const skyline = { x: street.east + 6.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
+export { seal }
 export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
 export const shop = { west: 14.1, east: 17.5, back: 15.1, doorLeft: 15.06, doorRight: 16.54 }
 export const shopCounter = { west: 16.52, east: 17.38, north: 12.94, south: 14.66 }
@@ -31,6 +32,7 @@ function contains(x: number, z: number, bounds: Bounds, r: number) {
 }
 
 export function outsideAt(x: number, z: number, r: number): boolean {
+  if (x > seal - r) return false
   const tunnel = x > crossings[0].east - 2 * r && x < street.west + 2 * r &&
     z > passage.north + r && z < passage.south - r
   const entrance = x > shop.doorLeft + r && x < shop.doorRight - r &&
