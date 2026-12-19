@@ -1,0 +1,36 @@
+HOW TO RUN THE WORKFLOW FOR MANY HOURS
+
+A timer starts the workflow again every 20 minutes. Allow rules stop the run
+waiting on you. State lives in files, so a restart resumes where it left off.
+Do not edit ai_automation/WORKFLOW.md for this. Keep the machine awake.
+
+CLAUDE CODE (type in the prompt)
+
+1. Stop any self-paced loop:
+   /loop stop
+
+2. Start the fixed loop (cron job, every 20 min, ends after 30 days or when the session closes):
+   /loop 20m run ai_automation/WORKFLOW.md. Pull origin/main first. Never edit the workflow documents. Continue the next eligible realism task. Update the checklist with the best commit and next action before the tick ends. If .local/STOP exists, cancel this loop and report.
+
+3. Allow the routine commands (saved to .claude/settings.local.json, not committed):
+   /update-config allow Bash(node .local/publish-here.mjs:*), Bash(node .local/reviews/*), Bash(npm run capture:*), Bash(npm run build:*), Bash(git push origin realism-s1:*)
+   Note: the first rule lets the agent deploy to Cloudflare and push main. Drop it to approve each deploy yourself.
+
+4. Deploy by hand if a command is refused:
+   ! node .local/publish-here.mjs --now
+
+5. Stop for good: create the file .local/STOP, or ask the agent to cancel the cron job
+   (list jobs, then delete by id).
+
+CODEX (not tested here)
+
+Codex has no built-in timer, so repeat a one-shot run from a shell loop.
+PowerShell:
+   while (-not (Test-Path .local/STOP)) { codex exec "Run ai_automation/WORKFLOW.md. Pull origin/main first. Never edit the workflow documents. Continue the next eligible realism task. Update the checklist with the best commit and next action."; Start-Sleep 1200 }
+Bash:
+   while [ ! -f .local/STOP ]; do codex exec "<same prompt>"; sleep 1200; done
+Check codex exec --help for the flag that lets it run without approval prompts, and check docs/usage.md for the Codex weekly reserve before leaving it unattended.
+
+STOPPING
+
+Nothing stops a run on a score. Stop it with .local/STOP, by cancelling the job, or when the checklist has no open items.
