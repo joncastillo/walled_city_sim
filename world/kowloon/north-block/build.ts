@@ -10,6 +10,7 @@ import { lots } from './lots'
 import { infill } from './infill'
 import { shareMaterials } from './settle'
 import { signboards } from './signboards'
+import { photoSigns } from './photo-signs'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { abreast, cycleRoom, shopGate, shops } from './shops'
@@ -230,7 +231,8 @@ export function northBlock() {
         const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
-        detail.add(board)
+        // Not in the stretch matched to the photograph (photo-signs.ts).
+        if (bx < -22 || bx > 1) detail.add(board)
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
@@ -685,7 +687,7 @@ export function northBlock() {
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
-  detail.add(...decals, ...piles, ...tubes)
+  detail.add(...decals, ...piles, ...tubes, ...photoSigns().children)
   shareMaterials(detail)
   batch(detail)
   root.add(soup.mesh(), detail, billboards())

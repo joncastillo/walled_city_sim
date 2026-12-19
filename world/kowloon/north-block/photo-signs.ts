@@ -1,0 +1,158 @@
+import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
+// (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
+// Camera solve, in the photo's 1920 x 1508 pixels: the board tops and feet meet at (971, 1304), so the lens looks along
+// the road with a raised horizon. Focal length, eye height and the boards' stand-off are estimates.
+export const photo = { vx: 971, vy: 1304, f: 1600, eye: 1.7, x: 4, z: -3.2 }
+const row = 2.6 // metres from the lens to the middle of the projecting boards
+const wall = 1.68 // the frontage, measured in the model
+const front = .45 - -3.2 // and to a long board carried flat out in front of the balconies
+
+const FONT = '"DFKai-SB", "BiauKai", "KaiTi", "Microsoft JhengHei", serif'
+const paper = '#e9e2d2', black = '#171412', red = '#a8201a', scarlet = '#c01f1c'
+
+// [text, ink, size as a share of the board's short side]. Horizontal boards of the time read right to left.
+type Line = [string, string, number]
+type Board = { box: [number, number, number, number], ground: string, lines: Line[], down?: boolean, flat?: boolean }
+const boards: Board[] = [
+  { box: [0, 215, 272, 590], ground: paper, flat: true, lines: [['\u{7f8e}\u{7406}\u{91ab}\u{7642}\u{6240}', red, .46], ['\u{76ae}\u{819a}\u{75db}\u{75c7}\u{5c08}\u{79d1}', black, .2]] },
+  { box: [0, 636, 137, 918], ground: scarlet, lines: [['\u{91ab}\u{8a3a}\u{6240}', '#f4dc9a', .3], ['\u{516d}\u{865f}\u{4e00}\u{6a13}', '#f4dc9a', .18]] },
+  { box: [246, 470, 348, 722], ground: '#9e1b18', down: true, lines: [['\u{8001}\u{4eba}\u{8857}\u{5730}\u{4e0b}', paper, .26], ['\u{4e5d}\u{9f8d}\u{57ce}\u{9752}\u{5c11}\u{5e74}', paper, .26]] },
+  { box: [502, 232, 606, 712], ground: paper, down: true, lines: [['\u{694a}\u{6c38}\u{5149}\u{7259}\u{79d1}', black, .8]] },
+  { box: [358, 755, 606, 878], ground: paper, lines: [['\u{7259}\u{79d1}', black, .34], ['\u{694a}\u{6c38}\u{5149}', black, .5]] },
+  { box: [206, 925, 511, 1032], ground: paper, lines: [['\u{694a}\u{6cf0}\u{660c}\u{58eb}\u{591a}', scarlet, .68]] },
+  { box: [692, 662, 761, 955], ground: paper, down: true, lines: [['\u{8a31}\u{71be}\u{660c}\u{7259}\u{79d1}', black, .8]] },
+  { box: [684, 955, 828, 1006], ground: paper, lines: [['\u{8a31}\u{71be}\u{660c}\u{7259}\u{79d1}', black, .62]] },
+  { box: [493, 998, 624, 1100], ground: paper, lines: [['\u{842c}\u{570b}\u{8a3a}\u{6240}', black, .3], ['\u{897f}\u{91ab}\u{502b}\u{7acb}\u{5ec9}\u{4e3b}\u{6cbb}', red, .16], ['\u{5167}\u{5152}\u{5916}\u{79d1}\u{82b1}\u{67f3}', red, .16]] },
+  { box: [494, 1106, 627, 1162], ground: paper, lines: [['\u{856d}\u{8587}\u{8587}\u{5a66}\u{79d1}', black, .56]] },
+  { box: [558, 1164, 721, 1203], ground: paper, lines: [['\u{660c}\u{7259}\u{79d1}', black, .8]] },
+  { box: [636, 975, 678, 1128], ground: paper, down: true, lines: [['\u{4e2d}\u{83ef}\u{7259}\u{79d1}', red, .7]] },
+  { box: [684, 1064, 810, 1126], ground: paper, lines: [['\u{897f}\u{91ab}\u{9673}\u{8a60}\u{862d}', black, .46]] },
+  { box: [797, 1083, 910, 1186], ground: scarlet, lines: [['Coke', paper, .42], ['\u{677e}\u{767c}\u{51b0}\u{5ba4}', paper, .24]] },
+  { box: [722, 1136, 796, 1185], ground: '#d9b12c', lines: [['\u{6d32}\u{76ae}\u{978b}', '#1d2f6e', .55]] },
+  { box: [780, 1206, 890, 1262], ground: paper, lines: [['\u{885b}\u{4eba}\u{91ab}\u{5e2b}', black, .46]] },
+  { box: [588, 122, 772, 202], ground: '#bfb5a4', lines: [['\u{7f8e}\u{6771}\u{91ab}\u{5b78}\u{5316}\u{9a57}\u{4e2d}\u{5fc3}', black, .26], ['18\u{865f}\u{4e09}\u{6a13}', black, .28]] },
+  { box: [789, 877, 846, 952], ground: paper, down: true, lines: [['\u{9673}\u{9f8d}\u{73cd}', red, .46], ['\u{91ab}\u{751f}', black, .46]] },
+]
+
+function face(b: Board, w: number, h: number) {
+  const scale = 512 / Math.max(w, h)
+  const map = canvasMap(Math.max(64, Math.round(w * scale)), Math.max(64, Math.round(h * scale)), c => {
+    const cw = c.canvas.width, ch = c.canvas.height, short = Math.min(cw, ch)
+    c.fillStyle = b.ground; c.fillRect(0, 0, cw, ch)
+    c.strokeStyle = b.ground === paper ? black : paper; c.lineWidth = 4; c.strokeRect(4, 4, cw - 8, ch - 8)
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    let used = 0
+    const total = b.lines.reduce((sum, l) => sum + l[2], 0)
+    for (const [text, ink, size] of b.lines) {
+      const glyphs = /^[\x00-\x7f]+$/.test(text) ? [text] : [...text]
+      c.fillStyle = ink
+      if (b.down) {
+        // Columns run from the right; each character is squeezed to fit its share of the height.
+        const x = cw - (used + size / 2) / total * cw, step = ch * .94 / glyphs.length
+        c.font = '900 ' + Math.floor(Math.min(cw * size / total, step) * .96) + 'px ' + FONT
+        glyphs.forEach((g, k) => c.fillText(g, x, ch * .03 + step * (k + .5)))
+      } else {
+        const y = (used + size / 2) / total * ch, step = cw * .92 / glyphs.length
+        c.font = '900 ' + Math.floor(Math.min(short * size / Math.max(total, .8), step * (glyphs.length > 1 ? 1 : 3))) + 'px ' + FONT
+        glyphs.forEach((g, k) => c.fillText(g, glyphs.length > 1 ? cw * .96 - step * (k + .5) : cw / 2, y, cw * .9))
+      }
+      used += size
+    }
+    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(60,45,28,' + (.03 + (i % 5) * .014) + ')'; c.fillRect((i * 137) % cw, (i * 71) % ch, 2 + i % 6, 5 + i % 23) }
+  })
+  // Lit by the tubes under them at night.
+  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .3 })
+}
+
+export function photoSigns() {
+  const g = new T.Group(), rim = new T.MeshLambertMaterial({ color: '#2f2a25' })
+  const part = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, yaw = 0) => {
+    const m = new T.Mesh(geometry, material)
+    m.position.set(x, y, z)
+    m.rotation.y = yaw
+    g.add(m)
+    return m
+  }
+  for (const b of boards) {
+    const [l, t, r, bottom] = b.box, cx = (l + r) / 2, cy = (t + bottom) / 2
+    const out = b.flat ? front : row
+    // Distance along the road follows from how far the board sits from the vanishing point.
+    const near = b.flat ? out * photo.f / (photo.vx - l) : out * photo.f / (photo.vx - cx)
+    const far = b.flat ? out * photo.f / (photo.vx - r) : near
+    const d = (near + far) / 2, m = d / photo.f
+    const w = b.flat ? far - near : (r - l) * m, h = (bottom - t) * m
+    const x = photo.x - d, y = photo.eye + (photo.vy - cy) * m
+    const z = photo.z + (b.flat ? out : (photo.vx - cx) * m)
+    const art = face(b, w, h)
+    if (b.flat) {
+      part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
+      part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
+      continue
+    }
+    // Perpendicular to the wall, lettered on both sides, on an angle bracket with one strut.
+    part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
+    for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
+    const reach = wall - z
+    for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
+    part(new T.BoxGeometry(.03, .03, Math.hypot(reach, .7)), rim, x, y + h / 2 + .29, z + reach / 2).rotation.x = Math.atan2(.7, reach)
+  }
+
+  // Kerb railing along the pavement edge, open at the alley mouth.
+  const iron = new T.MeshLambertMaterial({ color: '#8f908a' })
+  for (let x = -30; x < -2.4; x += 2.2) {
+    if (Math.abs(x + 13.4) < 1.2) continue // a gap to cross by
+    for (const y of [.55, .98]) part(new T.BoxGeometry(2.2, .05, .05), iron, x + 1.1, y, -2.55)
+    for (let k = 0; k < 4; k++) part(new T.BoxGeometry(.045, 1, .045), iron, x + k * .55, .5, -2.55)
+  }
+  // Shut fronts as in the photograph: pleated steel gates with paper slips, and a corrugated roller shutter.
+  const shut = (roller: boolean) => new T.MeshLambertMaterial({ map: canvasMap(512, 512, c => {
+    c.fillStyle = roller ? '#8d9094' : '#6f7472'; c.fillRect(0, 0, 512, 512)
+    for (let k = 0; k < 32; k++) {
+      c.fillStyle = k % 2 ? 'rgba(20,20,20,.42)' : 'rgba(255,255,255,.2)'
+      if (roller) c.fillRect(0, k * 16, 512, 7)
+      else c.fillRect(k * 16, 0, 7, 512)
+    }
+    if (!roller) for (const x of [96, 224, 336, 432]) {
+      c.fillStyle = '#d9cfb4'; c.fillRect(x, 90, 34, 250)
+      c.fillStyle = '#35241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 30px ' + FONT
+      const slip = ['\u{7259}', '\u{79d1}', '\u{8a3a}', '\u{6240}']
+      slip.forEach((ch, i) => c.fillText(ch, x + 17, 120 + i * 58))
+    }
+    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(70,45,25,' + (.04 + (i % 7) * .02) + ')'; c.fillRect((i * 193) % 512, 512 - (i * 67) % 300, 2 + i % 9, 6 + i % 31) }
+  }) })
+  const lit = (m: T.MeshLambertMaterial) => { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .26; return m }
+  const pleated = lit(shut(false)), roller = lit(shut(true))
+  for (const [x, w, m] of [[-6.15, 2.1, pleated], [-3.7, 2.3, roller], [-18.7, 2.2, pleated]] as const)
+    part(new T.PlaneGeometry(w, 2.5), m, x, 1.27, wall - .09, Math.PI)
+  // The tubes under the boards that light the pavement.
+  const tube = new T.MeshBasicMaterial({ color: '#f4f8ff' })
+  for (const x of [-18.4, -12.6, -7.2, -3.4]) part(new T.BoxGeometry(1.2, .05, .05), tube, x, 2.66, wall - .42)
+
+  // The towers that close the view west, beyond the model's own frontage: where they stand and how tall follows the
+  // skyline right of the vanishing point. Seen only from far off, so each is a box with a painted window grid.
+  const windows = [0, 1, 2].map(seed => {
+    const map = canvasMap(256, 512, c => {
+      let n = seed * 71 + 13
+      const r = () => (n = (n * 16807) % 2147483647) / 2147483647
+      c.fillStyle = ['#59544a', '#4b4c49', '#625848'][seed]; c.fillRect(0, 0, 256, 512)
+      for (let y = 10; y < 500; y += 30) {
+        c.fillStyle = 'rgba(20,18,15,.55)'; c.fillRect(0, y + 22, 256, 4)
+        for (let x = 6; x < 246; x += 24) { c.fillStyle = r() < .2 ? ['#ffe2a8', '#cfe8ff', '#ffd089'][Math.floor(r() * 3)] : '#14161a'; c.fillRect(x, y + r() * 3, 14 + r() * 5, 17) }
+      }
+    })
+    const glow = canvasMap(256, 512, c => {
+      c.drawImage(map.image as HTMLCanvasElement, 0, 0)
+      const d = c.getImageData(0, 0, 256, 512)
+      for (let i = 0; i < d.data.length; i += 4) if (d.data[i] < 180 && d.data[i + 2] < 180) d.data[i] = d.data[i + 1] = d.data[i + 2] = 0
+      c.putImageData(d, 0, 0)
+    })
+    return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: glow, emissiveIntensity: .7 })
+  })
+  // [distance west of the lens, metres right of its axis, width across the view, height]
+  const towers: [number, number, number, number][] = [[64, -3, 9, 27], [78, 2, 8, 34], [92, 9, 11, 46], [104, 19, 12, 40], [118, 30, 10, 29], [128, 41, 14, 26], [140, 54, 16, 20]]
+  towers.forEach(([d, right, w, h], i) => part(new T.BoxGeometry(12, h, w), windows[i % 3], photo.x - d, h / 2, photo.z - right))
+  return g
+}

@@ -36,6 +36,9 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
   if (L < 2.5) return
   const pick = (list: T.MeshLambertMaterial[]) => list[Math.floor(r() * list.length)]
   const put = (w: number, h: number, d: number, m: T.Material, u: number, y: number, out: number, turn: number, sides: boolean) => {
+    // The stretch matched to the photograph keeps only its documented boards (photo-signs.ts).
+    const [wx, wz] = at(u, out)
+    if (wx > -22 && wx < 1 && wz < 1) return
     // One material per mesh, or the detail batch cannot merge them: a dark box with lettered planes just proud of it.
     const g = new T.Group(), [x, z] = at(u, out)
     g.position.set(x, y, z)
@@ -51,6 +54,8 @@ export function signboards(into: T.Object3D, face: { at: (u: number, out: number
   }
   // A thin arm back to the wall, so a board standing clear of the balconies does not float.
   const arm = (u: number, y: number, out: number) => {
+    const [wx, wz] = at(u, out)
+    if (wx > -22 && wx < 1 && wz < 1) return
     const m = new T.Mesh(new T.BoxGeometry(.05, .05, out), rim), [x, z] = at(u, out / 2)
     m.position.set(x, y, z)
     m.rotation.y = yaw
