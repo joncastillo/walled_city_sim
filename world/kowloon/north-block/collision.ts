@@ -66,7 +66,8 @@ export function walkGrids(root: T.Object3D, area: Area, radii: number[], solid: 
   root.updateMatrixWorld(true)
   root.traverse(o => {
     const mesh = o as T.InstancedMesh
-    if (!mesh.isMesh) return
+    // Stains, shade and water are see-through sheets that write no depth: she walks through them.
+    if (!mesh.isMesh || [mesh.material].flat().every(m => m.transparent && !m.depthWrite)) return
     const geo = mesh.geometry, position = geo.attributes.position, index = geo.index
     geo.computeBoundingBox()
     for (let n = 0; n < (mesh.isInstancedMesh ? mesh.count : 1); n++) {

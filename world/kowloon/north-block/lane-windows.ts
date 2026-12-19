@@ -1,7 +1,11 @@
-// The windows of the lane walls, seen at head height (U14-02, U19-01).
+// The windows of the lane walls, seen at head height: barred casements, steel panes, wire screens, timber lights
+// and louvres (P13, P24, P33, U14).
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
+import { windowMaterials, type WindowMaterials } from './lane-window-maps'
+import { part } from './lane-window-parts'
+import { windowTypes, type Kit } from './lane-window-types'
 import type { Parts } from './fittings'
 import { claimed, claimOpening } from './wall-claims'
 
@@ -11,38 +15,39 @@ type Lane = {
 }
 
 export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, skip, r }: Lane) {
-  // Deep set windows and gate jambs dressed in small mosaic, green or cream, some pieces gone (U14-02, U19-01).
-  const mosaic = ['#5e8a78', '#c9bf9f'].map((tone, k) => new T.MeshLambertMaterial({ map: canvasMap(128, 512, c => {
-    const q = random(61 + k)
-    c.fillStyle = '#6d695e'; c.fillRect(0, 0, 128, 512)
-    for (let x = 0; x < 128; x += 16) for (let y = 0; y < 512; y += 16) {
-      if (q() < .04) continue
-      c.fillStyle = tone; c.fillRect(x + 1, y + 1, 14, 14)
-      c.fillStyle = 'rgba(20,18,12,' + q() * .35 + ')'; c.fillRect(x + 1, y + 1, 14, 14)
-    }
-  }) }))
-  for (let s = 7 + r() * 3, n = 0; s < total - 3; s += 7 + r() * 5, n++) {
-    const side = r() < .5 ? -1 : 1, p = at(s, side * (half - .045)), a = at(s - .42, side * (half - .045)), b = at(s + .42, side * (half - .045))
-    if (skip(p.x, p.z) || skip(a.x, a.z) || skip(b.x, b.z)) continue
+  const m = windowMaterials(), planes = new Map<keyof WindowMaterials, T.BufferGeometry[]>()
+  const own = random(727)
+  let n = 0
+  const placed: { s: number, side: number }[] = []
+  const place = (s: number, side: number) => {
+    if (placed.some(w => w.side === side && Math.abs(w.s - s) < 2.2)) return
+    const type = windowTypes[n % windowTypes.length], reach = type.w / 2 + .13
+    const p = at(s, side * (half - .045)), a = at(s - reach, side * (half - .045)), b = at(s + reach, side * (half - .045))
+    if (skip(p.x, p.z) || skip(a.x, a.z) || skip(b.x, b.z)) return
     // Only where no door, gate or pasted sheet already has the wall.
-    const area = new T.Box3().setFromPoints([new T.Vector3(a.x, 1, a.z), new T.Vector3(b.x, 2.05, b.z)])
-    if (claimed(area) || decals.some(d => d.userData.paper && area.containsPoint(d.position))) continue
+    const area = new T.Box3().setFromPoints([new T.Vector3(a.x, .9, a.z), new T.Vector3(b.x, 2.2, b.z)])
+    if (claimed(area) || decals.some(d => d.userData.paper && area.containsPoint(d.position))) return
     claimOpening([a.x, a.z], [b.x, b.z])
-    const turn = Math.atan2(p.dx, p.dz), m = mosaic[n % 2]
-    const bar = (u: number, y: number, out: number, deep: number, tall: number, long: number, color: string) => {
-      const c = at(s + u, side * (half - out))
-      soup.box(color, c.x, y, c.z, deep, tall, long, turn)
-    }
-    bar(0, 1.52, .012, .012, .72, .58, '#0c0e10')
-    for (let u = -.2; u <= .21; u += .1) bar(u, 1.52, .05, .016, .72, .016, '#3b362c')
-    bar(0, 1.52, .052, .016, .016, .58, '#3b362c')
-    bar(0, 1.12, .07, .12, .06, .78, '#77736a')
-    for (const [u, y, w, h] of [[-.35, 1.52, .12, .82], [.35, 1.52, .12, .82], [0, 1.99, .82, .12]]) {
-      const c = at(s + u, side * (half - .075)), tile = new T.Mesh(new T.PlaneGeometry(w, h), m)
-      tile.position.set(c.x, y, c.z)
-      tile.rotation.y = Math.atan2(-c.nx * side, -c.nz * side)
-      decals.push(tile)
-      bar(u, y, .045, .055, h, w, '#57534a')
-    }
+    n++
+    placed.push({ s, side })
+    const yaw = Math.atan2(-p.nx * side, -p.nz * side)
+    const spot = (u: number, out: number): [number, number] => { // The lane wall's plaster and stains stand a little proud of the plan line.
+      const c = at(s + u, side * (half - .025 - out)); return [c.x, c.z] }
+    const kit: Kit = { soup, at: spot, yaw, r: own, m, pane(material, u, y, out, w, h, tile) {
+      const g = new T.PlaneGeometry(w, h)
+      if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile) }
+      const [x, z] = spot(u, out)
+      g.rotateY(yaw).translate(x, y, z)
+      planes.set(material, [...(planes.get(material) || []), g])
+    } }
+    const y = 1.5 + (own() - .5) * .08
+    type.draw(kit, y)
+    // A rusty tin hood over some.
+    if (own() < .35) part(kit, own() < .5 ? '#5a4030' : '#4c5550', 0, y + type.h / 2 + .13, .08, type.w + .26, .025, .16)
   }
+  // The shared stream is drawn as before so nothing placed later moves. A second pass with its own stream fills bare wall.
+  for (let s = 7 + r() * 3; s < total - 3; s += 7 + r() * 5) place(s, r() < .5 ? -1 : 1)
+  for (let s = 4.5; s < total - 3; s += .6) { const side = own() < .5 ? -1 : 1; place(s, side); place(s + .3, -side) }
+  // One mesh for each material, however many windows.
+  for (const [material, list] of planes) decals.push(new T.Mesh(mergeGeometries(list), m[material]))
 }

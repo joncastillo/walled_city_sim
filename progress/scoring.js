@@ -1,3 +1,5 @@
+import { renderStudies } from './studies'
+
 // The ledger owns acceptance. A generation or diagnostic score never grants it.
 export function scoringRows({ checklist, scores, logs, captures, generations }) {
   const rows = new Map(checklist.map(item => [item.key, { ...item, images: [] }]))
@@ -72,6 +74,7 @@ function gallery(row, enlarge) {
 }
 
 export function renderScoring(data, scorecard, enlarge) {
+  renderStudies(document.getElementById('study-board'), enlarge)
   const rows = scoringRows(data)
   const get = id => document.getElementById(id)
   const list = get('score-list'), search = get('score-search'), filter = get('score-filter')

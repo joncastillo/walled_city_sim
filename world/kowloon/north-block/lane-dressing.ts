@@ -1,7 +1,9 @@
 import { laneFloorAt } from './ground'
 import { laneWindows } from './lane-windows'
-import { claimOpening } from './wall-claims'
+import { claimed, claimOpening } from './wall-claims'
 import { laneServices } from './lane-services'
+import { lanePipes } from './lane-pipes'
+import { laneCables } from './lane-cables'
 import { curveStretches, takeSpace } from './pipe-space'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
@@ -33,6 +35,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
     if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
   }
+  lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+
   const black = ['#141517', '#141517', '#26231f', '#4a4a44', '#7a7468']
 
   // Cables slung across from wall to wall, never below 2.3 m.
@@ -277,7 +281,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   // Electricity meter boards: a row of small boxes with dials, hung lids and tails of cable rising to the bundle (U12).
   for (let s = 8 + r() * 3; s < total - 3; s += 12 + r() * 7) {
     const side = r() < .5 ? -1 : 1, p = at(s + .3, side * (half - .04)), turn = Math.atan2(p.dx, p.dz)
-    if (skip(p.x, p.z)) continue
+    const e0 = at(s - .1, side * (half - .04)), e1 = at(s + .7, side * (half - .04))
+    if (skip(p.x, p.z) || claimed(new T.Box3().setFromPoints([new T.Vector3(e0.x, 1.4, e0.z), new T.Vector3(e1.x, 2.05, e1.z)]))) continue // Not over a window or door.
     soup.box('#4a4134', p.x, 1.72, p.z, .025, .52, .72, turn)
     for (let k = 0, n = 2 + Math.floor(r() * 2); k < n; k++) {
       const q = at(s + .05 + k * .23, side * (half - .085)), y = 1.68 + (r() - .5) * .14
@@ -422,6 +427,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     else if (kind === 2) place(notices[Math.floor(r() * 2)], s, side, 1.5 + r() * .2)
     else place(advert, s, side, 1.35)
   }
+
+  laneCables(soup, decals, { at, total, half, skip, low })
 
   // Standing water down the middle and along the walls: thin glossy patches that pick up the lamps.
   const wet = new T.MeshStandardMaterial({

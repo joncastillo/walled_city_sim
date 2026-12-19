@@ -1,0 +1,115 @@
+// The cutout board on the Scoring tab: each reference photograph, the pieces cut from it, our render of each piece,
+// its score and how much of the photograph is used up. The photographs are private (see tools/private-gate.js).
+const target = 90
+const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic']
+
+function node(tag, classes, text) {
+  const el = document.createElement(tag)
+  el.className = classes
+  if (text != null) el.textContent = text
+  return el
+}
+
+async function json(url) {
+  try {
+    const found = await fetch(url, { cache: 'no-store' })
+    return found.ok ? await found.json() : null
+  } catch { return null }
+}
+
+// The published site holds one gathered list; on this computer the lists are read where the work writes them.
+async function load() {
+  if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return json('/private/studies.json')
+  const found = await Promise.all(lists.map(name => json('/.local/reviews/north-block/studies-' + name + '.json')))
+  return found.flatMap(list => Array.isArray(list) ? list : [])
+}
+
+const closed = study => study.state === 'done' || study.state === 'stalled'
+
+function picture(src, label, enlarge) {
+  const figure = node('figure', 'min-w-0')
+  if (src) {
+    const button = node('button', 'zoom block w-full overflow-hidden rounded border border-line hover:border-amber')
+    const img = new Image()
+    img.src = src
+    img.alt = label
+    img.loading = 'lazy'
+    img.className = 'aspect-square w-full bg-black object-contain'
+    button.onclick = () => enlarge(label, [img.cloneNode()])
+    button.append(img)
+    figure.append(button)
+  } else figure.append(node('div', 'grid aspect-square place-items-center rounded border border-dashed border-line text-xs text-muted', 'Not made yet'))
+  figure.append(node('figcaption', 'mt-1 text-xs text-muted', label))
+  return figure
+}
+
+function meter(part, tone) {
+  const track = node('div', 'h-2 w-full overflow-hidden rounded bg-black/40'), bar = node('div', 'h-full ' + tone)
+  bar.style.width = Math.max(0, Math.min(100, part)) + '%'
+  track.append(bar)
+  return track
+}
+
+function card(study, n, enlarge) {
+  const item = node('div', 'grid grid-cols-2 gap-3 border-t border-line py-3 sm:grid-cols-[1fr_1fr_1.4fr]')
+  item.append(picture(study.cutout, n + '. Cutout', enlarge), picture(study.sample, 'Ours', enlarge))
+  const side = node('div', 'col-span-2 sm:col-span-1')
+  const graded = Number.isFinite(study.score)
+  const top = node('div', 'flex items-baseline gap-2')
+  top.append(node('strong', 'text-3xl ' + (graded && study.score >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(study.score) : '--'),
+    node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + ', self-graded' : 'not graded yet'))
+  const state = study.state === 'done' ? 'Done' : study.state === 'stalled' ? 'Stalled: best kept' : 'Still working'
+  side.append(top, meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
+    node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
+    node('p', 'mt-1 text-sm', study.comment || ''))
+  item.append(side)
+  return item
+}
+
+function photoGroup(studies, enlarge) {
+  const done = studies.filter(closed).length, part = Math.round(done / studies.length * 100)
+  const section = node('article', 'mb-6 rounded-lg border border-line bg-panel p-4')
+  const head = node('div', 'flex flex-wrap items-baseline gap-x-3')
+  head.append(node('h3', 'text-base font-medium', studies[0].photoName || 'Reference'),
+    node('span', 'text-xs text-muted', [...new Set(studies.map(s => s.object))].join(', ')),
+    node('span', 'ml-auto text-sm text-amber', part + '% saturated (' + done + ' of ' + studies.length + ' cutouts)'))
+  section.append(head, meter(part, 'bg-emerald-500'))
+  const body = node('div', 'mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')
+  const main = node('div', 'self-start lg:sticky lg:top-4'), frame = node('div', 'relative')
+  if (studies[0].photo) {
+    const img = new Image()
+    img.src = studies[0].photo
+    img.alt = studies[0].photoName || 'Main photo'
+    img.className = 'w-full cursor-zoom-in rounded border border-line'
+    img.onclick = () => enlarge(img.alt, [img.cloneNode()])
+    frame.append(img)
+  }
+  studies.forEach((study, i) => {
+    if (!Array.isArray(study.box)) return
+    const mark = node('span', 'pointer-events-none absolute border-2 ' + (closed(study) ? 'border-emerald-400' : 'border-amber'))
+    const [x, y, w, h] = study.box
+    Object.assign(mark.style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' })
+    mark.append(node('b', 'absolute left-0 top-0 bg-black/80 px-1 text-xs', String(i + 1)))
+    frame.append(mark)
+  })
+  main.append(frame, node('div', 'mt-1 text-xs text-muted', 'Main photo. Green boxes are finished, amber still open.'))
+  const cards = node('div', '')
+  studies.forEach((study, i) => cards.append(card(study, i + 1, enlarge)))
+  body.append(main, cards)
+  section.append(body)
+  return section
+}
+
+export async function renderStudies(box, enlarge) {
+  const studies = await load()
+  box.replaceChildren(node('h2', 'mt-2 mb-2 text-lg font-medium', 'Reference cutouts'))
+  if (!studies?.length) {
+    const link = node('a', 'text-sm text-amber underline', 'Show the private reference photos (password)')
+    link.href = '/private/unlock'
+    box.append(link)
+    return
+  }
+  const groups = new Map()
+  for (const study of studies) groups.set(study.photoName, [...(groups.get(study.photoName) || []), study])
+  for (const group of groups.values()) box.append(photoGroup(group, enlarge))
+}

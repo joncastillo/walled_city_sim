@@ -28,6 +28,25 @@ function sheet(i: number, upright: boolean) {
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 
+// As photographed (U26): a bar above each board, the board hung from it on two short chains, and the bar carried
+// back to the wall. Returns the space the board and its iron take.
+type Part = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => unknown
+export function hang(part: Part, iron: T.Material, x: number, y: number, z: number, w: number, h: number, flat: boolean, wall: number) {
+  const bar = y + h / 2 + .13
+  for (const s of [-1, 1]) part(new T.BoxGeometry(.014, .13, .014), iron, flat ? x + s * w * .38 : x, bar - .065, flat ? z : z + s * w * .38)
+  if (flat) {
+    part(new T.BoxGeometry(w + .12, .035, .035), iron, x, bar, z)
+    for (const s of [-1, 1]) part(new T.BoxGeometry(.035, .035, Math.max(.02, wall - z)), iron, x + s * (w / 2 + .05), bar, (wall + z) / 2)
+  } else {
+    const from = z - w / 2 - .06
+    part(new T.BoxGeometry(.035, .035, wall - from), iron, x, bar, (wall + from) / 2)
+  }
+  const sx = flat ? w + .14 : .1, near = flat ? z - .05 : z - w / 2 - .07
+  const space = new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, near), new T.Vector3(x + sx / 2, bar + .02, wall))
+  ;((globalThis as { boardsUp?: T.Box3[] }).boardsUp ||= []).push(space)
+  return space
+}
+
 // The boards' faces repainted by a local Krea model from their own lettered canvases (public/signs). The canvas stays
 // as it is until the painting arrives, or if there is none.
 export function painted(map: T.CanvasTexture, name: string) {
@@ -97,6 +116,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .16
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
+    hang(part, rim, x, y, z, w, h, true, z + .16)
   }
   for (const [x, y, d, h, text] of talls) {
     const wall = wallAt(x, y)
@@ -104,7 +124,8 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const z = wall - .3 - d / 2
     part(new T.BoxGeometry(.08, h, d), rim, x, y, z)
     for (const s of [-1, 1]) part(new T.PlaneGeometry(d - .03, h - .03), face(text, true), x + s * .045, y, z, s * Math.PI / 2)
-    for (const edge of [h / 2 - .08, -h / 2 + .08]) part(new T.BoxGeometry(.035, .035, .34), rim, x, y + edge, wall - .15)
+    part(new T.BoxGeometry(.035, .035, .34), rim, x, y - h / 2 + .08, wall - .15)
+    hang(part, rim, x, y, z, d, h, false, wall)
   }
   return g
 }

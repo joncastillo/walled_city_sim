@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
-import { painted } from './signboards'
+import { hang, painted } from './signboards'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
 // (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
@@ -63,7 +63,7 @@ function matched(b: Board) {
 const slots = new Map<Board, ReturnType<typeof matched>>()
 const spaceOf = (b: Board, { w, h, x, y, z }: ReturnType<typeof matched>) => {
   const sx = b.flat ? w : .14, sz = b.flat ? .14 : w
-  return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2, z + sz / 2))
+  return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2 + .16, z + sz / 2 + (b.flat ? .2 : 1)))
 }
 {
   const up: T.Box3[] = []
@@ -143,13 +143,15 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     if (b.flat) {
       part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
       part(new T.PlaneGeometry(w - .03, h - .03), art, x, y, z - .045, Math.PI)
+      hang(part, rim, x, y, z, w, h, true, wallAt(x, y) ?? wall)
       continue
     }
-    // Perpendicular to the wall, lettered on both sides, on two arms.
+    // Perpendicular to the wall, lettered on both sides, on a lower arm and hung from a bar.
     part(new T.BoxGeometry(.08, h, w), rim, x, y, z)
     for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
     const reach = (wallAt(x, y) ?? wall) - z
-    for (const edge of [h / 2 - .06, -h / 2 + .06]) part(new T.BoxGeometry(.04, .04, reach), rim, x, y + edge, z + reach / 2)
+    part(new T.BoxGeometry(.04, .04, reach), rim, x, y - h / 2 + .06, z + reach / 2)
+    hang(part, rim, x, y, z, w, h, false, z + reach)
   }
 
   // Tall street lamps, placed where their heads show in the photograph.
