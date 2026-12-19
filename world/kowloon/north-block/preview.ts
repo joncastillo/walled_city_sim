@@ -91,8 +91,7 @@ function daylight(scene: T.Scene, sun: T.DirectionalLight) {
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
-  await Promise.all([loadRubbish(), loadPainted(), loadPeople(true), loadGoods(), loadProduce(), loadSignFont()])
-  await loadCrowd()
+  await Promise.all([loadRubbish(), loadPainted(), loadPeople().then(loadCrowd), loadGoods(), loadProduce(), loadSignFont()])
   await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)

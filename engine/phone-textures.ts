@@ -5,22 +5,34 @@ import * as T from 'three'
 // After the first frame the GPU holds its own copy of each decoded file. Close the bitmap copy on phones
 // so the page does not keep both. Portrait maps and anything drawn into other canvases stay.
 export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
-  const seen = new Set<T.Texture>()
-  scene.traverse(object => {
-    const material = (object as T.Mesh).material
-    for (const skin of Array.isArray(material) ? material : material ? [material] : [])
-      for (const value of Object.values(skin)) {
-        if (!(value instanceof T.Texture) || seen.has(value)) continue
-        seen.add(value)
-        const image = value.image as unknown
-        const uploaded = (renderer.properties.get(value) as { __version?: number }).__version === value.version
-        if (value.userData.tierSized || !uploaded || value instanceof T.DataTexture) continue
-        if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) {
-          image.close()
-          value.userData.released = true
+  const pending: T.Object3D[] = []
+  const seen = new Set<T.Material>()
+  let nextPass = 0
+  return (time: number) => {
+    if (!pending.length) {
+      if (time < nextPass) return
+      pending.push(scene)
+      seen.clear()
+    }
+    // Spread the scan across frames, including maps added since the previous pass.
+    const until = performance.now() + .5
+    do {
+      const object = pending.pop()!
+      for (const child of object.children) pending.push(child)
+      const material = (object as T.Mesh).material
+      for (const skin of Array.isArray(material) ? material : material ? [material] : []) {
+        if (seen.has(skin)) continue
+        seen.add(skin)
+        for (const value of Object.values(skin)) {
+          if (!(value instanceof T.Texture) || value.userData.tierSized) continue
+          const image = value.image
+          if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width) continue
+          if ((renderer.properties.get(value) as { __version?: number }).__version === value.version) image.close()
         }
       }
-  })
+    } while (pending.length && performance.now() < until)
+    if (!pending.length) nextPass = time + 6000
+  }
 }
 
 export function fitTextures(scene: T.Scene, limit = 512) {

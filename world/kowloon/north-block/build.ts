@@ -8,7 +8,7 @@ import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { infill } from './infill'
-import { shareMaterials } from './settle'
+import { settle, shareMaterials } from './settle'
 import { signboards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
@@ -29,7 +29,7 @@ import { keungShop, billboards } from './keung-shop'
 import { barberPole } from '../studies/hairdresser/pole'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
-import { cycleClutter } from '../south/walk/bike-clutter'
+import { cycleClutter, cycleMechanic } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
@@ -73,7 +73,20 @@ class Soup {
   }
   mesh() {
     const clear = this.parts.filter(g => !(g.userData.gives && claimed(g.boundingBox!)))
-    return new T.Mesh(mergeGeometries(clear)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
+    // Keep the skyline visible while Three.js skips fittings above or behind the camera.
+    const cells = new Map<string, T.BufferGeometry[]>()
+    const center = new T.Vector3()
+    for (const part of clear) {
+      part.boundingBox!.getCenter(center).divideScalar(12).floor()
+      const key = center.x + ',' + center.y + ',' + center.z
+      const cell = cells.get(key)
+      if (cell) cell.push(part)
+      else cells.set(key, [part])
+    }
+    const material = new T.MeshLambertMaterial({ vertexColors: true, map: grime })
+    const group = new T.Group()
+    for (const parts of cells.values()) group.add(new T.Mesh(mergeGeometries(parts)!, material))
+    return group
   }
 }
 
@@ -735,6 +748,9 @@ export function northBlock() {
       const salonRoom = hairdresser(salon.advance)
       room.rotation.y = Math.atan2(s.nz, -s.nx)
       room.position.set(s.x + s.nx * salon.advance, 0, s.z + s.nz * salon.advance)
+      // Flip the lettering before merging the fixed fittings. Actors and the mirror stay separate.
+      mirrorSalon(salonRoom)
+      settle(salonRoom)
       room.add(salonRoom)
       // The barber, his customer, the mirror and the pole, placed in the salon's own frame.
       const barber = worker(false, new T.Vector3(salon.x + layout.chairX - barberSpot.x, 1.315, salon.z + layout.seats[0] - barberSpot.z).applyAxisAngle(new T.Vector3(0, 1, 0), -2.98))
@@ -744,11 +760,12 @@ export function northBlock() {
       client.model.position.set(layout.chairX, 0, layout.seats[0])
       client.model.rotation.y = Math.PI / 2
       // A live reflection is a second render of the scene, so only High pays for it, and only close by.
-      const pane = salonMirror(0, 0, tier !== 'high')
+      const liveMirror = tier === 'high' && !matchMedia('(pointer: coarse)').matches
+      const pane = salonMirror(0, 0, !liveMirror)
       // The reflection redraws the whole street, so from further than 5 m the glass keeps the last picture it took.
       let taken = false
       const reflect = pane.onBeforeRender.bind(pane), here = new T.Vector3(), eye = new T.Vector3()
-      if (tier === 'high') pane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+      if (liveMirror) pane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
         if (taken && here.setFromMatrixPosition(pane.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > 5) return
         taken = true
         reflect(renderer, scene, camera, geometry, material, group)
@@ -757,8 +774,6 @@ export function northBlock() {
       pane.layers.set(0)
       salonRoom.add(barber.model, client.model, pane)
       const spin = barberPole(salonRoom, [.87, 0, 1.78])
-      // The doorway goes on the right, as in study-9.
-      mirrorSalon(salonRoom)
       // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
       if (!low) {
         const glow = new T.PointLight('#ffd49a', 5, 7, 1.5)
@@ -768,7 +783,7 @@ export function northBlock() {
       ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
         const near = room.position.distanceToSquared(at) < 100
         barber.model.visible = client.model.visible = near
-        if (tier === 'high') pane.visible = room.position.distanceToSquared(at) < 36
+        if (liveMirror) pane.visible = room.position.distanceToSquared(at) < 36
         if (!near) return
         barber.update(time, dt, at)
         client.update(time, dt, at)
@@ -779,13 +794,15 @@ export function northBlock() {
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
-      cycleClutter(room)
+      cycleClutter(room, false)
       cycleRoom(room, low)
       const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')
       // Clear of the road lintel, and off centre so the facade downpipe does not cross the lettering.
       sign.position.set(-.45, 2.84, -.16)
       sign.rotation.y = Math.PI
       room.add(sign)
+      settle(room)
+      cycleMechanic(room)
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
