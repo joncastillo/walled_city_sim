@@ -4,13 +4,41 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { depressions, rainOnConcrete, rainFilm } from './pools'
 import { concreteFloor } from './concrete'
 
+// Poured floor worn into shallow pits and slow dips, as in the alley photographs (study-0, moma96).
+// Only ever lowers the surface, so the reflection film above stays clear of it.
+function pitFloor(geo: T.PlaneGeometry) {
+  const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
+  const soft = (x: number, y: number) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
+    return hash(ix, iy) * (1 - u) * (1 - v) + hash(ix + 1, iy) * u * (1 - v) + hash(ix, iy + 1) * (1 - u) * v + hash(ix + 1, iy + 1) * u * v
+  }
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i)
+    let drop = (soft(x * 1.3, y * 1.3) - .35) * .018 + soft(x * 5, y * 5) * .004
+    const cell = .32
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const gx = cx + dx, gy = cy + dy
+      if (hash(gx, gy + 7) > .55) continue
+      const px = (gx + hash(gx, gy)) * cell, py = (gy + hash(gy, gx + 3)) * cell
+      const r = .035 + hash(gx + 5, gy) * .07, d = Math.hypot(x - px, y - py)
+      if (d < r) drop += (1 - d / r) ** 1.6 * (.008 + hash(gy, gx) * .014)
+    }
+    pos.setZ(i, -Math.max(0, drop))
+  }
+  geo.computeVertexNormals()
+}
+
 export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   const concrete = patchConcrete(concreteFloor())
   const mask=depressions()
   rainOnConcrete(concrete,mask,(to-from)/3)
   concrete.color.set('#aba79d')
   concrete.roughness = .94
-  const geo = new T.PlaneGeometry(3, to - from)
+  const geo = new T.PlaneGeometry(3, to - from, low ? 1 : 50, low ? 1 : Math.ceil((to - from) / .06))
+  if (!low) pitFloor(geo)
   const uv = geo.attributes.uv
   for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*(to-from)/3)
   const floor = new T.Mesh(geo, concrete)
