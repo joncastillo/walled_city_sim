@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
@@ -50,36 +52,60 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     }
   }
 
+  const labels: T.BufferGeometry[] = []
   // Meter cases bolted up in a huddle, lids askew, each with a conduit running up into the cables (U28).
   for (let s = 10.4, gap = 0; s < total - 3; s += gap) {
     let side = r() < .5 ? -1 : 1
     // Low on a bare stretch of wall where there is one, else up above the doors.
-    const fits = (lift: number) => bare(s, s + .55, side, 1.55 + lift, 2.2 + lift)
+    const fits = (lift: number) => bare(s, s + .78, side, 1.5 + lift, 2.22 + lift)
     let lift = 0
     gap = .35
     if (!fits(0)) { side = -side; if (!fits(0)) { lift = .62; if (!fits(lift)) continue } }
-    gap = (low ? 8 : 3.5) + r() * 3
-    for (const [du, low0, wide, tall] of [[.08, 2.02, .18, .26], [.3, 1.9, .22, .3], [.5, 2.06, .14, .2], [.1, 1.68, .14, .22], [.44, 1.62, .18, .16]]) {
-      if (r() < .15) continue
+    gap = (low ? 8 : 2.6) + r() * 2
+    for (const [du, low0, wide, tall] of [[.11, 2.02, .22, .34], [.37, 1.93, .27, .4], [.66, 2.04, .24, .28], [.11, 1.64, .2, .3], [.67, 1.66, .24, .3], [.38, 1.57, .22, .22]]) {
+      if (r() < .08) continue
       const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .04, side * (half - .07), y), v(t + wide / 2 - .04, side * (half - .07), y), .04]])) continue
-      const yaw = yawAt(t), c = face(.035), lid = face(.078), dial = face(.088)
+      const yaw = yawAt(t), out = r() * .05, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
       const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
-      iron(c, .07, tall, wide, pick(['#6b6f62', '#74452c', '#8a8a7a', '#5e4a38']))
+      iron(c, .07 + out, tall, wide, pick(['#6b6f62', '#74452c', '#8a8a7a', '#5e4a38']))
       iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#a09c88']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
       for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
-        const p = v(t + (col - 2) * wide * .13, side * (half - .125), y - tall * .08 - row * tall * .08)
+        const p = v(t + (col - 2) * wide * .13, side * (half - .125 - out), y - tall * .08 - row * tall * .08)
         soup.box('#0c0b0a', p.x, p.y, p.z, .006, .011, .011, yaw)
       }
+      const label = new T.PlaneGeometry(wide * .7, tall * .2), face2 = v(t, side * (half - .128 - out), y + tall * .33), n = at(t, 0)
+      labels.push(label.rotateY(Math.atan2(n.nx * -side, n.nz * -side)).translate(face2.x, face2.y, face2.z))
       soup.box('#cfcab6', dial.x, y + tall * .2, dial.z, .006, .05, .07, yaw)
       soup.box('#171614', dial.x, y + tall * .08, dial.z, .008, .012, wide * .6, yaw)
-      const lock = v(t + wide * .36, side * (half - .13), y)
+      // A mail slot under a little hood, and on some a round meter glass.
+      const slot = v(t, side * (half - .13 - out), y - tall * .4), hood = v(t, side * (half - .14 - out), y - tall * .37)
+      soup.box('#050505', slot.x, slot.y, slot.z, .006, .016, wide * .66, yaw)
+      soup.box('#8a8272', hood.x, hood.y, hood.z, .03, .008, wide * .72, yaw)
+      if (r() < .4) { const g = v(t, side * (half - .135 - out), y + tall * .16); soup.add(new T.TorusGeometry(wide * .22, .012, 5, 14).rotateY(yaw + Math.PI / 2), '#c4bfae', g.x, g.y, g.z) }
+      const lock = v(t + wide * .36, side * (half - .13 - out), y)
       soup.add(new T.TorusGeometry(.016, .004, 4, 8).rotateY(yaw + Math.PI / 2), '#b9b4a2', lock.x, lock.y + .02, lock.z)
       soup.box('#8a7a46', lock.x, lock.y - .005, lock.z, .014, .032, .03, yaw)
-      for (let k = 0; k < 3; k++) { const p = v(t - wide * .28 + k * .022, side * (half - .125), y + tall * .34); soup.box('#8c2a1c', p.x, p.y, p.z, .004, .03 - k % 2 * .012, .012, yaw) }
       wire([v(t, side * (half - .07), y + tall / 2), v(t + (r() - .5) * .06, side * (half - .06), y + tall / 2 + .25), v(t + (r() - .5) * .3, side * (half - .1), y + tall / 2 + .45 + r() * .3)], .011, pick(['#8d9089', '#1b1c1e', '#5a4332']))
     }
+    // The ragged bundle drooping over the huddle, with scraps knotted into it.
+    for (let k = 0; k < (low ? 5 : 16); k++) {
+      const a = s - .15 + r() * .2, o = side * (half - .1 - r() * .12), y = 2.5 + lift * .6 + r() * .25
+      wire([v(a, o, y + .12), v(a + .4 + r() * .2, o, Math.max(2.27, y - r() * .2)), v(a + .95 + r() * .2, o, y + .1)], .004 + r() * .012, pick(['#111214', '#5a5348', '#8a8474', '#3b2a1e']))
+      if (k % 3 === 0) { const p = v(a + .5, o, y - .06); soup.add(new T.IcosahedronGeometry(.04 + r() * .04, 1).scale(1, .7 + r() * .8, .6), pick(['#8d8878', '#a79f8c', '#6b6458']), p.x, p.y, p.z) }
+    }
+  }
+
+  if (labels.length) {
+    // Flat numbers painted on the lids in red and white, all in one mesh.
+    const map = canvasMap(256, 96, c => {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 54px serif'
+      c.fillStyle = 'rgba(232,228,214,.95)'; c.fillText('\u{96fb}\u{9336} 37', 128, 50)
+      c.fillStyle = 'rgba(30,20,12,.6)'
+      for (let i = 0; i < 90; i++) c.fillRect((i * 97) % 256, (i * 53) % 96, 2 + i % 5, 2 + i % 3)
+    })
+    decals.push(new T.Mesh(mergeGeometries(labels)!, new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })))
   }
 
   // Hanks of spare cable hung on a nail.

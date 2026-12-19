@@ -112,13 +112,22 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     const o = half - .2, yaw = yawAt(s)
     const base = floor(s, o)
     // A pale stone tank with a lid, ringed low and at the middle by galvanised pipe on short stubs.
-    soup.add(new T.CylinderGeometry(.11, .125, .56, 14, 6), '#d2d0c2', base.x, base.y + .28, base.z)
-    soup.add(new T.CylinderGeometry(.125, .125, .05, 14), '#bab8aa', base.x, base.y + .585, base.z)
+    soup.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#a29d8a', base.x, base.y + .23, base.z, yaw)
+    soup.add(new T.BoxGeometry(.23, .06, .37, 2, 1, 4), '#8c887a', base.x, base.y + .49, base.z, yaw)
+    // The floor round the tank is black with standing water.
+    const soaked = new T.Mesh(new T.CircleGeometry(.75, 20).rotateX(-Math.PI / 2).scale(1, 1, 1), new T.MeshStandardMaterial({ color: '#0d0f0e', roughness: .08, metalness: .5, transparent: true, opacity: .78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
+    soaked.position.copy(floor(s, half - .55, .012))
+    decals.push(soaked)
+    // Black, red and grey hose lying in loops over the floor in front.
+    for (let k = 0; k < (low ? 5 : 16); k++) {
+      const a = s - .7 + r() * .6, far = .5 + r() * .7, out = () => half - .3 - r() * .55
+      bend([floor(a, half - .12, .03), floor(a + far * .3, out(), .02), floor(a + far * .7, out(), .035), floor(a + far, half - .14, .02)], .016, pick(['#121314', '#121314', '#7d2a20', '#7a7c70']))
+    }
     for (const y of [.2, .46]) {
       const rail = [v(s - .42, o - .15, base.y + y), v(s + .42, o - .15, base.y + y)]
-      rod(rail[0], rail[1], .024, '#a4aaa2')
-      for (const [i, end] of rail.entries()) { rod(end, v(s + (i ? .42 : -.42), half - .05, base.y + y), .024, '#a4aaa2'); knuckle(end, .034, '#8d928a') }
-      for (const d of [-.3, -.08, .14, .34]) rod(v(s + d - .02, o - .15, base.y + y), v(s + d + .02, o - .15, base.y + y), .033, '#70746c')
+      rod(rail[0], rail[1], .034, '#a4aaa2')
+      for (const [i, end] of rail.entries()) { rod(end, v(s + (i ? .42 : -.42), half - .05, base.y + y), .034, '#a4aaa2'); knuckle(end, .046, '#8d928a') }
+      for (const d of [-.3, -.08, .14, .34]) rod(v(s + d - .02, o - .15, base.y + y), v(s + d + .02, o - .15, base.y + y), .045, '#70746c')
     }
     const top = base.y + .64
     takeSpace([[v(s - .46, o, top), v(s + .46, o, top), .05]])
@@ -131,7 +140,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       bend([tap.clone().setY(top - .09), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
     }
     for (const d of [-.42, .42]) rod(floor(s + d, o), v(s + d, o, top), .016, '#9aa09a')
-    const bucket = floor(s + .55, o - .1, .1)
+    const bucket = floor(s - .24, o - .36, .12)
     soup.add(new T.CylinderGeometry(.13, .1, .24, 12, 3, true), '#2f7ec0', bucket.x, bucket.y, bucket.z)
     soup.add(new T.CircleGeometry(.12, 12).rotateX(-Math.PI / 2), '#1a2a33', bucket.x, bucket.y + .06, bucket.z)
     for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const p = floor(s - .34 + i * .075, o - .22 - j * .06, .014); soup.box('#8f8a6a', p.x, p.y, p.z, .045, .012, .055, yaw) }

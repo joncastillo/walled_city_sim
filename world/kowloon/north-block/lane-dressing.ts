@@ -11,6 +11,7 @@ import { curveStretches, takeSpace } from './pipe-space'
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
 // All wording, numbers and names here are invented.
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import type { Parts } from './fittings'
@@ -38,7 +39,14 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
   }
   soup = weathered(soup) // Every pipe and cable put up from here on is rusted and sooted.
-  lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+  const { lamps, fans } = lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+  if (lamps.length) decals.push(new T.Mesh(mergeGeometries(lamps)!, new T.MeshBasicMaterial({ color: '#dcebff' })))
+  // Red characters brushed on the wall behind each fan of hose (U07), all in one mesh.
+  const red = fans.map(({ s, side }) => { const p = at(s + .35, side * (half - .034)); return new T.PlaneGeometry(.34, .9).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
+  if (red.length) decals.push(new T.Mesh(mergeGeometries(red)!, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(128, 340, c => {
+    c.fillStyle = 'rgba(168,30,18,.92)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 104px serif'
+    ;[...'\u{767c}\u{8a18}\u{884c}'].forEach((ch, i) => c.fillText(ch, 64, 60 + i * 110))
+  }) })))
 
   const black = ['#141517', '#141517', '#26231f', '#4a4a44', '#7a7468']
 
@@ -162,7 +170,14 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
         }
         c.fill()
       }
-      for (let k = 0; k < 500; k++) { c.fillStyle = 'rgba(14,12,9,' + (.2 + q() * .5) + ')'; c.fillRect(40 + q() * q() * 176, 40 + q() * 176, 1 + q() * 3, 1 + q() * 3) }
+      for (let k = 0; k < 500; k++) { c.fillStyle = 'rgba(14,12,9,' + (.2 + q() * .5) + ')'; c.beginPath(); c.arc(40 + q() * q() * 176, 40 + q() * 176, .5 + q() * 1.8, 0, 7); c.fill() }
+      // Cracks wandering out from the break, forking now and then.
+      for (let k = 0; k < 7; k++) {
+        let x = 70 + q() * 116, y = 70 + q() * 116, a = q() * 6.3
+        c.strokeStyle = 'rgba(12,10,8,.85)'; c.lineWidth = .8 + q() * 1.8; c.beginPath(); c.moveTo(x, y)
+        for (let i = 0; i < 12; i++) { a += (q() - .5) * 1.1; x += Math.cos(a) * 8; y += Math.sin(a) * 8; if (x < 6 || x > 250 || y < 6 || y > 250) break; c.lineTo(x, y); if (q() < .15) { c.lineTo(x + (q() - .5) * 26, y + (q() - .5) * 26); c.moveTo(x, y) } }
+        c.stroke()
+      }
     }),
   }))
   const patch = (material: T.Material, s: number, side: number, w: number, h: number, y: number) => {

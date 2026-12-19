@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
+import { box } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { candle } from '../../../components/household/candle'
@@ -22,6 +23,7 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   room.rotation.y = Math.atan2(-s.nz, s.nx)
   room.position.set(s.x - s.nx * keung.front + s.nz * keung.middle, 0, s.z - s.nz * keung.front - s.nx * keung.middle)
   room.add(stock)
+  piers(root, s)
   const candles = stands.map(([x, y, z, height], i) => {
     const one = candle(height, i + 1, [1.5, 1.1, .7][i])
     one.model.position.set(x, y, z)
@@ -49,11 +51,20 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   })
 }
 
+// The old lane's room is narrower than the frontage, so tiled piers close the sides.
+function piers(root: T.Group, s: Shop) {
+  const tile = wallFinish('tile', 94, '#a8b4ad', .48)
+  for (const side of [-1, 1]) {
+    const u = side * (s.width / 2 - .17)
+    box(root, [s.x + s.tx * u + s.nx * .09, 1.5, s.z + s.tz * u + s.nz * .09], [.34, 3, .18], tile).rotation.y = Math.atan2(s.nx, s.nz)
+  }
+}
+
 // Painted boards on the two buildings at alley B's mouth, with their wording as the owner asked: one across both shops on
 // the left, one over the cycle shop on the right.
 // A small mark sprayed beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
 // both measured in play to sit on flat wall; in shop order.
-const spots: ([number, number, number?] | null)[] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [2.2, -.022, .48], [1.62, -.005], null, [-1.49, 0]]
+const spots: ([number, number, number?] | null)[] = [[-1.95, -.035], [-2.22, -.008], [-1.27, -.18], [2.2, -.022, .48], [1.85, -.005], [1.85, -.035], [-1.49, 0]]
 
 export function billboards() {
   const g = new T.Group()
@@ -87,7 +98,7 @@ export function billboards() {
   })
   shops.forEach((s, i) => {
     const spot = spots[i]
-    if (!spot) return // The noodle factory's narrow doorway carries no mark.
+    if (!spot) return // A stair carries its number instead.
     const [along, into, high = 1.45] = spot, sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === 1 ? astra : sonnet)
     sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), high, s.z + s.tz * along + s.nz * (into - .012))
     sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .06, 'YXZ')

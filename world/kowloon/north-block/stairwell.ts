@@ -1,0 +1,77 @@
+import * as T from 'three'
+import { canvasMap } from '../../../materials/canvas-map'
+import { glow, random, rod } from '../../../engine/objects'
+
+// A stair doorway: bare concrete steps climbing into the dark between two shops or flats. Built in the frame of an
+// opening: origin at the middle of its foot, +z into the building, +x along the wall. Metres. Nobody climbs it.
+let finishes: { concrete: T.Material, nosing: T.Material, dark: T.Material } | undefined
+
+// Cast concrete with grit, pits, a few damp stains and dirt trodden in. It repeats without seams.
+function grain(base: string, seed: number) {
+  const map = canvasMap(256, 256, c => {
+    const r = random(seed), size = 256
+    c.fillStyle = base
+    c.fillRect(0, 0, size, size)
+    const wrapped = (x: number, y: number, draw: (x: number, y: number) => void) => {
+      for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) draw(x + dx, y + dy)
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = r() * size, y = r() * size, wide = 8 + r() * 34, ink = r() < .7 ? '40,34,24' : '190,184,168', strength = .08 + r() * .16
+      wrapped(x, y, (px, py) => {
+        const fade = c.createRadialGradient(px, py, 0, px, py, wide)
+        fade.addColorStop(0, `rgba(${ink},${strength})`)
+        fade.addColorStop(1, `rgba(${ink},0)`)
+        c.fillStyle = fade
+        c.fillRect(px - wide, py - wide, wide * 2, wide * 2)
+      })
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = r() < .6 ? `rgba(30,26,20,${.15 + r() * .4})` : `rgba(210,204,190,${.1 + r() * .25})`
+      c.fillRect(r() * size, r() * size, 1 + r() * 2, 1 + r() * 2)
+    }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  return new T.MeshStandardMaterial({ map, roughness: .95 })
+}
+
+export function stairwell(room: T.Group, width: number, number: string) {
+  finishes ??= { concrete: grain('#77736a', 411), nosing: grain('#a39e90', 412), dark: new T.MeshBasicMaterial({ color: '#050506' }) }
+  const { concrete, nosing, dark } = finishes
+  const put = (size: T.Vector3Tuple, at: T.Vector3Tuple, material: T.Material) => {
+    const m = new T.Mesh(new T.BoxGeometry(...size), material)
+    m.position.set(...at)
+    room.add(m)
+    return m
+  }
+  const rise = .2, going = .24, clear = width - .08, r = random(413)
+  for (let k = 0; k < 10; k++) {
+    const z = .1 + k * going, top = (k + 1) * rise
+    put([clear, top, going], [0, top / 2, z + going / 2], concrete)
+    // The edge of each tread is worn pale and uneven, most in the middle.
+    put([clear * (.55 + r() * .3), .022, .045], [(r() - .5) * .08, top - .009, z + .019], nosing)
+  }
+  for (const side of [-1, 1]) put([.04, 3, 2.55], [side * (width / 2 - .02), 1.5, 1.275], concrete)
+  put([clear, 3, .04], [0, 1.5, 2.54], dark)
+  // A low lintel over the doorway, and jambs a hand proud of the wall.
+  put([width + .1, .86, .16], [0, 2.53, .03], concrete)
+  for (const side of [-1, 1]) put([.07, 2.1, .12], [side * (width / 2 + .005), 1.05, 0], concrete)
+  const rail = width / 2 - .09
+  rod(room, [rail, .95, .12], [rail, 2.85, 2.4], .018, '#4b443a')
+  for (const k of [0, 4, 8]) rod(room, [rail, (k + 1) * rise, .1 + k * going + .05], [rail, .95 + k * going * rise / going + .02, .1 + k * going + .05], .012, '#4b443a')
+  // One weak bulb well up the flight.
+  put([.05, .07, .05], [-width / 2 + .08, 2.7, 1.7], glow('#ffb45e', .8))
+  // The stair number in red brush paint beside the jamb, on the frame's -x side.
+  const paint = new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(128, 128, c => {
+    c.fillStyle = '#a3271c'
+    c.font = 'bold 82px serif'
+    c.textAlign = 'center'
+    c.fillText(number, 64, 92)
+    c.globalAlpha = .7
+    c.fillRect(46, 90, 4, 26)
+  }) })
+  const mark = new T.Mesh(new T.PlaneGeometry(.24, .24), paint)
+  // The frame's +x runs to the left as seen from outside.
+  mark.position.set(-width / 2 - .13, 1.55, -.012)
+  mark.rotation.y = Math.PI
+  room.add(mark)
+}

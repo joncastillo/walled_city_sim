@@ -18,7 +18,7 @@ import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops } from './shops'
+import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, laneRuns } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -29,6 +29,9 @@ import { salonMirror } from '../studies/hairdresser/mirror'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
 import { laneWorkshop } from './lane-workshops'
+import { stairwell } from './stairwell'
+import { barberWashBay, openSalonSide } from './barber-side'
+import { rollShutter } from './roll-shutter'
 import { barberPole } from '../studies/hairdresser/pole'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
@@ -49,7 +52,7 @@ class Soup {
     // Neighbouring lots' doors and pipes run through the notches cut for the modelled shops; none may stand in a room.
     const b = g.boundingBox!, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2
     if (b.min.y < 2.5 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && shops.some(s => {
-      if (s.kind !== 'dentist' && s.kind !== 'store' && s.kind !== 'repair') return false
+      if (s.kind === 'barber') return false
       const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
       return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
     })) return
@@ -485,7 +488,10 @@ export function northBlock(fittings: Promise<void>[]) {
           const x = px + nx * side * o, z = pz + nz * side * o
           // In front of a shop the extension only starts above the door, and nothing hangs on it below.
           if (abreast(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, .65)) {
-            plain[tone].part.box(x, (h + 3.1) / 2, z, .8, h - 3.1, step + .02, yaw)
+            for (const run of laneRuns(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, dx, dz, step / 2 + .01, nx * side, nz * side)) {
+              const mid = (run.from + run.to) / 2, low = run.door ? 3.1 : 0
+              plain[tone].part.box(x + dx * mid, (h + low) / 2, z + dz * mid, .8, h - low, run.to - run.from, yaw)
+            }
             continue
           }
           plain[tone].part.box(x, h / 2, z, .8, h, step + .02, yaw)
@@ -706,7 +712,8 @@ export function northBlock(fittings: Promise<void>[]) {
   }
   // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
   for (const s of shops) {
-    if (s.kind === 'provisions') continue // It has its own barred front and door.
+    // Keung's has its own front and tube (street-props.ts); a stair has neither.
+    if (s.kind === 'provisions' || s.kind === 'stair') continue
     // Under the overhanging extensions there is room for a tube at door height only.
     const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
     front.position.set(s.x, 0, s.z)
@@ -715,7 +722,17 @@ export function northBlock(fittings: Promise<void>[]) {
     lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
-    if (s.kind !== 'dentist' && s.kind !== 'noodle' && s.kind !== 'cycle') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
+    if (s.kind === 'barber') {
+      const sign = enamel('\u{6c38}\u{5b89}\u{7406}\u{9aee}', 1.7, .4, '#e6dab5', '#7a241c', 0, 'BARBER')
+      sign.position.set(0, 3.2, -.24)
+      sign.rotation.y = Math.PI
+      front.add(sign)
+    }
+    // The hairdresser, cycle shop and noodle factory share one rolled shutter, sized to each opening.
+    if (s.kind === 'barber') front.add(rollShutter(s.width - .08, 2.55))
+    else if (s.kind === 'cycle') front.add(rollShutter(s.width - .06, 2.5))
+    else if (s.kind === 'noodle') front.add(rollShutter(2.56, 2.5))
+    else if (s.kind !== 'dentist') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
@@ -731,9 +748,11 @@ export function northBlock(fittings: Promise<void>[]) {
       room.rotation.y = Math.atan2(s.nz, -s.nx)
       room.position.set(s.x + s.nx * salon.advance, 0, s.z + s.nz * salon.advance)
       // Flip the lettering before merging the fixed fittings. Actors and the mirror stay separate.
+      openSalonSide(salonRoom, salon.advance)
       mirrorSalon(salonRoom)
       settle(salonRoom)
       room.add(salonRoom)
+      barberWashBay(root, s)
       // The barber, his customer, the mirror and the pole, placed in the salon's own frame.
       const barber = worker(false, new T.Vector3(salon.x + layout.chairX - barberSpot.x, 1.315, salon.z + layout.seats[0] - barberSpot.z).applyAxisAngle(new T.Vector3(0, 1, 0), -2.98))
       barber.model.position.set(barberSpot.x - salon.x, 0, barberSpot.z - salon.z)
@@ -775,6 +794,7 @@ export function northBlock(fittings: Promise<void>[]) {
     if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
+    if (s.kind === 'stair') { stairwell(room, s.width, '12'); settle(room) }
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room, false)

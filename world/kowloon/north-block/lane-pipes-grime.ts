@@ -18,14 +18,16 @@ export function weather(g: T.BufferGeometry) {
     c.fromBufferAttribute(tint, i)
     c.lerp(rust, T.MathUtils.smoothstep(noise(x * 5, y * 7, z * 5), .46, .7) * .9)
     c.lerp(soot, T.MathUtils.smoothstep(noise(x * 2.3 + 9, y * 3, z * 2.3), .42, .75) * .75)
-    if (noise(x * 17, y * 17 + 4, z * 17) > .76) c.lerp(chip, .45)
+    if (noise(x * 17, y * 17 + 4, z * 17) > .82) c.lerp(chip, .25)
     c.multiplyScalar(.75 + .45 * noise(x * 31, y * 31, z * 31))
     tint.setXYZ(i, c.r, c.g, c.b)
   }
 }
 
 // The same parts list, with every round or boxed metal piece weathered as it goes in.
-export const weathered = (soup: Parts): Parts => ({
+// raw is the plain list underneath, for work that brings its own colour.
+export const weathered = (soup: Parts): Parts & { raw: Parts } => ({
+  raw: soup,
   box: (...a) => soup.box(...a),
   strap: soup.strap && ((...a) => soup.strap!(...a)),
   add(geo, color, x, y, z, yaw) {

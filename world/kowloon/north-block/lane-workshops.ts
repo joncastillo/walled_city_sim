@@ -11,21 +11,14 @@ import { noodle, repair, type Shop } from './shops'
 // (x into the shop, z across it); only the group holding them is moved and turned.
 export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
   const model = new T.Group()
+  // Model x runs into the shop.
+  const turn = (at: { x: number, z: number }) => { model.rotation.y = -Math.PI / 2; model.position.set(at.z, 0, -at.x) }
   if (s.kind === 'noodle') {
-    // The room runs east behind the hairdresser, at the end of a short passage, so it is not turned.
-    room.rotation.y = 0
-    model.position.set(noodle.x - s.x, 0, noodle.z - s.z)
+    turn(noodle)
     factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 2.2, tube: 1.6 })
-    const floor = wallFinish('cement', 31, '#8d867a', 1.1)
-    const startX = s.notch!.at(-1)![0], endX = noodle.x + 1.7
-    box(room, [(startX + endX) / 2 - s.x, -.047, 0], [endX - startX, .1, s.width], floor)
-    const sign = enamel('\u{751f}\u{8a18}\u{88fd}\u{9eb5}\u{5ee0}', .95, .28, '#d6cdb5', '#251e18', 0)
-    sign.position.set(-.1, 2.3, 0)
-    sign.rotation.y = -Math.PI / 2
-    room.add(sign)
+    noodleBay(model, room)
   } else {
-    model.rotation.y = -Math.PI / 2
-    model.position.set(repair.z, 0, -repair.x)
+    turn(repair)
     repairStall(model, model as unknown as T.Scene, { signX: repair.x - .2, lamp: low ? 0 : 2.2, tube: 1.5 })
     const tile = wallFinish('tile', 99, '#a9aa98', .23)
     for (const z of [-5.4, -3]) box(model, [(repair.x + 5.5) / 2, 1.5, z], [5.5 - repair.x, 3, .14], tile)
@@ -34,4 +27,24 @@ export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
   room.add(model)
   shareMaterials(room)
   settle(room)
+}
+
+// The factory's lane front, in model coordinates: an open door beside a serving counter and window.
+function noodleBay(model: T.Group, room: T.Group) {
+  const x = noodle.x + .06, tile = wallFinish('tile', 99, '#b9b9a5', .23), steel = '#424843'
+  box(model, [(x + 1.7) / 2, -.047, -1.8], [1.7 - x, .1, 2.5], wallFinish('cement', 31, '#8d867a', 1.1))
+  // The counter under the window, its posts and the head beam over both.
+  box(model, [x, .44, -1.03], [.16, .88, .99], tile)
+  box(model, [x - .03, .9, -1.03], [.26, .035, .99], '#8d918c')
+  for (const z of [-2.57, -1.52, -.56]) box(model, [x, 1.15, z], [.09, 2.3, .06], steel)
+  for (const z of [-1.2, -.88]) box(model, [x, 1.6, z], [.025, 1.36, .02], steel)
+  box(model, [x, 2.32, -1.56], [.09, .06, 2.08], steel)
+  box(model, [x, 2.68, -1.8], [.16, .66, 2.5], tile)
+  box(model, [x, 1.15, -2.76], [.16, 2.3, .38], tile)
+  // Piers make the front as wide as Keung's.
+  for (const side of [-1, 1]) box(room, [side * 1.42, 1.5, .08], [.36, 3, .16], tile)
+  const sign = enamel('\u{751f}\u{8a18}\u{88fd}\u{9eb5}\u{5ee0}', 1.6, .4, '#d6cdb5', '#251e18', 0)
+  sign.position.set(0, 2.82, -.06)
+  sign.rotation.y = Math.PI
+  room.add(sign)
 }

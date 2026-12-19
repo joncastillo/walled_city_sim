@@ -5,35 +5,33 @@ import * as T from 'three'
 import { settle } from './settle'
 import { box, glow, light, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { flowerGate } from '../../../components/architecture/flower-gate'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { fixtures } from '../kwong-ming/workshop/plan'
 
 // Shops carved into the ground floor of lots along alley B. Each has a frame on its lane face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
-export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions' | 'noodle' | 'repair', notch?: Plan[], x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
+export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist' | 'provisions' | 'noodle' | 'repair' | 'stair', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number, lane: number, out: number }
 
-// Select the lane-facing edge near each point. The fraction places the whole fitted room inside its lot.
+// Each shop takes the edge of its lot nearest `face`; `at` places it along that edge. Lot 1, right of the lane mouth seen
+// from inside: the hairdresser and Uncle Keung's face the road side by side on one party wall, the noodle factory faces the
+// lane where Keung's was, and a stair takes the old noodle passage.
 export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
   { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
-  { lot: 1, kind: 'barber', at: .5, face: [1.15, 3.45] },
+  { lot: 1, kind: 'barber', at: .239, face: [6, .08] },
   { lot: 13, kind: 'store', at: .39, face: [1.7, 32.9] },
   { lot: 9, kind: 'dentist', at: .42, face: [1.0, 24.3] }, // the whole face: a tall clinic (P17)
-  { lot: 1, kind: 'provisions', at: .5, face: [1.65, 8.25] },
-  { lot: 1, kind: 'noodle', at: .5, face: [1.37, 5.92] },
+  { lot: 1, kind: 'provisions', at: .5793, face: [6, .08] },
+  { lot: 1, kind: 'noodle', at: .5, face: [1.4, 9] },
   { lot: 2, kind: 'repair', at: .5, face: [-1.47, 3.35] },
+  { lot: 1, kind: 'stair', at: .193, face: [.6, 3.35] },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [2.8, 5.9], noodle: [1.03, 7.4], repair: [2.6, 4.1] } as const
+// Keung's and the noodle factory share one frontage width; their older rooms are narrower, so piers make up the rest.
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [3.2, 5.9], noodle: [3.2, 4.25], repair: [2.6, 4.1], stair: [.8, 2.6] } as const
 
-// Where the older lane's models sit. noodle: world = model + (x, z). repair: model x = into + x, model z = z - sideways.
-export const noodle = { x: 3.05, z: 7.515 }
+// Where the older lane's models sit in their shop frames: model x = into + x, model z = z - sideways.
+export const noodle = { x: 1.45, z: -1.8 }
 export const repair = { x: 1.6, z: -4.2 }
-// The factory is wider than its frontage: a passage between the hairdresser and the provisions shop leads back to it.
-const passageSouth = 6.55, passageNorth = 5.52
-function wallXAtZ(a: Plan, b: Plan, z: number) {
-  return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])
-}
 // Fittings inside one of the older rooms, from the older lane's own list.
 const fitted = (z0: number, z1: number) => fixtures.filter(([a, , c, d]) => a >= 1.6 && c >= z0 && d <= z1)
 const noodleFittings = fitted(-2.95, -.7), repairFittings = fitted(-5.35, -3.05)
@@ -59,6 +57,18 @@ export function lotMetres(id: number): Plan[] {
   return poly
 }
 
+// The nearest point of alley B's centre line.
+function onLane(p: Plan) {
+  let best: Plan = alleyBMetres[0], near = 1e9
+  for (let i = 0; i < alleyBMetres.length - 1; i++) {
+    const [ax, az] = alleyBMetres[i], [bx, bz] = alleyBMetres[i + 1], dx = bx - ax, dz = bz - az
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1)))
+    const d = Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz)
+    if (d < near) { near = d; best = [ax + t * dx, az + t * dz] }
+  }
+  return best
+}
+
 export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const poly = lotMetres(lot)
   let best = -1, score = 1e9
@@ -71,36 +81,55 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   let nx = -tz, nz = tx
   const mid: Plan = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
-  // The factory's doorway sits across the lot's short slanted corner, squared to the passage.
-  if (kind === 'noodle') {
-    const south: Plan = [wallXAtZ(poly[(best + poly.length - 1) % poly.length], a, passageSouth), passageSouth]
-    const north: Plan = [wallXAtZ(b, poly[(best + 2) % poly.length], passageNorth), passageNorth]
-    const notch: Plan[] = [south, [4.4, passageSouth], [4.4, 6.84], [8.75, 6.84], [8.75, 4.52], [4.4, 4.52], [4.4, passageNorth], north]
-    return { lot, kind, notch, x: (north[0] + south[0]) / 2, z: (passageNorth + passageSouth) / 2,
-      nx: 1, nz: 0, tx: 0, tz: -1, edge: best, width: passageSouth - passageNorth, depth: sizes[kind][1] }
+  // The cycle shop and noodle factory stand forward on the lane's building line, not back on their lot's edge, and
+  // turned to run with the lane. out: how far the front moved.
+  if (kind === 'cycle' || kind === 'noodle') {
+    const half = sizes[kind][0] / 2
+    const [from, to] = [-half, half].map(u => onLane([mid[0] + tx * u, mid[1] + tz * u]))
+    const run = Math.hypot(to[0] - from[0], to[1] - from[1]), fx = (to[0] - from[0]) / run, fz = (to[1] - from[1]) / run
+    const turn = -fz * nx + fx * nz > 0 ? 1 : -1, ix = -fz * turn, iz = fx * turn
+    const x = (from[0] + to[0]) / 2 + ix * alleyWidth / 2, z = (from[1] + to[1]) / 2 + iz * alleyWidth / 2
+    return { lot, kind, x, z, nx: ix, nz: iz, tx: fx, tz: fz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane: 0, out: (mid[0] - x) * ix + (mid[1] - z) * iz }
   }
-  return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
+  // lane: how far the hairdresser's road corner lies beyond its own room, toward the lane.
+  const lane = kind === 'barber' ? at * L - sizes[kind][0] / 2 : 0
+  return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane, out: 0 }
 })
+
+// The hairdresser is widened through to the lane: the lot's road corner, and how far back along its lane edge.
+export function barberSide(s: Shop) {
+  const poly = lotMetres(s.lot), corner = poly[s.edge], back = poly[(s.edge + poly.length - 1) % poly.length]
+  const run = Math.hypot(back[0] - corner[0], back[1] - corner[1])
+  return { corner, along: [(back[0] - corner[0]) / run, (back[1] - corner[1]) / run] as Plan, length: 2.9 }
+}
 
 // Cut the same ground-floor rooms out of the rendered building and its collision footprint.
 export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
   let ground = poly
-  // Insert openings from the far end of an edge first. Cut the two-vertex corner last.
-  const ordered = [...rooms].sort((p, q) => Number(!!p.notch) - Number(!!q.notch) ||
-    (q.x - p.x) * p.tx + (q.z - p.z) * p.tz)
+  // Insert the openings on an edge from its far end first, so each lands before the last.
+  const ordered = [...rooms].sort((p, q) => p.edge - q.edge || (q.x - p.x) * p.tx + (q.z - p.z) * p.tz)
   for (const room of ordered) {
     const index = ground.indexOf(poly[room.edge])
-    if (room.notch) {
-      ground = [...ground.slice(0, index), ...room.notch, ...ground.slice(index + 2)]
-      continue
-    }
     const point = (along: number, into: number): Plan => [
       room.x + room.tx * along + room.nx * into,
       room.z + room.tz * along + room.nz * into,
     ]
     const half = room.width / 2
-    ground = [...ground.slice(0, index + 1), point(-half, 0), point(-half, room.depth),
-      point(half, room.depth), point(half, 0), ...ground.slice(index + 1)]
+    if (room.kind === 'barber') {
+      const { corner, along, length } = barberSide(room)
+      ground = [...ground.slice(0, index), [corner[0] + along[0] * length, corner[1] + along[1] * length],
+        point(half, room.depth), point(half, 0), ...ground.slice(index + 1)]
+      continue
+    }
+    // Where each side of the room meets the lot's edge: the front itself, unless the shop stands forward of it.
+    const a = poly[room.edge], b = poly[(room.edge + 1) % poly.length]
+    const meets = (along: number) => {
+      if (!room.out) return 0
+      const ex = b[0] - a[0], ez = b[1] - a[1], [px, pz] = point(along, 0)
+      return ((a[0] - px) * ez - (a[1] - pz) * ex) / (room.nx * ez - room.nz * ex)
+    }
+    ground = [...ground.slice(0, index + 1), point(-half, meets(-half)), point(-half, room.depth),
+      point(half, room.depth), point(half, meets(half)), ...ground.slice(index + 1)]
   }
   return ground
 }
@@ -111,6 +140,29 @@ export function abreast(x: number, z: number, pad: number, reach = 1.6) {
     const dx = x - s.x, dz = z - s.z, into = dx * s.nx + dz * s.nz
     return into > -reach && into < .4 && Math.abs(dx * s.tx + dz * s.tz) < s.width / 2 + pad
   })
+}
+
+// The lane wall across one step of an extension, in runs along it: a door run starts above a shop's opening.
+export function laneRuns(x: number, z: number, dx: number, dz: number, half: number, ox: number, oz: number) {
+  // A shop still back on its lot's edge keeps the whole step open below.
+  const behind = shops.some(s => {
+    const into = (x - s.x) * s.nx + (z - s.z) * s.nz
+    return !s.out && into > -1.6 && into < .4 && Math.abs((x - s.x) * s.tx + (z - s.z) * s.tz) < s.width / 2 + .65
+  })
+  if (behind) return [{ from: -half, to: half, door: true }]
+  const runs: { from: number, to: number, door: boolean }[] = []
+  for (let v = -half; v < half - .001; v += .04) {
+    const to = Math.min(half, v + .04), px = x + dx * (v + to) / 2, pz = z + dz * (v + to) / 2
+    // The box is .8 deep and may sit at a slant to the shop, so its back must clear the room as well as its face.
+    const door = shops.some(s => s.out && [0, .4, .86].some(deep => {
+      const qx = px + ox * deep - s.x, qz = pz + oz * deep - s.z, into = qx * s.nx + qz * s.nz
+      return into > -.5 && into < 1.1 && Math.abs(qx * s.tx + qz * s.tz) < s.width / 2 + .04
+    }))
+    const last = runs[runs.length - 1]
+    if (last && last.door === door) last.to = to
+    else runs.push({ from: v, to, door })
+  }
+  return runs
 }
 
 // How far a shop front sits back from the edge of the lane.
@@ -141,7 +193,6 @@ export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.
 // Inside a fitted room, its furniture and clearances decide where Mei can stand.
 export function onShopFloor(x: number, z: number) {
   return shops.some(room => {
-    if (room.notch) return inside([x, z], room.notch)
     const dx = x - room.x, dz = z - room.z
     const into = dx * room.nx + dz * room.nz
     return into > 0 && into < room.depth && Math.abs(dx * room.tx + dz * room.tz) < room.width / 2
@@ -162,13 +213,13 @@ export function shopAt(x: number, z: number, r: number) {
       if (Math.hypot(x - (barberSpot.x - salon.x), z - (barberSpot.z - salon.z)) < barberSpot.radius + r) return false
       return into > -.3 && into <= -.05 && Math.abs(along) < 1.6 || walkable(x, z, r, salon.advance)
     }
+    if (s.kind === 'stair') return false // Nobody climbs it.
     if (furniture[s.kind]?.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)) return false
     if (s.kind === 'noodle') {
-      const notch = s.notch!
-      const mouth = wallXAtZ(notch[0], notch[notch.length - 1], z)
-      if (x > mouth - .2 && x < 4.9 && z > passageNorth + r && z < passageSouth - r) return true
-      const mx = x - noodle.x, mz = z - noodle.z
-      return mx > 1.4 + r && mx < 5.5 - r && mz > -2.94 + r && mz < -.68 - r && !blocked(noodleFittings, mx, mz, r)
+      const mx = into + noodle.x, mz = noodle.z - (dx * s.nz - dz * s.nx)
+      // Through the door beside the serving window, then the whole room.
+      if (into < .35) return into > -.3 && mz > -2.55 + r && mz < -1.55 - r
+      return mz > -2.94 + r && mz < -.68 - r && mx < 5.5 - r && !blocked(noodleFittings, mx, mz, r)
     }
     if (s.kind === 'repair') {
       const mx = into + repair.x, mz = repair.z - (dx * s.nz - dz * s.nx)
@@ -189,11 +240,10 @@ export function shopAt(x: number, z: number, r: number) {
 // changes are made here: the half-drawn flower gate is swapped for one bunched at the jamb (it hid the room from the
 // road), the bare concrete gets painted walls and a tube hangs near the door.
 export function cycleRoom(room: T.Group, low: boolean) {
-  const half = room.children.find(c => c.position.x === .1 && c.position.z === .2)
-  if (half) room.remove(half)
-  const gate = flowerGate(1.3, 2.2, .2)
-  gate.position.set(1.02, 0, .2)
-  room.add(gate)
+  // The shared shop comes with its own raised shutter and flower gates. All of it goes: build.ts hangs one new shutter.
+  const [shell] = room.children
+  for (const front of [...room.children]) if (front !== shell && front.position.z < .25) room.remove(front)
+  for (const part of [...shell.children]) if (part.position.z < .2) shell.remove(part)
   const paint = canvasMap(512, 512, c => {
     const r = random(6301), dado = 512 * (1 - 1.15 / 2.95)
     c.fillStyle = '#bdb598'; c.fillRect(0, 0, 512, dado)
@@ -289,9 +339,8 @@ export function cycleRoom(room: T.Group, low: boolean) {
 // and its top band is cut through with diamonds (study-4, study-14). The road shops push it right back.
 export function shopGate(s: Shop) {
   const gate = new T.Group()
-  // The barber's gate folds to the other jamb, clear of the doorway.
-  const side = s.kind === 'barber' ? 1 : -1
-  foldGate(gate, side, 0, 2.5, s.width - (s.kind === 'repair' ? .35 : .1), s.kind === 'barber' ? .85 : s.kind === 'repair' ? .6 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
+  const side = -1
+  foldGate(gate, side, 0, 2.5, s.width - (s.kind === 'repair' ? .35 : .1), s.kind === 'repair' ? .6 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
   gate.position.set(0, 0, -.1 - 1.43)
   gate.rotation.y = -side * Math.PI / 2
   return gate

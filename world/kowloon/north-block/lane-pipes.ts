@@ -3,6 +3,7 @@ import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
 import { laneFan } from './lane-cables-fan'
+import { lanePipesTight } from './lane-pipes-tight'
 import { lanePipeRacks } from './lane-pipes-racks'
 import { takeSpace, type Stretch } from './pipe-space'
 
@@ -10,14 +11,16 @@ import { takeSpace, type Stretch } from './pipe-space'
 // dark, run a way and go back up (P22, P23, P37). Heights in metres; nothing here is below 2.4.
 export function lanePipes(soup: Parts, lane: Lane) {
   const { at, total, half, skip, low } = lane
-  laneFan(soup, lane) // The fan, then the near racks, take their room first.
+  const fans = laneFan((soup as Parts & { raw?: Parts }).raw ?? soup, lane) // Kept pale and dusty, not rusted.
+  // The fan, then the near racks, take their room first.
+  const lamps = lanePipesTight(soup, lane, fans)
   lanePipeRacks(soup, lane)
   const r = random(3317)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const v = (s: number, o: number, y: number) => { const p = at(s, o); return new T.Vector3(p.x, y, p.z) }
   const open = (s: number) => { const p = at(s, 0); return !skip(p.x, p.z) }
   const yawAt = (s: number) => { const p = at(s, 0); return Math.atan2(p.dx, p.dz) }
-  const metals = ['#d6d9cf', '#c3c7bd', '#a9aea4', '#b98a66', '#8a6248', '#e2ddcb', '#8fa096']
+  const metals = ['#a8aba2', '#8f948a', '#71766d', '#8a6648', '#6a4632', '#b0aa98', '#62756a']
   // A pipe through the given corners with rounded elbows, put up only if all of it has room.
   const run = (corners: T.Vector3[], radius: number, color: string) => {
     const path = new T.CurvePath<T.Vector3>(), bend = .07 + radius * 2
@@ -76,4 +79,5 @@ export function lanePipes(soup: Parts, lane: Lane) {
     if (!run([v(s - .1, o, 3.9 + r()), a, b, v(s + long + .1, o, 3.8 + r())], radius, color)) continue
     collar(a, b, .3 + r() * .4, radius * 1.3, r() < .4 ? '#c9c5b4' : '#46423a', r() < .3 ? .22 : .06)
   }
+  return { lamps, fans }
 }
