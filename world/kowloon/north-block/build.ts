@@ -403,7 +403,11 @@ export function northBlock() {
           // Slab edges at each floor, and a vertical pipe or two (study-0, moma96).
           const face = alleyWidth / 2 - .02
           for (let q = 1; q < Math.min(h / storey, 9); q++) soup.box('#4a4b47', px + nx * side * (face + .0), q * storey + (lr() - .5) * .1, pz + nz * side * (face + .0), .07, .12, step, yaw)
-          for (let q = 0; q < 2; q++) if (lr() < .6) soup.add(new T.CylinderGeometry(.035 + lr() * .03, .035 + lr() * .03, h, 6), lr() < .5 ? rust : '#7b7d78', px + nx * side * (face - .02) + dx * (lr() - .5) * step, h / 2, pz + nz * side * (face - .02) + dz * (lr() - .5) * step, 0)
+          for (let q = 0; q < 2; q++) if (lr() < .6) {
+            const pipe = new T.CylinderGeometry(.035 + lr() * .03, .035 + lr() * .03, h, 6), paintOf = lr() < .5 ? rust : '#7b7d78'
+            const x = px + nx * side * (face - .02) + dx * (lr() - .5) * step, z = pz + nz * side * (face - .02) + dz * (lr() - .5) * step
+            if (!abreast(x, z, .1)) soup.add(pipe, paintOf, x, h / 2, z, 0)
+          }
           for (let q = 1; q < Math.min(h / storey, 8); q++) if (lr() < .55) {
             const y = q * storey + 1.4, ix = px + nx * side * (face - .0), iz = pz + nz * side * (face - .0)
             soup.box('#0d0f10', ix, y, iz, .05, .8, .6, yaw)

@@ -6,7 +6,7 @@ import { tier } from '../../../engine/quality'
 import { mouldTextures } from './build'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
-import { lotMetres, shops } from './shops'
+import { lotMetres, shops, abreast } from './shops'
 import { casement, groundWindow } from './windows'
 import { door, wallHoses, type Parts } from './fittings'
 import { wallPapers } from './signage'
@@ -119,7 +119,7 @@ export function yard() {
     const height = floors * storey
     for (let k = 0; k < L / 3.2; k++) {
       const u = -L / 2 + .5 + r() * (L - 1), [x, z] = at(u, .07)
-      if (!shut(u, .1)) soup.add(new T.CylinderGeometry(.045, .045, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z)
+      if (!shut(u, .1) && !abreast(x, z, .1)) soup.add(new T.CylinderGeometry(.045, .045, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z)
     }
     if (L > 2.5 && ![-.4, 0, .4].some(k => tight(k * L))) wallHoses(soup, at, yaw, L, seed * 97 + 5, 9, .03, gap ? gap.half + .3 : 0, low)
     wallPapers(decals, { at, yaw, L, seed: seed + 400, opening: gap ? gap.half * 2 : undefined })
@@ -168,7 +168,10 @@ export function yard() {
       if (!tight && r() < .4) door(soup, at, yaw, 0, seed, { sheet: r() < .5 })
       else if (!tight) groundWindow(soup, { at, yaw, u: 0, y: 1.5, seed: 0, dark, bars })
       for (let f = 1; f < (low ? 3 : 5); f++) if (r() < .7) casement(soup, { at, yaw, u: 0, y: f * storey + 1.25, seed: seed + f, dark, bars })
-      if (r() < .5) { const [x, z] = at((r() - .5) * .9, .06); soup.add(new T.CylinderGeometry(.045, .045, 12, 6), r() < .6 ? rust : '#7b7d78', x, 6, z) }
+      if (r() < .5) {
+        const [x, z] = at((r() - .5) * .9, .06), pipe = new T.CylinderGeometry(.045, .045, 12, 6), paintOf = r() < .6 ? rust : '#7b7d78'
+        if (!abreast(x, z, .1)) soup.add(pipe, paintOf, x, 6, z)
+      }
       if (r() < (low ? .3 : .6)) {
         const size = 1 + r(), decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(r() * 3)])
         const [x, z] = at(0, .015)
