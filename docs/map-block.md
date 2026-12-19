@@ -31,6 +31,35 @@ Why this block:
 
 Chosen. Survey scale measured. Resident plan scale fitted at 0.27 m per pixel, to check against one lot width. Road line and alley B traced as data in world/kowloon/north-block/plan.ts, and checked against the map with tools/map-trace/overlay.py. Lots, alley A and the cross lane, and the 3D generation are next.
 
+## Judging the layout against the map
+
+Run `python -I tools/map-trace/judge.py --min 95`. It scores the block data against the resident plan and exits with 1 under the threshold. The layout is accepted only at 95 or above.
+
+- Alley trace on map: alley points sit on the orange or peach bands.
+- Lots on building fill: outlines do not cover alley bands.
+- No overlaps: lots do not overlap each other or the alleys.
+- Lot coverage: cells within 12 m of the alleys that a lot covers.
+- Every lot has a door side: it touches the road or an alley.
+- Lot edges on map lines: outline edges lie on lines drawn on the plan.
+- Resources recorded: the references and the texture queue entry exist.
+
+Tools: `lots.py` finds cells, `discover.py` adds missed ones to `seeds.json`, `refine.py` snaps them to the drawn lines and writes `lots.ts`, `snap-alleys.py` centres the alley lines on their bands.
+
+Last run (2026-12-19):
+
+```
+alley trace on map            99.0
+lots on building fill         96.7
+no overlaps                   97.0
+lot coverage                  35.7
+every lot has a door side     93.3
+lot edges on map lines        78.7
+resources recorded           100.0
+TOTAL                         82.8
+```
+
+The plan draws many lot lines too faintly for the tools to separate every cell, so coverage and edge fit are the open criteria. The block stays a preview until the total reaches 95.
+
 ## Walking it
 
 Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Lots are solid until their units get doors. The code is in `north-block/walk.ts`.
