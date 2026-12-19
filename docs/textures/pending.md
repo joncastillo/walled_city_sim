@@ -65,3 +65,4 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-19 | Q5 | Open ground beside the alleys that Mei cannot enter yet (map made) | - | Follow up G62 | Queued |
 | 2026-12-19 | Q6 | Road face detail against blue0 and study-12: balconies, roof sheds, skyline | - | Follow up G28 | Queued |
 | 2026-12-19 | Q7 | Low tier and phone check of everything since G41 | - | Follow up G61 | Queued |
+| 2026-12-19 | street-audit | Outside street: compare the road, shop approaches and opposite view with period photos and queue missing details | `world/kowloon/north-block/` | Use road, roadup and mouth. Confirm the edge and period before adding features. Keep the existing playable boundary. | Queued |

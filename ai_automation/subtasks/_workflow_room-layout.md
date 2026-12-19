@@ -4,6 +4,8 @@ Choose one path for the requested area. The room below is an example.
 For an exterior use terrain, boundaries and paths. For a still or sequence,
 block the composition and camera first. Check only visible or contributing
 elements, including off-camera shadows, reflections and sounds.
+For a new scene or a general refinement, use the
+[scene inventory](_workflow_scene-inventory.md) to identify what is missing.
 
 ## Check the evidence before changing a route
 
