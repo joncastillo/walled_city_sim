@@ -34,9 +34,9 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 | S2 | Shop doors: sideways sliding metal frames with cutout tops, hung tubes over doorways | Gate and tubes on the cycle shop and tubes on the barber (G26); alley doors still open |
 | S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds done (G27); joined stairs open (the alley B wall stair is G24) |
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
-| S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | Open, rule recorded |
-| S6 | Clothing from the photos | Open |
-| S7 | Mei's face | Open |
+| S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
+| S6 | Clothing from the photos | Blocked: needs the painted-cast pipeline (Krea is off) and an independent reviewer |
+| S7 | Mei's face | Blocked: same as S6, needs authorisation for portrait.py and a blind review |
 
 ## Scope: small area (user decision)
 
