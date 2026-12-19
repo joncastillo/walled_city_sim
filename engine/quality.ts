@@ -1,12 +1,13 @@
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', string>>>
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
+export let desktopHigh = false
 const order:Tier[] = ['low','mid','high']
 const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
 
-export function textureURL(key:string, original:string) {
-  const file = tier === 'high' ? undefined : __TEXTURE_TIERS__[key]?.[tier]
+export function textureURL(key:string, original:string, level:Tier = tier) {
+  const file = level === 'high' ? undefined : __TEXTURE_TIERS__[key]?.[level]
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
 }
 
@@ -47,6 +48,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
   const requested = valid(preference) ? preference : auto
   tier = order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
   select.value = valid(preference) && requested === tier ? preference : 'auto'
   select.options[0].textContent = requested !== tier

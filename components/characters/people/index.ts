@@ -2,11 +2,10 @@ import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
-import { tier } from '../../../engine/quality'
+import { desktopHigh, textureURL, tier } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
-import { textureURL } from '../../../engine/quality'
 import mum from './mum.glb?url'
 import crowd from './crowd.glb?url'
 import { eyes, glance } from './eyes'
@@ -17,12 +16,17 @@ import { reach, straighten, type Side } from './skeleton'
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean }
 
+// The Mid files keep the full rig and mesh with smaller embedded face maps.
+function castURL(key: string, file: string) {
+  return textureURL(key, file, tier === 'high' && !desktopHigh ? 'mid' : tier)
+}
+
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
   const loader = new GLTFLoader()
   const [cast, home] = await Promise.all([
-    source ?? loader.loadAsync(textureURL('people.glb',full)).then(asset => asset.scene),
-    family && !source?.getObjectByName('mum') ? loader.loadAsync(textureURL('mum.glb',mum)) : null,
+    source ?? loader.loadAsync(castURL('people.glb',full)).then(asset => asset.scene),
+    family && !source?.getObjectByName('mum') ? loader.loadAsync(castURL('mum.glb',mum)) : null,
   ])
   source = cast
   if (home) source.add(home.scene)
@@ -31,7 +35,7 @@ export async function loadPeople(family = false) {
 // Spare people for streets and stairs. Call after loadPeople. The file is loaded on demand for the active tier.
 export async function loadCrowd() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(textureURL('crowd.glb',crowd))).scene)
+  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(castURL('crowd.glb',crowd))).scene)
 }
 
 const wind = { value: 0 }
