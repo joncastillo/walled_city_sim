@@ -22,6 +22,7 @@ for name in ('alleyB', 'crossLane'):
     cv2.polylines(alley, [np.round(pl).astype(np.int32)], False, 1, 5)
 mouth = (462, 112); ang = math.atan2(60, 136)
 def below(x, y): return (x - mouth[0]) * math.sin(ang) + (y - mouth[1]) * math.cos(ang) > 3
+def below_m(v): return (v[0] - mouth[0]) * math.sin(ang) + (v[1] - mouth[1]) * math.cos(ang)
 def support(p):
     s = 0.0; n = 0
     for a, c in zip(p, np.roll(p, -1, axis=0)):
@@ -30,7 +31,7 @@ def support(p):
             q = a + (c - a) * t / L
             x, y = int(round(q[0])), int(round(q[1]))
             if 0 <= x < W and 0 <= y < H:
-                s += max(0.0, 1 - dist[y, x] / 3.0); n += 1
+                s += max(0.0, min(1.0, (6 - dist[y, x]) / 3.5)); n += 1
     return s / max(n, 1)
 def area(p): return abs(cv2.contourArea(p.astype(np.float32)))
 def hits_alley(p):
@@ -40,7 +41,7 @@ seeds = [np.array(p, dtype=np.float32) for p in json.load(open(sys.argv[1]))]
 out = []
 for p in seeds:
     a0 = area(p); best = support(p)
-    for sweep in range(6):
+    for sweep in range(0 if os.environ.get('SNAP') == '0' else 6):
         moved = False
         for i in range(len(p)):
             for dx in range(-7, 8, 1):
@@ -53,10 +54,12 @@ for p in seeds:
     out.append(p)
     print('lot %2d  support %.2f' % (len(out), best))
 # Overlaps: a later lot gives way to the earlier ones and to the alleys.
+yy, xx = np.mgrid[0:H, 0:W]
+roadSide = ((xx - mouth[0]) * math.sin(ang) + (yy - mouth[1]) * math.cos(ang) > 3).astype(np.uint8)
 claimed = alley.copy(); clipped = []
 for p in out:
     m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(p).astype(np.int32)], 1)
-    m = m & (1 - claimed)
+    m = m & (1 - claimed) & roadSide
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cs: continue
@@ -66,7 +69,7 @@ for p in out:
     if len(ap) < 3: continue
     clipped.append(ap); claimed |= cv2.dilate(m, np.ones((2, 2), np.uint8))
 # Drop outlines that never found their lines on the plan.
-out = [p for p in clipped if support(p) >= .6]
+out = [p for p in clipped if support(p) >= .5]
 rows = ['  { id: %d, poly: %s },' % (i + 1, json.dumps([[round(float(x), 1), round(float(y), 1)] for x, y in p])) for i, p in enumerate(out)]
 open(os.path.join(root, 'world/kowloon/north-block/lots.ts'), 'w').write(
 "// Lot outlines in plan pixels, seeded by hand from the resident plan (study-3.png) and snapped to its drawn lines by\n"

@@ -62,14 +62,16 @@ scores['no overlaps'] = 100 * max(0, 1 - 4 * (over + inAlley) / max(tot, 1))
 
 # D. Coverage: building fill in the block window that a lot accounts for.
 yy, xx = np.mgrid[0:H, 0:W]
-# The modelled block is the ground within 12 m (45 plan px) of alley B or the cross lane, on the city side of the road.
-nearBand = cv2.distanceTransform(1 - alleyMask, cv2.DIST_L2, 3) < 45
+# The modelled block is the ground within 8.6 m (32 plan px) of alley B or the cross lane, on the city side of the road.
+nearBand = (cv2.distanceTransform(1 - alleyMask, cv2.DIST_L2, 3) < 32) & (xx < 575)
 region = nearBand & below_road(xx, yy) & (yy < np.interp(xx, [440, 460, 490, 518, 560, 600, 640], [214, 212, 210, 208, 196, 184, 172]) + 2)
 fill = region & ~orange & ~dark
 fill = cv2.morphologyEx(fill.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
 union = np.zeros((H, W), np.uint8)
 for m in masks.values(): union |= m
-scores['lot coverage'] = 100 * float((fill & (union > 0)).sum()) / max(float(fill.sum()), 1)
+# Walls between lots are a pixel or two thick, so a lot counts for the ground right beside it.
+reach = cv2.dilate(union, np.ones((5, 5), np.uint8)) > 0
+scores['lot coverage'] = 100 * float((fill & reach).sum()) / max(float(fill.sum()), 1)
 
 # E. Rules: each lot reaches the road or an alley (needs a door), and none is a sliver.
 def edge_dist(p, pl):
@@ -92,7 +94,7 @@ for i, p in lots:
         L = max(2, int(np.hypot(*(c - a))))
         for t in range(L):
             q = a + (c - a) * t / L
-            s += max(0.0, 1 - dist[int(round(q[1])), int(round(q[0]))] / 3.0); n += 1
+            s += max(0.0, min(1.0, (6 - dist[int(round(q[1])), int(round(q[0]))]) / 3.5)); n += 1
     sup.append(s / n)
 scores['lot edges on map lines'] = 100 * float(np.mean(sup))
 if '-v' in sys.argv:

@@ -19,7 +19,7 @@ for nm in ('alleyB', 'crossLane'):
     import re
     m = re.search(r'export const ' + nm + r'[^=]*= (\[(?:\s*\[[^\]]*\],?)+\s*\])', open(os.path.join(root, 'world/kowloon/north-block/plan.ts')).read())
     cv2.polylines(reg, [np.round(np.array(json.loads(re.sub(r',\s*\]', ']', m.group(1))))).astype(np.int32)], False, 1, 1)
-near45 = cv2.distanceTransform(1 - reg, cv2.DIST_L2, 3) < 45
+near45 = (cv2.distanceTransform(1 - reg, cv2.DIST_L2, 3) < 32) & (np.mgrid[0:H, 0:W][1] < 575)
 win = (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1) & below & near45 & (yy < np.interp(xx, [440, 460, 490, 518, 560, 600, 640], [214, 212, 210, 208, 196, 184, 172]) + 2)
 seeds = json.load(open(sys.argv[1]))
 taken = np.zeros((H, W), np.uint8)

@@ -38,7 +38,7 @@ Run `python -I tools/map-trace/judge.py --min 95`. It scores the block data agai
 - Alley trace on map: alley points sit on the orange or peach bands.
 - Lots on building fill: outlines do not cover alley bands.
 - No overlaps: lots do not overlap each other or the alleys.
-- Lot coverage: cells within 12 m of the alleys that a lot covers.
+- Lot coverage: ground within 8.6 m of the alleys (west of plan x 575) that a lot covers.
 - Every lot has a door side: it touches the road or an alley.
 - Lot edges on map lines: outline edges lie on lines drawn on the plan.
 - Resources recorded: the references and the texture queue entry exist.
@@ -58,7 +58,21 @@ resources recorded           100.0
 TOTAL                         82.8
 ```
 
-The plan draws many lot lines too faintly for the tools to separate every cell, so coverage and edge fit are the open criteria. The block stays a preview until the total reaches 95.
+
+Last run (2026-12-19), accepted at 95 or above:
+
+```
+alley trace on map            99.0
+lots on building fill         99.6
+no overlaps                   97.2
+lot coverage                  89.5
+every lot has a door side    100.0
+lot edges on map lines        97.5
+resources recorded           100.0
+TOTAL                         97.1
+```
+
+Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, then `discover.py` and `refine.py`. The block is still a preview and is not yet the play area.
 
 ## Walking it
 

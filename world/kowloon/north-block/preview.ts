@@ -1,16 +1,22 @@
 import * as T from 'three'
 import { northBlock } from './build'
+import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
 import { loadRubbish } from '../../../components/props/rubbish'
 import { loadPainted } from '../../../materials/painted'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
-const views: Record<string, [number, number, number, number, number, number]> = {
-  top: [8, 120, 40, 8, 0, 40],
-  road: [-8, 1.7, -9, 4, 3, 2],
-  mouth: [0, 1.65, -3, 0.4, 1.7, 16],
-  alley: [0.5, 1.65, 14, 2, 1.6, 40],
-  alley2: [8, 1.65, 28, 6, 1.5, 55],
-  cross: [14, 1.65, 33, 30, 1.6, 30],
+// Camera spots come from the traced alley, so they stay inside it when the trace is refitted.
+function views(): Record<string, [number, number, number, number, number, number]> {
+  const a = alleyBMetres, c = crossLane.map(fromPlan), at = (k: number) => a[Math.min(k, a.length - 1)]
+  const spot = (from: Plan, to: Plan, y = 1.65): [number, number, number, number, number, number] => [from[0], y, from[1], to[0], y - .05, to[1]]
+  return {
+    top: [8, 120, 40, 8, 0, 40],
+    road: [-8, 1.7, -9, 4, 3, 2],
+    mouth: [at(0)[0], 1.65, -3.5, at(4)[0], 1.7, at(4)[1]],
+    alley: spot(at(4), at(9)),
+    alley2: spot(at(12), at(18)),
+    cross: spot(c[0], c[c.length - 1]),
+  }
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
@@ -31,7 +37,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   camera.updateProjectionMatrix()
   if (params.get('walk')) return (await import('./walk')).walk(scene, camera, canvas)
   const name = params.get('view') || 'mouth'
-  const v = views[name] || views.mouth
+  const all = views(), v = all[name] || all.mouth
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
   return () => {}
