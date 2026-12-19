@@ -391,7 +391,7 @@ export function northBlock(fittings: Promise<void>[]) {
       if (nearAlley && !street && !shopHere) {
         // Mould and damp streaks on the lower walls, and litter at the foot.
         for (let k = 0; k < Math.max(1, Math.floor(L / (low ? 4.4 : 2.2))); k++) {
-          const u = -L / 2 + r() * L, size = 1.1 + r() * 1.5
+          const t = r(), size = Math.min(1.1 + r() * 1.5, L - .1), u = (t - .5) * Math.max(0, L - size) // Never past the end of the wall.
           const decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(r() * 3)])
           const [x, z] = at(u, .02)
           decal.position.set(x, 1.1 + r() * 2.2, z)
@@ -503,10 +503,12 @@ export function northBlock(fittings: Promise<void>[]) {
           if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
           // Mould and damp streaks on the lane face, as on the lot walls they now cover (A showed them, B had lost them).
           if (lr() < (low ? .25 : .55)) {
-            const size = 1 + lr() * 1.6, decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(lr() * 3)])
-            decal.position.set(px + nx * side * (alleyWidth / 2 - .012), 1.2 + lr() * 2.2, pz + nz * side * (alleyWidth / 2 - .012))
+            const size = Math.min(1 + lr() * 1.6, len - .05), decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(lr() * 3)])
+            // Kept within this run of wall and clear of the shop openings, so no stain hangs in mid-air.
+            const to = Math.max(size / 2, Math.min(len - size / 2, u + step / 2)) - u - step / 2, mx = px + dx * to, mz = pz + dz * to
+            decal.position.set(mx + nx * side * (alleyWidth / 2 - .012), 1.2 + lr() * 2.2, mz + nz * side * (alleyWidth / 2 - .012))
             decal.rotation.y = Math.atan2(-nx * side, -nz * side)
-            decals.push(decal)
+            if (!abreast(mx + nx * side * alleyWidth / 2, mz + nz * side * alleyWidth / 2, size / 2)) decals.push(decal)
           }
           {
             const gx = px + nx * side * (alleyWidth / 2 - .006), gz = pz + nz * side * (alleyWidth / 2 - .006), turn = Math.atan2(-nx * side, -nz * side)

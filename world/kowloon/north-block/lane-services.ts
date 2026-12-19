@@ -80,10 +80,10 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     for (let k = 0, n = low ? 6 : 16; k < n; k++) {
       const a = v(s + (r() - .5) * .9, side * (half - .06), 2.6 + r() * .6), b = v(s + .6 + r() * 1.8, side * (r() < .5 ? -1 : .3) * (half - .06), 2.55 + r() * .65)
       const m = a.clone().lerp(b, .3 + r() * .4)
-      m.y = Math.max(2.12, Math.min(a.y, b.y) - .08 - r() * r() * .55)
+      m.y = Math.max(2.24, Math.min(a.y, b.y) - .08 - r() * r() * .55)
       bend([a, m, b], .004 + r() * r() * .011, pick(wire))
-      if (r() < (low ? .05 : .12)) {
-        const tall = .12 + r() * .25, yaw = r() * 3
+      if (r() < (low ? .05 : .12) && m.y > 2.45) {
+        const tall = Math.min(.12 + r() * .25, (m.y - 2.2) / 1.1), yaw = r() * 3
         for (let j = 0; j < 3; j++) soup.box(pick(['#8d8878', '#a79f8c', '#6b6458', '#7d6a58']), m.x + Math.cos(yaw) * (j - 1) * .045, m.y - tall / 2 + (j % 2) * .03, m.z - Math.sin(yaw) * (j - 1) * .045, .05, tall * (.6 + r() * .6), .006, yaw)
       }
     }

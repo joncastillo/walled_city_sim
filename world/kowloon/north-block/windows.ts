@@ -1,9 +1,11 @@
-// Windows on the lane and road faces of the north block (study-4, study-12, blue1).
-// Ground floor: plain holes with iron bars and a cross bar, set in a dark reveal.
+// Windows on the lane and road faces of the north block (study-4, study-12, blue1, P13).
+// Ground floor: a rendered reveal and sill, a timber casement of dim panes and close iron bars.
 // Upper floors: double casements, hinged at the sides and swinging forward, some open, some closed.
 // Everything goes into the block's one merged mesh, so this adds no draw calls.
+import * as T from 'three'
+import { ironBars, part, surround, type Soup } from './lane-window-parts'
+import { claimed, claimOpening } from './wall-claims'
 
-type Soup = { box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw?: number): void }
 type At = (u: number, out: number) => [number, number]
 export type WindowSpot = { at: At, yaw: number, u: number, y: number, seed: number, dark: string, bars: string }
 
@@ -13,18 +15,23 @@ const hash = (seed: number, k: number) => { const s = Math.sin(seed * 12.9898 + 
 const frames = ['#cfc8b4', '#8f9a8c', '#7d8a93', '#a8473c', '#d9d4c4']
 const glass = ['#27313a', '#33403f', '#46565c', '#1d2428']
 const cloth = ['#c8b9a0', '#9a4a3a', '#4a6a8a', '#d6d0c0', '#6b8a5a', '#b9a34a']
+const lights = ['#1a2628', '#22302f', '#141c1e', '#5d776c']
 
 export function groundWindow(soup: Soup, o: WindowSpot) {
-  const { at, yaw, u, y, bars, dark } = o
-  const w = .9, h = .8
-  const [rx, rz] = at(u, .04)
-  soup.box('#47423a', rx, y, rz, w + .2, h + .2, .08, yaw)
-  const [hx, hz] = at(u, .075)
-  soup.box('#050607', hx, y, hz, w, h, .04, yaw)
-  for (let k = -2; k <= 2; k++) { const [bx, bz] = at(u + k * w / 4.6, .11); soup.box(bars, bx, y, bz, .02, h + .06, .025, yaw) }
-  const [cx, cz] = at(u, .125)
-  soup.box(bars, cx, y + .05, cz, w + .04, .025, .025, yaw)
-  void dark
+  const { at, yaw, u, y, bars } = o
+  const w = .8, h = .84
+  const area = new T.Box3().setFromPoints([at(u - w / 2 - .12, .04), at(u + w / 2 + .12, .04)].map(([x, z], i) => new T.Vector3(x, i ? y + .55 : y - .55, z)))
+  if (claimed(area)) return
+  claimOpening(at(u - w / 2, .05), at(u + w / 2, .05))
+  const f = { soup, yaw, at: (v: number, out: number) => at(u + v, out) }
+  const seed = Math.round((at(u, 0)[0] + at(u, 0)[1]) * 10)
+  const wood = ['#4a3a28', '#5d6a5e', '#8a8470'][Math.floor(hash(seed, 1) * 3)]
+  surround(f, y, w, h, ['#6e6758', '#77756a', '#8a8373'][Math.floor(hash(seed, 2) * 3)])
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++)
+    part(f, lights[Math.floor(hash(seed, 3 + i * 3 + j) * lights.length)], (i - 1.5) * w / 4, y + (j - 1) * h / 3, .012, w / 4, h / 3, .012)
+  for (let i = -2; i <= 2; i++) part(f, wood, i * w / 4, y, .026, i % 2 ? .02 : .038, h, .02)
+  for (let j = 0; j <= 3; j++) part(f, wood, 0, y - h / 2 + j * h / 3, .028, w, .024, .02)
+  ironBars(f, y, w, h, .065, .11, bars)
 }
 
 export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
@@ -33,12 +40,15 @@ export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
   const open = hash(seed, 2) < .32
   const [rx, rz] = at(u, .035)
   soup.box(open || hash(seed, 3) < .12 ? '#0d0f10' : dark, rx, y, rz, w, h, .08, yaw)
+  const f = { soup, yaw, at: (v: number, out: number) => at(u + v, out) }
+  part(f, '#6f6a5e', 0, y - h / 2 - .04, .07, w + .2, .07, .14)
+  part(f, '#5e594e', 0, y + h / 2 + .035, .06, w + .12, .07, .12)
   const pane = glass[Math.floor(hash(seed, 4) * glass.length)]
   if (!open) {
-    // Closed: a frame with two glass panes and a centre post.
-    const [fx, fz] = at(u, .08)
-    soup.box(frame, fx, y, fz, w - .06, h - .06, .03, yaw)
-    for (const s of [-1, 1]) { const [gx, gz] = at(u + s * .27, .1); soup.box(pane, gx, y, gz, .47, h - .22, .02, yaw) }
+    // Closed: a frame, two leaves of three lights each and a centre post.
+    part(f, frame, 0, y, .08, w - .06, h - .06, .03)
+    for (const s of [-1, 1]) for (const j of [-1, 0, 1]) part(f, hash(seed, 20 + s * 4 + j) < .12 ? '#8fa79a' : pane, s * .27, y + j * .3, .1, .46, .27, .02)
+    if (hash(seed, 15) < .35) ironBars(f, y, w, h, .14, .14, o.bars)
     return
   }
   // Open: two leaves, each a thin frame with a pane, turned outward about the side hinges.
@@ -48,8 +58,8 @@ export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
     const t = turn[i], hx = s * (w / 2 - .02), cx = hx - s * Math.cos(t) * leaf / 2, co = .09 + Math.sin(t) * leaf / 2
     const [x, z] = at(u + cx, co)
     soup.box(frame, x, y, z, leaf, h - .08, .03, yaw + s * t)
-    const [px, pz] = at(u + cx, co + .0)
-    soup.box(pane, px, y + .01, pz, leaf - .12, h - .22, .036, yaw + s * t)
+    soup.box(pane, x, y + .01, z, leaf - .12, h - .22, .036, yaw + s * t)
+    for (const v of [-.14, .16]) soup.box(frame, x, y + v, z, leaf - .1, .025, .042, yaw + s * t)
   })
   // Curtain or laundry inside some open windows.
   const c = hash(seed, 9)

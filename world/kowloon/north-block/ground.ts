@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { lid, mosaic, paving, stone, tileLength } from './paving'
 import type { Plan } from './plan'
 
 // Every ribbon built here, so the walker can ask how high the floor is under her feet.
@@ -74,7 +75,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 3.2 + (r() - .5) * .16
       color.push(shade * .66, shade * .68, shade * .68)
-      uv.push(o / width + .5, p.s / width)
+      uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
         index.push(a, b, c, b, d, c)
@@ -87,26 +88,19 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(index)
   geo.computeVertexNormals()
-  // Stained, patched and cracked concrete: one tile covers a square of lane as wide as the lane.
-  const concrete = canvasMap(512, 512, c => {
-    const q = random(seed + 11)
-    c.fillStyle = '#66645e'; c.fillRect(0, 0, 512, 512)
-    for (let k = 0; k < 90; k++) {
-      const x = q() * 512, y = q() * 512, rad = 12 + q() * q() * 110, tone = q() < .68 ? '18,17,15' : '150,147,136', fade = c.createRadialGradient(x, y, 0, x, y, rad)
-      fade.addColorStop(0, 'rgba(' + tone + ',' + (.18 + q() * .35) + ')'); fade.addColorStop(1, 'rgba(' + tone + ',0)')
-      c.fillStyle = fade; c.fillRect(0, 0, 512, 512)
-    }
-    for (let k = 0; k < 2600; k++) { c.fillStyle = q() < .7 ? 'rgba(14,13,11,.55)' : 'rgba(170,166,154,.35)'; const d = 1 + q() * q() * 5; c.fillRect(q() * 512, q() * 512, d, d) }
-    c.strokeStyle = 'rgba(18,16,14,.8)'
-    for (let k = 0; k < 14; k++) {
-      let x = q() * 512, y = q() * 512, a = q() * 7
-      c.lineWidth = .8 + q() * 2.4; c.beginPath(); c.moveTo(x, y)
-      for (let i = 0; i < 12; i++) { a += (q() - .5) * 1.3; x += Math.cos(a) * 16; y += Math.sin(a) * 16; c.lineTo(x, y) }
-      c.stroke()
-    }
-  })
-  concrete.wrapS = concrete.wrapT = T.RepeatWrapping
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: .5, metalness: .04 })))
+  const floor = paving(seed + 11)
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 1.6, vertexColors: true, roughness: 1, metalness: .04 })))
+  // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
+  for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
+    const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
+    const o = kind === 2 ? width * .34 : (r() - .35) * width * .3
+    const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
+      : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
+      : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
+    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : -.001), p.z + p.nz * o)
+    piece.rotation.y = turn + (r() - .5) * .08
+    g.add(piece)
+  }
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {

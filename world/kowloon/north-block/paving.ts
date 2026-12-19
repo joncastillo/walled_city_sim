@@ -1,0 +1,170 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// The alley floor as photographed: concrete laid in separate pours, damp in the joints and along the walls,
+// with greasy marks by the doors. Drawn in metres, so colour, shine and relief come from one layout.
+export const tileLength = 6
+const across = 1.5, wide = 512, long = wide * tileLength / across, ppm = wide / across
+
+export function paving(seed: number) {
+  const q = random(seed)
+  const joints: number[] = []
+  for (let y = 0; y < tileLength - .6; y += .7 + q() * 1.1) joints.push(y)
+  const tones = joints.map(() => 82 + q() * 34)
+  // An irregular outline: wet ground and repairs have edges, not soft round fades.
+  const blob = (x: number, y: number, rx: number, ry: number) => {
+    const phase = q() * 7, points: [number, number][] = []
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * Math.PI * 2, f = .8 + .2 * Math.sin(a * 3 + phase) + .14 * Math.sin(a * 5 - phase * 2) + (q() - .5) * .16
+      points.push([(x + Math.cos(a) * rx * f) * ppm, (y + Math.sin(a) * ry * f) * ppm])
+    }
+    return points
+  }
+  const wet: [number, number][][] = []
+  for (let i = 0; i < 46; i++) {
+    const place = q(), y = q() * tileLength
+    const x = place < .35 ? q() * .16 : place < .6 ? across - q() * .16 : place < .75 ? .3 + (q() - .5) * .1 : .2 + q() * 1.1
+    const at = place < .9 ? y : joints[Math.floor(q() * joints.length)]
+    wet.push(blob(x, at, .04 + q() * q() * .3, .08 + q() * q() * .55))
+  }
+  const repairs = [0, 1, 2].map(() => ({ shape: blob(.3 + q() * .9, q() * tileLength, .18 + q() * .25, .2 + q() * .4), tone: q() < .5 ? 70 : 128 }))
+  // Everything is drawn three times along the tile so nothing is cut where it repeats.
+  const thrice = (c: CanvasRenderingContext2D, draw: () => void) => {
+    for (const shift of [-long, 0, long]) { c.save(); c.translate(0, shift); draw(); c.restore() }
+  }
+  const fill = (c: CanvasRenderingContext2D, points: [number, number][], style: string) => {
+    c.fillStyle = style
+    c.beginPath()
+    points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y))
+    c.closePath()
+    c.fill()
+  }
+  const jointLines = (c: CanvasRenderingContext2D, style: string, thick: number) => {
+    const j = random(seed + 2)
+    c.strokeStyle = style
+    for (const y of joints) {
+      c.lineWidth = thick * ppm * (.7 + j() * .6)
+      c.beginPath()
+      for (let x = 0; x <= wide; x += 32) c.lineTo(x, y * ppm + (j() - .5) * 9)
+      thrice(c, () => c.stroke())
+    }
+  }
+  const grain = (c: CanvasRenderingContext2D, count: number, styles: string[], size: number) => {
+    const k = random(seed + 5)
+    for (let i = 0; i < count; i++) {
+      c.fillStyle = styles[Math.floor(k() * styles.length)]
+      const d = 1 + k() * k() * size
+      c.fillRect(k() * wide, k() * long, d, d)
+    }
+  }
+  const walls = (c: CanvasRenderingContext2D, rgb: string, strength: number) => {
+    for (const [from, to] of [[0, .28], [across, across - .28]]) {
+      const fade = c.createLinearGradient(from * ppm, 0, to * ppm, 0)
+      fade.addColorStop(0, 'rgba(' + rgb + ',' + strength + ')')
+      fade.addColorStop(1, 'rgba(' + rgb + ',0)')
+      c.fillStyle = fade
+      c.fillRect(0, 0, wide, long)
+    }
+  }
+  const map = canvasMap(wide, long, c => {
+    joints.forEach((y, i) => {
+      const end = joints[i + 1] ?? tileLength
+      c.fillStyle = 'rgb(' + tones[i] + ',' + (tones[i] - 3) + ',' + (tones[i] - 10) + ')'
+      c.fillRect(0, y * ppm, wide, (end - y) * ppm + 1)
+    })
+    for (const { shape, tone } of repairs) thrice(c, () => fill(c, shape, 'rgba(' + tone + ',' + (tone - 3) + ',' + (tone - 9) + ',.8)'))
+    grain(c, 42000, ['rgba(20,18,15,.5)', 'rgba(20,18,15,.3)', 'rgba(180,174,160,.35)', 'rgba(120,96,70,.35)'], 4)
+    walls(c, '16,13,9', .85)
+    for (const shape of wet) thrice(c, () => { c.filter = 'blur(9px)'; fill(c, shape, 'rgba(10,12,13,.3)') })
+    jointLines(c, 'rgba(14,12,9,.85)', .012)
+    const k = random(seed + 7)
+    c.strokeStyle = 'rgba(15,13,10,.7)'
+    for (let i = 0; i < 9; i++) {
+      let x = k() < .5 ? 0 : k() * wide, y = joints[Math.floor(k() * joints.length)] * ppm, a = k() * 7
+      c.lineWidth = .8 + k() * 1.8
+      c.beginPath()
+      c.moveTo(x, y)
+      for (let j = 0; j < 14; j++) { a += (k() - .5) * 1.1; x += Math.cos(a) * 14; y += Math.sin(a) * 14; c.lineTo(x, y) }
+      c.stroke()
+    }
+    // Grit, paper crumbs and ash swept against the walls.
+    for (let i = 0; i < 900; i++) {
+      const x = k() < .5 ? k() * k() * .25 : across - k() * k() * .25, d = 1 + k() * k() * 8
+      c.fillStyle = ['#8d8572', '#b9b4a6', '#5a4632', '#20201e', '#6d2d24'][Math.floor(k() * k() * 5)]
+      c.fillRect(x * ppm, k() * long, d, d * (.4 + k()))
+    }
+  })
+  // Roughness: dry concrete is dull, the wet places throw the lamps back.
+  const rough = canvasMap(wide / 2, long / 2, c => {
+    c.scale(.5, .5)
+    c.fillStyle = '#c4c4c4'
+    c.fillRect(0, 0, wide, long)
+    grain(c, 9000, ['#8c8c8c', '#e8e8e8'], 9)
+    walls(c, '40,40,40', .5)
+    for (const shape of wet) thrice(c, () => { c.filter = 'blur(4px)'; fill(c, shape, '#3c3c3c') })
+    jointLines(c, '#262626', .03)
+  })
+  const bump = canvasMap(wide / 2, long / 2, c => {
+    c.scale(.5, .5)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, wide, long)
+    grain(c, 30000, ['#6a6a6a', '#989898'], 5)
+    for (const shape of wet) thrice(c, () => fill(c, shape, 'rgba(120,120,120,.85)'))
+    jointLines(c, '#303030', .014)
+  })
+  for (const t of [map, rough, bump]) t.wrapS = t.wrapT = T.RepeatWrapping
+  rough.colorSpace = bump.colorSpace = T.NoColorSpace
+  return { map, rough, bump }
+}
+
+export function stone() {
+  const map = canvasMap(128, 128, c => {
+    const q = random(61)
+    c.fillStyle = '#4b4944'
+    c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 1400; i++) { c.fillStyle = q() < .6 ? 'rgba(12,11,9,.5)' : 'rgba(165,160,148,.35)'; c.fillRect(q() * 128, q() * 128, 1 + q() * 3, 1 + q() * 3) }
+    c.strokeStyle = 'rgba(10,9,7,.8)'
+    c.lineWidth = 5
+    c.strokeRect(2, 2, 124, 124)
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .28, metalness: .08 })
+}
+
+// A cast iron lid with rings of raised studs, as beside the doorway in the pipe canopy photograph.
+export function lid(seed: number) {
+  const map = canvasMap(128, 128, c => {
+    const q = random(seed + 23)
+    c.fillStyle = '#26231f'
+    c.fillRect(0, 0, 128, 128)
+    c.fillStyle = '#6a625a'
+    for (let ring = 1; ring < 4; ring++) for (let i = 0; i < ring * 9; i++) {
+      const a = i / (ring * 9) * Math.PI * 2
+      c.beginPath()
+      c.arc(64 + Math.cos(a) * ring * 16, 64 + Math.sin(a) * ring * 16, 3 + q(), 0, 7)
+      c.fill()
+    }
+    c.strokeStyle = '#514a42'
+    c.lineWidth = 6
+    c.beginPath()
+    c.arc(64, 64, 59, 0, 7)
+    c.stroke()
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .35, metalness: .55 })
+}
+
+// Two centimetre glass mosaic in grey grout, cracked away here and there.
+export function mosaic(seed: number) {
+  const map = canvasMap(96, 288, c => {
+    const q = random(seed + 29), cell = 8
+    c.fillStyle = '#3b372f'
+    c.fillRect(0, 0, 96, 288)
+    for (let y = 0; y < 288; y += cell) for (let x = 0; x < 96; x += cell) {
+      if (q() < .05) continue
+      c.fillStyle = ['#a9a392', '#8f8b7e', '#b7b09b', '#5f7272', '#7d5648'][Math.floor(q() * q() * 5)]
+      c.fillRect(x + 1, y + 1, cell - 1.5, cell - 1.5)
+    }
+    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(30,25,18,' + (.2 + q() * .4) + ')'; c.beginPath(); c.arc(q() * 96, q() * 288, 6 + q() * 22, 0, 7); c.fill() }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .3, metalness: .05 })
+}

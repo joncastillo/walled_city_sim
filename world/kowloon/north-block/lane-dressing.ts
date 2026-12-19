@@ -1,6 +1,9 @@
 import { laneFloorAt } from './ground'
+import { laneWindows } from './lane-windows'
 import { claimed, claimOpening } from './wall-claims'
 import { laneServices } from './lane-services'
+import { lanePipes } from './lane-pipes'
+import { laneCables } from './lane-cables'
 import { curveStretches, takeSpace } from './pipe-space'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
@@ -32,6 +35,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
     if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
   }
+  lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+
   const black = ['#141517', '#141517', '#26231f', '#4a4a44', '#7a7468']
 
   // Cables slung across from wall to wall, never below 2.3 m.
@@ -257,40 +262,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
 
   laneServices(soup, decals, { at, total, half, skip, low })
 
-  // Deep set windows and gate jambs dressed in small mosaic, green or cream, some pieces gone (U14-02, U19-01).
-  const mosaic = ['#5e8a78', '#c9bf9f'].map((tone, k) => new T.MeshLambertMaterial({ map: canvasMap(128, 512, c => {
-    const q = random(61 + k)
-    c.fillStyle = '#6d695e'; c.fillRect(0, 0, 128, 512)
-    for (let x = 0; x < 128; x += 16) for (let y = 0; y < 512; y += 16) {
-      if (q() < .04) continue
-      c.fillStyle = tone; c.fillRect(x + 1, y + 1, 14, 14)
-      c.fillStyle = 'rgba(20,18,12,' + q() * .35 + ')'; c.fillRect(x + 1, y + 1, 14, 14)
-    }
-  }) }))
-  for (let s = 7 + r() * 3, n = 0; s < total - 3; s += 7 + r() * 5, n++) {
-    const side = r() < .5 ? -1 : 1, p = at(s, side * (half - .045)), a = at(s - .42, side * (half - .045)), b = at(s + .42, side * (half - .045))
-    if (skip(p.x, p.z) || skip(a.x, a.z) || skip(b.x, b.z)) continue
-    // Only where no door, gate or pasted sheet already has the wall.
-    const area = new T.Box3().setFromPoints([new T.Vector3(a.x, 1, a.z), new T.Vector3(b.x, 2.05, b.z)])
-    if (claimed(area) || decals.some(d => d.userData.paper && area.containsPoint(d.position))) continue
-    claimOpening([a.x, a.z], [b.x, b.z])
-    const turn = Math.atan2(p.dx, p.dz), m = mosaic[n % 2]
-    const bar = (u: number, y: number, out: number, deep: number, tall: number, long: number, color: string) => {
-      const c = at(s + u, side * (half - out))
-      soup.box(color, c.x, y, c.z, deep, tall, long, turn)
-    }
-    bar(0, 1.52, .012, .012, .72, .58, '#0c0e10')
-    for (let u = -.2; u <= .21; u += .1) bar(u, 1.52, .05, .016, .72, .016, '#3b362c')
-    bar(0, 1.52, .052, .016, .016, .58, '#3b362c')
-    bar(0, 1.12, .07, .12, .06, .78, '#77736a')
-    for (const [u, y, w, h] of [[-.35, 1.52, .12, .82], [.35, 1.52, .12, .82], [0, 1.99, .82, .12]]) {
-      const c = at(s + u, side * (half - .075)), tile = new T.Mesh(new T.PlaneGeometry(w, h), m)
-      tile.position.set(c.x, y, c.z)
-      tile.rotation.y = Math.atan2(-c.nx * side, -c.nz * side)
-      decals.push(tile)
-      bar(u, y, .045, .055, h, w, '#57534a')
-    }
-  }
+  laneWindows(soup, decals, { at, total, half, skip, r })
 
   // Plank shelves slung overhead between brackets, loaded with tied sacks and boxes (U13-01).
   for (let s = 16 + r() * 4; s < total - 3; s += 15 + r() * 9) {
@@ -309,7 +281,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   // Electricity meter boards: a row of small boxes with dials, hung lids and tails of cable rising to the bundle (U12).
   for (let s = 8 + r() * 3; s < total - 3; s += 12 + r() * 7) {
     const side = r() < .5 ? -1 : 1, p = at(s + .3, side * (half - .04)), turn = Math.atan2(p.dx, p.dz)
-    if (skip(p.x, p.z)) continue
+    const e0 = at(s - .1, side * (half - .04)), e1 = at(s + .7, side * (half - .04))
+    if (skip(p.x, p.z) || claimed(new T.Box3().setFromPoints([new T.Vector3(e0.x, 1.4, e0.z), new T.Vector3(e1.x, 2.05, e1.z)]))) continue // Not over a window or door.
     soup.box('#4a4134', p.x, 1.72, p.z, .025, .52, .72, turn)
     for (let k = 0, n = 2 + Math.floor(r() * 2); k < n; k++) {
       const q = at(s + .05 + k * .23, side * (half - .085)), y = 1.68 + (r() - .5) * .14
@@ -454,6 +427,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     else if (kind === 2) place(notices[Math.floor(r() * 2)], s, side, 1.5 + r() * .2)
     else place(advert, s, side, 1.35)
   }
+
+  laneCables(soup, decals, { at, total, half, skip, low })
 
   // Standing water down the middle and along the walls: thin glossy patches that pick up the lamps.
   const wet = new T.MeshStandardMaterial({
