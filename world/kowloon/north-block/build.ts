@@ -118,7 +118,7 @@ export function northBlock() {
     let poly = plan.map(fromPlan)
     const area = poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)
     if (area < 0) poly = poly.reverse()
-    const height = (9 + Math.floor(r() * 6)) * storey, tone = walls[li % walls.length]
+    const height = (8 + Math.floor(r() * 7)) * storey, tone = walls[li % walls.length]
     const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length
     // The mass: an extruded outline, so the footprint is exactly the plan's.
     const mine = shops.filter(s => s.lot === id)
@@ -200,6 +200,13 @@ export function northBlock() {
           for (const k of [-.3, 0, .3]) { const [bx, bz] = at(u + k, .09); soup.box(bars, bx, y, bz, .025, 1.1, .03, yaw) }
           const [sx, sz] = at(u, .12)
           soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          // Caged balconies with hanging laundry on the road faces (blue1, study-12).
+          if (street && f > 1 && r() < .3) {
+            const [cx2, cz2] = at(u, .45)
+            soup.box('#2f3331', cx2, y - .1, cz2, 1.9, 1.3, .03, yaw)
+            for (const k of [-.8, -.27, .27, .8]) { const [qx, qz] = at(u + k, .3); soup.box(bars, qx, y - .1, qz, .02, 1.3, .02, yaw) }
+            for (let k = 0; k < 3; k++) { const [lx, lz] = at(u - .6 + k * .6, .4); soup.box(['#c8b9a0', '#9a4a3a', '#4a6a8a', '#d6d0c0', '#6b8a5a'][Math.floor(r() * 5)], lx, y + .05, lz, .35, .5 + r() * .3, .02, yaw) }
+          }
           if (r() < .1) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
         }
       }
