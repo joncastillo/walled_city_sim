@@ -25,7 +25,7 @@ const greens = ['#4f7a5a', '#6b8f6c', '#a0452f', '#476d86', '#8a7a4a']
 const names = [[0x9152, 0x5bb6], [0x91d1, 0x92ea], [0x8a3a, 0x6240], [0x7259, 0x79d1], [0x53c2, 0x8338], [0x4e5d, 0x9f8d], [0x767e, 0x8ca8], [0x8302, 0x8a18]]
 
 // One tile is 2 bays by 2 storeys (6.4 m by 6 m): shut and open windows, caged balconies with laundry, stains, slab edges.
-function facadeTile(seed: number, wall: string) {
+export function facadeTile(seed: number, wall: string) {
   const r = random(seed)
   return paint(low ? 128 : 256, (c, s) => {
     c.fillStyle = wall
@@ -68,7 +68,7 @@ function facadeTile(seed: number, wall: string) {
 }
 
 // Shop front tile (one 3.2 m bay by 4 m): lit interior, goods, shutter half up, fascia strip. Drawn bright so it reads under the fog.
-function shopTile(seed: number) {
+export function shopTile(seed: number) {
   const r = random(seed)
   return paint(low ? 128 : 256, (c, s) => {
     c.fillStyle = '#2b2824'
@@ -107,7 +107,7 @@ function signTile(face: 'red' | 'white' | 'yellow' | 'neon', seed: number) {
 }
 
 // A box with UVs in metres, so a facade tile repeats once every tile of the given size.
-function slab(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tw: number, th: number) {
+export function slab(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tw: number, th: number) {
   const g = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
   const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv
@@ -118,7 +118,7 @@ function slab(x0: number, x1: number, y0: number, y1: number, z0: number, z1: nu
   return g
 }
 
-function merge(list: T.BufferGeometry[]) {
+export function merge(list: T.BufferGeometry[]) {
   const flat = list.map(g => g.index ? g.toNonIndexed() : g)
   let count = 0
   for (const g of flat) count += g.attributes.position.count
