@@ -54,6 +54,15 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
   top.position.set(0, 1.95, .02)
   top.rotation.x = -Math.PI / 2 + .22
   g.add(top)
+  // A scalloped valance in alternating stripes hangs off the front edge and sways into folds (U22-03).
+  const n = Math.round((width + .4) / .17), front = .02 + Math.cos(.22) * (d + .5) / 2, edge = 1.95 - Math.sin(.22) * (d + .5) / 2
+  for (let k = 0; k < n; k++) {
+    const sw = (width + .4) / n, m = new T.MeshLambertMaterial({ color: k % 2 ? a : b, side: T.DoubleSide })
+    const flap = new T.Mesh(new T.CircleGeometry(sw / 2, 8, Math.PI, Math.PI), m), drop = new T.Mesh(new T.PlaneGeometry(sw, .11), m)
+    const x = -(width + .4) / 2 + (k + .5) * sw, z = front + (k % 2 ? .012 : -.012)
+    drop.position.set(x, edge - .055, z); flap.position.set(x, edge - .11, z)
+    g.add(drop, flap)
+  }
   bulb(g, (r() - .5) * width * .5, 1.8, .1)
   const trays = Math.max(2, Math.floor(width / .6))
   for (let i = 0; i < trays; i++) {

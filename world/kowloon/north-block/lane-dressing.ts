@@ -238,6 +238,20 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     if (r() < .35) soup.box(['#6e6a5e', '#4a5560', '#7a5a4a'][Math.floor(r() * 3)], tie.x, y - .14, tie.z, .02, .2 + r() * .18, .08 + r() * .1, r() * 3)
   }
 
+  // Water points: a standpipe up the wall with its tap, black hose coiled on the floor below and a loose length running
+  // off along the gutter with brass couplings (U17-02, U17-03).
+  for (let s = 14 + r() * 3; s < total - 3; s += 13 + r() * 8) {
+    const side = r() < .5 ? -1 : 1, p = at(s, side * (half - .07)), turn = Math.atan2(p.dx, p.dz)
+    if (skip(p.x, p.z)) continue
+    const c = spot(s + .1, side * (half - .24), 0), y = laneFloorAt(c.x, c.z)
+    soup.add(new T.CylinderGeometry(.022, .022, 1.1, 6), '#7b807b', p.x, y + .55, p.z, 0)
+    soup.box('#9a7a3a', p.x - p.nx * side * .05, y + 1.05, p.z - p.nz * side * .05, .05, .05, .08, turn)
+    for (let k = 0; k < 3; k++) soup.add(new T.TorusGeometry(.17 - k * .012, .016, 5, 18).rotateX(Math.PI / 2 + (r() - .5) * .15), '#141516', c.x + (r() - .5) * .04, y + .02 + k * .028, c.z + (r() - .5) * .04, 0)
+    const run = [0, .45, .9, 1.4, 1.9].map((d, k) => { const q = spot(s + .1 + d, side * (half - .24 - (k % 2) * .1), 0); return [q.x, laneFloorAt(q.x, q.z) + .02, q.z] })
+    tube(run as [number, number, number][], .016, '#141516')
+    soup.add(new T.CylinderGeometry(.024, .024, .07, 7).rotateX(Math.PI / 2), '#a98a42', run[2][0], run[2][1], run[2][2], turn)
+  }
+
   // In a few stretches the services knot together low overhead (P22): pipes crossing at every angle with great bends,
   // and black rubber hose running up the walls into them.
   for (let knot = 11; knot < total - 4; knot += 13 + r() * 7) {
