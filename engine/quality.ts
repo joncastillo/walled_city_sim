@@ -58,6 +58,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
       select.value = valid(preference) && requested === tier ? preference : 'auto'
       return
     }
+    url.searchParams.delete('graphics-retry')
     save('texture-limit')
     save('loading-textures')
     try {
@@ -78,7 +79,12 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     status.hidden = false
     status.textContent = 'Graphics interrupted. '
     const link = document.createElement('a')
-    link.href = location.href
+    // Carry the fallback in the link even when session storage is unavailable.
+    // A fresh HTML request also picks up the current build's asset URLs.
+    const restart = new URL(location.href)
+    restart.searchParams.set('textures', retry)
+    restart.searchParams.set('graphics-retry', Date.now().toString(36))
+    link.href = restart.href
     link.textContent = 'Restart with ' + retry + ' textures'
     link.style.color = '#ffcf93'
     status.append(link)

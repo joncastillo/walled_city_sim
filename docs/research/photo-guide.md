@@ -12,6 +12,21 @@ Use the images for study. A second crop or a mirrored copy counts once.
 
 Select a thumbnail to open the full reference. These files stay outside the game build.
 
+## Mei Tung House across Tung Tau Tsuen Road, 1989
+
+[![Mei Tung Estate beyond the Walled City in 1989](../../public/progress/textures/mei-tung-1989.webp)](photos/mei-tung-1989-aerial.jpg)
+
+Open the full photograph and look in the upper left, beyond the Walled City.
+The Commons annotation marks Mei Tung Estate there. Gwulo identifies Mei Tung
+House in this view. Use the aerial to place the estate across the road.
+The oblique view alone does not establish a 45-degree footprint on the map.
+
+Ian Lambot, 1989. The local JPEG is the full Commons version. The detail above
+is cropped from it and carries the same license.
+[Annotated photograph and file history](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg) /
+[Gwulo building identification](https://gwulo.com/media/17591) /
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Review a detail
 
 Open [cutouts.html](../../tools/visual-review/cutouts.html) in a local checkout.

@@ -27,7 +27,7 @@ function shopkeeper(room: T.Group) {
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
   const url = files[kind]
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => g.scene))
-  cache.get(url)!.then(source => {
+  const fitted = cache.get(url)!.then(source => {
     const model = source.clone(true)
     model.rotation.y = Math.PI
     model.traverse(o => {
@@ -53,4 +53,5 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     else lamp.position.set(.2, 4.6, 2.1) // the tube high in the tall clinic
     room.add(lamp)
   }
+  return fitted
 }

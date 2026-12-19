@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { paintGeometry, paintedCells } from './painted-geometry'
 import { batch, glow, grime, random } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
 import { tier } from '../../../engine/quality'
@@ -31,12 +31,7 @@ const storey = 2.9, dark = '#1c2022', bars = '#4a4a44', rust = '#6b4a35'
 class Soup implements Parts {
   parts: T.BufferGeometry[] = []
   add(geo: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo
-    g.rotateY(yaw)
-    g.translate(x, y, z)
-    const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
-    g.setAttribute('color', new T.BufferAttribute(col, 3))
+    const g = paintGeometry(geo, color, x, y, z, yaw)
     this.parts.push(g)
   }
   box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
@@ -214,7 +209,7 @@ export function yard() {
   detail.add(...decals, ...piles)
   shareMaterials(detail)
   batch(detail)
-  if (soup.parts.length) root.add(new T.Mesh(mergeGeometries(soup.parts)!, new T.MeshLambertMaterial({ vertexColors: true, map: grime })))
+  if (soup.parts.length) root.add(paintedCells(soup.parts, new T.MeshLambertMaterial({ vertexColors: true, map: grime })))
   root.add(detail, floor())
   return root
 }
