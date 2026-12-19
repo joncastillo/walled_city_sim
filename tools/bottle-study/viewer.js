@@ -12,8 +12,8 @@ const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
 const up = v(0,1,0)
 const smooth = T.MathUtils.smoothstep
 const beats = [[0,'Rise from the chair'],[47,'Walk to the shelf'],[98,'Reach for the bottle'],
-  [143,'Take the bottle down'],[173,'Carry it to Mei'],[209,'Give Mei the bottle'],
-  [244,'Walk back to the chair'],[315,'Sit down']]
+  [143,'Clear the shelf'],[154,'Offer the bottle to Mei'],[197,'Mei takes the bottle'],
+  [212,'Walk back to the chair'],[315,'Sit down']]
 
 function setWorld(bone, quaternion) {
   bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(quaternion))
@@ -36,7 +36,34 @@ function limb(points, start, bones, upper, lower, sign, body) {
   setWorld(bones[lower],basis(nextX,second,nextX.clone().cross(second).normalize()))
 }
 
-function stage(canvas, frames) {
+// Keep the pickup stance through the exchange. Redirect the original walk back
+// from the shelf to the chair so the return still uses each take's own steps.
+function directPassFrames(take) {
+  const pickup=take[142], departure=take[243][0], chair=take[314][0]
+  const dx=departure[0]-chair[0], dz=departure[2]-chair[2]
+  const tx=pickup[0][0]-chair[0], tz=pickup[0][2]-chair[2]
+  const yaw=Math.atan2(tx,tz)-Math.atan2(dx,dz)
+  const scale=Math.hypot(tx,tz)/Math.hypot(dx,dz)
+  return take.map((original,frame)=>{
+    if(frame<142 || frame>=314)return original
+    if(frame<=211)return pickup
+    const sample=243+(frame-211)*71/103
+    const a=take[Math.floor(sample)], b=take[Math.ceil(sample)]
+    const pose=a.map((joint,j)=>joint.map((n,k)=>T.MathUtils.lerp(n,b[j][k],sample%1)))
+    const mix=smooth(frame,211,234)
+    const angle=yaw*(1-smooth(frame,287,314))
+    const c=Math.cos(angle), s=Math.sin(angle)
+    return pose.map(([x,y,z],j)=>{
+      const rx=pose[0][0]-chair[0], rz=pose[0][2]-chair[2]
+      const ax=x-pose[0][0]+scale*rx, az=z-pose[0][2]+scale*rz
+      const dest=[chair[0]+c*ax+s*az,y,chair[2]-s*ax+c*az]
+      return dest.map((n,k)=>T.MathUtils.lerp(pickup[j][k],n,mix))
+    })
+  })
+}
+
+function stage(canvas, take) {
+  const frames=directPassFrames(take)
   const renderer = new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
   renderer.setSize(750,535,false)
   renderer.shadowMap.enabled = true
@@ -65,7 +92,7 @@ function stage(canvas, frames) {
   const at=(x,y,z)=>v(x,y,z).multiplyScalar(scale)
   scene.add(keeper.model,mei.model)
   mei.model.rotation.y=.1
-  mei.model.position.copy(at(.76,0,1.46))
+  mei.model.position.copy(at(1.06,0,1.03))
   const shelf=plankShelf(1.1,[{y:.78*scale,kind:'tins',stack:1},{y:1.18*scale,kind:'boxes',stack:1},{y:1.69*scale,kind:'tins',stack:0}],.26,6)
   shelf.rotation.y=-Math.PI/2
   shelf.position.copy(at(1.85,0,-.53))
@@ -75,7 +102,7 @@ function stage(canvas, frames) {
   const onShelf=at(1.624,1.69,.205)
   const bottle=good(scene,'sauce',onShelf.toArray())
   scene.traverse(o=>{if(o.isMesh && o!==floor){o.castShadow=true;o.receiveShadow=true}})
-  const hold = at(.779,1.15,1.138)
+  const hold = at(1.29,1.26,.66)
   const shelfFront=shelf.position.x-.26
   // Find the surface directly beneath the bottle on the uneven top plank.
   shelf.updateMatrixWorld(true)
@@ -87,7 +114,7 @@ function stage(canvas, frames) {
   const wideEye=camera.position.clone(), wideAim=v(.79,.94,.28)
   function draw(frame){
     // Give the waiting listener room to fidget and quiet both bodies during the pass.
-    const passing=smooth(frame,195,221)*(1-smooth(frame,250,278))
+    const passing=smooth(frame,160,190)*(1-smooth(frame,213,236))
     keeper.idle(frame/30,.3*(1-passing))
     mei.idle(frame/30,1-passing)
     const points=frames[frame].map(([x,y,z])=>v(x,y,z).multiplyScalar(.001*scale))
@@ -112,6 +139,7 @@ function stage(canvas, frames) {
       setWorld(bones['ankle'+side],basis(footX,footX.clone().cross(toe).normalize(),toe.negate()))
     }
     if(document.querySelector("#contacts").checked)settle(frame,points)
+    bones.torso.rotateY(-.54*smooth(frame,148,191)*(1-smooth(frame,211,234)))
     bones.handR.quaternion.identity()
     mei.bones.handR.quaternion.identity()
     pass(frame)
@@ -119,18 +147,18 @@ function stage(canvas, frames) {
     keeperFace(line?.by==='keeper' ? line : null,frame/30)
     meiFace(line?.by==='mei' ? line : null,frame/30)
     // Show both hands in profile through the pass. Return to the approved sit view.
-    const profile=smooth(frame,171,212)*(1-smooth(frame,280,311))
+    const profile=smooth(frame,148,179)*(1-smooth(frame,216,252))
     camera.position.lerpVectors(wideEye,v(-3.8,1.85,1.55),profile)
-    camera.lookAt(wideAim.clone().lerp(v(.72,.98,.66),profile))
+    camera.lookAt(wideAim.clone().lerp(v(.96,1.04,.44),profile))
     camera.zoom=1+.30*profile
     camera.updateProjectionMatrix()
     renderer.render(scene,camera)
   }
   draw.joints=()=>({
-    ...Object.fromEntries(["hips","ankleL","ankleR","elbowR","handR","elbowL","handL","gripR"].map(key=>[key,bones[key].getWorldPosition(v()).toArray()])),
+    ...Object.fromEntries(["hips","ankleL","ankleR","elbowR","handR","elbowL","handL","gripR","tipsR","endsR"].map(key=>[key,bones[key].getWorldPosition(v()).toArray()])),
     bottle:bottle.position.toArray(), shelfFront, pickupHeight:onShelf.y,
     reachRotations:["armR","elbowR","handR"].map(key=>bones[key].quaternion.toArray()),
-    mei:Object.fromEntries(["elbowR","handR","elbowL","handL","gripR"].map(key=>[key,mei.bones[key].getWorldPosition(v()).toArray()])),
+    mei:Object.fromEntries(["elbowR","handR","elbowL","handL","gripR","tipsR","endsR"].map(key=>[key,mei.bones[key].getWorldPosition(v()).toArray()])),
   })
   return draw
 }

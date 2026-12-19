@@ -103,7 +103,7 @@ try {
     await page.waitForFunction(() => typeof window.studyFrame === 'function', null, { polling: 100, timeout: 120000 })
     // The upright bottle used to pass through the keeper's forearm before pickup.
     await page.evaluate(() => {
-      const previous = []
+      const previous = [], planted = []
       for (let frame = 0; frame < 360; frame++) for (const [take, pose] of window.studyFrame(frame).entries()) {
         // Compare consecutive local rotations. A flipped elbow can still clear the bottle.
         if (frame >= 87 && frame <= 221) pose.reachRotations.forEach((q, joint) => {
@@ -112,8 +112,24 @@ try {
           if (!(degrees <= 30)) throw Error('Bottle arm snaps on take ' + take + ' at frame ' + frame)
         })
         if (frame >= 136 && frame <= 161) {
-          const wristAngle = 2 * Math.acos(Math.min(1, Math.abs(pose.reachRotations[2][3])))
-          if (!(wristAngle < Math.PI / 9)) throw Error('Wrist bends at shelf pickup on frame ' + frame)
+          // A roll about the forearm leaves the long axis of the palm aligned.
+          const [x,,z] = pose.reachRotations[2]
+          const bend = Math.acos(Math.max(-1, 1 - 2 * (x*x + z*z)))
+          if (!(bend < Math.PI / 9)) throw Error('Wrist bends at shelf pickup on frame ' + frame)
+        }
+        if (frame === 142) planted[take] = [pose.ankleL, pose.ankleR]
+        if (frame >= 142 && frame <= 204) {
+          for (const [i, foot] of [pose.ankleL, pose.ankleR].entries()) {
+            if (foot.some((v,j) => Math.abs(v-planted[take][i][j]) > .002)) throw Error('Foot slips during the offer')
+          }
+        }
+        const holding = frame >= 142 && frame <= 201 ? pose : frame >= 204 ? pose.mei : null
+        if (holding) {
+          const radial = key => [0,2].map(i => holding[key][i]-pose.bottle[i])
+          const start = radial('gripR'), end = radial('endsR')
+          const angle = Math.atan2(start[0]*end[1]-start[1]*end[0], start[0]*end[0]+start[1]*end[1])
+          if (Math.abs(angle) < .85 || ['gripR','tipsR','endsR'].some(key => Math.abs(Math.hypot(...radial(key))-.038) > .009))
+            throw Error('Fingers lose the bottle at frame ' + frame)
         }
         previous[take] = pose.reachRotations
         if (frame > 142 && frame < 219 && pose.bottle[1] < pose.pickupHeight &&
@@ -128,7 +144,7 @@ try {
         }
       }
     })
-    for (const [name, frame] of [['shelf', 142], ['handoff', 243], ['seated', 359]]) {
+    for (const [name, frame] of [['shelf', 142], ['handoff', 201], ['seated', 359]]) {
       await page.evaluate(i => window.studyFrame(i), frame)
       await page.locator('main').screenshot({ path: dir + '/bottle-' + name + '.jpg' })
     }
