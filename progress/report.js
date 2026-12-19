@@ -1,23 +1,142 @@
+import checklist from 'virtual:checklist'
+import scores from './scores.json'
 import { renderUsage } from './usage'
 import reading from './reading.json'
 import { photos } from './references'
 import { renderObjects } from './objects'
 
 const get = id => document.getElementById(id)
-// Each contributor owns a short public note. Never read private run folders.
+function scorecard(key, fallback) {
+  const result = fallback || scores[key]
+  const card = document.createElement('div')
+  card.className = 'mt-2 text-sm'
+  if (!result) {
+    card.className += ' text-muted'
+    card.textContent = 'Not scored'
+    return card
+  }
+  const header = document.createElement('div')
+  header.className = 'flex flex-wrap justify-between gap-x-3'
+  const value = document.createElement('strong')
+  value.className = 'mt-0 text-xl text-amber'
+  value.textContent = result.score == null ? 'Not scored' : result.score + ' / ' + result.max
+  header.append(result.criterion, value)
+  const source = document.createElement('p')
+  source.className = 'mt-1 text-xs'
+  source.textContent = 'Scorer: ' + result.scorer + (result.note ? ' / ' + result.note : '')
+  card.append(header, source)
+  if (result.criteria) {
+    const details = document.createElement('details')
+    details.className = 'my-2'
+    const summary = document.createElement('summary')
+    summary.textContent = 'Score breakdown'
+    details.append(summary)
+    for (const [name, number] of Object.entries(result.criteria)) {
+      const row = document.createElement('div')
+      row.className = 'mt-2 grid grid-cols-[1fr_28%_3rem] items-center gap-2 text-xs'
+      const bar = document.createElement('progress')
+      bar.className = 'w-full accent-amber'
+      bar.max = result.criteriaMax || result.max
+      bar.value = number
+      bar.setAttribute('aria-label', name)
+      row.append(name, bar, String(number))
+      details.append(row)
+    }
+    card.append(details)
+  }
+  return card
+}
+
+// Show the last reported stage, even when there is no running session.
+const stages = [
+  ['In progress', ['Working'], 'No active task reported.'],
+  ['Queued', ['Queued'], 'No artifacts queued.'],
+  ['Needs attention', ['Blocked', 'Defective'], ''],
+  ['Pending review', ['Provisional', 'Self-reviewed'], ''],
+  ['Done', ['Verified', 'Done'], 'No completed items recorded yet.'],
+  ['Queued for reassessment', ['Recheck'], ''],
+  ['Superseded', ['Superseded'], ''],
+]
+for (const item of checklist) {
+  if (!stages.some(([, states]) => states.includes(item.state))) item.state = 'Provisional'
+}
+const latest = checklist.map(item => item.date).sort().at(-1)
+get('map-score').append(scorecard('MAP'))
+get('snapshot').textContent = latest
+  ? 'Last reported ' + latest + ' / Updated with each build. No live monitoring.'
+  : 'No updates recorded yet.'
+for (const [title, states, empty] of stages) {
+  const items = checklist.filter(item => states.includes(item.state))
+  if (title === 'Queued') items.reverse()
+  if (!items.length && !empty) continue
+  const group = document.createElement('details')
+  group.className = 'my-0 border-t border-line py-4'
+  group.open = title !== 'Superseded' && (items.length <= 6 || title === 'In progress')
+  const summary = document.createElement('summary')
+  summary.className = 'font-semibold'
+  summary.textContent = title + ' (' + items.length + ')'
+  group.append(summary)
+  if (!items.length) {
+    const message = document.createElement('p')
+    message.className = 'mt-1 text-sm'
+    message.textContent = empty
+    group.append(message)
+  }
+  const list = document.createElement('ul')
+  for (const item of items) {
+    const li = document.createElement('li')
+    li.className = 'mt-3 grid grid-cols-[4rem_1fr] gap-2 text-sm'
+    const id = document.createElement('span')
+    id.className = 'text-muted'
+    id.textContent = item.key
+    const body = document.createElement('div')
+    const meta = document.createElement('div')
+    meta.className = 'text-xs text-muted mt-1'
+    meta.textContent = item.state + ' / ' + item.date
+    body.append(item.name, meta)
+    if (item.key !== 'MAP' && !['Queued', 'Working', 'Superseded'].includes(item.state)) {
+      body.append(scorecard(item.key, item.result))
+    }
+    li.append(id, body)
+    list.append(li)
+  }
+  group.append(list)
+  get('work-list').append(group)
+}
+
 const notes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
 const paths = Object.keys(notes).sort().reverse()
 get('updates').hidden = paths.length === 0
 for (const path of paths) {
   const [heading, ...lines] = notes[path].trim().split(/\r?\n/)
+  const scoreIndex = lines.findIndex(line => line.startsWith('Score: '))
+  const key = scoreIndex < 0 ? null : lines.splice(scoreIndex, 1)[0].slice(7).trim()
   const entry = document.createElement('article')
+  const visual = lines.find(line => line.startsWith('!['))
+  const match = visual?.match(/^!\[([^\]]+)\]\((\/progress\/textures\/[a-z0-9-]+\.webp)\)$/)
+  if (match) {
+    const image = new Image()
+    image.alt = match[1]
+    image.src = match[2]
+    image.loading = 'lazy'
+    const button = document.createElement('button')
+    button.className = 'zoom'
+    button.onclick = () => enlarge(image.alt, [image])
+    button.append(image)
+    entry.append(button)
+    lines.splice(lines.indexOf(visual), 1)
+  }
   const title = document.createElement('h2')
   const text = document.createElement('p')
-  title.className = 'mt-4 font-semibold'
+  title.className = 'mt-1 font-semibold'
   title.textContent = heading.replace(/^# /, '')
   text.className = 'mt-1 text-sm text-muted'
   text.textContent = lines.join(' ').trim()
-  entry.append(title, text)
+  const stamp = document.createElement('div')
+  stamp.className = 'mt-3 text-xs text-muted'
+  stamp.textContent = path.split('/').pop().slice(0, 10)
+  entry.append(stamp, title, text)
+  if (key) entry.append(scorecard(key))
   get('notes').append(entry)
 }
 const names = {
@@ -216,18 +335,18 @@ function archive(builds) {
     const panel = ['photos', 'usage', 'textures', 'checklist', 'objects'].includes(tab) ? tab : 'timeline'
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
-    const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
-    const earlier = entries.slice(index + 1).find(e => e.views[view])
     for (const section of document.querySelectorAll('[data-panel]'))
       section.hidden = section.dataset.panel !== panel
     for (const a of document.querySelectorAll('#tabs a'))
       current(a, a.hash === '#' + panel)
     for (const [i, a] of [...get('chapters').children].entries())
       current(a, panel === 'timeline' && i === index)
-    get('selected').textContent = (panel === 'timeline' ? entry.title : 'Choose a day') + ' +'
+    get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
     menu(false)
     if (panel === 'objects') renderObjects(get('objects'))
-    if (panel !== 'timeline') return
+    if (panel !== 'timeline' || !entry) return
+    const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
+    const earlier = entries.slice(index + 1).find(e => e.views[view])
     get('title').textContent = entry.title
     get('date').textContent = entry.builds.length + (entry.builds.length === 1 ? ' build' : ' builds')
     const items = entry.changes.map(change => {
@@ -292,4 +411,7 @@ async function load() {
   archive(data.timeline)
   get('loading').hidden = true
 }
-load().catch(() => { get('loading').textContent = 'Could not load the archive. Please reload.' })
+load().catch(() => {
+  get('loading').textContent = 'Archive unavailable. Milestones and Checklist are still available.'
+  archive([])
+})

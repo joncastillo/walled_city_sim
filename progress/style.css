@@ -55,3 +55,10 @@
 #viewer { overflow:auto; }
 #viewer img { cursor:zoom-in; }
 #viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }
+
+#tabs { @apply max-sm:grid max-sm:grid-cols-3 max-sm:text-center; }
+#notes .zoom img { aspect-ratio: 16/9; }
+progress { appearance: none; height: .4rem; background: var(--color-line); border: none; }
+progress::-webkit-progress-bar { background: var(--color-line); }
+progress::-webkit-progress-value { background: var(--color-amber); }
+progress::-moz-progress-bar { background: var(--color-amber); }
