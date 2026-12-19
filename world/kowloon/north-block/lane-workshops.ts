@@ -17,9 +17,10 @@ export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
     model.position.set(noodle.x - s.x, 0, noodle.z - s.z)
     factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 2.2, tube: 1.6 })
     const floor = wallFinish('cement', 31, '#8d867a', 1.1)
-    box(room, [(1.2 + noodle.x + 1.7) / 2 - s.x, -.047, 0], [noodle.x + .5, .1, 1.03], floor)
+    const startX = s.notch!.at(-1)![0], endX = noodle.x + 1.7
+    box(room, [(startX + endX) / 2 - s.x, -.047, 0], [endX - startX, .1, s.width], floor)
     const sign = enamel('\u{751f}\u{8a18}\u{88fd}\u{9eb5}\u{5ee0}', .95, .28, '#d6cdb5', '#251e18', 0)
-    sign.position.set(1.09 - s.x, 2.3, 0)
+    sign.position.set(-.1, 2.3, 0)
     sign.rotation.y = -Math.PI / 2
     room.add(sign)
   } else {

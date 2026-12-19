@@ -20,6 +20,9 @@ and what it shows. Separate evidence for appearance from evidence for
 placement. A stair photo can show how to build steps without showing
 which alley they belong in.
 
+For a mapped building or street, [check the footprints](_workflow_plan-tracing.md)
+before fitting rooms or placing doors.
+
 Trace both ends of each proposed connection on the plan. Check levels
 against a section or a view tied to that location. Mark estimates and
 conflicts. Keep unsupported routes out of the reconstruction. If one

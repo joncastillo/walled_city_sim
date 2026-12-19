@@ -2,7 +2,7 @@ import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
-import { insideShop, shopAt } from './shops'
+import { groundOutline, insideShop, lotMetres, onShopFloor, shopAt, shops } from './shops'
 import { locationPhotos } from '../../../apps/location-photos'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
@@ -10,7 +10,6 @@ import { laneFloorAt } from './ground'
 import { traffic } from '../tung-tau-tsuen/shops/traffic'
 import { walkGrids, type Grid } from './collision'
 import { lots } from './lots'
-import { lotMetres } from './shops'
 import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -31,12 +30,14 @@ const area = { minX: -34, maxX: 34, minZ: -4, maxZ: 52 }
 let grids: Grid[] = []
 
 export function buildWalkable(scene: T.Object3D) {
-  grids = walkGrids(scene, area, [.2, .08], lots.map(l => lotMetres(l.id)), [alleyBMetres[2][0], alleyBMetres[2][1]])
+  const ground = lots.map(lot => groundOutline(lotMetres(lot.id), shops.filter(shop => shop.lot === lot.id)))
+  grids = walkGrids(scene, area, [.2, .08], ground, [alleyBMetres[2][0], alleyBMetres[2][1]])
 }
 
 export function openAt(x: number, z: number, r = .2, y = 0) {
   if (y > .6) return standable(x, z, y)
   if (insideShop(x, z, r)) return true
+  if (onShopFloor(x, z)) return false
   // The road and pavement run on past the grid.
   if (z < -.6 || (z < 1.2 && Math.abs(x) > area.maxX - 1)) return z > -14 && Math.abs(x) < 70
   return grids[r < .1 ? 1 : 0]?.open(x, z) ?? false
@@ -106,6 +107,6 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'
     if (label.textContent !== place) label.textContent = place
     const shop = pos.y < .6 ? shopAt(pos.x, pos.z, 0)?.kind : undefined
-    photos.update(shop === 'barber' ? 'Barber shop' : shop === 'dentist' ? 'Dentist' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
+    photos.update(shop === 'barber' ? 'Barber shop' : shop === 'dentist' ? 'Dentist' : shop === 'noodle' ? 'Noodle workshop' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
   }
 }

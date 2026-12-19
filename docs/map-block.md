@@ -107,7 +107,7 @@ resources recorded           100.0
 TOTAL                         97.1
 ```
 
-Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, then `discover.py` and `refine.py`. The block is still a preview and is not yet the play area.
+Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, then `discover.py` and `refine.py`. The north block is the default playable map.
 
 ## Texture trials
 
@@ -115,7 +115,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Default view
 
-The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops are notches in the ground floor of road-facing lots (`shops.ts`). Hop Kee Cycles is on lot 2. The barber salon is on lot 1, built from the lane's salon with its collision (`layout.walkable`) turned to face into the lot.
+The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops open onto Alley B through notches in the ground floor (`shops.ts`). Hop Kee Cycles is on lot 3. The barber salon is on lot 1, built from the lane's salon with its collision (`layout.walkable`) turned to face into the lot.
 
 ## Elevation and light
 
@@ -147,3 +147,18 @@ A service line runs across the interior to a black dot and a red door marker.
 The first trace split off this strip as lot 11. The reviewed trace keeps 11A
 together as lot 17 and follows the wall of lot 10 across the lane. These are
 model IDs. The plan gives no height for either building.
+
+### Shop buildings and adjoining lots
+
+The resident plan supplies the ground outlines. The game places seven shops in
+five of them. Lot 1 holds the barber, provisions shop and noodle factory,
+lot 2 the repair stall, lot 3 the bicycle
+shop, lot 9 the clinic and lot 13 the sundry store. Their addresses, interiors
+and upper floors are inferred. The clinic and store sit off-centre along
+their walls so the back corners fit inside their lots.
+
+All 16 traced footprints were checked against the plan. At the edge of the
+play area, lots 5, 6 and 14 stop where the surrounding scenery begins.
+Run `node tools/map-trace/check-shop-routes.mjs` from the project root to
+check that Mei can reach each interior from the road. Background towers
+and perimeter walls still approximate the city beyond this block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).

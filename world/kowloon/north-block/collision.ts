@@ -90,7 +90,11 @@ export function walkGrids(root: T.Object3D, area: Area, radii: number[], solid: 
       }
     }
   })
-  for (const poly of solid) radii.forEach((r, j) => { stamp(masks[j], area, nx, nz, poly, r); fill(masks[j], area, nx, nz, poly) })
+  for (const poly of solid) radii.forEach((r, j) => {
+    // A room cut into a wall makes this polygon concave. Grow each wall separately.
+    poly.forEach((a, i) => stamp(masks[j], area, nx, nz, [a, poly[(i + 1) % poly.length]], r))
+    fill(masks[j], area, nx, nz, poly)
+  })
   return masks.map(mask => flood(mask, area, nx, nz, start))
 }
 

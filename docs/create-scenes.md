@@ -1,24 +1,6 @@
-# How to create a room or scene
+# Build a Kowloon scene
 
-Start at the door. In the barber shop, Mei needs to enter, pass the chair and speak to the barber. Prove that route before painting the tiles.
-
-```mermaid
-flowchart TD
-  A[Sketch the room in metres] --> B[Build the walls and openings]
-  B --> C{Can Mei walk through?}
-  C -->|No| B
-  C -->|Yes| D[Place furniture and lamps]
-  D --> J[Check scale, reach and rough lighting]
-  J --> L[Match the playable camera in Blender]
-  L --> K[Refine shape and materials for each distinct object]
-  K --> E[Check copies and clearances in place]
-  E --> F{Does it move or switch?}
-  F -->|Yes| G[Keep it live]
-  F -->|No| H[Bake fixed light if needed]
-  G --> I[Compare Cycles and browser views]
-  H --> I
-  I --> M[Walk the route and check performance]
-```
+Start with the [layout walkthrough](../ai_automation/subtasks/_workflow_room-layout.md). In the salon, Mei must be able to enter, pass the chair and speak to the barber.
 
 ## Block out the room
 

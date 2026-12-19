@@ -32,7 +32,13 @@ try {
     }
   })
   async function capture(name, ...moves) {
-    await page.waitForFunction(() => window.frame !== undefined, null, { polling: 50, timeout: 60000 })
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#startup')
+      return window.frame !== undefined || status?.textContent.includes('could not')
+    }, null, { polling: 50, timeout: 150000 })
+    if (!(await page.evaluate(() => window.frame !== undefined))) {
+      throw Error(name + ': ' + await page.locator('#startup').innerText())
+    }
     await page.evaluate(async () => (await import('/materials/scans.ts')).scansReady())
     await page.evaluate((sequence) => {
       for (const pair of sequence) window.move(...pair)
