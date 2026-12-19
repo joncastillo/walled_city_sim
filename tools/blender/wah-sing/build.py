@@ -163,6 +163,16 @@ flat_paper('news', KX - .28, KY + .08, .3, .225, T + .012, .14); box('newsFold',
 for k in range(3): flat_paper('bill', KX + .37 + random.uniform(-.02, .02), KY - .14 + random.uniform(-.02, .02), .085, .16, T + .002 + k * .0015, random.uniform(-.5, .5))
 for k in range(7): cyl('coin', (KX - .38 + random.uniform(-.06, .06), KY - .18 + random.uniform(-.03, .03), T + .002), .012, .003, plain('brass', (.45, .3, .08), .3, .8), seg=10)
 
+# The keeper's chair and account book behind the counter (the seated figure is added by the game).
+cx, cy = .3, 2.72
+box('seat', (cx, cy, .55), (.36, .34, .04), plank, bevel=.008)
+for sx in (-1, 1):
+    for sy in (-1, 1): rod('chairLeg', (cx + sx * .15, cy + sy * .14, .54), (cx + sx * .17, cy + sy * .16, 0), .016, dark, 6)
+    rod('chairPost', (cx + sx * .15, cy + .15, .55), (cx + sx * .16, cy + .2, .98), .016, dark, 6)
+box('chairBack', (cx, cy + .197, .93), (.36, .025, .09), plank, bevel=.006)
+box('ledger', (KX + .25, KY + .13, T + .008), (.21, .15, .016), plain('ledgerred', (.16, .02, .015), .5), rot=-.1, bevel=.004)
+box('ledgerPage', (KX + .25, KY + .13, T + .017), (.19, .135, .003), plain('ledgerpage', (.55, .5, .38), .9), rot=-.1)
+
 # Stainless drinks cabinet on the left wall (the fridge at the left edge of blue3): wire racks, sliding glass.
 FX, FY, FW = -W / 2 + .2, 2.35, 1.15
 inner = plain('fridgein', (.11, .12, .11), .5)
@@ -215,9 +225,43 @@ for z in (1.15, 1.55, 1.95):
 for y, z, s in ((1.5, .17, .34), (1.92, .17, .34), (1.7, .5, .3)):
     box('crate', (W / 2 - .2, y, z), (.34, s + .04, s - .04), plank, rot=random.uniform(-.08, .08), bevel=.006)
     for j in range(3): box('slat', (W / 2 - .38, y, z - .09 + j * .09), (.008, s + .05, .05), plank)
-sack = plain('sackcloth', (.38, .32, .2), .95)
-cyl('sack', (W / 2 - .28, 2.65, .25), .2, .5, sack, seg=14, r2=.14, bevel=.05)
-cyl('sackTop', (W / 2 - .28, 2.65, .54), .14, .09, sack, seg=14, r2=.05)
+
+# Stock on the floor along the walls: rice sacks, crates of empties and biscuit cartons.
+burlap = plain('sackcloth', (.15, .11, .055), .95); rice = plain('rice', (.72, .68, .55), .8)
+def sack(x, y, r, h, open_top):
+    rings = [(r * .8, 0), (r, h * .14), (r * 1.03, h * .4), (r * .94, h * .72), (r * .8, h * .9), (r * .86, h)]
+    if not open_top: rings[-2:] = [(r * .6, h * .9), (r * .14, h * 1.0), (r * .24, h * 1.1)]
+    o = lathe('sack', (x, y, 0), rings, burlap, 16)
+    for v in o.data.vertices:
+        k = 1 + random.uniform(-.06, .06); v.co.x *= k; v.co.y *= k
+    if open_top:
+        lathe('sackLip', (x, y, h - .02), [(r * .86, 0), (r * .93, .012), (r * .9, .03), (r * .82, .022)], burlap, 16)
+        lathe('rice', (x, y, h - .02), [(r * .83, 0), (r * .5, .022), (.02, .035)], rice, 16)
+        lathe('scoop', (x + .04, y - .03, h + .012), [(.028, 0), (.036, .05)], alum, 8)
+sack(W / 2 - .17, 2.55, .15, .52, True); sack(W / 2 - .17, 2.9, .14, .44, False)
+crate_red = plain('craterred', (.28, .03, .02), .45); glassdark = plain('liq_1', (.02, .08, .03), .08)
+def crate(x, y, z, filled):
+    w, d, h = .26, .38, .2
+    box('crBase', (x, y, z + .01), (w, d, .02), crate_red)
+    for s in (-1, 1):
+        for zz in (.06, .17): box('crSide', (x + s * w / 2, y, z + zz), (.014, d, .04), crate_red, bevel=.004); box('crEnd', (x, y + s * d / 2, z + zz), (w, .014, .04), crate_red, bevel=.004)
+        for t in (-1, 1): box('crPost', (x + s * w / 2, y + t * d / 2, z + h / 2), (.022, .022, h), crate_red)
+    for i in range(3):
+        for j in range(5):
+            if filled or random.random() < .5: lathe('empty', (x - .08 + i * .08, y - .144 + j * .072, z + .02), [(.028, 0), (.028, .12), (.012, .2), (.014, .235)], glassdark, 7)
+crate(-W / 2 + .16, 1.36, 0, True); crate(-W / 2 + .16, 1.36, .2, False)
+def carton(x, y, z, w, d, h, rot):
+    face = -1 if x > 0 else 1
+    o = box('carton_box', (x, y, z + h / 2), (w, d, h), plain('cardboard', (.3, .18, .08), .85), rot=rot, bevel=.006)
+    sheet('cartonPrint', (x + face * math.cos(rot) * (w / 2 + .002), y + face * math.sin(rot) * (w / 2 + .002), z + h / 2), d * .86, d * .86 * 100 / 512, atlas(), '-x' if face < 0 else '+x', rect=uvrect('carton')).rotation_euler = (0, 0, rot)
+carton(W / 2 - .19, 3.3, 0, .34, .42, .26, .04); carton(W / 2 - .18, 3.28, .26, .3, .36, .22, -.09)
+carton(-W / 2 + .2, 3.35, 0, .34, .4, .3, -.05); carton(-W / 2 + .19, 3.33, .3, .28, .34, .2, .11)
+
+# A bare bulb under an enamel shade over the counter.
+rod('flex', (.55, 1.95, H), (.55, 1.95, 2.3), .004, iron, 5)
+lathe('shade', (.55, 1.95, 2.22), [(.15, 0), (.12, .045), (.05, .085), (.022, .1)], plain('shade', (.02, .09, .06), .2), 18)
+lathe('shadeIn', (.55, 1.95, 2.219), [(.022, .09), (.05, .08), (.115, .042), (.145, .001)], plain('china', (.55, .54, .48), .18), 18)
+lathe('bulb', (.55, 1.95, 2.17), [(.004, 0), (.03, .02), (.034, .045), (.016, .085)], plain('bulbglow', (1, .8, .5), .3, emit=(1, .75, .42), emit_strength=6), 10)
 
 # Snacks: puffed foil bags with crimped ends, stapled down strings from a wire by the door.
 gloss = image_mat('atlas_gloss', os.path.join(SHOP, 'atlas.png'), (.99, .99, .99), .3)
@@ -261,6 +305,7 @@ for sx in (-1, 1):
     for sy in (-1, 1): rod('leg', (1.0 + sx * .11, 1.35 + sy * .11, .4), (1.0 + sx * .15, 1.35 + sy * .15, 0), .016, dark, 8)
 
 # light: a fluorescent tube, a warm bulb over the counter, spill at the door
+light('lamp', 'POINT', 18, (1, .7, .4), (.55, 1.95, 2.14), size=.03)
 light('tube', 'AREA', 90, (.9, 1, .93), (0, 1.9, H - .09), size=1.2, size_y=.06)
 box('tubeBody', (0, 1.9, H - .05), (1.2, .06, .04), plain('tubeglow', (1, 1, 1), .3, emit=(.9, 1, .95), emit_strength=8))
 light('bulb', 'POINT', 45, (1, .72, .45), (.3, 1.5, 2.35), size=.06)

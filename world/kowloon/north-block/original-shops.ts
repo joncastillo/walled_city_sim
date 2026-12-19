@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { settle, shareMaterials } from './settle'
+import { worker } from '../../../components/characters/worker'
+import { loadCrowd } from '../../../components/characters/people'
 import sundry from './original/sundry.glb?url'
 import dentist from './original/dentist.glb?url'
 
@@ -8,6 +10,19 @@ import dentist from './original/dentist.glb?url'
 // -z, the room frame runs towards +z, so it is turned half a turn. Warm lamps are added here because lights do not export.
 const files = { store: sundry, dentist }
 const cache = new Map<string, Promise<T.Group>>()
+
+// The Wah Sing keeper sits behind the counter over the accounts and looks up when someone comes in.
+function shopkeeper(room: T.Group) {
+  loadCrowd().then(() => {
+    const keeper = worker(true, undefined, 'clerk'), root = room.parent!, at = new T.Vector3()
+    keeper.model.position.set(-.3, 0, 2.68)
+    room.add(keeper.model)
+    ;(root.userData.tickers ??= []).push((time: number, dt: number, eye: T.Vector3) => {
+      keeper.model.visible = room.getWorldPosition(at).distanceToSquared(eye) < 100
+      if (keeper.model.visible) keeper.update(time, dt, eye)
+    })
+  })
+}
 
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
   const url = files[kind]
@@ -30,11 +45,13 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     settle(model)
     room.add(model)
   })
+  if (kind === 'store') shopkeeper(room)
   if (!low) {
     const tube = new T.PointLight(kind === 'dentist' ? '#e8fff0' : '#f4ffe6', 4, 6, 1.5)
     tube.position.set(0, 2.45, 1.8)
     const warm = new T.PointLight('#ffcf94', 1.8, 4, 1.6)
     warm.position.set(.4, 2.2, 1)
     room.add(tube, warm)
+    if (kind === 'store') warm.position.set(-.55, 2.12, 1.95) // under the enamel shade over the counter
   }
 }
