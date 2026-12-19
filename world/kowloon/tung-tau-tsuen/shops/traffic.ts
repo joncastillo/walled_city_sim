@@ -4,9 +4,10 @@ import { batch } from '../../../../engine/objects'
 import { doubleDecker } from '../../../../components/vehicles/double-decker'
 import { taxi } from '../../../../components/vehicles/taxi'
 import { onRoof } from '../../kwong-ming/workshop/upper/ascent'
-import { gate } from '../approach/plan'
+import { gate as defaultGate } from '../approach/plan'
 
-export function traffic(scene: T.Scene, low: boolean) {
+export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: number } = defaultGate, lanes = [-9.05, -6.57], always = false) {
+  const gate = origin
   const group = new T.Group()
   group.position.set(gate.x,0,gate.z)
   scene.add(group)
@@ -29,7 +30,7 @@ export function traffic(scene: T.Scene, low: boolean) {
     types.map((type,i) => {
       const car = models[type].clone()
       car.rotation.y = lane ? Math.PI : 0
-      car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? -6.57 : -9.05)
+      car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? lanes[1] : lanes[0])
       group.add(car)
       return { car, lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
     }))
@@ -41,7 +42,7 @@ export function traffic(scene: T.Scene, low: boolean) {
   }
   function update(dt: number, pos: T.Vector3) {
     const x = pos.x-gate.x, z = pos.z-gate.z
-    group.visible = z < 9 || onRoof(pos.y)
+    group.visible = always || z < 9 || onRoof(pos.y)
     if (!group.visible) return
     for (const lane of [0,1]) {
       const crossing = cars.some(c => {

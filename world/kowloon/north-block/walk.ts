@@ -7,6 +7,7 @@ import { insideShop } from './shops'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
+import { traffic } from '../tung-tau-tsuen/shops/traffic'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -39,6 +40,8 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   pos.set(0, .006, -3)
   girl.model.rotation.y = Math.PI
   scene.add(girl.model)
+  // Cars and a double-decker pass along the road. Mei waits for them before stepping out (G64).
+  const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [-12.6, -8.2], true)
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
   const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
@@ -48,11 +51,12 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)
     scene.userData.enclose?.(pos.x, pos.z)
     for (const tick of tickers) tick(time, dt, pos)
+    road.update(dt, pos)
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .2, pos.y)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .2, pos.y)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .2, pos.y) && road.clear(pos.x + step.x, pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .2, pos.y) && road.clear(pos.x, pos.z + step.z)) pos.z += step.z
     // Along a diagonal wall neither axis alone may be free. Try the same step turned a little either way so Mei slides.
     if (pos.x === last.x && pos.z === last.z && step.lengthSq() > 0) for (const a of [.35, -.35, .7, -.7]) {
       const sx = step.x * Math.cos(a) - step.z * Math.sin(a), sz = step.x * Math.sin(a) + step.z * Math.cos(a)
