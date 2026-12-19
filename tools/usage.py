@@ -3,6 +3,7 @@ import csv
 import json
 import os
 import subprocess
+import sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -190,10 +191,20 @@ def main():
         print(f"{provider}: {total('total_tokens', provider):,.0f} tokens, "
               f"{total('cached_input', provider):,.0f} cache reads, "
               f"estimated USD {total('api_equivalent_usd', provider):.2f} for known rates")
-    for model in sorted({r["model"] for r in rows if r["provider"] == "anthropic"}):
-        spent = [r for r in rows if r["model"] == model and r["provider"] == "anthropic"]
-        print(f"  {model}: {sum(float(r['total_tokens']) for r in spent):,.0f} tokens, "
-              f"estimated USD {sum(float(r['api_equivalent_usd'] or 0) for r in spent):.2f}")
+    # Order the per-model lines: --sort name (default), cost or tokens; add --desc to reverse. USAGE_SORT works too (for example cost or cost-desc).
+    words = [a.lstrip("-") for a in sys.argv[1:]] + os.environ.get("USAGE_SORT", "").lower().replace("-", " ").split()
+    order = next((w for w in words if w in ("name", "cost", "tokens")), "name")
+    for provider in ("anthropic", "openai"):
+        models = {r["model"] for r in rows if r["provider"] == provider and r["model"]}
+        if not models:
+            continue
+        spent = {m: [r for r in rows if r["model"] == m and r["provider"] == provider] for m in models}
+        cost = lambda m: sum(float(r["api_equivalent_usd"] or 0) for r in spent[m])
+        tokens = lambda m: sum(float(r["total_tokens"]) for r in spent[m])
+        key = {"name": lambda m: m, "cost": cost, "tokens": tokens}.get(order, lambda m: m)
+        flip = "desc" in words or order in ("cost", "tokens") and "asc" not in words
+        for model in sorted(models, key=key, reverse=flip):
+            print(f"  {provider} {model}: {tokens(model):,.0f} tokens, estimated USD {cost(model):.2f}")
     if meters:
         print("Codex account weekly usage:", meters[-1], "%. Claude has no local meter.")
     print(OUT / "history.csv")

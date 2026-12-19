@@ -11,3 +11,7 @@ Reports stay in `.local/usage/`. Use `history.csv` for a date range. Each row in
 ## Weekly allowance
 
 Run `npm run usage` at milestones and before finishing. Check the weekly meter before more work. Reserve 40 percent when available. Token counts cannot tell you how much allowance remains.
+
+## Order the per-model lines
+
+`python tools/usage.py --sort name` (default), `--sort cost` or `--sort tokens`. Name sorts A to Z. Cost and tokens sort highest first. Add `--desc` to reverse name order or `--asc` to put cost and tokens lowest first. For `npm run report`, set `USAGE_SORT=cost` (or `cost-asc`, `name-desc`).
