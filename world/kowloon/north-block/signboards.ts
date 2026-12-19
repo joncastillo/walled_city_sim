@@ -34,9 +34,11 @@ const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 type Proposal = { board: T.Object3D, arms: T.Object3D[], tall: boolean }
 const proposals: Proposal[] = []
 export const signSolids: T.Box3[] = []
+export const signBoxes: T.Box3[] = [] // where the boards ended up, for the far copies (photo-signs.ts)
 
 export function placeSignboards(into: T.Object3D) {
-  const up: T.Box3[] = [], brackets: T.Box3[] = []
+  signBoxes.length = 0
+  const up = signBoxes, brackets: T.Box3[] = []
   const bounds = (o: T.Object3D) => { o.updateMatrixWorld(true); return new T.Box3().setFromObject(o) }
   // Tall standing boards first: there are fewer places for them, and they carry the look of the street.
   for (const { board, arms } of [...proposals].sort((a, b) => +b.tall - +a.tall)) {

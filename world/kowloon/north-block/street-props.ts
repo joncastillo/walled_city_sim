@@ -150,9 +150,9 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
 
   // Shop fronts carry the light on this lane: a bare fluorescent tube in a tin trough under the sign, and a small wall
   // fan beside it (U09-01). The dentist's front already has its own tube.
-  const glow = new T.MeshBasicMaterial({ color: '#e4f4ea' })
+  const glow = new T.MeshBasicMaterial({ color: '#dfe8f4' })
   for (const s of shops) {
-    if (s.kind === 'dentist' || s.kind === 'cycle') continue
+    if (s.kind !== 'provisions') continue // The others already have a hung tube (build.ts).
     const yaw = Math.atan2(s.nx, s.nz), long = Math.min(1.3, s.width * .55), at = (u: number, out: number) => [s.x + s.tx * u + s.nx * out, s.z + s.tz * u + s.nz * out]
     const [tx, tz] = at(0, .11), [hx, hz] = at(0, .09)
     box('#5d625c', hx, 2.36, hz, long + .1, .03, .12, yaw)
@@ -160,7 +160,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     tube.position.set(tx, 2.325, tz); tube.rotation.y = yaw
     root.add(tube)
     if (!low) {
-      const light = new T.PointLight('#d4ecdc', 2.2, 3.4, 1.6)
+      const light = new T.PointLight('#eaf2ff', 1.4, 3.4, 1.6)
       const [lx, lz] = at(0, .3)
       light.position.set(lx, 2.25, lz)
       root.add(light)

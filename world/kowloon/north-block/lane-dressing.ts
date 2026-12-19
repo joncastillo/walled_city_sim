@@ -1,5 +1,7 @@
 import { laneFloorAt } from './ground'
 import { claimed, claimOpening } from './wall-claims'
+import { laneServices } from './lane-services'
+import { curveStretches, takeSpace } from './pipe-space'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
 // unit numbers and chalk codes at head height, warning notices, a brushed advert, and wet ground.
 // All wording, numbers and names here are invented.
@@ -26,8 +28,10 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     return { x: ax + (bx - ax) * t - dz * o, z: az + (bz - az) * t + dx * o, nx: -dz, nz: dx, dx, dz }
   }
   const half = width / 2, r = random(5150)
-  const tube = (points: [number, number, number][], radius: number, color: string) =>
-    soup.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p))), points.length * 4, radius, 4), color)
+  const tube = (points: [number, number, number][], radius: number, color: string) => {
+    const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
+    if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
+  }
   const black = ['#141517', '#141517', '#26231f', '#4a4a44', '#7a7468']
 
   // Cables slung across from wall to wall, never below 2.3 m.
@@ -64,7 +68,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   const up = new T.Vector3(0, 1, 0)
   const piece = (a: T.Vector3, b: T.Vector3, radius: number, color: string) => {
     const d = b.clone().sub(a), length = d.length()
-    if (length < .01) return
+    if (length < .01 || !takeSpace([[a.clone(), b.clone(), radius]])) return
     const g = new T.CylinderGeometry(radius, radius, length, low ? 5 : 7, 1, true)
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up, d.divideScalar(length)))
     g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
@@ -250,6 +254,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     piece(a, a.clone().setY(y + 1.2 + r()), .045, pale)
     soup.add(new T.SphereGeometry(.062, 8, 6), '#77756c', a.x, a.y, a.z, 0)
   }
+
+  laneServices(soup, decals, { at, total, half, skip, low })
 
   // Deep set windows and gate jambs dressed in small mosaic, green or cream, some pieces gone (U14-02, U19-01).
   const mosaic = ['#5e8a78', '#c9bf9f'].map((tone, k) => new T.MeshLambertMaterial({ map: canvasMap(128, 512, c => {

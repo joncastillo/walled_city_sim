@@ -1,3 +1,4 @@
+import { curveStretches, takeSpace } from './pipe-space'
 import { claimOpening } from './wall-claims'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
@@ -7,6 +8,7 @@ import { random } from '../../../engine/objects'
 export interface Parts {
   box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw?: number): void
   add(geo: T.BufferGeometry, color: string, x?: number, y?: number, z?: number, yaw?: number): void
+  strap?(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw?: number): void
 }
 export type At = (u: number, out: number) => [number, number]
 
@@ -29,7 +31,9 @@ export function hose(p: Parts, at: At, yaw: number, u: number, top: number, seed
   }
   pts.push([u + du, top, out - .02], [u + du, top + .5, out - .22])
   const v = pts.map(([pu, y, po]) => { const [x, z] = at(pu, po); return new T.Vector3(x, y, z) })
-  p.add(new T.TubeGeometry(new T.CatmullRomCurve3(v), v.length * (low ? 2 : 3), rad, low ? 5 : 6), hoseColors[Math.floor(r() * hoseColors.length)])
+  const curve = new T.CatmullRomCurve3(v), shade = hoseColors[Math.floor(r() * hoseColors.length)]
+  if (!takeSpace(curveStretches(curve, rad, v.length * 3))) return
+  p.add(new T.TubeGeometry(curve, v.length * (low ? 2 : 3), rad, low ? 5 : 6), shade)
   for (const [cu, y, co] of clamps) { const [x, z] = at(cu, co); p.box(r() < .5 ? '#55524a' : '#6b4a35', x, y, z, rad * 2 + .035, .045, rad * 2 + .03, yaw) }
 }
 

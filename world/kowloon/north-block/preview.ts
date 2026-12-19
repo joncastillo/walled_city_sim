@@ -116,11 +116,11 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const glow = (c: string) => new T.MeshBasicMaterial({ color: c })
   const bracket = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .8 })
   const fit = {
-    tube: { color: '#cfe8d8', power: 4, reach: 6, y: 2.45 },
-    bulb: { color: '#ffb868', power: 3, reach: 4.5, y: 2.3 },
-    window: { color: '#ffd08a', power: 3, reach: 5, y: 3.3 },
-    sign: { color: '#ff7a5c', power: 3, reach: 4, y: 2.7 },
-    cool: { color: '#bcd8ff', power: 3.5, reach: 5.5, y: 2.5 },
+    tube: { color: '#e9f1ff', power: 2.6, reach: 6, y: 2.45 },
+    bulb: { color: '#ffb868', power: 2, reach: 4.5, y: 2.3 },
+    window: { color: '#ffd08a', power: 2.2, reach: 5, y: 3.3 },
+    sign: { color: '#ff7a5c', power: 2, reach: 4, y: 2.7 },
+    cool: { color: '#e9f1ff', power: 2.4, reach: 5.5, y: 2.5 },
   }
   scene.updateMatrixWorld(true)
   const solid: T.Object3D[] = []
@@ -188,7 +188,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[9, 'cool', 1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[15, 'cool', 1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
   for (const [i, [k, kind, side]] of alleySet.entries()) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]

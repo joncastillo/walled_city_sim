@@ -1,3 +1,4 @@
+import { signBoxes } from './signboards'
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
@@ -46,7 +47,7 @@ const boards: Board[] = [
 ]
 
 // Where each matched board hangs: centre, size along the road or out from the wall, and height.
-function place(b: Board) {
+function matched(b: Board) {
   const [l, t, r, bottom] = b.box, cx = (l + r) / 2, cy = (t + bottom) / 2
   const out = b.flat ? front : row
   // Distance along the road follows from how far the board sits from the vanishing point.
@@ -57,8 +58,31 @@ function place(b: Board) {
   return { w, h, x: photo.x - d, y: photo.eye + (photo.vy - cy) * m, z: photo.z + (b.flat ? out : (photo.vx - cx) * m) }
 }
 
+// The photograph fixes each board on screen, not in depth, so two can land in the same space. Taken in order, a board
+// that would cross one already up is moved along the road until it is clear.
+const slots = new Map<Board, ReturnType<typeof matched>>()
+const spaceOf = (b: Board, { w, h, x, y, z }: ReturnType<typeof matched>) => {
+  const sx = b.flat ? w : .14, sz = b.flat ? .14 : w
+  return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2, z + sz / 2))
+}
+{
+  const up: T.Box3[] = []
+  for (const b of boards) {
+    const at = matched(b), from = { x: at.x, z: at.z }
+    for (let k = 1; k <= 24 && up.some(o => o.intersectsBox(spaceOf(b, at))); k++) {
+      // Alternate farther and nearer along the road; a flat board steps out from the wall instead.
+      const step = Math.ceil(k / 2) * (k % 2 ? -1 : 1)
+      if (b.flat) at.z = from.z - Math.ceil(k / 2) * .09
+      else at.x = from.x + step * .12
+    }
+    up.push(spaceOf(b, at))
+    slots.set(b, at)
+  }
+}
+const place = (b: Board) => slots.get(b)!
+
 // The space the boards take, so nothing else is built through them.
-const taken = boards.map(b => {
+export const taken = boards.map(b => {
   const { w, h, x, y, z } = place(b), sx = b.flat ? w : .12, sz = b.flat ? .12 : w
   return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2, z + sz / 2)).expandByScalar(.06)
 })
@@ -138,7 +162,7 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     const aspect = (b.box[2] - b.box[0]) / (b.box[3] - b.box[1]), h = aspect < 1 ? 1.2 + pick() * 1.2 : .45 + pick() * .35
     const at = new T.Vector3(-18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2)
     const box = new T.Box3().setFromCenterAndSize(at, new T.Vector3(.1, h, h * aspect))
-    if (throughBoard(box) || copies.some(c => c.intersectsBox(box))) continue
+    if (throughBoard(box) || copies.some(c => c.intersectsBox(box)) || signBoxes.some(c => c.intersectsBox(box))) continue
     copies.push(box.expandByVector(new T.Vector3(.3, .05, .05)))
     part(new T.PlaneGeometry(h * aspect, h), small[j], at.x, at.y, at.z, Math.PI / 2)
   }

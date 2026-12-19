@@ -9,8 +9,9 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { lots } from './lots'
 import { infill } from './infill'
 import { settle, shareMaterials } from './settle'
+import { clearSpace, curveStretches, takeSpace } from './pipe-space'
 import { placeSignboards, signSolids, signboards } from './signboards'
-import { photoSigns, throughBoard } from './photo-signs'
+import { photoSigns, taken, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
@@ -166,6 +167,7 @@ const boards = [
 
 export function northBlock() {
   const root = new T.Group()
+  clearSpace() // Every pipe, cable and hose below asks for its room first (pipe-space.ts).
   const soup = new Soup(), mould = mouldTextures()
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
@@ -400,7 +402,7 @@ export function northBlock() {
         // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
           const u = (r() - .5) * (L - 1), [x, z] = at(u, .16)
-          const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#dff3e5', 2.2))
+          const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#e6eefc', 1.4))
           tube.position.set(x, 2.55, z)
           tube.rotation.y = yaw
           tubes.push(tube)
@@ -614,7 +616,8 @@ export function northBlock() {
     const w = alleyWidth / 2 + .25, y = 5 + wr() * 7
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .25 - wr() * .35, pz), new T.Vector3(px - nx * w, y + .05, pz - nz * w)])
-    soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
+    const thick = .012 + wr() * .012, tone = wr() < .7 ? '#16181a' : '#44382c'
+    if (takeSpace(curveStretches(curve, thick))) soup.add(new T.TubeGeometry(curve, 8, thick, 4), tone)
   }
   // Pipes and cables run forward along the lane in one bundle on the left wall, with a few tangles across it (study-0, moma96, blue0).
   // The bundle sits 0.2 m clear of the wall so the vertical pipes (face - 0.02) pass behind it and never cut through it.
@@ -734,7 +737,7 @@ export function northBlock() {
     const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
-    const lamp = hungTube(Math.min(1.2, s.width - .6), s.kind === 'barber' ? .3 : 0)
+    const lamp = hungTube(Math.min(1.2, s.width - .6), .7) // The one daylight tube outside this shop.
     lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
@@ -781,7 +784,7 @@ export function northBlock() {
       const spin = barberPole(salonRoom, [.87, 0, 1.78])
       // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
       if (!low) {
-        const glow = new T.PointLight('#ffd49a', 5, 7, 1.5)
+        const glow = new T.PointLight('#ffc47a', 2.4, 6, 1.5)
         glow.position.set(s.x + s.nx * 1.3, 2.45, s.z + s.nz * 1.3)
         root.add(glow)
       }
@@ -812,6 +815,7 @@ export function northBlock() {
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals, ...piles, ...tubes)
+  signSolids.push(...taken) // Generated boards give way to the photographed ones.
   placeSignboards(detail)
   shareMaterials(detail)
   batch(detail)

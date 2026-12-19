@@ -37,7 +37,7 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   stock.add(sign)
   if (!low) {
     // Only a little spill from the lane, so the candles carry the room.
-    const glow = new T.PointLight('#ffd49a', .9, 6, 1.5)
+    const glow = new T.PointLight('#ffc47a', .7, 5, 1.5)
     glow.position.set(s.x + s.nx * 1.4, 2.35, s.z + s.nz * 1.4)
     root.add(glow)
   }
