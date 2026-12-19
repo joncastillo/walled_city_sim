@@ -1,7 +1,7 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { firstY,homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
-import { laneStart } from './kwong-ming/workshop/map'
+import { laneStart, seal } from './kwong-ming/workshop/map'
 import { bikeShop, passage, shop, street } from './south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
@@ -9,7 +9,8 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
-  arrival: { x: street.west - .5, z: laneStart, yaw: Math.PI / 2 },
+  // The passage is walled off at the seal, so the opening is just inside it, looking back toward the lane.
+  arrival: { x: seal - .7, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
   fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },

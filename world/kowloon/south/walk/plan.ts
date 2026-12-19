@@ -1,11 +1,10 @@
-import { crossings, halfWidth, laneStart } from '../../kwong-ming/workshop/map'
+import { crossings, halfWidth, laneStart, seal } from '../../kwong-ming/workshop/map'
 import { shopEntry } from '../../tung-tau-tsuen/shops/plan'
 
 export const street = { west: 9, east: 24.3, north: 5.1, south: 11.9 }
 export const exitFront = { x: street.west, z: laneStart, yaw: Math.PI / 2 }
 export const skyline = { x: street.east + 6.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
-// The passage is walled off here, so the south street and its shops cannot be reached on foot.
-export const seal = 3.5
+export { seal }
 export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
 export const shop = { west: 14.1, east: 17.5, back: 15.1, doorLeft: 15.06, doorRight: 16.54 }
 export const shopCounter = { west: 16.52, east: 17.38, north: 12.94, south: 14.66 }
