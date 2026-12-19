@@ -41,7 +41,7 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
     lane.push(rainfall(strip, Math.ceil(length * (low ? 3 : 9)), { west: -.65, east: .65, north: 0, south: length }, false, undefined, false))
   }
   // Road lamps for the night. They stay in the scene by day at no strength, so no shader is rebuilt at dusk.
-  const lamps = [-12, 1, 14].map(x => {
+  const lamps = [-38, -24, -12, 1, 14].map(x => {
     const lamp = new T.PointLight('#ffc27a', 0, 16, 1.4)
     lamp.position.set(x, 4.2, -3.4)
     scene.add(lamp)

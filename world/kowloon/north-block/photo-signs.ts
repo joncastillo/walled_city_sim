@@ -182,6 +182,21 @@ export function photoSigns() {
     if (rand() < .3) part(new T.PlaneGeometry(.35 + rand() * .3, .5 + rand() * .25), cloth[Math.floor(rand() * 3)], x + (rand() - .5) * w * .5, y - .1, z - .03)
   }
 
+  // A white van at the kerb: its place and size follow the one in the photograph, about 23 m down the road.
+  const paint = new T.MeshStandardMaterial({ color: '#d9ded9', roughness: .35, metalness: .2 }), glass = new T.MeshStandardMaterial({ color: '#11161a', roughness: .1, metalness: .5 })
+  const tyre = new T.MeshLambertMaterial({ color: '#15161a' }), tail = new T.MeshBasicMaterial({ color: '#ff3b2a' }), plate = new T.MeshLambertMaterial({ color: '#d8c648' })
+  const vx = -19.5, vz = -3.77
+  const side = new T.Shape([[0, .42], [0, 1.72], [.18, 1.88], [2.9, 1.9], [3.55, 1.45], [4.05, 1.1], [4.1, .42]].map(([u, v]) => new T.Vector2(-u, v)))
+  part(new T.ExtrudeGeometry(side, { depth: 1.66, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }).translate(0, 0, -.83), paint, vx, 0, vz)
+  part(new T.BoxGeometry(.03, .55, 1.38), glass, vx + .06, 1.38, vz)
+  for (const s of [-1, 1]) {
+    for (const [u, w] of [[.85, 1.1], [2.1, 1.1]]) part(new T.BoxGeometry(w, .5, .02), glass, vx - u, 1.42, vz + s * .89)
+    part(new T.BoxGeometry(.04, .24, .13), tail, vx + .07, .85, vz + s * .72)
+    for (const u of [.75, 3.3]) part(new T.CylinderGeometry(.34, .34, .22, 14).rotateX(Math.PI / 2), tyre, vx - u, .34, vz + s * .8)
+  }
+  part(new T.BoxGeometry(.03, .13, .5), plate, vx + .08, .68, vz)
+  part(new T.BoxGeometry(.14, .16, 1.78), tyre, vx + .06, .46, vz)
+
   // The towers that close the view west, beyond the model's own frontage: where they stand and how tall follows the
   // skyline right of the vanishing point. Seen only from far off, so each is a box with a painted window grid.
   const windows = [0, 1, 2].map(seed => {
