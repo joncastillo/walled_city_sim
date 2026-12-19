@@ -477,7 +477,13 @@ export function northBlock() {
   detail.add(...decals, ...piles, ...tubes)
   batch(detail)
   root.add(soup.mesh(), detail)
-  for (const p of plain) if (p.part.parts.length) root.add(p.part.mesh(p.make()))
+  for (const p of plain) if (p.part.parts.length) {
+      // Street and sky bounce: undersides of the slabs were pure black, so give them a faint lift of their own colour.
+      const m = p.make() as T.MeshStandardMaterial
+      m.emissive = new T.Color(p.tint)
+      m.emissiveIntensity = .07
+      root.add(p.part.mesh(m))
+    }
   root.add(alleyGround(alley, alleyWidth, 41))
   root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.

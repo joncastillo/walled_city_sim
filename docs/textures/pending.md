@@ -38,3 +38,4 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 | 2026-12-19 | Q2 | Caged balcony close-up and skyline comparison | - | Follow up G28 | Queued |
 | 2026-12-19 | Q3 | Mei's face comparison in motion | - | Follow up G30 | Queued |
 | 2026-12-19 | Q4 | Alley door frames and hardware | - | Overhaul S2 | Queued |
+| 2026-12-19 | G39 | Extension and lane lining walls get a faint lift of their own colour so undersides are not black (refined G33) | `world/kowloon/north-block/build.ts` | Road face looking up, High: the large slab went from near-black to a concrete slab with its window; alley view still dark and not washed out. Self-reviewed only; Mid, Low and phone not checked | Provisional |
