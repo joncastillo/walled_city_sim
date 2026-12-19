@@ -216,6 +216,10 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     }
     claimOpening([q.x, q.z], [e.x, e.z])
     bar(0, 1.0, .01, .02, 1.95, .8, leaf)
+    const iron = '#2a2723', lip = '#6b675c'
+    // Hinge knuckles and pins down one jamb, and a chipped raised lip at the foot (U27-01, U27-02).
+    for (const hy of [.32, 1.02, 1.72]) { bar(-.38, hy, .03, .04, .16, .04, iron); bar(-.38, hy + .1, .03, .02, .05, .02, iron) }
+    for (let k = 0; k < 5; k++) bar(-.32 + k * .16, .04 + r() * .015, .05, .09, .05 + r() * .04, .15, lip)
     for (let u = -.3; u <= .31; u += .15) bar(u, 1.0, .022, .008, 1.9, .012, '#1c1a17')
     for (const u of [-.46, .46]) bar(u, 1.03, .045, .09, 2.06, .12, '#45423a')
     bar(0, 2.11, .05, .1, .14, 1.06, '#4e4a41')

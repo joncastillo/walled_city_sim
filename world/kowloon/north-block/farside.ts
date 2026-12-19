@@ -185,6 +185,16 @@ export function farSide(scene: T.Scene) {
   const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(new T.IcosahedronGeometry(1.5, 1), new T.MeshLambertMaterial({ color: '#3f5a36', flatShading: true }), trees.map(([px, pz, s]) => [px, 3.5 + s * .5, pz, s]))
+  // Small park shelters under the trees: four posts and a shallow tiled roof with a bench (U29-03).
+  const posts: [number, number, number, number][] = [], roofs: [number, number, number, number][] = [], seats: [number, number, number, number][] = []
+  for (const px of low ? [-20, 34] : [-58, -20, 9, 34, 61]) {
+    for (const dx of [-1.1, 1.1]) for (const dz of [-.8, .8]) posts.push([px + dx, 1.3, -35.6 + dz, 1])
+    roofs.push([px, 2.75, -35.6, 1])
+    seats.push([px, .55, -35.9, 1])
+  }
+  many(new T.BoxGeometry(.1, 2.6, .1), iron, posts)
+  many(new T.ConeGeometry(2, .65, 4).rotateY(Math.PI / 4), new T.MeshLambertMaterial({ color: '#4f7a68', flatShading: true }), roofs)
+  many(new T.BoxGeometry(1.7, .09, .4), new T.MeshLambertMaterial({ color: '#8a6a48' }), seats)
   // The estate's yellow globe lamps along its pavement (U06).
   const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, -30.2, 1])
   many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)
