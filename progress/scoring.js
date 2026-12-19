@@ -40,10 +40,10 @@ export function scoringRows({ checklist, scores, logs, captures, generations }) 
     row.check = !row.accepted && (row.result?.kind === 'check' || row.state === 'Done')
     row.scored = !row.legacy && row.result?.score != null
   }
-  // Show the components with comparisons first, then the remaining ledger.
+  // Newest score first, then the unscored records, newest first.
+  const when = row => String(row.result?.date || row.date || '')
   return [...rows.values()].sort((a, b) =>
-    Number(b.scored) - Number(a.scored) || b.images.length - a.images.length ||
-    (b.date || '').localeCompare(a.date || ''))
+    Number(b.scored) - Number(a.scored) || when(b).localeCompare(when(a)) || b.images.length - a.images.length)
 }
 
 function node(tag, classes, text) {
