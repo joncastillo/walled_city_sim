@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { tier } from './quality'
 
 export type XYZ = [number, number, number]
 const paints = new Map<string, T.Material>()
@@ -50,7 +51,9 @@ function alongGrain(geometry: T.BoxGeometry, at: XYZ, size: XYZ, tile: number) {
 export function rod(p: T.Object3D, from: XYZ, to: XYZ, radius: number, material: Finish, sides = 10) {
   const a = new T.Vector3(...from),
     b = new T.Vector3(...to)
-  const geo = new T.CylinderGeometry(radius, radius, a.distanceTo(b), sides)
+  // On phones thin rods get fewer sides and no end caps.
+  const low = tier === 'low'
+  const geo = new T.CylinderGeometry(radius, radius, a.distanceTo(b), low ? Math.min(sides, 6) : sides, 1, low)
   if (grain(material)) aroundGrain(geo, radius, a.distanceTo(b), grain(material))
   const m = mesh(p, geo, material, a.clone().lerp(b, 0.5).toArray())
   m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize())
@@ -58,7 +61,8 @@ export function rod(p: T.Object3D, from: XYZ, to: XYZ, radius: number, material:
 }
 export function wire(p: T.Object3D, points: XYZ[], radius = 0.012, color: Finish = '#201e1a') {
   const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)))
-  const geometry = new T.TubeGeometry(path, points.length * 6, radius, 6)
+  const low = tier === 'low'
+  const geometry = new T.TubeGeometry(path, points.length * (low ? 3 : 6), radius, low ? 4 : 6)
   if (grain(color)) aroundGrain(geometry, radius, path.getLength(), grain(color), true)
   return mesh(p, geometry, color, [0, 0, 0])
 }
@@ -86,7 +90,8 @@ export function batch(group: T.Group, spatial = false) {
     if (spatial) {
       geo.computeBoundingBox()
       geo.boundingBox.getCenter(center)
-      cell = center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes'
+      // Cut each area into 16 m squares so a far corner is not drawn along with the near one.
+      cell = (center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes') + Math.floor(center.x / 16) + ',' + Math.floor(center.z / 16)
       if (mat instanceof T.MeshLambertMaterial && mat.map === grime && geo.attributes.uv && !mat.lightMap && !mat.transparent && !mat.vertexColors &&
           mat.side === T.FrontSide && !mat.emissive.getHex() && !geo.attributes.color) {
         const colors = new Float32Array(geo.attributes.position.count*3)

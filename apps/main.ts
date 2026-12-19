@@ -3,6 +3,7 @@ import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
+import { crashLog } from '../engine/crash-log'
 
 const canvas = document.querySelector('canvas')!
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -42,7 +43,7 @@ export async function start() {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
     if (relight) {
-      const far = canvas.hasAttribute('data-orbit') || camera.position.y > 12 ? 70 : 32
+      const far = canvas.hasAttribute('data-orbit') || camera.position.y > 12 ? 70 : tier === 'low' ? 17 : 32
       if (camera.far !== far) {
         camera.far = far
         camera.updateProjectionMatrix()
@@ -62,6 +63,7 @@ export async function start() {
         frame(ms)
         renderer.setAnimationLoop(frame)
         ready()
+        if (mobile) crashLog(renderer, camera, tier)
         if (tier === 'low') setInterval(() => releaseBitmaps(scene, renderer), 6000)
         resolve()
       } catch (error) {

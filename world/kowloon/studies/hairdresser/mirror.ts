@@ -6,6 +6,14 @@ import { layout } from './layout'
 export function salonMirror(x: number, z: number, mobile: boolean) {
   const width = 3.15, height = .98
   // Supersample the reflected view on High even when the canvas is below 4K.
+  if (mobile) {
+    // A second full render of the scene per frame is too much for a phone. Use a dull silvered pane instead.
+    const pane = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ color: '#5d6662', roughness: .22, metalness: .85 }))
+    pane.layers.set(1)
+    pane.rotation.y = Math.PI / 2
+    pane.position.set(x - layout.depth + 0.063, 1.43, z)
+    return pane
+  }
   const high = !mobile && tier === 'high'
   const limit = mobile ? 1024 : high ? 4096 : 2048
   const glass = new Reflector(new T.PlaneGeometry(width, height), {
