@@ -38,6 +38,12 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 | S6 | Clothing from the photos | Open |
 | S7 | Mei's face | Open |
 
+## Scope: small area (user decision)
+
+- The back of the lane is walled off. The south passage ends in a hollow block wall at x 3.5 (`seal` in south/walk/plan.ts), so the south street, the bike shop, the roast pork workshop and the sundries shop cannot be reached on foot. They stay in the code for the review starts only.
+- Fictional areas are removed from play as we go. Only the small area is built to the map and the photos: Kwong Ming lane, the salon, the stair and the home above.
+- The neon and street market ideas for the south street are dropped with it.
+
 ## Layout rule for shop units (from the user)
 
 - Shops are laid end to end and back to back: one shop's back wall is the next shop's back wall. So windows and doors on opposite sides of a block run parallel, and a back wall has no window onto a neighbour.
