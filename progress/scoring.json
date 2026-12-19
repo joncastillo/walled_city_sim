@@ -1,0 +1,56 @@
+{
+  "G75": {
+    "name": "Road boards west of the lane, matched to a period photo",
+    "note": "Not in the live game yet: it is on the work branch until it reaches 90.",
+    "generations": [
+      {
+        "image": "/progress/textures/score-g75-0.webp",
+        "score": 48,
+        "note": "First match"
+      },
+      {
+        "image": "/progress/textures/score-g75-1.webp",
+        "score": 57,
+        "note": "Ground floor and far towers"
+      },
+      {
+        "image": "/progress/textures/score-g75-2.webp",
+        "note": "Window cages"
+      },
+      {
+        "image": "/progress/textures/score-g75-3.webp",
+        "score": 65,
+        "note": "Brush lettering"
+      },
+      {
+        "image": "/progress/textures/score-g75-4.webp",
+        "score": 68,
+        "note": "Distant boards and lamps"
+      }
+    ]
+  },
+  "G89": {
+    "name": "Lane cables, painted marks, notices and wet ground",
+    "state": "Provisional",
+    "date": "2026-12-19",
+    "note": "Not in the live game yet. No score: the camera is not matched to a photo.",
+    "generations": [
+      {
+        "image": "/progress/textures/score-g89-before.webp",
+        "note": "Before"
+      },
+      {
+        "image": "/progress/textures/score-g89-after.webp",
+        "note": "After"
+      },
+      {
+        "image": "/progress/textures/score-g89-before-2.webp",
+        "note": "Before, further in"
+      },
+      {
+        "image": "/progress/textures/score-g89-after-2.webp",
+        "note": "After, further in"
+      }
+    ]
+  }
+}

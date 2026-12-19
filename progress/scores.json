@@ -66,5 +66,21 @@
     "criterion": "Alley appearance and historical placement",
     "scorer": "Pending",
     "score": null
+  },
+  "G75": {
+    "criterion": "Likeness to a period night photo",
+    "scorer": "Self-score, awaiting review",
+    "score": 68,
+    "max": 100,
+    "note": "Target 90",
+    "criteria": {
+      "Placement": 80,
+      "Proportions": 70,
+      "Construction": 70,
+      "Materials": 60,
+      "Lighting": 60,
+      "Overall likeness": 70
+    },
+    "criteriaMax": 100
   }
 }
