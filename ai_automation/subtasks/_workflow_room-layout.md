@@ -20,6 +20,12 @@ and what it shows. Separate evidence for appearance from evidence for
 placement. A stair photo can show how to build steps without showing
 which alley they belong in.
 
+Read the map legend before tracing a building. Follow the outside wall
+around the whole footprint. Check service lines, door arrows, lettering
+and shared walls against nearby examples. Overlay the outline on the
+source. For a fitted shop, check that the doorway faces the lane and
+the whole room fits behind it. A floor plan alone gives no roof height.
+
 Trace both ends of each proposed connection on the plan. Check levels
 against a section or a view tied to that location. Mark estimates and
 conflicts. Keep unsupported routes out of the reconstruction. If one

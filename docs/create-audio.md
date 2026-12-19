@@ -1,20 +1,6 @@
-# How to add sound effects and voices
+# Add sound in Kowloon
 
-Decide what starts the sound and what should stop it. A knock ends on its own. A running tap follows a valve. A spoken line follows the dialogue.
-
-```mermaid
-flowchart TD
-  A[What should the player hear?] --> B{Speech?}
-  B -->|No| C{Does it keep going?}
-  C -->|No| D[Trigger one short sound]
-  C -->|Yes| E[Loop and fade with the action]
-  B -->|Yes| F[Write the words and direction]
-  F --> G[Record or generate approved takes]
-  G --> H[Listen and time the lips]
-  D --> I[Check in the game]
-  E --> I
-  H --> I
-```
+Start with [scene audio](../ai_automation/subtasks/_workflow_audio.md). Use the files below to connect the sound to this game.
 
 ## Sound effects
 

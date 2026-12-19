@@ -14,6 +14,13 @@ Leave Kowloon's docs/scene-workflow.md, AGENTS.md, assets, credentials,
 local files and schedules behind. Keep the destination's own instructions.
 Copying these guides does not install tools or start a worker.
 
+WHICH FILE TO RUN
+
+Start with SETUP.md for a new brief or WORKFLOW.md for an existing scene.
+Both are in ai_automation/. WORKFLOW.md links to the relevant guides in
+subtasks/, including scene audio, layout and blind review. Put project
+commands, voice choices, reference files and release instructions in docs/.
+
 STARTING FROM SCRATCH
 
     Run ai_automation/SETUP.md. Ask me about the place, playable area,

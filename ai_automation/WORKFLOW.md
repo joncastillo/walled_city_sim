@@ -272,6 +272,8 @@ A room includes its objects and lighting.
 | Make a repeating wall, floor or tile | [Choose a surface method](subtasks/_workflow_object-and-material-pass.md#fix-the-first-visible-problem) |
 | Change a street, water effect or light | [Environments](subtasks/_workflow_environments-and-lighting.md) or [lighting](subtasks/_workflow_environments-and-lighting.md#lighting) |
 | Create or change a character action | [Generate movement](subtasks/_workflow_character-motion-generation.md) |
+| Add a sound effect, dialogue or narration | [Scene audio](subtasks/_workflow_audio.md) |
+| Judge an anonymous comparison | [Blind review](subtasks/_workflow_blind-review.md) |
 | Review motion or dialogue | [Movement review](subtasks/_workflow_character-motion-review.md), trigger timing and audio playback |
 
 If a known problem needs a different tool, try one alternative on the
