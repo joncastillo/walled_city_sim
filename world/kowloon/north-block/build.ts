@@ -23,6 +23,7 @@ import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
+import { casement, groundWindow } from './windows'
 
 // Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
 class Soup {
@@ -215,6 +216,7 @@ export function northBlock() {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           const [x, z] = at(u, .04)
           soup.box(r() < .5 ? '#4a3a2b' : '#505a54', x, 1.02, z, .95, 2.05, .1, yaw)
+          if (u - 2.2 > -L / 2 + .6) groundWindow(soup, { at, yaw, u: u - 2.2, y: 1.5, seed: 0, dark, bars })
           if (r() < .4) { const [sx, sz] = at(u + 1.4, .06); soup.box('#6c6f6a', sx, 1.1, sz, 1.8, 2.2, .1, yaw) }
         }
       }
@@ -225,8 +227,7 @@ export function northBlock() {
           const y = f * storey + 1.25
           const [x, z] = at(u, .035)
           const open = r() < .18
-          soup.box(open ? '#0d0f10' : dark, x, y, z, 1.15, 1.1, .08, yaw)
-          for (const k of [-.3, 0, .3]) { const [bx, bz] = at(u + k, .09); soup.box(bars, bx, y, bz, .025, 1.1, .03, yaw) }
+          casement(soup, { at, yaw, u, y, seed: li * 1009 + i * 53 + f * 7 + Math.round(u * 10), dark: open ? '#0d0f10' : dark, bars })
           const [sx, sz] = at(u, .12)
           soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
           // Caged balconies with hanging laundry on the road faces (blue1, study-12).
