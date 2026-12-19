@@ -2,6 +2,9 @@ import { lots } from './lots'
 import { fromPlan, type Plan } from './plan'
 import { walkable } from '../studies/hairdresser/layout'
 import * as T from 'three'
+import { box, glow, light, random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { flowerGate } from '../../../components/architecture/flower-gate'
 import { salon } from '../kwong-ming/workshop/salon'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 
@@ -62,11 +65,70 @@ export function insideShop(x: number, z: number, r: number) {
   })
 }
 
+// Extra fit-out for the north block cycle shop only. openShop and cycleClutter are shared with other shops, so the
+// changes are made here: the half-drawn flower gate is swapped for one bunched at the jamb (it hid the room from the
+// road), the bare concrete gets painted walls and a tube hangs near the door.
+export function cycleRoom(room: T.Group, low: boolean) {
+  const half = room.children.find(c => c.position.x === .1 && c.position.z === .2)
+  if (half) room.remove(half)
+  const gate = flowerGate(1.3, 2.2, .2)
+  gate.position.set(1.02, 0, .2)
+  room.add(gate)
+  const paint = canvasMap(512, 512, c => {
+    const r = random(6301), dado = 512 * (1 - 1.15 / 2.95)
+    c.fillStyle = '#bdb598'; c.fillRect(0, 0, 512, dado)
+    c.fillStyle = '#5f7d6c'; c.fillRect(0, dado, 512, 512 - dado)
+    c.fillStyle = '#7a3a2c'; c.fillRect(0, dado - 4, 512, 8)
+    // Soft hand grime low down, faint water runs from the top and a few chips down to the plaster.
+    const blot = (x: number, y: number, size: number, ink: string) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, size)
+      g.addColorStop(0, `rgba(${ink})`); g.addColorStop(1, 'rgba(60,48,30,0)')
+      c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
+    }
+    for (let i = 0; i < 420; i++) {
+      const low = i % 3 > 0, y = low ? 512 - r() * r() * 300 : r() * dado
+      blot(r() * 512, y, 5 + r() * 34, `48,38,24,${.08 + r() * .14}`)
+    }
+    for (let i = 0; i < 10; i++) {
+      const x = r() * 512, run = c.createLinearGradient(0, 0, 0, 90 + r() * 260)
+      run.addColorStop(0, 'rgba(86,64,36,.22)'); run.addColorStop(1, 'rgba(86,64,36,0)')
+      c.fillStyle = run; c.fillRect(x, 0, 3 + r() * 10, 350)
+    }
+    for (let i = 0; i < 90; i++) { c.fillStyle = r() < .5 ? '#a59c86' : '#6e6a5e'; c.fillRect(r() * 512, 300 + r() * 210, 1 + r() * 5, 1 + r() * 3) }
+  })
+  // A little of its own colour stands in for bounce light, so the walls still read from the road on Low.
+  const wall = new T.MeshStandardMaterial({ map: paint, emissive: '#ffffff', emissiveMap: paint, emissiveIntensity: .05, roughness: .9 })
+  for (const [x, z, w, yaw] of [[0, 3.72, 3.36, Math.PI], [1.69, 1.95, 3.8, -Math.PI / 2], [-1.69, 1.95, 3.8, Math.PI / 2]] as const) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, 2.95), wall)
+    m.position.set(x, 1.475, z)
+    m.rotation.y = yaw
+    room.add(m)
+  }
+  // Spares over the counter: two plank shelves of cartons and oil tins, and a trade calendar on the back wall.
+  const r = random(6302)
+  for (const y of [1.34, 1.76]) {
+    box(room, [-1.53, y, 1.9], [.3, .035, 2.5], '#5c4630')
+    for (let z = .75; z < 3.05; z += .12 + r() * .16) {
+      const h = .08 + r() * .17, tone = ['#8f7650', '#7d2f24', '#b49a4a', '#35536b', '#9a9788'][Math.floor(r() * 5)]
+      if (r() < .55) box(room, [-1.53, y + h / 2, z], [.17 + r() * .06, h, .09 + r() * .07], tone).rotation.y = r() * .3 - .15
+      else if (r() < .7) rod(room, [-1.52, y + .018, z], [-1.52, y + h * .7, z], .045, tone, 10)
+    }
+  }
+  box(room, [.95, 2.2, 3.7], [.36, .52, .012], '#d8d0b8')
+  box(room, [.95, 2.4, 3.69], [.36, .12, .012], '#a02d22')
+  for (let i = 0; i < 20; i++) box(room, [.82 + (i % 5) * .065, 2.26 - Math.floor(i / 5) * .075, 3.69], [.03, .035, .008], '#4a463c')
+  // A fascia closes the gap over the gate head, behind the name board.
+  box(room, [0, 2.79, .03], [3.36, .42, .04], '#34362f')
+  box(room, [0, 2.66, 1.05], [1.24, .05, .1], '#5a5c56')
+  rod(room, [-.6, 2.62, 1.05], [.6, 2.62, 1.05], .024, glow('#f2fff0', 1.5))
+  if (!low) light(room, [0, 2.45, 1.0], '#eefce8', 6, 5)
+}
+
 // The pleated steel shutter across a road shop, in the shop's frame (origin mid-opening, +z into the lot). It folds sideways to one jamb
-// and its top band is cut through with diamonds (study-4, study-14). The cycle shop leaves it half shut; the barber pushes it right back.
+// and its top band is cut through with diamonds (study-4, study-14). The cycle shop and the barber push it right back.
 export function shopGate(s: Shop) {
   const gate = new T.Group()
-  foldGate(gate, -1, 0, 2.5, s.width - .1, s.kind === 'cycle' ? .6 : .85, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
+  foldGate(gate, -1, 0, 2.5, s.width - .1, s.kind === 'cycle' ? 1 : .85, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
   gate.position.set(0, 0, -.1 - 1.43)
   gate.rotation.y = Math.PI / 2
   return gate
