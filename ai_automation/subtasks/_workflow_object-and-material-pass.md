@@ -51,7 +51,7 @@ the seated pose in the cab.
 
 | Subject | Recipe | Evidence |
 | --- | --- | --- |
-| Character action or handoff | [Movement](_workflow_character-motion-review.md) | matched video clips |
+| Character action or handoff | [Generate movement](_workflow_character-motion-generation.md) | timing, contact and release |
 | Face, eyes, hair, person, clothing | [People](_workflow_people-and-animals.md#people) | expressions and garment fit |
 | Animals and animated creatures | [Animals](_workflow_people-and-animals.md#animals) | rest and movement |
 | Vehicles, machines, hinges and appliances | [Mechanisms](_workflow_vehicles-machines-and-props.md#mechanisms) | clearances through a full cycle |

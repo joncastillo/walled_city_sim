@@ -60,8 +60,8 @@ flowchart LR
    Start independent designs together when parallel work is requested.
    Recheck copies, supports and neighbours after merging. For placement alone,
    check fit and contact before changing any shared component.
-3. Test [reach and movement](_workflow_character-motion-review.md) with the final
-   furniture. Check sound and dialogue at the
+3. Anchor [character actions](_workflow_character-motion-generation.md) to
+   the final furniture. Check sound and dialogue at the
    trigger, on interruption and replay, with subtitles and with sound off.
 4. [Finish the lighting](_workflow_environments-and-lighting.md#lighting) after fixed
    contents settle. Walk in and out by day and night. Check reflections,

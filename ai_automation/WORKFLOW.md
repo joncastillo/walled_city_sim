@@ -5,6 +5,24 @@ an incomplete brief? Run [SETUP.md](SETUP.md) first, then return here.
 For an existing scene, read its brief and resume without another interview.
 Do the work in this session. Read only the guides you need.
 
+## When to check
+
+Skip optional tests by default. This rule applies to every subtask.
+Treat checklists as guidance for the work in scope. Run a check only
+when the user or project requires it, or when the requested result
+depends on it. For example, judging a visual improvement requires seeing
+the affected view. A motion verdict requires seeing the action.
+
+- For instructions, planning or a handoff, skip game builds, captures,
+  benchmarks and device runs unless explicitly required.
+- Reuse matching evidence. For an edit, inspect only what changed and
+  any directly affected behaviour. Avoid rerunning a whole scene for a
+  single prop. Save full comparisons for requested reviews.
+- One coordinator runs required integration and release checks on the
+  combined result. Reuse valid results. Repeat only invalidated checks.
+  Report skipped checks as untested. Never infer a pass or bypass a
+  release requirement.
+
 ## Project settings
 
 Copy the whole `ai_automation/` folder to the project root. Keep shared
@@ -201,7 +219,8 @@ A room includes its objects and lighting.
 | Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/_workflow_blender-reference.md) |
 | Make or improve an item, character or group of assets | [Shape and materials](subtasks/_workflow_object-and-material-pass.md) |
 | Change a street, water effect or light | [Environments](subtasks/_workflow_environments-and-lighting.md) or [lighting](subtasks/_workflow_environments-and-lighting.md#lighting) |
-| Change an action or line | [Movement](subtasks/_workflow_character-motion-review.md), trigger timing and audio playback |
+| Create or change a character action | [Generate movement](subtasks/_workflow_character-motion-generation.md) |
+| Review motion or dialogue | [Movement review](subtasks/_workflow_character-motion-review.md), trigger timing and audio playback |
 
 If a known problem needs a different tool, try one alternative on the
 same shot or line for up to 20 minutes. Check licence, cost and performance.

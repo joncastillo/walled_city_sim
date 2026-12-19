@@ -227,6 +227,16 @@ Read the [lighting guide](textures/lighting.md) and the
 
 ## Character motion
 
+Use the [motion generation guide](../ai_automation/subtasks/_workflow_character-motion-generation.md)
+for new actions. The shared [character rig](../components/characters/people/index.ts)
+already plays three offline NVIDIA MotionBricks gestures during dialogue.
+Reuse them for speech. See [how to rebuild them](create-audio.md#give-someone-a-conversation).
+
+The [generator](../tools/gestures.py) writes only upper-body angles to
+`gestures.json`. It cannot export a walk or a handoff. Keep working game
+controllers. For full-body clips, add a separate export and playback path
+with bone mapping and contact events before claiming support.
+
 Use the [movement review](../ai_automation/subtasks/_workflow_character-motion-review.md) with matched clips
 from the actual scene. For example, check that Mei grips the bottle
 before Keung releases it. Watch the feet, wrist, sleeve and bottle together.

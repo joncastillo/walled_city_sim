@@ -6,7 +6,10 @@ from all sides before spending time painting it.
 
 ## People
 
-For a change to acting, gait or hand contact, use the [movement review](_workflow_character-motion-review.md).
+For each playable person, identify the required actions. Reuse working
+motion and [create missing actions](_workflow_character-motion-generation.md).
+Use the [movement review](_workflow_character-motion-review.md) for acting,
+gait and hand contact. Use a species-specific rig for animals.
 
 1. Follow the character design and age in the scene brief. When refining
    a rig, preserve topology, joint names and existing expression channels.
