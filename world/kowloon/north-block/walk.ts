@@ -6,6 +6,7 @@ import { loadPeople } from '../../../components/characters/people'
 import { insideShop } from './shops'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
+import { laneFloorAt } from './ground'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -52,7 +53,11 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .2, pos.y)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .2, pos.y)) pos.z += step.z
-    pos.y = floorAt(pos.x, pos.z, pos.y) + .006
+    // On level ground the feet follow the pitted lane floor, eased so the height never moves more than 2 cm a frame.
+    const base = floorAt(pos.x, pos.z, pos.y)
+    const foot = (laneFloorAt(pos.x, pos.z) * 2 + laneFloorAt(pos.x + .1, pos.z) + laneFloorAt(pos.x - .1, pos.z) + laneFloorAt(pos.x, pos.z + .1) + laneFloorAt(pos.x, pos.z - .1)) / 6
+    const want = base === 0 ? foot + .006 : base + .006
+    pos.y += base === 0 ? Math.max(-.02, Math.min(.02, want - pos.y)) : want - pos.y
     const speed = dt ? pos.distanceTo(last) / dt : 0
     if (speed > .01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y

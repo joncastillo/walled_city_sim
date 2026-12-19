@@ -2,6 +2,32 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import type { Plan } from './plan'
 
+// Every ribbon built here, so the walker can ask how high the floor is under her feet.
+const ribbons: { pts: { x: number, z: number, nx: number, nz: number, s: number }[], width: number, total: number, height: (s: number, o: number) => number }[] = []
+
+// Height of the lane floor mesh at (x, z), or 0 off the ribbons. Where two lanes overlap the higher one is the surface seen.
+export function laneFloorAt(x: number, z: number) {
+  let best = 0, found = false
+  for (const { pts, width, height } of ribbons) {
+    // The points are 0.15 m apart, so the nearest one is within about 0.1 m of the true foot of the perpendicular.
+    let k = 0, d2 = 1e9
+    for (let i = 0; i < pts.length; i++) {
+      const dx = pts[i].x - x, dz = pts[i].z - z, d = dx * dx + dz * dz
+      if (d < d2) { d2 = d; k = i }
+    }
+    const p = pts[k], o = (x - p.x) * p.nx + (z - p.z) * p.nz
+    if (Math.abs(o) > width / 2) continue
+    if (k === 0 || k === pts.length - 1) {
+      const along = (x - p.x) * p.nz - (z - p.z) * p.nx
+      if ((k === 0 && along < -.1) || (k > 0 && along > .1)) continue
+    }
+    const h = height(p.s, o)
+    if (!found || h > best) best = h
+    found = true
+  }
+  return best
+}
+
 // A ribbon of alley floor along a centre line, uneven and pitted: a slow swell, a crown down the middle,
 // many small pockmarks and a few deep pits, with water standing in the deepest. Metres.
 export function alleyGround(line: Plan[], width: number, seed: number) {
@@ -37,6 +63,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     }
     return h
   }
+  ribbons.push({ pts, width, total: s, height })
   const position: number[] = [], color: number[] = [], index: number[] = []
   pts.forEach((p, i) => {
     for (let j = 0; j < across; j++) {
