@@ -163,6 +163,16 @@ flat_paper('news', KX - .28, KY + .08, .3, .225, T + .012, .14); box('newsFold',
 for k in range(3): flat_paper('bill', KX + .37 + random.uniform(-.02, .02), KY - .14 + random.uniform(-.02, .02), .085, .16, T + .002 + k * .0015, random.uniform(-.5, .5))
 for k in range(7): cyl('coin', (KX - .38 + random.uniform(-.06, .06), KY - .18 + random.uniform(-.03, .03), T + .002), .012, .003, plain('brass', (.45, .3, .08), .3, .8), seg=10)
 
+# The keeper's chair and account book behind the counter (the seated figure is added by the game).
+cx, cy = .3, 2.72
+box('seat', (cx, cy, .55), (.36, .34, .04), plank, bevel=.008)
+for sx in (-1, 1):
+    for sy in (-1, 1): rod('chairLeg', (cx + sx * .15, cy + sy * .14, .54), (cx + sx * .17, cy + sy * .16, 0), .016, dark, 6)
+    rod('chairPost', (cx + sx * .15, cy + .15, .55), (cx + sx * .16, cy + .2, .98), .016, dark, 6)
+box('chairBack', (cx, cy + .197, .93), (.36, .025, .09), plank, bevel=.006)
+box('ledger', (KX + .25, KY + .13, T + .008), (.21, .15, .016), plain('ledgerred', (.16, .02, .015), .5), rot=-.1, bevel=.004)
+box('ledgerPage', (KX + .25, KY + .13, T + .017), (.19, .135, .003), plain('ledgerpage', (.55, .5, .38), .9), rot=-.1)
+
 # Stainless drinks cabinet on the left wall (the fridge at the left edge of blue3): wire racks, sliding glass.
 FX, FY, FW = -W / 2 + .2, 2.35, 1.15
 inner = plain('fridgein', (.11, .12, .11), .5)
