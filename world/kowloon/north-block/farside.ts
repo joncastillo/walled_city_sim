@@ -88,25 +88,40 @@ export function merge(list: T.BufferGeometry[]) {
   return out
 }
 
-// Two bays by two storeys of an estate block: a slab band, a shared access or drying balcony with its parapet, plain
-// windows behind and a little washing.
-function estateTile(seed: number, paintColour: string) {
+// Four bays by four storeys of a public housing block, after the photograph of the estate opposite (photo guide U06): a
+// white pier between every bay, a grey balcony front per storey, windows with green shutters above, washing and boxes.
+function estateTile(seed: number, wall: string) {
   const r = random(seed)
-  return paint(low ? 128 : 256, (c, s) => {
-    c.fillStyle = paintColour; c.fillRect(0, 0, s, s)
-    for (let row = 0; row < 2; row++) {
-      const y = row * s / 2
-      c.fillStyle = '#4b4a45'; c.fillRect(0, y + s * .06, s, s * .27)
-      for (let k = 0; k < 4; k++) {
-        c.fillStyle = r() < .5 ? '#8fa0a4' : '#2e3133'
-        c.fillRect(k * s / 4 + s * .05, y + s * .1, s * .13, s * .2)
-        if (r() < .3) { c.fillStyle = ['#e8e4da', '#c24b3a', '#3d6a8f', '#e0b84a'][Math.floor(r() * 4)]; c.fillRect(k * s / 4 + s * (.04 + r() * .1), y + s * .2, s * .05, s * .12) }
+  const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
+  return paint(low ? 256 : 512, (c, s) => {
+    const k = s / 512, rect = (colour: string, x: number, y: number, w: number, h: number) => { c.fillStyle = colour; c.fillRect(x * k, y * k, w * k, h * k) }
+    rect(wall, 0, 0, 512, 512)
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+      const x = col * 128, y = row * 128
+      rect('#22231f', x + 8, y + 12, 112, 64) // the open flat behind
+      const shutter = pick(['#6f8a70', '#6f8a70', '#7d9480', '#4f8c8a', '#8a8d80'])
+      let at = x + 10
+      while (at < x + 116) {
+        const w = 16 + r() * 16, kind = r(), wide = Math.min(w, x + 118 - at)
+        if (kind < .28) rect(shutter, at, y + 14, wide - 2, 60)
+        else if (kind < .8) {
+          rect(pick(['#d9d8cc', '#c8c9bd', '#b9bcb0']), at, y + 22, wide - 2, 48)
+          rect(pick(['#2b2f31', '#4d5a5e', '#76878b', '#c9b27c']), at + 3, y + 25, wide - 8, 42)
+          rect('#d9d8cc', at + wide / 2 - 2, y + 22, 2, 48); rect('#d9d8cc', at, y + 45, wide - 2, 2)
+        }
+        at += w
       }
-      c.fillStyle = '#d8d3c4'; c.fillRect(0, y + s * .32, s, s * .14)
-      c.fillStyle = 'rgba(60,52,40,.35)'; c.fillRect(0, y + s * .455, s, s * .02)
-      for (let k = 0; k <= 2; k++) { c.fillStyle = paintColour; c.fillRect(k * s / 2 - s * .02, y, s * .04, s / 2) }
+      // The balcony front, its top rail and the shadow under the slab.
+      rect(pick(['#8f8f84', '#9a998d', '#86877d', '#a3a195']), x + 6, y + 76, 116, 40)
+      rect('#d3d1c4', x + 4, y + 73, 120, 5)
+      rect('rgba(20,20,18,.5)', x + 6, y + 116, 116, 8)
+      rect('#c9c7ba', x + 4, y + 124, 120, 4)
+      // Washing on poles and over the rail, a box cooler now and then.
+      for (let n = Math.floor(r() * 7); n > 0; n--) rect(pick(['#e6e2d6', '#e6e2d6', '#b4423a', '#35597e', '#c9a24a', '#2c2c30', '#7fa38a']), x + 10 + r() * 92, y + pick([34, 56, 74]) + r() * 6, 8 + r() * 18, 14 + r() * 28)
+      if (r() < .14) { const ax = x + 16 + r() * 72; rect('#b9bab2', ax, y + 58, 24, 17); rect('#5d5f5a', ax + 3, y + 62, 18, 9) }
     }
-    for (let i = 0; i < 30; i++) { c.fillStyle = 'rgba(70,62,48,' + (.04 + r() * .08) + ')'; c.fillRect(r() * s, r() * s, 1 + r() * 4, s * (.05 + r() * .2)) }
+    for (let col = 0; col <= 4; col++) { rect('#dedcd0', col * 128 - 6, 0, 12, 512); rect('rgba(30,28,22,.25)', col * 128 + 6, 0, 4, 512) }
+    for (let i = 0; i < 110; i++) rect('rgba(70,62,46,' + (.05 + r() * .1) + ')', r() * 512, r() * 512, 2 + r() * 6, 16 + r() * 90)
   })
 }
 
@@ -114,12 +129,17 @@ export function farSide(scene: T.Scene) {
   const root = new T.Group(), r = random(1982)
   root.name = 'far-side'
   const front = -38
+  const trim: T.BufferGeometry[] = []
   const facade: T.BufferGeometry[][] = [[], [], []], ends: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
   // Long slabs with open ground between them; a stair and lift core breaks each roofline.
   let x = -96, i = 0
   while (x < 96) {
     const w = 30 + r() * 10, floors = 14 + Math.floor(r() * 3), top = 3 + floors * 2.75, z = front - (i % 2 ? 7 : 0)
-    facade[i % 3].push(slab(x, x + w, 3, top, z - 11, z, 6.4, 5.5))
+    facade[i % 3].push(slab(x, x + w, 3, top, z - 11, z, 12.8, 11))
+    // The dark stair and refuse bay that cuts each long face.
+    const bay = x + w * (.25 + r() * .5)
+    ends.push(slab(bay, bay + 2.4, 3, top, z, z + .1, 6.4, 6))
+    for (let y = 3; y < top; y += 2.75) trim.push(slab(bay, bay + 2.4, y, y + .5, z + .1, z + .18, 6.4, 6))
     ends.push(slab(x, x + w, 0, 3, z - 11, z - .8, 6.4, 6))
     for (let px = x + 1; px < x + w; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
     ends.push(slab(x + w * .42, x + w * .42 + 4.5, 0, top + 3, z - 12, z - 9, 6.4, 6))
@@ -128,14 +148,15 @@ export function farSide(scene: T.Scene) {
   }
   for (let bx = -100; bx < 100; bx += 26 + r() * 12) back.push(slab(bx, bx + 14 + r() * 8, 0, 36 + r() * 14, -84, -72, 6.4, 5.5))
 
-  const colours = ['#cfc6ac', '#bfc3b4', '#c9b7a4']
+  const colours = ['#c6c5b8', '#bcc0b6', '#c8c2b0']
   const mats = colours.map((w, k) => {
-    // Warmed a little of its own, so the shaded side still reads as the cream of the aerial photographs (P21).
+    // A little of its own light, so the shaded face still reads pale as in the photographs.
     const map = estateTile(300 + k, w)
-    return new T.MeshLambertMaterial({ map, emissive: '#ffdcae', emissiveMap: map, emissiveIntensity: .16 })
+    return new T.MeshLambertMaterial({ map, emissive: '#fff0d8', emissiveMap: map, emissiveIntensity: .12 })
   })
   facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), mats[k])) })
-  root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#8f8b7c' })))
+  root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#55554d' })))
+  root.add(new T.Mesh(merge(trim), new T.MeshLambertMaterial({ color: '#9c9b90' })))
   root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#a9a89c') })))
 
   // Road surface past the existing plane (it stops at z -16.4), a far pavement, a railing and a row of street trees.
@@ -156,6 +177,10 @@ export function farSide(scene: T.Scene) {
   const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
   many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
   many(new T.IcosahedronGeometry(1.5, 1), new T.MeshLambertMaterial({ color: '#3f5a36', flatShading: true }), trees.map(([px, pz, s]) => [px, 3.5 + s * .5, pz, s]))
+  // The estate's yellow globe lamps along its pavement (U06).
+  const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, -30.2, 1])
+  many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)
+  many(new T.SphereGeometry(.3, 12, 8).translate(0, 3.85, 0), new T.MeshLambertMaterial({ color: '#e8a618', emissive: '#e8a618', emissiveIntensity: .55 }), lamps)
   // The hills north of the town, behind the estate in the aerial photographs (P20). Hazed by hand, since at this range
   // the scene's fog would erase them.
   for (const [z, base, colour, seed] of [[-150, 26, '#5d6d68', 7], [-175, 46, '#7d8d94', 19]] as const) {
