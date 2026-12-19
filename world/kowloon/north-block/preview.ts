@@ -25,6 +25,7 @@ function views(): Record<string, [number, number, number, number, number, number
     barber: [shops[1].x - shops[1].nx * 4.2, 1.6, shops[1].z - shops[1].nz * 4.2, shops[1].x + shops[1].nx * 2, 1.2, shops[1].z + shops[1].nz * 2],
     barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
     stair: (() => { const a = pointAt(stair.s - 3), b = pointAt(stair.s + 4); return [a.x, 1.6, a.z, b.x + b.nx * .5, 1.8, b.z + b.nz * .5] })(),
+    passage: (() => { const a = pointAt(stair.s + 4 * stair.tread * 3 + 3), b = pointAt(stair.s + 12 * stair.tread + 9); return [a.x + a.nx * .45, storeyRise + 1.55, a.z + a.nz * .45, b.x + b.nx * .45, storeyRise + 1.4, b.z + b.nz * .45] })(),
     gallery: (() => { const a = pointAt(stair.s + 5), b = pointAt(stair.s + 9); return [a.x + a.nx * .5, storeyRise + 1.5, a.z + a.nz * .5, b.x + b.nx * .6, storeyRise + 1.1, b.z + b.nz * .6] })(),
     cycleIn: [shops[0].x + shops[0].nx * .5, 1.5, shops[0].z + shops[0].nz * .5, shops[0].x + shops[0].nx * 3, 1, shops[0].z + shops[0].nz * 3],
   }

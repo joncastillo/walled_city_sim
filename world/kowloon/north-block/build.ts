@@ -267,8 +267,24 @@ export function northBlock() {
     }
     const lo = along(stair.s, open), hi = along(stair.s + flight, open)
     soup.add(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(lo.x, .95, lo.z), new T.Vector3(hi.x, storeyRise + .95, hi.z)), 1, .025, 6), '#2f3331')
-    const door = along(stair.s + flight + stair.run - .6, stair.edge + .04)
-    soup.box('#4a3a2b', door.x, storeyRise + .98, door.z, .08, 1.96, .95, door.yaw)
+    // The way down at the far end, a mirror of the way up, with its rail.
+    for (let k = 0; k < stair.treads; k++) {
+      const a = along(stair.s + flight + stair.run + (k + .5) * stair.tread, c), h = Math.max(.02, storeyRise - stairRise * (k + 1))
+      soup.box('#76726a', a.x, h / 2, a.z, stair.width, h, stair.tread - .004, a.yaw)
+    }
+    const top = along(stair.s + flight + stair.run, open), end = along(stair.s + 2 * flight + stair.run, open)
+    soup.add(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(top.x, storeyRise + .95, top.z), new T.Vector3(end.x, .95, end.z)), 1, .025, 6), '#2f3331')
+    // A tin roof over the passageway on posts, and a door part way along the wall.
+    const roof = along(stair.s + flight + stair.run / 2, c)
+    soup.box('#5b6a62', roof.x, storeyRise + 2.25, roof.z, stair.width + .35, .04, stair.run + .3, roof.yaw)
+    for (const u of [0, stair.run / 3, 2 * stair.run / 3, stair.run]) {
+      const a = along(stair.s + flight + u, open)
+      soup.box('#2f3331', a.x, storeyRise + 1.12, a.z, .05, 2.25, .05, a.yaw)
+    }
+    for (const u of [2.5, 7.5]) {
+      const door = along(stair.s + flight + u, stair.edge + .04)
+      soup.box('#4a3a2b', door.x, storeyRise + .98, door.z, .08, 1.96, .95, door.yaw)
+    }
   }
   // Tin and board awnings over the alley, lowering the ceiling in places.
   const ar = random(66)

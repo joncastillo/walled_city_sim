@@ -31,7 +31,8 @@ export function alongB(x: number, z: number) {
 }
 
 // One wall stair up to a first-storey gallery, as in study-4 and blue5. It hugs the left wall of alley B.
-export const stair = { s: 13, treads: 12, tread: .3, width: .8, edge: alleyWidth / 2 - .08, run: 6 }
+// Up one flight, along a roofed passageway at first-storey level, and down a second flight (blue5, study-1).
+export const stair = { s: 13, treads: 12, tread: .3, width: .8, edge: alleyWidth / 2 - .08, run: 11 }
 export const stairRise = storeyRise / stair.treads
 
 // Height of the stair or gallery at (x, z), or -1 when the point is not on it.
@@ -40,8 +41,10 @@ export function stairAt(x: number, z: number) {
   const near = stair.edge - stair.width, far = stair.edge
   if (b.off < near || b.off > far) return -1
   const u = b.s - stair.s, flight = stair.treads * stair.tread
-  if (u < 0 || u > flight + stair.run) return -1
-  return u < flight ? (Math.floor(u / stair.tread) + 1) * stairRise : storeyRise
+  if (u < 0 || u > 2 * flight + stair.run) return -1
+  if (u < flight) return (Math.floor(u / stair.tread) + 1) * stairRise
+  if (u < flight + stair.run) return storeyRise
+  return Math.max(0, storeyRise - (Math.floor((u - flight - stair.run) / stair.tread) + 1) * stairRise)
 }
 
 // The surface under (x, z) nearest to the height y the walker is at. Level ground is 0.
