@@ -6,6 +6,7 @@ import { hall } from './plan'
 import { block } from '../../../south/frontage/block'
 import { aerials } from './aerials'
 import { stairCore } from './stair-core'
+import { pigeonLoft } from '../../../../../components/architecture/pigeon-loft'
 
 export function roofStairs(g: T.Group, concrete: T.Material) {
   stairCore(g, concrete)
@@ -22,5 +23,8 @@ export function roofStairs(g: T.Group, concrete: T.Material) {
   opposite.rotation.y = Math.PI/2
   opposite.position.set(west-5.7,0,z)
   g.add(opposite)
+  const loft = pigeonLoft(61)
+  loft.position.set(west + 1.4, y, north + .62)
+  g.add(loft)
   aerials(g,y)
 }

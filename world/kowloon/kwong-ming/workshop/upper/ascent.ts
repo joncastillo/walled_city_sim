@@ -31,8 +31,10 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
   if(x>=start-r && z>=corridorEdge-r && !onRoof(y))return false
   const landing = z > hall[0] + r && z < hall[1] - r
   if (x < end) {
+    // The pigeon loft stands in the north-west corner of the roof.
     if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&
-      z < roof.south-.08-r && (x < end-.08-r || landing)
+      z < roof.south-.08-r && (x < end-.08-r || landing) &&
+      !(x < roof.west+2.45+r && z < roof.north+1.15+r)
     return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
   if (x > start) return false
