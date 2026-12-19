@@ -8,7 +8,7 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { shops } from './shops'
+import { shopGate, shops } from './shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
@@ -20,6 +20,7 @@ import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
+import { streetDoor, wallPapers } from './signage'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 
@@ -176,6 +177,7 @@ export function northBlock() {
       const nearAlley = distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4
       if (!street && !nearAlley) return
       const lit = street ? 11 : 8
+      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? Math.min(L - .8, 3.4) : undefined })
       // Ground floor: shop opening on the road, doors and shutters on the alley.
       if (street) {
         const w = Math.min(L - .8, 3.4)
@@ -192,6 +194,11 @@ export function northBlock() {
           gate.position.set(gx, 0, gz)
           gate.rotation.y = yaw + Math.PI / 2
           detail.add(gate)
+          const door = streetDoor(li + id)
+          const [dx, dz] = at(w / 2 - .6, .1)
+          door.position.set(dx, 0, dz)
+          door.rotation.y = yaw
+          detail.add(door)
           const lamp = hungTube(Math.min(1.2, w - .3), r() < .3 ? .3 : 0)
           const [lx, lz] = at(0, .45)
           lamp.position.set(lx, 2.85, lz)
@@ -423,13 +430,7 @@ export function northBlock() {
     lamp.position.set(0, s.kind === 'cycle' ? 3.25 : 2.85, -.4)
     lamp.rotation.y = Math.PI / 2
     front.add(lamp)
-    if (s.kind === 'cycle') {
-      const gate = new T.Group()
-      foldGate(gate, -1, 0, 2.5, s.width - .1, .6, '#9aa19a')
-      gate.position.set(0, 0, -.1 - 1.43)
-      gate.rotation.y = Math.PI / 2
-      front.add(gate)
-    }
+    front.add(shopGate(s))
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
