@@ -12,6 +12,7 @@ import { pointAt, stair, storeyRise } from './elevation'
 import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
 import { abreast } from './shops'
+import { weather } from './weather'
 import { tier } from '../../../engine/quality'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
@@ -182,6 +183,11 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   ;(await import('./furniture')).furniture(scene)
   // The same test as the renderer's: phones and lower settings have no shadow or shading pass.
   if (tier === 'high' && !matchMedia('(pointer:coarse)').matches && new URLSearchParams(location.search).get('light') !== 'flat') daylight(scene, sun)
+  // After daylight(), so it can read the exposure set for High.
+  const skies = weather(scene, sky, sun, enclosure)
+  const tickers = new T.Group()
+  tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at)]
+  scene.add(tickers)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
   if (params.get('debug')) (window as unknown as { __kw: unknown }).__kw = { scene, camera, T, exporter: (await import('three/addons/exporters/GLTFExporter.js')).GLTFExporter }
@@ -194,6 +200,5 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const all = views(), v = cam && cam.length === 6 ? cam as [number, number, number, number, number, number] : all[name] || all.mouth
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
-  scene.userData.enclose(v[0], v[2])
-  return () => {}
+  return (t: number) => skies(t, camera.position)
 }
