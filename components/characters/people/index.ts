@@ -1,4 +1,5 @@
 import { sandals, workClothes } from './work-clothes'
+import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { tier } from '../../../engine/quality'
@@ -14,7 +15,7 @@ import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean }
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean }
 
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
@@ -113,8 +114,10 @@ export function person(name: PersonName, clothes: Clothes = {}) {
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
-      const geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
+      let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
         ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots) : part.geometry
+      if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
+        geometry = rolledSleeves(part.geometry, look, joints, rest)
       const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
       skin.frustumCulled = false
@@ -134,6 +137,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
+  if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
   const gesture = speechGesture(bones, name)
   let perform: ReturnType<typeof performanceFor>
