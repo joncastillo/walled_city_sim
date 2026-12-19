@@ -4,6 +4,7 @@ import { renderUsage } from './usage'
 import reading from './reading.json'
 import { photos } from './references'
 import { renderObjects } from './objects'
+import { renderScoring } from './scoring'
 import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
@@ -357,7 +358,7 @@ function archive(builds) {
 
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
-    const panel = ['photos', 'usage', 'textures', 'checklist', 'objects'].includes(tab) ? tab : 'timeline'
+    const panel = ['photos', 'usage', 'textures', 'checklist', 'objects', 'scoring'].includes(tab) ? tab : 'timeline'
     const entry = entries.find(e => e.key === id || e.builds.includes(id)) || entries[0]
     const index = entries.indexOf(entry)
     for (const section of document.querySelectorAll('[data-panel]'))
@@ -369,6 +370,7 @@ function archive(builds) {
     get('selected').textContent = (panel === 'timeline' && entry ? entry.title : 'Choose a day') + ' +'
     menu(false)
     if (panel === 'objects') renderObjects(get('objects'))
+    if (panel === 'scoring') renderScoring(get('scoring'), { checklist, scores, notes, scorecard, enlarge })
     if (panel !== 'timeline' || !entry) return
     const view = Object.hasOwn(entry.views, key) ? key : Object.keys(entry.views)[0]
     const earlier = entries.slice(index + 1).find(e => e.views[view])
