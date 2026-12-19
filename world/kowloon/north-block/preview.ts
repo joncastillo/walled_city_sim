@@ -188,7 +188,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[9, 'cool', 1], [13, 'tube', -1]] // Shop fronts have their own tubes; the lane has few.
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[9, 'cool', 1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
   for (const [i, [k, kind, side]] of alleySet.entries()) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]
