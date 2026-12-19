@@ -2,7 +2,7 @@
 
 [Play](https://kowloon.joncastillo.dev/) | [Progress](https://kowloon.joncastillo.dev/progress/)
 
-Explore a fictional version of Kowloon Walled City in 1989. Mei is preparing Mum's birthday supper. Start by asking Uncle Keung for soy sauce at the provisions shop.
+Explore a fictional version of Kowloon Walled City in 1989. 
 
 ## Creation guides
 
