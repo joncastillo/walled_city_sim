@@ -70,8 +70,15 @@ for p in out:
     clipped.append(ap); claimed |= cv2.dilate(m, np.ones((2, 2), np.uint8))
 # Drop outlines that never found their lines on the plan.
 out = [p for p in clipped if support(p) >= .5]
-rows = ['  { id: %d, poly: %s },' % (i + 1, json.dumps([[round(float(x), 1), round(float(y), 1)] for x, y in p])) for i, p in enumerate(out)]
+# A service route across 11A was traced as a separate lot. Keep reviewed boundaries
+# and the existing lot IDs used by shops when rebuilding from the resident plan.
+reviewed = json.loads(open(os.path.join(root, 'tools/map-trace/reviewed-lots.json')).read())
+rows = []
+for i, polygon in enumerate(out, 1):
+    points = reviewed.get(str(i), polygon.tolist())
+    if points:
+        rows.append('  { id: %d, poly: %s },' % (i, json.dumps(points)))
 open(os.path.join(root, 'world/kowloon/north-block/lots.ts'), 'w').write(
 "// Lot outlines in plan pixels, seeded by hand from the resident plan (study-3.png) and snapped to its drawn lines by\n"
-"// tools/map-trace/refine.py. Ids are the order in tools/map-trace/seeds.json. Check with tools/map-trace/judge.py.\n"
+"// tools/map-trace/refine.py. Manual boundary readings are in tools/map-trace/reviewed-lots.json.\n"
 "import type { Plan } from './plan'\n\nexport const lots: { id: number, poly: Plan[] }[] = [\n" + '\n'.join(rows) + '\n]\n')
