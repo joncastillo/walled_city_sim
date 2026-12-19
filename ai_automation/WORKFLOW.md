@@ -130,10 +130,28 @@ geometry stays **partially complete** in a realism pass.
 2. Capture as many views as needed to see the change and its neighbours.
    Reuse matching frames. If an asset is hidden, take a better angle.
    If inspection is unavailable, mark it unverified and continue elsewhere.
-3. Give an independent reviewer shuffled A/B evidence for final acceptance.
+3. Give an independent reviewer shuffled A/B evidence through the
+   [human review page](#human-review-page) for final acceptance.
    Keep the result provisional until the required checks and review pass.
    If no reviewer is available, save the comparison and continue ready work.
    Report visible gains and remaining gaps. Never infer realism from code.
+
+### Human review page
+
+Provide a local browser page for each visual comparison. Reuse one viewer
+across tasks. Give the human reviewer a link or file path and a short
+instruction. They should never have to edit a data file.
+
+- Show A and B side by side with the reference in reach. Keep the author,
+  original and candidate identities hidden. Let the reviewer switch views,
+  zoom both images together, reset and compare at full resolution.
+- For motion, synchronise playback and let the reviewer pause on a frame.
+- Offer A, B, Tie and Neither. Ask separately what still looks unlike the
+  reference. Let the reviewer click a location and add a short comment.
+  Save the view, side, position and clip time with each note.
+- Save drafts locally and let the reviewer export feedback. Keep quick
+  comments separate from a completed independent review. Never infer
+  approval from a preference, missing answers or silence.
 
 ## Measure performance
 
