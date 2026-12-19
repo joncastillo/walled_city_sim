@@ -172,6 +172,66 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     else soup.add(new T.DodecahedronGeometry(.05 + r() * .09).scale(1.3, .55, 1).rotateY(r() * 7).translate(p.x, .04, p.z), ['#2a2721', '#4a4438', '#1d1f22'][Math.floor(r() * 3)])
   }
 
+  // Folding steel gates, shut across doorways down both sides (P22, P24): a frame, close set upright bars, a band of
+  // small square piercings near the top and a sill. A tube in a tin trough hangs over some.
+  const steel = ['#34393a', '#4a4f4a', '#2c2a28', '#5b605c', '#3d332b']
+  const glowing = new T.MeshBasicMaterial({ color: '#dcefff' })
+  for (const side of [-1, 1]) for (let s = 4 + r() * 3 + (side > 0 ? 1.7 : 0); s < total - 3; s += (low ? 6 : 3.4) + r() * 3) {
+    const wide = .9 + r() * .55, p = at(s, side * (half - .06)), q = at(s - wide / 2, side * (half - .06)), e = at(s + wide / 2, side * (half - .06))
+    if (skip(p.x, p.z) || skip(q.x, q.z) || skip(e.x, e.z)) continue
+    const yaw = Math.atan2(p.dx, p.dz), paint = steel[Math.floor(r() * steel.length)]
+    const bar = (u: number, y: number, out: number, deep: number, tall: number, long: number, color = paint) => {
+      const c = at(s + u, side * (half - out))
+      soup.box(color, c.x, y, c.z, deep, tall, long, yaw)
+    }
+    bar(0, 1.08, .012, .02, 2.1, wide, '#08090a')
+    for (let u = -wide / 2; u <= wide / 2 + .001; u += low ? .13 : .075) bar(u, 1.08, .045, .03, 2.1, .03)
+    for (const y of [.12, 1.05, 1.72, 2.12]) bar(0, y, .062, .02, .06, wide + .06)
+    for (let u = -wide / 2 + .06; u < wide / 2; u += .09) bar(u, 1.88, .058, .012, .03, .05)
+    for (const u of [-wide / 2 - .05, wide / 2 + .05]) bar(u, 1.1, .055, .11, 2.2, .07, '#221d18')
+    bar(0, 2.23, .055, .11, .1, wide + .24, '#221d18')
+    bar(0, .04, .08, .16, .08, wide + .2, '#4c4a43')
+    if (r() < .4) {
+      bar(0, 2.42, .1, .09, .06, wide * .8, '#3b3f40')
+      const c = at(s, side * (half - .1)), tubeLamp = new T.Mesh(new T.BoxGeometry(.035, .035, wide * .72), glowing)
+      tubeLamp.position.set(c.x, 2.37, c.z)
+      tubeLamp.rotation.y = yaw
+      decals.push(tubeLamp)
+    }
+  }
+
+  // In a few stretches the services knot together low overhead (P22): pipes crossing at every angle with great bends,
+  // and black rubber hose running up the walls into them.
+  for (let knot = 11; knot < total - 4; knot += 13 + r() * 7) {
+    for (let k = 0; k < (low ? 7 : 16); k++) {
+      const s = knot + (r() - .5) * 3.2, y = 2.3 + r() * .7, rad = .014 + r() * r() * .05, color = metal[Math.floor(r() * metal.length)]
+      const a = spot(s, half - .03, y), b = spot(s + (r() - .5) * 1.8, -(half - .03), y + (r() - .5) * .35)
+      const bend = a.clone().lerp(b, .25 + r() * .5), rise = bend.clone().setY(bend.y + .2 + r() * .6)
+      piece(a, bend, rad, color)
+      piece(bend, b, rad, color)
+      joint(bend, rad, color)
+      if (r() < .6) { piece(bend, rise, rad * .85, color); joint(rise, rad * .85, color) }
+    }
+    for (let k = 0; k < (low ? 3 : 7); k++) {
+      const side = r() < .5 ? -1 : 1, s = knot + (r() - .5) * 3, a = at(s, side * (half - .07)), m = at(s + (r() - .5) * .5, side * (half - .13)), e = at(s + (r() - .5) * 1.4, side * (half - .45 - r() * .5))
+      if (skip(a.x, a.z)) continue
+      tube([[a.x, .05, a.z], [m.x, 1.1 + r() * .5, m.z], [a.x, 2.1, a.z], [e.x, 2.55 + r() * .4, e.z]], .024 + r() * .018, '#101112')
+    }
+  }
+
+  // What stands about: rusty drums, stacked boards and an iron drain cover.
+  for (let s = 8; s < total - 3; s += 9 + r() * 8) {
+    const side = r() < .5 ? -1 : 1, p = at(s, side * (half - .24))
+    if (skip(p.x, p.z)) continue
+    const rust = ['#5e3a26', '#2f4b63', '#6a2f28'][Math.floor(r() * 3)], tall = .5 + r() * .35
+    soup.add(new T.CylinderGeometry(.19, .19, tall, 14).translate(p.x, tall / 2, p.z), rust)
+    for (const y of [.04, tall * .5, tall - .02]) soup.add(new T.TorusGeometry(.19, .012, 4, 16).rotateX(Math.PI / 2).translate(p.x, y, p.z), '#2a211b')
+    const b = at(s + .7, side * (half - .1))
+    for (let k = 0; k < 3; k++) soup.box(['#5a4731', '#6d5a40', '#43362a'][k], b.x - side * b.nx * k * .03, .55, b.z - side * b.nz * k * .03, .025, 1.1 - k * .12, .2, Math.atan2(b.dx, b.dz))
+    const c = at(s + 2.5, (r() - .5) * .4)
+    soup.add(new T.CylinderGeometry(.23, .23, .014, 20).translate(c.x, .022, c.z), '#24211d')
+  }
+
   // Head height. Each mark is one painted canvas, reused along the lane.
   const mark = (w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) =>
     new T.MeshLambertMaterial({
@@ -225,6 +285,13 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     m.rotation.z = (r() - .5) * .06
     decals.push(m)
   }
+  // Trades and addresses brushed down the plaster between doors (P22), all invented.
+  const inked = [['\u{8ca8}\u{5009}\u{7531}\u{6b64}\u{5165}', 'rgba(16,12,10,.88)'], ['\u{88fd}\u{8863}\u{5ee0}\u{4e8c}\u{6a13}', 'rgba(16,12,10,.85)'],
+    ['\u{66ab}\u{505c}\u{4f9b}\u{6c34}', 'rgba(150,34,24,.88)'], ['\u{4fee}\u{7406}\u{6c34}\u{5589}\u{96fb}\u{9322}', 'rgba(18,14,11,.82)'],
+    ['\u{8acb}\u{52ff}\u{5012}\u{5783}\u{573e}', 'rgba(140,40,26,.85)']].map(([text, ink]) =>
+    [.3, 1.5, mark(.3, 1.5, (c, w, h) => [...text].forEach((g, i) => write(c, g, w / 2, h * (.08 + i * .84 / [...text].length), Math.min(190, h / [...text].length * .8), ink)))] as [number, number, T.Material])
+  for (let s = 5; s < total - 2; s += 3.6 + r() * 4) place(inked[Math.floor(r() * inked.length)], s, r() < .5 ? -1 : 1, 1.35 + r() * .25)
+
   let i = 0
   for (let s = 2.5; s < total; s += 1.7 + r() * 1.5, i++) {
     const side = r() < .5 ? -1 : 1, kind = i % 6

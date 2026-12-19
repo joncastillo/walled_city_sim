@@ -42,7 +42,7 @@
     "name": "Lane cables, painted marks, notices and wet ground",
     "state": "Provisional",
     "date": "2026-12-19",
-    "note": "Still far below the 90 target. Next: doors and gates, denser low cable bundles, fixtures that light the lane.",
+    "note": "Still far below the 90 target. Next: more fixtures that light the lane, wetter rougher floor, heavier wall staining.",
     "generations": [
       {
         "image": "/progress/textures/score-g89-before.webp",
@@ -73,6 +73,10 @@
       {
         "image": "/progress/textures/score-g89-5.webp",
         "note": "Soft wet patches, darker pipes (down the lane)"
+      },
+      {
+        "image": "/progress/textures/score-g89-6.webp",
+        "note": "Steel gates and low pipe knots. Not regraded yet"
       }
     ]
   }
