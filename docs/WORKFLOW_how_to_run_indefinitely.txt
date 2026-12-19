@@ -20,9 +20,13 @@ SHARED PROMPT
     If stopped, out of budget or already running, do no work.
     Resume the scene checklist. Use parallel agents for independent
     work as described in WORKFLOW.md. Choose up to four workstreams
-    within the shared budget. Complete one tested improvement per
-    active workstream. Inspect the renders. Join or stop workers before
-    the next tick. Preserve unrelated edits. Never edit workflow
+    within the shared budget. Give each owner one object to refine
+    from modelling through in-game review. Resume unfinished objects
+    before claiming new ones. At a checkpoint, save the best render,
+    scores and next defect. If time remains, continue the same object
+    until it meets its target, stalls or is blocked. Then take the next
+    ready object. Finish or pause workers before ending this run.
+    Preserve unrelated edits. Never edit workflow
     instructions during this run. Record the best commit, evidence and
     next action in .local/reviews/<scene>/plan.md. Work locally unless
     explicitly authorised to publish. Report the result. End with the

@@ -1,6 +1,10 @@
 # Build and review an object
 
-Read [common instructions](common.md) first. Choose the requested object or the next open object in [pending.md](pending.md).
+Read [common instructions](common.md) first. Work on the assigned object.
+When working alone, resume the requested object or choose a ready,
+unclaimed item in scope from the [ledger](pending.md). In autonomous mode,
+repeat the [object realism pass](../../ai_automation/subtasks/object-and-material-pass.md#object-realism-pass)
+until the target is met or a stopping rule applies.
 
 ## Check shape and materials together
 

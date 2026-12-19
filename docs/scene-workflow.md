@@ -38,8 +38,17 @@ Update the ledger as work changes. Follow the
 ## Parallel handoff
 
 Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)
-when requested. The coordinator checks existing claims, allocates ledger
-IDs and records the current owner and stage. Each writer includes only
+when requested. Give each object one owner for the full
+[realism pass](../ai_automation/subtasks/object-and-material-pass.md#object-realism-pass),
+including Blender, Krea, in-game checks and refinements. For example,
+the gate and the barber mirror can proceed together if they own separate
+files. The scene owner handles shared placement, lighting and integration.
+
+The coordinator checks existing claims, allocates ledger IDs and records
+the owner, files, dependencies and next action in the scene checklist.
+Before a worker starts, mark its ID Working. On handoff, update the status
+and assign the next ready object without waiting for other workers. Keep
+the same ID when resuming a partially refined object. Each writer includes only
 their assigned rows in the same commit as the object or scene change.
 The coordinator preserves all rows when merging and combines related
 progress notes. One person updates shared scores and runs releases.
@@ -88,7 +97,11 @@ Check High, Mid and Low.
 In autonomous realism mode, inspect the relevant specialist views yourself.
 Compare with the named photo and the previous best render. Record the
 change, evidence, limitations and status in the [ledger](textures/pending.md)
-in the same commit. A self-reviewed improvement can ship after the
+in the same commit. Use the specialist criteria and the
+[common scoring scale](textures/common.md#run-the-judge). Keep before and
+best scores with the evidence. Send the coordinator the criterion scores,
+scorer and limits for the [progress page](progress/README.md#scores).
+Label estimates as self-review. A self-reviewed improvement can ship after the
 [final checks](#final-checks). Leave independent review open. Never run
 `review.py finish` or claim a blind score for self-reviewed work.
 
