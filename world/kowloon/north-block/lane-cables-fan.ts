@@ -38,7 +38,8 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
       const tint = skin.getAttribute('color')
       for (let i = 0; i < q0.count; i++) {
         const f = .62 + .38 * Math.abs(Math.sin(q0.getX(i) * 23 + q0.getY(i) * 41) * Math.sin(q0.getZ(i) * 31 + i * .7))
-        tint.setXYZ(i, tint.getX(i) * f, tint.getY(i) * f * .98, tint.getZ(i) * f * .93)
+        const crust = Math.sin(q0.getX(i) * 11 + 2) * Math.sin(q0.getY(i) * 17) * Math.sin(q0.getZ(i) * 13) > .22
+        tint.setXYZ(i, tint.getX(i) * f * (crust ? .55 : 1), tint.getY(i) * f * (crust ? .34 : .98), tint.getZ(i) * f * (crust ? .2 : .93))
       }
       const along = curve.getPoint(.3 + r() * .6)
       if (r() < .25) soup.add(new T.CylinderGeometry(radius * 1.6, radius * 1.6, .05, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), curve.getTangent(.5))), '#57524a', ...curve.getPoint(.5).toArray())
@@ -47,7 +48,7 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         const phase = r() * 6
         for (let i = 0; i < q.count; i++) {
           const x = q.getX(i), y = q.getY(i)
-          q.setXYZ(i, x * (.75 + .25 * Math.sin(y * 38 + phase)), y + .012 * Math.sin(x * 55 + phase), .022 * Math.sin(x * 60 + phase) + .016 * Math.sin(y * 47 + x * 30))
+          q.setXYZ(i, x * (.75 + .25 * Math.sin(y * 19 + phase)), y + .012 * Math.sin(x * 28 + phase), .022 * Math.sin(x * 34 + phase) + .012 * Math.sin(y * 23 + x * 15))
         }
         g.computeVertexNormals()
         const color = pick(['#ddd8c6', '#b9b09a', '#a8826e', '#e6e2d2', '#93382a'])

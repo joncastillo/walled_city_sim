@@ -62,11 +62,11 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     gap = .35
     if (!fits(0)) { side = -side; if (!fits(0)) { lift = .62; if (!fits(lift)) continue } }
     gap = (low ? 8 : 2.6) + r() * 2
-    for (const [du, low0, wide, tall] of [[.11, 2.02, .22, .34], [.37, 1.93, .27, .4], [.66, 2.04, .24, .28], [.11, 1.64, .2, .3], [.67, 1.66, .24, .3], [.38, 1.57, .22, .22]]) {
+    for (const [du, low0, wide, tall] of [[.09, 2.03, .17, .42], [.36, 1.97, .32, .3], [.67, 2.08, .2, .2], [.13, 1.62, .24, .22], [.66, 1.7, .17, .46], [.37, 1.58, .3, .28], [.4, 2.22, .24, .12]]) {
       if (r() < .08) continue
       const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
-      if (!takeSpace([[v(t - wide / 2 + .04, side * (half - .07), y), v(t + wide / 2 - .04, side * (half - .07), y), .04]])) continue
-      const yaw = yawAt(t), out = r() * .05, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
+      if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
+      const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
       const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
       iron(c, .07 + out, tall, wide, pick(['#6b6f62', '#74452c', '#8a8a7a', '#5e4a38']))
       iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#a09c88']))
@@ -83,11 +83,15 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       const slot = v(t, side * (half - .13 - out), y - tall * .4), hood = v(t, side * (half - .14 - out), y - tall * .37)
       soup.box('#050505', slot.x, slot.y, slot.z, .006, .016, wide * .66, yaw)
       soup.box('#8a8272', hood.x, hood.y, hood.z, .03, .008, wide * .72, yaw)
-      if (r() < .4) { const g = v(t, side * (half - .135 - out), y + tall * .16); soup.add(new T.TorusGeometry(wide * .22, .012, 5, 14).rotateY(yaw + Math.PI / 2), '#c4bfae', g.x, g.y, g.z) }
       const lock = v(t + wide * .36, side * (half - .13 - out), y)
       soup.add(new T.TorusGeometry(.016, .004, 4, 8).rotateY(yaw + Math.PI / 2), '#b9b4a2', lock.x, lock.y + .02, lock.z)
       soup.box('#8a7a46', lock.x, lock.y - .005, lock.z, .014, .032, .03, yaw)
       wire([v(t, side * (half - .07), y + tall / 2), v(t + (r() - .5) * .06, side * (half - .06), y + tall / 2 + .25), v(t + (r() - .5) * .3, side * (half - .1), y + tall / 2 + .45 + r() * .3)], .011, pick(['#8d9089', '#1b1c1e', '#5a4332']))
+    }
+    // A folding shutter drawn shut beside the cases: narrow pleats standing in and out, with its top and bottom rails.
+    if (bare(s + .86, s + 1.3, side, 1.5 + lift, 2.22 + lift)) {
+      for (let k = 0; k < 11; k++) { const p = v(s + .88 + k * .04, side * (half - (k % 2 ? .075 : .045)), 1.88 + lift); soup.box(k % 2 ? '#8f938a' : '#555a52', p.x, p.y, p.z, .022, .74, .034, yawAt(s + .88)) }
+      for (const y of [1.52, 2.24]) { const p = v(s + 1.08, side * (half - .085), y + lift); soup.box('#4a3a2c', p.x, p.y, p.z, .02, .035, .46, yawAt(s + 1.08)) }
     }
     // The ragged bundle drooping over the huddle, with scraps knotted into it.
     for (let k = 0; k < (low ? 5 : 16); k++) {

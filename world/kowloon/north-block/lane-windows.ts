@@ -24,8 +24,8 @@ export function laneWindows(soup: Parts, decals: T.Mesh[], { at, total, half, sk
     const type = windowTypes[n % windowTypes.length], reach = type.w / 2 + .13
     const p = at(s, side * (half - .045)), a = at(s - reach, side * (half - .045)), b = at(s + reach, side * (half - .045))
     if (skip(p.x, p.z) || skip(a.x, a.z) || skip(b.x, b.z)) return
-    // Near the mouth a building face stands proud of the lane line and would bury the window.
-    if (p.z < 14) return
+    // Near the mouth and at one bend a building face stands proud of the lane line and would bury the window.
+    if (p.z < 16 || (p.z > 37 && p.z < 38)) return
     // Only where no door, gate or pasted sheet already has the wall.
     const area = new T.Box3().setFromPoints([new T.Vector3(a.x, .9, a.z), new T.Vector3(b.x, 2.2, b.z)])
     if (claimed(area) || decals.some(d => d.userData.paper && area.containsPoint(d.position))) return

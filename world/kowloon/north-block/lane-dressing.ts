@@ -4,6 +4,7 @@ import { claimed, claimOpening } from './wall-claims'
 import { wearPaint, wearSheet } from './paper-wear'
 import { laneServices } from './lane-services'
 import { weathered } from './lane-pipes-grime'
+import { shops } from './shops'
 import { lanePipes } from './lane-pipes'
 import { laneCables } from './lane-cables'
 import { curveStretches, takeSpace } from './pipe-space'
@@ -38,11 +39,16 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
     if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
   }
+  // Each shop front, with its rolled shutter and lintel, keeps its room: nothing may pass through it (shops.ts).
+  for (const s of shops) {
+    const end = (u: number) => new T.Vector3(s.x + s.tx * u - s.nx * .1, 2.42, s.z + s.tz * u - s.nz * .1)
+    takeSpace([[end(-s.width / 2), end(s.width / 2), .22]])
+  }
   soup = weathered(soup) // Every pipe and cable put up from here on is rusted and sooted.
   const { lamps, fans } = lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
   if (lamps.length) decals.push(new T.Mesh(mergeGeometries(lamps)!, new T.MeshBasicMaterial({ color: '#dcebff' })))
   // Red characters brushed on the wall behind each fan of hose (U07), all in one mesh.
-  const red = fans.map(({ s, side }) => { const p = at(s + .35, side * (half - .034)); return new T.PlaneGeometry(.34, .9).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
+  const red = fans.map(({ s, side }) => { const p = at(s + .35, side * (half - .034)); return new T.PlaneGeometry(.52, 1.3).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
   if (red.length) decals.push(new T.Mesh(mergeGeometries(red)!, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(128, 340, c => {
     c.fillStyle = 'rgba(168,30,18,.92)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 104px serif'
     ;[...'\u{767c}\u{8a18}\u{884c}'].forEach((ch, i) => c.fillText(ch, 64, 60 + i * 110))

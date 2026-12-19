@@ -115,12 +115,14 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     soup.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#a29d8a', base.x, base.y + .23, base.z, yaw)
     soup.add(new T.BoxGeometry(.23, .06, .37, 2, 1, 4), '#8c887a', base.x, base.y + .49, base.z, yaw)
     // The floor round the tank is black with standing water.
-    const soaked = new T.Mesh(new T.CircleGeometry(.75, 20).rotateX(-Math.PI / 2).scale(1, 1, 1), new T.MeshStandardMaterial({ color: '#0d0f0e', roughness: .08, metalness: .5, transparent: true, opacity: .78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
+    const soaked = new T.Mesh(new T.CircleGeometry(.95, 24).rotateX(-Math.PI / 2).scale(1, 1, 1), new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
     soaked.position.copy(floor(s, half - .55, .012))
     decals.push(soaked)
+    // Rust runs and green damp blotched on the tank.
+    for (let k = 0; k < 14; k++) { const p = v(s - .15 + r() * .3, o - .104, base.y + .06 + r() * .36); soup.box(pick(['#5a3820', '#4a5240', '#3a342a']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
     // Black, red and grey hose lying in loops over the floor in front.
-    for (let k = 0; k < (low ? 5 : 16); k++) {
-      const a = s - .7 + r() * .6, far = .5 + r() * .7, out = () => half - .3 - r() * .55
+    for (let k = 0; k < (low ? 8 : 26); k++) {
+      const a = s - .55 + r() * .5, far = .3 + r() * .45, out = () => half - .3 - r() * .55
       bend([floor(a, half - .12, .03), floor(a + far * .3, out(), .02), floor(a + far * .7, out(), .035), floor(a + far, half - .14, .02)], .016, pick(['#121314', '#121314', '#7d2a20', '#7a7c70']))
     }
     for (const y of [.2, .46]) {
@@ -134,8 +136,9 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     rod(v(s - .42, o, top), v(s + .42, o, top), .022, '#9aa09a')
     for (const [i, d] of [-.38, -.16, .06, .28, .4].entries()) {
       const tap = v(s + d, o - .04, top - .02)
-      rod(v(s + d, o, top), tap, .014, '#b08d3c')
-      rod(tap, tap.clone().setY(top - .09), .012, '#b08d3c')
+      rod(v(s + d, o, top), tap, .024, '#b08d3c')
+      knuckle(tap, .033, '#8a6a2c')
+      rod(tap, tap.clone().setY(top - .09), .02, '#b08d3c')
       knuckle(v(s + d, o, top + .045), .018, '#b08d3c')
       bend([tap.clone().setY(top - .09), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
     }
