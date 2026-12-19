@@ -135,6 +135,23 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     }),
   })
   const feet = [stain(11, 'foot'), stain(12, 'foot'), stain(13, 'foot')], heads = [stain(21, 'head'), stain(22, 'head'), stain(23, 'head')]
+  // Peeled paint, patched render and soot: hard-edged ragged shapes at hand height and above.
+  const scars = [31, 32, 33, 34].map(seed => new T.MeshLambertMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(256, 256, c => {
+      const q = random(seed)
+      for (let k = 0; k < 7; k++) {
+        const x = 50 + q() * 156, y = 50 + q() * 156, rad = 14 + q() * q() * 62
+        c.fillStyle = ['rgba(24,21,17,.82)', 'rgba(150,143,128,.7)', 'rgba(92,70,48,.7)', 'rgba(52,62,52,.7)'][Math.floor(q() * 4)]
+        c.beginPath()
+        for (let i = 0; i <= 18; i++) {
+          const a = i / 18 * Math.PI * 2, f = rad * (.45 + q() * .7), px = x + Math.cos(a) * f * .75, py = y + Math.sin(a) * f
+          if (i) c.lineTo(px, py); else c.moveTo(px, py)
+        }
+        c.fill()
+      }
+      for (let k = 0; k < 500; k++) { c.fillStyle = 'rgba(14,12,9,' + (.2 + q() * .5) + ')'; c.fillRect(40 + q() * q() * 176, 40 + q() * 176, 1 + q() * 3, 1 + q() * 3) }
+    }),
+  }))
   const patch = (material: T.Material, s: number, side: number, w: number, h: number, y: number) => {
     const p = at(s, side * (half - .045))
     if (skip(p.x, p.z)) return
@@ -145,6 +162,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   }
   for (const side of [-1, 1]) for (let s = 1; s < total - 1; s += low ? 1.8 : .95) {
     patch(feet[Math.floor(r() * 3)], s, side, 1.05, 1.7, .85)
+    if (r() < .6) patch(scars[Math.floor(r() * 4)], s + .5, side, .6 + r() * .8, .6 + r() * .9, .9 + r() * 1.4)
     if (r() < .75) patch(heads[Math.floor(r() * 3)], s + .3, side, .7 + r() * .5, 1.4 + r() * 1.1, 1.7 + r() * .5)
   }
 
