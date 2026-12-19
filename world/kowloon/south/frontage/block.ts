@@ -5,6 +5,7 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { painted } from '../../../../materials/painted'
 import { shanty, waterTank } from '../../../../components/architecture/rooftop'
 import { enamel } from '../../../../components/signs/enamel'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Boards for clinics, dentists, herbalists and tea rooms. Their textures are shared by every copy.
 const boards = [
@@ -106,5 +107,30 @@ export function block() {
         rod(facade, [px + 0.25 * k, y, z - 0.34], [px + 0.25 * k, y, z + 0.34], 0.012, '#332f29')
     }
   }
+  // Potted plants on balcony rails and sills, as in city4 and study-5. One merged mesh keeps the draw count at one.
+  const pots: T.BufferGeometry[] = []
+  const green = ['#4f6b3a', '#5c7a40', '#3f5b34', '#6b8545'].map(c => new T.Color(c)), clay = new T.Color('#7a4a35')
+  const plant = random(77)
+  const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: T.Color) => {
+    const g = new T.BoxGeometry(w, h, d).toNonIndexed()
+    g.translate(x, y, z)
+    const n = g.attributes.position.count, col = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
+    g.setAttribute('color', new T.BufferAttribute(col, 3))
+    g.deleteAttribute('uv')
+    pots.push(g)
+  }
+  for (let col = 0; col < 7; col++) {
+    const x0 = (col - 3) * 3.4, z0 = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
+    for (let floor = 0; floor < [9, 11, 12, 10, 13, 13, 10][col] - 2; floor++) {
+      if (plant() > .3) continue
+      const x = x0 + (plant() - .5) * 2.4, y = floor * 2.9 + .95, z = z0 + .58 + plant() * .15
+      add(.3, .2, .22, x, y, z, clay)
+      for (let k = 0; k < 3; k++)
+        add(.16 + plant() * .1, .22 + plant() * .18, .16 + plant() * .08, x + (k - 1) * .09, y + .2 + plant() * .06, z, green[Math.floor(plant() * 4)])
+    }
+  }
+  const plants = new T.Mesh(mergeGeometries(pots)!, new T.MeshLambertMaterial({ vertexColors: true }))
+  facade.add(plants)
   return facade
 }
