@@ -3,6 +3,8 @@
 Use the [asset contract](_workflow_reusable-components.md). Keep identity, shape, surface,
 motion and scene direction separately replaceable. Review the real rig
 from all sides before spending time painting it.
+For edits, use only the relevant steps below. A clothing change can reuse
+face and gait evidence if the rig, silhouette and movement are unchanged.
 
 ## People
 

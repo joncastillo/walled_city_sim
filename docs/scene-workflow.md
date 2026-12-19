@@ -244,9 +244,14 @@ Record the timestamp and verdict. If a hand is hidden, get another angle.
 
 ## Final checks
 
+Skip optional tests. For instructions alone, review the edited text and
+links. Skip gameplay, captures, benchmarks and release builds. For a
+playable milestone, the coordinator handles the required checks below
+once after integration. Workers reuse matching evidence.
+
 Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
-For rendering changes, verify [automatic Low](textures/quality.md#automatic-selection)
+For changes to tier selection or loading, verify [automatic Low](textures/quality.md#automatic-selection)
 in a fresh phone session before forcing tiers. Check the network requests
 and the simplified cast. A forced Low screenshot alone cannot test Auto.
 

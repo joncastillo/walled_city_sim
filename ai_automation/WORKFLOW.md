@@ -73,7 +73,8 @@ assets. If a tool is unavailable, record the gap and continue ready work.
 3. **Change and render.** Make one testable change. If the offline render
    already matches the source, fix the difference in the final viewer.
    Compare with the best version at matched scale and lighting.
-   Check it in motion and from the control view. For a lighting edit,
+   Use motion or the control view if the first frame leaves a question.
+   For a lighting edit,
    hold the camera and materials fixed.
 4. **Decide.** Record what improved, what still looks artificial and any
    regression. Keep only a visible gain that survives normal use and the
@@ -227,9 +228,9 @@ same shot or line for up to 20 minutes. Check licence, cost and performance.
 
 ## Check visual quality
 
-For each asset or shared design, record what passed and what remains open.
-Check each placement in context. Skip a stage only if it does not apply
-to the brief. A blockout can meet a layout milestone. Flat placeholder
+For each shared design, record what passed and what remains open.
+Group equivalent placements. Use the relevant criteria below under
+[When to check](#when-to-check). A blockout can meet a layout milestone. Flat placeholder
 geometry stays **partially complete** in a realism pass.
 
 | Stage | What to check |
@@ -244,8 +245,8 @@ geometry stays **partially complete** in a realism pass.
 ### Inspect the actual result
 
 1. The author opens the reference and matched before and after views.
-   Check both the closest useful view and the normal viewing distance.
-   Watch motion at normal speed. Record a specific difference and any
+   Start at normal viewing distance. Use a close-up only for unresolved detail.
+   Watch changed motion at normal speed. Record a specific difference and any
    regression with the frame or timestamp. Logs and scores alone cannot pass.
 2. Capture as many views as needed to see the change and its neighbours.
    Reuse matching frames. If an asset is hidden, take a better angle.
@@ -303,12 +304,16 @@ heavy assets. Use the host's capability checks and respect manual settings.
 Share the scene, controls and gameplay. Reduce texture sizes, mesh detail,
 lights, shadows and reflections where measurements justify it.
 
-Test a fresh visit without an override. Verify the selected tier and actual
+When introducing or changing tier selection, test a fresh visit without
+an override. Verify the selected tier and actual
 assets downloaded, then check the same route on the higher tier. Keep
 navigation, faces, signs and interactions usable. Record load cost and
 frame times. Report emulation separately if no physical phone is available.
 
 ## Measure performance
+
+Use this procedure only for a required benchmark or to investigate an
+observed slowdown. Reuse the baseline while the relevant inputs match.
 
 For stills, compare render time and peak memory at matching output settings.
 For changes that affect playback, compare the same route before and after.
@@ -343,20 +348,16 @@ above. For a standard run, use the following limits.
 
 ## Finish and update progress
 
-Check the final result in its intended viewer. Compare the same view,
-clip or route with the baseline. For interactive scenes, test entry, exit,
-adjacent areas and any affected save, replay or optional story paths.
-
-Run the project's applicable checks once for the combined changes. If
-there is no test suite, record what you inspected manually and what remains
-untested. Document every object and its current stage in the checklist.
+Use [When to check](#when-to-check) for the combined change. Reuse the
+last matching view or clip. Include adjacent areas, saves or replay only
+when affected. Document every object and its current stage in the checklist.
 List queued artifacts, active work, blockers and completed results.
 Where the project has a progress page, publish only authorised major
 milestones. Lead with a picture, comparison or diagram
 and a short caption. Show the criterion, scorer and measured score with
 its scale, or mark it unscored. Keep private evidence local.
 
-Commit each tested step. Where authorized, push the working branch after
+Commit each finished step. Where authorized, push the working branch after
 each meaningful step and before handoff. Verify the remote commit. The
 coordinator deploys accepted changes when permitted by the project release
 guide. Record the last pushed and live commits separately. If blocked,

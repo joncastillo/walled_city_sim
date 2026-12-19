@@ -5,7 +5,7 @@ reference camera at walking height and a second at the closest usable view.
 
 ## Assemble a place
 
-1. Establish metre scale, levels, boundaries, drainage, openings, sightlines
+1. Establish the project's units, levels, boundaries, drainage, openings, sightlines
    and navigation from the project plan. Document historical evidence and
    uncertainty separately. Keep speculative studies relocatable.
 2. Define the floor, structure, trim, utilities, fixtures and removable
@@ -14,7 +14,7 @@ reference camera at walking height and a second at the closest usable view.
    moving parts and camera clearance.
 3. Test entry, stopping, turning, steps and exit in both directions before
    dressing. Check adjacent floors, rooms above and below, collision and
-   line of sight. Reuse a wall bay, doorway or shelf in a second layout.
+   line of sight. Share dimensions across repeated openings.
    Keep the layout independent of narrative and optional interactions.
 4. Align repeating maps in metres across connected surfaces. Separate
    physical construction joints from UV seams. Trace leaks to real sources.
@@ -45,10 +45,10 @@ Check openings and power states before compensating with exposure.
   same view with and without the bake. Watch for double lighting.
 - If using baked light, rebuild only affected data after fixed surfaces
   or lights change. Refresh reflection probes if their surroundings change.
-- Match approach, doorway crossing, interior, contact, night and reduced quality.
-  Include wet and dry and bounce on and off where supported. Record the
-  same walk with exposure settling. Inspect moving people under both light
-  sources and check the playable scene on a phone when available.
+- Pick the view that shows the fault. For adaptation, watch one doorway
+  crossing. For wetness, compare the same surface wet and dry. For light
+  on a moving person, follow them between the two sources. Use the full
+  set only for a required lighting review.
 
 If a chair floats, check leg contact before increasing shadow strength.
 If paving repeats across a corner, inspect mapping scale before repainting.

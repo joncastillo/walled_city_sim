@@ -31,10 +31,10 @@ manufacturing marks, printed information and wear accumulated in use.
 7. Place wear around grips, latches, tyre paths, drain points and service
    access. Keep sheltered paint, readable dials and unaffected panels.
    Supply liveries and labels separately so another place can replace them.
-8. Exercise two full cycles and reverse partway. Capture the entire sweep,
-   contact, views through glass and clearance beside a person. Check the
-   mechanism in mirrored placements and at the lowest supported quality. Exclude moving assemblies
-   from static bakes and check stopped and removed states for ghost shadows.
+8. Exclude moving assemblies from static bakes. For a changed mechanism,
+   inspect clearance through its sweep. Reverse partway if it can be
+   interrupted. Repeat a cycle only to investigate drift or reset errors.
+   A finish change alone can reuse existing motion evidence.
 
 ## Everyday items
 
@@ -57,7 +57,6 @@ manufacturing marks, printed information and wear accumulated in use.
    For chairs, model joints and check foot contact on a slope. For signs,
    verify the wording with a reliable reference. Keep translated content
    and date-specific artwork in project data and protect legibility at the lowest supported quality.
-6. Inspect a full shelf, a single item in context and the nearest usable
-   distance. Test reload, touch, pickup, return and disappearance when
-   supported. Check for texture swimming, decal bleed and repeated stains.
-   Verify the same component in another arrangement without scene scripts.
+6. Use a group view for repetition, a close view for label seams or a
+   moving view for texture swimming. Check pickup and return when a
+   change affects grip, placement or ownership.

@@ -9,7 +9,7 @@ details in its own brief. Preserve existing defaults for other scenes.
 | --- | --- |
 | Place | Location, period, source references, uncertainties and style |
 | Boundary | Size in metres, levels, entrances, playable route and background |
-| Lead | Character design, height, actions and any existing model or rig |
+| Lead | Character design, height, first action, contact targets and reusable rig or clips |
 | Camera | Perspective, starting position and direction, framing and controls |
 | Atmosphere | Time, weather, light sources, sound and language |
 | Delivery | Engine, devices, automatic Low tier for interactive scenes and performance goals |
@@ -19,7 +19,7 @@ Omit irrelevant rows. Separate confirmed facts, estimates and open
 questions. Keep private references and work logs outside tracked files.
 Do not copy one session's permissions into the project defaults.
 
-For a third-person game, use the character's height to check scale in
+When building a third-person game, use the character's height to set scale in
 the first blockout. Start with a correctly sized stand-in if needed.
 Walk from spawn through the tightest passage, turn around and return.
 Check foot contact, reach, camera clipping and whether the player can

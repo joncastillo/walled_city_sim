@@ -66,7 +66,8 @@ flowchart LR
 4. [Finish the lighting](_workflow_environments-and-lighting.md#lighting) after fixed
    contents settle. Walk in and out by day and night. Check reflections,
    moving shadows and the view from adjacent rooms.
-5. Compare the integrated room with the reference render from the same
-   camera. Confirm the captures show the intended playable scene.
+5. For realistic 3D, compare the integrated room with the reference
+   from the same camera. For a small edit, reuse the current layout and
+   lighting evidence unless the edit affects them.
    Return to the [integration checks](../WORKFLOW.md#finish-and-update-progress)
    once for the room.
