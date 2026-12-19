@@ -1,12 +1,16 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { glow, grime, random } from '../../../engine/objects'
+import { batch, glow, grime, random } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
 import { rubbishPile } from '../../../components/props/rubbish'
 import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { alleyGround } from './ground'
+import { tier } from '../../../engine/quality'
+import { shops } from './shops'
+import { cycleClutter } from '../south/walk/bike-clutter'
+import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 
 // Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
 class Soup {
@@ -90,11 +94,12 @@ const boards = [
 export function northBlock() {
   const root = new T.Group()
   const soup = new Soup(), mould = mouldTextures()
-  const r = random(7001)
+  const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
   const litter = random(515)
   const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
+  const detail = new T.Group()
   const decals: T.Mesh[] = []
   const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
@@ -106,10 +111,23 @@ export function northBlock() {
     const height = (9 + Math.floor(r() * 6)) * storey, tone = walls[li % walls.length]
     const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length
     // The mass: an extruded outline, so the footprint is exactly the plan's.
-    const shape = new T.Shape(poly.map(([x, z]) => new T.Vector2(x, z)))
-    const geo = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
-    geo.rotateX(Math.PI / 2)
-    geo.translate(0, height, 0)
+    const mine = shops.filter(s => s.lot === id)
+    let ground = poly
+    // A shop is a notch cut into the ground floor, open to the road, with the floors above bridging it.
+    for (const s of mine) {
+      const a = poly[s.edge], k = ground.findIndex(p => p === a)
+      const o: Plan = [s.x, s.z], t: Plan = [s.tx, s.tz], n: Plan = [s.nx, s.nz], w = s.width / 2
+      const pt = (u: number, d: number): Plan => [o[0] + t[0] * u + n[0] * d, o[1] + t[1] * u + n[1] * d]
+      ground = [...ground.slice(0, k + 1), pt(-w, 0), pt(-w, s.depth), pt(w, s.depth), pt(w, 0), ...ground.slice(k + 1)]
+    }
+    const solid = (pts: Plan[], from: number, to: number) => {
+      const g = new T.ExtrudeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, z))), { depth: to - from, bevelEnabled: false })
+      g.rotateX(Math.PI / 2)
+      g.translate(0, to, 0)
+      return g
+    }
+    const geo = mine.length ? solid(poly, 3.0, height) : solid(poly, 0, height)
+    if (mine.length) root.add(new T.Mesh(solid(ground, 0, 3.0), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finishes[li % finishes.length]]))
     const finish = finishes[li % finishes.length]
     const mass = new T.Mesh(geo, [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish])
     root.add(mass)
@@ -138,7 +156,7 @@ export function northBlock() {
         const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
-        root.add(board)
+        detail.add(board)
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           const [x, z] = at(u, .04)
@@ -184,7 +202,7 @@ export function northBlock() {
       }
       if (nearAlley && !street) {
         // Mould and damp streaks on the lower walls, and litter at the foot.
-        for (let k = 0; k < Math.max(1, Math.floor(L / 2.2)); k++) {
+        for (let k = 0; k < Math.max(1, Math.floor(L / (low ? 4.4 : 2.2))); k++) {
           const u = -L / 2 + r() * L, size = 1.1 + r() * 1.5
           const decal = new T.Mesh(new T.PlaneGeometry(size, size * 2), mould[Math.floor(r() * 3)])
           const [x, z] = at(u, .02)
@@ -192,7 +210,7 @@ export function northBlock() {
           decal.rotation.y = yaw
           decals.push(decal)
         }
-        if (L > 2.5 && r() < .8) {
+        if (L > 2.5 && r() < (low ? .4 : .8)) {
           const pile = rubbishPile(Math.min(1.6, L * .5), .5 + r() * .3, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
           const [x, z] = at((r() - .5) * (L - 1.6), 0)
           pile.position.set(x, 0, z)
@@ -207,7 +225,7 @@ export function northBlock() {
 
   // Cables strung across the alley at several heights.
   const wr = random(88)
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < (low ? 22 : 46); i++) {
     const k = Math.floor(wr() * (alley.length - 1)), t = wr()
     const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
     const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
@@ -229,7 +247,26 @@ export function northBlock() {
     sheet.rotateX((ar() - .5) * .12)
     soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][i % 4], px, 3.0 + ar() * 1.2, pz, along)
   }
-  root.add(soup.mesh(), ...decals, ...piles, ...tubes)
+  // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
+  for (const s of shops) {
+    const room = new T.Group()
+    room.position.set(s.x, 0, s.z)
+    room.rotation.y = Math.atan2(s.nx, s.nz)
+    root.add(room)
+    ;(root.userData.rooms ??= []).push(room)
+    if (s.kind === 'cycle') {
+      openShop(room, 0, 1, 0)
+      cycleClutter(room)
+      const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')
+      sign.position.set(0, 2.82, -.02)
+      sign.rotation.y = Math.PI
+      room.add(sign)
+    }
+  }
+  // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
+  detail.add(...decals, ...piles, ...tubes)
+  batch(detail)
+  root.add(soup.mesh(), detail)
   root.add(alleyGround(alley, alleyWidth, 41))
   root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.
@@ -239,8 +276,8 @@ export function northBlock() {
   const road = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))
   road.rotation.x = -Math.PI / 2; road.position.set(0, -.04, -9.4)
   root.add(road)
-  const walk = new T.Mesh(new T.BoxGeometry(300, .14, 2.6), new T.MeshLambertMaterial({ color: '#8d8a82', map: grime }))
-  walk.position.set(0, .02, -1.3)
+  const walk = new T.Mesh(new T.BoxGeometry(300, .14, 3.8), new T.MeshLambertMaterial({ color: '#8d8a82', map: grime }))
+  walk.position.set(0, .02, -.7)
   root.add(walk)
   return root
 }

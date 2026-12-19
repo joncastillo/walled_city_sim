@@ -12,7 +12,7 @@ try {
   page.on('console', (msg) => {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0] + '?area=lane')
   await page.waitForSelector('canvas[data-seams]', { timeout: 150000 })
   if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
   await page.evaluate(async () => {
@@ -170,7 +170,7 @@ try {
   const small = await phone.newPage()
   small.on('pageerror', (error) => errors.add('Phone: ' + error.message))
   small.on('console', (msg) => { if (msg.type() === 'error') errors.add('Phone: ' + msg.text()) })
-  await small.goto(server.resolvedUrls.local[0])
+  await small.goto(server.resolvedUrls.local[0] + '?area=lane')
   await small.waitForFunction(() => {
     const status = document.querySelector('#startup')
     return status.hidden || status.textContent.includes('could not start')

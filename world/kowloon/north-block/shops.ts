@@ -1,0 +1,56 @@
+import { lots } from './lots'
+import { fromPlan, type Plan } from './plan'
+
+// Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
+// the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
+export type Shop = { lot: number, kind: 'cycle' | 'barber', x: number, z: number, nx: number, nz: number, tx: number, tz: number, edge: number, width: number, depth: number }
+
+export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
+  { lot: 2, kind: 'cycle', at: .5 },
+  { lot: 1, kind: 'barber', at: .5 },
+]
+const sizes = { cycle: [3.4, 3.9], barber: [3.6, 5.2] } as const
+
+function inside(p: Plan, poly: Plan[]) {
+  let c = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j]
+    if (zi > p[1] !== zj > p[1] && p[0] < (xj - xi) * (p[1] - zi) / (zj - zi) + xi) c = !c
+  }
+  return c
+}
+
+export function lotMetres(id: number): Plan[] {
+  const found = lots.find(l => l.id === id)!
+  let poly = found.poly.map(fromPlan)
+  const area = poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)
+  if (area < 0) poly = poly.reverse()
+  return poly
+}
+
+export const shops: Shop[] = shopSites.map(({ lot, kind, at }) => {
+  const poly = lotMetres(lot)
+  // The road face is the longest edge whose middle is nearest the road.
+  let best = -1, score = 1e9
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (L < 5) return
+    const s = (a[1] + b[1]) / 2 - L * .05
+    if (s < score) { score = s; best = i }
+  })
+  const a = poly[best], b = poly[(best + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L
+  let nx = -tz, nz = tx
+  const mid: Plan = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]
+  if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
+  return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
+})
+
+// Is (x, z) inside a shop room, with a clearance of r?
+export function insideShop(x: number, z: number, r: number) {
+  return shops.some(s => {
+    const dx = x - s.x, dz = z - s.z
+    const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
+    return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
+  })
+}

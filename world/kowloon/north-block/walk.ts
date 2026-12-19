@@ -3,6 +3,7 @@ import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
 import { loadPeople } from '../../../components/characters/people'
+import { insideShop } from './shops'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -20,6 +21,8 @@ function distToLine(x: number, z: number, line: Plan[]) {
 // Where Mei can stand: the pavement and road in front of the block, alley B and the cross lane. Everything
 // else is a lot wall until the units get their own doors.
 export function openAt(x: number, z: number, r = .2) {
+  if (insideShop(x, z, r)) return true
+  if (z >= -.1 && z < 1.2 && Math.abs(x) < 70) return true
   if (z < -.1 + 0 && z > -14 && Math.abs(x) < 70) return z < -r * 0 - .05 || distToLine(x, z, alleyBMetres) < alleyWidth / 2
   return distToLine(x, z, alleyBMetres) < alleyWidth / 2 - r || distToLine(x, z, cross) < alleyWidth * .45 - r
 }
@@ -34,7 +37,10 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   scene.add(girl.model)
   const boom = cameraBoom((x, z) => openAt(x, z, .05))
   const behind = new T.Vector3()
+  const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
+    // Shop interiors are only drawn when close, which keeps a phone's draw count down.
+    for (const room of rooms) room.visible = room.position.distanceTo(pos) < 24
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()

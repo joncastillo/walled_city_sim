@@ -78,6 +78,10 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 `tools/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs/textures/common.md` says.
 
+## Default view
+
+The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops are notches in the ground floor of road-facing lots (`shops.ts`). Hop Kee Cycles is on lot 2. The barber is reserved on lot 1.
+
 ## Walking it
 
 Open `?preview=block&walk=1` to walk Mei along Tung Tau Tsuen Road, alley B and the cross lane (WASD, drag to look). Lots are solid until their units get doors. The code is in `north-block/walk.ts`.

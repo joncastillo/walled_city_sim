@@ -14,7 +14,9 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile)
 
 export async function start() {
-  const mode = new URLSearchParams(location.search).get('preview')
+  const query = new URLSearchParams(location.search)
+  // The traced north block is the default. ?area=lane or any ?start= opens the old lane.
+  const mode = query.get('preview') ?? (query.get('area') === 'lane' || query.has('start') ? null : 'block')
   const cinematic = (!mode || mode === 'facade') && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap

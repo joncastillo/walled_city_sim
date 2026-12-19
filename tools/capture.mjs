@@ -91,7 +91,7 @@ try {
     }
   }
   if (wants('workshop')) {
-    await page.goto(url)
+    await page.goto(url + '?area=lane')
     await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
   }
   if (wants('rubber')) {
