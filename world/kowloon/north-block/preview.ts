@@ -78,7 +78,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   }
   // Lamps along the two lanes. Each is a real fitting on a bracket plus one light, so the colours vary and no stretch is a
   // flat green wash: pale fluorescent tubes, bare warm bulbs, light spilling from a lit window and a coloured shop sign
-  // (study-0, blue5, moma96). The count is the same on Mid as before (6 on alley B, 4 on the cross lane); Low gets 3 per lane.
+  // (study-0, blue5, moma96). The count is the same on Mid as before (8 on alley B, 4 on the cross lane); Low gets 3 per lane.
   const glow = (c: string) => new T.MeshBasicMaterial({ color: c })
   const bracket = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .8 })
   const fit = {
@@ -120,7 +120,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'bulb', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'bulb', -1]]
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'bulb', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'bulb', -1], [13, 'tube', 1], [16, 'bulb', -1]]
   for (const [i, [k, kind, side]] of alleySet.entries()) if (!lowTier || i === 0 || i === 2 || i === 5) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'bulb', -1], [15, 'window', 1], [21, 'cool', -1]]
