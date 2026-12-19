@@ -38,7 +38,7 @@ function sheet(i: number, upright: boolean) {
   return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: named ? .14 : .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
-const chain = new T.MeshLambertMaterial({ color: '#77706a', emissive: '#0e0d0b' }) // Galvanised, so the links read against the wall.
+const chain = new T.MeshLambertMaterial({ color: '#2e2a25' }) // Black iron links.
 
 // Four heavy characters filling the board, two small ones set between the middle pair, and years of runs and grime.
 function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: () => number) {
@@ -71,7 +71,14 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
     s.fillStyle = ink; s.beginPath(); s.ellipse(x, y, 2 + r() * 5, 1 + r() * 2, -.5 + r() * .4, 0, 7); s.fill()
   }
   const px = s.getImageData(0, 0, w, h)
-  for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.max(0, Math.min(255, (px.data[i] - 74) * 5))
+  // Cut the letters again from a gently bent copy, so no stroke runs ruler straight.
+  const from = px.data.slice()
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = Math.max(0, Math.min(w - 1, Math.round(x + 5 * Math.sin(y / 31 + x / 97)))), sy = Math.max(0, Math.min(h - 1, Math.round(y + 6 * Math.sin(x / 43 + y / 89))))
+    const i = (y * w + x) * 4, k = (sy * w + sx) * 4
+    px.data.set(from.subarray(k, k + 3), i)
+    px.data[i + 3] = Math.max(0, Math.min(255, (from[k + 3] - 74) * 5))
+  }
   s.putImageData(px, 0, 0)
   c = face
   // Yellowing in patches.
@@ -83,16 +90,16 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
   c.drawImage(soft, 0, 0)
   write('\u{798f}', w * .51, h * .22, h * .19, 1)
   write('\u{5229}', w * .495, h * .83, h * .19, 1)
-  // A few broad grey stains of very unlike size and strength, ragged at the edges.
-  for (const [sx, sy, sd, sa] of [[.04, .8, 130, .4], [.3, .06, 60, .3], [.58, .7, 34, .22], [.93, .2, 100, .34], [.76, .97, 55, .38]]) {
-    for (let j = 0; j < 26; j++) {
-      const x = w * sx + (r() - .5) * sd * 1.8, y = h * sy + (r() - .5) * sd, d = sd * (.08 + r() * r() * .5), g = c.createRadialGradient(x, y, 0, x, y, d)
-      g.addColorStop(0, 'rgba(58,56,50,' + sa * (.3 + r() * .5) + ')'); g.addColorStop(1, 'rgba(58,56,50,0)')
-      c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+  // Grey stains of very unlike size: each a crowd of small spots, hard at the edge, thinning outwards.
+  for (const [sx, sy, sd, sa] of [[.05, .78, 120, .2], [.3, .07, 55, .16], [.58, .68, 30, .14], [.93, .22, 95, .18], [.76, .96, 60, .2], [.45, .4, 16, .2]]) {
+    for (let j = 0; j < sd * 6; j++) {
+      const t = r() * r(), q = r() * 7
+      c.fillStyle = 'rgba(56,52,44,' + sa * (.4 + r()) + ')'
+      c.beginPath(); c.arc(w * sx + Math.cos(q) * t * sd * 1.7, h * sy + Math.sin(q) * t * sd, .8 + r() * r() * sd * .09, 0, 7); c.fill()
     }
   }
   // Blotched damp, and long rusty runs under the rail and the chain screws.
-  for (let k = 0; k < 70; k++) {
+  for (let k = 0; k < 24; k++) {
     const x = r() * w, y = r() < .6 ? r() * h * .25 : h - r() * h * .2, d = 14 + r() * 60, g = c.createRadialGradient(x, y, 0, x, y, d)
     g.addColorStop(0, 'rgba(84,70,48,' + (.12 + r() * .22) + ')'); g.addColorStop(1, 'rgba(84,70,48,0)')
     c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
@@ -127,7 +134,7 @@ export function hang(part: Part, iron: T.Material, x: number, y: number, z: numb
   const bar = y + h / 2 + .13
   // Chain: links turned turn about.
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
-    const link = new T.TorusGeometry(.013, .0036, 4, 10).scale(1, 1.8, 1)
+    const link = new T.TorusGeometry(.017, .0032, 4, 10).scale(1, 1.6, 1)
     if (k % 2) link.rotateY(Math.PI / 2)
     part(link, chain, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
   }
@@ -216,7 +223,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
     hang(part, rim, x, y, z, w, h, true, z + .36)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
-    if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.3, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
+    if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.75, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
       part(new T.BoxGeometry(bw, bh, .05), rim, x + dx, y + dy, z + .2)
       part(new T.PlaneGeometry(bw - .03, bh - .03), face(t, false), x + dx, y + dy, z + .17, Math.PI)
     }

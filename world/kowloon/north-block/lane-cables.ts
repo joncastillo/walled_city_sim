@@ -6,6 +6,7 @@ import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
 import { curveStretches, takeSpace } from './pipe-space'
 import { lamp } from './lane-glow'
+import { mottle } from './lane-pipes-grime'
 import { claimed } from './wall-claims'
 
 // Bound sheaves of cable, iron meter cases with their conduits, hanks of spare cable and wires hanging down the wall
@@ -74,11 +75,13 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       const t = s + du * big, y = 1.95 + (low0 - 1.95) * big + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
       const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
-      const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => ((soup as Parts & { raw?: Parts }).raw ?? soup).add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
-      const dent = (p: T.Vector3) => soup.add(new T.IcosahedronGeometry(1, 0).scale(.004, .006 + r() * .012, .012 + r() * .028), '#4a3a2c', p.x, p.y, p.z, yaw)
-      if (big > 1) for (let k = 0; k < 3; k++) dent(v(t + (r() - .5) * wide * .8, side * (half - .13 - out), y + (r() - .5) * tall * .8))
-      iron(c, .07 + out, tall, wide, pick(['#2c2f2c', '#3a2a20', '#9a9c8c', '#44463e', '#24221f']))
-      iron(lid, .012, tall - .04, wide - .035, pick(['#3c3f3a', '#4a3426', '#aaa791', '#55564c']))
+      const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string): void => {
+        const g = new T.BoxGeometry(deep, h, w, 1, 14, 14)
+        ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, color, p.x, p.y, p.z, yaw)
+        mottle(g, '#5a2e14', .55)
+      }
+      iron(c, .07 + out, tall, wide, pick(['#1c1e1c', '#241a14', '#7a7c6e', '#2c2e28', '#141312']))
+      iron(lid, .012, tall - .04, wide - .035, pick(['#262925', '#33241a', '#8a8774', '#383a32']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
       for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
         const p = v(t + (col - 2) * wide * .13, side * (half - .125 - out), y - tall * .08 - row * tall * .08)
@@ -109,7 +112,12 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     }
     // Rust bleeding over the big cases, and a thick ragged bundle sagging just above them (U28).
     if (big > 1 && !low) {
-      for (let k = 0; k < 46; k++) { const p = v(s + (k * 37 % 46) * .022, side * (half - .17), 1.55 + lift + (k * 17 % 23) * .034); soup.box(['#5a3018', '#7a4420', '#2c1c10'][k % 3], p.x, p.y, p.z, .004, .012 + (k % 5) * .012, .006 + (k % 4) * .005, yawAt(s)) }
+      // A folding shutter drawn shut beside them: deep pleats, two rails and a row of cast lattice (U28).
+      if (takeSpace([.1, .3, .5].map(d => [v(s - d, side * (half - .07), .2), v(s - d, side * (half - .07), 2.2), .02] as [T.Vector3, T.Vector3, number]))) {
+        for (let k = 0; k < 15; k++) { const p = v(s - .6 + k * .038, side * (half - (k % 2 ? .085 : .045)), 1.14); soup.box(k % 2 ? '#8a8d84' : '#4c504a', p.x, p.y, p.z, .02, 2.18, .034, yawAt(s - .3)) }
+        for (const y of [.07, 1.3, 2.24]) { const p = v(s - .33, side * (half - .098), y); soup.box('#3c332a', p.x, p.y, p.z, .012, .04, .58, yawAt(s - .3)) }
+        for (let k = 0; k < 7; k++) { const p = v(s - .56 + k * .076, side * (half - .1), 2.02); soup.add(new T.TorusGeometry(.028, .007, 4, 8).rotateY(yawAt(s - .3) + Math.PI / 2), '#2a2620', p.x, p.y, p.z) }
+      }
       for (let k = 0; k < 14; k++) {
         const o = side * (half - .13 - (k % 5) * .045), y = 2.42 + lift + (k % 4) * .06
         wire([v(s - .3, o, y + .15), v(s + .25 + (k % 3) * .2, o, Math.max(2.27, y - .1 - (k % 5) * .03)), v(s + 1.2, o, y + .1)], .006 + (k % 4) * .006, ['#111214', '#5a5348', '#8a8474', '#3b2a1e'][k % 4])

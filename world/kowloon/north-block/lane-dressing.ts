@@ -61,9 +61,16 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     lamp(decals, top, '#9cc4ff', 5, 4.5, 1.9)
     lamp(decals, top, '#ffffff', 0, 1, .55) // The hot core of the glare.
     lamp(decals, near(37.9, 1, .7, 2.2), '#5f84c0', 2.2, 3) // A faint blue fill, so the near walls are not blank.
+    // Stiff thick lengths crossing straight under the glare.
+    const iron = new T.MeshStandardMaterial({ color: '#1b222b', roughness: .3, metalness: .7 })
+    for (let k = 0; k < 7; k++) {
+      const s = 38.2 + k * .27, side = k % 2 ? 1 : -1, y = 2.34 + (k * 3 % 7) * .1, radius = .03 + (k % 3) * .009
+      const line = new T.LineCurve3(near(s, side, .03, y), near(s + .25 + (k % 3) * .2, -side, .03, y + (k % 2 ? .25 : -.05)))
+      if (takeSpace(curveStretches(line, radius, 10))) decals.push(new T.Mesh(new T.TubeGeometry(line, 1, radius, 10), iron))
+    }
     // A second bare bulb hung in front of the dark mass, so the glare is seen from below.
-    const bare = near(38.55, -1, .62, 2.62)
-    lamp(decals, bare, '#e4efff', .25, 2, .28)
+    const bare = near(38.7, -1, .66, 2.45)
+    lamp(decals, bare, '#e4efff', .25, 2, .14)
     decals.push(new T.Mesh(new T.SphereGeometry(.035, 10, 8).translate(bare.x, bare.y, bare.z), new T.MeshBasicMaterial({ color: '#ffffff' })))
     // Dense fine tangle under the canopy, and wet patches on the walls that catch the bulb (P23).
     const flex = new T.MeshStandardMaterial({ color: '#10141a', roughness: .3, metalness: .5 })

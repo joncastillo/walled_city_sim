@@ -61,17 +61,24 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     const gutter = Math.abs(o + width * .3) < .1
     // Concrete broken into lumps, and a rough channel worn along the middle (P22).
     h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
-    h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .075))
+    h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o + width * .08 - .03 * Math.sin(ss * 1.7)) / .075))
     h += .007 * Math.sin(ss * 17 + o * 41 + Math.sin(o * 13)) * Math.sin(o * 29 - ss * 5)
     h += .011 * Math.sin(ss * 5.3 + o * 9 + 2 * Math.sin(o * 6 + ss * 2)) * Math.sin(ss * 3.7 - o * 13)
     h += .014 * Math.max(0, Math.sin(ss * 3.1 + 4 * o) * Math.sin(o * 8 - ss * 1.9) - .2)
     h += .016 * Math.sin(ss * 8.3 + 3 * Math.sin(o * 7)) * Math.sin(o * 15 + 2 * Math.sin(ss * 4.1)) * Math.max(0, Math.sin(ss * 2.2 + o * 3) + .4)
+    h += .03 * (noise(ss * 5, o * 6) - .5) + .014 * (noise(ss * 13, o * 14) - .5)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
       if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
     }
     return h
+  }
+  // Smooth random lumps, a hand or two across, so the concrete is not laid in even ridges.
+  const noise = (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v)
+    const at = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return n - Math.floor(n) }
+    return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv
   }
   ribbons.push({ pts, width, total: s, height })
   const position: number[] = [], color: number[] = [], index: number[] = [], uv: number[] = []
@@ -81,7 +88,8 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
       const shade = .82 + h * 5 + (r() - .5) * .22
-      color.push(shade * .46, shade * .36, shade * .25)
+      const damp = .55 + .9 * noise(p.s * 3.1 + 7, o * 4.3)
+      color.push(shade * damp * .46, shade * damp * .35, shade * damp * .23)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -105,7 +113,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
-    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : -.001), p.z + p.nz * o)
+    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : kind === 1 ? .018 : -.001), p.z + p.nz * o)
     piece.rotation.y = turn + (r() - .5) * .08
     if (kind === 1) piece.add(...studs(piece.material as T.Material))
     g.add(piece)
@@ -127,11 +135,11 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         const x = rv.getX(i), z = rv.getZ(i), a = Math.atan2(z, x), d = Math.hypot(x, z), out = (d - .2) / .11
         const f = 1 + out * (.09 * Math.sin(a * 5 + at) + .06 * Math.sin(a * 11 - at))
         const wx = piece.position.x + x * f, wz = piece.position.z + z * f, lo = (wx - p.x) * p.nx + (wz - p.z) * p.nz, ds = (wx - p.x) * p.nz - (wz - p.z) * p.nx
-        rv.setXYZ(i, wx, height(p.s + ds, lo) + .002 + Math.sin(out * Math.PI) * Math.max(0, .007 + .008 * Math.sin(a * 9 + d * 40) * Math.sin(a * 4)), wz)
+        rv.setXYZ(i, wx, height(p.s + ds, lo) + .002 + Math.sin(out * Math.PI) * Math.max(0, .012 + .02 * Math.sin(a * 9 + d * 40) * Math.sin(a * 4)), wz)
         ruv.setXY(i, .5 + x, at / tileLength + z / tileLength)
       }
       ring.computeVertexNormals()
-      g.add(new T.Mesh(ring, new T.MeshStandardMaterial({ color: '#241b0f', roughness: .24, metalness: .1, envMap: sheen(), envMapIntensity: .7, side: T.DoubleSide })))
+      g.add(new T.Mesh(ring, new T.MeshStandardMaterial({ color: '#231a0e', roughness: .3, metalness: .1, envMap: sheen(), envMapIntensity: .7, side: T.DoubleSide })))
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
         const a = pts[Math.max(0, Math.round((at - ds) / .15))]
@@ -154,10 +162,10 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   }
   // The service pipe lying in its worn groove down the middle, the whole length of the lane.
   const run = pts.filter((_, i) => i % 3 === 0).map(p => {
-    const o = width * .06 + .03 * Math.sin(p.s * 1.7)
+    const o = -width * .08 + .03 * Math.sin(p.s * 1.7)
     return new T.Vector3(p.x + p.nx * o, height(p.s, o) + .006, p.z + p.nz * o)
   })
-  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(run), run.length * 2, .028, 7), new T.MeshStandardMaterial({ color: '#45453d', roughness: .3, metalness: .5, envMap: sheen() })))
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(run), run.length * 2, .022, 7), new T.MeshStandardMaterial({ color: '#45453d', roughness: .3, metalness: .5, envMap: sheen() })))
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {

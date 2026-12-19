@@ -24,6 +24,17 @@ export function weather(g: T.BufferGeometry) {
   }
 }
 
+// Soft blotches of another colour, and light and dark grain, over a piece already placed. It needs spare segments.
+export function mottle(g: T.BufferGeometry, color: string, amount: number) {
+  const at = g.getAttribute('position'), tint = g.getAttribute('color') as T.BufferAttribute, c = new T.Color(), stain = new T.Color(color)
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
+    c.fromBufferAttribute(tint, i).lerp(stain, T.MathUtils.smoothstep(noise(x * 11, y * 9 + 3, z * 11), .42, .72) * amount)
+    c.multiplyScalar(.7 + .5 * noise(x * 27, y * 27, z * 27))
+    tint.setXYZ(i, c.r, c.g, c.b)
+  }
+}
+
 // The same parts list, with every round or boxed metal piece weathered as it goes in.
 // raw is the plain list underneath, for work that brings its own colour.
 export const weathered = (soup: Parts): Parts & { raw: Parts } => ({

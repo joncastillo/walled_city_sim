@@ -5,6 +5,7 @@ import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import { laneFloorAt } from './ground'
 import { lamp } from './lane-glow'
+import { mottle } from './lane-pipes-grime'
 import { curveStretches, takeSpace, type Stretch } from './pipe-space'
 import { claimed } from './wall-claims'
 
@@ -115,10 +116,10 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     const base = floor(s, o)
     const clean = (soup as Parts & { raw?: Parts }).raw ?? soup // Its own colours, not rusted over.
     // A pale stone tank with a lid, ringed low and at the middle by galvanised pipe on short stubs.
-    clean.add(new T.BoxGeometry(.23, .72, .5, 3, 6, 6), '#b9b5a2', base.x, base.y + .36, base.z, yaw)
+    const tank = new T.BoxGeometry(.23, .72, .5, 8, 24, 18)
+    clean.add(tank, '#b9b5a2', base.x, base.y + .36, base.z, yaw)
+    mottle(tank, '#4e4a34', .85)
     soup.add(new T.BoxGeometry(.26, .06, .51, 2, 1, 4), '#8c887a', base.x, base.y + .75, base.z, yaw)
-    // Rust runs and green damp blotched on the tank.
-    for (let k = 0; k < 44; k++) { const p = v(s - .23 + r() * .46, o - .119, base.y + .06 + r() * .62); soup.box(pick(['#8f7c60', '#878a78', '#776e5c']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
     // Black, red and grey hose lying in loops over the floor in front.
     for (let k = 0; k < (low ? 8 : 26); k++) {
       const a = s - .55 + r() * .5, far = .3 + r() * .45, out = () => half - .3 - r() * .55
@@ -150,6 +151,10 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     for (let k = 0; k < 90; k++) {
       const p = floor(s - .9 + (k * 37 % 90) * .02, o - .2 - (k * 23 % 41) * .017, .019)
       clean.add(new T.CircleGeometry(.004 + (k % 7) * .003, 5).rotateX(-Math.PI / 2).scale(1.5, 1, 1), ['#3b2f1e', '#57503c', '#262a22', '#6a604a'][k % 4], p.x, p.y, p.z, k)
+    }
+    for (let k = 0; k < 4; k++) {
+      const p = floor(s - .6 + k * .36, o - .42 - (k % 2) * .12, .02 + k * .004)
+      soup.add(new T.TorusGeometry(.17 + (k % 3) * .04, .019, 6, 30).rotateX(Math.PI / 2).scale(1.3, 1, .8), '#0d0e10', p.x, p.y, p.z, k * 1.7)
     }
     const bucket = floor(s - .3, o - .42, .13)
     clean.add(new T.CylinderGeometry(.14, .11, .26, 14, 1, true), '#3c9ae8', bucket.x, bucket.y, bucket.z)
