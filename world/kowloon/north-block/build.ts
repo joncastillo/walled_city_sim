@@ -231,9 +231,46 @@ export function northBlock() {
     soup.box('#6f6a60', cx, height + .12, cz, 1.2, .24, 1.2)
   })
 
-  // Cables strung across the alley at several heights.
+  // Residents' extensions close the lane down to its walking width: rough concrete and hollow block, stepped in height,
+  // with barred slits and rebar stubs (blue2, study-13). The gaps the traced lots leave are filled up to alleyWidth.
+  {
+    const lr = random(3131), step = 1.3
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < alley.length - 1; k++) {
+        const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
+        const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx
+        const yaw = Math.atan2(dx, dz)
+        for (let u = 0; u < len; u += step) {
+          const px = ax + dx * (u + step / 2), pz = az + dz * (u + step / 2)
+          if (pz < 5 || distToLine([px, pz], cross) < 1.7) continue
+          const h = storey * (5 + Math.floor(lr() * 9)) + lr() * 1.2
+          const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = ['#7c7a72', '#6a6b66', '#8a857a', '#5f605c', '#74706a'][Math.floor(lr() * 5)]
+          const x = px + nx * side * o, z = pz + nz * side * o
+          soup.box(tone, x, h / 2, z, .8, h, step + .02, yaw)
+          // A course of hollow blocks on a lower patch: darker bands every 0.2 m.
+          if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
+          // Slab edges at each floor, and a vertical pipe or two (study-0, moma96).
+          const face = alleyWidth / 2 - .02
+          for (let q = 1; q < Math.min(h / storey, 9); q++) soup.box('#4a4b47', px + nx * side * (face + .0), q * storey + (lr() - .5) * .1, pz + nz * side * (face + .0), .07, .12, step, yaw)
+          for (let q = 0; q < 2; q++) if (lr() < .6) soup.add(new T.CylinderGeometry(.035 + lr() * .03, .035 + lr() * .03, h, 6), lr() < .5 ? rust : '#7b7d78', px + nx * side * (face - .02) + dx * (lr() - .5) * step, h / 2, pz + nz * side * (face - .02) + dz * (lr() - .5) * step, 0)
+          for (let q = 1; q < Math.min(h / storey, 8); q++) if (lr() < .55) {
+            const y = q * storey + 1.4, ix = px + nx * side * (face - .0), iz = pz + nz * side * (face - .0)
+            soup.box('#0d0f10', ix, y, iz, .05, .8, .6, yaw)
+            for (const g of [-.2, -.07, .07, .2]) soup.box(bars, px + nx * side * (face - .04) + dx * g, y, pz + nz * side * (face - .04) + dz * g, .02, .8, .02, yaw)
+          }
+          if (false) {
+            const y = storey * (1 + Math.floor(lr() * 5)) + 1.3, ix = px + nx * side * (alleyWidth / 2 - .005), iz = pz + nz * side * (alleyWidth / 2 - .005)
+            soup.box('#0d0f10', ix, y, iz, .06, .7, .5, yaw)
+            for (const q of [-.15, 0, .15]) soup.box(bars, px + nx * side * (alleyWidth / 2 - .03), y, pz + nz * side * (alleyWidth / 2 - .03) + dz * 0 + dx * q * 0, .02, .7, .02, yaw)
+          }
+          if (lr() < .25) soup.add(new T.CylinderGeometry(.008, .008, .5 + lr() * .4, 4), rust, px + nx * side * (alleyWidth / 2 - .22) + dx * lr() * .5, h - .1, pz + nz * side * (alleyWidth / 2 - .22) + dz * lr() * .5, 0)
+        }
+      }
+    }
+  }
+  // Cables strung across the alley at several heights, and runs along the walls.
   const wr = random(88)
-  for (let i = 0; i < (low ? 22 : 46); i++) {
+  for (let i = 0; i < (low ? 50 : 130); i++) {
     const k = Math.floor(wr() * (alley.length - 1)), t = wr()
     const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
     const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
@@ -242,6 +279,15 @@ export function northBlock() {
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .25 - wr() * .35, pz), new T.Vector3(px - nx * w, y + .05, pz - nz * w)])
     soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
+  }
+  // Bundled runs along both walls at several heights, drooping between brackets.
+  for (let i = 0; i < (low ? 30 : 80); i++) {
+    const k = Math.floor(wr() * (alley.length - 1)), side = wr() < .5 ? -1 : 1, t0 = wr() * .7
+    const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
+    const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, nx = -dz, nz = dx
+    const span = Math.min(len * (1 - t0), 2 + wr() * 3), y = 2.2 + wr() * 8, o = alleyWidth / 2 - .06 - wr() * .1
+    const p = (u: number, dy: number) => new T.Vector3(ax + dx * (len * t0 + u) + nx * side * o, y + dy, az + dz * (len * t0 + u) + nz * side * o)
+    soup.add(new T.TubeGeometry(new T.CatmullRomCurve3([p(0, 0), p(span / 2, -.1 - wr() * .12), p(span, 0)]), 8, .015 + wr() * .02, 4), wr() < .75 ? '#16181a' : '#44382c')
   }
 
   // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5.

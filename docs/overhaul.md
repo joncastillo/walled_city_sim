@@ -30,7 +30,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 | Slice | Scope | State |
 |---|---|---|
 | S0 | Audit current views against the references | Done: alley, steps, passage already dark with pipes; shops and people are the biggest gap |
-| S1 | Alley: narrower, darker, denser cables and pipes, wet pitted floor | Floor pitting done; cables and width open |
+| S1 | Alley: narrower, darker, denser cables and pipes, wet pitted floor | Floor pitting, 1.5 m width, extension walls and denser cables done (G25); unreviewed |
 | S2 | Shop doors: sideways sliding metal frames with cutout tops, hung tubes over doorways | First gate placed (O2); more doors and tubes open |
 | S3 | Joined stairs and the patchwork concrete and hollow block extensions | Open |
 | S4 | Building heights and the outside skyline | Open |
