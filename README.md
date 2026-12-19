@@ -2,7 +2,7 @@
 
 [Play](https://kowloon.joncastillo.dev/) | [Progress and references](https://kowloon.joncastillo.dev/progress/)
 
-Walk with Mei through a reconstruction of Kowloon Walled City in 1989.
+Explore a fictional version of Kowloon Walled City in 1989 as Mei.
 Start on Tung Tau Tsuen Road and turn into Alley B. Seven shop interiors
 open onto the north block, including a barber, a dentist and a noodle
 factory. The ground outlines follow a resident plan. Shop assignments,
