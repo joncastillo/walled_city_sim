@@ -30,3 +30,7 @@ Why this block:
 ## State
 
 Chosen. Survey scale measured. Resident plan scale fitted at 0.27 m per pixel, to check against one lot width. Road line and alley B traced as data in world/kowloon/north-block/plan.ts, and checked against the map with tools/map-trace/overlay.py. Lots, alley A and the cross lane, and the 3D generation are next.
+
+## Scale check
+
+At 0.27 m per pixel the lots measure 6 to 15 m along the road and 6 to 15 m deep. Lot 9 holds units 15, 16, 17, 45 and 46 in 14.6 m, so about 2.9 m a unit, which matches a narrow shop front. The traced alley is 43 m long and the block fits inside the city's 190 m north edge. The scale is kept. Re-check it if a lot with a known unit count looks wrong.
