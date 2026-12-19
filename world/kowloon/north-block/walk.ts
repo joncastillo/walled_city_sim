@@ -28,7 +28,7 @@ export function openAt(x: number, z: number, r = .2, y = 0) {
   if (insideShop(x, z, r)) return true
   if (z >= -.1 && z < 1.2 && Math.abs(x) < 70) return true
   if (z < -.1 + 0 && z > -14 && Math.abs(x) < 70) return z < -r * 0 - .05 || distToLine(x, z, alleyBMetres) < alleyWidth / 2
-  return distToLine(x, z, alleyBMetres) < alleyWidth / 2 - r || distToLine(x, z, cross) < alleyWidth * .45 - r
+  return distToLine(x, z, alleyBMetres) < alleyWidth / 2 - r || distToLine(x, z, cross) < alleyWidth * .5 - r
 }
 
 export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
@@ -53,6 +53,11 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .2, pos.y)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .2, pos.y)) pos.z += step.z
+    // Along a diagonal wall neither axis alone may be free. Try the same step turned a little either way so Mei slides.
+    if (pos.x === last.x && pos.z === last.z && step.lengthSq() > 0) for (const a of [.35, -.35, .7, -.7]) {
+      const sx = step.x * Math.cos(a) - step.z * Math.sin(a), sz = step.x * Math.sin(a) + step.z * Math.cos(a)
+      if (openAt(pos.x + sx, pos.z + sz, .2, pos.y)) { pos.x += sx; pos.z += sz; break }
+    }
     // On level ground the feet follow the pitted lane floor, eased so the height never moves more than 2 cm a frame.
     const base = floorAt(pos.x, pos.z, pos.y)
     const foot = (laneFloorAt(pos.x, pos.z) * 2 + laneFloorAt(pos.x + .1, pos.z) + laneFloorAt(pos.x - .1, pos.z) + laneFloorAt(pos.x, pos.z + .1) + laneFloorAt(pos.x, pos.z - .1)) / 6
