@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { box } from '../../../engine/objects'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { batch, glow, grime, random } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
@@ -16,6 +17,7 @@ import { worker } from '../../../components/characters/worker'
 import { customer } from '../../../components/characters/worker/customer'
 import { layout } from '../studies/hairdresser/layout'
 import { salonMirror } from '../studies/hairdresser/mirror'
+import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { barberPole } from '../studies/hairdresser/pole'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
@@ -613,11 +615,11 @@ export function northBlock() {
   const under = new T.Mesh(new T.PlaneGeometry(500, 500), new T.MeshLambertMaterial({ color: '#2a2925' }))
   under.rotation.x = -Math.PI / 2; under.position.y = -.06
   root.add(under)
-  const road = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))
-  road.rotation.x = -Math.PI / 2; road.position.set(0, -.04, -9.4)
-  root.add(road)
-  const walk = new T.Mesh(new T.BoxGeometry(300, .14, 3.8), new T.MeshLambertMaterial({ color: '#8d8a82', map: grime }))
-  walk.position.set(0, .02, -.7)
-  root.add(walk)
+  // Painted asphalt and paving slabs, darkened so the wet pavement does not glare against the block.
+  const asphalt = paintedAsphalt(), slabs = paintedPaving()
+  asphalt.color.set('#8a8a86')
+  slabs.color.set('#8b877f')
+  box(root, [0, -.11, -9.4], [300, .14, 14], asphalt)
+  box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
   return root
 }
