@@ -150,8 +150,25 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       // A lit window is a pale quad on the wall face with a dark frame.
       part(new T.PlaneGeometry(.7, .8), new T.MeshBasicMaterial({ color: '#ffd9a0', side: T.DoubleSide }), .0, f.y)
     } else {
-      part(new T.BoxGeometry(.04, .3, .55), glow('#ff6a58'), .18, f.y)
-      part(new T.BoxGeometry(.3, .02, .02), bracket, .1, f.y + .17)
+      // A lit red box sign for a herbal tea seller, lettered on both faces.
+      const board = document.createElement('canvas')
+      board.width = 256
+      board.height = 140
+      const c = board.getContext('2d')!
+      c.fillStyle = '#b8281c'; c.fillRect(0, 0, 256, 140)
+      c.strokeStyle = '#ffd9a0'; c.lineWidth = 6; c.strokeRect(9, 9, 238, 122)
+      c.fillStyle = '#fff0d8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 82px serif'
+      c.fillText('\u{6DBC}\u{8336}', 128, 74)
+      const face = new T.CanvasTexture(board)
+      face.colorSpace = T.SRGBColorSpace
+      part(new T.BoxGeometry(.04, .3, .55), glow('#7a1d14'), .3, f.y)
+      for (const s of [-1, 1]) {
+        const [mx, mz] = into(.3), mesh = new T.Mesh(new T.PlaneGeometry(.55, .3), new T.MeshBasicMaterial({ map: face }))
+        mesh.position.set(mx + Math.cos(yaw) * s * .022, f.y, mz - Math.sin(yaw) * s * .022)
+        mesh.rotation.y = yaw + s * Math.PI / 2
+        scene.add(mesh)
+      }
+      part(new T.BoxGeometry(.6, .02, .02), bracket, .28, f.y + .17)
     }
   }
   const lowTier = tier === 'low'

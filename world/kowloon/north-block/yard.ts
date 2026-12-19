@@ -161,6 +161,8 @@ export function yard() {
     for (let u = 0; u < len; u += 1.3) {
       const px = ax + dx * (u + .65), pz = az + dz * (u + .65)
       if (pz < 6 || distToLine(px, pz, cross) < 1.7) continue
+      // Where a shop opens onto the lane there is no lining, so nothing to back.
+      if (abreast(px + nx * alleyWidth / 2, pz + nz * alleyWidth / 2, .65)) continue
       if (within([px + nx * (back + .25), pz + nz * (back + .25)])) continue
       const tight = [.6, .95, 1.3].some(out => within([px + nx * (back + out), pz + nz * (back + out)]))
       const at = (v: number, out: number): Plan => [px + nx * (back + out) + nz * v, pz + nz * (back + out) - nx * v]
