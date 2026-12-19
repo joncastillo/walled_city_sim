@@ -2,10 +2,9 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
 
-// The far side of Tung Tau Tsuen Road: a continuous row of 10 to 16 storey tenements with shops under them, seen from
-// the block across the traffic (city4, study-5, blue0, moma90). It is only ever seen from 25 m or more, so the whole row
-// is a few merged boxes with painted facade tiles, one instanced AC and balcony set and a few instanced blade signs.
-// Draw calls: 4 facades, 3 shop fronts, 1 back row, 1 ground, 3 street pieces, 2 instanced fittings, 4 sign types. Scene fog fades it.
+// The far side of Tung Tau Tsuen Road: Tung Tau Estate, Housing Authority slab blocks rebuilt through the 1980s, set back
+// behind a fence and trees. The clinics and their signs were on the walled city's side, not here. Which blocks faced the
+// city and their exact shapes are estimates. Only seen from 25 m or more: a few merged boxes with painted facades.
 const low = tier === 'low'
 
 function paint(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void) {
@@ -19,10 +18,7 @@ function paint(size: number, draw: (c: CanvasRenderingContext2D, s: number) => v
   return t
 }
 
-const walls = ['#cdbf9f', '#b9b4a2', '#d2b8a6', '#a9aa94', '#c8c0b0', '#b7a690']
 const greens = ['#4f7a5a', '#6b8f6c', '#a0452f', '#476d86', '#8a7a4a']
-// Two-character shop names as code points (wine house, gold shop, clinic, dentist, ginseng, Kowloon, department store, Mou Kei).
-const names = [[0x9152, 0x5bb6], [0x91d1, 0x92ea], [0x8a3a, 0x6240], [0x7259, 0x79d1], [0x53c2, 0x8338], [0x4e5d, 0x9f8d], [0x767e, 0x8ca8], [0x8302, 0x8a18]]
 
 // One tile is 2 bays by 2 storeys (6.4 m by 6 m): shut and open windows, caged balconies with laundry, stains, slab edges.
 export function facadeTile(seed: number, wall: string) {
@@ -67,45 +63,6 @@ export function facadeTile(seed: number, wall: string) {
   })
 }
 
-// Shop front tile (one 3.2 m bay by 4 m): lit interior, goods, shutter half up, fascia strip. Drawn bright so it reads under the fog.
-export function shopTile(seed: number) {
-  const r = random(seed)
-  return paint(low ? 128 : 256, (c, s) => {
-    c.fillStyle = '#2b2824'
-    c.fillRect(0, 0, s, s)
-    const lights = ['#ffe2a8', '#f4f0d0', '#ffd08a', '#e8f3e0']
-    const grd = c.createLinearGradient(0, s * .3, 0, s)
-    grd.addColorStop(0, lights[Math.floor(r() * 4)]); grd.addColorStop(1, '#8a6a44')
-    c.fillStyle = grd
-    c.fillRect(s * .06, s * .3, s * .88, s * .62)
-    for (let i = 0; i < 24; i++) { c.fillStyle = ['#c0392b', '#2f6aa3', '#e0b030', '#3f8a54', '#eee', '#8a5a9a'][Math.floor(r() * 6)]; c.fillRect(s * (.08 + r() * .8), s * (.34 + r() * .5), s * (.04 + r() * .06), s * (.03 + r() * .08)) }
-    c.fillStyle = 'rgba(20,18,16,.8)'
-    c.fillRect(s * .06, s * .3, s * .88, s * .06 + r() * s * .12)
-    c.fillStyle = '#74786f'
-    c.fillRect(0, s * .92, s, s * .08)
-    c.fillStyle = ['#a8281e', '#e8e0c8', '#e0b030', '#1f4f86'][Math.floor(r() * 4)]
-    c.fillRect(s * .04, s * .06, s * .92, s * .18)
-    c.fillStyle = 'rgba(0,0,0,.55)'
-    for (let k = 0; k < 5; k++) c.fillRect(s * (.1 + k * .17), s * .1, s * .09, s * .1)
-  })
-}
-
-function signTile(face: 'red' | 'white' | 'yellow' | 'neon', seed: number) {
-  const r = random(seed)
-  return paint(128, (c, s) => {
-    const base = { red: '#b3261e', white: '#ece7d6', yellow: '#e2b02a', neon: '#1c4f90' }[face]
-    const ink = { red: '#f4e7a0', white: '#1d1a17', yellow: '#2b1610', neon: '#ffe4a0' }[face]
-    c.fillStyle = base
-    c.fillRect(0, 0, s, s)
-    c.fillStyle = ink
-    c.font = 'bold ' + s * .3 + 'px sans-serif'
-    c.textAlign = 'center'
-    for (let k = 0; k < 4; k++) { const n = names[Math.floor(r() * names.length)]; c.fillText(String.fromCodePoint(n[r() < .5 ? 0 : 1]), s / 2, s * (.24 + k * .24)) }
-    c.strokeStyle = ink; c.lineWidth = 4
-    c.strokeRect(4, 4, s - 8, s - 8)
-  })
-}
-
 // A box with UVs in metres, so a facade tile repeats once every tile of the given size.
 export function slab(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, tw: number, th: number) {
   const g = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)
@@ -131,68 +88,70 @@ export function merge(list: T.BufferGeometry[]) {
   return out
 }
 
-export function farSide(scene: T.Scene) {
-  const root = new T.Group(), r = random(1989)
-  root.name = 'far-side'
-  const front = -30, storey = 3, shopH = 4
-  const facade: T.BufferGeometry[][] = [[], [], [], []]
-  const shopFronts: T.BufferGeometry[][] = [[], [], []], back: T.BufferGeometry[] = []
-  const fittings: { x: number, y: number, z: number, kind: 'ac' | 'balcony' }[] = []
-  const signs: { x: number, y: number, z: number, face: number, h: number }[] = []
-  const step = low ? 2 : 1
-  let x = -62, i = 0
-  while (x < 62) {
-    const w = 6.4 * (1 + Math.floor(r() * 2)) + (r() < .3 ? 3.2 : 0)
-    const z0 = front - r() * 2.5, floors = 10 + Math.floor(r() * 7), top = shopH + floors * storey
-    const bucket = i % 4, x1 = Math.min(x + w, 62)
-    facade[bucket].push(slab(x, x1, shopH, top, z0 - 12, z0, 6.4, 6))
-    shopFronts[i % 3].push(slab(x, x1, 0, shopH, z0 - 12, z0, 3.2, 4))
-    if (r() < .6) facade[(bucket + 1) % 4].push(slab(x + 1, x + 2.6, top, top + 1.6 + r() * 1.5, z0 - 6, z0 - 3.5, 6.4, 6))
-    for (let k = 0; k < (low ? 1 : 3); k++) if (r() < .85) signs.push({ x: x + .5 + r() * (x1 - x - 1), y: 3 + r() * (k ? 6 : 1), z: z0 + .8, face: Math.floor(r() * 4), h: 1.4 + r() * 1.8 })
-    for (let f = 1; f < floors; f += step) for (let bay = 0; bay < (x1 - x) / 3.2; bay++) {
-      const bx = x + (bay + .5) * 3.2, by = shopH + f * storey
-      if (r() < .22) fittings.push({ x: bx + (r() - .5) * .8, y: by + 1.2, z: z0 + .35, kind: 'ac' })
-      else if (r() < (low ? .1 : .16)) fittings.push({ x: bx, y: by + .1, z: z0 + .45, kind: 'balcony' })
+// Two bays by two storeys of an estate block: a slab band, a shared access or drying balcony with its parapet, plain
+// windows behind and a little washing.
+function estateTile(seed: number, paintColour: string) {
+  const r = random(seed)
+  return paint(low ? 128 : 256, (c, s) => {
+    c.fillStyle = paintColour; c.fillRect(0, 0, s, s)
+    for (let row = 0; row < 2; row++) {
+      const y = row * s / 2
+      c.fillStyle = '#4b4a45'; c.fillRect(0, y + s * .06, s, s * .27)
+      for (let k = 0; k < 4; k++) {
+        c.fillStyle = r() < .5 ? '#8fa0a4' : '#2e3133'
+        c.fillRect(k * s / 4 + s * .05, y + s * .1, s * .13, s * .2)
+        if (r() < .3) { c.fillStyle = ['#e8e4da', '#c24b3a', '#3d6a8f', '#e0b84a'][Math.floor(r() * 4)]; c.fillRect(k * s / 4 + s * (.04 + r() * .1), y + s * .2, s * .05, s * .12) }
+      }
+      c.fillStyle = '#d8d3c4'; c.fillRect(0, y + s * .32, s, s * .14)
+      c.fillStyle = 'rgba(60,52,40,.35)'; c.fillRect(0, y + s * .455, s, s * .02)
+      for (let k = 0; k <= 2; k++) { c.fillStyle = paintColour; c.fillRect(k * s / 2 - s * .02, y, s * .04, s / 2) }
     }
-    x = x1
+    for (let i = 0; i < 30; i++) { c.fillStyle = 'rgba(70,62,48,' + (.04 + r() * .08) + ')'; c.fillRect(r() * s, r() * s, 1 + r() * 4, s * (.05 + r() * .2)) }
+  })
+}
+
+export function farSide(scene: T.Scene) {
+  const root = new T.Group(), r = random(1982)
+  root.name = 'far-side'
+  const front = -38
+  const facade: T.BufferGeometry[][] = [[], [], []], ends: T.BufferGeometry[] = [], back: T.BufferGeometry[] = []
+  // Long slabs with open ground between them; a stair and lift core breaks each roofline.
+  let x = -96, i = 0
+  while (x < 96) {
+    const w = 30 + r() * 10, floors = 14 + Math.floor(r() * 3), top = 3 + floors * 2.75, z = front - (i % 2 ? 7 : 0)
+    facade[i % 3].push(slab(x, x + w, 3, top, z - 11, z, 6.4, 5.5))
+    ends.push(slab(x, x + w, 0, 3, z - 11, z - .8, 6.4, 6))
+    for (let px = x + 1; px < x + w; px += 5.4) ends.push(slab(px, px + .45, 0, 3, z - .5, z, 6.4, 6))
+    ends.push(slab(x + w * .42, x + w * .42 + 4.5, 0, top + 3, z - 12, z - 9, 6.4, 6))
+    x += w + 6 + r() * 4
     i++
   }
-  // A second row, taller and further off: neighbouring blocks, plain and dark. One draw.
-  for (let bx = -80; bx < 80; bx += 9 + r() * 7) back.push(slab(bx, bx + 8 + r() * 5, 0, 34 + r() * 30, -62 - r() * 10, -50, 6.4, 6))
+  for (let bx = -100; bx < 100; bx += 26 + r() * 12) back.push(slab(bx, bx + 14 + r() * 8, 0, 36 + r() * 14, -84, -72, 6.4, 5.5))
 
-  const facadeMats = [0, 1, 2, 3].map(k => new T.MeshLambertMaterial({ map: facadeTile(300 + k, walls[k]) }))
-  facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), facadeMats[k])) })
-  shopFronts.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), new T.MeshBasicMaterial({ map: shopTile(77 + k * 13) }))) })
-  root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: facadeTile(411, '#8f8c82'), color: '#b0b4b8' })))
+  const colours = ['#cfc6ac', '#bfc3b4', '#c9b7a4']
+  const mats = colours.map((w, k) => new T.MeshLambertMaterial({ map: estateTile(300 + k, w) }))
+  facade.forEach((list, k) => { if (list.length) root.add(new T.Mesh(merge(list), mats[k])) })
+  root.add(new T.Mesh(merge(ends), new T.MeshLambertMaterial({ color: '#8f8b7c' })))
+  root.add(new T.Mesh(merge(back), new T.MeshLambertMaterial({ map: estateTile(411, '#a9a89c') })))
 
-  // Road surface past the existing plane (it stops at z -16.4), a far pavement and a canopy line over the shops.
+  // Road surface past the existing plane (it stops at z -16.4), a far pavement, a railing and a row of street trees.
   const ground = new T.Mesh(new T.PlaneGeometry(300, 14), new T.MeshLambertMaterial({ color: '#3d3d3b' }))
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.04, -23.4)
   root.add(ground)
-  const kerb = new T.Mesh(new T.BoxGeometry(300, .14, 2), new T.MeshLambertMaterial({ color: '#8d8a82' }))
-  kerb.position.set(0, .02, -30.2)
-  root.add(kerb)
-  const canopy = new T.Mesh(new T.BoxGeometry(124, .1, 1.1), new T.MeshLambertMaterial({ color: '#59605a' }))
-  canopy.position.set(0, shopH - .1, front + .1)
-  root.add(canopy)
-
-  const place = (kind: string, size: [number, number, number], color: string) => {
-    const list = fittings.filter(f => f.kind === kind)
-    const m = new T.InstancedMesh(new T.BoxGeometry(...size), new T.MeshLambertMaterial({ color }), list.length)
-    const d = new T.Object3D()
-    list.forEach((f, k) => { d.position.set(f.x, f.y, f.z); d.updateMatrix(); m.setMatrixAt(k, d.matrix) })
-    root.add(m)
+  const pave = new T.Mesh(new T.BoxGeometry(300, .14, 9), new T.MeshLambertMaterial({ color: '#77746c' }))
+  pave.position.set(0, .02, -33.8)
+  root.add(pave)
+  const iron = new T.MeshLambertMaterial({ color: '#3d4a42' }), d = new T.Object3D()
+  const many = (geo: T.BufferGeometry, m: T.Material, at: [number, number, number, number][]) => {
+    const mesh = new T.InstancedMesh(geo, m, at.length)
+    at.forEach(([px, py, pz, scale], k) => { d.position.set(px, py, pz); d.scale.setScalar(scale); d.updateMatrix(); mesh.setMatrixAt(k, d.matrix) })
+    root.add(mesh)
   }
-  place('ac', [.8, .55, .5], '#c9c6bd')
-  place('balcony', [2.4, .12, .9], '#6f6a60')
-  ;(['red', 'white', 'yellow', 'neon'] as const).forEach((face, fi) => {
-    const list = signs.filter(s => s.face === fi)
-    const m = new T.InstancedMesh(new T.BoxGeometry(.06, 1, .7), new T.MeshBasicMaterial({ map: signTile(face, 90 + fi) }), Math.max(1, list.length))
-    const d = new T.Object3D()
-    list.forEach((s, k) => { d.position.set(s.x, s.y + s.h / 2, s.z); d.scale.set(1, s.h, 1); d.updateMatrix(); m.setMatrixAt(k, d.matrix) })
-    m.count = list.length
-    root.add(m)
-  })
+  many(new T.BoxGeometry(.06, 1, .06), iron, Array.from({ length: 200 }, (_, k) => [-100 + k, .55, -31, 1]))
+  for (const y of [.55, 1.05]) { const rail = new T.Mesh(new T.BoxGeometry(200, .05, .05), iron); rail.position.set(0, y, -31); root.add(rail) }
+  const trees = Array.from({ length: low ? 10 : 22 }, (_, k) => [-95 + k * (low ? 19 : 8.6) + r() * 3, -33 - r() * 2, .8 + r() * .6])
+  many(new T.CylinderGeometry(.14, .22, 3.2, 6), new T.MeshLambertMaterial({ color: '#4d3d2c' }), trees.map(([px, pz]) => [px, 1.6, pz, 1]))
+  many(new T.IcosahedronGeometry(1.5, 1), new T.MeshLambertMaterial({ color: '#3f5a36', flatShading: true }), trees.map(([px, pz, s]) => [px, 3.5 + s * .5, pz, s]))
   scene.add(root)
   return root
 }
