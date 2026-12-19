@@ -135,6 +135,8 @@ export function northBlock() {
   const cross = crossLane.map(fromPlan)
   const litter = random(515)
   const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
+  // Blocks on the road were painted, and the paint is stained and patchy (city4, the panorama). Behind them stays bare grey.
+  const painted = ['#c4b595', '#b39388', '#8fa58c', '#c9bda0', '#94a0a6', '#b59c70'].map((tint, i) => wallFinish(i % 2 ? 'exterior' : 'cement', 41 + i, tint, .95))
   // Extension walls take scanned concrete, painted bare cement and cracked render, so no wall is flat colour.
   const plain = [
     { tint: '#8a8880', make: () => wallFinish('bare', 61, '#8a8880', .9), part: new Plain() },
@@ -172,8 +174,8 @@ export function northBlock() {
       return g
     }
     const geo = mine.length ? solid(poly, 3.0, height) : solid(poly, 0, height)
-    if (mine.length) root.add(new T.Mesh(solid(ground, 0, 3.0), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finishes[li % finishes.length]]))
-    const finish = finishes[li % finishes.length]
+    const finish = poly.some(p => p[1] < 3) ? painted[li * 5 % painted.length] : finishes[li % finishes.length]
+    if (mine.length) root.add(new T.Mesh(solid(ground, 0, 3.0), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish]))
     const mass = new T.Mesh(geo, [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish])
     root.add(mass)
     poly.forEach((a, i) => {
