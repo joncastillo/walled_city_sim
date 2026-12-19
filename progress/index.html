@@ -37,7 +37,6 @@
           <a href="#textures">Textures</a>
           <a href="#checklist">Checklist</a>
           <a href="#scoring">Scoring</a>
-          <a href="#objects">Objects</a>
         </nav>
         <p id="loading" role="status">Loading the archive...</p>
         <section data-panel="timeline" hidden>
@@ -190,7 +189,7 @@
             <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Whole-head Krea faces for eight characters, hair strands, painted eyes, judge scripts</span></li>
             <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Painted road and pavement, lamp posts with light pools</span></li>
             <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Bare cement and scrap patchwork walls painted from the exterior photograph; thin-floored caged balconies</span></li>
-            <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Asphalt road 90.5, paving 91.7, bare cement 97.9, stair plaster 90.0, lane floor 90.8, hollow block 94.5 (scan based; see the Objects tab)</span></li>
+            <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Asphalt road 90.5, paving 91.7, bare cement 97.9, stair plaster 90.0, lane floor 90.8, hollow block 94.5 (scan based; see the Scoring tab)</span></li>
             <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Street lighting scored and tuned: day 95.4, night 96.6 (tools/lighting)</span></li>
             <li class="flex gap-3 py-1 text-sm text-muted"><span aria-hidden="true" class="w-5 shrink-0">&#9745;</span><span>Reference library with the char siu carcass and meat factory photographs</span></li>
           </ul>
@@ -214,11 +213,6 @@
           </div>
           <p class="text-sm" id="score-count" role="status"></p>
           <div id="score-list" class="mt-3 divide-y divide-line border-y border-line"></div>
-        </section>
-        <section data-panel="objects" hidden>
-          <h1 class="mt-7">Objects in the texture loop</h1>
-          <p class="mt-3 text-sm text-muted">Older scores measure texture similarity. New reviews compare anonymous game captures against independent photographs. Tap a picture to open it.</p>
-          <div id="objects"></div>
         </section>
         <section data-panel="usage" hidden>
           <h1 class="mt-7">Time and model usage</h1>
@@ -269,7 +263,7 @@
         <a href="https://developers.openai.com/api/docs/pricing/">OpenAI</a> and
         <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> API rates
         from 17 December 2026. They are not subscription charges. Tool fees are excluded.
-        OpenAI logs do not report cache writes. Partial means some tokens have no known rate.
+        OpenAI logs do not report cache writes. Models with no known rate are not in the dollar figures.
       </p>
         </section>
       </main>

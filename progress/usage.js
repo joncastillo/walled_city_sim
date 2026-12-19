@@ -9,7 +9,7 @@ function money(entry) {
   if (!entry) return '-'
   if (entry.unpriced && entry.unpriced === entry.tokens) return 'Unavailable'
   const text = '$' + entry.usd.toFixed(entry.usd < 1 ? 4 : 2)
-  return entry.unpriced ? text + ' (partial)' : text
+  return text
 }
 function row(id, values) {
   const tr = get(id).insertRow()
