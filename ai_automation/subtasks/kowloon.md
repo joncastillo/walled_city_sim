@@ -59,8 +59,19 @@ below and include every changed master.
 
     python tools/textures/review.py prepare <folder> <kind> <author> <source-file> ...
 
-Give the independent reviewer only `blind/` and the review instructions.
-Once the verdict is recorded, check it with the following command.
+Use the [human review page](../WORKFLOW.md#human-review-page) with only
+`blind/` and the review instructions. Keep viewer code in `tools/` and
+private packets under `.local/`. Never serve the parent folder or publish
+the evidence on the progress page.
+
+Label `target.png` as the likeness target and `reference.png` as the
+realism reference. Offer quick comments or a full review. For the full
+review, load the original questions from `blind/review.json`. Collect the
+reviewer ID, winner, reason, scores and frame-specific evidence. Export
+the completed `review.json` without changing the questions or images.
+
+The coordinator places the returned file in `blind/` and runs the check.
+Turn quick comments into specific follow-up checks on the scene checklist.
 
     python tools/textures/review.py check <folder>
 
