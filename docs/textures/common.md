@@ -49,6 +49,10 @@ Use Krea for distinctive artwork that code cannot capture well, such as
 a carton illustration or a patch of peeling paint. Set readable lettering
 by hand. Use period photos to check what belongs in the scene.
 
+For a torn poster, paint the artwork in Krea and set the lettering. Use a
+procedural mask to cut away paper and reveal the wall beneath. Give each
+poster a stable seed so its tears stay put. Follow the reference. A loose corner might lose a strip while the pasted centre stays intact.
+
 Try one surface before extending it along the street. Compare the old and
 new versions with the reference at the same scale and light. If the grout
 is too wide, fix its width in the generator and check again. Repeat until

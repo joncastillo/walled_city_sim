@@ -11,7 +11,8 @@ Compare one surface with the reference at the same scale and lighting.
 Fix the biggest visible difference and compare again. Keep refining until
 it matches up close and at walking distance. If progress stalls, keep the
 best version and record what still differs. Use the project's painting
-tool for distinctive details the generator cannot reproduce.
+tool for distinctive details the generator cannot reproduce. A painted
+poster, for example, can have procedurally torn edges.
 
 ## When to check
 
