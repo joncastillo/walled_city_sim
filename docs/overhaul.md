@@ -37,8 +37,8 @@ before closing a slice. Keep the object queue and progress notes current.
 | S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). The alley B stair and gallery (G24, G32) are switched off because no reference places them ([route evidence](map-block.md#route-evidence)). |
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
 | S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
-| S6 | Clothing from the photos | Blocked: needs the painted-cast pipeline (Krea is off) and an independent reviewer |
-| S7 | Mei's face | Blocked: same as S6, needs authorisation for portrait.py and a blind review |
+| S6 | Clothing from the photos | Check fit and folds in Blender. Use Krea for missing fabric artwork. Verify in motion. |
+| S7 | Mei's face | Check the current face and rig first. Use the [face workflow](create-faces.md) for missing colour or surface detail. |
 
 ## Scope: small area (user decision)
 
@@ -81,7 +81,7 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Process
 
-- Follow the [room workflow](../ai_automation/subtasks/room-layout.md) and [asset guide](../ai_automation/subtasks/object-and-material-pass.md). Check each [object](textures/objects.md) in place. Krea stays off and the retired queue stays paused.
+- Follow the [room workflow](../ai_automation/subtasks/room-layout.md) and [asset guide](../ai_automation/subtasks/object-and-material-pass.md). Use [Blender and Krea](../ai_automation/subtasks/kowloon.md#blender-and-krea) as the primary tools. Check each [object](textures/objects.md) in place. Keep the retired queue paused.
 - Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
 - [Push each tested step and deploy accepted slices](../ai_automation/subtasks/kowloon.md#push-and-deploy) when possible.
 

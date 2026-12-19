@@ -31,8 +31,29 @@ needs the [visual checks](../WORKFLOW.md#check-visual-quality).
 
 Use the queue to check ownership and dependencies within each slice.
 Older requests for review-only locations do not expand the scope.
-Keep Krea off. Record progress after each meaningful result. Follow the
+Record progress after each meaningful result. Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
+
+## Blender and Krea
+
+Autonomous realism runs may use local Blender and Krea without asking
+again for each asset. Respect explicit exclusions and fixed benchmark rules.
+Keep the retired worker disabled and leave `.local/PAUSE` in place.
+
+1. In Blender, check scale, silhouette, joints, contact and UVs. Model
+   visible depth and bake fine relief from detailed geometry where useful.
+   Keep reusable procedural parts in code. Bake fixed lighting after layout
+   and materials settle.
+2. Use local Krea for missing face colour, fabric patterns, packaging and
+   wear variations. Start from approved fictional guides or cleared artwork.
+   Use historical photos for comparison only. Preserve identity, text and
+   seams. Keep existing art or matching scans when they work better.
+3. The active Codex or Claude Code session must [inspect every painting](../../docs/textures/common.md#check-a-krea-painting).
+   Keep failed or unrated candidates out of the game. Check normals and
+   roughness separately. A dark printed mark is not a dent.
+4. Compare the best candidate with the previous version in the game under
+   matched lighting. Turn the light or camera to check relief and shine.
+   Keep only a visible improvement that passes the applicable checks.
 
 ## Assets
 
@@ -43,8 +64,7 @@ Check existing structures too, even if a previous slice says done.
 
 Add new objects to the [queue](../../docs/textures/pending.md) in their creation
 commit. Follow the [object checks](../../docs/textures/objects.md) and
-[map tools](../../tools/materials/README.md). When Krea is authorized, the
-active Codex or Claude Code session [judges each painting](../../docs/textures/common.md#check-a-krea-painting).
+[map tools](../../tools/materials/README.md).
 Check High, Mid and Low.
 
 ## Asset review
@@ -104,7 +124,7 @@ Read the [face guide](../../docs/textures/faces.md) and
 [cast notes](../../components/characters/people/README.md). Use the prescribed
 poses, audio and languages for the [skin and gloss test](../../docs/textures/faces.md#how-to-test-skin).
 
-When authorized, [portrait.py](../../tools/textures/portrait.py)
+[portrait.py](../../tools/textures/portrait.py)
    takes a square fictional guide for a frontal painting. Check the
    `<name>-face.webp` alignment separately from the `<name>-skin.webp`
    wrap in [the exporter](../../components/characters/people/people.py).

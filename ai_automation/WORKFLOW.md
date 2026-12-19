@@ -16,6 +16,13 @@ This mode replaces the fixed task order, revision counts and independent
 approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
+Use **Blender and Krea** as the primary tools where available and
+authorised. Start in Blender for shape, UVs, rigging and light bakes.
+Use Krea for colour artwork and variations. Keep good existing work.
+Choose the tool that addresses the visible problem. If one is unavailable,
+record the limitation and continue work that does not depend on it.
+Follow the project's rules for reference images and generated assets.
+
 1. **Look.** Open the strongest relevant references and the current render.
    Follow the normal route first. Choose a repeatable view and a nearby
    control view. Keep a baseline and the best working version.
