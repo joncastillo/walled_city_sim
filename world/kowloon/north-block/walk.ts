@@ -3,14 +3,13 @@ import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
 import { loadPeople } from '../../../components/characters/people'
-import { insideShop } from './shops'
+import { insideShop, lotMetres, shopGround, shops } from './shops'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
 import { traffic } from '../tung-tau-tsuen/shops/traffic'
 import { walkGrids, type Grid } from './collision'
 import { lots } from './lots'
-import { lotMetres } from './shops'
 import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
@@ -31,7 +30,8 @@ const area = { minX: -34, maxX: 34, minZ: -4, maxZ: 52 }
 let grids: Grid[] = []
 
 export function buildWalkable(scene: T.Object3D) {
-  grids = walkGrids(scene, area, [.2, .08], lots.map(l => lotMetres(l.id)), [alleyBMetres[2][0], alleyBMetres[2][1]])
+  const solid = lots.map(l => shopGround(lotMetres(l.id), shops.filter(s => s.lot === l.id && s.kind === 'cycle')))
+  grids = walkGrids(scene, area, [.2, .08], solid, [alleyBMetres[2][0], alleyBMetres[2][1]])
 }
 
 export function openAt(x: number, z: number, r = .2, y = 0) {

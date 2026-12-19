@@ -1,4 +1,12 @@
 {
+  "BIKE": {
+    "kind": "check",
+    "criterion": "Nine solid objects and one clear entry for both Mei and camera on three tiers",
+    "scorer": "Scripted collision checks in Chrome",
+    "score": 60,
+    "max": 60,
+    "note": "Movement checks only. No phone or manual walk."
+  },
   "MAP": {
     "kind": "check",
     "criterion": "North block plan match",

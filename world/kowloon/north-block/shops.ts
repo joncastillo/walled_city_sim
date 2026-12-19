@@ -59,6 +59,21 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1] }
 })
 
+// Use the same ground floor outline for the walls and the walking grid.
+export function shopGround(poly: Plan[], mine: Shop[]) {
+  let ground = poly
+  // A shop is a notch cut into the ground floor, open to the road, with the floors above bridging it.
+  // Furthest along an edge first, so two shops on one face keep the outline in order.
+  mine.sort((p, q) => ((q.x - p.x) * p.tx + (q.z - p.z) * p.tz))
+  for (const s of mine) {
+    const a = poly[s.edge], k = ground.findIndex(p => p === a)
+    const o: Plan = [s.x, s.z], t: Plan = [s.tx, s.tz], n: Plan = [s.nx, s.nz], w = s.width / 2
+    const pt = (u: number, d: number): Plan => [o[0] + t[0] * u + n[0] * d, o[1] + t[1] * u + n[1] * d]
+    ground = [...ground.slice(0, k + 1), pt(-w, 0), pt(-w, s.depth), pt(w, s.depth), pt(w, 0), ...ground.slice(k + 1)]
+  }
+  return ground
+}
+
 // Is a point in the lane in front of a shop, where no extension, door or lamp may stand? reach is how far out to look.
 export function abreast(x: number, z: number, pad: number, reach = 1.6) {
   return shops.some(s => {
@@ -103,8 +118,9 @@ export function insideShop(x: number, z: number, r: number) {
       if (x > .6 && x < 1.5) return z > .1 + r && z < 1.14 - r
       return x >= 1.5 && x < 4.4 - r && z > .38 + r && z < 1.27 - r
     }
-    // The cycle shop's bicycles stand a little proud of its doorway, so its open floor starts further out.
-    return Math.abs(along) < s.width / 2 - r - .12 && into > (s.kind === 'cycle' ? -.55 : -.3) && into < s.depth - r - .1
+    // The cycle shop uses the actual meshes in the walk grid, including the bicycles.
+    if (s.kind === 'cycle') return false
+    return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
   })
 }
 
