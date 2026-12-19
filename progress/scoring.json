@@ -42,7 +42,7 @@
     "name": "Lane cables, painted marks, notices and wet ground",
     "state": "Provisional",
     "date": "2026-12-19",
-    "note": "Still far below the 90 target. Next: damp stains and streaks, a lower heavier tangle of pipes, things standing in the lane, visible tubes receding.",
+    "note": "Stalled well below the 90 target. It needs real wall textures and denser wire bundles, not more shapes.",
     "generations": [
       {
         "image": "/progress/textures/score-g89-before.webp",
@@ -87,6 +87,11 @@
       {
         "image": "/progress/textures/score-g89-8.webp",
         "note": "Flat concrete path with a straight gutter, plain doors between the gates. Not regraded yet"
+      },
+      {
+        "image": "/progress/textures/score-g89-9.webp",
+        "note": "Doors, gates and peeled patches",
+        "score": 42
       }
     ]
   }
