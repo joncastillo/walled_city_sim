@@ -43,6 +43,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 - Shops are laid end to end and back to back: one shop's back wall is the next shop's back wall. So windows and doors on opposite sides of a block run parallel, and a back wall has no window onto a neighbour.
 - Corner units and perimeter units are the exceptions. A perimeter unit has its back on the alley and its front on the street, so its back can carry a door to the alley, while the front is an opening to the store.
 - Every window carries a screen, an iron grating or both. This is for security. No bare glass.
+- Residents also break through walls on their own to gain space. Example: Mei's bedroom has a hole dug through to an attic, reached by a ladder. Show these with rough edges, exposed hollow block or rebar, no frame, and a makeshift ladder. Place them where the cross sections show spare room above or beside a unit. Not built yet.
 - Check before placing: which unit is on the other side of this wall? If it is a shop, no window.
 
 ## Cross-section reading (panorama.jpg, arranz.jpg)
