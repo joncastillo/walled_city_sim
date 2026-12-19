@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { northBlock } from './build'
-import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
+import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { loadRubbish } from '../../../components/props/rubbish'
 import { loadPainted } from '../../../materials/painted'
 import { loadCrowd, loadPeople } from '../../../components/characters/people'
@@ -70,20 +70,55 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     ;(scene.background as T.Color).copy(dim)
     ;(scene.fog as T.Fog).color.copy(dim)
   }
-  // Weak tube light every 8 m along alley B, the only light inside the lane.
-  for (const [x, z] of [3, 11, 19, 27, 35, 43].map(s => alleyBMetres[Math.min(alleyBMetres.length - 1, Math.round(s / 4))])) {
-    const lamp = new T.PointLight('#cfe8d8', 9, 7, 1.6)
-    lamp.position.set(x, 2.5, z)
-    scene.add(lamp)
+  // Lamps along the two lanes. Each is a real fitting on a bracket plus one light, so the colours vary and no stretch is a
+  // flat green wash: pale fluorescent tubes, bare warm bulbs, light spilling from a lit window and a coloured shop sign
+  // (study-0, blue5, moma96). The count is the same on Mid as before (6 on alley B, 4 on the cross lane); Low gets 3 per lane.
+  const glow = (c: string) => new T.MeshBasicMaterial({ color: c })
+  const bracket = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .8 })
+  const fit = {
+    tube: { color: '#cfe8d8', power: 9, reach: 7, y: 2.45 },
+    bulb: { color: '#ffb868', power: 8, reach: 6, y: 2.3 },
+    window: { color: '#ffd08a', power: 7, reach: 6, y: 3.3 },
+    sign: { color: '#ff7a5c', power: 3, reach: 4, y: 2.7 },
+    cool: { color: '#bcd8ff', power: 8, reach: 6, y: 2.5 },
   }
-  // The cross lane has the same weak tube light, so it is not black: every 8 m along it, fewer on Low.
+  const lamp = (line: Plan[], k: number, kind: keyof typeof fit, side: 1 | -1) => {
+    const a = line[Math.min(line.length - 2, k)], b = line[Math.min(line.length - 1, k + 1)]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len
+    const f = fit[kind], wall = alleyWidth / 2 - .04
+    const wx = a[0] - dz * side * wall, wz = a[1] + dx * side * wall, yaw = Math.atan2(-dz, dx)
+    const into = (m: number) => [wx + dz * side * m, wz - dx * side * m] as const
+    const light = new T.PointLight(f.color, f.power, f.reach, 1.6)
+    const [lx, lz] = into(.35)
+    light.position.set(lx, f.y, lz)
+    scene.add(light)
+    const part = (g: T.BufferGeometry, m: T.Material, depth: number, y: number) => {
+      const mesh = new T.Mesh(g, m)
+      const [mx, mz] = into(depth)
+      mesh.position.set(mx, y, mz)
+      mesh.rotation.y = yaw
+      scene.add(mesh)
+    }
+    if (kind === 'tube' || kind === 'cool') {
+      part(new T.BoxGeometry(.1, .03, .03), bracket, .06, f.y)
+      part(new T.BoxGeometry(.62, .04, .05), glow(kind === 'tube' ? '#e8fff0' : '#e0efff'), .2, f.y)
+    } else if (kind === 'bulb') {
+      part(new T.BoxGeometry(.22, .02, .02), bracket, .1, f.y + .06)
+      part(new T.SphereGeometry(.05, 8, 6), glow('#fff0c8'), .22, f.y)
+    } else if (kind === 'window') {
+      // A lit window is a pale quad on the wall face with a dark frame.
+      part(new T.PlaneGeometry(.7, .8), new T.MeshBasicMaterial({ color: '#ffd9a0', side: T.DoubleSide }), .0, f.y)
+    } else {
+      part(new T.BoxGeometry(.04, .3, .55), glow('#ff6a58'), .18, f.y)
+      part(new T.BoxGeometry(.3, .02, .02), bracket, .1, f.y + .17)
+    }
+  }
+  const lowTier = tier === 'low'
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'bulb', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'bulb', -1]]
+  for (const [i, [k, kind, side]] of alleySet.entries()) if (!lowTier || i === 0 || i === 2 || i === 5) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
-  for (let k = 0; k < (tier === 'low' ? 2 : 4); k++) {
-    const [x, z] = crossLine[Math.min(crossLine.length - 1, 3 + k * 6)]
-    const lamp = new T.PointLight('#cfe8d8', 9, 7, 1.6)
-    lamp.position.set(x, 2.5, z)
-    scene.add(lamp)
-  }
+  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'bulb', -1], [15, 'window', 1], [21, 'cool', -1]]
+  for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
   const params = new URLSearchParams(location.search)
   camera.far = 400
   camera.updateProjectionMatrix()
