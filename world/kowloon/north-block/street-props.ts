@@ -107,6 +107,19 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     blockers.push({ x: x + sheets * .46, z, hw: sheets * .46, hd: .15 })
   }
 
+  // Canvas and tin awnings over the ground-floor fronts, each a little different in drop and length (U02-03, U04-03,
+  // U29-02).
+  for (const [x, color, stripe] of [[-25, '#3f6a58', '#3f6a58'], [-17, '#b9b4a2', '#8a3a30'], [10.5, '#8d968f', '#8d968f'], [23, '#3f6a58', '#c9c4b0'], [30.5, '#b9b4a2', '#b9b4a2'], [-37, '#7a5a44', '#7a5a44']] as [number, string, string][]) {
+    if (!free(x) || (low && x > 20)) continue
+    const wide = 1.9 + r() * .9, deep = .7 + r() * .3, y = 2.62 + r() * .1, n = Math.round(wide / .2), front = 1.64 - deep
+    for (let k = 0; k < n; k++) {
+      const sx = x - wide / 2 + (k + .5) * wide / n, c = k % 2 ? stripe : color
+      add(new T.BoxGeometry(wide / n + .004, .025, deep).rotateX(-.3), c, sx, y - .11 + (k % 2) * .006, 1.64 - deep / 2)
+      box(c, sx, y - .3, front + .02, wide / n - .012, .12 + (k % 2) * .025, .012)
+    }
+    for (const s of [-1, 1]) add(new T.BoxGeometry(.025, .025, deep).rotateX(.35), '#3a3d3a', x + s * (wide / 2 - .05), y - .29, 1.64 - deep / 2)
+  }
+
   // Small parked lorries along the kerb (U23-02, U24-02).
   const lorry = (x: number, color: string) => {
     const z = -3.9
@@ -131,7 +144,7 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   if (!low) { bakery(-37, 1.15); basins(36, 1.15) }
   fence(-52, -1.6, 9); fence(44, -1.6, 9)
 
-  table(-28, -1.1); crates(-17.3, 1.2); drum(-17.8, -2.2); mail(-11.6); sacks(13, 1.2)
+  table(-28, -1.1); crates(-17.3, 1.2); drum(-17.8, -2.2); mail(-12.4); sacks(13, 1.2)
   if (!low) { table(22.5, -1.1); crates(32.2, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
 
   // Shop fronts carry the light on this lane: a bare fluorescent tube in a tin trough under the sign, and a small wall
