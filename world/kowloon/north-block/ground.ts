@@ -97,13 +97,20 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
     const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
-    const o = kind === 2 ? width * .34 : -width * (.14 + r() * .08) // Beside the channel, not across it.
+    const o = kind === 2 ? width * .34 : -width * (.05 + r() * .05) // Clear of the gutter and beside the channel.
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
     piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : -.001), p.z + p.nz * o)
     piece.rotation.y = turn + (r() - .5) * .08
     g.add(piece)
+    // A step of old mosaic beside each drain lid (P22).
+    if (kind === 1) {
+      const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .24, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .15))]
+      step.position.set(q.x + q.nx * so, height(q.s, so), q.z + q.nz * so)
+      step.rotation.y = turn + .06
+      g.add(step)
+    }
   }
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
@@ -128,7 +135,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setAttribute('position', new T.Float32BufferAttribute(gp, 3))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#15191a', roughness: .05, metalness: .5 })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#23231e', roughness: .12, metalness: .35, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))

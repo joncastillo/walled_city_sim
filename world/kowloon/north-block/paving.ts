@@ -11,7 +11,7 @@ export function paving(seed: number) {
   const q = random(seed)
   const joints: number[] = []
   for (let y = 0; y < tileLength - .6; y += .7 + q() * 1.1) joints.push(y)
-  const tones = joints.map(() => 82 + q() * 34)
+  const tones = joints.map(() => 60 + q() * 28)
   // An irregular outline: wet ground and repairs have edges, not soft round fades.
   const blob = (x: number, y: number, rx: number, ry: number) => {
     const phase = q() * 7, points: [number, number][] = []
@@ -105,7 +105,7 @@ export function paving(seed: number) {
   // Roughness: dry concrete is dull, the wet places throw the lamps back.
   const rough = canvasMap(wide / 2, long / 2, c => {
     c.scale(.5, .5)
-    c.fillStyle = '#c4c4c4'
+    c.fillStyle = '#808080' // Damp everywhere in a lane the sun never reaches.
     c.fillRect(0, 0, wide, long)
     grain(c, 9000, ['#8c8c8c', '#e8e8e8'], 9)
     walls(c, '40,40,40', .5)
@@ -144,7 +144,7 @@ export function lid(seed: number) {
     const q = random(seed + 23)
     c.fillStyle = '#26231f'
     c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#6a625a'
+    c.fillStyle = '#4a443d'
     for (let ring = 1; ring < 4; ring++) for (let i = 0; i < ring * 9; i++) {
       const a = i / (ring * 9) * Math.PI * 2
       c.beginPath()
