@@ -112,6 +112,8 @@ try {
           if (!(degrees <= 30)) throw Error('Shelf reach snaps on take ' + take + ' at frame ' + frame)
         })
         previous[take] = pose.reachRotations
+        if (frame > 142 && frame < 219 && pose.bottle[1] < pose.pickupHeight &&
+            pose.bottle[0] + .034 > pose.shelfFront) throw Error('Bottle lowers through the shelf at frame ' + frame)
         for (const actor of [pose, pose.mei]) for (const side of ['L', 'R']) {
           const a = actor['elbow' + side], b = actor['hand' + side]
           for (let step = 0; step <= 24; step++) {

@@ -71,12 +71,20 @@ function stage(canvas, frames) {
   shelf.position.copy(at(1.85,0,-.53))
   const chair=plasticChair()
   scene.add(shelf,chair)
-  const settle=chairContacts(chair,keeper,scale)
+  const settle=chairContacts(chair,keeper,scale,frames)
   const onShelf=at(1.624,1.69,.205)
   const bottle=good(scene,'sauce',onShelf.toArray())
   scene.traverse(o=>{if(o.isMesh && o!==floor){o.castShadow=true;o.receiveShadow=true}})
   const hold = at(.779,1.15,1.138)
-  const pass=bottlePass(keeper,mei,bottle,onShelf,hold)
+  const shelfFront=shelf.position.x-.26
+  // Find the surface directly beneath the bottle on the uneven top plank.
+  shelf.updateMatrixWorld(true)
+  const topRay=new T.Raycaster(onShelf.clone().addScaledVector(up,.09),v(0,-1,0))
+  const boards=shelf.children.filter(o=>o.geometry?.type==='BoxGeometry')
+  const surface=topRay.intersectObjects(boards,false)[0]
+  if(surface)onShelf.y=surface.point.y+.001
+  const pass=bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront)
+  const wideEye=camera.position.clone(), wideAim=v(.79,.94,.28)
   function draw(frame){
     const points=frames[frame].map(([x,y,z])=>v(x,y,z).multiplyScalar(.001*scale))
     const hipX=direction(points,22,26)
@@ -106,11 +114,17 @@ function stage(canvas, frames) {
     const line=spokenAt(frame/30)
     keeperFace(line?.by==='keeper' ? line : null,frame/30)
     meiFace(line?.by==='mei' ? line : null,frame/30)
+    // Show both hands in profile through the pass. Return to the approved sit view.
+    const profile=smooth(frame,171,212)*(1-smooth(frame,280,311))
+    camera.position.lerpVectors(wideEye,v(-3.8,1.85,1.55),profile)
+    camera.lookAt(wideAim.clone().lerp(v(.72,.98,.66),profile))
+    camera.zoom=1+.30*profile
+    camera.updateProjectionMatrix()
     renderer.render(scene,camera)
   }
   draw.joints=()=>({
     ...Object.fromEntries(["hips","ankleL","ankleR","elbowR","handR","elbowL","handL","gripR"].map(key=>[key,bones[key].getWorldPosition(v()).toArray()])),
-    bottle:bottle.position.toArray(),
+    bottle:bottle.position.toArray(), shelfFront, pickupHeight:onShelf.y,
     reachRotations:["armR","elbowR","handR"].map(key=>bones[key].quaternion.toArray()),
     mei:Object.fromEntries(["elbowR","handR","elbowL","handL","gripR"].map(key=>[key,mei.bones[key].getWorldPosition(v()).toArray()])),
   })

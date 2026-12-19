@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { footsteps } from './footsteps'
 
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
 const up = v(0,1,0)
@@ -50,13 +51,14 @@ function plant(bones, side, target, forward, flat) {
   foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(footRotation.slerp(level,flat)))
 }
 
-export function chairContacts(chair,keeper,scale) {
+export function chairContacts(chair,keeper,scale,frames) {
   const {bones}=keeper
   chair.updateMatrixWorld(true)
   const ray=new T.Raycaster(chair.localToWorld(v(0,1,0)),v(0,-1,0))
   const seat=ray.intersectObject(chair,true)[0].point
   const front=new T.Box3().setFromObject(chair).max.z
   const sole=bones.ankleL.getWorldPosition(v()).y
+  const steps=footsteps(frames,scale)
   let seatedHeight
   return (frame,points)=>{
     if(seatedHeight===undefined)seatedHeight=seat.y+cushionOffset(keeper)
@@ -68,13 +70,11 @@ export function chairContacts(chair,keeper,scale) {
     bones.hips.position.z=T.MathUtils.lerp(points[0].z,T.MathUtils.lerp(seat.z,standZ,stand),near)
     bones.hips.position.x=T.MathUtils.lerp(points[0].x,seat.x,near)
     bones.hips.position.y=T.MathUtils.lerp(original,T.MathUtils.lerp(seatedHeight,.975*scale,stand),near)
-    const low=Math.min(points[24].y,points[28].y)
     const steadied=v(0,0,1)
     const forward=facing.lerp(steadied,near).normalize()
     const legs=['L','R'].map((side,i)=>{
-      const point=points[i===0?24:28]
-      const target=point.clone()
-      target.y=sole+Math.min(.09,Math.max(0,point.y-low))
+      const target=steps[i][frame].clone()
+      target.y+=sole
       // Keep shoes outside the chair as the keeper comes alongside or turns back.
       if(Math.abs(target.x-seat.x)<.27 && Math.abs(target.z-seat.z)<front+.09)target.z=front+.09
       target.lerp(v(seat.x+(i===0?.10:-.10)*scale,sole,standZ+.015),near)

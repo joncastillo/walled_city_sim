@@ -37,7 +37,7 @@ function grasp(person,base,height,weight){
   wrist.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(b.gripR.position.clone().normalize(),palmDirection),weight)
 }
 
-export function bottlePass(keeper,mei,bottle,onShelf,hold){
+export function bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront){
   return frame=>{
     const b=keeper.bones
     const wrist=position(b.handR)
@@ -50,7 +50,13 @@ export function bottlePass(keeper,mei,bottle,onShelf,hold){
     const meiRest=mei.model.localToWorld(v(.18,.67,-.22))
     let base=onShelf.clone()
     if(frame>142 && frame<=243){
-      base.lerp(carry,smooth(frame,142,155))
+      const withdrawal=smooth(frame,142,161)
+      base.x=T.MathUtils.lerp(onShelf.x,shelfFront-.065,withdrawal)
+      base.y+=.045*smooth(frame,142,149)
+      const clear=carry.clone()
+      clear.x=Math.min(clear.x,shelfFront-.065)
+      // Clear the lip at pickup height before bringing the elbow back to the ribs.
+      base.lerp(clear,smooth(frame,156,184))
       base.lerp(offer,smooth(frame,219,239))
     }else if(frame>243){
       base.copy(offer).lerp(meiRest,smooth(frame,248,278))
@@ -62,6 +68,16 @@ export function bottlePass(keeper,mei,bottle,onShelf,hold){
     retreat.y-=.32*(1-smooth(frame,97,139))
     grasp(keeper,retreat,.15,pickup)
     keeper.close('R',smooth(frame,136,144)*(1-smooth(frame,242,248))*.76)
+    // Mei follows the approach with her gaze before she reaches. After the
+    // release she checks the bottle, then looks back up as Keung leaves.
+    const anticipate=smooth(frame,188,228)*(1-smooth(frame,247,282))
+    const inspect=smooth(frame,230,250)*(1-smooth(frame,277,306))
+    mei.bones.torso.rotation.set(-.10*anticipate,.085*anticipate,-.035*anticipate)
+    const eyes=mei.model.worldToLocal(position(mei.bones.head))
+    const look=mei.model.worldToLocal(position(b.head).lerp(base.clone().addScaledVector(up,.18),inspect)).sub(eyes)
+    mei.bones.head.rotation.y=T.MathUtils.clamp(Math.atan2(-look.x,-look.z),-.65,.65)
+    mei.bones.head.rotation.x=T.MathUtils.clamp(Math.atan2(look.y,Math.hypot(look.x,look.z)),-.38,.26)
+    mei.bones.elbowL.rotation.x=.17+.20*anticipate
     const wait=mei.model.localToWorld(v(.16,.58,-.08))
     mei.reach('R',wait)
     grasp(mei,base,.075,smooth(frame,220,242))

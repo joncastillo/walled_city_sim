@@ -2,7 +2,7 @@
 
 Open keeper-bottle.mp4 to watch both takes. For synchronized scrubbing and slow playback, run npm run dev and open /tools/bottle-study/ on the local server.
 
-Both sides show the same 12 seconds at 30 fps on the game's keeper and Mei rigs. MotionBricks uses a sequence of work and step poses. Kimodo receives the route, adult walking directions and four full-body targets for sitting, pickup and handoff. Both takes use the same camera and props. Disable Chair and floor contacts to see the generated leg motion before seat placement and foot correction. Mei's reach and the bottle pickup and release use the same playback code. The scene is a staging area for comparing the motion.
+Both sides show the same 12 seconds at 30 fps on the game's keeper and Mei rigs. MotionBricks uses a sequence of work and step poses. Kimodo receives the route, adult walking directions and four full-body targets for sitting, pickup and handoff. Both takes use the same camera and props. Disable Chair and floor contacts to see the generated leg motion before seat placement and foot correction. Each take plants its own support foot and lifts the bottle clear of the shelf before lowering it. The camera moves around to reveal Mei taking the bottle. Both takes use the same contact and camera rules. The scene is a staging area for comparing the motion.
 
 Choose Play with English voices to replay the two recorded lines with subtitles. The exported video includes the same English audio. The faces use the existing game speech cues.
 
@@ -18,7 +18,7 @@ Use the same camera, playback speed and English line for each revision. Hide the
 | Acting | Look for a direct reach, measured steps and a clear handoff. Note the specific gesture and timestamp for any unwanted flourish. |
 | Speech | Listen with the captions hidden first. Check whether closures and pauses follow the English audio in a face close-up. |
 
-Compare the baseline and candidate at normal speed, then resample suspect intervals at the source frame rate. Keep an accepted movement when a revision only fixes a different action. Rerun the same checks after each edit. The capture command automatically checks forearm clearance and rejects shelf-reach joint jumps over 30 degrees in one frame at 30 fps.
+Compare the baseline and candidate at normal speed, then resample suspect intervals at the source frame rate. Keep an accepted movement when a revision only fixes a different action. Rerun the same checks after each edit. The capture command automatically checks shelf and forearm clearance and rejects shelf-reach joint jumps over 30 degrees in one frame at 30 fps.
 
 ## Rebuild the takes
 
