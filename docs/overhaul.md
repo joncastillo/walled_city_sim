@@ -46,6 +46,16 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 - Residents also break through walls on their own to gain space. Example: Mei's bedroom has a hole dug through to an attic, reached by a ladder. Show these with rough edges, exposed hollow block or rebar, no frame, and a makeshift ladder. Place them where the cross sections show spare room above or beside a unit. Not built yet.
 - Check before placing: which unit is on the other side of this wall? If it is a shop, no window.
 
+## What faces each edge (grs8.jpg 1965 survey, study-3.png, map-1985.png)
+
+- North edge: Tung Tau Tsuen Road, a wide road with a lamp post line and a few street trees. Across it are Mei Tung Estate and the Tung Tau resettlement blocks: long low public housing rows, schools, a playground and a chapel to the north-west.
+- East edge: the new road (Tung Tsing Road), with the Tung Tsing Road Sitting-Out Area at the north-east corner. This is a small paved park with planting. Beyond it are cleared ground and the resettlement estate blocks.
+- South edge: Lung Chun Road and Tau Tsun Centre Street, facing the dense old village of Sai Tau Tsuen. These are 3 to 4 storey shophouses, weaving and dyeing factories, a drying ground and temporary structures.
+- West edge: open ground. A film studio, cultivated plots, a nunnery and a school, so fields, trees and low buildings.
+- This is the 1965 survey. By the 1980s the surroundings were taller, so verify each edge against the photos before building (city4 and study-5 show tall blocks across the main road).
+- Plants: street trees on the north road, planting in the sitting-out area, and fields to the west. None inside the lanes.
+- Rule: before building any street view, name the edge it is on, then build what that edge faces. Do not use one tall tenement skyline for every side.
+
 ## Cross-section reading (panorama.jpg, arranz.jpg)
 
 - Buildings are 10 to 14 storeys, never more than 14 (flight path limit). The lane walls now rise 11 to 14 storeys (O4).
