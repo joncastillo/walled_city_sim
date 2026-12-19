@@ -48,6 +48,10 @@ and existing photos. Use the [research guide](../ai_automation/subtasks/_workflo
 for gaps. Search in English and Traditional Chinese. Prefer dated views
 near 1989. Check the street edge before placing a feature.
 
+For the archived U series, open the [detail viewer](../tools/visual-review/cutouts.html)
+locally. Follow the [photo guide](research/photo-guide.md) to compare a
+detail and add the next generation. Keep other private inputs local.
+
 Keep the question list in the scene checklist. Save source records,
 annotated views and crops under `.local/reviews/<scene>/references/<photo-id>/`.
 Give each owner the finding ID and a private path they can open from their
