@@ -38,6 +38,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (mat.name === 'shop_glint') { mat.emissive = new T.Color('#dfe8e4'); mat.emissiveIntensity = .25 } // daylight on the panes
       // Printed goods, paper and tiles carry a little of their own colour, standing in for bounce light (Low has no lamps here).
       if (mat.map && !mat.emissiveMap) { mat.emissiveMap = mat.map; mat.emissive = mat.color.clone(); mat.emissiveIntensity = .1; mat.needsUpdate = true }
+      if (/^tex_clinic_(paving2|mosaic|sign|side|stripe)/.test(mat.name)) { mat.emissive.multiply(new T.Color('#ffdcae')); mat.emissiveIntensity = .34 } // warm daylight on the clinic's street front (P05)
       if (mat.name.startsWith('tex_clinic_basin')) mat.emissiveIntensity = 0 // wet stone takes only the light that falls on it
       if (mat.name === 'shop_glow') { mat.emissive = new T.Color('#fff2cc'); mat.emissiveIntensity = .7 }
       if (low && mat.name === 'shop_glass') mesh.visible = false
@@ -54,6 +55,12 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     if (kind === 'store') lamp.position.set(-.55, 2.12, 1.95)
     else lamp.position.set(-.55, 2.6, 1.5) // warm, between the chair's lamp and the tube, so the corners fall off
     room.add(lamp)
+    if (kind === 'dentist') {
+      // A low afternoon sun from one side, so the street front is not flat.
+      const sun = new T.PointLight('#ffcf8a', 4.5, 5, 1.6)
+      sun.position.set(1.9, 2.5, -1.7)
+      room.add(sun)
+    }
   }
   return fitted
 }
