@@ -6,6 +6,8 @@ from all sides before spending time painting it.
 
 ## People
 
+For a change to acting, gait or hand contact, use the [movement review](../movement.md).
+
 1. Read the [face guide](../../docs/textures/faces.md) and
    [cast notes](../../components/characters/people/README.md). Preserve
    fictional identity, age, topology, joint names and existing expression

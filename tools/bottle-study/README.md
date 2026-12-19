@@ -2,25 +2,19 @@
 
 Open keeper-bottle.mp4 to watch both takes. For synchronized scrubbing and slow playback, run npm run dev and open /tools/bottle-study/ on the local server.
 
-Both sides show the same 12 seconds at 30 fps on the game's keeper and Mei rigs. MotionBricks uses a sequence of work and step poses. Kimodo receives the route, adult walking directions and four full-body targets for sitting, pickup and handoff. Both takes use the same camera and props. Disable Chair and floor contacts to see the generated leg motion before seat placement and foot correction. Each take plants its own support foot and lifts the bottle clear of the shelf before lowering it. The camera moves around to reveal Mei taking the bottle. Both takes use the same contact and camera rules. The scene is a staging area for comparing the motion.
+Both versions use the game's rigs, the same camera and the same English dialogue.
+Keung takes the bottle from the shelf and offers it with his feet planted.
+Both takes share that correction and use their own walks to the shelf and back.
 
-Choose Play with English voices to replay the two recorded lines with subtitles. The exported video includes the same English audio. The faces use the existing game speech cues.
+## Review a change
 
-## Review the movement
-
-Use the same camera, playback speed and English line for each revision. Hide the model and revision names for a visual comparison. Record a time range and a visible observation for every failure. Mark an obscured contact as unclear.
-
-| Check | Evidence |
-| --- | --- |
-| Reach | Inspect shoulder, sleeve, elbow and wrist together from 2.9 to 5.3 seconds. The elbow should fold smoothly as the fingers meet the glass. |
-| Grip and release | Track the bottle from shelf to palm to Mei. Check forearm clearance at every frame. Use a second camera if the hands overlap. |
-| Weight and balance | Watch the planted shoe on rising, turning and sitting. Check the arrival at the seat against the accepted take. |
-| Acting | Look for a direct reach, measured steps and a clear handoff. Note the specific gesture and timestamp for any unwanted flourish. |
-| Speech | Listen with the captions hidden first. Check whether closures and pauses follow the English audio in a face close-up. |
-
-Compare the baseline and candidate at normal speed, then resample suspect intervals at the source frame rate. Keep an accepted movement when a revision only fixes a different action. Rerun the same checks after each edit. The capture command automatically checks shelf and forearm clearance and rejects shelf-reach joint jumps over 30 degrees in one frame at 30 fps.
+Run `npm run review:handoff` to check both takes and record the current scene.
+Follow the [movement review](../../ai_automation/movement.md) to compare it with
+the accepted clip. For the checks and three stills alone, run `npm run capture -- bottle`.
 
 ## Rebuild the takes
+
+These commands rebuild the original walks. The study applies the planted handoff during playback.
 
 Run the commands from the project root. Use the local Kimodo checkout in .local/kimodo, its Python environment with the SOMA-RP-v1.2 weights and text encoder, and the MotionBricks SOMA FP32 ONNX model in .local/soma.onnx. The Python scripts also use PyTorch, NumPy, SciPy and ONNX Runtime.
 

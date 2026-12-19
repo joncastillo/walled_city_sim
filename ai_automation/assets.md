@@ -50,6 +50,7 @@ the vehicle and the street as separate components.
 
 | Subject | Recipe | Existing review kind |
 | --- | --- | --- |
+| Character action or handoff | [Movement](movement.md) | matched video clips |
 | Face, eyes, hair, person, clothing | [People](assets/living.md#people) | faces for heads, objects for garments |
 | Animals and animated creatures | [Animals](assets/living.md#animals) | objects plus motion |
 | Vehicles, machines, hinges and appliances | [Mechanisms](assets/made.md#mechanisms) | objects plus motion for moving parts |
@@ -100,10 +101,11 @@ run.json file there. Keep the review tool's own filenames unchanged.
 
 ## Verify and hand off
 
-Use the matching guide in docs/textures for exact PNG names and criteria.
+For a movement-only pass, use the [movement review](movement.md) and save its video verdict.
+For an object, face or lighting change, use the matching guide in docs/textures for exact PNG names and criteria.
 Review.py supports objects, faces and lighting. Keep extra diagnostics
 outside blind/. Supply matched motion.mp4 files for anything that moves.
-For each attempt run the following from the current worktree with the
+For those three review kinds, run the following from the current worktree with the
 actual paths, kind and author. Include all changed masters as inputs.
 
     python tools/textures/review.py prepare <folder> <kind> <author> <source-file> ...

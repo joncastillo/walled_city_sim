@@ -1,11 +1,15 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, mkdtemp } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 
 const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
 const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Australia/Sydney' })
-const dir = process.env.KOWLOON_CAPTURE || 'docs/progress/' + date + '/' + revision
+const motionReview = process.argv.includes('--motion-review')
+const reviewRoot = '.local/reviews/handoff'
+if (motionReview) await mkdir(reviewRoot, { recursive: true })
+const dir = motionReview ? await mkdtemp(reviewRoot + '/' + revision + '-') :
+  process.env.KOWLOON_CAPTURE || 'docs/progress/' + date + '/' + revision
 await mkdir(dir, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
 let browser
@@ -120,7 +124,7 @@ try {
         if (frame === 142) planted[take] = [pose.ankleL, pose.ankleR]
         if (frame >= 142 && frame <= 204) {
           for (const [i, foot] of [pose.ankleL, pose.ankleR].entries()) {
-            if (foot.some((v,j) => Math.abs(v-planted[take][i][j]) > .002)) throw Error('Foot slips during the offer')
+            if (foot.some((v,j) => Math.abs(v-planted[take][i][j]) > .002)) throw Error('Foot slips on take ' + take + ' at frame ' + frame)
           }
         }
         const holding = frame >= 142 && frame <= 201 ? pose : frame >= 204 ? pose.mei : null
@@ -149,6 +153,10 @@ try {
       await page.locator('main').screenshot({ path: dir + '/bottle-' + name + '.jpg' })
     }
     if (errors.length) throw Error(errors.join('\n'))
+    if (motionReview) {
+      const { renderReview } = await import('./bottle-study/render-review.mjs')
+      await renderReview(page, dir)
+    }
   }
   if (wants('flight')) {
     await page.goto(url + '?preview=facade')
