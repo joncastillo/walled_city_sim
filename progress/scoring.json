@@ -26,6 +26,11 @@
         "image": "/progress/textures/score-g75-4.webp",
         "score": 68,
         "note": "Distant boards and lamps"
+      },
+      {
+        "image": "/progress/textures/score-g75-5.webp",
+        "score": 70,
+        "note": "Parked van, lit road"
       }
     ]
   },
