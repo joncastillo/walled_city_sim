@@ -20,6 +20,7 @@ import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
+import { wallPapers } from './signage'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 
@@ -176,6 +177,7 @@ export function northBlock() {
       const nearAlley = distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4
       if (!street && !nearAlley) return
       const lit = street ? 11 : 8
+      wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: street ? Math.min(L - .8, 3.4) : undefined })
       // Ground floor: shop opening on the road, doors and shutters on the alley.
       if (street) {
         const w = Math.min(L - .8, 3.4)
