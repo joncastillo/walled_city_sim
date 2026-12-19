@@ -27,6 +27,6 @@ export const alleyA: Plan[] = [[397, 141], [405, 160], [410, 178], [395, 190], [
 // The cross lane that joins B at about y 208, running west to the stair of units 5, 4, 3 and east.
 export const crossLane: Plan[] = [[460.0, 212.0], [466.6, 215.0], [468.8, 214.7], [476.1, 213.9], [481.7, 213.6], [485.6, 213.5], [490.1, 213.0], [493.7, 212.5], [500.9, 211.5], [508.6, 209.8], [513.7, 209.6], [517.9, 210.5], [522.1, 210.3], [528.8, 208.4], [534.8, 205.9], [538.3, 204.4], [544.5, 201.7], [550.2, 200.0], [555.4, 197.8], [559.2, 196.3], [562.5, 194.3], [568.5, 190.7], [573.6, 187.4], [576.9, 186.7], [586.4, 186.3], [589.6, 187.9], [590.8, 188.4], [600, 184]]
 
-export const alleyWidth = 1.8 // metres, drawn wider on the plan than it is on site (study-0, study-4, moma96 and blue5 show 1 to 1.5 m, kept wider so the wall stair leaves a walkable 1.1 m)
+export const alleyWidth = 1.5 // metres, drawn wider on the plan than it is on site (study-0, study-4, moma96 and blue5 show 1 to 1.5 m, kept wider so the wall stair leaves a walkable 1.1 m)
 
 export const alleyBMetres = alleyB.map(fromPlan)

@@ -9,7 +9,7 @@ import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { shops } from './shops'
-import { pointAt, stair, stairRise, storeyRise } from './elevation'
+import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
 import { customer } from '../../../components/characters/worker/customer'
@@ -359,8 +359,8 @@ export function northBlock() {
     soup.add(new T.TubeGeometry(new T.CatmullRomCurve3([p(0, 0), p(span / 2, -.1 - wr() * .12), p(span, 0)]), 8, .015 + wr() * .02, 4), wr() < .75 ? '#16181a' : '#44382c')
   }
 
-  // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5.
-  {
+  // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5. Off: no source places it here.
+  if (stairEnabled) {
     const c = stair.edge - stair.width / 2, along = (s: number, off: number) => {
       const p = pointAt(s)
       return { x: p.x + p.nx * off, z: p.z + p.nz * off, yaw: Math.atan2(p.dx, p.dz) }

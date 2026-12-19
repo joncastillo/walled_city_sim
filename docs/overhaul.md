@@ -34,7 +34,7 @@ before closing a slice. Keep the object queue and progress notes current.
 | S0 | Audit current views against the references | Done: alley, steps, passage already dark with pipes; shops and people are the biggest gap |
 | S1 | Alley: narrower, darker, denser cables and pipes, wet pitted floor | Floor pitting, 1.5 m width, extension walls and denser cables done (G25); unreviewed |
 | S2 | Shop doors: sideways sliding metal frames with cutout tops, hung tubes over doorways | Gate and tubes on the cycle shop and tubes on the barber (G26); alley doors still open |
-| S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). Alley B stair and gallery (G24, G32) need [placement evidence and clearance checks](map-block.md#route-evidence). |
+| S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). The alley B stair and gallery (G24, G32) are switched off because no reference places them ([route evidence](map-block.md#route-evidence)). |
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
 | S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
 | S6 | Clothing from the photos | Blocked: needs the painted-cast pipeline (Krea is off) and an independent reviewer |

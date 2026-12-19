@@ -53,7 +53,8 @@ Keep private captures local. Update the entry when evidence changes.
   across the upper route. Awnings at 3.0 to 4.2 m could intersect the
   walking space above the gallery. Check their actual positions in play.
   The 1.8 m lane width is a gameplay choice, not a measured clearance.
-- **Decision pending.** Require a location match and evidence of both
+- **Decision, 2026-12-19.** The user reviewed the A/B (19 of 22 pairs favoured the candidate) and said to remove the stair and gallery if no reference evidence places them. None does, so `stairEnabled` is false in `elevation.ts`: the stair, gallery, doors, drain-side stair walking and the awning filter are off, and the lane is back to 1.5 m. The model stays in code for a future location match. Route test after removal: ground route open both ways, cross lane open both ways (.local/reviews/lane-ab/route-no-stair.json).
+- **Earlier note.** Require a location match and evidence of both
   landings before accepting this connection. Otherwise preserve the
   continuous ground path and keep the speculative connection out of the
   historical layout. Record the route check in both directions, including
