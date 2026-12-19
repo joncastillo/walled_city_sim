@@ -19,6 +19,7 @@ import { barberPole } from '../studies/hairdresser/pole'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
+import { awnings, awningWidth } from './awnings'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 
@@ -401,15 +402,10 @@ export function northBlock() {
     }
   }
   // Tin and board awnings over the alley, lowering the ceiling in places.
-  const ar = random(66)
-  for (let i = 0; i < 9; i++) {
-    const k = Math.floor(ar() * (alley.length - 1)), t = ar()
-    const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
-    const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
-    const along = Math.atan2(bx - ax, bz - az)
-    const sheet = new T.BoxGeometry(alleyWidth + .5, .03, 1.2 + ar() * 1.4)
-    sheet.rotateX((ar() - .5) * .12)
-    soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][i % 4], px, 3.0 + ar() * 1.2, pz, along)
+  for (const a of awnings) {
+    const sheet = new T.BoxGeometry(awningWidth, .03, a.depth)
+    sheet.rotateX(a.tilt)
+    soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][a.color], a.x, a.y, a.z, a.yaw)
   }
   // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
   for (const s of shops) {

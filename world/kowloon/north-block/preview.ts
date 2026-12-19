@@ -80,7 +80,9 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   camera.updateProjectionMatrix()
   if (params.get('walk') || !params.get('view')) return (await import('./walk')).walk(scene, camera, canvas)
   const name = params.get('view') || 'mouth'
-  const all = views(), v = all[name] || all.mouth
+  // ?cam=x,y,z,tx,ty,tz places the camera exactly, so two builds can be compared from the same spot.
+  const cam = params.get('cam')?.split(',').map(Number)
+  const all = views(), v = cam && cam.length === 6 ? cam as [number, number, number, number, number, number] : all[name] || all.mouth
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
   scene.userData.enclose(v[0], v[2])
