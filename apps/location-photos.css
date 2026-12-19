@@ -39,7 +39,6 @@
 #photo-view h2 { margin: 8px 0 2px; font: 24px Georgia, serif }
 #photo-view a { color: #ffd294 }
 #photo-view p { margin: 10px 0; max-width: 60ch }
-#photo-view audio { max-width: 100%; vertical-align: middle }
 #photo-view button {
   position: sticky;
   top: 0;

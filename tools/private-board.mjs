@@ -2,16 +2,23 @@
 // site (tools/private-gate.js). Only the images the studies name are copied.
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { extname, resolve } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 
-const from = '.local/reviews/north-block', to = 'dist/private'
+const setting = '.local/private-board-source.txt'
+const source = existsSync(setting) ? readFileSync(setting, 'utf8').trim() : '.local'
+const local = resolve(source)
+const from = resolve(local, 'reviews/north-block'), to = 'dist/private'
+if (existsSync(setting) && !existsSync(from)) throw Error('Private board source folder is missing')
 const studies = []
 if (existsSync(from)) {
   mkdirSync(to + '/img', { recursive: true })
   const copy = path => {
-    if (typeof path !== 'string' || !path.startsWith('/.local/')) return undefined
-    const file = resolve(path.slice(1)), kind = extname(file).toLowerCase()
-    if (!file.startsWith(resolve('.local')) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) return undefined
+    if (!path) return undefined
+    const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
+    if (!prefix) throw Error('Unexpected study image path')
+    const root = prefix === '/.local/' ? local : resolve(local, '../docs/research/photos')
+    const file = resolve(root, path.slice(prefix.length)), kind = extname(file).toLowerCase()
+    if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
     const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind
     copyFileSync(file, to + '/img/' + name)
     return '/private/img/' + name
@@ -21,6 +28,7 @@ if (existsSync(from)) {
       studies.push({ ...study, photo: copy(study.photo), cutout: copy(study.cutout), sample: copy(study.sample) })
     }
   }
+  if (existsSync(setting) && !studies.length) throw Error('Configured private board has no studies')
   writeFileSync(to + '/studies.json', JSON.stringify(studies))
 }
 console.log('Private studies copied: ' + studies.length)
