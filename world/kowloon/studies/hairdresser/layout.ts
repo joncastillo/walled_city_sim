@@ -7,7 +7,7 @@ export const layout = {
   cupboard: { left: -1.71, right: -.73, depth: .295 },
   seats: [.8, -.74],
   waiting: [-1.3, -.62],
-  waitingX: -.34,
+  waitingX: -.25,
   chairX: -1.235,
   chairRadius: 0.37,
   entryStart: 0.43,
