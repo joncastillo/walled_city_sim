@@ -242,9 +242,11 @@ adjacent areas and any affected save, replay or optional story paths.
 
 Run the project's applicable checks once for the combined changes. If
 there is no test suite, record what you inspected manually and what remains
-untested. Each contributor updates the project progress log or the scene
-checklist with the change, evidence and open issues. Keep private material
-out of public notes.
+untested. Document every object and its current stage in the checklist.
+List queued artifacts, active work, blockers and completed results.
+Publish only major milestones. Lead with a picture, comparison or diagram
+and a short caption. Show the criterion, scorer and measured score with
+its scale, or mark it unscored. Keep private evidence local.
 
 Commit each tested step. Where authorized, push the working branch after
 each meaningful step and before handoff. Verify the remote commit. The

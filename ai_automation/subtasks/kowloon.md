@@ -31,7 +31,7 @@ needs the [visual checks](../WORKFLOW.md#check-visual-quality).
 
 Use the queue to check ownership and dependencies within each slice.
 Older requests for review-only locations do not expand the scope.
-Record progress after each meaningful result. Follow the
+Update the ledger as work changes. Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
 
 ## Blender and Krea
@@ -180,9 +180,10 @@ Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
 
 Every contributor follows the [progress instructions](../../docs/progress/README.md#update-the-progress-page).
-Write one public note per meaningful result. Include what changed, how it
-was checked and anything still open. A reviewer updates the verdict through
-the note's owner. Keep raw reports, costs and private evidence local.
+Record every object and scene in the ledger, including queued artifacts
+and work in progress. Group related results into one visual milestone.
+Use at most 40 words. Show the criterion, scorer and score or mark it
+unscored. Keep routine updates and private evidence off the timeline.
 
 The integrating agent checks that all notes survived the merge. Run these
 checks once for the combined change. Reuse results if the inputs still match.
