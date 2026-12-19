@@ -14,7 +14,7 @@ import { block } from '../frontage/block'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wallFinish } from '../../../../materials/wall-finish'
 
-// Hollow block laid across the passage with a plank and a patch of tin, so the lane ends here.
+// Hollow block laid across the passage past the cycle shop with a plank and a patch of tin, so the lane ends here.
 function sealPassage(g: T.Group, iron: T.Material) {
   const cement = wallFinish('bare', 61, undefined, 1)
   const mid = (passage.north + passage.south) / 2, span = passage.south - passage.north

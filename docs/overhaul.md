@@ -40,7 +40,7 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 
 ## Scope: small area (user decision)
 
-- The back of the lane is walled off. The south passage ends in a hollow block wall at x 3.5 (`seal` in south/walk/plan.ts), so the south street, the bike shop, the roast pork workshop and the sundries shop cannot be reached on foot. They stay in the code for the review starts only.
+- The back of the lane is walled off. The south passage ends in a hollow block wall at x 7.4 (`seal` in kwong-ming/workshop/map.ts), just past Hop Kee Cycles, so the bike shop is inside the play area. The south street, the roast pork workshop and the sundries shop cannot be reached on foot. They stay in the code for the review starts only.
 - Fictional areas are removed from play as we go. Only the small area is built to the map and the photos: Kwong Ming lane, the salon, the stair and the home above.
 - The neon and street market ideas for the south street are dropped with it.
 
