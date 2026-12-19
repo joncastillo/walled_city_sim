@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { mkdir, mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 
 const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
@@ -11,6 +11,11 @@ if (motionReview) await mkdir(reviewRoot, { recursive: true })
 const dir = motionReview ? await mkdtemp(reviewRoot + '/' + revision + '-') :
   process.env.KOWLOON_CAPTURE || '.local/captures/' + date + '/' + revision
 await mkdir(dir, { recursive: true })
+async function recordHandoff(stage, next) {
+  const state = { id: 'handoff', revision, stage, next, verdict: null }
+  await writeFile(dir + '/run.json', JSON.stringify(state, null, 2) + '\n')
+}
+if (motionReview) await recordHandoff('capture', 'Check whether motion.mp4 finished before retrying.')
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
 let browser
 try {
@@ -156,6 +161,7 @@ try {
     if (motionReview) {
       const { renderReview } = await import('./bottle-study/render-review.mjs')
       await renderReview(page, dir)
+      await recordHandoff('review', 'Compare motion.mp4 with the accepted take and record the verdict.')
     }
   }
   if (wants('flight')) {
