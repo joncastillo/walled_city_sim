@@ -48,8 +48,8 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   g.add(head)
   box(g, [x0 - side * .004, height - .04, z], [.05, .06, width - .04], dark)
   box(g, [x0 - side * .004, height - .255, z], [.04, .022, span + .02], dark)
-  box(g, [x0, .026, z], [.05, .052, width - .04], dark)
-  for (const e of [-1, 1]) box(g, [x0 + side * .006, height / 2, z + e * (width / 2 - .02)], [.07, height, .04], dark)
+  box(g, [x0, .026, z], [.046, .052, width - .04], dark)
+  for (const e of [-1, 1]) box(g, [x0 + side * .012, height / 2, z + e * (width / 2 - .02)], [.072, height, .04], dark)
   // Rollers on the head rail and a latch bar at the leading edge.
   for (let k = 0; k < 4; k++) rod(g, [x0, height - .04, z - span / 2 + folded * (k + .5) / 4], [x0 + side * .01, height - .04, z - span / 2 + folded * (k + .5) / 4], .012, steel, 10)
   const edge = z - span / 2 + folded
