@@ -3,6 +3,7 @@ import { laneWindows } from './lane-windows'
 import { claimed, claimOpening } from './wall-claims'
 import { wearPaint, wearSheet } from './paper-wear'
 import { laneServices } from './lane-services'
+import { weathered } from './lane-pipes-grime'
 import { lanePipes } from './lane-pipes'
 import { laneCables } from './lane-cables'
 import { curveStretches, takeSpace } from './pipe-space'
@@ -36,6 +37,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
     if (takeSpace(curveStretches(curve, radius, points.length * 3))) soup.add(new T.TubeGeometry(curve, points.length * 4, radius, 4), color)
   }
+  soup = weathered(soup) // Every pipe and cable put up from here on is rusted and sooted.
   lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
 
   const black = ['#141517', '#141517', '#26231f', '#4a4a44', '#7a7468']
@@ -331,7 +333,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   // What stands about: rusty drums, stacked boards and an iron drain cover.
   for (let s = 8; s < total - 3; s += 9 + r() * 8) {
     const side = r() < .5 ? -1 : 1, p = at(s, side * (half - .24))
-    if (skip(p.x, p.z)) continue
+    // Not in the water point, which stands on the first open ground past here (lane-services.ts).
+    if (skip(p.x, p.z) || (s > total * .55 - 1.8 && s < total * .75)) continue
     const rust = ['#5e3a26', '#2f4b63', '#6a2f28'][Math.floor(r() * 3)], tall = .5 + r() * .35
     soup.add(new T.CylinderGeometry(.19, .19, tall, 14).translate(p.x, tall / 2, p.z), rust)
     for (const y of [.04, tall * .5, tall - .02]) soup.add(new T.TorusGeometry(.19, .012, 4, 16).rotateX(Math.PI / 2).translate(p.x, y, p.z), '#2a211b')

@@ -8,13 +8,19 @@ export const part = ({ soup, at, yaw }: Frame, color: string, u: number, y: numb
   soup.box(color, x, y, z, w, h, d, yaw)
 }
 
-// A rendered reveal standing proud of the wall, a shadow line under its head and a chipped concrete sill (P13, P33).
-export function surround(f: Frame, y: number, w: number, h: number, render: string, sill = '#6f6a5e', jamb = .08) {
-  for (const s of [-1, 1]) part(f, render, s * (w / 2 + jamb / 2), y, .04, jamb, h, .08)
-  part(f, render, 0, y + h / 2 + .045, .045, w + jamb * 2, .09, .09)
-  part(f, '#15130f', 0, y + h / 2 - .015, .025, w, .03, .05)
-  part(f, sill, 0, y - h / 2 - .035, .06, w + .22, .07, .12)
+// The sides of a deep reveal, a shadow under its head and a chipped concrete sill (P13, P33).
+export function reveal(f: Frame, y: number, w: number, h: number, sill: string) {
+  for (const s of [-1, 1]) part(f, '#2c2721', s * (w / 2 + .02), y, .04, .04, h, .08)
+  part(f, '#2c2721', 0, y + h / 2 + .02, .04, w + .08, .04, .08)
+  part(f, sill, 0, y - h / 2 - .035, .06, w + .16, .07, .12)
   part(f, '#2a261f', 0, y - h / 2 - .085, .012, w + .1, .035, .024)
+}
+
+// The ground floor windows of the other faces keep a plain rendered surround and even bars (windows.ts).
+export function surround(f: Frame, y: number, w: number, h: number, render: string) {
+  for (const s of [-1, 1]) part(f, render, s * (w / 2 + .04), y, .04, .08, h, .08)
+  part(f, render, 0, y + h / 2 + .045, .045, w + .16, .09, .09)
+  reveal(f, y, w, h, '#6f6a5e')
 }
 
 // Upright iron bars with flat cross bars threaded over them, rusted at the fixings (P13, P24).

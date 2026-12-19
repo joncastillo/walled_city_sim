@@ -2,11 +2,11 @@ import * as T from 'three'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
-import { curveStretches, takeSpace, type Stretch } from './pipe-space'
+import { curveStretches, takeSpace } from './pipe-space'
 import { claimed } from './wall-claims'
 
-// Bound sheaves of cable, iron meter cases with their conduits, hanks of spare cable, wires hanging down the wall and
-// the fan of pale hose with rags in it (P11, P25, P26, U07, U28). Call after the doors and windows are up.
+// Bound sheaves of cable, iron meter cases with their conduits, hanks of spare cable and wires hanging down the wall
+// (P11, P25, P26, U28). Call after the doors and windows are up.
 export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, skip, low }: Lane) {
   const r = random(9203)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
@@ -64,10 +64,20 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .04, side * (half - .07), y), v(t + wide / 2 - .04, side * (half - .07), y), .04]])) continue
       const yaw = yawAt(t), c = face(.035), lid = face(.078), dial = face(.088)
-      soup.box(pick(['#5c615a', '#43463f', '#77786c', '#4d4035']), c.x, y, c.z, .07, tall, wide, yaw)
-      soup.box(pick(['#6d7168', '#565950', '#8a8b7e']), lid.x, y, lid.z, .012, tall - .04, wide - .035, yaw)
-      soup.box('#cfcab6', dial.x, y + tall * .15, dial.z, .006, .05, .07, yaw)
-      soup.box('#171614', dial.x, y - tall * .22, dial.z, .008, .018, wide * .5, yaw)
+      const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
+      iron(c, .07, tall, wide, pick(['#6b6f62', '#74452c', '#8a8a7a', '#5e4a38']))
+      iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#a09c88']))
+      // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
+        const p = v(t + (col - 2) * wide * .13, side * (half - .125), y - tall * .08 - row * tall * .08)
+        soup.box('#0c0b0a', p.x, p.y, p.z, .006, .011, .011, yaw)
+      }
+      soup.box('#cfcab6', dial.x, y + tall * .2, dial.z, .006, .05, .07, yaw)
+      soup.box('#171614', dial.x, y + tall * .08, dial.z, .008, .012, wide * .6, yaw)
+      const lock = v(t + wide * .36, side * (half - .13), y)
+      soup.add(new T.TorusGeometry(.016, .004, 4, 8).rotateY(yaw + Math.PI / 2), '#b9b4a2', lock.x, lock.y + .02, lock.z)
+      soup.box('#8a7a46', lock.x, lock.y - .005, lock.z, .014, .032, .03, yaw)
+      for (let k = 0; k < 3; k++) { const p = v(t - wide * .28 + k * .022, side * (half - .125), y + tall * .34); soup.box('#8c2a1c', p.x, p.y, p.z, .004, .03 - k % 2 * .012, .012, yaw) }
       wire([v(t, side * (half - .07), y + tall / 2), v(t + (r() - .5) * .06, side * (half - .06), y + tall / 2 + .25), v(t + (r() - .5) * .3, side * (half - .1), y + tall / 2 + .45 + r() * .3)], .011, pick(['#8d9089', '#1b1c1e', '#5a4332']))
     }
   }
@@ -93,30 +103,6 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       const a = s + r() * .2, o = side * (half - .045 - r() * .06), foot = .6 + r() * 1.3
       wire([v(a, o, 2.8 + r() * .4), v(a + (r() - .5) * .14, o, 2.1), v(a + (r() - .5) * .18, o, foot), v(a + .05 + r() * .09, o, foot + .25 + r() * .3), v(a + (r() - .5) * .24, o, 2.5)],
         .006 + r() * .006, pick([...dark, '#8c2a22', '#8c2a22']))
-    }
-  }
-
-  // The fan: pale green and white hose spreading from one gathering up and across the lane, rags and torn plastic
-  // caught in it (U07).
-  const pale = ['#9fb8a4', '#7f9c8a', '#c6c8b8', '#b7c4ae', '#5f7a6c', '#d0ccbc', '#8c3a2e']
-  for (let s = 11, gap = 0; s < total - 4; s += gap) {
-    const side = r() < .5 ? -1 : 1
-    gap = .5
-    if (!open(s) || !open(s + 1.6)) continue
-    gap = (low ? 15 : 8) + r() * 4
-    const root = v(s, side * (half - .09), 2.34)
-    for (let k = 0, n = low ? 12 : 38; k < n; k++) {
-      const far = .7 + r() * 1.1, end = v(s + far, side * (half - .08 - r() * r() * half * 1.8), 2.55 + r() * .95)
-      const mid = root.clone().lerp(end, .45).add(new T.Vector3(0, .05 + r() * .22, 0))
-      const curve = new T.CatmullRomCurve3([root.clone().add(new T.Vector3(0, r() * .12, 0)), mid, end])
-      const radius = .011 + r() * r() * .03, stretches: Stretch[] = curveStretches(curve, radius, 8)
-      // The strands are tied together at the root, so only their free lengths ask for room.
-      if (!takeSpace(stretches.slice(2))) continue
-      draw(curve, 7, radius, pick(pale))
-      if (r() < .65) {
-        const p = curve.getPoint(.3 + r() * .5), rag = new T.IcosahedronGeometry(.05 + r() * .07, 0).scale(1, 1.3, .25).rotateY(r() * 3).rotateZ(r() - .5)
-        if (p.y > 2.46) soup.add(rag, pick(['#c9c3ae', '#a59d88', '#9a8272', '#d8d4c4']), p.x, p.y - .04, p.z)
-      }
     }
   }
 }
