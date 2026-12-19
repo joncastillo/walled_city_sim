@@ -374,6 +374,18 @@ export function northBlock() {
   // with barred slits and rebar stubs (blue2, study-13). The gaps the traced lots leave are filled up to alleyWidth.
   {
     const lr = random(3131), step = 1.3
+    // Soft contact shade where the lane walls meet the floor and under each slab edge, so they do not read as flat cards.
+    const shadeCanvas = document.createElement('canvas')
+    shadeCanvas.width = 4
+    shadeCanvas.height = 64
+    const sc = shadeCanvas.getContext('2d')!, fade = sc.createLinearGradient(0, 64, 0, 0)
+    fade.addColorStop(0, 'rgba(0,0,0,.62)'); fade.addColorStop(.35, 'rgba(0,0,0,.28)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
+    sc.fillStyle = fade; sc.fillRect(0, 0, 4, 64)
+    const shade = new T.MeshBasicMaterial({ map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })
+    const under = shade.clone()
+    under.map = shade.map!.clone()
+    under.map.flipY = false
+    under.opacity = .8
     for (const side of [-1, 1]) {
       for (let k = 0; k < alley.length - 1; k++) {
         const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
@@ -399,6 +411,17 @@ export function northBlock() {
             decal.position.set(px + nx * side * (alleyWidth / 2 - .012), 1.2 + lr() * 2.2, pz + nz * side * (alleyWidth / 2 - .012))
             decal.rotation.y = Math.atan2(-nx * side, -nz * side)
             decals.push(decal)
+          }
+          {
+            const gx = px + nx * side * (alleyWidth / 2 - .006), gz = pz + nz * side * (alleyWidth / 2 - .006), turn = Math.atan2(-nx * side, -nz * side)
+            const band = (material: T.Material, y: number, high: number) => {
+              const m = new T.Mesh(new T.PlaneGeometry(step, high), material)
+              m.position.set(gx, y, gz)
+              m.rotation.y = turn
+              decals.push(m)
+            }
+            band(shade, .3, .6)
+            for (let q = 1; q < Math.min(h / storey, 4); q++) band(under, q * storey - .28, .42)
           }
           // Meters, conduit and pasted bills break up the bare slabs (study-0, blue5). All sit flat or above head height.
           const kit = random(7700 + k * 37 + Math.round(u * 10) + (side > 0 ? 1 : 0))
