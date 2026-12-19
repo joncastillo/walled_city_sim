@@ -29,4 +29,4 @@ Why this block:
 
 ## State
 
-Chosen. Scale from the survey measured. Resident plan scale and the unit tracing are next.
+Chosen. Survey scale measured. Resident plan scale fitted at 0.27 m per pixel, to check against one lot width. Road line and alley B traced as data in world/kowloon/north-block/plan.ts, and checked against the map with tools/map-trace/overlay.py. Lots, alley A and the cross lane, and the 3D generation are next.
