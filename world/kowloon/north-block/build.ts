@@ -86,7 +86,7 @@ function distToLine(p: Plan, line: Plan[]) {
 }
 
 // Blotches of black and green mould with brown water streaks, drawn once and shared.
-function mouldTextures() {
+export function mouldTextures() {
   return [11, 29, 47].map(seed => {
     const r = random(seed), c = document.createElement('canvas')
     c.width = 256; c.height = 512

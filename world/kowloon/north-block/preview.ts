@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { northBlock } from './build'
+import { yard } from './yard'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { loadRubbish } from '../../../components/props/rubbish'
 import { loadPainted } from '../../../materials/painted'
@@ -37,7 +38,8 @@ const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min
 // 0 in the open on the road, 1 inside an alley.
 export function enclosure(x: number, z: number) {
   const d = Math.min(distTo(x, z, alleyBMetres), distTo(x, z, crossLane.map(fromPlan)))
-  return (1 - sm(.6, 2.4, d)) * sm(1, 4, z)
+  // Behind the road front the block is walled in, so even the wider gaps between lots stay dim.
+  return (1 - .25 * sm(.6, 2.4, d)) * sm(1, 4, z)
 }
 function distTo(x: number, z: number, line: Plan[]) {
   let best = 1e9
@@ -56,7 +58,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
   const sky = new T.HemisphereLight('#a9b6c4', '#3b3832', 1.5)
-  scene.add(northBlock(), sky)
+  scene.add(northBlock(), yard(), sky)
   const sun = new T.DirectionalLight('#ffe8c4', 1.1)
   sun.position.set(-30, 60, 20)
   scene.add(sun)

@@ -8,7 +8,10 @@ import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
 import { traffic } from '../tung-tau-tsuen/shops/traffic'
-import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
+import { walkGrids, type Grid } from './collision'
+import { lots } from './lots'
+import { lotMetres } from './shops'
+import { alleyBMetres, crossLane, fromPlan, type Plan } from './plan'
 
 const cross = crossLane.map(fromPlan)
 
@@ -22,19 +25,28 @@ function distToLine(x: number, z: number, line: Plan[]) {
   return best
 }
 
-// Where Mei can stand: the pavement and road in front of the block, alley B and the cross lane. Everything
-// else is a lot wall until the units get their own doors.
+// Where Mei can stand: the road, the shops, and every gap between the buildings that the meshes leave open.
+// grids[0] keeps her body clear of walls and fittings; grids[1] lets the camera come closer to them.
+const area = { minX: -34, maxX: 34, minZ: -4, maxZ: 52 }
+let grids: Grid[] = []
+
+export function buildWalkable(scene: T.Object3D) {
+  grids = walkGrids(scene, area, [.2, .08], lots.map(l => lotMetres(l.id)), [alleyBMetres[2][0], alleyBMetres[2][1]])
+}
+
 export function openAt(x: number, z: number, r = .2, y = 0) {
   if (y > .6) return standable(x, z, y)
   if (insideShop(x, z, r)) return true
-  if (z >= -.1 && z < 1.2 && Math.abs(x) < 70) return true
-  if (z < -.1 + 0 && z > -14 && Math.abs(x) < 70) return z < -r * 0 - .05 || distToLine(x, z, alleyBMetres) < alleyWidth / 2
-  return distToLine(x, z, alleyBMetres) < alleyWidth / 2 - r || distToLine(x, z, cross) < alleyWidth * .5 - r
+  // The road and pavement run on past the grid.
+  if (z < -.6 || (z < 1.2 && Math.abs(x) > area.maxX - 1)) return z > -14 && Math.abs(x) < 70
+  return grids[r < .1 ? 1 : 0]?.open(x, z) ?? false
 }
 
 export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   document.querySelector('main')!.hidden = false
   await loadPeople(true)
+  // Read the walls before Mei and the traffic join the scene.
+  buildWalkable(scene)
   const input = controls(canvas, Math.PI, .12)
   const girl = mei({ schoolbag: false }), pos = girl.model.position
   pos.set(0, .006, -3)
@@ -89,7 +101,8 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     camera.rotation.set(-(pitch + .045), yaw, 0)
     girl.model.visible = distance > .34
     const label = document.querySelector('h1')!
-    const place = pos.z < 0 ? 'Tung Tau Tsuen Road' : distToLine(pos.x, pos.z, cross) < 1 && distToLine(pos.x, pos.z, alleyBMetres) > 1 ? 'Cross lane' : 'Alley B'
+    const inB = distToLine(pos.x, pos.z, alleyBMetres), inCross = distToLine(pos.x, pos.z, cross)
+    const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'
     if (label.textContent !== place) label.textContent = place
   }
 }
