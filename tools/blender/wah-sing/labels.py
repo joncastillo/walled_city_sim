@@ -89,6 +89,8 @@ for r in range(10): d.line((14, 100 + r * 26, 186, 100 + r * 26), fill='#a5707c'
 put('bill', 1830, 1536, im)
 put('thermos', 1300, 1920, pic('emblem_peony', 512, 128))
 
+im, d = cell0(512, 100, '#a5825a'); d.rectangle((14, 8, 498, 92), outline='#4a2a18', width=3); text(d, 256, 36, '嘉華梳打餅  24包', 40, '#5a2012'); text(d, 256, 74, 'SODA CRACKERS  -  KOWLOON', 22, '#3a2414', EN); d.rectangle((244, 0, 268, 100), outline='#c3a57a', width=2); put('carton', 420, 1940, im)
+
 # Wall papers: calendar, scroll, clock and switches.
 def cell(w, h, bg): im = Image.new('RGB', (w, h), bg); return im, ImageDraw.Draw(im)
 im, d = cell(400, 512, '#efe9d6'); d.rectangle((0, 0, 400, 104), fill='#a8231c'); text(d, 200, 42, '新 企 業', 58, '#f0d27a'); text(d, 200, 86, '石油氣  電話 3-827 046', 22, '#f0d27a')
@@ -135,6 +137,17 @@ def label(d, x, y, s, size, fill, zh=False): text(d, x, y, s, size, fill, ZH if 
 def board(name, w, h, bg, ink, big, small):
     im = Image.new('RGB', (w, h), bg); d = ImageDraw.Draw(im); d.rectangle((10, 10, w - 10, h - 10), outline=ink, width=8)
     label(d, w / 2, h * .38, big, int(h * .42), ink, True); label(d, w / 2, h * .76, small, int(h * .2), ink)
+    # thirty wet summers: tide marks from the painted plaster, chipped enamel and rust running from the screws
+    g = pic('grime', w, h); g = g.point(lambda v: min(255, int(v * 1.16)))
+    im = Image.blend(im, ImageChops.multiply(im, g), .55)
+    d = ImageDraw.Draw(im, 'RGBA')
+    spots = [(26, 26), (w - 26, 26), (26, h - 26), (w - 26, h - 26)] + [(rng.choice([6, w - 6, rng.random() * w]), rng.choice([4, h - 4])) for _ in range(34)]
+    for x, y in spots:
+        for _ in range(rng.randint(12, 40)):
+            a, b, r = x + rng.gauss(0, 9), y + rng.gauss(0, 7), rng.random() ** 2 * 8 + 1
+            d.ellipse((a - r, b - r, a + r, b + r), fill=rng.choice([(104, 52, 20, 190), (60, 30, 14, 220), (150, 84, 34, 120)]))
+        for k in range(rng.randint(30, 130)): d.line((x + rng.gauss(0, 1.5), y + k, x + rng.gauss(0, 1.5), y + k + 1), fill=(122, 66, 28, max(0, 120 - k)), width=4)
+        d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=(48, 34, 24, 255))
     age(im, 9, 120).save(os.path.join(out, name + '.png'))
 board('sign_store', 1024, 256, '#d9d0ae', '#15523a', '華 星 士 多', 'WAH SING STORE')
 

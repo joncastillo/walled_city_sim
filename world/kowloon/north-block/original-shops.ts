@@ -52,5 +52,6 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     const warm = new T.PointLight('#ffcf94', 1.8, 4, 1.6)
     warm.position.set(.4, 2.2, 1)
     room.add(tube, warm)
+    if (kind === 'store') warm.position.set(-.55, 2.12, 1.95) // under the enamel shade over the counter
   }
 }
