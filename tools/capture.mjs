@@ -111,6 +111,10 @@ try {
           const degrees = 2 * Math.acos(Math.min(1, Math.abs(dot))) * 180 / Math.PI
           if (!(degrees <= 30)) throw Error('Shelf reach snaps on take ' + take + ' at frame ' + frame)
         })
+        if (frame >= 136 && frame <= 161) {
+          const wristAngle = 2 * Math.acos(Math.min(1, Math.abs(pose.reachRotations[2][3])))
+          if (!(wristAngle < Math.PI / 9)) throw Error('Wrist bends at shelf pickup on frame ' + frame)
+        }
         previous[take] = pose.reachRotations
         if (frame > 142 && frame < 219 && pose.bottle[1] < pose.pickupHeight &&
             pose.bottle[0] + .034 > pose.shelfFront) throw Error('Bottle lowers through the shelf at frame ' + frame)

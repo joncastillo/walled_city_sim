@@ -62,14 +62,22 @@ export function chairContacts(chair,keeper,scale,frames) {
   let seatedHeight
   return (frame,points)=>{
     if(seatedHeight===undefined)seatedHeight=seat.y+cushionOffset(keeper)
-    const stand=frame<98 ? smooth(frame,0,46) : 1-smooth(frame,314,359)
+    const stand=frame<98 ? smooth(frame,0,46) : 1-smooth(frame,319,348)
     const near=frame<98 ? 1-smooth(frame,46,60) : smooth(frame,300,314)
     const facing=v(0,0,-1).applyQuaternion(bones.hips.getWorldQuaternion(new T.Quaternion())).setY(0).normalize()
     const original=bones.hips.position.y
     const standZ=front+.16
-    bones.hips.position.z=T.MathUtils.lerp(points[0].z,T.MathUtils.lerp(seat.z,standZ,stand),near)
+    bones.hips.position.z=T.MathUtils.lerp(points[0].z,T.MathUtils.lerp(seat.z,standZ,frame<98 ? stand : 1-smooth(frame,315,345)),near)
     bones.hips.position.x=T.MathUtils.lerp(points[0].x,seat.x,near)
     bones.hips.position.y=T.MathUtils.lerp(original,T.MathUtils.lerp(seatedHeight,.975*scale,stand),near)
+    if(frame>=310){
+      // Fold over the feet before lowering, then straighten once the seat carries his weight.
+      const hinge=smooth(frame,310,330)*(1-smooth(frame,341,359))
+      const upright=new T.Quaternion().setFromAxisAngle(up,Math.atan2(-facing.x,-facing.z))
+      const pitch=new T.Quaternion().setFromAxisAngle(v(1,0,0),-.48*hinge-.045)
+      const target=bones.torso.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(upright).multiply(pitch)
+      bones.torso.quaternion.slerp(target,smooth(frame,310,322))
+    }
     const steadied=v(0,0,1)
     const forward=facing.lerp(steadied,near).normalize()
     const legs=['L','R'].map((side,i)=>{

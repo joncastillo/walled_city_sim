@@ -13,19 +13,22 @@ function grasp(person,base,height,weight){
   const shoulder=position(arm), center=base.clone().addScaledVector(up,height)
   const facing=center.clone().sub(shoulder).setY(0).normalize()
   const palm=b.gripR.position.length()
-  // Tip the palm towards the shelf on a high reach so the wrist follows the forearm.
-  const incline=T.MathUtils.clamp((center.y-shoulder.y+.06)*1.5,-.12,.6)
-  const fingers=facing.clone().addScaledVector(up,incline).normalize()
-  const wanted=center.clone().addScaledVector(facing,-.034).addScaledVector(fingers,-palm)
-  const axis=wanted.clone().sub(shoulder).normalize()
-  const a=elbow.position.length(), c=wrist.position.length()
-  const distance=T.MathUtils.clamp(shoulder.distanceTo(wanted),Math.abs(a-c)+.001,a+c-.001)
-  const along=(distance*distance+a*a-c*c)/(2*distance)
+  // Solve to the near side of the bottle with the palm in line with the forearm.
+  const a=elbow.position.length(), c=wrist.position.length()+palm
   const right=v(1,0,0).applyQuaternion(b.torso.getWorldQuaternion(new T.Quaternion()))
-  const pole=v(0,-1,0).addScaledVector(right,.65).projectOnPlane(axis).normalize()
-  const upper=axis.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
-  const lower=axis.clone().multiplyScalar(distance).sub(upper).normalize()
-  upper.normalize()
+  const wanted=center.clone().addScaledVector(facing,-.034)
+  let upper, lower
+  // Refine which side of the cylinder the palm touches as the elbow swings around it.
+  for(let i=0;i<3;i++){
+    const axis=wanted.clone().sub(shoulder).normalize()
+    const distance=T.MathUtils.clamp(shoulder.distanceTo(wanted),Math.abs(a-c)+.001,a+c-.001)
+    const along=(distance*distance+a*a-c*c)/(2*distance)
+    const pole=right.clone().addScaledVector(up,-.45).projectOnPlane(axis).normalize()
+    upper=axis.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+    lower=axis.clone().multiplyScalar(distance).sub(upper).normalize()
+    upper.normalize()
+    wanted.copy(center).addScaledVector(lower.clone().setY(0).normalize(),-.034)
+  }
   // The rig bends the elbow about local X. Use one hinge for both bones.
   const hinge=upper.clone().cross(lower).normalize()
   const y=upper.clone().negate()
@@ -33,8 +36,7 @@ function grasp(person,base,height,weight){
   const local=arm.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(shoulderWorld)
   arm.quaternion.slerp(local,weight)
   elbow.quaternion.slerp(new T.Quaternion().setFromAxisAngle(v(1,0,0),upper.angleTo(lower)),weight)
-  const palmDirection=fingers.applyQuaternion(elbow.getWorldQuaternion(new T.Quaternion()).invert())
-  wrist.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(b.gripR.position.clone().normalize(),palmDirection),weight)
+  wrist.quaternion.identity()
 }
 
 export function bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront){
@@ -46,6 +48,7 @@ export function bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront){
     const out=wrist.clone().sub(shoulder).setY(0).normalize()
     const center=wrist.clone().addScaledVector(out,.034+b.gripR.position.length())
     const carry=center.addScaledVector(up,-.15)
+    carry.y=Math.max(carry.y,shoulder.y-.22)
     const offer=hold.clone().addScaledVector(up,-.15)
     const meiRest=mei.model.localToWorld(v(.18,.67,-.22))
     let base=onShelf.clone()
