@@ -8,7 +8,7 @@ Write in plain, natural English. Use ASCII. Lead with what the reader needs to d
 
 - Read the [conventions](docs/conventions.md) and [architecture](docs/architecture.md).
 - Check the [plan](docs/plan.md) for scope. Keep unrelated changes intact.
-- Add every new object to the [texture queue](docs/textures/pending.md) in its creation commit.
+- Record every object or scene you create or refine in the [ledger](docs/textures/pending.md) in the same commit, with its files, evidence, limits and status.
 - For objects, faces or lighting, read the [common instructions](docs/textures/common.md) before the specialist guide.
 - Keep only Markdown instructions in `ai_automation/`. Put scripts and viewers in `tools/`. Save drafts, temp files, captures and run reports under `.local/`.
 - Keep the retired texture queue and unattended worker disabled. Leave `.local/PAUSE` in place.
