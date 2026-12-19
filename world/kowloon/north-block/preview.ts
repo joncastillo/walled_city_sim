@@ -13,7 +13,7 @@ const views: Record<string, [number, number, number, number, number, number]> = 
   cross: [14, 1.65, 33, 30, 1.6, 30],
 }
 
-export async function preview(scene: T.Scene, camera: T.PerspectiveCamera) {
+export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   await Promise.all([loadRubbish(), loadPainted()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
@@ -26,10 +26,12 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera) {
     lamp.position.set(x, 2.5, z)
     scene.add(lamp)
   }
-  const name = new URLSearchParams(location.search).get('view') || 'mouth'
-  const v = views[name] || views.mouth
+  const params = new URLSearchParams(location.search)
   camera.far = 400
   camera.updateProjectionMatrix()
+  if (params.get('walk')) return (await import('./walk')).walk(scene, camera, canvas)
+  const name = params.get('view') || 'mouth'
+  const v = views[name] || views.mouth
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
   return () => {}

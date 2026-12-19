@@ -1,0 +1,60 @@
+import * as T from 'three'
+import { controls } from '../../../apps/controls'
+import { cameraBoom } from '../../../engine/boom'
+import { mei } from '../../../components/characters/mei'
+import { loadPeople } from '../../../components/characters/people'
+import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
+
+const cross = crossLane.map(fromPlan)
+
+function distToLine(x: number, z: number, line: Plan[]) {
+  let best = 1e9
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1]
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz))
+  }
+  return best
+}
+
+// Where Mei can stand: the pavement and road in front of the block, alley B and the cross lane. Everything
+// else is a lot wall until the units get their own doors.
+export function openAt(x: number, z: number, r = .2) {
+  if (z < -.1 + 0 && z > -14 && Math.abs(x) < 70) return z < -r * 0 - .05 || distToLine(x, z, alleyBMetres) < alleyWidth / 2
+  return distToLine(x, z, alleyBMetres) < alleyWidth / 2 - r || distToLine(x, z, cross) < alleyWidth * .45 - r
+}
+
+export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
+  document.querySelector('main')!.hidden = false
+  await loadPeople(true)
+  const input = controls(canvas, Math.PI, .12)
+  const girl = mei({ schoolbag: false }), pos = girl.model.position
+  pos.set(0, .006, -3)
+  girl.model.rotation.y = Math.PI
+  scene.add(girl.model)
+  const boom = cameraBoom((x, z) => openAt(x, z, .05))
+  const behind = new T.Vector3()
+  return (time: number, dt: number) => {
+    const { direction, yaw, pitch, running } = input(dt)
+    const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
+    const last = pos.clone()
+    if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z)) pos.z += step.z
+    const speed = dt ? pos.distanceTo(last) / dt : 0
+    if (speed > .01) {
+      const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
+      girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
+    }
+    girl.animate(time, dt, speed)
+    behind.set(Math.sin(yaw), 0, Math.cos(yaw))
+    const distance = boom(pos.x, pos.z, yaw, 2.4, dt)
+    camera.position.copy(pos).addScaledVector(behind, distance)
+    camera.position.y = 1.33 + distance * pitch
+    camera.rotation.order = 'YXZ'
+    camera.rotation.set(-(pitch + .045), yaw, 0)
+    girl.model.visible = distance > .34
+    const label = document.querySelector('h1')!
+    const place = pos.z < 0 ? 'Tung Tau Tsuen Road' : distToLine(pos.x, pos.z, cross) < 1 && distToLine(pos.x, pos.z, alleyBMetres) > 1 ? 'Cross lane' : 'Alley B'
+    if (label.textContent !== place) label.textContent = place
+  }
+}
