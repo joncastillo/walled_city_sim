@@ -17,3 +17,7 @@ The pictures in painted/ are fictional surfaces made with a local Krea 2 model. 
 - Concrete Block Wall by Rob Tuytel, Poly Haven, CC0. Base of painted-hollowblock in materials/painted, regraded with grime streaks and cement patches added in code.
 - Concrete Wall 007 by Poly Haven, CC0. Source of materials/painted/painted-barecement-color.webp, with added rain streaks, repair mortar, rust and mould.
 - [Concrete Tiles 02](https://polyhaven.com/a/concrete_tiles_02), Poly Haven, CC0. Paving slabs in materials/street, slabs resampled and rebuilt with joints, wear and grime.
+
+## Sign lettering
+
+`public/fonts/signs-brush.woff2` is a subset of [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) Bold, cut with Google Fonts to the characters on the road boards. SIL Open Font License 1.1: `public/fonts/signs-brush-OFL.txt`.

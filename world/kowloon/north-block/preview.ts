@@ -13,6 +13,7 @@ import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
 import { abreast } from './shops'
 import { weather } from './weather'
+import { loadSignFont } from './photo-signs'
 import { tier } from '../../../engine/quality'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
@@ -90,7 +91,7 @@ function daylight(scene: T.Scene, sun: T.DirectionalLight) {
 }
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
-  await Promise.all([loadRubbish(), loadPainted(), loadPeople(true), loadGoods(), loadProduce()])
+  await Promise.all([loadRubbish(), loadPainted(), loadPeople(true), loadGoods(), loadProduce(), loadSignFont()])
   await loadCrowd()
   await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')

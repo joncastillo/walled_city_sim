@@ -48,6 +48,14 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
     return lamp
   })
 
+  // The white tubes over the pavement by the matched boards (photo-signs.ts), which flood the fronts after dark.
+  const tubes = [-17.5, -10, -4.5].map(x => {
+    const lamp = new T.PointLight('#e9f1ff', 0, 9, 1.3)
+    lamp.position.set(x, 2.5, .2)
+    scene.add(lamp)
+    return lamp
+  })
+
   const day = new T.Color('#8f9aa3'), tint = new T.Color(), fogTint = new T.Color()
   const bright = scene.userData.exposure as number | undefined
   let now = { night: false, mode: 'Clear', k: .65, flash: 0 }
@@ -80,6 +88,7 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
     scene.userData.enclose(at.x, at.z)
     if (bright !== undefined) scene.userData.exposure = night ? bright * .92 : bright
     for (const lamp of lamps) lamp.intensity = night ? 26 : 0
+    for (const lamp of tubes) lamp.intensity = night ? 11 : 0
     const wet = mode === 'Rain' ? .45 * k : mode === 'Storm' ? k : 0
     rainLight.value = night ? .55 + flash * .45 : 1
     road(time, wet)

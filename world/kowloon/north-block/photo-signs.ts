@@ -10,7 +10,14 @@ const row = 2.6 // metres from the lens to the middle of the projecting boards
 const wall = 1.68 // the frontage, measured in the model
 const front = .45 - -3.2 // and to a long board carried flat out in front of the balconies
 
-const FONT = '"DFKai-SB", "BiauKai", "KaiTi", "Microsoft JhengHei", serif'
+// LXGW WenKai TC Bold (SIL Open Font License, public/fonts/signs-brush-OFL.txt), cut to the characters on these boards.
+// Regenerate the file if the wording changes.
+const FONT = '"SignBrush", "DFKai-SB", "KaiTi", serif'
+export async function loadSignFont() {
+  try {
+    document.fonts.add(await new FontFace('SignBrush', 'url(/fonts/signs-brush.woff2)').load())
+  } catch { /* the device's own kai or serif face stands in */ }
+}
 const paper = '#e9e2d2', black = '#171412', red = '#a8201a', scarlet = '#c01f1c'
 
 // [text, ink, size as a share of the board's short side]. Horizontal boards of the time read right to left.
@@ -49,15 +56,23 @@ function face(b: Board, w: number, h: number) {
     for (const [text, ink, size] of b.lines) {
       const glyphs = /^[\x00-\x7f]+$/.test(text) ? [text] : [...text]
       c.fillStyle = ink
+      // The painted strokes were heavy; an outline in the same ink thickens the face.
+      const write = (g: string, x: number, y: number, max?: number) => {
+        c.strokeStyle = ink
+        c.lineWidth = parseInt(c.font.match(/(\d+)px/)![1]) * .045
+        c.lineJoin = 'round'
+        c.strokeText(g, x, y, max)
+        c.fillText(g, x, y, max)
+      }
       if (b.down) {
         // Columns run from the right; each character is squeezed to fit its share of the height.
         const x = cw - (used + size / 2) / total * cw, step = ch * .94 / glyphs.length
         c.font = '900 ' + Math.floor(Math.min(cw * size / total, step) * .96) + 'px ' + FONT
-        glyphs.forEach((g, k) => c.fillText(g, x, ch * .03 + step * (k + .5)))
+        glyphs.forEach((g, k) => write(g, x, ch * .03 + step * (k + .5)))
       } else {
         const y = (used + size / 2) / total * ch, step = cw * .92 / glyphs.length
         c.font = '900 ' + Math.floor(Math.min(short * size / Math.max(total, .8), step * (glyphs.length > 1 ? 1 : 3))) + 'px ' + FONT
-        glyphs.forEach((g, k) => c.fillText(g, glyphs.length > 1 ? cw * .96 - step * (k + .5) : cw / 2, y, cw * .9))
+        glyphs.forEach((g, k) => write(g, glyphs.length > 1 ? cw * .96 - step * (k + .5) : cw / 2, y, cw * .9))
       }
       used += size
     }
@@ -130,6 +145,23 @@ export function photoSigns() {
   // The tubes under the boards that light the pavement.
   const tube = new T.MeshBasicMaterial({ color: '#f4f8ff' })
   for (const x of [-18.4, -12.6, -7.2, -3.4]) part(new T.BoxGeometry(1.2, .05, .05), tube, x, 2.66, wall - .42)
+
+  // Upper floors: iron cages hung off the windows, some with washing, a few windows lit behind them, as the photograph
+  // shows above the boards. Their exact spacing is not legible, so it is varied from a fixed seed.
+  let seed = 4801
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const bar = new T.MeshLambertMaterial({ color: '#23251f' }), cloth = ['#8f938c', '#5b6b80', '#8a5a52'].map(color => new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
+  const lamp = ['#dcebff', '#ffdfa6'].map(color => new T.MeshLambertMaterial({ color: '#3a3830', emissive: color, emissiveIntensity: .55 }))
+  for (let floor = 1; floor < 6; floor++) for (let x = -21 + rand(); x < -1.6; x += 1.5 + rand() * .5) {
+    if (rand() < .2) continue
+    const w = 1 + rand() * .45, h = 1.15 + rand() * .5, deep = .34 + rand() * .3, y = floor * 2.9 + 1.45, z = wall - deep
+    if (rand() < .2) part(new T.PlaneGeometry(w * .7, h * .7), lamp[rand() < .6 ? 0 : 1], x, y, wall - .07, Math.PI)
+    for (let k = 0; k <= 6; k++) part(new T.BoxGeometry(.018, h, .018), bar, x - w / 2 + k * w / 6, y, z)
+    for (const edge of [-h / 2, 0, h / 2]) part(new T.BoxGeometry(w, .025, .025), bar, x, y + edge, z)
+    for (const side of [-w / 2, w / 2]) for (const edge of [-h / 2, h / 2]) part(new T.BoxGeometry(.025, .025, deep), bar, x + side, y + edge, z + deep / 2)
+    part(new T.BoxGeometry(w, .04, deep), bar, x, y - h / 2, z + deep / 2)
+    if (rand() < .3) part(new T.PlaneGeometry(.35 + rand() * .3, .5 + rand() * .25), cloth[Math.floor(rand() * 3)], x + (rand() - .5) * w * .5, y - .1, z - .03)
+  }
 
   // The towers that close the view west, beyond the model's own frontage: where they stand and how tall follows the
   // skyline right of the vanishing point. Seen only from far off, so each is a box with a painted window grid.
