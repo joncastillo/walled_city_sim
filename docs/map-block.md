@@ -139,3 +139,11 @@ At 0.27 m per pixel the lots measure 6 to 15 m along the road and 6 to 15 m deep
 - **Independent figures.** The 1965 survey scale bar gives the same north edge as about 190 m (above). A published description of the 1898 walled city gives a parallelogram of about 700 ft by 400 ft, roughly 213 m by 122 m, and about 2.6 ha (my conversion, [Wikipedia](https://en.wikipedia.org/wiki/Kowloon_Walled_City), reports vary). The 1985 city is not the 1898 wall, so this brackets the scale and does not pin it.
 - **Result.** 0.27 m per pixel is supported to about plus or minus 10 percent. If the long edge is closer to 213 m the plan would be about 11 percent larger (0.30 m per pixel). Nothing in the model depends on one lot being exact, so the scale stays at 0.27. Measuring the survey's north edge directly on grs8.jpg would narrow this and has not been done.
 - **Lane width.** The orange lane band on the plan is about 8 px (2.2 m at this scale), against 1 to 1.5 m in the photographs, so the plan draws lanes about 1.5 times wider than they are. The model's 1.5 m lane follows the photographs.
+
+### Back lanes at 11A
+
+Follow the outside walls and the narrow lane beside 11A on the resident plan.
+A service line runs across the interior to a black dot and a red door marker.
+The first trace split off this strip as lot 11. The reviewed trace keeps 11A
+together as lot 17 and follows the wall of lot 10 across the lane. These are
+model IDs. The plan gives no height for either building.
