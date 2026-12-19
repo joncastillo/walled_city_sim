@@ -19,4 +19,5 @@ Write in plain, natural English. Use ASCII. Lead with what the reader needs to d
 - Check the working tree and use a separate branch. Use parallel agents only when requested.
 - Test each change in play or check the affected logic. Run `npm run capture` for visual milestones.
 - Review the diff and commit each finished step separately. Report checks and limitations.
+- Include a [public progress note](docs/progress/README.md#update-the-progress-page) with each meaningful result. Keep private evidence local.
 - Follow the [usage limits](docs/usage.md).
