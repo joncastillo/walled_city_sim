@@ -234,10 +234,47 @@ export function northBlock() {
           soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
           // Caged balconies with hanging laundry on the road faces (blue1, study-12).
           if (street && f > 1 && r() < .3) {
-            const [cx2, cz2] = at(u, .45)
-            soup.box('#2f3331', cx2, y - .1, cz2, 1.9, 1.3, .03, yaw)
-            for (const k of [-.8, -.27, .27, .8]) { const [qx, qz] = at(u + k, .3); soup.box(bars, qx, y - .1, qz, .02, 1.3, .02, yaw) }
-            for (let k = 0; k < 3; k++) { const [lx, lz] = at(u - .6 + k * .6, .4); soup.box(['#c8b9a0', '#9a4a3a', '#4a6a8a', '#d6d0c0', '#6b8a5a'][Math.floor(r() * 5)], lx, y + .05, lz, .35, .5 + r() * .3, .02, yaw) }
+            // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).
+            for (let k = 0; k < 6; k++) r() // keeps the old draw count, so the rest of the facade does not move
+            const q = random(li * 7919 + i * 131 + f * 17 + Math.round(u * 10)), W = 2.2, D = .75, H = 1.4, y0 = y - .78
+            const frame = ['#9bb09a', '#b4b09f', '#7f9d94', '#c2b9a0'][Math.floor(q() * 4)]
+            const [bx0, bz0] = at(u, .04 + D / 2)
+            soup.box('#8d887b', bx0, y0 + .04, bz0, W + .1, .08, D + .08, yaw)
+            soup.box('#6d695f', bx0, y0 + H + .04, bz0, W + .12, .08, D + .1, yaw)
+            // The room behind: dark, or lit warm on some, spilling light onto the floor of the cage.
+            const warm = q() < .4
+            const [wx, wz] = at(u, .06)
+            soup.box(warm ? '#f0c878' : '#1a1c1e', wx, y0 + .7, wz, W - .3, H - .3, .02, yaw)
+            if (warm) { const [px, pz] = at(u, .04 + D / 2); soup.box('#b89a60', px, y0 + .085, pz, W - .4, .01, D - .1, yaw) }
+            // Grille: corner posts, a top and bottom rail and thin bars on the front; posts and rails on both ends.
+            const nb = low ? 5 : 9
+            for (let k = 0; k <= nb; k++) { const [gx, gz] = at(u - W / 2 + k * W / nb, .04 + D); soup.box(frame, gx, y0 + H / 2, gz, k % nb ? .018 : .045, H, k % nb ? .018 : .045, yaw) }
+            for (const hy of low ? [.1, H - .05] : [.1, H * .5, H - .05]) { const [gx, gz] = at(u, .04 + D); soup.box(frame, gx, y0 + hy, gz, W, .035, .035, yaw) }
+            for (const s of [-1, 1]) {
+              const [gx, gz] = at(u + s * W / 2, .04 + D / 2)
+              soup.box(frame, gx, y0 + .1, gz, .035, .035, D, yaw)
+              soup.box(frame, gx, y0 + H - .05, gz, .035, .035, D, yaw)
+              if (!low) { soup.box(frame, gx, y0 + H * .5, gz, .03, .03, D, yaw); for (const m of [.3, .6]) { const [mx, mz] = at(u + s * W / 2, .04 + D * m); soup.box(frame, mx, y0 + H / 2, mz, .018, H, .018, yaw) } }
+            }
+            // A clothes pole across the cage with laundry in several colours, and a second line out on the front rail.
+            const cloth = ['#d8d4c6', '#a6483c', '#4a6a8c', '#c8a84a', '#c2909c', '#5a7e58', '#e6e4dc', '#d8d4c6']
+            for (const [off, n2] of [[.28, low ? 2 : 4], [D - .06, low ? 0 : 2]] as const) {
+              const [lx0, lz0] = at(u, .04 + off)
+              soup.box('#5a564c', lx0, y0 + H - .14, lz0, W - .1, .02, .02, yaw)
+              for (let k = 0; k < n2; k++) {
+                const len = .4 + q() * .55, wd = .22 + q() * .3, [lx, lz] = at(u - W / 2 + .25 + (k + q() * .6) * (W - .5) / n2, .04 + off)
+                soup.box(cloth[Math.floor(q() * cloth.length)], lx, y0 + H - .15 - len / 2, lz, wd, len, .02, yaw)
+              }
+            }
+            if (!low) {
+              // A plastic bucket or a potted plant standing on the floor.
+              const [ox, oz] = at(u + (q() < .5 ? -1 : 1) * (.55 + q() * .4), .04 + D * .55)
+              if (q() < .5) soup.add(new T.CylinderGeometry(.13, .1, .26, 8), ['#c0392b', '#2f6fb0', '#e2b838'][Math.floor(q() * 3)], ox, y0 + .21, oz, 0)
+              else {
+                soup.add(new T.CylinderGeometry(.11, .08, .2, 7), '#a0583a', ox, y0 + .18, oz, 0)
+                soup.add(new T.IcosahedronGeometry(.17, 0), '#4f7a3c', ox, y0 + .4, oz, 0)
+              }
+            }
           }
           if (r() < .1) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
         }
