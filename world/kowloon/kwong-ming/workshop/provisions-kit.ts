@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
+import { snacks } from './provisions-snacks'
 import { standFan } from '../../../../components/household/stand-fan'
 import { shrine } from '../../../../components/household/shrine'
 
@@ -52,6 +53,8 @@ export function provisionsKit(g: T.Group) {
   abacus.position.set(3.05, top, 1.36)
   abacus.rotation.y = -.25
   room.add(abacus)
+
+  snacks(room, top)
 
   const altar = shrine()
   altar.position.set(1.85, 1.15, 2.425)

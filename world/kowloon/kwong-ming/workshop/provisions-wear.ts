@@ -36,6 +36,10 @@ export function provisionsWear(g: T.Group) {
     c.fillRect(0, 0, 128, 78)
     c.fillStyle = '#e8c36a'
     c.fillRect(34, 14, 60, 48)
+    c.fillStyle = '#1e1a16'
+    c.font = 'bold 44px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('10', 64, 54)
     c.fillStyle = '#4b4339'
     for (let row = 0; row < 5; row++) for (let col = 0; col < 7; col++) c.fillRect(10 + col * 16, 96 + row * 17, 9, 7)
     c.fillStyle = '#00000022'
@@ -46,12 +50,18 @@ export function provisionsWear(g: T.Group) {
   sheet.rotation.set(0, Math.PI, .07)
   room.add(sheet)
   box(room, [3.62, 1.93, south - .012], [.018, .018, .012], '#2a2723')
-  rod(room, [2.2, 1.55, south - .02], [2.2, 1.555, south - .02], .008, '#3a342c', 8)
+  // The bags are tied by their handles into one knot, and the knot hangs from a bent nail.
+  rod(room, [2.2, 1.56, south - .004], [2.2, 1.56, south - .03], .005, '#3a342c', 8)
+  rod(room, [2.2, 1.56, south - .03], [2.2, 1.556, south - .045], .009, '#4a443a', 8)
+  wire(room, [[2.2, 1.562, south - .04], [2.2, 1.545, south - .046], [2.2, 1.5, south - .05]], .003, '#a42a22')
+  box(room, [2.2, 1.495, south - .052], [.03, .02, .025], '#a42a22')
   for (let i = 0; i < 5; i++) {
+    const dx = (i - 2) * .02 + (r() - .5) * .01
     const bag = new T.Mesh(new T.SphereGeometry(.045 + r() * .02, 10, 8), new T.MeshStandardMaterial({ color: ['#a42a22', '#b83a2e', '#8f2820'][i % 3], roughness: .5, transparent: true, opacity: .92 }))
-    bag.scale.set(1, 1.5 + r() * .5, .7)
-    bag.position.set(2.2 + (r() - .5) * .06, 1.43 - i * .02, south - .06 - r() * .02)
+    bag.scale.set(1, 1.4 + r() * .4, .7)
+    bag.position.set(2.2 + dx * 2.2, 1.4 - r() * .04, south - .075 - r() * .03)
     room.add(bag)
+    wire(room, [[2.2, 1.49, south - .052], [2.2 + dx, 1.46, south - .06], [bag.position.x, bag.position.y + .06, bag.position.z]], .0025, '#a42a22')
   }
   // A cord looped along the wall to a socket, and a sticky fly strip hanging from the ceiling.
   wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.4, 1.25, south - .01]], .005, '#2a2723')

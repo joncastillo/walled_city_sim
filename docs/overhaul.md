@@ -18,6 +18,11 @@ Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy
 12. People dressed as in the photos.
 13. Mei's face redone.
 
+14. Doors with real detail: frames, hinges, latches, locks, peeling paint, kick plates (owner note, 2026-12-19).
+15. Dialogue is narration of the area and what people do there, not game talk (owner note). Handled with the audio and character work.
+16. Small shop goods people actually buy: eggs, sweets, snacks, calendars (done in part: G13).
+17. Iterate for about five hours, matching the photos, with the Sutro Baths reconstruction as the bar.
+
 ## Slices
 
 Each slice ends in a deployed build and a row in docs/textures/pending.md.
