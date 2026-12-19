@@ -96,6 +96,10 @@ The first crop showed branches. No trial images ship with the game.
 
 ## Update the progress page
 
+Open [Progress](https://kowloon.joncastillo.dev/progress/) from the game
+menu. The page is part of the base app and updates with each build.
+Use the same ID across the Checklist, Scoring and milestone notes.
+
 ### Checklist
 
 Record every new or refined object and scene in the [ledger](../textures/pending.md).
@@ -147,7 +151,27 @@ in the ledger. Distinguish test counts, plan checks, image statistics,
 preferences and independent visual scores. Refresh or remove stale scores
 when the artifact changes. Never turn a vote into a realism score.
 
-Check `/progress/` and `/progress/#checklist` locally with `npm run dev`.
+### Scoring and generations
+
+1. Record the current result in [scores.json](../../progress/scores.json).
+   Use `kind: "check"` for technical checks. Keep the scale explicit.
+   A missing score stays null. A higher score never grants acceptance.
+2. For a single image, add a public WebP to the milestone and use
+   `Score: G75` with the correct ID. Separate shared IDs with commas.
+3. For a sequence, follow G75 in [scoring.json](../../progress/scoring.json).
+   Append each public image, short note and optional score to
+   `generations` in order. This list replaces the milestone thumbnail.
+   Label work that has not shipped. Keep review packets and photos local.
+4. For older texture logs in `progress/objects/`, set `key` to the ledger
+   ID as a string. This joins the passes to one record. Historical
+   similarity scores do not count as current visual scores.
+5. Only an accepted review in [done.md](../textures/done.md) marks a
+   component Accepted. Keep completed technical checks separate. Use a
+   new ID for a later revision of an accepted component.
+
+Open `/progress/#scoring` locally with `npm run dev`. Search by ID and
+open a thumbnail. Select the image again to toggle original resolution.
+Check `/progress/` and `/progress/#checklist` when changing linked records.
 Run `npm run report` for timeline and usage data. Keep generated files local.
 
 ## Add a progress view

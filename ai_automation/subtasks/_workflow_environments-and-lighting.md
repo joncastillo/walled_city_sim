@@ -20,6 +20,9 @@ reference camera at walking height and a second at the closest usable view.
    physical construction joints from UV seams. Trace leaks to real sources.
    Feed weather exposure into local roughness and dampness. Keep sheltered
    interiors dry except at identified leaks or tracked water.
+   Give connected outdoor areas one weather state. Cover the full
+   exposed route with rain, including junctions and the far ends of roads.
+   Use shelter to interrupt rain. Avoid visible gaps between particle areas.
 5. For vegetation, sample plausible growth sites. Vary age, branching,
    density and orientation by stable seed. Anchor wind movement at roots.
    For water, align surface, flow and reflection with slope and boundaries.

@@ -305,6 +305,8 @@ in a fresh phone session before forcing tiers. Check the network requests
 and the simplified cast. A forced Low screenshot alone cannot test Auto.
 
 Every contributor follows the [progress instructions](progress/README.md#update-the-progress-page).
+Keep [Scoring and generations](progress/README.md#scoring-and-generations)
+current at handoff. Link each public image to its component ID.
 Record every object and scene in the ledger, including queued artifacts
 and work in progress. Group related results into one visual milestone.
 Use at most 40 words. Show the criterion, scorer and score or mark it
