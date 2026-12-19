@@ -37,7 +37,8 @@ export function readingMum(scene: T.Scene) {
     model.worldToLocal(local.copy(mei))
     attention = T.MathUtils.damp(attention, home && Math.abs(local.y) < .5 ? 1 : 0, 4, dt)
     const turn = T.MathUtils.clamp(Math.atan2(-local.x,-local.z), -1.45, 1.45) * attention
-    bones.torso.rotation.set(-.12 + .09*attention + .009*Math.sin(time*2), turn*.32, 0)
+    mum.idle(time, 1 - .6*attention)
+    bones.torso.rotation.set(-.12 + .09*attention, turn*.32, 0)
     bones.head.rotation.set(-.51 + .62*attention, turn*.68 + .065*Math.sin(time*1.8)*(1-attention), 0)
     book.position.set(0, .735 - .11*attention + .004*Math.sin(time*2), -.345)
     book.rotation.x = .82 - .58*attention

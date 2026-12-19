@@ -46,6 +46,7 @@ export function customer(){
   const visitor = new T.Vector3()
   let attention = 0
   return {model,person:self,portrait:new T.Vector3(-.49,.08,.45),update(t:number,dt:number,mei:T.Vector3){
+    self.idle(t, .45)
     // Mostly still, with a slow glance to either side now and then.
     const glance=Math.sin(t*.23)**9+Math.sin(t*.31+2)**11
     attention = T.MathUtils.damp(attention, self.talking ? 1 : 0, 5, dt)

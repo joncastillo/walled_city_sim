@@ -76,7 +76,8 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
     const pose = day.update(dt)
     const toward = T.MathUtils.clamp(Math.atan2(-eye.x, -eye.z), -1.1, 1.1)
     bones.torso.rotation.y = T.MathUtils.damp(bones.torso.rotation.y, pose.turn, 4, dt)
-    bones.torso.rotation.x = pose.lean + Math.sin(t * 1.6) * .008
+    self.idle(t, watch ? .35 : .75)
+    bones.torso.rotation.x = pose.lean
     const look = watch ? toward : pose.look
     bones.neck.rotation.y = T.MathUtils.damp(bones.neck.rotation.y, look * .4, 5, dt)
     bones.head.rotation.y = T.MathUtils.damp(bones.head.rotation.y, look * .6, 5, dt)

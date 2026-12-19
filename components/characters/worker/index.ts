@@ -110,10 +110,10 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58)) {
     const watch = attending || (greeting > 0 && eye.z < .3)
     const pose = day.update(dt, attending ? talk : undefined)
     const toward = T.MathUtils.clamp(Math.atan2(-eye.x, -eye.z), attending ? -2 : -1.1, attending ? 2 : 1.1)
-    const breath = Math.sin(t * 1.5)
+    self.idle(t, watch ? .35 : 1)
     const turn = attending ? toward * .5 : pose.turn
     bones.torso.rotation.y = T.MathUtils.damp(bones.torso.rotation.y, turn, 4, dt)
-    bones.torso.rotation.x = pose.lean + breath * .006
+    bones.torso.rotation.x = pose.lean
     bones.torso.rotation.z = seated ? 0 : .018 * Math.sin(t * .37)
     if (!seated) bones.hips.position.x = .012 * Math.sin(t * .37)
     const look = (watch ? toward : pose.look) - bones.torso.rotation.y * (watch ? 1 : 0)

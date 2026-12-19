@@ -58,7 +58,7 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true } = {}) {
     torso.rotation.set(-.049-.027*weight-.22*run,.105*drive,.028*Math.cos(angle)*weight)
     head.rotation.y=.065*Math.sin(time*1.4)-torso.rotation.y*.75
     head.rotation.x=.086+.105*run+.018*Math.sin(2*angle)*weight
-    torso.scale.setScalar(1+.004*Math.sin(2.1*time))
+    self.idle(time, 1 - weight)
     if(pack){
       pack.rotation.z=-.038*drive-.021
       pack.position.y=-.004+(.006+.009*run)*Math.cos(2*angle-.7)*weight

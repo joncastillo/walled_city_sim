@@ -86,6 +86,10 @@ function stage(canvas, frames) {
   const pass=bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront)
   const wideEye=camera.position.clone(), wideAim=v(.79,.94,.28)
   function draw(frame){
+    // Give the waiting listener room to fidget and quiet both bodies during the pass.
+    const passing=smooth(frame,195,221)*(1-smooth(frame,250,278))
+    keeper.idle(frame/30,.3*(1-passing))
+    mei.idle(frame/30,1-passing)
     const points=frames[frame].map(([x,y,z])=>v(x,y,z).multiplyScalar(.001*scale))
     const hipX=direction(points,22,26)
     const spine=direction(points,0,4)
