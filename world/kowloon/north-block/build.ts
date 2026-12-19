@@ -400,6 +400,21 @@ export function northBlock() {
             decal.rotation.y = Math.atan2(-nx * side, -nz * side)
             decals.push(decal)
           }
+          // Meters, conduit and pasted bills break up the bare slabs (study-0, blue5). All sit flat or above head height.
+          const kit = random(7700 + k * 37 + Math.round(u * 10) + (side > 0 ? 1 : 0))
+          const wallAt = (v: number, out: number): [number, number] => [px + dx * v - nx * side * out + nx * side * alleyWidth / 2, pz + dz * v - nz * side * out + nz * side * alleyWidth / 2]
+          if (kit() < .35) {
+            const count = 2 + Math.floor(kit() * 3), y = 1.75 + kit() * .35
+            for (let m = 0; m < count; m++) {
+              const v = (m - (count - 1) / 2) * .24, [mx, mz] = wallAt(v, .035)
+              soup.box(['#565a55', '#2c2b28', '#8a8473'][Math.floor(kit() * 3)], mx, y, mz, .07, .26, .19, yaw)
+              soup.box('#c9c6b4', ...[wallAt(v, .075)].map(([gx, gz]) => [gx, y + .04, gz] as const)[0], .008, .08, .09, yaw)
+              const [cx, cz] = wallAt(v, .02)
+              soup.box('#1c1b19', cx, (y + .13 + 2.75) / 2, cz, .014, 2.75 - y - .13, .014, yaw)
+            }
+          }
+          for (const y of [2.72, 2.95]) if (kit() < .7) { const [cx, cz] = wallAt(0, .045); soup.box(y > 2.8 ? '#6d5a48' : '#23221f', cx, y + kit() * .04, cz, .03, .03, step + .02, yaw) }
+          if (kit() < .3) wallPapers(decals, { at: (v: number, out: number) => wallAt(v, out + .004), yaw: Math.atan2(-nx * side, -nz * side), L: 3, seed: 9200 + Math.floor(kit() * 9999) })
           // Slab edges at each floor, and a vertical pipe or two (study-0, moma96).
           const face = alleyWidth / 2 - .02
           for (let q = 1; q < Math.min(h / storey, 9); q++) soup.box('#4a4b47', px + nx * side * (face + .0), q * storey + (lr() - .5) * .1, pz + nz * side * (face + .0), .07, .12, step, yaw)
