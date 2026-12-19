@@ -9,6 +9,8 @@ import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { shops } from './shops'
+import { hairdresser } from '../studies/hairdresser'
+import { salon } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 
@@ -254,6 +256,13 @@ export function northBlock() {
     room.rotation.y = Math.atan2(s.nx, s.nz)
     root.add(room)
     ;(root.userData.rooms ??= []).push(room)
+    if (s.kind === 'barber') {
+      // The salon is built with its facade at local +x and the shop towards -x, so it is turned to face into the lot.
+      const salonRoom = hairdresser(salon.advance)
+      room.rotation.y = Math.atan2(s.nz, -s.nx)
+      room.position.set(s.x + s.nx * salon.advance, 0, s.z + s.nz * salon.advance)
+      room.add(salonRoom)
+    }
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room)

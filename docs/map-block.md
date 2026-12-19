@@ -80,7 +80,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Default view
 
-The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops are notches in the ground floor of road-facing lots (`shops.ts`). Hop Kee Cycles is on lot 2. The barber is reserved on lot 1.
+The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops are notches in the ground floor of road-facing lots (`shops.ts`). Hop Kee Cycles is on lot 2. The barber salon is on lot 1, built from the lane's salon with its collision (`layout.walkable`) turned to face into the lot.
 
 ## Walking it
 

@@ -1,5 +1,7 @@
 import { lots } from './lots'
 import { fromPlan, type Plan } from './plan'
+import { walkable } from '../studies/hairdresser/layout'
+import { salon } from '../kwong-ming/workshop/salon'
 
 // Shops carved into the ground floor of road-facing lots. Each has a frame on the road face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.
@@ -9,7 +11,7 @@ export const shopSites: { lot: number, kind: Shop['kind'], at: number }[] = [
   { lot: 2, kind: 'cycle', at: .5 },
   { lot: 1, kind: 'barber', at: .5 },
 ]
-const sizes = { cycle: [3.4, 3.9], barber: [3.6, 5.2] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85] } as const
 
 function inside(p: Plan, poly: Plan[]) {
   let c = false
@@ -51,6 +53,7 @@ export function insideShop(x: number, z: number, r: number) {
   return shops.some(s => {
     const dx = x - s.x, dz = z - s.z
     const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
+    if (s.kind === 'barber') return into > -.3 && (into < salon.advance + .58 && Math.abs(along) < 1.6 ? true : false) || walkable(salon.advance - into, along, r, salon.advance)
     return Math.abs(along) < s.width / 2 - r - .12 && into > -.3 && into < s.depth - r - .1
   })
 }

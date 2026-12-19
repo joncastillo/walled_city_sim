@@ -5,6 +5,8 @@ import { loadRubbish } from '../../../components/props/rubbish'
 import { loadPainted } from '../../../materials/painted'
 import { loadCrowd, loadPeople } from '../../../components/characters/people'
 import { shops } from './shops'
+import { loadCushions } from '../studies/hairdresser/cushions'
+import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
 
 // ?preview=block&view=top|road|mouth|alley|alley2|cross
 // Camera spots come from the traced alley, so they stay inside it when the trace is refitted.
@@ -19,6 +21,8 @@ function views(): Record<string, [number, number, number, number, number, number
     alley2: spot(at(12), at(18)),
     cross: spot(c[0], c[c.length - 1]),
     cycle: [shops[0].x - shops[0].nx * 4.2, 1.6, shops[0].z - shops[0].nz * 4.2, shops[0].x + shops[0].nx * 2, 1.2, shops[0].z + shops[0].nz * 2],
+    barber: [shops[1].x - shops[1].nx * 4.2, 1.6, shops[1].z - shops[1].nz * 4.2, shops[1].x + shops[1].nx * 2, 1.2, shops[1].z + shops[1].nz * 2],
+    barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
     cycleIn: [shops[0].x + shops[0].nx * .5, 1.5, shops[0].z + shops[0].nz * .5, shops[0].x + shops[0].nx * 3, 1, shops[0].z + shops[0].nz * 3],
   }
 }
@@ -26,6 +30,7 @@ function views(): Record<string, [number, number, number, number, number, number
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   await Promise.all([loadRubbish(), loadPainted(), loadPeople(true)])
   await loadCrowd()
+  await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
   scene.add(northBlock(), new T.HemisphereLight('#a9b6c4', '#3b3832', 1.5))
