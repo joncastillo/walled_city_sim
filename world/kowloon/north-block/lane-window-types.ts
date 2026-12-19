@@ -81,7 +81,8 @@ const timber: WindowType = { w: .66, h: .96, draw(k, y) {
   for (let j = 0; j <= 4; j++) k.pane('grain', (k.r() - .5) * .006, y - .48 + j * .24, .047, j % 4 ? .032 : .044, .66, undefined, 0, Math.PI / 2 + (k.r() - .5) * .02)
   for (const s of [-1, 1]) {
     const u = s * .395, wide = .13
-    for (let i = 0; i < 7; i++) k.pane('rust', u + (k.r() - .5) * wide * .5, y + (k.r() - .5) * .9, .095, .012 + k.r() * .025, .02 + k.r() * .05, undefined, 0, k.r() * 3)
+    // Chips knocked out of the arris.
+    for (let i = 0; i < 5; i++) k.pane('void', u - s * wide / 2, y + (k.r() - .5) * .95, .096, .006 + k.r() * .01, .012 + k.r() * .03, undefined, 0, (k.r() - .5) * .5)
     part(k, '#6e5c58', u, y, .06, wide, 1.08, .06)
     k.pane('grain', u, y, .092, wide, 1.08)
     for (const e of [-1, 1]) k.pane('grain', u + e * (wide / 2 + .002), y, .062, .06, 1.08, undefined, e * Math.PI / 2)
@@ -131,8 +132,6 @@ export const frosted: WindowType = { w: .7, h: .9, draw(k, y) {
       k.soup.box('#3a2c20', ex, y, ez, .022, .89, .028, yaw)
     }
   }
-  k.pane('cord', .08, y - .02, .34, .72, .007, undefined, 0, -.6)
-  k.pane('cord', .05, y - .1, .342, .5, .004, undefined, 0, -.8)
-  // Rust weeping from the hinges, and flakes of it along the frame.
+  k.pane('cord', .08, y - .02, .34, .72, .007, undefined, 0, -.6)  // Rust weeping from the hinges, and flakes of it along the frame.
   for (let i = 0; i < 16; i++) k.pane('rust', [-.35, 0, .35][i % 3] + (k.r() - .5) * .03, y + (k.r() - .5) * .9, .115, .008 + k.r() * .016, .02 + k.r() * .08)
 } }

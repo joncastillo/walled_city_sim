@@ -36,9 +36,9 @@ function stained(base: string, seed: number, mark: string, count: number) {
 
 // Rough render round an opening: w and h are the opening, j the width of render, all in metres.
 export const renderSpec = {
-  barred: { w: .4, h: 1.06, j: .07, tone: '#66513a' }, steel: { w: .42, h: 1.04, j: .12, tone: '#837f86' },
+  barred: { w: .4, h: 1.06, j: .07, tone: '#3e3022' }, steel: { w: .42, h: 1.04, j: .12, tone: '#837f86' },
   grille: { w: .48, h: 1.08, j: .15, tone: '#878074' }, timber: { w: .66, h: .96, j: .14, tone: '#a3928a' },
-  shutter: { w: .62, h: .86, j: .17, tone: '#77716f' }, casement: { w: .7, h: .9, j: .2, tone: '#565048' },
+  shutter: { w: .62, h: .86, j: .17, tone: '#56566a' }, casement: { w: .7, h: .9, j: .2, tone: '#565048' },
 }
 // A soft round patch, the unit of lumps, damp and haze.
 function blot(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, alpha: number) {
@@ -120,17 +120,19 @@ function seeThrough(seed: number) {
   })
 }
 
-// Fine pebbled obscured glass: small uneven bumps, each lit above and shaded below (P13).
-function pebbled(seed: number, base: string) {
+// Obscured glass with the day behind it: soft wavy ripples, dim shapes showing through and black specks (P13).
+function obscured(seed: number, base: string) {
   return canvasMap(px, px, c => {
     const q = random(seed)
     c.fillStyle = base; c.fillRect(0, 0, px, px)
-    for (let i = 0; i < 7000; i++) {
-      const x = q() * px, y = q() * px, r = .7 + q() * 1.6
-      blot(c, x, y, r * 1.6, '250,255,245', .75); blot(c, x + 1, y + r, r * 1.6, '22,30,28', .7)
+    for (let i = 0; i < 12; i++) blot(c, q() * px, q() * px, 30 + q() * 70, q() < .6 ? '50,56,48' : '255,255,250', .45)
+    for (let i = 0; i < 1100; i++) {
+      const x = q() * px, y = q() * px, r = 3 + q() * 8
+      c.lineWidth = 1 + q()
+      c.strokeStyle = q() < .55 ? 'rgba(255,255,250,.45)' : 'rgba(60,70,62,.32)'
+      c.beginPath(); c.arc(x, y, r, q() * 6, q() * 6 + 2.4); c.stroke()
     }
-    for (let i = 0; i < 16; i++) blot(c, q() * px, q() * px, 14 + q() * 40, q() < .6 ? '18,20,14' : '255,255,245', .28)
-    for (let i = 0; i < 120; i++) { c.fillStyle = 'rgba(40,24,10,' + (.3 + q() * .6) + ')'; c.beginPath(); c.arc(q() * px, q() * q() * px, .6 + q() * q() * 4, 0, 7); c.fill() }
+    for (let i = 0; i < 420; i++) { c.fillStyle = 'rgba(16,14,8,' + (.4 + q() * .6) + ')'; c.beginPath(); c.arc(q() * px, q() * px, .5 + q() * q() * 3.5, 0, 7); c.fill() }
   })
 }
 
@@ -139,7 +141,8 @@ function speckled(seed: number, base: string) {
   return canvasMap(px, px, c => {
     const q = random(seed)
     c.fillStyle = base; c.fillRect(0, 0, px, px)
-    for (let i = 0; i < 40; i++) blot(c, q() * px, q() * px, 20 + q() * 50, q() < .5 ? '40,30,50' : '225,225,218', .3)
+    for (let i = 0; i < 40; i++) blot(c, q() * px, q() * px, 20 + q() * 50, q() < .4 ? '40,30,50' : '235,235,228', .14)
+    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(248,248,240,' + q() * .7 + ')'; c.beginPath(); c.arc(q() * px, q() * px, .5 + q() * 1.6, 0, 7); c.fill() }
     for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(28,20,24,' + q() * .55 + ')'; c.beginPath(); c.arc(q() * px, q() * px, .5 + q() * q() * 3.5, 0, 7); c.fill() }
     for (let i = 0; i < 9000; i++) { c.fillStyle = q() < .5 ? 'rgba(235,235,228,' + q() * .5 + ')' : 'rgba(35,28,40,' + q() * .5 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
     const foot = c.createLinearGradient(0, px, 0, px * .45)
@@ -155,6 +158,9 @@ function dusty(seed: number) {
     c.fillStyle = '#211b1f'; c.fillRect(0, 0, px, px)
     for (let i = 0; i < 60; i++) blot(c, q() * px, q() * px, 15 + q() * 70, q() < .5 ? '5,4,6' : '130,108,116', .25)
     for (let i = 0; i < 90; i++) blot(c, q() * px, px - q() * q() * px * .6, 6 + q() * 22, '160,138,140', .18)
+    // Where rain has run or a hand has wiped, different on every pane.
+    for (let i = 0; i < 2 + (seed % 5); i++) blot(c, q() * px, q() * px, 30 + q() * 60, q() < .5 ? '0,0,0' : '150,135,135', .5)
+    for (let i = 0; i < seed % 7; i++) { c.fillStyle = 'rgba(175,160,158,' + (.05 + q() * .12) + ')'; c.fillRect(q() * px, q() * px * .4, 1 + q() * 4, 40 + q() * 160) }
     for (let i = 0; i < 5000; i++) { c.fillStyle = 'rgba(190,170,170,' + q() * .22 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
   })
 }
@@ -184,9 +190,9 @@ function ribbed(seed: number) {
     const q = random(seed)
     c.fillStyle = '#4a2c38'; c.fillRect(0, 0, px, px)
     for (let i = 0; i < 40; i++) blot(c, q() * px, q() * px, 8 + q() * 36, q() < .6 ? '120,58,34' : '24,16,26', .5)
-    for (const y of [40, 56, 130, 146, 214]) { c.fillStyle = 'rgba(215,180,180,.4)'; c.fillRect(0, y, px, 3); c.fillStyle = 'rgba(10,4,8,.7)'; c.fillRect(0, y + 3, px, 5) }
+    for (const y of [40, 56, 130, 146, 214]) { c.fillStyle = 'rgba(150,100,90,.4)'; c.fillRect(0, y, px, 3); c.fillStyle = 'rgba(10,4,8,.7)'; c.fillRect(0, y + 3, px, 5) }
     for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(130,66,30,' + q() * .4 + ')'; c.fillRect(q() * px, q() * px, 1 + q() * 3, 10 + q() * 60) }
-    for (let i = 0; i < 3000; i++) { c.fillStyle = q() < .5 ? 'rgba(210,180,170,.25)' : 'rgba(10,6,10,.35)'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
+    for (let i = 0; i < 3000; i++) { c.fillStyle = q() < .5 ? 'rgba(140,86,60,.3)' : 'rgba(10,6,10,.35)'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
   })
 }
 
@@ -230,16 +236,16 @@ export function windowMaterials() {
   const flat = (map: T.Texture, glow = 0, cast = '#ffffff') => new T.MeshLambertMaterial({ map, emissive: glow ? cast : '#000000', emissiveMap: glow ? map : null, emissiveIntensity: glow })
   const cut = (map: T.Texture, glow = 0, cast = '#ffffff') => Object.assign(flat(map, glow, cast), { alphaTest: .4, side: T.DoubleSide })
   // Render takes a little light of its own, or the surround is lost in the dark of the lane.
-  const wall = (name: keyof typeof renderSpec, seed: number, cast = '#ffffff', lumps = 1) => cut(render(renderSpec[name], seed, lumps), name === 'shutter' ? .09 : name === 'barred' ? .05 : name === 'casement' ? .04 : .06, cast)
+  const wall = (name: keyof typeof renderSpec, seed: number, cast = '#ffffff', lumps = 1) => cut(render(renderSpec[name], seed, lumps), name === 'shutter' ? .1 : name === 'barred' ? .05 : name === 'casement' ? .04 : .06, cast)
   return {
-    void: flat(unlit(53), .1), flat: flat(stained('#2a272a', 3, 'rgba(90,82,90,.1)', 120), .14),
+    void: flat(unlit(53), .1, '#ffd0a0'), flat: flat(stained('#1e1b22', 3, 'rgba(80,72,90,.1)', 120), .1, '#b8a8e8'),
     pale: flat(mottled(31, '#939a8c', .5), .13, '#c0a4f0'), paleDim: flat(mottled(47, '#7e857c', .5), .08, '#b092ee'), paleLow: flat(mottled(83, '#878f84', .5), .1, '#b89cee'),
-    frost: Object.assign(flat(pebbled(59, '#aaa69a'), .4, '#ffe4bc'), { color: new T.Color('#f0dcc0') }), frostShade: Object.assign(flat(pebbled(67, '#6c685e'), .2, '#ffe4bc'), { color: new T.Color('#e0ccb0') }),
+    frost: Object.assign(flat(obscured(59, '#b4b6aa'), .62, '#fff4e0'), { color: new T.Color('#f0dcc0') }), frostShade: Object.assign(flat(obscured(67, '#74776c'), .32, '#fff4e0'), { color: new T.Color('#e0ccb0') }),
     cord: flat(stained('#8a6a44', 43, 'rgba(50,34,20,.4)', 60), .14), steelRust: flat(stained('#4a3a2c', 45, 'rgba(140,76,32,.45)', 130), .14),
     ribbed: flat(ribbed(37), .14),
     dustB: flat(dusty(131), .2), dustC: flat(dusty(151), .15),
-    speck: flat(speckled(31, '#9a9a98'), .19, '#d8d0e4'), speckDim: flat(speckled(47, '#83837f'), .13, '#c8bcdc'),
-    dust: flat(dusty(61), .2), dustLow: flat(dusty(89), .12), grain: flat(grain(23), .3, '#ffdce0'), drum: flat(stained('#46283c', 37, 'rgba(34,14,26,.25)', 130), .13),
+    speck: flat(speckled(31, '#aaaaa6'), .24, '#d8d4e0'), speckDim: flat(speckled(47, '#96968f'), .18, '#ccc4dc'),
+    dust: flat(dusty(61), .2), dustLow: flat(dusty(89), .12), grain: flat(grain(23), .26, '#f4ece8'), drum: flat(stained('#46283c', 37, 'rgba(34,14,26,.25)', 130), .13),
     iron: flat(stained('#8f897e', 41, 'rgba(50,40,30,.35)', 90), .14),
     glass: flat(seeThrough(61), .15), glassLow: flat(seeThrough(89), .09), glassDust: flat(seeThrough(97), .2), glassDull: flat(seeThrough(131), .12),
     wood: flat(stained('#b9a89a', 23, 'rgba(90,70,56,.22)', 110), .24), sheen: flat(stained('#8d8468', 29, 'rgba(50,44,30,.4)', 60), .12), haze: flat(mottled(61, '#6d6660'), .09),
@@ -248,8 +254,8 @@ export function windowMaterials() {
     glint: flat(stained('#d8ccae', 13, 'rgba(70,58,40,.3)', 60), .28),
     cable: flat(stained('#0e0d0d', 9, 'rgba(50,44,40,.3)', 60)),
     mesh: cut(wire(), .2),
-    barred: wall('barred', 101, '#ffb060', .7), steel: wall('steel', 103, '#a88cd0', .5), grille: wall('grille', 107, '#ffffff', 1.8),
-    timber: wall('timber', 109), shutter: wall('shutter', 113, '#d8c8d8', .25), casement: wall('casement', 127),
+    barred: Object.assign(wall('barred', 101, '#ff9c48', .7), { color: new T.Color('#ffc890'), emissiveIntensity: .09 }), steel: wall('steel', 103, '#a88cd0', .5), grille: wall('grille', 107, '#ffffff', 1.8),
+    timber: wall('timber', 109), shutter: wall('shutter', 113, '#8c8cff', .25), casement: wall('casement', 127),
   }
 }
 export type WindowMaterials = ReturnType<typeof windowMaterials>

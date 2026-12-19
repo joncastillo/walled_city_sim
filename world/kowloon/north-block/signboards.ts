@@ -52,7 +52,26 @@ function lettered(c: CanvasRenderingContext2D, text: string[], ink: string, r: (
     c.transform(1, -.035, -.05, 1, size * .006, size * .006); c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0)
     c.restore()
   }
+  // Characters go on a clear layer first, are swollen by blur and cut again: round, joined, loaded-brush strokes.
+  const face = c, layer = document.createElement('canvas')
+  layer.width = w; layer.height = h
+  c = layer.getContext('2d')!
   text.forEach((ch, k) => write(k === 1 ? '\u{8846}' : ch, w * [.13, .358, .657, .872][k], h * .53, h * .635, k === 1 ? .92 : 1))
+  const soft = document.createElement('canvas')
+  soft.width = w; soft.height = h
+  const s = soft.getContext('2d')!
+  s.filter = 'blur(1.6px)'; s.drawImage(layer, 0, 0)
+  const px = s.getImageData(0, 0, w, h)
+  for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.max(0, Math.min(255, (px.data[i] - 88) * 5))
+  s.putImageData(px, 0, 0)
+  c = face
+  // Yellowing in patches.
+  for (let k = 0; k < 16; k++) {
+    const x = r() * w, y = r() * h, d = 30 + r() * 90, g = c.createRadialGradient(x, y, 0, x, y, d)
+    g.addColorStop(0, 'rgba(150,118,48,' + (.14 + r() * .18) + ')'); g.addColorStop(1, 'rgba(150,118,48,0)')
+    c.fillStyle = g; c.fillRect(x - d, y - d, d * 2, d * 2)
+  }
+  c.drawImage(soft, 0, 0)
   write('\u{798f}', w * .51, h * .22, h * .19, 1)
   write('\u{5229}', w * .495, h * .83, h * .19, 1)
   // Blotched damp, and long rusty runs under the rail and the chain screws.
@@ -172,6 +191,11 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
     hang(part, rim, x, y, z, w, h, true, z + .36)
+    // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
+    if (text === 8) for (const [dx, dy, bw, bh, t] of [[.06, .5, 1.8, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {
+      part(new T.BoxGeometry(bw, bh, .05), rim, x + dx, y + dy, z + .2)
+      part(new T.PlaneGeometry(bw - .03, bh - .03), face(t, false), x + dx, y + dy, z + .17, Math.PI)
+    }
   }
   for (const [x, y, d, h, text] of talls) {
     const wall = wallAt(x, y)

@@ -41,7 +41,27 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         const crust = Math.sin(q0.getX(i) * 11 + 2) * Math.sin(q0.getY(i) * 17) * Math.sin(q0.getZ(i) * 13) > .22
         tint.setXYZ(i, tint.getX(i) * f * (crust ? .55 : 1), tint.getY(i) * f * (crust ? .34 : .98), tint.getZ(i) * f * (crust ? .2 : .93))
       }
+      for (let i = 0; i < q0.count; i++) {
+        const g = .5 + .5 * Math.sin(q0.getX(i) * 57 + q0.getZ(i) * 43) * Math.sin(q0.getY(i) * 63)
+        const grey = (tint.getX(i) + tint.getY(i) + tint.getZ(i)) / 3 * (.55 + .45 * g)
+        tint.setXYZ(i, (tint.getX(i) + grey) / 2, (tint.getY(i) + grey) / 2, (tint.getZ(i) + grey) / 2)
+      }
       const along = curve.getPoint(.3 + r() * .6)
+      if (k % 11 === 0 && along.y > 2.45) {
+        // A ball of crumpled paper caught in the strands.
+        const paper = new T.IcosahedronGeometry(.055 + (k % 3) * .018, 2), v0 = paper.getAttribute('position')
+        for (let i = 0; i < v0.count; i++) {
+          const x = v0.getX(i), y = v0.getY(i), z = v0.getZ(i), f = 1 + .35 * Math.sin(x * 97 + k) * Math.sin(y * 83) * Math.sin(z * 71)
+          v0.setXYZ(i, x * f, y * f * .8, z * f * .7)
+        }
+        paper.computeVertexNormals()
+        soup.add(paper, k % 2 ? '#d9d2bc' : '#b7b3a6', along.x, along.y - .07, along.z)
+      }
+      if (k % 9 === 0) {
+        const to = v(s + .3 + (k % 7) * .2, -side * (half - .1), 2.5 + (k % 5) * .2)
+        const cable = new T.CatmullRomCurve3([along, along.clone().lerp(to, .5).setY(Math.max(2.28, Math.min(along.y, to.y) - .12)), to])
+        if (takeSpace(curveStretches(cable, .009, 12).slice(2))) soup.add(new T.TubeGeometry(cable, 16, .009, 5), '#141312')
+      }
       if (r() < .25) soup.add(new T.CylinderGeometry(radius * 1.6, radius * 1.6, .05, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), curve.getTangent(.5))), '#57524a', ...curve.getPoint(.5).toArray())
       if (r() < .55 && along.y > 2.5) {
         const g = new T.PlaneGeometry(.1 + r() * .15, .12 + r() * .18, 8, 10), q = g.getAttribute('position'), yaw = r() * 3

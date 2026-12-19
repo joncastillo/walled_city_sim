@@ -51,8 +51,10 @@ export function lanePipesTight(soup: Parts, { at, total, half, skip, low }: Lane
       const u = .05 + r() * 1.6, deep = .24 + r() * .14, lean = (r() < .5 ? -1 : 1) * (.2 + r() * .5), y = 2.25 + r() * .15
       const points = [wall(u, deep, y), wall(u + lean, deep, y + .65 + r() * .3), wall(u + lean * 1.3, .03, y + 1.1 + r() * .3)]
       const radius = .012 + r() * r() * .022
-      tube(points, radius, pick(['#62665e', '#6a4630', '#4a2e20', '#80837a', '#3a3d37']))
+      const color = pick(['#62665e', '#6a4630', '#4a2e20', '#80837a', '#3a3d37']), keep = k % 4 === 0 // Few, so the level racks read.
+      if (keep) tube(points, radius, color)
       for (const f of [.15 + r() * .2, .65 + r() * .2]) {
+        if (!keep) continue
         const p = points[0].clone().lerp(points[1], f), along = points[1].clone().sub(points[0]).normalize()
         const g = new T.CylinderGeometry(radius * 1.6, radius * 1.6, .05, 8).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), along))
         soup.add(g, '#7a4a2c', p.x, p.y, p.z)
@@ -61,7 +63,9 @@ export function lanePipesTight(soup: Parts, { at, total, half, skip, low }: Lane
     // Ragged fine wire hanging across the whole of it.
     for (let k = 0; k < (low ? 6 : 30); k++) {
       const u = r() * 1.7, deep = .28 + r() * .2, y = 2.75 + r() * .5
-      tube([wall(u, deep, y), wall(u + r() * .2, deep + r() * .1, Math.max(2.24, y - .2 - r() * .5)), wall(u + .2 + r() * .5, deep, y - r() * .3)], .002 + r() * .004, pick(['#15120f', '#15120f', '#3a2c20', '#2c2f2c']))
+      const points = [wall(u, deep, y), wall(u + r() * .2, deep + r() * .1, Math.max(2.24, y - .2 - r() * .5)), wall(u + .2 + r() * .5, deep, y - r() * .3)]
+      const radius = .002 + r() * .004, color = pick(['#15120f', '#15120f', '#3a2c20', '#2c2f2c'])
+      if (k % 5 === 0) tube(points, radius, color)
     }
     // Cracks running through the ledge face.
     for (let k = 0, u = .2, y = 3.33; k < 26; k++, u += .05, y += (r() - .5) * .07) { const p = wall(u, .188, y); soup.box('#14110e', p.x, p.y, p.z, .006, .008 + r() * .012, .07, yawAt(s + u)) }

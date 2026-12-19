@@ -97,6 +97,30 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   const floor = paving(seed + 11)
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 3, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: 1.3 })))
   g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
+  // Around each drain lid (P22): concrete broken into tilted lumps.
+  const lump = new T.IcosahedronGeometry(1, 1), lv = lump.getAttribute('position')
+  for (let i = 0; i < lv.count; i++) {
+    const x = lv.getX(i), y = lv.getY(i), z = lv.getZ(i), f = 1 + .3 * Math.sin(x * 7 + y * 3) * Math.sin(z * 5 - y * 4)
+    lv.setXYZ(i, x * f, y * f, z * f)
+  }
+  lump.computeVertexNormals()
+  const rock = new T.MeshStandardMaterial({ map: floor.map, color: '#77664c', roughness: .3, metalness: .15, flatShading: true, envMap: sheen() })
+  const surround = (at: number, lo: number) => {
+    const on = (ds: number) => pts[Math.max(0, Math.min(pts.length - 1, Math.round((at + ds) / .15)))]
+    const stones = new T.InstancedMesh(lump, rock, 34), dummy = new T.Object3D()
+    for (let i = 0; i < 34; i++) {
+      const ds = (r() - .65) * 2.4
+      let so = (r() - .5) * width * .9
+      if (Math.hypot(ds, so - lo) < .46 || (Math.abs(so - lo - width * .27) < .2 && Math.abs(ds) < .45)) so = -width * (.2 + r() * .22)
+      const a = on(ds), d = .03 + r() * r() * .085
+      dummy.position.set(a.x + a.nx * so, height(a.s, so) - d * .2, a.z + a.nz * so)
+      dummy.rotation.set((r() - .5) * .6, r() * 7, (r() - .5) * .6)
+      dummy.scale.set(d * (.7 + r()), d * .36, d * (.7 + r()))
+      dummy.updateMatrix()
+      stones.setMatrixAt(i, dummy.matrix)
+    }
+    g.add(stones)
+  }
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
     const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
@@ -110,6 +134,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     g.add(piece)
     // A step of old mosaic beside each drain lid (P22).
     if (kind === 1) {
+      surround(at, o)
       const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .27, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .15))]
       step.position.set(q.x + q.nx * so, height(q.s, so), q.z + q.nz * so)
       step.rotation.y = turn + .06
@@ -148,16 +173,21 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   edge.colorSpace = T.NoColorSpace
   const water = new T.MeshStandardMaterial({ color: '#3a4244', roughness: .06, metalness: .35, transparent: true, depthWrite: false, alphaMap: edge })
   // Black water running in the gutter along the right side.
-  const gp: number[] = [], gi: number[] = []
+  const gp: number[] = [], gi: number[] = [], gu: number[] = []
   pts.forEach((p, i) => {
-    for (const o of [-width * .3 - .085, -width * .3 + .085]) gp.push(p.x + p.nx * o, -.035, p.z + p.nz * o)
+    for (const [side, o] of [-width * .3 - .1, -width * .3 + .1].entries()) {
+      const ragged = o + .022 * Math.sin(p.s * 9 + side * 3) * Math.sin(p.s * 3.7 + side)
+      gp.push(p.x + p.nx * ragged, -.028 + .012 * Math.sin(p.s * 6.3 + side), p.z + p.nz * ragged)
+      gu.push(side * .25, p.s / tileLength)
+    }
     if (i) gi.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2)
   })
   const gutter = new T.BufferGeometry()
   gutter.setAttribute('position', new T.Float32BufferAttribute(gp, 3))
+  gutter.setAttribute('uv', new T.Float32BufferAttribute(gu, 2))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ color: '#2b2114', roughness: .1, metalness: .35, envMap: sheen() })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#a88a62', roughness: .14, metalness: .3, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))

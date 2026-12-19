@@ -72,7 +72,7 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
       const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
-      const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
+      const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => ((soup as Parts & { raw?: Parts }).raw ?? soup).add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
       iron(c, .07 + out, tall, wide, pick(['#2c2f2c', '#3a2a20', '#9a9c8c', '#44463e', '#24221f']))
       iron(lid, .012, tall - .04, wide - .035, pick(['#3c3f3a', '#4a3426', '#aaa791', '#55564c']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
@@ -96,14 +96,17 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
       wire([v(t, side * (half - .07), y + tall / 2), v(t + (r() - .5) * .06, side * (half - .06), y + tall / 2 + .25), v(t + (r() - .5) * .3, side * (half - .1), y + tall / 2 + .45 + r() * .3)], .011, pick(['#8d9089', '#1b1c1e', '#5a4332']))
     }
     // A folding shutter drawn shut beside the cases: narrow pleats standing in and out, with its top and bottom rails.
-    if (bare(s + .86, s + 1.3, side, 1.5 + lift, 2.22 + lift)) {
-      for (let k = 0; k < 11; k++) { const p = v(s + .88 + k * .04, side * (half - (k % 2 ? .075 : .045)), 1.88 + lift); soup.box(k % 2 ? '#8f938a' : '#555a52', p.x, p.y, p.z, .022, .74, .034, yawAt(s + .88)) }
-      for (const y of [1.52, 2.24]) { const p = v(s + 1.08, side * (half - .085), y + lift); soup.box('#4a3a2c', p.x, p.y, p.z, .02, .035, .46, yawAt(s + 1.08)) }
+    // Only where no hose or pipe already runs.
+    const free = (u: number) => bare(s + u - .02, s + u + .42, side, 1.5 + lift, 2.22 + lift) && takeSpace([0, .1, .2, .3, .4].map(d => [v(s + u + d, side * (half - .06), 1.52), v(s + u + d, side * (half - .06), 2.24), .025] as [T.Vector3, T.Vector3, number]))
+    const from = [.88, -.5].find(free)
+    if (from !== undefined) {
+      for (let k = 0; k < 11; k++) { const p = v(s + from + k * .04, side * (half - (k % 2 ? .075 : .045)), 1.88 + lift); soup.box(k % 2 ? '#8f938a' : '#555a52', p.x, p.y, p.z, .022, .74, .034, yawAt(s + from)) }
+      for (const y of [1.52, 2.24]) { const p = v(s + from + .2, side * (half - .085), y + lift); soup.box('#4a3a2c', p.x, p.y, p.z, .02, .035, .46, yawAt(s + from + .2)) }
     }
     // The ragged bundle drooping over the huddle, with scraps knotted into it.
     for (let k = 0; k < (low ? 5 : 16); k++) {
       const a = s - .15 + r() * .2, o = side * (half - .1 - r() * .12), y = 2.5 + lift * .6 + r() * .25
-      wire([v(a, o, y + .12), v(a + .4 + r() * .2, o, Math.max(2.27, y - r() * .2)), v(a + .95 + r() * .2, o, y + .1)], .004 + r() * .012, pick(['#111214', '#5a5348', '#8a8474', '#3b2a1e']))
+      wire([v(a, o, y + .12), v(a + .4 + r() * .2, o, Math.max(2.27, y - r() * .2)), v(a + .95 + r() * .2, o, y + .1)], .007 + r() * .018, pick(['#111214', '#5a5348', '#8a8474', '#3b2a1e']))
       if (k % 3 === 0) { const p = v(a + .5, o, y - .06); soup.add(new T.IcosahedronGeometry(.04 + r() * .04, 1).scale(1, .7 + r() * .8, .6), pick(['#8d8878', '#a79f8c', '#6b6458']), p.x, p.y, p.z) }
     }
   }

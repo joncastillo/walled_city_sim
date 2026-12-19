@@ -6,6 +6,7 @@ import type { Parts } from './fittings'
 import { laneFloorAt } from './ground'
 import { lamp } from './lane-glow'
 import { curveStretches, takeSpace, type Stretch } from './pipe-space'
+import { claimed } from './wall-claims'
 
 // The pipe racks, cable mats, water point and dirty wet floor of the lane, from the private lane photographs
 // (P11, P22 to P26, P37) and the photo guide (U07, U17, U28).
@@ -84,7 +85,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       const m = a.clone().lerp(b, .3 + r() * .4)
       m.y = Math.max(2.24, Math.min(a.y, b.y) - .08 - r() * r() * .55)
       bend([a, m, b], .004 + r() * r() * .011, pick(wire))
-      if (r() < (low ? .05 : .12) && m.y > 2.45) {
+      if (r() < (low ? .05 : .12) && m.y > 2.45 && !claimed(new T.Box3(m, m))) {
         const tall = Math.min(.12 + r() * .25, (m.y - 2.2) / 1.1), yaw = r() * 3
         for (let j = 0; j < 3; j++) soup.box(pick(['#8d8878', '#a79f8c', '#6b6458', '#7d6a58']), m.x + Math.cos(yaw) * (j - 1) * .045, m.y - tall / 2 + (j % 2) * .03, m.z - Math.sin(yaw) * (j - 1) * .045, .05, tall * (.6 + r() * .6), .006, yaw)
       }
@@ -112,8 +113,9 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     const s = waterS
     const o = half - .2, yaw = yawAt(s)
     const base = floor(s, o)
+    const clean = (soup as Parts & { raw?: Parts }).raw ?? soup // Its own colours, not rusted over.
     // A pale stone tank with a lid, ringed low and at the middle by galvanised pipe on short stubs.
-    soup.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#a29d8a', base.x, base.y + .23, base.z, yaw)
+    clean.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#c4c0ae', base.x, base.y + .23, base.z, yaw)
     soup.add(new T.BoxGeometry(.23, .06, .37, 2, 1, 4), '#8c887a', base.x, base.y + .49, base.z, yaw)
     // The floor round the tank is black with standing water.
     // Laid over the floor's own rise and fall, or the floor breaks through it in black shards.
@@ -140,16 +142,21 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     rod(v(s - .42, o, top), v(s + .42, o, top), .022, '#9aa09a')
     for (const [i, d] of [-.38, -.16, .06, .28, .4].entries()) {
       const tap = v(s + d, o - .04, top - .02)
-      rod(v(s + d, o, top), tap, .019, '#9a7c3a')
-      knuckle(tap, .028, '#84682e')
-      rod(tap, tap.clone().setY(top - .08), .016, '#9a7c3a')
-      knuckle(v(s + d, o, top + .04), .015, '#9a7c3a')
-      bend([tap.clone().setY(top - .08), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
+      for (const [a, b, rad] of [[v(s + d, o, top), tap, .025], [tap, tap.clone().setY(top - .09), .022], [tap.clone().setY(top + .02), tap.clone().setY(top + .07), .009]] as const)
+        clean.add(new T.CylinderGeometry(rad, rad, a.distanceTo(b), 8).applyQuaternion(new T.Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), '#c29a45')
+      for (const [p, rad] of [[tap, .036], [tap.clone().setY(top + .075), .022]] as const) clean.add(new T.SphereGeometry(rad, 10, 8), '#b8903c', p.x, p.y, p.z)
+      bend([tap.clone().setY(top - .09), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
     }
     for (const d of [-.42, .42]) rod(floor(s + d, o), v(s + d, o, top), .016, '#9aa09a')
-    const bucket = floor(s - .24, o - .36, .12)
-    soup.add(new T.CylinderGeometry(.13, .1, .24, 12, 3, true), '#2f7ec0', bucket.x, bucket.y, bucket.z)
-    soup.add(new T.CircleGeometry(.12, 12).rotateX(-Math.PI / 2), '#1a2a33', bucket.x, bucket.y + .06, bucket.z)
+    // Hose left in loose loops on the wet floor.
+    for (let k = 0; k < 5; k++) {
+      const c = floor(s - .45 + k * .22, o - .34 - (k % 2) * .14, .025 + k * .006)
+      clean.add(new T.TorusGeometry(.11 + (k % 3) * .035, .016, 6, 24).rotateX(Math.PI / 2).scale(1.25, 1, .85), ['#1b1c1e', '#5c2018', '#4a4c44'][k % 3], c.x, c.y, c.z, k)
+    }
+    const bucket = floor(s - .3, o - .42, .13)
+    clean.add(new T.CylinderGeometry(.14, .11, .26, 14, 1, true), '#3c9ae8', bucket.x, bucket.y, bucket.z)
+    clean.add(new T.CircleGeometry(.13, 14).rotateX(-Math.PI / 2), '#2a5c80', bucket.x, bucket.y + .07, bucket.z)
+    clean.add(new T.TorusGeometry(.14, .01, 5, 20).rotateX(Math.PI / 2), '#6cc0ff', bucket.x, bucket.y + .13, bucket.z)
     // A pale drain mat pierced in rows.
     for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#b7ae86' : '#8f8a6a', p.x, p.y, p.z, .036, .012, .042, yaw) }
     // A warm bulb over the taps, and light on the wet.

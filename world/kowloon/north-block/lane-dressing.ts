@@ -54,16 +54,24 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     for (const [i, { s, side }] of spots.slice(-2).entries()) lamp(decals, near(s + .3, side, 1.05, 2.15), i ? '#ffe2bc' : '#b9d4ff', 4, 3)
     const fan = fans[1] ?? fans[0]
     if (fan) {
-      lamp(decals, near(fan.s + 1.35, fan.side, 1, 2.05), '#fff2dc', 5, 3)
+      lamp(decals, near(fan.s + 1.35, fan.side, 1, 2.05), '#fff2dc', 7.5, 3)
     }
     // The glaring lamp under the dark canopy further on (P23), with faint beams.
     const top = near(39.9, -1, .45, 2.85)
     lamp(decals, top, '#9cc4ff', 4, 4.5, 1.1)
     for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
+    // A sharp bulb in the halo, and wet pipes slanting across just this side of it.
+    decals.push(new T.Mesh(new T.SphereGeometry(.045, 10, 8).translate(top.x, top.y, top.z), new T.MeshBasicMaterial({ color: '#f4f8ff' })))
+    const wet = new T.MeshStandardMaterial({ color: '#27313c', roughness: .18, metalness: .75 })
+    for (let k = 0; k < 22; k++) {
+      const s = 38 + k * .083, side = k % 2 ? 1 : -1, y = 2.45 + (k * 7 % 11) * .07, radius = .016 + (k * 5 % 7) * .006
+      const curve = new T.LineCurve3(near(s, side, .03, y), near(s + .35 + (k % 5) * .22, -side, .03, y + .15 + (k % 3) * .12))
+      if (takeSpace(curveStretches(curve, radius, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 1, radius, 8), wet))
+    }
   }
   if (lamps.length) decals.push(new T.Mesh(mergeGeometries(lamps)!, new T.MeshBasicMaterial({ color: '#dcebff' })))
   // Red characters brushed on the wall behind each fan of hose (U07), all in one mesh.
-  const red = fans.map(({ s, side }) => { const p = at(s + .35, side * (half - .034)); return new T.PlaneGeometry(.52, 1.3).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
+  const red = fans.map(({ s, side }) => { const p = at(s + .65, side * (half - .034)); return new T.PlaneGeometry(.8, 1.6).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
   if (red.length) decals.push(new T.Mesh(mergeGeometries(red)!, new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: canvasMap(128, 340, c => {
     c.fillStyle = 'rgba(168,30,18,.92)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 104px serif'
     ;[...'\u{767c}\u{8a18}\u{884c}'].forEach((ch, i) => c.fillText(ch, 64, 60 + i * 110))
