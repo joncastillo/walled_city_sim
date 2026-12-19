@@ -43,15 +43,26 @@ function breeze(material: T.Material) {
   }
 }
 
-function dress(material: T.MeshStandardMaterial, clothes: Clothes) {
+// A lighter fringe for Mei: strands thin out towards the tips and a soft gap opens just left of centre.
+function airyFringe(material: T.Material) {
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      float tipFade = smoothstep(.07,.23,vMapUv.y);
+      float strand = fract(sin(floor(vMapUv.x * 520.) * 91.7) * 4375.5);
+      float gap = (1. - smoothstep(.0,.045,abs(vMapUv.x - .445))) * smoothstep(.1,.2,vMapUv.y);
+      diffuseColor.a *= (1. - tipFade * .55 * step(strand,.55)) * (1. - gap * .7) * (1. - .25 * tipFade);`)
+  }
+}
+
+function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return eyes(map)
+  if (slot === 'Eyes') return eyes(map, name === 'mei' ? 1 : 0)
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
-  if (slot === 'Head') { copy.color.set('#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#e8dcd4' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   if (slot === 'Mouth') copy.color.set('#9a8a88')
   if (slot === 'Top') copy.color.set(clothes.top ?? '#d8d0bd')
@@ -77,7 +88,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   original.traverse(part => {
     if (!(part instanceof T.Mesh)) return
-    const look = dress(part.material, clothes)
+    const look = dress(part.material, clothes, name)
+    if (name === 'mei' && part.name === 'meiFringe') airyFringe(look)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
@@ -118,6 +130,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
       faces.push(mesh)
     }
   })
+  // A slightly narrower head and jaw for Mei; hair and ears are children of the head bone and follow.
+  if (name === 'mei') bones.head.scale.set(.955, 1, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts')
