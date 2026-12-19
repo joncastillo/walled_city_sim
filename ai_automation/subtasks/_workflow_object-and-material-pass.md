@@ -62,8 +62,9 @@ the seated pose in the cab.
 
 ## Fix the first visible problem
 
-1. Capture the starting view. Use the project's reference requirements. Record
-   their source, rights, scale and any estimates. Keep private inputs local.
+1. Reuse the starting view and [crop notes](_workflow_visual-extraction.md)
+   when available. Follow the project's reference rules. Record source,
+   rights, scale and estimates. Keep private inputs local.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
    before painting. Reuse existing maps where they still fit.

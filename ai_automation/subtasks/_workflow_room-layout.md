@@ -9,6 +9,9 @@ For a new scene or a general refinement, use the
 
 ## Check the evidence before changing a route
 
+Use the [annotated overview](_workflow_visual-extraction.md) and plan
+to locate each opening. Send missing endpoints back to research.
+
 For a reconstruction, record the source, date if known, exact location
 and what it shows. Separate evidence for appearance from evidence for
 placement. A stair photo can show how to build steps without showing
