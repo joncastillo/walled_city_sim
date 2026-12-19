@@ -9,6 +9,9 @@ For a new scene or a general refinement, use the
 
 ## Check the evidence before changing a route
 
+For a photographed location, [match the view](_workflow_photo-matching.md)
+before placing objects. Keep the measured plan as the scale reference.
+
 Use the [annotated overview](_workflow_visual-extraction.md) and plan
 to locate each opening. Send missing endpoints back to research.
 

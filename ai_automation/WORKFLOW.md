@@ -62,6 +62,8 @@ This mode replaces the fixed task order, revision counts and independent
 approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
+For reconstructions, [match the target photograph](subtasks/_workflow_photo-matching.md)
+by default. Use a style reference only for the features it supports.
 For a realistic 3D scene, the scene owner starts a
 [Blender reference pass](subtasks/_workflow_blender-reference.md) after checking
 layout. Use it to decide what to model, light and test in the final viewer.
@@ -76,22 +78,22 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    control view. Keep a baseline and the best working version.
 2. **Diagnose.** Name the biggest visible difference from the reference,
    where it appears and what would count as a fix. Prioritise broken
-   routes and unsupported layout before decoration. Choose the method
-   yourself. A material change cannot fix a missing recess.
+   routes and unsupported layout before decoration. Set the
+   [quality target](#quality-target) and score the baseline once.
 3. **Change and render.** Make one testable change. If the offline render
    already matches the source, fix the difference in the final viewer.
    Compare with the best version at matched scale and lighting.
    Use motion or the control view if the first frame leaves a question.
    For a lighting edit,
    hold the camera and materials fixed.
-4. **Decide.** Record what improved, what still looks artificial and any
-   regression. Keep only a visible gain that survives normal use and the
-   applicable checks. Otherwise undo only your own unsuccessful edit.
+4. **Decide.** Rescore affected criteria against the same reference.
+   Keep a visible gain only if it survives normal use without regression.
+   Otherwise undo only your own unsuccessful edit.
 5. **Repeat.** The scene owner reassesses the whole view. An object
    owner follows the [object realism pass](subtasks/_workflow_object-and-material-pass.md#object-realism-pass)
-   and tackles the next visible defect on that object. Commit, update
-   progress and push at meaningful checkpoints. A commit alone does not
-   end an assignment.
+   and tackles the weakest criterion until the target is met or the
+   stopping rules apply. Commit, report scores and push the work branch
+   at meaningful checkpoints. Keep below-target work provisional.
 
 Stop a line of work after two consecutive attempts without a visible gain
 or when you have no new explanation to test. Switch to another ready gap.
@@ -99,10 +101,37 @@ Carry that history across restarts. Revisit a stalled issue only with new
 evidence. Stop the run at a pause, time or spending limit, or when no
 supported improvement remains. Save the best commit and next action.
 
-Label results **self-reviewed**. Optional human feedback can guide another
+Label passing results **self-reviewed**. Human feedback can guide another
 pass. Never wait for votes or claim independent approval. If you cannot
 inspect the render, keep it provisional and work on another task. Deploy
 only where authorised and after the project's release checks pass.
+
+### Quality target
+
+Visual work in Autonomous Realism Mode must reach **90/100 or higher**
+with **every applicable criterion at least 4/5**. Use the project's
+explicit target if different. Keep fixed benchmarks and formal reviews
+on their own rules.
+
+1. Choose the specialist criteria before editing. For a whole scene,
+   use placement, proportions, construction, materials, lighting and
+   overall likeness. Lock the criteria, reference and camera for the pass.
+2. Use the [0 to 5 scale](subtasks/_workflow_object-and-material-pass.md#record-the-comparison).
+   Multiply the mean by 20. Compare before rounding. Missing required
+   evidence leaves the result provisional. Never drop a weak criterion.
+3. Judge the final playable view or requested deliverable. A blocked
+   route, misplaced landmark or unsupported historical addition prevents
+   acceptance at any score. For photo matches, apply the
+   [overlay checks](subtasks/_workflow_photo-matching.md#judge-the-result).
+   Use a clip for movement. A texture score alone cannot clear an object
+   or scene.
+4. Record the scorer, before and best scores, visible reasons and next
+   defect. If the target is already met, move on. If progress stalls,
+   save the best version and name the evidence needed to resume.
+
+Each author scores their work. The coordinator checks the combined result
+before release. Use an independent reviewer when requested. Research
+owners report source quality, uncertainty and coverage separately.
 
 ## Choose and prepare the work
 
@@ -232,6 +261,7 @@ A room includes its objects and lighting.
 | Request | Start here |
 | --- | --- |
 | Decide what belongs in a scene | [Scene inventory](subtasks/_workflow_scene-inventory.md) |
+| Reconstruct a photographed view | [Photo matching](subtasks/_workflow_photo-matching.md) |
 | Find missing evidence | [Research](subtasks/_workflow_reference-research.md) |
 | Prepare annotated crops and descriptions | [Visual extraction](subtasks/_workflow_visual-extraction.md) |
 | Report how much of a photo was used | [Reference coverage](subtasks/_workflow_reference-coverage.md) |

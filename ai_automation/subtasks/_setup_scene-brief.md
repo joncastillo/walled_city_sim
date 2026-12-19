@@ -7,7 +7,7 @@ details in its own brief. Preserve existing defaults for other scenes.
 
 | Section | Record |
 | --- | --- |
-| Place | Location, period, source references, uncertainties and style |
+| Place | Location, period, target view, supporting maps, style examples and uncertainties |
 | Boundary | Size, levels, open routes, blocked areas, conditional access and visible background |
 | Lead | Character design, height, first action, contact targets and reusable rig or clips |
 | Camera | Perspective, starting position and direction, framing and controls |
