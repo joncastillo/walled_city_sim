@@ -14,14 +14,16 @@ import { wallPapers } from './signage'
 import { rubbishPile } from '../../../components/props/rubbish'
 
 // Closes the block and finishes the gaps between lots, so every place that can be walked to has a floor and walls.
-// The perimeter buildings are not traced from the plan. They stand where the trace stops, to hide the open ground beyond.
-// Corner points are in metres (x along the road, z into the city).
+// The perimeter walls are not traced from the plan. They stand where the trace stops and butt against the towers in
+// neighbours.ts, whose footprints they stay clear of. Corner points are in metres (x along the road, z into the city).
 const perimeter: { walls: Plan[], storeys: number }[] = [
-  { storeys: 11, walls: [[-62, 1.4], [-26.8, 1.4], [-29.8, 8], [-27, 12], [-31, 27], [-62, 27]] },
-  { storeys: 9, walls: [[-62, 27], [-31, 27], [-23, 31], [-13, 33.6], [-6, 37.4], [1.3, 40], [.5, 44], [-1.7, 48.7], [-1.7, 62], [-62, 62]] },
-  { storeys: 12, walls: [[-1.7, 48.7], [1.6, 48.7], [3.9, 43.5], [5, 38.5], [5.2, 32.7], [18, 32.8], [22, 34.4], [23.6, 35.2], [27.6, 35], [31, 33.5], [62, 33.5], [62, 62], [-1.7, 62]] },
-  { storeys: 10, walls: [[13.8, 1.4], [62, 1.4], [62, 33.5], [31, 33.5], [31, 23.6], [24.5, 23], [21.4, 24.2], [21.4, 17], [13.8, 15.8]] },
+  { storeys: 11, walls: [[-29.5, 1.4], [-26.8, 1.4], [-29.4, 8], [-27, 12], [-29.7, 25], [-29.7, 27], [-30, 27], [-30, 13], [-29.5, 13]] },
+  { storeys: 9, walls: [[-30, 27], [-29.7, 27], [-23, 31], [-13, 33.6], [-6, 37.4], [1.3, 40], [.5, 44], [-1.7, 48.7], [-1.7, 50], [-30, 50]] },
+  { storeys: 12, walls: [[-1.7, 48.7], [1.6, 48.7], [3.9, 43.5], [5, 38.5], [5.2, 32.7], [18, 32.8], [22, 34.4], [23.6, 35.2], [27.6, 35], [30.4, 33.4], [30.5, 33.4], [30.5, 50], [-1.7, 50]] },
+  { storeys: 10, walls: [[13.8, 13], [30.5, 13], [30.5, 33.4], [30.4, 33.4], [30.4, 23.6], [24.5, 23], [21.4, 24.2], [21.4, 17], [13.8, 15.8]] },
 ]
+// Ground the neighbouring towers cover, as [x0, x1, z0, z1]. Nothing of ours is dressed against them.
+const towers = [[-70, -29.5, 1.3, 13], [12, 70, 1.3, 13], [-70, -30, 13, 50], [30.5, 70, 13.6, 50], [-70, 70, 50, 66]]
 export const perimeterWalls = perimeter.map(p => p.walls)
 
 const storey = 2.9, dark = '#1c2022', bars = '#4a4a44', rust = '#6b4a35'
@@ -70,7 +72,7 @@ export function yard() {
   const cross = crossLane.map(fromPlan)
   const piles: T.Group[] = [], litter = random(929)
 
-  const solids = [...lots.map(l => lotMetres(l.id)), ...perimeterWalls]
+  const solids = [...lots.map(l => lotMetres(l.id)), ...perimeterWalls, ...towers.map(([x0, x1, z0, z1]): Plan[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])]
   const within = ([x, z]: Plan) => solids.some(poly => inside(x, z, poly))
 
   // Thin strips of rubbish at a wall foot, as along the lanes.
@@ -188,15 +190,21 @@ export function yard() {
     root.add(new T.Mesh(g, [cap, finishes[k % 2]]))
     walls.forEach((a, i) => {
       const b = walls[(i + 1) % walls.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2
-      // Faces on the outer rim, and the seams between two perimeter buildings, are never seen.
-      const hidden = perimeter.some((p, j) => j !== k && p.walls.some((c, m) => {
+      // Faces against a tower, and the seams between two of these walls, are never seen.
+      const covered = towers.some(([x0, x1, z0, z1]) => mx > x0 - .05 && mx < x1 + .05 && mz > z0 - .05 && mz < z1 + .05)
+      const seam = perimeter.some((p, j) => j !== k && p.walls.some((c, m) => {
         const d = p.walls[(m + 1) % p.walls.length]
         return Math.hypot(c[0] - b[0], c[1] - b[1]) < .01 && Math.hypot(d[0] - a[0], d[1] - a[1]) < .01
       }))
-      if (hidden || Math.abs(mx) > 45 || mz > 55) return
+      if (covered || seam) return
       dress({ a, b, poly: walls, seed: 600 + k * 20 + i, floors: storeys })
     })
   })
+
+  // The corner of the east tower that shows into the yard behind lot 1.
+  const corner: Plan[] = [[12, 1.3], [30, 1.3], [30, 13], [12, 13]]
+  dress({ a: [12, 11.5], b: [12, 13], poly: corner, seed: 701, floors: 4 })
+  dress({ a: [12, 13], b: [13.8, 13], poly: corner, seed: 702, floors: 4 })
 
   detail.add(...decals, ...piles)
   batch(detail)
@@ -216,7 +224,7 @@ function floor() {
     const lane = Math.min(...lanes.map(l => distToLine(x, z, l.line) - l.half))
     under.push(lane < -.15)
     // Just inside a ribbon edge the floor tucks below it. Outside it meets the edge height and levels off.
-    const y = lane < .05 ? Math.min(0, laneFloorAt(x, z)) - .025 : -.004
+    const y = lane < .05 ? Math.min(0, laneFloorAt(x, z)) - .025 : -.012
     position.push(x, y, z)
     // Broad damp patches over a speckled slab.
     const damp = Math.max(0, Math.sin(x * 1.7 + Math.sin(z * .8) * 2) * Math.sin(z * 1.1 + x * .4) - .35)
