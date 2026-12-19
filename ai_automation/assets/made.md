@@ -47,7 +47,9 @@ manufacturing marks, printed information and wear accumulated in use.
    stable wear seeds. Share clean factory parts. For the same product,
    repeat its identity and vary damage. Show at least three realizations
    of a repeated finish, preserving protected marks and consistent scale.
-4. Follow the [can example](../material-pilot.md#example-a-shelf-of-soup-or-crab-meat-cans).
+4. For cans, distinguish paper labels from print on metal. Wrap the label
+   to the measured circumference with the seam at the back. Check that
+   logos stay round, lettering reads correctly and metal rims stay bare.
    For glass jars distinguish glass, contents, lid and label. For degradable
    food vary shape, maturity and placement. Avoid cloning one damaged piece.
 5. For cloth and paper orient the weave, folds and print on the cut pattern.

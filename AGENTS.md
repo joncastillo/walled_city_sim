@@ -11,7 +11,7 @@ Write in plain, natural English. Use ASCII. Lead with what the reader needs to d
 - Add every new object to the [texture queue](docs/textures/pending.md) in its creation commit.
 - For objects, faces or lighting, read the [common instructions](docs/textures/common.md) before the specialist guide.
 - Keep only Markdown instructions in `ai_automation/`. Put scripts and viewers in `tools/`. Save drafts, temp files, captures and run reports under `.local/`.
-- Keep the [old texture queue](ai_automation/parallel-textures-DO-NOT-USE.md) disabled.
+- Keep the retired texture queue and unattended worker disabled. Leave `.local/PAUSE` in place.
 - Follow the [release guide](docs/releases.md) when publishing.
 
 ## Development

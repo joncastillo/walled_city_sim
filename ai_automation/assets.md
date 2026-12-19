@@ -84,8 +84,9 @@ run.json file there. Keep the review tool's own filenames unchanged.
   device, seeds, versions and initial screenshots. Record evidence rights,
   acquisition date, scale and what is observed, estimated or fictional.
   Use two independent real references. Never republish a private reference.
-- Diagnose the first visible defect. Use the [material pilot](material-pilot.md)
-  for a surface experiment. Prefer a matching scan, measured material or
+- Diagnose the first visible defect. For a surface test, hold the camera,
+  mesh and light still. Compare the original with colour alone, then
+  add normals and roughness one at a time. See the [map tools](../tools/materials/README.md). Prefer a matching scan, measured material or
   authored graphic. For private photo experiments, use the [direct photo
   workflow](../docs/textures/common.md) unless the brief excludes Krea.
   Otherwise keep Krea off unless requested. When enabled, protect
