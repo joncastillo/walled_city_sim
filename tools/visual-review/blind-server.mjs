@@ -5,11 +5,15 @@
 // Serves only blind/ and refs/ on 127.0.0.1, so the key, raw images and notes stay hidden.
 // Writes feedback-draft.json (autosave), feedback.json (quick comments) and review-answers.json (full review) into the folder.
 import { createServer } from 'node:http'
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { inbox, storeJSON } from './feedback.mjs'
 import { join, resolve, extname, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const folder = resolve(process.argv[2] || '.'), port = Number(process.argv[3] || 5311)
+const box = inbox(folder)
+const packetId = createHash('sha256').update(folder).digest('hex')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' }
 const media = /\.(png|jpe?g|webp|mp4|webm)$/i
 const pick = (dir, stem) => existsSync(dir) ? readdirSync(dir).find(f => f.replace(/\.[^.]+$/, '') === stem && media.test(f)) : undefined
@@ -22,18 +26,66 @@ function manifest() {
   }).filter(Boolean)
   const gref = pick(blind, 'reference'), refs = existsSync(join(folder, 'refs')) ? readdirSync(join(folder, 'refs')).filter(f => media.test(f)).sort().map(f => ({ name: f, file: 'refs/' + f })) : []
   let questions = ['Scale and proportion', 'Material and surface', 'Light and shadow', 'Wear and variation', 'No visible artefacts']
-  try { const q = JSON.parse(readFileSync(join(blind, 'review.json'), 'utf8')).questions; if (Array.isArray(q) && q.length) questions = q.map(x => typeof x === 'string' ? x : x.text || x.question || x.id) } catch {}
-  return { title: 'Review: ' + basename(folder), packet: basename(folder), pairs, refs, reference: gref ? 'blind/' + gref : null, questions }
+  // review.py uses one random assignment across all frames in a flat folder.
+  if (!pairs.length) {
+    for (const a of readdirSync(blind).sort()) {
+      if (!a.startsWith('A-') || !media.test(a)) continue
+      const b = 'B-' + a.slice(2)
+      if (!existsSync(join(blind, b))) continue
+      const id = a.slice(2, -extname(a).length)
+      pairs.push({ id, title: id, A: 'blind/' + a, B: 'blind/' + b })
+    }
+  }
+  const target = pick(blind, 'target')
+  if (target) refs.unshift({ name: 'Likeness target', file: 'blind/' + target })
+  let criteria
+  const rubric = join(blind, 'review.json')
+  if (existsSync(rubric)) {
+    const config = JSON.parse(readFileSync(rubric, 'utf8'))
+    if (config.questions?.length) questions = config.questions.map(x => typeof x === 'string' ? x : x.text || x.question || x.id)
+    if (config.criteria) {
+      criteria = Object.keys(config.criteria)
+      questions = criteria.map(key => config.criteria[key].question)
+    }
+  }
+  return { title: 'Review: ' + basename(folder), packet: basename(folder), packetId, pairs, refs, reference: gref ? 'blind/' + gref : null, questions, criteria }
 }
 
 createServer((req, res) => {
-  const url = decodeURIComponent((req.url || '/').split('?')[0])
+  const url = (req.url || '/').split('?')[0]
+  res.setHeader('Cache-Control', 'no-store')
+  const host = '127.0.0.1:' + req.socket.localPort
+  if (req.headers.host !== host || (req.method === 'POST' && req.headers.origin !== 'http://' + host)) {
+    res.statusCode = 403
+    return res.end('Local review only')
+  }
+  if (req.method === 'GET' && url === '/status') return res.end(JSON.stringify(box.status()))
   if (req.method === 'POST') {
     const name = { '/draft': 'feedback-draft.json', '/export/quick': 'feedback.json', '/export/full': 'review-answers.json' }[url]
     if (!name) { res.statusCode = 404; return res.end('no') }
+    req.setEncoding('utf8')
     let body = ''
     req.on('data', c => { body += c; if (body.length > 5e6) req.destroy() })
-    req.on('end', () => { try { JSON.parse(body); writeFileSync(join(folder, name), body); res.end('ok') } catch { res.statusCode = 400; res.end('bad') } })
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body)
+        if (req.headers['x-review-packet'] !== packetId) {
+          res.statusCode = 409
+          return res.end('Packet changed')
+        }
+        storeJSON(join(folder, name), data)
+        let revision
+        if (url === '/draft' && data.mode === 'quick') {
+          const pairs = Object.entries(data.state.pairs).map(([id, s]) =>
+            ({ id, vote: s.vote, unlike: s.unlike, notes: s.notes }))
+          revision = box.save(basename(folder), pairs)
+        }
+        res.end(JSON.stringify({ revision }))
+      } catch {
+        res.statusCode = 400
+        res.end('Could not save')
+      }
+    })
     return
   }
   const send = (file, type) => { res.setHeader('content-type', type); res.end(readFileSync(file)) }
@@ -47,4 +99,6 @@ createServer((req, res) => {
   res.setHeader('content-type', types[extname(file).toLowerCase()] || 'application/octet-stream'); res.setHeader('accept-ranges', 'bytes')
   if (range) { const [s, e] = range.replace('bytes=', '').split('-'), start = +s, end = e ? +e : size - 1; res.statusCode = 206; res.setHeader('content-range', 'bytes ' + start + '-' + end + '/' + size); res.setHeader('content-length', end - start + 1); return res.end(readFileSync(file).subarray(start, end + 1)) }
   res.end(readFileSync(file))
-}).listen(port, '127.0.0.1', () => console.log('review at http://127.0.0.1:' + port + '/'))
+}).listen(port, '127.0.0.1', function () {
+  console.log('review at http://127.0.0.1:' + this.address().port + '/')
+})
