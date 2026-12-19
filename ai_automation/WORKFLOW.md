@@ -18,6 +18,9 @@ the affected view. A motion verdict requires seeing the action.
 - Reuse matching evidence. For an edit, inspect only what changed and
   any directly affected behaviour. Avoid rerunning a whole scene for a
   single prop. Save full comparisons for requested reviews.
+- When layout, collision or placement changes affect passage or seams,
+  [check the changed boundaries](subtasks/_workflow_room-layout.md#check-passage-and-boundaries)
+  before declaring the area playable. Skip unrelated routes.
 - One coordinator runs required integration and release checks on the
   combined result. Reuse valid results. Repeat only invalidated checks.
   Report skipped checks as untested. Never infer a pass or bypass a

@@ -94,6 +94,14 @@ follow the [route evidence check](../ai_automation/subtasks/_workflow_room-layou
 For the north block, record the decision in the [map notes](map-block.md#route-evidence).
 Check existing structures too, even if a previous slice says done.
 
+For changed routes, props or seams, [check passage and boundaries](../ai_automation/subtasks/_workflow_room-layout.md#check-passage-and-boundaries).
+In the north block, compare [movement and floor height](../world/kowloon/north-block/walk.ts)
+with the visible layout. Walk Mei through intended openings and try to
+slip around blocked corners. Turn the camera at the join. If a shop
+disappears at a distance on Low, its floor and boundaries must still hold.
+The [seam check](conventions.md#check-geometry-changes) samples box faces.
+It cannot prove a route is open or a boundary is closed.
+
 Add new objects to the [queue](textures/pending.md) in their creation
 commit. Follow the [object checks](textures/objects.md) and
 [map tools](../tools/materials/README.md).

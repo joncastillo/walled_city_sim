@@ -17,10 +17,31 @@ against a section or a view tied to that location. Mark estimates and
 conflicts. Keep unsupported routes out of the reconstruction. If one
 already exists, flag it for review before building anything on top of it.
 
-Test the ground route and each supported upper route in both directions.
-Check turns, landings, headroom, overhead boards and the camera. Compare
-what is drawn with where the player can stand. Record blocked points with
-a view and location. A clear plan line alone cannot prove passage in 3D.
+## Check passage and boundaries
+
+Mark each opening, level and outer edge as open, blocked or conditional
+in the scene plan. Record what opens a conditional route. Use the same
+measurements for visible edges, floor support, collision and navigation.
+
+On a new layout, cover the playable area. After an edit, check only the
+affected joins and approaches in play, including changes caused by props.
+
+1. **Open routes.** Use the actual character and camera. Enter, turn and
+   leave in every intended direction. Check the narrowest point, steps,
+   landings and headroom. Look for snagging, sinking and invisible walls.
+2. **Blocked areas.** Approach the weakest edge head-on and diagonally
+   at the fastest allowed speed. Try corners, gaps behind props, railings
+   and map edges. The character must stay on the intended side and be
+   able to back away. Check both states of changed gates and doors.
+3. **Joins.** Follow floor edges across thresholds, stairs and adjoining
+   sections. Turn the camera along the seam. Look for holes, slivers of
+   sky, missing faces, light leaks, flicker and views through solid walls.
+   Keep intentional openings visible and block passage where required.
+
+Fix the shared edge, collider or floor height at its source. Keep collision
+active when distant detail disappears. Avoid overlapping faces or invisible
+barriers across apparently open paths. If a defect remains, record the
+location, approach and expected behaviour. Leave the area unfinished.
 
 ## Choose the scope
 
@@ -46,7 +67,7 @@ flowchart LR
   D --> G
   F --> G
   G --> K[Match a reference view for realistic 3D]
-  K --> H[Test interactions] --> I[Check lighting] --> J[Walk the route]
+  K --> H[Test interactions] --> I[Check lighting] --> J[Check passage and boundaries]
 ```
 
 ## Work in dependency order
@@ -58,8 +79,8 @@ flowchart LR
    here. Share the camera and the biggest visible gaps with object owners.
 2. Give each affected design one owner for the [object pass](_workflow_object-and-material-pass.md#object-realism-pass).
    Start independent designs together when parallel work is requested.
-   Recheck copies, supports and neighbours after merging. For placement alone,
-   check fit and contact before changing any shared component.
+   After placement, [check affected boundaries](#check-passage-and-boundaries)
+   and supports before changing any shared component.
 3. Anchor [character actions](_workflow_character-motion-generation.md) to
    the final furniture. Check sound and dialogue at the
    trigger, on interruption and replay, with subtitles and with sound off.

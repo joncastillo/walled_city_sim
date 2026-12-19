@@ -12,9 +12,9 @@ reference camera at walking height and a second at the closest usable view.
    contents in order. Assign one owner to every join. Fit openings and
    connected services from shared anchors. Keep space for doors, people,
    moving parts and camera clearance.
-3. Test entry, stopping, turning, steps and exit in both directions before
-   dressing. Check adjacent floors, rooms above and below, collision and
-   line of sight. Share dimensions across repeated openings.
+3. [Check passage and boundaries](_workflow_room-layout.md#check-passage-and-boundaries)
+   before dressing. Include adjoining floors and outside edges.
+   Share dimensions across repeated openings.
    Keep the layout independent of narrative and optional interactions.
 4. Align repeating maps in metres across connected surfaces. Separate
    physical construction joints from UV seams. Trace leaks to real sources.
