@@ -5,6 +5,7 @@ import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
 import { curveStretches, takeSpace } from './pipe-space'
+import { lamp } from './lane-glow'
 import { claimed } from './wall-claims'
 
 // Bound sheaves of cable, iron meter cases with their conduits, hanks of spare cable and wires hanging down the wall
@@ -52,7 +53,10 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     }
   }
 
+  // Meter, floor and flat numbers, one to a row of the painted sheet.
+  const names = ['\u{96fb}\u{9336} 37', '17\u{865f} A', '\u{56db}\u{6a13}', '\u{4fe1}\u{7bb1} 5', '2B', '\u{96fb}\u{9336} 112', '\u{4e09}\u{6a13} C', '9']
   const labels: T.BufferGeometry[] = []
+  let lit = 0
   // Meter cases bolted up in a huddle, lids askew, each with a conduit running up into the cables (U28).
   for (let s = 10.4, gap = 0; s < total - 3; s += gap) {
     let side = r() < .5 ? -1 : 1
@@ -62,20 +66,23 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     gap = .35
     if (!fits(0)) { side = -side; if (!fits(0)) { lift = .62; if (!fits(lift)) continue } }
     gap = (low ? 8 : 2.6) + r() * 2
+    if (!lit++ && !low) lamp(decals, v(s - .35, side * (half - .8), 2.3 + lift), '#f2ecd8', 4.5, 2.8)
     for (const [du, low0, wide, tall] of [[.09, 2.03, .17, .42], [.36, 1.97, .32, .3], [.67, 2.08, .2, .2], [.13, 1.62, .24, .22], [.66, 1.7, .17, .46], [.37, 1.58, .3, .28], [.4, 2.22, .24, .12]]) {
       if (r() < .08) continue
       const t = s + du, y = low0 + lift, face = (deep: number) => v(t, side * (half - .04 - deep), y)
       if (!takeSpace([[v(t - wide / 2 + .06, side * (half - .045), y), v(t + wide / 2 - .06, side * (half - .045), y), .012]])) continue
       const yaw = yawAt(t), out = r() * r() * .11, c = face(.035 + out / 2), lid = face(.078 + out), dial = face(.088 + out)
       const iron = (p: T.Vector3, deep: number, h: number, w: number, color: string) => soup.add(new T.BoxGeometry(deep, h, w, 1, 6, 6), color, p.x, p.y, p.z, yaw)
-      iron(c, .07 + out, tall, wide, pick(['#6b6f62', '#74452c', '#8a8a7a', '#5e4a38']))
-      iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#a09c88']))
+      iron(c, .07 + out, tall, wide, pick(['#6b6f62', '#74452c', '#b9bbaa', '#8a8a7a', '#5e4a38']))
+      iron(lid, .012, tall - .04, wide - .035, pick(['#8b8d7e', '#8f5a38', '#cfccb6', '#a09c88']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
       for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
         const p = v(t + (col - 2) * wide * .13, side * (half - .125 - out), y - tall * .08 - row * tall * .08)
         soup.box('#0c0b0a', p.x, p.y, p.z, .006, .011, .011, yaw)
       }
-      const label = new T.PlaneGeometry(wide * .7, tall * .2), face2 = v(t, side * (half - .128 - out), y + tall * .33), n = at(t, 0)
+      const label = new T.PlaneGeometry(wide * .7, tall * .2), uv = label.getAttribute('uv'), line = (labels.length * 3 + 1) % names.length
+      for (let i = 0; i < uv.count; i++) uv.setY(i, (names.length - 1 - line + uv.getY(i)) / names.length)
+      const face2 = v(t, side * (half - .128 - out), y + tall * .33), n = at(t, 0)
       labels.push(label.rotateY(Math.atan2(n.nx * -side, n.nz * -side)).translate(face2.x, face2.y, face2.z))
       soup.box('#cfcab6', dial.x, y + tall * .2, dial.z, .006, .05, .07, yaw)
       soup.box('#171614', dial.x, y + tall * .08, dial.z, .008, .012, wide * .6, yaw)
@@ -103,11 +110,11 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
 
   if (labels.length) {
     // Flat numbers painted on the lids in red and white, all in one mesh.
-    const map = canvasMap(256, 96, c => {
+    const map = canvasMap(256, 768, c => {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 54px serif'
-      c.fillStyle = 'rgba(232,228,214,.95)'; c.fillText('\u{96fb}\u{9336} 37', 128, 50)
+      c.fillStyle = 'rgba(232,228,214,.95)'; names.forEach((text, i) => c.fillText(text, 128, 50 + i * 96))
       c.fillStyle = 'rgba(30,20,12,.6)'
-      for (let i = 0; i < 90; i++) c.fillRect((i * 97) % 256, (i * 53) % 96, 2 + i % 5, 2 + i % 3)
+      for (let i = 0; i < 720; i++) c.fillRect((i * 97) % 256, (i * 53) % 768, 2 + i % 5, 2 + i % 3)
     })
     decals.push(new T.Mesh(mergeGeometries(labels)!, new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })))
   }

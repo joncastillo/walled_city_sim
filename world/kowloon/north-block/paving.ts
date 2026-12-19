@@ -46,7 +46,7 @@ export function paving(seed: number) {
     for (const y of joints) {
       c.lineWidth = thick * ppm * (.7 + j() * .6)
       c.beginPath()
-      for (let x = 0; x <= wide; x += 32) c.lineTo(x, y * ppm + (j() - .5) * 9)
+      for (let x = 0; x <= wide; x += 32) c.lineTo(x, y * ppm + (j() - .5) * 46)
       thrice(c, () => c.stroke())
     }
   }
@@ -125,7 +125,7 @@ export function paving(seed: number) {
     c.fillRect(0, 0, wide, long)
     grain(c, 9000, ['#8c8c8c', '#e8e8e8'], 9)
     walls(c, '40,40,40', .5)
-    for (const shape of wet) thrice(c, () => { c.filter = 'blur(4px)'; fill(c, shape, '#0e0e0e') })
+    for (const shape of wet) thrice(c, () => { c.filter = 'blur(4px)'; fill(c, shape, '#2a2a2a') })
     jointLines(c, '#262626', .03)
   })
   const bump = canvasMap(wide / 2, long / 2, c => {
@@ -190,9 +190,9 @@ export function studs(material: T.Material) {
     const a = i / (ring * 7) * Math.PI * 2
     spots.push([Math.cos(a) * ring * .05, Math.sin(a) * ring * .05])
   }
-  const steel = new T.MeshStandardMaterial({ color: '#77726a', roughness: .2, metalness: .65, envMap: sheen(), envMapIntensity: 1.4 })
-  const mesh = new T.InstancedMesh(new T.SphereGeometry(.017, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel, spots.length), at = new T.Matrix4()
-  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeTranslation(x, .015, z)))
+  const steel = new T.MeshStandardMaterial({ color: '#645f55', roughness: .25, metalness: .7, envMap: sheen(), envMapIntensity: 1.1 })
+  const mesh = new T.InstancedMesh(new T.BoxGeometry(.03, .009, .016), steel, spots.length), at = new T.Matrix4()
+  spots.forEach(([x, z], i) => mesh.setMatrixAt(i, at.makeRotationY(-Math.atan2(z, x) + Math.PI / 2).setPosition(x, .019, z)))
   const rim = new T.Mesh(new T.TorusGeometry(.19, .012, 5, 32).rotateX(Math.PI / 2), material)
   rim.position.y = .016
   return [mesh, rim]
@@ -201,13 +201,13 @@ export function studs(material: T.Material) {
 // Two centimetre glass mosaic in grey grout, cracked away here and there.
 export function mosaic(seed: number) {
   const map = canvasMap(96, 288, c => {
-    const q = random(seed + 29), cell = 8
-    c.fillStyle = '#3b372f'
+    const q = random(seed + 29), cell = 12
+    c.fillStyle = '#676154'
     c.fillRect(0, 0, 96, 288)
     for (let y = 0; y < 288; y += cell) for (let x = 0; x < 96; x += cell) {
-      if (q() < .05) continue
-      c.fillStyle = ['#a9a392', '#8f8b7e', '#b7b09b', '#5f7272', '#7d5648'][Math.floor(q() * q() * 5)]
-      c.fillRect(x + 1, y + 1, cell - 1.5, cell - 1.5)
+      if (q() < .07) continue
+      c.fillStyle = ['#b4ad99', '#918c7d', '#c6bfa8', '#54696d', '#6e382c', '#38332c', '#8d7650'][Math.floor(q() * 7 * (.4 + q() * .6))]
+      c.fillRect(x + .5 + q() * 1.5, y + .5 + q() * 1.5, cell - 1.5 - q() * 2.5, cell - 1.5 - q() * 2.5)
     }
     for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(30,25,18,' + (.2 + q() * .4) + ')'; c.beginPath(); c.arc(q() * 96, q() * 288, 6 + q() * 22, 0, 7); c.fill() }
   })
@@ -220,9 +220,14 @@ export function sheen() {
     const q = random(83)
     c.fillStyle = '#07090b'
     c.fillRect(0, 0, 256, 128)
-    c.fillStyle = '#4a5a6e'
-    c.fillRect(0, 0, 256, 9)
-    for (let i = 0; i < 70; i++) { c.fillStyle = q() < .8 ? '#d8ecff' : '#ffcf8a'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
+    c.fillStyle = '#65707a'
+    c.fillRect(0, 0, 256, 16)
+    for (let i = 0; i < 16; i++) {
+      const x = q() * 256, y = 16 + q() * 40, g = c.createRadialGradient(x, y, 0, x, y, 10 + q() * 16)
+      g.addColorStop(0, 'rgba(215,225,235,.75)'); g.addColorStop(1, 'rgba(215,225,235,0)')
+      c.fillStyle = g; c.fillRect(x - 28, y - 28, 56, 56)
+    }
+    for (let i = 0; i < 70; i++) { c.fillStyle = q() < .5 ? '#f4f8ff' : '#c4d0dc'; c.fillRect(q() * 256, 14 + q() * 44, 2 + q() * 14, 1 + q() * 3) }
   })
   map.mapping = T.EquirectangularReflectionMapping
   return map
@@ -259,5 +264,12 @@ export function debris(seed: number, length: number, place: (s: number, o: numbe
     dummy.rotation.set(0, turn, 0)
     dummy.scale.set(1, 1, .3 + q() * .6)
   })
-  return [rubble, paper, pipes]
+  // Lumps of broken concrete lying proud of the floor, mostly to the sides.
+  const broken = many(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4a453c', roughness: .3, metalness: .15, flatShading: true, envMap: sheen() }), Math.round(length * 5), () => {
+    const [x, y, z] = place(q() * length, (q() < .5 ? -1 : 1) * width * (.2 + q() * .24)), d = .03 + q() * q() * .09
+    dummy.position.set(x, y - d * .08, z)
+    dummy.rotation.set((q() - .5) * .5, q() * 7, (q() - .5) * .5)
+    dummy.scale.set(d * (.8 + q()), d * .3, d * (.8 + q() * .8))
+  })
+  return [rubble, paper, pipes, broken]
 }

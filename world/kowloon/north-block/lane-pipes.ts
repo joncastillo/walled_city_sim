@@ -13,7 +13,7 @@ export function lanePipes(soup: Parts, lane: Lane) {
   const { at, total, half, skip, low } = lane
   const fans = laneFan((soup as Parts & { raw?: Parts }).raw ?? soup, lane) // Kept pale and dusty, not rusted.
   // The fan, then the near racks, take their room first.
-  const lamps = lanePipesTight(soup, lane, fans)
+  const { lamps, spots } = lanePipesTight(soup, lane, fans)
   lanePipeRacks(soup, lane)
   const r = random(3317)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
@@ -79,5 +79,5 @@ export function lanePipes(soup: Parts, lane: Lane) {
     if (!run([v(s - .1, o, 3.9 + r()), a, b, v(s + long + .1, o, 3.8 + r())], radius, color)) continue
     collar(a, b, .3 + r() * .4, radius * 1.3, r() < .4 ? '#c9c5b4' : '#46423a', r() < .3 ? .22 : .06)
   }
-  return { lamps, fans }
+  return { lamps, fans, spots }
 }

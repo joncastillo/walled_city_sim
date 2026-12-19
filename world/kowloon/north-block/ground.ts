@@ -63,6 +63,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
     h -= .034 * Math.min(1, 2 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .075))
     h += .007 * Math.sin(ss * 17 + o * 41 + Math.sin(o * 13)) * Math.sin(o * 29 - ss * 5)
+    h += .011 * Math.sin(ss * 5.3 + o * 9 + 2 * Math.sin(o * 6 + ss * 2)) * Math.sin(ss * 3.7 - o * 13)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad

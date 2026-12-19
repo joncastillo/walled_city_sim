@@ -36,9 +36,9 @@ function stained(base: string, seed: number, mark: string, count: number) {
 
 // Rough render round an opening: w and h are the opening, j the width of render, all in metres.
 export const renderSpec = {
-  barred: { w: .4, h: 1.06, j: .085, tone: '#4f4a39' }, steel: { w: .42, h: 1.04, j: .12, tone: '#837f86' },
+  barred: { w: .4, h: 1.06, j: .07, tone: '#66513a' }, steel: { w: .42, h: 1.04, j: .12, tone: '#837f86' },
   grille: { w: .48, h: 1.08, j: .15, tone: '#878074' }, timber: { w: .66, h: .96, j: .14, tone: '#a3928a' },
-  shutter: { w: .62, h: .86, j: .17, tone: '#837e82' }, casement: { w: .7, h: .9, j: .2, tone: '#4e473f' },
+  shutter: { w: .62, h: .86, j: .17, tone: '#6e6570' }, casement: { w: .7, h: .9, j: .2, tone: '#2b2825' },
 }
 // A soft round patch, the unit of lumps, damp and haze.
 function blot(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, alpha: number) {
@@ -120,6 +120,63 @@ function seeThrough(seed: number) {
   })
 }
 
+// Fine pebbled obscured glass: small uneven bumps, each lit above and shaded below (P13).
+function pebbled(seed: number, base: string) {
+  return canvasMap(px, px, c => {
+    const q = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, px, px)
+    for (let i = 0; i < 2600; i++) {
+      const x = q() * px, y = q() * px, r = 1.5 + q() * 3
+      blot(c, x, y, r * 1.6, '250,255,245', .75); blot(c, x + 1, y + r, r * 1.6, '22,30,28', .7)
+    }
+    for (let i = 0; i < 16; i++) blot(c, q() * px, q() * px, 20 + q() * 70, q() < .7 ? '18,20,14' : '255,255,245', .5)
+    for (let i = 0; i < 120; i++) { c.fillStyle = 'rgba(40,24,10,' + (.3 + q() * .6) + ')'; c.beginPath(); c.arc(q() * px, q() * q() * px, .6 + q() * q() * 4, 0, 7); c.fill() }
+  })
+}
+
+// Flat grey glass under a fine even speckle of old dust, darker towards the foot (P24).
+function speckled(seed: number, base: string) {
+  return canvasMap(px, px, c => {
+    const q = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, px, px)
+    for (let i = 0; i < 40; i++) blot(c, q() * px, q() * px, 20 + q() * 50, q() < .5 ? '40,30,50' : '215,215,212', .14)
+    for (let i = 0; i < 9000; i++) { c.fillStyle = q() < .5 ? 'rgba(235,235,228,' + q() * .5 + ')' : 'rgba(35,28,40,' + q() * .5 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
+    const foot = c.createLinearGradient(0, px, 0, px * .45)
+    foot.addColorStop(0, 'rgba(32,20,40,.7)'); foot.addColorStop(1, 'rgba(32,20,40,0)')
+    c.fillStyle = foot; c.fillRect(0, 0, px, px)
+  })
+}
+
+// Dust lying unevenly on glass over an unlit room: soft clouds and a heavy foot, nothing ruled (U14).
+function dusty(seed: number) {
+  return canvasMap(px, px, c => {
+    const q = random(seed)
+    c.fillStyle = '#211b1f'; c.fillRect(0, 0, px, px)
+    for (let i = 0; i < 60; i++) blot(c, q() * px, q() * px, 15 + q() * 70, q() < .5 ? '5,4,6' : '130,108,116', .25)
+    for (let i = 0; i < 90; i++) blot(c, q() * px, px - q() * q() * px * .6, 6 + q() * 22, '160,138,140', .18)
+    for (let i = 0; i < 5000; i++) { c.fillStyle = 'rgba(190,170,170,' + q() * .22 + ')'; c.fillRect(q() * px, q() * px, 1.5, 1.5) }
+  })
+}
+
+// Bare weathered timber: long wandering grain, splits, knots and the last of a pinkish paint (U14).
+function grain(seed: number) {
+  return canvasMap(64, 512, c => {
+    const q = random(seed)
+    c.fillStyle = '#9c8884'; c.fillRect(0, 0, 64, 512)
+    for (let i = 0; i < 26; i++) blot(c, q() * 64, q() * 512, 15 + q() * 50, q() < .5 ? '70,50,48' : '200,184,182', .4)
+    for (let i = 0; i < 60; i++) {
+      let x = q() * 64, y = q() * 512
+      c.strokeStyle = q() < .7 ? 'rgba(52,34,30,' + (.2 + q() * .5) + ')' : 'rgba(222,208,204,.45)'
+      c.lineWidth = .7 + q() * q() * 3
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 2 + q() * 14; k > 0; k--) { x += (q() - .5) * 3; y += 12; c.lineTo(x, y) }
+      c.stroke()
+    }
+    for (let i = 0; i < 5; i++) blot(c, q() * 64, q() * 512, 3 + q() * 5, '40,24,20', .9)
+    for (let i = 0; i < 1800; i++) { c.fillStyle = 'rgba(40,28,24,' + q() * .45 + ')'; c.fillRect(q() * 64, q() * 512, 1.5, 2) }
+  })
+}
+
 // A torn rag: it hangs in a curve, frayed and thinning to a point. The rest of the plane is cut away.
 function rag(seed: number) {
   return canvasMap(64, px, c => {
@@ -139,7 +196,7 @@ export const meshTile = .24
 function wire() {
   return canvasMap(px, px, c => {
     const q = random(19), cell = px / 16
-    c.lineWidth = 2; c.strokeStyle = '#77716a'
+    c.lineWidth = 2; c.strokeStyle = '#625d55'
     for (let k = 0; k < 16; k++) for (const up of [true, false]) {
       c.beginPath()
       for (let i = 0; i <= 16; i++) {
@@ -160,20 +217,23 @@ export function windowMaterials() {
   const flat = (map: T.Texture, glow = 0, cast = '#ffffff') => new T.MeshLambertMaterial({ map, emissive: glow ? cast : '#000000', emissiveMap: glow ? map : null, emissiveIntensity: glow })
   const cut = (map: T.Texture, glow = 0, cast = '#ffffff') => Object.assign(flat(map, glow, cast), { alphaTest: .4, side: T.DoubleSide })
   // Render takes a little light of its own, or the surround is lost in the dark of the lane.
-  const wall = (name: keyof typeof renderSpec, seed: number, cast = '#ffffff', lumps = 1) => cut(render(renderSpec[name], seed, lumps), name === 'shutter' ? .13 : name === 'barred' ? .025 : .06, cast)
+  const wall = (name: keyof typeof renderSpec, seed: number, cast = '#ffffff', lumps = 1) => cut(render(renderSpec[name], seed, lumps), name === 'shutter' ? .15 : name === 'barred' ? .05 : name === 'casement' ? .02 : .06, cast)
   return {
     void: flat(unlit(53), .1), flat: flat(stained('#161416', 3, 'rgba(60,52,60,.06)', 120), .08),
     pale: flat(mottled(31, '#939a8c', .5), .13, '#c0a4f0'), paleDim: flat(mottled(47, '#7e857c', .5), .08, '#b092ee'), paleLow: flat(mottled(83, '#878f84', .5), .1, '#b89cee'),
-    frost: flat(rippled(59, '#b9c4b8'), .48), frostShade: flat(rippled(67, '#66746e'), .2),
+    frost: flat(pebbled(59, '#9aa69c'), .42), frostShade: flat(pebbled(67, '#59655f'), .2),
+    speck: flat(speckled(31, '#9a9a98'), .19, '#d8d0e4'), speckDim: flat(speckled(47, '#83837f'), .13, '#c8bcdc'),
+    dust: flat(dusty(61), .2), dustLow: flat(dusty(89), .12), grain: flat(grain(23), .2), drum: flat(stained('#46283c', 37, 'rgba(34,14,26,.25)', 130), .13),
+    iron: flat(stained('#8f897e', 41, 'rgba(50,40,30,.35)', 90), .14),
     glass: flat(seeThrough(61), .15), glassLow: flat(seeThrough(89), .09), glassDust: flat(seeThrough(97), .2), glassDull: flat(seeThrough(131), .12),
     wood: flat(stained('#b9a89a', 23, 'rgba(90,70,56,.22)', 110), .24), sheen: flat(stained('#8d8468', 29, 'rgba(50,44,30,.4)', 60), .12), haze: flat(mottled(61, '#6d6660'), .09),
     paint: flat(stained('#c4a498', 11, 'rgba(110,84,66,.12)', 60), .12), rag: cut(rag(71), .12),
-    rust: flat(stained('#2b231d', 7, 'rgba(96,54,28,.3)', 90), .08), black: flat(stained('#17120f', 17, 'rgba(150,72,26,.65)', 150), .12),
+    rust: flat(stained('#34241a', 7, 'rgba(132,66,26,.5)', 110), .1), black: flat(stained('#17120f', 17, 'rgba(150,72,26,.65)', 150), .12),
     glint: flat(stained('#d8ccae', 13, 'rgba(70,58,40,.3)', 60), .28),
-    cable: flat(stained('#141312', 9, 'rgba(70,60,50,.3)', 60)),
-    mesh: cut(wire(), .22),
-    barred: wall('barred', 101), steel: wall('steel', 103, '#c8b4ec'), grille: wall('grille', 107, '#ffffff', 1.8),
-    timber: wall('timber', 109), shutter: wall('shutter', 113, '#cdb4f0', .25), casement: wall('casement', 127),
+    cable: flat(stained('#0e0d0d', 9, 'rgba(50,44,40,.3)', 60)),
+    mesh: cut(wire(), .2),
+    barred: wall('barred', 101, '#e8b880', .7), steel: wall('steel', 103, '#a88cd0', .5), grille: wall('grille', 107, '#ffffff', 1.8),
+    timber: wall('timber', 109), shutter: wall('shutter', 113, '#b898d8', .25), casement: wall('casement', 127),
   }
 }
 export type WindowMaterials = ReturnType<typeof windowMaterials>

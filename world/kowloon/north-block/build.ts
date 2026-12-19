@@ -809,11 +809,11 @@ export function northBlock(fittings: Promise<void>[]) {
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
-  detail.add(...decals, ...piles, ...tubes)
+  detail.add(...decals.filter(d => d.isMesh), ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
   for (const d of decals) if (d.userData.paper) claim(new T.Box3().setFromObject(d))
-  root.add(soup.mesh(), detail, billboards())
+  root.add(soup.mesh(), detail, billboards(), ...decals.filter(d => !d.isMesh)) // Lamps and halos must stay out of the batching.
   for (const p of plain) if (p.part.parts.length) {
       // Street and sky bounce: undersides of the slabs were pure black, so give them a faint lift of their own colour.
       const m = p.make() as T.MeshStandardMaterial

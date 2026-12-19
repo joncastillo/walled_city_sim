@@ -48,12 +48,19 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         const phase = r() * 6
         for (let i = 0; i < q.count; i++) {
           const x = q.getX(i), y = q.getY(i)
-          q.setXYZ(i, x * (.75 + .25 * Math.sin(y * 19 + phase)), y + .012 * Math.sin(x * 28 + phase), .022 * Math.sin(x * 34 + phase) + .012 * Math.sin(y * 23 + x * 15))
+          const torn = .55 + .45 * Math.abs(Math.sin(y * 41 + x * 57 + phase))
+          q.setXYZ(i, x * torn, y * (.7 + .3 * torn) + .03 * Math.sin(x * 47 + phase), .045 * Math.sin(x * 52 + y * 29 + phase) + .03 * Math.sin(y * 61 - x * 33))
         }
         g.computeVertexNormals()
         const color = pick(['#ddd8c6', '#b9b09a', '#a8826e', '#e6e2d2', '#93382a'])
-        soup.add(g.clone(), color, along.x, along.y - .06, along.z, yaw)
-        soup.add(g, color, along.x, along.y - .06, along.z, yaw + Math.PI)
+        for (const [sheet, turn] of [[g.clone(), 0], [g, Math.PI]] as const) {
+          soup.add(sheet, color, along.x, along.y - .06, along.z, yaw + turn)
+          const shade = sheet.getAttribute('color'), p = sheet.getAttribute('position')
+          for (let i = 0; i < p.count; i++) {
+            const f = .5 + .5 * Math.abs(Math.sin(p.getX(i) * 37 + p.getY(i) * 53) * Math.cos(p.getZ(i) * 44 + i))
+            shade.setXYZ(i, shade.getX(i) * f, shade.getY(i) * f * .96, shade.getZ(i) * f * .88)
+          }
+        }
       }
     }
   }

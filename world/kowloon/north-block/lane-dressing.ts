@@ -1,11 +1,12 @@
 import { laneFloorAt } from './ground'
-import { laneWindows } from './lane-windows'
+import { laneWindows, reserveUpperWindows } from './lane-windows'
 import { claimed, claimOpening } from './wall-claims'
 import { wearPaint, wearSheet } from './paper-wear'
 import { laneServices } from './lane-services'
 import { weathered } from './lane-pipes-grime'
 import { shops } from './shops'
 import { lanePipes } from './lane-pipes'
+import { lamp, shaft } from './lane-glow'
 import { laneCables } from './lane-cables'
 import { curveStretches, takeSpace } from './pipe-space'
 // What the period lane photographs show and the lane lacked: a low mat of cables and crossing pipes overhead,
@@ -44,8 +45,21 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     const end = (u: number) => new T.Vector3(s.x + s.tx * u - s.nx * .1, 2.42, s.z + s.tz * u - s.nz * .1)
     takeSpace([[end(-s.width / 2), end(s.width / 2), .22]])
   }
+  const upperWindows = reserveUpperWindows({ at, total, half, skip })
   soup = weathered(soup) // Every pipe and cable put up from here on is rusted and sooted.
-  const { lamps, fans } = lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+  const { lamps, fans, spots } = lanePipes(soup, { at, total, half, skip, low }) // The canopy takes its room before the looser cables.
+  // Weak lamps at a few places, so the services catch a key light and the rest of the lane stays dim.
+  if (!low) {
+    const near = (s: number, side: number, inward: number, y: number) => { const p = at(s, side * (half - inward)); return new T.Vector3(p.x, y, p.z) }
+    for (const [i, { s, side }] of spots.slice(-2).entries()) lamp(decals, near(s + .3, side, 1.05, 2.15), i ? '#ffe2bc' : '#b9d4ff', 4, 3)
+    const fan = fans[1] ?? fans[0]
+    if (fan) {
+      lamp(decals, near(fan.s + 1.35, fan.side, 1, 2.05), '#fff2dc', 5, 3)
+      const top = near(fan.s + 2.6, fan.side, .55, 2.95)
+      lamp(decals, top, '#9cc4ff', 3, 4.5, 1.2)
+      for (const [du, inward] of [[1.4, 1.1], [2.1, .2], [3.2, .9]]) shaft(decals, top, near(fan.s + du, fan.side, inward, 1.5), .5, '#5d8fe0')
+    }
+  }
   if (lamps.length) decals.push(new T.Mesh(mergeGeometries(lamps)!, new T.MeshBasicMaterial({ color: '#dcebff' })))
   // Red characters brushed on the wall behind each fan of hose (U07), all in one mesh.
   const red = fans.map(({ s, side }) => { const p = at(s + .35, side * (half - .034)); return new T.PlaneGeometry(.52, 1.3).rotateY(Math.atan2(-p.nx * side, -p.nz * side)).translate(p.x, 2.55, p.z) })
@@ -286,7 +300,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
 
   laneServices(soup, decals, { at, total, half, skip, low })
 
-  laneWindows(soup, decals, { at, total, half, skip, r })
+  laneWindows(soup, decals, { at, total, half, skip, r }, upperWindows)
 
   // Plank shelves slung overhead between brackets, loaded with tied sacks and boxes (U13-01).
   for (let s = 16 + r() * 4; s < total - 3; s += 15 + r() * 9) {

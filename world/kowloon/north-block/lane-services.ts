@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import { laneFloorAt } from './ground'
+import { lamp } from './lane-glow'
 import { curveStretches, takeSpace, type Stretch } from './pipe-space'
 
 // The pipe racks, cable mats, water point and dirty wet floor of the lane, from the private lane photographs
@@ -115,8 +116,11 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     soup.add(new T.BoxGeometry(.2, .46, .34, 3, 6, 6), '#a29d8a', base.x, base.y + .23, base.z, yaw)
     soup.add(new T.BoxGeometry(.23, .06, .37, 2, 1, 4), '#8c887a', base.x, base.y + .49, base.z, yaw)
     // The floor round the tank is black with standing water.
-    const soaked = new T.Mesh(new T.CircleGeometry(.95, 24).rotateX(-Math.PI / 2).scale(1, 1, 1), new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
-    soaked.position.copy(floor(s, half - .55, .012))
+    // Laid over the floor's own rise and fall, or the floor breaks through it in black shards.
+    const pool = new T.RingGeometry(0, .95, 40, 24).rotateX(-Math.PI / 2), middle = floor(s, half - .55), verts = pool.getAttribute('position')
+    for (let i = 0; i < verts.count; i++) verts.setY(i, laneFloorAt(middle.x + verts.getX(i), middle.z + verts.getZ(i)) - middle.y)
+    const soaked = new T.Mesh(pool, new T.MeshStandardMaterial({ color: '#060807', roughness: .05, metalness: .6, transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
+    soaked.position.set(middle.x, middle.y + .012, middle.z)
     decals.push(soaked)
     // Rust runs and green damp blotched on the tank.
     for (let k = 0; k < 14; k++) { const p = v(s - .15 + r() * .3, o - .104, base.y + .06 + r() * .36); soup.box(pick(['#5a3820', '#4a5240', '#3a342a']), p.x, p.y, p.z, .005, .03 + r() * .11, .012 + r() * .04, yaw) }
@@ -136,17 +140,20 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     rod(v(s - .42, o, top), v(s + .42, o, top), .022, '#9aa09a')
     for (const [i, d] of [-.38, -.16, .06, .28, .4].entries()) {
       const tap = v(s + d, o - .04, top - .02)
-      rod(v(s + d, o, top), tap, .024, '#b08d3c')
-      knuckle(tap, .033, '#8a6a2c')
-      rod(tap, tap.clone().setY(top - .09), .02, '#b08d3c')
-      knuckle(v(s + d, o, top + .045), .018, '#b08d3c')
-      bend([tap.clone().setY(top - .09), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
+      rod(v(s + d, o, top), tap, .012, '#7a6434')
+      knuckle(tap, .018, '#6a5428')
+      rod(tap, tap.clone().setY(top - .06), .01, '#7a6434')
+      knuckle(v(s + d, o, top + .025), .009, '#7a6434')
+      bend([tap.clone().setY(top - .06), v(s + d + (r() - .5) * .2, o - .14, top - .4), floor(s + d + (r() - .5) * .5, o - .2, .02), floor(s + (i - 2) * .45 + (r() - .5) * .5, o - .26 - r() * .14, .015)], .014, pick(['#121314', '#121314', '#8a8a72', '#2e5a78']))
     }
     for (const d of [-.42, .42]) rod(floor(s + d, o), v(s + d, o, top), .016, '#9aa09a')
     const bucket = floor(s - .24, o - .36, .12)
     soup.add(new T.CylinderGeometry(.13, .1, .24, 12, 3, true), '#2f7ec0', bucket.x, bucket.y, bucket.z)
     soup.add(new T.CircleGeometry(.12, 12).rotateX(-Math.PI / 2), '#1a2a33', bucket.x, bucket.y + .06, bucket.z)
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const p = floor(s - .34 + i * .075, o - .22 - j * .06, .014); soup.box('#8f8a6a', p.x, p.y, p.z, .045, .012, .055, yaw) }
+    // A pale drain mat pierced in rows.
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#b7ae86' : '#8f8a6a', p.x, p.y, p.z, .036, .012, .042, yaw) }
+    // A warm bulb over the taps, and light on the wet.
+    lamp(decals, v(s - .35, o - .5, 1.9), '#ffc98a', 5.5, 3.2)
     const red = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 384, c => {
       c.clearRect(0, 0, 256, 384)
       c.fillStyle = 'rgba(128,26,18,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
