@@ -40,11 +40,13 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   scene.add(girl.model)
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
+  const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
     for (const room of rooms) room.visible = room.position.distanceTo(pos) < (tier === 'low' ? 6 : 24)
     scene.userData.enclose?.(pos.x, pos.z)
+    for (const tick of tickers) tick(time, dt, pos)
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()

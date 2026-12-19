@@ -11,7 +11,12 @@ import { tier } from '../../../engine/quality'
 import { shops } from './shops'
 import { pointAt, stair, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
-import { salon } from '../kwong-ming/workshop/salon'
+import { worker } from '../../../components/characters/worker'
+import { customer } from '../../../components/characters/worker/customer'
+import { layout } from '../studies/hairdresser/layout'
+import { salonMirror } from '../studies/hairdresser/mirror'
+import { barberPole } from '../studies/hairdresser/pole'
+import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 
@@ -289,6 +294,24 @@ export function northBlock() {
       room.rotation.y = Math.atan2(s.nz, -s.nx)
       room.position.set(s.x + s.nx * salon.advance, 0, s.z + s.nz * salon.advance)
       room.add(salonRoom)
+      // The barber, his customer, the mirror and the pole, placed in the salon's own frame.
+      const barber = worker(false, new T.Vector3(salon.x + layout.chairX - barberSpot.x, 1.315, salon.z + layout.seats[0] - barberSpot.z).applyAxisAngle(new T.Vector3(0, 1, 0), -2.98))
+      barber.model.position.set(barberSpot.x - salon.x, 0, barberSpot.z - salon.z)
+      barber.model.rotation.y = 2.98
+      const client = customer()
+      client.model.position.set(layout.chairX, 0, layout.seats[0])
+      client.model.rotation.y = Math.PI / 2
+      const pane = salonMirror(0, 0, true)
+      salonRoom.add(barber.model, client.model, pane)
+      const spin = barberPole(salonRoom, [.87, 0, 1.78])
+      ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
+        const near = room.position.distanceToSquared(at) < 100
+        barber.model.visible = client.model.visible = near
+        if (!near) return
+        barber.update(time, dt, at)
+        client.update(time, dt, at)
+        spin(time)
+      })
     }
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)

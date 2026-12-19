@@ -3,7 +3,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { rod, wire } from '../../../../engine/objects'
 
-export function barberPole(scene:T.Scene) {
+export function barberPole(scene:T.Object3D, at: [number, number, number] = [-.63,0,3.78]) {
   const g = new T.Group()
   const steel = aged('#938772')
   const stripes = canvasMap(256,512,c=>{
@@ -17,7 +17,7 @@ export function barberPole(scene:T.Scene) {
       c.fill()
     }
   })
-  g.position.set(-.63,0,3.78)
+  g.position.set(...at)
   scene.add(g)
   const enamel = new T.MeshPhongMaterial({map:stripes,emissiveMap:stripes,emissive:0xdcd6ce})
   rod(g,[0,1.19,0],[0,2.14,0],.084,enamel,32)
