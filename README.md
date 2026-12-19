@@ -6,6 +6,9 @@ Explore a fictional version of Kowloon Walled City in 1989. Mei is preparing Mum
 
 ## Creation guides
 
+- [Set up a new scene](ai_automation/SETUP.md) or [run the workflow](ai_automation/WORKFLOW.md)
+- [Run Claude Code and Codex loops](docs/WORKFLOW_how_to_run_indefinitely.txt)
+- [Reuse the workflow in another project](docs/WORKFLOW_how_to_reuse_in_another_project.txt)
 - [How to create a face](docs/create-faces.md)
 - [How to create an object](docs/create-objects.md)
 - [How to create a room or scene](docs/create-scenes.md)

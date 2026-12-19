@@ -39,7 +39,7 @@ Update the ledger as work changes. Follow the
 
 Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)
 when requested. Give each object one owner for the full
-[realism pass](../ai_automation/subtasks/object-and-material-pass.md#object-realism-pass),
+[realism pass](../ai_automation/subtasks/_workflow_object-and-material-pass.md#object-realism-pass),
 including Blender, Krea, in-game checks and refinements. For example,
 the gate and the barber mirror can proceed together if they own separate
 files. The scene owner handles shared placement, lighting and integration.
@@ -90,7 +90,7 @@ the improvement in the default browser scene before extending it.
 ## Assets
 
 Before changing stairs, bridges, overhead structures or alley clearance,
-follow the [route evidence check](../ai_automation/subtasks/room-layout.md#check-the-evidence-before-changing-a-route).
+follow the [route evidence check](../ai_automation/subtasks/_workflow_room-layout.md#check-the-evidence-before-changing-a-route).
 For the north block, record the decision in the [map notes](map-block.md#route-evidence).
 Check existing structures too, even if a previous slice says done.
 
@@ -127,7 +127,7 @@ Save each attempt under `.local/reviews/<id>/<attempt>/`. Record base commit,
 commands, seeds, inputs, checks and verdict in `run.json`. Preserve earlier
 attempts. Follow the [run limits](../ai_automation/WORKFLOW.md#when-to-stop).
 
-For motion alone use the [video check](../ai_automation/subtasks/character-motion-review.md).
+For motion alone use the [video check](../ai_automation/subtasks/_workflow_character-motion-review.md).
 For `objects`, `faces` or `lighting`, use the specialist frame list and
 [review rules](textures/review.md). Replace the placeholders
 below and include every changed master.
@@ -205,7 +205,7 @@ Read the [lighting guide](textures/lighting.md) and the
 
 ## Character motion
 
-Use the [movement review](../ai_automation/subtasks/character-motion-review.md) with matched clips
+Use the [movement review](../ai_automation/subtasks/_workflow_character-motion-review.md) with matched clips
 from the actual scene. For example, check that Mei grips the bottle
 before Keung releases it. Watch the feet, wrist, sleeve and bottle together.
 Record the timestamp and verdict. If a hand is hidden, get another angle.

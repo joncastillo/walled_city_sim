@@ -3,12 +3,12 @@
 Read [common instructions](common.md) first. Work on the assigned object.
 When working alone, resume the requested object or choose a ready,
 unclaimed item in scope from the [ledger](pending.md). In autonomous mode,
-repeat the [object realism pass](../../ai_automation/subtasks/object-and-material-pass.md#object-realism-pass)
+repeat the [object realism pass](../../ai_automation/subtasks/_workflow_object-and-material-pass.md#object-realism-pass)
 until the target is met or a stopping rule applies.
 
 ## Check shape and materials together
 
-For a full scene, use the [room layout guide](../../ai_automation/subtasks/room-layout.md) once per room. For each object, record what changed or passed in each step.
+For a full scene, use the [room layout guide](../../ai_automation/subtasks/_workflow_room-layout.md) once per room. For each object, record what changed or passed in each step.
 
 1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
 2. Inspect the shape from the front, side and a low angle. Model visible depth, cutouts, thickness, supports, fasteners and edge bevels. Check pivots and clearances. Test moving parts before painting them. See the [bus example](../create-objects.md#vehicles-and-machines).

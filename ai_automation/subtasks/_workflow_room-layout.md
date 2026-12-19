@@ -51,19 +51,19 @@ flowchart LR
 
 ## Work in dependency order
 
-1. Check the [structure and services](environments-and-lighting.md#assemble-a-place).
+1. Check the [structure and services](_workflow_environments-and-lighting.md#assemble-a-place).
    Use the same measurements for geometry and collision. Test daylight,
    fixture positions and walking clearance with rough furniture first.
-   For realistic 3D, start the [Blender comparison](blender-reference.md)
+   For realistic 3D, start the [Blender comparison](_workflow_blender-reference.md)
    here. Share the camera and the biggest visible gaps with object owners.
-2. Give each affected design one owner for the [object pass](object-and-material-pass.md#object-realism-pass).
+2. Give each affected design one owner for the [object pass](_workflow_object-and-material-pass.md#object-realism-pass).
    Start independent designs together when parallel work is requested.
    Recheck copies, supports and neighbours after merging. For placement alone,
    check fit and contact before changing any shared component.
-3. Test [reach and movement](character-motion-review.md) with the final
+3. Test [reach and movement](_workflow_character-motion-review.md) with the final
    furniture. Check sound and dialogue at the
    trigger, on interruption and replay, with subtitles and with sound off.
-4. [Finish the lighting](environments-and-lighting.md#lighting) after fixed
+4. [Finish the lighting](_workflow_environments-and-lighting.md#lighting) after fixed
    contents settle. Walk in and out by day and night. Check reflections,
    moving shadows and the view from adjacent rooms.
 5. Compare the integrated room with the reference render from the same

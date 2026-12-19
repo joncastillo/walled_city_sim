@@ -1,18 +1,21 @@
 # Run a scene from research to play
 
-Start here. This is the only entry point. The guides in `subtasks/` cover
-individual steps. When asked to run this workflow, do the work in this
-session. Read only the guides you need.
+Use this file to build or resume a scene. Starting from scratch with
+an incomplete brief? Run [SETUP.md](SETUP.md) first, then return here.
+For an existing scene, read its brief and resume without another interview.
+Do the work in this session. Read only the guides you need.
 
 ## Project settings
 
 Copy the whole `ai_automation/` folder to the project root. Keep shared
-methods here and project details outside it.
+methods here. Keep names, maps, asset paths, commands, review formats
+and permissions in the host project. Never require the source repository.
 
 1. Read the host project's instructions and `docs/scene-workflow.md` if
    present. Follow any project guides they link to for the current task.
-2. If there is no guide, start from the request and inspect the project.
-   A named scene is enough. No manual setup is needed.
+2. Follow the link to the relevant scene brief. If there is no guide,
+   inspect the project and use the request. For a new scene, check the
+   place, scope, viewpoint and first test before choosing a layout.
 3. During an editing run, create `docs/scene-workflow.md` when you have
    confirmed settings worth reusing. Keep it short. Link to existing
    instructions for scope, references, tools, checks and releases. Test
@@ -34,7 +37,7 @@ approval step below. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
 For a realistic 3D scene, the scene owner starts a
-[Blender reference pass](subtasks/blender-reference.md) after checking
+[Blender reference pass](subtasks/_workflow_blender-reference.md) after checking
 layout. Use it to decide what to model, light and test in the final viewer.
 Reuse that comparison across object assignments. Keep a narrower brief
 or a fixed benchmark within its limits.
@@ -57,7 +60,7 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    regression. Keep only a visible gain that survives normal use and the
    applicable checks. Otherwise undo only your own unsuccessful edit.
 5. **Repeat.** The scene owner reassesses the whole view. An object
-   owner follows the [object realism pass](subtasks/object-and-material-pass.md#object-realism-pass)
+   owner follows the [object realism pass](subtasks/_workflow_object-and-material-pass.md#object-realism-pass)
    and tackles the next visible defect on that object. Commit, update
    progress and push at meaningful checkpoints. A commit alone does not
    end an assignment.
@@ -73,7 +76,7 @@ pass. Never wait for votes or claim independent approval. If you cannot
 inspect the render, keep it provisional and work on another task. Deploy
 only where authorised and after the project's release checks pass.
 
-## Set up the project
+## Choose and prepare the work
 
 ### Choose the work
 
@@ -117,9 +120,9 @@ the in-scene check. The coordinator owns layout and integration. Use a
 specialist for shared work such as a shader, lighting, audio or a blind
 review when it helps several objects or requires separate ownership.
 
-For a shop, a chair, mirror and cabinet can progress together while the
-coordinator checks the room. Once shelf dimensions are agreed, another
-owner can model cans while the cabinet is refined. Check the fit together.
+For a campsite, a tent, stove and lantern can progress together while the
+coordinator checks the terrain. Once the tent dimensions are agreed,
+another owner can model the groundsheet. Check the fit together.
 Wait for stable UVs before final wraps and settled fixtures before baking.
 
 1. After assessment, list the objects in scope. The coordinator alone
@@ -163,8 +166,9 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
    Preserve other contributors' edits. If their work is unavailable,
    record the blocker and continue with independent items.
 2. Capture the existing view, clip or route, or reuse matching evidence.
-   If creation is requested and the scene is missing, set up a camera,
-   scale reference and basic lighting. Capture the first working draft. Compare each item
+   For a new scene, use the brief's starting view, scale and lighting.
+   Test the [first route](subtasks/_setup_scene-brief.md) with the intended
+   player and camera. Capture the first working draft. Compare each item
    with the brief and the [relevant guide](#choose-a-starting-point).
 3. Classify each item before editing or generating anything. A progress
    note alone cannot verify a result.
@@ -191,11 +195,11 @@ A room includes its objects and lighting.
 
 | Request | Start here |
 | --- | --- |
-| Create, refine or edit any scene | [Layout and dependencies](subtasks/room-layout.md) |
-| Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/blender-reference.md) |
-| Make or improve an item, character or group of assets | [Shape and materials](subtasks/object-and-material-pass.md) |
-| Change a street, water effect or light | [Environments](subtasks/environments-and-lighting.md) or [lighting](subtasks/environments-and-lighting.md#lighting) |
-| Change an action or line | [Movement](subtasks/character-motion-review.md), trigger timing and audio playback |
+| Create, refine or edit any scene | [Layout and dependencies](subtasks/_workflow_room-layout.md) |
+| Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/_workflow_blender-reference.md) |
+| Make or improve an item, character or group of assets | [Shape and materials](subtasks/_workflow_object-and-material-pass.md) |
+| Change a street, water effect or light | [Environments](subtasks/_workflow_environments-and-lighting.md) or [lighting](subtasks/_workflow_environments-and-lighting.md#lighting) |
+| Change an action or line | [Movement](subtasks/_workflow_character-motion-review.md), trigger timing and audio playback |
 
 If a known problem needs a different tool, try one alternative on the
 same shot or line for up to 20 minutes. Check licence, cost and performance.
@@ -291,7 +295,8 @@ Run the project's applicable checks once for the combined changes. If
 there is no test suite, record what you inspected manually and what remains
 untested. Document every object and its current stage in the checklist.
 List queued artifacts, active work, blockers and completed results.
-Publish only major milestones. Lead with a picture, comparison or diagram
+Where the project has a progress page, publish only authorised major
+milestones. Lead with a picture, comparison or diagram
 and a short caption. Show the criterion, scorer and measured score with
 its scale, or mark it unscored. Keep private evidence local.
 

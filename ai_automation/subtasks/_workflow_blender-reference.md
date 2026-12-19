@@ -26,7 +26,7 @@ or record the missing comparison and continue independent work.
    appear in reflections. Check a grey render for scale, gaps and contact.
 2. Model depth the player can see from an angle. Try a recessed door,
    rounded frame edges and separate hinges before adding dirt. Check UVs
-   with a grid. Use the [object pass](object-and-material-pass.md) for
+   with a grid. Use the [object pass](_workflow_object-and-material-pass.md) for
    scans, approved artwork, normals and roughness.
 3. Light the scene from its openings and fixtures. Use quick Cycles
    previews to inspect contact shadows, bounce and reflections. Check the
@@ -45,7 +45,7 @@ or record the missing comparison and continue independent work.
 Keep one editable source per part. Export a supported mesh such as GLB
 or reproduce a reusable shape in code. Preserve pivots, collision and
 interaction points. Bake fine relief to a normal map where useful. Check
-the [lighting path](environments-and-lighting.md#lighting) before baking
+the [lighting path](_workflow_environments-and-lighting.md#lighting) before baking
 static light. Keep view-dependent highlights out of base colour.
 
 Inspect the photo, Cycles render, playable baseline and playable candidate

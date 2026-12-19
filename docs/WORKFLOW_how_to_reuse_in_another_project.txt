@@ -4,8 +4,9 @@ Copy only ai_automation/ into the new project. Keep its subfolders intact.
 
     new-project/
       ai_automation/             Shared instructions
-        WORKFLOW.md              Start here
-        subtasks/                Specialist guides
+        SETUP.md                 Define a new scene
+        WORKFLOW.md              Build or resume a scene
+        subtasks/                _setup_ and _workflow_ guides
       docs/
         scene-workflow.md        Optional settings for this project
 
@@ -13,7 +14,17 @@ Leave Kowloon's docs/scene-workflow.md, AGENTS.md, assets, credentials,
 local files and schedules behind. Keep the destination's own instructions.
 Copying these guides does not install tools or start a worker.
 
-FIRST RUN
+STARTING FROM SCRATCH
+
+    Run ai_automation/SETUP.md. Ask me about the place, playable area,
+    main character, camera and first action. Save the brief, then run
+    ai_automation/WORKFLOW.md to build and test the first blockout.
+    Work locally.
+
+For the interview alone, ask to stop after saving the brief. Keep the
+scene brief in the destination project when updating ai_automation/.
+
+EXISTING SCENE OR COMPLETE BRIEF
 
 Open the new project in Codex or Claude Code. Replace the scene and goal
 in this prompt. Include any limits on time, cost or publication.

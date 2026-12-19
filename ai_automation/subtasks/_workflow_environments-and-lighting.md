@@ -1,6 +1,6 @@
 # Buildings, environments and light
 
-Use the [contract](reusable-components.md). Start with one connected route. Keep a
+Use the [contract](_workflow_reusable-components.md). Start with one connected route. Keep a
 reference camera at walking height and a second at the closest usable view.
 
 ## Assemble a place

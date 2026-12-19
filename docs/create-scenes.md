@@ -28,7 +28,7 @@ flowchart TD
 
 ## Match the north block in Blender
 
-Start with the barber threshold. Follow the [Blender reference pass](../ai_automation/subtasks/blender-reference.md).
+Start with the barber threshold. Follow the [Blender reference pass](../ai_automation/subtasks/_workflow_blender-reference.md).
 Keep the photos, Blender files and comparisons under `.local/`. Put reusable scripts in `tools/`.
 
 1. Run `npm run dev`. In another terminal, use the printed port and a fresh label.
@@ -53,7 +53,7 @@ Keep the photos, Blender files and comparisons under `.local/`. Put reusable scr
 
 ## Make it feel occupied
 
-Follow the [object pass](../ai_automation/subtasks/object-and-material-pass.md) for each design, including items that already have textures. Keep the first lighting simple until the fixed contents settle.
+Follow the [object pass](../ai_automation/subtasks/_workflow_object-and-material-pass.md) for each design, including items that already have textures. Keep the first lighting simple until the fixed contents settle.
 
 Bring in [reusable objects](create-objects.md). Leave a gap where a customer pulled out a chair. Place wear under feet and around handles. Keep a clear route for the occupants. Add [characters](create-faces.md) and [sound](create-audio.md) once the spaces work.
 

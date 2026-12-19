@@ -1,16 +1,16 @@
 # People and animals
 
-Use the [asset contract](reusable-components.md). Keep identity, shape, surface,
+Use the [asset contract](_workflow_reusable-components.md). Keep identity, shape, surface,
 motion and scene direction separately replaceable. Review the real rig
 from all sides before spending time painting it.
 
 ## People
 
-For a change to acting, gait or hand contact, use the [movement review](character-motion-review.md).
+For a change to acting, gait or hand contact, use the [movement review](_workflow_character-motion-review.md).
 
-1. Preserve fictional identity, age, topology, joint names and existing expression
-   channels. Use consented or licensed anatomical references. Do not
-   transplant the identity of a real person.
+1. Follow the character design and age in the scene brief. When refining
+   a rig, preserve topology, joint names and existing expression channels.
+   Use consented or licensed anatomical references.
 2. Capture the neutral grey head at front, profile and three-quarter.
    Check skull volume, ear placement, socket depth, eyelid thickness,
    lip seal, teeth clearance and the neck junction. Correct anatomy on
@@ -51,4 +51,4 @@ For a change to acting, gait or hand contact, use the [movement review](characte
 5. Capture rest, acceleration, a turn, stopping and interaction with a
    slope or obstacle. Run two individuals together. Check feet for sliding,
    clipping and floating, and check that removing one leaves the other
-   active. Preserve the objects frames and supply motion as well.
+   active. Save both stills and motion.

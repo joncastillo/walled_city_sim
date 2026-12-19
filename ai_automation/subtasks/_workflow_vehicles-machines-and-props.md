@@ -1,6 +1,6 @@
 # Manufactured assets
 
-Use the [contract](reusable-components.md). Separate the underlying material from
+Use the [contract](_workflow_reusable-components.md). Separate the underlying material from
 manufacturing marks, printed information and wear accumulated in use.
 
 ## Mechanisms
@@ -46,8 +46,8 @@ manufacturing marks, printed information and wear accumulated in use.
    contrast. A printed mark should stay flat unless physically embossed.
 3. Make a product family from measured size options, artwork slots and
    stable wear seeds. Share clean factory parts. For the same product,
-   repeat its identity and vary damage. Show at least three realizations
-   of a repeated finish, preserving protected marks and consistent scale.
+   repeat its identity and vary damage. Compare adjacent copies,
+   preserving protected marks and consistent scale.
 4. For cans, distinguish paper labels from print on metal. Wrap the label
    to the measured circumference with the seam at the back. Check that
    logos stay round, lettering reads correctly and metal rims stay bare.
@@ -60,4 +60,4 @@ manufacturing marks, printed information and wear accumulated in use.
 6. Inspect a full shelf, a single item in context and the nearest usable
    distance. Test reload, touch, pickup, return and disappearance when
    supported. Check for texture swimming, decal bleed and repeated stains.
-   Verify the same component in another arrangement without the shop script.
+   Verify the same component in another arrangement without scene scripts.
