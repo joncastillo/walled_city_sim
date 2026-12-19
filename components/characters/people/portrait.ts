@@ -132,11 +132,12 @@ export function features(name: PersonName, low: boolean) {
     pen.lineWidth = 1.7
     pen.strokeStyle = 'rgb(0,62,0)'
     pen.stroke()
-    pen.strokeStyle = 'rgba(170,177,0,.58)'
+    // Mei's painted brows are already strong. Her added strokes only soften the edge.
+    pen.strokeStyle = name === 'mei' ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'
     for (let i = 0; i < 124; i++) {
       const u = next() * 2 - 1
       const x = eye + side * u * 48
-      const y = p.brow + 9 * u * u + u * 4 + (next() - 0.5) * 11
+      const y = p.brow + 9 * u * u + u * 4 + (next() - 0.5) * (name === 'mei' ? 6 : 11)
       pen.lineWidth = 0.35 + next() * 0.65
       pen.beginPath()
       pen.moveTo(x, y)
