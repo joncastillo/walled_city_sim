@@ -6,7 +6,7 @@ import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
 import { provisions } from '../kwong-ming/workshop/provisions'
 import { settle, shareMaterials } from './settle'
-import { keung, recess, shops, type Shop } from './shops'
+import { keung, shops, type Shop } from './shops'
 
 // His meter has failed, so he trades by candlelight (the older lane's power cut): two on the counter and one by the front.
 const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
@@ -51,40 +51,31 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
 
 // Painted boards on the two buildings at alley B's mouth, with their wording as the owner asked: one across both shops on
 // the left, one over the cycle shop on the right.
+// A small handbill pasted beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
+// both measured in play to sit on flat wall; in shop order.
+const spots: [number, number][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [-1.2, -.18], [1.62, -.005]]
+
 export function billboards() {
   const g = new T.Group()
-  const astra = ['Done by GPT Astra', '#8e2118', '#e7ddbd'] as const, sonnet = ['Done by Claude Sonnet', '#1f4a3a', '#e2d5b0'] as const
-  // High on the road faces either side of the lane mouth.
-  g.add(board(6.2, 1.1, 0, 1, 4.6, 5.4, ...astra), board(-6, 1.3, 0, 1, 4.6, 4.2, ...sonnet))
-  // Over the doors in the lane. Past the first few metres the extensions overhang, so the board goes on their face.
-  const over = (s: Shop, [words, ink, paper]: typeof astra | typeof sonnet) => {
-    const out = s.z > 6 ? recess(s) + .04 : .06
-    g.add(board(s.x - s.nx * out, s.z - s.nz * out, s.nx, s.nz, 3.45, 2.4, words, ink, paper))
-  }
-  for (const s of shops) over(s, s.lot === 1 ? astra : sonnet)
-  return g
-}
-
-// (nx, nz) points into the wall the board hangs on.
-function board(x: number, z: number, nx: number, nz: number, y: number, width: number, words: string, ink: string, paper: string) {
-  const g = new T.Group()
-  g.position.set(x, y, z)
-  g.rotation.y = Math.atan2(-nx, -nz)
-  const map = canvasMap(1024, 224, c => {
-    c.fillStyle = paper; c.fillRect(0, 0, 1024, 224)
-    c.strokeStyle = ink; c.lineWidth = 14; c.strokeRect(14, 14, 996, 196)
+  const paper = (maker: string, ink: string) => new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(256, 340, c => {
+    c.fillStyle = '#e4d9bb'; c.fillRect(0, 0, 256, 340)
+    c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(14, 14, 228, 312)
     c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = 'bold 104px sans-serif'; c.fillText(words, 512, 118, 940)
-    // Weathering: rain streaks and flaked paint.
-    let n = 7
-    const rand = () => (n = (n * 16807) % 2147483647) / 2147483647
-    for (let i = 0; i < 240; i++) {
-      c.fillStyle = 'rgba(70,56,40,' + (.04 + rand() * .1) + ')'
-      c.fillRect(rand() * 1024, rand() * 90, 2 + rand() * 5, 20 + rand() * 120)
-    }
+    c.font = '38px serif'; c.fillText('Done by', 128, 92)
+    const words = maker.split(' ')
+    c.font = 'bold 62px serif'
+    words.forEach((word, i) => c.fillText(word, 128, 178 + i * 72, 200))
+    // Paste stains and a curled, torn foot.
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(120,92,48,${.04 + (i % 7) * .012})`; c.fillRect((i * 97) % 250, (i * 61) % 330, 4 + i % 11, 3 + i % 5) }
+    c.fillStyle = '#8d8268'
+    for (let x = 0; x < 256; x += 16) c.fillRect(x, 340 - (x * 7 % 13), 16, 14)
+  }) })
+  const astra = paper('GPT Astra', '#8e2118'), sonnet = paper('Claude Sonnet', '#1f4a3a')
+  shops.forEach((s, i) => {
+    const [along, into] = spots[i], sheet = new T.Mesh(new T.PlaneGeometry(.3, .4), s.lot === 1 ? astra : sonnet)
+    sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), 1.5, s.z + s.tz * along + s.nz * (into - .012))
+    sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .045, 'YXZ')
+    g.add(sheet)
   })
-  const face = new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .22 })
-  const frame = new T.MeshLambertMaterial({ color: '#3b332b' })
-  g.add(new T.Mesh(new T.BoxGeometry(width, width * .219, .1), [frame, frame, frame, frame, face, frame]))
   return g
 }
