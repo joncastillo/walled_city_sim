@@ -114,9 +114,31 @@ Label estimates as self-review. A self-reviewed improvement can ship after the
 
 For optional human feedback, prepare anonymised pairs in a private folder
 as `blind/<pair>/X.png` and `blind/<pair>/Y.png` with references in `refs/`.
-Run `node tools/visual-review/blind-page.mjs <folder>` and give the owner
-the local `review.html` path. Its votes are separate from formal review.
-Continue working without waiting for feedback.
+Run `node tools/visual-review/blind-page.mjs <folder> [port]` and share
+the printed loopback URL. Keep the server running during review. Use one
+reviewer per folder and a fresh folder for each build pair. Record the
+folder, reviewed commits and private key location in the local checklist.
+Quick clicks queue automatically. The reviewer can add text or delete a
+pin. Export is optional. A static file cannot send clicks.
+
+### Pick up quick feedback
+
+At startup, between passes and before publishing, check each active folder
+from the same checkout. Follow the [feedback steps](../ai_automation/WORKFLOW.md#use-human-feedback).
+
+    node tools/visual-review/feedback.mjs <folder>
+
+`null` means nothing new. Otherwise inspect the latest snapshot.
+A and B correspond to X and Y in quick packets. Formal packets keep
+their A and B labels. Pin coordinates run from 0 to 1 from the
+top left of the image. Record the affected view, issue and next check in
+the private checklist. Then acknowledge the revision you actually read.
+
+    node tools/visual-review/feedback.mjs <folder> --ack <revision>
+
+If the revision changed, read again. The page shows "Read by agent" after
+acknowledgement. This does not resolve the issue or approve a build.
+Continue without waiting for clicks. Keep feedback files out of Git.
 
 ### Formal independent review
 
@@ -143,9 +165,9 @@ Label `target.png` as the likeness target and `reference.png` as the
 realism reference. Offer quick comments or a full review. For the full
 review, load the original questions from `blind/review.json`. Collect the
 reviewer ID, winner, reason, scores and frame-specific evidence. Export
-the completed `review.json` without changing the questions or images.
+the completed `review-answers.json` without changing the questions or images.
 
-The coordinator places the returned file in `blind/` and runs the check.
+The coordinator saves the returned answers as `blind/review.json` and runs the check.
 Turn quick comments into specific follow-up checks on the scene checklist.
 
     python tools/textures/review.py check <folder>
@@ -214,6 +236,9 @@ Record the timestamp and verdict. If a hand is hidden, get another angle.
 
 Walk the changed route with the story on and off. Check adjacent rooms,
 save and reload, affected quality tiers and sound where applicable.
+For rendering changes, verify [automatic Low](textures/quality.md#automatic-selection)
+in a fresh phone session before forcing tiers. Check the network requests
+and the simplified cast. A forced Low screenshot alone cannot test Auto.
 
 Every contributor follows the [progress instructions](progress/README.md#update-the-progress-page).
 Record every object and scene in the ledger, including queued artifacts

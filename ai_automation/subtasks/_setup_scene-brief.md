@@ -12,7 +12,7 @@ details in its own brief. Preserve existing defaults for other scenes.
 | Lead | Character design, height, actions and any existing model or rig |
 | Camera | Perspective, starting position and direction, framing and controls |
 | Atmosphere | Time, weather, light sources, sound and language |
-| Delivery | Engine, target devices, performance goals and constraints |
+| Delivery | Engine, devices, automatic Low tier for interactive scenes and performance goals |
 | First test | One route or shot, an observable outcome and what can wait |
 
 Omit irrelevant rows. Separate confirmed facts, estimates and open
