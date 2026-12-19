@@ -4,6 +4,7 @@ import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
 import { loadPeople } from '../../../components/characters/people'
 import { insideShop } from './shops'
+import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 
@@ -21,7 +22,8 @@ function distToLine(x: number, z: number, line: Plan[]) {
 
 // Where Mei can stand: the pavement and road in front of the block, alley B and the cross lane. Everything
 // else is a lot wall until the units get their own doors.
-export function openAt(x: number, z: number, r = .2) {
+export function openAt(x: number, z: number, r = .2, y = 0) {
+  if (y > .6) return standable(x, z, y)
   if (insideShop(x, z, r)) return true
   if (z >= -.1 && z < 1.2 && Math.abs(x) < 70) return true
   if (z < -.1 + 0 && z > -14 && Math.abs(x) < 70) return z < -r * 0 - .05 || distToLine(x, z, alleyBMetres) < alleyWidth / 2
@@ -36,7 +38,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   pos.set(0, .006, -3)
   girl.model.rotation.y = Math.PI
   scene.add(girl.model)
-  const boom = cameraBoom((x, z) => openAt(x, z, .05))
+  const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
   const behind = new T.Vector3()
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
@@ -46,8 +48,9 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const { direction, yaw, pitch, running } = input(dt)
     const step = direction.multiplyScalar(dt * 1.82 * (running ? 1.85 : 1))
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z)) pos.z += step.z
+    if (openAt(pos.x + step.x, pos.z, .2, pos.y)) pos.x += step.x
+    if (openAt(pos.x, pos.z + step.z, .2, pos.y)) pos.z += step.z
+    pos.y = floorAt(pos.x, pos.z, pos.y) + .006
     const speed = dt ? pos.distanceTo(last) / dt : 0
     if (speed > .01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
@@ -57,7 +60,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const distance = boom(pos.x, pos.z, yaw, 2.4, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
-    camera.position.y = 1.33 + distance * pitch
+    camera.position.y = pos.y + 1.33 + distance * pitch
     camera.rotation.order = 'YXZ'
     camera.rotation.set(-(pitch + .045), yaw, 0)
     girl.model.visible = distance > .34

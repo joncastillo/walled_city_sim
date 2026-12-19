@@ -5,6 +5,7 @@ import { loadRubbish } from '../../../components/props/rubbish'
 import { loadPainted } from '../../../materials/painted'
 import { loadCrowd, loadPeople } from '../../../components/characters/people'
 import { shops } from './shops'
+import { pointAt, stair, storeyRise } from './elevation'
 import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
 
@@ -23,6 +24,8 @@ function views(): Record<string, [number, number, number, number, number, number
     cycle: [shops[0].x - shops[0].nx * 4.2, 1.6, shops[0].z - shops[0].nz * 4.2, shops[0].x + shops[0].nx * 2, 1.2, shops[0].z + shops[0].nz * 2],
     barber: [shops[1].x - shops[1].nx * 4.2, 1.6, shops[1].z - shops[1].nz * 4.2, shops[1].x + shops[1].nx * 2, 1.2, shops[1].z + shops[1].nz * 2],
     barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
+    stair: (() => { const a = pointAt(stair.s - 3), b = pointAt(stair.s + 4); return [a.x, 1.6, a.z, b.x + b.nx * .5, 1.8, b.z + b.nz * .5] })(),
+    gallery: (() => { const a = pointAt(stair.s + 5), b = pointAt(stair.s + 9); return [a.x + a.nx * .5, storeyRise + 1.5, a.z + a.nz * .5, b.x + b.nx * .6, storeyRise + 1.1, b.z + b.nz * .6] })(),
     cycleIn: [shops[0].x + shops[0].nx * .5, 1.5, shops[0].z + shops[0].nz * .5, shops[0].x + shops[0].nx * 3, 1, shops[0].z + shops[0].nz * 3],
   }
 }

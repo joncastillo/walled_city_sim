@@ -9,6 +9,7 @@ import { lots } from './lots'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
 import { shops } from './shops'
+import { pointAt, stair, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { salon } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
@@ -238,6 +239,32 @@ export function northBlock() {
     soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
   }
 
+  // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5.
+  {
+    const c = stair.edge - stair.width / 2, along = (s: number, off: number) => {
+      const p = pointAt(s)
+      return { x: p.x + p.nx * off, z: p.z + p.nz * off, yaw: Math.atan2(p.dx, p.dz) }
+    }
+    for (let k = 0; k < stair.treads; k++) {
+      const a = along(stair.s + (k + .5) * stair.tread, c)
+      soup.box('#76726a', a.x, stairRise * (k + 1) / 2, a.z, stair.width, stairRise * (k + 1), stair.tread - .004, a.yaw)
+    }
+    const flight = stair.treads * stair.tread, mid = along(stair.s + flight + stair.run / 2, c)
+    soup.box('#6c6a63', mid.x, storeyRise - .07, mid.z, stair.width, .14, stair.run, mid.yaw)
+    const open = c - stair.width / 2 + .02
+    for (let u = 0; u <= stair.run; u += .16) {
+      const a = along(stair.s + flight + u, open)
+      soup.box('#2f3331', a.x, storeyRise + .5, a.z, .02, 1.0, .02, a.yaw)
+    }
+    for (const y of [storeyRise + .08, storeyRise + .55, storeyRise + 1.02]) {
+      const a = along(stair.s + flight + stair.run / 2, open)
+      soup.box('#2f3331', a.x, y, a.z, .03, .03, stair.run, a.yaw)
+    }
+    const lo = along(stair.s, open), hi = along(stair.s + flight, open)
+    soup.add(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(lo.x, .95, lo.z), new T.Vector3(hi.x, storeyRise + .95, hi.z)), 1, .025, 6), '#2f3331')
+    const door = along(stair.s + flight + stair.run - .6, stair.edge + .04)
+    soup.box('#4a3a2b', door.x, storeyRise + .98, door.z, .08, 1.96, .95, door.yaw)
+  }
   // Tin and board awnings over the alley, lowering the ceiling in places.
   const ar = random(66)
   for (let i = 0; i < 9; i++) {

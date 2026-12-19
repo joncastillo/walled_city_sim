@@ -27,6 +27,8 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   const height = (ss: number, o: number) => {
     let h = .03 * Math.sin(ss * .9 + seed) + .02 * Math.sin(ss * 2.3 + o * 3) + .018 * Math.cos(o * 2.4 + ss * .5)
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
+    // A drain channel along the right side, as in study-0 and blue5.
+    h -= .09 * Math.max(0, 1 - Math.abs(o + width * .3) / .13) ** .6
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
       if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
