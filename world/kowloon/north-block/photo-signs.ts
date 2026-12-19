@@ -2,6 +2,8 @@ import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { facadeTile, slab } from './farside'
 import { hang, painted } from './signboards'
+import { van } from './vehicles'
+import { weather } from './road-grime'
 
 // The road boards west of the alley mouth, matched to Ian Lambot's night view of Tung Tau Tsuen Road looking west
 // (research photo P02, about nos. 15 to 19). Names and order are from the photo; the plan places no. 18 beside the mouth.
@@ -154,12 +156,13 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     hang(part, rim, x, y, z, w, h, false, z + reach)
   }
 
-  // Tall street lamps, placed where their heads show in the photograph.
+  // Tall street lamps, placed where their heads show in the photograph; the poles stand on the pavement edge.
   const pole = new T.MeshLambertMaterial({ color: '#4a4f4c' }), head = new T.MeshBasicMaterial({ color: '#eef6ff' })
   for (const [px, py, d] of [[1048, 942, 24], [1674, 1112, 38], [1476, 1190, 56]]) {
     const x = photo.x - d, y = photo.eye + (photo.vy - py) * d / photo.f, z = photo.z - (px - photo.vx) * d / photo.f
-    part(new T.CylinderGeometry(.07, .1, y, 8), pole, x, y / 2, z - .9)
-    part(new T.BoxGeometry(.07, .07, .9), pole, x, y, z - .45)
+    const foot = -2.42, reach = Math.abs(z - foot)
+    part(new T.CylinderGeometry(.07, .1, y, 8), pole, x, y / 2, foot)
+    part(new T.BoxGeometry(.07, .07, reach), pole, x, y, (z + foot) / 2)
     part(new T.SphereGeometry(.2, 10, 8), head, x, y - .06, z)
   }
 
@@ -172,21 +175,21 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   }
   // Shut fronts as in the photograph: pleated steel gates with paper slips, and a corrugated roller shutter.
   const shut = (roller: boolean) => new T.MeshLambertMaterial({ map: canvasMap(512, 512, c => {
-    c.fillStyle = roller ? '#8d9094' : '#6f7472'; c.fillRect(0, 0, 512, 512)
+    c.fillStyle = roller ? '#6e716f' : '#5d6361'; c.fillRect(0, 0, 512, 512)
     for (let k = 0; k < 32; k++) {
       c.fillStyle = k % 2 ? 'rgba(20,20,20,.42)' : 'rgba(255,255,255,.2)'
       if (roller) c.fillRect(0, k * 16, 512, 7)
       else c.fillRect(k * 16, 0, 7, 512)
     }
+    weather(c, 512, 512, roller ? 41 : 63, 1.6)
     if (!roller) for (const x of [96, 224, 336, 432]) {
       c.fillStyle = '#d9cfb4'; c.fillRect(x, 90, 34, 250)
       c.fillStyle = '#35241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 30px ' + FONT
       const slip = ['\u{7259}', '\u{79d1}', '\u{8a3a}', '\u{6240}']
       slip.forEach((ch, i) => c.fillText(ch, x + 17, 120 + i * 58))
     }
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(70,45,25,' + (.04 + (i % 7) * .02) + ')'; c.fillRect((i * 193) % 512, 512 - (i * 67) % 300, 2 + i % 9, 6 + i % 31) }
   }) })
-  const lit = (m: T.MeshLambertMaterial) => { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .26; return m }
+  const lit = (m: T.MeshLambertMaterial) => { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .12; return m }
   const pleated = lit(shut(false)), roller = lit(shut(true))
   for (const [x, w, m] of [[-6.15, 2.1, pleated], [-3.7, 2.3, roller], [-18.7, 2.2, pleated]] as const)
   {
@@ -264,19 +267,9 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   }
 
   // A white van at the kerb: its place and size follow the one in the photograph, about 23 m down the road.
-  const paint = new T.MeshStandardMaterial({ color: '#d9ded9', roughness: .35, metalness: .2 }), glass = new T.MeshStandardMaterial({ color: '#11161a', roughness: .1, metalness: .5 })
-  const tyre = new T.MeshLambertMaterial({ color: '#15161a' }), tail = new T.MeshBasicMaterial({ color: '#ff3b2a' }), plate = new T.MeshLambertMaterial({ color: '#d8c648' })
-  const vx = -19.5, vz = -3.77
-  const side = new T.Shape([[0, .42], [0, 1.72], [.18, 1.88], [2.9, 1.9], [3.55, 1.45], [4.05, 1.1], [4.1, .42]].map(([u, v]) => new T.Vector2(-u, v)))
-  part(new T.ExtrudeGeometry(side, { depth: 1.66, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }).translate(0, 0, -.83), paint, vx, 0, vz)
-  part(new T.BoxGeometry(.03, .55, 1.38), glass, vx + .06, 1.38, vz)
-  for (const s of [-1, 1]) {
-    for (const [u, w] of [[.85, 1.1], [2.1, 1.1]]) part(new T.BoxGeometry(w, .5, .02), glass, vx - u, 1.42, vz + s * .89)
-    part(new T.BoxGeometry(.04, .24, .13), tail, vx + .07, .85, vz + s * .72)
-    for (const u of [.75, 3.3]) part(new T.CylinderGeometry(.34, .34, .22, 14).rotateX(Math.PI / 2), tyre, vx - u, .34, vz + s * .8)
-  }
-  part(new T.BoxGeometry(.03, .13, .5), plate, vx + .08, .68, vz)
-  part(new T.BoxGeometry(.14, .16, 1.78), tyre, vx + .06, .46, vz)
+  const parked = van()
+  parked.position.set(-19.4, 0, -3.77)
+  g.add(parked)
 
   // The City's own frontage carrying on west, beyond the model. The aerial photographs (P20, P21) show thin buildings
   // packed side by side, each its own height and colour, hung with cages and crowded with huts and aerials on top.

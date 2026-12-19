@@ -147,7 +147,7 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
         for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .08, side * (half - .15), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
       }
       // Heavy tattered strands sagging low off the pipes, in front of the shutter and the cases.
-      for (let k = 0; k < 16; k++) {
+      for (let k = 0; k < 5; k++) {
         const o = side * (half - .2 - (k % 4) * .06), u = -.8 + (k * 7 % 16) * .08, low0 = 2.24 + (k % 4) * .05
         const points = [v(s + u, o, 2.95), v(s + u + .12, o, low0), v(s + u + .3 + (k % 3) * .14, o, 2.8)]
         wire(points, .006 + (k % 3) * .007, ['#1b1712', '#4a4236', '#77705f'][k % 3])
@@ -155,32 +155,29 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
         const tatter = new T.PlaneGeometry(.035 + (k % 3) * .018, .12 + (k % 5) * .035, 3, 7), w = tatter.getAttribute('position')
         for (let i = 0; i < w.count; i++) w.setXYZ(i, w.getX(i) * (.2 + Math.abs(Math.sin(i * 5 + k))), w.getY(i) + .025 * Math.sin(i * 11 + k), .02 * Math.sin(i * 3 + k))
         tatter.computeVertexNormals()
-        for (const turn of [0, Math.PI]) soup.add(tatter.clone(), ['#57503f', '#7a7362', '#33291c'][k % 3], p.x, p.y, p.z, k + turn)
+        for (const turn of [0, Math.PI]) soup.add(tatter.clone(), ['#2e2a21', '#3b372e', '#1f1912'][k % 3], p.x, p.y, p.z, k + turn)
       }
       // Lagged pipes come down in a ragged knot over the alley, hung with torn scraps.
       for (let k = 0; k < 9; k++) {
         const u = .75 + (k % 3) * .05, o = side * (half - .2 - (k % 5) * .07)
         wire([v(s + u + .5, o, 3.6), v(s + u + (k % 4) * .06, o, 2.8), v(s + u - .1 + (k % 2) * .2, o - side * .05, 2.3 + (k % 3) * .06)], k < 3 ? .03 : .008, ['#6e685a', '#8d877a', '#3a342a'][k % 3])
       }
-      for (let k = 0; k < 12; k++) {
+      for (let k = 0; k < 3; k++) {
         const p = v(s + .65 + (k * 7 % 13) * .03, side * (half - .2 - (k % 6) * .06), 2.26 + (k * 11 % 17) * .045)
         const rag = new T.PlaneGeometry(.04 + (k % 3) * .025, .1 + (k % 5) * .03, 3, 5), q = rag.getAttribute('position')
         for (let i = 0; i < q.count; i++) q.setXYZ(i, q.getX(i) * (.4 + Math.abs(Math.sin(i * 7 + k))), q.getY(i) + .02 * Math.sin(i * 5 + k), .025 * Math.sin(i * 3 + k))
         rag.computeVertexNormals()
-        for (const turn of [0, Math.PI]) soup.add(rag.clone(), ['#8d8878', '#6b6458', '#a79f8c'][k % 3], p.x, p.y, p.z, k + turn)
+        for (const turn of [0, Math.PI]) soup.add(rag.clone(), ['#3f3c33', '#2f2c26', '#48443a'][k % 3], p.x, p.y, p.z, k + turn)
       }
       for (let k = 0; k < 14; k++) {
         const o = side * (half - .13 - (k % 5) * .045), y = 2.42 + lift + (k % 4) * .06
         wire([v(s - .3, o, y + .15), v(s + .25 + (k % 3) * .2, o, Math.max(2.27, y - .1 - (k % 5) * .03)), v(s + 1.2, o, y + .1)], .006 + (k % 4) * .006, ['#111214', '#5a5348', '#8a8474', '#3b2a1e'][k % 4])
-        const p = v(s + (k * 5 % 14) * .075, o, y - .08)
-        soup.add(new T.IcosahedronGeometry(.035 + (k % 3) * .02, 1).scale(.8, 1.5, .5), ['#8d8878', '#a79f8c', '#6b6458'][k % 3], p.x, p.y, p.z, k)
       }
     }
     // The ragged bundle drooping over the huddle, with scraps knotted into it.
     for (let k = 0; k < (low ? 5 : 16); k++) {
       const a = s - .15 + r() * .2, o = side * (half - .1 - r() * .12), y = 2.5 + lift * .6 + r() * .25
       wire([v(a, o, y + .12), v(a + .4 + r() * .2, o, Math.max(2.27, y - r() * .2)), v(a + .95 + r() * .2, o, y + .1)], .007 + r() * .018, pick(['#111214', '#5a5348', '#8a8474', '#3b2a1e']))
-      if (k % 3 === 0) { const p = v(a + .5, o, y - .06); soup.add(new T.IcosahedronGeometry(.04 + r() * .04, 1).scale(1, .7 + r() * .8, .6), pick(['#8d8878', '#a79f8c', '#6b6458']), p.x, p.y, p.z) }
     }
   }
 
@@ -213,7 +210,7 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     while (s < total - 2 && !bare(s - .05, s + .3, side, .7, 2.4)) s += .25
     if (s >= total - 2) continue
     for (let k = 0, n = low ? 5 : 11; k < n; k++) {
-      const a = s + r() * .2, o = side * (half - .045 - r() * .06), foot = .6 + r() * 1.3
+      const a = s + r() * .2, o = side * (half - .045 - r() * .02), foot = .6 + r() * 1.3
       wire([v(a, o, 2.8 + r() * .4), v(a + (r() - .5) * .14, o, 2.1), v(a + (r() - .5) * .18, o, foot), v(a + .05 + r() * .09, o, foot + .25 + r() * .3), v(a + (r() - .5) * .24, o, 2.5)],
         .006 + r() * .006, pick([...dark, '#8c2a22', '#8c2a22']))
     }

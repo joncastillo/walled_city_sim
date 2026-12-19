@@ -30,6 +30,7 @@ import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
 import { laneWorkshop } from './lane-workshops'
 import { stairwell } from './stairwell'
+import { crossLights } from './cross-lights'
 import { barberWashBay, openSalonSide } from './barber-side'
 import { rollShutter } from './roll-shutter'
 import { barberPole } from '../studies/hairdresser/pole'
@@ -39,6 +40,7 @@ import { cycleClutter, cycleMechanic } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
+import { bayRoom } from './road-grime'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
 import { casement, groundWindow } from './windows'
@@ -158,6 +160,11 @@ export function northBlock(fittings: Promise<void>[]) {
     const at = (a: number) => new T.Vector3(s.x + s.tx * a + s.nx * d, y, s.z + s.tz * a + s.nz * d)
     takeSpace([[at(-2.5), at(2.6), .25]])
   }
+  // Nothing may hang across the front of Wah Sing below its sign.
+  for (const s of shops) if (s.kind === 'store') for (const y of [.5, 1.1, 1.7, 2.3, 2.85]) for (const d of [-.2, -.5]) {
+    const at = (a: number) => new T.Vector3(s.x + s.tx * a + s.nx * d, y, s.z + s.tz * a + s.nz * d)
+    takeSpace([[at(-1.5), at(1.5), .2]])
+  }
   const soup = new Soup(), mould = mouldTextures()
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
@@ -228,11 +235,16 @@ export function northBlock(fittings: Promise<void>[]) {
           // bare tube hung over the door, mostly dark (city2, study-1).
           const gate = new T.Group()
           foldGate(gate, -1, 0, 2.4, w - .1, .3 + r() * .45, ['#5f6c64', '#6b6a5a', '#56605f', '#6a5f52'][(li + id) % 4])
-          const [gx, gz] = at(0, .08 - 1.43)
+          const [gx, gz] = at(0, .16 - 1.43) // in front of the lit room, so the pleats show
           gate.position.set(gx, 0, gz)
           gate.rotation.y = yaw + Math.PI / 2
           detail.add(gate)
           claimOpening(at(-w / 2, .08), at(w / 2, .08), 2.4)
+          const room = new T.Mesh(new T.PlaneGeometry(w - .04, 2.4), bayRoom((li + i) % 3))
+          const [rx, rz] = at(0, .094)
+          room.position.set(rx, 1.2, rz)
+          room.rotation.y = yaw
+          detail.add(room)
           const door = streetDoor(li + id)
           const [dx, dz] = at(w / 2 - .6, .1)
           door.position.set(dx, 0, dz)
@@ -832,6 +844,7 @@ export function northBlock(fittings: Promise<void>[]) {
   shareMaterials(signs)
   batch(signs)
   root.add(signs)
+  crossLights(root, low)
   // The road, its pavement and a dark ground under the whole block.
   const under = new T.Mesh(new T.PlaneGeometry(500, 500), new T.MeshLambertMaterial({ color: '#2a2925' }))
   under.rotation.x = -Math.PI / 2; under.position.y = -.34 // Below the deepest pit and gutter of the lane floors.

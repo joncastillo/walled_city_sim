@@ -15,7 +15,7 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
   const yawAt = (s: number) => { const p = at(s, 0); return Math.atan2(p.dx, p.dz) }
   const up = new T.Vector3(0, 1, 0)
   const metals = ['#a2a59c', '#83887f', '#666a62', '#8a6444', '#6e422c', '#aaa492', '#5f7266', '#3f423d']
-  const rags = ['#cfc8b2', '#a59d88', '#9a7a6a', '#d8d4c4', '#7d8a92', '#8c4a3e']
+  const rags = ['#4a463b', '#3c382f', '#48362d', '#54503f', '#2f373c', '#43241e']
   // A cylinder along the line from a to b, centred t of the way.
   const disc = (a: T.Vector3, b: T.Vector3, t: number, radius: number, long: number, color: string) => {
     const g = new T.CylinderGeometry(radius, radius, long, low ? 6 : 10)
@@ -76,7 +76,7 @@ export function lanePipeRacks(soup: Parts, { at, total, half, skip, low }: Lane)
           disc(p, hub, .5, .01, p.distanceTo(hub), '#3c403c')
           soup.add(new T.TorusGeometry(.055, .01, 5, 14).rotateY(yawAt(s0) + Math.PI / 2), '#a8382a', hub.x, hub.y, hub.z)
         }
-        if (y > 2.5 && r() < .35) { const t = a + r() * (b - a); rag(wall(t, deep + radius + .006, y + radius), .07 + r() * .12, Math.min(.12 + r() * .25, y - 2.24), yawAt(t) + Math.PI / 2) }
+        if (y > 2.5 && r() < .08) { const t = a + r() * (b - a); rag(wall(t, deep + radius + .006, y + radius), .07 + r() * .12, Math.min(.12 + r() * .25, y - 2.24), yawAt(t) + Math.PI / 2) }
       }
       y += radius + .006 + r() * .024
     }

@@ -12,7 +12,7 @@ import { shops } from './shops'
 const low = tier === 'low'
 
 const mat = (color: string, rough = .85) => new T.MeshStandardMaterial({ color, roughness: rough })
-const wood = mat('#7a5a3a'), iron = mat('#3a3a38', .6), crate = mat('#a8854e'), sack = mat('#c8b98f')
+const wood = mat('#7a5a3a'), iron = mat('#3a3a38', .6), crate = mat('#a8854e'), sack = mat('#8a7a5c', 1)
 const bulbGlow = new T.MeshBasicMaterial({ color: '#ffe2a0' })
 const cloths = [['#b3261e', '#ece7d6'], ['#2d5a8c', '#ece7d6'], ['#2f7a4a', '#e8dfb0'], ['#c98a1a', '#ece7d6']]
 
@@ -70,9 +70,18 @@ function stall(kind: Produce[], seed: number, width = 1.8) {
     bx(g, crate, tx, .86, 0, width / trays - .06, .09, d - .16)
     if (!low || i < 2) heap(g, kind[i % kind.length], [tx, .9, 0], [width / trays - .12, d - .24], low ? 1 : 2, r)
   }
-  // Crates and a sack on the ground behind the table.
-  bx(g, crate, -width / 2 + .3, .17, -d / 2 - .25, .5, .34, .4)
-  bx(g, sack, width / 2 - .3, .2, -d / 2 - .25, .45, .4, .3)
+  // A slatted crate and a tied sack under the table, clear of the kerb.
+  const cx = -width / 2 + .42
+  for (const y of [.05, .15, .25]) for (const s of [-1, 1]) {
+    bx(g, crate, cx, y, s * .17, .48, .07, .02)
+    bx(g, crate, cx + s * .23, y, 0, .02, .07, .32)
+  }
+  for (const sx of [-.23, .23]) for (const sz of [-.17, .17]) bx(g, wood, cx + sx, .15, sz, .035, .3, .035)
+  for (const [top, bottom, h, y] of [[.15, .2, .34, .17], [.05, .15, .09, .385], [.075, .045, .06, .46]]) {
+    const part = new T.Mesh(new T.CylinderGeometry(top, bottom, h, 10), sack)
+    part.position.set(width / 2 - .42, y, 0)
+    g.add(part)
+  }
   return g
 }
 

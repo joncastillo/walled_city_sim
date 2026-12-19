@@ -81,9 +81,9 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   let nx = -tz, nz = tx
   const mid: Plan = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
-  // The cycle shop and noodle factory stand forward on the lane's building line, not back on their lot's edge, and
+  // The cycle shop, noodle factory and Wah Sing stand forward on the lane's building line, not back on their lot's edge, and
   // turned to run with the lane. out: how far the front moved.
-  if (kind === 'cycle' || kind === 'noodle') {
+  if (kind === 'cycle' || kind === 'noodle' || kind === 'store') {
     const half = sizes[kind][0] / 2
     const [from, to] = [-half, half].map(u => onLane([mid[0] + tx * u, mid[1] + tz * u]))
     const run = Math.hypot(to[0] - from[0], to[1] - from[1]), fx = (to[0] - from[0]) / run, fz = (to[1] - from[1]) / run

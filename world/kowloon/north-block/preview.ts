@@ -33,7 +33,7 @@ function views(): Record<string, [number, number, number, number, number, number
     mouth: [at(0)[0], 1.65, -3.5, at(4)[0], 1.7, at(4)[1]],
     alley: spot(at(4), at(9)),
     alley2: spot(at(12), at(18)),
-    cross: spot(c[0], c[c.length - 1]),
+    cross: spot(c[3], c[7]), // c[0] lies inside a lot
     cycle: front(0), barber: front(1), store: front(2), dentist: front(3), provisions: front(4),
     barberIn: [shops[1].x + shops[1].nx * .6, 1.5, shops[1].z + shops[1].nz * .6, shops[1].x + shops[1].nx * 3, 1, shops[1].z + shops[1].nz * 3],
     pair: front(1, 3.4),

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../engine/objects'
+import { box, glow, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { wallFinish } from '../../../materials/wall-finish'
 import { layout } from '../studies/hairdresser/layout'
@@ -76,6 +76,11 @@ export function barberWashBay(root: T.Group, s: Shop) {
   for (const e of [-1, 0, 1]) box(g, [x + e * (w / 2 - .02), y, .1], [.035, h, .04], '#4f6258')
   settle(g)
   settle(room)
+  // One weak warm bulb over the basin, seen through the window from the lane.
+  const bulb = new T.PointLight('#ffb466', 1.3, 3, 1.6)
+  bulb.position.set(-.7, 1.95, .55)
+  g.add(bulb)
+  box(g, [-.7, 2, .55], [.05, .07, .05], glow('#ffcf8a', 1.5))
   const glass = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshPhongMaterial({ color: '#8ea59a', transparent: true, opacity: .2, depthWrite: false, shininess: 90, side: T.DoubleSide }))
   glass.position.set(x, y, .1)
   g.add(glass)

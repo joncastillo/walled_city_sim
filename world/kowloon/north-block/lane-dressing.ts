@@ -187,7 +187,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       // A drop down the wall where the run starts, then lengths that follow the lane.
       let here = spot(s0, side * out, y)
       if (r() < .6 && !shut(s0, side)) {
-        const foot = spot(s0, side * (half - .05), r() < .5 ? .05 : .5 + r() * 1.2), turn = spot(s0, side * (half - .05), y)
+        const foot = spot(s0, side * (half - .05), 2.2), turn = spot(s0, side * (half - .05), y) // Never down into the walking space.
         piece(foot, turn, radius, color)
         piece(turn, here, radius, color)
         joint(turn, radius, color)
@@ -200,7 +200,6 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
         piece(here, next, radius, color)
         joint(here, radius * .85, '#3a3129')
         if (r() < .28) piece(next, spot(Math.min(end, s + .9), side * (half + .02), y - r() * .1), .012, '#33302a') // bracket
-        if (r() < .12) { const tee = spot(Math.min(end, s + .9), side * out, .12); piece(next, tee, radius * .8, color); joint(next, radius, color); soup.box('#3b332b', tee.x, .09, tee.z, radius * 3, .1, radius * 3, 0) }
         if (r() < .05 && !claimed(new T.Box3(next, next))) soup.add(new T.TorusGeometry(.055, .011, 5, 10).rotateX(Math.PI / 2).translate(next.x, next.y + radius + .03, next.z), '#7d2a20')
         here = next
       }
@@ -426,7 +425,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       if (r() < .6) { piece(bend, rise, rad * .85, color); joint(rise, rad * .85, color) }
     }
     for (let k = 0; k < (low ? 3 : 7); k++) {
-      const side = r() < .5 ? -1 : 1, s = knot + (r() - .5) * 3, a = at(s, side * (half - .07)), m = at(s + (r() - .5) * .5, side * (half - .13)), e = at(s + (r() - .5) * 1.4, side * (half - .45 - r() * .5))
+      const side = r() < .5 ? -1 : 1, s = knot + (r() - .5) * 3, a = at(s, side * (half - .07)), m = at(s + (r() - .5) * .5, side * (half - .07)), e = at(s + (r() - .5) * 1.4, side * (half - .45 - r() * .5))
       if (skip(a.x, a.z)) continue
       tube([[a.x, .05, a.z], [m.x, 1.1 + r() * .5, m.z], [a.x, 2.1, a.z], [e.x, 2.55 + r() * .4, e.z]], .024 + r() * .018, '#101112')
     }
@@ -541,7 +540,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
 
   // Standing water down the middle and along the walls: thin glossy patches that pick up the lamps.
   const wet = new T.MeshStandardMaterial({
-    color: '#1d2224', roughness: .05, metalness: .35, opacity: .5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    color: '#1d2224', roughness: .08, metalness: .2, opacity: .45, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     alphaMap: canvasMap(128, 128, c => {
       c.fillStyle = '#000'
       c.fillRect(0, 0, 128, 128)

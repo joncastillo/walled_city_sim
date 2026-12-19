@@ -66,7 +66,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .011 * Math.sin(ss * 5.3 + o * 9 + 2 * Math.sin(o * 6 + ss * 2)) * Math.sin(ss * 3.7 - o * 13)
     h += .014 * Math.max(0, Math.sin(ss * 3.1 + 4 * o) * Math.sin(o * 8 - ss * 1.9) - .2)
     h += .016 * Math.sin(ss * 8.3 + 3 * Math.sin(o * 7)) * Math.sin(o * 15 + 2 * Math.sin(ss * 4.1)) * Math.max(0, Math.sin(ss * 2.2 + o * 3) + .4)
-    h += .016 * (noise(ss * 5, o * 6) - .5) + .016 * (noise(ss * 13, o * 14) - .5) + .01 * (noise(ss * 29, o * 31) - .5)
+    h += .012 * (noise(ss * 5, o * 6) - .5) + .007 * (noise(ss * 13, o * 14) - .5) + .002 * (noise(ss * 29, o * 31) - .5)
     // Broken pieces of slab standing proud, with short sharp edges.
     h += .016 * Math.min(1, Math.max(0, (noise(ss * 6 + 31, o * 6 + 17) - .6) * 9)) - .012 * Math.min(1, Math.max(0, (noise(ss * 8 + 5, o * 8 + 53) - .66) * 9))
     if (gutter) return -.032 // A straight cut with flat bed and square sides.
@@ -89,9 +89,9 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const o = (j / (across - 1) - .5) * width
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
-      const shade = .82 + h * 5 + (r() - .5) * .22
+      const shade = .82 + h * 2 + (r() - .5) * .08
       const damp = .55 + .9 * noise(p.s * 3.1 + 7, o * 4.3)
-      color.push(shade * damp * .44, shade * damp * .355, shade * damp * .25)
+      color.push(shade * damp * .56, shade * damp * .49, shade * damp * .4)
       uv.push(o / width + .5, p.s / tileLength)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -106,7 +106,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 4.5, vertexColors: true, roughness: .82, metalness: .04, envMap: sheen(), envMapIntensity: 1.25 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 1.4, vertexColors: true, roughness: 1, metalness: 0, envMap: sheen(), envMapIntensity: .35 })))
   g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .05))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
@@ -142,7 +142,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         luv.setXY(i, lo / width + .5, on.s / tileLength)
       }
       ledge.computeVertexNormals()
-      g.add(new T.Mesh(ledge, new T.MeshStandardMaterial({ map: floor.map, color: '#8d7a5c', roughness: .2, metalness: .15, bumpMap: floor.bump, bumpScale: 4, envMap: sheen(), side: T.DoubleSide })))
+      g.add(new T.Mesh(ledge, new T.MeshStandardMaterial({ map: floor.map, color: '#5c5044', roughness: .75, metalness: 0, bumpMap: floor.bump, bumpScale: 1.4, envMap: sheen(), envMapIntensity: .25, side: T.DoubleSide })))
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
         const a = pts[Math.max(0, Math.round((at - ds) / .05))]
@@ -177,7 +177,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     const o = -width * .08 + .03 * Math.sin(p.s * 1.7)
     return new T.Vector3(p.x + p.nx * o, height(p.s, o) + .006, p.z + p.nz * o)
   })
-  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(run), run.length * 2, .022, 7), new T.MeshStandardMaterial({ color: '#45453d', roughness: .3, metalness: .5, envMap: sheen() })))
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(run), run.length * 2, .022, 7), new T.MeshStandardMaterial({ color: '#35332c', roughness: .6, metalness: .3, envMap: sheen() })))
   // Water standing in the deep pits.
   // Soft edged and ragged, so it reads as wet ground thinning out rather than a black shape laid on the floor.
   const edge = canvasMap(128, 128, c => {
@@ -190,7 +190,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     }
   })
   edge.colorSpace = T.NoColorSpace
-  const water = new T.MeshStandardMaterial({ color: '#3a4244', roughness: .06, metalness: .35, transparent: true, depthWrite: false, alphaMap: edge })
+  const water = new T.MeshStandardMaterial({ color: '#2a2a26', roughness: .08, metalness: .2, transparent: true, depthWrite: false, alphaMap: edge })
   // Black water running in the gutter along the right side.
   const gp: number[] = [], gi: number[] = [], gu: number[] = []
   pts.forEach((p, i) => {
@@ -206,7 +206,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   gutter.setAttribute('uv', new T.Float32BufferAttribute(gu, 2))
   gutter.setIndex(gi)
   gutter.computeVertexNormals()
-  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#b4b4ae', roughness: .14, metalness: .3, envMap: sheen() })))
+  g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#4a443a', roughness: .65, metalness: 0 })))
   for (const p of pits) {
     if (p.rad < .45) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))

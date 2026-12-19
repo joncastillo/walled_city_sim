@@ -86,9 +86,9 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       const m = a.clone().lerp(b, .3 + r() * .4)
       m.y = Math.max(2.24, Math.min(a.y, b.y) - .08 - r() * r() * .55)
       bend([a, m, b], .004 + r() * r() * .011, pick(wire))
-      if (r() < (low ? .05 : .12) && m.y > 2.45 && !claimed(new T.Box3(m, m))) {
-        const tall = Math.min(.12 + r() * .25, (m.y - 2.2) / 1.1), yaw = r() * 3
-        for (let j = 0; j < 3; j++) soup.box(pick(['#8d8878', '#a79f8c', '#6b6458', '#7d6a58']), m.x + Math.cos(yaw) * (j - 1) * .045, m.y - tall / 2 + (j % 2) * .03, m.z - Math.sin(yaw) * (j - 1) * .045, .05, tall * (.6 + r() * .6), .006, yaw)
+      if (r() < (low ? .01 : .025) && m.y > 2.45 && !claimed(new T.Box3(m, m))) {
+        const tall = Math.min(.08 + r() * .12, (m.y - 2.2) / 1.1), yaw = r() * 3
+        for (let j = 0; j < 3; j++) soup.box(pick(['#3f3c35', '#4a463c', '#34312b', '#3b312a']), m.x + Math.cos(yaw) * (j - 1) * .045, m.y - tall / 2 + (j % 2) * .03, m.z - Math.sin(yaw) * (j - 1) * .045, .05, tall * (.6 + r() * .6), .006, yaw)
       }
     }
   }
@@ -102,7 +102,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     for (const y of [.5, 1.6, 2.5]) { const p = at(s + (n - 1) * .04, side * (half - .085)); soup.strap?.('#2b2a26', p.x, y, p.z, .02, .045, n * .08 + .06, yawAt(s)) }
     for (let k = 0; k < 2; k++) {
       const t = s + .1 + k * .1
-      bend([v(t, side * (half - .1), 2.4 - k * .2), v(t + .12, side * (half - .2), 1.1), floor(t + .25 + r() * .3, side * (half - .26), .03), floor(t + .7 + r() * .4, side * (half - .12), .02)], .018, '#121314')
+      bend([v(t, side * (half - .07), 2.4 - k * .2), v(t + .12, side * (half - .07), 1.1), floor(t + .25 + r() * .3, side * (half - .16), .03), floor(t + .7 + r() * .4, side * (half - .12), .02)], .018, '#121314')
     }
   }
 
@@ -167,7 +167,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       decals.push(new T.Mesh(new T.CircleGeometry(.03 + (k % 5) * .022, 9).rotateX(-Math.PI / 2).scale(1.4, 1, .8).rotateY(k).translate(p.x, p.y, p.z), slime))
     }
     // A pale drain mat pierced in rows.
-    for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#b7ae86' : '#8f8a6a', p.x, p.y, p.z, .036, .012, .042, yaw) }
+    for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#6e6850' : '#57533f', p.x, p.y, p.z, .036, .012, .042, yaw) }
     // A warm bulb over the taps, and light on the wet.
     lamp(decals, v(s - .35, o - .5, 1.9), '#ffc98a', 5.5, 3.2)
     const red = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 384, c => {
@@ -202,7 +202,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     soup.add(new T.DodecahedronGeometry(.018 + r() * r() * .07, 0).scale(1.2, .55, 1), pick(['#3b3933', '#55524a', '#2a2823', '#6a5a48']), edge.x, edge.y, edge.z, r() * 3)
     if (r() < .7) {
       const p = floor(s + r() * .2, (r() < .7 ? side * (half - .1 - r() * .22) : (r() - .5) * half), .008 + r() * .006)
-      soup.box(pick(['#b9b4a2', '#8f8a7c', '#d8d3c0', '#b8862a', '#8c2f24', '#2f5c78', '#3f6a4a']), p.x, p.y, p.z, .03 + r() * .09, .004, .02 + r() * .07, r() * 3)
+      soup.box(pick(['#6c685c', '#55524a', '#77725f', '#70541f', '#5c231c', '#22404f', '#2b452f']), p.x, p.y, p.z, .03 + r() * .09, .004, .02 + r() * .07, r() * 3)
     }
     if (r() < .06) { const p = floor(s, side * (half - .24), .02); soup.box(pick(['#57544b', '#66625a']), p.x, p.y, p.z, .24 + r() * .2, .035, .2 + r() * .3, r() * 3) }
     if (r() < .02) { const p = floor(s, side * (half - .3), .03); soup.box('#5d4a35', p.x, p.y, p.z, .12, .025, .9, yawAt(s) + (r() - .5) * .35) }
@@ -226,7 +226,7 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
     }
   })
-  const slick = new T.MeshStandardMaterial({ color: '#15171a', roughness: .06, metalness: .55, transparent: true, opacity: .72, alphaMap: blot, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+  const slick = new T.MeshStandardMaterial({ color: '#17150f', roughness: .1, metalness: .25, transparent: true, opacity: .5, alphaMap: blot, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
   for (let s = 10.8; s < total - 1; s += low ? 1.8 : .9) {
     if (!open(s)) continue
     const p = floor(s + r() * .5, (r() - .5) * half, .007)

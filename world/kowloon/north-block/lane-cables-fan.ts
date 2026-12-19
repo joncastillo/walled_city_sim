@@ -12,7 +12,7 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const v = (s: number, o: number, y: number) => { const p = at(s, o); return new T.Vector3(p.x, y, p.z) }
   const open = (s: number) => { const p = at(s, 0); return !skip(p.x, p.z) }
-  const pale = ['#d3e6d2', '#adcab4', '#f2f0df', '#dfe6d2', '#8aa999', '#f6f1dc', '#a8543e', '#c2bda8']
+  const pale = ['#6d776c', '#56655a', '#7c7a6e', '#4a4c44', '#44554c', '#38342c', '#54291f', '#615e53']
   for (let s = 11, gap = 0; s < total - 4; s += gap) {
     const side = r() < .5 ? -1 : 1
     gap = .5
@@ -20,11 +20,11 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
     gap = (low ? 14 : 5.5) + r() * 2
     const root = v(s, side * (half - .1), 2.36)
     roots.push({ s, side })
-    for (let k = 0, n = low ? 20 : 150; k < n; k++) {
+    for (let k = 0, n = low ? 8 : 34; k < n; k++) {
       const far = .35 + r() * 1.3, end = v(s + far, side * (half - .07 - r() * (half * 2 - .14)), 2.5 + r() * 1.1)
       const mid = root.clone().lerp(end, .45).add(new T.Vector3(0, .03 + r() * .18, 0))
       const curve = new T.CatmullRomCurve3([root.clone().add(new T.Vector3(0, r() * .14, 0)), mid, end])
-      const radius = .008 + r() * r() * .048
+      const radius = .006 + r() * r() * .022
       // Tied together at the root, so only their free lengths ask for room.
       if (!takeSpace(curveStretches(curve, radius * .8, 10).slice(3))) continue
       // Crusted: the skin is pushed in and out, and darkened in the hollows.
@@ -47,15 +47,15 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         tint.setXYZ(i, (tint.getX(i) + grey) / 2, (tint.getY(i) + grey) / 2, (tint.getZ(i) + grey) / 2)
       }
       const along = curve.getPoint(.3 + r() * .6)
-      if (k % 11 === 0 && along.y > 2.45) {
+      if (k % 17 === 5 && along.y > 2.6) {
         // A ball of crumpled paper caught in the strands.
-        const paper = new T.IcosahedronGeometry(.055 + (k % 3) * .018, 2), v0 = paper.getAttribute('position')
+        const paper = new T.IcosahedronGeometry(.03, 2), v0 = paper.getAttribute('position')
         for (let i = 0; i < v0.count; i++) {
           const x = v0.getX(i), y = v0.getY(i), z = v0.getZ(i), f = 1 + .35 * Math.sin(x * 97 + k) * Math.sin(y * 83) * Math.sin(z * 71)
           v0.setXYZ(i, x * f, y * f * .8, z * f * .7)
         }
         paper.computeVertexNormals()
-        soup.add(paper, k % 2 ? '#d9d2bc' : '#b7b3a6', along.x, along.y - .07, along.z)
+        soup.add(paper, '#55524a', along.x, along.y - .07, along.z)
       }
       if (k % 9 === 0) {
         const to = v(s + .3 + (k % 7) * .2, -side * (half - .1), 2.5 + (k % 5) * .2)
@@ -63,16 +63,18 @@ export function laneFan(soup: Parts, { at, total, half, skip, low }: Lane) {
         if (takeSpace(curveStretches(cable, .009, 12).slice(2))) soup.add(new T.TubeGeometry(cable, 16, .009, 5), '#141312')
       }
       if (r() < .25) soup.add(new T.CylinderGeometry(radius * 1.6, radius * 1.6, .05, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), curve.getTangent(.5))), '#57524a', ...curve.getPoint(.5).toArray())
-      if (r() < .55 && along.y > 2.5) {
-        const g = new T.PlaneGeometry(.1 + r() * .15, .12 + r() * .18, 8, 10), q = g.getAttribute('position'), yaw = r() * 3
+      if (r() < .12 && along.y > 2.55) {
+        const g = new T.PlaneGeometry(.07 + r() * .07, .14 + r() * .14, 8, 10), q = g.getAttribute('position'), yaw = r() * 3
         const phase = r() * 6
         for (let i = 0; i < q.count; i++) {
           const x = q.getX(i), y = q.getY(i)
           const torn = .8 + .2 * Math.sin(y * 23 + x * 19 + phase)
-          q.setXYZ(i, x * torn, y + .012 * Math.sin(x * 27 + phase), .028 * Math.sin(x * 29 + y * 17 + phase) + .014 * Math.sin(y * 31 - x * 21))
+          // Gathered at the top and falling in folds, as hung cloth does.
+          const fall = .5 - y / .3
+          q.setXYZ(i, x * torn * (.35 + .65 * Math.min(1, Math.max(0, fall))), y - .1 + .012 * Math.sin(x * 27 + phase), .024 * Math.sin(x * 70 + phase) * Math.min(1, Math.max(0, fall)))
         }
         g.computeVertexNormals()
-        const color = pick(['#ddd8c6', '#b9b09a', '#a8826e', '#e6e2d2', '#93382a'])
+        const color = pick(['#4d4a40', '#3d3a33', '#4a382f', '#57544a', '#45201a'])
         for (const [sheet, turn] of [[g.clone(), 0], [g, Math.PI]] as const) {
           soup.add(sheet, color, along.x, along.y - .06, along.z, yaw + turn)
           const shade = sheet.getAttribute('color'), p = sheet.getAttribute('position')
