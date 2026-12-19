@@ -5,6 +5,7 @@ import { radio } from '../../../../components/household/radio'
 import { weave } from '../../../../components/household/cloth'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
+import { enamel } from '../../../../components/signs/enamel'
 import { shrine } from '../../../../components/household/shrine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { barberTools } from './tools'
@@ -135,6 +136,15 @@ export function mess(g: T.Group) {
     room.add(hang)
   }
   barberTools(room, x, top, r)
+  // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
+  for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {
+    const blade = enamel('男女理髮', .27, .86, '#d9d1b8', '#a02a20')
+    blade.position.set(.42, 2.18, -layout.width / 2 + .34 + face)
+    blade.rotation.y = yaw
+    room.add(blade)
+  }
+  rod(room, [.02, 2.62, -layout.width / 2 + .34], [.5, 2.62, -layout.width / 2 + .34], .012, '#2f2b26', 8)
+  for (const dz of [-.08, .08]) rod(room, [.42, 2.62, -layout.width / 2 + .34 + dz], [.42, 2.6, -layout.width / 2 + .34 + dz], .004, '#2f2b26', 5)
   // A small shrine high on the back wall, above the counter at the far end.
   const altar = shrine()
   altar.position.set(-layout.depth + .01, 1.5, -1.3)
