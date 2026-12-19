@@ -1,0 +1,115 @@
+import * as T from 'three'
+import { random } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
+import { loadProduce, heap, type Produce } from '../../../components/retail/produce'
+import { shops } from './shops'
+
+// Hawker stalls and carts on the pavement in front of the block (city4, study-5, moma90, blue0: trestle tables under
+// striped cloth, produce in trays, a bare bulb on a wire). Stalls stand on the road kerb and push carts against the wall,
+// leaving the middle of the pavement free. None sits within 3 m of alley B's mouth (x 0) or a shop door.
+// The repair stall and noodle front in kwong-ming are built into that workshop's plan, so they are not reused here.
+const low = tier === 'low'
+
+const mat = (color: string, rough = .85) => new T.MeshStandardMaterial({ color, roughness: rough })
+const wood = mat('#7a5a3a'), iron = mat('#3a3a38', .6), crate = mat('#a8854e'), sack = mat('#c8b98f')
+const bulbGlow = new T.MeshBasicMaterial({ color: '#ffe2a0' })
+const cloths = [['#b3261e', '#ece7d6'], ['#2d5a8c', '#ece7d6'], ['#2f7a4a', '#e8dfb0'], ['#c98a1a', '#ece7d6']]
+
+function striped(a: string, b: string, w: number, d: number) {
+  const c = document.createElement('canvas')
+  c.width = 128; c.height = 8
+  const g = c.getContext('2d')!
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * 16, 0, 16, 8) }
+  const t = new T.CanvasTexture(c)
+  t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(w / 1.2, 1)
+  return new T.MeshLambertMaterial({ map: t, side: T.DoubleSide })
+}
+
+function bx(g: T.Group, m: T.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
+  const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), m)
+  mesh.position.set(x, y, z)
+  g.add(mesh)
+  return mesh
+}
+
+function bulb(g: T.Group, x: number, y: number, z: number) {
+  bx(g, iron, x, y + .12, z, .01, .24, .01)
+  const b = new T.Mesh(new T.SphereGeometry(.045, 8, 6), bulbGlow)
+  b.position.set(x, y, z)
+  g.add(b)
+}
+
+// Trestle table with a striped canopy on four poles, produce trays, a hanging bulb. Front faces +z (toward the pavement).
+function stall(kind: Produce[], seed: number, width = 1.8) {
+  const g = new T.Group(), r = random(seed), d = .8, [a, b] = cloths[seed % cloths.length]
+  bx(g, wood, 0, .8, 0, width, .05, d)
+  for (const sx of [-1, 1]) {
+    bx(g, wood, sx * (width / 2 - .1), .4, -d / 2 + .1, .05, .8, .05)
+    bx(g, wood, sx * (width / 2 - .1), .4, d / 2 - .1, .05, .8, .05)
+    bx(g, iron, sx * (width / 2 + .05), 1.05, -d / 2, .03, 2.1, .03)
+    bx(g, iron, sx * (width / 2 + .05), .85, d / 2, .03, 1.7, .03)
+  }
+  const top = new T.Mesh(new T.PlaneGeometry(width + .4, d + .5), striped(a, b, width + .4, d))
+  top.position.set(0, 1.95, .02)
+  top.rotation.x = -Math.PI / 2 + .22
+  g.add(top)
+  bulb(g, (r() - .5) * width * .5, 1.8, .1)
+  const trays = Math.max(2, Math.floor(width / .6))
+  for (let i = 0; i < trays; i++) {
+    const tx = (i - (trays - 1) / 2) * (width / trays)
+    bx(g, crate, tx, .86, 0, width / trays - .06, .09, d - .16)
+    if (!low || i < 2) heap(g, kind[i % kind.length], [tx, .9, 0], [width / trays - .12, d - .24], low ? 1 : 2, r)
+  }
+  // Crates and a sack on the ground behind the table.
+  bx(g, crate, -width / 2 + .3, .17, -d / 2 - .25, .5, .34, .4)
+  bx(g, sack, width / 2 - .3, .2, -d / 2 - .25, .45, .4, .3)
+  return g
+}
+
+// A two wheel handcart standing against the wall with a tray of goods and a bulb. Front faces +z.
+function cart(kind: Produce, seed: number) {
+  const g = new T.Group(), r = random(seed)
+  bx(g, wood, 0, .7, 0, 1.2, .08, .55)
+  bx(g, wood, 0, .8, .28, 1.2, .2, .03)
+  bx(g, wood, 0, .8, -.28, 1.2, .2, .03)
+  for (const sx of [-1, 1]) {
+    const w = new T.Mesh(new T.CylinderGeometry(.32, .32, .05, 14), iron)
+    w.rotation.z = Math.PI / 2
+    w.position.set(sx * .62, .32, 0)
+    g.add(w)
+    bx(g, wood, sx * .45, .68, .75, .04, .04, 1.2).rotation.y = 0
+  }
+  bx(g, iron, 0, 1.4, -.25, .03, 1.4, .03)
+  bulb(g, 0, 1.55, -.1)
+  if (!low) heap(g, kind, [0, .74, 0], [1.05, .45], 2, r)
+  else bx(g, sack, 0, .84, 0, 1, .14, .4)
+  return g
+}
+
+export async function streetLife(scene: T.Scene) {
+  await loadProduce()
+  const root = new T.Group()
+  root.name = 'street-life'
+  const free = (x: number) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > 3.6)
+  // [x, z, kind, yaw, width]: z -2.1 is the kerb stalls (pavement edge is z -2.6), z .85 the carts against the wall.
+  const kerb: [number, string, Produce[]][] = [[-24, 'a', ['apple', 'pear', 'lychee']], [-8.5, 'b', ['ginger', 'onion', 'potato']], [11, 'c', ['lime', 'lychee', 'apple']], [26, 'd', ['potato', 'ginger', 'onion']]]
+  kerb.forEach(([x, , kind], i) => {
+    if (low && i % 2) return
+    if (!free(x)) return
+    const s = stall(kind, 40 + i, 1.8 + (i % 2) * .4)
+    s.position.set(x, .09, -2.05)
+    s.rotation.y = Math.PI * 0 + (i % 2 ? .04 : -.03)
+    root.add(s)
+  })
+  const carts: [number, Produce][] = [[-15, 'pear'], [6.8, 'ginger'], [19, 'apple']]
+  carts.forEach(([x, kind], i) => {
+    if (low && i) return
+    if (!free(x)) return
+    const c = cart(kind, 70 + i)
+    c.position.set(x, .09, .82)
+    c.rotation.y = i % 2 ? .05 : -.04
+    root.add(c)
+  })
+  scene.add(root)
+  return root
+}
