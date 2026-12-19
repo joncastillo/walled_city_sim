@@ -48,7 +48,7 @@ writeFileSync(join(folder, 'review.html'), `<!doctype html>
 const { pairs, refs } = ${data}
 const store = 'blind-review:' + location.pathname
 const saved = JSON.parse(localStorage.getItem(store) || '{}')
-const save = () => { localStorage.setItem(store, JSON.stringify(saved)); count() }
+const save = () => { localStorage.setItem(store, JSON.stringify(saved)); count(); if (location.protocol === 'http:') fetch('/save', { method: 'POST', body: JSON.stringify(saved, null, 1) }).catch(() => {}) }
 const count = () => { const n = pairs.filter(p => saved[p]?.pick).length; document.getElementById('count').textContent = n + ' of ' + pairs.length + ' judged'; document.querySelectorAll('.pair').forEach(el => el.classList.toggle('done', !!saved[el.id]?.pick)) }
 const zoom = document.getElementById('zoom')
 const open = src => { zoom.querySelector('img').src = src; zoom.style.display = 'block' }
