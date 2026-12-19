@@ -41,6 +41,23 @@ Older requests for review-only locations do not expand the scope.
 Update the ledger as work changes. Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
 
+## Reference research
+
+Start with the [map notes](map-block.md), [street sources](research/street-life.md)
+and existing photos. Use the [research guide](../ai_automation/subtasks/_workflow_reference-research.md)
+for gaps. Search in English and Traditional Chinese. Prefer dated views
+near 1989. Check the street edge before placing a feature.
+
+Keep the question list in the scene checklist. Save source records,
+annotated views and crops under `.local/reviews/<scene>/references/<photo-id>/`.
+Give each owner the finding ID and a private path they can open from their
+worktree. Keep the [independent photo](textures/common.md#start-with-real-photos)
+out of generation. Never count a crop as another source.
+
+Use the active session for research. Leave `tools/research.py`, the retired
+worker and `.local/PAUSE` alone. Report [reference coverage](progress/README.md#reference-coverage)
+at handoff.
+
 ## Parallel handoff
 
 Use the [shared parallel workflow](../ai_automation/WORKFLOW.md#parallel-work)

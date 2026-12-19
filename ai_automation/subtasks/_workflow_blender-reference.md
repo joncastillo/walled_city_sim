@@ -25,6 +25,10 @@ or record the missing comparison and continue independent work.
 
 ## 2. Build and inspect in Blender
 
+Read the [crop notes](_workflow_visual-extraction.md) beside the full
+view. Link the feature ID to the component. Ask for another angle when
+depth or construction is unclear. Continue with supported parts.
+
 1. Bring in the existing geometry or rebuild the visible section from
    shared measurements. Include nearby surfaces that cast shadows or
    appear in reflections. Check a grey render for scale, gaps and contact.

@@ -105,6 +105,18 @@ artifact and current action. Record blockers and the next check at handoff.
 The Checklist shows the latest report per ID at build time. It includes archived scores from `history.md` and accepted reviews from `done.md`. Keep logs,
 private inputs and evidence paths out of public fields.
 
+### Reference coverage
+
+Use the [coverage counts](../../ai_automation/subtasks/_workflow_reference-coverage.md)
+in the Checklist. Give each photo a stable task ID. In the public What
+field, show a safe subject label, counts, percentages and the next gap.
+For example, "Gate P04. Inspected 15/20 (75%). Documented 8/10 (80%).
+Built 3/6 (50%). Need a side view." Keep source details, private crops
+and the counting record local. Update the same ID when counts change.
+
+If adding a Reference Coverage tab, read these same rows. Keep coverage
+separate from realism scores.
+
 ### Milestones
 
 Only publish changes a player can see, hear or use, and important test

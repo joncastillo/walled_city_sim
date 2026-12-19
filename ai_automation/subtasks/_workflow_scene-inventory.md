@@ -28,7 +28,9 @@ views first. Stay inside the agreed boundaries.
   Separate missing features from misplaced, hidden or poorly lit ones.
   Reuse a suitable asset before creating a new one.
 - For reconstructions, confirm the location and period. If placement is
-  uncertain, queue a research question and keep it out of the build.
+  uncertain, queue a [research question](_workflow_reference-research.md)
+  with the area, missing fact and owner. Leave that feature out of the
+  build until supported.
   For fiction, infer details from the brief and label assumptions.
 - Record a short row per area and queue distinct missing features under
   it. Include the location, action, evidence, expected visible result

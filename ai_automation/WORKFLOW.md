@@ -54,6 +54,8 @@ Use this mode when asked to improve realism autonomously. Keep the project
 scope, evidence rules, budget and release checks. Use the task list as an
 inventory. Choose the next improvement from what you see in the scene.
 Before picking an object, [look for missing scene content](subtasks/_workflow_scene-inventory.md).
+Give unanswered questions to [research](subtasks/_workflow_reference-research.md).
+Use existing findings first. Continue ready work while evidence is missing.
 Add supported work even if nobody named the object. An empty queue
 does not establish that the scene is complete.
 This mode replaces the fixed task order, revision counts and independent
@@ -140,6 +142,11 @@ independent workstreams, including any work the coordinator takes on.
 Use fewer if tasks overlap, memory is tight or the shared budget is low.
 If delegation is unavailable, continue in one session.
 
+When parallel work is requested and evidence is missing, assign one of
+the available slots to research. The researcher checks the queue at each
+handoff and sends findings directly to the affected owners. In a solo run,
+do the same work between tasks. Reuse the search log on restart.
+
 Assign **one owner per object** by default. That owner handles references,
 modelling, UVs, materials, behaviour, rendering and refinement through
 the in-scene check. The coordinator owns layout and integration. Use a
@@ -225,6 +232,9 @@ A room includes its objects and lighting.
 | Request | Start here |
 | --- | --- |
 | Decide what belongs in a scene | [Scene inventory](subtasks/_workflow_scene-inventory.md) |
+| Find missing evidence | [Research](subtasks/_workflow_reference-research.md) |
+| Prepare annotated crops and descriptions | [Visual extraction](subtasks/_workflow_visual-extraction.md) |
+| Report how much of a photo was used | [Reference coverage](subtasks/_workflow_reference-coverage.md) |
 | Create, refine or edit any scene | [Layout and dependencies](subtasks/_workflow_room-layout.md) |
 | Match a realistic 3D scene in the final viewer | [Blender reference pass](subtasks/_workflow_blender-reference.md) |
 | Make or improve an item, character or group of assets | [Shape and materials](subtasks/_workflow_object-and-material-pass.md) |
