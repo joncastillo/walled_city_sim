@@ -2,7 +2,8 @@ import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
-import { insideShop } from './shops'
+import { insideShop, shopAt } from './shops'
+import { locationPhotos } from '../../../apps/location-photos'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
@@ -45,6 +46,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   document.querySelector('main')!.hidden = false
   // Read the walls before Mei and the traffic join the scene.
   buildWalkable(scene)
+  const photos = locationPhotos()
   const input = controls(canvas, Math.PI, .12)
   const girl = mei({ schoolbag: false }), pos = girl.model.position
   pos.set(0, .006, -3)
@@ -57,6 +59,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
+    if (photos.open) return
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
     for (const room of rooms) room.visible = room.position.distanceToSquared(pos) < (tier === 'low' ? 16 ** 2 : 24 ** 2)
     scene.userData.enclose?.(pos.x, pos.z)
@@ -102,5 +105,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const inB = distToLine(pos.x, pos.z, alleyBMetres), inCross = distToLine(pos.x, pos.z, cross)
     const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'
     if (label.textContent !== place) label.textContent = place
+    const shop = pos.y < .6 ? shopAt(pos.x, pos.z, 0)?.kind : undefined
+    photos.update(shop === 'barber' ? 'Barber shop' : shop === 'dentist' ? 'Dentist' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
   }
 }

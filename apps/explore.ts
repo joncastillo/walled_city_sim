@@ -31,6 +31,7 @@ import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
+import { locationPhotos } from './location-photos'
 import { mei } from '../components/characters/mei'
 import { objectTap } from './object-tap'
 import { controls } from './controls'
@@ -72,6 +73,7 @@ export async function explore(
   const start = startAt(new URLSearchParams(location.search).get('start'))
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
+  const photos = locationPhotos()
   const label = document.querySelector('h1')!
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
@@ -137,6 +139,7 @@ export async function explore(
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
+    if (photos.open) return
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
     work(time, dt, pos)
@@ -178,6 +181,7 @@ export async function explore(
     }
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
+    photos.update(place)
     talk.update(dt, walking, place)
     inLaundry = place === 'Laundry'
     shutters.userData.slide(open, dt)

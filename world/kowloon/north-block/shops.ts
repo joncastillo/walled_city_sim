@@ -108,7 +108,11 @@ const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]
 export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 5.2 : 3.0
 
 export function insideShop(x: number, z: number, r: number) {
-  return shops.some(s => {
+  return shopAt(x, z, r) !== undefined
+}
+
+export function shopAt(x: number, z: number, r: number) {
+  return shops.find(s => {
     const dx = x - s.x, dz = z - s.z
     const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
     // The north block salon is mirrored (mirrorSalon), so its own collision is read with the sideways axis flipped.
