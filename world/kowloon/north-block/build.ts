@@ -203,6 +203,23 @@ export function northBlock() {
           if (r() < .1) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
         }
       }
+      // Residents' own extensions on the road face: rough concrete and hollow block boxes on the upper floors, a barred window,
+      // rebar stubs on top and a drip stain beneath (blue2, study-13). The first four floors stay clear above the shops.
+      if (street && L > 3) {
+        for (let q = 0; q < 2 + Math.floor(r() * 3); q++) {
+          const f = 4 + Math.floor(r() * (lit - 5)), w = 1.8 + r() * 2.6, d = .55 + r() * .6, u = (r() - .5) * (L - w - .6)
+          const block = r() < .5, tone = block ? '#8f8c84' : ['#7d7b74', '#6e6d68', '#9a9689'][Math.floor(r() * 3)]
+          const [x, z] = at(u, d / 2 + .03), y = f * storey + storey / 2 - .1
+          soup.box(tone, x, y, z, w, storey - .45, d, yaw)
+          const [fx, fz] = at(u, d + .035)
+          if (block) for (let k = 0; k < 6; k++) soup.box('#55554f', fx, y - storey / 2 + .5 + k * .4, fz, w, .03, .02, yaw)
+          soup.box(dark, fx, y + .1, fz, w * .55, .9, .03, yaw)
+          for (const k of [-.2, 0, .2]) { const [bx, bz] = at(u + k * w * .5, d + .06); soup.box(bars, bx, y + .1, bz, .025, .9, .03, yaw) }
+          for (let k = 0; k < 3; k++) { const [rx, rz] = at(u - w / 2 + .3 + k * (w - .6) / 2, d * .5); soup.add(new T.CylinderGeometry(.008, .008, .45, 4), rust, rx, y + storey / 2 - .2 + .22, rz, 0) }
+          const [sx, sz] = at(u, d + .02)
+          soup.box('#3c3a34', sx, y - storey / 2 + .05, sz, w + .1, .1, .05, yaw)
+        }
+      }
       // Pipes: rust and grey runs up the wall.
       for (let k = 0; k < L / 3.2; k++) {
         const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
@@ -244,8 +261,14 @@ export function northBlock() {
         }
       }
     })
-    // A flat roof slab with a tank.
+    // A flat roof slab with a tank, and one or two tin and block sheds, as on the roofs in panorama.jpg.
     soup.box('#6f6a60', cx, height + .12, cz, 1.2, .24, 1.2)
+    for (let k = 0; k < 2; k++) {
+      const sx = cx + (r() - .5) * 5, sz = cz + (r() - .5) * 5
+      if (!inside([sx, sz], poly)) continue
+      soup.box('#8a8678', sx, height + .9, sz, 2 + r() * 1.5, 1.7, 1.6 + r(), r() * 3)
+      soup.box(['#5b6a62', '#7a4a3a', '#6b5a40'][k + li % 2], sx, height + 1.82, sz, 2.5 + r(), .05, 2.2, r() * 3)
+    }
   })
 
   // Residents' extensions close the lane down to its walking width: rough concrete and hollow block, stepped in height,
