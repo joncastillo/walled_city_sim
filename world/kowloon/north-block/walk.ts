@@ -74,9 +74,15 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     }
     girl.animate(time, dt, speed)
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
-    const distance = boom(pos.x, pos.z, yaw, 2.4, dt)
+    // Move towards eye level when looking up instead of orbiting below the floor.
+    const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
+    const reach = T.MathUtils.lerp(2.4, .68, lookingUp)
+    const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
-    camera.position.y = pos.y + 1.33 + distance * pitch
+    const { x, z } = camera.position
+    const floor = Math.max(floorAt(x, z, pos.y), laneFloorAt(x, z))
+    const height = T.MathUtils.lerp(1.33 + distance * pitch, 1.49, lookingUp)
+    camera.position.y = Math.max(floor + .15, pos.y + height)
     camera.rotation.order = 'YXZ'
     camera.rotation.set(-(pitch + .045), yaw, 0)
     girl.model.visible = distance > .34
