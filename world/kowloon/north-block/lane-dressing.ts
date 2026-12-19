@@ -95,28 +95,17 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       if (takeSpace(curveStretches(curve, radius, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 16, radius, 4), flex))
     }
     const damp = new T.MeshStandardMaterial({ color: '#33404c', roughness: .12, metalness: .55, transparent: true, opacity: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
-    for (let k = 0; k < 60; k++) {
+    for (let k = 0; k < 110; k++) {
       const side = k % 2 ? 1 : -1, p = near(38 + (k * 7 % 26) * .085, side, .012, 1.6 + (k * 11 % 17) * .1), n = at(38 + (k * 7 % 26) * .085, 0)
       const patch = new T.CircleGeometry(.08 + (k % 5) * .04, 9).scale(.6, 1.6, 1).rotateY(Math.atan2(-n.nx * side, -n.nz * side)).translate(p.x, p.y, p.z)
       decals.push(new T.Mesh(patch, damp))
     }
     for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
-    // A fierce tube under a tin hood, with the streaks a lens makes of it.
+    // The fierce bulbs themselves; their soft glare comes from the lamp halos.
     const hot = new T.MeshBasicMaterial({ color: '#ffffff' })
-    const streak = new T.MeshBasicMaterial({ map: canvasMap(128, 128, c => {
-      c.translate(64, 64)
-      for (const [turn, long, wide] of [[0, 62, 3], [.5, 40, 2], [-.6, 52, 2.5], [1.5, 30, 2]]) {
-        c.save(); c.rotate(turn); c.scale(long / wide, 1)
-        const g = c.createRadialGradient(0, 0, 0, 0, 0, wide)
-        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)')
-        c.fillStyle = g; c.fillRect(-wide, -wide, wide * 2, wide * 2); c.restore()
-      }
-    }), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, color: '#cfe4ff' })
-    for (const [p, size] of [[near(38.7, -1, .66, 2.45), .8], [top, 1.1]] as const) {
-      const n0 = at(39, 0), face = Math.atan2(n0.dx, n0.dz)
-      decals.push(new T.Mesh(new T.CapsuleGeometry(.018, size * .2, 3, 8).rotateZ(1.1).rotateY(face).translate(p.x, p.y, p.z), hot))
-      decals.push(new T.Mesh(new T.PlaneGeometry(size, size).rotateY(face).translate(p.x, p.y, p.z), streak))
-      decals.push(new T.Mesh(new T.ConeGeometry(.11, .07, 9, 1, true).rotateZ(-.45).rotateY(face).translate(p.x, p.y + .07, p.z), new T.MeshStandardMaterial({ color: '#2a333d', roughness: .3, metalness: .8, side: T.DoubleSide })))
+    for (const p of [near(38.7, -1, .66, 2.45), top]) {
+      decals.push(new T.Mesh(new T.SphereGeometry(.05, 20, 14).translate(p.x, p.y, p.z), hot))
+      lamp(decals, p, '#d8eaff', 0, 1, .28)
     }
     const wet = new T.MeshStandardMaterial({ color: '#27313c', roughness: .18, metalness: .75 })
     for (let k = 0; k < 22; k++) {

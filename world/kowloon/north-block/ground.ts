@@ -11,7 +11,7 @@ const ribbons: { pts: { x: number, z: number, nx: number, nz: number, s: number 
 export function laneFloorAt(x: number, z: number) {
   let best = 0, found = false
   for (const { pts, width, height } of ribbons) {
-    // The points are 0.15 m apart, so the nearest one is within about 0.1 m of the true foot of the perpendicular.
+    // The points are 0.05 m apart, so the nearest one is within about 0.05 m of the true foot of the perpendicular.
     let k = 0, d2 = 1e9
     for (let i = 0; i < pts.length; i++) {
       const dx = pts[i].x - x, dz = pts[i].z - z, d = dx * dx + dz * dz
@@ -41,7 +41,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, az] = line[i], [bx, bz] = line[i + 1]
     const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len
-    for (let t = 0; t < len; t += .15) pts.push({ x: ax + dx * t, z: az + dz * t, nx: -dz, nz: dx, s: s + t })
+    for (let t = 0; t < len; t += .05) pts.push({ x: ax + dx * t, z: az + dz * t, nx: -dz, nz: dx, s: s + t })
     s += len
   }
   const last = line[line.length - 1], prev = line[line.length - 2]
@@ -67,6 +67,8 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .014 * Math.max(0, Math.sin(ss * 3.1 + 4 * o) * Math.sin(o * 8 - ss * 1.9) - .2)
     h += .016 * Math.sin(ss * 8.3 + 3 * Math.sin(o * 7)) * Math.sin(o * 15 + 2 * Math.sin(ss * 4.1)) * Math.max(0, Math.sin(ss * 2.2 + o * 3) + .4)
     h += .016 * (noise(ss * 5, o * 6) - .5) + .016 * (noise(ss * 13, o * 14) - .5) + .01 * (noise(ss * 29, o * 31) - .5)
+    // Broken pieces of slab standing proud, with short sharp edges.
+    h += .016 * Math.min(1, Math.max(0, (noise(ss * 6 + 31, o * 6 + 17) - .6) * 9)) - .012 * Math.min(1, Math.max(0, (noise(ss * 8 + 5, o * 8 + 53) - .66) * 9))
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
@@ -104,23 +106,23 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 4.5, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: 1.25 })))
-  g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 4.5, vertexColors: true, roughness: .82, metalness: .04, envMap: sheen(), envMapIntensity: 1.25 })))
+  g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .05))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
-    const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
+    const p = pts[Math.round(at / .05)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
     const o = kind === 2 ? width * .34 : kind === 1 ? width * (.13 + r() * .01) : -width * (.05 + r() * .05) // Clear of the gutter; lids right of the channel.
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))
-    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : kind === 1 ? .012 : -.001), p.z + p.nz * o)
+    piece.position.set(p.x + p.nx * o, height(p.s, o) + (kind === 0 ? .004 : kind === 1 ? .022 : -.001), p.z + p.nz * o)
     piece.rotation.y = turn + (r() - .5) * .08
     if (kind === 1) piece.add(...studs(piece.material as T.Material))
     g.add(piece)
     // A step of old mosaic beside each drain lid (P22).
     if (kind === 1) {
-      const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .27, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .15))]
-      step.position.set(q.x + q.nx * so, height(q.s, so), q.z + q.nz * so)
+      const step = new T.Mesh(new T.BoxGeometry(.24, .045, .62), mosaic(seed + 1)), so = o + width * .27, q = pts[Math.min(pts.length - 1, Math.round((at + .1) / .05))]
+      step.position.set(q.x + q.nx * so, height(q.s, so) + .026, q.z + q.nz * so)
       step.rotation.y = turn + .06
       // Its worn nosing, ribbed, on the side towards the lid.
       for (let k = 0; k < 3; k++) {
@@ -131,11 +133,11 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       g.add(step)
       // A dropped plastic bag and a stub of grey pipe in the silt below the lid.
       const lay = (mesh: T.Mesh, ds: number, lo: number, up: number) => {
-        const a = pts[Math.max(0, Math.round((at - ds) / .15))]
+        const a = pts[Math.max(0, Math.round((at - ds) / .05))]
         mesh.position.set(a.x + a.nx * lo, height(a.s, lo) + up, a.z + a.nz * lo)
         g.add(mesh)
       }
-      const bag = new T.Mesh(new T.IcosahedronGeometry(.062, 3), new T.MeshStandardMaterial({ color: '#9a7d82', roughness: .1, transparent: true, opacity: .62, envMap: sheen() }))
+      const bag = new T.Mesh(new T.SphereGeometry(.062, 24, 16), new T.MeshStandardMaterial({ color: '#8f8486', roughness: .1, transparent: true, opacity: .62, envMap: sheen() }))
       const bv = bag.geometry.getAttribute('position')
       for (let i = 0; i < bv.count; i++) {
         const x = bv.getX(i), y = bv.getY(i), z = bv.getZ(i), f = 1 + .22 * Math.sin(x * 90 + z * 40) * Math.sin(y * 70 - z * 60)
@@ -186,7 +188,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   g.add(new T.Mesh(gutter, new T.MeshStandardMaterial({ map: floor.map, color: '#a88a62', roughness: .14, metalness: .3, envMap: sheen() })))
   for (const p of pits) {
     if (p.rad < .45) continue
-    const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .15)))
+    const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .05)))
     const c = pts[k]
     // An irregular outline: perfect discs read as paint spots.
     const shape = new T.CircleGeometry(p.rad * (p.rad > .45 ? .85 : .72), 22), v = shape.getAttribute('position')

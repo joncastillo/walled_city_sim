@@ -55,9 +55,9 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
   }
 
   // Meter, floor and flat numbers, one to a row of the painted sheet.
-  const names = ['\u{96fb}\u{9336} 37', '17\u{865f} A', '\u{56db}\u{6a13}', '\u{4fe1}\u{7bb1} 5', '2B', '\u{96fb}\u{9336} 112', '\u{4e09}\u{6a13} C', '9']
+  const names = ['\u{96fb}\u{9336} 37', '17\u{865f} A', '\u{56db}\u{6a13}', '\u{4fe1}\u{7bb1} 5', '2B', '\u{96fb}\u{9336} 112', '\u{4e09}\u{6a13} C', '9', '\u{9ec3}\u{5bd3}', '23\u{865f}', '\u{5831}\u{7d19}', '\u{674e}\u{8a18}', '5F B', '\u{6c34}\u{9336} 8', '\u{9673}\u{5b85}', '\u{52ff}\u{62cb}']
   const labels: T.BufferGeometry[] = []
-  let lit = 0
+  let lit = 0, daubed = 0
   // Meter cases bolted up in a huddle, lids askew, each with a conduit running up into the cables (U28).
   for (let s = 10.4, gap = 0; s < total - 3; s += gap) {
     let side = r() < .5 ? -1 : 1
@@ -87,13 +87,16 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
         const p = v(t + (col - 2) * wide * .13, side * (half - .125 - out), y - tall * .08 - row * tall * .08)
         soup.box('#0c0b0a', p.x, p.y, p.z, .006, .011, .011, yaw)
       }
-      const label = new T.PlaneGeometry(wide * .7, tall * .2), uv = label.getAttribute('uv'), line = (labels.length * 3 + 1) % names.length
+      const label = new T.PlaneGeometry(wide * .7, tall * .2), uv = label.getAttribute('uv'), line = daubed++ % names.length
       for (let i = 0; i < uv.count; i++) uv.setY(i, (names.length - 1 - line + uv.getY(i)) / names.length)
       const face2 = v(t, side * (half - .128 - out), y + tall * .33), n = at(t, 0)
       labels.push(label.rotateY(Math.atan2(n.nx * -side, n.nz * -side)).translate(face2.x, face2.y, face2.z))
       if (big > 1) {
         const p = v(t, side * (half - .132 - out), y - tall * .24)
-        labels.push(labels[labels.length - 1].clone().translate(p.x - face2.x, p.y - face2.y, p.z - face2.z))
+        const second = labels[labels.length - 1].clone().translate(p.x - face2.x, p.y - face2.y, p.z - face2.z), w = second.getAttribute('uv')
+        const next = daubed++ % names.length
+        for (let i = 0; i < w.count; i++) w.setY(i, w.getY(i) + (line - next) / names.length)
+        labels.push(second)
       }
       soup.box('#cfcab6', dial.x, y + tall * .2, dial.z, .006, .05, .07, yaw)
       soup.box('#171614', dial.x, y + tall * .08, dial.z, .008, .012, wide * .6, yaw)
@@ -123,18 +126,18 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
           ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, color, p.x, p.y, p.z, yawAt(s1))
           mottle(g, '#3a2414', wear)
         }
-        for (let k = 0; k < 11; k++) iron(s - .82 + k * .074, k % 2 ? .092 : .048, 1.14, .018, 2.18, .066, k % 2 ? '#a5a697' : '#66685e', .8)
+        for (let k = 0; k < 9; k++) iron(s - .84 + k * .088, k % 2 ? .125 : .048, 1.14, .03, 2.18, .084, k % 2 ? '#a5a697' : '#66685e', .8)
         for (const y of [.07, 1.25, 2.24]) iron(s - .45, .106, y, .012, .05, .82, '#3c332a', .5)
         // The leading leaf, cast with a column of pierced rosettes.
-        iron(s - .06, .1, 1.14, .014, 2.18, .1, '#b4b4a4', .7)
-        for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .06, side * (half - .112), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
+        iron(s - .05, .13, 1.14, .02, 2.18, .11, '#b4b4a4', .7)
+        for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .06, side * (half - .145), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
       }
       // Lagged pipes come down in a ragged knot over the alley, hung with torn scraps.
       for (let k = 0; k < 9; k++) {
         const u = .75 + (k % 3) * .05, o = side * (half - .2 - (k % 5) * .07)
         wire([v(s + u + .5, o, 3.6), v(s + u + (k % 4) * .06, o, 2.8), v(s + u - .1 + (k % 2) * .2, o - side * .05, 2.3 + (k % 3) * .06)], k < 3 ? .03 : .008, ['#6e685a', '#8d877a', '#3a342a'][k % 3])
       }
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 12; k++) {
         const p = v(s + .65 + (k * 7 % 13) * .03, side * (half - .2 - (k % 6) * .06), 2.26 + (k * 11 % 17) * .045)
         const rag = new T.PlaneGeometry(.04 + (k % 3) * .025, .1 + (k % 5) * .03, 3, 5), q = rag.getAttribute('position')
         for (let i = 0; i < q.count; i++) q.setXYZ(i, q.getX(i) * (.4 + Math.abs(Math.sin(i * 7 + k))), q.getY(i) + .02 * Math.sin(i * 5 + k), .025 * Math.sin(i * 3 + k))
@@ -158,11 +161,11 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
 
   if (labels.length) {
     // Flat numbers painted on the lids in red and white, all in one mesh.
-    const map = canvasMap(256, 768, c => {
+    const map = canvasMap(256, 1536, c => {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 54px serif'
       c.fillStyle = 'rgba(232,228,214,.95)'; names.forEach((text, i) => c.fillText(text, 128, 50 + i * 96))
       c.fillStyle = 'rgba(30,20,12,.6)'
-      for (let i = 0; i < 720; i++) c.fillRect((i * 97) % 256, (i * 53) % 768, 2 + i % 5, 2 + i % 3)
+      for (let i = 0; i < 1440; i++) c.fillRect((i * 97) % 256, (i * 53) % 1536, 2 + i % 5, 2 + i % 3)
     })
     decals.push(new T.Mesh(mergeGeometries(labels)!, new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })))
   }

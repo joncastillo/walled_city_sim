@@ -156,15 +156,15 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
       const p = floor(s - .6 + k * .36, o - .42 - (k % 2) * .12, .02 + k * .004)
       soup.add(new T.TorusGeometry(.17 + (k % 3) * .04, [.012, .028, .019, .009][k], 6, 30).rotateX(Math.PI / 2).scale(1.3, 1, .8), '#0d0e10', p.x, p.y, p.z, k * 1.7)
     }
-    const bucket = floor(s - .66, o - .34, .09)
+    const bucket = floor(s - .5, o - .46, .09)
     clean.add(new T.CylinderGeometry(.095, .075, .18, 14, 1, true), '#2f6f9e', bucket.x, bucket.y, bucket.z)
     clean.add(new T.CircleGeometry(.088, 14).rotateX(-Math.PI / 2), '#1d3c52', bucket.x, bucket.y + .05, bucket.z)
     clean.add(new T.TorusGeometry(.095, .006, 5, 20).rotateX(Math.PI / 2), '#5c92b4', bucket.x, bucket.y + .09, bucket.z)
     // Black wet and green slime behind the tank and along the foot of the wall.
     const slime = new T.MeshStandardMaterial({ color: '#0b100c', roughness: .08, metalness: .65, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 })
-    for (let k = 0; k < 40; k++) {
-      const p = floor(s - .8 + (k * 29 % 40) * .04, half - .06 - (k * 13 % 11) * .025, .02)
-      decals.push(new T.Mesh(new T.CircleGeometry(.025 + (k % 5) * .018, 7).rotateX(-Math.PI / 2).scale(1.4, 1, .8).rotateY(k).translate(p.x, p.y, p.z), slime))
+    for (let k = 0; k < 120; k++) {
+      const p = floor(s - 1.2 + (k * 29 % 120) * .02, half - .05 - (k * 13 % 17) * .028, .022)
+      decals.push(new T.Mesh(new T.CircleGeometry(.03 + (k % 5) * .022, 9).rotateX(-Math.PI / 2).scale(1.4, 1, .8).rotateY(k).translate(p.x, p.y, p.z), slime))
     }
     // A pale drain mat pierced in rows.
     for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#b7ae86' : '#8f8a6a', p.x, p.y, p.z, .036, .012, .042, yaw) }
