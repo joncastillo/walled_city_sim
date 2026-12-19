@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kowloon | Detail review</title>
+<link rel="stylesheet" href="cutouts.css">
+<header>
+  <div><small>KOWLOON &nbsp; / &nbsp; FIELD NOTES</small><h1>Detail review</h1></div>
+  <p id="status"></p>
+  <button id="save">Export feedback</button>
+</header>
+<main>
+  <aside>
+    <label for="photo">Reference photo</label>
+    <select id="photo"></select>
+    <div id="overview"><img alt=""><div id="markers"></div></div>
+    <nav id="list" aria-label="Photo details"></nav>
+    <div class="buttons"><button id="prev">Previous</button><button id="next">Next detail</button></div>
+    <button id="gap">Next missing view</button>
+  </aside>
+  <section>
+    <small id="key"></small>
+    <h2 id="title"></h2>
+    <small id="context"></small>
+    <div class="pair">
+      <div><label>Photo detail</label><a id="original" class="crop" target="_blank" rel="noopener"></a></div>
+      <div><label id="build"></label><a id="render" class="crop" target="_blank" rel="noopener"></a></div>
+    </div>
+    <div id="versions" class="buttons"></div>
+    <p id="note"></p>
+    <small>Click either detail to see its full image. Scores describe this feature only.</small>
+    <form>
+      <label for="rating">Your match score</label>
+      <select id="rating">
+        <option value="">Unscored</option><option value="0">0 - Missing</option>
+        <option value="1">1 - Hint only</option><option value="2">2 - Rough shape</option>
+        <option value="3">3 - Recognizable</option><option value="4">4 - Close</option>
+        <option value="5">5 - Matches visible evidence</option>
+      </select>
+      <label for="feedback">What still needs work?</label>
+      <textarea id="feedback" rows="2" placeholder="Name the part and the change it needs."></textarea>
+      <small id="saved" role="status"></small>
+    </form>
+  </section>
+</main>
+<script src="cutouts-data.js"></script>
+<script src="cutouts.js"></script>
+</html>

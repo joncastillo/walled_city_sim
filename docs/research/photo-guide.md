@@ -12,6 +12,34 @@ Use the images for study. A second crop or a mirrored copy counts once.
 
 Select a thumbnail to open the full reference. These files stay outside the game build.
 
+## Review a detail
+
+Open [cutouts.html](../../tools/visual-review/cutouts.html) in a local checkout.
+Choose a photo, then a numbered area. Click either image for the full view.
+Switch passes to compare generations. **Next missing view** finds an unpaired
+detail. Scores and comments stay in this browser. Use **Export feedback** to
+save a copy in `.local/reviews/north-block/` for the next pass.
+
+Each score describes one visible feature. Zero means absent, 1 a hint,
+2 a rough shape, 3 recognizable, 4 close and 5 a match to the visible
+evidence. A missing view has no score. The initial ratings are Codex
+self-reviews. Matching a feature in another location cannot confirm an
+address, a camera match or approval. The first set of cutouts covers
+selected details only. Continue the five passes in the
+[extraction guide](../../ai_automation/subtasks/_workflow_visual-extraction.md).
+
+1. Read the latest exported feedback. Find the photo and detail ID in
+   [cutouts-data.js](../../tools/visual-review/cutouts-data.js). Link the ID
+   to the scene task. Keep the source rectangle fixed.
+2. Save a game-only WebP in `docs/research/views/` with a new name.
+   Use the same camera and tier. Append a shot with `view` (filename without
+   extension), `area`, `revision`, `scorer`, `rating` and `note`. Record
+   the camera or named view and tier with the capture. Both rectangles
+   use original pixels in left, top, width, height order.
+3. Check both crops in the viewer. Record the visible gap and next fix.
+   Keep user feedback separate from the model's score. Leave unplaced
+   rooms pending until the plan and references support them.
+
 ## Cross-checks
 
 - U01, U22, U25 and U26 share signs with the [1987 facade by Greg Girard](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/). Match the brackets and shop order before estimating sizes.

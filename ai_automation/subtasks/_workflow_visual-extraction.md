@@ -37,3 +37,20 @@ unless they change the outline."
 Send each finding as soon as it is useful. Keep private files local and
 update [coverage](_workflow_reference-coverage.md) without waiting for
 the whole photo to be finished.
+
+## Compare each cutout
+
+Work through one photo at a time. Give each useful detail a stable ID
+and a source rectangle. Keep the original unchanged. Record the scene
+task, camera and corresponding area of the game image for each pass.
+Reuse a frame for several details when it shows them clearly.
+
+Compare the named feature at the same scale. Record the build, scorer,
+score, visible difference and next fix. Keep earlier passes. Mark a
+missing view pending. Give zero only if a valid view shows the feature
+is absent. Flag a different location or angle as a detail study.
+Never count it as proof of placement or approval of a whole scene.
+
+Check the next unresolved detail before repainting an entire object.
+Use the project's review viewer and read any saved feedback first.
+If a detail cannot be seen or does not belong here, explain why and move on.

@@ -1,6 +1,7 @@
-# 29 photos for the street and shops
+# Review the street one detail at a time
 
 ![Reference photos by subject](/progress/textures/kowloon-photo-index.webp)
-The guide covers shop signs, buildings, alley services and workshops. Three photos repeat earlier references. Some addresses remain uncertain. Visual quality is unscored. Codex weekly usage was 77%.
 
-Time: 2026-12-20 00:49 (UTC+11:00)
+The local viewer pairs 66 of 93 cutouts with game views. Codex scored each pair. The other 27 need matching views. Some photos repeat earlier sources. Weekly usage was 77%.
+
+Time: 2026-12-20 01:10 (UTC+11:00)

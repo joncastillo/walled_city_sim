@@ -1,0 +1,36 @@
+* { box-sizing: border-box }
+body { background: #11191c; color: #edece6; font: 16px/1.45 system-ui; margin: 0 auto; padding: 2vw 3vw; max-width: 1580px }
+header, .buttons { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+header { justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid #344247 }
+h1, h2, p { margin: 0; line-height: 1.26 }
+h1 { font-size: 30px }
+h2 { margin-bottom: 20px; font-size: clamp(22px,2.2vw,34px) }
+small, label { display: block; font-size: 13px; color: #b4c1c3; margin-bottom: 7px }
+header small, #key, #status { color: #9ce0c5; font-weight: 600 }
+main { display: grid; grid-template-columns: minmax(250px,23%) 1fr; gap: 3vw; margin-top: 26px }
+section, aside, .pair > div { min-width: 0 }
+select, textarea, button { font: inherit; background: #1a282d; color: inherit; border: 1px solid #40545b; padding: 9px 12px; border-radius: 6px }
+button, select { cursor: pointer }
+select, textarea, nav button, #gap { width: 100% }
+button:hover, button[aria-current=true], #next { background: #9ce0c5; color: #102521 }
+nav button { margin: 0 0 7px; text-align: left; font-size: 14px }
+.buttons { margin: 12px 0 }
+aside .buttons button { flex: 1; font-size: 14px; padding: 9px 3px }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.crop { width: 100%; height: clamp(260px,38vh,500px); background: #070b0c; display: grid; place-items: center; color: #e7bf83; text-decoration: none; padding: 4px }
+.crop[href] { cursor: zoom-in }
+.crop canvas { max-width: 100%; max-height: 100%; min-height: 0; min-width: 0; object-fit: contain; width: 100%; height: 100% }
+#overview { position: relative; width: fit-content; margin: 14px auto }
+#overview img { display: block; max-width: 100%; max-height: 28vh }
+#markers button { position: absolute; padding: 0; border: 1px solid #ffcc73; background: #0002; color: white; font-weight: bold; text-shadow: 0 1px 3px black }
+#markers button[aria-current=true] { border: 3px solid #98ffdb; background: #57e3b82e }
+#note { margin: 15px 0 9px; line-height: 1.5 }
+form { margin-top: 20px; border-top: 1px solid #344247; padding-top: 16px; display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: center }
+form small { grid-column: 1/-1 }
+@media (max-width: 800px) {
+  body { padding: 18px }
+  main { grid-template-columns: 1fr; gap: 22px }
+  .crop { height: 210px }
+  #overview img { max-height: 190px }
+  form { grid-template-columns: 1fr }
+}
