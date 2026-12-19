@@ -80,6 +80,8 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
         ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, color, p.x, p.y, p.z, yaw)
         mottle(g, '#5a2e14', .55)
       }
+      const knock = (r() - .5) * .06 * (big > 1 ? 1 : 0) // Hung at all heights, none quite square.
+      c.y += knock
       iron(c, .07 + out, tall, wide, pick(['#1c1e1c', '#241a14', '#7a7c6e', '#2c2e28', '#141312']))
       iron(lid, .012, tall - .04, wide - .035, pick(['#262925', '#33241a', '#8a8774', '#383a32']))
       // Rows of holes pierced in the lower lid, a dial window, a hasp with its padlock and a number daubed in red.
@@ -126,11 +128,34 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
           ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, color, p.x, p.y, p.z, yawAt(s1))
           mottle(g, '#3a2414', wear)
         }
-        for (let k = 0; k < 9; k++) iron(s - .84 + k * .088, k % 2 ? .125 : .048, 1.14, .03, 2.18, .084, k % 2 ? '#a5a697' : '#66685e', .8)
+        // One unbroken sheet folded in deep pleats, streaked and pitted.
+        const sheet = new T.PlaneGeometry(.79, 2.18, 72, 90), q = sheet.getAttribute('position')
+        for (let i = 0; i < q.count; i++) {
+          const x = q.getX(i), fold = Math.abs(((x + .395) / .088) % 2 - 1), p = v(s - .45 + x, side * (half - .048 - fold * .07), 1.14 + q.getY(i))
+          q.setXYZ(i, p.x, p.y, p.z)
+        }
+        const flat = sheet.toNonIndexed()
+        flat.computeVertexNormals()
+        for (const g of [flat, flat.clone()]) {
+          if (g !== flat) { const n = g.getAttribute('position'); for (let i = 0; i < n.count; i += 3) for (const key of ['position', 'normal']) { const at3 = g.getAttribute(key), x = at3.getX(i + 1), y = at3.getY(i + 1), z = at3.getZ(i + 1); at3.setXYZ(i + 1, at3.getX(i + 2), at3.getY(i + 2), at3.getZ(i + 2)); at3.setXYZ(i + 2, x, y, z) } }
+          ;((soup as Parts & { raw?: Parts }).raw ?? soup).add(g, '#8f9184', 0, 0, 0)
+          mottle(g, '#2e1c10', .95)
+        }
         for (const y of [.07, 1.25, 2.24]) iron(s - .45, .106, y, .012, .05, .82, '#3c332a', .5)
         // The leading leaf, cast with a column of pierced rosettes.
-        iron(s - .05, .13, 1.14, .02, 2.18, .11, '#b4b4a4', .7)
-        for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .06, side * (half - .145), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
+        iron(s - .08, .135, 1.14, .02, 2.18, .16, '#b4b4a4', .7)
+        for (let k = 0; k < 9; k++) for (const [radius, tube] of [[.032, .008], [.012, .006]]) { const p = v(s - .08, side * (half - .15), 2.08 - k * .1); soup.add(new T.TorusGeometry(radius, tube, 4, 8).rotateY(yawAt(s) + Math.PI / 2), '#1e1a16', p.x, p.y, p.z) }
+      }
+      // Heavy tattered strands sagging low off the pipes, in front of the shutter and the cases.
+      for (let k = 0; k < 16; k++) {
+        const o = side * (half - .2 - (k % 4) * .06), u = -.8 + (k * 7 % 16) * .08, low0 = 2.24 + (k % 4) * .05
+        const points = [v(s + u, o, 2.95), v(s + u + .12, o, low0), v(s + u + .3 + (k % 3) * .14, o, 2.8)]
+        wire(points, .006 + (k % 3) * .007, ['#1b1712', '#4a4236', '#77705f'][k % 3])
+        const p = v(s + u + .12, o, low0 - .02)
+        const tatter = new T.PlaneGeometry(.035 + (k % 3) * .018, .12 + (k % 5) * .035, 3, 7), w = tatter.getAttribute('position')
+        for (let i = 0; i < w.count; i++) w.setXYZ(i, w.getX(i) * (.2 + Math.abs(Math.sin(i * 5 + k))), w.getY(i) + .025 * Math.sin(i * 11 + k), .02 * Math.sin(i * 3 + k))
+        tatter.computeVertexNormals()
+        for (const turn of [0, Math.PI]) soup.add(tatter.clone(), ['#57503f', '#7a7362', '#33291c'][k % 3], p.x, p.y, p.z, k + turn)
       }
       // Lagged pipes come down in a ragged knot over the alley, hung with torn scraps.
       for (let k = 0; k < 9; k++) {

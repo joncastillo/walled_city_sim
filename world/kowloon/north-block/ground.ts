@@ -137,14 +137,23 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
         mesh.position.set(a.x + a.nx * lo, height(a.s, lo) + up, a.z + a.nz * lo)
         g.add(mesh)
       }
-      const bag = new T.Mesh(new T.SphereGeometry(.062, 24, 16), new T.MeshStandardMaterial({ color: '#8f8486', roughness: .1, transparent: true, opacity: .62, envMap: sheen() }))
-      const bv = bag.geometry.getAttribute('position')
+      // A clear plastic bag with faded pink print, creased and slumped.
+      const print = canvasMap(128, 128, c => {
+        const q = random(seed + 77)
+        c.fillStyle = '#6f7574'; c.fillRect(0, 0, 128, 128)
+        c.fillStyle = '#9c4a5a'
+        for (let i = 0; i < 26; i++) c.fillRect(34 + q() * 50, 40 + q() * 40, 4 + q() * 18, 3 + q() * 8)
+        for (let i = 0; i < 40; i++) { c.strokeStyle = q() < .5 ? '#d5dcdc' : '#565c5c'; c.lineWidth = 1 + q() * 2; c.beginPath(); const bx = q() * 128, by = q() * 128; c.moveTo(bx, by); c.lineTo(bx + (q() - .5) * 50, by + (q() - .5) * 50); c.stroke() }
+      })
+      const film = new T.SphereGeometry(.09, 30, 20), bv = film.getAttribute('position')
       for (let i = 0; i < bv.count; i++) {
-        const x = bv.getX(i), y = bv.getY(i), z = bv.getZ(i), f = 1 + .22 * Math.sin(x * 90 + z * 40) * Math.sin(y * 70 - z * 60)
-        bv.setXYZ(i, x * f, y * f, z * f)
+        const x = bv.getX(i), y = bv.getY(i), z = bv.getZ(i), f = 1 + .14 * Math.sin(x * 60 + z * 25) * Math.sin(z * 48 - y * 30) + .1 * Math.sin(x * 140 - z * 120)
+        // Pulled towards a squarish outline, as a bag is.
+        bv.setXYZ(i, Math.sign(x) * Math.pow(Math.abs(x) / .09, .7) * .09 * f, y * f, Math.sign(z) * Math.pow(Math.abs(z) / .09, .7) * .09 * f)
       }
-      bag.geometry.computeVertexNormals()
-      bag.scale.set(.9, .4, 1.4); bag.rotation.y = turn + .6
+      film.computeVertexNormals()
+      const bag = new T.Mesh(film, new T.MeshStandardMaterial({ map: print, roughness: .12, metalness: .1, transparent: true, opacity: .55, envMap: sheen(), envMapIntensity: .5 }))
+      bag.scale.set(.85, .22, 1.2); bag.rotation.y = turn + .6
       lay(bag, .6, o - .08, .015)
       const stub = new T.Mesh(new T.CylinderGeometry(.03, .03, .34, 9).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#77776f', roughness: .2, metalness: .4 }))
       stub.rotation.y = turn + 1

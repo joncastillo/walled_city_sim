@@ -59,7 +59,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     // The glaring lamp under the dark canopy further on (P23), with faint beams.
     const top = near(39.9, -1, .45, 2.85)
     lamp(decals, top, '#9cc4ff', 5, 4.5, 1.9)
-    lamp(decals, top, '#ffffff', 0, 1, .55) // The hot core of the glare.
+    lamp(decals, top, '#ffffff', 0, 1, .2) // The hot core of the glare.
     lamp(decals, near(37.9, 1, .7, 2.2), '#5f84c0', 2.2, 3) // A faint blue fill, so the near walls are not blank.
     // Angle-iron braces in zigzag under both sides, and curled ends of fine wire.
     const brace = new T.MeshStandardMaterial({ color: '#232c36', roughness: .35, metalness: .65 })
@@ -74,6 +74,18 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       const curve = new T.CatmullRomCurve3(points)
       if (takeSpace(curveStretches(curve, .0022, 8))) decals.push(new T.Mesh(new T.TubeGeometry(curve, 14, .0022, 3), brace))
     }
+    // A black upper canopy that shuts out the sky, and heavy angle braces through the middle.
+    const black = new T.MeshStandardMaterial({ color: '#080b0f', roughness: .6, metalness: .3 })
+    for (let k = 0; k < 46; k++) {
+      const s = 37.6 + k * .06, side = k % 2 ? 1 : -1, y = 3.28 + (k * 5 % 9) * .045, radius = .035 + (k % 4) * .012
+      const line = new T.LineCurve3(near(s, side, .02, y), near(s + .2 + (k % 5) * .18, -side, .02, y + (k % 3) * .06))
+      if (takeSpace(curveStretches(line, radius, 10))) decals.push(new T.Mesh(new T.TubeGeometry(line, 1, radius, 7), black))
+    }
+    for (let k = 0; k < 12; k++) {
+      const s = 37.9 + k * .17, side = k % 2 ? 1 : -1
+      const line = new T.LineCurve3(near(s, side, .04, 2.42), near(s + .45, side * (k % 3 ? -1 : 1), k % 3 ? .2 : .6, 3.15))
+      if (takeSpace(curveStretches(line, .028, 10))) decals.push(new T.Mesh(new T.TubeGeometry(line, 1, .028, 4), black))
+    }
     // Stiff thick lengths crossing straight under the glare.
     const iron = new T.MeshStandardMaterial({ color: '#1b222b', roughness: .3, metalness: .7 })
     for (let k = 0; k < 7; k++) {
@@ -83,7 +95,7 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     }
     // A second bare bulb hung in front of the dark mass, so the glare is seen from below.
     const bare = near(38.7, -1, .66, 2.45)
-    lamp(decals, bare, '#e4efff', .25, 2, .14)
+    lamp(decals, bare, '#e4efff', .15, 2)
     // Dense fine tangle under the canopy, and wet patches on the walls that catch the bulb (P23).
     const flex = new T.MeshStandardMaterial({ color: '#10141a', roughness: .3, metalness: .5 })
     for (let k = 0; k < 110; k++) {
@@ -103,9 +115,9 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     for (const [s, inward] of [[38.9, 1], [39.5, .3]]) shaft(decals, top, near(s, -1, inward, 1.5), .3, '#5d8fe0')
     // The fierce bulbs themselves; their soft glare comes from the lamp halos.
     const hot = new T.MeshBasicMaterial({ color: '#ffffff' })
-    for (const p of [near(38.7, -1, .66, 2.45), top]) {
-      decals.push(new T.Mesh(new T.SphereGeometry(.05, 20, 14).translate(p.x, p.y, p.z), hot))
-      lamp(decals, p, '#d8eaff', 0, 1, .28)
+    for (const p of [near(39.25, -1, .72, 2.34)]) {
+      decals.push(new T.Mesh(new T.SphereGeometry(.022, 10, 8).scale(1, 1, 1).translate(p.x, p.y, p.z), hot))
+      lamp(decals, p, '#d8eaff', 0, 1, .6)
     }
     const wet = new T.MeshStandardMaterial({ color: '#27313c', roughness: .18, metalness: .75 })
     for (let k = 0; k < 22; k++) {
