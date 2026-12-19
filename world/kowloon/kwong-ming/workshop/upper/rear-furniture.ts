@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { box, glow, light, rod } from '../../../../../engine/objects'
-import { queenRoom } from './fourth-room'
 import { reclaimed } from '../../../../../materials/reclaimed'
 
 export function furnishRear(g:T.Group, scene:T.Scene, level:number, y:number, left:number, right:number) {
@@ -14,8 +13,7 @@ export function furnishRear(g:T.Group, scene:T.Scene, level:number, y:number, le
       box(g,[x,.21+y+Math.floor(i/3)*.43,-5.27+i%3*.6],[.72,.42,.57],i%2?'#847052':'#957854')
     return
   }
-  if(level===3) queenRoom(g,y,left,right)
-  else {
+  {
     for (const xx of [left+.09,left+.75]) for (const z of [-5.43,-3.65])
       box(g,[xx,y+.18,z],[.07,.36,.07],timber)
     box(g,[x,y+.39,-4.55],[.79,.1,1.98],timber)

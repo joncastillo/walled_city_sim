@@ -1,10 +1,10 @@
 import { joinedHome } from './joined-home'
-import { fourthRoom, vinyl } from './fourth-room'
+import { vinyl } from './fourth-room'
+import { sideRoom } from './side-room'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { bunkScreen, compactKitchen } from './third-floor'
 import { quilt, wallCalendar } from './flat-fabric'
 import { cagedWindow, sleepingBay } from './sleeping-bay'
-import { barSeating } from './bar-seating'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import { business } from './business'
 import * as T from 'three'
@@ -39,7 +39,7 @@ export function households(g: T.Group, floor: T.Material, base: T.Material, scen
     else for(const bay of bays.slice(i===2 ? 2 : 1)) partitions.push(i===2 ? thirdDivider : rowStart+bay*(rowEnd-rowStart)/bays.length)
     for (const x of partitions)
       box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,roomBack-roomFront],plaster)
-    if(i===1) barSeating(g,scene,y,floor,plaster)
+    if(i===1) sideRoom(g,scene,y,floor,plaster)
     for (const bay of bays) {
       const room=household(i,bay)
       const {x,door,bed,desk,width}=room
@@ -64,7 +64,6 @@ export function households(g: T.Group, floor: T.Material, base: T.Material, scen
         continue
       }
       sleepingBay(g,room,i+bay,wood,i===3)
-      if(i===3) fourthRoom(g,room,bay,wood)
       if(i!==2 || bay!==0) wallCalendar(g,room,i*3+bay)
       cagedWindow(g,room,i*3+bay,plaster)
       if(!room.privatePan){

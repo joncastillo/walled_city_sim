@@ -50,6 +50,10 @@ Each slice ends in a deployed build and a row in docs/textures/pending.md.
 - Corner units and perimeter units are the exceptions. A perimeter unit has its back on the alley and its front on the street, so its back can carry a door to the alley, while the front is an opening to the store.
 - Every window carries a screen, an iron grating or both. This is for security. No bare glass.
 - Residents also break through walls on their own to gain space. Example: Mei's bedroom has a hole dug through to an attic, reached by a ladder. Show these with rough edges, exposed hollow block or rebar, no frame, and a makeshift ladder. Place them where the cross sections show spare room above or beside a unit. Not built yet.
+- Rooms have sub-rooms (a front room, a partitioned bed space, a toilet corner). Do not build one open box.
+- Some windows are only an open grating with no glass. Not every window is glazed.
+- Factories are also where the workers sleep, as in the photographs: bunks or bedding rolled in the workshop, not separate bedrooms.
+- Drop anything unsourced or implied. Removed so far: the 2/F bar and booths (now workshops, side room left empty), the 4/F furnished renter room, and the rear queen bed.
 - Check before placing: which unit is on the other side of this wall? If it is a shop, no window.
 
 ## What faces each edge (grs8.jpg 1965 survey, study-3.png, map-1985.png)

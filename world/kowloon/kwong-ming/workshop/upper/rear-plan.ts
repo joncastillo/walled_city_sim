@@ -12,9 +12,10 @@ export function rearRoute(level: number, x: number, z: number, r: number) {
     if (z >= hall[0]-partition-r) return Math.abs(x-door)<.42-r
     if (x<=left+r || x>=right-r || z<=flat[2]+r) return false
     if(level===3) {
-      if(x<left+2.10+r && z< -4.06+r) return false
-      if(x>right-.53-r && z> -4.07-r) return false
-      if(x<left+.5+r && z> -3.82-r) return false
+      // Bed on the west side, drawer towers along the back wall, boxes on the east wall.
+      if(x<left+.9+r && z< -3.5+r) return false
+      if(x>-9.93-r && x<-8.4+r && z< -4.95+r) return false
+      if(x>right-.48-r && z> -5.05-r && z< -3.0+r) return false
     } else if (x<left+.82+r && z< -3.55+r) return false
     return !(x>right-.48-r && z< -5.04+r)
   })

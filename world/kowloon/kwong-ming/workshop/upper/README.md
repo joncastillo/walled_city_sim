@@ -51,3 +51,5 @@ Use painted plaster and economical flooring in flats. Keep exposed concrete main
 Wash fittings are inferred. Ground and 2/F common toilets have showers. Mei also has a shower. Other upstairs basins use carried water. Plumbing is visual only.
 
 The rooftop pigeon loft follows the lofts listed on the cross sections. Its size and spot are inferred. Preview /?start=pigeons.
+
+Unsourced rooms were removed: the 2/F bar and booths (the shops there are now workshops, the side room is empty), the 4/F furnished renter room and the rear queen bed. The attic over Mei's flat now spans the same footprint as the room below. Its contents are inferred. Preview /?start=attic.
