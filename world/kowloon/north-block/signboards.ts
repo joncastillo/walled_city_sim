@@ -113,10 +113,10 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const wall = wallAt(x, y)
     if (wall === null) continue
     // In front of the frontmost wall behind either end, so a stepped front cannot swallow half a board.
-    const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .16
+    const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .36 // Clear of the sills and hoods.
     part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
     part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
-    hang(part, rim, x, y, z, w, h, true, z + .16)
+    hang(part, rim, x, y, z, w, h, true, z + .36)
   }
   for (const [x, y, d, h, text] of talls) {
     const wall = wallAt(x, y)
