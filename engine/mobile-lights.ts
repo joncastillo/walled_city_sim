@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // A fixed light count avoids recompiling materials when crossing a doorway.
-export function mobileLights(scene: T.Scene) {
+export function mobileLights(scene: T.Scene, limit = 9) {
   const sources: { light: T.PointLight, score: number }[] = []
   scene.traverse(object => {
     if (object instanceof T.PointLight && object.visible) {
@@ -9,7 +9,7 @@ export function mobileLights(scene: T.Scene) {
       object.visible = false
     }
   })
-  const pool = sources.slice(0,9).map(() => {
+  const pool = sources.slice(0,limit).map(() => {
     const lamp = new T.PointLight()
     scene.add(lamp)
     return lamp

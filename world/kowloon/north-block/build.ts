@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../engine/objects'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { batch, glow, grime, random } from '../../../engine/objects'
@@ -39,18 +40,12 @@ import { hungTube } from '../../../components/household/hung-tube'
 import { casement, groundWindow } from './windows'
 import { alleyFittings, door, wallHoses } from './fittings'
 
-// Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
+// Group painted boxes and tubes by location so the camera can skip distant fittings outside its view.
 class Soup {
   parts: T.BufferGeometry[] = []
   add(geo: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0, strap = false) {
-    const g = geo.index ? geo.toNonIndexed() : geo
-    g.rotateY(yaw)
-    g.translate(x, y, z)
-    const n = g.attributes.position.count, c = new T.Color(color), col = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
-    g.setAttribute('color', new T.BufferAttribute(col, 3))
+    const g = paintGeometry(geo, color, x, y, z, yaw)
     // Neighbouring lots' doors and pipes run through the notches cut for the modelled shops; none may stand in a room.
-    g.computeBoundingBox()
     const b = g.boundingBox!, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2
     if (b.min.y < 2.5 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && shops.some(s => {
       if (s.kind !== 'dentist' && s.kind !== 'store') return false
@@ -61,7 +56,6 @@ class Soup {
     if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 2.2 && b.max.y - b.min.y < 3 && throughBoard(b)) return
     // Pipes, hoses, their joints and straps give way to doors and pasted sheets (wall-claims.ts).
     if (geo.type === 'CylinderGeometry' || geo.type === 'TubeGeometry' || geo.type === 'SphereGeometry' || geo.type === 'TorusGeometry' || strap) {
-      g.computeBoundingBox()
       if (g.boundingBox!.min.y < 2.3 && g.boundingBox!.max.x - g.boundingBox!.min.x < 1.2 && g.boundingBox!.max.z - g.boundingBox!.min.z < 1.2) g.userData.gives = true
     }
     this.parts.push(g)
@@ -74,20 +68,7 @@ class Soup {
   }
   mesh() {
     const clear = this.parts.filter(g => !(g.userData.gives && claimed(g.boundingBox!)))
-    // Keep the skyline visible while Three.js skips fittings above or behind the camera.
-    const cells = new Map<string, T.BufferGeometry[]>()
-    const center = new T.Vector3()
-    for (const part of clear) {
-      part.boundingBox!.getCenter(center).divideScalar(12).floor()
-      const key = center.x + ',' + center.y + ',' + center.z
-      const cell = cells.get(key)
-      if (cell) cell.push(part)
-      else cells.set(key, [part])
-    }
-    const material = new T.MeshLambertMaterial({ vertexColors: true, map: grime })
-    const group = new T.Group()
-    for (const parts of cells.values()) group.add(new T.Mesh(mergeGeometries(parts)!, material))
-    return group
+    return paintedCells(clear, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
   }
 }
 
@@ -165,7 +146,7 @@ const boards = [
   ['\u{8336}\u{9910}\u{5ef3}', '#8a2c23', '#e7c078'], ['\u{4e94}\u{91d1}\u{96dc}\u{8ca8}', '#d7cfb7', '#29352a'],
 ].map(([text, paper, ink], i) => enamel(text, .5, 1.5 + (i % 3) * .3, paper, ink))
 
-export function northBlock() {
+export function northBlock(fittings: Promise<void>[]) {
   const root = new T.Group()
   clearSpace() // Every pipe, cable and hose below asks for its room first (pipe-space.ts).
   const soup = new Soup(), mould = mouldTextures()
@@ -798,7 +779,7 @@ export function northBlock() {
         spin(time)
       })
     }
-    if (s.kind === 'store' || s.kind === 'dentist') originalShop(room, s.kind, low)
+    if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)

@@ -6,7 +6,9 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 
 const canvas = document.querySelector('canvas')!
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+// Recovery uses a single sample per pixel to leave more graphics memory for the street.
+const recovering = new URLSearchParams(location.search).has('graphics-retry')
+const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering })
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
@@ -42,7 +44,7 @@ export async function start() {
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)
-  const relight = mobile ? mobileLights(scene) : null
+  const relight = mobile || mode === 'block' ? mobileLights(scene, mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0
   function frame(ms: number) {
