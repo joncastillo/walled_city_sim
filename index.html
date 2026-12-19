@@ -31,7 +31,10 @@
       }
       window.addEventListener('error', event => {
         const script = event.target
-        if (script instanceof HTMLScriptElement && script.type === 'module' && script.src) recoverGameModule()
+        if (!(script instanceof HTMLScriptElement) || script.type !== 'module' || !script.src) return
+        const url = new URL(script.src)
+        // Vite emits the game entry under /assets/. Optional third-party modules can fail independently.
+        if (url.origin === location.origin && /^\/assets\/index-[\w-]+\.js$/.test(url.pathname)) recoverGameModule()
       }, true)
     </script>
     <style>
