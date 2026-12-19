@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { shops } from './shops'
 
 // Small things that stand about on the pavement, all merged into one mesh: folding tables with bowls and stools
 // (U22-04), stacked plastic crates (U16-03), tied sacks (U13-01), a bank of letter boxes (U28-02) and a drum for
@@ -75,6 +76,31 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
 
   table(-28, -1.1); crates(-20.5, 1.2); drum(-17.8, -2.2); mail(-11.6); sacks(14.8, 1.2)
   if (!low) { table(22.5, -1.1); crates(31, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
+
+  // Shop fronts carry the light on this lane: a bare fluorescent tube in a tin trough under the sign, and a small wall
+  // fan beside it (U09-01). The dentist's front already has its own tube.
+  const glow = new T.MeshBasicMaterial({ color: '#e4f4ea' })
+  for (const s of shops) {
+    if (s.kind === 'dentist' || s.kind === 'cycle') continue
+    const yaw = Math.atan2(s.nx, s.nz), long = Math.min(1.3, s.width * .55), at = (u: number, out: number) => [s.x + s.tx * u + s.nx * out, s.z + s.tz * u + s.nz * out]
+    const [tx, tz] = at(0, .11), [hx, hz] = at(0, .09)
+    box('#5d625c', hx, 2.36, hz, long + .1, .03, .12, yaw)
+    const tube = new T.Mesh(new T.BoxGeometry(long, .035, .035), glow)
+    tube.position.set(tx, 2.325, tz); tube.rotation.y = yaw
+    root.add(tube)
+    if (!low) {
+      const light = new T.PointLight('#d4ecdc', 2.2, 3.4, 1.6)
+      const [lx, lz] = at(0, .3)
+      light.position.set(lx, 2.25, lz)
+      root.add(light)
+    }
+    const [fx, fz] = at(s.width / 2 - .22, .13)
+    for (const radius of [.15, .09]) add(new T.TorusGeometry(radius, .006, 4, 18), '#8c928c', fx, 2.1, fz, yaw)
+    for (let k = 0; k < 4; k++) add(new T.BoxGeometry(.006, .3, .006).rotateZ(k * Math.PI / 4), '#8c928c', fx, 2.1, fz, yaw)
+    for (let k = 0; k < 3; k++) add(new T.BoxGeometry(.05, .12, .004).translate(0, .06, 0).rotateZ(k * Math.PI * 2 / 3), '#4f6a66', fx - s.nx * .02, 2.1, fz - s.nz * .02, yaw)
+    const [mx, mz] = at(s.width / 2 - .22, .07)
+    box('#4a4d48', mx, 2.1, mz, .09, .09, .1, yaw)
+  }
 
   if (!parts.length) return
   const mesh = new T.Mesh(mergeGeometries(parts)!, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
