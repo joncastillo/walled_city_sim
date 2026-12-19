@@ -10,7 +10,7 @@ import { lots } from './lots'
 import { infill } from './infill'
 import { shareMaterials } from './settle'
 import { signboards } from './signboards'
-import { photoSigns } from './photo-signs'
+import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { alleyGround } from './ground'
@@ -55,6 +55,8 @@ class Soup {
       const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
       return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
     })) return
+    // Nor may balcony iron, air coolers or pipes pass through a shop's hanging board.
+    if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 2.2 && b.max.y - b.min.y < 3 && throughBoard(b)) return
     this.parts.push(g)
   }
   box(color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw = 0) {
@@ -417,6 +419,8 @@ export function northBlock() {
             continue
           }
           plain[tone].part.box(x, h / 2, z, .8, h, step + .02, yaw)
+          // Between the two shops the corridor is wider than the lane line, so wall dressing here would stand in mid-air.
+          if (pz < 10.2) continue
           // A course of hollow blocks on a lower patch: darker bands every 0.2 m.
           if (lr() < .5) soup.box('#4d4e4a', px + nx * side * (alleyWidth / 2 + .005), 1 + lr() * 4, pz + nz * side * (alleyWidth / 2 + .005), .02, .2, step * .9, yaw)
           // Mould and damp streaks on the lane face, as on the lot walls they now cover (A showed them, B had lost them).
@@ -480,11 +484,11 @@ export function northBlock() {
     }
   }
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
-  alleyFittings(soup, alley, alleyWidth, (x, z) => distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
+  alleyFittings(soup, alley, alleyWidth, (x, z) => z < 10.2 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
   // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
   root.add(alleyGround(alley, alleyWidth, 41)) // Before the dressing, which rests things on it.
   root.add(alleyGround(cross, alleyWidth * .9, 43))
-  laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 6 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
+  laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 10.2 /* the mouth and both shop fronts have no plain wall to dress */ || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
     const rr = random(9091)

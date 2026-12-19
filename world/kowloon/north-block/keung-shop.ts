@@ -51,30 +51,44 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
 
 // Painted boards on the two buildings at alley B's mouth, with their wording as the owner asked: one across both shops on
 // the left, one over the cycle shop on the right.
-// A small handbill pasted beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
+// A small mark sprayed beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
 // both measured in play to sit on flat wall; in shop order.
 const spots: [number, number][] = [[-1.35, -.19], [1.62, -.19], [-1.27, -.18], [-1.2, -.18], [1.62, -.005]]
 
 export function billboards() {
   const g = new T.Group()
-  const paper = (maker: string, ink: string) => new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(256, 340, c => {
-    c.fillStyle = '#e4d9bb'; c.fillRect(0, 0, 256, 340)
-    c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(14, 14, 228, 312)
-    c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = '38px serif'; c.fillText('Done by', 128, 92)
-    const words = maker.split(' ')
-    c.font = 'bold 62px serif'
-    words.forEach((word, i) => c.fillText(word, 128, 178 + i * 72, 200))
-    // Paste stains and a curled, torn foot.
-    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(120,92,48,${.04 + (i % 7) * .012})`; c.fillRect((i * 97) % 250, (i * 61) % 330, 4 + i % 11, 3 + i % 5) }
-    c.fillStyle = '#8d8268'
-    for (let x = 0; x < 256; x += 16) c.fillRect(x, 340 - (x * 7 % 13), 16, 14)
+  // Who built each shop, sprayed small beside its doorway: the OpenAI knot for the shop made with GPT Astra and the
+  // Anthropic mark for those made with Claude.
+  const spray = (ink: string, draw: (c: CanvasRenderingContext2D) => void) => new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 256, c => {
+    c.strokeStyle = c.fillStyle = ink; c.lineCap = c.lineJoin = 'round'
+    c.shadowColor = ink; c.shadowBlur = 9
+    draw(c)
+    // Overspray and two runs of paint.
+    c.shadowBlur = 0
+    for (let i = 0; i < 260; i++) { const a = i * 2.4, d = 70 + (i * 37) % 56; c.globalAlpha = .12 + (i % 5) * .07; c.fillRect(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 2 + i % 3, 2 + i % 3) }
+    c.globalAlpha = .7; c.fillRect(92, 180, 5, 54); c.fillRect(167, 176, 4, 34)
   }) })
-  const astra = paper('GPT Astra', '#8e2118'), sonnet = paper('Claude Sonnet', '#1f4a3a')
+  const astra = spray('#e8e6dc', c => {
+    c.lineWidth = 13; c.translate(128, 122)
+    for (let k = 0; k < 6; k++) {
+      c.save(); c.rotate(k * Math.PI / 3)
+      c.beginPath(); c.moveTo(-32, 4); c.lineTo(-32, -52); c.arc(-2, -52, 30, Math.PI, Math.PI * 1.84); c.stroke()
+      c.restore()
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0)
+  })
+  const sonnet = spray('#d97757', c => {
+    const path = (points: [number, number][]) => { points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath() }
+    c.beginPath()
+    path([[30, 190], [78, 62], [110, 62], [158, 190], [125, 190], [115, 162], [72, 162], [62, 190]])
+    path([[82, 135], [94, 100], [106, 135]])
+    c.fill('evenodd')
+    c.beginPath(); path([[136, 62], [169, 62], [226, 190], [193, 190]]); c.fill()
+  })
   shops.forEach((s, i) => {
-    const [along, into] = spots[i], sheet = new T.Mesh(new T.PlaneGeometry(.3, .4), s.lot === 1 ? astra : sonnet)
-    sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), 1.5, s.z + s.tz * along + s.nz * (into - .012))
-    sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .045, 'YXZ')
+    const [along, into] = spots[i], sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === 1 ? astra : sonnet)
+    sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), 1.45, s.z + s.tz * along + s.nz * (into - .012))
+    sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .06, 'YXZ')
     g.add(sheet)
   })
   return g

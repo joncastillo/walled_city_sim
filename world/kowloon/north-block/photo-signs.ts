@@ -45,6 +45,25 @@ const boards: Board[] = [
   { box: [789, 877, 846, 952], ground: paper, down: true, lines: [['\u{9673}\u{9f8d}\u{73cd}', red, .46], ['\u{91ab}\u{751f}', black, .46]] },
 ]
 
+// Where each matched board hangs: centre, size along the road or out from the wall, and height.
+function place(b: Board) {
+  const [l, t, r, bottom] = b.box, cx = (l + r) / 2, cy = (t + bottom) / 2
+  const out = b.flat ? front : row
+  // Distance along the road follows from how far the board sits from the vanishing point.
+  const near = b.flat ? out * photo.f / (photo.vx - l) : out * photo.f / (photo.vx - cx)
+  const far = b.flat ? out * photo.f / (photo.vx - r) : near
+  const d = (near + far) / 2, m = d / photo.f
+  const w = b.flat ? far - near : (r - l) * m, h = (bottom - t) * m
+  return { w, h, x: photo.x - d, y: photo.eye + (photo.vy - cy) * m, z: photo.z + (b.flat ? out : (photo.vx - cx) * m) }
+}
+
+// The space the boards take, so nothing else is built through them.
+const taken = boards.map(b => {
+  const { w, h, x, y, z } = place(b), sx = b.flat ? w : .12, sz = b.flat ? .12 : w
+  return new T.Box3(new T.Vector3(x - sx / 2, y - h / 2, z - sz / 2), new T.Vector3(x + sx / 2, y + h / 2, z + sz / 2)).expandByScalar(.06)
+})
+export const throughBoard = (box: T.Box3) => taken.some(t => t.intersectsBox(box))
+
 function face(b: Board, w: number, h: number) {
   const scale = 512 / Math.max(w, h)
   const map = canvasMap(Math.max(64, Math.round(w * scale)), Math.max(64, Math.round(h * scale)), c => {
@@ -94,15 +113,7 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     return m
   }
   for (const b of boards) {
-    const [l, t, r, bottom] = b.box, cx = (l + r) / 2, cy = (t + bottom) / 2
-    const out = b.flat ? front : row
-    // Distance along the road follows from how far the board sits from the vanishing point.
-    const near = b.flat ? out * photo.f / (photo.vx - l) : out * photo.f / (photo.vx - cx)
-    const far = b.flat ? out * photo.f / (photo.vx - r) : near
-    const d = (near + far) / 2, m = d / photo.f
-    const w = b.flat ? far - near : (r - l) * m, h = (bottom - t) * m
-    const x = photo.x - d, y = photo.eye + (photo.vy - cy) * m
-    const z = photo.z + (b.flat ? out : (photo.vx - cx) * m)
+    const { w, h, x, y, z } = place(b)
     const art = face(b, w, h)
     if (b.flat) {
       part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
@@ -120,11 +131,16 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
   // Far down the street the boards crowd into a lit mass too small to read: copies of the near ones, shrunk and packed.
   const small = boards.filter(b => !b.flat).map(b => face(b, (b.box[2] - b.box[0]) / 100, (b.box[3] - b.box[1]) / 100))
   let n = 977
+  const copies: T.Box3[] = []
   const pick = () => (n = (n * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 70; i++) {
     const j = Math.floor(pick() * small.length), b = boards.filter(b => !b.flat)[j]
     const aspect = (b.box[2] - b.box[0]) / (b.box[3] - b.box[1]), h = aspect < 1 ? 1.2 + pick() * 1.2 : .45 + pick() * .35
-    part(new T.PlaneGeometry(h * aspect, h), small[j], -18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2, Math.PI / 2)
+    const at = new T.Vector3(-18 - pick() * 30, 2.5 + h / 2 + pick() * pick() * 4.5, -.7 + pick() * 2.2)
+    const box = new T.Box3().setFromCenterAndSize(at, new T.Vector3(.1, h, h * aspect))
+    if (throughBoard(box) || copies.some(c => c.intersectsBox(box))) continue
+    copies.push(box.expandByVector(new T.Vector3(.3, .05, .05)))
+    part(new T.PlaneGeometry(h * aspect, h), small[j], at.x, at.y, at.z, Math.PI / 2)
   }
 
   // Tall street lamps, placed where their heads show in the photograph.
@@ -184,6 +200,8 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     // Fixed only where both ends find a wall that runs more or less straight between them.
     const zl = wallAt(x - w / 2, y), zr = wallAt(x + w / 2, y)
     if (zl === null || zr === null || Math.abs(zr - zl) > .45) continue
+    const front = Math.min(zl, zr) - deep
+    if (throughBoard(new T.Box3(new T.Vector3(x - w / 2, y - h / 2, front), new T.Vector3(x + w / 2, y + h / 2, Math.max(zl, zr))))) continue
     const yaw = -Math.atan((zr - zl) / w), cos = Math.cos(yaw), sin = Math.sin(yaw), mid = (zl + zr) / 2
     // u runs along the wall and out stands off it.
     const hang = (geometry: T.BufferGeometry, material: T.Material, u: number, v: number, out: number, turn = 0) =>

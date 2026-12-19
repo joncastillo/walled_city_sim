@@ -183,9 +183,8 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
   }
 
   // Folding steel gates, shut across doorways down both sides (P22, P24): a frame, close set upright bars, a band of
-  // small square piercings near the top and a sill. A tube in a tin trough hangs over some.
+  // small square piercings near the top and a sill.
   const steel = ['#34393a', '#4a4f4a', '#2c2a28', '#5b605c', '#3d332b']
-  const glowing = new T.MeshBasicMaterial({ color: '#dcefff' })
   for (const side of [-1, 1]) for (let s = 4 + r() * 3 + (side > 0 ? 1.7 : 0); s < total - 3; s += (low ? 6 : 3.4) + r() * 3) {
     const wide = .9 + r() * .55, p = at(s, side * (half - .06)), q = at(s - wide / 2, side * (half - .06)), e = at(s + wide / 2, side * (half - .06))
     if (skip(p.x, p.z) || skip(q.x, q.z) || skip(e.x, e.z)) continue
@@ -201,13 +200,6 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
     for (const u of [-wide / 2 - .05, wide / 2 + .05]) bar(u, 1.1, .055, .11, 2.2, .07, '#221d18')
     bar(0, 2.23, .055, .11, .1, wide + .24, '#221d18')
     bar(0, .04, .08, .16, .08, wide + .2, '#4c4a43')
-    if (r() < .4) {
-      bar(0, 2.42, .1, .09, .06, wide * .8, '#3b3f40')
-      const c = at(s, side * (half - .1)), tubeLamp = new T.Mesh(new T.BoxGeometry(.035, .035, wide * .72), glowing)
-      tubeLamp.position.set(c.x, 2.37, c.z)
-      tubeLamp.rotation.y = yaw
-      decals.push(tubeLamp)
-    }
   }
 
   // Plain doors between the gates: a painted steel or plank leaf in a concrete frame, a lock plate and a worn step.
@@ -276,30 +268,6 @@ export function laneDressing(soup: Parts, decals: T.Mesh[], alley: [number, numb
       g.computeVertexNormals()
       soup.add(g.rotateY(r() * 7).translate(p.x, laneFloorAt(p.x, p.z) + size * .4 + (k > 3 ? .09 : 0), p.z), sacks[Math.floor(r() * sacks.length)])
     }
-  }
-
-  // Bare fluorescent tubes in wire guards down the lane, each washing the wall behind it with a cold pool of light.
-  const pool = canvasMap(128, 128, c => {
-    const fade = c.createRadialGradient(64, 40, 0, 64, 64, 64)
-    fade.addColorStop(0, 'rgba(150,200,185,.55)'); fade.addColorStop(.45, 'rgba(110,160,150,.2)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
-    c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
-  })
-  const spill = new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending })
-  for (let s = 8 + r() * 3, n = 0; s < total - 1; s += 4.5 + r() * 3, n++) {
-    const side = n % 2 ? -1 : 1, p = at(s, side * (half - .09))
-    if (skip(p.x, p.z)) continue
-    const yaw = Math.atan2(p.dx, p.dz), y = 2.05 + r() * .3
-    const back = at(s, side * (half - .03))
-    soup.box('#2c302f', back.x, y + .045, back.z, .05, .05, .68, yaw)
-    const lamp = new T.Mesh(new T.BoxGeometry(.035, .035, .6), glowing)
-    lamp.position.set(p.x, y, p.z)
-    lamp.rotation.y = yaw
-    decals.push(lamp)
-    for (let k = -2; k <= 2; k++) { const c = at(s + k * .13, side * (half - .09)); soup.add(new T.TorusGeometry(.04, .0035, 4, 8).rotateY(yaw).translate(c.x, y, c.z), '#1b1d1c') }
-    const c = at(s, side * (half - .05)), wash = new T.Mesh(new T.PlaneGeometry(1.9, 2.3), spill)
-    wash.position.set(c.x, y - .5, c.z)
-    wash.rotation.y = Math.atan2(-side * p.nx, -side * p.nz)
-    decals.push(wash)
   }
 
   // Head height. Each mark is one painted canvas, reused along the lane.

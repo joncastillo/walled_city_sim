@@ -59,22 +59,31 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
   floor.position.z = (from + to) / 2
   scene.add(floor)
   if (low) return floor
+  const mirror = waterFilm(geo, mask, (to - from) / 3, concrete.normalMap!, rainFilm)
+  mirror.rotation.copy(floor.rotation)
+  // Reflections stay off the layer seen by other reflection cameras.
+  mirror.layers.set(1)
+  mirror.position.set(0, 0.003, floor.position.z)
+  mirror.name='pavement-reflection'
+  scene.add(mirror)
+  return floor
+}
+
+// Standing water that mirrors the scene where the basin mask is low. The geometry is flat in its own XY plane, its uv.y
+// runs over the same range the mask repeats by `tiles`, and `film` scales how much water there is.
+export function waterFilm(geo: T.BufferGeometry, mask: T.Texture, tiles: number, detail: T.Texture, film: { value: number }) {
   const mirror = new Reflector(geo, {
     textureWidth: 768,
     textureHeight: 512,
     multisample: 0,
     clipBias: 0.002,
   })
-  mirror.rotation.copy(floor.rotation)
-  // Reflections stay off the layer seen by other reflection cameras.
-  mirror.layers.set(1)
-  mirror.position.set(0, 0.003, floor.position.z)
   const mat = mirror.material as T.ShaderMaterial
   mat.transparent = true
   mat.depthWrite = false
   mat.uniforms.grit = { value: mask }
-  mat.uniforms.rainFilm=rainFilm
-  mat.uniforms.detail = { value: concrete.normalMap }
+  mat.uniforms.rainFilm=film
+  mat.uniforms.detail = { value: detail }
   mat.vertexShader =
     'varying vec2 tile; varying vec3 surfacePoint;\n' +
     mat.vertexShader.replace('void main() {', 'void main() { tile = uv; surfacePoint=(modelMatrix*vec4(position,1.)).xyz;')
@@ -82,7 +91,7 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
     'varying vec2 tile; varying vec3 surfacePoint; uniform float rainFilm; uniform sampler2D grit, detail;\n' +
     mat.fragmentShader.replace(
       /vec4 base = texture2DProj[^;]+;\s*gl_FragColor = [^;]+;/,
-      `float hollow=texture2D(grit,tile/vec2(1.,${((to-from)/3).toFixed(5)})).r;
+      `float hollow=texture2D(grit,tile/vec2(1.,${tiles.toFixed(5)})).r;
      float pool=smoothstep(.545,.60,hollow)*rainFilm;
      vec4 ref=vUv;
      vec2 relief=texture2D(detail,tile).rg-.5;
@@ -104,7 +113,5 @@ export function paving(scene: T.Scene, low: boolean, from: number, to: number) {
     this.userData.reflectedCamera = args[2].uuid
     this.userData.reflectedAt = args[0].info.render.frame
   }
-  mirror.name='pavement-reflection'
-  scene.add(mirror)
-  return floor
+  return mirror
 }

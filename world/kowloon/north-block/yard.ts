@@ -231,7 +231,7 @@ function floor() {
     under.push(lane < -.15)
     // Just inside a ribbon edge the floor tucks below it. Outside it meets the edge height and levels off.
     // Below the deepest pit inside a lane, so it never shows through the lane floor.
-    const y = lane < .05 ? -.26 : -.012
+    const y = lane < .05 ? -.3 : -.045 // Well under the lane floors, so the two never fight for the same pixels.
     position.push(x, y, z)
     // Broad damp patches over a speckled slab.
     const damp = Math.max(0, Math.sin(x * 1.7 + Math.sin(z * .8) * 2) * Math.sin(z * 1.1 + x * .4) - .35)

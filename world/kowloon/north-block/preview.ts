@@ -117,19 +117,29 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const glow = (c: string) => new T.MeshBasicMaterial({ color: c })
   const bracket = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .8 })
   const fit = {
-    tube: { color: '#cfe8d8', power: 9, reach: 7, y: 2.45 },
-    bulb: { color: '#ffb868', power: 8, reach: 6, y: 2.3 },
-    window: { color: '#ffd08a', power: 7, reach: 6, y: 3.3 },
+    tube: { color: '#cfe8d8', power: 4, reach: 6, y: 2.45 },
+    bulb: { color: '#ffb868', power: 3, reach: 4.5, y: 2.3 },
+    window: { color: '#ffd08a', power: 3, reach: 5, y: 3.3 },
     sign: { color: '#ff7a5c', power: 3, reach: 4, y: 2.7 },
-    cool: { color: '#bcd8ff', power: 8, reach: 6, y: 2.5 },
+    cool: { color: '#bcd8ff', power: 3.5, reach: 5.5, y: 2.5 },
   }
+  scene.updateMatrixWorld(true)
+  const solid: T.Object3D[] = []
+  scene.traverse(o => { const m = (o as T.Mesh).material as T.Material | undefined; if ((o as T.Mesh).isMesh && m && !m.transparent) solid.push(o) })
+  const ray = new T.Raycaster()
+  const flickers: { light: T.PointLight, power: number, tube: T.MeshBasicMaterial, colour: T.Color, at: number }[] = []
   const lamp = (line: Plan[], k: number, kind: keyof typeof fit, side: 1 | -1) => {
     const a = line[Math.min(line.length - 2, k)], b = line[Math.min(line.length - 1, k + 1)]
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len
     const f = fit[kind], wall = alleyWidth / 2 - .04
     // Lamps cross to the other wall rather than hang in front of a shop.
     if (abreast(a[0] - dz * side * wall, a[1] + dx * side * wall, .5)) side = side === 1 ? -1 : 1
-    const wx = a[0] - dz * side * wall, wz = a[1] + dx * side * wall, yaw = Math.atan2(-dz, dx)
+    // Fixed to the wall that is actually there. Where the lane opens out there is none, so no lamp hangs in the air.
+    ray.set(new T.Vector3(a[0], f.y, a[1]), new T.Vector3(-dz * side, 0, dx * side))
+    ray.far = wall + .45
+    const hit = ray.intersectObjects(solid, false)[0]
+    if (!hit || hit.distance < wall - .35) return
+    const wx = a[0] - dz * side * (hit.distance - .02), wz = a[1] + dx * side * (hit.distance - .02), yaw = Math.atan2(-dz, dx)
     const into = (m: number) => [wx + dz * side * m, wz - dx * side * m] as const
     const light = new T.PointLight(f.color, f.power, f.reach, 1.6)
     const [lx, lz] = into(.35)
@@ -144,7 +154,9 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
     if (kind === 'tube' || kind === 'cool') {
       part(new T.BoxGeometry(.1, .03, .03), bracket, .06, f.y)
-      part(new T.BoxGeometry(.62, .04, .05), glow(kind === 'tube' ? '#e8fff0' : '#e0efff'), .2, f.y)
+      const tube = glow(kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
+      part(new T.BoxGeometry(.62, .04, .05), tube, .08, f.y)
+      flickers.push({ light, power: f.power, tube, colour: tube.color.clone(), at: flickers.length * 3.7 + k })
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
       part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
@@ -177,10 +189,10 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'bulb', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'bulb', -1], [13, 'tube', 1], [16, 'bulb', -1]]
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[1, 'tube', 1], [3, 'cool', -1], [5, 'window', 1], [7, 'sign', -1], [9, 'cool', 1], [11, 'tube', -1], [13, 'tube', 1], [16, 'cool', -1]]
   for (const [i, [k, kind, side]] of alleySet.entries()) if (!lowTier || i === 0 || i === 2 || i === 5) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
-  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'bulb', -1], [15, 'window', 1], [21, 'cool', -1]]
+  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[3, 'tube', 1], [9, 'cool', -1], [15, 'window', 1], [21, 'cool', -1]]
   for (const [i, [k, kind, side]] of crossSet.entries()) if (!lowTier || i < 3) lamp(crossLine, k, kind, side)
   ;(await import('./farside')).farSide(scene)
   ;await (await import('./streetlife')).streetLife(scene)
@@ -190,7 +202,16 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   // After daylight(), so it can read the exposure set for High.
   const skies = weather(scene, sky, sun, enclosure)
   const tickers = new T.Group()
-  tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at)]
+  // Each tube stutters for under a second every dozen or so: a failing starter, never in step with the others.
+  const flicker = (t: number) => {
+    for (const f of flickers) {
+      const phase = (t + f.at) % (11 + f.at % 7)
+      const on = phase > .8 || Math.sin(phase * 61) + Math.sin(phase * 23) > -.2 ? 1 : .12
+      f.light.intensity = f.power * on
+      f.tube.color.copy(f.colour).multiplyScalar(on)
+    }
+  }
+  tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at), flicker]
   scene.add(tickers)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
