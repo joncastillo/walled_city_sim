@@ -52,6 +52,8 @@ export function overhangs(g: T.Group, concrete: T.Material) {
         box(g, [windowX, sill+.61, offset], [.044, 1.22, width], shade)
         box(g, [x-side*.084, sill-.036, offset], [.168, .072, width+.14], '#777667')
         box(g, [x-side*.058, sill+.92, offset], [.028, .042, width], steel)
+        // Iron grating over every window: two cross bars on top of the uprights.
+        for (const dy of [-.2, .2]) box(g, [x-side*.066, sill+.61+dy, offset], [.024, .03, width+.04], steel)
         for (const dz of [-.25, 0, .25])
           box(g, [x-side*.061, sill+.61, offset+width*dz], [.034, 1.22, .026], steel)
       }
