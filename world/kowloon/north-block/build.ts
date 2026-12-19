@@ -19,6 +19,8 @@ import { barberPole } from '../studies/hairdresser/pole'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
+import { foldGate } from '../kwong-ming/workshop/fold-gate'
+import { hungTube } from '../../../components/household/hung-tube'
 
 // Merges boxes and tubes into one vertex-coloured mesh, so a whole block costs a few draws.
 class Soup {
@@ -159,6 +161,21 @@ export function northBlock() {
         soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
         const [sx, sz] = at(0, .08)
         soup.box('#6b6a5a', sx, 2.55, sz, w + .2, .22, .1, yaw)
+        if (!mine.length) {
+          // A pleated steel gate pushed sideways along a head rail with a cut band along the top (study-4, study-14), and a
+          // bare tube hung over the door, mostly dark (city2, study-1).
+          const gate = new T.Group()
+          foldGate(gate, -1, 0, 2.4, w - .1, .3 + r() * .45, ['#5f6c64', '#6b6a5a', '#56605f', '#6a5f52'][(li + id) % 4])
+          const [gx, gz] = at(0, .08 - 1.43)
+          gate.position.set(gx, 0, gz)
+          gate.rotation.y = yaw + Math.PI / 2
+          detail.add(gate)
+          const lamp = hungTube(Math.min(1.2, w - .3), r() < .3 ? .3 : 0)
+          const [lx, lz] = at(0, .45)
+          lamp.position.set(lx, 2.85, lz)
+          lamp.rotation.y = yaw + Math.PI / 2
+          detail.add(lamp)
+        }
         const b0 = boards[(li + id) % boards.length]
         const board = new T.Mesh(b0.geometry, b0.material)
         const [bx, bz] = at(w / 2 * (li % 2 ? 1 : -1), .55)
@@ -242,7 +259,7 @@ export function northBlock() {
         const yaw = Math.atan2(dx, dz)
         for (let u = 0; u < len; u += step) {
           const px = ax + dx * (u + step / 2), pz = az + dz * (u + step / 2)
-          if (pz < 5 || distToLine([px, pz], cross) < 1.7) continue
+          if (pz < 6 || distToLine([px, pz], cross) < 1.7) continue
           const h = storey * (5 + Math.floor(lr() * 9)) + lr() * 1.2
           const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = ['#7c7a72', '#6a6b66', '#8a857a', '#5f605c', '#74706a'][Math.floor(lr() * 5)]
           const x = px + nx * side * o, z = pz + nz * side * o
@@ -342,6 +359,24 @@ export function northBlock() {
     const sheet = new T.BoxGeometry(alleyWidth + .5, .03, 1.2 + ar() * 1.4)
     sheet.rotateX((ar() - .5) * .12)
     soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][i % 4], px, 3.0 + ar() * 1.2, pz, along)
+  }
+  // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
+  for (const s of shops) {
+    const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
+    front.position.set(s.x, 0, s.z)
+    front.rotation.y = yaw
+    const lamp = hungTube(Math.min(1.2, s.width - .6), s.kind === 'barber' ? .3 : 0)
+    lamp.position.set(0, s.kind === 'cycle' ? 3.25 : 2.85, -.4)
+    lamp.rotation.y = Math.PI / 2
+    front.add(lamp)
+    if (s.kind === 'cycle') {
+      const gate = new T.Group()
+      foldGate(gate, -1, 0, 2.5, s.width - .1, .6, '#9aa19a')
+      gate.position.set(0, 0, -.1 - 1.43)
+      gate.rotation.y = Math.PI / 2
+      front.add(gate)
+    }
+    detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
   for (const s of shops) {
