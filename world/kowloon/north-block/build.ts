@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { grime, random } from '../../../engine/objects'
+import { glow, grime, random } from '../../../engine/objects'
+import { wallFinish } from '../../../materials/wall-finish'
 import { rubbishPile } from '../../../components/props/rubbish'
 import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
@@ -93,7 +94,9 @@ export function northBlock() {
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
   const litter = random(515)
+  const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
   const decals: T.Mesh[] = []
+  const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
 
   lots.forEach(({ id, poly: plan }, li) => {
@@ -107,7 +110,9 @@ export function northBlock() {
     const geo = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
     geo.rotateX(Math.PI / 2)
     geo.translate(0, height, 0)
-    soup.add(geo, tone)
+    const finish = finishes[li % finishes.length]
+    const mass = new T.Mesh(geo, [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish])
+    root.add(mass)
     poly.forEach((a, i) => {
       const b = poly[(i + 1) % poly.length]
       const L = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -160,6 +165,23 @@ export function northBlock() {
         const u = -L / 2 + 1 + r() * (L - 2), [x, z] = at(u, .07)
         soup.add(new T.CylinderGeometry(.04 + r() * .03, .04 + r() * .03, height * .9, 6), r() < .6 ? rust : '#7b7d78', x, height * .45, z, 0)
       }
+      if (nearAlley && !street && L > 2.5) {
+        // Bundles of horizontal pipes at head height along the wall, as in the alley photographs.
+        for (let k = 0; k < 3; k++) {
+          const y = 2.2 + k * .24 + r() * .08, rad = .035 + r() * .035
+          const len = L - .4, [x, z] = at(0, .1 + k * .05)
+          const pipe = new T.CylinderGeometry(rad, rad, len, 7)
+          pipe.rotateZ(Math.PI / 2)
+          soup.add(pipe, k === 1 ? '#8a8b84' : rust, x, y, z, yaw)
+        }
+        if (r() < .7) {
+          const u = (r() - .5) * (L - 1), [x, z] = at(u, .16)
+          const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#dff3e5', 2.2))
+          tube.position.set(x, 2.55, z)
+          tube.rotation.y = yaw
+          tubes.push(tube)
+        }
+      }
       if (nearAlley && !street) {
         // Mould and damp streaks on the lower walls, and litter at the foot.
         for (let k = 0; k < Math.max(1, Math.floor(L / 2.2)); k++) {
@@ -196,7 +218,18 @@ export function northBlock() {
     soup.add(new T.TubeGeometry(curve, 8, .012 + wr() * .012, 4), wr() < .7 ? '#16181a' : '#44382c')
   }
 
-  root.add(soup.mesh(), ...decals, ...piles)
+  // Tin and board awnings over the alley, lowering the ceiling in places.
+  const ar = random(66)
+  for (let i = 0; i < 9; i++) {
+    const k = Math.floor(ar() * (alley.length - 1)), t = ar()
+    const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
+    const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
+    const along = Math.atan2(bx - ax, bz - az)
+    const sheet = new T.BoxGeometry(alleyWidth + .5, .03, 1.2 + ar() * 1.4)
+    sheet.rotateX((ar() - .5) * .12)
+    soup.add(sheet, ['#4b4f4a', '#6b5a40', '#5a6a60', '#7a4a3a'][i % 4], px, 3.0 + ar() * 1.2, pz, along)
+  }
+  root.add(soup.mesh(), ...decals, ...piles, ...tubes)
   root.add(alleyGround(alley, alleyWidth, 41))
   root.add(alleyGround(cross, alleyWidth * .9, 43))
   // The road, its pavement and a dark ground under the whole block.

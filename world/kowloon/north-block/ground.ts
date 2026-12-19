@@ -39,7 +39,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
       const o = (j / (across - 1) - .5) * width
       const h = height(p.s, o)
       position.push(p.x + p.nx * o, h, p.z + p.nz * o)
-      const shade = .5 + h * 2.2 + (r() - .5) * .08
+      const shade = .82 + h * 3.2 + (r() - .5) * .1
       color.push(shade * .62, shade * .6, shade * .56)
       if (i > 0 && j > 0) {
         const a = (i - 1) * across + j - 1, b = a + 1, c = i * across + j - 1, d = c + 1
@@ -52,9 +52,9 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
   geo.setIndex(index)
   geo.computeVertexNormals()
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .05 })))
   // Water standing in the deep pits.
-  const water = new T.MeshStandardMaterial({ color: '#161d21', roughness: .04, metalness: .3, transparent: true, opacity: .82 })
+  const water = new T.MeshStandardMaterial({ color: '#2a363c', roughness: .02, metalness: .7, transparent: true, opacity: .9 })
   for (const p of pits) {
     if (p.depth < .09 || p.rad < .25) continue
     const k = Math.min(pts.length - 1, Math.max(0, Math.round(p.s / .3)))

@@ -28,6 +28,8 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera) {
   }
   const name = new URLSearchParams(location.search).get('view') || 'mouth'
   const v = views[name] || views.mouth
+  camera.far = 400
+  camera.updateProjectionMatrix()
   camera.position.set(v[0], v[1], v[2])
   camera.lookAt(v[3], v[4], v[5])
   return () => {}
