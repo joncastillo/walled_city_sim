@@ -1,5 +1,6 @@
 {
   "MAP": {
+    "kind": "check",
     "criterion": "North block plan match",
     "scorer": "Map trace judge",
     "score": 97.1,
@@ -16,6 +17,7 @@
     }
   },
   "WALK": {
+    "kind": "check",
     "criterion": "Routes open both ways",
     "scorer": "Scripted walk",
     "score": 2,

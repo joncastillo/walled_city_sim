@@ -1,7 +1,7 @@
 // One card per object in the texture loop. Each log is progress/objects/<id>.json:
 // { id, object, status: "queued" | "working" | "passed" | "reviewed" | "stopped", score, notes, passes: [{ n, score, note, image }] }
 // Images live in public/progress/textures and are named obj-<id>-<name>.webp.
-const logs = Object.values(import.meta.glob('./objects/*.json', { eager: true, import: 'default' }))
+export const logs = Object.values(import.meta.glob('./objects/*.json', { eager: true, import: 'default' }))
 const label = { queued: 'Pending review', working: 'In progress', passed: 'Pending review', stopped: 'Needs work', reviewed: 'Visually reviewed' }
 
 export function renderObjects(root) {

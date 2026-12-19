@@ -198,8 +198,22 @@
         </section>
         <section data-panel="scoring" hidden>
           <h1 class="mt-7">Scoring</h1>
-          <p class="mt-3 text-sm text-muted">Each component with its current score, whether it has been accepted, and the game pictures made for it. A score I gave my own work does not accept it. Tap a picture to see all of it.</p>
-          <div id="scoring"></div>
+          <p class="text-sm">Only verified visual reviews count as accepted. Scores include technical checks and self-reviews.</p>
+          <div class="totals grid-cols-3" id="score-totals"></div>
+          <div class="flex flex-wrap gap-3 text-sm">
+            <input id="score-search" type="search" aria-label="Search components" placeholder="Search by component, ID or scorer" class="min-w-0 flex-auto rounded border border-line bg-panel p-3">
+            <select id="score-filter" aria-label="Filter scores" class="rounded border border-line bg-panel px-3 py-2">
+              <option value="all">All components</option>
+              <option value="images">With images</option>
+              <option value="scored">Current scores</option>
+              <option value="accepted">Accepted</option>
+              <option value="open">Not accepted</option>
+              <option value="missing">No current score</option>
+              <option value="legacy">Historical measurements</option>
+            </select>
+          </div>
+          <p class="text-sm" id="score-count" role="status"></p>
+          <div id="score-list" class="mt-3 divide-y divide-line border-y border-line"></div>
         </section>
         <section data-panel="objects" hidden>
           <h1 class="mt-7">Objects in the texture loop</h1>
