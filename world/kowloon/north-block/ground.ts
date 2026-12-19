@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { lid, mosaic, paving, stone, tileLength } from './paving'
+import { debris, lid, mosaic, paving, sheen, stone, tileLength } from './paving'
 import type { Plan } from './plan'
 
 // Every ribbon built here, so the walker can ask how high the floor is under her feet.
@@ -59,6 +59,9 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
     // A drain channel along the right side, as in study-0 and blue5.
     const gutter = Math.abs(o + width * .3) < .1
+    // Concrete broken into lumps, and a rough channel worn along the middle (P22).
+    h += .006 * Math.sin(ss * 11.3 + o * 23) * Math.sin(ss * 7.1 - o * 31) + .004 * Math.sin(ss * 29 + o * 17)
+    h -= .022 * Math.max(0, 1 - Math.abs(o - width * .06 - .03 * Math.sin(ss * 1.7)) / .07)
     if (gutter) return -.06 // A straight cut with flat bed and square sides.
     for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
@@ -89,11 +92,12 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   const floor = paving(seed + 11)
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 1.6, vertexColors: true, roughness: 1, metalness: .04 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: floor.map, roughnessMap: floor.rough, bumpMap: floor.bump, bumpScale: 1.6, vertexColors: true, roughness: 1, metalness: .04, envMap: sheen(), envMapIntensity: .9 })))
+  g.add(...debris(seed, s, (at, o) => { const p = pts[Math.min(pts.length - 1, Math.round(at / .15))]; return [p.x + p.nx * o, height(p.s, o), p.z + p.nz * o, Math.atan2(p.nz, -p.nx)] }, width))
   // The things set into the floor: stone covers, a round drain lid, a strip of mosaic left from a doorway.
   for (let at = 2 + r() * 3, n = 0; at < s - 1; at += 3.5 + r() * 4, n++) {
     const p = pts[Math.round(at / .15)], turn = Math.atan2(p.nz, -p.nx), kind = n % 3
-    const o = kind === 2 ? width * .34 : (r() - .35) * width * .3
+    const o = kind === 2 ? width * .34 : -width * (.14 + r() * .08) // Beside the channel, not across it.
     const piece = kind === 0 ? new T.Mesh(new T.BoxGeometry(.42 + r() * .2, .05, .5 + r() * .3), stone())
       : kind === 1 ? new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 28), lid(seed))
       : new T.Mesh(new T.BoxGeometry(.24, .04, .7 + r() * .3), mosaic(seed))

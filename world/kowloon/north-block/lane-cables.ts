@@ -105,17 +105,17 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     if (!open(s) || !open(s + 1.6)) continue
     gap = (low ? 15 : 8) + r() * 4
     const root = v(s, side * (half - .09), 2.34)
-    for (let k = 0, n = low ? 12 : 34; k < n; k++) {
+    for (let k = 0, n = low ? 12 : 38; k < n; k++) {
       const far = .7 + r() * 1.1, end = v(s + far, side * (half - .08 - r() * r() * half * 1.8), 2.55 + r() * .95)
       const mid = root.clone().lerp(end, .45).add(new T.Vector3(0, .05 + r() * .22, 0))
       const curve = new T.CatmullRomCurve3([root.clone().add(new T.Vector3(0, r() * .12, 0)), mid, end])
-      const radius = .009 + r() * .013, stretches: Stretch[] = curveStretches(curve, radius, 8)
+      const radius = .011 + r() * r() * .03, stretches: Stretch[] = curveStretches(curve, radius, 8)
       // The strands are tied together at the root, so only their free lengths ask for room.
       if (!takeSpace(stretches.slice(2))) continue
       draw(curve, 7, radius, pick(pale))
-      if (r() < .3) {
-        const p = curve.getPoint(.45 + r() * .35), rag = new T.IcosahedronGeometry(.035 + r() * .04, 0).scale(1, 1.3, .35).rotateY(r() * 3).rotateZ(r() - .5)
-        if (p.y > 2.4) soup.add(rag, pick(['#c9c3ae', '#a59d88', '#9a8272', '#d8d4c4']), p.x, p.y - .04, p.z)
+      if (r() < .65) {
+        const p = curve.getPoint(.3 + r() * .5), rag = new T.IcosahedronGeometry(.05 + r() * .07, 0).scale(1, 1.3, .25).rotateY(r() * 3).rotateZ(r() - .5)
+        if (p.y > 2.46) soup.add(rag, pick(['#c9c3ae', '#a59d88', '#9a8272', '#d8d4c4']), p.x, p.y - .04, p.z)
       }
     }
   }
