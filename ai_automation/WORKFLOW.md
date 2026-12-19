@@ -132,6 +132,9 @@ geometry stays **partially complete** in a realism pass.
    If inspection is unavailable, mark it unverified and continue elsewhere.
 3. Give an independent reviewer shuffled A/B evidence for final acceptance.
    Keep the result provisional until the required checks and review pass.
+   Always build an HTML page for the reviewer with
+   `node tools/visual-review/blind-page.mjs <folder>`. It shows each pair
+   side by side, with the references, and saves verdicts for download.
    If no reviewer is available, save the comparison and continue ready work.
    Report visible gains and remaining gaps. Never infer realism from code.
 
