@@ -46,9 +46,10 @@ export function bottlePass(keeper,mei,bottle,onShelf,hold,shelfFront){
     const shoulder=position(b.armR)
     // Keep the bottle outside the wrist even when the generated forearm is almost vertical.
     const out=wrist.clone().sub(shoulder).setY(0).normalize()
-    const center=wrist.clone().addScaledVector(out,.034+b.gripR.position.length())
-    const carry=center.addScaledVector(up,-.15)
-    carry.y=Math.max(carry.y,shoulder.y-.22)
+    // Carry in front of the ribs through the turn, with room to bend the elbow.
+    const chest=b.torso.getWorldQuaternion(new T.Quaternion())
+    const carry=shoulder.clone().add(v(.025,0,-.29).applyQuaternion(chest))
+    carry.y=shoulder.y-.33
     const offer=hold.clone().addScaledVector(up,-.15)
     const meiRest=mei.model.localToWorld(v(.18,.67,-.22))
     let base=onShelf.clone()

@@ -106,10 +106,10 @@ try {
       const previous = []
       for (let frame = 0; frame < 360; frame++) for (const [take, pose] of window.studyFrame(frame).entries()) {
         // Compare consecutive local rotations. A flipped elbow can still clear the bottle.
-        if (frame >= 87 && frame <= 160) pose.reachRotations.forEach((q, joint) => {
+        if (frame >= 87 && frame <= 221) pose.reachRotations.forEach((q, joint) => {
           const dot = q.reduce((sum, value, axis) => sum + value * previous[take][joint][axis], 0)
           const degrees = 2 * Math.acos(Math.min(1, Math.abs(dot))) * 180 / Math.PI
-          if (!(degrees <= 30)) throw Error('Shelf reach snaps on take ' + take + ' at frame ' + frame)
+          if (!(degrees <= 30)) throw Error('Bottle arm snaps on take ' + take + ' at frame ' + frame)
         })
         if (frame >= 136 && frame <= 161) {
           const wristAngle = 2 * Math.acos(Math.min(1, Math.abs(pose.reachRotations[2][3])))
