@@ -7,7 +7,6 @@ import { mouldTextures } from './build'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { lotMetres, shops } from './shops'
-import { laneFloorAt } from './ground'
 import { casement, groundWindow } from './windows'
 import { door, wallHoses, type Parts } from './fittings'
 import { wallPapers } from './signage'
@@ -224,11 +223,13 @@ function floor() {
     const lane = Math.min(...lanes.map(l => distToLine(x, z, l.line) - l.half))
     under.push(lane < -.15)
     // Just inside a ribbon edge the floor tucks below it. Outside it meets the edge height and levels off.
-    const y = lane < .05 ? Math.min(0, laneFloorAt(x, z)) - .025 : -.012
+    // Below the deepest pit inside a lane, so it never shows through the lane floor.
+    const y = lane < .05 ? -.26 : -.012
     position.push(x, y, z)
     // Broad damp patches over a speckled slab.
     const damp = Math.max(0, Math.sin(x * 1.7 + Math.sin(z * .8) * 2) * Math.sin(z * 1.1 + x * .4) - .35)
-    const shade = .42 + (r() - .5) * .2 + .07 * Math.sin(x * 1.3) * Math.cos(z * .9) - damp * .35
+    // Matched by eye to the lane ribbons beside it, which read much darker than their vertex colour.
+    const shade = .11 + (r() - .5) * .05 + .02 * Math.sin(x * 1.3) * Math.cos(z * .9) - damp * .09
     color.push(shade * .62, shade * .6, shade * .56)
   }
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
