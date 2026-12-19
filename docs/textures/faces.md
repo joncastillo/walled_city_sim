@@ -1,6 +1,10 @@
 # Review one face
 
-See [how to create a face](../create-faces.md). Read [common instructions](common.md) first. Pick the named character or the next open face. Open components/characters/people/README.md. Preserve the fictional character's identity. Use age-appropriate photos, especially for Mei.
+Read [common instructions](common.md) first. Follow [how to create a face](../create-faces.md)
+and the [cast notes](../../components/characters/people/README.md).
+Keep the assigned character through in-game review. Check ownership of
+shared rig files and model exports before editing. Preserve the fictional
+character's identity. Use age-appropriate photos, especially for Mei.
 
 ## What to change
 

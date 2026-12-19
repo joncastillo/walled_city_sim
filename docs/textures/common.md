@@ -18,7 +18,11 @@ Use these examples to judge the whole scene.
 
 ## Choose a task
 
-The automated queue is paused. Pick the assigned item in [pending.md](pending.md) and follow the [object](objects.md), [face](faces.md) or [lighting](lighting.md) guide. Use [review.md](review.md) for blind reviews.
+Leave the retired worker paused. Resume the assigned [ledger item](pending.md).
+For an autonomous [object pass](../../ai_automation/subtasks/object-and-material-pass.md#object-realism-pass),
+keep the same owner through modelling, materials and in-game refinement.
+Use the [object](objects.md), [face](faces.md) or [lighting](lighting.md)
+guide for checks and [review.md](review.md) for blind reviews.
 
 ## Coordinated passes (only when explicitly requested)
 

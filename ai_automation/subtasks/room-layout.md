@@ -53,8 +53,9 @@ flowchart LR
 1. Check the [structure and services](environments-and-lighting.md#assemble-a-place).
    Use the same measurements for geometry and collision. Test daylight,
    fixture positions and walking clearance with rough furniture first.
-2. Run the [object pass](object-and-material-pass.md) once for each affected
-   design. Recheck its copies, supports and neighbours. For placement alone,
+2. Give each affected design one owner for the [object pass](object-and-material-pass.md#object-realism-pass).
+   Start independent designs together when parallel work is requested.
+   Recheck copies, supports and neighbours after merging. For placement alone,
    check fit and contact before changing any shared component.
 3. Test [reach and movement](character-motion-review.md) with the final
    furniture. Check sound and dialogue at the

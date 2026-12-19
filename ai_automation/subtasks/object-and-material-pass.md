@@ -1,9 +1,44 @@
 # Check shape and materials in play
 
-Work on the named asset, room inventory or assigned queue range. Check
-each distinct design once, then inspect every placement. A batch boundary
-is a reporting point. Continue through the scope, skipping blocked items.
+Work on the named asset, room inventory or assigned queue range. Refine
+the shared design, then inspect every placement. A batch boundary is a
+reporting point. Continue through the scope, skipping blocked items.
 Keep pilots out of the production queue.
+
+## Object realism pass
+
+In [autonomous realism mode](../WORKFLOW.md#autonomous-realism-mode),
+stay with one object from the first reference to the final in-game view.
+For a focused test, change only what the brief permits.
+
+1. **Set the target.** Name the object, reference views, normal viewing
+   distance and performance budget if known. Save the initial render.
+   Use a neutral close-up to isolate details and a fixed view in the scene
+   to judge whether they matter.
+2. **Compare.** Inspect both views beside the reference. Check scale and
+   proportions, construction, material response, wear, reflections and
+   overall likeness. Record where the most distracting difference appears.
+3. **Refine.** Choose one cause and use the steps below. Render again at
+   the same angle and lighting. Check a second angle and any moving parts.
+   Compare with the best version and the photo. Keep the change only if
+   it helps in play without a regression.
+4. **Repeat on this object.** After two consecutive misses on one defect,
+   park that defect and try another supported improvement on the same
+   object. Carry counts across handoffs. Stop when the target is met,
+   further gains lack evidence, work is blocked or the run limit is reached.
+5. **Hand back the result.** Inspect the assembled scene, repeated copies,
+   contact, lighting and performance. Return the best commit, measurements,
+   remaining faults and next action. Record a plateau as unfinished if the
+   target is still unmet. Release the claim before taking another object.
+
+### Record the comparison
+
+Use the project's scoring rubric first. Otherwise rate each visual criterion
+above from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for artificial,
+3 for visible flaws, 4 for convincing and 5 for a close photographic match.
+Record the scorer, view, before and best scores and a visible reason for
+each change. Label self-review. Keep frame time and loading measurements
+separate. A higher score alone cannot establish a photographic match.
 
 ## Choose the relevant guide
 

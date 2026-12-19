@@ -30,8 +30,9 @@ historical work, identify the location and reference sources.
 
 To run independent work together, add this line to the prompt:
 
-    Use parallel agents for independent tasks. Choose up to four
-    workstreams based on the available resources and shared budget.
+    Use up to four parallel workstreams within the shared budget.
+    Give each object one owner for modelling, materials and in-scene
+    refinement. Assign the next ready object as each owner finishes.
 
 WHAT STAYS WITH EACH PROJECT
 

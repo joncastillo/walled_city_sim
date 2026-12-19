@@ -4,6 +4,13 @@ Keep project details outside shared code. Reuse an existing factory when it fits
 
 ## Ownership and dependencies
 
+Split a complex object only where parts can be built and tested independently.
+For a bus, the assembly owner sets the wheelbase, axle centres, door openings
+and seat mounts. Other owners can refine a wheel, a door or a seat in
+separate files. Build one reusable wheel and instance it. The assembly
+owner checks wheel travel, door clearance, passenger access and lighting
+on the complete vehicle before accepting the parts.
+
 Keep reusable geometry, materials and behaviour separate from scene
 placement, dialogue and controls. Use the project's units and conventions.
 Store licensed source scans separately from derived maps. Record scale

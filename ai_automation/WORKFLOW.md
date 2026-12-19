@@ -51,10 +51,11 @@ work. Follow the project's rules for references and generated assets.
 4. **Decide.** Record what improved, what still looks artificial and any
    regression. Keep only a visible gain that survives normal use and the
    applicable checks. Otherwise undo only your own unsuccessful edit.
-5. **Repeat.** Reassess the whole view after each gain. Pick the largest
-   remaining gap, including newly visible problems within scope. Commit,
-   update progress and push at meaningful checkpoints. Continue without
-   asking the user to choose the next task.
+5. **Repeat.** The scene owner reassesses the whole view. An object
+   owner follows the [object realism pass](subtasks/object-and-material-pass.md#object-realism-pass)
+   and tackles the next visible defect on that object. Commit, update
+   progress and push at meaningful checkpoints. A commit alone does not
+   end an assignment.
 
 Stop a line of work after two consecutive attempts without a visible gain
 or when you have no new explanation to test. Switch to another ready gap.
@@ -73,14 +74,15 @@ only where authorised and after the project's release checks pass.
 
 1. If the user named a scene or task, stay within that scope.
 2. Otherwise resume ready work assigned to this session in the current
-   project brief. If there is none, take the first unclaimed, ready item
-   in the brief's priority order. Check the project guide for defaults.
+   project brief. If there is none, choose an unclaimed, ready item.
+   Use the brief's priority order for standard runs and the largest
+   visible gap for autonomous realism. Check the project guide for defaults.
 3. List unfinished work at the start, including placeholders and results
    awaiting review. Finish existing scenes before expanding unless the
    brief sets a different priority. Assess each item before editing.
    Start independent work together when [parallel work](#parallel-work)
    is requested. Skip claimed, paused or blocked work. In autonomous realism
-   mode, reassess priorities after each improvement.
+   mode, reassess priorities within each assignment after every gain.
 4. If the list is exhausted, report results and blockers. Ask for a brief
    only if no project instructions or handoff establish a target.
 
@@ -104,28 +106,31 @@ independent workstreams, including any work the coordinator takes on.
 Use fewer if tasks overlap, memory is tight or the shared budget is low.
 If delegation is unavailable, continue in one session.
 
-| Workstream | Start immediately | Wait only for |
-| --- | --- | --- |
-| Layout and modelling | Check references, routes, scale and geometry | Confirmed dimensions before fitting adjacent parts |
-| Materials | Refine existing surfaces and prepare reusable scans | Stable mesh and UVs before painting a new object's final maps |
-| Characters and animation | Improve faces, rigs, clothing and motion | Final furniture and props before checking reach and contact |
-| Lighting and review | Inspect current renders, test exposure and light sources | Fixed geometry, finishes and fixtures before the final bake |
+Assign **one owner per object** by default. That owner handles references,
+modelling, UVs, materials, behaviour, rendering and refinement through
+the in-scene check. The coordinator owns layout and integration. Use a
+specialist for shared work such as a shader, lighting, audio or a blind
+review when it helps several objects or requires separate ownership.
 
-Split off audio, object modelling or independent review when useful.
-Keep each assignment inside the brief. For example, a wall artist can
-work on the concrete while a modeller moves a doorway. Share the scale
-and mapping method first. Recheck the join after merging.
+For a shop, a chair, mirror and cabinet can progress together while the
+coordinator checks the room. Once shelf dimensions are agreed, another
+owner can model cans while the cabinet is refined. Check the fit together.
+Wait for stable UVs before final wraps and settled fixtures before baking.
 
-1. After the initial assessment, record each task's owner, base commit,
-   inputs, files, dependencies and pass test in the checklist. Agree on
-   dimensions, pivots, UVs and attachment points where work meets.
+1. After assessment, list the objects in scope. The coordinator alone
+   assigns claims. Record ID, owner, base commit, files, dependencies and
+   pass test before starting a worker. A task is ready when unclaimed,
+   its required inputs exist and its files are free. Share dimensions,
+   pivots and sockets early. Block only steps that need missing inputs.
 2. Give each writer a separate branch and worktree or equivalent isolated
    workspace. Assign one writer per shared file. Use separate output
    folders. Check that each worker has the required local inputs.
 3. Start ready tasks together. Queue heavy renders, generation and bakes
    one at a time per shared GPU. Keep CPU work moving. As each task
-   finishes, start the next ready one without waiting for the whole team.
-   If an input changes, notify anyone using it and repeat affected checks.
+   finishes, assign the next ready object automatically. Resume unblocked
+   work first, then choose the biggest visible gap within scope. Never
+   widen a one-object brief. If an input changes, notify dependent owners
+   and repeat only affected checks.
 4. Each author inspects the result and returns the commit, evidence,
    progress entry and open issues. The coordinator integrates one tested
    change at a time, checks shared boundaries and runs final checks on
