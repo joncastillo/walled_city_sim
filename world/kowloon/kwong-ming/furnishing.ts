@@ -12,6 +12,7 @@ import { radio } from '../../../components/household/radio'
 import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
 import { tradeProps } from '../../../components/household/trade-props'
+import { homeProps } from '../../../components/household/home-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
@@ -121,7 +122,7 @@ const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [kind, x, z, wall, , , up = 0] of items) {
-    const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind)
+    const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     if (!prop && !kinds[kind] && !oldHome[kind]) throw Error('No furniture called ' + kind)
     if (!prop && !oldHome[kind] && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things are built afresh each time: a clone would lose what turns and moves them.
