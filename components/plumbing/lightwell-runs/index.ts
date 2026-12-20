@@ -1,96 +1,222 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
-import { clip, run } from '../canopy'
+import { canvasMap } from '../../../materials/canvas-map'
+import { run } from '../canopy'
 
-// Services strung up a lightwell. Walls are at x = +-width/2 and z = +-depth/2; y runs from 0 to height.
-export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6 } = {}) {
-  const g = new T.Group(), r = random(seed), hw = width / 2, hd = depth / 2, steel = aged('#4a4238')
-  const tones = ['#6d695d', '#4b4a44', '#5a4332', '#7a7466']
-  // Risers climb the side and back walls, clamped at every storey or so.
-  for (let i = 0; i < 16; i++) {
-    const side = i % 3, radius = .012 + r() ** 2 * .03
+// A narrow lightwell: damp walls, a slab at every storey, pipes, ropes, washing and rubbish.
+// Walls are at x = +-width/2 and z = +-depth/2; y runs from 0 to height.
+
+// Wet, patched plaster or cement. The same picture drives the shine, so streaks glisten.
+function damp(base: string, seed: number, across: number, up: number) {
+  const r = random(seed)
+  const map = canvasMap(512, 1024, c => {
+    c.fillStyle = base
+    c.fillRect(0, 0, 512, 1024)
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = ['#d8ccb024', '#2a20182e', '#6b4a2a26', '#51585030'][i % 4]
+      c.beginPath()
+      const x = r() * 512, y = r() * 1024, s = 20 + r() * 90
+      for (let k = 0; k < 11; k++) c.lineTo(x + Math.cos(k * .57) * s * (.4 + r()), y + Math.sin(k * .57) * s * (.4 + r()))
+      c.fill()
+    }
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 3 ? '#0d0a0748' : '#efe6d030'
+      c.fillRect(r() * 512, r() * 1024, 1 + r() * 2.5, 1 + r() * 2.5)
+    }
+    for (let i = 0; i < 520; i++) {
+      c.fillStyle = ['#0b09073c', '#120e0a2a', '#3a220f24', '#e9dfc812'][i % 4]
+      c.fillRect(r() * 512, r() * 1024, 1 + r() ** 3 * 30, 14 + r() ** 2 * 320)
+    }
+    for (let i = 0; i < 60; i++) {
+      const x = r() * 512, y = r() * 1024, s = 18 + r() * 110
+      const blot = c.createRadialGradient(x, y, 0, x, y, s)
+      blot.addColorStop(0, '#070504b0')
+      blot.addColorStop(1, '#07050400')
+      c.fillStyle = blot
+      c.fillRect(x - s, y - s, 2 * s, 2 * s)
+    }
+    // Cracks.
+    c.strokeStyle = '#0c0906a0'
+    for (let i = 0; i < 26; i++) {
+      let x = r() * 512, y = r() * 1024
+      c.lineWidth = .6 + r() * 1.6
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 9; k++) c.lineTo(x += (r() - .5) * 26, y += 8 + r() * 22)
+      c.stroke()
+    }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.set(across, up)
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .62, metalness: .05 })
+}
+
+const flat = new Map<string, T.Material>()
+function cloth(color: string) {
+  let made = flat.get(color)
+  if (!made) flat.set(color, made = new T.MeshStandardMaterial({ color, roughness: .9, side: T.DoubleSide }))
+  return made
+}
+
+// Cloth or plastic hung from its top edge: gathered at the top, falling in deep folds with a ragged hem.
+function drape(wide: number, long: number, seed: number, material: T.Material) {
+  const r = random(seed), geometry = new T.PlaneGeometry(wide, long, 24, 30), v = geometry.attributes.position
+  const a = r() * 6, b = r() * 6
+  for (let k = 0; k < v.count; k++) {
+    const u = v.getX(k) / wide, down = .5 - v.getY(k) / long
+    const fold = Math.sin(u * 17 + a + Math.sin(down * 4 + b)) * .6 + Math.sin(u * 31 + b) * .25
+    v.setXYZ(k,
+      u * wide * (.45 + .7 * Math.sin(down * 2.3 + .35) + .12 * Math.sin(down * 9 + a)),
+      -down * long * (1 + .06 * Math.sin(u * 7 + a) * down + .025 * Math.sin(u * 23 + b) * down),
+      fold * wide * .22 * (.35 + down) + Math.sin(down * 6 + u * 5) * wide * .08)
+  }
+  for (let k = 0; k < v.count; k++) v.setZ(k, v.getZ(k) + (r() - .5) * .006 + Math.sin(v.getY(k) * 23 + v.getX(k) * 19 + a) * Math.sin(v.getX(k) * 41 - v.getY(k) * 11 + b) * .012)
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, material)
+}
+
+// A crumpled lump of paper, rag or bag.
+function wad(size: number, seed: number, material: T.Material) {
+  const geometry = new T.IcosahedronGeometry(size, 2), v = geometry.attributes.position
+  for (let k = 0; k < v.count; k++) {
+    const x = v.getX(k), y = v.getY(k), z = v.getZ(k)
+    const s = 1 + Math.sin(x * 190 + seed) * .3 + Math.sin(z * 230 - y * 150 + seed) * .25
+    v.setXYZ(k, x * s, y * s * .25, z * s * .8)
+  }
+  geometry.computeVertexNormals()
+  return new T.Mesh(geometry, material)
+}
+
+export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, walls = true } = {}) {
+  const g = new T.Group(), r = random(seed), hw = width / 2, hd = depth / 2, steel = aged('#3a332b')
+  const dark = new T.MeshStandardMaterial({ color: '#0b0a09', roughness: 1 })
+  const rust = ['#3d2218', '#27201c', '#4e2a1a', '#2c2a26'].map((c) => aged(c))
+  const litter = ['#aeaca6', '#8a8880', '#736f66', '#4c4d52', '#9a988f'].map(cloth)
+  function heap(y: number, z: number, deep: number, count: number) {
+    for (let i = 0; i < count; i++) {
+      const piece = wad(.022 + r() ** 2 * .065, i, litter[i % 5])
+      piece.position.set((r() - .5) * width * .95, y + r() * r() * .1, z + (r() - .5) * deep)
+      piece.rotation.set((r() - .5), r() * 3, (r() - .5))
+      g.add(piece)
+    }
+  }
+  const storey = 1.55
+  if (walls) {
+    const face = (w: number, h: number, material: T.Material, x: number, y: number, z: number, turn: number) => {
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), material)
+      m.position.set(x, y, z); m.rotation.y = turn; g.add(m)
+    }
+    face(depth, height, damp('#8f7d60', seed + 1, 1, height / 3), -hw, height / 2, 0, Math.PI / 2)
+    face(depth, height, damp('#3f3731', seed + 2, 1, height / 3), hw, height / 2, 0, -Math.PI / 2)
+    face(width, height, damp('#96805c', seed + 3, 1, height / 3), 0, height / 2, -hd, 0)
+    face(width, height * .4, new T.MeshLambertMaterial({ color: '#17130f' }), 0, height * .2, hd, Math.PI)
+    const slab = damp('#938871', seed + 4, 2, .12), edge = damp('#4d4336', seed + 5, 2, .1)
+    for (let y = 1.15, n = 0; y < height; y += storey, n++) {
+      // A slab juts from the back wall at every storey, its edge broken and heaped with rubbish.
+      const out = .14 + r() * .2
+      box(g, [0, y, -hd + out / 2], [width, .09, out], edge)
+      box(g, [0, y + .17, -hd + .025], [width, .26, .05], slab)
+      heap(y + .07, -hd + out * .75, out * .5, Math.max(20, 90 - n * 8))
+      // A window recess above it, barred, beside a patched door.
+      const x = (n % 2 ? -1 : 1) * width * .2
+      box(g, [x, y + .82, -hd + .012], [.46, .72, .02], dark)
+      for (let k = -2; k <= 2; k++) rod(g, [x + k * .09, y + .46, -hd + .05], [x + k * .09, y + 1.18, -hd + .05], .006, steel, 5)
+      for (const dy of [.62, 1.02]) box(g, [x, y + dy, -hd + .05], [.5, .016, .016], steel)
+      box(g, [-x * 1.3, y + .72, -hd + .02], [.3, .74, .03], rust[n % 4])
+      // Openings and ledges on the side walls.
+      for (const side of [-1, 1]) {
+        const z = (r() - .5) * depth * .45
+        box(g, [side * (hw - .008), y + .8, z], [.014, .7, .44], dark)
+        box(g, [side * (hw - .05), y + .42, z], [.1, .05, .52], edge)
+        for (let k = -2; k <= 2; k++) rod(g, [side * (hw - .04), y + .45, z + k * .09], [side * (hw - .04), y + 1.15, z + k * .09], .006, steel, 5)
+      }
+    }
+    // Rusty sheet shutters and a frame down the dark wall.
+    for (let y = .7; y < height * .62; y += .62) for (const z of [-.45, 0, .45]) {
+      if (r() < .25) continue
+      box(g, [hw - .06, y + r() * .06, z * depth / 1.4], [.014, .54, .36], rust[Math.floor(r() * 4)])
+    }
+    for (let z = -hd * .92; z <= hd * .92; z += .31) rod(g, [hw - .09, .3, z], [hw - .09, height * .66, z], .011, steel, 5)
+    for (let y = .4; y < height * .66; y += .62) box(g, [hw - .09, y, 0], [.025, .025, depth * .94], steel)
+  }
+  // Risers climb the walls, two of them stout.
+  const tones = ['#5f5a4e', '#3f3d37', '#4d392b', '#6a6254']
+  for (let i = 0; i < 14; i++) {
+    const side = i % 3, radius = i < 3 ? .05 + r() * .015 : .01 + r() ** 2 * .024
     const along = (r() - .5) * .85
     const wall: [number, number] = side === 0 ? [-hw, along * depth] : side === 1 ? [hw, along * depth] : [along * width, -hd]
     const out: [number, number] = side === 0 ? [1, 0] : side === 1 ? [-1, 0] : [0, 1]
-    const off = radius + .03 + r() * .06, x = wall[0] + out[0] * off, z = wall[1] + out[1] * off
-    const top = height * (.55 + r() * .45), low = r() * height * .25
-    run(g, [[wall[0], low, wall[1]], [x, low, z], [x, top, z], [wall[0], top, wall[1]]], radius, tones[i % 4])
-    for (let y = low + .5 + r() * .5; y < top - .2; y += 1.3) clip(g, [x, y, z], [0, 1, 0], radius, [wall[0], y, wall[1]])
+    const off = radius + .05 + r() * .09, x = wall[0] + out[0] * off, z = wall[1] + out[1] * off
+    const top = height * (.55 + r() * .45), low = r() * height * .2
+    run(g, [[wall[0], low, wall[1]], [x, low, z], [x + (r() - .5) * .08, (low + top) / 2, z], [x, top, z], [wall[0], top, wall[1]]], radius, tones[i % 4])
+    for (let y = low + .5; y < top - .2; y += 1.1) box(g, [(x + wall[0]) / 2, y, (z + wall[1]) / 2], [side < 2 ? off : .03, .025, side < 2 ? .03 : off], steel)
   }
-  // Angle irons span the shaft, ends let into the walls.
-  for (let i = 0; i < 7; i++) {
-    const y = 2.4 + i * (height - 2.4) / 7 + r() * .3
-    if (i % 2) box(g, [0, y, (r() - .5) * depth * .7], [width, .025, .03], steel)
-    else box(g, [(r() - .5) * width * .7, y, 0], [.03, .025, depth], steel)
-  }
-  // Taut lines cross the shaft from wall to wall, each pinned to an eye at both ends.
   const eye = (p: XYZ, side: number) => rod(g, p, [p[0] - side * .04, p[1], p[2]], .016, steel, 6)
-  for (let i = 0; i < 34; i++) {
-    const a: XYZ = [-hw, r() * height, (r() - .5) * depth], b: XYZ = [hw, a[1] + (r() - .35) * 3.2, (r() - .5) * depth]
-    const mid: XYZ = [(r() - .5) * .2, (a[1] + b[1]) / 2 - r() * r() * .4, (a[2] + b[2]) / 2]
-    wire(g, [a, mid, b], .002 + r() * .004, ['#1a1917', '#6f6a5a', '#2e2b26', '#8d846c'][i % 4])
+  // Long ropes run up the shaft, a few lines cross it.
+  for (let i = 0; i < 30; i++) {
+    const side = i % 2 ? 1 : -1, z = (r() - .5) * depth * .8
+    const foot: XYZ = [hw * side, .2 + r() * 2.5, z], top: XYZ = [hw * side * (r() < .7 ? 1 : -1), height * (.6 + r() * .4), z * .4 + (r() - .5) * .4]
+    wire(g, [foot, [(foot[0] + top[0]) * .5 * (.45 + r() * .4), (foot[1] + top[1]) / 2, (z + top[2]) / 2 + (r() - .5) * .25], top],
+      .0022 + r() ** 2 * .006, ['#8c7d5c', '#5f5a4c', '#161513', '#a3946f'][(i >> 1) % 4])
+    eye(foot, side); eye(top, Math.sign(top[0]))
+  }
+  for (let i = 0; i < 9; i++) {
+    const a: XYZ = [-hw, 1.5 + r() * (height - 1.5), (r() - .5) * depth], b: XYZ = [hw, a[1] + (r() - .35) * 2.4, (r() - .5) * depth]
+    wire(g, [a, [(r() - .5) * .2, (a[1] + b[1]) / 2 - r() * r() * .4, (a[2] + b[2]) / 2], b], .0025 + r() * .004, '#1a1917')
     eye(a, -1); eye(b, 1)
   }
-  // Cords drop the length of the shaft, hitched to the irons and wall eyes.
-  for (let i = 0; i < 12; i++) {
-    const x = (r() - .5) * width * .85, z = (r() - .5) * depth * .85, top: XYZ = [hw * (i % 2 ? 1 : -1), height * (.7 + r() * .3), z * .5]
-    const foot: XYZ = [-top[0], .2 + r(), z]
-    wire(g, [foot, [x, height * .25, z * .8], [x * .3 + top[0] * .5, height * .6, z * .6], top], .002 + r() * .004, ['#8d846c', '#1a1917', '#59544a'][i % 3])
-    eye(foot, Math.sign(foot[0])); eye(top, Math.sign(top[0]))
+  // The plaster low on the back wall is paler, patched over many times.
+  if (walls) for (const [x, y, w, h] of [[-.14, 1.75, .62, .9], [.34, 3.2, .5, .7], [-.3, 4.9, .45, .8]]) {
+    const patch = new T.Mesh(new T.PlaneGeometry(w, h), damp('#c2a77a', seed + Math.round(y * 9), 1, 1))
+    patch.position.set(x, y, -hd + .022)
+    g.add(patch)
   }
-  // A clothes pole on two wall pins, hung with washing.
-  const rail = height * .5
-  rod(g, [-hw, rail, -hd * .55], [hw, rail + .06, -hd * .55], .016, steel, 8)
-  for (let i = 0; i < 5; i++) {
-    const x = -.28 + i * .14, long = .45 + r() * .5
-    const shirt = new T.Mesh(new T.PlaneGeometry(.13, long), new T.MeshLambertMaterial({ color: ['#2c3d72', '#c9b23c', '#8d8674', '#4a2f55', '#b8b2a2'][i], side: T.DoubleSide }))
-    shirt.position.set(x, rail - long / 2, -hd * .55 + r() * .03)
-    shirt.rotation.y = (r() - .5) * .8
-    g.add(shirt)
+  // A pole of washing across the middle.
+  const rail = 2.9, rz = -hd * .6
+  rod(g, [-hw, rail, rz], [hw, rail + .06, rz], .016, steel, 8)
+  const wash = ['#27366b', '#8f7c2c', '#706a5d', '#1e2450', '#8f897c', '#3f2a44', '#2b407e', '#93802f']
+  for (let i = 0; i < 8; i++) {
+    const piece = drape(.12 + r() * .08, .4 + r() * .55, i * 7 + 1, cloth(wash[i]))
+    piece.position.set(-.36 + i * .1, rail + .02, rz + i * .006)
+    piece.rotation.y = (r() - .5) * .9
+    g.add(piece)
   }
-  // A sagging brown sheet slung down one side from three lines.
-  const tarp = new T.PlaneGeometry(.6, 1.9, 10, 22), tv = tarp.attributes.position
-  for (let k = 0; k < tv.count; k++) {
-    const u = tv.getX(k), v = tv.getY(k)
-    tv.setX(k, u * (.45 + .55 * (.5 - v / 1.9)))
-    tv.setZ(k, Math.sin(u * 19 + v * 4) * .05 + Math.sin(v * 9) * .03)
+  // A long sack of old plastic hangs down the left side under a knot of bright cloth.
+  const plastic = new T.MeshStandardMaterial({ color: '#6a5a43', roughness: .6, side: T.DoubleSide })
+  for (const [dx, dz, wide, long] of [[0, 0, .22, 1.7], [.07, .08, .12, 1.3], [-.06, -.07, .14, 1.95]] as const) {
+    const sack = drape(wide, long, 3 + Math.round(dx * 90), plastic)
+    sack.position.set(-hw * .55 + dx, 2.2, .1 + dz)
+    sack.rotation.y = .8 + dx * 4
+    g.add(sack)
   }
-  tarp.computeVertexNormals()
-  const sheet = new T.Mesh(tarp, new T.MeshLambertMaterial({ color: '#54483a', side: T.DoubleSide }))
-  sheet.position.set(-hw * .7, 1.9, -.05)
-  sheet.rotation.set(0, 1, -.08)
-  g.add(sheet)
-  for (const z of [-.3, .1]) wire(g, [[-hw * .7, 2.85, -.05], [-hw * .85, 3.2, z], [-hw, 3.4, z]], .006, '#c2b694')
-  // An iron grating fixed to the other wall.
-  for (let y = 1.6; y < 5.6; y += .42) box(g, [hw - .03, y, 0], [.04, .035, depth * .9], steel)
-  for (let z = -hd * .9; z <= hd * .9; z += .25) rod(g, [hw - .05, 1.6, z], [hw - .05, 5.3, z], .008, steel, 5)
-  // A plank ledge across the back wall, heaped with fallen paper and plastic.
-  box(g, [0, 2.6, -hd + .17], [width, .05, .34], aged('#4b4035'))
-  for (const x of [-hw + .1, hw - .1]) rod(g, [x, 2.35, -hd], [x, 2.58, -hd + .3], .012, steel, 6)
-  for (let i = 0; i < 90; i++) {
-    const scrap = new T.Mesh(new T.PlaneGeometry(.04 + r() * .14, .03 + r() * .09), new T.MeshLambertMaterial({ color: ['#c9c4b6', '#8f887a', '#b5a06a', '#5d5f6a', '#a58f86'][i % 5], side: T.DoubleSide }))
-    scrap.position.set((r() - .5) * width * .95, 2.55 + r() * r() * .22, -hd + .33 + r() * .08)
-    scrap.rotation.set((r() - .5) * 2, (r() - .5) * 1.4, r() * 3)
-    g.add(scrap)
+  for (const [dx, dy, color] of [[0, 0, '#8d7628'], [.06, -.06, '#74332f'], [-.05, -.09, '#75694a']] as const) {
+    const knot = wad(.1, 4 + dy * 100, cloth(color))
+    knot.scale.y = 1.8
+    knot.position.set(-hw * .55 + dx, 2.22 + dy, .11)
+    g.add(knot)
   }
-  // Rags and sheeting caught over the lines.
-  for (let i = 0; i < 12; i++) {
-    const long = .18 + r() * .5, wide = .06 + r() * .2
-    const cloth = new T.PlaneGeometry(wide, long, 8, 12), v = cloth.attributes.position
-    for (let k = 0; k < v.count; k++) {
-      // Gathered where it hangs over the line, with deep folds below.
-      const down = .5 - v.getY(k) / long, x = v.getX(k)
-      v.setX(k, x * (.3 + down * .8) + Math.sin(down * 8 + i) * .03)
-      v.setZ(k, Math.sin(x / wide * 17 + i) * .05 * down + Math.sin(down * 11 + i * 2) * .025)
-    }
-    cloth.computeVertexNormals()
-    const rag = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: ['#5d574b', '#474138', '#6b675d', '#2c3442', '#54401f'][i % 5], side: T.DoubleSide }))
-    const x = (r() - .5) * width * .7, y = 1 + r() * height * .7, z = (r() - .5) * depth * .7
-    rag.position.set(x, y - long / 2, z)
-    rag.rotation.y = r() * 3
+  wire(g, [[-hw, 2.27, .02], [-hw * .55, 2.22, .1], [hw, 2.9, -.05]], .007, '#a3946f')
+  // Old pale ropes, hauled tight from low on the left to high in the middle of the back wall.
+  for (let i = 0; i < 6; i++) {
+    const foot: XYZ = [-hw, .5 + i * .3 + r() * .2, .3 - i * .07], top: XYZ = [-.3 + r() * .6, height * (.55 + r() * .35), -hd + .03]
+    wire(g, [foot, top], .006 + r() * .004, i % 2 ? '#b9a577' : '#9c8c6a')
+    eye(foot, -1); rod(g, top, [top[0], top[1], -hd], .016, steel, 6)
+  }
+  // Torn paper and plastic stuck on the back wall and dangling from the slab edges.
+  for (let i = 0; i < 26; i++) {
+    const rag = drape(.03 + r() * .09, .06 + r() ** 2 * .3, i * 5 + 9, cloth(['#9f9d97', '#77736a', '#56524a', '#b0ada4'][i % 4]))
+    rag.position.set((r() - .5) * width * .85, 1.12 + storey * Math.floor(r() * 3), -hd + .16 + r() * .18)
+    rag.rotation.y = (r() - .5) * .8
     g.add(rag)
-    wire(g, [[-hw, y + .02, z], [x, y, z], [hw, y + .08, z]], .004, '#2e2b26')
+  }
+  // Rags caught over lines.
+  for (let i = 0; i < 16; i++) {
+    const x = (r() - .5) * width * .7, y = 1 + r() ** 1.4 * height * .7, z = (r() - .5) * depth * .7
+    const rag = drape(.05 + r() * .12, .12 + r() ** 2 * .5, i * 11 + 2, cloth(['#4f4a40', '#38342d', '#625d51', '#232a35', '#44331a'][i % 5]))
+    rag.position.set(x, y, z)
+    rag.rotation.y = (r() - .5) * 1.6
+    g.add(rag)
+    wire(g, [[-hw, y + .02, z], [x, y, z], [hw, y + .08, z]], .0035, '#242119')
   }
   return g
 }

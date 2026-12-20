@@ -25,6 +25,15 @@ function coat(color: string) {
       c.fillStyle = ['#14100d30', '#e8e2d414', '#5a2f1a22'][i % 3]
       c.fillRect(r() * 128, r() * 512, 1 + r() * 4, 8 + r() ** 2 * 120)
     }
+    // Dirt lies in long uneven patches, so no two lengths read alike.
+    for (let i = 0; i < 34; i++) {
+      const x = r() * 128, y = r() * 512, s = 14 + r() * 44
+      const dirt = c.createRadialGradient(x, y, 0, x, y, s)
+      dirt.addColorStop(0, i % 4 ? '#0e0b0890' : '#5c3a2070')
+      dirt.addColorStop(1, '#00000000')
+      c.fillStyle = dirt
+      c.fillRect(x - s, y - s, 2 * s, 2 * s)
+    }
     for (let i = 0; i < 14; i++) {
       const x = r() * 128, y = r() * 512, s = 4 + r() * 16
       const spot = c.createRadialGradient(x, y, 0, x, y, s)
@@ -82,7 +91,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   const g = new T.Group(), r = random(seed), steel = iron()
   const arms = [-length / 2 + .2, 0, length / 2 - .2]
   for (let row = 0; row < rows; row++) {
-    const y = row * gap, count = 1 + Math.floor(r() * 2.8)
+    const y = row * gap, count = 1 + Math.floor(r() * 2.1)
     for (const z of arms) {
       box(g, [reach / 2, y, z], [reach, .022, .03], steel)
       rod(g, [0, y - .12, z], [reach * .7, y, z], .008, steel, 6)
@@ -98,7 +107,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     }
   }
   // Branches slant across the tiers and go back into the wall above and below.
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 1; i++) {
     const z = (r() - .5) * length * .6, x = reach + .04, low = -.1 - r() * .2, high = rows * gap + r() * .2
     const lean = (i % 2 ? 1 : -1) * (.2 + r() * .45)
     const radius = .024 + r() * .014
@@ -109,7 +118,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     }
   }
   // Steep leads of small bore cross the whole rack.
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 1; i++) {
     const z = .1 + i * .5, x = reach + .08
     run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .013, tones[5])
     for (const t of [.35, .7]) {
@@ -146,11 +155,12 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   const cloth = new T.SphereGeometry(1, 40, 30), cv = cloth.attributes.position, v = new T.Vector3()
   for (let i = 0; i < cv.count; i++) {
     v.fromBufferAttribute(cv, i)
-    const fold = 1 + .24 * Math.sin(v.y * 9 + v.z * 5) + .2 * Math.sin(v.z * 13 - v.y * 6 + v.x * 4)
-    cv.setXYZ(i, v.x * .06 * fold, v.y * .14 * fold - (v.z > 0 ? v.z * .07 : 0), v.z * .12 * fold)
+    // Slumped over the run: narrow at the knot, falling in uneven folds.
+    const fold = 1 + .11 * Math.sin(v.z * 9 + v.y * 2) + .05 * Math.sin(v.z * 19 - v.x * 6), hang = Math.max(0, -v.y)
+    cv.setXYZ(i, v.x * .035 * fold, v.y * .11 - hang * hang * .09 * Math.sin(v.z * 5 + 1), v.z * (.045 + hang * .05) * fold)
   }
   cloth.computeVertexNormals()
-  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1 }))
+  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1a1e2e', roughness: 1 }))
   rag.position.set(reach + .05, gap * 4.3, -.27)
   g.add(rag)
   wire(g, [[0, gap * 6.4, -.2], [reach + .02, gap * 5.6, -.26], [0, gap * 6.4, -.34]], .004, '#77705f')
@@ -192,7 +202,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
       [x2, -depth - .3, -.6], [x2, 0, -.6]], radius, i % 2 ? '#2c2b29' : tones[(i * 2 + 1) % tones.length], radius * 2.4)
     clip(g, [x, y * .55, z], [0, 1, 0], radius, [x + .13, 0, z])
   }
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5; i++) {
     const x = at(), z = .02 + r() * .3
     run(g, [[x, 0, z], [x + (r() - .5) * .35, -depth * (.5 + r() * .6), z], [x + (r() - .5) * .3, -depth * (.8 + r() * .5), -.5],
       [x, 0, -.6]], .012 + r() * .018, ['#20211f', '#2e2c29', '#3a2d25', '#4c4a46'][Math.floor(r() * 4)])
@@ -220,11 +230,11 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   const wad = new T.SphereGeometry(1, 30, 22), wv = wad.attributes.position, v = new T.Vector3()
   for (let i = 0; i < wv.count; i++) {
     v.fromBufferAttribute(wv, i)
-    const fold = 1 + .25 * Math.sin(v.y * 8 + v.z * 6) + .2 * Math.sin(v.x * 11 - v.y * 7)
-    wv.setXYZ(i, v.x * .085 * fold, v.y * .06 * fold, v.z * .05 * fold)
+    const fold = 1 + .1 * Math.sin(v.y * 7 + v.x * 3) + .06 * Math.sin(v.x * 13 - v.y * 5)
+    wv.setXYZ(i, v.x * .08 * fold, v.y * .04 * fold - Math.max(0, -v.y) * .04 * (1 + Math.sin(v.x * 9)), v.z * .045 * fold)
   }
   wad.computeVertexNormals()
-  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#1c2250', roughness: .85 }))
+  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#1d2130', roughness: 1 }))
   rag.position.set(-width * .24, -depth * .99, .46)
   g.add(rag)
   wire(g, [[-width * .3, -depth * .9, .49], [-width * .24, -depth * .93, .52], [-width * .17, -depth * .9, .49]], .004, '#77705f')
@@ -279,7 +289,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .018 + r() * .028, z = .08 + r() * .3
+    const t = i / (count - 1), radius = .013 + r() * .022, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.48 + t * .2 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
@@ -297,7 +307,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     const x = -half * (.86 - i * .2), y = -drop * (.82 + i * .09)
     run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, '#20211f')
   }
-  const scrap = new T.PlaneGeometry(.07, .2, 3, 8), sv = scrap.attributes.position
+  const scrap = new T.PlaneGeometry(.04, .09, 3, 8), sv = scrap.attributes.position
   for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
   scrap.computeVertexNormals()
   const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#57554f', side: T.DoubleSide }))
@@ -324,8 +334,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     for (const x of [x0 + .02, x1 - .02]) rod(g, [x, y, .33], [x, 0, .33], .007, steel, 6)
   }
   // A second, deeper bank of slants fills the gaps.
-  for (let i = 0; i < 8; i++) {
-    const x = -half * .7 + i * width * .08, low = -drop * (.3 + i * .05 + r() * .15), z = -.2 - r() * .3
+  for (let i = 0; i < 4; i++) {
+    const x = -half * .7 + i * width * .16, low = -drop * (.3 + i * .05 + r() * .15), z = -.2 - r() * .3
     run(g, [[x, 0, z - .1], [x + width * .02, -.05, z], [x + width * .3, low, z], [half, low, z]], .012 + r() * .014, tones[i % tones.length])
     clip(g, [x + width * .02, -.05, z], [0, 1, 0], .02, [x + width * .02, 0, z])
   }
