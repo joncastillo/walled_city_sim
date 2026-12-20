@@ -4,7 +4,7 @@ Four self-contained shop builders. None is placed in a map yet. Each export retu
 
 | Study | Footprint (width x depth) | Stands proud of the front line | Photo | Self score |
 | --- | --- | --- | --- | --- |
-| tobacco | 2.85 x 1.9 | 0 | P15 | 88 |
+| tobacco | 2.85 x 1.9 | 0 | P15 | 89 |
 | rice | 3.55 x 3.97 | 0 | P39 | 82 |
 | redSign | 5.0 x 1.75 | 0.36 (overhang, above 2 m) | P28 | 87 |
 | tiffin | 4.1 x 2.3 | 0.3 at floor level | P35 | 79 |
