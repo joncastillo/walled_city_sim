@@ -7,10 +7,11 @@ const ids = new Set()
 let lines = 0, unrecorded = 0
 for (const file of readdirSync(home + '/lines').filter(f => f.endsWith('.json'))) {
   for (const entry of JSON.parse(readFileSync(home + '/lines/' + file, 'utf8'))) {
-    assert.ok(entry.id && entry.title && entry.lines?.length, file + ' ' + entry.id)
+    assert.ok(entry.id && entry.title && (entry.lines?.length || entry.near?.length), file + ' ' + entry.id)
     assert.ok(!ids.has(entry.id), 'Duplicate id ' + entry.id)
     ids.add(entry.id)
-    entry.lines.forEach((line, i) => {
+    const spoken = [...(entry.lines || []).map((l, i) => [String(i), l]), ...(entry.near || []).map((l, i) => ['near' + i, l])]
+    spoken.forEach(([i, line]) => {
       assert.ok(line.en?.trim() && line.source?.trim(), entry.id + ' needs words and a source')
       lines++
       for (const code of ['en', 'yue', 'tl']) if (line[code] && !existsSync(home + '/voices/' + entry.id + '-' + i + '-' + code + '.mp3')) unrecorded++

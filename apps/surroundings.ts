@@ -90,6 +90,24 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       return id && narration.title(id) ? id : undefined
     }
   }
+  // Anything with a remark to make that Mei has walked up to and that is in view, nearest first.
+  const reach = 2.3, spot = new T.Vector3()
+  let watched = 0
+  function around() {
+    const close:{id:string, d:number}[] = []
+    for (const o of meshes) {
+      const id = docOf(o)
+      if (!id || !narration.near(id)) continue
+      const geometry = (o as T.Mesh).geometry
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere()
+      spot.copy(geometry.boundingSphere!.center).applyMatrix4(o.matrixWorld)
+      const d = Math.hypot(spot.x-mei.position.x, spot.z-mei.position.z)
+      if (d > reach || Math.abs(spot.y-mei.position.y-1.2) > 1.8 || !o.visible) continue
+      spot.project(camera)
+      if (Math.abs(spot.x) < .9 && Math.abs(spot.y) < .9 && spot.z < 1) close.push({id,d})
+    }
+    return close.sort((a,b)=>a.d-b.d).map(c=>c.id)
+  }
   const sight = new T.Raycaster(), middle = new T.Vector2()
   let ahead:string | undefined, looked = 0
   function frame(item:Interest,dt:number) {
@@ -132,6 +150,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       return
     }
     narration.update(dt)
+    if ((watched -= dt) <= 0 && !active) { watched = .5; narration.approach(around()) }
     if (walking && active?.read) close()
     if (active) frame(active,dt)
     camera.updateMatrixWorld()

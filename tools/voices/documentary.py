@@ -11,7 +11,11 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-NARRATOR = 'd57b7881425a4ef492c7ff08bf99ace3'  # public library voice; the original speaker is unverified
+# Public library voices; the original speakers are unverified. A line without "by" is Mei's.
+VOICES = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b8c4cc3af02a92c7d',
+          'barber': '47eec8ee3b7941b58ef57b1b7294202e', 'customer': '21d8216af9ad4a9a96149845ecd89850',
+          'man': 'd57b7881425a4ef492c7ff08bf99ace3', 'woman': 'a92568d61cf246b99abb9d3e2fadd0fa',
+          'mum': 'a92568d61cf246b99abb9d3e2fadd0fa'}
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 home = Path('game/documentary')
 work = Path('.local/tmp/narration')
@@ -19,8 +23,8 @@ work.mkdir(parents=True, exist_ok=True)
 (home / 'voices').mkdir(exist_ok=True)
 
 
-def speak(text):
-    body = json.dumps({'text': text, 'reference_id': NARRATOR, 'format': 'mp3', 'normalize': True}).encode()
+def speak(text, voice):
+    body = json.dumps({'text': text, 'reference_id': voice, 'format': 'mp3', 'normalize': True}).encode()
     for attempt in range(8):
         model = MODELS[attempt % 2]
         request = urllib.request.Request('https://api.fish.audio/v1/tts', body, {
@@ -39,12 +43,13 @@ def speak(text):
 
 
 def record(job, folder=home):
-    name, prompt = job
+    name, prompt, who = job
+    voice = VOICES[who]
     out, stamp = folder / 'voices' / (name + '.mp3'), work / (name + '.sha256')
-    digest = hashlib.sha256((NARRATOR + prompt).encode()).hexdigest()
+    digest = hashlib.sha256((voice + prompt).encode()).hexdigest()
     if out.exists() and stamp.exists() and stamp.read_text() == digest:
         return
-    sound = speak(prompt)
+    sound = speak(prompt, voice)
     if not sound:
         print('FAILED', name, flush=True)
         return
@@ -62,13 +67,15 @@ for path in sorted((home / 'lines').glob('*.json')):
     for entry in json.loads(path.read_text(encoding='utf-8')):
         if sys.argv[1:] and entry['id'] not in sys.argv[1:]:
             continue
-        for i, line in enumerate(entry['lines']):
+        spoken = [(str(i), line) for i, line in enumerate(entry.get('lines', []))]
+        spoken += [(f'near{i}', line) for i, line in enumerate(entry.get('near', []))]
+        for i, line in spoken:
             for code in ('en', 'yue', 'tl'):
                 if line.get(code):
-                    jobs.append((f"{entry['id']}-{i}-{code}", f"[{line.get('expression') or 'calm documentary narrator'}] {line[code]}"))
+                    jobs.append((f"{entry['id']}-{i}-{code}", f"[{line.get('expression') or 'warm and curious'}] {line[code]}", line.get('by', 'mei')))
 # The reference-photo captions are read by the same narrator, into their own folder.
 photos = Path('game/location-photos')
-captions = [(f"{entry['with']}-0-en", '[calm documentary narrator] ' + entry['lines'][0]['en'])
+captions = [(f"{entry['with']}-0-en", '[warm and curious] ' + entry['lines'][0]['en'], 'mei')
             for entry in json.loads((photos / 'lines.json').read_text(encoding='utf-8'))
             if not sys.argv[1:] or entry['with'] in sys.argv[1:]]
 print(len(jobs) + len(captions), 'lines', flush=True)
