@@ -20,8 +20,8 @@ const study = (photo: string, build: () => Shop, load?: () => Promise<void>, gri
 export const studies: Record<string, ReturnType<typeof study>> = {
   tobacco: study('P15', tobacco, tobaccoFigures, .75),
   rice: study('P39', riceStore, riceFigures, .6),
-  redSign: study('P28', redSign),
-  tiffin: study('P35', tiffin, figures),
+  redSign: study('P28', redSign, undefined, .65),
+  tiffin: study('P35', tiffin, figures, .5),
   noodle: study('study-8', noodleWorks, noodleFigures),
   metal: study('P65', metalShop, metalFigures),
   packing: study('P36', packing, packingFigures),

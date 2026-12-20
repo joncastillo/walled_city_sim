@@ -171,10 +171,12 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   const carrier = person('elder', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
   carrier.model.position.set(.68, .2, -.36)
   carrier.model.rotation.y = Math.PI - .15
+  carrier.model.scale.set(.92, .98, .92)
   g.add(carrier.model)
   const { bones } = carrier
-  bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.7; bones.ankleL.rotation.x = .2
-  bones.hipR.rotation.x = -.12
+  // Mid-step down: one foot crosses ahead of the other.
+  bones.hipL.rotation.x = .55; bones.kneeL.rotation.x = -.6; bones.ankleL.rotation.x = .1; bones.hipL.rotation.z = -.1
+  bones.hipR.rotation.x = -.18; bones.kneeR.rotation.x = -.14; bones.hipR.rotation.z = .08
   bones.torso.rotation.x = -.34
   bones.torso.rotation.z = .08
   bones.head.rotation.set(-.34, .24, -.08)
@@ -204,6 +206,13 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
       part.material.color.multiplyScalar(.8)
     }
   })
+  // The man in the photograph is tanned, with dark cropped hair going thin.
+  carrier.model.traverse(part => {
+    if (!(part instanceof T.SkinnedMesh)) return
+    const m = part.material as T.MeshStandardMaterial
+    if (m.transparent) m.color.set('#3a2c22')
+    else if (!['111113', 'c9c8c0'].includes(m.color.getHexString())) m.color.multiply(new T.Color('#bcb0a4'))
+  })
   const sternum = g.worldToLocal(bones.neck.getWorldPosition(new T.Vector3()))
   const shade = new T.MeshStandardMaterial({ color: '#6e4230', roughness: .7, transparent: true, opacity: .55 })
   for (const s of [-1, 1]) {
@@ -222,7 +231,7 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   // A striped towel over one shoulder, hanging front and back.
   const shoulder = g.worldToLocal(bones.armR.getWorldPosition(new T.Vector3()))
   const stripes = canvasMap(64, 128, c => {
-    c.fillStyle = '#d8c4bc'
+    c.fillStyle = '#dcb4b0'
     c.fillRect(0, 0, 64, 128)
     c.fillStyle = '#a8605c'
     for (let y = 6; y < 128; y += 14) c.fillRect(0, y, 64, 3)
@@ -236,6 +245,43 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   drape.computeVertexNormals()
   place(g, new T.Mesh(drape, cloth), shoulder.x + .065, shoulder.y + .045, shoulder.z, -.15)
 
+  // The cook's bench and the shelf over it are heaped: bowls, lids, jars, rags and bottles.
+  for (let i = 0; i < 110; i++) {
+    const q = random(i + 4500), x = -2.35 + q() * .55, z = -2.1 + q() * .9, high = i % 4 === 0
+    const y = high ? 1.42 + Math.floor(q() * 2) * .26 : .84 + q() * .03
+    if (i % 3 === 0) rod(g, [x, y, z], [x, y + .02 + (i % 7) * .006, z], .035 + q() * .04, ['#d8d6c8', '#9aa6a4', '#8a8a7e'][i % 3 === 0 ? (i / 3) % 3 | 0 : 0], 12)
+    else if (i % 3 === 1) rod(g, [x, y, z], [x, y + .08 + q() * .12, z], .018 + q() * .02, ['#3a2210', '#2e4a30', '#b8b4a0', '#7a2a20'][i % 4], 8)
+    else box(g, [x, y + .02, z], [.05 + q() * .09, .025 + q() * .05, .05 + q() * .08], ['#8a7a5a', '#c8c2b0', '#4a5a66', '#7a3a2a'][i % 4]).rotation.y = q() * 3
+  }
+  for (const y of [1.41, 1.67]) box(g, [-2.08, y, -1.65], [.55, .024, 1.0], reclaimed(1))
+  // Pans stacked at the far end and dark wet grit across the floor.
+  for (let i = 0; i < 34; i++) {
+    const q = random(i + 4700), x = -3.0 + (i % 4) * .2, z = -3.6 - q() * .9, y = .55 + (i % 3) * .2
+    for (let k = 0; k < 1 + i % 4; k++) rod(g, [x, y + k * .045, z], [x, y + .04 + k * .045, z], .075 + q() * .03, k % 2 ? '#9aa0a0' : '#70767a', 14)
+  }
+  for (let i = 0; i < 260; i++) {
+    const q = random(i + 4800)
+    box(g, [-1.9 + q() * 1.7, .004, -.1 - q() * 2.0], [.006 + q() * .035, .005, .005 + q() * .02], ['#14100c', '#5a5040', '#8a8474', '#2a3020'][i % 4]).rotation.y = q() * 3
+  }
+  // At the far left of the photograph a pan rack stands against the wall with washing hung over it.
+  const tin = glossy({ color: '#8d9496' }, .35)
+  for (const y of [.42, .78, 1.1]) {
+    box(g, [-1.82, y, -.95], [.22, .022, .9], reclaimed(1))
+    for (let i = 0; i < 7; i++) {
+      const q = random(i + 5000 + y * 100)
+      for (let k = 0; k < 1 + i % 3; k++) rod(g, [-1.82, y + .02 + k * .045, -.55 - i * .125], [-1.82, y + .055 + k * .045, -.55 - i * .125], .055 + q() * .02, tin, 14)
+    }
+  }
+  wire(g, [[-1.86, 1.98, -.3], [-1.8, 1.9, -.9], [-1.86, 1.96, -1.6]], .006, '#2f6a5a')
+  for (let i = 0; i < 8; i++) {
+    const q = random(i + 5200), shirt = box(g, [-1.8 - (i % 2) * .03, 1.66 - q() * .08, -.4 - i * .14], [.014, .36 + q() * .16, .1 + q() * .05], ['#3b4356', '#b9b4a6', '#2a3a5a', '#5a5a52', '#1c1c22'][i % 5])
+    shirt.rotation.x = (q() - .5) * .25
+  }
+  // The lit tube in the room past the step, the pipe along the sill, and pans standing dark under the light.
+  place(g, new T.Mesh(new T.CylinderGeometry(.018, .018, .5, 8), glow('#eef4e8', 2.2)), 1.45, 2.0, -1.05).rotation.z = 1.32
+  rod(g, [.14, .07, .06], [.46, .09, .5], .045, '#3a302a', 10)
+  for (let i = 0; i < 9; i++) rod(g, [1.34 + (i % 4) * .11, .9 + Math.floor(i / 4) * .22, -1.5], [1.34 + (i % 4) * .11, 1.04 + Math.floor(i / 4) * .22, -1.5], .05, '#15120f', 10)
+  wire(g, [[.1, 2.5, -.05], [.14, 2.2, .02], [.09, 2.0, .03]], .006, '#b8ac90')
   const cook = person('clerk', { top: '#b59a3c', bottom: '#8a6a24' })
   cook.model.position.set(-1.62, 0, -1.75)
   cook.model.rotation.y = -1.95
@@ -275,8 +321,8 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
 export function tiffin(): Shop {
   const g = new T.Group(), r = random(355), wall = grimy('#4a4438', 15, { dirt: 1.5, flour: .06, rust: true, smooth: true }), wood = reclaimed(1)
   const floor = concreteFloor()
-  floor.color.set('#3a2c1e')
-  floor.roughness = .12
+  floor.color.set('#4e3422')
+  floor.roughness = .09
   box(g, [-.24, -.04, -1.1], [3.32, .08, 2.2], floor)
   place(g, water(2.4, 2.1), -1.0, .004, -1.0)
   place(g, glints(1.5, 2.0), -1.15, .007, -.8)
@@ -361,16 +407,16 @@ export function tiffin(): Shop {
   place(g, oil, -.34, 0, .1, .15)
   box(oil, [0, .15, 0], [.2, .3, .2], glossy({ color: '#b9bbb0' }, .35))
   place(oil, art('oil', .13, .28), 0, .15, .102)
-  carrierBag(g, -.34, .3, .1, .12, .3, 2)
-  carrierBag(g, -.11, .0, .18, .15, .3, 5)
-  carrierBag(g, -.15, .24, .09, .12, .28, 9)
+  carrierBag(g, -.34, .3, .1, .11, .27, 2)
+  carrierBag(g, -.11, .0, .18, .125, .26, 5)
+  carrierBag(g, -.15, .22, .09, .1, .24, 9)
   // Lidded pots and a second basket deep in the kitchen, and a rail of dark clothes.
   for (let i = 0; i < 14; i++) {
     const x = -3.05 + r() * .5, z = -2.2 + r() * .5, rad = .07 + r() * .07
     drum(g, x, 0, z, rad, .09 + r() * .14, steel, bright)
   }
   // The big basket in the near corner.
-  const low = basket(.3, .46)
+  const low = basket(.36, .52)
   place(g, low, -1.42, 0, .5)
 
   // The far end of the bench run: pot shelves, hung washing and stacked dishes.
