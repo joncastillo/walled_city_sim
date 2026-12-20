@@ -18,11 +18,14 @@ type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'stripe' | 'scroll' | 'pot' | '
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
   const dummy = new T.Object3D()
+  // The face being dressed, as a turn about the vertical. Everything placed afterwards is turned with it.
+  const turned = new T.Matrix4()
+  const turn = (angle: number) => { turned.makeRotationY(angle) }
   const put = (kind: Kind, color: string | T.Color, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0, ry = 0, rz = 0) => {
     dummy.position.set(x, y, z); dummy.scale.set(sx, sy, sz); dummy.rotation.set(rx, ry, rz); dummy.updateMatrix()
     let list = lists.get(kind)
     if (!list) lists.set(kind, list = [])
-    list.push({ matrix: dummy.matrix.clone(), color: new T.Color(color) })
+    list.push({ matrix: turned.clone().multiply(dummy.matrix), color: new T.Color(color) })
   }
   const kit = (seed: number) => {
     const r = random(seed)
@@ -122,20 +125,21 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** A sagging line across a narrow gap, with what somebody pegged on it. */
-  function strung(a: [number, number, number], b: [number, number, number], seed: number) {
+  function strung(a: [number, number, number], b: [number, number, number], seed: number, bare = false) {
     const { r, pick } = kit(seed)
+    const across = Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? Math.PI / 2 : 0
     const point = (t: number) => new T.Vector3(...a).lerp(new T.Vector3(...b), t).setY(a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .22)
     for (let i = 0; i < 6; i++) {
       const from = point(i / 6), to = point((i + 1) / 6)
       dummy.position.copy(from).add(to).multiplyScalar(.5); dummy.scale.set(.012, .012, from.distanceTo(to)); dummy.lookAt(to); dummy.updateMatrix()
       let list = lists.get('line')
       if (!list) lists.set('line', list = [])
-      list.push({ matrix: dummy.matrix.clone(), color: new T.Color('#4a463c') })
+      list.push({ matrix: turned.clone().multiply(dummy.matrix), color: new T.Color(bare ? '#25241f' : '#4a463c') })
     }
-    for (let t = .2; t < .85; t += .16 + r() * .14) {
+    for (let t = .2; !bare && t < .85; t += .16 + r() * .14) {
       if (r() < .3) continue
       const p = point(t), h = .28 + r() * .4
-      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, (r() - .5) * .25)
+      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, across + (r() - .5) * .25)
     }
   }
 
@@ -175,10 +179,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** One household's cage, welded on later. `from` and `to` are its ends across the front. */
-  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72) {
+  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72, height?: number) {
     const { r, pick } = kit(seed)
     const w = to - from, mid = (from + to) / 2
-    const depth = Math.min(maxDepth, .48 + r() * .3), tall = 2.14 + r() * .22, floor = y + .12
+    const depth = Math.min(maxDepth, .48 + r() * .3), spread = r(), tall = height ?? 2.14 + spread * .22, floor = y + .12
     const age = Math.min(1, rust + r() * .55 - .1)
     const paint = new T.Color(pick(paints)), corroded = new T.Color('#6e4530')
     const tone = () => paint.clone().lerp(corroded, Math.max(0, age * r() * 1.3 - .25))
@@ -195,7 +199,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const gap = (low ? .27 : .135) * (.9 + r() * .3), front = depth - .015
     for (let i = 0, n = Math.round(w / gap); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front, .017, tall, .017)
     for (let i = 0, n = Math.max(1, Math.round(w / .95)); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front + .006, .042, tall, .042)
-    const lower = .58 + r() * .2, upper = tall - .5
+    const lower = Math.min(.58 + r() * .2, tall * .42), upper = tall - .5
     for (const at of [.02, lower, upper, tall]) iron(0, at, front + .008, w + .04, .04, .03)
     for (const s of [-1, 1]) {
       for (let j = 1; j <= (low ? 1 : 3); j++) iron(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .017, tall, .017)
@@ -216,7 +220,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     for (let i = 0, n = Math.round(w / (low ? .4 : .13)); i <= n; i++) iron(-w / 2 + i * w / n, tall + .14, reach / 2, .045, .022, reach, roof, .16)
     // Screens, boards and furniture along the bars and the ends.
     for (let i = 0, n = (low ? 0 : 2) + Math.floor(r() * 4); i < n; i++) {
-      const bw = .3 + r() * .55, bh = .45 + r() * .7
+      const bw = .3 + r() * .55, bh = Math.min(.45 + r() * .7, tall * .55)
       iron((r() - .5) * (w - bw), bh / 2 + (r() < .3 ? .3 : 0), front - .05 - r() * .1, bw, bh, .025, pick(boards), 0, (r() - .5) * .07)
     }
     if (r() < .6) { const bw = .4 + r() * .4; iron((r() - .5) * (w - bw), .32, .2, bw, .64, .3, pick(boards)); iron((r() - .5) * (w - .5), .7, .18, .3, .12, .24, pick(cloths)) }
@@ -315,5 +319,5 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     return group
   }
 
-  return { facade, cage, link, pipes, strung, bracket, roof, cat, build }
+  return { turn, facade, cage, link, pipes, strung, bracket, roof, cat, build }
 }
