@@ -8,6 +8,17 @@
       "ground",
       "shops",
       "goods"
-    ]
+    ],
+    "models": {
+      "maker": "Claude Sonnet 5.5",
+      "self": "Claude Sonnet 5.5",
+      "checker": "Claude Sonnet 5.5",
+      "image": {
+        "shops-1": "Krea 2 Turbo, local",
+        "shops-2": "Krea 2 Turbo, local",
+        "shops-3": "Krea 2 Turbo, local",
+        "shops-4": "Krea 2 Turbo, local"
+      }
+    }
   }
 ]
