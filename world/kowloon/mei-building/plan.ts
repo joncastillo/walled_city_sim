@@ -13,11 +13,12 @@ export const stairDoor = { from: -2.65, to: -1.75 }
 // The pigeon loft and the foot of the lashed mast: [west, east, north, south].
 export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.55, -3.85, .65, 1.95]]
 
-// The toilets are part of the building: the same two cubicles on every floor above the street, and the eastern one for the shop below, back against the lane wall on
-// either side of one drain stack. Rooms are fitted round them. 'door' and 'vent' run along x.
+// The toilets are part of the building: two places on every floor above the street, and the eastern one for the shop
+// below, back against the lane wall on either side of one drain stack. The building gives only the pan, cistern and
+// drain; whoever has the room decides on walls, a door or a sink. 'vent' is the small window, along x.
 export const toilets = [
-  { west: -6.25, east: -5.05, north: 1.8, south: inner.south, door: { from: -6.05, to: -5.25 }, vent: { from: -5.95, to: -5.6 } },
-  { west: -4.95, east: -3.75, north: 1.8, south: inner.south, door: { from: -4.75, to: -3.95 }, vent: { from: -4.4, to: -4.05 } },
+  { west: -6.25, east: -5.05, north: 1.8, south: inner.south, vent: { from: -5.95, to: -5.6 } },
+  { west: -4.95, east: -3.75, north: 1.8, south: inner.south, vent: { from: -4.4, to: -4.05 } },
 ]
 export const stack = { x: -5, z: lot.south + .07 }
 

@@ -34,11 +34,11 @@ export const uses: (string | [string, string])[] = [
   ['Flat with washing machine', 'Flat with bunk and kitchenette'],
 ]
 
-// Every unit has its own electric meter: the shop at street level, then each home or business above.
-export const units = ['G', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
+// Every unit has its own electric meter: the two shops at street level, then each home or business above.
+export const units = ['G1', 'G2', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
 
 export const street: Placed[] = [
-  { room: shopRoom, x: inner.west, z: stair.south + .12, wall: 'none', name: shopRoom.name },
+  { room: shopRoom, x: inner.east - shopRoom.width, z: stair.south + .12, wall: 'none', name: shopRoom.name },
 ]
 
 const top = stair.south + .12
@@ -76,14 +76,6 @@ export function doorway(placed: Placed) {
   return side === 'north' || side === 'south'
     ? { west: placed.x + from, east: placed.x + to, north, south, along: 'x' as const }
     : { west, east, north: placed.z + from, south: placed.z + to, along: 'z' as const }
-}
-
-// A toilet's walls as [west, east, north, south]: both sides, and the front either side of its door.
-export function toiletWalls(fittings = toilets) {
-  return fittings.flatMap(({ west, east, north, south, door }) => [
-    [west, west + .07, north, south], [east - .07, east, north, south],
-    [west + .07, door.from, north, north + .07], [door.to, east - .07, north, north + .07],
-  ])
 }
 
 // A room's windows in the outer wall on one side, in building coordinates along that wall.

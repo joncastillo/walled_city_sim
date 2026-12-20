@@ -7,8 +7,8 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
-import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, toiletWalls, windowsOn, type Placed } from './layout'
-import { doorHead } from './rooms/module'
+import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
+import { doorHead, wallThickness } from './rooms/module'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -73,12 +73,8 @@ export function meiBuilding(parent: T.Group) {
     }
   }
 
-  // Both toilets on a floor: the cubicle, a squat pan, the cistern on the wall with its chain, and the drain out.
-  function lavatories(floor: number, high: number, fittings = toilets) {
-    about(g, 'home-walls', () => {
-      for (const [a, b, c, d] of toiletWalls(fittings)) span(a, b, c, d, floor, high, inside)
-      for (const t of fittings) span(t.door.from, t.door.to, t.north, t.north + .07, floor + doorHead, high, inside)
-    })
+  // The toilets on a floor: a squat pan, the cistern on the wall with its chain, and the drain out.
+  function lavatories(floor: number, fittings = toilets) {
     about(g, 'shop-squat-pan', () => {
       for (const t of fittings) {
         const x = (t.west + t.east) / 2
@@ -87,19 +83,6 @@ export function meiBuilding(parent: T.Group) {
         span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
         rod(g, [x, floor + 1.95, t.south - .08], [x, floor + .12, t.south - .08], .018, iron, 6)
         rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
-        // A sink by the door on the stack side, and a shower head on the other wall.
-        const s = x < stack.x ? 1 : -1, near = x + s * ((t.east - t.west) / 2 - .07), far = x - s * ((t.east - t.west) / 2 - .07)
-        const bz = t.north + .36
-        span(...[near - s * .24, near].sort((a, b) => a - b) as [number, number], bz - .19, bz + .19, floor + .74, floor + .86, porcelain)
-        span(...[near - s * .2, near - s * .04].sort((a, b) => a - b) as [number, number], bz - .14, bz + .14, floor + .861, floor + .864, iron)
-        rod(g, [near - s * .03, floor + 1.05, bz], [near - s * .1, floor + 1.05, bz], .012, iron, 6)
-        rod(g, [near - s * .03, floor + 1.05, bz], [near - s * .03, floor + .86, bz], .012, iron, 6)
-        rod(g, [near - s * .12, floor + .74, bz], [near - s * .03, floor + .1, bz], .022, drain, 6)
-        const sz = t.south - .4
-        rod(g, [far + s * .025, floor + .15, sz], [far + s * .025, floor + 2.05, sz], .011, iron, 6)
-        rod(g, [far + s * .025, floor + 2.05, sz], [far + s * .2, floor + 2, sz], .011, iron, 6)
-        rod(g, [far + s * .2, floor + 2.015, sz], [far + s * .2, floor + 1.965, sz], .055, iron, 12)
-        rod(g, [far + s * .025, floor + 1.1, sz - .05], [far + s * .025, floor + 1.1, sz + .05], .018, iron, 8)
         // Through the wall and along to the stack.
         rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
       }
@@ -156,8 +139,13 @@ export function meiBuilding(parent: T.Group) {
     span(stair.west - .12, inner.east, stair.south, stair.south + .12, .004, high, inside)
     span(stair.west - .12, stair.west, inner.north, stair.south, .004, high, inside)
   })
+  // The wall that seals off the back half, where the other shop is.
+  about(g, 'home-walls', () => {
+    const at = rect(street[0]).west
+    span(at - wallThickness, at, stair.south + .12, inner.south, .004, floorY(1) - .2, inside)
+  })
   // The shop's toilet, on the same stack.
-  lavatories(.004, floorY(1) - .2, [toilets[1]])
+  lavatories(.004, [toilets[1]])
   about(g, 'home-core-steps', () => flights(0))
 
   for (let n = 1; n <= top; n++) {
@@ -200,7 +188,7 @@ export function meiBuilding(parent: T.Group) {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
       partitions(y, high, y, rooms)
-      lavatories(y, high)
+      lavatories(y)
     })
     about(g, 'home-core-steps', () => flights(n))
   }

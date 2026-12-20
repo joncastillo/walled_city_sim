@@ -44,8 +44,8 @@ try {
       layout.fitted.rooms = false
       go(-2.2, -2.7); go(-2.2, -1); go(-7.8, -1); go(-7.8, 2.6); go(-6.5, 2.6); go(-6.5, 0)
       for (const t of plan.toilets) {
-        const tx = (t.door.from + t.door.to) / 2
-        go(tx, 0); go(tx, t.north + .55); go(tx, 0)
+        const tx = (t.west + t.east) / 2
+        go(tx, 0); go(tx, t.south - .4); go(tx, 0)
       }
       go(-2.2, 0); go(-2.2, -2.7)
       layout.fitted.rooms = true
@@ -55,10 +55,8 @@ try {
         go(-2.2, 0); go(-6.5, 0)
         if (at() !== name) throw Error('Not in the ' + name + ': ' + at())
         for (const t of plan.toilets) {
-          const tx = (t.door.from + t.door.to) / 2
-          go(tx, 0); go(tx, t.north + .55)
-          if (at() !== 'Toilet, ' + (n + 1) + ' / F') throw Error('Not in the toilet: ' + at())
-          go(tx, 0)
+          const tx = (t.west + t.east) / 2
+          go(tx, 0); go(tx, t.south - .4); go(tx, 0)
         }
         go(-2.2, 0); go(-2.2, -2.7); go(-2.2, -3.6)
         continue
@@ -71,12 +69,10 @@ try {
       // Into a toilet through its door, from the middle of its room. The toilets are the building's: same place on
       // every floor, against the drain stack.
       const toilet = i => {
-        const t = plan.toilets[i], tx = (t.door.from + t.door.to) / 2
+        const t = plan.toilets[i], tx = (t.west + t.east) / 2
         if (Math.abs(t.south - plan.inner.south) > .01 || Math.min(Math.abs(t.west - plan.stack.x), Math.abs(t.east - plan.stack.x)) > .1)
           throw Error('Toilet off the drain stack: ' + i)
-        go(tx, t.north - .4); go(tx, t.north + .55)
-        if (at() !== 'Toilet, ' + (n + 1) + ' / F') throw Error('Not in the toilet: ' + at())
-        go(tx, t.north - .4)
+        go(tx, t.north); go(tx, t.south - .4); go(tx, t.north)
       }
       const line = middle(landing)[1], door = layout.doorway(front), dx = (door.west + door.east) / 2
       go(-2.2, -2.7); go(-2.2, line)
@@ -111,9 +107,8 @@ try {
     go(room.west + .4, z)
     if (at() !== placed.room.name) throw Error('Not inside ' + placed.room.name + ': ' + at())
     if (placed.room.name === 'Shop') {
-      const t = plan.toilets[1], tx = (t.door.from + t.door.to) / 2
-      go(tx, z); go(tx, t.north + .55)
-      if (at() !== 'Shop toilet') throw Error('Not in the shop toilet: ' + at())
+      const t = plan.toilets[1], tx = (t.west + t.east) / 2
+      go(tx, z); go(tx, t.south - .4)
     }
   }
   console.log('Building walk passed: street, ' + (plan.top - 1) + ' floors, roof and ' + '2 homes a floor, ' + layout.atticFrom.length + ' attics, ' + layout.street.length + ' at street level.')
