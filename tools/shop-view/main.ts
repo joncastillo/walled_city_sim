@@ -19,6 +19,17 @@ scene.add(new T.HemisphereLight('#aab4b8', '#2a2018', .45))
 scene.userData.exposure = Number(query.get('exposure') ?? 1.5)
 const shop = await studies[query.get('shop') ?? 'tobacco'].build()
 scene.add(shop.group)
+// The extent of the whole study, and of anything that stands out into the street below head height.
+const whole = new T.Box3(), proud = new T.Box3()
+shop.group.updateMatrixWorld(true)
+shop.group.traverse(part => {
+  if (!(part instanceof T.Mesh)) return
+  const size = new T.Box3().setFromObject(part)
+  whole.union(size)
+  if (size.max.z > .02 && size.min.y < 2.1) proud.union(size)
+})
+const round = (box: T.Box3) => [box.min.toArray(), box.max.toArray()].map(v => v.map(n => Math.round(n * 100) / 100))
+Object.assign(window, { fit: { whole: round(whole), proud: proud.isEmpty() ? null : round(proud) } })
 const view = lens(renderer, camera)
 const draw = () => { view.draw(scene); requestAnimationFrame(draw) }
 draw()

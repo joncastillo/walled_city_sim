@@ -253,7 +253,7 @@ export function tiffin(): Shop {
   }
   rod(g, [-1.86, 1.98, -1.75], [-1.86, 1.98, -.4], .01, '#2a2620', 5)
   const low = basket(.24, .4)
-  place(g, low, -1.3, 0, .0)
+  place(g, low, -1.3, 0, -.32)
 
   // The far end of the bench run: pot shelves, hung washing and stacked dishes.
   for (const y of [.55, .92, 1.3]) {
@@ -317,5 +317,5 @@ export function tiffin(): Shop {
   tube(g, -.9, 2.3, -.7, .7, 1.1, '#f4ecd8')
   light(g, [.3, 2.0, .9], '#ffe6c4', 1.1, 4)
   light(g, [-.5, 1.9, -.2], '#f0ead8', 1.4, 3.5)
-  return { group: g, footprint: { width: 3.9, depth: 2.3 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05]] }
+  return { group: g, footprint: { width: 4.1, depth: 2.3 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05]] }
 }

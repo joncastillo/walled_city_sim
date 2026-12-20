@@ -1,4 +1,4 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, bag, random, glow, light, wire, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, label, glassCase, bag, random, glow, light, wire, drum, type Shop } from './kit'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
@@ -99,6 +99,11 @@ export function riceStore(): Shop {
   for (let i = 0; i < 5; i++) wire(g, [[-1.6, 1.54, -.45 - i * .21], [-1.585, 1.45, -.45 - i * .21], [-1.57, 1.49, -.44 - i * .21]], .003, '#3a352c')
   for (let i = 0; i < 16; i++) rod(g, [-.98 + r() * .5, 2.6, back + .2 + r() * .9], [-.6 + r() * .6, 1.55 + r() * .6, back + .05 + r() * .5], .006 + r() * .016, ['#3b362c', '#57503f', '#24211b', '#6a5a40'][i % 4], 6)
   for (const y of [2.02, 2.2]) rod(g, [-1.6, y + .12, back + .1], [.0, y - .14, back + .22], .022, '#4c463a', 8)
+  for (let i = 0; i < 6; i++) box(g, [-.55, 2.56 - i * .1, back + 1.02 - i * .17], [.92, .035, .2], plaster('#4a453a', 40 + i, 2.4))
+  for (let i = 0; i < 34; i++) {
+    const x = -.98 + r() * .8, y = 1.95 + r() * .65, z = back + .06 + r() * .7
+    rod(g, [x, y, z], [x + (r() - .3) * .5, y - .1 - r() * .5, z + (r() - .5) * .3], .003 + r() * .007, ['#15130f', '#2a2620', '#4a4438'][i % 3], 4)
+  }
   // Left wall: hanging packs of paper rolls on a cord, a narrow glass cabinet and low display cases.
   const left = -1.65
   rod(g, [left + .05, 1.56, -.3], [left + .05, 1.5, -1.6], .004, '#3a352c', 4)
@@ -247,6 +252,23 @@ export function riceStore(): Shop {
   for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
     const x = 1.34 + (i % 2) * .2
     box(g, [x, 1.56 + row * .2, -1.5 - Math.floor(i / 2) * .22], [.19, .17, .2], ['#a8855a', '#8d6f4a', '#c2bfae'][(row + i) % 3])
+  }
+  // Sacking bags hung at the right edge, a set on the shelf and the dial scale on the trays.
+  for (const [i, [x, y, z]] of ([[1.5, 1.35, -.28], [1.52, 1.75, -.45], [1.4, 1.78, -.3]] as const).entries()) {
+    bag(g, x, y, z, .11, .36, ['#8f897a', '#a9a596', '#6e6658'][i], 260 + i)
+    rod(g, [x, y + .34, z], [x, 2.6, z], .003, '#3a352c', 3)
+  }
+  box(g, [.56, 1.462, -1.6], [.26, .2, .18], '#2a2824')
+  box(g, [.54, 1.472, -1.508], [.15, .13, .006], glow('#5a6a66', .5))
+  for (const x of [.63, .66]) box(g, [x, 1.432, -1.508], [.012, .012, .008], '#b8b4a4')
+  drum(g, 1.12, .93, -1.3, .07, .03, glossy({ color: '#d8d6cc' }, .2), glossy({ color: '#d8d6cc' }, .2))
+  place(g, new T.Mesh(new T.CircleGeometry(.075, 24), glossy({ color: '#e8e4d4' }, .2)), 1.12, 1.03, -1.28)
+  place(g, new T.Mesh(new T.TorusGeometry(.077, .008, 6, 28), aged('#55514a')), 1.12, 1.03, -1.278)
+  rod(g, [1.12, 1.03, -1.274], [1.16, 1.08, -1.274], .003, '#7a1c14', 4)
+  // Rows of bottles climbing the right wall.
+  for (const [row, y] of [1.14, 1.5, 1.86, 2.2].entries()) {
+    board(g, 1.3, 1.65, y, -.95 - row * .05, .2)
+    for (let i = 0; i < 6; i++) bottle(g, 1.33 + i * .056, y, -.95 - row * .05, .2 + r() * .04, ['#241208', '#2e5a2c', '#c8d4c0'][(row + i) % 3], wares.soda)
   }
   // Loose cartons and tins crowding the back of the counter.
   for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.sardine][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)

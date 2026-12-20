@@ -123,11 +123,11 @@ export function redSign(): Shop {
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
   tube(g, 1.92, 2.08, -.3, 1.0, 2.6)
   // A striped plastic tarp slung over the front.
-  const tarp = new T.PlaneGeometry(2.9, 1.1, 60, 8), at = tarp.attributes.position
+  const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position
   for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), t = y / 1.1 + .5
+    const x = at.getX(i), y = at.getY(i), t = y / 1.0 + .5
     // Slung from the wall, sagging towards the store side.
-    at.setXYZ(i, x, -(1 - t) * (.2 + .22 * (x / 2.9 + .5)) - .07 * Math.sin((x / 2.9 + .5) * Math.PI * 3) ** 2 * (1 - t), (1 - t) * .72 + Math.sin(x * 23 + t * 5) * .015)
+    at.setXYZ(i, x, -(1 - t) * (.16 + .16 * (x / 2.7 + .5)) - .05 * Math.sin((x / 2.7 + .5) * Math.PI * 3) ** 2 * (1 - t), (1 - t) * .32 + Math.sin(x * 23 + t * 5) * .015)
   }
   tarp.computeVertexNormals()
   const stripes = canvasMap(256, 64, c => {
@@ -142,10 +142,10 @@ export function redSign(): Shop {
   })
   // The black overhang: bamboo, flex and rubbish lodged above the lane.
   for (let i = 0; i < 46; i++) {
-    const x = -.6 + r() * 2.6, y = 2.3 + r() * .5, z = .05 + r() * .6, run = .5 + r() * 1.4
+    const x = -.6 + r() * 2.0, y = 2.3 + r() * .5, z = .03 + r() * .28, run = .3 + r() * .8
     rod(g, [x, y, z], [x + run, y - .1 - r() * .2, z + (r() - .5) * .25], .008 + r() * .022, ['#15120e', '#221c14', '#0e0c0a'][i % 3], 6)
   }
-  box(g, [.7, 2.86, .2], [3.8, .3, .9], '#0c0b09')
+  box(g, [.3, 2.86, .08], [3.8, .3, .46], '#0c0b09')
   // Old posters scraped off the stair wall: ragged paper and ghosts of their print.
   const scraps = canvasMap(256, 256, k => {
     const q = random(91)
@@ -160,5 +160,5 @@ export function redSign(): Shop {
   })
   place(g, new T.Mesh(new T.PlaneGeometry(.8, .72), new T.MeshStandardMaterial({ map: scraps, transparent: true, depthWrite: false, roughness: 1 })), -1.6, 2.02, -1.614)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
-  return { group: g, footprint: { width: 4.9, depth: 1.75 }, solids: [[-2.35, -.55, -1.75, -.1], [-.55, 1.32, -1.75, 0], [1.3, 2.6, -1.05, 0]] }
+  return { group: g, footprint: { width: 5.0, depth: 1.75 }, solids: [[-2.35, -.55, -1.75, -.1], [-.55, 1.32, -1.75, 0], [1.3, 2.6, -1.05, 0]] }
 }
