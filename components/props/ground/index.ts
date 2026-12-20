@@ -37,9 +37,16 @@ function grit(seed: number, repeat: number) {
   return map
 }
 
-const stone = (colour: string, roughness: number, seed: number) => new T.MeshStandardMaterial({
-  color: colour, roughness, metalness: .08, bumpMap: grit(seed, 2), bumpScale: .7,
-  map: dots('#b6b2a8', ['#8d887c', '#d6d2c6', '#6f6b60', '#a39d8d'], seed + 1, 2600) })
+// One material per look, so a placed piece merges into few draw calls.
+const stones = new Map<string, T.MeshStandardMaterial>()
+const stone = (colour: string, roughness: number, seed: number) => {
+  const key = [colour, roughness, seed].join()
+  let made = stones.get(key)
+  if (!made) stones.set(key, made = new T.MeshStandardMaterial({
+    color: colour, roughness, metalness: .08, bumpMap: grit(seed, 2), bumpScale: .7,
+    map: dots('#b6b2a8', ['#8d887c', '#d6d2c6', '#6f6b60', '#a39d8d'], seed + 1, 2600) }))
+  return made
+}
 
 const water = () => new T.MeshStandardMaterial({ color: '#0b0d0d', roughness: .025, metalness: .35, transparent: true, depthWrite: false, opacity: .82 })
 
@@ -179,7 +186,8 @@ export function ironCover(radius = .24) {
 // The foot of a stair in a doorway, not part of the road (P22): a raised mosaic landing with a grooved
 // stone nosing toward the lane, a dark sill, and the next mosaic tread behind. Origin on the floor at the
 // middle of the front edge; the stair climbs toward +X and its width runs along Z.
-export function stairLanding(wide = 1.05, deep = .34, rise = .09) {
+// Pass full = false for the landing alone, without the sill and the tread above it.
+export function stairLanding(wide = 1.05, deep = .34, rise = .09, full = true) {
   const g = new T.Group()
   const mosaic = (cols: number, rows: number, nosing: number, seed: number) => {
     const w = nosing + cols * 24, h = rows * 24
@@ -207,6 +215,7 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09) {
     g.add(top)
   }
   tread(0, rise, deep, 56, 211)
+  if (!full) return g
   // The sill, worn round, and the tread above it.
   box(g, [deep + .06, rise + .035, 0], [.12, .08, wide + .06], stone('#4c4738', .3, 33))
   rod(g, [deep + .004, rise + .07, wide / 2], [deep + .004, rise + .07, -wide / 2], .016, body, 8)
@@ -837,6 +846,28 @@ function stairTiles(cols: number, rows: number, grooves: boolean, base: string, 
   })
 }
 
+// Tiles and a grooved nosing to lay over a step that already exists (P38). The origin is the middle of the
+// step's front edge, which faces +Z; the tread runs toward -Z and the riser hangs below.
+const treadSkins = new Map<string, T.MeshStandardMaterial>()
+export function stairTread(wide: number, run: number, rise: number, variant = 0) {
+  const skin = (key: string, rows: number, grooves: boolean, tone: string, roughness: number) => {
+    let made = treadSkins.get(key)
+    if (!made) {
+      const map = stairTiles(Math.round(wide / .03), rows, grooves, tone, 3 + rows + variant)
+      treadSkins.set(key, made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness, metalness: .02 }))
+    }
+    return made
+  }
+  const g = new T.Group(), at = [wide.toFixed(2), variant].join()
+  const tread = new T.Mesh(new T.PlaneGeometry(wide, run), skin('t' + at, Math.round(run / .033), true, '#696250', .58))
+  tread.rotation.x = -Math.PI / 2; tread.position.set(0, .002, -run / 2)
+  const riser = new T.Mesh(new T.PlaneGeometry(wide, rise - .02), skin('r' + at, 5, false, '#55503f', .7))
+  riser.position.set(0, -rise / 2 - .008, .002)
+  g.add(tread, riser)
+  rod(g, [-wide / 2, -.008, -.004], [wide / 2, -.008, -.004], .011, stone('#77705c', .5, 5), 8)
+  return g
+}
+
 // A flight of tiled concrete steps (P38). Origin on the floor at the middle of the first riser; the
 // flight climbs toward -Z. The plaster cheek closes its +X side.
 export function tiledStair(wide = 1, steps = 4, rise = .17, run = .28, seed = 3, cheek = true) {
@@ -914,8 +945,8 @@ export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', du
 }
 
 // The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
-export function flouredFloor(wide = 1.6, long = 1.6, seed = 6) {
-  const g = shopFloor(wide, long, seed, '#4a4a42', .55, .45), r = random(seed)
+export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
+  const g = floor ? shopFloor(wide, long, seed, '#4a4a42', .55, .45) : new T.Group(), r = random(seed)
   const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
   // The raised slab, two pours thick, its edges broken back unevenly.
   const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .2, 0).map, bumpMap: grit(seed + 3, 1), bumpScale: 2, roughness: .82 })
