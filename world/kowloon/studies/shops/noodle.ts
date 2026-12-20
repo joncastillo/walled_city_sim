@@ -1,9 +1,10 @@
-import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, bag, tube, drum, type Shop } from './kit'
+import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, tube, drum, type Shop } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { flourStack, flourFloor } from '../../../../components/props/flour-bag'
+import { loadRubbish, bag as film } from '../../../../components/props/rubbish'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
@@ -14,9 +15,21 @@ import { person, loadPeople, loadCrowd } from '../../../../components/characters
 export async function noodleFigures() {
   await loadPeople()
   await loadCrowd()
+  await loadRubbish()
 }
 
 const flour = () => plaster('#b9b2a0', 71, 1.3)
+
+// A crumpled carrier bag from the shared rubbish pieces, sized like the kit's: radius, height, base at y.
+function bag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, color: string, seed: number) {
+  const made = film(g, seed % 3 === 0 ? 'bag-2' : 'bag-0', color)
+  made.geometry.computeBoundingBox()
+  const box0 = made.geometry.boundingBox!, size = box0.getSize(new T.Vector3())
+  made.scale.set(radius * 2.2 / size.x, height / size.y, radius * 2.2 / size.z)
+  made.position.set(x, y - box0.min.y * made.scale.y, z)
+  made.rotation.y = seed * 2.3
+  return made
+}
 
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
 function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
@@ -137,7 +150,7 @@ export function noodleWorks(): Shop {
       c.fill()
     }
   }) })
-  const dirt = patch('#241f17', 5), paste = patch('#6c6553', 6)
+  const dirt = patch('#241f17', 5), paste = patch('#4e483a', 6)
   for (let i = 0; i < 24; i++) {
     const stain = place(g, new T.Mesh(new T.PlaneGeometry(.3 + r() * .7, .2 + r() * .6), i % 3 ? dirt : paste), -.8 + r() * 1.6, .004 + i * .0001, -.6 - r() * 3.6)
     stain.rotation.set(-Math.PI / 2, 0, r() * 3)
@@ -169,6 +182,9 @@ export function noodleWorks(): Shop {
   box(g, [tx - tw / 2 - .005, .8, tz], [.03, .11, td], iron)
   box(g, [tx, .8, tz + td / 2 + .005], [tw, .11, .03], iron)
   for (let i = 0; i < 260; i++) box(g, [tx + (r() - .5) * (tw - .1), .894, tz + (r() - .5) * (td - .1)], [.004 + r() * .014, .002, .004 + r() * .012], i % 3 ? '#d5cdb4' : '#c89a44')
+  for (let i = 0; i < 9; i++) bag(g, (i % 2 ? 1 : -1) * (1.45 + r() * .2), 0, -.5 - r() * 2.6 - (i % 2 ? 1.2 : 0), .07 + r() * .06, .08 + r() * .14, ['#b9b4a6', '#54584a', '#8a7450'][i % 3], 200 + i)
+  for (let i = 0; i < 5; i++) bag(g, .5 + r() * 1.1, .33, tz - .3 + r() * .6, .11 + r() * .05, .16 + r() * .14, ['#c9c4b4', '#8a7450', '#4a5244'][i % 3], 220 + i)
+  bag(g, .5, .9, -2.62, .12, .16, '#cfc9ba', 231)
   // Packets wrapped in brown paper and tied, a ball of straw string and scissors.
   const paper = plaster('#a67f4e', 76, .5), twine = '#d8bc72'
   for (const [x, y, z, w, turn] of [[.62, .96, -2.2, .25, .2], [1.45, .96, -2.18, .3, -.15], [1.7, .97, -2.05, .2, .3]] as const) {

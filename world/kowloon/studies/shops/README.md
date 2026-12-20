@@ -8,7 +8,7 @@ Five self-contained shop builders. None is placed in a map yet. Each export retu
 | rice | 3.55 x 3.97 | 0 | P39 | 82 |
 | redSign | 5.0 x 1.75 | 0.36 (overhang, above 2 m) | P28 | 87 |
 | tiffin | 4.1 x 2.3 | 0.3 at floor level | P35 | 79 |
-| noodle | 4.24 x 5.32 | 0 | study-8 (also P29), desk from study-7 | 76 |
+| noodle | 4.24 x 5.32 | 0 | study-8 (also P29), desk from study-7 | 78 |
 
 Widths include the outer walls. The plan's Kwong Ming Street between the two junctions is about 2.8 to 3 m clear, with shop-side frontages of about 12.3, 11.7, 7.3, 6.5, 4.1 and 3.8 m (measured from `trace.json` on `realism-lane-pass`). Each study fits at least one of them; redSign needs a run of 5 m or more.
 
