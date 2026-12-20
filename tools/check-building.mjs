@@ -48,7 +48,7 @@ try {
         const door = layout.doorway(placed), room = layout.rect(placed), dx = (door.west + door.east) / 2
         const dz = (room.north + room.south) / 2
         go(dx, line); go(dx, dz)
-        if (at() !== placed.room.name + ' ' + (n + 1) + ' / F') throw Error('Not inside ' + placed.room.name + ': ' + at())
+        if (at() !== layout.nameOf(placed, n + 1) + ', ' + (n + 1) + ' / F') throw Error('Not inside ' + placed.room.name + ': ' + at())
         go(dx, line)
       }
       go(-2.2, line); go(-2.2, -2.7)

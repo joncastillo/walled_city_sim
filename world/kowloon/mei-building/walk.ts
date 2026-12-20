@@ -1,5 +1,5 @@
 import { floorY, inLot, inner, roofBlocks, stair, stairDoor, top } from './plan'
-import { rect, street, upper, doorway } from './layout'
+import { nameOf, rect, street, upper, doorway } from './layout'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -69,6 +69,6 @@ export function buildingPlace(x: number, z: number, y: number) {
   if (onFlights(x, z) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
   const inside = (n ? upper : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
-  if (n) return inside ? inside.room.name + ' ' + n + ' / F' : n + ' / F'
+  if (n) return inside ? nameOf(inside, n) + ', ' + n + ' / F' : n + ' / F'
   return z < stair.south ? 'Stairwell' : inside?.room.name ?? 'Ground floor'
 }

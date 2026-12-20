@@ -10,5 +10,7 @@ The rest of the game imports `building` from `index.ts` and nothing else.
 | `build.ts` | What is drawn |
 | `walk.ts` | Where Mei can stand, heights and place names |
 | `aerials.ts` | Roof aerials and washing lines |
+| `rooms/` | One folder per room module: size, door and windows |
+| `layout.ts` | Where the rooms stand and what each one is used for |
 
 Check it on its own with `npm run check:building`. It takes a few seconds and needs no browser.
