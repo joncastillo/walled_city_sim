@@ -410,63 +410,6 @@ function shopAndBox(o: T.Group) {
   rod(o, [-.02, .47, .085], [.07, .5, .08], .007, '#12110f')
 }
 
-const colaFascia = (o: T.Group) => board(o, 1.0, .25, 1024, 221, (c, W, H, r) => {
-  c.fillStyle = '#d8d6cd'; c.fillRect(0, 0, W, H)
-  for (const [x, w] of [[14, 440], [478, 120]]) {
-    c.fillStyle = '#ab1f18'; c.fillRect(x, 18, w, H - 36)
-    c.strokeStyle = '#e4e1d8'; c.lineWidth = 16; c.beginPath(); c.moveTo(x, 190); c.bezierCurveTo(x + w * .3, 130, x + w * .6, 232, x + w, 150); c.stroke()
-  }
-  print(c, 'Lucky Cola', 234, 138, 'italic bold 104px "Brush Script MT", "Segoe Script", cursive', '#f0ece2', 400)
-  print(c, 'LC', 538, 138, 'italic bold 80px "Brush Script MT", cursive', '#f0ece2', 90)
-  ;[...'\u{7389}\u{5802}\u{9bae}\u{679c}\u{58eb}\u{591a}'].forEach((t, i) => ink(c, t, 654 + i * 68, 132, 70, r, '#a11a14', 3, .03))
-  age(c, W, H, r, 150)
-}, .09, '#777c7c', 0, .18)
-
-const tobaccoBox = (o: T.Group) => board(o, .46, .39, 576, 223, (c, W, H, r) => {
-  c.fillStyle = '#e9e7de'; c.fillRect(0, 0, W, H)
-  c.fillStyle = '#c84425'; c.fillRect(34, 22, W - 68, 108)
-  print(c, '\u{69ae} \u{767c} \u{58eb} \u{591a}', W / 2, 106, 'bold 82px ' + han, '#f2ecdd', W - 110)
-  c.fillStyle = '#2c2a55'; c.fillRect(214, 162, 150, 132)
-  // An invented keep-and-gate crest for an invented brand.
-  c.fillStyle = '#d9c27a'; c.fillRect(236, 214, 106, 64)
-  for (let i = 0; i < 5; i++) c.fillRect(236 + i * 23, 194, 14, 24)
-  c.fillStyle = '#2c2a55'; c.beginPath(); c.arc(289, 278, 18, Math.PI, 0); c.fill()
-  print(c, 'KEEP', W / 2, 424, '124px Arial, sans-serif', '#55514e', 400)
-  age(c, W, H, r, 60, 'rgba(90,60,30,.05)')
-}, .12, '#8a857a', 0, .35)
-
-const dentistName = (o: T.Group) => board(o, 1.08, .25, 1024, 227, (c, W, H, r) => {
-  c.scale(W / 1464, H / 336)
-  c.fillStyle = '#5f4b4c'; c.fillRect(0, 0, 1464, 336)
-  for (let i = 0; i < 70; i++) { const x = r() * 1464, y = r() * 336, R = 40 + r() * 150, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(58,40,40,.24)' : 'rgba(180,158,150,.2)'); g.addColorStop(1, 'rgba(120,96,92,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-  c.fillStyle = 'rgba(52,32,28,.42)'; c.fillRect(300, 262, 1164, 42)
-  c.fillStyle = 'rgba(70,52,44,.35)'; c.beginPath(); c.moveTo(20, 40); c.lineTo(75, 40); c.lineTo(300, 312); c.lineTo(20, 312); c.fill()
-  ;[...'\u{79d1}\u{7259}\u{751f}\u{51cc}\u{91ab}'].forEach((t, i) => ink(c, t, [372, 655, 956, 1258, 1548][i], 136, 244, r, '#0e0909', 24, .075, 1))
-  c.strokeStyle = 'rgba(34,22,20,.75)'; c.lineWidth = 3; c.beginPath(); c.moveTo(45, 40); c.lineTo(96, 118); c.lineTo(140, 168); c.lineTo(212, 310); c.stroke()
-  c.lineWidth = 1.5; c.beginPath(); c.moveTo(96, 118); c.lineTo(150, 250); c.moveTo(925, 255); c.lineTo(932, 320); c.stroke()
-  speckle(c, 1464, 336, 2600, 228, 'rgba(40,26,22,.3)')
-  // Cream edge along the left and foot, and the dark rail that cuts the tops of the characters.
-  c.fillStyle = '#a8907c'; c.fillRect(0, 36, 18, 300); c.fillRect(0, 312, 1464, 24)
-  c.fillStyle = '#050404'; c.fillRect(0, 0, 1464, 38); c.fillRect(1452, 0, 12, 336)
-}, .035, '#2d2721')
-
-const toothpaste = (o: T.Group) => board(o, .26, .6, 260, 229, (c, W, H, r) => {
-  c.fillStyle = '#c2b4c6'; c.fillRect(0, 0, W, H)
-  print(c, '\u{5f37}\u{9f52}\u{56fa}', W / 2 + 14, 210, 'bold 80px ' + han, '#b80f0c', 224)
-  c.strokeStyle = '#b80f0c'; c.lineWidth = 5; c.textAlign = 'center'; c.strokeText('\u{5f37}\u{9f52}\u{56fa}', W / 2 + 14, 210, 224)
-  c.fillStyle = '#0c2a9a'; c.fillRect(34, 232, 226, 268)
-  for (let i = 0; i < 3; i++) { c.fillStyle = '#d9a9a0'; c.fillRect(48 + i * 68, 250, 58, 62); print(c, '\u{85e5}\u{7259}\u{818f}'[i] ?? '', 77 + i * 68, 298, 'bold 46px ' + han, '#a5231b', 50) }
-  for (const [x, skin, shirt] of [[46, '#d9a07c', '#c8462c'], [152, '#e8d8c4', '#cfd4d8']] as const) {
-    c.fillStyle = '#e6c873'; c.fillRect(x, 332, 96, 100)
-    c.fillStyle = shirt; c.beginPath(); c.ellipse(x + 50, 426, 38, 36, 0, Math.PI, 0); c.fill()
-    c.fillStyle = skin; c.beginPath(); c.arc(x + 46, 372, 24, 0, 7); c.fill()
-    c.fillStyle = '#3a2418'; c.beginPath(); c.arc(x + 46, 362, 25, Math.PI, 0); c.fill()
-  }
-  c.fillStyle = '#8e2a22'; c.fillRect(0, 250, 18, 190)
-  print(c, '\u{6bcf}\u{65e5}\u{65e9}\u{665a}\u{5237}\u{7259}', W / 2 + 14, 474, 'bold 28px ' + han, '#d8dbe8', 200)
-  age(c, W, H, r, 140, 'rgba(120,90,80,.09)')
-}, .002, '#8a8288')
-
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
 const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => {
   c.fillStyle = '#4b473b'; c.fillRect(0, 0, W, H)
@@ -487,106 +430,6 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
   c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(74,68,52,.55)'
   for (let i = 0; i < 2200; i++) c.fillRect(r() * W, r() * H, 1 + r() * 3, 2 + r() * 8)
 }, .002, '#3a362c')
-
-const yellowBoard = (o: T.Group) => board(o, .23, .72, 230, 239, (c, W, H, r) => {
-  c.fillStyle = '#f29a08'; c.fillRect(0, 0, W, H)
-  const hot = c.createLinearGradient(0, 0, W, 0); hot.addColorStop(0, 'rgba(255,220,40,0)'); hot.addColorStop(.5, 'rgba(255,224,60,.7)'); hot.addColorStop(1, 'rgba(255,220,40,0)'); c.fillStyle = hot; c.fillRect(10, 10, W - 20, H - 20)
-  c.strokeStyle = '#b4581a'; c.lineWidth = 12; c.strokeRect(6, 6, W - 12, H - 12)
-  ;[...'\u{8b5a}\u{6a39}\u{8f1d}\u{7259}\u{79d1}'].forEach((t, i) => ink(c, t, W / 2, 80 + i * 114, 118, r, '#22110a', 6, .03, 1.1))
-  age(c, W, H, r, 120, 'rgba(120,50,0,.08)')
-}, .04, '#4a2a0c', 0, .55)
-
-const eatingHouse = (o: T.Group) => board(o, .78, .44, 768, 241, (c, W, H, r) => {
-  c.fillStyle = '#2c0308'; c.fillRect(0, 0, W, H)
-  const gold = '#a87a24'
-  ;[...'\u{65b0}\u{8208}\u{98ef}\u{5e97}'].forEach((t, i) => ink(c, t, 130 + i * 172, 138, 160, r, gold, 6, .04))
-  ;[...'\u{71d2}\u{81d8}\u{5c0f}\u{83dc}'].forEach((t, i) => ink(c, t, 130 + i * 78, 290, 70, r, gold, 2, .03))
-  ;[...'\u{9152}\u{6c34}\u{6d77}\u{9bae}'].forEach((t, i) => ink(c, t, 130 + i * 78, 374, 70, r, gold, 2, .03))
-  ;[...'\u{4e2d}\u{897f}'].forEach((t, i) => ink(c, t, 600 + i * 90, 300, 64, r, gold, 2, .03))
-  age(c, W, H, r, 200, 'rgba(20,4,8,.12)')
-}, .04, '#2a0a10')
-
-function eatingAndBlade(o: T.Group) {
-  eatingHouse(o)
-  const blade = new T.Group(); blade.position.set(.33, -.13, .07); o.add(blade)
-  board(blade, .22, .34, 220, 242, (c, W, H, r) => {
-    c.fillStyle = '#9a968c'; c.fillRect(0, 0, W, H); c.fillStyle = '#0c0908'; c.fillRect(12, 12, W - 24, H - 24)
-    ink(c, '\u{79d1}', W / 2 + 6, 128, 150, r, '#c99c3c', 7)
-    age(c, W, H, r, 60)
-  }, .02)
-}
-
-// A hung name board in cool greys, with the edges of the boards crowding round it.
-function clinicBoard(o: T.Group) {
-  const word = (c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, heavy: number, color = '#2b2c2c') => {
-    c.font = size + 'px ' + han; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.fillStyle = c.strokeStyle = color; c.lineWidth = heavy; c.lineJoin = 'miter'; c.miterLimit = 3
-    c.fillText(text, x, y); c.strokeText(text, x, y)
-  }
-  const face = (c: CanvasRenderingContext2D, W: number, H: number, r: () => number, tone: string) => {
-    c.fillStyle = tone; c.fillRect(0, 0, W, H)
-    for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(55,60,62,.08)'; c.fillRect(r() * W, r() * H * .4, 2 + r() * 8, 30 + r() * H * .7) }
-    speckle(c, W, H, W * 2, 263, 'rgba(50,54,58,.16)')
-  }
-  // Frayed brush edges, then grime: runs from the top, a dirty lower edge and uneven tone.
-  const weather = (c: CanvasRenderingContext2D, W: number, H: number, r: () => number) => {
-    const from = c.getImageData(0, 0, W, H), to = c.createImageData(W, H), a = from.data, b = to.data
-    const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n) }
-    const noise = (x: number, y: number) => {
-      const i = Math.floor(x), k = Math.floor(y), u = x - i, v = y - k
-      return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), u), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), u), v)
-    }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const sx = T.MathUtils.clamp(Math.round(x + (noise(x / 9, y / 9) - .5) * 4 + (noise(x / 3, y / 3) - .5) * 1.6), 0, W - 1)
-      const sy = T.MathUtils.clamp(Math.round(y + (noise(x / 9 + 31, y / 9) - .5) * 4 + (noise(x / 3, y / 3 + 17) - .5) * 1.6), 0, H - 1)
-      const i = (y * W + x) * 4, j = (sy * W + sx) * 4
-      const tone = .84 + .28 * noise(x / 70 + 5, y / 55) + .12 * (noise(x / 14, y / 14) - .5)
-      const lift = a[j] < 90 ? (noise(x / 22 + 9, y / 30) - .5) * 30 : 0
-      for (let k = 0; k < 3; k++) b[i + k] = a[j + k] * tone + Math.max(0, lift)
-      b[i + 3] = 255
-    }
-    c.putImageData(to, 0, 0)
-    for (let i = 0; i < W / 46; i++) {
-      const x = r() * W, len = H * (.15 + r() * .65), g = c.createLinearGradient(0, 0, 0, len)
-      g.addColorStop(0, 'rgba(34,36,34,.2)'); g.addColorStop(1, 'rgba(34,36,34,0)')
-      c.fillStyle = g; c.fillRect(x, 0, 2 + r() * 7, len)
-    }
-    const low = c.createLinearGradient(0, H * .62, 0, H)
-    low.addColorStop(0, 'rgba(48,44,36,0)'); low.addColorStop(1, 'rgba(48,44,36,.3)')
-    c.fillStyle = low; c.fillRect(0, H * .62, W, H * .38)
-    for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, R = H * (.08 + r() * .3), g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(50,46,36,.2)' : 'rgba(228,230,226,.22)'); g.addColorStop(1, 'rgba(90,84,70,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-  }
-  board(o, 1.16, .38, 1024, 247, (c, W, H, r) => {
-    face(c, W, H, r, '#c2c8cc')
-    c.strokeStyle = '#64686a'; c.lineWidth = 9; c.strokeRect(9, 9, W - 18, H - 18)
-    // Brush characters leaning with a little skew, cut rather than round at the ends.
-    for (const [t, x, y] of [['\u{5927}', 146, 180], ['\u{773e}', 378, 184], ['\u{8a3a}', 644, 182], ['\u{6240}', 884, 186]] as const) {
-      c.save(); c.translate(x, y); c.transform(1, -.05, -.08, 1, 0, 0); word(c, t, 0, 0, 226, 16); c.restore()
-    }
-    word(c, '\u{798f}', 526, 80, 68, 3); word(c, '\u{5229}', 510, 286, 68, 3)
-    weather(c, W, H, r)
-    speckle(c, W, H, 900, 248, 'rgba(190,196,200,.2)')
-    age(c, W, H, r, 60, 'rgba(50,56,60,.07)')
-  }, .03, '#4a4c4c', -.036, .05)
-  const behind = (w: number, h: number, x: number, y: number, seed: number, text: string, size: number, step: number, from: number) => {
-    const W = Math.round(w * 800), H = Math.round(h * 800)
-    sheet(o, canvasMap(W, H, c => {
-      face(c, W, H, random(seed), '#aeb4b8')
-      ;[...text].forEach((t, i) => word(c, t, from + i * step, H / 2, size, 3))
-      weather(c, W, H, random(seed + 40))
-    }), w, h, x, y, .004, .04)
-  }
-  behind(.96, .1, -.11, .232, 271, '\u{6bd2}\u{6027}\u{75c5}\u{76ae}\u{819a}\u{98a8}\u{6fd5}\u{5c08}\u{6cbb}\u{91ab}\u{751f}', 54, 68, 36)
-  behind(.27, .2, .565, .185, 272, '\u{6280}\u{7259}', 138, 136, 108)
-  behind(.44, .12, -.42, -.232, 273, '\u{82f1}\u{9322}\u{897f}', 80, 112, 60)
-  behind(.36, .09, .06, -.228, 274, '\u{5c0f}\u{5152}\u{79d1}', 58, 82, 58)
-  box(o, [-.08, .305, .03], [1.16, .036, .05], '#141414')
-  for (const x of [-.56, .43]) for (let i = 0; i < 5; i++) {
-    const link = new T.Mesh(new T.TorusGeometry(.012, .0032, 5, 10), new T.MeshStandardMaterial({ color: '#242424', roughness: .6 }))
-    link.position.set(x, .285 - i * .02 - (x > 0 ? .008 : 0), .045); link.rotation.y = i % 2 ? Math.PI / 2 : 0
-    link.scale.y = 1.3; o.add(link)
-  }
-}
 
 // A column of crooked letter boxes and a slotted meter cupboard on a board.
 function letterBoxes(o: T.Group) {
@@ -697,14 +540,7 @@ export const studySpots = {
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   shopPanel: { side: 1, face: .77, y: 1.7, z: 1.7, build: shopAndBox },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes },
-  cola: { side: 1, face: .91, y: 2.02, z: .72, build: colaFascia },
-  tobacco: { side: 1, face: .99, y: 1.82, z: 3.45, build: tobaccoBox },
-  dentist: { side: -1, face: .97, y: 2.24, z: -5.9, build: dentistName },
-  toothpaste: { side: 1, face: .74, y: 1.5, z: -5.6, build: toothpaste },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
-  yellow: { side: 1, face: .75, y: 2.2, z: 4.3, build: yellowBoard },
-  eating: { side: -1, face: .97, y: 1.75, z: -5.95, build: eatingAndBlade },
-  clinic: { side: 1, face: .97, y: 2.05, z: -1.45, build: clinicBoard },
   window1: { side: -1, face: .83, y: 1.55, z: 6.45, build: alleyWindow(barred, 11) },
   window2: { side: -1, face: .97, y: 1.55, z: -.35, build: alleyWindow(steelWin, 12) },
   window3: { side: 1, face: .85, y: 1.52, z: 4.95, build: alleyWindow(grille, 13) },
