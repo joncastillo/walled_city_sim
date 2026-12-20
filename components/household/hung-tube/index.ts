@@ -7,7 +7,7 @@ export function hungTube(length = 1.2, glow = 0, drop = .35) {
   const g = new T.Group()
   const steel = new T.MeshStandardMaterial({ color: '#8f918a', roughness: .55, metalness: .6 })
   const grime = new T.MeshStandardMaterial({ color: '#3d3a33', roughness: .8, metalness: .1 })
-  const tube = new T.MeshStandardMaterial({ color: '#cfccbb', roughness: .4, emissive: '#dfe8d8', emissiveIntensity: glow })
+  const tube = new T.MeshStandardMaterial({ color: '#cfccbb', roughness: .4, emissive: '#dfe8d8', emissiveIntensity: glow, userData: { lamp: true } })
   box(g, [0, 0, 0], [.07, .035, length], steel)
   box(g, [0, .0185, 0], [.05, .003, length - .02], grime)
   rod(g, [0, -.034, -length / 2 + .03], [0, -.034, length / 2 - .03], .0185, tube, 12)

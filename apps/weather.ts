@@ -8,11 +8,13 @@ import { laneStart, northEdge, southEdge } from '../world/kowloon/kwong-ming/wor
 import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 import { daylight } from '../world/kowloon/daylight'
+import { lampSwitch } from '../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
 
 export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
   const exterior = daylight(scene, low)
+  const lamps = lampSwitch(scene)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const clock=document.querySelector<HTMLSelectElement>('#time')!
   const url=new URL(location.href)
@@ -34,6 +36,7 @@ export function weather(scene: T.Scene, low: boolean) {
     const k = Number(amount.value) / 100
     const mode = select.value
     const night=clock.value==='night'
+    lamps(!night)
     lampLevel.value = night ? 1 : 0
     for (const lamp of lampLights) { lamp.intensity = night ? look.lampLight : 0; lamp.distance = look.lampReach }
     const storm = mode === 'Storm',
@@ -48,15 +51,16 @@ export function weather(scene: T.Scene, low: boolean) {
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
     gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
     const covered = (!night && pos.x > 1.3 && pos.x < 9 && pos.z > laneStart - 5.1 && pos.z < laneStart + 1.3 && pos.y < 3) ? 1 : 0
-    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : .265 - (storm ? .125 * k : 0)) * (1 - lane * (night ? 1 : -.05))
+    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : 1.15 - (storm ? .5 * k : 0)) * (1 - lane * (night ? 1 : -.05))
     // Daylight reaches the lane after bouncing off brick and rust.
     ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
-    fog.color.set(night ? '#070b10' : hot ? '#a47446' : mist ? '#90a6a5' : '#223538')
+    fog.color.set(night ? '#070b10' : hot ? '#a47446' : mist ? '#90a6a5' : '#8e918c')
+    if (!night && !mist) fog.density *= .55
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
     openLast = open
-    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.65) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.9, 1.35 * look.dayExposure, open)
+    fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.35) + lightning * 2)
+    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.9, .95 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
