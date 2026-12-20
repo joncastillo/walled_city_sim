@@ -27,6 +27,11 @@ the affected view. A motion verdict requires seeing the action.
 - Reuse matching evidence. For an edit, inspect only what changed and
   any directly affected behaviour. Avoid rerunning a whole scene for a
   single prop. Save full comparisons for requested reviews.
+- Share one test browser at a time across agents. Close it when the check
+  or capture finishes. For a load check, report pass or the error in text.
+- For visual edits, open saved before and after shots side by side in an
+  image viewer. Match the camera and lighting. Crop at full resolution
+  only when a detail is hard to see.
 - When layout, collision or placement changes affect passage or seams,
   [check the changed boundaries](subtasks/_workflow_room-layout.md#check-passage-and-boundaries)
   before declaring the area playable. Skip unrelated routes.
