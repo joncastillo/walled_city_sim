@@ -141,6 +141,31 @@ export async function figures() {
   await loadRubbish()
 }
 
+function slimElbows(mesh: T.SkinnedMesh, bones: ReturnType<typeof person>['bones']) {
+  const geometry = mesh.geometry.clone(), at = geometry.attributes.position, back = mesh.bindMatrix.clone().invert()
+  const { skeleton } = mesh, p = new T.Vector3(), foot = new T.Vector3()
+  const rest = (bone: T.Object3D) => new T.Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.indexOf(bone as T.Bone)].clone().invert())
+  for (const side of ['L', 'R'] as const) {
+    if (skeleton.bones.indexOf(bones[`elbow${side}`] as T.Bone) < 0) continue
+    const elbow = rest(bones[`elbow${side}`]), ends = [rest(bones[`arm${side}`]), rest(bones[`grip${side}`])]
+    const length = elbow.distanceTo(ends[0])
+    for (let i = 0; i < at.count; i++) {
+      p.fromBufferAttribute(at, i).applyMatrix4(mesh.bindMatrix)
+      if (p.distanceTo(elbow) > length * .45) continue
+      for (const end of ends) {
+        const axis = end.clone().sub(elbow), t = T.MathUtils.clamp(p.clone().sub(elbow).dot(axis) / axis.lengthSq(), 0, 1)
+        foot.copy(elbow).addScaledVector(axis, t)
+        const out = p.distanceTo(foot), most = length * .145
+        if (t > 0 && out > most) p.lerp(foot, 1 - most / out)
+      }
+      p.applyMatrix4(back)
+      at.setXYZ(i, p.x, p.y, p.z)
+    }
+  }
+  geometry.computeVertexNormals()
+  mesh.geometry = geometry
+}
+
 function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: number) => void) {
   const hand = new T.Vector3()
   const carrier = person('elder', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
@@ -165,6 +190,10 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
     const at = g.worldToLocal(bones[`grip${side}`].getWorldPosition(new T.Vector3()))
     wrapped(g, at.x, at.y, at.z)
   }
+  // The shared figure keeps the bulge of a rolled sleeve at the elbow; press it back to the arm on this bare man.
+  carrier.model.traverse(part => {
+    if (part instanceof T.SkinnedMesh) slimElbows(part, bones)
+  })
   // Sweat on bare skin, the shadow under the chest, white shoes and a cigarette.
   const shoe = new T.MeshStandardMaterial({ color: '#c9c8c0', roughness: .6 })
   carrier.model.traverse(part => {
@@ -199,10 +228,10 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
     for (let y = 6; y < 128; y += 14) c.fillRect(0, y, 64, 3)
   })
   const cloth = new T.MeshStandardMaterial({ map: stripes, roughness: 1, side: T.DoubleSide })
-  const drape = new T.PlaneGeometry(.15, .48, 6, 24), at = drape.attributes.position
+  const drape = new T.PlaneGeometry(.12, .46, 10, 30), at = drape.attributes.position
   for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), s = at.getY(i) / .48 * 2, fold = .007 * Math.sin(x * 130 + s * 3)
-    at.setXYZ(i, x + s * .012, .035 - .24 * Math.abs(s) ** 1.6, Math.sin(Math.max(-1, Math.min(1, s * 2.6)) * Math.PI / 2) * .115 + fold)
+    const x = at.getX(i), s = at.getY(i) / .46 * 2, fold = .013 * Math.sin(x * 150 + s * 7) + .006 * Math.sin(x * 60 - s * 19)
+    at.setXYZ(i, x * (1 - .45 * (1 - Math.abs(s)) ** 3) + s * .03 + .008 * Math.sin(s * 11), .035 - .23 * Math.abs(s) ** 1.6 + x * .25, Math.sin(Math.max(-1, Math.min(1, s * 2.6)) * Math.PI / 2) * .115 + fold)
   }
   drape.computeVertexNormals()
   place(g, new T.Mesh(drape, cloth), shoulder.x + .065, shoulder.y + .045, shoulder.z, -.15)
@@ -414,6 +443,8 @@ export function tiffin(): Shop {
     else box(g, [x, y, z], [.06 + r() * .1, .08 + r() * .12, .006], ['#c9c2a8', '#a89a70', '#7d2a26'][Math.floor(r() * 3)]).rotation.set(0, 1.0, (r() - .5) * .4)
   }
   tube(g, -.9, 2.3, -.7, .7, 1.1, '#f4ecd8')
+  // The hard warm light that picks out the man coming down the steps.
+  light(g, [.2, 1.9, .35], '#ffd9b0', 1.5, 2.2)
   light(g, [.3, 2.0, .9], '#ffe6c4', 1.1, 4)
   light(g, [-.5, 1.9, -.2], '#f0ead8', 1.4, 3.5)
   return { group: g, footprint: { width: 5.18, depth: 5.32 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05], [-3.16, -2.8, -4.9, -2.3], [-.45, -.06, -4.9, -2.3]] }
