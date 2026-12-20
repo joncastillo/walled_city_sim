@@ -49,7 +49,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   box(-.215, .34, paint(seed + 2, '#6e717e', c => {
     // Four pierced squares and the faded characters.
     c.fillStyle = '#0d0c14'
-    for (const [x, y] of [[78, 208], [140, 206], [80, 256], [142, 254]]) { c.fillRect(x, y, 40, 34); c.fillStyle = '#8b8ea6'; c.fillRect(x + 14, y + 10, 12, 12); c.fillStyle = '#0d0c14' }
+    for (const x of [98, 158]) { for (const [dx, dy] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { c.beginPath(); c.arc(x + dx, 258 + dy, 14, 0, 7); c.fill() } c.fillStyle = '#8b8ea6'; c.beginPath(); c.arc(x, 258, 8, 0, 7); c.fill(); c.fillStyle = '#0d0c14' }
     c.fillStyle = 'rgba(30,28,70,.8)'; c.textAlign = 'center'; c.font = 'bold 62px "KaiTi", "DFKai-SB", serif'; c.fillText(label, 130, 346)
   }))
   // Hasp, chain and padlock.
@@ -61,10 +61,13 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     o.add(link)
   }
   slab(-.012, -.245, .11, .036, .05, .026, dark)
+  // A knot of rag and string left tied to the hasp.
+  const rag = new T.MeshStandardMaterial({ color: '#34302e', roughness: 1 })
+  for (let i = 0; i < 26; i++) slab(-.006 + (r() - .5) * .036, -.1 - r() * r() * .1, .112 + r() * .008, .008 + r() * .012, .012 + r() * .03, .006, rag).rotation.z = (r() - .5) * 1.4
   // The padlock body with its shackle, and a chalked figure on the wall above.
   slab(-.01, -.222, .112, .042, .034, .02, steel)
   const shackle = new T.Mesh(new T.TorusGeometry(.015, .004, 6, 14, Math.PI), bright); shackle.position.set(-.01, -.205, .112); o.add(shackle)
-  const chalked = new T.Mesh(new T.PlaneGeometry(.08, .12), new T.MeshStandardMaterial({ transparent: true, map: canvasMap(64, 96, c => { c.font = '80px "Segoe Print", cursive'; c.fillStyle = 'rgba(206,208,224,.8)'; c.fillText('9', 14, 74) }) }))
+  const chalked = new T.Mesh(new T.PlaneGeometry(.08, .12), new T.MeshStandardMaterial({ transparent: true, map: canvasMap(64, 96, c => { c.font = '80px "Segoe Print", cursive'; c.fillStyle = 'rgba(206,208,224,.3)'; c.fillText('9', 14, 74) }) }))
   chalked.position.set(-.07, .52, .004); o.add(chalked)
   // Bracket between the boxes and the drip of paint beneath.
   slab(0, .02, .03, .07, .13, .03, steel)

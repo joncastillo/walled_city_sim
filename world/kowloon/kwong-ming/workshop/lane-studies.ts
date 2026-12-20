@@ -419,7 +419,27 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
 
 // Two hooded steel letter boxes beside a gate post (P10).
 function letterBoxes(o: T.Group) {
-  letterBoxParts(o, { post: false, upper: '\u{4fe1}\u{7bb1}', label: '17\u{865f}' })
+  // The dark rough jamb they are fixed to, then the gate frame to the right.
+  const jamb = canvasMap(128, 768, c => {
+    const r = random(74)
+    c.fillStyle = '#35343c'; c.fillRect(0, 0, 128, 768)
+    for (let i = 0; i < 1600; i++) { c.fillStyle = i % 3 ? 'rgba(10,9,14,.45)' : 'rgba(150,150,172,.3)'; c.beginPath(); c.ellipse(r() * 128, r() * 768, 1 + r() * r() * 4, 1 + r() * r() * 11, r() * .6 - .3, 0, 7); c.fill() }
+    const dark = c.createLinearGradient(0, 0, 128, 0); dark.addColorStop(0, 'rgba(160,160,184,.28)'); dark.addColorStop(.45, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(4,4,8,.7)'); c.fillStyle = dark; c.fillRect(0, 0, 128, 768)
+    // Rubbed pale where shoulders brush past above the boxes.
+    const rub = c.createRadialGradient(34, 190, 4, 34, 190, 110); rub.addColorStop(0, 'rgba(170,170,192,.45)'); rub.addColorStop(1, 'rgba(170,170,192,0)'); c.fillStyle = rub; c.fillRect(0, 70, 128, 240)
+  })
+  const back = new T.Mesh(new T.BoxGeometry(.37, 1.7, .012), new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 3, roughness: .8 }))
+  back.position.set(.03, 0, -.006); o.add(back)
+  const set = new T.Group(); set.scale.x = 1.25; o.add(set)
+  letterBoxParts(set, { label: '17\u{865f}' })
+  // No chalk figure on this jamb.
+  set.children.filter(part => part.position.y > .45 && part.position.x < 0).forEach(part => set.remove(part))
+  // Years of soot on the steel.
+  set.traverse(child => {
+    const mesh = child as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
+    const dim = m.clone(); dim.color.multiplyScalar(.6); dim.color.b *= 1.06; mesh.material = dim
+  })
 }
 
 // Old pale paint flaking off a damp wall, between a door post and a drain pipe (P34). The paint thins
