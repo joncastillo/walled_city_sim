@@ -89,7 +89,7 @@ export function redSign(): Shop {
   place(g, art('sign-post', .29, 1.62), 1.15, 1.2, .002)
 
   // The store: white shelving lit by a tube, a glass counter and hanging snacks.
-  const x0 = 1.3, x1 = 2.55, back = -1.05
+  const x0 = 1.3, x1 = 2.95, back = -1.05
   box(g, [(x0 + x1) / 2, 1.05, back - .05], [x1 - x0, 2.1, .1], '#c9cfbd')
   box(g, [x1 + .05, 1.05, back / 2], [.1, 2.1, -back], '#b9bfae')
   // The store's other side wall runs from behind the door post to the back.
@@ -107,13 +107,13 @@ export function redSign(): Shop {
       else { cartons(g, ware, x, y, back + .12, 2, 3, [.07, .055, .1], row * 10 + i); x += .17 }
     }
   }
-  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 26; i++) {
+  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 35; i++) {
     const x = x0 + .04 + i * .046, tall = .04 + r() * .09
     if (r() < .8) box(g, [x, y + tall / 2, back + .05 + r() * .03], [.036, tall, .05], ['#b9402e', '#d8d2bc', '#2e6a4a', '#d0a02c', '#2c5590', '#e4e0d0'][(row * 5 + i) % 6])
     if (i % 2) cartons(g, stock[(row + i) % stock.length], x - .02, y, back + .18, 1, 1 + (i % 3 === 0 ? 1 : 0), [.04, .035, .05], row * 40 + i)
   }
-  for (const x of [x0 + .02, 1.92, x1 - .02]) box(g, [x, 1.02, back + .2], [.022, 2.04, .016], '#dfe2d2')
-  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 40; i++) {
+  for (const x of [x0 + .02, 1.92, 2.45, x1 - .02]) box(g, [x, 1.02, back + .2], [.022, 2.04, .016], '#dfe2d2')
+  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 90; i++) {
     const x = x0 + .03 + r() * (x1 - x0 - .08), h = .025 + r() * .06
     box(g, [x, y + h / 2, back + .19 + r() * .035], [.018 + r() * .03, h, .012], ['#e4e0d0', '#b9402e', '#d0a02c', '#2e6a4a', '#2c5590', '#d8d2bc', '#c46a7a'][(row * 3 + i) % 7])
   }
@@ -139,6 +139,10 @@ export function redSign(): Shop {
   const brass = '#d09a2c'
   rod(g, [1.62, 1.48, -.18], [2.12, 1.48, -.18], .006, brass, 6)
   rod(g, [1.86, 1.48, -.18], [1.86, 2.14, -.18], .003, brass, 4)
+  rod(g, [2.14, 1.66, -.3], [2.86, 1.66, -.3], .005, brass, 6)
+  for (let i = 0; i < 12; i++) snackStrip(g, 2.16 + i * .06, 1.65, -.3 + (i % 3) * .03, 2 + (i % 4 === 0 ? 1 : 0), [wares.gum, wares.snack, wares.sardine, wares.candy][i % 4], 360 + i)
+  // Stock stacked along the far end of the counter.
+  for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
   tube(g, 1.92, 2.08, -.3, 1.0, 2.6)
   // A striped plastic tarp slung over the front.
@@ -179,5 +183,19 @@ export function redSign(): Shop {
   })
   place(g, new T.Mesh(new T.PlaneGeometry(.8, .72), new T.MeshStandardMaterial({ map: scraps, transparent: true, depthWrite: false, roughness: 1 })), -1.6, 2.02, -1.614)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
-  return { group: g, footprint: { width: 5.0, depth: 1.75 }, solids: [[-2.35, -.55, -1.75, -.1], [-.55, 1.32, -1.75, 0], [1.3, 2.6, -1.05, 0]] }
+  // A second, lower awning of patched sheet hangs out over the lane and cuts off the top of the view.
+  const hang = new T.PlaneGeometry(3.9, .95, 90, 14), cloth = hang.attributes.position
+  for (let i = 0; i < cloth.count; i++) {
+    const x = cloth.getX(i), t = cloth.getY(i) / .95 + .5
+    const sag = .1 * Math.sin(x * 2.3 + 1) + .05 * Math.sin(x * 7.1) + Math.max(0, x - .2) * .11
+    cloth.setXYZ(i, x, (t - 1) * .2 - sag * (1 - t) + .02 * Math.sin(x * 31 + t * 9), (1 - t) * .72 + .025 * Math.sin(x * 17 + t * 23))
+  }
+  hang.computeVertexNormals()
+  place(g, new T.Mesh(hang, new T.MeshStandardMaterial({ map: stripes, color: '#77706a', side: T.DoubleSide, roughness: .5 })), 1.0, 2.66, .04)
+  for (const [y, z, rad] of [[2.3, .62, .04], [2.42, .7, .022], [2.52, .42, .03]]) rod(g, [-.9, y + .1, z], [2.95, y - .26, z + .03], rad, '#1d1812', 8)
+  for (let i = 0; i < 40; i++) {
+    const x = -.7 + r() * 3.5, y = 2.5 - Math.max(0, x - .2) * .11 - r() * .08
+    rod(g, [x, y, .5 + r() * .22], [x + (r() - .5) * .16, y - .06 - r() * .22, .55 + r() * .2], .002 + r() * .007, '#14110d', 4)
+  }
+  return { group: g, footprint: { width: 5.4, depth: 2.4 }, solids: [[-2.35, -.55, -1.75, -.1], [-.55, 1.32, -1.75, 0], [1.3, 3.0, -1.05, 0]] }
 }
