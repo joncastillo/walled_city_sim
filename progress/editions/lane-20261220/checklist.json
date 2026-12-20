@@ -22,5 +22,17 @@
     "name": "Lane reshaped to the resident plan, windows moved off shutters",
     "state": "Provisional",
     "date": "2026-12-20 16:52"
+  },
+  {
+    "key": "L-ROAD",
+    "name": "Road front raised to 10 to 14 storeys, signs clear of balconies",
+    "state": "Provisional",
+    "date": "2026-12-20 17:12"
+  },
+  {
+    "key": "L-TRACE",
+    "name": "Plain blocks from the resident plan, awaiting your check of the shape",
+    "state": "Provisional",
+    "date": "2026-12-20 17:12"
   }
 ]

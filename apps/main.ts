@@ -46,6 +46,7 @@ export async function start() {
         : mode === 'sign'
           ? (await import('../components/signs/enamel/preview')).preview(scene, camera)
           : mode === 'block' ? await (await import('../world/kowloon/north-block/preview')).preview(scene, camera, canvas)
+    : mode === 'plan' ? (await import('../world/kowloon/kwong-ming/workshop/graybox/preview')).preview(scene, camera, canvas)
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)

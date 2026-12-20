@@ -14,6 +14,9 @@ const awningSheet = new T.MeshStandardMaterial({
   vertexColors: true, side: T.DoubleSide, roughness: 0.68, metalness: 0.24,
 })
 
+// Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
+const floorsAbove = [10, 12, 11, 13, 9, 11, 13, 10, 12, 11]
+
 export function frontage(g: T.Group) {
   const lime = worn('plaster', 14)
   const cement = wallFinish('cement', 61, '#a19b8c')
@@ -40,21 +43,22 @@ export function frontage(g: T.Group) {
       // The cycle shop's board left with it for South Street.
       sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, Math.max(2.83, beam - .4), face - 0.085,
         0.87 + r() * 0.34, false)
-      sign(i % 6, x + 0.74 - r() * 1.46, beam + 0.89 + r() * 1.96, -0.85 - r() * 0.54,
+      // Signs and their brackets start above the highest balcony cage in the bay, so none cuts through one.
+      const clear = beam + ((i + 1) % 3 !== 1 ? 5.44 : 2.72) + .3
+      sign(i % 6, x + 0.74 - r() * 1.46, clear + 1.3 + r() * .8, -0.85 - r() * 0.54,
         0.92 + r() * 0.29, true)
-      if (i % 3 !== 1) {
-        const lower = i % 2 === 0
-        sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, lower ? beam + 0.10 : beam + 3.42,
-          lower ? -1.12 - r() * 0.21 : -0.82, lower ? 0.72 : 0.93, true)
-      }
-      sign(12 + (i + 2) % 6, x + 1.17, beam + 5.14 + (i % 3) * .67, -1.31, 1.27, true)
-      sign(18 + (i + 1) % 6, x - .2, beam + 2.75, -1.17, 1.16, false)
+      if (i % 3 !== 1)
+        sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, clear + 4.4 + r() * .5,
+          -0.82 - r() * 0.21, 0.93, true)
+      sign(12 + (i + 2) % 6, x + 1.17, clear + 7.2 + (i % 3) * .67, -1.31, 1.27, true)
+      const board = clear + .45
+      sign(18 + (i + 1) % 6, x - .2, board, -1.17, 1.16, false)
       for (const dx of [-.94, .54])
-        rod(g, [x + dx, beam + 2.93, -1.15], [x + dx, beam + 3.29, .62], .023, metal)
+        rod(g, [x + dx, board + .18, -1.15], [x + dx, board + .54, .62], .023, metal)
       if (i % 4 !== 0)
         canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i)
 
-      const storeys = [4, 4, 5, 4, 3, 4, 5, 4, 4, 5][i]
+      const storeys = floorsAbove[i]
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06
@@ -96,13 +100,13 @@ export function frontage(g: T.Group) {
   }
   box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime)
   for (const side of [-1, 1]) {
-    box(g, [side * (road.east + .06), 8.62, 3.2], [.24, 17.28, 6.3], cement)
+    box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement)
     box(g, [side * 11, -.09, 2.3], [20, .16, 4.6], cement)
   }
   box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], cement)
   box(g, [0, 6.37, .94], [2.31, 5.77, .84], cement)
   for (const side of [-1, 1]) {
-    const h = side === 1 ? 16.6 : 19.3
+    const h = side === 1 ? 30.2 : 35.6
     box(g, [side * 1.94, (h + 8) / 2, 2.18], [1.31, h - 8, 3.16], cement)
     for (let y = 14.7; y < h; y += 2.72) {
       box(g, [side * 1.94, y, .576], [.82, 1.19, .058], '#404641')
