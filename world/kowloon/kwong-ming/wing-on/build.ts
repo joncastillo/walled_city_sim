@@ -12,6 +12,7 @@ import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { solids } from './walk'
+import { lightwell, wellDoor } from './lightwell'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
 
@@ -270,7 +271,11 @@ export function wingOn(parent: T.Group) {
   about(g, 'wing-walls', () => {
     const high = floorY(1) - .2
     span(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, 0, high, outer)
-    span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, 0, high, outer)
+    // The south wall, with a door into the lightwell.
+    for (const [a, b, low] of [[lot.west - shell, wellDoor.from, 0], [wellDoor.from, wellDoor.to, wellDoor.head], [wellDoor.to, lot.east + shell, 0]])
+      span(a, b, lot.south, lot.south + shell - .004, low, high, outer)
+    for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south - .012, lot.south + .02, 0, wellDoor.head - .05, wood)
+    span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
     span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
     span(lot.east, lot.east + .188, lot.north, -16.672, 0, 3.4, outer)
@@ -279,6 +284,7 @@ export function wingOn(parent: T.Group) {
     span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, inner)
   })
   about(g, 'wing-stair', () => flights(0))
+  lightwell(g)
 
   for (let n = 1; n <= top; n++) {
     const y = floorY(n), h = n < top ? floorY(n + 1) - y : 1.1
