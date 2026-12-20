@@ -177,8 +177,10 @@ export function meiBuilding(parent: T.Group) {
   about(g, 'shop-salon-walls', () => {
     const high = floorY(1) - .2
     for (const p of street) {
-      for (const [a, b, c, d] of p.room.walls ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, .004, high, inside)
-      for (const [a, b, c, d] of p.room.doors ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, doorHead, high, inside)
+      // On the street face the lintel above 2.3 is already there, so the shop's wall stops under it.
+      const top = (a: number) => p.x + a > inner.east - .001 ? 2.3 : high
+      for (const [a, b, c, d] of p.room.walls ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, .004, top(a), inside)
+      for (const [a, b, c, d] of p.room.doors ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, doorHead, top(a), inside)
     }
   })
   // The shop's toilet, on the same stack.

@@ -9,7 +9,7 @@ export function mahjongTable(stools: [number, number][] = [[0, -.62], [0, .62], 
   box(g, [0, top - .002, 0], [.72, .008, .72], felt)
   for (const s of [-1, 1]) {
     box(g, [s * .385, top + .008, 0], [.028, .022, .8], wood)
-    box(g, [0, top + .008, s * .385], [.744, .022, .028], wood)
+    box(g, [0, top + .008, s * .385], [.74, .022, .028], wood)
   }
   for (const x of [-.34, .34]) for (const z of [-.34, .34]) rod(g, [x * .92, 0, z * .92], [x, top - .05, z], .018, steel, 8)
   const tile = (x: number, z: number, y: number, along: boolean, up = false) => {

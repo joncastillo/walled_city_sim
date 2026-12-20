@@ -18,7 +18,7 @@ export const sewing: Flat = {
     ['sleepingLoft', 4.8, 2.6, 's', 0, 0],
     ['loft', 2, 0.14, 'n', 0, 0],
     ['loft', 3.2, 0.14, 'n', 0, 0],
-    ['boxes', 1.45, 2.79, 's', 0.45, 0.45],
+    ['boxes', 1.45, 2.88, 's', 0.45, 0.28],
     ['washing', 2.7, 1.7, 'n', 0, 0],
     ['wallclothes', 0.9, 3.03, 's', 0, 0],
     ['wallbits', 3.9, 0, 'n', 0, 0],

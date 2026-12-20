@@ -39,7 +39,9 @@ try {
       if (openAt(x,z,.21,0)) throw Error('Walked through ground toilet wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     // The south passage is open through to the south street.
-    if (!openAt(12.3, 8) || !openAt(15.8, 8)) throw Error('South street is closed')
+    // The clinic's washing trough stands out in the square, so the way past it is on the far side.
+    if (!openAt(12.3, 8) || !openAt(15.8, 9.6)) throw Error('South street is closed')
+    if (openAt(15.8, 8.1)) throw Error('Walked through the washing trough')
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
@@ -61,28 +63,16 @@ try {
       }
     }
     // Mei's building is checked on its own by tools/check-building.mjs.
-    let y = 0, x = 0, z = 0
-    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
-    function traverse(tx,tz) {
-      const dx=(tx-x)/100, dz=(tz-z)/100
-      for (let i=0;i<100;i++) {
-        x+=dx
-        z+=dz
-        const h=elevation(x,z,y)
-        if (!openAt(x,z,.21,y) || Math.abs(h-y)>.09 || ceilingAt(x,z,h)-h<2.1)
-          throw Error('Stair transition at '+[x,z,y,h])
-        y=h
-      }
-    }
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
     y=0; x=0; z=-6.85
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
     for (let n=1;n<wing.top;n++) {
       for (const [bay,kind] of wing.floors[n].entries()) {
+        if (!wing.openFlat(n,bay)) continue // Its door is shut.
         const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.15
         traverse(-8.4,-7.9); traverse(-8.4,door); traverse(-5.9,door); traverse(-5.9,open); traverse(-5,open)
-        if (!placeAt(x,z,y).startsWith(wing.names[kind])) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
+        if (!placeAt(x,z,y).startsWith(wing.flats[kind].name)) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
         traverse(-5.9,open); traverse(-5.9,door); traverse(-8.4,door); traverse(-8.4,-7.9)
       }
       traverse(-7.8,-8); traverse(-4.6,-8); traverse(-4.6,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
