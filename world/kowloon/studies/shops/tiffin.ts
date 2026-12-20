@@ -1,6 +1,7 @@
 import { T, box, rod, plaster, tube, place, label, basket, random, light, glow, drum, wire, type Shop } from './kit'
 import { art } from './art'
 import { bag } from './crumple'
+import { wallWear, grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { wares, cartons, bottle, board, print } from './wares'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -180,7 +181,7 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
 
 // A food packer's bench along a wall beside a stepped doorway, after P35. The cook and the carrier use the shared cast, so call loadPeople and loadCrowd first (see figures).
 export function tiffin(): Shop {
-  const g = new T.Group(), r = random(355), wall = plaster('#565044', 15, 2), wood = reclaimed(1)
+  const g = new T.Group(), r = random(355), wall = grimy('#555044', 15, { dirt: 1.3, flour: .1, rust: true }), wood = reclaimed(1)
   const floor = concreteFloor()
   floor.color.set('#3d3831')
   floor.roughness = .35
@@ -270,6 +271,14 @@ export function tiffin(): Shop {
   bag(g, -.34, .3, .1, .13, .27, '#d8d6cc', 2)
   bag(g, -.13, .0, .16, .16, .24, '#cfcdc2', 5)
   bag(g, -.13, .2, .1, .13, .24, '#c4c2b6', 9)
+  g.traverse(part => {
+    if (!(part instanceof T.Mesh) || part.position.x < -.45 || part.position.x > -.05 || part.position.y > .5 || part.geometry.type !== 'BufferGeometry' || !(part.material instanceof T.MeshStandardMaterial)) return
+    part.material = part.material.clone()
+    part.material.normalMap = null
+    part.material.map = null
+    part.material.color.set('#dcdad0')
+    part.material.roughness = .42
+  })
   // Lidded pots and a second basket deep in the kitchen, and a rail of dark clothes.
   for (let i = 0; i < 14; i++) {
     const x = -1.86 + r() * .5, z = -2.05 + r() * .5, rad = .07 + r() * .07
@@ -329,6 +338,10 @@ export function tiffin(): Shop {
   for (const x of [1.45, 1.75]) box(g, [x, 1.3, -.84], [.04, 2.3, .04], '#14130f')
   for (const y of [.75, 1.55]) box(g, [1.6, y, -.84], [.34, .03, .03], '#14130f')
   for (const [x, h] of [[1.52, .34], [1.62, .46], [1.69, .26]] as const) bottle(g, x, .76, -.88, h * .6, '#15100a', wares.sauce, '#2a1a12')
+  // Damp, peeling plaster inside the second doorway and soot down the kitchen wall.
+  const peel = grimy('#4a4940', 57, { dirt: 1.2, flour: .2, rust: true })
+  place(g, new T.Mesh(new T.PlaneGeometry(1.26, 2.4), peel), 1.14, 1.32, -1.818)
+  place(g, new T.Mesh(new T.PlaneGeometry(1.06, 2.4), grimy('#24211a', 58, { dirt: 1.4, flour: .15 })), .7, 1.32, -.938)
   // Wrapped containers hang in pairs from the carrier's hands.
   cast(g, (p, x, y, z) => {
     for (let i = 0; i < 2; i++) {
@@ -355,6 +368,12 @@ export function tiffin(): Shop {
   for (let i = 0; i < 5; i++) wire(g, [[.16 + i * .025, 2.6, -.05], [.2 + i * .03, 1.6 - i * .1, -.02 - i * .01], [.15 + i * .012, .14, .0]], .006 + (i % 2) * .005, '#1a1813')
   bag(g, -.3, 1.95, .06, .09, .26, '#7d2a26', 15)
 
+  // Ladles, coils of flex and paper notices crowding the partition above the cookers.
+  for (let i = 0; i < 24; i++) {
+    const x = -.5 - r() * .9, y = 1.05 + r() * 1.3, z = -.45 - (-.5 - x) * 1.5 + .06
+    if (i % 3) rod(g, [x, y, z], [x + (r() - .5) * .08, y - .12 - r() * .2, z + .02], .004 + r() * .006, ['#8d8a80', '#2a2620', '#6a4a30'][i % 3], 5)
+    else box(g, [x, y, z], [.06 + r() * .1, .08 + r() * .12, .006], ['#c9c2a8', '#a89a70', '#7d2a26'][Math.floor(r() * 3)]).rotation.set(0, 1.0, (r() - .5) * .4)
+  }
   tube(g, -.9, 2.3, -.7, .7, 1.1, '#f4ecd8')
   light(g, [.3, 2.0, .9], '#ffe6c4', 1.1, 4)
   light(g, [-.5, 1.9, -.2], '#f0ead8', 1.4, 3.5)
