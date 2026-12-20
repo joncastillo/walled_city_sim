@@ -2,6 +2,10 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
+import { roof } from './upper/ascent'
+import { firstY, nextFlight } from './upper/plan'
+
+const rise = nextFlight.steps * nextFlight.rise
 
 // The upper floors behind the lane walls. Buildings touched each other, so only the alley slot shows sky.
 // Heights are not recorded per building. The cross sections give ten to fourteen storeys; the values are inferred.
@@ -19,6 +23,10 @@ export function massing(g: T.Group, wall: T.Material) {
     [-2.3, -1.66, -6.2, 3.7, 12],
     // Built over both side lanes and behind their far ends.
     [north.west - .206, -1.654, ns - .006, ne + .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
+    // Over the Wing On flats, which stop at the fifth floor up.
+    [-12.8, -7.4, -6.2, 3.7, 7, firstY + 5 * rise], [-7.4, -2.294, -6.196, 3.696, 6, firstY + 5 * rise],
+    // Under the Wing On roof.
+    [roof.west, roof.east, roof.north, roof.south, (roof.y - .23 - firstY - 5 * rise) / storey, firstY + 5 * rise],
     // Behind the standpipe.
     [south.west - .2, 1.66, sn + .24, sn + 4, 13],
   ]

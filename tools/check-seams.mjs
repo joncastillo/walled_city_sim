@@ -129,12 +129,16 @@ try {
     }
     y=2.88
     const waypoints = [[-13.7,-1.1]]
-    for (let floor=1;floor<=5;floor++) {
+    const { flights, homes } = await import('/world/kowloon/kwong-ming/workshop/upper/ascent.ts')
+    for (let floor=1;floor<=flights;floor++) {
       waypoints.push([-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1])
       if (floor===1) waypoints.push([-18,-1.1],[-15.8,-1.1])
-      if (floor<5) waypoints.push([-13.7,-1.1])
+      if (floor<flights) waypoints.push([-13.7,-1.1])
     }
     waypoints.push([-21,-1.1])
+    // Landings without flats behind them have shut doors.
+    for (let level=homes;level<flights;level++)
+      if (openAt(-12.4,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
     for (const point of waypoints) traverse(...point)
     if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')
     for (const point of waypoints.reverse()) traverse(...point)

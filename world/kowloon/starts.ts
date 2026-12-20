@@ -7,13 +7,12 @@ import { bikeShop, passage, shop, street } from './south/walk/plan'
 const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
-export const starts = {
-  // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
+export const starts = {  // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
   // The opening is in the passage past the cycle shop, looking back toward the lane.
   arrival: { x: 6.7, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
   fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
-  fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
+  fifth: { x:-11.54,z:-2.99,y:firstY+4*(secondY-firstY),yaw:.11 },
   overlook: { x:-23.05,y:roof.y,z:-5.19,yaw:.076,pitch:.36 },
   moon: { x:roof.east-.79,y:roof.y,z:-1.14,yaw:Math.PI/2,pitch:-1.06 },
   attic: { x: -11.0, y: loftY, z: -2.7, yaw: -Math.PI / 2, pitch: .05 },

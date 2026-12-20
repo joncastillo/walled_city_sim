@@ -4,6 +4,7 @@ import { box, light, random } from '../../../../engine/objects'
 import { firstY, nextFlight } from './upper/plan'
 import { near, center, rear, bend, landing } from './stair-plan'
 import { hall } from './upper/plan'
+import { flights } from './upper/ascent'
 
 // One tired fluorescent tube to each flight. Placements are inferred.
 export function stairTubes(scene: T.Scene) {
@@ -27,7 +28,7 @@ export function stairTubes(scene: T.Scene) {
   // Weaker tubes that stay lit at the turns. They share one lamp, moved to the turn nearest the viewer.
   const back = hall[0] - nextFlight.tread * nextFlight.steps / 2 - 1.3
   const turns: T.Vector3Tuple[] = [[-(bend + landing) / 2, firstY + 2.05, rear + .06],
-    ...[0, 1, 2, 3, 4].map(level => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
+    ...Array.from({ length: flights }, (_, level) => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
   const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.5) })
   for (const [x, y, z] of turns) {
     tag(box(scene, [x, y + .03, z - .025], [.5, .045, .05], '#7d8075'), 'home-stair-night-tube')
