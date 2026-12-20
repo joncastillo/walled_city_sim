@@ -125,8 +125,87 @@ function stool(room: T.Group) {
   })
 }
 
+// P36: a printed carton of wrapped pieces and an enamel work tray, left on the flour sacks.
+function piecework(room: T.Group) {
+  const card = skin('#b59a68', .85), x = .93, y = 1.09, z = .9
+  const face = document.createElement('canvas')
+  face.width = 128; face.height = 80
+  const g = face.getContext('2d')!
+  g.fillStyle = '#c4a870'; g.fillRect(0, 0, 128, 80); g.fillStyle = '#8c2416'; g.fillRect(6, 6, 116, 5); g.fillRect(6, 69, 116, 5)
+  g.font = '700 38px "PMingLiU", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('\u{871c}\u{68d7}', 64, 41)
+  const map = new T.CanvasTexture(face)
+  map.colorSpace = T.SRGBColorSpace
+  const box = new T.Group()
+  box.position.set(x, y, z); box.rotation.y = .25
+  room.add(box)
+  add(box, new T.BoxGeometry(.24, .15, .17), card, 0, .075, 0)
+  add(box, new T.PlaneGeometry(.22, .135).rotateY(Math.PI), new T.MeshStandardMaterial({ map, roughness: .8 }), 0, .075, -.087)
+  for (const s of [-1, 1]) add(box, new T.BoxGeometry(.24, .003, .09), card, 0, .165, s * .12).rotation.x = -s * .5
+  many(box, new T.OctahedronGeometry(.016).scale(1.4, .7, .7), skin('#d9cfae', .4), 45, (at) => {
+    at.position.set((rnd() - .5) * .2, .148 + rnd() * .018, (rnd() - .5) * .13); at.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3)
+  })
+  const white = skin('#cdd0c8', .25, .2)
+  add(room, new T.BoxGeometry(.22, .012, .17), white, x - .25, y + .006, z - .02)
+  add(room, new T.TorusGeometry(.1, .006, 4, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4).scale(1.55, 1, 1.2), skin('#27406b', .3), x - .25, y + .015, z - .02)
+  many(room, new T.IcosahedronGeometry(.017, 0), skin('#a8501c', .4), 22, (at) => at.position.set(x - .25 + (rnd() - .5) * .17, y + .025 + rnd() * .012, z - .02 + (rnd() - .5) * .12))
+}
+
+// study-14: the red steel jerry can used for carrying water and fuel.
+function jerrycan(room: T.Group) {
+  const red = skin('#9e2318', .45, .35), x = .24, z = 3.3, can = new T.Group()
+  can.position.set(x, 0, z); can.rotation.y = -.35
+  room.add(can)
+  add(can, new T.BoxGeometry(.28, .34, .12), red, 0, .17, 0)
+  for (const s of [-1, 1]) for (const lean of [-1, 1]) add(can, new T.BoxGeometry(.3, .012, .006), red, 0, .17, s * .063).rotation.z = lean * .86
+  for (const hx of [-.06, 0, .06]) add(can, tube([[hx - .025, .34, 0], [hx - .02, .385, 0], [hx + .02, .385, 0], [hx + .025, .34, 0]], .006), red)
+  add(can, new T.CylinderGeometry(.022, .022, .06, 10), skin('#2d2c29', .5, .6), .11, .365, 0).rotation.z = -.5
+}
+
+// P39: tall glass bottles and jars of stock standing along the top of the Wah Sing cold cabinet.
+function cabinetTop(room: T.Group) {
+  const profile = [[0, 0], [.045, .004], [.048, .15], [.018, .2], [.016, .25], [.02, .262], [0, .262]]
+  const y = 2.212, liquid = ['#7a4a14', '#3d5a2c', '#b98a2a', '#5a2412']
+  const bottles = many(room, lathe(profile, 12), new T.MeshStandardMaterial({ roughness: .1, metalness: .25, transparent: true, opacity: .82 }), 11, (at, i) => {
+    at.position.set(1.4 + (rnd() - .5) * .06, y, 2.0 + i * .092); at.scale.set(1, .7 + rnd() * .35, 1)
+  })
+  const tint = new T.Color()
+  for (let i = 0; i < 11; i++) bottles.setColorAt(i, tint.set(liquid[Math.floor(rnd() * 4)]))
+  many(room, new T.CylinderGeometry(.0495, .0495, .055, 12, 1, true), skin('#d8ccaa', .7), 11, (at, i) => {
+    at.position.copy(new T.Vector3().setFromMatrixPosition(matrixOf(bottles, i))); at.position.y += .055
+  })
+}
+const matrixOf = (mesh: T.InstancedMesh, i: number) => { const m = new T.Matrix4(); mesh.getMatrixAt(i, m); return m }
+
+// P32: a discarded two-speaker radio cassette, back in use on the cycle counter.
+function radioSet(room: T.Group) {
+  const set = new T.Group()
+  set.position.set(-1.2, .866, 2.62); set.rotation.y = -Math.PI / 2 - .12
+  room.add(set)
+  const shell = skin('#77756c', .4, .4), dark = skin('#191816', .6), chrome = skin('#b4b2a8', .3, .8)
+  add(set, new T.BoxGeometry(.34, .16, .09), shell, 0, .08, 0)
+  for (const s of [-1, 1]) {
+    add(set, new T.CircleGeometry(.052, 20).rotateY(Math.PI), dark, s * .108, .07, -.046)
+    for (const r of [.02, .037, .054]) add(set, new T.TorusGeometry(r, .0028, 4, 20), chrome, s * .108, .07, -.047)
+  }
+  add(set, new T.BoxGeometry(.085, .055, .004), dark, 0, .058, -.047)
+  add(set, new T.BoxGeometry(.2, .026, .004), skin('#d6c890', .3), 0, .134, -.047)
+  add(set, tube([[-.14, .16, 0], [-.12, .2, 0], [.12, .2, 0], [.14, .16, 0]], .008), dark)
+  add(set, new T.CylinderGeometry(.002, .002, .3, 5), chrome, .12, .28, .02).rotation.z = -.55
+}
+
 export function workshopGoods(room: T.Group, kind: string) {
   seed = 29
-  if (kind === 'noodle') { baskets(room); gas(room) }
+  // The factory's shop centre sits .57 nearer Keung's than its machines and counter (shops.ts).
+  const works = new T.Group()
+  works.position.x = .57
+  if (kind === 'noodle') { room.add(works); piecework(works); jerrycan(works) }
+  if (kind === 'cycle') radioSet(room)
+  if (kind === 'store') {
+    const stock = new T.Group()
+    stock.position.z = .19 // with the shop's model (original-shops.ts)
+    room.add(stock)
+    cabinetTop(stock)
+  }
+  if (kind === 'noodle') { baskets(works); gas(works) }
   if (kind === 'cycle') { counter(room); stool(room) }
 }

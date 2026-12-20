@@ -12,7 +12,7 @@ export function lanePipes(soup: Parts, decals: T.Mesh[], lane: Lane) {
   const { at, total, half, skip, low } = lane
   const plain = (soup as Parts & { raw?: Parts }).raw ?? soup // Hose brings its own dull colour.
   const spots = laneTrunk(decals, lane)
-  const fans = spots.filter((_, i) => i % 2 === 0) // Where the red characters go on the wall behind the run.
+  const fans = spots.slice(0, 1) // The fan (lane-fan.ts) comes first: the red characters go on the wall beside it.
   const r = random(6071)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const v = (s: number, o: number, y: number) => { const p = at(s, o); return new T.Vector3(p.x, y, p.z) }

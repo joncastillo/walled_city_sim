@@ -161,7 +161,7 @@ export function laneSigns(root: T.Object3D) {
   roadSigns()
   // A painted repair and bone-setter advert (blue5), two more boards (city4, study-5) and a door god's paper with its incense tin (study-6).
   function moreSigns() {
-    for (const [name, w, h, y, start] of [['write-bone', .72, .76, 1.5, 5], ['dentboard', .26, .96, 1.55, 14], ['restboard', .62, .34, 1.85, 17], ['doorgod', .2, .31, .5, 11]] as const) {
+    for (const [name, w, h, y, start] of [['write-bone', .72, .76, 1.5, 8], ['dentboard', .26, .96, 1.55, 14], ['restboard', .62, .34, 1.85, 17], ['doorgod', .2, .31, .5, 11]] as const) {
       const at = spot(w, h, y, start, 1.1) || spot(w, h, y, 2, .7, undefined, .09)
       if (!at) continue
       const mesh = sheet(name, w, h)

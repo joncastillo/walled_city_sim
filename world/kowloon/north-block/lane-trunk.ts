@@ -8,6 +8,7 @@ import { shops } from './shops'
 import { throughBoard } from './photo-signs'
 import { age, skins } from './lane-trunk-skin'
 import { pipeRack } from './lane-rack'
+import { pipeFan } from './lane-fan'
 
 // The service run overhead (P22, P11, P37): bays of rigid pipe on angle-iron wall brackets, with couplings, elbows
 // into the wall, valves and junction boxes; dusty hose tied along them and sagging between brackets; and under one
@@ -18,7 +19,7 @@ export function laneTrunk(decals: T.Mesh[], { at, total, half, skip, low }: Lane
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const up = new T.Vector3(0, 1, 0)
   const metal: T.BufferGeometry[] = [], rubber: T.BufferGeometry[] = [], zinc: T.BufferGeometry[] = []
-  let pumped = false
+  let pumped = false, caught = false
   const spots: { s: number, side: number }[] = [], drips: T.Vector3[] = []
   const paints = ['#8f938a', '#777d74', '#a39d8b', '#6d5a47', '#5d6a60', '#82786a', '#4c4d47']
   const hoses = ['#2a2a27', '#3a3936', '#6e3d34', '#566354', '#8d8262', '#9b978a', '#31414a']
@@ -160,7 +161,7 @@ export function laneTrunk(decals: T.Mesh[], { at, total, half, skip, low }: Lane
 
   // One bay on a wall: w gives the point u metres along it, deep metres out from it.
   const build = (w: (u: number, deep: number, y: number) => T.Vector3, L: number, bay: number, shop: boolean) => {
-    const catches = !shop && bay === 1 // The one bay with the knot and its sheet, so it rides higher.
+    const catches = !shop && !caught && L > 2.6 // The one bay with the knot and its sheet, so it rides higher.
     const y = (shop ? 3.16 : catches ? 2.68 : 2.5) + r() * (catches ? .06 : .14), posts: number[] = []
     for (let u = .28; u < L - .15; u += .95 + r() * .2) posts.push(u)
     const out = (u: number) => w(u, .2, y).sub(w(u, 0, y)).normalize()
@@ -311,37 +312,60 @@ export function laneTrunk(decals: T.Mesh[], { at, total, half, skip, low }: Lane
       }
     }
 
+    if (catches && posts.length > 1) caught = true
     if (catches && posts.length > 1) catchment(w, y, posts[0] - .1, Math.min(2.2, L - posts[0] - .1), along, bay)
     return true
   }
 
   // The braced rack across the lane (lane-rack.ts) goes up first, at the first stretch with both walls bare, and the bays keep off it.
-  let rack = -9
+  let rack = -9, rackSide = 1
   // Tried first near the lane's lamps (cross-lights.ts), so the rack is seen; then anywhere.
+  const kit = { metal, rubber, put, bar, box, sleeve, bent, free: (points: T.Vector3[], radius: number) => clear(points) && !points.some(p => throughBoard(new T.Box3(p, p).expandByScalar(radius))), low }
+  const frame = (s: number, side: number, turn: number) => (u: number, d: number, y: number) => { const p = at(s + u * turn, side * (half - d)); return new T.Vector3(p.x, y, p.z) }
   const sites: number[] = []
-  for (const from of [18.9, 26.9, 11.2]) for (let s = from; s < Math.min(from + 6, total - 4); s += .25) sites.push(s)
-  const free = (points: T.Vector3[], radius: number) => clear(points) && !points.some(p => throughBoard(new T.Box3(p, p).expandByScalar(radius)))
+  for (let s = 15.6; s > 12; s -= .2) sites.push(s)
+  for (let s = 35; s < total - 4; s += .25) sites.push(s)
   site: for (const s of sites) {
     let ok = true
-    for (let t = s - .8; t <= s + 1.9; t += .2) ok &&= open(t)
+    for (let t = s - 2.9; t <= s + .5; t += .1) ok &&= open(t)
     if (!ok) continue
-    for (const side of [1, -1]) {
-      if (!pipeRack({ metal, rubber, put, bar, box, sleeve, bent, free, low }, (u, d, y) => { const p = at(s + u, side * (half - d)); return new T.Vector3(p.x, y, p.z) }, half * 2, yawAt(s))) continue
+    for (const side of [-1, 1]) {
+      if (!pipeRack(kit, frame(s, side, -1), half * 2, yawAt(s))) continue
       rack = s
-      if (typeof window !== 'undefined') (window as unknown as { __rack: unknown }).__rack = { s, side, ...at(s, 0), total, opens: Array.from({ length: Math.ceil(total / .25) }, (_, i) => open(i * .25) ? 'o' : '-').join(''), pts: [19.7, 27.7].map(z => { let b = 0; for (let t = 0; t < total; t += .1) if (Math.abs(at(t, 0).z - z) < Math.abs(at(b, 0).z - z)) b = t; return [b, at(b, 0).x] }) }
+      rackSide = side
       break site
     }
   }
-  const off = (s: number) => s < rack - .9 || s > rack + 1.9
+  // The fan (lane-fan.ts) spreads from one hole in the wall, in the far stretch of the lane.
+  let fan = -9, fanSide = 1
+  spread: for (let s = 41.5; s < total - 3; s += .25) {
+    let ok = true
+    for (let t = s - 2; t <= s + 2; t += .1) ok &&= open(t)
+    if (!ok) continue
+    for (const side of [1, -1]) {
+      if (!pipeFan(kit, frame(s, side, -1), half * 2, yawAt(s))) continue
+      fan = s; fanSide = side
+      break spread
+    }
+  }
+  if (fan > 0) spots.unshift({ s: fan - 1.3, side: fanSide }) // The characters go .65 m on from this (lane-dressing.ts): the fan's frame runs back along the lane.
+  const off = (s: number) => (s < rack - 3 || s > rack + .6) && Math.abs(s - fan) > 2.1
   for (let s0 = 10.2, bay = 0; s0 < total - 2;) {
     let length = 3.2 + r() * 2.2
     length = Math.min(length, total - .6 - s0)
     let end = s0
     while (end < s0 + length && open(end + .2) && off(end + .2)) end += .2
     if (end - s0 < 1.8) { s0 = end + .4; continue }
-    const from = s0, side = bay % 2 ? 1 : -1
-    if (!build((u, deep, y) => { const p = at(from + u, side * (half - deep)); return new T.Vector3(p.x, y, p.z) }, end - s0, bay, false)) { s0 = end + .4; continue }
-    spots.push({ s: (s0 + end) / 2, side })
+    // Tried on one wall, then the other, then at half the length: doors and windows leave some stretches no room.
+    const first = bay % 2 ? 1 : -1, full = end - s0
+    let done: { from: number, side: number, length: number } | undefined
+    for (const [side, from, length] of [[first, s0, full], [-first, s0, full], [first, s0, full / 2], [-first, s0, full / 2], [first, s0 + full / 2, full / 2], [-first, s0 + full / 2, full / 2]]) {
+      if (length < 1.8) continue
+      if (build((u, deep, y) => { const p = at(from + u, side * (half - deep)); return new T.Vector3(p.x, y, p.z) }, length, bay, false)) { done = { from, side, length }; break }
+    }
+    if (!done) { s0 = end + .4; continue }
+    spots.push({ s: done.from + done.length / 2, side: done.side })
+    end = done.from + done.length
     bay++
     s0 = end + .25 + (low ? 2.5 : r() * .7)
   }
@@ -365,6 +389,7 @@ export function laneTrunk(decals: T.Mesh[], { at, total, half, skip, low }: Lane
     decals.push(mesh)
   }
   if (drips.length) decals.push(...dripping(drips))
+  if (typeof window !== 'undefined' && new URLSearchParams(location.search).get('debug')) Object.assign(window, { __lane: at, __spots: spots, __rack: { s: rack, side: rackSide, ...at(rack, 0) }, __fan: { s: fan, side: fanSide, ...at(fan, 0) } }) // For capture scripts.
   return spots
 }
 

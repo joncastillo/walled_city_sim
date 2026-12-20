@@ -63,10 +63,19 @@ export function skins() {
     blots(c, r, 30, '30,26,20', .55, 26)
     specks(c, r, 900, ['#5a2c10', '#221a12', '#e9e6da'])
   })
+  // Seen from below, these would be lit only by the dark half of the sky light. The walls either side throw some of it
+  // back, so each skin takes a share of the sky light from every side. It dims with the sky, as the walls do.
+  const bounce = <M extends T.MeshStandardMaterial>(m: M) => {
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', '#if NUM_HEMI_LIGHTS > 0\n\tirradiance += hemisphereLights[ 0 ].skyColor * .34;\n#endif\n#include <lights_fragment_maps>')
+    }
+    m.customProgramCacheKey = () => 'lane-bounce'
+    return m
+  }
   return {
-    metal: new T.MeshStandardMaterial({ map: metal, bumpMap: metal, bumpScale: .8, vertexColors: true, roughness: .78, metalness: .08 }),
-    rubber: new T.MeshStandardMaterial({ map: rubber, bumpMap: rubber, bumpScale: 1.2, vertexColors: true, roughness: .9 }),
-    zinc: new T.MeshStandardMaterial({ map: zinc, vertexColors: true, roughness: .62, metalness: .12, side: T.DoubleSide }),
+    metal: bounce(new T.MeshStandardMaterial({ map: metal, bumpMap: metal, bumpScale: .8, vertexColors: true, roughness: .78, metalness: .08 })),
+    rubber: bounce(new T.MeshStandardMaterial({ map: rubber, bumpMap: rubber, bumpScale: 1.2, vertexColors: true, roughness: .9 })),
+    zinc: bounce(new T.MeshStandardMaterial({ map: zinc, vertexColors: true, roughness: .62, metalness: .12, side: T.DoubleSide })),
   }
 }
 
@@ -89,7 +98,7 @@ export function age(g: T.BufferGeometry, color: string, joints: T.Vector3[], dus
     c.copy(base).multiplyScalar(.72 + .5 * patch)
     let near = 1
     for (const j of joints) near = Math.min(near, j.distanceTo(p))
-    c.lerp(rust, (1 - T.MathUtils.smoothstep(near, .03, .11 + grain * .1)) * .85)
+    c.lerp(rust, (1 - T.MathUtils.smoothstep(near, .03, .11 + grain * .1)) * .6)
     c.lerp(soot, Math.max(0, -n.getY(i)) * .45 * patch)
     c.lerp(dust, T.MathUtils.smoothstep(n.getY(i), .15, .85) * dusty * (.45 + .55 * grain))
     tint.set([c.r, c.g, c.b], i * 3)

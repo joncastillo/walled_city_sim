@@ -22,23 +22,24 @@ export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Pla
   { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
   { lot: rowLot, kind: 'barber', at: 2.54, face: [3.3, 23.4] },
   { lot: 13, kind: 'store', at: .39, face: [1.7, 32.9] },
-  { lot: 6, kind: 'dentist', at: .5, face: [25.7, 32.75] }, // a tall clinic (P17)
+  { lot: 6, kind: 'dentist', at: 31.8, face: [25.7, 32.75] }, // a tall clinic (P17)
   { lot: rowLot, kind: 'provisions', at: 6.14, face: [3.3, 23.4] },
-  { lot: rowLot, kind: 'noodle', at: 10.6, face: [3.3, 23.4] },
+  { lot: rowLot, kind: 'noodle', at: 10.03, face: [3.3, 23.4] },
   { lot: 2, kind: 'repair', at: .5, face: [-1.47, 3.35] },
   { lot: 9, kind: 'stair', at: .3, face: [1.0, 24.3] },
 ]
-// Keung's and the noodle factory share one frontage width; their older rooms are narrower, so piers make up the rest.
+// Keung's and the noodle factory stand wall to wall; where a model is narrower than its front, piers make up the rest.
 // Keung's back store is cut off and its depth drawn in a little (keung-shop.ts), and the factory stands further up the face,
 // where the lot is deeper, so each room stays inside the lot.
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 4.01], dentist: [4.44, 4.4], provisions: [3.2, 3.75], noodle: [3.2, 4.25], repair: [2.6, 4.1], stair: [.8, 2.6] } as const
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 4.01], dentist: [6.2, 4.8], provisions: [3.2, 3.75], noodle: [4.34, 4.25], repair: [2.6, 4.1], stair: [.8, 2.6] } as const
 
 // Where the older lane's models sit in their shop frames: model x = into + x, model z = z - sideways.
-export const noodle = { x: 1.45, z: -1.8 }
+export const noodle = { x: 1.45, z: -1.23, wide: 1.14 } // wide: taken toward Keung's, where the workers sleep
 export const repair = { x: 1.6, z: -4.2 }
 // Fittings inside one of the older rooms, from the older lane's own list.
 const fitted = (z0: number, z1: number) => fixtures.filter(([a, , c, d]) => a >= 1.6 && c >= z0 && d <= z1)
-const noodleFittings = fitted(-2.95, -.7), repairFittings = fitted(-5.35, -3.05)
+// The workers' bunks, stool and thermos, in the factory model's frame (noodle-beds.ts).
+const noodleFittings = [...fitted(-2.95, -.7), [3.42, 5.4, -.3, .47], [2.86, 3.14, .14, .42]], repairFittings = fitted(-5.35, -3.05)
 const blocked = (list: number[][], x: number, z: number, r: number) => list.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
 
 // Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts), and how far its depth is drawn in.
@@ -71,10 +72,14 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const a = poly[best], b = poly[(best + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
   const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L
   let nx = -tz, nz = tx
-  const f = lot === rowLot ? .5 : at // in the row, at is in metres
+  const f = lot === rowLot || kind === 'dentist' ? .5 : at // in the row and for the clinic, at is in metres
   const mid: Plan = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
   // Every front is flush with its lot's traced wall and square to it. In the row, `at` is metres from the cross lane corner.
+  if (kind === 'dentist') { // at is z: the middle of its front, on the line of the lot's west wall
+    const x = mid[0] + (at - mid[1]) * tx / tz
+    return { lot, kind, x, z: at, nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane: 0, out: 0 }
+  }
   if (lot === rowLot) {
     const back = poly[(best + poly.length - 1) % poly.length], deep = Math.hypot(back[0] - a[0], back[1] - a[1])
     const along: Plan = [(back[0] - a[0]) / deep, (back[1] - a[1]) / deep], width = sizes[kind][0]
@@ -99,8 +104,6 @@ export function barberSide(s: Shop) {
   return { ...s.side!, length: 2.9 + s.out }
 }
 
-const clinicTaper = { from: 1.75, to: .77 }
-
 // The clinic's washing place, out in front of it: nothing of the alley's may stand or lean there.
 export function onBasin(x: number, z: number, pad: number) {
   return shops.some(s => {
@@ -112,12 +115,29 @@ export function onBasin(x: number, z: number, pad: number) {
 
 export const inYard = onBasin // the clinic has no cut yard now; surface-detail.ts still asks by this name
 
+function clinicOutline(poly: Plan[], s: Shop): Plan[] {
+  const half = s.width / 2 + .03, point = (into: number): Plan => [s.x + s.tx * half + s.nx * into, s.z + s.tz * half + s.nz * into]
+  const front = point(0), back = point(4.72), south = poly.filter(p => p[1] < 28)
+  // Where the side return meets the wall as it turns away.
+  let wall = front
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length], ex = b[0] - a[0], ez = b[1] - a[1], den = s.nx * ez - s.nz * ex
+    const k = ((front[0] - a[0]) * ez - (front[1] - a[1]) * ex) / den, u = ((front[1] - a[1]) * s.nx - (front[0] - a[0]) * s.nz) / den
+    if (u >= 0 && u <= 1 && k > 0 && k < 2) wall = [front[0] - s.nx * k, front[1] - s.nz * k]
+  })
+  const eastLast = south[south.length - 1][0] > south[0][0]
+  return eastLast ? [...south, back, front, wall] : [wall, front, back, ...south]
+}
+
 // Cut the same ground-floor rooms out of the rendered building and its collision footprint.
 export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
   let ground = poly
   // Insert the openings on an edge from its far end first, so each lands before the last.
   const ordered = [...rooms].sort((p, q) => p.edge - q.edge || (q.x - p.x) * p.tx + (q.z - p.z) * p.tz)
   for (const room of ordered) {
+    // The full-size clinic takes all of its lot north of its right-hand side wall: the front lies on the straight west wall,
+    // and where the wall turns away south of that, the front stands back behind a short side return.
+    if (room.kind === 'dentist') return clinicOutline(poly, room)
     const index = ground.indexOf(poly[room.edge])
     const point = (along: number, into: number): Plan => [
       room.x + room.tx * along + room.nx * into,
@@ -135,11 +155,6 @@ export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
       const { corner, along, length } = barberSide(room)
       ground = [...ground.slice(0, index), [corner[0] + along[0] * length, corner[1] + along[1] * length],
         point(half, room.depth), point(half, meets(half)), ...ground.slice(index + 1)]
-      continue
-    }
-    if (room.kind === 'dentist') { // The back of one side is drawn in, where the lot's wall turns (the model is built to match).
-      ground = [...ground.slice(0, index + 1), point(-half, 0), point(-half, clinicTaper.from), point(-clinicTaper.to, room.depth),
-        point(half, room.depth), point(half, 0), ...ground.slice(index + 1)]
       continue
     }
     ground = [...ground.slice(0, index + 1), point(-half, meets(-half)), point(-half, room.depth),
@@ -200,12 +215,12 @@ const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]
   // Along runs the opposite way to the model's x: case, chair and stool, unit and tank, cabinet of casts, wall cabinet,
   // spittoon, partition counter.
   // The first two are the street front either side of the door.
-  dentist: [[-2.23, .25, -.14, .15], [.9, 2.23, -.14, .15], [-.86, .18, 1.29, 1.66], [1.15, 2.2, .18, .74], [-1.01, -.11, 1.56, 2.53], [-.03, .25, 2.25, 2.53], [-1.98, -.93, 1.43, 2.62], [1.85, 2.23, 2.16, 3.54], [-1.97, -.82, 2.35, 3.82], [-.68, 1.16, 3.54, 4.42], [-1.15, 1.15, -2.45, -1.15], [1.22, 1.77, .98, 2.2], [1.82, 2.14, 1.45, 1.75]],
+  dentist: [[-3.1, .35, -.14, .16], [1.25, 3.1, -.14, .16], [-1.2, .25, 1.4, 1.8], [1.6, 3.05, .2, .8], [-1.4, -.45, 1.7, 2.75], [-.2, .1, 2.45, 2.75], [-2.75, -1.75, 1.55, 2.85], [2.55, 3.1, 2.35, 3.85], [-3.1, -2.55, 2.55, 4.15], [-2.05, .9, 3.85, 4.8], [-1.15, 1.15, -2.45, -1.15], [1.6, 2.12, 1.02, 2.2], [2.18, 2.48, 1.45, 1.75]],
 }
 
 // Is (x, z) inside a shop room, with a clearance of r?
 // How high a shop's opening runs before the floors above start.
-export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 4.75 : 3.0 // clear of the clinic's ledge at 4.7
+export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 5.27 : 3.0 // clear of the clinic's ledge at 5.2
 
 // Inside a fitted room, its furniture and clearances decide where Mei can stand.
 export function onShopFloor(x: number, z: number) {
@@ -241,7 +256,7 @@ export function shopAt(x: number, z: number, r: number) {
       const mx = into + noodle.x, mz = noodle.z - (dx * s.nz - dz * s.nx)
       // Through the door beside the serving window, then the whole room.
       if (into < .35) return into > -.3 && mz > -2.55 + r && mz < -1.55 - r
-      return mz > -2.94 + r && mz < -.68 - r && mx < 5.5 - r && !blocked(noodleFittings, mx, mz, r)
+      return mz > -2.94 + r && mz < -.68 + noodle.wide - r && mx < 5.5 - r && !blocked(noodleFittings, mx, mz, r)
     }
     if (s.kind === 'repair') {
       const mx = into + repair.x, mz = repair.z - (dx * s.nz - dz * s.nx)
@@ -254,7 +269,6 @@ export function shopAt(x: number, z: number, r: number) {
       return x >= 1.5 && x < 4.4 - r && z > .38 + r && z < 1.27 - r
     }
     // The cycle shop's bicycles stand a little proud of its doorway, so its open floor starts further out.
-    if (s.kind === 'dentist' && into > clinicTaper.from && along < -s.width / 2 + (into - clinicTaper.from) / (s.depth - clinicTaper.from) * (s.width / 2 - clinicTaper.to) + r) return false
     return Math.abs(along) < s.width / 2 - r - .12 && into > (s.kind === 'cycle' ? -.55 : -.3) && into < s.depth - r - .1
   })
 }

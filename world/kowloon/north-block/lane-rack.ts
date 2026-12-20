@@ -38,10 +38,10 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
   // The lower and upper shelf of the frame, and where its two bearers and four brackets stand.
   const y0 = 2.6, y1 = 2.86, b0 = .34, b1 = W - .34, u0 = -.02, u1 = .76
   // Rungs: [along, height, radius, rises from the floor, climbs the far wall].
-  const rungs: [number, number, number, boolean, boolean][] = [[.06, y0, .017, true, false], [.15, y1, .013, false, false], [.24, y0, .024, false, true], [.33, y1, .016, false, false],
-    [.42, y0, .014, true, false], [.5, y1, .021, false, true], [.59, y0, .032, false, false], [.68, y1, .013, false, false]]
+  const every: [number, number, number, boolean, boolean][] = [[.06, y0, .02, true, false], [.15, y1, .016, false, false], [.24, y0, .028, false, true], [.33, y1, .019, false, false],
+    [.42, y0, .017, true, false], [.5, y1, .025, false, true], [.59, y0, .034, false, false], [.68, y1, .016, false, false]]
+  const rungs = every.filter((_, k) => !low || k % 2 === 0)
   for (const [k, [u, shelf, radius, rises, climbs]] of rungs.entries()) {
-    if (low && k % 2) continue
     const y = shelf + radius
     const head = rises ? [v(u, -.02, .05), v(u, .045, .05), v(u, .045, y)] : [v(u, -.02, y)]
     const top = 4.9 + k * .12
@@ -51,11 +51,13 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
   // The fan: each leaves the stack's wall low, climbs across the lane over the raking bearer and goes in high on the far side.
   const fan: { u: number, mid: number, radius: number, top: (d: number) => number }[] = []
   for (let j = 0, n = low ? 4 : 8; j < n; j++) {
-    const u = .93 + j * (low ? .2 : .095), radius = [.016, .021, .013, .027, .015, .019, .013, .023][j], start = 2.52 + (j % 3) * .07, mid = 3.5 + j * .05 + radius
+    const u = .93 + j * (low ? .22 : .11), radius = [.02, .026, .017, .032, .019, .024, .017, .028][j], start = 2.52 + (j % 3) * .07, mid = 3.5 + j * .05 + radius
     const slope = (mid - start) / (W / 2 - .12), end = start + slope * (W - .24)
     fan.push({ u, mid: mid - radius, radius, top: d => start + slope * (d - .12) + radius * 2 })
     plan([v(u, -.02, start), v(u, .12, start), v(u, W / 2, mid), v(u, W - .12, end), v(u, W + .02, end)], radius)
   }
+  // A second lot crosses level beside the stack, under the foot of the fan (P37).
+  if (!low) for (const [u, y, radius] of [[1.8, 2.52, .018], [1.86, 2.76, .024], [1.92, 2.6, .015], [1.98, 2.9, .02], [2.04, 2.68, .028], [2.1, 3.02, .016], [2.16, 2.5, .021]]) plan([v(u, -.02, y), v(u, W * .3, y), v(u, W * .7, y), v(u, W + .02, y)], radius)
   // Droppers down the stack's wall, out of it above and back in below.
   if (!low) for (let k = 0; k < 4; k++) {
     const u = -.045 - k * .05, top = 3.7 + r() * .9, foot = 2.02 + k * .09
@@ -64,14 +66,14 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
   // Three more cross higher up, below the fan's top.
   if (!low) for (let k = 0; k < 3; k++) { const y = 3.92 + k * .15; plan([v(.2 + k * .17, -.02, y), v(.2 + k * .17, W / 2, y), v(.2 + k * .17, W + .02, y)], .014 + k * .004) }
 
-  const su = -.34, sd = .1, sr = .068 // The soil stack.
+  const su = 2.32, sd = .1, sr = .068 // The soil stack, on the near side of the fan.
   const stack = [0, 1, 2, 3, 4, 5, 6].map(i => v(su, sd, .02 + i))
   const frame = [u0, u1].flatMap(u => [v(u, .02, y0 - .4), v(u, .2, y0 - .03), v(u, W - .2, y0 - .03), v(u, W - .02, y0 - .4), v(u, W - .02, y1), v(u, .02, y1)])
-  const rake = [.84, .93 + (low ? .7 : .72)]
+  const rake = [.84, .93 + (low ? .75 : .86)]
   const struts = rake.flatMap((u, i) => { const y = 3.44 + i * .37; return [v(u, W - .03, y - .95), v(u, W * .75, y - .45), v(u, .03, y + .8)] })
   if (!free([...stack, ...frame, ...struts], .05) || runs.some(run => !free(run.points, run.radius))) return false
   holdSpace(stack.slice(1).map((b, i): Stretch => [stack[i], b, sr + .03]))
-  claim(new T.Box3().setFromPoints([v(su - .3, 0, 0), v(su + .1, .2, 6.2)]))
+  claim(new T.Box3().setFromPoints([v(su - .1, 0, 0), v(su + .3, .2, 6.2)]))
   holdSpace([u0, u1].flatMap(u => [0, W].map((d): Stretch => [v(u, d, y0 - .45), v(u, d, y1), .06])))
   holdSpace([b0, b1].map((d): Stretch => [v(u0, d, y0 + .1), v(u1, d, y0 + .1), .2]))
 
@@ -82,9 +84,9 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
     sleeve(metal, v(su, sd, y + .085), up, sr + .034, .03, '#463f37', 14)
     sleeve(metal, v(su, sd, y - .06), up, sr + .03, .025, '#463f37', 14)
   }
-  const branch = bent([v(su, sd, 2.3), v(su - .2, sd, 2.12), v(su - .2, -.02, 2.12)], .05)
+  const branch = bent([v(su, sd, 2.3), v(su + .2, sd, 2.12), v(su + .2, -.02, 2.12)], .05)
   put(metal, new T.TubeGeometry(branch, 24, .048, low ? 6 : 12), '#57514a', [v(su, sd, 2.3)], 2)
-  sleeve(metal, v(su - .2, .01, 2.12), across, .07, .03, '#463f37', 12)
+  sleeve(metal, v(su + .2, .01, 2.12), across, .07, .03, '#463f37', 12)
   for (const y of [1.5, 3.3, 5.1]) {
     box('#3a3028', v(su, sd, y), .03 + sr * 2, .035, .05 + sr * 2, yaw)
     box('#3a3028', v(su, sd / 2 - .02, y), sd, .035, .03, yaw)
@@ -145,7 +147,7 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
   }
   // A gate valve on the fattest rung, wheel down.
   {
-    const [u, shelf, radius] = rungs[6], p = v(u, W * .62, shelf + radius), hub = p.clone().setY(p.y - .1)
+    const [u, shelf, radius] = rungs[rungs.length - (low ? 1 : 2)], p = v(u, W * .62, shelf + radius), hub = p.clone().setY(p.y - .1)
     sleeve(metal, p, across, radius * 1.8, .1, '#6b6a5c')
     for (const e of [-.06, .06]) sleeve(metal, p.clone().addScaledVector(across, e), across, radius * 2.1, .018, '#4d463a')
     bar(p, hub, .008, '#4a4a42')
@@ -157,7 +159,7 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
     const curve = new T.CatmullRomCurve3(points, false, 'centripetal')
     put(rubber, new T.TubeGeometry(curve, points.length * (low ? 5 : 12), radius, low ? 4 : sides), color, [], curve.getLength() * 3)
   }
-  const dull = ['#2a2a27', '#3a3936', '#6e3d34', '#566354', '#8d8262', '#9b978a', '#31414a', '#1c1c1a']
+  const dull = ['#2a2a27', '#3a3936', '#4f342e', '#44483f', '#6f6a58', '#77746a', '#2c3438', '#1c1c1a']
   for (let k = 0, n = low ? 3 : 7; k < n; k++) {
     const d = .46 + r() * (W - .92), radius = .012 + r() * r() * .016, top = y1 + .034 + radius, color = dull[Math.floor(r() * dull.length)]
     const a = r() < .5 ? 0 : W, e = a ? 0 : W
@@ -166,7 +168,7 @@ export function pipeRack(kit: Kit, v: (u: number, d: number, y: number) => T.Vec
   }
   // Loops let down between two rungs and tied back up.
   for (let k = 0, n = low ? 2 : 6; k < n; k++) {
-    const i = Math.floor(r() * 6), d = .45 + r() * (W - .9), a = rungs[i][0] + .045, b = rungs[i + 1][0] + .045 + (r() < .5 ? .09 : 0), deep = 2.3 + r() * .2
+    const i = Math.floor(r() * (rungs.length - 2)), d = .45 + r() * (W - .9), a = rungs[i][0] + .045, b = rungs[i + 1][0] + .045 + (!low && r() < .5 ? .09 : 0), deep = 2.3 + r() * .2
     sling([v(a, d, y1 + .06), v(a - .01, d, y0 - .05), v((a + b) / 2, d + (r() - .5) * .08, deep), v(b + .01, d + .02, y0 - .05), v(b, d + .03, y1 + .06)], .006 + r() * .008, dull[Math.floor(r() * dull.length)], 5)
   }
   // Thin wire strung along the fan, sagging from pipe to pipe.

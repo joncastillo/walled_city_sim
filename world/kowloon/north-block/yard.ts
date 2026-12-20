@@ -138,6 +138,7 @@ export function yard() {
     poly.forEach((a, i) => {
       const b = poly[(i + 1) % poly.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2
       if (Math.max(a[1], b[1]) < 3 || distToLine(mx, mz, alleyBMetres) < alleyWidth / 2 + 3.2 || distToLine(mx, mz, cross) < 3.4) return
+      if (shops.some(s => s.lot === id && s.kind === 'dentist')) return // the clinic has that side of its lot
       const shop = shops.find(s => s.lot === id && s.edge === i)
       dress({ a, b, poly, seed: li * 31 + i, floors: 8, gap: shop && { x: shop.x, z: shop.z, half: shop.width / 2 } })
     })
