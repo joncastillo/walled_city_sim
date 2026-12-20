@@ -4,7 +4,12 @@ import type { Flat } from '../module'
 export const washer: Flat = {
   name: 'Flat with washing machine',
   items: [
-    ['bunk', 2.65, 2.6, 's', 1.85, 0.82],
+    ['tubebunk', 2.65, 2.6, 's', 1.85, 0.82],
+    ['bedcurtain', 3, 2.16, 's', 0, 0],
+    ['hungwall', 2.65, 3.03, 's', 0, 0],
+    ['highshelf2', 4.75, 3.03, 's', 0, 0],
+    ['clothespole', 3.3, 1.9, 'n', 0, 0],
+    ['hungwall2', 2.9, 0, 'n', 0, 0],
     ['washer', 5.28, 2.7, 's', 0.6, 0.56],
     ['table', 2.1, 0.5, 'n', 0.6, 0.6],
     ['stool', 1.65, 0.45, 'n', 0.3, 0.3],
