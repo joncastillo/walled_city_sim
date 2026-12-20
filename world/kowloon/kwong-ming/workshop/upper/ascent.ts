@@ -25,7 +25,10 @@ export function ascentY(x: number, z: number, y: number) {
   const n = run / tread
   const lift = Math.max(0, Math.min(steps/2, 2*n, n+.5)) * rise
   const base = firstY + (x > middle ? 0 : storey/2) + lift
-  return base + Math.round((y - base) / storey) * storey
+  const upper = base + Math.max(0, Math.round((y - base) / storey)) * storey
+  // Below 1 / F the same turn has slightly taller steps.
+  const ground = (x > middle ? 0 : firstY/2) + lift * firstY / storey
+  return Math.abs(ground - y) < Math.abs(upper - y) ? ground : upper
 }
 
 export function upperRoute(x: number, z: number, r: number, y: number) {
@@ -47,8 +50,8 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
   if (x < end+.12+r && !(landing && (onRoof(y) || Math.abs(y-secondY)<.3))) return false
   if (z < hall[0]+r && (x < end+sideWall+r || x > start-sideWall-r)) return false
   if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < centerWall+r) return false
-  if(y<firstY+.52 && x<middle && z<hall[0]+r)return false
+  if(y<.52 && x<middle && z<hall[0]+r)return false
   if(y>roof.y-.52 && x>middle && z<hall[0]+r)return false
   const next = ascentY(x,z,y)
-  return next >= firstY-.001 && next <= roof.y+.001 && Math.abs(next-y) < .52
+  return next >= -.001 && next <= roof.y+.001 && Math.abs(next-y) < .52
 }

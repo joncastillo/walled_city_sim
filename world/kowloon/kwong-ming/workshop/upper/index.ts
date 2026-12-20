@@ -1,5 +1,6 @@
 import { about, tag } from '../../../../../engine/tag'
 import { homeCage } from './home-cage'
+import { homeExtras } from './home-extras'
 import { vinyl } from './fourth-room'
 import { rearUnits } from './floor-data'
 import { rearRooms } from './rear-plan'
@@ -133,6 +134,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   windowWall(flat[0] - partition, flat[1] + partition, flat[2] - partition,
     homeY, homeCeiling, -10.45, -8.11, .73, 1.39, true)
   homeCage(g)
+  homeExtras(g)
 
   volume([hallEnd-partition, hallEnd, ...hall], secondY, secondCeiling, plaster)
   surface([hallEnd, end, ...hall], secondY, secondCeiling, concrete)

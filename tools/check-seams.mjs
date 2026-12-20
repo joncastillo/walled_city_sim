@@ -47,16 +47,10 @@ try {
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
     walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
     walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')
-    walk(0, -1.1, -4.265, -1.1, 'Stairwell')
-    walk(-4.265, -1.1, -4.265, -5.02, 'First floor')
-    walk(-4.265, -5.02, -6.2, -5.02, 'First floor')
-    walk(-6.2, -5.02, -6.2, -1.1, 'First floor')
-    walk(-6.2, -1.1, -13.7, -1.1, '1 / F')
-    if (openAt(-5.04, -1.1)) throw Error('Open stair divider')
     walk(-18, -1.1, -18, 2, 'Laundry')
     const { elevation, ceilingAt, atHome } = await import('/world/kowloon/navigation.ts')
     if (atHome(0,10) || atHome(-9.35,-3,2.88) || !atHome(-9.35,-3,8.32)) throw Error('Incorrect delivery address')
-    let y = 2.88, x = -13.7, z = -1.1
+    let y = 0, x = 0, z = -1.1
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
       for (let i=0;i<100;i++) {
@@ -68,6 +62,9 @@ try {
         y=h
       }
     }
+    // One stair from the street: along the passage, then up the first turn to 1 / F.
+    for (const point of [[-13.7,-1.1],[-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1],[-13.7,-1.1]]) traverse(...point)
+    if (Math.abs(y-2.88)>.01) throw Error('Stair misses 1 / F: '+y)
     const {rearRooms} = await import('/world/kowloon/kwong-ming/workshop/upper/rear-plan.ts')
     const {household,pitch,sharedLevels} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
     for (const x of [-12.81,-12.94]) {

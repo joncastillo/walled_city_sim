@@ -68,7 +68,9 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   const rail = aged('#785342')
   const metal = '#44504b'
   const tube = glow('#ecffdb', 1.1)
-  const base = firstY - thickness
+  // The walls run from the ground: the same stair serves every floor.
+  const base = -.02
+  const groundRise = firstY / steps
   const cap = roof.y + pitch - thickness
 
   function span(a: number, b: number, c: number, d: number,
@@ -82,12 +84,12 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     rod(g, [mid-.47, ceiling-.14, z], [mid+.47, ceiling-.14, z], .026, tube) })
   }
 
-  function flight(a: number, b: number, y: number, direction: number, level: number) {
+  function flight(a: number, b: number, y: number, direction: number, level: number, up = rise) {
     const z = direction < 0 ? mouth : turn
     const wallX = direction < 0 ? b : a
     const railX = wallX + direction * .11
     for (let i = 0; i < count; i++) {
-      const h = y + (i+1)*rise
+      const h = y + (i+1)*up
       const seed = Math.round((h - Math.floor(level / homes) * homes * pitch) * 3931), key = (b-a).toFixed(3) + ':' + seed
       if (!treads.has(key)) treads.set(key, wornStep(b-a, seed))
       const edge = z + direction*i*tread
@@ -98,7 +100,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
       if (i % 3 === 0)
         tag(rod(g, [wallX,h+.79,edge], [railX,h+.79,edge], .016, rail), 'home-core-rail')
     }
-    tag(rod(g, [railX,y+.79+rise,z], [railX,y+.79+(count+1)*rise,z+direction*count*tread], .033, rail), 'home-core-rail')
+    tag(rod(g, [railX,y+.79+up,z], [railX,y+.79+(count+1)*up,z+direction*count*tread], .033, rail), 'home-core-rail')
   }
 
   span(west, east, north-shell, north, base, cap, paint)
@@ -109,10 +111,16 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   span(west, east, north-shell, south+shell, cap, cap+.17, concrete)
 
   // Close the unused half of the stairwell at the lowest and highest stops.
-  span(west+sideWall, mid-spine, mouth-.12, mouth, base, firstY+pitch-thickness, paint)
+  span(west+sideWall, mid-spine, mouth-.12, mouth, base, firstY-thickness, paint)
   span(mid+spine, east-sideWall, mouth-.12, mouth, roof.y-thickness, cap, paint)
   // Upper floors repeat the lower treads, so their shapes are made once.
   const treads = new Map<string, T.BufferGeometry>()
+  // The first turn of the stair, from the ground to 1 / F.
+  span(west, east, mouth, south, -.2, .001, concrete)
+  flight(mid+spine, east-sideWall, 0, -1, -1, groundRise)
+  flight(west+sideWall, mid-spine, count*groundRise, 1, -1, groundRise)
+  span(west+sideWall, east-sideWall, north, turn, count*groundRise-thickness, count*groundRise, concrete)
+  lamp(0, (mouth+south)/2)
   for (let level = 0; level <= flights; level++) {
     const y = firstY + level * pitch
     const exitWest = level === 1 || level === flights

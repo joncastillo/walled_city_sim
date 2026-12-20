@@ -241,5 +241,31 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "home-washer",
+  "title": "The washing machine",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Ma fitted the washing machine under the ladder. There was nowhere else.",
+    "yue": "阿媽將洗衣機塞咗喺梯底。冇第二度擺得落。",
+    "tl": "Isiniksik ni Nanay ang washing machine sa ilalim ng hagdan. Wala nang ibang lugar.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "home-balcony-door",
+  "title": "The door to our cage",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Ba cut this door through the wall so we could reach the cage.",
+    "yue": "呢道門係阿爸鑿穿幅牆整嘅，咁先出到去個籠度。",
+    "tl": "Binutas ni Tatay ang pader para sa pintong ito, para maabot namin ang hawla.",
+    "source": "view"
+   }
+  ]
  }
 ]

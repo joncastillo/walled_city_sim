@@ -142,7 +142,8 @@ export function flatDetails(g: T.Group, y: number) {
   bedding(g, y)
   about(g, 'home-window-shade', () => { windowShade(g, y) })
   const fan = wallFan()
-  fan.position.set(-8.07, y + 1.72, -5.72)
+  fan.position.set(-7.86, y + 1.72, -5.25)
+  fan.rotation.y = -Math.PI / 2
   g.add(tag(fan, 'home-wall-fan'))
 
 }

@@ -6,7 +6,7 @@ import { tier } from '../../../../engine/quality'
 import { crossings, halfWidth } from './map'
 import { laneHeight } from './grade'
 import { noodleBay } from './plan'
-import { bend, center, divider, inset, lowerSteps, near, rise, start, steps, tread } from './stair-plan'
+import { center } from './stair-plan'
 import { hall } from './upper/plan'
 
 // The reusable ground pieces, placed in the 26 m lane where the photographs show them. Everything here is
@@ -89,12 +89,6 @@ export function groundPieces(shell: T.Group) {
   // Broken mortar and a raised slab under the bench at the noodle works (P29).
   put(ground.flouredFloor(1.1, .6, 6, false), 'lane-litter', noodleBay.rear - .72, .001, noodleBay.south - .34)
 
-  // Tiled treads with grooved nosings over the home stair (P38).
-  const lower = near - (hall[0] + inset), north = hall[0], turnY = lowerSteps * rise
-  for (let i = 0; i < lowerSteps; i++)
-    put(lifted(ground.stairTread(lower, tread, rise, i % 3), .058), 'home-stair-steps', -(start + tread * i), (i + 1) * rise, center, Math.PI / 2)
-  for (let i = 0; i < steps - lowerSteps; i++)
-    put(lifted(ground.stairTread(divider - bend, tread, rise, i % 3), .058), 'home-stair-steps', -(bend + divider) / 2, turnY + (i + 1) * rise, north - tread * i)
 }
 
 // The landing sits where almost no light falls, so it gives back a little of its own tiles.
