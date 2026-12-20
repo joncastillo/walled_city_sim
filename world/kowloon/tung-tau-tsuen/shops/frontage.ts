@@ -41,8 +41,10 @@ export function frontage(g: T.Group) {
           light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
       }
       // The cycle shop's board left with it for South Street.
-      sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, Math.max(2.83, beam - .4), face - 0.085,
-        0.87 + r() * 0.34, false)
+      // The shop's own board hangs out past the balcony brackets and above the folding shade, as in the road photos.
+      const out = face - (i % 4 ? .84 + (i % 3) * .29 : .9) - .14, hang = Math.max(2.83, beam - .12)
+      sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, hang, out, 0.87 + r() * 0.34, false)
+      for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       // Signs and their brackets start above the highest balcony cage in the bay, so none cuts through one.
       const clear = beam + ((i + 1) % 3 !== 1 ? 5.44 : 2.72) + .3
       sign(i % 6, x + 0.74 - r() * 1.46, clear + 1.3 + r() * .8, -0.85 - r() * 0.54,

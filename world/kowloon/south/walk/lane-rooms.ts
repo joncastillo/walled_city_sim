@@ -31,6 +31,19 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   // The clinic's model also hangs a striped curtain over Wah Sing's front. In the photo it hides something out of frame,
   // so it has no place in this layout.
   root.updateMatrixWorld(true)
+  // Wah Sing's board comes out past the balcony brackets above it.
+  const out = new T.Vector3(-wahSing.nx, 0, -wahSing.nz)
+  root.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || (mesh.material as T.Material).name !== 'tex_sign_store_ffffff') return
+    const at = mesh.getWorldPosition(new T.Vector3()).addScaledVector(out, .78)
+    mesh.position.copy(mesh.parent!.worldToLocal(at))
+  })
+  for (const dx of [-.8, .8]) {
+    const bar = new T.Mesh(new T.BoxGeometry(.025, .025, 1), new T.MeshStandardMaterial({ color: '#3f3b36' }))
+    bar.position.set(wahSing.x + dx, 3.3, wahSing.z).addScaledVector(out, .5)
+    root.add(bar)
+  }
   root.traverse(o => {
     const mesh = o as T.Mesh
     if (!mesh.isMesh || (mesh.material as T.Material).name !== 'tex_clinic_stripe_ffffff') return
