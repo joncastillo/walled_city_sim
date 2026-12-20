@@ -809,3 +809,136 @@ export function streetPaving(long = 26, wide = 3, seed = 1, covers = 2) {
   g.add(litter.mesh(new T.MeshStandardMaterial({ map: printSheet(), vertexColors: true, roughness: .58, side: T.DoubleSide })))
   return g
 }
+
+// ---- Indoor floors: the stairwell, the workshops and the noodle works. ----
+
+// Small square tiles gone brown with dirt, with the grooves of a stair nosing along the bottom edge.
+function stairTiles(cols: number, rows: number, grooves: boolean, base: string, seed: number) {
+  return canvasMap(cols * 16, rows * 16 + (grooves ? 36 : 0), c => {
+    const r = random(seed), w = cols * 16, h = c.canvas.height
+    c.fillStyle = '#453f31'; c.fillRect(0, 0, w, h)
+    const tint = new T.Color(base), one = new T.Color()
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      one.copy(tint).multiplyScalar(.9 + r() * .2)
+      c.fillStyle = '#' + one.getHexString(); c.fillRect(x * 16 + 1, y * 16 + 1, 14, 14)
+    }
+    if (grooves) {
+      c.fillStyle = '#' + tint.clone().multiplyScalar(1.15).getHexString(); c.fillRect(0, rows * 16, w, 36)
+      for (const y of [6, 16, 26]) { c.fillStyle = '#17150f'; c.fillRect(0, rows * 16 + y, w, 4); c.fillStyle = 'rgba(220,210,180,.3)'; c.fillRect(0, rows * 16 + y + 4, w, 2) }
+    }
+    // Dirt in patches that run across tiles, then dust grain; the walked part is rubbed pale.
+    const image = c.getImageData(0, 0, w, h), d = image.data
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4, dirt = smooth(fbm(x / 90 + seed, y / 60), .42, .66), worn = smooth(fbm(x / 130 + seed * 3, y / 100 + 4), .56, .7)
+      const k = (1 - .34 * dirt + .3 * worn) * (.74 + r() * .52)
+      d[o] *= k; d[o + 1] *= k; d[o + 2] *= k
+    }
+    c.putImageData(image, 0, 0)
+  })
+}
+
+// A flight of tiled concrete steps (P38). Origin on the floor at the middle of the first riser; the
+// flight climbs toward -Z. The plaster cheek closes its +X side.
+export function tiledStair(wide = 1, steps = 4, rise = .17, run = .28, seed = 3, cheek = true) {
+  const g = new T.Group(), r = random(seed)
+  const body = stone('#3a362c', .6, seed)
+  const skin = (map: T.Texture, roughness: number) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness, metalness: .02 })
+  const columns = Math.round(wide / .03)
+  for (let i = 0; i < steps; i++) {
+    const front = -i * run, top = (i + 1) * rise
+    box(g, [0, top / 2, front - run / 2 - .006], [wide, top - .006, run], body)
+    const riser = new T.Mesh(new T.PlaneGeometry(wide, rise - .022), skin(stairTiles(columns, 5, false, '#55503f', seed + i), .7))
+    riser.position.set(0, top - rise / 2 - .011, front - .004)
+    g.add(riser)
+    const tread = new T.Mesh(new T.PlaneGeometry(wide, run + .022), skin(stairTiles(columns, Math.round(run / .033), true, '#696250', seed + 20 + i), .58))
+    tread.rotation.x = -Math.PI / 2; tread.position.set(0, top + .001, front - run / 2 + .011)
+    g.add(tread)
+    // The rounded nosing, chipped here and there.
+    for (let x = -wide / 2; x < wide / 2 - .02;) {
+      const long = Math.min(.1 + r() * .3, wide / 2 - x)
+      rod(g, [x, top - .011 - r() * .003, front + .016 - r() * .005], [x + long - .004 - (r() < .25 ? .02 : 0), top - .011, front + .016], .011, stone('#77705c', .5, seed + 2), 8)
+      x += long
+    }
+    for (let k = 0; k < 5; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
+    // Broken corner where the tread meets the cheek.
+    if (cheek) { const chip = lump(.05 + r() * .04, .06, .08, seed + i * 3, stone('#6a665a', .7, seed + 8)); chip.position.set(wide / 2 - .02, top - .03, front - .03); g.add(chip) }
+  }
+  if (cheek) {
+    const shape = new T.Shape([new T.Vector2(-.03, 0), new T.Vector2(steps * run, 0), new T.Vector2(steps * run, steps * rise + .06), new T.Vector2(-.03, rise * .7)])
+    const side = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .14, bevelEnabled: false }), new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed, '#85806f', .25, 0).map, bumpMap: grit(seed, 1), bumpScale: .6, roughness: .9 }))
+    side.rotation.y = Math.PI / 2; side.position.x = wide / 2
+    g.add(side)
+  }
+  return g
+}
+
+// Painted concrete for indoor floors: trowel clouds, grease, grit and patches of wet glaze.
+function indoorSkin(wide: number, long: number, seed: number, tone: string, dust: number, wetness: number) {
+  const w = 512, h = Math.min(2048, Math.round(512 * long / wide))
+  const base = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16))
+  const colourData = new ImageData(w, h), shineData = new ImageData(w, h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const wx = x / w * wide, wz = y / h * long, o = (y * w + x) * 4
+    const cloud = fbm(wx * 2.1 + seed, wz * 2.1), grease = smooth(fbm(wx * 3.4 + 5, wz * 3.4 + seed), .52, .68)
+    const bits = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + seed, 1274126177)
+    const chip = (Math.imul(bits ^ (bits >>> 13), 1103515245) >>> 16) / 65536
+    const pale = dust * (.75 * smooth(fbm(wx * 3 + 17, wz * 3 + seed) + (chip - .5) * .14, .4, .74) + .25 * cloud)
+    const k = (.65 + cloud * .75) * (1 - .4 * grease) * (chip > .985 ? 1.9 : chip < .06 ? .62 : .93 + chip * .14)
+    for (let c = 0; c < 3; c++) colourData.data[o + c] = base[c] * k * (1 - pale) + [196, 188, 168][c] * pale
+    colourData.data[o + 3] = 255
+    const wet = wetness * smooth(fbm(wx * 1.4 + seed * 2, wz * 1.4) + (chip - .5) * .06, .46, .6)
+    const rough = 255 * T.MathUtils.lerp(.6 + .3 * pale, .06, wet * (1 - pale))
+    shineData.data.set([rough, rough, rough, 255], o)
+  }
+  const map = canvasMap(w, h, c => c.putImageData(colourData, 0, 0))
+  const gloss = canvasMap(w, h, c => c.putImageData(shineData, 0, 0))
+  gloss.colorSpace = T.NoColorSpace
+  return { map, gloss }
+}
+
+// A flat indoor floor. The default is the dark wet concrete of the delivery workshop (P35).
+export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', dust = 0, wetness = 1) {
+  const { map, gloss } = indoorSkin(wide, long, seed, tone, dust, wetness)
+  const bump = grit(seed + 7, 1)
+  bump.repeat.set(wide * 3, long * 3)
+  const geo = new T.PlaneGeometry(wide, long)
+  geo.rotateX(-Math.PI / 2)
+  const g = new T.Group(), m = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: 1, roughnessMap: gloss, metalness: .12, bumpMap: bump, bumpScale: .5 }))
+  m.position.y = .002
+  m.receiveShadow = true
+  g.add(m)
+  return g
+}
+
+// The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
+export function flouredFloor(wide = 1.6, long = 1.6, seed = 6) {
+  const g = shopFloor(wide, long, seed, '#4a4a42', .55, .45), r = random(seed)
+  // The raised slab, two pours thick, its edges broken back unevenly.
+  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .2, 0).map, bumpMap: grit(seed + 3, 1), bumpScale: 2, roughness: .82 })
+  const slab = (w: number, d: number, y: number, high: number) => {
+    const points: T.Vector2[] = []
+    for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (let i = 0; i < 9; i++) {
+      const t = i / 9, pull = 1 - r() * r() * .16
+      points.push(new T.Vector2((ax + (bx - ax) * t) * w / 2 * pull, (az + (bz - az) * t) * d / 2 * pull))
+    }
+    const geo = new T.ExtrudeGeometry(new T.Shape(points), { depth: high, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2 })
+    // One texture across the whole top: ExtrudeGeometry's own UVs are in metres about the middle.
+    const uv = geo.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + .5, uv.getY(i) / d + .5)
+    geo.rotateX(-Math.PI / 2)
+    const m = new T.Mesh(geo, skin)
+    m.position.set(0, y, -long * .24); m.rotation.y = -.35; m.castShadow = m.receiveShadow = true
+    g.add(m)
+  }
+  slab(wide * .5, long * .31, 0, .03)
+  slab(wide * .56, long * .34, .05, .04)
+  const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
+  for (let i = 0; i < 320; i++) {
+    const near = i < 170, s = .006 + r() * r() * (near ? .06 : .024)
+    const bit = lump(s, s * .7, s, i, r() < .7 ? mortar : dark)
+    bit.position.set(near ? -wide * .22 + (r() - .5) * wide * .34 : (r() - .5) * wide, -.004, near ? -long * .14 + (r() - .5) * long * .3 : (r() - .5) * long)
+    g.add(bit)
+  }
+  for (let i = 0; i < 22; i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
+  return g
+}
