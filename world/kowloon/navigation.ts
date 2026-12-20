@@ -1,8 +1,7 @@
 import { inWing, lot } from './kwong-ming/wing-on/plan'
 import { wingPlace, wingRoute, wingElevation, wingCeiling } from './kwong-ming/wing-on/walk'
 import { stair as wingStair } from './kwong-ming/wing-on/plan'
-import { inLot } from './mei-building/plan'
-import { buildingRoute, buildingElevation, buildingCeiling, buildingPlace, onFlights } from './mei-building/walk'
+import { building } from './mei-building'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
@@ -12,18 +11,18 @@ import { laneShopAt } from './south/walk/lane-shops'
 
 export function ceilingAt(x: number, z: number, y = 0) {
   if (inWing(x,z)) return wingCeiling(x,z,y)
-  return inLot(x,z) ? buildingCeiling(x,z,y) : Infinity
+  return building.contains(x,z) ? building.ceiling(x,z,y) : Infinity
 }
 
 export function isClimbing(x: number, z: number) {
   if (inWing(x,z)) return x > wingStair.landing && x < wingStair.turn && z > wingStair.inner
-  return onFlights(x,z)
+  return building.climbing(x,z)
 }
 
 export function elevation(x: number, z: number, y = 0) {
   if (laneHeight(x,z)) return laneHeight(x,z)
   if (inWing(x,z)) return wingElevation(x,z,y)
-  return inLot(x,z) ? buildingElevation(x,z,y) : 0
+  return building.contains(x,z) ? building.elevation(x,z,y) : 0
 }
 
 // Mei has no home while her building stands empty.
@@ -35,7 +34,7 @@ const routes = [inAlley, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
   if (inWing(x,z) && wingRoute(x,z,radius,y)) return true
-  if (inLot(x,z) && buildingRoute(x,z,radius,y)) return true
+  if (building.contains(x,z) && building.open(x,z,radius,y)) return true
   // Upstairs there is only the building to stand in.
   return y < .5 && routes.some((contains) => contains(x, z, radius))
 }
@@ -54,7 +53,8 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
-  if (inLot(x,z) && x < -1.45) return buildingPlace(x,z,y)
+  const inBuilding = building.place(x,z,y)
+  if (inBuilding) return inBuilding
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'

@@ -36,7 +36,7 @@ import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { demolish } from './demolish'
-import { meiBuilding } from '../../mei-building/build'
+import { building } from '../../mei-building'
 import * as T from 'three'
 import { batch, box, light, random, rod } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
@@ -249,7 +249,7 @@ export function street(scene: T.Scene, low: boolean) {
   wetLane(shell, floor)
   groundPieces(shell)
   demolish(shell)
-  meiBuilding(shell)
+  building.build(shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batchNamed(shell, low)
   if (!low) lightFromShops(shell)

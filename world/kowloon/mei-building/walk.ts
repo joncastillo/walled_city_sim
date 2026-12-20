@@ -1,4 +1,4 @@
-import { floorY, inLot, inner, rooms, stair, stairDoor, top } from './plan'
+import { floorY, inLot, inner, roofBlocks, rooms, stair, stairDoor, top } from './plan'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -34,6 +34,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
     return rooms.some(room => x > room.west + r && z > room.north + r && z < room.south - r)
   }
   if (z <= stair.south + .12 + r && z >= stair.south - r) return x > stairDoor.from + r && x < stairDoor.to - r
+  if (n === top && roofBlocks.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
   if (z < stair.south) {
     if (x >= stair.entry) return x < inner.east - r && z > inner.north + r
     // The dead space behind the half landing is part of the empty floor, reached from the south.

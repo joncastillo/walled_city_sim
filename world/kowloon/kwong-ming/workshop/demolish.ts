@@ -1,5 +1,8 @@
 import * as T from 'three'
-import { cleared } from './map'
+import { building } from '../../mei-building'
+
+// The lot and the strip of street front on it.
+export const cleared = { west: -30, east: -.75, north: building.lot.north, south: building.lot.south }
 
 // Take away whatever of the old building and its street front still stands on the lot. Long runs that only pass
 // over it, such as the lane's pipes and cables, stay.

@@ -6,12 +6,11 @@ Paths starting `upper/` are in `world/kowloon/kwong-ming/workshop/upper/`.
 
 ## Roof
 
+The aerials, the lashed mast and the pigeon loft are back on the new roof.
+
 | Object | Code |
 |---|---|
-| Lashed cluster of aerials with its tarpaulin, after the City of Darkness rooftop photograph | `components/electrical/roof-mast/` |
-| TV aerials | `upper/aerials.ts` |
-| Pigeon loft | `components/architecture/pigeon-loft/` |
-| Children playing, the roof deck, parapet and neighbouring block | `upper/roof-play.ts`, `upper/roof-stairs.ts` |
+| Children playing, the old roof deck and neighbouring block | `upper/roof-play.ts`, `upper/roof-stairs.ts` |
 
 ## Homes
 

@@ -1,4 +1,5 @@
-import { cleared, crossings, halfWidth, laneStart, laneEnd, seal } from './map'
+import { crossings, halfWidth, laneStart, laneEnd, seal } from './map'
+import { cleared } from './demolish'
 export const projections = [
   {side:-1,z:5.39,width:2.42,depth:.62,height:2.38},
   {side:1,z:-5.66,width:2.34,depth:.65,height:2.1},

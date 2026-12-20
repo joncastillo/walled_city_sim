@@ -60,23 +60,19 @@ try {
         y=h
       }
     }
-    // Mei's building: in at the door, up the switchback to every empty floor and the roof, and back down.
-    const home = await import('/world/kowloon/mei-building/plan.ts')
-    traverse(-2.2,-3.6)
-    for (let n=0;n<home.top;n++) {
-      traverse(-5.4,-3.6); traverse(-5.4,-2.7); traverse(-2.2,-2.7)
-      if (Math.abs(y-home.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)
-      traverse(-2.2,-.9); traverse(-7.5,-.9); traverse(-7.5,2.4); traverse(-2.2,2.4); traverse(-2.2,-.9); traverse(-2.2,-2.7)
-      traverse(-2.2,-3.6)
-    }
-    if (placeAt(x,z,y)!=='Rooftop') throw Error('Roof: '+placeAt(x,z,y))
-    for (let n=home.top-1;n>=0;n--) { traverse(-2.2,-2.7); traverse(-5.4,-2.7); traverse(-5.4,-3.6); traverse(-2.2,-3.6) }
-    traverse(0,-3.6)
-    if (Math.abs(y)>.02) throw Error('Return to the lane: '+y)
-    for (const room of home.rooms) {
-      x=0; y=0; z=(room.north+room.south)/2
-      traverse(room.west+.4,z)
-      if (placeAt(x,z,y)!==room.name) throw Error('Not inside '+room.name+': '+placeAt(x,z,y))
+    // Mei's building is checked on its own by tools/check-building.mjs.
+    let y = 0, x = 0, z = 0
+    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
+    function traverse(tx,tz) {
+      const dx=(tx-x)/100, dz=(tz-z)/100
+      for (let i=0;i<100;i++) {
+        x+=dx
+        z+=dz
+        const h=elevation(x,z,y)
+        if (!openAt(x,z,.21,y) || Math.abs(h-y)>.09 || ceilingAt(x,z,h)-h<2.1)
+          throw Error('Stair transition at '+[x,z,y,h])
+        y=h
+      }
     }
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')

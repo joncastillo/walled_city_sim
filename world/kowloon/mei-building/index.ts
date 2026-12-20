@@ -1,0 +1,34 @@
+// Mei's building as one module. The game uses only what is exported here; see README.md.
+import type * as T from 'three'
+import { light } from '../../../engine/objects'
+import { meiBuilding } from './build'
+import { floorY, inLot, lot, top } from './plan'
+import { buildingCeiling, buildingElevation, buildingPlace, buildingRoute, levelAt, onFlights } from './walk'
+
+export { aerials } from './aerials'
+
+export const building = {
+  lot,
+  build: meiBuilding,
+  contains: inLot,
+  open: buildingRoute,
+  elevation: buildingElevation,
+  ceiling: buildingCeiling,
+  climbing: onFlights,
+  // Names a place inside the walls. The doorstep still belongs to the street.
+  place: (x: number, z: number, y: number) => inLot(x, z) && x < lot.east ? buildingPlace(x, z, y) : undefined,
+  // One lamp that follows the viewer from floor to floor. A bare building has no fittings.
+  lamp(scene: T.Scene) {
+    const lamp = light(scene, [-4.5, 2.3, 0], '#d9d6c4', 2.2, 7)
+    return (pos: T.Vector3) => {
+      if (inLot(pos.x, pos.z) && levelAt(pos.y) >= 0) lamp.position.set(-4.5, pos.y + 2.2, Math.max(-3, Math.min(2, pos.z)))
+    }
+  },
+  starts: {
+    meiDoor: { x: -.2, z: -3.1, yaw: Math.PI / 2 },
+    meiStair: { x: -2.1, z: -3.6, yaw: Math.PI / 2, pitch: -.15 },
+    meiFloor: { x: -2.2, z: -1.6, y: floorY(1), yaw: 2.4, pitch: 0 },
+    meiRoof: { x: -2.2, z: -1.4, y: floorY(top), yaw: 2.2, pitch: .05 },
+    meiStreet: { x: .5, z: 1.6, yaw: 1.3, pitch: .15 },
+  },
+}

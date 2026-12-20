@@ -4,6 +4,9 @@ import { about, tag } from '../../../engine/tag'
 import { wallFinish } from '../../../materials/wall-finish'
 import { aged } from '../../../materials/oxidation'
 import { enamel } from '../../../components/signs/enamel'
+import { aerials } from './aerials'
+import { roofMast } from '../../../components/electrical/roof-mast'
+import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { floorY, inner, lot, rooms, stair, stairDoor, top, wall } from './plan'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -93,6 +96,15 @@ export function meiBuilding(parent: T.Group) {
         well(y, y + 2.3, y)
         span(stair.west - .12, inner.east, inner.north, stair.south + .12, y + 2.3, y + 2.42, concrete)
       })
+      // The roof objects from the old building: aerials, the lashed mast and the pigeon loft.
+      aerials(g, y)
+      const mast = roofMast()
+      mast.position.set(-5.2, y, 1.3)
+      mast.rotation.y = Math.PI
+      g.add(tag(mast, 'home-aerials'))
+      const loft = pigeonLoft(61)
+      loft.position.set(-7.22, y, -3.5)
+      g.add(tag(loft, 'home-pigeon-loft'))
       break
     }
     const high = floorY(n + 1) - .2

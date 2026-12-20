@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { notices } from './notices'
 import { salon } from './salon'
-import { cleared } from './map'
+import { cleared } from './demolish'
 import { bikeShop, passage } from '../../south/walk/plan'
 
 const V = T.Vector3

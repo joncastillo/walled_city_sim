@@ -1,5 +1,19 @@
 // Walks Mei's building on its own, without the game or a browser: in at the door, up every floor and back.
 import { createServer } from 'vite'
+import { readdirSync, readFileSync } from 'node:fs'
+
+// The module stays isolated: the game imports its index only, and it uses only shared code.
+const imports = file => [...readFileSync(file, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => m[1])
+for (const folder of ['apps', 'world', 'engine', 'components', 'materials', 'game'])
+  for (const name of readdirSync(folder, { recursive: true })) {
+    const file = (folder + '/' + name).replaceAll('\\', '/')
+    if (!file.endsWith('.ts')) continue
+    const own = file.startsWith('world/kowloon/mei-building/')
+    for (const from of imports(file)) {
+      if (!own && /mei-building\/.+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
+      if (own && !from.startsWith('./') && !/^(\.\.\/)+(engine|components|materials)\//.test(from)) throw Error(file + ' leaves the module: ' + from)
+    }
+  }
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
 try {

@@ -1,3 +1,4 @@
+import { building } from './mei-building'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { laneStart } from './kwong-ming/workshop/map'
 import { bikeShop, passage, shop, street } from './south/walk/plan'
@@ -11,11 +12,7 @@ export const starts = {
   wingBath: { x:-6.4, z:-15.5, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
   wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
   wingSewing: { x:-6.4, z:-9.3, y:2.88, yaw:-Math.PI/2+.2, pitch:-.22 },
-  meiDoor: { x:-.2, z:-3.1, yaw:Math.PI/2 },
-  meiStair: { x:-2.1, z:-3.6, yaw:Math.PI/2, pitch:-.15 },
-  meiFloor: { x:-2.2, z:-1.6, y:2.88, yaw:2.4, pitch:0 },
-  meiRoof: { x:-2.2, z:-1.4, y:30.08, yaw:2.2, pitch:.05 },
-  meiStreet: { x:.5, z:1.6, yaw:1.3, pitch:.15 },
+  ...building.starts,
   wingRoof: { x:-8.62, z:-9, y:2.88+11*2.72, yaw:-.3, pitch:.02 },
   // The opening is in the passage past the cycle shop, looking back toward the lane.
   arrival: { x: 6.7, z: laneStart, yaw: Math.PI / 2 },

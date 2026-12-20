@@ -16,4 +16,7 @@ export const rooms = [
   { name: 'Empty room', west: -5.2, north: .05, south: 2.95 },
 ]
 
+// The pigeon loft and the foot of the lashed mast: [west, east, north, south].
+export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.55, -3.85, .65, 1.95]]
+
 export const inLot = (x: number, z: number) => x < -.9 && x > lot.west && z > lot.north && z < lot.south

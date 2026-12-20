@@ -1,9 +1,9 @@
-import { about, tag } from '../../../../../engine/tag'
-import { hangingCloth } from '../../../../../components/household/clothesline'
-import { roofShift } from './ascent'
+import { about, tag } from '../../../engine/tag'
+import { hangingCloth } from '../../../components/household/clothesline'
+import { inner, stair } from './plan'
 import * as T from 'three'
-import { box, rod, wire, type XYZ } from '../../../../../engine/objects'
-import { aged } from '../../../../../materials/oxidation'
+import { box, rod, wire, type XYZ } from '../../../engine/objects'
+import { aged } from '../../../materials/oxidation'
 
 // The arrangement is inferred from Greg Girard's Children on Rooftop, 1989 (M+ 2018.2).
 const masts = [
@@ -53,13 +53,18 @@ function clothesline(g: T.Group, a: number, b: number, z: number, y: number, sag
 }
 
 export function aerials(g: T.Group, height: number) {
+  // Laid out over a longer roof; squeezed here on to this one.
+  const across = (x: number) => inner.west + .15 + (x + 49) * (inner.east - inner.west - .3) / 8.48
+  const along = (z: number) => inner.north + .2 + (z + 5.6) * (inner.south - inner.north - .4) / 9
   const rack = new T.Group()
-  rack.position.set(roofShift, height, 0)
+  rack.position.set(0, height, 0)
   g.add(rack)
   const collar = aged('#705644')
   masts.forEach(([x, z, top, angle, count], i) => {
     const pole = new T.Group()
-    pole.position.set(x, 0, z)
+    // Those over the stair head stand on top of it.
+    const head = across(x) > stair.west - .12 && along(z) < stair.south
+    pole.position.set(across(x), head ? 1.56 : 0, along(z))
     pole.rotation.y = angle
     rack.add(tag(pole, 'home-aerials'))
     rod(pole, [0, .85, 0], [0, top + .08, 0], .022, aged(i % 2 ? '#737975' : '#765440'))
@@ -68,8 +73,8 @@ export function aerials(g: T.Group, height: number) {
       rod(pole, [0, h, 0], [0, h + .044, 0], .038, collar)
     yagi(pole, top, count, i)
   })
-  clothesline(rack, -48.68, -46.91, -5.6, 2.86, .14)
-  clothesline(rack, -46.91, -43.75, -5.6, 2.71, .19)
-  clothesline(rack, -47.67, -45.41, 3.4, 2.68, .12)
-  clothesline(rack, -45.41, -41.03, 3.4, 3.02, .26)
+  clothesline(rack, across(-48.68), across(-46.91), along(-5.6), 2.86, .14)
+  clothesline(rack, across(-46.91), across(-43.75), along(-5.6), 2.71, .19)
+  clothesline(rack, across(-47.67), across(-45.41), along(3.4), 2.68, .12)
+  clothesline(rack, across(-45.41), across(-41.03), along(3.4), 3.02, .26)
 }

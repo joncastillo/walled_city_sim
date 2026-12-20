@@ -1,0 +1,14 @@
+# Mei's building
+
+A bare building on lot 3A-4A of the resident map: a switchback stair from the street to the roof, empty floors, and an open stall and room at street level.
+
+The rest of the game imports `building` from `index.ts` and nothing else.
+
+| File | Holds |
+|---|---|
+| `plan.ts` | Sizes and positions |
+| `build.ts` | What is drawn |
+| `walk.ts` | Where Mei can stand, heights and place names |
+| `aerials.ts` | Roof aerials and washing lines |
+
+Check it on its own with `npm run check:building`. It takes a few seconds and needs no browser.
