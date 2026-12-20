@@ -6,7 +6,7 @@ const jackets = ['#201f1c', '#2a2823', '#332c26', '#1e2626', '#191817', '#625d53
 
 // A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
 export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4 } = {}) {
-  const g = new T.Group(), r = random(seed), steel = aged('#4c473c')
+  const g = new T.Group(), r = random(seed), steel = aged('#2e2b26')
   const bars = Math.max(2, Math.round(length / 1.3) + 1), step = length / (bars - 1)
   for (let i = 0; i < bars; i++) {
     const z = -i * step
@@ -16,7 +16,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   const barAt = (z: number) => -Math.round(Math.min(length, Math.max(0, -z)) / step) * step
   for (let n = 0; n < count; n++) {
     // Each cable drops in from the ceiling, rests on the bars and sags, or loops, between them.
-    const x = (r() - .5) * width * .86, lift = r() * r() * drop * .55, loose = r() < .18
+    const x = (r() - .5) * width * .86, lift = r() * r() * drop * .55, loose = r() < .08
     const first = Math.floor(r() * r() * (bars - 1))
     const points: XYZ[] = [[x * 1.2, 0, -first * step + .1 - r() * .5]]
     for (let i = first; i < bars; i++) {
@@ -25,7 +25,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       if (i < bars - 1) points.push([x + (r() - .5) * .3, rest - (loose ? .12 + r() * .28 : r() * .09), z - step * (.35 + r() * .3)])
     }
     points.push([x, 0, -length - .06])
-    wire(g, points, .003 + r() ** 2 * .011, jackets[Math.floor(r() * jackets.length)])
+    wire(g, points, .0022 + r() ** 2 * .008, jackets[Math.floor(r() * jackets.length)])
   }
   // Two taut trunks cross from high on the left down to the bars on the right, bound at intervals.
   for (const [from, to, size, many] of [[-.5, .34, .13, count], [-.3, .46, .08, count * .45]]) {
@@ -41,7 +41,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     }
   }
   // A dense upper layer snakes between the bars, close under the slab.
-  for (let n = 0; n < count * 3; n++) {
+  for (let n = 0; n < count * 1.5; n++) {
     const bar = barAt(-r() * length), next = Math.max(-length, bar - step), x = (r() - .5) * width, x2 = x + (r() - .5) * width * .6
     wire(g, [[x, -drop + .03, bar], [(x + x2) / 2 + (r() - .5) * .3, -drop * r() * .9, (bar + next) / 2 + (r() - .5) * .4], [x2, -drop + .03, next]],
       .0015 + r() ** 2 * .007, jackets[n % 5])
@@ -50,6 +50,18 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let n = 0; n < count * .25; n++) {
     const bar = barAt(-r() * length * .5), next = Math.max(-length, bar - step), x = (r() - .5) * width, x2 = (r() - .5) * width
     wire(g, [[x, -drop + .02, bar], [(x + x2) / 2, -drop - r() * .2, (bar + next) / 2], [x2, -drop + .02, next]], .0014 + r() * .002, '#a7a498')
+  }
+  // Scraps of paper and sheeting snagged in the underside, each on a tie.
+  for (let i = 0; i < 70; i++) {
+    const scrap = new T.PlaneGeometry(.02 + r() * .08, .015 + r() * .05, 2, 2), sv = scrap.attributes.position
+    for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.6 + r() * .8), sv.getY(k) * (.6 + r() * .8), (r() - .5) * .02)
+    scrap.computeVertexNormals()
+    const piece = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: ['#8e897c', '#6d675a', '#a59c84', '#5b4f4f'][i % 4], side: T.DoubleSide }))
+    const z = -r() * length * .7, x = (r() - .3) * width * .7
+    piece.position.set(x, -drop - r() * r() * .16 + .03, z)
+    piece.rotation.set(r() * 3, r() * 3, r() * 3)
+    g.add(piece)
+    wire(g, [[x, piece.position.y, z], [x, -drop + .025, barAt(z)]], .001, '#4b4234')
   }
   // A steel tube let into both walls carries the low side of the mass.
   rod(g, [-.95, -drop - .2, -length * .2], [width * .3, -drop - .2, -length * .2], .022, steel, 10)
@@ -70,18 +82,41 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, points, .0018 + r() * .0028, jackets[n % jackets.length])
   }
   // Torn plastic and cloth caught under the trunks.
-  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#3a1c1f'], [.12, -length * .3, .55, '#373136'], [.3, -length * .5, .4, '#5c584e']] as const) {
+  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#54292e'], [.12, -length * .3, .55, '#8d7f86'], [.3, -length * .5, .4, '#5c584e']] as const) {
     const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
     for (let k = 0; k < v.count; k++) {
       const down = .5 - v.getY(k) / long
-      v.setX(k, v.getX(k) * (.25 + down) + Math.sin(down * 9) * .025)
-      v.setZ(k, Math.sin(v.getX(k) * 55 + down * 7) * .04)
+      v.setX(k, v.getX(k) * (.15 + down * .8 + Math.sin(down * 23) * .12) + Math.sin(down * 9) * .025)
+      v.setZ(k, Math.sin(v.getX(k) * 130 + down * 7) * .035 + Math.sin(down * 31) * .015)
     }
     cloth.computeVertexNormals()
     const rag = new T.Mesh(cloth, new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
     rag.position.set(width * x, -drop - long / 2 + .05, z)
     g.add(rag)
     wire(g, [[width * x - .05, -drop + .02, barAt(z)], [width * x, -drop + .05, z], [width * x + .05, -drop + .02, barAt(z)]], .004, '#4b4234')
+  }
+  // The main trunk: fat cables side by side from high on the left to the low right, lashed to a bar.
+  for (let n = 0; n < count * .4; n++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .09, dx = Math.cos(a) * d, dy = Math.sin(a) * d
+    wire(g, [[-width * .55 + dx, -.3 + dy, .02], [-width * .22 + dx, -drop * .8 + dy, -length * .09], [width * .14 + dx, -drop - .16 + dy, -length * .17],
+      [width * .3 + dx * .6, -drop + .03, barAt(-length * .45)]], .007 + r() * .009, n % 7 ? jackets[n % 5] : '#77736a')
+  }
+  for (const [x, y, z] of [[-width * .55, -.3, .02], [-width * .22, -drop * .8, -length * .09], [width * .14, -drop - .16, -length * .17]]) {
+    rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
+    wire(g, [[x - .11, y, z], [x, y + .1, z], [x + .11, y, z], [x, y - .1, z], [x - .11, y, z]], .006, '#77736a')
+  }
+  // Parallel bundles sweep from the ceiling down onto the bars, bound where they cross.
+  for (let b = 0; b < 7; b++) {
+    const x0 = -width * (.5 - b * .11), x1 = x0 + width * (.18 + r() * .25), z = -length * r() * .25
+    const path: XYZ[] = [[x0, -.02, z + .15], [(x0 * 2 + x1) / 3, -drop * (.5 + r() * .3), z - length * .1],
+      [(x0 + x1 * 2) / 3, -drop - .05 - r() * .08, z - length * .2], [x1, -drop + .03, barAt(z - length * .45)]]
+    for (let n = 0; n < count * .12; n++) {
+      const dx = (r() - .5) * .07, dy = (r() - .5) * .05
+      wire(g, path.map(([x, y, at], i): XYZ => [x + dx, y + (i && i < 3 ? dy : 0), at]), .005 + r() * .008, n % 9 ? jackets[(n + b) % 6] : '#8b877a')
+    }
+    const [x, y, at] = path[1]
+    rod(g, [x, y, at], [x, 0, at], .005, steel, 6)
+    box(g, [x, y, at], [.085, .065, .022], steel)
   }
   // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
@@ -91,15 +126,16 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     const board = new T.BoxGeometry(wide, .012, long, 8, 1, 20), bv = board.attributes.position
     for (let k = 0; k < bv.count; k++) {
       const x = bv.getX(k) / wide, z = bv.getZ(k) / long
-      bv.setY(k, bv.getY(k) + Math.sin(z * 19 + x * 7) * .012 + Math.sin(z * 7 - x * 11 + i) * .018 - x * x * .09)
-      bv.setX(k, bv.getX(k) * (1 + Math.sin(z * 31) * .07 + Math.sin(z * 11) * .06))
+      bv.setY(k, bv.getY(k) + Math.sin(z * 19 + x * 7) * .004 + Math.sin(z * 7 - x * 11 + i) * .007 - x * x * .05)
+      bv.setX(k, bv.getX(k) * (1 + Math.sin(z * 31) * .025 + Math.sin(z * 11) * .02))
     }
     board.computeVertexNormals()
     sheet.add(new T.Mesh(board, aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3])))
     const x = i ? (r() - .5) * width * .5 : -width * .02
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)
-    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .55), (r() - .5) * .5 - (i ? 0 : .95), (i ? .3 : -.2) + (r() - .5) * .25)
+    const tip = i ? [(r() - .5) * .25, (r() - .5) * .5, .3 + (r() - .5) * .25] : [-.55, -.85, -.28]
+    sheet.rotation.set(tip[0], tip[1], tip[2])
     sheet.updateMatrix()
     g.add(sheet)
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
