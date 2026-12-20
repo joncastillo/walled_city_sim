@@ -24,6 +24,11 @@ export function northServices(shell: T.Group, scene: T.Scene, low: boolean) {
   hang('lane-water-main', pipeFan({ width: 2.98, drop: .76 }), 0, ceiling, -15.9)
   const tube = hungTube(.9, 1.5, ceiling - lamp.y)
   tube.position.set(lamp.x, lamp.y, lamp.z)
+  // Grey glass, so the dead tube does not read as lit by day. At night its own glow covers it.
+  tube.traverse((part) => {
+    const material = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
+    if (material?.userData.lamp) material.color.set('#454a47')
+  })
   about(shell, 'lane-tube-light', () => shell.add(tube))
   // Batching empties the shell, so the light itself goes on the scene.
   // The lamp sits well under the glass. Any closer and its weak daytime fill makes the dead tube look lit.
