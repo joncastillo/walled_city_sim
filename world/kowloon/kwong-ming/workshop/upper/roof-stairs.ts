@@ -6,6 +6,7 @@ import { roof } from './ascent'
 import { hall } from './plan'
 import { block } from '../../../south/frontage/block'
 import { aerials } from './aerials'
+import { roofMast } from '../../../../../components/electrical/roof-mast'
 import { stairCore } from './stair-core'
 import { pigeonLoft } from '../../../../../components/architecture/pigeon-loft'
 
@@ -28,4 +29,10 @@ export function roofStairs(g: T.Group, concrete: T.Material) {
   loft.position.set(west + 1.4, y, north + .62)
   g.add(tag(loft, 'home-pigeon-loft'))
   aerials(g,y)
+  // The lashed cluster of aerials with its tarpaulin, after the City of Darkness rooftop photograph. Which roof it
+  // stood on is not recorded. Its front faces the stair head; upperRoute keeps Mei out of its feet.
+  const mast = roofMast()
+  mast.position.set(west + 3.2, y, 1.7)
+  mast.rotation.y = Math.PI
+  about(g, 'home-aerials', () => { g.add(mast) })
 }

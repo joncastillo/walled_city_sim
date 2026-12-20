@@ -38,7 +38,9 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
     // The pigeon loft stands in the north-west corner of the roof.
     if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&
       z < roof.south-.08-r && (x < end-.08-r || landing) &&
-      !(x < roof.west+2.45+r && z < roof.north+1.15+r)
+      !(x < roof.west+2.45+r && z < roof.north+1.15+r) &&
+      // The lashed aerial mast.
+      !(x > roof.west+1.9-r && x < roof.west+4.7+r && z > .8-r && z < 2.2+r)
     return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
   if (x > start) return false
