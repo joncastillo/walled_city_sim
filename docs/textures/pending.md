@@ -232,3 +232,11 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 - Limits: not graded yet; positions are inferred; walking past the changes was not checked in play.
 | 2026-12-20 | L-MASS | Upper floors behind the lane walls are now solid buildings, so sky shows only through the lane slot | `workshop/massing.ts` | Upward captures; seam check passes. Storey counts are inferred from the 10 to 14 range | Provisional |
 | 2026-12-20 | L-MAP | Lane stretched to 26 m on the resident plan, with a west lane at both junctions; four windows moved off shutters | `workshop/map.ts`, `crossings.ts`, `lane-studies.ts` | Walk and seam checks pass. Scale is not surveyed; the new stretch is bare and the windows look flat | Provisional |
+
+## Reusable alley ground pieces (2026-12-20)
+
+- Files: `components/props/ground/index.ts`.
+- Added: builders for a wet slab, gutter, cast iron cover, tiled drain plate, broken slab, puddle, lumps, scraps and litter drifts. Invented wrappers, procedural textures only.
+- Status: Provisional. Not placed in the map; waiting for the 1:1 layout.
+- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23 and P24, self graded 55 to 66).
+- Limits: not seen in game, under game lighting or on the Low tier; no collision (all pieces are low); triangle cost not measured.
