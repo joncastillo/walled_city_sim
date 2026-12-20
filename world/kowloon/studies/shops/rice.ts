@@ -4,6 +4,7 @@ import { concreteFloor } from '../../../../materials/concrete'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
 import { bag } from './crumple'
+import { grimy } from './flour-wear'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -12,7 +13,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 
 // Floor, side walls, ceiling and a back wall with the passage mouth left open.
 function room(g: T.Group, back: number) {
-  const wall = plaster('#4e4b43', 6, 3), floor = concreteFloor()
+  const wall = grimy('#605c52', 6, { dirt: 1.4, flour: 0, smooth: true }), floor = concreteFloor()
   floor.color.set('#36322c')
   floor.roughness = .4
   box(g, [0, -.04, back / 2], [3.3, .08, -back], floor)
@@ -25,7 +26,7 @@ function room(g: T.Group, back: number) {
 
 // The passage runs on behind the store: wet floor, two doors, a lamp and a lit wall at the far end.
 function passage(g: T.Group, back: number) {
-  const end = back - 1.7, wall = plaster('#46443c', 23, 2.8), floor = concreteFloor(), frame = '#5a574a', r = random(23)
+  const end = back - 1.7, wall = grimy('#4c4a42', 23, { dirt: 1.4, flour: 0, rust: true, smooth: true }), floor = concreteFloor(), frame = '#5a574a', r = random(23)
   floor.color.set('#1c1b17')
   floor.roughness = .04
   box(g, [-.5, -.04, (back + end) / 2], [.9, .08, back - end], floor)
@@ -154,6 +155,10 @@ export function riceStore(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(2.1, 2.55), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9 })), -1.646, 1.28, -1.07, Math.PI / 2)
   // Sheets of film and a cloth heaped under the printed bags and along the left cases.
   for (let i = 0; i < 9; i++) bag(g, .72 + r() * .7, .02, -.5 - r() * .2, .13 + r() * .06, .2 + r() * .14, ['#6e685a', '#4a453a', '#8f897a'][i % 3], 300 + i)
+
+  // Coils of rope, stacked tins and stained cartons along the foot of the counter and passage mouth.
+  for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.TorusGeometry(.07 - i * .006, .012, 6, 24), grimy('#8a744c', 204, { dirt: 1 })), -1.44, .04 + i * .022, -.2).rotation.x = Math.PI / 2
+  for (const [x, y, z, w, h] of [[-1.5, 1.45, -1.56, .26, .16], [1.5, .0, -.05, .24, .22]] as const) box(g, [x, y + h / 2, z], [w, h, .24], grimy('#97774c', Math.round(w * 700), { carton: true, dirt: 1 })).rotation.y = (r() - .5) * .3
 
   // Post between the passage and the store front.
   box(g, [-.07, 1.3, -.95], [.07, 2.6, .07], '#2a241c')
@@ -289,7 +294,7 @@ export function riceStore(): Shop {
   }
   for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
     const x = 1.34 + (i % 2) * .2
-    box(g, [x, 1.56 + row * .2, -1.5 - Math.floor(i / 2) * .22], [.19, .17, .2], ['#a8855a', '#8d6f4a', '#c2bfae'][(row + i) % 3])
+    box(g, [x, 1.56 + row * .2, -1.5 - Math.floor(i / 2) * .22], [.19, .17, .2], [grimy('#a8855a', 201, { carton: true }), grimy('#8d6f4a', 202, { carton: true }), grimy('#c2bfae', 203, { carton: true })][(row + i) % 3])
   }
   // Sacking bags hung at the right edge, a set on the shelf and the dial scale on the trays.
   for (const [i, [x, y, z]] of ([[1.5, 1.35, -.28], [1.52, 1.75, -.45], [1.4, 1.78, -.3]] as const).entries()) {

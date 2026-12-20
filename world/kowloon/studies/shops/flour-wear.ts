@@ -1,10 +1,10 @@
 import { T, random, place, canvasMap } from './kit'
 
-type Wear = { flour?: number; dirt?: number; rust?: boolean; carton?: boolean; grain?: boolean }
+type Wear = { flour?: number; dirt?: number; rust?: boolean; carton?: boolean; grain?: boolean; smooth?: boolean }
 
 // A painted surface that has been handled for years: stains, scratches, flour settled along the top and, on
 // cartons, folded flaps, parcel tape and faded print. Procedural, so no two seeds match.
-export function grimy(tone: string, seed: number, { flour = .5, dirt = .7, rust = false, carton = false, grain = false }: Wear = {}) {
+export function grimy(tone: string, seed: number, { flour = .5, dirt = .7, rust = false, carton = false, grain = false, smooth = false }: Wear = {}) {
   const map = canvasMap(256, 256, c => {
     const r = random(seed * 131 + 11)
     c.fillStyle = tone
@@ -15,7 +15,8 @@ export function grimy(tone: string, seed: number, { flour = .5, dirt = .7, rust 
       c.ellipse(x, y, rx, ry, r() * 3, 0, Math.PI * 2)
       c.fill()
     }
-    for (let i = 0; i < 3000; i++) blot(i % 2 ? '#ffffff0e' : '#0000001c', r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2)
+    // A wall spans metres, so it takes no speckle.
+    for (let i = 0; i < (smooth ? 0 : 3000); i++) blot(i % 2 ? '#ffffff0e' : '#0000001c', r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2)
     if (grain) for (let y = 0; y < 256; y += 4) {
       c.fillStyle = '#6a604818'
       c.fillRect(0, y, 256, 1)
