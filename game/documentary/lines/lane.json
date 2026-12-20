@@ -1718,6 +1718,13 @@
  {
   "id": "stairs",
   "title": "Painted stair sign",
+  "read": {
+   "en": "Wing On Building, meaning lasting peace. Metalwork on the first floor. A bar and a laundry on the second.",
+   "yue": "永安樓。一樓五金，二樓酒吧，洗衣都喺二樓。",
+   "tl": "Gusaling Wing On, ibig sabihin ay pangmatagalang kapayapaan. Bakal sa unang palapag. Bar at labahan sa ikalawa.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1762,6 +1769,13 @@
  {
   "id": "entry",
   "title": "Painted directions",
+  "read": {
+   "en": "Wing On Building, Kwong Ming Street. Hairdressing and groceries this way. Bar on the second floor, metal workshop on the first.",
+   "yue": "永安樓，光明街。美髮、雜貨向呢邊行。二樓酒吧，一樓五金工場。",
+   "tl": "Gusaling Wing On, Kalye Kwong Ming. Gupitan at grocery sa gawing ito. Bar sa ikalawang palapag, talyer ng bakal sa una.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1799,6 +1813,13 @@
  {
   "id": "lane-sign-sang-kee",
   "title": "Noodle factory sign",
+  "read": {
+   "en": "Sang Kee noodle factory. Sang means lively, and kee means a family business.",
+   "yue": "生記製麵廠。",
+   "tl": "Pabrika ng pansit ng Sang Kee. Ang sang ay masigla, ang kee ay negosyo ng pamilya.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1843,6 +1864,13 @@
  {
   "id": "lane-sign-noodle-arrow",
   "title": "Noodle arrow",
+  "read": {
+   "en": "Noodle factory, with an arrow to show the way.",
+   "yue": "麵廠，有個箭嘴指住方向。",
+   "tl": "Pabrika ng pansit, may palaso na nagtuturo ng daan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1863,6 +1891,13 @@
  {
   "id": "lane-sign-haircut",
   "title": "Hair cutting notice",
+  "read": {
+   "en": "Haircuts, with an arrow underneath.",
+   "yue": "理髮，下面有個箭嘴。",
+   "tl": "Gupit ng buhok, may palaso sa ilalim.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1893,6 +1928,13 @@
  {
   "id": "lane-sign-wing-on-barber",
   "title": "Wing On Hair Salon sign",
+  "read": {
+   "en": "Wing On, meaning lasting peace. Haircuts.",
+   "yue": "永安記，理髮。",
+   "tl": "Wing On, ibig sabihin ay pangmatagalang kapayapaan. Gupitan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1923,6 +1965,13 @@
  {
   "id": "lane-sign-groceries",
   "title": "Groceries notice",
+  "read": {
+   "en": "Groceries, this way. In Cantonese it says mixed goods.",
+   "yue": "雜貨，向呢邊。",
+   "tl": "Grocery, sa gawing ito. Sa Cantonese, sari-saring paninda ang sabi.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1943,6 +1992,13 @@
  {
   "id": "lane-sign-first-floor",
   "title": "First floor sign",
+  "read": {
+   "en": "One slash F. First floor.",
+   "yue": "一樓。",
+   "tl": "Isa, pahilig, F. Unang palapag.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1963,6 +2019,13 @@
  {
   "id": "poster-door-private",
   "title": "No trespassing notice",
+  "read": {
+   "en": "No entry. Private property. Do not enter without permission. No trespassing.",
+   "yue": "不得進入，私人地方，未經許可，禁止進入。",
+   "tl": "Bawal pumasok. Pribadong lugar. Huwag pumasok nang walang pahintulot.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -1992,6 +2055,13 @@
  {
   "id": "poster-door-ratbait",
   "title": "Rat poison warning",
+  "read": {
+   "en": "Urban Services Department warning. Poisonous rat bait is being laid in this vicinity.",
+   "yue": "市政總署警告：此處附近已放置毒鼠餌。",
+   "tl": "Babala ng Urban Services Department. May inilagay na lason sa daga sa paligid na ito.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2029,6 +2099,13 @@
  {
   "id": "poster-cabinet-ratbait",
   "title": "Rat warning on the cabinet",
+  "read": {
+   "en": "Urban Services Department warning. Poisonous rat bait is being laid in this vicinity.",
+   "yue": "市政總署警告：此處附近已放置毒鼠餌。",
+   "tl": "Babala ng Urban Services Department. May inilagay na lason sa daga sa paligid na ito.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2049,6 +2126,13 @@
  {
   "id": "poster-cabinet-private",
   "title": "Private notice on the cabinet",
+  "read": {
+   "en": "No entry. Private property. Do not enter without permission. No trespassing.",
+   "yue": "不得進入，私人地方，未經許可，禁止進入。",
+   "tl": "Bawal pumasok. Pribadong lugar. Huwag pumasok nang walang pahintulot.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2069,6 +2153,13 @@
  {
   "id": "poster-ratbait",
   "title": "Old rat poison notice",
+  "read": {
+   "en": "Urban Services Department warning. Poisonous rat bait is being laid in this vicinity.",
+   "yue": "市政總署警告：此處附近已放置毒鼠餌。",
+   "tl": "Babala ng Urban Services Department. May inilagay na lason sa daga sa paligid na ito.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2105,6 +2196,13 @@
  {
   "id": "poster-no-trespassing",
   "title": "Managed premises notice",
+  "read": {
+   "en": "No entry without permission. Outsiders keep out. Premises under management of the Special Duties Office, Block 12, Lok Fu.",
+   "yue": "不得擅進。本廈宇由專責事務處管理，閒雜人等，違者必究。",
+   "tl": "Bawal pumasok nang walang pahintulot. Pinamamahalaan ng Special Duties Office, Block 12, Lok Fu.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2141,6 +2239,13 @@
  {
   "id": "poster-bill-movers",
   "title": "Removal handbills",
+  "read": {
+   "en": "Moving house. We come to your door, at a fair price. Then a telephone number.",
+   "yue": "搬運。上門搬屋，平價。下面有電話。",
+   "tl": "Lipat-bahay. Pupuntahan kayo sa pinto, murang halaga. May numero ng telepono.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2185,6 +2290,13 @@
  {
   "id": "poster-bill-tailor",
   "title": "Tailor handbills",
+  "read": {
+   "en": "Tailoring. Clothes altered and zips replaced. Then a telephone number.",
+   "yue": "裁衣。改衫、換拉鏈。下面有電話。",
+   "tl": "Sastre. Binabago ang damit at pinapalitan ang siper. May numero ng telepono.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2229,6 +2341,13 @@
  {
   "id": "poster-bill-buyer",
   "title": "Buyer handbills",
+  "read": {
+   "en": "We buy old electrical goods and furniture. Then a telephone number.",
+   "yue": "收購舊電器、傢俬。下面有電話。",
+   "tl": "Bumibili ng lumang gamit na de-kuryente at muwebles. May numero ng telepono.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2266,6 +2385,13 @@
  {
   "id": "poster-new-year",
   "title": "New Year print",
+  "read": {
+   "en": "Gung ho san hei. Congratulations on the new year.",
+   "yue": "恭賀新禧。",
+   "tl": "Gung ho san hei. Pagbati sa bagong taon.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2310,6 +2436,13 @@
  {
   "id": "poster-well-water",
   "title": "Well water warning",
+  "read": {
+   "en": "This well water is not fit to drink. Urban Services Department.",
+   "yue": "此井水不適宜飲用。市政總署。",
+   "tl": "Hindi ligtas inumin ang tubig ng balon na ito. Urban Services Department.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2347,6 +2480,13 @@
  {
   "id": "poster-calendar",
   "title": "Wall calendar",
+  "read": {
+   "en": "Sun Hing Yip, rice and grocery wholesale, 13 Kwong Ming Street, telephone 3-827416. Friday, the tenth of March, 1989.",
+   "yue": "新興業，米糧雜貨批發，光明街十三號地下，電話3-827416。一九八九年三月十號，星期五，初三。",
+   "tl": "Sun Hing Yip, pakyawan ng bigas at grocery, 13 Kalye Kwong Ming, telepono 3-827416. Biyernes, ika-10 ng Marso, 1989.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2391,6 +2531,13 @@
  {
   "id": "lane-sign-door-13",
   "title": "Door column writing",
+  "read": {
+   "en": "13 Kwong Ming Street. Go in along the passage and turn left. Collecting money? Please ring. Third floor, the Lee family, this way up.",
+   "yue": "光明街十三號。內進走廊轉左。收數請按鐘。三樓李宅由此上。",
+   "tl": "13 Kalye Kwong Ming. Pumasok sa pasilyo at kumaliwa. Maniningil? Pindutin ang bell. Pamilya Lee, ikatlong palapag, dito umakyat.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2435,6 +2582,13 @@
  {
   "id": "lane-sign-bonesetter",
   "title": "Painted advertisements",
+  "read": {
+   "en": "Number three. Kwan Hung bone-setter, second floor, flat A, at the back. Tai Cheong, television repairs and aerials, telephone 3-233397.",
+   "yue": "三號。群雄跌打，二樓A後座。大昌修理電視，安裝天線，3-233397。",
+   "tl": "Numero tres. Manghihilot na Kwan Hung, ikalawang palapag, likod ng A. Tai Cheong, pagawaan ng TV at antena, telepono 3-233397.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2479,6 +2633,13 @@
  {
   "id": "lane-sign-lo-heung-chai",
   "title": "Shop board and boxes",
+  "read": {
+   "en": "Lo Heung Chai store, the old fragrant house. Cigarettes, soft drinks, beer, and mahjong sets for hire.",
+   "yue": "老香齋士多。香煙、汽水、啤酒、麻雀租賃。",
+   "tl": "Tindahang Lo Heung Chai, ang lumang mabangong bahay. Sigarilyo, softdrinks, beer, at mahjong na paupahan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2543,6 +2704,13 @@
  {
   "id": "lane-letter-boxes",
   "title": "Letter boxes",
+  "read": {
+   "en": "Letter box. Number seventeen.",
+   "yue": "信箱。十七號。",
+   "tl": "Buzon. Numero labimpito.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2587,6 +2755,13 @@
  {
   "id": "lane-chalk-number",
   "title": "Chalk number",
+  "read": {
+   "en": "B twenty-two, a slash, six two, and a last mark I cannot make out.",
+   "yue": "B二十二，斜線，六二，最尾嗰個字我睇唔清。",
+   "tl": "B dalawampu't dalawa, pahilig, anim dalawa, at isang markang hindi ko mabasa.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2616,6 +2791,13 @@
  {
   "id": "lane-shrine",
   "title": "Doorway shrine",
+  "read": {
+   "en": "Earth God and God of Wealth of the doorway. Then the gods of the five directions and five soils.",
+   "yue": "門口土地財神。五方五土。",
+   "tl": "Diyos ng Lupa at ng Yaman sa pintuan. At ang limang dako at limang lupa.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2877,6 +3059,13 @@
  {
   "id": "lane-sign-world-dental",
   "title": "World Dental sign",
+  "read": {
+   "en": "World Dental.",
+   "yue": "世界牙科。",
+   "tl": "World Dental, ang dentista ng mundo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2914,6 +3103,13 @@
  {
   "id": "lane-sign-chan-dentist",
   "title": "Dentist Chan sign",
+  "read": {
+   "en": "Chan Fat, dentist. Fat means to prosper.",
+   "yue": "陳發牙醫。",
+   "tl": "Chan Fat, dentista. Ang fat ay umunlad.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2973,6 +3169,13 @@
  {
   "id": "lane-sign-lee-man",
   "title": "Lee Man sign",
+  "read": {
+   "en": "Lee Man Ying Yi Se. Lee Man means good for the people. The rest sounds like a clothing house.",
+   "yue": "利民影衣社。",
+   "tl": "Lee Man Ying Yi Se. Ang Lee Man ay para sa ikabubuti ng tao. Parang bahay ng damit ang iba.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2993,6 +3196,13 @@
  {
   "id": "lane-sign-no-littering",
   "title": "No littering notice",
+  "read": {
+   "en": "All residents, please do not throw rubbish out. It says it six times over.",
+   "yue": "各住戶請勿拋棄。同一句寫咗六次。",
+   "tl": "Mga nakatira, huwag po magtapon. Anim na beses itong nakasulat.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3022,6 +3232,13 @@
  {
   "id": "lane-sign-keep-clear",
   "title": "Keep clear sign",
+  "read": {
+   "en": "TC 2188. Please do not block.",
+   "yue": "TC2188，請勿阻塞。",
+   "tl": "TC 2188. Huwag pong harangan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3052,6 +3269,13 @@
  {
   "id": "lane-sign-neighbours-door",
   "title": "Neighbours door",
+  "read": {
+   "en": "Gai fong yan si. Folk of the neighbourhood.",
+   "yue": "街坊人士。",
+   "tl": "Gai fong yan si. Mga taga-kapitbahayan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3072,6 +3296,13 @@
  {
   "id": "lane-window-scraps",
   "title": "Barred window and old papers",
+  "read": {
+   "en": "Tai Yan Gai. Word for word, Grown-up Street.",
+   "yue": "大人街。",
+   "tl": "Tai Yan Gai. Salita sa salita, Kalye ng Matatanda.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",

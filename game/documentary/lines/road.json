@@ -121,6 +121,13 @@
  {
   "id": "road-sign-tung-tau-tsuen-road",
   "title": "The way to Tung Tau Tsuen Road",
+  "read": {
+   "en": "Tung Tau Tsuen Road, straight ahead. In Chinese it means East Head Village Road.",
+   "yue": "東頭村道，向前行。",
+   "tl": "Daang Tung Tau Tsuen, diretso. Sa Tsino, Daan ng Nayong Silangang Ulo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -150,6 +157,13 @@
  {
   "id": "road-sign-0",
   "title": "Tak Sang Dentist",
+  "read": {
+   "en": "Tak Sang dentist. Tak Sang means virtue and life.",
+   "yue": "德生牙科。",
+   "tl": "Dentista Tak Sang, ibig sabihin ay kabutihan at buhay.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -170,6 +184,13 @@
  {
   "id": "road-sign-1",
   "title": "Tung On Clinic",
+  "read": {
+   "en": "Tung On clinic. Tung On means safe together.",
+   "yue": "同安診所。",
+   "tl": "Klinikang Tung On, ligtas nang magkakasama.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -190,6 +211,13 @@
  {
   "id": "road-sign-2",
   "title": "Bone-setter",
+  "read": {
+   "en": "Chinese martial-arts medicine, for bruises and broken bones. Upstairs, turn right.",
+   "yue": "國術跌打。上樓右轉。",
+   "tl": "Panghihilot sa paraang martial arts, para sa pasa at bali. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -220,6 +248,13 @@
  {
   "id": "road-sign-3",
   "title": "To Kwa Chemist",
+  "read": {
+   "en": "To Kwa medicine shop. Chemist.",
+   "yue": "土瓜藥房。",
+   "tl": "Botika ng To Kwa.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -240,6 +275,13 @@
  {
   "id": "road-sign-4",
   "title": "Ho's Dentist",
+  "read": {
+   "en": "Ho family dentist. Upstairs, turn right.",
+   "yue": "何氏牙醫。上樓右轉。",
+   "tl": "Dentista ng pamilya Ho. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -260,6 +302,13 @@
  {
   "id": "road-sign-5",
   "title": "Sun Kwong Dental",
+  "read": {
+   "en": "Sun Kwong dentistry. Sun Kwong means new light. Upstairs, turn right.",
+   "yue": "新光牙科。上樓右轉。",
+   "tl": "Dentista Sun Kwong, bagong liwanag. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -280,6 +329,13 @@
  {
   "id": "road-sign-6",
   "title": "Yu Yee General Store",
+  "read": {
+   "en": "Yu Yee general goods. Yu Yee means just as you wish. Welcome in.",
+   "yue": "如意雜貨。歡迎光臨。",
+   "tl": "Sari-sari Yu Yee, ayon sa gusto mo. Tuloy po kayo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -300,6 +356,13 @@
  {
   "id": "road-sign-8",
   "title": "Shing Kee Store",
+  "read": {
+   "en": "Shing Kee store. Shing means flourishing.",
+   "yue": "盛記士多。",
+   "tl": "Tindahang Shing Kee. Ang shing ay masagana.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -320,6 +383,13 @@
  {
   "id": "road-sign-9",
   "title": "Kam Kee Roast Meats",
+  "read": {
+   "en": "Kam Kee roast meats. Kam means gold. Welcome in.",
+   "yue": "金記燒味。歡迎光臨。",
+   "tl": "Inihaw na karne ng Kam Kee. Ang kam ay ginto. Tuloy po kayo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -349,6 +419,13 @@
  {
   "id": "road-sign-10",
   "title": "Wo Shun Tea Room",
+  "read": {
+   "en": "Wo Shun tea room. Wo Shun means peaceful and smooth.",
+   "yue": "和順茶室。",
+   "tl": "Tsaahan Wo Shun, payapa at maayos.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -369,6 +446,13 @@
  {
   "id": "road-sign-11",
   "title": "Sun Kwong Dental Surgery",
+  "read": {
+   "en": "Sun Kwong dental surgery, the new light.",
+   "yue": "新光牙科。",
+   "tl": "Klinika ng ngipin Sun Kwong, bagong liwanag.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -389,6 +473,13 @@
  {
   "id": "road-sign-12",
   "title": "Ming Tak Chinese Medicine",
+  "read": {
+   "en": "Ming Tak Chinese medicine. Ming Tak means bright virtue. Welcome in.",
+   "yue": "明德中醫。歡迎光臨。",
+   "tl": "Medisinang Tsino Ming Tak, maliwanag na kabutihan. Tuloy po kayo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -409,6 +500,13 @@
  {
   "id": "road-sign-13",
   "title": "Wing On Herb Company",
+  "read": {
+   "en": "Wing On herb company. Wing On means lasting peace. Upstairs, turn right.",
+   "yue": "永安藥行。上樓右轉。",
+   "tl": "Kompanya ng halamang gamot Wing On, pangmatagalang kapayapaan. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -429,6 +527,13 @@
  {
   "id": "road-sign-14",
   "title": "Tin Wo Dental",
+  "read": {
+   "en": "Tin Wo dentistry. Tin Wo means heaven and harmony. Upstairs, turn right.",
+   "yue": "天和牙科。上樓右轉。",
+   "tl": "Dentista Tin Wo, langit at pagkakasundo. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -449,6 +554,13 @@
  {
   "id": "road-sign-15",
   "title": "Lam's Clinic",
+  "read": {
+   "en": "The Lam family clinic.",
+   "yue": "林氏診所。",
+   "tl": "Klinika ng pamilya Lam.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -469,6 +581,13 @@
  {
   "id": "road-sign-16",
   "title": "Kin Sang Bone-setter",
+  "read": {
+   "en": "Kin Sang bone-setter. Kin Sang means healthy life. Upstairs, turn right.",
+   "yue": "健生國術。上樓右轉。",
+   "tl": "Manghihilot na Kin Sang, malusog na buhay. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -489,6 +608,13 @@
  {
   "id": "road-sign-17",
   "title": "Luen Hop Dental",
+  "read": {
+   "en": "Luen Hop dentistry. Luen Hop means joined together. Upstairs, turn right.",
+   "yue": "聯合牙科。上樓右轉。",
+   "tl": "Dentista Luen Hop, pinagsama. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -509,6 +635,13 @@
  {
   "id": "road-sign-18",
   "title": "Ming Tak, Chinese Medicine",
+  "read": {
+   "en": "Ming Tak, Chinese medicine. Bright virtue.",
+   "yue": "明德中醫。",
+   "tl": "Ming Tak, medisinang Tsino. Maliwanag na kabutihan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -529,6 +662,13 @@
  {
   "id": "road-sign-19",
   "title": "Wing On Chinese Herbs",
+  "read": {
+   "en": "Wing On Chinese herbs. Lasting peace.",
+   "yue": "永安藥行。",
+   "tl": "Halamang gamot na Tsino Wing On. Pangmatagalang kapayapaan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -549,6 +689,13 @@
  {
   "id": "road-sign-20",
   "title": "Kui Kee General Store",
+  "read": {
+   "en": "Kui Kee general goods. Upstairs, turn right.",
+   "yue": "具記雜貨。上樓右轉。",
+   "tl": "Sari-sari Kui Kee. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -569,6 +716,13 @@
  {
   "id": "road-sign-21",
   "title": "Tai Wo Café",
+  "read": {
+   "en": "Tai Wo cafe. Tai Wo means great harmony.",
+   "yue": "泰和茶餐廳。",
+   "tl": "Kapihang Tai Wo, dakilang pagkakasundo.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -599,6 +753,13 @@
  {
   "id": "road-sign-22",
   "title": "Kin Kee Foods",
+  "read": {
+   "en": "Kin Kee foods. Kin means to build. Upstairs, turn right.",
+   "yue": "建記食品。上樓右轉。",
+   "tl": "Pagkain ng Kin Kee. Ang kin ay magtayo. Sa itaas, kumanan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -619,6 +780,13 @@
  {
   "id": "road-sign-23",
   "title": "Cheong Kee Hardware",
+  "read": {
+   "en": "Cheong Kee hardware. Cheong means prosperous.",
+   "yue": "昌記五金。",
+   "tl": "Hardware Cheong Kee. Ang cheong ay maunlad.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -659,6 +827,13 @@
  {
   "id": "road-bus",
   "title": "Double-decker bus",
+  "read": {
+   "en": "Hong Kong milk tea. The bus carries it round all day.",
+   "yue": "港式奶茶。",
+   "tl": "Milk tea ng Hong Kong.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -2844,6 +3019,13 @@
  {
   "id": "road-painted-number",
   "title": "Painted number",
+  "read": {
+   "en": "Six A. Thirty-six.",
+   "yue": "六A。三十六。",
+   "tl": "Anim A. Tatlumpu't anim.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3028,6 +3210,13 @@
  {
   "id": "road-notice-board",
   "title": "Notice board",
+  "read": {
+   "en": "Warning, poisonous rat bait laid nearby. And underneath: private property, no trespassing.",
+   "yue": "警告，附近放咗毒鼠餌。下面寫住：私人地方，禁止進入。",
+   "tl": "Babala, may lason sa daga sa malapit. Sa ibaba: pribadong lugar, bawal pumasok.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3048,6 +3237,13 @@
  {
   "id": "road-rat-warning",
   "title": "Rat poison warning",
+  "read": {
+   "en": "Urban Services Department warning. Poisonous rat bait is being laid in this vicinity.",
+   "yue": "市政總署警告：此處附近已放置毒鼠餌。",
+   "tl": "Babala ng Urban Services Department. May inilagay na lason sa daga sa paligid na ito.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3085,6 +3281,13 @@
  {
   "id": "road-no-trespass",
   "title": "No trespassing notice",
+  "read": {
+   "en": "No entry. Private property. Do not enter without permission. No trespassing.",
+   "yue": "不得進入，私人地方，未經許可，禁止進入。",
+   "tl": "Bawal pumasok. Pribadong lugar. Huwag pumasok nang walang pahintulot.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -3878,6 +4081,13 @@
  {
   "id": "home-stair-flyers",
   "title": "Stair flyers",
+  "read": {
+   "en": "Upstairs, this way.",
+   "yue": "上樓，向呢邊。",
+   "tl": "Sa itaas, dito ang daan.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -4072,6 +4282,13 @@
  {
   "id": "home-floor-number",
   "title": "Floor number",
+  "read": {
+   "en": "The floor number. One F, two F, and up to R F, which is the roof.",
+   "yue": "樓層號碼：一樓、二樓，上到天台。",
+   "tl": "Numero ng palapag. Isang F, dalawang F, hanggang R F, ang bubong.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -5206,6 +5423,13 @@
  {
   "id": "home-calendar",
   "title": "Calendar",
+  "read": {
+   "en": "1989. The big number is one, and the days run up to thirty-one.",
+   "yue": "一九八九年。大字係一號，日子去到三十一。",
+   "tl": "1989. Uno ang malaking numero, hanggang tatlumpu't isa ang mga araw.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -6734,6 +6958,13 @@
  {
   "id": "home-poster-night",
   "title": "Hong Kong night poster",
+  "read": {
+   "en": "Hong Kong night.",
+   "yue": "香港夜色。",
+   "tl": "Gabi sa Hong Kong.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -6763,6 +6994,13 @@
  {
   "id": "home-poster-summer",
   "title": "Summer music poster",
+  "read": {
+   "en": "Summer music, 1989.",
+   "yue": "夏日音樂，一九八九。",
+   "tl": "Musika ng tag-init, 1989.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
@@ -6930,6 +7168,13 @@
  {
   "id": "home-sign-hardware",
   "title": "Hardware sign",
+  "read": {
+   "en": "Hardware. In Chinese, the five metals.",
+   "yue": "五金。",
+   "tl": "Hardware. Sa Tsino, limang metal.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
