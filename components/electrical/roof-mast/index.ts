@@ -60,9 +60,9 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   for (let i = 0; i < 9; i++) {
     const p = at([0, 0, 1, 3, 0, 4, 1, 3, 5][i], [1, .82, 1, 1, .66, .95, .72, .8, 1][i])
     const dir = new T.Vector3([-1, -1, -.8, .3, -1, .6, -.9, -.5, -1][i], [.55, .35, .3, .7, .2, .5, .1, .5, .35][i], (r() - .5) * .5).normalize()
-    const long = .75 + r() * .7, start = new T.Vector3(...p).addScaledVector(dir, -.12)
+    const long = .8 + r() * .75, start = new T.Vector3(...p).addScaledVector(dir, -.12)
     const end = start.clone().addScaledVector(dir, long)
-    rod(g, start.toArray(), end.toArray(), .011, iron, 6)
+    rod(g, start.toArray(), end.toArray(), .014, iron, 6)
     const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, .6 + r())
     for (let t = .12; t < 1; t += .1) {
       const c = start.clone().lerp(end, t), half = .14 - t * .05
@@ -135,8 +135,8 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   }
   for (let k = 0; k < 5; k++) {
     const points: XYZ[] = []
-    for (let a = 0; a <= 10; a++) points.push([-.55 + Math.cos(a * .628) * (.14 + r() * .03), .95 + Math.sin(a * .628) * .15, .3 + k * .008])
-    wire(g, points, .006, '#c9c5b8')
+    for (let a = 0; a <= 10; a++) points.push([-.55 + Math.cos(a * .628) * (.1 + r() * .09) + (r() - .5) * .04, .95 + Math.sin(a * .628) * (.11 + r() * .1) - k * .012, .3 + k * .008])
+    wire(g, points, .0045, '#aaa597')
   }
   // Guy wires run from the heads to pegs on the roof.
   for (let i = 0; i < 16; i++) {
@@ -166,6 +166,12 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     v.setX(k, u * (.3 + .75 * Math.sin(down * 2 + .5)) + Math.sin(h * 11) * .03 + Math.sin(h * 29 + u * 13) * .006)
     v.setY(k, h + Math.sin(u * 37 + h * 3) * .03 * down)
     v.setZ(k, Math.sin(u * 34 + h * 3 + Math.sin(h * 7) * 2) * .02 + Math.sin(h * 21 - u * 61) * .012 + Math.sin(u * 89 + h * 17) * .004)
+    // Sharp crumples, and a torn outline that bites in from the sides and hem.
+    const crease = Math.abs(((u * 9 + h * 7) % 1 + 1) % 1 - .5) - Math.abs(((u * 6 - h * 11) % 1 + 1) % 1 - .5)
+    v.setZ(k, v.getZ(k) + crease * .028)
+    const edge = (Math.abs(u) / .225) ** 4
+    v.setX(k, v.getX(k) + Math.sign(u) * edge * (Math.sin(h * 9 + u * 4) * .022 + Math.sin(h * 21) * .008))
+    if (down > .85) v.setY(k, v.getY(k) + Math.abs(Math.sin(u * 11 + 1)) * (down - .85) * .5)
   }
   cloth.computeVertexNormals()
   const tarp = new T.Mesh(cloth, sheeting(seed))
