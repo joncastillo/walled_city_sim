@@ -1,9 +1,7 @@
 import * as T from 'three'
 
-// Bulbs, tubes and neon go out in daylight. Their glass turns dull.
-// Without bounce light the rooms would turn black, so each lamp stays on as a weak, cool fill
-// that stands for daylight. Lights and windows already standing for the sky are left alone.
-const fill = new T.Color('#cfd9dd'), share = .85
+// Bulbs, tubes and neon go out in daylight. Their glass turns dull and they give no light.
+// Daylight comes from the sun and sky alone. Lights and windows standing for them are left alone.
 
 export function lampSwitch(scene: T.Scene) {
   let lights: { light: T.Light, color: T.Color, intensity: number }[] | undefined, off = false
@@ -26,8 +24,8 @@ export function lampSwitch(scene: T.Scene) {
     if (!day && !off) return
     if (!lights) collect()
     for (const { light, color, intensity } of lights!) {
-      light.color.copy(day ? fill : color)
-      light.intensity = day ? intensity * share : intensity
+      light.color.copy(color)
+      light.intensity = day ? 0 : intensity
     }
     if (day === off) return
     off = day
