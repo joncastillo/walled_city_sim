@@ -39,7 +39,7 @@ export function debris(g: T.Group, length: number, seed: number) {
     }
   }
   if (seed !== 1) return
-  about(g, 'road-litter-redbox', () => { box(g, [-0.83, 0.053, -3.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21 })
+  about(g, 'road-litter-redbox', () => { box(g, [-0.83, 0.053, -5.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21 })
   const sack = new T.SphereGeometry(1, 18, 12)
   const p = sack.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -49,7 +49,7 @@ export function debris(g: T.Group, length: number, seed: number) {
   }
   sack.computeVertexNormals()
   about(g, 'road-litter-bag', () => { const bag = new T.Mesh(sack, new T.MeshPhongMaterial({ color: '#615650', shininess: 8 }))
-  bag.position.set(-0.88, 0.002, -3.68)
+  bag.position.set(-0.88, 0.002, -5.68)
   g.add(bag)
-  rod(g, [-0.88, 0.29, -3.68], [-0.91, 0.35, -3.7], 0.03, '#71665f') })
+  rod(g, [-0.88, 0.29, -5.68], [-0.91, 0.35, -5.7], 0.03, '#71665f') })
 }

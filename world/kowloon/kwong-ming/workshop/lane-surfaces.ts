@@ -240,17 +240,63 @@ function panelDoor(o: T.Group) {
 }
 
 function lattice(o: T.Group) {
-  // the dim passage behind the gate, lit along its floor, so the bars stand against it
-  roomGlow(o, .96, 1.4, { y: .7, z: .002, seed: 421, tone: [196, 190, 172], lampAt: [.8, .62], floor: 1 })
-  const leaf = fitted(o, 1, 1.75, .1, g => latticeLeaf(g, { width: .93, height: 1.38, rise: .26, pairs: 8 }))
-  // Split bamboo tied up the right side.
-  const r = random(422)
-  for (let i = 0; i < 6; i++) rod(o, [.3 + i * .022, .5 + r() * .2, .2], [.27 + i * .028 + r() * .03, 1.6 + r() * .06, .19], .0065, i % 2 ? '#9a9678' : '#c0ba98')
-  // Thin dark iron is lost against its own backing, so it is painted a worn grey.
+  // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
+  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [96, 90, 80], lampAt: [.8, .62], floor: 1 })
+  const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5 }))
+  leaf.position.x -= .19
   o.traverse(part => {
     const m = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
-    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.color.set('#6e6b64'); lit.metalness = .1; (part as T.Mesh).material = lit }
+    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.color.set('#3c3933'); lit.metalness = .45; lit.roughness = .4; (part as T.Mesh).material = lit }
+    else if (m?.isMeshStandardMaterial && m.map) { const dim = m.clone(); dim.color.multiplyScalar(.36); (part as T.Mesh).material = dim }
   })
+  const r = random(422)
+  // Twisted wire ties, rubbed bright, knot the bars in staggered rows.
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
+    const x = -.4 + i * .135 + (r() - .5) * .02, y = .28 + k * .3 + (i % 2) * .12
+    for (const s of [-1, 1]) wire(o, [[x - .03, y - s * .014, .1], [x, y, .122], [x + .03, y + s * .014, .1]], .006, '#57534a')
+  }
+  // Shadow and grime pool along the foot of the gate, over the kerb stones.
+  const shade = canvasMap(256, 64, c => { const f = c.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, 'rgba(8,6,4,.92)'); f.addColorStop(.55, 'rgba(8,6,4,.8)'); f.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = f; c.fillRect(0, 0, 256, 64) })
+  const pool = new T.Mesh(new T.PlaneGeometry(1.2, .46), new T.MeshStandardMaterial({ map: shade, transparent: true, depthWrite: false, roughness: 1 }))
+  pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .14, .23); o.add(pool)
+  // A far run of the same ironwork carries on past the screen, into the passage.
+  const far = new T.Group(); o.add(far)
+  for (let i = 0; i < 13; i++) {
+    const x = .5 + i * .045, z = .05 + (i % 2) * .008
+    wire(far, [[x, .1, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, '#2a2722')
+  }
+  for (const y of [.14, .9, 1.55]) rod(far, [.48, y, .075], [1.06, y, .075], .012, '#2a2722')
+  for (let i = 0; i < 12; i++) { const x = .52 + (i % 6) * .09, y = .34 + (i % 3) * .3 + Math.floor(i / 6) * .14; wire(far, [[x - .018, y - .022, .06], [x, y, .085], [x + .018, y + .022, .062]], .0032, '#6b675c') }
+  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, '#2e2b26', 8)
+  rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
+  // The screen stands out from the wall at a slant, as a second leaf swung back.
+  const screen = new T.Group()
+  o.add(screen)
+  for (let i = 0; i < 34; i++) {
+    const x = .15 + i * .011, top = 1.62 - i * .003 + r() * .09, z = .045 + (i % 2) * .012 + i * .004
+    wire(screen, [[x, .06 + r() * .05, z], [x + (r() - .5) * .025, .55, z + (r() - .5) * .016], [x + (r() - .5) * .028, 1.05, z], [x + (r() - .5) * .02, top, z]], .0038 + r() * .002, ['#3f3a2e', '#6f6854', '#26231d'][i % 3])
+  }
+  for (const [y, slope] of [[.36, .03], [.78, -.02], [1.2, .04], [1.46, -.03]]) {
+    wire(screen, [[.14, y, .07], [.33, y + slope, .13], [.52, y + slope * .3, .2]], .0045, '#1f1d18')
+    for (let i = 0; i < 17; i += 1) box(screen, [.16 + i * .022, y + slope * Math.sin(i / 17 * Math.PI), .07 + i * .008], [.006, .013, .012], i % 3 ? '#6d6a5e' : '#a8a596').rotation.z = r() - .5
+  }
+  screen.rotation.set(0, -.55, -.05)
+  screen.position.set(.15 - .15 * Math.cos(.55), 0, .15 * Math.sin(-.55) + .02)
+  // Bright worn paving runs past the screen, scored by a drain line.
+  const paving = new T.Group(); o.add(paving)
+  // Its edge wears away into the darker ground.
+  const worn = canvasMap(512, 384, c => {
+    const w = 512, h = 384
+    grime('#aaa597', 423, 'rgba(70,62,48,.3)', 'rgba(240,238,228,.4)')(c, w, h, random(423))
+    c.globalCompositeOperation = 'destination-in'; c.setTransform(1, 0, 0, h / w, 0, 0)
+    const fade = c.createRadialGradient(w * .46, w / 2, w * .12, w * .46, w / 2, w * .45)
+    fade.addColorStop(0, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = fade; c.fillRect(0, 0, w, w)
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'
+  })
+  const floor = new T.Mesh(new T.PlaneGeometry(1.9, 1.3), new T.MeshStandardMaterial({ map: worn, transparent: true, depthWrite: false, roughness: .8 }))
+  floor.rotation.x = -Math.PI / 2; floor.position.set(.9, .014, .6); paving.add(floor)
+  rod(paving, [.4, .018, .1], [.84, .018, .84], .009, '#4a453a')
+  for (const [a, b] of [[[.66, .018, .5], [1.08, .018, .42]], [[.8, .018, .58], [.95, .018, .6]]] as const) rod(paving, [...a], [...b], .006, '#4f4a3e')
 }
 
 function shutter(o: T.Group) {
