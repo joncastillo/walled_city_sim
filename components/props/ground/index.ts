@@ -329,11 +329,65 @@ export function wad(size: number, tint: string, seed: number, clear = false) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) / size, y = p.getY(i) / size, z = p.getZ(i) / size
     const k = .55 + .8 * fbm(x * 2.4 + seed, z * 2.4 + y * 1.7) + .25 * noise(x * 6 + y * 5, z * 6 + seed)
-    p.setXYZ(i, x * k * size * 1.25, Math.max(-.12, y * .42) * k * size + size * .12, z * k * size)
+    p.setXYZ(i, x * k * size * 1.35, Math.max(-.12, y * .3) * k * size + size * .1, z * k * size * 1.05)
   }
   geo.computeVertexNormals()
   const g = new T.Group()
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1, flatShading: !clear })))
+  return g
+}
+
+// Stamped drain mat: a pale plate punched with rows of raised slots, its holes dark with water.
+export function drainMat(wide = .9, long = .55) {
+  const cols = Math.round(wide / .075), rows = Math.round(long / .045)
+  const face = canvasMap(512, 320, c => {
+    const r = random(61), w = 512 / cols, h = 320 / rows
+    c.fillStyle = '#b9b29c'; c.fillRect(0, 0, 512, 320)
+    for (let x = 0; x < cols; x++) {
+      c.fillStyle = 'rgba(70,62,44,.3)'; c.fillRect(x * w, 0, 3, 320)
+      for (let y = 0; y < rows; y++) {
+        c.fillStyle = '#e1dbc4'; c.fillRect((x + .32) * w, (y + .14) * h, w * .4, h * .7)
+        c.fillStyle = '#17140e'; c.fillRect((x + .39) * w, (y + .26) * h, w * .24, h * .44)
+      }
+    }
+    for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(52,38,18,${.08 + r() * .3})`; c.beginPath(); c.arc(r() * 512, r() * 320, .5 + r() * r() * 14, 0, 7); c.fill() }
+  })
+  const g = new T.Group()
+  const m = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: 3, roughness: .32, metalness: .2 }))
+  m.rotation.x = -Math.PI / 2; m.position.y = .014
+  g.add(m)
+  return g
+}
+
+// Open bar grating: deep bearing bars along Z, thin cross bars, angle-iron frames every panel.
+export function grating(wide: number, long: number, seed: number) {
+  const g = new T.Group(), r = random(seed)
+  const iron = new T.MeshStandardMaterial({ color: '#34322e', roughness: .42, metalness: .75, bumpMap: grit(seed, 4), bumpScale: 1 })
+  const bars = (nx: number, size: T.Vector3, place: (i: number) => [number, number, number]) => {
+    const mesh = new T.InstancedMesh(new T.BoxGeometry(size.x, size.y, size.z), iron, nx), at = new T.Object3D()
+    for (let i = 0; i < nx; i++) { at.position.set(...place(i)); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix) }
+    g.add(mesh)
+  }
+  const across = Math.round(wide / .038), along = Math.round(long / .095)
+  bars(across + 1, new T.Vector3(.007, .03, long), i => [-wide / 2 + i * wide / across + (r() - .5) * .003, 0, 0])
+  bars(along + 1, new T.Vector3(wide, .008, .008), i => [0, .014, -long / 2 + i * long / along])
+  const panels = Math.max(1, Math.round(wide / .6))
+  bars(panels + 1, new T.Vector3(.032, .034, long), i => [-wide / 2 + i * wide / panels, .002, 0])
+  bars(2, new T.Vector3(wide, .034, .032), i => [0, .002, (i - .5) * long])
+  // The dark of the pit below.
+  const pit = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshBasicMaterial({ color: '#050505' }))
+  pit.rotation.x = -Math.PI / 2; pit.position.y = -.09
+  g.add(pit)
+  return g
+}
+
+// A loose white wire shelf out of a fridge or cooker, lying flat.
+export function wireShelf(wide = .42, long = .34) {
+  const g = new T.Group()
+  const paint = new T.MeshStandardMaterial({ color: '#c9c8bf', roughness: .34, metalness: .35 })
+  for (let i = 0; i <= 14; i++) { const x = -wide / 2 + i * wide / 14; rod(g, [x, .012, -long / 2], [x, .012, long / 2], .0033, paint, 6) }
+  for (const z of [-long / 2, 0, long / 2]) rod(g, [-wide / 2, .012, z], [wide / 2, .012, z], .007, paint, 8)
+  for (const x of [-wide / 2, wide / 2]) rod(g, [x, .012, -long / 2], [x, .012, long / 2], .007, paint, 8)
   return g
 }
 
