@@ -9,6 +9,12 @@ import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { birdCage } from '../../../../components/household/bird-cage'
+import { foldingTable } from '../../../../components/household/folding-table'
+import { hungBags, hungHanks } from '../../../../components/household/hung-bags'
+import { hungBed } from '../../../../components/household/hung-bed'
+import { sleeper } from '../../../../components/household/hung-bed/sleeper'
+import { umbrellaRow } from '../../../../components/household/umbrella'
+import { cat } from '../../../../components/animals/cat'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
@@ -219,6 +225,11 @@ export function wingOn(parent: T.Group) {
       her.position.set(machine[1], y, machine[2])
       put(n, her, 'wing-flat-sewing', machine[1], y, machine[2])
     }
+    if (n === 1 && kind === 'washer') put(n, foldingTable(), 'thing-folding-table', x0 + 3.4, y, north + 1.3, .5, true)
+    if (n === 1 && kind === 'bath') {
+      put(n, hungBed(wood, .66, 1.7, .92), 'thing-hung-bed', x0 + 4.6, y + 1.6, north + .4, Math.PI / 2)
+      put(n, sleeper(), 'thing-hung-bed', x0 + 4.6, y + 1.6, north + .4, Math.PI / 2)
+    }
     // Where the door stands open, the neighbours are at their game.
     const table = items.find(([piece]) => piece === 'mahjong')
     if (table && openFlat(n, bay)) put(n, mahjongPlayers(), 'wing-flat-mahjong', table[1], y, table[2])
@@ -249,6 +260,13 @@ export function wingOn(parent: T.Group) {
       }
     })
     if (n === 1) {
+      // Things from the panorama drawing along the 1/F corridor wall: umbrellas, hanks and bags, and two cats on a shelf.
+      put(n, umbrellaRow(7), 'thing-umbrella', wall + .07, y + 1.42, -10.15, Math.PI / 2)
+      put(n, hungHanks(3), 'thing-hung-bags', wall + .02, y + 1.72, -12.0, Math.PI / 2)
+      put(n, hungBags(2, 2), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
+      about(g, 'thing-cat', () => span(wall, wall + .24, -11.55, -10.75, y + .9, y + .93, wood))
+      put(n, cat(2, 1.4, true), 'thing-cat', wall + .14, y + .93, -10.93, Math.PI / 2)
+      put(n, cat(1, .6), 'thing-cat', wall + .12, y + .93, -11.33, Math.PI / 2)
       put(n, birdCage(.22), 'thing-bird-cage', wall + .34, y + 2.14, -12.65, .7)
       about(g, 'wing-plant', () => pot(corridor - .15, doorZ(1) - .62, y, 77))
     }

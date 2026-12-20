@@ -3,9 +3,12 @@ import { box, rod, paint } from '../../../engine/objects'
 
 // A small round folding table on crossed steel legs, with bowls, chopsticks and a teapot.
 export function foldingTable(color = '#8a3524', laid = true) {
-  const g = new T.Group(), steel = '#9a9a92', top = .62
-  rod(g, [0, top - .03, 0], [0, top, 0], .3, color, 32)
-  rod(g, [0, top - .042, 0], [0, top - .03, 0], .305, steel, 32)
+  const g = new T.Group(), steel = '#9a9a92', top = .68
+  rod(g, [0, top - .018, 0], [0, top, 0], .31, color, 32)
+  rod(g, [0, top - .03, 0], [0, top - .018, 0], .315, steel, 32)
+  // The pivot block under the top, and rubber feet, as the drawing's crossed legs show.
+  rod(g, [0, top - .09, 0], [0, top - .03, 0], .045, '#4a4a40', 10)
+  for (const x of [-.21, .21]) for (const z of [-.15, .15]) rod(g, [x, 0, z], [x * .97, .03, z], .019, '#222220', 8)
   for (const z of [-.15, .15]) {
     rod(g, [-.21, 0, z], [.19, top - .04, z], .012, steel, 8)
     rod(g, [.21, 0, z], [-.19, top - .04, z], .012, steel, 8)

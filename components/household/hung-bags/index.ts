@@ -5,6 +5,26 @@ import { rod, wire, random } from '../../../engine/objects'
 // batten. Bags of one colour share a material.
 const film = ['#a8423a', '#d8d2c0', '#c78a8a', '#5f7fa0'].map(color => new T.MeshStandardMaterial({ color, roughness: .32, metalness: .02, flatShading: true }))
 
+// Twisted hanks of cord and yarn hung in loops, as the panorama drawing shows them beside the bags.
+export function hungHanks(count = 3, seed = 5) {
+  const g = new T.Group(), r = random(seed), span = count * .2
+  const cords = ['#cdbf98', '#9a7a48', '#b8a478', '#8a8a76'].map(color => new T.MeshStandardMaterial({ color, roughness: .95 }))
+  rod(g, [-span / 2, 0, .012], [span / 2, 0, .012], .014, '#6a4a2a', 8)
+  for (let i = 0; i < count; i++) {
+    const x = -span / 2 + .1 + i * .2, drop = .44 + r() * .12, material = cords[(i + seed) % cords.length]
+    // Two strands wound round each other from the nail down, fat in the middle and drawn in at both ends.
+    for (const phase of [0, Math.PI]) {
+      const points = Array.from({ length: 40 }, (_, k) => {
+        const t = k / 39, turn = t * Math.PI * 5 + phase, reach = .012 + .05 * Math.sin(Math.PI * Math.min(1, t * 1.05)) ** .6
+        return new T.Vector3(x + Math.cos(turn) * reach, -.05 - t * drop, .07 + Math.sin(turn) * reach * .6)
+      })
+      g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 90, .026, 7), material))
+    }
+    wire(g, [[x, .004, .026], [x, .03, .05], [x, -.05, .07]], .009, material)
+  }
+  return g
+}
+
 export function hungBags(count = 3, seed = 3) {
   const g = new T.Group(), r = random(seed), span = count * .2
   rod(g, [-span / 2, 0, .012], [span / 2, 0, .012], .012, '#6a4a2a', 6)
