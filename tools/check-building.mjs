@@ -82,10 +82,19 @@ try {
       }
       const line = middle(landing)[1], door = layout.doorway(front), dx = (door.west + door.east) / 2
       go(-2.2, -2.7); go(-2.2, line)
-      go(dx, line); go(dx, middle(front)[1]); inside(front); toilet(1); go(dx, middle(front)[1]); go(dx, line)
+      const barred = (tx, tz) => {
+        const was = [x, z, y]
+        try { go(tx, tz) } catch { [x, z, y] = was; return }
+        throw Error('Walked through a shut door on floor ' + (n + 1))
+      }
+      go(dx, line)
+      if (front.shut) barred(dx, middle(front)[1])
+      else { go(dx, middle(front)[1]); inside(front); toilet(1); go(dx, middle(front)[1]); go(dx, line) }
       const way = layout.doorway(side), dz = (way.north + way.south) / 2, mx = middle(side)[0]
-      go(-3, line); go(-3, dz); go(mx, dz); inside(side); toilet(0); go(mx, dz)
-      if (alcove.wall !== 'closed') {
+      go(-3, line); go(-3, dz)
+      if (side.shut) barred(mx, dz)
+      else { go(mx, dz); inside(side); toilet(0); go(mx, dz) }
+      if (alcove.wall !== 'closed' && !side.shut) {
         const up = layout.doorway(alcove), ux = (up.west + up.east) / 2
         go(ux, dz); go(ux, -2.7); go(ux, -3.4)
         if (plan && layout.atticFrom.includes(n + 1)) {
@@ -98,7 +107,8 @@ try {
         } else { inside(alcove); go(ux, -2.7) }
         go(ux, dz)
       }
-      go(mx, dz); go(-3, dz); go(-3, line); go(-2.2, line); go(-2.2, -2.7)
+      if (!side.shut) { go(mx, dz); go(-3, dz) }
+      go(-3, line); go(-2.2, line); go(-2.2, -2.7)
     }
     go(-2.2, -3.6)
   }

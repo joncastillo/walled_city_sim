@@ -33,4 +33,7 @@ export const floors: Kind[][] = Array.from({ length: top }, (_, n): Kind[] =>
   n === 0 ? [] : [0, 1, 2].map(b => turns[((n - 1) * 3 + b) % turns.length]))
 export const flats: Record<Kind, Flat> = { washer, bath, sewing, mahjong, piecework }
 
+// Most flats keep their doors closed; all of 1 / F and one on every fourth floor stand open.
+export const openFlat = (n: number, bay: number) => n === 1 || (n % 4 === 1 && bay === 1)
+
 export const inWing = (x: number, z: number) => x < -1.05 && x > lot.west - .3 && z < lot.south && z > lot.north - .15

@@ -25,7 +25,7 @@ import { wholeFloor } from './rooms/whole-floor'
 
 // Where each room stands: its north-west inside corner. A room's wall on its door side has the door ('door'),
 // is solid ('closed') or is left out ('none').
-export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string }
+export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string, shut?: boolean }
 
 // The rooms are fitted: walls, furniture, ladders and attics. Add &plain to the address for the bare building.
 export const fitted = { rooms: typeof location === 'undefined' || !new URLSearchParams(location.search).has('plain') }
@@ -68,6 +68,9 @@ export const street: Placed[] = [
 ]
 
 const top = stair.south + .12
+// Most neighbours keep their doors closed. Mei's home and the flat with the washing machine stand open.
+export const shutHomes = ['Acupuncturist\'s home', 'Neighbour\'s flat', 'Old resident\'s room', 'Flat with bunk and kitchenette']
+
 export function floorPlan(floor: number): Placed[] {
   const use = uses[floor - 1], whole = typeof use === 'string'
   const [front, side] = whole ? [use, use] : use
@@ -77,8 +80,8 @@ export function floorPlan(floor: number): Placed[] {
   if (whole) return [{ room: wholeFloor, x: inner.west, z: top, wall: 'none', name: use }, corner]
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
-    { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front },
-    { room: sideHome, x: inner.west, z: top, wall: 'door', name: side },
+    { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },
+    { room: sideHome, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
     corner,
   ]
 }

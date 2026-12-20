@@ -1,4 +1,4 @@
-import { bays, corridor, door, doorZ, flats, floors, floorY, lot, stair, toiletEnd, toiletSide, top } from './plan'
+import { bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
 export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
@@ -33,7 +33,7 @@ export const onStair = (x: number, z: number) => x > stair.landing && z > stair.
 
 function inRoom(n: number, x: number, z: number, r: number) {
   return floors[n]?.some((_, b) => {
-    if (Math.abs(x - corridor) < .08 + r && Math.abs(z - doorZ(b)) < .42 - r) return true
+    if (openFlat(n, b) && Math.abs(x - corridor) < .08 + r && Math.abs(z - doorZ(b)) < .42 - r) return true
     return x > corridor + .05 + r && x < lot.east - r && z > bays[b][0] + .05 + r && z < bays[b][1] - .05 - r
   })
 }

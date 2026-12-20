@@ -10,7 +10,7 @@ import { birdCage } from '../../../../components/household/bird-cage'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { solids } from './walk'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
@@ -313,6 +313,12 @@ export function wingOn(parent: T.Group) {
       }
     })
     for (const [b, kind] of floors[n].entries()) {
+      if (!openFlat(n, b)) about(g, 'wing-walls', () => {
+        const at = doorZ(b)
+        span(corridor - .022, corridor + .022, at - .42, at + .42, y, y + 2.05, wood)
+        span(corridor - .05, corridor + .05, at + .28, at + .33, y + .98, y + 1.03, iron)
+        span(corridor - .028, corridor + .028, at - .09, at + .09, y + 1.45, y + 1.72, '#a3241c')
+      })
       toilet(n, b, y, ceiling)
       about(g, 'wing-flat-' + kind, () => furnish(n, kind, b, y, ceiling))
     }

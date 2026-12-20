@@ -69,7 +69,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
       if (furniture(n).some(([, fx, fz, , w, d]) => w && Math.abs(x - fx) < w / 2 + r && Math.abs(z - fz) < d / 2 + r)) return false
       return !(atticFrom.includes(n - 1) && x < ladder.east + r && x > ladder.west && z > ladder.top && z < ladder.bottom + r)
     }
-    if (p.wall === 'closed' || !p.room.door) return false
+    if (p.wall === 'closed' || p.shut || !p.room.door) return false
     const door = doorway(p)
     // An open side is passable along its whole length.
     const [w, e, c, d] = p.wall === 'none' ? doorWall(p) : [door.west, door.east, door.north, door.south]

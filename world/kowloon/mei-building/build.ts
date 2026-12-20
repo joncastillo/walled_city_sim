@@ -71,6 +71,17 @@ export function meiBuilding(parent: T.Group) {
         span(a, b, door.south, d, low, high, inside)
       }
       span(door.west, door.east, door.north, door.south, floor + doorHead, high, inside)
+      if (placed.shut) {
+        // A closed door leaf with its knob, and a strip of red New Year paper.
+        const ns = door.along === 'x', mid = ns ? (door.north + door.south) / 2 : (door.west + door.east) / 2
+        const along = (a: number, b: number, thick: number, low: number, top: number, finish: T.Material | string) => ns
+          ? box(g, [(a + b) / 2, (low + top) / 2, mid], [b - a, top - low, thick], finish)
+          : box(g, [mid, (low + top) / 2, (a + b) / 2], [thick, top - low, b - a], finish)
+        const [from, to] = ns ? [door.west, door.east] : [door.north, door.south]
+        along(from, to, .045, floor, floor + doorHead, rail)
+        along(to - .14, to - .09, .1, floor + .98, floor + 1.03, iron)
+        along((from + to) / 2 - .09, (from + to) / 2 + .09, .056, floor + 1.45, floor + 1.72, '#a3241c')
+      }
     }
   }
 
