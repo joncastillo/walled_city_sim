@@ -47,7 +47,7 @@ export function redSign(): Shop {
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
 
   // Stair recess: six steps up to a landing under a lamp.
-  for (let i = 0; i < 6; i++) box(g, [-1.48, (i + 1) * .11, -.2 - i * .22], [1.5, (i + 1) * .22, .22], plaster('#6b5a48', 13 + i))
+  for (let i = 0; i < 6; i++) box(g, [-1.48, (i + 1) * .11, -.2 - i * .22], [1.5, (i + 1) * .22, .22], plaster('#3c332a', 13 + i))
   box(g, [-1.48, 2.0, -1.66], [1.5, 1.34, .08], pale)
   box(g, [-1.48, .66, -1.66], [1.5, 1.32, .08], dark)
   box(g, [-2.29, 1.35, -.82], [.12, 2.7, 1.76], dark)
@@ -62,6 +62,20 @@ export function redSign(): Shop {
   box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], dark)
   place(g, art('sign-wall', 1.22, 1.72), .23, 1.2, -.012)
   place(g, wear(1.22, 1.72), .23, 1.2, -.01)
+  // The paint stops on a slant at the foot: the right side ends well above the left.
+  const skirt = new T.Shape([[-.63, -.02], [-.63, -.01], [.05, 0], [.38, .03], [.48, .08], [.63, .27], [.63, -.02]].map(([x, y]) => new T.Vector2(x, y)))
+  place(g, new T.Mesh(new T.ShapeGeometry(skirt), plaster('#2e2a24', 14, 2)), .23, .34, -.006)
+  const shadow = canvasMap(256, 256, c => {
+    const fall = c.createLinearGradient(0, 0, 256, 60)
+    fall.addColorStop(.25, '#08060400')
+    fall.addColorStop(1, '#080604b0')
+    c.fillStyle = fall
+    c.fillRect(0, 0, 256, 256)
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(1.22, 1.72), new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false })), .23, 1.2, -.004)
+  // Lamp light from the lane falls in a broken stripe up the stair treads.
+  for (let i = 0; i < 6; i++) place(g, new T.Mesh(new T.PlaneGeometry(.17, .22), new T.MeshBasicMaterial({ color: '#4a1e04', opacity: .55 - i * .05, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), -1.18 + i * .012, i * .22 + .13, -.087 - i * .22)
+
   box(g, [-.07, 1.75, .03], [.2, .38, .07], '#1c1a16')
   place(g, label('3128', .13, .08, '#cfc6a8', '#201a12', 322), -.07, 1.66, .067)
   box(g, [.56, 1.86, .005], [.15, .42, .03], '#2b241a')
