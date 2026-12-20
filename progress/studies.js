@@ -1,5 +1,7 @@
 // The cutout board on the Scoring tab: each reference photograph, the pieces cut from it, our render of each piece,
 // its score and how much of the photograph is used up. The photographs are private (see tools/private-gate.js).
+import { edition } from './editions'
+
 const target = 90
 const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic', 'surfaces', 'goods', 'posters']
 
@@ -19,8 +21,10 @@ async function json(url) {
 
 // The published site holds one gathered list; on this computer the lists are read where the work writes them.
 async function load() {
-  if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return json('/private/studies.json')
-  const found = await Promise.all(lists.map(name => json('/.local/reviews/north-block/studies-' + name + '.json')))
+  const folder = edition?.id || 'north-block', names = edition?.studies || lists
+  if (!['127.0.0.1', 'localhost'].includes(location.hostname))
+    return json('/private/studies' + (edition ? '-' + edition.id : '') + '.json')
+  const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
   return found.flatMap(list => Array.isArray(list) ? list : [])
 }
 
@@ -104,6 +108,8 @@ export async function renderStudies(box, enlarge) {
   const studies = await load()
   box.replaceChildren(node('h2', 'mt-2 mb-2 text-lg font-medium', 'Reference cutouts'))
   if (!studies?.length) {
+    if (edition && ['127.0.0.1', 'localhost'].includes(location.hostname))
+      return box.append(node('p', 'text-sm text-muted', 'No cutouts scored in this edition yet.'))
     const link = node('a', 'text-sm text-amber underline', 'Show the private reference photos (password)')
     link.href = '/private/unlock'
     box.append(link)

@@ -1,14 +1,21 @@
-import checklist from 'virtual:checklist'
-import scores from './scores.json'
-import generations from './scoring.json'
+import ledger from 'virtual:checklist'
+import earlierScores from './scores.json'
+import earlierGenerations from './scoring.json'
+import { edition, pickEdition } from './editions'
 import { renderUsage } from './usage'
 import reading from './reading.json'
 import { photos } from './references'
-import { logs } from './objects'
+import { logs as earlierLogs } from './objects'
 import { renderScoring } from './scoring'
 import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
+const editionLists = import.meta.glob('./editions/*/checklist.json', { eager: true, import: 'default' })
+const checklist = edition ? [...editionLists['./editions/' + edition.id + '/checklist.json']].reverse() : ledger
+const scores = edition ? {} : earlierScores
+const generations = edition ? {} : earlierGenerations
+const logs = edition ? [] : earlierLogs
+pickEdition(get('edition-select'))
 function scorecard(key, fallback) {
   const result = fallback || scores[key]
   const card = document.createElement('div')
@@ -106,8 +113,8 @@ for (const [title, states, empty] of stages) {
   get('work-list').append(group)
 }
 
-get('questions').hidden = reviews.length === 0
-for (const review of reviews) {
+get('questions').hidden = Boolean(edition) || reviews.length === 0
+for (const review of edition ? [] : reviews) {
   const item = document.createElement('li')
   const title = document.createElement('a')
   title.href = review.url
@@ -131,8 +138,23 @@ for (const review of reviews) {
   get('question-list').append(item)
 }
 
-const notes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
+const earlierNotes = import.meta.glob('./updates/*.md', { eager: true, query: '?raw', import: 'default' })
+const editionNotes = import.meta.glob('./editions/*/updates/*.md', { eager: true, query: '?raw', import: 'default' })
+const notes = edition
+  ? Object.fromEntries(Object.entries(editionNotes).filter(([path]) => path.startsWith('./editions/' + edition.id + '/')))
+  : earlierNotes
 const paths = Object.keys(notes).sort().reverse()
+if (edition) {
+  // Hide the earlier articles, day views and release list.
+  for (const child of document.querySelector('[data-panel="timeline"]').children) if (child.id !== 'updates') child.style.display = 'none'
+  document.querySelector('[data-earlier]').hidden = true
+  if (!paths.length) {
+    const empty = document.createElement('p')
+    empty.className = 'mt-6 text-sm text-muted'
+    empty.textContent = 'No progress recorded in this edition yet.'
+    document.querySelector('[data-panel="timeline"]').append(empty)
+  }
+}
 const captures = []
 get('updates').hidden = paths.length === 0
 for (const path of paths) {
@@ -441,7 +463,7 @@ async function load() {
   const data = await (await fetch('./summary.json')).json()
   renderUsage(data)
   gallery(data.timeline)
-  archive(data.timeline)
+  archive(edition ? [] : data.timeline)
   get('loading').hidden = true
 }
 load().catch(() => {

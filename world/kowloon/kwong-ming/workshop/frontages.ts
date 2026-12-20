@@ -90,7 +90,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     const lamp=hungTube(Math.min(1.2,width-.3),i===0?.3:0)
     lamp.position.set(side*.5,height-.1,z)
     g.add(lamp)
-    if(i===1) foldGate(bay,side,z,height,width,.55)
+    if(i===1) foldGate(bay,side,z,height,width,0)
     else if(i<2) rollerShutter(bay,side,z,height,width,shutter)
     else barredDoor(bay,side,z,width,i-2)
   })
