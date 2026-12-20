@@ -40,7 +40,6 @@ import { startAt } from '../world/kowloon/starts'
 import { weather } from './weather'
 import { canvasMap } from '../materials/surfaces'
 
-import { barberPole } from '../world/kowloon/studies/hairdresser/pole'
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadStallLight } from '../world/kowloon/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
@@ -56,7 +55,6 @@ export async function explore(
   camera.layers.enable(1)
   const animateSign = new URLSearchParams(location.search).get('neon')==='off' ? null : lips(scene)
   const drive = traffic(scene, low)
-  const spin = salon.enabled && !salon.closed ? barberPole(scene) : null
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
@@ -149,7 +147,6 @@ export async function explore(
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
-    spin?.(time)
     animateSign?.(time)
     swayTowels(time,dt)
     if (orbit(dt)) {

@@ -1,18 +1,19 @@
 import * as T from 'three'
-import { box, glow, random, rod, wire } from '../../../engine/objects'
+import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { wallFinish } from '../../../materials/wall-finish'
 import { layout } from '../studies/hairdresser/layout'
 import { tiles } from '../studies/hairdresser/tiles'
-import { ironBars, reveal, type Frame } from './lane-window-parts'
+import { hungTube } from '../../../components/household/hung-tube'
 import { claimOpening } from './wall-claims'
 import { settle } from './settle'
 import { barberSide, type Shop } from './shops'
 
-// The hairdresser widened to the lane: its old side doorway is now a barred window with a hair-wash basin behind it.
+// The hairdresser's front on alley B is walled up; its one door is in the side on the cross lane, with an air conditioner
+// beside it. The wash basin stands inside against the closed front.
 // Metres. The salon's lane-side wall is cut back to this far in from the road, leaving an alcove up to the lot's edge.
-const bay = 1.26
-const pane = { from: .22, to: 1.1, low: 1.12, high: 2.1 }
+const bay = 1.26, basinAt = -.15
+export const door = { from: .12, to: 1.02, high: 2.12 }
 
 // Cut back the salon's own side wall (salon frame: +x to the road, lane side +z before mirroring) and its stains.
 export function openSalonSide(salon: T.Group, advance: number) {
@@ -46,46 +47,59 @@ export function barberWashBay(root: T.Group, s: Shop) {
     if (y0 < .91) box(g, [-(d0 + end) / 2, (y0 + Math.min(top, .91)) / 2, .15], [wide, Math.min(top, .91) - y0, .02], tiles(wide, .91))
     if (top > .91) box(g, [-(d0 + end) / 2, (Math.max(y0, .91) + top) / 2, .15], [wide, top - Math.max(y0, .91), .02], paint)
   }
-  span(0, pane.from, 0, 3)
-  span(pane.from, pane.to, 0, pane.low)
-  span(pane.from, pane.to, pane.high, 3)
-  span(pane.to, length, 0, 3)
+  span(0, door.from, 0, 3)
+  span(door.from, door.to, door.high, 3)
+  span(door.to, length, 0, 3)
 
-  // Front pier, floor, ceiling and back of the alcove, in the shop's road frame (along from mid-doorway, into the lot).
+  // Closed front, floor, ceiling and back of the alcove, in the shop's road frame (along from mid-front, into the lot).
   const room = new T.Group()
   room.position.set(s.x, 0, s.z)
   room.rotation.y = Math.atan2(s.nx, s.nz)
   root.add(room)
-  const edge = -s.width / 2 - s.lane, side = -layout.width / 2
+  const edge = -s.width / 2 - s.lane, side = -layout.width / 2, end = s.width / 2
   const put = (a0: number, a1: number, y0: number, y1: number, i0: number, i1: number, m: T.Material) =>
     box(room, [(a0 + a1) / 2, (y0 + y1) / 2, (i0 + i1) / 2], [a1 - a0, y1 - y0, i1 - i0], m)
-  put(edge, side, 0, 3, -.003, .14, outer)
+  put(edge, end, 0, 3, -.003, .14, outer)
+  put(edge, -side, 0, .91, .14, .16, tiles(-side - edge, .91))
+  put(edge, -side, .91, 2.675, .14, .16, paint)
   put(edge, side + .01, -.11, -.002, .02, bay, wallFinish('cement', 31, '#8d867a', 1.1))
   put(edge, side + .01, 2.675, 2.77, .02, bay, paint)
   put(edge, -s.width / 2 + .02, 0, 2.675, bay, bay + .1, paint)
 
-  basin(g)
-  // The window: concrete reveal and sill, iron bars outside a sagging wire screen, then dusty glass.
-  const w = pane.to - pane.from, h = pane.high - pane.low, x = -(pane.from + pane.to) / 2, y = (pane.low + pane.high) / 2
-  const frame: Frame = { at: (u, out) => [x + u, -out], yaw: 0, soup: { box: (color, px, py, pz, sx, sy, sz) => void box(g, [px, py, pz], [sx, sy, sz], color) } }
-  reveal(frame, y, w, h, '#7d776a')
-  ironBars(frame, y, w, h, .03, .12)
-  for (let u = -w / 2; u <= w / 2; u += .055) box(g, [x + u, y, .005], [.003, h, .003], '#4c493f')
-  for (let v = -h / 2; v <= h / 2; v += .055) box(g, [x, y + v, .007], [w, .003, .003], '#4c493f')
-  for (const e of [-1, 1]) box(g, [x, y + e * (h / 2 - .02), .1], [w, .04, .04], '#4f6258')
-  for (const e of [-1, 0, 1]) box(g, [x + e * (w / 2 - .02), y, .1], [.035, h, .04], '#4f6258')
-  settle(g)
+  // The basin, clear of the door, the mirror and the waiting chairs.
+  const wash = new T.Group()
+  wash.position.x = basinAt + .66
+  basin(wash)
+  room.add(wash)
+
+  // The doorway: a timber frame and step, and the leaf swung in flat against the closed front.
+  for (const d of [door.from, door.to]) box(g, [-d, door.high / 2, .07], [.06, door.high, .18], '#4f6258')
+  box(g, [-(door.from + door.to) / 2, door.high, .07], [door.to - door.from + .06, .07, .18], '#4f6258')
+  box(g, [-(door.from + door.to) / 2, .01, .06], [door.to - door.from, .03, .2], '#6e6a5e')
+  box(g, [-door.from - .07, 1.04, .57], [.04, 2.06, .84], '#5b6f66')
+  box(g, [-door.from - .1, 1.45, .57], [.012, .7, .56], '#8ea59a')
+  box(g, [-door.from - .11, 1.02, .9], [.03, .1, .03], '#9a7b3f')
+  airConditioner(g, door.to + .48)
+  // The one daylight tube outside the shop hangs over its door.
+  const lamp = hungTube(.8, .7)
+  lamp.position.set(-(door.from + door.to) / 2, 2.45, -.1)
+  lamp.rotation.y = Math.PI / 2
+  g.add(lamp)
   settle(room)
-  // One weak warm bulb over the basin, seen through the window from the lane.
-  const bulb = new T.PointLight('#ffb466', 1.3, 3, 1.6)
-  bulb.position.set(-.7, 1.95, .55)
-  g.add(bulb)
-  box(g, [-.7, 2, .55], [.05, .07, .05], glow('#ffcf8a', 1.5))
-  const glass = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshPhongMaterial({ color: '#8ea59a', transparent: true, opacity: .2, depthWrite: false, shininess: 90, side: T.DoubleSide }))
-  glass.position.set(x, y, .1)
-  g.add(glass)
   const at = (d: number): [number, number] => [corner[0] + along[0] * d, corner[1] + along[1] * d]
-  claimOpening(at(pane.from), at(pane.to), pane.high)
+  claimOpening(at(door.from), at(door.to), door.high)
+  claimOpening(at(door.to + .1), at(door.to + .86), 2.3)
+  return g
+}
+
+// An old window air conditioner let through the wall: rusty case, louvred front and a drip pipe.
+function airConditioner(g: T.Group, d: number) {
+  box(g, [-d, 1.9, -.08], [.66, .42, .2], '#7d776a')
+  box(g, [-d, 1.9, -.185], [.6, .36, .012], '#3a3128')
+  for (let k = 0; k < 8; k++) box(g, [-d, 1.77 + k * .037, -.195], [.56, .012, .012], '#a39a84')
+  box(g, [-d, 1.665, -.09], [.72, .03, .24], '#4b443a')
+  rod(g, [-d - .24, 1.69, -.12], [-d - .24, 1.45, -.03], .012, '#b9b5a4')
+  rod(g, [-d - .24, 1.45, -.03], [-d - .24, .06, -.03], .012, '#b9b5a4')
 }
 
 // A stained white enamel hair-wash basin on iron brackets, its tap, supply and trap left showing, a towel and a jug.

@@ -43,7 +43,6 @@ export function surroundings(scene:T.Scene) {
     }
   })
   if (salon.enabled && !salon.closed)
-    add('pole','Watch barber pole',new V(-.63,1.66,3.78),new V(.28,1.08,.28),{automatic:true})
   for (const z of [7.1,1.5,-6.6,-11.2])
     add('wires','Follow the wires',new V(0,2.72,z),new V(2.4,.8,3.4))
   for (const [x,z] of [[1.31,4.2],[-1.31,-6.5],[.78,-4.6],[-.78,.36],[1.31,-7.64]])

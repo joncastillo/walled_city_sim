@@ -7,7 +7,7 @@ import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
 import { provisions } from '../kwong-ming/workshop/provisions'
 import { settle, shareMaterials } from './settle'
-import { keung, shops, type Shop } from './shops'
+import { keung, rowLot, shops, type Shop } from './shops'
 
 // His meter has failed, so he trades by candlelight (the older lane's power cut): two on the counter and one by the front.
 const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
@@ -16,6 +16,9 @@ const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.
 export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   const stock = new T.Group()
   provisions(stock, wallFinish('tile', 94, '#a8b4ad', .48), wallFinish('cement', 14, '#aca597', .91))
+  // The back store would run out of the building: it goes, and its doorway is left dark.
+  for (const m of [...stock.children]) if (new T.Box3().setFromObject(m).min.x > 5.15) stock.remove(m)
+  box(stock, [5.2, 1.31, .92], [.02, 2.62, 1.68], '#0b0a09')
   // The stock never moves, and unmerged it took about 2,700 draw calls.
   shareMaterials(stock)
   settle(stock)
@@ -64,7 +67,7 @@ function piers(root: T.Group, s: Shop) {
 // the left, one over the cycle shop on the right.
 // A small mark sprayed beside each shop's doorway saying who made it. [along the shop front, distance into the wall],
 // both measured in play to sit on flat wall; in shop order.
-const spots: ([number, number, number?] | null)[] = [[-1.95, -.035], [-2.22, -.008], [-1.27, -.18], [2.2, -.022, .48], [1.85, -.005], [1.85, -.035], [-1.49, 0]]
+const spots: ([number, number, number?] | null)[] = [[-1.95, -.035], [-2.22, -.008], [-1.27, -.18], [2.2, -.022, .48], [1.42, -.002], [1.42, -.002], null]
 
 export function billboards() {
   const g = new T.Group()
@@ -99,7 +102,7 @@ export function billboards() {
   shops.forEach((s, i) => {
     const spot = spots[i]
     if (!spot) return // A stair carries its number instead.
-    const [along, into, high = 1.45] = spot, sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === 1 ? astra : sonnet)
+    const [along, into, high = 1.45] = spot, sheet = new T.Mesh(new T.PlaneGeometry(.36, .36), s.lot === rowLot ? astra : sonnet)
     sheet.position.set(s.x + s.tx * along + s.nx * (into - .012), high, s.z + s.tz * along + s.nz * (into - .012))
     sheet.rotation.set(0, Math.atan2(-s.nx, -s.nz), (i % 2 ? 1 : -1) * .06, 'YXZ')
     g.add(sheet)

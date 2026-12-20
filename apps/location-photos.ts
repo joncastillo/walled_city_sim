@@ -10,7 +10,7 @@ const areas: Record<string, string[]> = {
   'Kwong Ming Street': ['moma96', 'study-10', 'study-0'],
   'North passage': ['study-4', 'study-0'],
   'South passage': ['study-4', 'study-0'],
-  'Barber shop': ['study-9'],
+  'Hair salon': ['study-9'],
   'Dentist': ['moma98', 'city4'],
   'Noodle workshop': ['study-8', 'study-7'],
   'Stairwell': ['study-1'],

@@ -111,7 +111,7 @@ export async function streetLife(scene: T.Scene) {
   root.name = 'street-life'
   const blockers: { x: number, z: number, hw: number, hd: number }[] = []
   scene.userData.blockers = blockers
-  const free = (x: number) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > 3.6)
+  const free = (x: number) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > (s.kind === 'dentist' ? 6 : 3.6))
   // [x, z, kind, yaw, width]: z -2.1 is the kerb stalls (pavement edge is z -2.6), z .85 the carts against the wall.
   const kerb: [number, string, Produce[]][] = [[-24, 'a', ['apple', 'pear', 'lychee']], [-8.5, 'b', ['ginger', 'onion', 'potato']], [11, 'c', ['lime', 'lychee', 'apple']], [26, 'd', ['potato', 'ginger', 'onion']]]
   kerb.forEach(([x, , kind], i) => {

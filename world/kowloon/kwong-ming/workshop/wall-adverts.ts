@@ -23,7 +23,7 @@ export function wallAdverts(g: T.Group) {
   const entry = wallWriting(2, 2, [
     { text: '\u{6c38}\u{5b89}\u{6a13}', size: 124, x: 78, y: 220, vertical: true, color: red },
     { text: '\u{5149}\u{660e}\u{8857}', size: 62, x: 280, y: 60, color: red },
-    { text: '\u{7406}\u{9aee} \u{96dc}\u{8ca8}', size: 46, x: 285, y: 222, color: black },
+    { text: '\u{7f8e}\u{9aee} \u{96dc}\u{8ca8}', size: 46, x: 285, y: 222, color: black },
     { text: '\u{4e8c}\u{6a13}\u{9152}\u{5427}', size: 50, x: 280, y: 290, color: black },
     { text: '\u{4e00}\u{6a13}\u{4e94}\u{91d1}\u{5de5}\u{5834}', size: 38, x: 285, y: 356, color: black },
   ], [{ x: 285, y: 140, length: 190, angle: 0 }], 57)

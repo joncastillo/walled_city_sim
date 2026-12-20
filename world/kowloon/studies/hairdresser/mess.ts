@@ -77,7 +77,7 @@ export function mess(g: T.Group, advance: number) {
   barberTools(room, x, top, r)
   // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
   for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {
-    const blade = enamel('男女理髮', .27, .86, '#d9d1b8', '#a02a20')
+    const blade = enamel('\u{5973}\u{5b50}\u{7f8e}\u{9aee}', .27, .86, '#d9d1b8', '#a02a20')
     blade.position.set(.42, 2.18, -layout.width / 2 + .34 + face)
     blade.rotation.y = yaw
     blade.userData.lettering = true

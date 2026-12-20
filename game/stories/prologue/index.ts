@@ -28,7 +28,7 @@ export function warnings(progress: {
   const keeper = lines('keeper')
   return [
     {
-      with: 'barber', room: 'Barber shop', name: 'the barber and customer',
+      with: 'barber', room: 'Hair salon', name: 'the barber and customer',
       greeting: salon,
       get lines() {
         return lines(progress.heardSignal ? 'return' : 'waiting')

@@ -49,7 +49,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
   if (x>=-7.42 && hasSharedToilet(y) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
-  if (insideSalon(x, z, 0) && x < -.97) return 'Barber shop'
+  if (insideSalon(x, z, 0) && x < -.97) return 'Hair salon'
   if (inStair(x, z, 0, y)) {
     if (isClimbing(x, z)) return 'Stairwell'
     if (x < roof.east && onRoof(y)) return 'Rooftop'

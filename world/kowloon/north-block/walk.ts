@@ -2,7 +2,7 @@ import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
-import { groundOutline, insideShop, lotMetres, onShopFloor, shopAt, shops } from './shops'
+import { groundOutline, insideShop, lotMetres, onForecourt, onShopFloor, shopAt, shops } from './shops'
 import { locationPhotos } from '../../../apps/location-photos'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
@@ -36,6 +36,7 @@ export function buildWalkable(scene: T.Object3D) {
 
 export function openAt(x: number, z: number, r = .2, y = 0) {
   if (y > .6) return standable(x, z, y)
+  if (onForecourt(x, z, r)) return false
   if (insideShop(x, z, r)) return true
   if (onShopFloor(x, z)) return false
   // The road and pavement run on past the grid.
@@ -107,6 +108,6 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'
     if (label.textContent !== place) label.textContent = place
     const shop = pos.y < .6 ? shopAt(pos.x, pos.z, 0)?.kind : undefined
-    photos.update(shop === 'barber' ? 'Barber shop' : shop === 'dentist' ? 'Dentist' : shop === 'noodle' ? 'Noodle workshop' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
+    photos.update(shop === 'barber' ? 'Hair salon' : shop === 'dentist' ? 'Dentist' : shop === 'noodle' ? 'Noodle workshop' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
   }
 }

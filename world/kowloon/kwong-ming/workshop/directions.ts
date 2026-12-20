@@ -40,7 +40,7 @@ export function directions(g:T.Group,barber:boolean){
     sheet.rotation.y=-Math.sign(x)*Math.PI/2
     sheet.rotateZ(.077*r()-.04)
     sheet.position.set(x,y,z)
-    notice(g,sheet,['barber','noodles','shop'][i],['Barber shop','Noodle workshop','Provisions shop'][i],.252,.378)
+    notice(g,sheet,['barber','noodles','shop'][i],['Hair salon','Noodle workshop','Provisions shop'][i],.252,.378)
     g.add(sheet)
   }
 }
@@ -81,6 +81,6 @@ function barberBoard(g:T.Group){
     frame.add(face)
     box(frame,[-.338,.107*side,0],[.034,.038,.133],iron)
   }
-  notice(g,frame,'barber','Wing On Barber Shop',.69,.32)
+  notice(g,frame,'barber','Wing On Hair Salon',.69,.32)
   g.add(frame)
 }

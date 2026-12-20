@@ -18,7 +18,7 @@ import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, laneRuns } from './shops'
+import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, laneRuns, rowLot } from './shops'
 import { originalShop } from './original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
@@ -33,7 +33,6 @@ import { stairwell } from './stairwell'
 import { crossLights } from './cross-lights'
 import { barberWashBay, openSalonSide } from './barber-side'
 import { rollShutter } from './roll-shutter'
-import { barberPole } from '../studies/hairdresser/pole'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../kwong-ming/workshop/salon'
 import { cycleClutter, cycleMechanic } from '../south/walk/bike-clutter'
@@ -164,6 +163,11 @@ export function northBlock(fittings: Promise<void>[]) {
   for (const s of shops) if (s.kind === 'store') for (const y of [.5, 1.1, 1.7, 2.3, 2.85]) for (const d of [-.2, -.5]) {
     const at = (a: number) => new T.Vector3(s.x + s.tx * a + s.nx * d, y, s.z + s.tz * a + s.nz * d)
     takeSpace([[at(-1.5), at(1.5), .2]])
+  }
+  // Nor across the doorways of the row of three.
+  for (const s of shops) if (s.lot === rowLot) for (const y of [.5, 1.1, 1.7, 2.3]) for (const d of [-.15, -.45]) {
+    const at = (a: number) => new T.Vector3(s.x + s.tx * a + s.nx * d, y, s.z + s.tz * a + s.nz * d)
+    takeSpace([[at(.14 - s.width / 2), at(s.width / 2 - .14), .14]])
   }
   const soup = new Soup(), mould = mouldTextures()
   const r = random(7001), low = tier === 'low'
@@ -736,20 +740,19 @@ export function northBlock(fittings: Promise<void>[]) {
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
     const lamp = hungTube(Math.min(1.2, s.width - .6), .7) // The one daylight tube outside this shop.
-    lamp.position.set(0, s.kind === 'barber' ? 2.85 : 2.6, -.12)
+    lamp.position.set(0, 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
-    front.add(lamp)
+    if (s.kind !== 'barber') front.add(lamp) // The hairdresser's hangs over its side door (barber-side.ts).
     if (s.kind === 'barber') {
-      const sign = enamel('\u{6c38}\u{5b89}\u{7406}\u{9aee}', 1.7, .4, '#e6dab5', '#7a241c', 0, 'BARBER')
+      const sign = enamel('\u{6c38}\u{5b89}\u{9aee}\u{5ec8}', 1.7, .4, '#e6dab5', '#7a241c', 0, 'HAIR SALON')
       sign.position.set(0, 3.2, -.24)
       sign.rotation.y = Math.PI
       front.add(sign)
     }
-    // The hairdresser, cycle shop and noodle factory share one rolled shutter, sized to each opening.
-    if (s.kind === 'barber') front.add(rollShutter(s.width - .08, 2.55))
-    else if (s.kind === 'cycle') front.add(rollShutter(s.width - .06, 2.5))
+    // The cycle shop and noodle factory share one rolled shutter, sized to each opening. The hairdresser's front is closed.
+    if (s.kind === 'cycle') front.add(rollShutter(s.width - .06, 2.5))
     else if (s.kind === 'noodle') front.add(rollShutter(2.56, 2.5))
-    else if (s.kind !== 'dentist') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
+    else if (s.kind !== 'dentist' && s.kind !== 'barber') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
     detail.add(front)
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
@@ -791,7 +794,6 @@ export function northBlock(fittings: Promise<void>[]) {
       // The block camera draws only layer 0.
       pane.layers.set(0)
       salonRoom.add(barber.model, client.model, pane)
-      const spin = barberPole(salonRoom, [.87, 0, 1.78])
       // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
       if (!low) {
         const glow = new T.PointLight('#ffc47a', 2.4, 6, 1.5)
@@ -805,13 +807,18 @@ export function northBlock(fittings: Promise<void>[]) {
         if (!near) return
         barber.update(time, dt, at)
         client.update(time, dt, at)
-        spin(time)
       })
     }
     if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
-    if (s.kind === 'stair') { stairwell(room, s.width, '12'); settle(room) }
+    if (s.kind === 'stair') {
+      stairwell(room, s.width, '12')
+      // The clinic's taller ground floor is on the same lot: close the wall above the stair door.
+      const top = groundHeight(s.lot)
+      if (top > 2.95) box(room, [0, (2.95 + top) / 2, .08], [s.width + .02, top - 2.95, .16], wallFinish('cement', 31, '#8c8576', .9))
+      settle(room)
+    }
     if (s.kind === 'cycle') {
       openShop(room, 0, 1, 0)
       cycleClutter(room, false)

@@ -31,7 +31,7 @@ export function furniture(scene: T.Scene) {
     box(root, [x + 2, -.036, -2.93], [.55, .008, .32], iron)
     for (let i = -2; i <= 2; i++) box(root, [x + 2 + i * .1, -.028, -2.93], [.035, .008, .26], zinc)
   }
-  const clear = (x: number, gap = 2.6) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > gap)
+  const clear = (x: number, gap = 2.6) => Math.abs(x) > 3.2 && shops.every(s => Math.abs(x - s.x) > (s.kind === 'dentist' ? Math.max(gap, 6) : gap))
   for (const x of low ? [-19, 22] : [-33, -19, 22, 36]) {
     const lamp = lampPost(1.6, 6.4)
     lamp.position.set(x, .09, -2.4)
