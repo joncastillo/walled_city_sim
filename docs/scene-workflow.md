@@ -47,6 +47,11 @@ Update the ledger as work changes. Follow the
 
 ## Reference research
 
+For an existing object, [search the cutout index](../tools/reference-search/README.md)
+by name and current render. Inspect the full photo and record the chosen study
+ID and crop in the checklist. Keep the same target through refinements.
+Reserve the independent review photo for judging.
+
 Start with the [map notes](map-block.md), [street sources](research/street-life.md)
 and existing photos. Use the [research guide](../ai_automation/subtasks/_workflow_reference-research.md)
 for gaps. Search in English and Traditional Chinese. Prefer dated views
