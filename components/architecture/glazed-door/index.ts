@@ -54,13 +54,44 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   box(o, [mid, 2.45, .06], [wide, .12, .24], lintel)
   box(o, [mid, 2.82, .14], [wide, .62, .08], painted(1024, 480, '#b4b4b4', c => {
     c.fillStyle = 'rgba(22,22,22,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.font = 'bold 200px "KaiTi", "DFKai-SB", serif'
-    for (const [i, ch] of [...sign].entries()) c.fillText(ch, 270 + i * Math.min(200, 700 / sign.length), 220)
+    const step = Math.min(200, 780 / sign.length), size = Math.round(step * .98)
+    c.font = 'bold ' + size + 'px "DFKai-SB", "KaiTi", serif'; c.lineWidth = 11; c.strokeStyle = c.fillStyle
+    for (const [i, ch] of [...sign].entries()) { c.fillText(ch, 190 + (i + .5) * step, 215); c.strokeText(ch, 190 + (i + .5) * step, 215) }
     c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(40, 130, 110, 260)
-    down(c, '註冊牙醫', 95, 165, 62, 46)
-    c.font = 'bold 38px sans-serif'; c.fillStyle = 'rgba(30,30,30,.7)'; c.fillText('DENTAL', 330, 395)
+    down(c, compact ? '即影即有' : '註冊牙醫', 95, 165, 62, 46)
+    c.font = 'bold 38px sans-serif'; c.fillStyle = 'rgba(30,30,30,.7)'; c.fillText(compact ? 'LEE MAN  PHOTO' : 'DENTAL', compact ? 560 : 330, 395)
   }))
+  // The compact board is taller, leans out over the lane on two iron stays and has a torn lower lip.
+  if (compact) {
+    const board = o.children[o.children.length - 1]
+    board.scale.set(1.1, 1.18, 1); board.position.set(mid - .06, 2.87, .2); board.rotation.x = .2
+    for (const x of [-.52, .42]) rod(o, [x, 3.22, -.02], [x, 3.18, .24], .008, flat('#2c2c2c'), 6)
+    for (let i = 0; i < 9; i++) box(o, [-.56 + i * .13 + r() * .04, 2.52 - r() * .04, .14], [.03 + r() * .07, .02 + r() * .05, .004], lintel).rotation.z = (r() - .5)
+  }
+  if (compact) {
+    // The gate is bunched proud of the frame, its bar tops standing at odd heights; an old tube fitting caps the board.
+    for (let i = 0; i < 11; i += 2) rod(o, [.14 + i * .033, .04, .125], [.14 + i * .033 + (r() - .5) * .012, 2.3 + r() * .14, .125], .007, i % 4 ? bar : edge, 6)
+    // Shelves, frames and a counter show dimly through the glass.
+    const inside = canvasMap(128, 320, c => {
+      c.fillStyle = 'rgba(20,20,20,.55)'
+      for (const y of [120, 172, 224]) { c.fillRect(6, y, 116, 5); for (let x = 10; x < 112; x += 9 + r() * 16) c.fillRect(x, y - 8 - r() * 26, 6 + r() * 12, 8 + r() * 24) }
+      c.fillRect(0, 262, 128, 58); c.fillStyle = 'rgba(230,230,225,.5)'; for (let i = 0; i < 9; i++) c.fillRect(14 + r() * 90, 130 + r() * 110, 6 + r() * 16, 3 + r() * 10)
+    })
+    box(o, [-.13, 1.64, -.083], [.52, 1.32, .001], new T.MeshStandardMaterial({ map: inside, transparent: true, depthWrite: false, roughness: .3 }))
+    box(o, [-.5, 1.12, .05], [.06, .22, .05], flat('#bdbdbd', .35, .7))
+    for (const y of [1.2, 1.04]) rod(o, [-.5, y, .08], [-.5, y - .09, .11], .008, flat('#202020'), 6)
+    for (const [y, sag] of [[3.34, .1], [3.45, .18]]) { rod(o, [-.8, y, .08], [-.2, y - sag, .1], .006, bar, 5); rod(o, [-.2, y - sag, .1], [.55, y - .02, .08], .006, bar, 5) }
+    box(o, [-.34, 3.3, .2], [.46, .07, .09], flat('#3a3a3a', .6, .3))
+    rod(o, [-.56, 3.3, .25], [-.13, 3.3, .25], .016, flat('#c8c8c8', .4), 8)
+  }
   for (const part of o.children.slice(from)) part.name = 'sign'
+  // Faded writing runs down the post by the door, over an old brass pull and hasp.
+  box(o, [-.56, .34, .045], [.11, .2, .008], painted(96, 160, '#5c5c5c', c => down(c, '晨早七時', 48, 26, 36, 30)))
+  // A drain hose and two loose leads hang by the post, and the step is wet and worn.
+  for (const [x, top, sag] of [[-.79, 2.5, .03], [-.75, 2.2, -.02]]) { rod(o, [x, top, .06], [x + sag, 1.3, .08], .011, flat('#1c1c1c'), 6); rod(o, [x + sag, 1.3, .08], [x - .01, .05, .07], .011, flat('#1c1c1c'), 6) }
+  box(o, [-.2, .025, .15], [1.1, .05, .2], painted(256, 64, '#4a4a4a'))
+  rod(o, [-.45, .92, .05], [-.45, 1.16, .05], .012, flat('#c0c0c0', .35, .8), 8)
+  box(o, [-.45, 1.2, .045], [.04, .05, .02], flat('#1c1c1c', .5, .6))
   if (!compact) rod(o, [-.8, 3.17, .2], [.3, 3.17, .2], .028, flat('#cfcfcf', .5), 8)
   for (let i = 0; i < (compact ? 0 : 9); i++) rod(o, [-.8 - r() * .1, 2.1 + r() * 1.1, .05 + r() * .2], [-1.2 - r() * .2, 2.0 + r() * 1.2, .02], .006, flat('#b0b0b0'), 5)
   // Sill and wet step.
