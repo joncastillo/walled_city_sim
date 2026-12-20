@@ -28,6 +28,7 @@ export const bunkFlat: Fitting = {
     ['cook', 2.5, 1.75, 'w', 0.36, 0.36],
     ['mei-ceilingfan', 1.7, 2.6, 'n', 0, 0],
     ['bottles', 0.95, 0, 'n', 0, 0],
+    ['shelving2', 1.0, 0, 'n', 0, 0],
     ['oven', 2, 0.22, 'n', 0, 0, 0.78],
     ['wallart', 3.4, 4.3, 'e', 0, 0],
   ],
