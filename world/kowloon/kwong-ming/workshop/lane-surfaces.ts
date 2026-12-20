@@ -5,6 +5,13 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { gateHalfWidth } from '../../tung-tau-tsuen/shops/plan'
 import { centerAt, points } from '../../tung-tau-tsuen/approach/plan'
 import { northExit } from './map'
+import { foldingGate } from '../../../../components/architecture/folding-gate'
+import { gatePost } from '../../../../components/architecture/gate-post'
+import { glazedDoor } from '../../../../components/architecture/glazed-door'
+import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { louvreDoor } from '../../../../components/architecture/louvre-door'
+import { rollerShutter } from '../../../../components/architecture/roller-shutter'
+import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
 
 // Doors, gates and windows studied from reference cutouts (studies-surfaces.json, surfaces-4 to 14).
 // Each is a shallow relief flush to a wall. Names and positions are invented.
@@ -60,115 +67,9 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
   ;[...text].forEach((t, i) => c.fillText(t, down ? x : x + i * step, down ? y + i * step : y))
 }
 
-function sheetDoor(o: T.Group) {
-  // Dim, streaked paint: the photo's door is nearly black beside one bright ribbed edge.
-  plate(o, .56, 2.16, 0, 1.08, .004, grime('#2b2b27', 401), 1)
-  box(o, [-.23, 1.08, .03], [.085, 2.16, .055], '#10110f')
-  box(o, [-.16, 1.08, .02], [.025, 2.14, .035], '#24251f')
-  plate(o, .18, 2.1, -.06, 1.06, .014, (c, w, h, r) => {
-    grime('#3a3933', 402, 'rgba(8,8,6,.5)', 'rgba(150,148,132,.2)')(c, w, h, r)
-    for (let y = 0; y < h; y += 5) for (let x = (y / 5 % 2) * 3; x < w; x += 6) {
-      c.fillStyle = r() < .5 ? 'rgba(6,6,4,.7)' : 'rgba(140,138,122,.28)'; c.fillRect(x, y, 3, 2 + r() * 2)
-    }
-    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(10,9,6,.3)'; c.fillRect(r() * w, r() * h * .7, 2 + r() * 10, h * (.1 + r() * .4)) }
-  })
-  box(o, [.035, 1.08, .03], [.022, 2.14, .05], '#171815')
-  ribs(o, .2, 2.1, .148, 1.06, .02, .022, '#2f312d', '#666861')
-  // Uneven tone down the ribs: rubbed pale in places, rusted and dirty toward the foot.
-  const stain = plate(o, .2, 2.1, .148, 1.06, .04, (c, w, h, r) => {
-    for (let i = 0; i < 70; i++) {
-      c.fillStyle = i % 4 ? 'rgba(14,11,8,' + (.15 + r() * .35) + ')' : 'rgba(190,190,176,.22)'
-      c.fillRect(Math.floor(r() * 9) * w / 9, r() * h, w / 14, 20 + r() * h * .2)
-    }
-    const g = c.createLinearGradient(0, h * .6, 0, h); g.addColorStop(0, 'rgba(30,18,8,0)'); g.addColorStop(1, 'rgba(30,18,8,.7)')
-    c.fillStyle = g; c.fillRect(0, h * .6, w, h * .4)
-  })
-  stain.material.alphaTest = 0; stain.material.transparent = true; stain.material.bumpScale = 0
-  box(o, [.26, 1.08, .025], [.022, 2.14, .045], '#24251f')
-  box(o, [0, 2.17, .03], [.57, .04, .065], '#1b1c18')
-}
 
-function panelDoor(o: T.Group) {
-  const tile: Paint = (c, w, h, r) => {
-    grime('#b4b1a4', 411)(c, w, h, r)
-    c.strokeStyle = 'rgba(45,40,30,.55)'; c.lineWidth = 2
-    for (let y = 0; y < h; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke() }
-    c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke()
-  }
-  plate(o, .95, 2.34, 0, 1.17, .004, grime('#817d70', 412))
-  for (const x of [-.38, .12]) slab(o, .11, 1.92, .045, x, .96, .025, '#8d897c', tile, x < 0 ? 413 : 414)
-  about(o, 'lane-sign-lee-man', () => slab(o, .72, .32, .05, -.08, 2.1, .03, '#77736a', (c, w, h, r) => {
-    grime('#cfcbbb', 415)(c, w, h, r)
-    words(c, '\u{5229}\u{6c11}\u{5f71}\u{8863}\u{793e}', w * .16, h * .52, h * .55, '#1d1b18', w * .17, false)
-  }))
-  slab(o, .39, 1.88, .018, -.13, .94, .016, '#55534b', grime('#77746a', 416))
-  plate(o, .27, .92, -.13, 1.34, .028, (c, w, h, r) => {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e7e8e0'); g.addColorStop(.55, '#a9ada5'); g.addColorStop(1, '#5d625c')
-    c.fillStyle = g; c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(60,60,50,.18)'; c.fillRect(r() * w, r() * h, 3, 3) }
-    c.strokeStyle = '#4a4a42'; c.lineWidth = 9; c.strokeRect(0, 0, w, h); c.fillStyle = '#4a4a42'; c.fillRect(0, h * .62, w, 6)
-  }, 1, .25)
-  plate(o, .27, .68, -.13, .44, .028, (c, w, h, r) => {
-    grime('#b9b8ae', 417)(c, w, h, r)
-    c.strokeStyle = 'rgba(70,70,60,.45)'; c.lineWidth = 1.5
-    for (let i = 0; i < w; i += 8) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke() }
-    for (let i = 0; i < h; i += 8) { c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke() }
-  })
-  box(o, [-.29, .98, .045], [.025, .12, .03], '#9a9788')
-  // The iron leaf, folded open against the wall.
-  plate(o, .27, 1.98, .32, .99, .012, grime('#1c1c19', 418))
-  for (let i = 0; i < 7; i++) rod(o, [.2 + i * .042, .03, .05], [.2 + i * .042, 1.98, .05], .009, i % 2 ? '#2b2b26' : '#46453d')
-  for (const y of [.05, .7, 1.4, 1.97]) box(o, [.325, y, .055], [.29, .03, .02], '#24241f')
-  slab(o, .9, .07, .1, 0, .035, .05, '#4e4a40', grime('#6a665c', 419))
-}
 
-function lattice(o: T.Group) {
-  plate(o, .96, 1.72, 0, .86, .004, grime('#10100e', 421, 'rgba(0,0,0,.4)', 'rgba(120,115,100,.12)'))
-  const r = random(422), iron = ['#1b1c19', '#2c2d27', '#46453c']
-  // Close upright bars, each pair wound together with wire at staggered heights.
-  for (let i = 0; i < 19; i++) {
-    const x = -.43 + i * .046, top = 1.38 + i * .012
-    rod(o, [x, .04, .045], [x + (r() - .5) * .008, top, .045], .0075, iron[i % 3])
-    for (let y = .16 + (i % 2) * .11; y < top - .08; y += .22) {
-      for (const s of [-1, 1]) rod(o, [x - .024, y - .028 * s, .058], [x + .024, y + .028 * s, .058], .0048, s > 0 ? '#8a877a' : '#5e5c52')
-      box(o, [x, y, .06], [.016, .022, .012], '#34352e')
-    }
-  }
-  // Heavy frame: posts, raked head and two rails.
-  for (const x of [-.465, .44]) box(o, [x, x < 0 ? .7 : .81, .055], [.06, x < 0 ? 1.4 : 1.62, .045], '#24241e')
-  rod(o, [-.49, 1.4, .065], [.47, 1.65, .065], .032, '#35342c')
-  for (const y of [.06, .72]) box(o, [0, y, .062], [.95, .045, .022], '#22231d')
-  // Split bamboo tied against the right side.
-  for (let i = 0; i < 6; i++) rod(o, [.33 + i * .022, .7 + r() * .2, .07], [.29 + i * .028 + r() * .03, 1.72 + r() * .06, .06], .0065, i % 2 ? '#56544a' : '#7a776a')
-}
 
-function shutter(o: T.Group) {
-  plate(o, 1.16, 2.5, 0, 1.25, .004, grime('#8c897e', 431))
-  for (let y = .09; y < 1.8; y += .055) {
-    box(o, [.02, y, .018], [.66, .05, .016], '#8f928e')
-    rod(o, [-.31, y + .006, .026], [.35, y + .006, .026], .013, '#b9bcb6')
-  }
-  box(o, [.02, .045, .035], [.68, .06, .03], '#55564f')
-  for (const x of [-.32, .36]) box(o, [x, .93, .03], [.035, 1.86, .045], '#3f403a')
-  slab(o, .72, .09, .08, .02, 1.89, .04, '#6b6c64', grime('#9a9b92', 432))
-  about(o, 'lane-sign-world-dental', () => slab(o, .92, .38, .04, .06, 2.14, .025, '#b9b4a4', (c, w, h, r) => {
-    grime('#e6e1cf', 433, 'rgba(60,40,20,.18)')(c, w, h, r)
-    words(c, '\u{4e16}\u{754c}\u{7259}\u{79d1}', w * .18, h * .53, h * .62, '#a5211a', w * .22, false)
-  }))
-  about(o, 'lane-sign-chan-dentist', () => slab(o, .14, 1.36, .035, .48, 1.2, .025, '#aaa595', (c, w, h, r) => {
-    grime('#ddd8c6', 434)(c, w, h, r)
-    words(c, '\u{9673}\u{767c}\u{7259}\u{91ab}', w / 2, h * .15, w * .72, '#171512', h * .22)
-  }))
-  // Expanding gate drawn back to the left: crossed flats between uprights.
-  for (let i = 0; i < 6; i++) {
-    const x = -.56 + i * .045
-    rod(o, [x, .03, .06], [x, 1.82, .06], .0065, i % 2 ? '#c7c4b8' : '#6d6c64')
-    if (i < 5) for (let y = .1; y < 1.7; y += .17) {
-      rod(o, [x, y, .066], [x + .045, y + .15, .066], .0035, '#b3b0a4')
-      rod(o, [x, y + .15, .066], [x + .045, y, .066], .0035, '#87857b')
-    }
-  }
-}
 
 function barredWindow(o: T.Group) {
   plate(o, 1.2, 2.3, 0, 1.15, .004, (c, w, h, r) => {
@@ -199,57 +100,7 @@ function barredWindow(o: T.Group) {
   for (const x of [.28, .58]) box(o, [x, .95, .03], [.035, 1.9, .045], '#8d8571')
 }
 
-function metalGate(o: T.Group) {
-  plate(o, .8, 2.2, 0, 1.1, .004, grime('#8d7c6e', 451))
-  slab(o, .34, 2.14, .02, -.22, 1.07, .016, '#4a4c52', (c, w, h, r) => {
-    grime('#878a93', 452)(c, w, h, r)
-    for (let x = 14; x < w - 8; x += 26) {
-      c.fillStyle = 'rgba(30,30,36,.5)'; c.fillRect(x + 11, 0, 3, h)
-      for (let y = 30; y < h * .34; y += 22) { c.fillStyle = '#17171c'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = '#878a93'; c.fillRect(x - 7, y - 1.5, 14, 3); c.fillRect(x - 1.5, y - 7, 3, 14) }
-    }
-    c.fillStyle = '#9a2a1c'; c.fillRect(2, h * .34, 12, 34)
-  })
-  slab(o, .15, 2.2, .06, .03, 1.1, .03, '#4d3b30', grime('#795a48', 453, 'rgba(30,14,8,.45)', 'rgba(200,170,140,.2)'))
-  rod(o, [.135, .28, .06], [.13, 2.2, .06], .024, '#1b1b1e')
-  rod(o, [.135, .26, .06], [.135, .46, .06], .033, '#242428')
-  wire(o, [[.14, .3, .07], [.19, .1, .075], [.27, .04, .07]], .018, '#1b1b1e')
-  wire(o, [[.38, 2.2, .05], [.34, 1.3, .06], [.31, .7, .07], [.22, .3, .075], [.1, .12, .07]], .033, '#141316')
-  wire(o, [[.42, 2.2, .03], [.39, 1.1, .05], [.33, .45, .06], [.24, .1, .065]], .022, '#201a20')
-  plate(o, .16, .34, .235, .98, .008, (c, w, h) => {
-    c.strokeStyle = 'rgba(160,28,20,.92)'; c.lineWidth = w * .17; c.lineCap = 'round'
-    c.beginPath(); c.moveTo(w * .14, h * .22); c.lineTo(w * .82, h * .16); c.quadraticCurveTo(w * .4, h * .5, w * .4, h * .9); c.stroke()
-  })
-  const r = random(454)
-  for (let i = 0; i < 34; i++) {
-    const b = box(o, [-.34 + r() * .7, .02 + r() * r() * .09, .035 + r() * .05], [.04 + r() * .1, .025 + r() * .05, .03 + r() * .04], ['#2d2a28', '#46403a', '#605a50'][i % 3])
-    b.rotation.set(r() * .5, r() * 3, r() * .5)
-  }
-}
 
-function ironFrames(o: T.Group) {
-  plate(o, 1.0, 2.3, 0, 1.15, .004, grime('#14181c', 461, 'rgba(0,0,0,.4)', 'rgba(90,120,140,.2)'))
-  const iron = '#1d2a33', edge = '#31434e'
-  for (const x of [-.47, -.2, .05, .47]) box(o, [x, 1.08, .045], [.045, 2.16, .05], x === -.2 ? edge : iron)
-  for (const y of [.05, .62, 1.72, 2.16]) box(o, [-.2, y, .05], [.55, .05, .04], iron)
-  for (let i = 0; i < 9; i++) rod(o, [-.44 + i * .058, .08, .035], [-.44 + i * .058, 2.12, .035], .007, i % 3 ? iron : '#5a3a30')
-  about(o, 'lane-sign-keep-clear', () => slab(o, .37, 1.78, .025, .26, .89, .018, '#1b252c', (c, w, h, r) => {
-    grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)
-    words(c, 'TC2188', w * .53, h * .5, w * .24, '#d5d8d2', 0, false)
-    words(c, '\u{8acb}\u{52ff}\u{963b}\u{585e}', w * .2, h * .72, w * .15, '#b9bdb6', w * .2, false)
-  }))
-  plate(o, .31, 1.74, .26, .9, .033, (c, w, h, r) => {
-    for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h; c.fillStyle = 'rgba(' + (105 + r() * 50 | 0) + ',' + (48 + r() * 24 | 0) + ',24,' + (.35 + r() * .45) + ')'; c.fillRect(x, y, 1 + r() * 4, 6 + r() * r() * 90) }
-  })
-  for (const x of [.11, .41]) box(o, [x, .9, .05], [.022, 1.76, .03], '#27353d')
-  for (const [low, n] of [[1.22, 8], [.12, 6]]) for (let i = 0; i < n; i++) {
-    const s = box(o, [.26, low + i * .062, .045], [.29, .022, .03], '#435660'); s.rotation.x = .6
-  }
-  box(o, [.12, 1.05, .05], [.02, .1, .025], '#7b8287')
-  // Rafters and slack cables over the frames.
-  const r = random(463)
-  for (let i = 0; i < 7; i++) rod(o, [-.5 + r() * .3, 2.14 + r() * .25, .05 + r() * .03], [.2 + r() * .3, 2.2 + r() * .3, .04], .012 + r() * .012, i % 2 ? '#2a3238' : '#52474a')
-  for (let i = 0; i < 6; i++) wire(o, [[-.5, 2.2 + r() * .2, .08], [-.1 + r() * .3, 1.95 + r() * .2, .09], [.5, 2.25 + r() * .2, .07]], .005, '#0e1114')
-}
 
 function threshold(o: T.Group) {
   // Painted, since the relief is only a few centimetres deep: worn treads climbing into the dark between two walls (P09).
@@ -381,21 +232,105 @@ function balconyGrilles(o: T.Group) {
   for (const part of o.children.slice(hood)) tag(part, 'lane-balcony-hood')
 }
 
+// The studied components are built to their own size. This stands one on the spot a relief had: centred, on the floor,
+// shrunk only if it is wider or taller than the spot, and pressed back to `proud` of the wall.
+function fitted(o: T.Group, w: number, h: number, proud: number, build: (g: T.Group) => void, glow?: number) {
+  const g = new T.Group()
+  build(g)
+  const b = new T.Box3().setFromObject(g), size = b.getSize(new T.Vector3())
+  const k = Math.min(1, w / size.x, h / size.y), deep = Math.min(k, proud / size.z)
+  g.scale.set(k, k, deep)
+  g.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, .002 - b.min.z * deep)
+  lift(g, glow)
+  o.add(g)
+  return g
+}
+
+// The lane is dim and these parts were painted for a lit stage, so each gives back a little of its own colour.
+const lifted = new Map<string, T.Material>()
+export function lift(o: T.Object3D, strength = .06, keep?: T.Material) {
+  o.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial
+    if (!mesh.isMesh || m === keep || !m.isMeshStandardMaterial || m.emissiveMap || m.emissive.getHex()) return
+    const key = m.uuid + strength
+    let lit = lifted.get(key) as T.MeshStandardMaterial | undefined
+    if (!lit) {
+      lit = m.clone()
+      if (m.map) { lit.emissive.set('#ffffff'); lit.emissiveMap = m.map } else lit.emissive.copy(m.color)
+      lit.emissiveIntensity = strength
+      lifted.set(key, lit)
+    }
+    mesh.material = lit
+  })
+}
+
+// Names the parts a component calls 'sign' or 'board' for tap narration.
+function named(g: T.Object3D, ids: Record<string, string>) {
+  g.traverse(part => { if (ids[part.name]) part.userData.doc = ids[part.name] })
+}
+
+function sheetDoor(o: T.Group) {
+  fitted(o, .6, 2.2, .08, g => ribbedDoor(g, { gap: false }))
+}
+
+function panelDoor(o: T.Group) {
+  named(fitted(o, 1, 2.45, .12, g => glazedDoor(g, { compact: true, couplet: '\u{8857}\u{574a}\u{50f9}\u{9322}', trade: '\u{5229}\u{6c11}\u{5f71}\u{8863}', sign: '\u{5229}\u{6c11}\u{5f71}\u{8863}\u{793e}' })), { sign: 'lane-sign-lee-man' })
+}
+
+function lattice(o: T.Group) {
+  plate(o, .96, 1.72, 0, .86, .002, grime('#2a2a26', 421, 'rgba(0,0,0,.4)', 'rgba(150,145,128,.16)'))
+  const leaf = fitted(o, 1, 1.75, .1, g => latticeLeaf(g, { width: .93, height: 1.38, rise: .26, pairs: 8 }))
+  // The passage face stands a few centimetres proud of the spot, more toward the far end.
+  leaf.position.z += .12
+  // Split bamboo tied up the right side.
+  const r = random(422)
+  for (let i = 0; i < 6; i++) rod(o, [.3 + i * .022, .5 + r() * .2, .2], [.27 + i * .028 + r() * .03, 1.6 + r() * .06, .19], .0065, i % 2 ? '#9a9678' : '#c0ba98')
+  // Thin dark iron is lost against its own backing in this light, so it is given a grey of its own.
+  o.traverse(part => {
+    const m = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
+    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.emissive.set('#34332f'); lit.emissiveIntensity = .2; (part as T.Mesh).material = lit }
+  })
+}
+
+function shutter(o: T.Group) {
+  named(fitted(o, 1.24, 2.5, .12, g => rollerShutter(g, { width: .66, height: 1.86, gate: .2, compact: true }), .015), { sign: 'lane-sign-world-dental', board: 'lane-sign-chan-dentist' })
+}
+
+// The folding gate and the post with its drain pipe, side by side as in the photo.
+function metalGate(o: T.Group) {
+  const post = fitted(o, .9, 2.25, .14, g => {
+    const leaves = new T.Group(); leaves.position.x = -.34; leaves.scale.z = .35; g.add(leaves)
+    foldingGate(leaves, { width: .38, height: 2.14, leaves: 4, seed: 19, band: true })
+    gatePost(g, { height: 2.2, wall: .24, ground: false })
+  })
+  post.position.z += .09
+}
+
+function ironFrames(o: T.Group) {
+  const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
+  // The plate the narration reads, fixed to the post.
+  about(o, 'lane-sign-keep-clear', () => slab(o, .15, .42, .012, .49, 1.45, door.scale.z * .2 + .02, '#1b252c', (c, w, h, r) => {
+    grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)
+    words(c, 'TC2188', w / 2, h * .14, w * .24, '#d5d8d2', 0, false)
+    words(c, '\u{8acb}\u{52ff}\u{963b}\u{585e}', w / 2, h * .34, w * .34, '#b9bdb6', h * .17)
+  }))
+}
+
 // Where the approach wall stands: it leans as the passage turns toward the road.
 const lean = Math.atan((points[0].x - points[1].x) / (points[0].z - points[1].z))
 const passage = (side: number, z: number) => ({ x: centerAt(z) + side * gateHalfWidth, yaw: lean })
 const flat = (x: number) => ({ x, yaw: 0 })
 
 export const surfaceSpots = {
-  sheetDoor: { side: -1, z: -10.4, wall: flat(-.87), build: sheetDoor },
-  panelDoor: { side: -1, z: northExit - 4, wall: passage(-1, northExit - 4), build: panelDoor },
-  shutter: { side: -1, z: -12, wall: flat(-1.5), build: shutter },
+  sheetDoor: { side: -1, z: -10.4, wall: flat(-.87), build: sheetDoor, fitted: true },
+  panelDoor: { side: -1, z: northExit - 4, wall: passage(-1, northExit - 4), build: panelDoor, fitted: true },
+  shutter: { side: -1, z: -12, wall: flat(-1.5), build: shutter, fitted: true },
   barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow },
   stairWindow: { side: -1, z: northExit - .75, wall: passage(-1, northExit - .75), build: stairWindow },
   threshold: { side: 1, z: northExit - .8, wall: passage(1, northExit - .8), build: threshold },
-  metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate },
-  lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice },
-  ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames },
+  metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
+  lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
+  ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },
   balcony: { side: 1, z: northExit - 9, wall: passage(1, northExit - 9), build: balconyGrilles },
 }
 
@@ -417,7 +352,8 @@ export function laneSurfaces(g: T.Group) {
     const o = new T.Group(), out = -s.side
     const relief = new T.Group()
     s.build(relief)
-    flush(relief)
+    // The fitted components set their own depth.
+    if (!('fitted' in s)) flush(relief)
     o.add(relief)
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)

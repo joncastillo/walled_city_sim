@@ -1,0 +1,107 @@
+import * as T from 'three'
+import { box, random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
+// boards above and beside it (P04). It faces +z, stands on y = 0 and is centred on x = 0.
+const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
+export type RollerShutter = { width?: number, height?: number, gate?: number, sign?: string, board?: string, neighbour?: string, seed?: number, compact?: boolean }
+
+function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
+  return canvasMap(w, h, c => {
+    const r = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 130 * heavy; i++) {
+      const x = r() * w, y = r() * h, R = 4 + r() * r() * w * .16, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, ['rgba(60,48,34,.24)', 'rgba(236,232,220,.2)', 'rgba(130,78,40,.2)'][i % 3]); g.addColorStop(1, 'rgba(110,100,90,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 90 * heavy; i++) { c.fillStyle = 'rgba(58,44,30,' + r() * .2 + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 2.5, 8 + r() * h * .18) }
+    for (let i = 0; i < w * h / 130; i++) { c.fillStyle = i % 2 ? 'rgba(40,32,22,.3)' : 'rgba(255,252,240,.16)'; c.fillRect(r() * w, r() * h, 1.5, 1.5) }
+    const foot = c.createLinearGradient(0, h * .8, 0, h)
+    foot.addColorStop(0, 'rgba(50,36,22,0)'); foot.addColorStop(1, 'rgba(50,36,22,.6)')
+    c.fillStyle = foot; c.fillRect(0, h * .8, w, h * .2)
+  })
+}
+
+// A painted board: characters spread along its long side, then weathered.
+function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
+  const down = h > w, px = 420
+  const map = grime(seed, '#f4f1e6', Math.round(w * px), Math.round(h * px), .5)
+  const c = (map.image as HTMLCanvasElement).getContext('2d')!, cw = c.canvas.width, ch = c.canvas.height
+  const step = (down ? ch : cw) / text.length, size = Math.min(step * .96, (down ? cw : ch) * .84)
+  c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .04
+  ;[...text].forEach((t, i) => { const at = step * (i + .5); const u = down ? cw / 2 : at, v = down ? at : ch / 2; c.fillText(t, u, v); c.strokeText(t, u, v) })
+  map.needsUpdate = true
+  const part = new T.Group(); part.name = name; part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
+  box(part, [0, 0, 0], [w, h, .03], '#b0a995')
+  const face = new T.Mesh(new T.PlaneGeometry(w - .012, h - .012), new T.MeshStandardMaterial({ map, roughness: .8 }))
+  face.position.z = .017
+  part.add(face)
+}
+
+// A plain painted block. The shared colour finish of box() is too dark for pale street paint.
+function slab(o: T.Object3D, at: [number, number, number], size: [number, number, number], tone: string) {
+  const m = new T.Mesh(new T.BoxGeometry(...size), new T.MeshStandardMaterial({ color: tone, roughness: .8 }))
+  m.position.set(...at)
+  o.add(m)
+  return m
+}
+
+export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate = .74, sign = '科牙界世', board = '陳發牙醫', neighbour = '療所', seed = 17, compact = false }: RollerShutter = {}) {
+  const r = random(seed)
+  // Slats: one tube of a profile per course, sharing a weathered sheet down the whole curtain.
+  const sheet = grime(seed + 1, '#cfcfc8', 1024, 1024)
+  const steel = new T.MeshStandardMaterial({ map: sheet, roughness: .48, metalness: .35 })
+  const pitch = .042, n = Math.floor(height / pitch)
+  for (let i = 0; i < n; i++) {
+    const g = new T.CylinderGeometry(pitch * .62, pitch * .62, width, 10, 1, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).scale(1, 1, .45)
+    const uv = g.attributes.uv
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), (i + uv.getX(k)) / n)
+    const slat = new T.Mesh(g, steel)
+    slat.position.set(0, (i + .5) * pitch, 0)
+    o.add(slat)
+    box(o, [0, i * pitch, .006], [width, .006, .012], '#57554d')
+  }
+  slab(o, [0, height / 2, -.02], [width, height, .012], '#6a6962')
+  box(o, [0, .03, .02], [width + .02, .06, .05], '#55534a')
+  box(o, [0, height * .3, .025], [.11, .035, .02], '#45433c')
+  for (const s of [-1, 1]) slab(o, [s * (width / 2 + .03), height / 2, .01], [.05, height, .08], '#c6c3b6')
+  box(o, [0, height + .06, .03], [width + .14, .13, .14], grimeMaterial(seed + 2, '#3a3732'))
+  // The expanding gate: uprights in pairs with crossed flats, bunched toward its free edge.
+  const span = gate, left = -width / 2 - .13 - span, bays = 7, top = height + .28
+  // The shop's interior, dark behind the drawn gate.
+  slab(o, [left + span / 2, top / 2, -.06], [span, top, .02], '#2a241e')
+  const paint = (tone: string) => new T.MeshStandardMaterial({ color: tone, roughness: .45, metalness: .25, emissive: tone, emissiveIntensity: .12 })
+  // In the lane the white of the sunlit photo would shine out, so the compact gate is old grey paint.
+  const bar = paint(compact ? '#8a877d' : '#f2efe6'), flat = paint(compact ? '#6f6c63' : '#cfccc0')
+  for (let i = 0; i <= bays; i++) {
+    const x = left + i / bays * span + (r() - .5) * .006
+    rod(o, [x, .04, .085], [x, top, .085], .012, i % 3 ? bar : flat)
+    if (i === bays) break
+    const next = left + (i + 1) / bays * span
+    for (let y = .1; y < top - .3; y += .27) {
+      rod(o, [x, y, .095], [next, y + .27, .095], .008, flat)
+      rod(o, [x, y + .27, .1], [next, y, .1], .008, bar)
+    }
+  }
+  for (const y of [.05, top]) box(o, [left + span / 2, y, .085], [span, .022, .02], '#77746a')
+  box(o, [left + span + .012, height * .45, .09], [.022, .09, .03], '#3c3a34')
+  // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
+  if (compact) {
+    painted(o, sign, .92, .38, .06, height + .28, .12, '#c0201a', seed + 3, 0, 'sign')
+    painted(o, board, .14, 1.36, width / 2 + .15, 1.2, .08, '#181614', seed + 4, 0, 'board')
+    return
+  }
+  // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.
+  painted(o, sign, width * 1.26, .84, .24, height + .62, .15, '#c0201a', seed + 3, -.07)
+  painted(o, neighbour, .68, .58, left + .2, height + .75, .13, '#161514', seed + 6, .03)
+  slab(o, [-width / 2 - .18, height + .82, .06], [.6, 1, .02], '#e6e2d4')
+  for (let i = 0; i < 9; i++) slab(o, [-width / 2 - .18, height + .42 + i * .1, .09], [.55, .04, .02], i % 2 ? '#e2ded0' : '#2b2a27').rotation.z = .5
+  painted(o, board, .2, height * .68, width / 2 + .17, height * .6, .1, '#181614', seed + 4)
+  box(o, [width / 2 + .17, height / 2, -.01], [.26, height, .06], grimeMaterial(seed + 5, '#a5a294'))
+}
+
+function grimeMaterial(seed: number, tone: string) {
+  return new T.MeshStandardMaterial({ map: grime(seed, tone, 256, 512), roughness: .9 })
+}
