@@ -12,7 +12,7 @@ export const sewingWorkshop: Fitting = {
     ['spoolrack', 6.2, 0, 'n', 0, 0],
     ['clothrail', 6.15, 0, 'n', 0, 0],
     ['leanbolts', 2.3, 0, 'n', 0.3, 0.5],
-    ['cuttingtable', 3.3, 1.05, 'n', 1.35, 0.75],
+    ['dresses', 4.0, 0.0, 'n', 0, 0],
     ['drawers', 2.0, 0.25, 'n', 0.6, 0.45],
     ['patternladder', 3.75, 0, 'n', 0, 0],
     ['boltshelf', 2.8, 0, 'n', 0.95, 0.8],

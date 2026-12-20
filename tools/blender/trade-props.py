@@ -118,7 +118,7 @@ done('wallclock')
 # ---- Brush factory ----
 # Finished brushes hung in bunches from a rail under the ceiling.
 rod((-.85, .28, 2.22), (.85, .28, 2.22), .018, 'bamboo', 6)
-for x in (-.8, .8): strut((x, 0, 2.22), (x, .28, 2.22)); strut((x, 0, 2.0), (x, .28, 2.22))
+for x in (-.8, .8): strut((x, 0, 2.22), (x, .28, 2.22)); strut((x, 0, 2.0), (x, .28, 2.22)); strut((x, .28, 2.22), (x, .28, 2.52), .012, 'darkwood')
 for x, drop, n in ((-.56, .78, 14), (-.2, .3, 4), (.12, .82, 15), (.46, .34, 4), (.7, .68, 10)):
   knot = (x, .28, 2.22 - drop * .3)
   strut((x, .28, 2.22), knot, .008, 'darkwood')

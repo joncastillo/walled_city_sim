@@ -5,8 +5,8 @@ export const operatingRoom: Fitting = {
   name: 'Operating room',
   items: [
     ['optable', 0.85, 3, 'n', 0.7, 1.75],
-    ['oplamp', 0.85, 2.7, 'n', 0, 0],
-    ['oplamp', 0.85, 3.5, 's', 0, 0],
+    ['oplamp', 0.85, 2.55, 'e', 0, 0],
+    ['oplamp', 0.85, 3.45, 'w', 0, 0],
     ['ivstand', 0.25, 2.15, 'w', 0.3, 0.3],
     ['trolley', 1.42, 2.32, 'n', 0.56, 0.4],
     ['washstand', 0, 3.95, 'w', 0.8, 0.8],
