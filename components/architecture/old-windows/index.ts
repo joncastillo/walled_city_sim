@@ -21,10 +21,26 @@ export function screenWindow(o: T.Object3D, { seed = 21 } = {}) {
   const { r, patch, at, line } = kit(o, 134, 500, 250, seed)
   const wall = patch('#6c6a66', 420), dark = patch('#111110', 60), frame = patch('#262624', 160), wire = patch('#62605c', 30), stone = patch('#8e8c86', 300)
   at(0, 0, 24, 500, wall, -.02, .1); at(24, 0, 134, 26, wall, -.02, .1); at(102, 0, 134, 500, stone, -.01, .12); at(24, 462, 102, 500, wall, -.02, .1)
-  at(24, 26, 102, 462, dark, -.09, .02)
+  at(24, 26, 102, 462, dark, -.13, .02)
+  // Reveals, so the opening has a depth to look into from the side.
+  at(24, 26, 29, 462, frame, -.06, .12); at(97, 26, 102, 462, dark, -.06, .12); at(24, 26, 102, 31, dark, -.06, .12)
+  // Broken render and stone standing proud round the opening.
+  const lump = new T.IcosahedronGeometry(1, 0)
+  for (let i = 0; i < 150; i++) {
+    const side = i % 5, t = r()
+    const [px, py] = side < 2 ? [103 + r() * 26, t * 498] : side === 2 ? [r() * 22, t * 498] : side === 3 ? [24 + t * 90, 4 + r() * 20] : [24 + t * 90, 470 + r() * 24]
+    const m = new T.Mesh(lump, i % 3 ? stone : wall)
+    m.position.set((px - 67) / 250, (500 - py) / 250, .02 + r() * .02)
+    m.scale.set((2 + r() * 7) / 250, (3 + r() * 11) / 250, (2 + r() * 5) / 250)
+    m.rotation.set(r() * 3, r() * 3, r() * 3)
+    o.add(m)
+  }
   for (const [x0, y0, x1, y1] of [[24, 30, 32, 462], [96, 30, 102, 462], [24, 30, 102, 38], [24, 452, 102, 460]]) at(x0, y0, x1, y1, frame, .005, .03)
-  for (let px = 36; px < 96; px += 7.4) line([[px, 38], [px + (r() - .5) * 2, 452]], .35, wire, -.012)
-  for (let py = 46; py < 452; py += 11.5) line([[32, py], [64, py + (r() - .5) * 3], [96, py]], .4, wire, -.01)
+  // Old mesh, bellied and out of true.
+  const wob = () => (r() - .5) * 2.6
+  for (let px = 36; px < 96; px += 7.4) line([[px, 38], [px + wob(), 140], [px + wob(), 250], [px + wob(), 350], [px + wob(), 452]], .45, wire, -.012)
+  for (let py = 46; py < 452; py += 11.5) line([[32, py], [48, py + wob()], [64, py + 1.5 + wob()], [80, py + wob()], [96, py]], .45, wire, -.01)
+  line([[34, 300], [50, 344], [72, 352], [94, 330]], 1.1, frame, -.004)
   at(20, 24, 104, 32, stone, .03, .08); at(28, 464, 116, 484, stone, .04, .12)
   for (let i = 0; i < 40; i++) at(80 + r() * 14, 330 + r() * 100, 84 + r() * 16, 336 + r() * 108, patch('#cfcdc6', 4), -.06 + r() * .01, .004)
   line([[118, 0], [119, 200], [117, 500]], 13, stone, .07); at(101, 178, 138, 192, frame, .07, .14)
@@ -40,9 +56,16 @@ export function gridWindow(o: T.Object3D, { seed = 22 } = {}) {
   at(0, 8, 26, 500, patch('#7c6a80', 200), -.03, .06); at(26, 8, 56, 470, jamb, .02, .1); at(178, 8, 215, 500, jamb, .02, .12); at(56, 462, 178, 500, wall, .0, .1)
   at(56, 8, 178, 462, glass, -.08, .02)
   for (let i = 0; i < 26; i++) at(60 + r() * 100, 20 + r() * 420, 68 + r() * 118, 30 + r() * 440, patch(i % 2 ? '#4a3c4c' : '#1a141c', 20), -.066 + r() * .004, .002)
-  for (const [x, w] of [[58, 7], [84, 14], [130, 13], [176, 7]]) line([[x, 8], [x + 2, 232], [x + (r() - .5) * 6, 462]], w / 2, wood, -.02)
-  for (const [y, lift] of [[62, 24], [196, 40], [318, 48], [452, 16]]) line([[58, y + lift], [116, y + lift * .4], [178, y - lift * .4]], 6, wood, -.015)
-  line([[58, 344], [178, 296]], 3, wood, .0)
+  for (const [x, w] of [[60, 8], [92, 12], [132, 12], [174, 8]]) at(x - w / 2, 8, x + w / 2, 462, wood, -.03, .035)
+  for (const y of [44, 170, 300, 420]) line([[56, y + 12], [178, y - 6]], 5.5, wood, -.012)
+  // The haze on the old panes, paler toward the top.
+  const haze = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(64, 256, c => {
+    const g = c.createLinearGradient(0, 0, 0, 256)
+    g.addColorStop(0, 'rgba(205,185,210,.34)'); g.addColorStop(.55, 'rgba(160,140,165,.16)'); g.addColorStop(1, 'rgba(120,100,125,.08)')
+    c.fillStyle = g; c.fillRect(0, 0, 64, 256)
+    for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(210,195,215,' + r() * .1 + ')'; c.fillRect(r() * 64, r() * 256, 1 + r() * 6, 4 + r() * 30) }
+  }) })
+  at(56, 8, 178, 462, haze, .006, .002)
   at(160, 8, 178, 462, patch('#76607a', 120, true), .0, .03)
   for (let i = 0; i < 18; i++) at(150 + r() * 10, 60 + r() * 120, 154 + r() * 12, 66 + r() * 130, glass, .028, .004)
   line([[20, 0], [8, 44], [2, 52]], 5, glass, .08); at(0, 60, 16, 300, glass, .04, .03)

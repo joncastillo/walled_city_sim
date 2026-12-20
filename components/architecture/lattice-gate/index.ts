@@ -26,12 +26,14 @@ export function latticeLeaf(o: T.Object3D, { width = 1, height = 1.5, rise = 0, 
       let y = 0, at = x + s * gap, k = 0
       while (y < top(x) - .02) {
         const next = Math.min(top(x), y + .17), to = x + s * gap * (k % 2 ? 1.08 : .82) + (r() - .5) * .006
-        bar([at, y, 0], [to, next, 0], .011, iron[(i + (s > 0 ? 1 : 0)) % 3], .016)
+        bar([at, y, 0], [to, next, 0], .017, iron[(i + (s > 0 ? 1 : 0)) % 3], .022)
+        // the worn front edge catches the light in places
+        if (r() < .4) bar([at - s * .004, y, .012], [to - s * .004, next, .012], .0035, tie)
         y = next; at = to; k++
       }
     }
     for (let y = .17 + (i % 2) * .17; y < top(x) - .1; y += .34) {
-      for (const s of [-1, 1]) bar([x - gap * 1.25, y - .032 * s, .014], [x + gap * 1.25, y + .032 * s, .014], .009, tie, .006)
+      for (const s of [-1, 1]) bar([x - gap * 1.25, y - .032 * s, .016], [x + gap * 1.25, y + .032 * s, .016], .012, r() < .45 ? tie : iron[1], .007)
       const rivet = new T.Mesh(new T.SphereGeometry(.009, 8, 6), tie)
       rivet.position.set(x, y, .02)
       o.add(rivet)

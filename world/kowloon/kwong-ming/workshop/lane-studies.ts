@@ -5,6 +5,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush, lift } from './lane-surfaces'
+import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
 // Names and dates are invented. Positions are inferred.
@@ -541,14 +542,14 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       if (!wall || Array.isArray(wall)) continue
       s.build(relief, wall)
       lift(relief, .08, wall)
+      weather(relief, { grime: .8, wet: .4, keep: wall })
     } else {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
-      if (name === 'boxes') lift(relief)
+      if (name === 'boxes') { lift(relief); weather(relief) }
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }
-  ;(window as unknown as { __g: T.Group }).__g = g
   if (import.meta.env.DEV) studyCamera(scene)
 }
 

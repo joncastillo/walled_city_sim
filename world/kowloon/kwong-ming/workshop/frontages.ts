@@ -46,7 +46,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
     [1, -7, -5.485, wall, 'lane-wall-plaster'],
-    [1, northEdge + wallDepth, -7, patched, 'lane-wall-patched'],
+    // the east junction has no side wall to close the corner, so this one runs to it
+    [1, northEdge + .006, -7, patched, 'lane-wall-patched'],
   ] as const)
     about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
 

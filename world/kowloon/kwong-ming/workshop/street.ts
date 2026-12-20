@@ -23,6 +23,7 @@ import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
+import { northServices } from './north-services'
 import { directions } from './directions'
 import { servicePassage } from './postman'
 import { electrical } from './electrical'
@@ -86,7 +87,12 @@ function batchNamed(shell: T.Group, low: boolean) {
   for (const [mesh, id] of named) {
     let part = parts.get(id)
     if (!part) parts.set(id, part = tag(new T.Group(), id))
-    part.attach(mesh)
+    // attach() would rebuild position, turn and scale, which drops the shear of the approach runs
+    // and leaves their walls in steps. Carry the whole matrix across instead.
+    mesh.matrix.copy(mesh.matrixWorld)
+    mesh.matrixAutoUpdate = false
+    mesh.removeFromParent()
+    part.add(mesh)
   }
   batch(shell, low)
   for (const part of parts.values()) {
@@ -165,6 +171,7 @@ export function street(scene: T.Scene, low: boolean) {
   massing(shell, wall)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
+  northServices(shell, low)
   wallAdverts(shell)
   barriers(shell)
   roomServices(shell)
