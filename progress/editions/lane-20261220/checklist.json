@@ -24,10 +24,40 @@
     "date": "2026-12-20 16:52"
   },
   {
+    "key": "A-WALLS-2",
+    "name": "Wall with real window openings, ready for the new 1:1 layout",
+    "state": "Provisional",
+    "date": "2026-12-20 17:08"
+  },
+  {
+    "key": "A-WALLS-3",
+    "name": "Purple window and drum beside the stairs: removed, staying out",
+    "state": "Provisional",
+    "date": "2026-12-20 17:08"
+  },
+  {
     "key": "L-ROAD",
     "name": "Road front raised to 10 to 14 storeys, signs clear of balconies",
     "state": "Provisional",
     "date": "2026-12-20 17:12"
+  },
+  {
+    "key": "A-WALLS-1",
+    "name": "Alley windows: seated, recoloured to match the wall and scored against the photos",
+    "state": "Provisional",
+    "date": "2026-12-20 17:20"
+  },
+  {
+    "key": "A-WALLS-5",
+    "name": "Stair grille with steps and handrail behind it: built and scored, waiting for the new layout",
+    "state": "Provisional",
+    "date": "2026-12-20 17:20"
+  },
+  {
+    "key": "L-BARS",
+    "name": "Sign moved to the junction wall; west lanes shut by a gate and a junk stack",
+    "state": "Provisional",
+    "date": "2026-12-20 17:25"
   },
   {
     "key": "L-TRACE",
@@ -36,10 +66,10 @@
     "date": "2026-12-20 17:30"
   },
   {
-    "key": "L-BARS",
-    "name": "Sign moved to the junction wall; west lanes shut by a gate and a junk stack",
-    "state": "Provisional",
-    "date": "2026-12-20 17:25"
+    "key": "A-SHOPS-5",
+    "name": "Place the finished shops once the map is redrawn from the resident plan",
+    "state": "Blocked",
+    "date": "2026-12-20 17:40"
   },
   {
     "key": "L-SHELL",
@@ -52,5 +82,461 @@
     "name": "Story removed; Mei narrates, with walk-up thoughts. Writing for every object is in progress",
     "state": "Provisional",
     "date": "2026-12-20 17:46"
+  },
+  {
+    "key": "A-WALLS-6",
+    "name": "Tall folding shutter gate: built and scored 72",
+    "state": "Provisional",
+    "date": "2026-12-20 17:46"
+  },
+  {
+    "key": "A-WALLS-7",
+    "name": "Roller shutter with scissor gate and shop signs: built and scored 86",
+    "state": "Provisional",
+    "date": "2026-12-20 17:50"
+  },
+  {
+    "key": "A-WALLS-8",
+    "name": "Louvred iron door beside a barred screen: built and scored 76",
+    "state": "Provisional",
+    "date": "2026-12-20 17:51"
+  },
+  {
+    "key": "M-BUILD",
+    "name": "Taking the 26 m block to full detail: shops, stairs, pipes, windows and ground",
+    "state": "Working",
+    "date": "2026-12-20 17:52"
+  },
+  {
+    "key": "M-DOC",
+    "name": "Three agents are writing Mei's narration for every object",
+    "state": "Working",
+    "date": "2026-12-20 17:52"
+  },
+  {
+    "key": "M-CUT",
+    "name": "Four cutout agents running, now aimed at the 26 m block",
+    "state": "Working",
+    "date": "2026-12-20 17:52"
+  },
+  {
+    "key": "M-LAYOUT",
+    "name": "Whole street traced as plain blocks",
+    "state": "Provisional",
+    "date": "2026-12-20 17:52"
+  },
+  {
+    "key": "A-WALLS-9",
+    "name": "Ribbed sheet door beside a textured panel: built and scored 88",
+    "state": "Provisional",
+    "date": "2026-12-20 17:52"
+  },
+  {
+    "key": "A-WALLS-10",
+    "name": "Lattice bar gate with crossed ties: built and scored 80",
+    "state": "Provisional",
+    "date": "2026-12-20 17:53"
+  },
+  {
+    "key": "A-WALLS-11",
+    "name": "Perforated gate with rusty post, drain pipe and cables: built and scored 68",
+    "state": "Provisional",
+    "date": "2026-12-20 17:54"
+  },
+  {
+    "key": "A-WALLS-14",
+    "name": "Green mesh stairwell window with notice and pipe: built and scored 85",
+    "state": "Provisional",
+    "date": "2026-12-20 17:56"
+  },
+  {
+    "key": "A-DOCLANE",
+    "name": "Narration, lane: committed; clips not yet recorded",
+    "state": "Provisional",
+    "date": "2026-12-20 17:58"
+  },
+  {
+    "key": "A-WALLS-12",
+    "name": "Barred window with tiled wall and door: built and scored 84",
+    "state": "Provisional",
+    "date": "2026-12-20 17:59"
+  },
+  {
+    "key": "A-WALLS-13",
+    "name": "Letter boxes on the wall: built and scored 76",
+    "state": "Provisional",
+    "date": "2026-12-20 18:00"
+  },
+  {
+    "key": "A-DOCROAD",
+    "name": "Narration, road and upstairs: Narration lines committed; voices not recorded",
+    "state": "Provisional",
+    "date": "2026-12-20 18:01"
+  },
+  {
+    "key": "A-WALLS",
+    "name": "Walls, doors, gates and shutters for the 3 m street: twelve reusable parts built and scored from the photos",
+    "state": "Provisional",
+    "date": "2026-12-20 18:01"
+  },
+  {
+    "key": "A-WALLS-15",
+    "name": "Flaked wall with door post, pipe and fuse boxes: built and scored 80",
+    "state": "Provisional",
+    "date": "2026-12-20 18:01"
+  },
+  {
+    "key": "A-DOCSHOPS",
+    "name": "Narration, shops: committed on doc-shops, awaiting recording",
+    "state": "Provisional",
+    "date": "2026-12-20 18:02"
+  },
+  {
+    "key": "A-GROUND-7",
+    "name": "Rubbish grille over a temple courtyard (outside the focus area): studio match 81/100",
+    "state": "Provisional",
+    "date": "2026-12-20 18:02"
+  },
+  {
+    "key": "A-WALLS-17",
+    "name": "Deep barred alley window in a dark recess, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:04"
+  },
+  {
+    "key": "A-WALLS-18",
+    "name": "Frosted casement window with an open leaf, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:04"
+  },
+  {
+    "key": "A-WALLS-19",
+    "name": "Glazed tiled shop door with signboard and folded gate, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:05"
+  },
+  {
+    "key": "A-WALLS-20",
+    "name": "Worn stone steps and threshold beside a flaked jamb, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:07"
+  },
+  {
+    "key": "A-WALLS-21",
+    "name": "Caged balcony with scrolled grilles, washing and pots, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:07"
+  },
+  {
+    "key": "A-WALLS-16",
+    "name": "Balcony grilles, frosted casement, stone threshold and panel door built and scored",
+    "state": "Provisional",
+    "date": "2026-12-20 18:08"
+  },
+  {
+    "key": "A-WALLS-22",
+    "name": "Second pass on three lane windows: wire mesh, timber grid and louvre, self-contained",
+    "state": "Provisional",
+    "date": "2026-12-20 18:08"
+  },
+  {
+    "key": "A-WALLS-23",
+    "name": "Gate post with drain pipe: cut-out gate holes, hose cables, silt heap and wet paving",
+    "state": "Provisional",
+    "date": "2026-12-20 18:11"
+  },
+  {
+    "key": "A-WALLS-24",
+    "name": "Folding shutter gate: camera solved from the photo, post and grime redone",
+    "state": "Provisional",
+    "date": "2026-12-20 18:15"
+  },
+  {
+    "key": "A-WALLS-25",
+    "name": "Louvred iron door: camera solved, rust baked in layers, pipes and rubble redone",
+    "state": "Provisional",
+    "date": "2026-12-20 18:17"
+  },
+  {
+    "key": "A-WALLS-26",
+    "name": "Hooded letter boxes: folded hoods, camera solved and edges lit",
+    "state": "Provisional",
+    "date": "2026-12-20 18:18"
+  },
+  {
+    "key": "A-WALLS-27",
+    "name": "Lane-sized versions of the four wall windows, ready to swap in",
+    "state": "Provisional",
+    "date": "2026-12-20 18:19"
+  },
+  {
+    "key": "A-WALLS-4",
+    "name": "Place parts on the redrawn map (placed on the current lane for now)",
+    "state": "Blocked",
+    "date": "2026-12-20 18:41"
+  },
+  {
+    "key": "A-WALLS-28",
+    "name": "Studied windows, doors, gates and letter boxes placed in the lane, checked on High and Low",
+    "state": "Provisional",
+    "date": "2026-12-20 18:41"
+  },
+  {
+    "key": "A-GROUND-2",
+    "name": "Iron cover rebuilt with crescent ridges: scored 66 against the separate grader's standard",
+    "state": "Provisional",
+    "date": "2026-12-20 18:47"
+  },
+  {
+    "key": "A-GROUND-13",
+    "name": "Noodle floor crumbled slab: scored 52",
+    "state": "Provisional",
+    "date": "2026-12-20 18:47"
+  },
+  {
+    "key": "A-GROUND-5",
+    "name": "Litter drift: scored 68 against the separate grader's standard",
+    "state": "Provisional",
+    "date": "2026-12-20 18:49"
+  },
+  {
+    "key": "A-GROUND-14",
+    "name": "Wash floor with hose tangle and back light: scored 56 against the separate grader's standard",
+    "state": "Provisional",
+    "date": "2026-12-20 18:49"
+  },
+  {
+    "key": "A-GROUND-15",
+    "name": "Wet mat: scored 68 against the separate grader's standard",
+    "state": "Provisional",
+    "date": "2026-12-20 18:50"
+  },
+  {
+    "key": "A-GROUND",
+    "name": "Ground pieces worked against the separate grader: studies now 36 to 74; merged with the latest lane",
+    "state": "Provisional",
+    "date": "2026-12-20 18:55"
+  },
+  {
+    "key": "A-GROUND-8",
+    "name": "Ground pieces in the 26 m lane, checked after merging the latest lane",
+    "state": "Provisional",
+    "date": "2026-12-20 18:55"
+  },
+  {
+    "key": "A-WALLS-29",
+    "name": "Approach walls stand straight again, windows read against lit walls, scores reset to the stricter standard",
+    "state": "Provisional",
+    "date": "2026-12-20 19:01"
+  },
+  {
+    "key": "A-GROUND-1",
+    "name": "Wet concrete road",
+    "state": "Provisional",
+    "date": "2026-12-20 19:28"
+  },
+  {
+    "key": "A-GROUND-16",
+    "name": "Lane floor and floor lighting: wetter and paler to match P22 and P24, with heaved slabs",
+    "state": "Provisional",
+    "date": "2026-12-20 19:28"
+  },
+  {
+    "key": "A-WALLS-30",
+    "name": "Depth and soft light in the lane openings, tiled barred frontage placed, scored from matched game views",
+    "state": "Provisional",
+    "date": "2026-12-20 19:33"
+  },
+  {
+    "key": "A-SHOPS-7",
+    "name": "Noodle workshop in the lane: scored 74 from the night game camera, open",
+    "state": "Provisional",
+    "date": "2026-12-20 19:42"
+  },
+  {
+    "key": "A-GROUND-10",
+    "name": "Noodle shop floured floor",
+    "state": "Provisional",
+    "date": "2026-12-20 19:47"
+  },
+  {
+    "key": "A-GROUND-12",
+    "name": "Wet standing mat at the standpipe",
+    "state": "Provisional",
+    "date": "2026-12-20 19:47"
+  },
+  {
+    "key": "A-SHOPS-1",
+    "name": "Tobacco counter study: amber jars and pale wall added",
+    "state": "Provisional",
+    "date": "2026-12-20 19:51"
+  },
+  {
+    "key": "A-SHOPS-4",
+    "name": "Food packer study: hanging clutter and wet floor added",
+    "state": "Provisional",
+    "date": "2026-12-20 19:51"
+  },
+  {
+    "key": "A-SHOPS",
+    "name": "Shops: another pass on all five and the placed noodle shop; all still below 90",
+    "state": "Provisional",
+    "date": "2026-12-20 19:52"
+  },
+  {
+    "key": "A-SHOPS-2",
+    "name": "Rice store study: pale left wall added",
+    "state": "Provisional",
+    "date": "2026-12-20 19:52"
+  },
+  {
+    "key": "A-SHOPS-3",
+    "name": "Painted sign study: sign falloff and brighter store",
+    "state": "Provisional",
+    "date": "2026-12-20 19:52"
+  },
+  {
+    "key": "A-SHOPS-6",
+    "name": "Noodle workshop study at true size: scored 74 against the separate grader, open",
+    "state": "Provisional",
+    "date": "2026-12-20 19:52"
+  },
+  {
+    "key": "A-WALLS-31",
+    "name": "City buildings on South Street and the north approach raised to 10 to 14 floors, rooflines uneven",
+    "state": "Provisional",
+    "date": "2026-12-20 20:14"
+  },
+  {
+    "key": "A-GROUND-6",
+    "name": "Rubbish catching grille over the lane",
+    "state": "Provisional",
+    "date": "2026-12-20 20:16"
+  },
+  {
+    "key": "A-GROUND-17",
+    "name": "Remove self-glow, place the overhead grille and workshop floor, rework litter, slabs and wash floor",
+    "state": "Provisional",
+    "date": "2026-12-20 20:16"
+  },
+  {
+    "key": "A-PIPES",
+    "name": "Pipes and cables: all six now placed and scored in game by day",
+    "state": "Provisional",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-1",
+    "name": "Pipe rack on a wall: about 52 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-2",
+    "name": "Knot of large pipe bends: about 58 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-3",
+    "name": "Fan of slanting pipes: about 42 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-4",
+    "name": "Cable mass on hanger bars: about 55 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-5",
+    "name": "Pipes and lines in the lightwells: about 40 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-6",
+    "name": "Roof aerial mast: about 65 of 100 in game",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-PIPES-7",
+    "name": "Check the hung pipes on a phone",
+    "state": "Queued",
+    "date": "2026-12-20 20:39"
+  },
+  {
+    "key": "A-GROUND-3",
+    "name": "Heaved slabs in the walkway",
+    "state": "Provisional",
+    "date": "2026-12-20 20:49"
+  },
+  {
+    "key": "A-GROUND-4",
+    "name": "Litter drifts at the wall feet",
+    "state": "Provisional",
+    "date": "2026-12-20 20:49"
+  },
+  {
+    "key": "A-GROUND-9",
+    "name": "Workshop floor in the repair stall",
+    "state": "Provisional",
+    "date": "2026-12-20 20:49"
+  },
+  {
+    "key": "A-GROUND-11",
+    "name": "Wet mosaic wash floor at the standpipe",
+    "state": "Provisional",
+    "date": "2026-12-20 20:49"
+  },
+  {
+    "key": "A-GROUND-18",
+    "name": "Uneven broken slabs, better litter paper, basket and sacks on the wet floor, wash basin, scored in the new daylight",
+    "state": "Provisional",
+    "date": "2026-12-20 20:49"
+  },
+  {
+    "key": "A-SHOPS-9",
+    "name": "Ceiling fans, sewing machines and other things from the drawings, placed with Mei lines",
+    "state": "Provisional",
+    "date": "2026-12-20 20:52"
+  },
+  {
+    "key": "A-WALLS-32",
+    "name": "Road fronts filled with varied cage balconies, doors, later openings, pipes, strung washing and roof clutter",
+    "state": "Provisional",
+    "date": "2026-12-20 21:07"
+  },
+  {
+    "key": "A-WALLS-33",
+    "name": "Road fronts mix cage balconies with glazed window bands over painted panels",
+    "state": "Provisional",
+    "date": "2026-12-20 22:23"
+  },
+  {
+    "key": "A-SHOPS-10",
+    "name": "Food packing table study (P36) new; rice store and food packer studies reworked",
+    "state": "Provisional",
+    "date": "2026-12-20 22:24"
+  },
+  {
+    "key": "L-STAIRS",
+    "name": "Missing upper stair flights restored; one handrail on the ground floor flight",
+    "state": "Provisional",
+    "date": "2026-12-20 22:55"
+  },
+  {
+    "key": "L-NORTH",
+    "name": "North passage shut with a rubbish heap while the small area is finished",
+    "state": "Provisional",
+    "date": "2026-12-20 22:55"
+  },
+  {
+    "key": "L-KWONGWING",
+    "name": "Kwong Wing building: trial floor in place, to be rebuilt",
+    "state": "Provisional",
+    "date": "2026-12-20 22:55"
   }
 ]
