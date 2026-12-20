@@ -32,8 +32,14 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   // Dull dark steel with vertical streaks and grime at the foot, as in the P10 gate.
   const streaks = canvasMap(128, 512, c => {
     const r = random(317)
-    c.fillStyle = p10 ? '#424b57' : '#55585a'; c.fillRect(0, 0, 128, 512)
+    c.fillStyle = p10 ? '#4c5058' : '#55585a'; c.fillRect(0, 0, 128, 512)
     for (let i = 0; i < (p10 ? 260 : 700); i++) { c.fillStyle = r() < .6 ? 'rgba(18,17,15,.22)' : 'rgba(170,172,168,.12)'; c.fillRect(r() * 128, r() * 512, 1 + r() * 3, 15 + r() * 130) }
+    // The P10 leaves are rolled: a dark joint, then a rubbed pale ridge, seen on each of the seven repeats.
+    if (p10) {
+      const roll = c.createLinearGradient(0, 0, 128, 0)
+      roll.addColorStop(0, 'rgba(6,6,10,.8)'); roll.addColorStop(.18, 'rgba(6,6,10,.1)'); roll.addColorStop(.55, 'rgba(206,212,224,.34)'); roll.addColorStop(.7, 'rgba(206,212,224,.06)'); roll.addColorStop(1, 'rgba(6,6,10,.6)')
+      c.fillStyle = roll; c.fillRect(0, 0, 128, 512)
+    }
     const foot = c.createLinearGradient(0, 360, 0, 512)
     foot.addColorStop(0, 'rgba(20,14,8,0)'); foot.addColorStop(1, 'rgba(20,14,8,.75)')
     c.fillStyle = foot; c.fillRect(0, 360, 128, 152)
@@ -42,21 +48,21 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   streaks.repeat.set(7, 1)
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: streaks, roughness: .46, metalness: .55, side: T.DoubleSide })))
   // Pierced rosettes down the head of every leaf.
-  const piercings = p10 ? 6 : 4
+  const piercings = p10 ? 3 : 4
   const rosettes = canvasMap(64, 384, c => {
     for (let k = 0; k < piercings; k++) {
       const y = 384 / piercings * (k + .5)
-      c.strokeStyle = p10 ? '#454b52' : '#6d6f69'; c.lineWidth = 5; c.beginPath(); c.arc(32, y, p10 ? 22 : 24, 0, 7); c.stroke()
-      if (p10) { c.strokeRect(12, y - 30, 40, 4); c.strokeRect(12, y + 26, 40, 4) }
+      c.strokeStyle = p10 ? '#454b52' : '#6d6f69'; c.lineWidth = 5; if (!p10) { c.beginPath(); c.arc(32, y, 24, 0, 7); c.stroke() }
+      if (p10) { c.strokeRect(4, y - 58, 56, 116); c.beginPath(); c.ellipse(32, y, 10, 17, 0, 0, 7); c.stroke() }
       c.fillStyle = '#080807'
-      for (let a = 0; a < 6; a++) { c.beginPath(); c.arc(32 + Math.cos(a * 1.047) * 13, y + Math.sin(a * 1.047) * 13, 6.5, 0, 7); c.fill() }
+      for (let a = 0; a < 6; a++) { c.beginPath(); if (p10) c.ellipse(32 + Math.cos(a * 1.047) * 19, y + Math.sin(a * 1.047) * 34, 13, 9, a * 1.047 + 1.1, 0, 7); else c.arc(32 + Math.cos(a * 1.047) * 13, y + Math.sin(a * 1.047) * 13, 6.5, 0, 7); c.fill() }
       c.beginPath(); c.arc(32, y, 5, 0, 7); c.fill()
     }
   })
   const ornament = new T.MeshStandardMaterial({ map: rosettes, alphaTest: .4, roughness: .5, metalness: .4, side: T.DoubleSide })
   for (let i = 0; i < count; i++) {
     const face = new T.BufferGeometry(), corners: number[] = []
-    for (const t of [.12, .88]) for (const y of [hi - .5, hi - .02])
+    for (const t of [.12, .88]) for (const y of [hi - (p10 ? .42 : .5), hi - .02])
       corners.push(x0 - side * ((i % 2 ? swing * (1 - t) : swing * t) + .003), y, z - span / 2 + folded * (i + t) / count)
     face.setAttribute('position', new T.Float32BufferAttribute(corners, 3))
     face.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2))
@@ -89,10 +95,12 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   const edge = z - span / 2 + folded
   if (p10) {
     // Lock bar with keeps and a padlocked hasp on the leading leaves.
-    const bar = aged('#3c3e3a'), x = x0 - side * .045, zz = z - span / 2 + .2
+    const bar = aged('#3c3e3a'), bright = new T.MeshStandardMaterial({ color: '#c6cbd6', roughness: .3, metalness: .7 }), x = x0 - side * .045, zz = z - span / 2 + .2
     rod(g, [x, .32, zz], [x, 1.2, zz], .011, bar, 8)
     for (const y of [.36, .62, .88, 1.14]) box(g, [x + side * .012, y, zz], [.03, .035, .05], '#23231f')
     box(g, [x, 1.25, zz - .02], [.024, .05, .13], '#1a1a18')
+    // Knobs and the hasp are rubbed bright by hands.
+    for (const [y, len] of [[1.25, .1], [.88, .06], [.55, .05]]) rod(g, [x - side * .03, y, zz - len / 2], [x - side * .03, y, zz + len / 2], .009, bright, 8)
     box(g, [x - side * .012, 1.2, zz + .02], [.022, .06, .045], '#55534a')
     // Narrow flat leaves: a shadowed joint down every second fold.
     for (let i = 1; i < count; i += 2) box(g, [x0 - side * (swing + .004), (lo + hi) / 2, z - span / 2 + folded * i / count], [.006, hi - lo, .011], '#14161a')
