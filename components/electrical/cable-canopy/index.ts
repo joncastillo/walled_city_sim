@@ -28,9 +28,9 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, points, .003 + r() ** 2 * .011, jackets[Math.floor(r() * jackets.length)])
   }
   // Two taut trunks cross from high on the left down to the bars on the right, bound at intervals.
-  for (const [from, to, size, many] of [[-.56, .34, .1, count * .5], [-.34, .46, .06, count * .25]]) {
-    const path: XYZ[] = [[width * from, -.02, .25], [width * (from * .45), -drop * .38, -length * .13],
-      [width * (to * .5), -drop * .72, -length * .27], [width * to, -drop + .05, -length * .46], [width * .1, -drop + .04, -length - .06]]
+  for (const [from, to, size, many] of [[-.5, .34, .12, count * .6], [-.3, .46, .07, count * .3]]) {
+    const path: XYZ[] = [[width * from, -.02, -.5], [width * (from * .55), -drop * .55, -length * .16],
+      [width * (to * .4), -drop * .9, -length * .27], [width * to, -drop + .05, -length * .46], [width * .1, -drop + .04, -length - .06]]
     for (let n = 0; n < many; n++) {
       const dx = (r() - .5) * size, dy = (r() - .5) * size
       wire(g, path.map(([x, y, z], i): XYZ => [x + dx + (r() - .5) * .03, y + (i ? dy : dy * .2) + (r() - .5) * .03, z]), .006 + r() * .009, jackets[n % 5])
@@ -50,11 +50,11 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
-    const long = i ? .5 + r() * .45 : 1.3, wide = width * (i ? .34 + r() * .26 : .5)
+    const long = i ? .5 + r() * .45 : 1.6, wide = width * (i ? .34 + r() * .26 : .55)
     const sheet = new T.Group()
-    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#a89c7c', '#8f846c', '#77776c'][i % 3]))
+    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#c4b894', '#8f846c', '#77776c'][i % 3]))
     const x = i ? (r() - .5) * width * .5 : width * .2
-    const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - .1 - r() * .06
+    const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)
     sheet.rotation.set((r() - .5) * .25, (r() - .5) * .5, .3 + (r() - .5) * .35)
     sheet.updateMatrix()
