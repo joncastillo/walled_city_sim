@@ -176,12 +176,12 @@ done('oplamp')
 # The operating table, draped, on its pedestal.
 box(0, 0, .04, .42, .7, .08, 'iron', .02); rod((0, 0, .08), (0, 0, .68), .09, 'steel', 10)
 box(0, 0, .73, .62, 1.72, .08, 'steel', .02); box(0, 0, .8, .6, 1.68, .07, 'white', .025)
-box(0, .1, .86, .66, 1.05, .05, 'green', .02)
-for x in (-.335, .335): box(x, .1, .72, .012, 1.0, .26, 'green', 0)
+box(0, .1, .86, .66, 1.05, .05, 'cream', .02)
+for x in (-.335, .335): box(x, .1, .72, .012, 1.0, .26, 'cream', 0)
 box(0, -.66, .87, .36, .28, .07, 'white', .03)
 ball(.34, .55, .5, .045, 'iron'); strut((.1, .55, .66), (.34, .55, .5))
 # The sheet drawn over the patient, who is posed in the game.
-rod((0, -.24, .9), (0, .82, .9), .21, 'green', 14, .13); box(0, .34, .9, .5, .8, .06, 'green', .02)
+rod((0, -.24, .9), (0, .82, .9), .21, 'white', 14, .13); box(0, .34, .9, .5, .8, .06, 'white', .02)
 done('optable')
 
 # A drip stand with its bottle and tube.

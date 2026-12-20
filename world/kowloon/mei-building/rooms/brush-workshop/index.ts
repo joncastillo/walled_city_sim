@@ -18,7 +18,7 @@ export const brushWorkshop: Fitting = {
     ['brushmaker3', 4.05, 0.42, 'n', 0.4, 0.4],
     ['brushmaker4', 4.75, 0.42, 'n', 0.4, 0.4],
     ['brushmaker5', 2.05, 1.0, 'w', 0.4, 0.4],
-    ['brushtester', 1.75, 1.62, 'n', 0.35, 0.35],
+    ['brushtester', 2.1, 1.55, 'n', 0.35, 0.35],
     ['brushwheel', 2.0, 0, 'n', 0, 0],
     ['stool', 2.6, 1.45, 'n', 0.3, 0.3],
     ['stool', 3.45, 1.45, 'n', 0.3, 0.3],

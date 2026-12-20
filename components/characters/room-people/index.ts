@@ -114,7 +114,7 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   surgeon: () => figure({ who: 'porter', top: '#8fb0a4', bottom: '#8fb0a4', lean: .42, nod: .25, held: 'tool', hands: [[-.14, 1.05, .5], [.1, 1.08, .55]] }),
   nurse: () => figure({ who: 'clerk', top: '#dcdcd4', bottom: '#dcdcd4', lean: .3, nod: .2, held: 'tool', hands: [[-.1, 1.1, .46], [.16, 1.0, .5]] }),
   patient: () => figure({ who: 'elder', top: '#d9d6ca', y: .93, lie: true }),
-  doctor: () => figure({ who: 'clerk', top: '#e4e2da', lean: .34, nod: .3, held: 'tool', hands: [[-.12, .95, .48], [.14, 1.18, .42]] }),
+  doctor: () => figure({ who: 'clerk', top: '#e4e2da', lean: .5, nod: .3, held: 'tool', hands: [[-.12, .86, .5], [.14, .95, .5]] }),
   childpatient: () => figure({ who: 'mei', top: '#c8b28a', bottom: '#3f5c78', y: .76, lie: true, scale: .46 }),
   waiting: () => figure({ who: 'elder', top: '#b98a5a', sit: true, lean: .08, hands: [[-.1, .66, .3], [.1, .66, .3]] }),
   // Worshippers sit with palms together.

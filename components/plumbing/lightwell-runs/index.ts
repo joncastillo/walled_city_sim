@@ -252,12 +252,12 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     rod(g, [-hw, y, z], [hw, y + (r() - .5) * .2, z], .016, steel, 6)
     const from = (r() - .7) * width * .5
     for (let i = 0; i < 2 + n % 4; i++) {
-      const piece = drape(.12 + r() * .12, .3 + r() * .6, n * 17 + i, cloth(['#27366b', '#8f7c2c', '#706a5d', '#8f897c', '#5a2f2b', '#56524a'][(n + i * 2) % 6]))
+      const piece = drape(.16 + r() * .2, .5 + r() * .8, n * 17 + i, cloth(['#27366b', '#d6b93c', '#5b3a8c', '#8f897c', '#2b407e', '#c9b03a'][(n + i * 2) % 6]))
       piece.position.set(from + i * .14, y, z)
       piece.rotation.y = (r() - .5) * .9
       g.add(piece)
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 2; i++) {
       const a: XYZ = [-hw, y + r() * storey, (r() - .5) * depth], b: XYZ = [hw, y + r() * storey, (r() - .5) * depth]
       wire(g, [a, [0, (a[1] + b[1]) / 2 - r() * .25, (a[2] + b[2]) / 2], b], .003 + r() * .006, ['#161513', '#242119', '#8c7d5c'][i % 3])
     }
