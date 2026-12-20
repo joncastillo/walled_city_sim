@@ -6,7 +6,7 @@ import { layout } from './layout'
 import { salonProbe } from './indirect'
 
 export function salonMirror(x: number, z: number, mobile: boolean) {
-  const width = 3.15, height = .98
+  const width = 3.15, height = .98, reach = 8
   // Supersample the reflected view on High even when the canvas is below 4K.
   if (mobile) {
     // A second full render of the scene per frame is too much for a phone. Use a dull silvered pane instead.
@@ -32,17 +32,10 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
   const size = new T.Vector2()
   const reflect = glass.onBeforeRender.bind(glass)
   glass.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
-    // Project the entire pane onto the front wall. Keep reflections alive
-    // through the doorway until even the nearest edge is hidden.
-    // In the pane's own frame, so a moved, turned or mirrored salon still works.
+    // The salon is seen through a side door and from the lane, so reflect whenever the viewer is in front of the
+    // glass and near enough to make it out. In the pane's own frame, so a turned salon still works.
     const eye = glass.parent!.worldToLocal(camera.getWorldPosition(new T.Vector3()))
-    const dx = eye.x - glass.position.x
-    const t = dx > 0 ? Math.min(1, (x - glass.position.x) / dx) : 0
-    const halfHeight = (1 - t) * height / 2
-    const centre = glass.position.y + (eye.y - glass.position.y) * t
-    material.colorWrite = dx > 0 &&
-      Math.abs(eye.z - z) * t <= layout.width / 2 + (1 - t) * width / 2 &&
-      centre + halfHeight >= 0 && centre - halfHeight <= layout.ceiling
+    material.colorWrite = eye.x > glass.position.x && eye.distanceTo(glass.position) < reach
     material.depthWrite = material.colorWrite
     if (!material.colorWrite) return
     renderer.getDrawingBufferSize(size)

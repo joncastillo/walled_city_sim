@@ -23,8 +23,9 @@ export function salonShop(scene: T.Scene, low: boolean) {
   study.add(salonMirror(0, 0, low))
   // The study's frontage runs across its width; here that width runs from the street to the back.
   study.rotation.y = -Math.PI / 2
-  study.scale.z = width / layout.width
-  study.position.set(x + width / 2, .008, z + depth)
+  // Stood a little off the walls, so nothing flat on the study's walls shares a surface with the paint.
+  study.scale.z = (width - .016) / layout.width
+  study.position.set(x + width / 2, .008, z + depth + .008)
   g.add(study)
 
   const paint = wallFinish('paint', 41, '#b9a46a', .34)
@@ -32,17 +33,17 @@ export function salonShop(scene: T.Scene, low: boolean) {
     // A thin coat over the building's walls: paint above, white tile below.
     const skin = (west: number, east: number, north: number, south: number) => {
       const run = Math.max(east - west, south - north)
-      box(g, [(west + east) / 2, .46, (north + south) / 2], [east - west, .91, south - north], tiles(run, .91))
+      box(g, [(west + east) / 2, .455, (north + south) / 2], [east - west, .91, south - north], tiles(run, .91))
       box(g, [(west + east) / 2, 1.79, (north + south) / 2], [east - west, 1.76, south - north], paint)
     }
     const wall = z + far, front = x + width
-    skin(x, x + width, z, z + .002)
-    skin(x, x + .002, z, wall)
-    skin(x, x + .7, wall - .002, wall)
-    skin(x + 1.45, x + 2.4, wall - .002, wall)
-    skin(x + 3.15, front, wall - .002, wall)
-    skin(front - .002, front, z, z + .48)
-    skin(front - .002, front, z + 1.28, wall)
+    skin(x, x + width, z, z + .004)
+    skin(x, x + .004, z, wall)
+    skin(x, x + .7, wall - .004, wall)
+    skin(x + 1.45, x + 2.4, wall - .004, wall)
+    skin(x + 3.15, front, wall - .004, wall)
+    skin(front - .004, front, z, z + .48)
+    skin(front - .004, front, z + 1.28, wall)
     // One mosaic floor over the salon and on into the storage, stopping at the walls.
     const floor = (west: number, east: number, north: number, south: number) =>
       box(g, [(west + east) / 2, .003, (north + south) / 2], [east - west, .01, south - north], mosaic(east - west, south - north))
