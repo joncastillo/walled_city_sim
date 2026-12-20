@@ -68,7 +68,16 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     v.setZ(k, Math.sin(u * 27 + h * 5) * .045 + Math.sin(h * 13 + u * 9) * .025)
   }
   cloth.computeVertexNormals()
-  const tarp = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: '#8f9bb0', side: T.DoubleSide }))
+  const tarp = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: '#7d879c', side: T.DoubleSide }))
+  // Woven stripes and the seams of a patched sheet.
+  for (let y = -.45; y < .5; y += .11) {
+    const points: XYZ[] = []
+    for (let k = 0; k <= 8; k++) {
+      const u = (k / 8 - .5) * .45
+      points.push([u * (.5 + .5 * (.5 - y / 1.05)) + Math.sin(y * 11) * .025, y + Math.sin(k + y * 9) * .008, Math.sin(u * 27 + y * 5) * .045 + Math.sin(y * 13 + u * 9) * .025 + .004])
+    }
+    wire(tarp, points, .004, r() < .5 ? '#4d5670' : '#b9bec9')
+  }
   tarp.position.set(.72, .62, .32)
   tarp.rotation.z = -.14
   g.add(tarp)
