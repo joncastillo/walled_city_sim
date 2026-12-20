@@ -49,6 +49,12 @@ function passage(g: T.Group, back: number) {
   box(g, [-.74, 1.83, end + .325], [.3, .1, .008], '#d0cbb6')
   for (let i = 0; i < 11; i++) box(g, [-.86 + i * .024, 1.83 + r() * .02, end + .331], [.012, .03 + r() * .03, .002], '#25201a')
   for (let i = 0; i < 4; i++) rod(g, [-.93, 1.2 + i * .06, back], [-.93, 1.5 + i * .07, end], .008, '#24221c', 5)
+  // Paint lost in patches, a sleeve of pipes, a meter box and water lying on the floor.
+  for (let i = 0; i < 26; i++) box(g, [-.944, .15 + r() * 1.8, back - .1 - r() * 1.5], [.004, .03 + r() * .22, .03 + r() * .12], ['#2e2c25', '#6c685a', '#54503f'][i % 3]).rotation.x = (r() - .5) * .8
+  for (let i = 0; i < 3; i++) rod(g, [-.92, 2.04 - i * .05, back], [-.92, 2.0 - i * .05, end], .016 - i * .003, '#3a352a', 7)
+  box(g, [-.91, 1.45, back - .55], [.07, .24, .18], '#565240')
+  wire(g, [[-.9, 1.57, back - .55], [-.91, 1.85, back - .7], [-.92, 2.04, back - .9]], .006, '#15130f')
+  for (let i = 0; i < 16; i++) place(g, new T.Mesh(new T.CircleGeometry(.03 + r() * .1, 14), new T.MeshStandardMaterial({ color: '#0d0d0b', roughness: .02, metalness: .4 })), -.82 + r() * .62, .002 + i * .0001, back - r() * 1.6).rotation.x = -Math.PI / 2
 }
 
 // A printed rice bag: white sacking, a red panel and rows of small print that cannot be read in the photo.
@@ -193,15 +199,26 @@ export function riceStore(): Shop {
 
   // Sloped rice trays with heaps and upright price slats.
   box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
-  const grain = new T.MeshStandardMaterial({ color: '#c4bda8', roughness: 1 })
+  const grain = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
+    const s = random(61)
+    c.fillStyle = '#b3ab93'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 5000; i++) {
+      c.fillStyle = ['#d8d1ba', '#8f8771', '#cfc7ad', '#6f6858'][i % 4]
+      c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 1)
+    }
+  }) })
   for (let i = 0; i < 6; i++) {
     const x = .27 + (i % 3) * .34, row = Math.floor(i / 3), z = -1.05 - row * .22, y = .68 + row * .09
     box(g, [x, y + .02, z], [.31, .04, .21], '#4a3a26')
     for (const e of [-1, 1]) box(g, [x + e * .155, y + .055, z], [.012, .04, .21], '#4a3a26')
     const heap = new T.SphereGeometry(.125, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 + .12 * Math.sin(at.getX(j) * 140 + i) * Math.sin(at.getZ(j) * 170)))
+    for (let j = 0; j < at.count; j++) {
+      const px = at.getX(j), pz = at.getZ(j)
+      at.setY(j, at.getY(j) * (1 + .3 * Math.sin(px * 48 + i * 2) * Math.sin(pz * 57 + i) + .14 * Math.sin(px * 140 + i) * Math.sin(pz * 170)))
+    }
     heap.computeVertexNormals()
-    heap.scale(1.22, .34, .84)
+    heap.scale(1.24, .46, .86)
     place(g, new T.Mesh(heap, grain), x, y + .04, z, r())
     if (i < 4) {
       const slat = place(g, new T.Group(), x + .09, y + .2, z - .03, -.1)
@@ -210,6 +227,7 @@ export function riceStore(): Shop {
       place(slat, art('tag-' + (i + 1), .05, .27), 0, 0, 0)
     }
   }
+  for (let i = 0; i < 260; i++) box(g, [.14 + r() * 1.02, .692, -.93 - r() * .02], [.004 + r() * .008, .004, .004], '#cfc7ad')
   // Big glass jars of dried goods behind the trays.
   for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
   box(g, [.92, .43, -1.5], [.66, .86, .2], wood)
