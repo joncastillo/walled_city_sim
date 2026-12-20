@@ -16,7 +16,7 @@ function sheet(i: number, upright: boolean) {
   const n = i % texts.length, clinic = n === 8 // The named clinic of U26: black on white, two small characters set inside.
   const text = [...texts[n]], [paper, ink] = clinic ? ['#e9e4d2', '#171614'] : colours[i % colours.length], r = random(40 + i)
   const named = clinic && !upright // U26's board, lettered as photographed.
-  const map = canvasMap(upright ? 96 : named ? 1536 : 384, upright ? 384 : named ? 496 : 96, c => {
+  const map = canvasMap(upright ? 96 : named ? 768 : 384, upright ? 384 : named ? 278 : 96, c => {
     const w = c.canvas.width, h = c.canvas.height
     c.fillStyle = named ? '#c6bb97' : paper; c.fillRect(0, 0, w, h)
     if (named) { lettered(c, text, ink, r); return }
@@ -33,12 +33,9 @@ function sheet(i: number, upright: boolean) {
     for (const x of [w * .12, w * .88]) { c.fillStyle = 'rgba(120,58,22,.5)'; c.beginPath(); c.arc(x, 7, 3, 0, 7); c.fill(); c.fillRect(x - 1, 7, 2, h * (.25 + r() * .5)) }
     for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(55,42,28,' + (.05 + r() * .13) + ')'; c.fillRect(r() * w, r() * h * .7, 2 + r() * 4, 8 + r() * h * .4) }
   })
-  // The clinic's face is painted by script (.local/realism/signs/clinic/gen.py): brush lettering, rain runs and rust.
-  painted(map, named ? 'sign-clinic' : 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))
+  if (!named) painted(map, 'sign-' + i % texts.length + (upright ? 'tall' : 'flat'))
   // A little of its own colour stands in for the tubes that lit these boards.
-  const face = new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: named ? .14 : .24 })
-  if (named) face.userData.grot = true // Its grime is painted in; the block's lint tufts (surface-detail-grot.ts) would blotch the lettering.
-  return face
+  return new T.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: named ? .14 : .24 })
 }
 const rim = new T.MeshLambertMaterial({ color: '#35302a' })
 const chain = new T.MeshLambertMaterial({ color: '#2e2a25' }) // Black iron links.
@@ -137,7 +134,7 @@ export function hang(part: Part, iron: T.Material, x: number, y: number, z: numb
   const bar = y + h / 2 + .13
   // Chain: links turned turn about.
   for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
-    const link = new T.TorusGeometry(.017, .0045, 5, 10).scale(1, 1.6, 1)
+    const link = new T.TorusGeometry(.017, .0032, 4, 10).scale(1, 1.6, 1)
     if (k % 2) link.rotateY(Math.PI / 2)
     part(link, chain, flat ? x + s * w * .38 : x, bar - .02 - k * .028, flat ? z : z + s * w * .38)
   }
@@ -179,7 +176,7 @@ const flats: Row[] = [
   [11.8, 3.7, 2.0, .58, 8], [11.8, 7.3, 1.7, .5, 11],
   [15.4, 5.1, 1.8, .52, 1],
   [19, 3.85, 1.6, .5, 13], [19, 6.6, 1.9, .55, 3],
-  [22.6, 4.7, 1.94, .65, 8],
+  [22.6, 4.7, 1.94, .7, 8],
   [22.3, 5.54, 2.1, .6, 1], [23.0, 3.96, 1.5, .42, 4], [21.18, 4.75, .5, .42, 2], [24.0, 4.6, .5, .42, 7], // Crowding it above and below, as in U26.
   [26.2, 3.7, 1.7, .5, 2], [26.2, 7.0, 1.5, .46, 12],
   [29.8, 5.3, 1.9, .54, 10],
@@ -222,15 +219,8 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     if (wall === null) continue
     // In front of the frontmost wall behind either end, so a stepped front cannot swallow half a board.
     const z = Math.min(wall, wallAt(x - w / 2, y) ?? wall, wallAt(x + w / 2, y) ?? wall) - .36 // Clear of the sills and hoods.
-    // The clinic's face carries its own thin pale rim (U26), so its dark backing stays hidden behind it.
-    part(new T.BoxGeometry(text === 8 ? w - .012 : w, text === 8 ? h - .012 : h, .08), rim, x, y, z)
-    part(new T.PlaneGeometry(text === 8 ? w : w - .03, text === 8 ? h : h - .03), face(text, false), x, y, z - .045, Math.PI)
-    // A third chain a quarter of the way along, as photographed.
-    if (text === 8) for (let k = 0; k < 5; k++) {
-      const link = new T.TorusGeometry(.017, .0045, 5, 10).scale(1, 1.6, 1)
-      if (k % 2) link.rotateY(Math.PI / 2)
-      part(link, chain, x + w * .28, y + h / 2 + .11 - k * .028, z)
-    }
+    part(new T.BoxGeometry(w, h, .08), rim, x, y, z)
+    part(new T.PlaneGeometry(w - .03, h - .03), face(text, false), x, y, z - .045, Math.PI)
     hang(part, rim, x, y, z, w, h, true, z + .36)
     // The clinic's iron also carries two older boards close behind it, peeping over and under (U26).
     if (text === 8) for (const [dx, dy, bw, bh, t] of [[.02, .5, 1.75, .36, 4], [-.08, -.48, 1.7, .34, 2]]) {

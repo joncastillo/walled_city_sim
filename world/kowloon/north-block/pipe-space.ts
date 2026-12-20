@@ -35,11 +35,6 @@ export function takeSpace(run: Stretch[]) {
   return true
 }
 
-// Room taken without asking, round a knot that already hangs among other runs.
-export function holdSpace(run: Stretch[]) {
-  for (const s of run) for (const key of keys(s)) { const list = grid.get(key); if (list) list.push(s); else grid.set(key, [s]) }
-}
-
 // A curve as short stretches, for hoses and cables.
 export const curveStretches = (curve: T.Curve<T.Vector3>, radius: number, parts = 8): Stretch[] => {
   const points = curve.getPoints(parts)

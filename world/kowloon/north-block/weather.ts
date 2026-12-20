@@ -75,8 +75,8 @@ export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.Direction
     fog.color.copy(tint)
     fog.near = 30 - 26 * mist - 16 * Math.min(1, wet)
     fog.far = 140 - 108 * mist - 60 * Math.min(1, wet)
-    sky.color.set(night ? '#6f84b4' : '#a9b6c4').lerp(fogTint.set('#9db2cc'), e) // colder in the lanes
-    sky.intensity = (1.5 - (low ? .95 : .82) * e) * (night ? .24 : 1 - .3 * Math.min(1, wet)) + flash * 2.2 * (1 - .7 * e)
+    sky.color.set(night ? '#6f84b4' : '#a9b6c4')
+    sky.intensity = (1.5 - 1.28 * e) * (night ? .24 : 1 - .3 * Math.min(1, wet)) + flash * 2.2 * (1 - .7 * e)
     sun.color.set(night ? '#9db4e8' : hot ? '#ffd08a' : '#ffe8c4')
     sun.intensity = 1.1 * (1 - e) * (night ? .14 : (1 + .9 * hot) * (1 - .8 * Math.min(1, wet)) * (1 - .6 * mist))
   }

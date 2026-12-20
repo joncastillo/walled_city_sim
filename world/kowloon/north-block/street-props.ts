@@ -139,12 +139,23 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
   table(-28, -1.1); crates(-17.3, 1.2); drum(-17.8, -2.2); mail(-12.4); sacks(13, 1.2)
   if (!low) { table(22.5, -1.1); crates(32.2, 1.2); sacks(-33, 1.2); mail(17.4); crates(-7.4, 1.2) }
 
-  // Keung's front: an empty tin trough under the sign (his meter is dead) and a small wall fan beside it (U09-01).
+  // Shop fronts carry the light on this lane: a bare fluorescent tube in a tin trough under the sign, and a small wall
+  // fan beside it (U09-01). The dentist's front already has its own tube.
+  const glow = new T.MeshBasicMaterial({ color: '#dfe8f4' })
   for (const s of shops) {
-    if (s.kind !== 'provisions') continue // The others have their own fronts (build.ts).
+    if (s.kind !== 'provisions') continue // The others already have a hung tube (build.ts).
     const yaw = Math.atan2(s.nx, s.nz), long = Math.min(1.3, s.width * .55), at = (u: number, out: number) => [s.x + s.tx * u + s.nx * out, s.z + s.tz * u + s.nz * out]
-    const [hx, hz] = at(0, .09)
+    const [tx, tz] = at(0, .11), [hx, hz] = at(0, .09)
     box('#5d625c', hx, 2.36, hz, long + .1, .03, .12, yaw)
+    const tube = new T.Mesh(new T.BoxGeometry(long, .035, .035), glow)
+    tube.position.set(tx, 2.325, tz); tube.rotation.y = yaw
+    root.add(tube)
+    if (!low) {
+      const light = new T.PointLight('#eaf2ff', 1.4, 3.4, 1.6)
+      const [lx, lz] = at(0, .3)
+      light.position.set(lx, 2.25, lz)
+      root.add(light)
+    }
     const [fx, fz] = at(s.width / 2 - .22, .13)
     for (const radius of [.15, .09]) add(new T.TorusGeometry(radius, .006, 4, 18), '#8c928c', fx, 2.1, fz, yaw)
     for (let k = 0; k < 4; k++) add(new T.BoxGeometry(.006, .3, .006).rotateZ(k * Math.PI / 4), '#8c928c', fx, 2.1, fz, yaw)

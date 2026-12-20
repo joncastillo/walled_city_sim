@@ -30,155 +30,6 @@ export function laneFloorAt(x: number, z: number) {
   return best
 }
 
-// The lane floor is a 1.5 m ribbon, and walls often stand further apart. This fills the rest, on a grid, out to the wall
-// lines: broken concrete that meets the ribbon at its edge height, grime at wall feet, damp patches and rubble.
-export function laneFill(walls: Plan[][], near: Plan[][], under: (x: number, z: number) => boolean, step: number) {
-  const r = random(5077), g = new T.Group()
-  // Ribbon points in 1 m cells, to find the nearest edge quickly.
-  const hash = new Map<string, { rib: typeof ribbons[number], k: number }[]>()
-  for (const rib of ribbons) rib.pts.forEach((p, k) => {
-    if (k % 4) return
-    const key = Math.floor(p.x / .7) + ',' + Math.floor(p.z / .7)
-    if (!hash.has(key)) hash.set(key, [])
-    hash.get(key)!.push({ rib, k })
-  })
-  const segments = (lines: Plan[][], closed: boolean) => lines.flatMap(l => l.slice(0, closed ? l.length : -1).map((a, i) => [a, l[(i + 1) % l.length]] as const))
-  const lanes = segments(near, false), sides = segments(walls, true)
-  const dist = (x: number, z: number, [a, b]: readonly [Plan, Plan]) => {
-    const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)))
-    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)
-  }
-  const noise = (x: number, y: number) => {
-    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v)
-    const at = (a: number, b: number) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
-    return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv
-  }
-  // Wall segments by the square metres they come near.
-  const byCell = new Map<string, typeof sides>()
-  for (const s of sides) {
-    const [a, b] = s
-    for (let i = Math.floor(Math.min(a[0], b[0]) - .8); i <= Math.max(a[0], b[0]) + .8; i++)
-      for (let j = Math.floor(Math.min(a[1], b[1]) - .8); j <= Math.max(a[1], b[1]) + .8; j++) {
-        if (dist(i + .5, j + .5, s) > 1.6) continue
-        const key = i + ',' + j
-        if (!byCell.has(key)) byCell.set(key, [])
-        byCell.get(key)!.push(s)
-      }
-  }
-  const position: number[] = [], color: number[] = [], uv: number[] = [], index: number[] = []
-  const ids = new Map<string, number>(), rubble: [number, number, number][] = [], wet: [number, number, number][] = []
-  const vertex = (i: number, j: number) => {
-    const key = i + ',' + j, had = ids.get(key)
-    if (had !== undefined) return had
-    let x = i * step, z = j * step
-    // The nearest ribbon, measured from its edge (negative inside it).
-    let edge = 1e9, hit: { rib: typeof ribbons[number], k: number } | undefined, off = 0
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const q of hash.get((Math.floor(x / .7) + a) + ',' + (Math.floor(z / .7) + b)) ?? []) {
-      const p = q.rib.pts[q.k], d = Math.hypot(x - p.x, z - p.z) - q.rib.width / 2
-      if (d < edge) { edge = d; hit = q; off = (x - p.x) * p.nx + (z - p.z) * p.nz }
-    }
-    let wall = .8 // Grime and rubble reach no further out than this.
-    for (const s of byCell.get(Math.floor(x) + ',' + Math.floor(z)) ?? []) wall = Math.min(wall, dist(x, z, s))
-    const lump = .016 * (noise(x * 3.3, z * 3.3) - .5) + .012 * (noise(x * 9 + 7, z * 9) - .5)
-    const slab = .014 * Math.max(0, Math.min(1, (noise(x * 2.1 + 31, z * 2.1) - .6) * 9))
-    let y = lump + slab + .014 * Math.max(0, 1 - wall / .25)
-    if (hit && edge < step * 1.5) {
-      const { rib, k } = hit, p = rib.pts[k], half = rib.width / 2, side = off < 0 ? -1 : 1
-      if (edge > -step * 1.5) {
-        // Meet the ribbon: vertices by its edge take its height, those just inside are drawn out to the edge and tucked under.
-        const on = rib.height(p.s, side * half)
-        if (edge <= .02) { x = p.x + p.nx * side * (half - .025); z = p.z + p.nz * side * (half - .025); y = rib.height(p.s, side * (half - .025)) - .004 }
-        else { const t = Math.min(1, edge / (step * 2)); y = (on - .002) * (1 - t) + y * t }
-      } else y = -.09
-    }
-    if (under(x, z)) y = Math.min(y, -.04)
-    const id = position.length / 3
-    ids.set(key, id)
-    position.push(x, y, z)
-    const damp = .55 + .9 * noise(x * 2.4 + 7, z * 2.4)
-    const grime = .42 + .58 * Math.min(1, wall / (.22 + .25 * noise(x * 5, z * 5)))
-    const shade = (.9 + (r() - .5) * .08) * damp * grime * (1 - slab * 8)
-    color.push(shade * .56, shade * .49, shade * .4)
-    uv.push(x / 2.3, z / 2.3)
-    if (y > -.03 && edge > .1 && step < .3) {
-      if (wall > .03 && wall < .3 && r() < .16) rubble.push([x, y, z])
-      else if (wall > .35 && r() < .0035 * (step / .15) ** 2) wet.push([x, y, z])
-    }
-    return id
-  }
-  const done = new Set<string>()
-  for (const [a, b] of lanes) {
-    for (let i = Math.floor((Math.min(a[0], b[0]) - 6) / step); i * step < Math.max(a[0], b[0]) + 6; i++)
-      for (let j = Math.floor((Math.min(a[1], b[1]) - 6) / step); j * step < Math.max(a[1], b[1]) + 6; j++) {
-        const key = i + ',' + j
-        if (done.has(key)) continue
-        const x = (i + .5) * step, z = (j + .5) * step
-        if (z < 1.25 || dist(x, z, [a, b]) > 6) continue // The pavement covers the road end.
-        done.add(key)
-        const p = vertex(i, j), q = vertex(i + 1, j), s = vertex(i, j + 1), t = vertex(i + 1, j + 1)
-        index.push(p, s, q, q, s, t)
-      }
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
-  geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setIndex(index)
-  geo.computeVertexNormals()
-  // Plain broken concrete: the ribbon's own tile has wall-side damp and repairs that would repeat in a grid here.
-  const rubbed = canvasMap(512, 512, c => {
-    c.fillStyle = '#6e6a62'; c.fillRect(0, 0, 512, 512)
-    const q = random(431)
-    // Drawn with wrap-round so the tile has no edge.
-    const wrap = (draw: (dx: number, dy: number) => void) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) draw(dx, dy) }
-    for (let i = 0; i < 220; i++) {
-      const x = q() * 512, y = q() * 512, rad = 6 + q() * q() * 70, ink = q() < .6 ? '40,35,27' : '150,143,128'
-      wrap((dx, dy) => { const f = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad); f.addColorStop(0, 'rgba(' + ink + ',.28)'); f.addColorStop(1, 'rgba(' + ink + ',0)'); c.fillStyle = f; c.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2) })
-    }
-    for (let i = 0; i < 9000; i++) { c.fillStyle = ['rgba(20,17,12,.5)', 'rgba(185,175,155,.35)', 'rgba(90,60,40,.4)'][Math.floor(q() * 3)]; const d = 1 + q() * q() * 5; c.fillRect(q() * 512, q() * 512, d, d) }
-    c.strokeStyle = 'rgba(16,13,9,.75)'
-    for (let k = 0; k < 14; k++) {
-      let x = q() * 512, y = q() * 512, a = q() * 7
-      const pts: [number, number][] = [[x, y]]
-      for (let i = 0; i < 16; i++) { a += (q() - .5) * 1.1; pts.push([x += Math.cos(a) * 11, y += Math.sin(a) * 11]) }
-      c.lineWidth = .8 + q() * 2
-      wrap((dx, dy) => { c.beginPath(); pts.forEach(([px, py]) => c.lineTo(px + dx, py + dy)); c.stroke() })
-    }
-  })
-  rubbed.wrapS = rubbed.wrapT = T.RepeatWrapping
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: rubbed, bumpMap: rubbed, bumpScale: 1.6, vertexColors: true, roughness: .72, metalness: 0, envMap: sheen(), envMapIntensity: .25 })))
-  // Broken brick and concrete lying along the wall feet.
-  const chunk = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ roughness: .95 }), rubble.length)
-  const m = new T.Matrix4(), turn = new T.Quaternion(), tint = new T.Color()
-  rubble.forEach(([x, y, z], i) => {
-    const size = .012 + r() * r() * .045
-    turn.setFromEuler(new T.Euler(r() * 3, r() * 3, r() * 3))
-    m.compose(new T.Vector3(x + (r() - .5) * step, y + size * .3, z + (r() - .5) * step), turn, new T.Vector3(size * (1 + r()), size * .6, size))
-    chunk.setMatrixAt(i, m)
-    chunk.setColorAt(i, tint.set(['#5b574d', '#6d675a', '#6e4637', '#3f3c34', '#7b766a'][Math.floor(r() * 5)]))
-  })
-  g.add(chunk)
-  // Ragged damp patches with a low sheen.
-  const soft = canvasMap(128, 128, c => {
-    c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128)
-    const q = random(19)
-    for (let k = 0; k < 40; k++) {
-      const a = q() * 7, d = q() * 34, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, f = c.createRadialGradient(x, y, 0, x, y, 8 + q() * 20)
-      f.addColorStop(0, 'rgba(255,255,255,.5)'); f.addColorStop(1, 'rgba(255,255,255,0)')
-      c.fillStyle = f; c.fillRect(0, 0, 128, 128)
-    }
-  })
-  soft.colorSpace = T.NoColorSpace
-  const water = new T.MeshStandardMaterial({ color: '#24241f', roughness: .07, metalness: .25, transparent: true, depthWrite: false, alphaMap: soft, envMap: sheen(), envMapIntensity: .5, polygonOffset: true, polygonOffsetFactor: -2 })
-  for (const [x, y, z] of wet) {
-    const patch = new T.Mesh(new T.PlaneGeometry(.4 + r() * .7, .4 + r() * .7).rotateX(-Math.PI / 2), water)
-    patch.position.set(x, y + .016, z)
-    patch.rotation.y = r() * 7
-    g.add(patch)
-  }
-  return { group: g, wet }
-}
-
 // A ribbon of alley floor along a centre line, uneven and pitted: a slow swell, a crown down the middle,
 // many small pockmarks and a few deep pits, with water standing in the deepest. Metres.
 export function alleyGround(line: Plan[], width: number, seed: number) {
@@ -203,8 +54,6 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
   // Large shallow dents that hold standing water, and many pockmarks and chips (study-0, moma96, blue5).
   for (let i = 0; i < s * .35; i++) pits.push({ s: r() * s, o: (r() - .5) * width * .7, rad: .45 + r() * .55, depth: .01 + r() * .015 })
   for (let i = 0; i < s * 14; i++) pits.push({ s: r() * s, o: (r() - .5) * width, rad: .04 + r() * .09, depth: .004 + r() * .012 })
-  // Pits listed by the metre of lane they reach, so a height only looks at its neighbours.
-  let buckets: (typeof pits)[] | undefined
   const height = (ss: number, o: number) => {
     let h = .01 * Math.sin(ss * .9 + seed) + .005 * Math.sin(ss * 2.3 + o * 3)
     h += .025 * (1 - Math.min(1, Math.abs(o) / (width / 2)) ** 2)
@@ -221,11 +70,7 @@ export function alleyGround(line: Plan[], width: number, seed: number) {
     // Broken pieces of slab standing proud, with short sharp edges.
     h += .016 * Math.min(1, Math.max(0, (noise(ss * 6 + 31, o * 6 + 17) - .6) * 9)) - .012 * Math.min(1, Math.max(0, (noise(ss * 8 + 5, o * 8 + 53) - .66) * 9))
     if (gutter) return -.032 // A straight cut with flat bed and square sides.
-    if (!buckets) {
-      buckets = []
-      for (const p of pits) for (let m = Math.max(0, Math.floor(p.s - p.rad)); m <= p.s + p.rad; m++) (buckets[m] ??= []).push(p)
-    }
-    for (const p of buckets[Math.floor(ss)] ?? []) {
+    for (const p of pits) {
       const d = Math.hypot(p.s - ss, p.o - o) / p.rad
       if (d < 1) h -= p.depth * (1 - d * d) ** 1.4
     }

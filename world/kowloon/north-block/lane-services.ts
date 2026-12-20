@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import { laneFloorAt } from './ground'
+import { lamp } from './lane-glow'
 import { mottle } from './lane-pipes-grime'
 import { curveStretches, takeSpace, type Stretch } from './pipe-space'
 import { claimed } from './wall-claims'
@@ -48,17 +49,56 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
   }
   const knuckle = (p: T.Vector3, radius: number, color: string) => soup.add(new T.SphereGeometry(radius, 8, 6), color, p.x, p.y, p.z)
 
+  // Racks of galvanised and rusty pipe cross the lane overhead, each pipe turning down a wall through an elbow, with
+  // flanges and the odd valve wheel (P22, P37).
   const metals = ['#8d9089', '#6f736c', '#7a5a42', '#5a4332', '#9a988c', '#3c403c']
+  for (let s = 10.8 + r(); s < total - 1; s += (low ? 6 : 3.6) + r() * 2) {
+    if (!open(s)) continue
+    for (let k = 0, n = low ? 2 : 4 + Math.floor(r() * 3); k < n; k++) {
+      const t = s + k * .13 + (r() - .5) * .08, y = 2.5 + r() * .5, radius = .022 + r() * .03, color = pick(metals), lean = (r() - .5) * .7
+      const rise = r() < .6 ? 3.6 + r() : 1.9 - r() * .4, drop = .7 + r(), tilt = (r() - .5) * .25
+      // Try the chosen height first, then a little higher or lower, before giving the pipe up.
+      let a!: T.Vector3, b!: T.Vector3, fits = false
+      for (const shift of [0, .11, -.11, .22, -.22]) {
+        a = v(t, half - .09, y + shift); b = v(t + lean, -half + .09, y + shift + tilt)
+        fits = chain([v(t, half - .09, rise), a, b, v(t + lean, -half + .09, b.y + drop)], radius, color)
+        if (fits) break
+      }
+      if (!fits) continue
+      knuckle(a, radius * 1.25, color); knuckle(b, radius * 1.25, color)
+      const f = a.clone().lerp(b, .25 + r() * .5), along = b.clone().sub(a).normalize()
+      rod(f.clone().addScaledVector(along, -.02), f.clone().addScaledVector(along, .02), radius * 1.7, '#4c4a44')
+      if (r() < .18) {
+        const wheel = f.clone().setY(f.y - radius - .09)
+        rod(f, wheel, .008, '#3c403c')
+        soup.add(new T.TorusGeometry(.055, .009, 4, 12).rotateX(Math.PI / 2), '#8a2f22', wheel.x, wheel.y, wheel.z)
+      }
+    }
+  }
+
+  // Mats of thin cable, some hanging low, with rags and torn plastic caught in them (P11, P25, U07).
+  const wire = ['#0e0f10', '#0e0f10', '#1c1a17', '#2c2f2c', '#5a2420', '#b8b4a6', '#24364a']
+  for (let s = 10.6 + r(); s < total - 2; s += (low ? 4.5 : 2.4) + r() * 1.2) {
+    if (!open(s)) continue
+    const side = r() < .5 ? -1 : 1
+    for (let k = 0, n = low ? 6 : 16; k < n; k++) {
+      const a = v(s + (r() - .5) * .9, side * (half - .06), 2.6 + r() * .6), b = v(s + .6 + r() * 1.8, side * (r() < .5 ? -1 : .3) * (half - .06), 2.55 + r() * .65)
+      const m = a.clone().lerp(b, .3 + r() * .4)
+      m.y = Math.max(2.24, Math.min(a.y, b.y) - .08 - r() * r() * .55)
+      bend([a, m, b], .004 + r() * r() * .011, pick(wire))
+      if (r() < (low ? .01 : .025) && m.y > 2.45 && !claimed(new T.Box3(m, m))) {
+        const tall = Math.min(.08 + r() * .12, (m.y - 2.2) / 1.1), yaw = r() * 3
+        for (let j = 0; j < 3; j++) soup.box(pick(['#3f3c35', '#4a463c', '#34312b', '#3b312a']), m.x + Math.cos(yaw) * (j - 1) * .045, m.y - tall / 2 + (j % 2) * .03, m.z - Math.sin(yaw) * (j - 1) * .045, .05, tall * (.6 + r() * .6), .006, yaw)
+      }
+    }
+  }
 
   // Clusters of upright pipe on the walls, clamped, with black hose swinging out of them to coil on the floor (P24).
   for (let s = 11.5 + r() * 2; s < total - 2; s += (low ? 9 : 5) + r() * 3) {
     const side = r() < .5 ? -1 : 1
     if (!open(s)) continue
     const n = 3 + Math.floor(r() * 3)
-    for (let k = 0; k < n; k++) { // Each rises from the floor and elbows into the wall.
-      const t = s + k * .08, top = 2.9 + r()
-      chain([floor(t, side * (half - .06)), v(t, side * (half - .06), top), v(t, side * (half + .03), top)], .016 + r() * .016, pick(metals))
-    }
+    for (let k = 0; k < n; k++) chain([floor(s + k * .08, side * (half - .06)), v(s + k * .08, side * (half - .06), 2.9 + r())], .016 + r() * .016, pick(metals))
     for (const y of [.5, 1.6, 2.5]) { const p = at(s + (n - 1) * .04, side * (half - .085)); soup.strap?.('#2b2a26', p.x, y, p.z, .02, .045, n * .08 + .06, yawAt(s)) }
     for (let k = 0; k < 2; k++) {
       const t = s + .1 + k * .1
@@ -128,6 +168,8 @@ export function laneServices(soup: Parts, decals: T.Mesh[], { at, total, half, s
     }
     // A pale drain mat pierced in rows.
     for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const p = floor(s - .5 + i * .05, o - .2 - j * .045, .018); soup.box((i * 7 + j) % 11 ? '#6e6850' : '#57533f', p.x, p.y, p.z, .036, .012, .042, yaw) }
+    // A warm bulb over the taps, and light on the wet.
+    lamp(decals, v(s - .35, o - .5, 1.9), '#ffc98a', 5.5, 3.2)
     const red = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasMap(256, 384, c => {
       c.clearRect(0, 0, 256, 384)
       c.fillStyle = 'rgba(128,26,18,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'

@@ -5,6 +5,7 @@ import { random } from '../../../engine/objects'
 import type { Parts } from './fittings'
 import type { Lane } from './lane-services'
 import { curveStretches, takeSpace } from './pipe-space'
+import { lamp } from './lane-glow'
 import { mottle } from './lane-pipes-grime'
 import { claimed } from './wall-claims'
 
@@ -29,14 +30,6 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
   const draw = (curve: T.Curve<T.Vector3>, parts: number, radius: number, color: string) =>
     soup.add(new T.TubeGeometry(curve, parts * (low ? 1 : 2), radius, low ? 3 : 4), color)
   const wire = (points: T.Vector3[], radius: number, color: string) => {
-    // Neither end hangs in the air: each is led back into the nearer wall.
-    const into = (p: T.Vector3) => {
-      let best = total, near = 0
-      for (let s = 0; s <= total; s += .25) { const q = at(s, 0), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; near = s } }
-      const q = at(near, 0), side = Math.sign((p.x - q.x) * q.nx + (p.z - q.z) * q.nz) || 1
-      return v(near, side * (half + .03), p.y)
-    }
-    points = [into(points[0]), ...points, into(points[points.length - 1])]
     const curve = new T.CatmullRomCurve3(points)
     if (takeSpace(curveStretches(curve, radius, points.length * 4))) draw(curve, points.length * 4, radius, color)
   }
@@ -47,7 +40,7 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     const side = r() < .5 ? -1 : 1, y = 2.72 + r() * .4, out = half - .11 - r() * .08, span = .7 + r() * .3, ties = 3 + Math.floor(r() * 3)
     if (!open(s0) || !open(s0 + ties * span)) continue
     const spine: T.Vector3[] = []
-    for (let i = 0; i <= ties * 2; i++) spine.push(v(s0 + i * span / 2, side * (i && i < ties * 2 ? out : half + .03), y - (i % 2 ? .08 + r() * .1 : 0))) // Both ends go into the wall.
+    for (let i = 0; i <= ties * 2; i++) spine.push(v(s0 + i * span / 2, side * out, y - (i % 2 ? .08 + r() * .1 : 0)))
     const curve = new T.CatmullRomCurve3(spine)
     if (!takeSpace(curveStretches(curve, .05, ties * 6))) continue
     for (let k = 0, n = low ? 4 : 9; k < n; k++) {
@@ -75,7 +68,7 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
     if (!fits(0)) { side = -side; if (!fits(0)) { lift = .62; if (!fits(lift)) continue } }
     gap = (low ? 8 : 2.6) + r() * 2
     const big = lit === 1 ? 1.4 : 1 // The second huddle, under the lamp, is the large one (U28).
-    lit++
+    if (lit++ === 1 && !low) lamp(decals, v(s - .35, side * (half - .8), 2.3 + lift), '#f2ecd8', 4.5, 2.8)
     for (let [du, low0, wide, tall] of [[.09, 2.03, .17, .42], [.36, 1.97, .32, .3], [.67, 2.08, .2, .2], [.13, 1.62, .24, .22], [.66, 1.7, .17, .46], [.37, 1.58, .3, .28], [.4, 2.22, .24, .12]]) {
       if (r() < .08) continue
       wide *= big; tall *= big
@@ -163,6 +156,11 @@ export function laneCables(soup: Parts, decals: T.Mesh[], { at, total, half, ski
         for (let i = 0; i < w.count; i++) w.setXYZ(i, w.getX(i) * (.2 + Math.abs(Math.sin(i * 5 + k))), w.getY(i) + .025 * Math.sin(i * 11 + k), .02 * Math.sin(i * 3 + k))
         tatter.computeVertexNormals()
         for (const turn of [0, Math.PI]) soup.add(tatter.clone(), ['#2e2a21', '#3b372e', '#1f1912'][k % 3], p.x, p.y, p.z, k + turn)
+      }
+      // Lagged pipes come down in a ragged knot over the alley, hung with torn scraps.
+      for (let k = 0; k < 9; k++) {
+        const u = .75 + (k % 3) * .05, o = side * (half - .2 - (k % 5) * .07)
+        wire([v(s + u + .5, o, 3.6), v(s + u + (k % 4) * .06, o, 2.8), v(s + u - .1 + (k % 2) * .2, o - side * .05, 2.3 + (k % 3) * .06)], k < 3 ? .03 : .008, ['#6e685a', '#8d877a', '#3a342a'][k % 3])
       }
       for (let k = 0; k < 3; k++) {
         const p = v(s + .65 + (k * 7 % 13) * .03, side * (half - .2 - (k % 6) * .06), 2.26 + (k * 11 % 17) * .045)

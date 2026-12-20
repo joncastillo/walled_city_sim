@@ -58,6 +58,11 @@ export function stairwell(room: T.Group, width: number, number: string) {
   const rail = width / 2 - .09
   rod(room, [rail, .95, .12], [rail, 2.85, 2.4], .018, '#4b443a')
   for (const k of [0, 4, 8]) rod(room, [rail, (k + 1) * rise, .1 + k * going + .05], [rail, .95 + k * going * rise / going + .02, .1 + k * going + .05], .012, '#4b443a')
+  // One weak bulb well up the flight.
+  put([.06, .08, .06], [-width / 2 + .08, 2.3, 1.1], glow('#ffb45e', 1.6))
+  const bulb = new T.PointLight('#ffac55', 1.2, 3.2, 1.6)
+  bulb.position.set(-width / 2 + .18, 2.25, 1.1)
+  room.add(bulb)
   // The stair number in red brush paint over the door.
   const paint = new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, emissive: '#ffffff', emissiveIntensity: .45, map: canvasMap(128, 128, c => {
     // A patch of old whitewash behind the figures, so they read in the dim lane.

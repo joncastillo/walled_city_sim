@@ -12,17 +12,13 @@ import { barberSide, type Shop } from './shops'
 // The hairdresser's front on alley B is walled up; its one door is in the side on the cross lane, with an air conditioner
 // beside it. The wash basin stands inside against the closed front.
 // Metres. The salon's lane-side wall is cut back to this far in from the road, leaving an alcove up to the lot's edge.
-const bay = 1.26, basinAt = -.45
-// The window over the basin, in the closed front on alley B (along the front, and its height).
-export const sink = { at: basinAt, half: .32, low: 1.32, high: 2.04 }
+const bay = 1.26, basinAt = -.15
 export const door = { from: .12, to: 1.02, high: 2.12 }
 
 // Cut back the salon's own side wall (salon frame: +x to the road, lane side +z before mirroring) and its stains.
 export function openSalonSide(salon: T.Group, advance: number) {
   const end = advance - bay, half = layout.width / 2, length = layout.depth + advance
   for (const m of [...salon.children]) {
-    // The old open front would stand inside the new wall and across its window.
-    if (m.userData.liveLight && m.position.x === advance) salon.remove(m)
     if (!(m instanceof T.Mesh) || m.position.z < half - .02) continue
     if (Math.abs(m.position.z - half - .11) < .001) {
       m.scale.x = (end + layout.depth) / length
@@ -63,17 +59,9 @@ export function barberWashBay(root: T.Group, s: Shop) {
   const edge = -s.width / 2 - s.lane, side = -layout.width / 2, end = s.width / 2
   const put = (a0: number, a1: number, y0: number, y1: number, i0: number, i1: number, m: T.Material) =>
     box(room, [(a0 + a1) / 2, (y0 + y1) / 2, (i0 + i1) / 2], [a1 - a0, y1 - y0, i1 - i0], m)
-  const w0 = sink.at - sink.half, w1 = sink.at + sink.half
-  put(edge, w0, 0, 3, -.003, .14, outer)
-  put(w1, end, 0, 3, -.003, .14, outer)
-  put(w0, w1, 0, sink.low, -.003, .14, outer)
-  put(w0, w1, sink.high, 3, -.003, .14, outer)
+  put(edge, end, 0, 3, -.003, .14, outer)
   put(edge, -side, 0, .91, .14, .16, tiles(-side - edge, .91))
-  put(edge, w0, .91, 2.675, .14, .16, paint)
-  put(w1, -side, .91, 2.675, .14, .16, paint)
-  put(w0, w1, .91, sink.low, .14, .16, paint)
-  put(w0, w1, sink.high, 2.675, .14, .16, paint)
-  sinkWindow(room)
+  put(edge, -side, .91, 2.675, .14, .16, paint)
   put(edge, side + .01, -.11, -.002, .02, bay, wallFinish('cement', 31, '#8d867a', 1.1))
   put(edge, side + .01, 2.675, 2.77, .02, bay, paint)
   put(edge, -s.width / 2 + .02, 0, 2.675, bay, bay + .1, paint)
@@ -91,7 +79,6 @@ export function barberWashBay(root: T.Group, s: Shop) {
   box(g, [-door.from - .07, 1.04, .57], [.04, 2.06, .84], '#5b6f66')
   box(g, [-door.from - .1, 1.45, .57], [.012, .7, .56], '#8ea59a')
   box(g, [-door.from - .11, 1.02, .9], [.03, .1, .03], '#9a7b3f')
-  beadCurtain(g)
   airConditioner(g, door.to + .48)
   // The one daylight tube outside the shop hangs over its door.
   const lamp = hungTube(.8, .7)
@@ -101,43 +88,8 @@ export function barberWashBay(root: T.Group, s: Shop) {
   settle(room)
   const at = (d: number): [number, number] => [corner[0] + along[0] * d, corner[1] + along[1] * d]
   claimOpening(at(door.from), at(door.to), door.high)
-  const front = (along: number): [number, number] => [s.x + s.tx * along, s.z + s.tz * along]
-  claimOpening(front(sink.at - sink.half), front(sink.at + sink.half), sink.high)
   claimOpening(at(door.to + .1), at(door.to + .86), 2.3)
   return g
-}
-
-// A bead curtain parted for the day: separate strands, long at the jambs and looped short across the middle.
-function beadCurtain(g: T.Group) {
-  const r = random(909), strands = 19, step = .045, wide = door.to - door.from - .1
-  const inks = ['#8a3a30', '#d9cfae', '#4f6a58', '#b98a3c'].map(c => new T.Color(c))
-  const lengths = Array.from({ length: strands }, (_, k) => .22 + 1.45 * Math.abs(k / (strands - 1) - .5) ** 1.6 * 2.6)
-  const count = lengths.reduce((n, l) => n + Math.ceil(l / step), 0)
-  const beads = new T.InstancedMesh(new T.SphereGeometry(.011, 7, 5).scale(1, 1.7, 1), new T.MeshStandardMaterial({ roughness: .4 }), count)
-  const m = new T.Matrix4()
-  let n = 0
-  lengths.forEach((length, k) => {
-    const x = -(door.from + .05 + wide * k / (strands - 1)), z = .09 + r() * .03
-    for (let j = 0; j < Math.ceil(length / step); j++) {
-      beads.setMatrixAt(n, m.makeTranslation(x + Math.sin(j * .4 + k) * .004, door.high - .07 - j * step, z))
-      beads.setColorAt(n++, inks[(Math.floor(j / 3) + k) % inks.length])
-    }
-  })
-  g.add(beads)
-}
-
-// A steel casement over the basin: concrete sill, two glazed leaves and an iron grille on the lane side.
-function sinkWindow(g: T.Group) {
-  const { at, half, low, high } = sink, y = (low + high) / 2, h = high - low
-  box(g, [at, low - .025, .05], [half * 2 + .12, .05, .24], '#8d877b')
-  box(g, [at, high + .02, -.02], [half * 2 + .1, .04, .09], '#7d776a')
-  for (const u of [-half + .02, 0, half - .02]) box(g, [at + u, y, .07], [.035, h, .05], '#4f6258')
-  for (const v of [low + .02, y + .1, high - .02]) box(g, [at, v, .07], [half * 2, .03, .045], '#4f6258')
-  const glass = new T.Mesh(new T.PlaneGeometry(half * 2 - .04, h - .04), new T.MeshPhongMaterial({ color: '#9fb8ae', transparent: true, opacity: .22, depthWrite: false, shininess: 90, side: T.DoubleSide }))
-  glass.position.set(at, y, .07)
-  g.add(glass)
-  for (let u = -half + .08; u < half - .04; u += .1) rod(g, [at + u, low, -.03], [at + u, high, -.03], .007, '#4a3a2c')
-  for (const v of [low + .08, y, high - .08]) rod(g, [at - half, v, -.04], [at + half, v, -.04], .008, '#4a3a2c')
 }
 
 // An old window air conditioner let through the wall: rusty case, louvred front and a drip pipe.

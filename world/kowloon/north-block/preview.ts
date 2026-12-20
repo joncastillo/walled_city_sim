@@ -101,12 +101,95 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   // fade out with how enclosed the viewer is, so the lane is lit only by tubes, doorways and shop light.
   scene.userData.enclose = (x: number, z: number) => {
     const e = enclosure(x, z)
-    sky.intensity = 1.5 - (tier === 'low' ? .95 : .82) * e
+    sky.intensity = 1.5 - 1.28 * e
     sun.intensity = 1.1 * (1 - e)
     const dim = new T.Color('#8f9aa3').multiplyScalar(1 - .55 * e)
     ;(scene.background as T.Color).copy(dim)
     ;(scene.fog as T.Fog).color.copy(dim)
   }
+  // Lamps along the two lanes. Each is a real fitting on a bracket plus one light, so the colours vary and no stretch is a
+  // flat green wash: pale fluorescent tubes, bare warm bulbs, light spilling from a lit window and a coloured shop sign
+  // (study-0, blue5, moma96). The count is the same on Mid as before (8 on alley B, 4 on the cross lane); Low gets 3 per lane.
+  const glow = (c: string) => new T.MeshBasicMaterial({ color: c })
+  const bracket = new T.MeshStandardMaterial({ color: '#2b2a27', roughness: .8 })
+  const fit = {
+    tube: { color: '#e9f1ff', power: 2.6, reach: 6, y: 2.45 },
+    bulb: { color: '#ffb868', power: 2, reach: 4.5, y: 2.3 },
+    window: { color: '#ffd08a', power: 2.2, reach: 5, y: 3.3 },
+    sign: { color: '#ff7a5c', power: 2, reach: 4, y: 2.7 },
+    cool: { color: '#e9f1ff', power: 2.4, reach: 5.5, y: 2.5 },
+  }
+  scene.updateMatrixWorld(true)
+  const solid: T.Object3D[] = []
+  scene.traverse(o => { const m = (o as T.Mesh).material as T.Material | undefined; if ((o as T.Mesh).isMesh && m && !m.transparent) solid.push(o) })
+  const ray = new T.Raycaster()
+  const flickers: { light: T.PointLight, power: number, tube: T.MeshBasicMaterial, colour: T.Color, at: number }[] = []
+  const lamp = (line: Plan[], k: number, kind: keyof typeof fit, side: 1 | -1) => {
+    const a = line[Math.min(line.length - 2, k)], b = line[Math.min(line.length - 1, k + 1)]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len
+    const f = fit[kind], wall = alleyWidth / 2 - .04
+    // Lamps cross to the other wall rather than hang in front of a shop.
+    if (abreast(a[0] - dz * side * wall, a[1] + dx * side * wall, .5)) side = side === 1 ? -1 : 1
+    // Fixed to the wall that is actually there. Where the lane opens out there is none, so no lamp hangs in the air.
+    ray.set(new T.Vector3(a[0], f.y, a[1]), new T.Vector3(-dz * side, 0, dx * side))
+    ray.far = wall + .45
+    const hit = ray.intersectObjects(solid, false)[0]
+    if (!hit || hit.distance < wall - .35) return
+    const wx = a[0] - dz * side * (hit.distance - .02), wz = a[1] + dx * side * (hit.distance - .02), yaw = Math.atan2(-dz, dx)
+    const into = (m: number) => [wx + dz * side * m, wz - dx * side * m] as const
+    const light = new T.PointLight(f.color, f.power, f.reach, 1.6)
+    const [lx, lz] = into(.35)
+    light.position.set(lx, f.y, lz)
+    scene.add(light)
+    const part = (g: T.BufferGeometry, m: T.Material, depth: number, y: number) => {
+      const mesh = new T.Mesh(g, m)
+      const [mx, mz] = into(depth)
+      mesh.position.set(mx, y, mz)
+      mesh.rotation.y = yaw
+      scene.add(mesh)
+    }
+    if (kind === 'tube' || kind === 'cool') {
+      part(new T.BoxGeometry(.1, .03, .03), bracket, .06, f.y)
+      const tube = glow(kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
+      part(new T.BoxGeometry(.62, .04, .05), tube, .08, f.y)
+      flickers.push({ light, power: f.power, tube, colour: tube.color.clone(), at: flickers.length * 3.7 + k })
+    } else if (kind === 'bulb') {
+      part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
+      part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
+      part(new T.ConeGeometry(.11, .07, 12, 1, true), bracket, .22, f.y + .075) // tin shade
+      part(new T.CylinderGeometry(.022, .022, .05, 8), bracket, .22, f.y + .045) // holder
+      part(new T.SphereGeometry(.04, 8, 6), glow('#fff0c8'), .22, f.y)
+    } else if (kind === 'window') {
+      // A lit window is a pale quad on the wall face with a dark frame.
+      part(new T.PlaneGeometry(.7, .8), new T.MeshBasicMaterial({ color: '#ffd9a0', side: T.DoubleSide }), .0, f.y)
+    } else {
+      // A lit red box sign for a herbal tea seller, lettered on both faces.
+      const board = document.createElement('canvas')
+      board.width = 256
+      board.height = 140
+      const c = board.getContext('2d')!
+      c.fillStyle = '#b8281c'; c.fillRect(0, 0, 256, 140)
+      c.strokeStyle = '#ffd9a0'; c.lineWidth = 6; c.strokeRect(9, 9, 238, 122)
+      c.fillStyle = '#fff0d8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 82px serif'
+      c.fillText('\u{6DBC}\u{8336}', 128, 74)
+      const face = new T.CanvasTexture(board)
+      face.colorSpace = T.SRGBColorSpace
+      part(new T.BoxGeometry(.04, .3, .55), glow('#7a1d14'), .3, f.y)
+      for (const s of [-1, 1]) {
+        const [mx, mz] = into(.3), mesh = new T.Mesh(new T.PlaneGeometry(.55, .3), new T.MeshBasicMaterial({ map: face }))
+        mesh.position.set(mx + Math.cos(yaw) * s * .022, f.y, mz - Math.sin(yaw) * s * .022)
+        mesh.rotation.y = yaw + s * Math.PI / 2
+        scene.add(mesh)
+      }
+      part(new T.BoxGeometry(.6, .02, .02), bracket, .28, f.y + .17)
+    }
+  }
+  const lowTier = tier === 'low'
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[15, 'cool', 1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
+  for (const [i, [k, kind, side]] of alleySet.entries()) lamp(alleyBMetres, k, kind, side)
+  const crossLine = crossLane.map(fromPlan)
+  const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]
+  for (const [i, [k, kind, side]] of crossSet.entries()) lamp(crossLine, k, kind, side)
   ;(await import('./farside')).farSide(scene)
   ;await (await import('./streetlife')).streetLife(scene)
   ;(await import('./furniture')).furniture(scene)
@@ -118,7 +201,16 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   // After daylight(), so it can read the exposure set for High.
   const skies = weather(scene, sky, sun, enclosure)
   const tickers = new T.Group()
-  tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at)]
+  // Each tube stutters for under a second every dozen or so: a failing starter, never in step with the others.
+  const flicker = (t: number) => {
+    for (const f of flickers) {
+      const phase = (t + f.at) % (11 + f.at % 7)
+      const on = phase > .8 || Math.sin(phase * 61) + Math.sin(phase * 23) > -.2 ? 1 : .12
+      f.light.intensity = f.power * on
+      f.tube.color.copy(f.colour).multiplyScalar(on)
+    }
+  }
+  tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at), flicker]
   scene.add(tickers)
   const params = new URLSearchParams(location.search)
   // Hand the scene to offline tools (the Blender reference export) when asked.
