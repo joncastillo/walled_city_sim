@@ -67,8 +67,13 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6 }
   // Rags and sheeting caught over the lines.
   for (let i = 0; i < 12; i++) {
     const long = .18 + r() * .5, wide = .06 + r() * .2
-    const cloth = new T.PlaneGeometry(wide, long, 5, 9), v = cloth.attributes.position
-    for (let k = 0; k < v.count; k++) v.setZ(k, Math.sin(v.getX(k) * 40 + i) * .025 + Math.sin(v.getY(k) * 17 + i * 2) * .035)
+    const cloth = new T.PlaneGeometry(wide, long, 8, 12), v = cloth.attributes.position
+    for (let k = 0; k < v.count; k++) {
+      // Gathered where it hangs over the line, with deep folds below.
+      const down = .5 - v.getY(k) / long, x = v.getX(k)
+      v.setX(k, x * (.3 + down * .8) + Math.sin(down * 8 + i) * .03)
+      v.setZ(k, Math.sin(x / wide * 17 + i) * .05 * down + Math.sin(down * 11 + i * 2) * .025)
+    }
     cloth.computeVertexNormals()
     const rag = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: ['#8d8674', '#6e665a', '#a29d8f', '#3f4a5a', '#7a5d33'][i % 5], side: T.DoubleSide }))
     const x = (r() - .5) * width * .7, y = 1 + r() * height * .7, z = (r() - .5) * depth * .7

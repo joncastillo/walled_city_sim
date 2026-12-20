@@ -48,6 +48,20 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     points.push([x + (r() - .5) * .2, -drop + .02, bar])
     wire(g, points, .0018 + r() * .0028, jackets[n % jackets.length])
   }
+  // Torn plastic and cloth caught under the trunks.
+  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#6e2a2c'], [.12, -length * .3, .55, '#8c7f86'], [.3, -length * .5, .4, '#9a9486']] as const) {
+    const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
+    for (let k = 0; k < v.count; k++) {
+      const down = .5 - v.getY(k) / long
+      v.setX(k, v.getX(k) * (.25 + down) + Math.sin(down * 9) * .025)
+      v.setZ(k, Math.sin(v.getX(k) * 55 + down * 7) * .04)
+    }
+    cloth.computeVertexNormals()
+    const rag = new T.Mesh(cloth, new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
+    rag.position.set(width * x, -drop - long / 2 + .05, z)
+    g.add(rag)
+    wire(g, [[width * x - .05, -drop + .02, barAt(z)], [width * x, -drop + .05, z], [width * x + .05, -drop + .02, barAt(z)]], .004, '#4b4234')
+  }
   // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
     const long = i ? .5 + r() * .45 : 1.4, wide = width * (i ? .34 + r() * .26 : .28)

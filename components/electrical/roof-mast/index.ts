@@ -35,9 +35,27 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, .6 + r())
     for (let t = .12; t < 1; t += .1) {
       const c = start.clone().lerp(end, t), half = .14 - t * .05
-      rod(g, c.clone().addScaledVector(across, -half).toArray(), c.clone().addScaledVector(across, half).toArray(), .0045, i % 2 ? bright : iron, 5)
+      // Elements bend back from the boom like wings.
+      for (const s of [-1, 1]) rod(g, c.toArray(), c.clone().addScaledVector(across, s * half).addScaledVector(dir, i % 2 ? .05 : -.02).toArray(), .0055, i % 2 ? bright : iron, 5)
     }
     box(g, p, [.05, .07, .05], i % 3 ? wood : aged('#b0934a'))
+  }
+  // Mesh reflectors hang behind the two busiest heads.
+  for (const [i, t] of [[0, .86], [1, 1]]) {
+    const p = at(i, t)
+    for (let k = 0; k <= 6; k++) {
+      const a = k / 6 - .5
+      rod(g, [p[0] + a * .42 - .1, p[1] - .26, p[2] - .06], [p[0] + a * .42 + .02, p[1] + .12, p[2] - .06], .004, iron, 4)
+      rod(g, [p[0] - .31, p[1] - .26 + k * .063, p[2] - .06], [p[0] + .11, p[1] - .26 + k * .063 + .06, p[2] - .06], .004, iron, 4)
+    }
+  }
+  // Slack loops snarl the middle of the cluster.
+  for (let n = 0; n < 26; n++) {
+    let p = at(n % 6, .2 + r() * .6)
+    const points: XYZ[] = [p]
+    for (let k = 0; k < 3; k++) points.push(p = [p[0] + (r() - .5) * .45, Math.max(.05, p[1] + (r() - .55) * .4), p[2] + (r() - .5) * .15])
+    points.push(at((n + 1) % 6, .2 + r() * .6))
+    wire(g, points, .003 + r() * .004, n % 4 ? '#1c1b19' : '#8f8a7c')
   }
   // Guy wires run from the heads to pegs on the roof.
   for (let i = 0; i < 16; i++) {

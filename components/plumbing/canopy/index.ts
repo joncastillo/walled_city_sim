@@ -94,6 +94,12 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     run(g, [[0, high, at], [x, high, at], [x, high, at - .3], [x, low, at - .34], [0, low, at - .34]], radius, tones[1], .08)
     clip(g, [x, high, at - .12], [0, 0, 1], radius, [0, high, at - .12])
   }
+  // Two dark stays slant over the top tiers.
+  for (const [a, b, radius] of [[.35, -.15, .03], [-.05, -.62, .022]]) {
+    const x = reach + .12, from: XYZ = [x, rows * gap + .2, a], to: XYZ = [x, rows * gap * .5, b]
+    run(g, [[0, from[1], a], from, to, [0, to[1], b]], radius, tones[3])
+    clip(g, mix(from, to, .5), [0, to[1] - from[1], b - a], radius, [0, (from[1] + to[1]) / 2, (a + b) / 2])
+  }
   // A rag snagged behind the drops.
   for (let i = 0; i < 26; i++)
     wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#1d1f3d', '#272a4c', '#16182c'][i % 3])
@@ -146,6 +152,12 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   run(g, [[width * .42, 0, .42], [width * .36, -depth * .55, .42], [width * .27, -depth * .95, .4], [width * .27, -depth - .3, -.4], [width * .27, 0, -.4]], .045, tones[5], .12)
   clip(g, [width * .39, -depth * .3, .42], [-.06, -.55, 0], .045, [width * .39, 0, .42])
   run(g, [[-width / 2, -depth * .52, .46], [-width * .02, -depth * .46, .46], [width / 2, -depth * .44, .3]], .024, tones[2])
+  // A stack of level runs crosses the left side.
+  for (let i = 0; i < 5; i++) {
+    const y = -depth * (.56 + i * .085), z = .5 - i * .015
+    run(g, [[-width / 2, y, z], [-width * (.1 + r() * .1), y - .02, z], [-width * (.1 + r() * .1), y - .02, -.5]], .012 + r() * .014, tones[(i * 2) % tones.length])
+    clip(g, [-width * .34, y - .008, z], [1, -.05, 0], .02, [-width * .34, 0, z])
+  }
   // Knotted pale string trails from the beam.
   for (let i = 0; i < 7; i++) {
     // Each hangs from the grey tube and is tied off on the beam.
@@ -188,6 +200,17 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     run(g, [[x, 0, z], foot, [-half, foot[1] - .05, z]], .018 + r() * .006, tones[5 - i])
     clip(g, mix([x, 0, z], foot, .12), [foot[0] - x, foot[1], 0], .022, [x + .06, 0, z])
   }
+  // Thin risers and runs bunch in the lower left, with a scrap of white cloth tied among them.
+  for (let i = 0; i < 6; i++) {
+    const x = -half * (.86 - i * .11), y = -drop * (.82 + i * .09)
+    run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, tones[i % 4 * 1])
+  }
+  const scrap = new T.PlaneGeometry(.07, .2, 3, 6), sv = scrap.attributes.position
+  for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
+  scrap.computeVertexNormals()
+  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#e4e2da', side: T.DoubleSide }))
+  cloth.position.set(-half * .04, -drop * 1.31, .29)
+  g.add(cloth)
   // One heavy bent pipe drops down the right side.
   run(g, [[half * .86, 0, .42], [half * .62, -drop * .5, .42], [half * .4, -drop * .72, .4], [half * .1, -drop * .84, .2], [half, -drop * .84, .2]], .045, tones[1], .14)
   clip(g, [half * .74, -drop * .25, .42], [-.24, -drop * .5, 0], .045, [half * .74, 0, .42])
