@@ -1,3 +1,5 @@
+import { tag } from '../../../../engine/tag'
+import { sections } from '../../kwong-ming/workshop/said'
 import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, tube, drum, type Shop } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
@@ -44,7 +46,7 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
 
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
 function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
-  const r = random(seed), strand = new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 14, .0022, 4)
+  const r = random(seed), strand = new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 5, .0024, 3)
   const mesh = new T.InstancedMesh(strand, new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }), count)
   const at = new T.Object3D(), tone = new T.Color()
   for (let i = 0; i < count; i++) {
@@ -55,6 +57,8 @@ function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: nu
     mesh.setMatrixAt(i, at.matrix)
     mesh.setColorAt(i, tone.setHSL(.103 + r() * .016, .82, .4 + r() * .24))
   }
+  // Instanced and moving parts stay out of the lane's geometry bake.
+  mesh.userData.live = true
   place(g, mesh, x, y, z)
 }
 
@@ -172,6 +176,7 @@ function cast(g: T.Group) {
   hat.updateMatrixWorld(true)
   maker.bones.head.attach(hat)
   pose(maker, .26, -2.14, -1.95, -.2, -.3, [[.72, .98, -2.24], [.74, .98, -1.97]])
+  tag(maker.model, 'shop-noodle-maker').userData.live = true
   soil(maker.model, 'b3a08a', 91)
   soil(maker.model, '98907c', 92)
   const waist = g.worldToLocal(maker.bones.hips.getWorldPosition(new T.Vector3()))
@@ -180,9 +185,11 @@ function cast(g: T.Group) {
   apron.computeVertexNormals()
   const linen = grimy('#c4bba4', 94, { flour: .5, dirt: .9, grain: true })
   linen.side = T.DoubleSide
-  place(g, new T.Mesh(apron, linen), waist.x + .145, waist.y - .24, waist.z, Math.PI / 2 - .12)
+  tag(place(g, new T.Mesh(apron, linen), waist.x + .145, waist.y - .24, waist.z, Math.PI / 2 - .12), 'shop-noodle-maker')
   const mouth = g.worldToLocal(maker.bones.chin.getWorldPosition(new T.Vector3()))
+  const smoke = sections(g)
   rod(g, [mouth.x + .004, mouth.y + .014, mouth.z + .002], [mouth.x + .068, mouth.y - .014, mouth.z + .026], .0042, '#e8e4d8', 6)
+  smoke('shop-noodle-maker')
   // A second worker at the back bench.
   const helper = person('clerk', { top: '#c2a25c', bottom: '#2c2c34' })
   soil(helper.model, 'c2a25c', 93)
@@ -200,6 +207,7 @@ function cast(g: T.Group) {
     part.material.map = stripes
     part.material.color.set('#ffffff')
   })
+  tag(helper.model, 'shop-noodle-helper').userData.live = true
   helper.model.scale.setScalar(.9)
   pose(helper, -.98, -3.55, 1.75, -.34, -.2, [[-1.38, .9, -3.45], [-1.38, .9, -3.7]])
 }
@@ -207,6 +215,7 @@ function cast(g: T.Group) {
 export function noodleWorks(): Shop {
   const g = new T.Group(), r = random(808), wood = reclaimed(2), dim = plaster('#5d5a47', 75, 2.8), iron = aged('#3b372e')
   const W = 4.0, D = 5.2, H = 2.7
+  const said = sections(g)
   shell(g, W, D, H, dim)
   const floor = place(g, new T.Mesh(new T.PlaneGeometry(W, D), flourFloor()), 0, .002, -D / 2)
   floor.rotation.x = -Math.PI / 2
@@ -236,8 +245,11 @@ export function noodleWorks(): Shop {
     chip.rotation.y = r() * 3
   }
 
+  said('shop-noodle-workroom')
+
   const line = place(g, new T.Group(), -1.08, 0, -1.55, .06)
   roller(line)
+  said('shop-noodle-roller')
 
   // The wrapping table: a steel rimmed top, deep in flour, on a heavy frame.
   const tx = 1.04, tz = -2.18, tw = 1.44, td = 1.14
@@ -249,26 +261,30 @@ export function noodleWorks(): Shop {
   }
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .43, tz + z * (td / 2 - .05)], [.07, .86, .07], iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
+  said('shop-noodle-bench')
   heap(g, .55, .892, -1.84, .2, .17, .17, 1500, 1)
   heap(g, .92, .892, -1.92, .22, .18, .19, 1700, 2)
   heap(g, 1.6, .892, -1.78, .16, .13, .06, 420, 3)
   heap(g, .72, .892, -1.71, .14, .1, .1, 700, 9)
   heap(g, 1.28, .892, -1.7, .12, .09, .03, 200, 10)
+  said('shop-noodle-heap')
   box(g, [tx - tw / 2 - .005, .8, tz], [.03, .11, td], iron)
   box(g, [tx, .8, tz + td / 2 + .005], [tw, .11, .03], iron)
   for (let i = 0; i < 260; i++) box(g, [tx + (r() - .5) * (tw - .1), .894, tz + (r() - .5) * (td - .1)], [.004 + r() * .014, .002, .004 + r() * .012], i % 3 ? '#d5cdb4' : '#c89a44')
+  said('shop-noodle-bench')
   for (let i = 0; i < 9; i++) bag(g, (i % 2 ? 1 : -1) * (1.45 + r() * .2), 0, -.5 - r() * 2.6 - (i % 2 ? 1.2 : 0), .07 + r() * .06, .08 + r() * .14, ['#b9b4a6', '#54584a', '#8a7450'][i % 3], 200 + i)
   for (let i = 0; i < 5; i++) bag(g, .5 + r() * 1.1, .33, tz - .3 + r() * .6, .11 + r() * .05, .16 + r() * .14, ['#c9c4b4', '#8a7450', '#4a5244'][i % 3], 220 + i)
   bag(g, .5, .9, -2.62, .12, .16, '#cfc9ba', 231)
   bag(g, .86, .9, -2.62, .13, .1, '#c9c6ba', 232)
   bag(g, 1.2, 1.22, -2.62, .07, .24, '#1f7a32', 233)
+  said('shop-noodle-cartons')
   drum(g, .72, .9, -2.42, .11, .1, glossy({ color: '#b4b6ae' }, .4), iron)
   // Packets wrapped in brown paper and tied, a ball of straw string and scissors.
   const paper = plaster('#a67f4e', 76, .5), twine = '#d8bc72'
   for (const [x, y, z, w, turn] of [[.62, .96, -2.2, .25, .2], [1.45, .96, -2.18, .3, -.15], [1.7, .97, -2.05, .2, .3]] as const) {
-    const packet = place(g, new T.Mesh(new T.SphereGeometry(.5, 20, 14), paper), x, y, z, turn)
-    packet.scale.set(w, .13, .18)
-    for (const e of [-.05, .05]) place(g, new T.Mesh(new T.TorusGeometry(.078, .003, 4, 28), new T.MeshStandardMaterial({ color: twine })), x + e, y, z, turn + Math.PI / 2).scale.y = .82
+    const packet = place(g, new T.Mesh(new RoundedBoxGeometry(1, 1, 1, 2, .09), paper), x, y - .012, z, turn)
+    packet.scale.set(w, .085, .17)
+    for (const e of [-.05, .05]) place(g, new T.Mesh(new T.TorusGeometry(.068, .003, 4, 4, Math.PI * 2), new T.MeshStandardMaterial({ color: twine })), x + e, y - .012, z, turn + Math.PI / 2).rotation.z = Math.PI / 4
   }
   const ball = place(g, new T.Mesh(new T.SphereGeometry(.09, 24, 16), new T.MeshStandardMaterial({ map: canvasMap(128, 128, c => {
     c.fillStyle = '#b8863c'
@@ -284,6 +300,7 @@ export function noodleWorks(): Shop {
   ball.scale.y = .92
   for (const s of [-1, 1]) rod(g, [1.32, .9, -1.88 + s * .012], [1.45, .9, -1.86 - s * .02], .005, '#77786f', 6)
 
+  said('shop-noodle-packets')
   // A white slatted basket on a carton at the back of the table.
   box(g, [1.02, .99, -2.42], [.34, .2, .22], plaster('#8d6c42', 77, 1))
   const white = new T.MeshStandardMaterial({ color: '#dedbd0', roughness: .5 })
@@ -323,6 +340,7 @@ export function noodleWorks(): Shop {
   box(g, [1.62, 1.72, -2.7], [.3, .26, .28], plaster('#8a8266', 81, 2))
   for (let i = 0; i < 3; i++) box(g, [1.66, 1.5 + i * .03, -2.2], [.22, .022, .4], ['#6a6456', '#8a7c5a', '#4a4438'][i])
 
+  said('shop-noodle-cartons')
   // The back bench, stacked cartons with plastic bags and the enamelled yellow cabinet.
   for (const [x, y, w, h] of [[-.05, .0, .5, .48], [-.02, .48, .46, .42], [.45, .0, .4, .62]] as const) box(g, [x, y + h / 2, -4.3], [w, h, .42], card[Math.round(x * 11 + y * 5 + 6) % 3])
   box(g, [.02, .92, -4.3], [.66, .035, .48], iron)
@@ -332,6 +350,7 @@ export function noodleWorks(): Shop {
   box(g, [.3, .45, -4.7], [.82, .9, .42], iron)
   for (const x of [.08, .52]) box(g, [x, 1.22, -4.462], [.4, .54, .008], grimy('#90691f', 83, { dirt: 1.3, flour: .3, rust: true }))
   for (let i = 0; i < 8; i++) drum(g, -.02 + i * .09, 1.53, -4.62, .035, .07 + r() * .05, glossy({ color: ['#c8c4b4', '#7a8a7a', '#9a5a3a'][i % 3] }, .2), iron)
+  said('shop-noodle-stock')
   // Where the helper works: a trough on a bench along the left wall.
   box(g, [-1.42, .76, -3.55], [.62, .06, .9], wood)
   for (const z of [-3.95, -3.15]) for (const x of [-1.68, -1.16]) box(g, [x, .37, z], [.06, .74, .06], iron)
@@ -339,6 +358,7 @@ export function noodleWorks(): Shop {
   box(g, [-1.42, .856, -3.55], [.46, .012, .68], flour())
   heap(g, -1.42, .865, -3.55, .18, .26, .06, 500, 4)
 
+  said('shop-dough-trough')
   // Flour sacks on a raised platform in the back corner.
   box(g, [-1.32, .93, -4.4], [.95, .08, .7], wood)
   for (const x of [-1.75, -.9]) for (const z of [-4.7, -4.1]) box(g, [x, .45, z], [.08, .9, .08], iron)
@@ -347,6 +367,7 @@ export function noodleWorks(): Shop {
   place(g, sacks, -1.32, .97, -4.42, .08)
   const spare = sackStack(3, 8, .7, .44)
   place(g, spare, -1.34, 0, -4.42, -.1)
+  said('shop-flour-sacks')
   // A rack of slatted trays along the left wall, noodles coiled in nests to dry.
   const rz = -2.82
   for (const x of [-1.77, -1.32]) for (const z of [rz - .34, rz + .34]) box(g, [x, .92, z], [.035, 1.84, .035], wood)
@@ -356,6 +377,7 @@ export function noodleWorks(): Shop {
     for (let i = 0; i < 9; i++) box(g, [-1.545, y, rz - .32 + i * .08], [.43, .012, .028], wood)
     if (level > 0) for (let i = 0; i < 3; i++) heap(g, -1.53 + (r() - .5) * .04, y + .008, rz - .22 + i * .22, .1, .095, .05, 110, 40 + level * 3 + i)
   }
+  said('shop-noodle-trays')
   // A timber loft over the back left, carrying more cartons.
   box(g, [-.88, 2.2, -3.9], [1.8, .05, 2.5], wood)
   for (const z of [-2.65, -3.5, -4.35]) box(g, [-.88, 2.13, z], [1.84, .09, .09], wood)
@@ -364,6 +386,7 @@ export function noodleWorks(): Shop {
     box(g, [x, 2.23 + h / 2, z], [w, h, .42], card[Math.round(-x * 9) % 3]).rotation.y = (r() - .5) * .3
   for (let i = 0; i < 9; i++) rod(g, [-1.75, 2.02 - i * .012, -2.6 - i * .2], [.0, 2.04, -2.55 - i * .24], .008 + (i % 3) * .006, ['#1c1a15', '#4a4438', '#2a2620'][i % 3], 6)
 
+  said('shop-noodle-cartons')
   // Long noodles drying over bamboo poles under the loft.
   const strand = new T.MeshStandardMaterial({ color: '#d9b45c', roughness: .7 }), thread = new T.CylinderGeometry(.0022, .0022, 1, 4)
   for (const [k, z] of [-2.72, -3.14].entries()) {
@@ -378,9 +401,11 @@ export function noodleWorks(): Shop {
       at.updateMatrix()
       hung.setMatrixAt(i, at.matrix)
     }
+    hung.userData.live = true
     place(g, hung, 0, 0, 0)
   }
 
+  said('shop-drying-noodles')
   // The wall fan on the loft post, folded sacking, hanging cloths and pinned red paper.
   const fan = wallFan()
   place(g, fan, .12, 1.78, -4.9)
@@ -392,6 +417,7 @@ export function noodleWorks(): Shop {
   for (const [x, y, c] of [[.95, 1.75, '#2c3a4c'], [1.1, 1.72, '#8a8a84'], [1.22, 1.78, '#1f2a3a']] as const) box(g, [x, y, -5.14], [.1, .42, .02], c)
   place(g, label('\u{798f}', .16, .2, '#8c2418', '#d8b060', 41), .55, 1.72, -5.195)
 
+  said('shop-noodle-workroom')
   // The desk corner by the door: telephones on stacked account books, an abacus and a floured kettle.
   const dx = 1.48, dz = -.72
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
@@ -399,18 +425,22 @@ export function noodleWorks(): Shop {
   const books = plaster('#8a6e48', 84, 1.6)
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
     for (let i = 0; i < n; i++) box(g, [dx + .08 + (r() - .5) * .02, .777 + i * .034, dz + z], [.26, .03, .24], books).rotation.y = (r() - .5) * .16
+    said('shop-account-books')
     telephone(g, dx + .06, .762 + n * .034, dz + z, z < 0)
+    said('shop-black-telephones')
   }
   box(g, [dx - .17, .775, dz], [.14, .025, .4], '#241a10')
   for (let i = 0; i < 11; i++) {
     rod(g, [dx - .23, .79, dz - .16 + i * .032], [dx - .11, .79, dz - .16 + i * .032], .002, '#8a6a3a', 5)
     for (const x of [-.21, -.18, -.15, -.125]) drum(g, dx + x, .783, dz - .16 + i * .032, .011, .014, wood, wood)
   }
-  const dust = plaster('#8d8270', 85, 2)
+  said('shop-abacus')
+  const dust = plaster('#7a4a30', 85, 2)
   const kettle = place(g, new T.Mesh(new T.SphereGeometry(.11, 24, 16), dust), dx + .08, .85, dz + .34)
   kettle.scale.y = .72
   place(g, new T.Mesh(new T.TorusGeometry(.07, .008, 8, 24, Math.PI), iron), dx + .08, .91, dz + .34, Math.PI / 2)
 
+  said('shop-teapot')
   // Pale flour film on the low walls, and pipes at waist height and overhead.
   for (const [y, radius] of [[1.02, .02], [2.42, .03], [2.52, .018]] as const) rod(g, [-1.77, y, -.05], [-1.77, y, -5.15], radius, iron, 8)
   rod(g, [-1.75, 2.45, -5.14], [1.75, 2.38, -5.14], .025, iron, 8)
@@ -422,6 +452,7 @@ export function noodleWorks(): Shop {
     if (Math.abs(x) > .3) part.position.x += Math.sign(x) * .2
   }
   wallWear(g, W, D, H)
+  said('shop-noodle-workroom')
   cast(g)
 
   // Two fluorescent tubes, as in the photograph, and a little fill from the door.
@@ -432,6 +463,7 @@ export function noodleWorks(): Shop {
   }
   lamp(-1.68, 1.95, -2.5, Math.PI / 2)
   lamp(1.62, 2.45, -2.6, Math.PI / 2 - .2)
+  said('shop-tube-light')
   light(g, [-1.4, 1.85, -2.3], '#cfeecc', 2.8, 3.6)
   light(g, [.9, 1.75, -1.5], '#ffcf88', 2.3, 2.8)
   light(g, [.2, 1.6, -.4], '#ffb878', 1.1, 2.6)

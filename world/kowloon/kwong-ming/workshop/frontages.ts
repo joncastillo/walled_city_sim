@@ -4,7 +4,7 @@ import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
 import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
-import { fixtures, projections, toiletFront, toiletZ } from './plan'
+import { westCrate, projections, repairDoor, toiletFront, toiletZ, workshop } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from './provisions'
 import { gate } from '../../studies/hairdresser/gate'
@@ -34,7 +34,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g, [-1.6, 1.7, 2], [0.2, 3.4, 4], wall)
   }
   washstand(g,scene)
-  const [, , start, end] = fixtures[3]
+  const [, , start, end] = westCrate
   const contact = new T.Vector4((start + end) / 2, (end - start) / 2, .077, .68)
   const crateWall = wallFinish('cement', 21, '#a49a89', 1.04, contact)
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
@@ -45,10 +45,18 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     [-1, northEdge + wallDepth, -6, crateWall, 'lane-wall-cement'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
-    [1, -7, -5.485, wall, 'lane-wall-plaster'],
+    [1, repairDoor[1], workshop.partition, wall, 'lane-wall-plaster'],
     [1, northEdge + wallDepth, -7, patched, 'lane-wall-patched'],
   ] as const)
     about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
+
+  // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
+  about(g, 'lane-wall-plaster', () => {
+    const [from, to] = repairDoor
+    box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], wall)
+    box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], wall)
+    box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
+  })
 
   // Return each changed building line to the next facade, leaving the alley open.
   about(g, 'lane-wall-return', () => {
@@ -101,7 +109,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     if(i===0) light(scene,[-.3,2.12,z],'#e4edff',1.3,2.6)
     // The bay just north of the south junction is a blank wall that carries the building's painted sign.
     if(i===0) about(bay, 'lane-wall-painted', () => box(bay,[side*1.45,height/2,z],[.1,height,width],returnWall))
-    else if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,z,height,width,0))
+    // The gate closes only the south part of this bay; the rest is the repair stall's way in.
+    else if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,(repairDoor[1]+z+width/2)/2-.03,height,z+width/2+.06-repairDoor[1],0))
     else if(i<2) about(bay, 'lane-shutter', () => rollerShutter(bay,side,z,height,width,shutter))
     else about(bay, 'lane-barred-door', () => barredDoor(bay,side,z,width,i-2))
   })
