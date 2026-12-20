@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
+import { box, random, rod, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
@@ -51,7 +51,7 @@ function slab(o: T.Object3D, at: [number, number, number], size: [number, number
 export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate = .74, sign = '科牙界世', board = '陳發牙醫', neighbour = '療所', seed = 17, compact = false }: RollerShutter = {}) {
   const r = random(seed)
   // Slats: one tube of a profile per course, sharing a weathered sheet down the whole curtain.
-  const sheet = grime(seed + 1, '#cfcfc8', 1024, 1024)
+  const sheet = grime(seed + 1, compact ? '#a9aaa4' : '#cfcfc8', 1024, 1024, compact ? 1.6 : 1)
   const steel = new T.MeshStandardMaterial({ map: sheet, roughness: .48, metalness: .35 })
   const pitch = .042, n = Math.floor(height / pitch)
   for (let i = 0; i < n; i++) {
@@ -69,28 +69,52 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   for (const s of [-1, 1]) slab(o, [s * (width / 2 + .03), height / 2, .01], [.05, height, .08], '#c6c3b6')
   box(o, [0, height + .06, .03], [width + .14, .13, .14], grimeMaterial(seed + 2, '#3a3732'))
   // The expanding gate: uprights in pairs with crossed flats, bunched toward its free edge.
-  const span = gate, left = -width / 2 - .13 - span, bays = 7, top = height + .28
+  const span = compact ? gate + .08 : gate, left = -width / 2 - .13 - gate + (compact ? .13 : 0), bays = compact ? 5 : 7, top = height + .28
   // The shop's interior, dark behind the drawn gate.
-  slab(o, [left + span / 2, top / 2, -.06], [span, top, .02], '#2a241e')
+  // Narrow and open in the lane, the bars stand against the curtain and the shop beside it.
+  slab(o, [left + gate / 2, top / 2, -.06], [gate, top, .02], '#2a241e')
   const paint = (tone: string) => new T.MeshStandardMaterial({ color: tone, roughness: .45, metalness: .25, emissive: tone, emissiveIntensity: .12 })
   // In the lane the white of the sunlit photo would shine out, so the compact gate is old grey paint.
   const bar = paint(compact ? '#8a877d' : '#f2efe6'), flat = paint(compact ? '#6f6c63' : '#cfccc0')
   for (let i = 0; i <= bays; i++) {
     const x = left + i / bays * span + (r() - .5) * .006
-    rod(o, [x, .04, .085], [x, top, .085], .012, i % 3 ? bar : flat)
+    rod(o, [x, .04, .085], [x, top, .085], compact ? .008 : .012, i % 3 ? bar : flat)
+    if (compact && i < bays) rod(o, [x + span / bays / 2, .04, .09], [x + span / bays / 2, top, .09], .0045, bar)
     if (i === bays) break
     const next = left + (i + 1) / bays * span
     for (let y = .1; y < top - .3; y += .27) {
-      rod(o, [x, y, .095], [next, y + .27, .095], .008, flat)
-      rod(o, [x, y + .27, .1], [next, y, .1], .008, bar)
+      rod(o, [x, y, .095], [next, y + .27, .095], compact ? .005 : .008, flat)
+      rod(o, [x, y + .27, .1], [next, y, .1], compact ? .005 : .008, bar)
     }
   }
   for (const y of [.05, top]) box(o, [left + span / 2, y, .085], [span, .022, .02], '#77746a')
   box(o, [left + span + .012, height * .45, .09], [.022, .09, .03], '#3c3a34')
   // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
   if (compact) {
-    painted(o, sign, .92, .38, .06, height + .28, .12, '#c0201a', seed + 3, 0, 'sign')
+    painted(o, sign, .76, .38, .17, height + .28, .12, '#c0201a', seed + 3, 0, 'sign')
     painted(o, board, .14, 1.36, width / 2 + .15, 1.2, .08, '#181614', seed + 4, 0, 'board')
+    painted(o, neighbour, .32, .4, left + .04, height + .3, .13, '#161514', seed + 6, .04)
+    // A striped canvas flap hangs between the two boards, over a dark cloth knotted to the head of the shutter.
+    const mid = -width / 2 - .02
+    const stripes = canvasMap(128, 160, c => {
+      c.fillStyle = '#d8d3c4'; c.fillRect(0, 0, 128, 160)
+      c.strokeStyle = '#242320'; c.lineWidth = 11
+      for (let x = -160; x < 140; x += 26) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 110, 160); c.stroke() }
+    })
+    const flap = new T.Mesh(new T.PlaneGeometry(.13, .4), new T.MeshStandardMaterial({ map: stripes, roughness: .85 }))
+    flap.position.set(left + .25, height + .28, .148); o.add(flap)
+    const rag = new T.Shape()
+    ;[[-.05, 0], [.07, .02], [.04, -.09], [.07, -.16], [.02, -.3], [.005, -.14], [-.03, -.2], [-.06, -.08]].forEach(([x, y], i) => rag[i ? 'lineTo' : 'moveTo'](x, y))
+    const cloth = new T.Mesh(new T.ShapeGeometry(rag), new T.MeshStandardMaterial({ color: '#141312', roughness: 1, side: T.DoubleSide }))
+    cloth.position.set(-.04, height + .18, .17); o.add(cloth)
+    // Deep shadow under each slat.
+    for (let i = 1; i < n; i++) box(o, [0, i * pitch, .016], [width, .009, .004], '#2e2c28')
+    // Loose wire curls off the gate head, and the pull and hasp show dark on the bars.
+    wire(o, [[left + .2, height + .12, .13], [left + .28, height - .06, .14], [left + .25, height - .24, .14], [left + .3, height - .34, .135], [left + .25, height - .4, .14]], .004, '#2b2a27')
+    box(o, [left + gate + .02, height * .48, .12], [.05, .11, .03], '#22211e')
+    rod(o, [left + gate - .02, height * .5, .14], [left + gate + .06, height * .5, .14], .009, '#22211e')
+    // Corrugated sheet roofs the frontage.
+    for (let i = 0; i < 34; i++) rod(o, [-.6 + i * .036, height + .5, .03], [-.6 + i * .036, height + .46, .2], .012, i % 2 ? '#4a4842' : '#77746a')
     return
   }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.

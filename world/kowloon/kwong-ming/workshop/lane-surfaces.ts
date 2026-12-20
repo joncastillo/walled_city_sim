@@ -287,7 +287,7 @@ const flat = (x: number) => ({ x, yaw: 0 })
 export const surfaceSpots = {
   sheetDoor: { side: -1, z: -10.4, wall: flat(-.87), build: sheetDoor, fitted: true },
   panelDoor: { side: 1, z: northExit - 5, wall: passage(1, northExit - 5), build: panelDoor, fitted: true },
-  shutter: { side: -1, z: -12, wall: flat(-1.5), build: shutter, fitted: true },
+  shutter: { side: -1, z: -14.45, wall: flat(-1.5), build: shutter, fitted: true },
   barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow, fitted: true },
   stairWindow: { side: -1, z: northExit - .75, wall: passage(-1, northExit - .75), build: stairWindow },
   threshold: { side: 1, z: northExit - .8, wall: passage(1, northExit - .8), build: threshold },
