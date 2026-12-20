@@ -430,6 +430,11 @@ export function drainMat(wide = .9, long = .55) {
   const m = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: 3, roughness: .32, metalness: .2 }))
   m.rotation.x = -Math.PI / 2; m.position.y = .014
   g.add(m)
+  // A raised stud stands in every cell and catches the light (P26). Merged, so it batches as one mesh.
+  const studs: T.BufferGeometry[] = [], stud = new T.CylinderGeometry(.55, .9, 1, 8), cw = wide / cols, ch = long / rows
+  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++)
+    studs.push(stud.clone().scale(cw * .2, .009, ch * .3).translate((x + .82) * cw - wide / 2, .018, (y + .5) * ch - long / 2))
+  g.add(new T.Mesh(mergeGeometries(studs), new T.MeshStandardMaterial({ color: '#cfc8b0', roughness: .24, metalness: .3 })))
   return g
 }
 
@@ -880,6 +885,17 @@ function stairTiles(cols: number, rows: number, grooves: boolean, base: string, 
       d[o] *= k; d[o + 1] *= k; d[o + 2] *= k
     }
     c.putImageData(image, 0, 0)
+    // Grey dust settled against the riser behind, black scuffs and a few long stains.
+    const dust = c.createLinearGradient(0, 0, 0, h * .55)
+    dust.addColorStop(0, 'rgba(150,142,120,.42)'); dust.addColorStop(1, 'rgba(150,142,120,0)')
+    if (grooves) { c.fillStyle = dust; c.fillRect(0, 0, w, h) }
+    c.filter = 'blur(3px)'
+    for (let i = 0; i < 70; i++) {
+      const x = r() * w, y = r() * h
+      c.fillStyle = i % 4 ? `rgba(16,12,6,${.15 + r() * .35})` : `rgba(170,160,134,${.1 + r() * .25})`
+      c.beginPath(); c.ellipse(x, y, 4 + r() * r() * 30, 3 + r() * r() * 14, (r() - .5) * .7, 0, 7); c.fill()
+    }
+    c.filter = 'none'
   })
 }
 
@@ -927,18 +943,28 @@ export function tiledStair(wide = 1, steps = 4, rise = .17, run = .28, seed = 3,
       rod(g, [x, top - .011 - r() * .003, front + .016 - r() * .005], [x + long - .004 - (r() < .25 ? .02 : 0), top - .011, front + .016], .011, stone('#77705c', .5, seed + 2), 8)
       x += long
     }
-    for (let k = 0; k < 5; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
+    for (let k = 0; k < 2; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
     // Grit banked into the back corner, dry leaf scraps, and the broken corner where the tread meets the cheek.
     for (let k = 0; k < 40; k++) { const s2 = .003 + r() * r() * .012, dust = lump(s2, s2 * .5, s2, i * 41 + k, stone('#565040', .8, seed + 4)); dust.position.set(k < 26 ? (r() - .5) * wide : wide / 2 - r() * r() * .16, top, front - (k < 26 ? run - r() * r() * .06 : r() * run)); g.add(dust) }
     if (i % 2 === 0) { const leaf = scrap('paper', seed * 7 + i); leaf.scale.setScalar(.3); leaf.position.set((r() - .5) * wide * .7, top + .004, front - r() * run * .7); g.add(leaf) }
-    if (cheek) for (let k = 0; k < 6; k++) { const s2 = .022 + r() * .03, tile = box(g, [wide / 2 - .015 - r() * .08, top + .006, front - r() * run * .8], [s2, .012, s2 * (.6 + r())], stone('#6c6552', .6, seed + 5)); tile.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5) }
+    if (cheek) for (let k = 0; k < 3; k++) { const s2 = .022 + r() * .03, tile = box(g, [wide / 2 - .015 - r() * .08, top + .006, front - r() * run * .8], [s2, .012, s2 * (.6 + r())], stone('#6c6552', .6, seed + 5)); tile.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5) }
     if (cheek) { const chip = lump(.05 + r() * .04, .06, .08, seed + i * 3, stone('#6a665a', .7, seed + 8)); chip.position.set(wide / 2 - .02, top - .03, front - .03); g.add(chip) }
   }
   if (cheek) {
-    const shape = new T.Shape([new T.Vector2(-.03, 0), new T.Vector2(steps * run, 0), new T.Vector2(steps * run, steps * rise + .06), new T.Vector2(-.03, rise * .7)])
-    const side = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .14, bevelEnabled: false }), new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed, '#85806f', .25, 0).map, bumpMap: grit(seed, 1), bumpScale: .6, roughness: .9 }))
-    side.rotation.y = Math.PI / 2; side.position.x = wide / 2
-    g.add(side)
+    // The closed side steps up with the flight (P38), its rendered blocks broken along every edge.
+    const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed, '#7e796a', .3, 0).map, bumpMap: grit(seed, 3), bumpScale: 3, roughness: .9 })
+    const raw = stone('#6e695a', .8, seed + 6)
+    for (let i = 0; i < steps; i++) {
+      const top = (i + 1) * rise + .035, front = -i * run - .02
+      box(g, [wide / 2 + .08, top / 2, front - run / 2], [.16, top, run], skin)
+      for (let k = 0; k < 34; k++) {
+        const s2 = .006 + r() * r() * .026, bit = lump(s2, s2 * .9, s2, 600 + i * 40 + k, k % 3 ? raw : skin)
+        const onFront = k < 14
+        bit.position.set(wide / 2 + r() * .16, onFront ? top - r() * r() * .1 - .008 : top - .008, onFront ? front + r() * .008 : front - r() * r() * run)
+        bit.rotation.set(r(), r() * 3, r())
+        g.add(bit)
+      }
+    }
   }
   return g
 }
