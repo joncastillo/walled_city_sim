@@ -115,7 +115,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Default view
 
-The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops open onto Alley B through notches in the ground floor (`shops.ts`). Hop Kee Cycles is on lot 3. The hair salon, Uncle Keung's and the noodle factory stand in a row on lot 7. The salon is built from the lane's salon with its collision (`layout.walkable`); its front is closed and its door is on the cross lane. The dental clinic is on lot 1's road face.
+The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops open onto Alley B through notches in the ground floor (`shops.ts`). Hop Kee Cycles is on lot 3. The hair salon, Uncle Keung's and the noodle factory stand in a row on lot 7. The salon is built from the lane's salon with its collision (`layout.walkable`); its front is closed and its door is on the cross lane. The dental clinic is on lot 6 at the far east end of the cross lane.
 
 ## Elevation and light
 
@@ -152,7 +152,7 @@ model IDs. The plan gives no height for either building.
 
 The resident plan supplies the ground outlines. The game places seven shops in
 five of them. Lot 7 holds the hair salon, provisions shop and noodle
-factory, lot 1 the clinic and a stair, lot 2 the repair stall, lot 3 the bicycle
+factory, lot 6 the clinic, flush on the straight part of its west wall with its washing place in front, lot 9 a stair, lot 2 the repair stall, lot 3 the bicycle
 shop and lot 13 the sundry store. Their addresses, interiors
 and upper floors are inferred. The clinic and store sit off-centre along
 their walls so the back corners fit inside their lots.

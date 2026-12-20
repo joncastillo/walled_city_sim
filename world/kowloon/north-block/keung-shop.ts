@@ -5,6 +5,7 @@ import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
+import { cladFront } from './cladding'
 import { provisions } from '../kwong-ming/workshop/provisions'
 import { settle, shareMaterials } from './settle'
 import { keung, rowLot, shops, type Shop } from './shops'
@@ -13,20 +14,23 @@ import { keung, rowLot, shops, type Shop } from './shops'
 const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
 
 // Uncle Keung's provisions shop, moved here from the older lane and set in the hairdresser's building.
-export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
+export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean, cladding: T.Material) {
   const stock = new T.Group()
   provisions(stock, wallFinish('tile', 94, '#a8b4ad', .48), wallFinish('cement', 14, '#aca597', .91))
   // The back store would run out of the building: it goes, and its doorway is left dark.
   for (const m of [...stock.children]) if (new T.Box3().setFromObject(m).min.x > 5.15) stock.remove(m)
   box(stock, [5.2, 1.31, .92], [.02, 2.62, 1.68], '#0b0a09')
+  // The model's +x must point into the lot.
+  room.rotation.y = Math.atan2(-s.nz, s.nx)
+  room.scale.x = keung.scale
+  const front = keung.front * keung.scale
+  room.position.set(s.x - s.nx * front + s.nz * keung.middle, 0, s.z - s.nz * front - s.nx * keung.middle)
+  room.add(stock)
+  cladFront(root, stock, s, cladding)
   // The stock never moves, and unmerged it took about 2,700 draw calls.
   shareMaterials(stock)
   settle(stock)
-  // The model's +x must point into the lot.
-  room.rotation.y = Math.atan2(-s.nz, s.nx)
-  room.position.set(s.x - s.nx * keung.front + s.nz * keung.middle, 0, s.z - s.nz * keung.front - s.nx * keung.middle)
-  room.add(stock)
-  piers(root, s)
+  piers(root, s, cladding)
   const candles = stands.map(([x, y, z, height], i) => {
     const one = candle(height, i + 1, [1.5, 1.1, .7][i])
     one.model.position.set(x, y, z)
@@ -40,11 +44,15 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   sign.position.set(keung.front - .14, 2.8, keung.middle)
   sign.rotation.y = -Math.PI / 2
   stock.add(sign)
+  // One weak warm bulb on a cord over the counter; the candles do the rest.
+  box(stock, [3.33, 2.43, 1.41], [.012, .38, .012], '#1c1a17')
+  const bulb = new T.Mesh(new T.SphereGeometry(.04, 10, 8), new T.MeshBasicMaterial({ color: '#ffd08a' }))
+  bulb.position.set(3.33, 2.2, 1.41)
+  room.add(bulb)
   if (!low) {
-    // Only a little spill from the lane, so the candles carry the room.
-    const glow = new T.PointLight('#ffc47a', .7, 5, 1.5)
-    glow.position.set(s.x + s.nx * 1.4, 2.35, s.z + s.nz * 1.4)
-    root.add(glow)
+    const glow = new T.PointLight('#ffc47a', .9, 4, 1.6)
+    glow.position.set(3.33, 2.12, 1.41)
+    room.add(glow)
   }
   ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
     const near = (at.x - s.x) ** 2 + (at.z - s.z) ** 2 < 100
@@ -54,12 +62,11 @@ export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
   })
 }
 
-// The old lane's room is narrower than the frontage, so tiled piers close the sides.
-function piers(root: T.Group, s: Shop) {
-  const tile = wallFinish('tile', 94, '#a8b4ad', .48)
+// The old lane's room is narrower than the frontage, so piers of the building's own wall close the sides.
+function piers(root: T.Group, s: Shop, cladding: T.Material) {
   for (const side of [-1, 1]) {
     const u = side * (s.width / 2 - .17)
-    box(root, [s.x + s.tx * u + s.nx * .09, 1.5, s.z + s.tz * u + s.nz * .09], [.34, 3, .18], tile).rotation.y = Math.atan2(s.nx, s.nz)
+    box(root, [s.x + s.tx * u + s.nx * .09, 1.5, s.z + s.tz * u + s.nz * .09], [.34, 3, .18], cladding).rotation.y = Math.atan2(s.nx, s.nz)
   }
 }
 

@@ -15,21 +15,23 @@ export type Shop = { lot: number, kind: 'cycle' | 'barber' | 'store' | 'dentist'
 
 // Each shop takes the edge of its lot nearest `face`; `at` places it along that edge. Lot 7 has the longest straight face on
 // alley B: the hairdresser (at its cross lane corner), Uncle Keung's and the noodle factory stand in one row there, and `at`
-// is metres from that corner. The clinic takes lot 1's road face, where the pavement gives its standpipe and steps room.
+// is metres from that corner. The clinic stands at the far east end of the cross lane, on Mei's left as she comes in, flush
+// with the straight 4.5 m of lot 6's west wall, with its washing place out on the open ground.
 export const rowLot = 7
 export const shopSites: { lot: number, kind: Shop['kind'], at: number, face: Plan }[] = [
   { lot: 3, kind: 'cycle', at: .5, face: [-2.05, 10.35] },
   { lot: rowLot, kind: 'barber', at: 2.54, face: [3.3, 23.4] },
   { lot: 13, kind: 'store', at: .39, face: [1.7, 32.9] },
-  { lot: 1, kind: 'dentist', at: .5, face: [6, .08] }, // a tall clinic (P17)
+  { lot: 6, kind: 'dentist', at: .5, face: [25.7, 32.75] }, // a tall clinic (P17)
   { lot: rowLot, kind: 'provisions', at: 6.14, face: [3.3, 23.4] },
-  { lot: rowLot, kind: 'noodle', at: 9.34, face: [3.3, 23.4] },
+  { lot: rowLot, kind: 'noodle', at: 10.6, face: [3.3, 23.4] },
   { lot: 2, kind: 'repair', at: .5, face: [-1.47, 3.35] },
-  { lot: 1, kind: 'stair', at: .5, face: [1.4, 9] },
+  { lot: 9, kind: 'stair', at: .3, face: [1.0, 24.3] },
 ]
 // Keung's and the noodle factory share one frontage width; their older rooms are narrower, so piers make up the rest.
-// Keung's back store is cut off (keung-shop.ts) so the room fits the lot.
-const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 3.8], dentist: [6.2, 4.8], provisions: [3.2, 4.2], noodle: [3.2, 4.25], repair: [2.6, 4.1], stair: [.8, 2.6] } as const
+// Keung's back store is cut off and its depth drawn in a little (keung-shop.ts), and the factory stands further up the face,
+// where the lot is deeper, so each room stays inside the lot.
+const sizes = { cycle: [3.4, 3.9], barber: [4.0, 2.85], store: [3.2, 4.01], dentist: [4.44, 4.4], provisions: [3.2, 3.75], noodle: [3.2, 4.25], repair: [2.6, 4.1], stair: [.8, 2.6] } as const
 
 // Where the older lane's models sit in their shop frames: model x = into + x, model z = z - sideways.
 export const noodle = { x: 1.45, z: -1.8 }
@@ -39,8 +41,8 @@ const fitted = (z0: number, z1: number) => fixtures.filter(([a, , c, d]) => a >=
 const noodleFittings = fitted(-2.95, -.7), repairFittings = fitted(-5.35, -3.05)
 const blocked = (list: number[][], x: number, z: number, r: number) => list.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
 
-// Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts).
-export const keung = { front: 1.07, middle: 1.22 }
+// Frontage line and centre line of the provisions model (kwong-ming/workshop/provisions.ts), and how far its depth is drawn in.
+export const keung = { front: .86, middle: 1.22, scale: .85 } // front: the grille's plane, so nothing stands out past the lot wall
 
 function inside(p: Plan, poly: Plan[]) {
   let c = false
@@ -59,18 +61,6 @@ export function lotMetres(id: number): Plan[] {
   return poly
 }
 
-// The nearest point of alley B's centre line.
-function onLane(p: Plan) {
-  let best: Plan = alleyBMetres[0], near = 1e9
-  for (let i = 0; i < alleyBMetres.length - 1; i++) {
-    const [ax, az] = alleyBMetres[i], [bx, bz] = alleyBMetres[i + 1], dx = bx - ax, dz = bz - az
-    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1)))
-    const d = Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz)
-    if (d < near) { near = d; best = [ax + t * dx, az + t * dz] }
-  }
-  return best
-}
-
 export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const poly = lotMetres(lot)
   let best = -1, score = 1e9
@@ -84,39 +74,43 @@ export const shops: Shop[] = shopSites.map(({ lot, kind, at, face }) => {
   const f = lot === rowLot ? .5 : at // in the row, at is in metres
   const mid: Plan = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
   if (!inside([mid[0] + nx * .3, mid[1] + nz * .3], poly)) { nx = -nx; nz = -nz }
+  // Every front is flush with its lot's traced wall and square to it. In the row, `at` is metres from the cross lane corner.
   if (lot === rowLot) {
-    // One straight front for the row, on the lane's building line. The corner is where it meets the lot's cross lane side.
-    const [from, to] = [.5, 10.9].map(u => onLane([a[0] + tx * u, a[1] + tz * u]))
-    const run = Math.hypot(to[0] - from[0], to[1] - from[1]), fx = (to[0] - from[0]) / run, fz = (to[1] - from[1]) / run
-    const turn = -fz * nx + fx * nz > 0 ? 1 : -1, ix = -fz * turn, iz = fx * turn
-    const px = from[0] + ix * alleyWidth / 2, pz = from[1] + iz * alleyWidth / 2
     const back = poly[(best + poly.length - 1) % poly.length], deep = Math.hypot(back[0] - a[0], back[1] - a[1])
-    const along: Plan = [(back[0] - a[0]) / deep, (back[1] - a[1]) / deep]
-    const k = ((px - a[0]) * ix + (pz - a[1]) * iz) / (along[0] * ix + along[1] * iz)
-    const corner: Plan = [a[0] + along[0] * k, a[1] + along[1] * k]
-    const x = corner[0] + fx * at, z = corner[1] + fz * at, width = sizes[kind][0]
-    const side = kind === 'barber' ? { corner, along } : undefined
-    return { lot, kind, x, z, nx: ix, nz: iz, tx: fx, tz: fz, edge: best, width, depth: sizes[kind][1], lane: side ? at - width / 2 : 0, out: (a[0] - x) * ix + (a[1] - z) * iz, side }
+    const along: Plan = [(back[0] - a[0]) / deep, (back[1] - a[1]) / deep], width = sizes[kind][0]
+    const side = kind === 'barber' ? { corner: a, along } : undefined
+    return { lot, kind, x: a[0] + tx * at, z: a[1] + tz * at, nx, nz, tx, tz, edge: best, width, depth: sizes[kind][1], lane: side ? at - width / 2 : 0, out: 0, side }
   }
-  // The cycle shop and Wah Sing stand forward on the lane's building line, not back on their lot's edge, and
-  // turned to run with the lane. out: how far the front moved.
-  if (kind === 'cycle' || kind === 'store') {
-    const half = sizes[kind][0] / 2
-    const [from, to] = [-half, half].map(u => onLane([mid[0] + tx * u, mid[1] + tz * u]))
-    const run = Math.hypot(to[0] - from[0], to[1] - from[1]), fx = (to[0] - from[0]) / run, fz = (to[1] - from[1]) / run
-    const turn = -fz * nx + fx * nz > 0 ? 1 : -1, ix = -fz * turn, iz = fx * turn
-    const x = (from[0] + to[0]) / 2 + ix * alleyWidth / 2, z = (from[1] + to[1]) / 2 + iz * alleyWidth / 2
-    return { lot, kind, x, z, nx: ix, nz: iz, tx: fx, tz: fz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane: 0, out: (mid[0] - x) * ix + (mid[1] - z) * iz }
-  }
-  // The clinic model's ledge and jambs lie on its own front plane, so it stands 15 mm proud of the lot wall or they flicker.
-  const out = kind === 'dentist' ? .015 : 0
-  return { lot, kind, x: mid[0] - nx * out, z: mid[1] - nz * out, nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane: 0, out }
+  return { lot, kind, x: mid[0], z: mid[1], nx, nz, tx, tz, edge: best, width: sizes[kind][0], depth: sizes[kind][1], lane: 0, out: 0 }
 })
+
+
+// Is a point in the lane in front of a lot face that holds a shop? The face stays on its traced line, with nothing built out from it.
+export function onShopFace(x: number, z: number) {
+  return shops.some(s => {
+    const poly = lotMetres(s.lot), a = poly[s.edge], b = poly[(s.edge + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const u = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L, into = (x - s.x) * s.nx + (z - s.z) * s.nz
+    return u > -.7 && u < L + .7 && into > -1.9 && into < .4
+  })
+}
 
 // The hairdresser is widened through to the cross lane: its corner there, and how far back along that side.
 export function barberSide(s: Shop) {
   return { ...s.side!, length: 2.9 + s.out }
 }
+
+const clinicTaper = { from: 1.75, to: .77 }
+
+// The clinic's washing place, out in front of it: nothing of the alley's may stand or lean there.
+export function onBasin(x: number, z: number, pad: number) {
+  return shops.some(s => {
+    if (s.kind !== 'dentist') return false
+    const dx = x - s.x, dz = z - s.z, into = dx * s.nx + dz * s.nz
+    return into > -2.7 - pad && into < -.9 + pad && Math.abs(dx * s.tx + dz * s.tz) < 1.3 + pad
+  })
+}
+
+export const inYard = onBasin // the clinic has no cut yard now; surface-detail.ts still asks by this name
 
 // Cut the same ground-floor rooms out of the rendered building and its collision footprint.
 export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
@@ -143,6 +137,11 @@ export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
         point(half, room.depth), point(half, meets(half)), ...ground.slice(index + 1)]
       continue
     }
+    if (room.kind === 'dentist') { // The back of one side is drawn in, where the lot's wall turns (the model is built to match).
+      ground = [...ground.slice(0, index + 1), point(-half, 0), point(-half, clinicTaper.from), point(-clinicTaper.to, room.depth),
+        point(half, room.depth), point(half, 0), ...ground.slice(index + 1)]
+      continue
+    }
     ground = [...ground.slice(0, index + 1), point(-half, meets(-half)), point(-half, room.depth),
       point(half, room.depth), point(half, meets(half)), ...ground.slice(index + 1)]
   }
@@ -160,7 +159,7 @@ export function onForecourt(x: number, z: number, r: number) {
 
 // Is a point in the lane in front of a shop, where no extension, door or lamp may stand? reach is how far out to look.
 export function abreast(x: number, z: number, pad: number, reach = 1.6) {
-  return shops.some(s => {
+  return onBasin(x, z, pad) || shops.some(s => {
     const dx = x - s.x, dz = z - s.z, into = dx * s.nx + dz * s.nz
     if (s.side) { // The hairdresser's window looks on the cross lane.
       const { corner: [cx, cz], along: [ax, az] } = s.side, u = (x - cx) * ax + (z - cz) * az, off = (x - cx) * az - (z - cz) * ax
@@ -194,30 +193,19 @@ export function laneRuns(x: number, z: number, dx: number, dz: number, half: num
   return runs
 }
 
-// How far a shop front sits back from the edge of the lane.
-export function recess(s: Shop) {
-  let near = 1e9
-  for (let i = 0; i < alleyBMetres.length - 1; i++) {
-    const [ax, az] = alleyBMetres[i], [bx, bz] = alleyBMetres[i + 1], dx = bx - ax, dz = bz - az
-    const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.z - az) * dz) / (dx * dx + dz * dz || 1)))
-    near = Math.min(near, Math.hypot(s.x - ax - t * dx, s.z - az - t * dz))
-  }
-  return Math.max(0, near - alleyWidth / 2)
-}
-
 // Counters and heavy furniture that stop walking, as [along0, along1, into0, into1] in the shop's frame.
 const furniture: Partial<Record<Shop['kind'], [number, number, number, number][]>> = {
   // Counter and chair, then the sacks, crates and cartons along both side walls.
-  store: [[-1.1, .5, 1.74, 2.9], [1.2, 1.7, 1.2, 3.4], [-1.7, -1.1, 1.2, 3.4], [-1.7, -.8, 1.2, 1.55], [1.4, 1.7, .58, .86]],
+  store: [[-1.1, .5, 1.92, 3.08], [1.2, 1.7, 1.38, 3.58], [-1.7, -1.1, 1.38, 3.58], [-1.7, -.8, 1.38, 1.73], [1.4, 1.7, .76, 1.04]],
   // Along runs the opposite way to the model's x: case, chair and stool, unit and tank, cabinet of casts, wall cabinet,
   // spittoon, partition counter.
   // The first two are the street front either side of the door.
-  dentist: [[-3.1, .35, -.14, .16], [1.25, 3.1, -.14, .16], [-1.2, .25, 1.4, 1.8], [1.6, 3.05, .2, .8], [-1.4, -.45, 1.7, 2.75], [-.2, .1, 2.45, 2.75], [-2.75, -1.75, 1.55, 2.85], [2.55, 3.1, 2.35, 3.85], [-3.1, -2.55, 2.55, 4.15], [-2.05, .9, 3.85, 4.8], [-1.96, .34, -1.4, -.14]],
+  dentist: [[-2.23, .25, -.14, .15], [.9, 2.23, -.14, .15], [-.86, .18, 1.29, 1.66], [1.15, 2.2, .18, .74], [-1.01, -.11, 1.56, 2.53], [-.03, .25, 2.25, 2.53], [-1.98, -.93, 1.43, 2.62], [1.85, 2.23, 2.16, 3.54], [-1.97, -.82, 2.35, 3.82], [-.68, 1.16, 3.54, 4.42], [-1.15, 1.15, -2.45, -1.15], [1.22, 1.77, .98, 2.2], [1.82, 2.14, 1.45, 1.75]],
 }
 
 // Is (x, z) inside a shop room, with a clearance of r?
 // How high a shop's opening runs before the floors above start.
-export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 5.2 : 3.0
+export const groundHeight = (lot: number) => shops.some(s => s.lot === lot && s.kind === 'dentist') ? 4.75 : 3.0 // clear of the clinic's ledge at 4.7
 
 // Inside a fitted room, its furniture and clearances decide where Mei can stand.
 export function onShopFloor(x: number, z: number) {
@@ -244,7 +232,7 @@ export function shopAt(x: number, z: number, r: number) {
       const { corner: [cx, cz], along: [ax, az] } = s.side!, d = (dx + s.x - cx) * ax + (dz + s.z - cz) * az
       const off = ((dx + s.x - cx) * az - (dz + s.z - cz) * ax) * Math.sign(s.tx * az - s.tz * ax)
       if (d > .12 + r && d < 1.02 - r && off > -.6 && off < 1.1) return true
-      if (along > -.69 - r && along < .3 + r && into < .62 + r) return false
+      if (Math.abs(along + .45) < .3 + r && into < .5 + r) return false
       return into > .16 + r && walkable(x, z, r, salon.advance)
     }
     if (s.kind === 'stair') return false // Nobody climbs it.
@@ -261,11 +249,12 @@ export function shopAt(x: number, z: number, r: number) {
     }
     if (s.kind === 'provisions') {
       // The shop model's own frame: x runs in from the frontage at 1.07, z across it. Shelves line z < .4, the counter z > 1.28.
-      const x = into + keung.front, z = -dx * s.nz + dz * s.nx + keung.middle
+      const x = into / keung.scale + keung.front, z = -dx * s.nz + dz * s.nx + keung.middle
       if (x > .6 && x < 1.5) return z > .1 + r && z < 1.14 - r
       return x >= 1.5 && x < 4.4 - r && z > .38 + r && z < 1.27 - r
     }
     // The cycle shop's bicycles stand a little proud of its doorway, so its open floor starts further out.
+    if (s.kind === 'dentist' && into > clinicTaper.from && along < -s.width / 2 + (into - clinicTaper.from) / (s.depth - clinicTaper.from) * (s.width / 2 - clinicTaper.to) + r) return false
     return Math.abs(along) < s.width / 2 - r - .12 && into > (s.kind === 'cycle' ? -.55 : -.3) && into < s.depth - r - .1
   })
 }
@@ -364,9 +353,10 @@ export function cycleRoom(room: T.Group, low: boolean) {
   for (let i = 0; i < 20; i++) box(room, [.82 + (i % 5) * .065, 2.26 - Math.floor(i / 5) * .075, 3.69], [.03, .035, .008], '#4a463c')
   // A fascia closes the gap over the gate head, behind the name board.
   box(room, [0, 2.79, .03], [3.36, .42, .04], '#34362f')
+  // The one dim tube in the shop, and its light.
   box(room, [0, 2.66, 1.05], [1.24, .05, .1], '#5a5c56')
-  rod(room, [-.6, 2.62, 1.05], [.6, 2.62, 1.05], .024, glow('#e8f0ff', 1.1))
-  if (!low) light(room, [0, 2.45, 1.0], '#eefce8', 6, 5)
+  rod(room, [-.6, 2.62, 1.05], [.6, 2.62, 1.05], .024, glow('#e8f0ff', .8))
+  if (!low) light(room, [0, 2.45, 1.0], '#eefce8', 2, 4)
 }
 
 // The pleated steel shutter across a road shop, in the shop's frame (origin mid-opening, +z into the lot). It folds sideways to one jamb
@@ -375,7 +365,7 @@ export function shopGate(s: Shop) {
   const gate = new T.Group()
   const side = -1
   foldGate(gate, side, 0, 2.5, s.width - (s.kind === 'repair' ? .35 : .1), s.kind === 'repair' ? .6 : 1, s.kind === 'cycle' ? '#9aa19a' : '#6b7a70')
-  gate.position.set(0, 0, -.1 - 1.43)
+  gate.position.set(0, 0, .02 - 1.43) // in the wall's thickness
   gate.rotation.y = -side * Math.PI / 2
   return gate
 }

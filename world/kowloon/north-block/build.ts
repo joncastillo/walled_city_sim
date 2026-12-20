@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { addedFloors, rawStoreys } from './surface-detail-storeys'
+import { grot } from './surface-detail-grot'
+import { neglected } from './surface-detail-wear'
+import { surfaceDetail, floorFill } from './surface-detail'
 import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../engine/objects'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -6,7 +10,7 @@ import { batch, glow, grime, random } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
 import { rubbishPile } from '../../../components/props/rubbish'
 import { enamel } from '../../../components/signs/enamel'
-import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
+import { alleyA, alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { infill } from './infill'
 import { settle, shareMaterials } from './settle'
@@ -16,10 +20,12 @@ import { photoSigns, throughBoard } from './photo-signs'
 import { facadeDepth } from './facade-depth'
 import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
-import { alleyGround } from './ground'
+import { alleyGround, laneFill } from './ground'
 import { tier } from '../../../engine/quality'
-import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, laneRuns, rowLot } from './shops'
+import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, laneRuns, rowLot, onBasin, onShopFace } from './shops'
 import { originalShop } from './original-shops'
+import { storeGoods } from './goods-detail-store'
+import { workshopGoods } from './goods-detail-workshops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
@@ -39,11 +45,20 @@ import { cycleClutter, cycleMechanic } from '../south/walk/bike-clutter'
 import { openShop } from '../tung-tau-tsuen/shops/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
+import { laneSigns } from './signs-detail'
 import { bayRoom } from './road-grime'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
 import { hungTube } from '../../../components/household/hung-tube'
+import { canvasMap } from '../../../materials/canvas-map'
 import { casement, groundWindow } from './windows'
 import { alleyFittings, door, wallHoses } from './fittings'
+
+// A soft additive patch, standing in for a lamp's reflection on wet ground.
+const wetSmear = () => new T.MeshBasicMaterial({ map: canvasMap(64, 64, c => {
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64)
+}), color: '#9fb4cc', transparent: true, opacity: .13, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 })
 
 // Group painted boxes and tubes by location so the camera can skip distant fittings outside its view.
 class Soup {
@@ -57,6 +72,7 @@ class Soup {
       const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
       return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
     })) return
+    if (b.min.y < 5.2 && b.max.y - b.min.y < 6 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && onBasin(mx, mz, -.1)) return
     // Nor may balcony iron, air coolers or pipes pass through a shop's hanging board.
     if (Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 2.2 && b.max.y - b.min.y < 3 && throughBoard(b)) return
     // Pipes, hoses, their joints and straps give way to doors and pasted sheets (wall-claims.ts).
@@ -174,9 +190,9 @@ export function northBlock(fittings: Promise<void>[]) {
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
   const litter = random(515)
-  const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
+  const finishes = [0, 1, 2, 3].map(i => neglected(wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9)))
   // Blocks on the road were painted, and the paint is stained and patchy (city4, the panorama). Behind them stays bare grey.
-  const painted = ['#c4b595', '#b39388', '#8fa58c', '#c9bda0', '#94a0a6', '#b59c70'].map((tint, i) => wallFinish(i % 2 ? 'exterior' : 'cement', 41 + i, tint, .95))
+  const painted = ['#c4b595', '#b39388', '#8fa58c', '#c9bda0', '#94a0a6', '#b59c70'].map((tint, i) => neglected(wallFinish(i % 2 ? 'exterior' : 'cement', 41 + i, tint, .95)))
   // Extension walls take scanned concrete, painted bare cement and cracked render, so no wall is flat colour.
   const plain = [
     { tint: '#8a8880', make: () => wallFinish('bare', 61, '#8a8880', .9), part: new Plain() },
@@ -188,6 +204,9 @@ export function northBlock(fittings: Promise<void>[]) {
   const decals: T.Mesh[] = []
   const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
+  const cladding = new Map<number, T.Material>() // each lot's wall finish, for the shopfronts in it
+  const wallLines: Plan[][] = []
+  const raw = rawStoreys()
 
   ;[...lots.map(l => ({ id: l.id, poly: l.poly.map(fromPlan), filler: false })), ...infill()].forEach(({ id, poly: outline, filler }, li) => {
     let poly = outline
@@ -198,14 +217,20 @@ export function northBlock(fittings: Promise<void>[]) {
     // The mass: an extruded outline, so the footprint is exactly the plan's.
     const mine = shops.filter(s => s.lot === id)
     const ground = groundOutline(poly, mine)
+    wallLines.push(mine.length ? ground : poly)
     const solid = (pts: Plan[], from: number, to: number) => {
       const g = new T.ExtrudeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, z))), { depth: to - from, bevelEnabled: false })
       g.rotateX(Math.PI / 2)
       g.translate(0, to, 0)
       return g
     }
-    const GH = groundHeight(id), geo = mine.length ? solid(poly, GH, height) : solid(poly, 0, height)
+    // The top floors were added by residents (surface-detail-storeys.ts): the finished walls stop at the old roof.
+    const added = addedFloors(li), oldRoof = height - added * storey, firstPart = soup.parts.length
+    if (added) raw.core(li, solid(poly, oldRoof, height))
+    const GH = groundHeight(id), geo = mine.length ? solid(poly, GH, oldRoof) : solid(poly, 0, oldRoof)
     const finish = poly.some(p => p[1] < 3) ? painted[li * 5 % painted.length] : finishes[li % finishes.length]
+    cladding.set(id, finish)
+    // The ground storey around the shop rooms. Without it the lot's walls are missing at street level.
     if (mine.length) root.add(new T.Mesh(solid(ground, 0, GH), [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish]))
     const mass = new T.Mesh(geo, [new T.MeshLambertMaterial({ color: '#6f6a60' }), finish])
     root.add(mass)
@@ -228,7 +253,8 @@ export function northBlock(fittings: Promise<void>[]) {
       const shopHere = mine.some(s => s.edge === i)
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
       // Ground floor: gated openings on the road, doors and shutters on the alley. Shop faces are left to the shop.
-      if (shopHere) { /* the shop builds its own front */ } else if (street) {
+      // Lot 1's road face is a blank wall: its shops have moved into the lanes.
+      if (shopHere || (street && id === 1)) { /* the shop builds its own front, or plain wall */ } else if (street) {
         const w = Math.min(L - .8, 3.4)
         const [x, z] = at(0, .03)
         soup.box(dark, x, 1.2, z, w, 2.4, .12, yaw)
@@ -254,11 +280,7 @@ export function northBlock(fittings: Promise<void>[]) {
           door.position.set(dx, 0, dz)
           door.rotation.y = yaw
           detail.add(door)
-          const lamp = hungTube(Math.min(1.2, w - .3), r() < .3 ? .3 : 0)
-          const [lx, lz] = at(0, .45)
-          lamp.position.set(lx, 2.85, lz)
-          lamp.rotation.y = yaw + Math.PI / 2
-          detail.add(lamp)
+          r() // was a tube over the door; the draw keeps the later random sequence
         }
         const b0 = boards[(li + id) % boards.length]
         const board = new T.Mesh(b0.geometry, b0.material)
@@ -397,11 +419,8 @@ export function northBlock(fittings: Promise<void>[]) {
       if (nearAlley && !street && L > 2.5 && !shopHere) {
         // The forward pipe bundles now run along the lane itself (see the lane runs below); a lot edge across the lane gets none.
         if (r() < .7) {
-          const u = (r() - .5) * (L - 1), [x, z] = at(u, .16)
-          const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#e6eefc', 1.4))
-          tube.position.set(x, 2.55, z)
-          tube.rotation.y = yaw
-          tubes.push(tube)
+          const u = (r() - .5) * (L - 1)
+          // No tubes on the bare walls: only some shop fronts are lit.
         }
       }
       if (nearAlley && !street && !shopHere) {
@@ -478,6 +497,19 @@ export function northBlock(fittings: Promise<void>[]) {
       soup.box('#8a8678', sx, height + .9, sz, 2 + r() * 1.5, 1.7, 1.6 + r(), r() * 3)
       soup.box(['#5b6a62', '#7a4a3a', '#6b5a40'][k + li % 2], sx, height + 1.82, sz, 2.5 + r(), .05, 2.2, r() * 3)
     }
+    if (added) {
+      // Old windows and ironwork above the old roof line give way to the added floors; what stands on the roof stays.
+      soup.parts = soup.parts.filter((g, i) => i < firstPart || g.boundingBox!.min.y < oldRoof - .2 || g.boundingBox!.min.y > height - .1)
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length]
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+        const mid: Plan = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        if (L < 1.4 || !(Math.max(a[1], b[1]) < 3 || filler || distToLine(mid, alley) < alleyWidth / 2 + 3.2 || distToLine(mid, cross) < 3.4)) return
+        let n: Plan = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]
+        if (inside([mid[0] + n[0] * .3, mid[1] + n[1] * .3], poly)) n = [-n[0], -n[1]]
+        raw.face(soup, (u, out) => [mid[0] + n[1] * u + n[0] * out, mid[1] - n[0] * u + n[1] * out], Math.atan2(n[0], n[1]), L, oldRoof, height, li * 31 + i, low)
+      })
+    }
   })
 
   // Residents' extensions close the lane down to its walking width: rough concrete and hollow block, stepped in height,
@@ -507,6 +539,8 @@ export function northBlock(fittings: Promise<void>[]) {
           const h = storey * (5 + Math.floor(lr() * 9)) + lr() * 1.2
           const o = alleyWidth / 2 + .4 + (lr() - .5) * .06, tone = Math.floor(lr() * plain.length)
           const x = px + nx * side * o, z = pz + nz * side * o
+          if (onBasin(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, .7)) continue // the clinic's washing place is open
+          if (onShopFace(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2)) continue // shop walls follow the lot
           // In front of a shop the extension only starts above the door, and nothing hangs on it below.
           if (abreast(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, .65)) {
             for (const run of laneRuns(px + nx * side * alleyWidth / 2, pz + nz * side * alleyWidth / 2, dx, dz, step / 2 + .01, nx * side, nz * side)) {
@@ -587,6 +621,7 @@ export function northBlock(fittings: Promise<void>[]) {
   // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
   root.add(alleyGround(alley, alleyWidth, 41)) // Before the dressing, which rests things on it.
   root.add(alleyGround(cross, alleyWidth * .9, 43))
+  root.add(floorFill(wallLines, [alley, cross, alleyA.map(fromPlan)], low))
   laneDressing(soup, decals, alley, alleyWidth, (x, z) => z < 10.2 /* the mouth and both shop fronts have no plain wall to dress */ || distToLine([x, z], cross) < 1.9 || abreast(x, z, .5, 2.4), low)
   // Rubbish along the foot of the extension walls in alley B: small flat strips and single items, alternating sides, left clear in the middle.
   {
@@ -609,18 +644,18 @@ export function northBlock(fittings: Promise<void>[]) {
   }
   // Cables strung across the alley at several heights, and runs along the walls.
   const wr = random(88)
-  for (let i = 0; i < (low ? 8 : 18); i++) {
+  for (let i = 0; i < (low ? 4 : 8); i++) {
     const k = Math.floor(wr() * (alley.length - 1)), t = wr()
     const [ax, az] = alley[k], [bx, bz] = alley[k + 1]
     const px = ax + (bx - ax) * t, pz = az + (bz - az) * t
     const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len
     const w = alleyWidth / 2 + .25, y = 5 + wr() * 7
     const curve = new T.CatmullRomCurve3([
-      new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .25 - wr() * .35, pz), new T.Vector3(px - nx * w, y + .05, pz - nz * w)])
+      new T.Vector3(px + nx * w, y, pz + nz * w), new T.Vector3(px, y - .12 - wr() * .12, pz), new T.Vector3(px - nx * w, y, pz - nz * w)])
     const thick = .012 + wr() * .012, tone = wr() < .7 ? '#16181a' : '#44382c'
     if (takeSpace(curveStretches(curve, thick))) soup.add(new T.TubeGeometry(curve, 8, thick, 4), tone)
   }
-  // Pipes and cables run forward along the lane in one bundle on the left wall, with a few tangles across it (study-0, moma96, blue0).
+  // Cables run forward along the lane high up, with a few tangles across it (study-0, moma96, blue0).
   // The bundle sits 0.2 m clear of the wall so the vertical pipes (face - 0.02) pass behind it and never cut through it.
   {
     const lane = alley.map(([x, z]) => new T.Vector3(x, 0, z)), seg: { s: number, len: number }[] = []
@@ -638,48 +673,16 @@ export function northBlock(fittings: Promise<void>[]) {
     const run = (s0: number, s1: number, o: number, y: number, rad: number, color: string, sag = .04) => {
       const pts: T.Vector3[] = []
       for (let s = s0, i = 0; s <= s1; s += 1.25, i++) pts.push(lanePoint(s, o, y - (i % 2 ? sag : 0)))
+      const hook = (s: number, py: number) => lanePoint(s, Math.sign(o) * (alleyWidth / 2 + .03), py)
+      if (pts.length > 1) pts.unshift(hook(s0 - .05, pts[0].y)), pts.push(hook(s1 + .05, pts[pts.length - 1].y)) // Into the wall.
       if (pts.length > 1) soup.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 3, rad, 5), color)
     }
     const br = random(4242)
     const wallSide = alleyWidth / 2 - .22
-    // Long runs: three to five pipes and cables stacked in a bundle, broken into 8 to 18 m lengths that overlap.
-    for (let s0 = -2; s0 < total; ) {
-      const s1 = Math.min(total, s0 + 8 + br() * 10)
-      const n = 3 + Math.floor(br() * 3)
-      for (let k = 0; k < n; k++) {
-        const pipe = k < 2
-        run(s0 + br() * 1.5, s1, wallSide - (k % 2) * .11 + (br() - .5) * .03, 2.4 + Math.floor(k / 2) * .14 + br() * .05, pipe ? .018 + br() * .024 : .008 + br() * .009,
-          pipe ? (br() < .6 ? '#2f231c' : '#343732') : (br() < .8 ? '#16181a' : '#44382c'))
-      }
-      if (s1 >= total) break
-      s0 = s1 - 1.5
-    }
+    // The low run of pipe along the left wall is now the bracketed one in lane-trunk.ts.
     // A second thinner bundle higher up on the same side, and a few cables higher still on the other.
     for (let s0 = 3; s0 < total; s0 += 9 + br() * 9) run(s0, Math.min(total, s0 + 6 + br() * 8), wallSide - .02, 4.1 + br() * 2.5, .014 + br() * .01, '#16181a')
     for (let s0 = 6; s0 < total; s0 += 12 + br() * 10) run(s0, Math.min(total, s0 + 5 + br() * 7), -wallSide + .05, 3.6 + br() * 3, .012 + br() * .01, '#16181a')
-    // Occasional horizontal tangles that cross the lane, kept above 3 m.
-    for (const s of [9, 21, 34, 46]) if (s < total) {
-      for (let k = 0; k < 4; k++) {
-        const y = 3.1 + br() * 2.2, q = s + (br() - .5) * 2
-        const curve = new T.CatmullRomCurve3([lanePoint(q, wallSide, y), lanePoint(q + br() - .5, 0, y - .3 - br() * .3), lanePoint(q + (br() - .5) * 2, -wallSide, y + br() * .4)])
-        soup.add(new T.TubeGeometry(curve, 10, .012 + br() * .008, 4), '#16181a')
-      }
-    }
-    // One very convoluted section: forty loose cables knotted over ten metres, all above 3.4 m.
-    const knot = Math.min(total - 8, 27)
-    for (let k = 0; k < (low ? 16 : 40); k++) {
-      const q = knot + br() * 9, pts: T.Vector3[] = []
-      for (let j = 0; j < 5; j++) pts.push(lanePoint(q + (br() - .3) * 3 + j * .9, (br() - .5) * (alleyWidth - .1) + (j % 2 ? -.25 : .25) * (br() < .5 ? 1 : -1), 3.4 + br() * 2.4))
-      soup.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 14, .01 + br() * .012, 4), br() < .75 ? '#16181a' : '#44382c')
-    }
-    // White cables leave the bundle and go in through open windows: each ends at a dark window cut in the right wall.
-    for (let s = 5; s < total - 3; s += 6 + br() * 6) {
-      const win = 1 + Math.floor(br() * 2), wy = win * storey + 1.4, face = alleyWidth / 2 - .02
-      const end = lanePoint(s + .6, -face + .02, wy), mid = lanePoint(s, -wallSide + .1, (wy + 2.6) / 2 - .3)
-      soup.add(new T.TubeGeometry(new T.CatmullRomCurve3([lanePoint(s - 1.2, wallSide, 2.6), lanePoint(s - .4, 0, 2.9 + br() * .4), mid, end]), 16, .008, 4), '#e8e6dc')
-      const wall = lanePoint(s + .6, -face - .01, wy), ahead = lanePoint(s + 1.6, 0, 0), here = lanePoint(s + .6, 0, 0)
-      soup.box('#0d0f10', wall.x, wy, wall.z, .05, .7, .6, Math.atan2(ahead.x - here.x, ahead.z - here.z))
-    }
   }
 
   // A wall stair up to a first-storey gallery with a cage on the open side, as in study-4 and blue5. Off: no source places it here.
@@ -733,13 +736,15 @@ export function northBlock(fittings: Promise<void>[]) {
   }
   // Hung tubes over both road shop doors, and a sideways gate pushed open on the cycle shop (study-4, city2).
   for (const s of shops) {
-    // Keung's has its own front and tube (street-props.ts); a stair has neither.
+    // Keung's has its own front (street-props.ts); a stair has neither.
     if (s.kind === 'provisions' || s.kind === 'stair') continue
+    // Only every other front keeps a lamp, so pools of light alternate with dark stretches.
+    const lit = s.kind === 'repair' || s.kind === 'noodle' || s.kind === 'barber' || s.kind === 'dentist'
     // Under the overhanging extensions there is room for a tube at door height only.
     const yaw = Math.atan2(s.nx, s.nz), front = new T.Group()
     front.position.set(s.x, 0, s.z)
     front.rotation.y = yaw
-    const lamp = hungTube(Math.min(1.2, s.width - .6), .7) // The one daylight tube outside this shop.
+    const lamp = hungTube(Math.min(1.2, s.width - .6), lit ? .55 : 0) // Dead unless this front is one of the lit ones.
     lamp.position.set(0, 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
     if (s.kind !== 'barber') front.add(lamp) // The hairdresser's hangs over its side door (barber-side.ts).
@@ -750,10 +755,28 @@ export function northBlock(fittings: Promise<void>[]) {
       front.add(sign)
     }
     // The cycle shop and noodle factory share one rolled shutter, sized to each opening. The hairdresser's front is closed.
-    if (s.kind === 'cycle') front.add(rollShutter(s.width - .06, 2.5))
-    else if (s.kind === 'noodle') front.add(rollShutter(2.56, 2.5))
+    // Coil, box and tracks sit in the wall's thickness, not out past it.
+    if (s.kind === 'cycle' || s.kind === 'noodle') {
+      const shutter = rollShutter(s.kind === 'cycle' ? s.width - .06 : 2.56, 2.5)
+      shutter.position.z = .1
+      front.add(shutter)
+    }
     else if (s.kind !== 'dentist' && s.kind !== 'barber') front.add(shopGate(s)) // The clinic and the cycle shop have their own gates; the passage has none.
     detail.add(front)
+    if (lit) {
+      // One weak light under the fitting, and its smear on the wet paving. The noodle shop's stutters.
+      const spill = new T.PointLight('#dce8ff', 2.4, 4.6, 1.6)
+      spill.position.set(s.x - s.nx * .45, 2.4, s.z - s.nz * .45)
+      root.add(spill)
+      const smear = new T.Mesh(new T.PlaneGeometry(.9, 1.9).rotateX(-Math.PI / 2), wetSmear())
+      smear.position.set(s.x - s.nx * .7, .04, s.z - s.nz * .7)
+      smear.rotation.y = yaw
+      root.add(smear)
+      if (s.kind === 'noodle') (root.userData.tickers ??= []).push((time: number) => {
+        const phase = time % 13
+        spill.intensity = phase > .8 || Math.sin(phase * 61) + Math.sin(phase * 23) > -.2 ? 2.4 : .4
+      })
+    }
   }
   // Shop interiors: the cycle repair shop and (later) the barber, reusing the lane's fittings.
   for (const s of shops) {
@@ -796,7 +819,7 @@ export function northBlock(fittings: Promise<void>[]) {
       salonRoom.add(barber.model, client.model, pane)
       // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
       if (!low) {
-        const glow = new T.PointLight('#ffc47a', 2.4, 6, 1.5)
+        const glow = new T.PointLight('#ffc47a', 1.1, 4, 1.6) // the one light for the salon's one lamp
         glow.position.set(s.x + s.nx * 1.3, 2.45, s.z + s.nz * 1.3)
         root.add(glow)
       }
@@ -810,8 +833,9 @@ export function northBlock(fittings: Promise<void>[]) {
       })
     }
     if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
-    if (s.kind === 'provisions') keungShop(root, room, s, low)
-    if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
+    if (s.kind === 'store') storeGoods(room)
+    if (s.kind === 'provisions') keungShop(root, room, s, low, cladding.get(s.lot)!)
+    if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low, root, cladding.get(s.lot)!)
     if (s.kind === 'stair') {
       stairwell(room, s.width, '12')
       // The clinic's taller ground floor is on the same lot: close the wall above the stair door.
@@ -831,16 +855,18 @@ export function northBlock(fittings: Promise<void>[]) {
       settle(room)
       cycleMechanic(room)
     }
+    workshopGoods(room, s.kind)
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
   detail.add(...decals.filter(d => d.isMesh), ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
   for (const d of decals) if (d.userData.paper) claim(new T.Box3().setFromObject(d))
+  root.add(...raw.meshes())
   root.add(soup.mesh(), detail, billboards(), ...decals.filter(d => !d.isMesh)) // Lamps and halos must stay out of the batching.
   for (const p of plain) if (p.part.parts.length) {
       // Street and sky bounce: undersides of the slabs were pure black, so give them a faint lift of their own colour.
-      const m = p.make() as T.MeshStandardMaterial
+      const m = neglected(p.make() as T.MeshStandardMaterial)
       m.emissive = new T.Color(p.tint)
       m.emissiveIntensity = .07
       root.add(p.part.mesh(m))
@@ -852,6 +878,7 @@ export function northBlock(fittings: Promise<void>[]) {
   batch(signs)
   root.add(signs)
   crossLights(root, low)
+  root.add(laneSigns(root)) // Notices and painted boards on flat wall only.
   // The road, its pavement and a dark ground under the whole block.
   const under = new T.Mesh(new T.PlaneGeometry(500, 500), new T.MeshLambertMaterial({ color: '#2a2925' }))
   under.rotation.x = -Math.PI / 2; under.position.y = -.34 // Below the deepest pit and gutter of the lane floors.
@@ -862,5 +889,7 @@ export function northBlock(fittings: Promise<void>[]) {
   slabs.color.set('#8b877f')
   box(root, [0, -.11, -9.4], [300, .14, 14], asphalt)
   box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
+  if (!low) surfaceDetail(root)
+  if (!low) grot(root)
   return root
 }

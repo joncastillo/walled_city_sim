@@ -128,11 +128,7 @@ export function yard() {
       decals.push(decal)
     }
     if (L > 3) {
-      const [x, z] = at((r() - .5) * (L - 1), .12)
-      const tube = new T.Mesh(new T.BoxGeometry(.7, .05, .05), glow('#dff3e5', 2.2))
-      tube.position.set(x, 2.55, z)
-      tube.rotation.y = yaw
-      detail.add(tube)
+      r() // was a wall tube; the draw keeps the later random sequence
     }
   }
 
@@ -197,6 +193,7 @@ export function yard() {
         return Math.hypot(c[0] - b[0], c[1] - b[1]) < .01 && Math.hypot(d[0] - a[0], d[1] - a[1]) < .01
       }))
       if (covered || seam) return
+      // Nothing is dressed on the wall behind the clinic: it would come through into the rooms.
       dress({ a, b, poly: walls, seed: 600 + k * 20 + i, floors: storeys })
     })
   })

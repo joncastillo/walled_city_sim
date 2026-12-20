@@ -1,3 +1,4 @@
+import { cladFront } from './cladding'
 import * as T from 'three'
 import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
@@ -9,22 +10,24 @@ import { noodle, repair, type Shop } from './shops'
 
 // The older lane's noodle factory and repair stall, set into the north block. Both keep their model coordinates
 // (x into the shop, z across it); only the group holding them is moved and turned.
-export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
+export function laneWorkshop(room: T.Group, s: Shop, low: boolean, root: T.Group, cladding: T.Material) {
   const model = new T.Group()
   // Model x runs into the shop.
   const turn = (at: { x: number, z: number }) => { model.rotation.y = -Math.PI / 2; model.position.set(at.z, 0, -at.x) }
   if (s.kind === 'noodle') {
     turn(noodle)
-    factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 2.2, tube: 1.6 })
+    factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 1.6, tube: 1.1 })
     noodleBay(model, room)
   } else {
     turn(repair)
-    repairStall(model, model as unknown as T.Scene, { signX: repair.x - .2, lamp: low ? 0 : 2.2, tube: 1.5 })
+    repairStall(model, model as unknown as T.Scene, { signX: repair.x - .2, lamp: low ? 0 : 1.6, tube: 1.1 })
+    model.getObjectByName('bench-lamp')?.removeFromParent() // one lamp to a shop
     const tile = wallFinish('tile', 99, '#a9aa98', .23)
     for (const z of [-5.4, -3]) box(model, [(repair.x + 5.5) / 2, 1.5, z], [5.5 - repair.x, 3, .14], tile)
     box(model, [5.58, 1.5, repair.z], [.16, 3, 2.54], tile)
   }
   room.add(model)
+  if (s.kind === 'noodle') cladFront(root, room, s, cladding)
   shareMaterials(room)
   settle(room)
 }
