@@ -232,6 +232,16 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 - Limits: not graded yet; positions are inferred; walking past the changes was not checked in play.
 | 2026-12-20 | L-MASS | Upper floors behind the lane walls are now solid buildings, so sky shows only through the lane slot | `workshop/massing.ts` | Upward captures; seam check passes. Storey counts are inferred from the 10 to 14 range | Provisional |
 | 2026-12-20 | L-MAP | Lane stretched to 26 m on the resident plan, with a west lane at both junctions; four windows moved off shutters | `workshop/map.ts`, `crossings.ts`, `lane-studies.ts` | Walk and seam checks pass. Scale is not surveyed; the new stretch is bare and the windows look flat | Provisional |
+
+## Reusable alley ground pieces (2026-12-20)
+
+- Files: `components/props/ground/index.ts`.
+- Added: builders for a wet slab, gutter, cast iron road cover, mosaic stair landing, stamped drain mat, broken slab, ledge, kerb, earth floor, puddle, droplets, lumps, wads, scraps, litter drifts, wire shelf, an overhead rubbish grille and a 3 m wide street paving module (`streetPaving`, 4 m lengths). Indoors: tiled stair, wet concrete and floured floors, mosaic wash floor with a floor drain, wet standing mat. Invented wrappers, procedural textures only.
+- Refined: the P22 mosaic is a stair landing, not a drain plate. The P32 grating is a grille over a temple courtyard, not a floor.
+- Status: Provisional. Placed in the original 26 m lane (`world/kowloon/kwong-ming/workshop/ground-pieces.ts`, `?ground=off` removes them): wash floor, drain and mats under the taps, wall litter, puddles and a broken slab, tiled treads and the mosaic landing on the home stair, broken mortar under the noodle bench. The street paving module, shop floor, grille and new cover are not placed.
+- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23, P24, P26, P27, P29, P32, P35 and P38, self graded 80 to 86).
+- Limits: checked in the game on High and Low from fixed cameras; not tried on a phone or by walking it by hand; no collision; adds about 100 meshes and 85k triangles; the existing cover in the road was kept because it reads better; other pieces not measured.
+
 | 2026-12-20 | L-WIN2 | Removed the lilac window and its awning jammed against the stair entrance | `workshop/lane-studies.ts` | Recaptured from the lane at the stairs; typecheck passes. Not hand walked | Provisional |
 | 2026-12-20 | L-WIN3 | Reseated the four lane windows in surrounds of their own wall finish and added a reusable wall with cut openings | `workshop/window-builder.ts`, `workshop/lane-studies.ts` | Lane and close captures on High; seam and type checks pass. Photos P13, P24, P33. The cut-opening wall is not used in the lane yet. Surround edges catch light on dark walls; the timber window overhangs its wall end. Not hand walked; Low and phone not checked | Provisional |
 | 2026-12-20 | L-GRILLE | Created a reusable stair grille with steps and a handrail behind it, replacing the steel window that misread the photo | `workshop/stair-grille.ts`, `workshop/window-builder.ts` | Rendered on a test wall against the top left of P24. Not placed in the map and not seen in lane light. Type and seam checks pass | Provisional |
