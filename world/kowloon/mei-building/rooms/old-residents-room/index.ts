@@ -8,6 +8,7 @@ export const oldResidentsRoom: Fitting = {
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82],
     ['paperdoor', 0, 0.55, 'w', 0.05, 0.8],
     ['wallclock', 0, 1.0, 'w', 0, 0],
+    ['hungwall', 0, 0.55, 'w', 0, 0],
     ['cases', 0.5, 0.23, 'n', 0.72, 0.44],
     ['almirah2', 2.05, 0.23, 'n', 0.9, 0.44],
     ['settee', 1.46, 4.76, 's', 1.28, 0.6],

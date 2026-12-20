@@ -11,6 +11,7 @@ export const meisHome: Fitting = {
     // The television on its drawers stands at the back as in the drawing, with a clock over it (it takes the wardrobe's place; the family's clothes hang on the poles and nails).
     ['tvchest', 0.22, 0.6, 'w', 0.44, 0.6],
     ['wallclock', 0, 0.6, 'w', 0, 0],
+    ['highshelf', 0, 0.6, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
     ['mei-phone', 2.12, 0.18, 'n', 1.05, 0.34],
     ['mei-posters', 2.12, 0.006, 'n', 0, 0],

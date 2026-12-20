@@ -16,6 +16,7 @@ export const acupuncturistsHome: Fitting = {
     ['bedcurtain', 0.88, 1.75, 'w', 0, 0],
     ['lamp', 1.3, 2.35, 'n', 0, 0],
     ['wallclock', 0, 0.9, 'w', 0, 0],
+    ['highshelf2', 0, 0.55, 'w', 0, 0],
     ['bags', 0, 1.2, 'w', 0, 0],
     ['clothespole', 1.55, 3.6, 'n', 0, 0],
     ['washing', 1, 1.4, 'n', 0, 0],
