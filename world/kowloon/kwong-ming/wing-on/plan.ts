@@ -11,9 +11,9 @@ export const stair = { inner: -8.55, divide: -7.45, landing: -7.4, turn: -5.3, e
 export const door = { from: -7.3, to: lot.south }
 
 // The corridor runs along the back; three rooms run from it to their windows on the street.
-export const corridor = -8.25
-export const toiletEnd = -6.6
-export const kitchen = -3.55
+export const corridor = -7.45
+export const toiletEnd = -6.05
+export const kitchen = -3.45
 const span = (stair.inner - lot.north) / 3
 export const bays: [number, number][] = [0, 1, 2].map(i => [lot.north + i * span, lot.north + (i + 1) * span])
 export const middle = (bay: number) => (bays[bay][0] + bays[bay][1]) / 2

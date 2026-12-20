@@ -6,7 +6,7 @@ import { inFitting } from './things-plan'
 export const pitch = nextFlight.steps * nextFlight.rise
 export const rowStart = nextFlight.start
 export const rowEnd = -7.42
-export const corridorEdge = -.82
+export const corridorEdge = -.6
 export const roomFront = corridorEdge + partition
 export const extraDepth = 1
 export const roomBack = 3.39+extraDepth

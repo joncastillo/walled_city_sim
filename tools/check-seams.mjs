@@ -63,14 +63,10 @@ try {
       }
     }
     // One stair from the street: along the passage, then up the first turn to 1 / F.
-    for (const point of [[-13.7,-1.1],[-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1],[-13.7,-1.1]]) traverse(...point)
+    for (const point of [[-2.8,-1.1],[-2.8,-4.7],[-4.6,-4.7],[-4.6,-1.1]]) traverse(...point)
     if (Math.abs(y-2.88)>.01) throw Error('Stair misses 1 / F: '+y)
     const {rearRooms} = await import('/world/kowloon/kwong-ming/workshop/upper/rear-plan.ts')
     const {household,pitch,sharedLevels} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
-    for (const x of [-12.81,-12.94]) {
-      if(openAt(x,-.7,.21,2.88) || !openAt(x,-1.19,.21,2.88))
-        throw Error('First floor stair corner clearance')
-    }
     for (let level=0;level<5;level++) {
       y=2.88+level*pitch
       for (const bay of level<2 ? [0,1] : level===2 ? [0,2] : [0,1,2]) {
@@ -93,7 +89,9 @@ try {
         traverse(household(1,0).door,-1.1)
       }
       if (sharedLevels.includes(level)) {
-        traverse(-6.91,-1.1)
+        traverse(-6.55,-1.1)
+        traverse(-6.55,-2.45)
+        traverse(-6.55,-1.1)
         traverse(-9.35,-1.1)
       }
       if (level===2) {
@@ -121,23 +119,22 @@ try {
         traverse(-9.35,-2.74)
         traverse(-9.35,-1.1)
       }
-      traverse(-13.7,-1.1)
+      traverse(-4.6,-1.1)
     }
     y=2.88
-    const waypoints = [[-13.7,-1.1]]
+    const waypoints = [[-4.6,-1.1]]
     const { flights, homes } = await import('/world/kowloon/kwong-ming/workshop/upper/ascent.ts')
     for (let floor=1;floor<=flights;floor++) {
-      waypoints.push([-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1])
-      if (floor===1) waypoints.push([-18,-1.1],[-15.8,-1.1])
-      if (floor<flights) waypoints.push([-13.7,-1.1])
+      waypoints.push([-2.8,-1.1],[-2.8,-4.7],[-4.6,-4.7],[-4.6,-1.1])
+      if (floor===1) waypoints.push([-18,-1.1],[-4.6,-1.1])
     }
-    waypoints.push([-21,-1.1])
-    y=2.88; x=-13.7; z=-1.1
+    waypoints.push([-12,-1.1])
+    y=2.88; x=-4.6; z=-1.1
     // Landings without rooms behind them have shut doors.
     for (let level=5;level<flights;level++)
-      if (openAt(-12.4,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
+      if (openAt(-1.9,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
     for (const point of waypoints) traverse(...point)
-    if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')
+    if (placeAt(x,z,y)!=='Rooftop' || openAt(-15.5,z,.21,y)) throw Error('Roof access')
     for (const point of waypoints.reverse()) traverse(...point)
     if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.

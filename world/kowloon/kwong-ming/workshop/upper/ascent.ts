@@ -1,7 +1,7 @@
-import { corridorEdge } from './households'
-import { firstY, hall, nextFlight, secondY, hallEnd, inUpperRoom } from './plan'
+import { core, firstY, hall, nextFlight, secondY } from './plan'
 
-const { start, end, steps, rise, tread } = nextFlight
+const { steps, rise, tread } = nextFlight
+const { east: start, west: end } = core
 const storey = steps * rise
 const north = hall[0] - tread * steps / 2
 export const sideWall = .43
@@ -32,22 +32,21 @@ export function ascentY(x: number, z: number, y: number) {
 }
 
 export function upperRoute(x: number, z: number, r: number, y: number) {
-  // The corridor narrows at the shop corner. Keep the full body clear on approach.
-  if(x>=start-r && z>=corridorEdge-r && !onRoof(y))return false
   const landing = z > hall[0] + r && z < hall[1] - r
   if (x < end) {
     // The pigeon loft stands in the north-west corner of the roof.
-    if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&
+    return onRoof(y) && x > roof.west+.08+r && z > roof.north+.08+r &&
       z < roof.south-.08-r && (x < end-.08-r || landing) &&
       !(x < roof.west+2.45+r && z < roof.north+1.15+r) &&
       // The lashed aerial mast.
       !(x > roof.west+1.9-r && x < roof.west+4.7+r && z > .8-r && z < 2.2+r)
-    return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
   if (x > start) return false
   if (z <= north-1.3+r || z >= hall[1]-r) return false
-  if (x > start-.12-r && !(landing && y < roof.y-.3)) return false
-  if (x < end+.12+r && !(landing && (onRoof(y) || Math.abs(y-secondY)<.3))) return false
+  // The street comes in from the east. The floors with rooms, and the roof, open to the west.
+  if (x > start-.12-r && !(landing && y<.52)) return false
+  const exit = onRoof(y) || (y > firstY-.3 && y < firstY+(homes-1)*storey+.3)
+  if (x < end+.12+r && !(landing && exit)) return false
   if (z < hall[0]+r && (x < end+sideWall+r || x > start-sideWall-r)) return false
   if (z > north-r && z < hall[0]+r && Math.abs(x-middle) < centerWall+r) return false
   if(y<.52 && x<middle && z<hall[0]+r)return false

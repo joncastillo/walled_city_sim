@@ -10,6 +10,10 @@ export const nextFlight = {
   rise: 0.17,
   tread: (16.72 - 12.8) / 16,
 }
+// The one stair stands just inside the street door. Rooms run west from it.
+export const core = { east: -1.75, west: -1.75 - (nextFlight.start - nextFlight.end) }
+// The shared toilet opens off the north side of the corridor.
+export const toiletX = -6.55
 export const secondY = firstY + nextFlight.steps * nextFlight.rise
 export const secondCeiling = 8
 export const homeY = secondY + (secondY-firstY)

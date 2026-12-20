@@ -1,17 +1,17 @@
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, light, random } from '../../../../engine/objects'
-import { firstY, nextFlight } from './upper/plan'
-import { near, center, rear, bend, landing } from './stair-plan'
+import { core, firstY, nextFlight } from './upper/plan'
+import { center } from './stair-plan'
 import { hall } from './upper/plan'
 import { flights } from './upper/ascent'
 import { bays, floorY, inWing, middle, top } from '../wing-on/plan'
 
 // One tired fluorescent tube to each flight. Placements are inferred.
 export function stairTubes(scene: T.Scene) {
-  const storey = nextFlight.steps * nextFlight.rise, mid = (nextFlight.start + nextFlight.end) / 2
-  // [x, y, z]. The ground flight carries its tube on the wall, the others under the landing above.
-  const places: T.Vector3Tuple[] = [[-3.7, 3.05, near - .06],
+  const storey = nextFlight.steps * nextFlight.rise, mid = (core.west + core.east) / 2
+  // [x, y, z]. The first lights the passage from the street, the others hang under the landing above.
+  const places: T.Vector3Tuple[] = [[-1.45, 2.55, center],
     ...[0, 1, 2, 3, 4].map(level => [mid, firstY + level * storey + 2.6, center] as T.Vector3Tuple)]
   const tubes = places.map(([x, y, z], i) => {
     const fixture = new T.Group()
@@ -28,7 +28,7 @@ export function stairTubes(scene: T.Scene) {
   })
   // Weaker tubes that stay lit at the turns. They share one lamp, moved to the turn nearest the viewer.
   const back = hall[0] - nextFlight.tread * nextFlight.steps / 2 - 1.3
-  const turns: T.Vector3Tuple[] = [[-(bend + landing) / 2, firstY + 2.05, rear + .06],
+  const turns: T.Vector3Tuple[] = [[mid, firstY / 2 + 2.15, back + .06],
     ...Array.from({ length: flights }, (_, level) => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
   const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.5) })
   for (const [x, y, z] of turns) {

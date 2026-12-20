@@ -5,10 +5,11 @@ import { enamel } from '../../../../../components/signs/enamel'
 import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { scan } from '../../../../../materials/scans'
-import { firstY, hall, nextFlight } from './plan'
+import { core, firstY, hall, nextFlight } from './plan'
 import { roof, sideWall, centerWall, flights, homes } from './ascent'
 
-const { start: east, end: west, tread, rise, steps } = nextFlight
+const { tread, rise, steps } = nextFlight
+const { east, west } = core
 const count = steps / 2
 const mid = (west + east) / 2
 const [mouth, south] = hall
@@ -117,14 +118,16 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   const treads = new Map<string, T.BufferGeometry>()
   // The first turn of the stair, from the ground to 1 / F.
   span(west, east, mouth, south, -.2, .001, concrete)
+  // Nothing opens west of the foot of the stair.
+  span(west+.004, west+shell, mouth+.004, south-.004, .004, firstY-thickness-.004, paint)
   flight(mid+spine, east-sideWall, 0, -1, -1, groundRise)
   flight(west+sideWall, mid-spine, count*groundRise, 1, -1, groundRise)
   span(west+sideWall, east-sideWall, north, turn, count*groundRise-thickness, count*groundRise, concrete)
   lamp(0, (mouth+south)/2)
   for (let level = 0; level <= flights; level++) {
     const y = firstY + level * pitch
-    const exitWest = level === 1 || level === flights
-    const entryEast = level < homes
+    const exitWest = level < homes || level === flights
+    const entryEast = false
     const left = exitWest ? west : west + shell
     const right = entryEast ? east : east - shell
     span(left, right, mouth, south, y-thickness, y, concrete)

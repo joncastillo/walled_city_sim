@@ -253,18 +253,18 @@ export function wingOn(parent: T.Group) {
       washer(n, lot.east - .42, south - .32, y)
       bed(n, -5.75, -3.85, south - .82, south, y, 1, seed)
       put(n, foldingTable(), 'thing-folding-table', -5.3, y, north + .5, .1, true)
-      stool(n, -5.95, north + .45, y); stool(n, -4.65, north + .55, y)
+      stool(n, -5.7, north + .45, y); stool(n, -4.65, north + .55, y)
       put(n, plasticDrawers(3, 1), 'home-plastic-drawers', -4.0, y, north + .22, 0, true)
       put(n, crt(), 'home-kitchen-tv', -4.0, y + .84, north + .22)
       put(n, standFan(.9), 'home-wall-fan', -3.2, y, south - .28, 2.6, true)
       washing(-5.7, -3.9, y + 2.12, south - .42, seed)
       washing(-3.2, -1.9, y + 2.12, south - .3, seed + 1)
-      put(n, hungBags(3, seed), 'thing-hung-bags', -6.45, y + 1.8, north + .1)
+      put(n, hungBags(3, seed), 'thing-hung-bags', -5.9, y + 1.8, north + .1)
     } else if (kind === 'bath') {
       bed(n, -5.9, -3.95, south - .82, south, y, 2, seed)
       // Washing lines right across the room.
       for (const [at, offset] of [[north + .55, 0], [north + .95, 5], [south - .4, 9]])
-        washing(-6.45, -3.7, y + 2.16, at, seed + offset)
+        washing(-5.9, -3.7, y + 2.16, at, seed + offset)
       about(g, 'wing-tub', () => {
         const x = -3.05, at = south - .5
         rod(g, [x, y, at], [x, y + .03, at], .3, '#b9bcb4', 24)
@@ -276,9 +276,9 @@ export function wingOn(parent: T.Group) {
         solid(n, x - .37, x + .62, at - .37, at + .37)
       })
       stool(n, -3.55, south - .25, y)
-      shelf(-6.4, -4.8, north, 1, y + 1.5, seed + 1)
+      shelf(-5.95, -4.6, north, 1, y + 1.5, seed + 1)
       utensils(-3.4, -2.0, y + 1.55, south - .03, seed + 3)
-      put(n, plasticDrawers(4, 2), 'home-plastic-drawers', -6.2, y, north + .22, 0, true)
+      put(n, plasticDrawers(4, 2), 'home-plastic-drawers', -5.75, y, north + .22, 0, true)
       put(n, radio(), 'home-radio', -6.2, y + 1.08, north + .22)
       put(n, waterCan(), 'can', -2.0, y, south - .22, .4, true)
       put(n, cat(1, .5), 'thing-cat', -4.9, y + 1.66, south - .42, -Math.PI / 2)

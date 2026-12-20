@@ -6,7 +6,8 @@ import { rearUnits } from './floor-data'
 import { rearRooms } from './rear-plan'
 import { furnishRear } from './rear-furniture'
 import { pitch, rowStart, rowEnd, sharedLevels } from './households'
-import { extension } from './plan'
+import { core, extension, toiletX } from './plan'
+import { homes } from './ascent'
 import { homeY, homeCeiling } from './plan'
 import { sharedToilet } from '../shared-toilet'
 import { closedFrontage } from './business'
@@ -119,10 +120,29 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
       furnishRear(g,scene,level,y,left,right)
     })
   }
+  // The corridor from the stair head to the rooms, on each floor with rooms.
+  about(g, 'home-corridor', () => { for (let level = 0; level < homes; level++) {
+    const y = firstY + level*pitch, top = y + 2.4
+    volume([rowEnd, core.west, ...hall], y - .15, y, concrete)
+    volume([rowEnd, core.west, ...hall], top, top + .13, plaster)
+    longWall(rowEnd, core.west, hall[1], y, top)
+    // The shared toilet brings its own front wall.
+    if (!sharedLevels.includes(level)) longWall(rowEnd, core.west, hall[0] - partition, y, top)
+    // Only 2 / F carries on past the rooms, to the laundry.
+    if (level !== 1) volume([rowStart - partition, rowStart, ...hall], y, top, plaster)
+  } })
   about(g, 'home-red-door', () => { closedFrontage(g) })
   for(const level of sharedLevels){
     const finish=level===1?'#786045':level===3?'#5c7064':'#744434'
-    about(g, 'home-shared-toilet', () => { sharedToilet(g,plaster,rowEnd,firstY+level*pitch,-1.1,finish) })
+    about(g, 'home-shared-toilet', () => {
+      // Turned so that its door faces south into the corridor.
+      const turned = new T.Group()
+      turned.position.set(toiletX + 1.1 * .85, 0, hall[0])
+      turned.scale.z = .85
+      turned.rotation.y = Math.PI/2
+      g.add(turned)
+      sharedToilet(turned,plaster,0,firstY+level*pitch,-1.1,finish)
+    })
   }
   doorway(start, entry, hall[0] - partition, homeY, homeCeiling, flatDoor)
   const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
@@ -137,9 +157,9 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   homeExtras(g)
 
   volume([hallEnd-partition, hallEnd, ...hall], secondY, secondCeiling, plaster)
-  surface([hallEnd, end, ...hall], secondY, secondCeiling, concrete)
-  longWall(hallEnd, end, hall[0] - partition, secondY, secondCeiling)
-  doorway(hallEnd, end, hall[1], secondY, secondCeiling, laundryDoor)
+  surface([hallEnd, start, ...hall], secondY, secondCeiling, concrete)
+  longWall(hallEnd, start, hall[0] - partition, secondY, secondCeiling)
+  doorway(hallEnd, start, hall[1], secondY, secondCeiling, laundryDoor)
   about(g, 'home-laundry-room', () => { surface(laundry, secondY, secondCeiling, laundryTile) })
   volume([end, end + partition, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   roofStairs(g, concrete)
@@ -157,7 +177,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   for (const x of [-7.8, -8.98, -10.56, -12.48])
     box(g, [x, 5.08, -0.859], [0.038, 0.078, 0.079], iron) })
   const number = enamel('2 / F', 0.51, 0.22, '#beb79a', '#2d3e39', 0.7)
-  number.position.set(-16.77, secondY + 1.92, hall[0] + 0.02)
+  number.position.set(start - .5, secondY + 1.92, hall[0] + 0.02)
   g.add(tag(number, 'home-floor-number'))
   flatFurniture(g, scene, homeCeiling)
   laundryFurniture(g)
