@@ -12,6 +12,7 @@ import {
 } from './upper/plan'
 
 import { upperRoute, ascentY, onRoof } from './upper/ascent'
+import { tradeRoute, tradeAt, tradeY } from './upper/trades'
 import { hall, secondY } from './upper/plan'
 
 export const steps = 16
@@ -43,6 +44,7 @@ export const near = hall[1] - inset
 export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
   if(x>nextFlight.start && x<nextFlight.start+r && z<hall[0]+r)return false
   if (x <= nextFlight.start) return upperRoute(x,z,r,y)
+  if (tradeRoute(x,z,r,y)) return true
   if (x < rowEnd && residentialRoute(x,z,r,y)) return true
   if (inAnnex(x,z) && (ladder(x,z) || y>homeY+.52)) return loftOpen(x,z,r,y)
   if (hasSharedToilet(y) && x>=rowEnd-r)
@@ -57,6 +59,7 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
 
 export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {
   if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
+  if (tradeRoute(x,z,0,y)) return tradeY(tradeAt(y)!.level)
   if (x < rowEnd && residentialRoute(x,z,0,y)) return firstY + householdFloor(y)*pitch
   if (gateStrip(x,z,0,y)) return loftY
   if (inAnnex(x,z) && y>=homeY-.1) return loftHeight(x,z,y)
@@ -81,6 +84,7 @@ export function isClimbing(x: number, z: number) {
 }
 
 export function ceilingAt(x: number, z: number, y = firstY) {
+  if (tradeRoute(x,z,0,y)) return tradeY(tradeAt(y)!.level) + 2.4
   if (x < rowEnd && y>loftCeiling && residentialRoute(x,z,0,y)) return firstCeiling + householdFloor(y)*pitch
   if (inAnnex(x,z)) {
     if (ladder(x,z) || y>homeY+.6) return loftCeiling

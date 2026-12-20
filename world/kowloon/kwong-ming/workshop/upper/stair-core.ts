@@ -7,6 +7,7 @@ import { wallFinish } from '../../../../../materials/wall-finish'
 import { scan } from '../../../../../materials/scans'
 import { firstY, hall, nextFlight } from './plan'
 import { roof, sideWall, centerWall, flights, homes } from './ascent'
+import { tradesTop } from './trades'
 
 const { start: east, end: west, tread, rise, steps } = nextFlight
 const count = steps / 2
@@ -116,7 +117,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   for (let level = 0; level <= flights; level++) {
     const y = firstY + level * pitch
     const exitWest = level === 1 || level === flights
-    const entryEast = level < homes
+    const entryEast = level < tradesTop
     const left = exitWest ? west : west + shell
     const right = entryEast ? east : east - shell
     span(left, right, mouth, south, y-thickness, y, concrete)
@@ -128,7 +129,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     g.add(tag(label, 'home-floor-number'))
     lamp(y, (mouth+south)/2)
     // A shut flat door on each landing that has no rooms behind it yet.
-    if (level >= homes && level < flights) about(g, 'home-core-shut-door', () => {
+    if (level >= tradesTop && level < flights) about(g, 'home-core-shut-door', () => {
       const z = (mouth + south) / 2, x = right - .025
       box(g, [x, y + 1.02, z], [.05, 2.04, .86], level % 2 ? '#4c5b4d' : '#6b3f31')
       box(g, [x - .035, y + 1.02, z + .3], [.02, .12, .035], metal)

@@ -4599,6 +4599,13 @@
     "tl": "Bawal sa labas ang pagawaan sa tabi ng bahay. Dito, sigaw lang ang kapitbahay.",
     "expression": "warm and curious",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are some seven hundred workshops and factories in the City, many of them tiny metal shops.",
+    "yue": "城寨有成七百間工場，好多都係細細間五金舖。",
+    "tl": "Mga pitong daang pagawaan ang nasa City, marami ay maliliit na talyer ng bakal.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ]
  },
@@ -6121,6 +6128,13 @@
     "tl": "Pag sabay-sabay ang bentilador, umaangal ang piyus.",
     "expression": "warm and curious",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is hot and sticky for much of the year. A fan is not a luxury here.",
+    "yue": "一年好多時間都又熱又焗。風扇唔係奢侈品。",
+    "tl": "Mainit at malagkit ang halos buong taon. Hindi luho ang bentilador dito.",
+    "source": "Grand Panorama section of Kowloon Walled City"
    }
   ],
   "near": [
@@ -8149,43 +8163,6 @@
   ]
  },
  {
-  "id": "home-toilet-curtain",
-  "title": "Toilet curtain",
-  "lines": [
-   {
-    "expression": "warm and curious",
-    "en": "A striped curtain drawn beside the little washroom. In a home this small, privacy is made of cloth.",
-    "yue": "細廁所邊拉住塊間條布簾。屋咁細，私隱係布做嘅。",
-    "tl": "Guhitang kurtina sa tabi ng maliit na banyo. Sa liit ng bahay, gawa sa tela ang pribasidad.",
-    "source": "view"
-   },
-   {
-    "en": "Everyone coughs loudly before going near it. That is the family law.",
-    "yue": "行近要大聲咳兩聲，呢條係家規。",
-    "tl": "Umubo muna bago lumapit. Batas iyon ng pamilya.",
-    "expression": "fond and playful",
-    "source": "story; Mei is fictional"
-   },
-   {
-    "en": "The cloth may have been a factory offcut before it got this serious job.",
-    "yue": "塊布入行之前可能係工場剩布。",
-    "tl": "Baka retaso ito ng pagawaan bago nakakuha ng seryosong trabaho.",
-    "expression": "fond and playful",
-    "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "everyday, unhurried",
-    "en": "I'm in here!",
-    "yue": "有人呀！",
-    "tl": "May tao!",
-    "source": "view",
-    "by": "man"
-   }
-  ]
- },
- {
   "id": "home-exhaust-fan",
   "title": "Extractor fan",
   "lines": [
@@ -9632,6 +9609,20 @@
     "tl": "May basurang bumabagsak mula sa mas mataas na gusali, walang paumanhin.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "No building here goes above fourteen floors. That is the height cap for planes coming in to Kai Tak airport.",
+    "yue": "呢度冇樓高過十四層。啟德機場要落機，所以有高度限制。",
+    "tl": "Walang gusali rito na lampas labing-apat na palapag. Iyon ang hangganan ng taas dahil sa mga eroplano sa paliparan ng Kai Tak.",
+    "source": "South China Morning Post cutaway, City of anarchy"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The roof is our playground. People exercise up here, sit in the air, or race pigeons.",
+    "yue": "天台就係我哋嘅遊樂場。有人做運動，有人乘涼，有人玩賽鴿。",
+    "tl": "Palaruan namin ang bubong. May nag-eehersisyo, may nagpapahangin, may nagpapalipad ng kalapati.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ],
   "near": [
@@ -9690,6 +9681,20 @@
     "tl": "Sa lapit ng eroplano, kumakaway ang mga tao sa bubong sa mga bintana.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "No building here goes above fourteen floors. That is the height cap for planes coming in to Kai Tak airport.",
+    "yue": "呢度冇樓高過十四層。啟德機場要落機，所以有高度限制。",
+    "tl": "Walang gusali rito na lampas labing-apat na palapag. Iyon ang hangganan ng taas dahil sa mga eroplano sa paliparan ng Kai Tak.",
+    "source": "South China Morning Post cutaway, City of anarchy"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The planes have to swing round by forty five degrees to land, right past our roof.",
+    "yue": "啲飛機落嚟之前要轉四十五度，就喺我哋天台隔籬。",
+    "tl": "Kailangang lumiko ng apatnapu't limang digri ang mga eroplano bago lumapag, sa tabi mismo ng bubong namin.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ],
   "near": [
@@ -9727,6 +9732,13 @@
     "tl": "Di sabay na pinlano ang mga gusali kaya iba ang siwang sa bawat palapag.",
     "expression": "warm and curious",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They say there are about five hundred buildings in here, on less than three hectares.",
+    "yue": "聽講呢度有成五百棟樓，塞喺唔夠三公頃嘅地方。",
+    "tl": "Sabi nila, may limang daang gusali rito sa wala pang tatlong ektarya.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ]
  },
@@ -9754,6 +9766,13 @@
     "tl": "Isang maling sagi at may sisigaw tungkol sa football sa ibaba.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The planes have to swing round by forty five degrees to land, right past our roof.",
+    "yue": "啲飛機落嚟之前要轉四十五度，就喺我哋天台隔籬。",
+    "tl": "Kailangang lumiko ng apatnapu't limang digri ang mga eroplano bago lumapag, sa tabi mismo ng bubong namin.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ],
   "near": [
@@ -9817,6 +9836,13 @@
     "tl": "Labada ang tanging bandila ng gusali namin.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Washing goes out on bamboo poles pushed into the open air. That is the Hong Kong way.",
+    "yue": "晾衫就用竹篙伸出去。香港人係咁㗎。",
+    "tl": "Isinasampay ang labada sa kawayang nakausli sa labas. Ganyan sa Hong Kong.",
+    "source": "Grand Panorama section of Kowloon Walled City"
    }
   ],
   "near": [
@@ -9881,6 +9907,13 @@
     "yue": "嗰支綁住紅布嘅長竹，係趕啲鴿起飛用。",
     "tl": "Ang mahabang patpat na may pulang basahan ang pampalipad sa mga ibon.",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some people race pigeons from the roofs here. The birds get more sky than we do.",
+    "yue": "有人喺天台玩賽鴿。啲雀仔見到嘅天比我哋多。",
+    "tl": "May nagkakarera ng kalapati mula sa mga bubong dito. Mas maraming langit ang mga ibon kaysa sa amin.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ],
   "near": [
@@ -10132,6 +10165,141 @@
     "yue": "呢度啲樓最高大約十四層。再高就會阻住飛機。",
     "tl": "Mga labing-apat na palapag ang pinakamataas dito. Kapag mas mataas, sasagabal sa eroplano.",
     "source": "South China Morning Post cutaway, Kai Tak height limit"
+   }
+  ]
+ },
+ {
+  "id": "home-toilet-door",
+  "title": "Toilet door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A toilet of your own, with a door. Some families have only the shared one down the corridor.",
+    "yue": "自己屋企有廁所，仲有門。有啲人家得走廊嗰個公廁。",
+    "tl": "Sariling kubeta na may pinto. Ang ilang pamilya ay sa pinagsasaluhan lang sa pasilyo.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Behind it there is just room to squat and to hang a towel.",
+    "yue": "入面淨係夠蹲低同掛條毛巾。",
+    "tl": "Sa loob, sapat lang para tumingkayad at magsabit ng tuwalya.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "home-trade-spinning",
+  "title": "Spinning workshop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The long frames are full of bobbins. A big wheel on the wall turns them when the work is on.",
+    "yue": "長架上面全部係線轆。開工嗰陣，牆上個大轆帶住佢哋轉。",
+    "tl": "Puno ng bobina ang mahahabang balangkas. Umiikot ang mga ito sa gulong sa dingding kapag may trabaho.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A drawing of the City shows a spinning workshop beside Kwong Ming Street.",
+    "yue": "有張城寨圖畫住，光明街隔籬有間紡織工場。",
+    "tl": "May guhit ng City na may pagawaan ng sinulid sa tabi ng Kwong Ming Street.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Workshops and homes share one stair here. You hear the machines through your pillow.",
+    "yue": "工場同住家行同一條樓梯。瞓低都聽到機聲。",
+    "tl": "Iisa ang hagdan ng pagawaan at tirahan. Dinig mo ang makina hanggang sa unan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-trade-desks",
+  "title": "Room of desks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Desks, stools and a board. Somebody has given up a whole floor of space to sitting still.",
+    "yue": "書枱、櫈仔、一塊黑板。有人攞咗成層地方嚟坐定定。",
+    "tl": "Mga mesa, bangkito at pisara. May nag-alay ng buong palapag para lang umupo nang tahimik.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some schools and kindergartens in the City are run by groups like the Salvation Army.",
+    "yue": "城寨入面有啲學校同幼稚園，係救世軍呢類團體辦嘅。",
+    "tl": "May mga paaralan at kindergarten sa City na pinatatakbo ng mga samahang tulad ng Salvation Army.",
+    "source": "South China Morning Post cutaway, City of anarchy"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The board never quite wipes clean. Yesterday is still in the corners.",
+    "yue": "塊黑板永遠抹唔清。琴日啲字仲喺角落頭。",
+    "tl": "Hindi kailanman malinis ang pisara. Nasa sulok pa ang kahapon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-trade-hair",
+  "title": "Hairdresser upstairs",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A hairdresser up eight flights. Anyone who comes must really like the way they cut.",
+    "yue": "八樓有間飛髮舖。肯行上嚟嘅，一定好鍾意佢啲手勢。",
+    "tl": "Gupitan sa ikawalong palapag. Gustong-gusto siguro ng suki ang gupit para umakyat.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Under the hood dryer you cannot hear anything, so it is where ladies stop talking.",
+    "yue": "坐喺個焗爐下面乜都聽唔到，啲師奶先肯收聲。",
+    "tl": "Sa ilalim ng pampatuyo wala kang marinig, kaya doon lang tumatahimik ang mga ginang.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Businesses here go wherever there is a room, upstairs as much as on the street.",
+    "yue": "呢度啲舖頭，邊度有房就開喺邊度，樓上同街邊一樣多。",
+    "tl": "Ang mga negosyo rito ay nasa kung saan may silid, sa itaas man o sa kalye.",
+    "source": "South China Morning Post cutaway and Grand Panorama"
+   }
+  ]
+ },
+ {
+  "id": "home-trade-dorm",
+  "title": "Sleeping rooms",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One flat, cut into little boxes with boards. Each box is somebody's whole home.",
+    "yue": "一個單位用木板間開一格格。每一格就係一個人成個屋企。",
+    "tl": "Isang yunit na hinati ng mga tabla sa maliliit na kahon. Bawat kahon ay buong tahanan ng isang tao.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The boards stop short of the ceiling, so you share your neighbour's radio whether you like it or not.",
+    "yue": "啲板唔到頂，所以隔籬開收音機，你想唔聽都唔得。",
+    "tl": "Hindi abot-kisame ang mga tabla, kaya maririnig mo ang radyo ng kapitbahay gusto mo man o hindi.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Top bunk and bottom bunk can belong to two different people who never meet, if one works nights.",
+    "yue": "上格同下格可以係兩個人瞓，一個返夜更嘅話，佢哋可能撞都撞唔到。",
+    "tl": "Maaaring dalawang magkaibang tao ang sa itaas at ibabang kama na hindi nagkikita kung panggabi ang isa.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The toilet at the end has a door, at least. Everybody waits for it in the morning.",
+    "yue": "起碼盡頭個廁所有道門。朝早人人都等緊。",
+    "tl": "May pinto man lang ang kubeta sa dulo. Lahat ay nakapila rito tuwing umaga.",
+    "source": "story; Mei is fictional"
    }
   ]
  }
