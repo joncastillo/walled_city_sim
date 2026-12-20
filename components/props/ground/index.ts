@@ -333,7 +333,7 @@ export function wad(size: number, tint: string, seed: number, clear = false) {
   }
   geo.computeVertexNormals()
   const g = new T.Group()
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1, flatShading: !clear })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1 })))
   return g
 }
 
@@ -402,9 +402,8 @@ function sheet(w: number, d: number, crush: number, material: T.Material, r: Ran
     const fold = Math.abs(noise(x * 26 + s, z * 26) - .5) * 2, big = smooth(noise(x * 13, z * 13 + s), .3, .8)
     p.setXYZ(i, x * (.66 + .6 * noise(x * 31 + s, z * 31)), .004 + (fold * .6 + big * .9) * crush, z * (.66 + .6 * noise(x * 29, z * 29 + s)))
   }
-  const flat = geo.toNonIndexed()
-  flat.computeVertexNormals()
-  return new T.Mesh(flat, material)
+  geo.computeVertexNormals()
+  return new T.Mesh(geo, material)
 }
 
 let skins: Record<'paper' | 'wrapper' | 'film' | 'card', T.Material[]> | undefined
