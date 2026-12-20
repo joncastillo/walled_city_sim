@@ -18,9 +18,20 @@ function iron(seed: number, base: string, rust = 1, w = 256, h = 512, mark?: (c:
     }
     for (let i = 0; i < 70; i++) { c.fillStyle = i % 3 ? 'rgba(8,8,10,.3)' : 'rgba(140,66,28,' + r() * .5 * rust + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 4, 10 + r() * r() * h * .3) }
     for (let i = 0; i < w * h / 160; i++) { c.fillStyle = i % 2 ? 'rgba(6,6,8,.45)' : 'rgba(180,205,215,.2)'; c.fillRect(r() * w, r() * h, 1.5, 1.5) }
+    // Rust islands with hard, ragged edges, cut from layered value noise, and paler paint lifting round them.
+    const grid = Array.from({ length: 41 * 41 }, () => r())
+    const noise = (x: number, y: number) => { const xi = Math.floor(x) % 40, yi = Math.floor(y) % 40, fx = x % 1, fy = y % 1, a = grid[yi * 41 + xi], b = grid[yi * 41 + xi + 1], d = grid[(yi + 1) * 41 + xi], e = grid[(yi + 1) * 41 + xi + 1]; return (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy }
+    const px = c.getImageData(0, 0, w, h)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const n = noise(x / 34, y / 58) * .62 + noise(x / 9, y / 13) * .26 + noise(x / 3, y / 3) * .12, i = (y * w + x) * 4
+      const cut = .66 - .1 * rust * (y / h)
+      if (n > cut) { const deep = Math.min(1, (n - cut) * 9); px.data[i] = 112 - deep * 52; px.data[i + 1] = 54 - deep * 28; px.data[i + 2] = 30 - deep * 14 }
+      else if (n > cut - .025) { px.data[i] += 38; px.data[i + 1] += 46; px.data[i + 2] += 46 }
+    }
+    c.putImageData(px, 0, 0)
     mark?.(c)
   })
-  return new T.MeshStandardMaterial({ map, roughness: .55, metalness: .35 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .55, metalness: .35 })
 }
 
 // Chalk written fast on the paint, tilted a little.
@@ -39,7 +50,7 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     o.add(m)
     return m
   }
-  const frame = iron(seed, '#2a3840', 1.2), slat = iron(seed + 1, '#5b7480', .8, 256, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
+  const frame = iron(seed, '#2a3840', 1.2), slat = iron(seed + 1, '#476070', .45, 256, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
   // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
   slab([0, height / 2, -.05], [door, height, .02], dark)
   for (const s of [-1, 1]) slab([s * (door / 2 - .035), height / 2, 0], [.07, height, .07], frame)
@@ -66,6 +77,6 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame)
   // A small shutter grid behind the bars, and the chalked plate under them.
   for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat)
-  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#31454f', .7, 320, 256, c => chalk(c, 'W6/17', 170, 110, 72, -.35)))
+  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#31454f', .7, 320, 256, c => chalk(c, 'W6/17', 228, 92, 58, -.35)))
   rod(o, [left, .72, .08], [right, .93, .08], .02, '#1a2228')
 }
