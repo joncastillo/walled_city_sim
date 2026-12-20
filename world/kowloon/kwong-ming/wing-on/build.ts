@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { stand, type Piece } from '../furnishing'
+import { sewingWorker } from '../../../../components/household/sewing-machine/worker'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
@@ -210,6 +211,13 @@ export function wingOn(parent: T.Group) {
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
     const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => [piece, x0 + x, north + z, ...rest])
     stand(g, y, items)
+    // On 1/F, where Mei can look in, the woman of the sewing flat is at her machine.
+    const machine = items.find(([piece]) => piece === 'machine')
+    if (kind === 'sewing' && n === 1 && machine) {
+      const her = sewingWorker(1, false)
+      her.position.set(machine[1], y, machine[2])
+      put(n, her, 'wing-flat-sewing', machine[1], y, machine[2])
+    }
     for (const [, x, z, , w, d] of items) if (w) solid(n, x - w / 2, x + w / 2, z - d / 2, z + d / 2)
   }
 

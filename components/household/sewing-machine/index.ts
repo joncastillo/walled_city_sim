@@ -36,6 +36,22 @@ export function sewingMachine(wood: T.Material | string = '#6e4527') {
   rod(g, [-.19, .79, .012], [-.19, .83, .012], .004, steel, 5)
   rod(g, [-.19, .97, 0], [-.19, 1.02, 0], .006, steel, 5)
   rod(g, [-.01, .985, 0], [-.01, 1.04, 0], .022, '#8d2f28', 12)
+  // The large spoked wheel standing across the far end of the bench, seen side on in the panorama drawing.
+  const big = new T.Mesh(new T.TorusGeometry(.17, .016, 8, 36), paint('#2a2925'))
+  big.position.set(.05, 1.08, -.11)
+  big.rotation.y = Math.PI / 2
+  g.add(big)
+  for (let i = 0; i < 2; i++) {
+    const a = i * Math.PI / 2 + .7
+    rod(g, [.05, 1.08 - Math.sin(a) * .17, -.11 - Math.cos(a) * .17], [.05, 1.08 + Math.sin(a) * .17, -.11 + Math.cos(a) * .17], .012, '#2a2925', 6)
+  }
+  rod(g, [.02, 1.08, -.11], [.09, 1.08, -.11], .035, iron, 14)
+  rod(g, [.05, .76, -.11], [.05, 1.08, -.11], .012, iron, 6)
+  wire(g, [[.05, 1.25, -.11], [.02, 1.02, 0], [-.01, 1.0, 0]], .003, '#5a3a22')
+  // A shelf under the top, stacked with cut pieces and finished bundles.
+  box(g, [0, .36, -.05], [.66, .022, .3], wood)
+  for (const [x, n] of [[-.2, 4], [.06, 3], [-.03, 1]] as const) for (let i = 0; i < n; i++)
+    box(g, [x, .39 + i * .038, -.06 + (i % 2) * .015], [.2 - i * .012, .034, .24], ['#5f7488', '#c8bfa8', '#7a4a42', '#8a8a74'][(i + n) % 4])
   // Work in hand: cloth fed under the needle and falling off the front.
   const cloth = new T.PlaneGeometry(.3, .5, 12, 20), at = cloth.attributes.position
   for (let i = 0; i < at.count; i++) {
