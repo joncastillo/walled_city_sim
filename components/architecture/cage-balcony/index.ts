@@ -13,7 +13,7 @@ const cloths = ['#dedbc8', '#e8e4da', '#c9372c', '#2f4a78', '#33465a', '#e2b33a'
 const boards = ['#8a6c48', '#a88a60', '#c6bfae', '#6c6a62', '#7a5638', '#9a9c96']
 const walls = ['#b9b09a', '#a9a48f', '#8fa095', '#c2b191', '#98958a']
 
-type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
+type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'shirt' | 'trousers' | 'stripe' | 'scroll' | 'pot' | 'leaf' | 'pipe' | 'cat' | 'bag' | 'line'
 
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
@@ -220,6 +220,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const paint = new T.Color(pick(paints)), corroded = new T.Color('#6e4530')
     const tone = () => paint.clone().lerp(corroded, Math.max(0, age * r() * 1.3 - .25))
     const iron = (dx: number, dy: number, out: number, sx: number, sy: number, sz: number, c: T.Color | string = tone(), rx = 0, rz = 0) => put('iron', c, mid + dx, floor + dy, wall - out, sx, sy, sz, rx, 0, rz)
+    // Rust and damp have run down the wall under the slab.
+    if (!low) for (let i = 0, n = 10 + Math.floor(r() * 10); i < n; i++) { const sh = .1 + r() * r() * .7; iron((r() - .5) * w, -.12 - sh / 2, .004 + r() * .002, .025 + r() * r() * .12, sh, .002, pick(['#5a3c28', '#3a322b', '#6e4426', '#2c2925'])) }
     // Dark slab on steel angles and raking brackets.
     iron(0, -.06, depth / 2, w, .11, depth, '#4a423a')
     iron(0, -.06, depth + .005, w + .03, .13, .03, '#33281f')
@@ -270,12 +272,25 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       iron(0, height, out, w * .94, .022, .022, '#a89466')
       for (let i = 0; i < count; i++) {
         const cw = .2 + r() * .24, ch = .34 + r() * .56
-        put('cloth', pick(cloths), mid + (r() - .5) * (w - cw - .1), floor + height - ch / 2 - .01, wall - out, cw, ch, 1, 0, (r() - .5) * .4)
+        put(low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const), pick(cloths), mid + (r() - .5) * (w - cw - .1), floor + height - ch / 2 - .01, wall - out, cw * 1.15, ch, 1, 0, (r() - .5) * .3)
       }
     }
-    hang(depth * .55, tall - .34, low ? 2 : 2 + Math.floor(r() * 5))
-    if (r() < .45) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 2 + Math.floor(r() * 4))
-    if (r() < .34) { const cw = Math.min(w * .66, 1 + r() * 1.1); put('stripe', pick(['#dfe4e4', '#8fb0c8', '#c9b89a']), mid + (r() - .5) * (w - cw), floor + lower + .35, wall - depth - .09, cw, Math.min(1 + r() * .55, tall * .62), 1) }
+    hang(depth * .55, tall - .34, low ? 2 : 5 + Math.floor(r() * 6))
+    if (r() < .75) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 3 + Math.floor(r() * 6))
+    if (r() < .22) { const cw = Math.min(w * .5, .8 + r() * 1.1); put(r() < .6 ? 'stripe' : 'cloth', pick(['#dfe4e4', '#8fb0c8', '#c9b89a', '#6d665c', '#3c4250']), mid + (r() - .5) * (w - cw), floor + lower + .4, wall - depth - .09, cw, Math.min(1.1 + r() * .6, tall * .68), 1, 0, (r() - .5) * .08) }
+    if (!low) {
+      // The back of the cage lies in shadow under the floor above.
+      iron(0, tall - .26, .015, w - .06, .54, .008, '#171410')
+      for (let i = 0, n = 4 + Math.floor(r() * 4); i < n; i++) { const bw = .24 + r() * .4; iron((r() - .5) * (w - bw), .62 + r() * .5, .02, bw, .5 + r() * .8, .01, pick(['#1c1915', '#2a251e', '#171a1c'])) }
+      // Rags, bags and crumpled cloth caught along the rails.
+      for (let i = 0, n = 8 + Math.floor(r() * 10); i < n; i++) { const cw = .08 + r() * .2, ch = .08 + r() * r() * .34, at = pick([lower, upper, upper, tall - .06]); put('cloth', pick([...cloths, '#4a4640', '#6b6358', '#2c2a28']), mid + (r() - .5) * (w - cw), floor + at - ch / 2, wall - depth - .03 - r() * .03, cw, ch, 1, 0, (r() - .5) * 1.1) }
+      // Tins, boxes and bundles heaped on the floor behind the lower bars.
+      for (let i = 0, n = 9 + Math.floor(r() * 9); i < n; i++) { const bw = .1 + r() * .24, bh = .08 + r() * r() * .4; iron((r() - .5) * (w - bw), bh / 2 + .02, depth - .1 - r() * .18, bw, bh, .14, pick([...boards, ...cloths, '#2c2a28']), 0, (r() - .5) * .3) }
+      // Torn tarpaulin and sacking sag from the edge of the roof strip.
+      for (let dx = -w / 2 + .1; dx < w / 2 - .1; dx += .2 + r() * .45) { const cw = .2 + r() * .34, ch = .1 + r() * r() * .34; put('cloth', pick(['#5c574c', '#454038', '#77705f', '#3c3a36', '#8a8270']), mid + dx, floor + tall + .11 - ch / 2, wall - depth - .14 - r() * .05, cw, ch, 1, 0, (r() - .5) * .7) }
+      // Sheets of the roof strip hang over the edge at odd lengths.
+      for (let dx = -w / 2; dx < w / 2; dx += .16 + r() * .18) iron(dx, tall + .1 - r() * .03, depth + .16 + r() * .08, .09 + r() * .14, .014, .1 + r() * .16, pick(['#57534a', '#7a5e48', '#8a8678']), .3 + r() * .3, (r() - .5) * .15)
+    }
     if (!low && r() < .22) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
       const at = mid + (r() - .5) * (w - .3), size = .15 + r() * .12, drop = .1 + r() * .35
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
@@ -284,13 +299,13 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + tall + .19, wall - depth * .5, seed + 41)
     if (!low) {
       // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
-      if (r() < .4) {
-        const mw = w * (.3 + r() * .4), mx = (r() - .5) * (w - mw), mh = tall - upper + r() * .45, wireTone = '#6c6a5c'
+      if (r() < .75) {
+        const mw = w * (.3 + r() * .5), mx = (r() - .5) * (w - mw), mh = tall - upper + r() * .45, wireTone = '#6c6a5c'
         for (let dx = 0; dx <= mw; dx += .055) iron(mx - mw / 2 + dx, tall - mh / 2, depth + .012, .005, mh, .005, wireTone)
         for (let dy = 0; dy <= mh; dy += .07) iron(mx, tall - dy, depth + .014, mw, .005, .005, wireTone)
       }
       // A crowded top shelf of pots, tins and odds and ends behind the upper bars.
-      if (r() < .55) {
+      if (r() < .85) {
         const sw = w * (.45 + r() * .5), sx = (r() - .5) * (w - sw)
         iron(sx, upper - .02, depth - .13, sw, .025, .2, '#2e2a24')
         for (let dx = .07; dx < sw - .06; dx += .11 + r() * .08) {
@@ -342,12 +357,18 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     sheet.computeVertexNormals()
     // Half a heart: down the middle, out and round into a curl, in a unit box.
     const curl = new T.TubeGeometry(new T.CatmullRomCurve3([[0, -.5], [.08, -.2], [.42, .1], [.6, .34], [.44, .48], [.2, .4], [.24, .24], [.36, .3]].map(([a, b]) => new T.Vector3(a, b, 0))), 14, .045, 3)
+    // Shirts with sleeves and trousers with two legs, in the same unit box as a cloth.
+    const garment = (outline: [number, number][]) => new T.ShapeGeometry(new T.Shape(outline.map(([a, b]) => new T.Vector2(a, b))))
+    const shirt = garment([[-.16, .5], [.16, .5], [.5, .32], [.42, .12], [.25, .2], [.28, -.5], [-.26, -.46], [-.25, .2], [-.42, .12], [-.5, .32]])
+    const trousers = garment([[-.3, .5], [.3, .5], [.36, -.5], [.11, -.5], [.02, .18], [-.1, -.46], [-.36, -.48]])
     const shapes: Record<Kind, [T.BufferGeometry, T.Material, string]> = {
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],
       scroll: [curl, paint(null, { metalness: .2, side: T.DoubleSide }), 'road-balcony-cage'],
       front: [cube, paint(grime), 'road-upper-windows'],
       cut: [cube, paint(grime), 'road-knocked-opening'],
       cloth: [sheet, paint(grime, { side: T.DoubleSide }), 'road-balcony-laundry'],
+      shirt: [shirt, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
+      trousers: [trousers, paint(null, { side: T.DoubleSide }), 'road-balcony-laundry'],
       stripe: [sheet, paint(stripes, { side: T.DoubleSide }), 'road-balcony-laundry'],
       pot: [new T.CylinderGeometry(.5, .36, 1, low ? 7 : 12), paint(grime), 'road-balcony-plants'],
       leaf: [new T.IcosahedronGeometry(.6, 0), paint(null), 'road-balcony-plants'],

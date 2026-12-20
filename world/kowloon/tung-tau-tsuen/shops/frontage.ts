@@ -218,7 +218,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     let [from, to] = spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0]
     const roll = pick()
     // One bay in seven never built out, and some households managed only a small one.
-    const caged = roll > .22 && to - from >= 1.15
+    const caged = roll > .12 && to - from >= 1.15
     if (caged && roll < .32 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
     const span = { x, y, wall: z, width: bayWidth - .02, seed }
     if (!caged) { fronts.facade(span); continue }
