@@ -13,6 +13,10 @@ as needed. Keep exploration playable with the story disabled.
 
 ## Default run
 
+For the December 20 original-lane run and its handoffs, follow the
+[original lane brief](original-lane-run.md). It sets the area, narration
+and review requirements for that edition.
+
 When no scene is named, use the [Kwong Ming brief](overhaul.md).
 Stay inside its small playable area. Use the [slice list](overhaul.md#slices)
 in order for standard runs. For [autonomous realism](../ai_automation/WORKFLOW.md#autonomous-realism-mode),
