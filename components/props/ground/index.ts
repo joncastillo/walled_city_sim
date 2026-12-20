@@ -193,13 +193,30 @@ export function ironCover(radius = .24) {
   add(new T.CylinderGeometry(radius, radius, .02, 48), iron, 0, -.002, 0)
   for (const [at, tube] of [[.228, .012], [.19, .007]]) add(new T.TorusGeometry(at * k, tube, 7, 56), iron, 0, .01, 0).rotation.x = Math.PI / 2
   const r = random(17)
-  for (const [at, n] of [[.172, 34], [.14, 27], [.108, 21], [.076, 15], [.045, 9], [.016, 3]]) for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2 + at * 9
-    add(new T.SphereGeometry(.0112 * k, 8, 5), r() < .75 ? worn : iron, Math.cos(a) * at * k + (r() - .5) * .006, .008, Math.sin(a) * at * k + (r() - .5) * .006).scale.set(.8 + r() * .5, .3 + r() * .5, .8 + r() * .5)
+  // Two families of crescent ridges, back to back (P22), each beaded with rubbed bumps.
+  for (const side of [-1, 1]) for (const [i, far] of [.06, .095, .13, .165, .2].entries()) {
+    const cx = -side * .02 * k, span = 1.15 - i * .05, arc = new T.TorusGeometry(far * k, .0052 * k, 5, 28, span * 2)
+    const ridge = add(arc, iron, cx, .0085, 0)
+    ridge.rotation.set(-Math.PI / 2, 0, (side > 0 ? 0 : Math.PI) - span)
+    const beads = Math.round(far * 115)
+    for (let j = 0; j <= beads; j++) {
+      const a = (side > 0 ? 0 : Math.PI) - span + j / beads * span * 2
+      if (r() < .18) continue
+      add(new T.SphereGeometry(.0078 * k, 7, 4), r() < .7 ? worn : iron, cx + Math.cos(a) * far * k, .0125, -Math.sin(a) * far * k).scale.set(.85 + r() * .4, .45 + r() * .4, .85 + r() * .4)
+    }
   }
-  // Water lies between the studs.
-  const film = water(); film.opacity = .4
-  add(new T.CircleGeometry(radius * .82, 40), film, 0, .0095, 0).rotation.x = -Math.PI / 2
+  for (const x of [-.018, .018]) add(new T.SphereGeometry(.016 * k, 8, 5), worn, x * k, .009, 0).scale.y = .5
+  // Bedded in the concrete: grit and crumbs packed against the rim and thrown over the flange.
+  const bed = stone('#55524a', .42, 12), pale = stone('#77746a', .3, 14)
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2, far = radius + .002 + r() * r() * .05 - (i % 7 === 0 ? .03 : 0), size = .004 + r() * r() * .017
+    const crumb = lump(size, size * .7, size, 300 + i, i % 5 ? bed : pale)
+    crumb.position.set(Math.cos(a) * far, -.001, Math.sin(a) * far)
+    g.add(crumb)
+  }
+  // Water lies between the ridges.
+  const film = water(); film.opacity = .35
+  add(new T.CircleGeometry(radius * .84, 40), film, 0, .0092, 0).rotation.x = -Math.PI / 2
   return g
 }
 
@@ -966,10 +983,10 @@ export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', du
 
 // The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
 export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
-  const g = floor ? shopFloor(wide, long, seed, '#4a4a42', .55, .45) : new T.Group(), r = random(seed)
+  const g = floor ? shopFloor(wide, long, seed, '#404038', .42, .6) : new T.Group(), r = random(seed)
   const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
   // The raised slab, two pours thick, its edges broken back unevenly.
-  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .2, 0).map, bumpMap: grit(seed + 3, 1), bumpScale: 2, roughness: .82 })
+  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .5, 0).map, bumpMap: grit(seed + 3, 3), bumpScale: 4, roughness: .82 })
   const slab = (w: number, d: number, y: number, high: number) => {
     const points: T.Vector2[] = []
     for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (let i = 0; i < 9; i++) {
@@ -987,6 +1004,23 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
   }
   slab(wide * .5, long * .31, 0, .03)
   slab(wide * .56, long * .34, .05, .04)
+  // Grit and pocks trodden into the top of the slab.
+  for (let i = 0; i < 130; i++) {
+    const s = .003 + r() * r() * .014, ax = (r() - .5) * wide * .5, az = (r() - .5) * long * .3
+    const bit = lump(s, s * .5, s, 1400 + i, i % 3 ? mortar : dark)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), .092, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    g.add(bit)
+  }
+  // The lower pour has broken into lumps along the near face and spilled as a heap to one side.
+  const sand = stone('#9a9282', .9, seed + 4)
+  for (let i = 0; i < (floor ? 150 : 50); i++) {
+    const face = i % 3 !== 0, s = .012 + r() * r() * .05
+    const ax = face ? (r() - .5) * wide * .56 : -wide * .27 - r() * r() * wide * .2, az = face ? long * .17 + r() * r() * .08 : (r() - .35) * long * .34
+    const bit = lump(s, s * .8, s * .85, 900 + i, i % 4 < 2 ? sand : mortar)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), face ? r() * .022 - .008 : r() * .02, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    bit.rotation.set(r() * .8, r() * 3, r() * .8)
+    g.add(bit)
+  }
   // Crumbs broken off all round the edge of the slab.
   for (let i = 0; i < (floor ? 260 : 80); i++) {
     const side = r() < .5, t = r() - .5, ax = (side ? t : Math.sign(t) * .49) * wide * .54, az = (side ? Math.sign(r() - .4) * .49 : t) * long * .33
@@ -1000,7 +1034,7 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
     bit.position.set(near ? -wide * .22 + (r() - .5) * wide * .34 : (r() - .5) * wide, -.004, near ? -long * .14 + (r() - .5) * long * .3 : (r() - .5) * long)
     g.add(bit)
   }
-  for (let i = 0; i < 22; i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
+  for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
   return g
 }
 
