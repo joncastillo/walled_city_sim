@@ -227,7 +227,8 @@ function cast(g: T.Group) {
   hat.rotation.x = .12
   hat.updateMatrixWorld(true)
   maker.bones.head.attach(hat)
-  pose(maker, .26, -2.14, -1.95, -.2, -.3, [[.72, .98, -2.24], [.74, .98, -1.97]])
+  maker.model.scale.setScalar(1.08)
+  pose(maker, .26, -2.0, -1.95, -.2, -.3, [[.72, .98, -2.24], [.74, .98, -1.97]])
   tag(maker.model, 'shop-noodle-maker').userData.live = true
   soil(maker.model, 'b3a08a', 91)
   soil(maker.model, '98907c', 92)
@@ -267,14 +268,14 @@ function cast(g: T.Group) {
   // The child standing at the corner of the table, the photograph's foreground.
   const child = person('mei', { top: '#b0261c', bottom: '#7c2b3e' })
   tag(child.model, 'shop-noodle-child').userData.live = true
-  child.model.scale.setScalar(.84)
-  child.bones.head.scale.setScalar(1.08)
-  child.model.position.set(.16, 0, -1.66)
+  child.model.scale.setScalar(.9)
+  child.bones.head.scale.setScalar(1.22)
+  child.model.position.set(.04, 0, -1.34)
   child.model.rotation.y = 2.45
   bobbed(g, child)
   child.bones.head.rotation.y = .5
   child.bones.head.rotation.z = -.09
-  pose(child, .16, -1.66, 2.45, -.08, .52, [[.4, .55, -1.69], [-.06, .48, -1.6]])
+  pose(child, .04, -1.34, 2.45, -.08, -.3, [[.3, .6, -1.36], [-.18, .5, -1.3]])
   dress(g, child)
 }
 
@@ -353,6 +354,8 @@ export function noodleWorks(): Shop {
   shell(g, W, D, H, dim)
   const floor = place(g, new T.Mesh(new T.PlaneGeometry(W, D), flourFloor()), 0, .002, -D / 2)
   floor.rotation.x = -Math.PI / 2
+  // The floor of the photograph is dark, trodden flour and scraps, not fresh powder.
+  ;(floor.material as T.MeshStandardMaterial).color.set('#8a8172')
   const fixed = g.children.length
   floor.material = (floor.material as T.MeshStandardMaterial).clone()
   ;(floor.material as T.MeshStandardMaterial).color.set('#6d675a')
@@ -585,11 +588,28 @@ export function noodleWorks(): Shop {
     const x = new T.Box3().setFromObject(part).getCenter(new T.Vector3()).x
     if (Math.abs(x) > .3) part.position.x += Math.sign(x) * .2
   }
+  // Tied paper packets along the front of the table, a green bottle, and the rags and bags heaped against the back wall.
+  const kraft = plaster('#9a7444', 77, .5)
+  for (const [x, z, s] of [[.78, -1.72, 1.1], [.98, -1.86, .9], [1.24, -1.66, 1], [1.3, -2.45, .9]] as const) {
+    place(g, new T.Mesh(new RoundedBoxGeometry(.16 * s, .1 * s, .19 * s, 4, .04), kraft), x, .93 + .05 * s, z, x * 2)
+    place(g, new T.Mesh(new T.TorusGeometry(.076 * s, .0025, 4, 20), tin('#d8d0b8')), x, .93 + .05 * s, z, x * 2)
+  }
+  // The carton stack behind the child with a pink bag on it, and the yellow cloth bundle high on the right.
+  for (const [x, y, z, w, h] of [[-.3, .2, -2.75, .46, .4], [-.34, .57, -2.73, .4, .34], [-.22, .88, -2.75, .5, .28]] as const)
+    box(g, [x, y, z], [w, h, .34], grimy('#8a6c46', 78, { carton: true, flour: .25, dirt: .9 })).rotation.y = x
+  bag(g, -.32, 1.02, -2.7, .1, .13, '#c8506a', 7)
+  bag(g, -.1, 1.02, -2.72, .07, .1, '#2f7a4a', 9)
+  for (const [x, y, z, r2] of [[1.55, 1.42, -2.75, .2], [1.62, 1.55, -2.5, .14]] as const) bag(g, x, y, z, r2, r2 * 1.1, '#b89a1c', 12)
+  drum(g, 1.04, .93, -2.62, .03, .2, tin('#2f6a3a'), tin('#2f6a3a'))
+  for (let i = 0; i < 22; i++) {
+    const s = random(i + 940)
+    bag(g, -.45 + s() * 1.9, 1.45 + s() * .75, -5.05 + s() * .1, .07 + s() * .08, .12 + s() * .2, ['#4a4a3a', '#6a6a58', '#2c3a4c', '#8a7a2a', '#5a2a20'][i % 5], i + 31)
+  }
   gather(g)
   wallWear(g, W, D, H)
   said('shop-noodle-workroom')
   // Flour over everything, as in the photograph: floor, walls, machines, table and telephones.
-  flourDust(g, -.3)
+  flourDust(g, -.58)
   cast(g)
 
   // Two fluorescent tubes, as in the photograph, and a little fill from the door.

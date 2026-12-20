@@ -16,7 +16,10 @@ export function bobbed(g: T.Group, child: Person) {
       c.fillRect(s() * 128, s() * 128, 1, 8 + s() * 30)
     }
   }) })
-  const bob = place(g, new T.Group(), scalp.x, scalp.y + .066, scalp.z, child.model.rotation.y)
+  // An enlarged head takes an enlarged cut.
+  const size = child.bones.head.scale.x > 1.15 ? child.bones.head.scale.x : 1
+  const bob = place(g, new T.Group(), scalp.x, scalp.y + .066 * size, scalp.z, child.model.rotation.y)
+  bob.scale.setScalar(size * (size > 1 ? 1.08 : 1))
   // Straight side locks to the jaw and a full back; the figure's own fringe covers the brow.
   const lock = new T.SphereGeometry(1, 16, 12)
   for (const [x, y, z, w, h, d] of [[-.05, .006, .02, .014, .07, .042], [.05, .006, .02, .014, .07, .042], [0, .008, .036, .056, .078, .034], [0, .056, .012, .062, .036, .066]])
