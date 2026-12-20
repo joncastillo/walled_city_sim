@@ -1,4 +1,6 @@
 import { hasSharedToilet, corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
+import { inWing, lot } from './kwong-ming/wing-on/plan'
+import { wingPlace } from './kwong-ming/wing-on/walk'
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
@@ -27,6 +29,7 @@ export function openAt(x: number, z: number, radius = 0.21, y?: number) {
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
+  if (inWing(x,z) && x < lot.east) return wingPlace(x,z,y)
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {
     const shop = businesses.find(b => Math.abs(x - gate.x - b.x) < 1.4)

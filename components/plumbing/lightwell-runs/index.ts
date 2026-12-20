@@ -213,7 +213,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     eye(foot, -1); rod(g, top, [top[0], top[1], -hd], .016, steel, 6)
   }
   // Torn paper and plastic stuck on the back wall and dangling from the slab edges.
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; walls && i < 26; i++) {
     const rag = drape(.03 + r() * .09, .06 + r() ** 2 * .3, i * 5 + 9, cloth(['#9f9d97', '#77736a', '#56524a', '#b0ada4'][i % 4]))
     rag.position.set((r() - .5) * width * .85, 1.12 + storey * Math.floor(r() * 3), -hd + .16 + r() * .18)
     rag.rotation.y = (r() - .5) * .8
@@ -227,6 +227,8 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     box(g, [-hw + .05, y + .29, z], [.1, .035, .34], rust[3])
     for (let k = -1; k <= 1; k++) rod(g, [-hw + .05, y - .26, z + k * .08], [-hw + .05, y + .26, z + k * .08], .007, steel, 5)
   }
+  // The tank, sheet and gate stand on the slabs and floor, so they come only with the walls.
+  const standing = g.children.length
   rod(g, [-.16, 2.45, -hd + .2], [-.16, 2.85, -hd + .2], .12, cloth('#a9a69c'), 20)
   box(g, [-.16, 2.43, -hd + .17], [.32, .03, .34], steel)
   // A pale sheet of old plastic propped at the foot, beside a barred gate.
@@ -236,6 +238,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   wire(g, [[-hw, 1.16, -hd + .36], [.2, .98, -hd + .36], [hw, 1.2, -hd + .36]], .005, '#242119')
   for (let x = -hw * .75; x < -hw * .15; x += .055) rod(g, [x, .1, -hd + .3], [x, 1.05, -hd + .3], .007, steel, 5)
   for (const y of [.2, .62, 1.02]) box(g, [-hw * .45, y, -hd + .3], [hw * .66, .022, .022], steel)
+  if (!walls) g.remove(...g.children.slice(standing))
   // Rags caught over lines.
   for (let i = 0; i < 16; i++) {
     const x = (r() - .5) * width * .7, y = 1 + r() ** 1.4 * height * .7, z = (r() - .5) * depth * .7

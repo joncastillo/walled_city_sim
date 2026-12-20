@@ -16,6 +16,7 @@ import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
+import { door } from '../wing-on/plan'
 import { barredDoor, rollerShutter } from './metalwork'
 import { foldGate } from './fold-gate'
 import { hungTube } from '../../../../components/household/hung-tube'
@@ -42,7 +43,9 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const patched = wallFinish('cement', 14, '#aca597', .91)
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
-    [-1, northEdge + wallDepth, -6, crateWall, 'lane-wall-cement'],
+    // Broken for the Kwong Wing street door.
+    [-1, northEdge + wallDepth, door.from, crateWall, 'lane-wall-cement'],
+    [-1, door.to, -6, crateWall, 'lane-wall-cement'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
     [1, repairDoor[1], workshop.partition, wall, 'lane-wall-plaster'],
@@ -50,6 +53,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     [1, northEdge + .006, -7, patched, 'lane-wall-patched'],
   ] as const)
     about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
+
+  about(g, 'lane-wall-cement', () => box(g, [-1.6, 2.8, (door.from + door.to) / 2], [.2, 1.2, door.to - door.from], crateWall))
 
   // The way into the repair stall, cut through the back of the bay: its north jamb, head and step.
   about(g, 'lane-wall-plaster', () => {
@@ -78,14 +83,14 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   meterBank(meters)
   g.add(tag(meters, 'meter'))
   const poster = paper(false)
-  poster.position.set(-1.491,1.37,-6.51)
+  poster.position.set(-1.491,1.37,-11.6)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
   notice(g,poster,'poster-door-private','Private property. No trespassing.',.29,.346)
   g.add(tag(poster, 'poster-door-private'))
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
-  warning.position.set(-1.49,1.93,-6.47)
+  warning.position.set(-1.49,1.93,-11.64)
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
   notice(g,warning,'poster-door-ratbait','Warning. Poisonous rat bait has been laid nearby.',.46,.28)

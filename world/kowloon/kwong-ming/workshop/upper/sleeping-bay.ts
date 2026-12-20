@@ -50,7 +50,17 @@ export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material, openS
     for (const part of g.children.slice(first)) part.userData.doc ??= 'home-neighbour-walls'
     return
   }
-  box(g,[center,y+.91,3.275],[.766,1.82,.047],wood)
+  // The toilet is its own little room: a partition to the ceiling and a door.
+  about(g, 'home-toilet-door', () => {
+    const plaster = '#aaa48f', wall = x + side*.02, front = 3.275
+    box(g,[center,y+1.2,front],[.766,2.4,.047],plaster)
+    box(g,[wall,y+1.2,(front+3.36)/2],[.047,2.4,3.36-front],plaster)
+    box(g,[wall,y+1.2,(4.04+roomBack)/2],[.047,2.4,roomBack-4.04],plaster)
+    box(g,[wall,y+2.2,3.7],[.047,.4,.68],plaster)
+    box(g,[wall,y+1,3.7],[.032,2,.66],wood)
+    for (const z of [3.36,4.04]) box(g,[wall,y+1,z],[.066,2,.035],'#4f3d2c')
+    box(g,[wall-side*.03,y+1,3.95],[.025,.1,.03],'#b59a5c')
+  })
   about(g, 'home-exhaust-fan', () => { exhaustFan(g,[center,y+2.262,roomBack],Math.PI,.14,id) })
   const corner=new T.Group()
   corner.userData.doc = 'home-neighbour-washtiles'
@@ -62,9 +72,6 @@ export function sleepingBay(g:T.Group,room:Room,id:number,wood:T.Material, openS
   about(corner, 'home-neighbour-washcorner', () => { washCorner(corner,[0,0,-.666],0,'carried') })
   about(corner, 'home-neighbour-squat-pan', () => { squatPan(corner,0,0) })
   about(corner, 'home-wash-bucket', () => { washBucket(corner,0,0,-.465) })
-  about(g, 'home-toilet-curtain', () => { rod(g,[x,y+1.91,3.26],[x,y+1.91,roomBack],.012,'#626455')
-  for(let i=0;i<7;i++)
-    box(g,[x+.016*(i%2),y+1.14,3.32+i*.039],[.035,1.51,.039],stripe) })
   for (const part of g.children.slice(first)) part.userData.doc ??= 'home-neighbour-walls'
 }
 

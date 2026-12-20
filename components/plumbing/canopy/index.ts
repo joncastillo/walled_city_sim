@@ -290,8 +290,10 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 // Pipes slanting from high on one side down to a header, then turning back into the dark.
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
+  // A wider slot is seen from further off, so the slants are stouter.
+  const bore = width / 1.8
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .011 + r() * .015, z = .08 + r() * .3
+    const t = i / (count - 1), radius = (.011 + r() * .015) * bore, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.48 + t * .2 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
@@ -319,7 +321,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   // Thin pale tubes slide down from the upper left to a common header.
   for (let i = 0; i < 7; i++) {
     const x = -half * (.98 - i * .11) + (r() - .5) * .06, y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .42 + i * .012
-    run(g, [[x, 0, z], [x + width * (.2 + r() * .08), y, z], [half, y - .02 + (r() - .5) * .16, z]], .0095 + r() * .005, tones[i % 2 ? 5 : 2])
+    run(g, [[x, 0, z], [x + width * (.2 + r() * .08), y, z], [half, y - .02 + (r() - .5) * .16, z]], (.0095 + r() * .005) * bore, tones[i % 2 ? 5 : 2])
     clip(g, mix([x, 0, z], [x + width * .19, y, z], .08), [.19 * width, y, 0], .01, [x + .05, 0, z])
   }
   // Two stout level mains cross low, sagging a little between the walls.

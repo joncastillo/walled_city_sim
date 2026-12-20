@@ -4,7 +4,7 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
-import { flush, lift } from './lane-surfaces'
+import { flush } from './lane-surfaces'
 import { weather } from '../../../../materials/weathering'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
@@ -541,12 +541,11 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
       const wall = wallBehind(g, s.side, s.y, s.z)
       if (!wall || Array.isArray(wall)) continue
       s.build(relief, wall)
-      lift(relief, .08, wall)
       weather(relief, { grime: .8, wet: .4, keep: wall })
     } else {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
-      if (name === 'boxes') { lift(relief); weather(relief) }
+      if (name === 'boxes') weather(relief)
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }

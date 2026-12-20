@@ -7,7 +7,11 @@ const north = hall[0] - tread * steps / 2
 export const sideWall = .43
 export const centerWall = .42
 const middle = (start + end) / 2
-export const roof = { west: end - 9.23, east: end, north: -5.6, south: 3.4, y: firstY + 5 * storey }
+// Wing On stands 12 storeys: the ground floor and 11 above it, then the roof. The resident drawings give 10 to 14.
+export const flights = 11
+// The floors with flats to walk into. Above them the landings have shut doors.
+export const homes = 5
+export const roof = { west: end - 9.23, east: end, north: -5.6, south: 3.4, y: firstY + flights * storey }
 export const roofShift = roof.west + 49
 
 export function onRoof(y: number) {
@@ -34,7 +38,9 @@ export function upperRoute(x: number, z: number, r: number, y: number) {
     // The pigeon loft stands in the north-west corner of the roof.
     if (onRoof(y)) return x > roof.west+.08+r && z > roof.north+.08+r &&
       z < roof.south-.08-r && (x < end-.08-r || landing) &&
-      !(x < roof.west+2.45+r && z < roof.north+1.15+r)
+      !(x < roof.west+2.45+r && z < roof.north+1.15+r) &&
+      // The lashed aerial mast.
+      !(x > roof.west+1.9-r && x < roof.west+4.7+r && z > .8-r && z < 2.2+r)
     return Math.abs(y-secondY) < .3 && x > hallEnd+r && (landing || inUpperRoom(x,z,r))
   }
   if (x > start) return false

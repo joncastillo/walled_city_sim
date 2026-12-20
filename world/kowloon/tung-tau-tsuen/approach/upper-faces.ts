@@ -9,7 +9,9 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
   const lit = glow('#7a9282', .61)
   for (const s of [-1, 1]) {
     const x = s * half
-    const height = 14 + ((run + s) % 3) * 2.7
+    // Ten to fourteen floors with the ground floor, different from one run and side to the next.
+    const storeys = 9 + ((run * 2 + s + 3) % 5)
+    const height = storeys * 2.7
     about(g, 'road-passage-upper-walls', () => { box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
     // Rooms behind this wall show above the lower shops when seen from the road.
     box(g, [x+s*1.83, 3.2+height/2, -length/2], [3.34, height-1.24, length-.03], wall) })
@@ -24,6 +26,12 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
         box(g, [x-s*.097,y-.048,z], [.194,.096,1.44], wall)
         box(g, [x-s*.076,y+.86,z], [.036,.037,1.32], iron)
         box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron) })
+      }
+      // Higher floors need only a dark pane and a sill.
+      for (let floor=4; floor<storeys; floor++) {
+        const y = 3.45+floor*2.7
+        about(g, 'road-passage-windows', () => { box(g, [x-s*.012,y+.61,z], [.024,1.14,1.24], '#1b2828')
+        box(g, [x-s*.05,y,z], [.1,.08,1.36], wall) })
       }
       about(g, 'road-passage-riser', () => { rod(g,[x-s*.06,2.78,z-.84],[x-s*.06,height+2.6,z-.84],.043,iron,6) })
     }

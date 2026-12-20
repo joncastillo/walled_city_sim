@@ -4,7 +4,8 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // Painted depth and soft light for an opening, costing one flat sheet each and no lamp.
 
-/** A dim room seen through bars: dark at the head and jambs, one soft lamp, faint shapes. */
+/** A dim room seen through bars: dark at the head and jambs, a paler patch of light, faint shapes. It is lit
+ *  by the scene like any painted surface, so it gives off nothing of its own. */
 export function roomGlow(o: T.Object3D, w: number, h: number, { x = 0, y = 0, z = .008, seed = 3, tone = [150, 112, 68], lampAt = [.62, .34], floor = 0 } = {}) {
   const r = random(seed)
   const map = canvasMap(128, 256, c => {
@@ -27,7 +28,7 @@ export function roomGlow(o: T.Object3D, w: number, h: number, { x = 0, y = 0, z 
     const top = c.createLinearGradient(0, 0, 0, 80); top.addColorStop(0, 'rgba(0,0,0,.92)'); top.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = top; c.fillRect(0, 0, 128, 80)
     const side = c.createLinearGradient(0, 0, 36, 0); side.addColorStop(0, 'rgba(0,0,0,.85)'); side.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = side; c.fillRect(0, 0, 36, 256)
   })
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map }))
+  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 1 }))
   m.position.set(x, y, z)
   o.add(m)
   return m
