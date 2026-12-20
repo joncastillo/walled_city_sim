@@ -268,9 +268,9 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   // Pale roots and old cord loop across the front from the upper pipes.
   for (let i = 0; i < 7; i++) {
     const x = (r() - .5) * width * .8, z = .5 + r() * .05, x2 = x - .12 - r() * .26
-    wire(g, [[x2, -depth * .6, z], [x2 + .05, -depth * .66, z + .02], [x2 - .02, -depth * .7, z - .02], [x2 + .09, -depth * .76, z], [x2 + .02, bar, .43]], .003, '#857a62')
+    wire(g, [[x2, -depth * .6, z], [x2 + .05, -depth * .66, z + .02], [x2 - .02, -depth * .7, z - .02], [x2 + .09, -depth * .76, z], [Math.max(-width * .07, x2 + .02), bar, .43]], .003, '#857a62')
     wire(g, [[x, 0, z - .1], [x - r() * .05, -depth * .3, z], [(x + x2) / 2 + (r() - .5) * .16, -depth * (.45 + r() * .2), z + .03],
-      [x2, -depth * (.62 + r() * .25), z], [x2 - r() * .1, bar, .43]], .0035 + r() * .004, '#857a62')
+      [x2, -depth * (.62 + r() * .25), z], [Math.max(-width * .07, x2 - r() * .1), bar, .43]], .0035 + r() * .004, '#857a62')
   }
   return g
 }
