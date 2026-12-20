@@ -10,6 +10,15 @@ the brief and try one run of ai_automation/WORKFLOW.md before scheduling
 repeats. For an existing scene, check its current plan and open tasks.
 Keep the interview out of the loop.
 
+To start a scene, replace the bracketed text and paste this into Claude Code or Codex:
+
+    Follow the Kowloon scene workflow in docs/scene-workflow.md for
+    [scene and playable boundary]. Gather references, record cutouts, and
+    build a walkable draft. Refresh the reference index as you go. For each
+    important object, search for an existing component before building one,
+    then refine it against a fixed reference. Once the layout is stable,
+    add the requested character actions and voices. Verify each in the game.
+
 Use a dedicated checkout on a work branch. Check git status and sync with
 main once before starting. Avoid pulling over unfinished work on each tick.
 Keep the computer awake. Test one step manually in the same environment.
