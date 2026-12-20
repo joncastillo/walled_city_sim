@@ -1,5 +1,5 @@
 import { floorY, inLot, inner, roofBlocks, stair, stairDoor, top } from './plan'
-import { nameOf, rect, street, upper, doorway } from './layout'
+import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, street, toiletWalls } from './layout'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -20,9 +20,21 @@ function climb(x: number, z: number, y: number) {
   }
 }
 
+const onLadder = (x: number, z: number) => x < ladder.east && z >= ladder.top && z <= ladder.bottom && x > ladder.west
+
+// The height on a ladder under a point, if there is one near the last height.
+function climbLadder(z: number, y: number) {
+  for (const n of atticFrom) {
+    const at = floorY(n) + (ladder.bottom - z) / (ladder.bottom - ladder.top) * (floorY(n + 1) - floorY(n))
+    if (Math.abs(at - y) < .52) return at
+  }
+}
+
 export function buildingRoute(x: number, z: number, r: number, y: number) {
   if (!inLot(x, z)) return false
   const n = levelAt(y)
+  if (onLadder(x, z) && climbLadder(z, y) !== undefined)
+    return x > ladder.west + r - .1 && x < ladder.east - r + .1
   if (onFlights(x, z)) {
     if (x < stair.west + r || z < inner.north + r || z > stair.south - r) return false
     if (x > stair.turn - r && Math.abs(z - stair.mid) < .05 + r) return false
@@ -42,16 +54,25 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
       !(x > stair.west - .12 - r && z < stair.south + .12 + r)
     return landing || stairway || deck
   }
-  return landing || stairway || upper.some(p => {
+  const rooms = floorPlan(n)
+  if (rooms.flatMap(toiletWalls).some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
+  return landing || stairway || rooms.some(p => {
     const a = rect(p)
-    if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) return true
-    if (!p.room.door) return false
+    if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) {
+      // The hole the ladder comes up through.
+      return !(atticFrom.includes(n - 1) && x < ladder.east + r && x > ladder.west && z > ladder.top && z < ladder.bottom + r)
+    }
+    if (p.wall === 'closed' || !p.room.door) return false
     const door = doorway(p)
-    return x > door.west + r && x < door.east - r && z >= door.north - r && z <= door.south + r
+    // An open side is passable along its whole length.
+    const [w, e, c, d] = p.wall === 'none' ? doorWall(p) : [door.west, door.east, door.north, door.south]
+    return door.along === 'x' ? x > w + r && x < e - r && z >= c - r && z <= d + r
+      : z > c + r && z < d - r && x >= w - r && x <= e + r
   })
 }
 
 export function buildingElevation(x: number, z: number, y: number) {
+  if (onLadder(x, z)) { const at = climbLadder(z, y); if (at !== undefined) return at }
   if (onFlights(x, z)) return climb(x, z, y) ?? y
   const n = levelAt(y)
   return n < 0 ? y : floorY(n)
@@ -59,7 +80,7 @@ export function buildingElevation(x: number, z: number, y: number) {
 
 export function buildingCeiling(x: number, z: number, y: number) {
   if (x > inner.east) return Infinity
-  if (onFlights(x, z)) return buildingElevation(x, z, y) + 2.35
+  if (onFlights(x, z) || (onLadder(x, z) && climbLadder(z, y) !== undefined)) return buildingElevation(x, z, y) + 2.35
   const n = levelAt(y)
   return n === top ? Infinity : floorY(n + 1) - .2
 }
@@ -68,7 +89,7 @@ export function buildingPlace(x: number, z: number, y: number) {
   const n = levelAt(y)
   if (onFlights(x, z) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
-  const inside = (n ? upper : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
-  if (n) return inside ? nameOf(inside, n) + ', ' + n + ' / F' : n + ' / F'
-  return z < stair.south ? 'Stairwell' : inside?.room.name ?? 'Ground floor'
+  const inside = (n ? floorPlan(n) : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
+  if (n) return inside ? inside.name + ', ' + n + ' / F' : n + ' / F'
+  return z < stair.south ? 'Stairwell' : inside?.name ?? 'Ground floor'
 }

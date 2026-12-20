@@ -8,7 +8,7 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { floorY, inner, lot, stair, stairDoor, top } from './plan'
-import { doorWall, doorway, rect, street, upper, windowsOn, type Placed } from './layout'
+import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, stack, street, toiletRect, toiletWalls, windowsOn, type Placed } from './layout'
 import { doorHead } from './rooms/module'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -19,6 +19,7 @@ export function meiBuilding(parent: T.Group) {
   const outer = wallFinish('plaster', 41, '#a7a294', 1.1)
   const inside = wallFinish('plaster', 58, '#b9b3a0', .7)
   const rail = aged('#6b5142'), iron = aged('#55514a')
+  const porcelain = wallFinish('plaster', 77, '#d8d6cc', .4), drain = aged('#4d4a45')
   const { west, east, north, south } = lot
 
   function span(a: number, b: number, c: number, d: number, low: number, high: number, finish: T.Material) {
@@ -55,15 +56,55 @@ export function meiBuilding(parent: T.Group) {
     }
   }
 
-  // Each room's door wall, open where its door is.
+  // Each room's wall on its door side.
   function partitions(low: number, high: number, floor: number, rooms: Placed[]) {
     for (const placed of rooms) {
-      if (!placed.room.door) continue
-      const [a, b, c, d] = doorWall(placed), door = doorway(placed)
-      span(a, door.west, c, d, low, high, inside)
-      span(door.east, b, c, d, low, high, inside)
-      span(door.west, door.east, c, d, floor + doorHead, high, inside)
+      if (placed.wall === 'none') continue
+      const [a, b, c, d] = doorWall(placed)
+      if (placed.wall === 'closed') { span(a, b, c, d, low, high, inside); continue }
+      const door = doorway(placed)
+      if (door.along === 'x') {
+        span(a, door.west, c, d, low, high, inside)
+        span(door.east, b, c, d, low, high, inside)
+      } else {
+        span(a, b, c, door.north, low, high, inside)
+        span(a, b, door.south, d, low, high, inside)
+      }
+      span(door.west, door.east, door.north, door.south, floor + doorHead, high, inside)
     }
+  }
+
+  // Each toilet: its cubicle, a squat pan by the stack, the cistern on the wall with its chain, and the drain out.
+  function toilets(floor: number, high: number, rooms: Placed[]) {
+    for (const placed of rooms) {
+      if (!placed.room.toilet) continue
+      const t = toiletRect(placed), x = (t.west + t.east) / 2, door = placed.room.toilet.door
+      about(g, 'home-walls', () => {
+        for (const [a, b, c, d] of toiletWalls(placed)) span(a, b, c, d, floor, high, inside)
+        span(t.west + door.from, t.west + door.to, t.north, t.north + .07, floor + doorHead, high, inside)
+      })
+      about(g, 'shop-squat-pan', () => {
+        span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
+        span(x - .09, x + .09, t.south - .52, t.south - .2, floor + .061, floor + .064, iron)
+        span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
+        rod(g, [x, floor + 1.95, t.south - .08], [x, floor + .12, t.south - .08], .018, iron, 6)
+        rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
+        // Through the wall and along to the stack.
+        rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
+      })
+    }
+  }
+
+  function ladderUp(n: number) {
+    const low = floorY(n), h = floorY(n + 1) - low
+    about(g, 'home-core-rail', () => {
+      for (const x of [ladder.west + .12, ladder.east - .12])
+        rod(g, [x, low, ladder.bottom], [x, low + h + .5, ladder.top - .26], .028, rail, 8)
+      for (let i = 1; i < 10; i++) {
+        const z = ladder.bottom + (ladder.top - ladder.bottom) * i / 10, y = low + h * i / 10
+        rod(g, [ladder.west + .12, y, z], [ladder.east - .12, y, z], .018, iron, 6)
+      }
+    })
   }
 
   // Two flights and the half landing between floor n and the one above.
@@ -117,7 +158,12 @@ export function meiBuilding(parent: T.Group) {
     // The floor, open over the flights.
     about(g, roof ? 'home-roof-floor' : 'home-walls', () => {
       span(inner.west, inner.east, stair.south, inner.south, y - .2, y, concrete)
-      span(inner.west, stair.west, inner.north, stair.south, y - .2, y, concrete)
+      // Above a ladder the floor is cut open.
+      if (atticFrom.includes(n - 1)) {
+        span(inner.west, stair.west, inner.north, ladder.top, y - .2, y, concrete)
+        span(inner.west, stair.west, ladder.bottom, stair.south, y - .2, y, concrete)
+        span(ladder.east, stair.west, ladder.top, ladder.bottom, y - .2, y, concrete)
+      } else span(inner.west, stair.west, inner.north, stair.south, y - .2, y, concrete)
       span(stair.entry, inner.east, inner.north, stair.south, y - .2, y, concrete)
     })
     if (roof) {
@@ -141,14 +187,13 @@ export function meiBuilding(parent: T.Group) {
       g.add(tag(loft, 'home-pigeon-loft'))
       break
     }
-    const high = floorY(n + 1) - .2
+    const high = floorY(n + 1) - .2, rooms = floorPlan(n)
+    if (atticFrom.includes(n)) ladderUp(n)
     about(g, 'home-walls', () => {
-      shell(y - .2, high, y, upper, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
+      shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
-      partitions(y, high, y, upper)
-      // Between the two rooms on the south side.
-      const a = rect(upper[2]), b = rect(upper[1])
-      span(a.east, b.west, a.north, inner.south, y, high, inside)
+      partitions(y, high, y, rooms)
+      toilets(y, high, rooms)
     })
     about(g, 'home-core-steps', () => flights(n))
     const label = enamel(n + ' / F', .4, .19, '#d2c4a2', '#34413d', .54)
@@ -156,6 +201,8 @@ export function meiBuilding(parent: T.Group) {
     label.rotation.y = -Math.PI / 2
     g.add(tag(label, 'home-floor-number'))
   }
+  // The drain stack, from the lane up past the roof where it vents.
+  about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
     span(-1.7, -1.5, -6, lot.north - .002, 0, 3.4, outer)

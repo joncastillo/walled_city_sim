@@ -40,18 +40,37 @@ try {
     go(-5.4, -3.6); go(-5.4, -2.7); go(-2.2, -2.7)
     if (Math.abs(y - plan.floorY(n + 1)) > .02) throw Error('Stair misses floor ' + (n + 1) + ': ' + y)
     if (n + 1 < plan.top) {
-      // Out to the corridor and into every room.
-      const hall = layout.rect(layout.upper[0]), line = (hall.north + hall.south) / 2
-      go(-2.2, -2.7); go(-2.2, line)
-      for (const placed of layout.upper) {
-        if (!placed.room.door) continue
-        const door = layout.doorway(placed), room = layout.rect(placed), dx = (door.west + door.east) / 2
-        const dz = (room.north + room.south) / 2
-        go(dx, line); go(dx, dz)
-        if (at() !== layout.nameOf(placed, n + 1) + ', ' + (n + 1) + ' / F') throw Error('Not inside ' + placed.room.name + ': ' + at())
-        go(dx, line)
+      // From the landing into both homes, the corner behind the stair, and any ladder up to an attic.
+      const rooms = layout.floorPlan(n + 1), [landing, front, side, alcove] = rooms
+      const named = p => p.name + ', ' + (n + 1) + ' / F'
+      const inside = p => { if (at() !== named(p)) throw Error('Not inside ' + named(p) + ': ' + at()) }
+      const middle = p => { const a = layout.rect(p); return [(a.west + a.east) / 2, (a.north + a.south) / 2] }
+      // Into a toilet through its door, from the middle of its room. Every toilet must back on to the drain stack.
+      const toilet = p => {
+        const t = layout.toiletRect(p), d = p.room.toilet.door, tx = t.west + (d.from + d.to) / 2
+        if (Math.abs(t.south - plan.inner.south) > .01 || Math.min(Math.abs(t.west - layout.stack.x), Math.abs(t.east - layout.stack.x)) > .1)
+          throw Error('Toilet off the drain stack: ' + p.name)
+        go(tx, t.north - .4); go(tx, t.north + .55); inside(p); go(tx, t.north - .4)
       }
-      go(-2.2, line); go(-2.2, -2.7)
+      const line = middle(landing)[1], door = layout.doorway(front), dx = (door.west + door.east) / 2
+      go(-2.2, -2.7); go(-2.2, line)
+      go(dx, line); go(dx, middle(front)[1]); inside(front); toilet(front); go(dx, middle(front)[1]); go(dx, line)
+      const way = layout.doorway(side), dz = (way.north + way.south) / 2, mx = middle(side)[0]
+      go(-3, line); go(-3, dz); go(mx, dz); inside(side); toilet(side); go(mx, dz)
+      if (alcove.wall !== 'closed') {
+        const up = layout.doorway(alcove), ux = (up.west + up.east) / 2
+        go(ux, dz); go(ux, -2.7); go(ux, -3.4)
+        if (plan && layout.atticFrom.includes(n + 1)) {
+          const l = layout.ladder, lx = (l.west + l.east) / 2
+          go(ux, -2.1); go(lx, -2.1); go(lx, l.top - .15)
+          if (Math.abs(y - plan.floorY(n + 2)) > .02) throw Error('Ladder misses the attic: ' + y)
+          go(ux, l.top - .15)
+          if (!at().toLowerCase().includes('attic')) throw Error('Not in the attic: ' + at())
+          go(lx, l.top - .15); go(lx, -2.1); go(ux, -2.1)
+        } else { inside(alcove); go(ux, -2.7) }
+        go(ux, dz)
+      }
+      go(mx, dz); go(-3, dz); go(-3, line); go(-2.2, line); go(-2.2, -2.7)
     }
     go(-2.2, -3.6)
   }
@@ -66,7 +85,7 @@ try {
     go(room.west + .4, z)
     if (at() !== placed.room.name) throw Error('Not inside ' + placed.room.name + ': ' + at())
   }
-  console.log('Building walk passed: street, ' + (plan.top - 1) + ' floors, roof and ' + layout.upper.length + ' modules a floor, ' + layout.street.length + ' at street level.')
+  console.log('Building walk passed: street, ' + (plan.top - 1) + ' floors, roof and ' + '2 homes a floor, ' + layout.atticFrom.length + ' attics, ' + layout.street.length + ' at street level.')
 } finally {
   await server.close()
 }

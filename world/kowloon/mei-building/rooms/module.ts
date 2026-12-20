@@ -10,6 +10,8 @@ export type Room = {
   // A whole side left open to the street.
   open?: Side
   windows: Window[]
+  // A toilet cubicle in one corner. Its door runs from 'from' to 'to' along the named side of the cubicle.
+  toilet?: { x: number, z: number, width: number, depth: number, door: Opening }
 }
 
 export const doorHead = 2.05
