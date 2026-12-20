@@ -86,8 +86,9 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   const { bones } = carrier
   bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.7; bones.ankleL.rotation.x = .2
   bones.hipR.rotation.x = -.12
-  bones.torso.rotation.x = -.08
-  bones.head.rotation.set(-.3, .15, 0)
+  bones.torso.rotation.x = -.2
+  bones.torso.rotation.z = .06
+  bones.head.rotation.set(-.36, .15, -.05)
   carrier.model.updateMatrixWorld(true)
   for (const [side, x] of [['R', .4], ['L', .98]] as const) {
     carrier.reach(side, carrier.model.localToWorld(carrier.model.worldToLocal(g.localToWorld(hand.set(x, .84, -.28)))))
@@ -105,7 +106,10 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   carrier.model.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     if (part.material instanceof T.MeshStandardMaterial && part.material.color.getHexString() === '283e49') part.material = shoe
-    if (part instanceof T.SkinnedMesh && part.material instanceof T.MeshPhysicalMaterial) part.material.roughness = Math.min(part.material.roughness, .52)
+    if (part instanceof T.SkinnedMesh && part.material instanceof T.MeshPhysicalMaterial) {
+      part.material.roughness = Math.min(part.material.roughness, .42)
+      part.material.color.multiplyScalar(.8)
+    }
   })
   const sternum = g.worldToLocal(bones.neck.getWorldPosition(new T.Vector3()))
   const shade = new T.MeshStandardMaterial({ color: '#6e4230', roughness: .7, transparent: true, opacity: .55 })
@@ -321,9 +325,21 @@ export function tiffin(): Shop {
   for (let i = 0; i < 4; i++) drum(g, 1.18 + i * .13, .7, -1.62, .05, .1 + (i % 2) * .08, alloy, alloy)
   box(g, [1.56, 2.02, -1.15], [.38, .045, .05], glow('#eef2e4', 2.4))
   light(g, [1.55, 1.9, -1.55], '#e8f0e0', 1.3, 2.2)
+  place(g, new T.Mesh(new T.PlaneGeometry(.34, 1.5), new T.MeshStandardMaterial({ color: '#8d9088', emissive: '#3a3e38', roughness: 1 })), 1.6, 1.5, -.9)
+  for (const x of [1.45, 1.75]) box(g, [x, 1.3, -.84], [.04, 2.3, .04], '#14130f')
+  for (const y of [.75, 1.55]) box(g, [1.6, y, -.84], [.34, .03, .03], '#14130f')
+  for (const [x, h] of [[1.52, .34], [1.62, .46], [1.69, .26]] as const) bottle(g, x, .76, -.88, h * .6, '#15100a', wares.sauce, '#2a1a12')
   // Wrapped containers hang in pairs from the carrier's hands.
   cast(g, (p, x, y, z) => {
-    for (let i = 0; i < 2; i++) drum(p, x, y - .4 + i * .14, z, .11, .13, wrap, wrap)
+    for (let i = 0; i < 2; i++) {
+      const tier = place(p, new T.Mesh(new T.CylinderGeometry(.11, .118, .135, 28, 4), wrap), x, y - .335 + i * .14, z, i)
+      const at = tier.geometry.attributes.position
+      for (let k = 0; k < at.count; k++) {
+        const belly = 1 + .09 * Math.cos(at.getY(k) / .135 * Math.PI) + .025 * Math.sin(Math.atan2(at.getZ(k), at.getX(k)) * 9 + at.getY(k) * 60)
+        at.setXYZ(k, at.getX(k) * belly, at.getY(k), at.getZ(k) * belly)
+      }
+      tier.geometry.computeVertexNormals()
+    }
     for (const h of [.34, .2]) place(p, new T.Mesh(new T.TorusGeometry(.112, .004, 4, 28), new T.MeshBasicMaterial({ color: '#6d6a5e' })), x, y - h, z).rotation.x = Math.PI / 2
     wire(p, [[x - .1, y - .13, z], [x, y, z], [x + .1, y - .13, z]], .004, '#8a8678')
     bag(p, x, y - .17, z, .085, .1, '#cfcdc2', x > .7 ? 6 : 7)
