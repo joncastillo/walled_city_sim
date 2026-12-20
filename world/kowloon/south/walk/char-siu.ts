@@ -22,7 +22,13 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   for (const [a, b] of [[west, x - 1.365], [x + 1.365, east]]) box(g, [(a + b) / 2, 1.25, face + .115], [b - a, 2.5, .23], wall)
   box(g, [x, 2.8, face + .115], [east - west, .6, .23], wall)
   const sign = enamel('\u{91d1}\u{8a18}\u{71d2}\u{5473}', 1.9, .46, '#e8d9b0', '#9c1f17', 0, 'KAM KEE ROAST PORK')
-  sign.position.set(x, 2.8, face - .03)
+  // Out past the balcony brackets, so nothing crosses its face.
+  sign.position.set(x, 2.8, face - .98)
+  for (const dx of [-.8, .8]) {
+    const bar = new T.Mesh(new T.BoxGeometry(.025, .025, .98), new T.MeshStandardMaterial({ color: '#3f3b36' }))
+    bar.position.set(x + dx, 3.05, face - .49)
+    g.add(bar)
+  }
   sign.rotation.y = Math.PI
   g.add(sign)
 

@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { cableEnds, northBox, southBox, trunkX, trunkY } from './end-runs'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
@@ -10,8 +11,8 @@ export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
   const top = ceiling - pipe.position.y
   for (let i = 2; couplingAt(i) < 20; i += 2) {
     const z = couplingAt(i)
-    rod(pipe, [0, radius, z], [0, top, z], 0.011, strap, 8)
-    box(pipe, [0, top - 0.012, z], [0.096, 0.025, 0.064], strap)
+    tag(rod(pipe, [0, radius, z], [0, top, z], 0.011, strap, 8), 'lane-pipe-hanger')
+    tag(box(pipe, [0, top - 0.012, z], [0.096, 0.025, 0.064], strap), 'lane-pipe-hanger')
   }
 }
 
@@ -45,10 +46,10 @@ export function wiring(g: T.Group, r: () => number) {
     const sheet = roofSheet(width, length, ['#b08d74', '#a3a8a5', '#c09a7a', '#8f9a94'][Math.floor(r() * 4)], r)
     sheet.position.set(x, y, mid)
     sheet.rotation.set((r() - .5) * .07, (r() - .5) * .3, (r() - .5) * .17)
-    g.add(sheet)
+    g.add(tag(sheet, 'lane-cable-shelf'))
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const at = mid + end * length * (.3 + r() * .12), edge = x + side * width * .44
-      wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute)
+      tag(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute), 'lane-cable-shelf')
     }
     shelves.push({ x, y, from: z, to: z - length })
     z -= length + (r() < .35 ? -.12 : .1 + r() * .75)

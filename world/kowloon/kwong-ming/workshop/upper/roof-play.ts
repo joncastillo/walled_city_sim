@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import { roofShift } from './ascent'
 import * as T from 'three'
 import { mei } from '../../../../../components/characters/mei'
@@ -11,7 +12,7 @@ export function roofPlay(scene: T.Scene, height: number, shade: T.Texture, visit
     shadow.rotation.x = -Math.PI/2
     shadow.position.y = .011
     child.model.add(shadow)
-    scene.add(child.model)
+    scene.add(tag(child.model, index ? 'home-roof-child-small' : 'home-roof-child-tall'))
     return child
   })
   let last = 0, phase = 0, greeting = 0, nearby = false

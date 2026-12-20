@@ -31,23 +31,22 @@ export function snacks(room: T.Group, top: number) {
   const tones = ['#e8dcc0', '#e2d3b2', '#c99a6a', '#d6b78a']
   const eggMaterial = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55 })
   const eggs: Parameters<typeof scatter>[4] = []
-  // Trays are stacked three high in a plastic crate on the floor, as they arrive from the farm.
-  const crate = new T.Group()
-  box(crate, [0, .11, 0], [.4, .22, .34], new T.MeshStandardMaterial({ color: '#2f6b9a', roughness: .5 }))
-  crate.position.set(2.45, 0, .98)
-  crate.rotation.y = .2
-  room.add(crate)
-  for (let n = 0; n < 3; n++) {
+  // Egg trays on a shelf in the back room, out of the way of feet and elbows.
+  const shelfY = 1.18, wood = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .85 })
+  box(room, [4.98, shelfY, .26], [.74, .035, .3], wood)
+  for (const x of [4.66, 5.3]) rod(room, [x, shelfY - .24, .12], [x, shelfY - .02, .37], .012, wood, 8)
+  for (const [n, [x, up]] of [[4.82, 0], [5.15, 0], [4.82, .07]].entries()) {
     const frame = new T.Object3D()
-    frame.position.set(2.45, .22 + n * .025, .98)
-    frame.rotation.y = .2 + n * .1
+    frame.position.set(x, shelfY + up, .26)
+    frame.rotation.y = .04 * (n - 1)
     frame.updateMatrix()
-    box(room, [2.45, .232 + n * .025, .98], [.3, .024, .25], pulp).rotation.y = .2 + n * .1
+    box(room, [x, shelfY + .03 + up, .26], [.3, .024, .25], pulp).rotation.y = .04 * (n - 1)
     const local: typeof eggs = []
     for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
       const k = i * 5 + j + n * 7
-      if (k % 19 === 7) continue
-      local.push({ at: [-.125 + i * .05, .05, -.1 + j * .05], scale: [.82, 1.15, .82], tilt: ((k * 13) % 5 - 2) * .04, color: tones[(k * 7) % 4] })
+      // The lower tray under another one shows no eggs.
+      if (n === 0 || k % 19 === 7) continue
+      local.push({ at: [-.125 + i * .05, .065, -.1 + j * .05], scale: [.82, 1.15, .82], tilt: ((k * 13) % 5 - 2) * .04, color: tones[(k * 7) % 4] })
     }
     scatter(room, new T.SphereGeometry(.024, 8, 6), eggMaterial, frame, local)
   }

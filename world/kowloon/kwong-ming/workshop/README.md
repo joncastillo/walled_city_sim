@@ -4,6 +4,8 @@ A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Ts
 
 [Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. The compact game map opens a short west lane at both junctions; how far each is walkable is inferred. The street interval is an inferred 26 m.
 
+`trace.json` traces all of Kwong Ming Street for the redone layout (`?preview=plan`). Storeys for street addresses follow [hoeksemaa/kowloon-walled-city](https://github.com/hoeksemaa/kowloon-walled-city) `data/structure_choices.json` (CC BY-SA 4.0 traced data, estimates from photos); other lots are guesses.
+
 Upper floors are solid blocks (`massing.ts`) of 11 to 14 storeys. No survey or plan in the project gives heights per building, so each value is inferred.
 
 | Source | Evidence | Limits |

@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { notice } from './notices'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -129,6 +130,7 @@ function bill(seed: number) {
 
   const sheet = new T.Mesh(new T.PlaneGeometry(.24, .34), new T.MeshLambertMaterial({ map, transparent: true, alphaTest: .4 }))
   sheet.name = translation
+  tag(sheet, 'poster-bill-' + ['drains', 'flat', 'bonesetter', 'buyer', 'tailor', 'movers', 'tutor', 'repairs', 'domestic', 'dentist'][trade])
   return sheet
 }
 
@@ -153,7 +155,8 @@ export function passageWalls(g: T.Group) {
     [1, 8.4, .55, 'plaster', .7, .9, '#7e776a'],
   ]
   const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
-  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(scar(kind, width, height, 31 + i * 17, tint), side, x, y))
+  scars.forEach(([side, x, y, kind, width, height, tint], i) => clear(side, x) && hang(tag(scar(kind, width, height, 31 + i * 17, tint),
+    kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y))
   // [side, x, height, sheets] for each pasted cluster.
   const clusters = [[-1, 2.75, 1.5, 5], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
@@ -161,18 +164,24 @@ export function passageWalls(g: T.Group) {
     const across = (i % 3) - 1, down = Math.floor(i / 3)
     const poster = bill(211 + sheet++ * 29)
     hang(poster, side, x + across * .17 + (r() - .5) * .09, y - down * .24 + (r() - .5) * .1, (r() - .5) * .3)
-    notice(g,poster,'poster',poster.name,.24,.34)
+    notice(g,poster,poster.userData.doc,poster.name,.24,.34)
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
+  const pipes = g.children.length
   for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
     rod(g, [x, 0, north + .08], [x, 3.18, north + .08], radius, finish, 12)
     for (const y of [.5 + r() * .4, 1.8 + r() * .5]) box(g, [x, y, north + .045], [radius * 2 + .06, .03, .09], '#3c3a32')
   }
+  for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
+  const boxes = g.children.length
   box(g, [7.55, 2.3, north + .045], [.24, .3, .09], '#5a5e52')
   box(g, [2.3, 2.45, south - .04], [.18, .22, .08], '#6b5b45')
+  for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
+  const flex = g.children.length
   for (let i = 0; i < 6; i++) {
     const y = 2.42 - i * .012, from = 7.5 + i * .02, up = 3.0 + i * .022
     wire(g, [[from, y - .1, north + .08], [from - .2, up, north + .06 + r() * .03],
       [from - 2.4 - r(), up + r() * .06, north + .05], [1.7 + r() * .5, 2.9 + r() * .2, north + .06]], .006 + r() * .006, ['#242320', '#5a2a1e', '#77705c'][i % 3])
   }
+  for (const part of g.children.slice(flex)) tag(part, 'wires')
 }

@@ -13,7 +13,7 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `materials/` defines surface effects.
 - `components/<category>/<slug>/` contains a reusable object and its public API.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
-- `game/stories/` defines fictional events separately from rendering, character models and animation.
+- `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
 ## Measure performance
 

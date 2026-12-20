@@ -24,7 +24,7 @@ export function surroundings(scene:T.Scene) {
   for (const {id,label,at,normal,width,height} of notices(scene)) {
     const distance = Math.max(.43,width*.83,height*1.18)
     const size = Math.abs(normal.x) > .7 ? new V(.08,height,width) : new V(width,height,.08)
-    add(id,id==='poster' ? 'Read poster' : 'Read sign',at,size,{read:label,view:normal.multiplyScalar(distance)})
+    add(id,id.startsWith('poster') ? 'Read poster' : 'Read sign',at,size,{read:label,view:normal.multiplyScalar(distance)})
   }
   const get = (name:string) => scene.getObjectByName(name)!
   const tap = get('street-tap'), sink = get('basin-tap')

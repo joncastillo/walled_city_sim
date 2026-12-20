@@ -28,6 +28,33 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
     root.add(front)
   }
   await Promise.all(fitted)
+  // The clinic's model also hangs a striped curtain over Wah Sing's front. In the photo it hides something out of frame,
+  // so it has no place in this layout.
+  root.updateMatrixWorld(true)
+  // Wah Sing's board comes out past the balcony brackets above it.
+  const out = new T.Vector3(-wahSing.nx, 0, -wahSing.nz)
+  root.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || (mesh.material as T.Material).name !== 'tex_sign_store_ffffff') return
+    const at = mesh.getWorldPosition(new T.Vector3()).addScaledVector(out, .78)
+    mesh.position.copy(mesh.parent!.worldToLocal(at))
+  })
+  for (const dx of [-.8, .8]) {
+    const bar = new T.Mesh(new T.BoxGeometry(.025, .025, 1), new T.MeshStandardMaterial({ color: '#3f3b36' }))
+    bar.position.set(wahSing.x + dx, 3.3, wahSing.z).addScaledVector(out, .5)
+    root.add(bar)
+  }
+  root.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || (mesh.material as T.Material).name !== 'tex_clinic_stripe_ffffff') return
+    const at = mesh.geometry.attributes.position, p = new T.Vector3(), kept: number[] = []
+    const index = mesh.geometry.index?.array ?? Array.from({ length: at.count }, (_, i) => i)
+    for (let i = 0; i < index.length; i += 3)
+      if (p.fromBufferAttribute(at, index[i]).applyMatrix4(mesh.matrixWorld).x < wahSing.x - wahSing.width / 2 - .2)
+        kept.push(index[i], index[i + 1], index[i + 2])
+    mesh.geometry = mesh.geometry.clone()
+    mesh.geometry.setIndex(kept)
+  })
   root.children.find(o => o.position.x === wahSing.x)!.add(laneStore())
   // Low has no lamps inside the clinic, so its printed and painted surfaces carry more of their own colour there.
   if (low) root.children[0].traverse(o => {

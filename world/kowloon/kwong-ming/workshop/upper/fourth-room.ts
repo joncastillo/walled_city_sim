@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -60,26 +61,26 @@ function cooker(g:T.Group,x:number,y:number,z:number){
 
 export function fourthRoom(g:T.Group,room:ReturnType<typeof household>,bay:number,wood:T.Material){
   const {bed:x,y,side:s}=room
-  for(const h of [.12,.757,1.393,1.966]) box(g,[x,y+h,.74],[.569,.038,.82],wood)
-  cooker(g,x,y+.776,.545)
-  if(bay!==2) set(g,x,y+1.412,.712,s)
-  else paperbacks(g,x,y+1.414,.67,9)
-  paperbacks(g,x,y+.141,.85,bay+4)
+  about(g, 'home-fourth-shelves', () => { for(const h of [.12,.757,1.393,1.966]) box(g,[x,y+h,.74],[.569,.038,.82],wood) })
+  about(g, 'home-rice-cooker', () => { cooker(g,x,y+.776,.545) })
+  if(bay!==2) about(g, 'home-neighbour-tv', () => set(g,x,y+1.412,.712,s))
+  else about(g, 'home-paperbacks', () => paperbacks(g,x,y+1.414,.67,9))
+  about(g, 'home-paperbacks', () => paperbacks(g,x,y+.141,.85,bay+4))
   const fan=wallFan()
   fan.position.set(x,y+1.83,-.68)
-  g.add(fan)
+  g.add(tag(fan, 'home-wall-fan'))
   const handle=x-s*.26
-  rod(g,[handle,y+.11,.285],[handle+s*.1,y+1.23,.246],.012,'#91704a')
+  about(g, 'home-broom', () => { rod(g,[handle,y+.11,.285],[handle+s*.1,y+1.23,.246],.012,'#91704a')
   for(let i=-6;i<=6;i++)
-    rod(g,[handle,y+.192,.279],[handle+i*.017,y+.01,.264],.012,'#b39253',5)
-  for(let i=-6;i<=6;i++)
+    rod(g,[handle,y+.192,.279],[handle+i*.017,y+.01,.264],.012,'#b39253',5) })
+  about(g, 'home-paper-fan', () => { for(let i=-6;i<=6;i++)
     rod(g,[x,y+2.01,.61],[x+Math.sin(i*.19)*.18,y+2.04+.17*Math.cos(i*.19),.61],
-      .013,i%3?'#ccad75':'#aa5347',5)
-  if(bay===0) for(let i=0;i<9;i++)
+      .013,i%3?'#ccad75':'#aa5347',5) })
+  about(g, 'home-curtain', () => { if(bay===0) for(let i=0;i<9;i++)
     box(g,[x-s*.389,y+1.43,2.4+i*.085],[.028,.93,.086],i%2?'#758774':'#70806e').rotation.y=i%2?.37:-.37
   if(bay===0) for(const z of [2.36,3.24])
     rod(g,[x-s*.389,y+1.897,z],[x-s*.389,y+2.57,z],.006,'#665846')
-  if(bay===0) rod(g,[x-s*.389,y+1.897,2.345],[x-s*.389,y+1.897,3.26],.012,wood)
+  if(bay===0) rod(g,[x-s*.389,y+1.897,2.345],[x-s*.389,y+1.897,3.26],.012,wood) })
 }
 
 export function queenRoom(g:T.Group,y:number,left:number,right:number){

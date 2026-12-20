@@ -27,10 +27,3 @@ export function northAt(x: number, z: number, r: number) {
     offset > noticeAt.x - noticeAt.width / 2 - r) return false
   return z >= gate.z && Math.abs(offset) < gateHalfWidth - r * 1.05
 }
-export const northStalls = [
-  { side: 1, bay: 2, trade: 'plumber', title: '\u6c34\u5589\u4fee\u7406' },
-  { side: -1, bay: 2, trade: 'soap', title: '\u80a5\u7682' },
-  { side: -1, bay: 3, trade: 'tea', title: '\u8336\u8449' },
-  { side: 1, bay: 4, trade: 'metal', title: '\u4e94\u91d1\u4fee\u7406' },
-  { side: -1, bay: 4, trade: 'treatment', title: '\u91dd\u7078\u63a8\u62ff' },
-] as const
