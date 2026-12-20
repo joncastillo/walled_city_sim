@@ -47,7 +47,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let n = 0; n < count * .35; n++) {
     const dx = (r() - .5) * .11, dy = (r() - .5) * .1
     wire(g, [[-width * .5 + dx, -.02, -.1], [-width * .28 + dx, -drop * .5 + dy, -length * .08], [width * .08 + dx, -drop - .06 + dy, -length * .15],
-      [width * .36 + dx, -drop - .09 + dy, -length * .26], [width * .5, -drop + .02, -length * .45]], .006 + r() * .01, jackets[n % 6])
+      [width * .36 + dx, -drop - .09 + dy, -length * .26], [width * .3 + dx * .5, -drop + .03, barAt(-length * .45)]], .006 + r() * .01, jackets[n % 6])
   }
   for (const [x, y, z] of [[-width * .28, -drop * .5, -length * .08], [width * .36, -drop - .09, -length * .26]]) rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
   // Fine tangle snarled round the bars.

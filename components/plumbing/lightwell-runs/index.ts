@@ -35,8 +35,9 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6 }
   // Cords drop the length of the shaft, hitched to the irons and wall eyes.
   for (let i = 0; i < 12; i++) {
     const x = (r() - .5) * width * .85, z = (r() - .5) * depth * .85, top: XYZ = [hw * (i % 2 ? 1 : -1), height * (.7 + r() * .3), z * .5]
-    wire(g, [[x, .2 + r(), z], [x * .7, height * .35, z * .8], [x * .3 + top[0] * .5, height * .6, z * .6], top], .002 + r() * .004, ['#8d846c', '#1a1917', '#59544a'][i % 3])
-    eye(top, Math.sign(top[0]))
+    const foot: XYZ = [-top[0], .2 + r(), z]
+    wire(g, [foot, [x, height * .25, z * .8], [x * .3 + top[0] * .5, height * .6, z * .6], top], .002 + r() * .004, ['#8d846c', '#1a1917', '#59544a'][i % 3])
+    eye(foot, Math.sign(foot[0])); eye(top, Math.sign(top[0]))
   }
   // A clothes pole on two wall pins, hung with washing.
   const rail = height * .5

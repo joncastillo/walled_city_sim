@@ -37,6 +37,13 @@ export function run(g: T.Object3D, points: XYZ[], radius: number, color: string,
   }
 }
 
+// Steel joists let into both walls, for hanging pieces where there is no slab overhead. Undersides at y = 0.
+export function joists(width: number, from: number, to: number, spacing = .45) {
+  const g = new T.Group(), steel = iron()
+  for (let z = from; z >= to - .001; z -= spacing) box(g, [0, .025, z], [width, .05, .045], steel)
+  return g
+}
+
 // Tiers of small pipes on angle brackets. The wall is the plane x = 0, the pipes run along z.
 export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, seed = 1 } = {}) {
   const g = new T.Group(), r = random(seed), steel = iron()
@@ -168,7 +175,8 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   // A stack of level runs crosses the left side.
   for (let i = 0; i < 5; i++) {
     const y = -depth * (.56 + i * .085), z = .5 - i * .015
-    run(g, [[-width / 2, y, z], [-width * (.1 + r() * .1), y - .02, z], [-width * (.1 + r() * .1), y - .02, -.5]], .012 + r() * .014, tones[(i * 2) % tones.length])
+    const x = -width * (.1 + r() * .1)
+    run(g, [[-width / 2, y, z], [x, y - .02, z], [x, y - .02, -.5 - i * .02], [x, 0, -.5 - i * .02]], .012 + r() * .014, tones[(i * 2) % tones.length])
     clip(g, [-width * .34, y - .008, z], [1, -.05, 0], .02, [-width * .34, 0, z])
   }
   // Knotted pale string trails from the beam.
@@ -196,7 +204,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   rod(g, [width * .17, -depth * .87, .46], [width * .17, 0, .46], .014, steel, 8)
   for (let i = 0; i < 3; i++) {
     const x = -width * (.2 + i * .07), foot: XYZ = [x - width * .1, -depth - .28, .5]
-    rod(g, [x + width * .06, 0, .5], foot, .012 - i * .002, aged(tones[5]), 8)
+    run(g, [[x + width * .06, 0, .5], foot, [-width / 2, foot[1] - .02, .5]], .012 - i * .002, tones[5])
     clip(g, mix([x + width * .06, 0, .5], foot, .1), [-.16, -depth - .28, 0], .012, [x + width * .1, 0, .5])
   }
   return g

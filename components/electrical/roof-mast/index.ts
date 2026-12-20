@@ -124,6 +124,8 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const p = at(i % 3, .35 + r() * .45), foot: XYZ = [-1.3 - r() * .3, 0, .3 + r() * .5]
     wire(g, [p, [(p[0] + foot[0]) / 2 + (r() - .5) * .2, p[1] * .4, .4], foot], .005, '#b9b4a4')
   }
+  // The far ends of those lines are tied to a stay post.
+  rod(g, [2.8, 0, -.4], [2.8, height * 1.45, -.4], .03, wood, 8)
   for (let x = -.6; x <= .65; x += .085) rod(g, [x, 0, .28], [x, .95, .28], .0035, iron, 4)
   for (let y = .08; y < 1; y += .09) rod(g, [-.6, y, .28], [.65, y, .28], .0035, iron, 4)
   return g
