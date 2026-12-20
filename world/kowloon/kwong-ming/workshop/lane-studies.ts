@@ -548,6 +548,7 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }
+  ;(window as unknown as { __g: T.Group }).__g = g
   if (import.meta.env.DEV) studyCamera(scene)
 }
 
