@@ -31,7 +31,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let i = 0; i < bars; i++) {
     const z = -i * step
     // The first bar sits up inside the mass so it does not cut across the view.
-    box(g, [0, -drop + (i ? 0 : .012), z], [width, .012, .018], steel)
+    box(g, [0, -drop + (i ? 0 : .02), z], [width, .01, .014], steel)
     for (const side of [-1, 1]) rod(g, [side * width * .47, -drop, z], [side * width * .47, 0, z], .008, steel, 6)
   }
   const barAt = (z: number) => -Math.round(Math.min(length, Math.max(0, -z)) / step) * step
@@ -116,7 +116,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
     }
     veil.computeVertexNormals()
-    const drape = new T.Mesh(veil, sheeting('#b7a9ac', .3))
+    const drape = new T.Mesh(veil, sheeting('#a3959a', .34))
     const x = -width * .02, z = -length * .17
     drape.position.set(x, -drop - .17, z)
     g.add(drape)
@@ -124,7 +124,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   // A broad stained board leans out of the right side, hung from the second bar.
   {
-    const z = barAt(-length * .2), lean = new T.BoxGeometry(.34, .012, .8)
+    const z = barAt(-length * .2), lean = new T.BoxGeometry(.42, .012, .9)
     const panel = new T.Mesh(lean, aged('#6b665a'))
     panel.position.set(width * .25, -drop - .32, z)
     panel.rotation.set(.7, -.35, .55)

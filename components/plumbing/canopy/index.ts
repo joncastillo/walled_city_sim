@@ -150,7 +150,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     cv.setXYZ(i, v.x * .06 * fold, v.y * .14 * fold - (v.z > 0 ? v.z * .07 : 0), v.z * .12 * fold)
   }
   cloth.computeVertexNormals()
-  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1, flatShading: true }))
+  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1 }))
   rag.position.set(reach + .05, gap * 4.3, -.27)
   g.add(rag)
   wire(g, [[0, gap * 6.4, -.2], [reach + .02, gap * 5.6, -.26], [0, gap * 6.4, -.34]], .004, '#77705f')
@@ -206,7 +206,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   clip(g, [-width * .05, -.25, .36], [1, .17, 0], .066, [-width * .05, 0, .36])
   clip(g, [width * .22, -.208, .36], [1, .17, 0], .066, [width * .22, 0, .36])
   // Level runs from wall to wall tie the knot together.
-  for (const [y, z, radius] of [[-.3, .34, .028], [-.62, .3, .019], [-depth * .9, .12, .024]]) {
+  for (const [y, z, radius] of [[-.3, .34, .032], [-.62, .3, .019], [-depth * .9, .12, .024]]) {
     rod(g, [-width / 2, y - .05, z], [width / 2, y + .04, z], radius, aged(tones[Math.floor(r() * 4)]), 10)
   }
   const bar = -depth * .99
@@ -224,7 +224,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     wv.setXYZ(i, v.x * .085 * fold, v.y * .06 * fold, v.z * .05 * fold)
   }
   wad.computeVertexNormals()
-  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#171b3c', roughness: 1 }))
+  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#1c2250', roughness: .85 }))
   rag.position.set(-width * .24, -depth * .99, .46)
   g.add(rag)
   wire(g, [[-width * .3, -depth * .9, .49], [-width * .24, -depth * .93, .52], [-width * .17, -depth * .9, .49]], .004, '#77705f')
@@ -232,9 +232,9 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   rod(g, [-width * .37, -depth * .83, .53], [-width * .37, 0, .53], .006, steel, 6)
   // A stack of level runs crosses the left side.
   for (let i = 0; i < 5; i++) {
-    const y = -depth * (.56 + i * .085), z = .5 - i * .015
-    const x = -width * (.1 + r() * .1)
-    run(g, [[-width / 2, y, z], [x, y - .02, z], [x, y - .02, -.5 - i * .02], [x, 0, -.5 - i * .02]], .012 + r() * .014, tones[(i * 2) % tones.length])
+    const y = -depth * (.56 + i * .085) + (r() - .5) * .07, z = .5 - i * .015
+    const x = -width * (.06 + r() * .2)
+    run(g, [[-width / 2, y + (r() - .5) * .08, z], [x, y - .02, z], [x, y - .02, -.5 - i * .02], [x, 0, -.5 - i * .02]], .011 + r() * .02, tones[(i * 2 + 1) % tones.length])
     clip(g, [-width * .34, y - .008, z], [1, -.05, 0], .02, [-width * .34, 0, z])
   }
   // Knotted pale string trails from the beam.
@@ -265,12 +265,12 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     rod(g, [x + width * .06, -depth * (.34 + i * .07), .5], [x + width * .06, 0, .5], .004, steel, 6)
     clip(g, mix([x + width * .06, -depth * (.34 + i * .07), .5], foot, .3), [-.16, -depth * .6, 0], .012, [-width / 2, foot[1] * .7, .5])
   }
-  // Pale roots and old cord loop across the front from the upper pipes.
+  // Pale roots and old cord loop down across the front and climb back to the ceiling behind.
   for (let i = 0; i < 7; i++) {
-    const x = (r() - .5) * width * .8, z = .5 + r() * .05, x2 = x - .12 - r() * .26
-    wire(g, [[x2, -depth * .6, z], [x2 + .05, -depth * .66, z + .02], [x2 - .02, -depth * .7, z - .02], [x2 + .09, -depth * .76, z], [Math.max(-width * .07, x2 + .02), bar, .43]], .003, '#857a62')
+    const x = (r() - .5) * width * .8, z = .5 + r() * .05, x2 = x - .12 - r() * .26, low = -depth * (.62 + r() * .25)
     wire(g, [[x, 0, z - .1], [x - r() * .05, -depth * .3, z], [(x + x2) / 2 + (r() - .5) * .16, -depth * (.45 + r() * .2), z + .03],
-      [x2, -depth * (.62 + r() * .25), z], [Math.max(-width * .07, x2 - r() * .1), bar, .43]], .0035 + r() * .004, '#857a62')
+      [x2, low, z], [x2 - .04 + r() * .08, low + .1, z - .15], [x2 - .02, 0, -.3]], .0035 + r() * .004, '#857a62')
+    wire(g, [[x2, low, z], [x2 + .06, low - .05, z + .02], [x2 - .02, low - .09, z - .02], [x2 + .08, low - .12, z], [x2 + .03, low - .02, z - .04], [x2, low, z]], .003, '#857a62')
   }
   return g
 }
@@ -279,9 +279,9 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .019 + r() * .017, z = .08 + r() * .3
+    const t = i / (count - 1), radius = .016 + r() * .025, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
-    const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.36 + t * .25 + r() * .36)
+    const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.48 + t * .2 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
       [x + width * (.26 + r() * .1), low - r() * .07, -length * .5], [half, low + (r() - .5) * .22, -length * .5]], radius, ['#2f302d', '#4c4a46', '#544032', '#3e423f', '#69665e'][Math.floor(r() * 5)])
     clip(g, [x + width * .015, -.04, z - .025], [.1, -1, 0], radius, [x, 0, z])
@@ -304,8 +304,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   cloth.position.set(-half * .04, -drop * 1.31, .29)
   g.add(cloth)
   // Thin pale tubes slide down from the upper left to a common header.
-  for (let i = 0; i < 5; i++) {
-    const x = -half * (.8 - i * .14), y = -drop * (.66 + i * .05), z = .34 + i * .012
+  for (let i = 0; i < 7; i++) {
+    const x = -half * (.86 - i * .1), y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .34 + i * .012
     run(g, [[x, 0, z], [x + width * (.16 + r() * .06), y, z], [half, y - .02, z]], .0075 + r() * .004, tones[i % 2 ? 5 : 2])
     clip(g, mix([x, 0, z], [x + width * .19, y, z], .08), [.19 * width, y, 0], .01, [x + .05, 0, z])
   }
