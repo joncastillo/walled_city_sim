@@ -1,6 +1,7 @@
 import { floors } from './floor-data'
 import { rearRoute } from './rear-plan'
 import { firstY, hall, nextFlight, partition } from './plan'
+import { inFitting } from './things-plan'
 
 export const pitch = nextFlight.steps * nextFlight.rise
 export const rowStart = nextFlight.start
@@ -52,6 +53,7 @@ export function residentialRoute(x: number, z: number, r: number, y: number) {
   if (z >= corridorEdge-r && z <= roomFront+r) return Math.abs(x-room.door) < halfDoor-r-.02
   if (z < roomFront+r || z >= roomBack-r || (x<rowStart+.14+r && !(level===1 && z>.08+r && z<2.08-r)) || x>rowEnd-.14-r) return false
   if (level===1) {
+    if (inFitting(x,z,r)) return false
     if (x > rowEnd-.96-r && z>.465-r && z<3.06+r) return false
     if (x>rowStart+roomWidth-.01-r && z>roomBack-.53-r) return false
     return !(x<rowStart+2.33+r && x>rowStart+.32-r && z>2.65-r && z<3.66+r)
