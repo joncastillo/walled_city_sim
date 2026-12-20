@@ -26,7 +26,8 @@ result. For a focused test, change only what the brief permits.
    the same angle and lighting. Change the angle if depth or motion is unclear.
    Compare with the best version and the reference. Keep the change only if
    it helps in play without a regression.
-4. **Repeat on this object.** After two consecutive misses on one defect,
+4. **Repeat on this object.** After five tries in a row without a gain on one
+   defect ([count the tries](../WORKFLOW.md#count-the-tries)),
    park that defect and try another supported improvement on the same
    object. Carry counts across handoffs. Stop when the target is met,
    further gains lack evidence, work is blocked or the run limit is reached.

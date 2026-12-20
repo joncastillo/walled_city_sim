@@ -31,6 +31,8 @@ async function load() {
     ({ ...study, checked: checks.get(study.key || study.id)?.independent_score }))
 }
 
+// A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
+const STALL = 5
 const closed = study => study.state === 'done' || study.state === 'stalled'
 
 function picture(src, label, enlarge) {
@@ -80,6 +82,8 @@ function card(study, n, enlarge) {
   if (Number.isFinite(study.checked)) side.append(node('div', 'text-sm text-rose-300', 'Separate checker: ' + study.checked + ' / 100'))
   side.append(meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
+    node('div', 'mt-1 text-xs ' + (study.dry >= STALL ? 'text-rose-300' : 'text-muted'),
+      'Run without gain: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),
     node('p', 'mt-1 text-sm', study.comment || ''), pills(study))
   item.append(side)
   return item

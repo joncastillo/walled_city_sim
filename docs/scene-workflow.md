@@ -232,6 +232,15 @@ Only the coordinator may [finish a verified row](textures/common.md#run-the-judg
 after integration. Return the commit, evidence, open issues and
 [progress note](../ai_automation/WORKFLOW.md#finish-and-update-progress).
 
+Record each study score with the score script, which keeps the
+[stall count](../ai_automation/WORKFLOW.md#count-the-tries):
+
+```sh
+node tools/score-study.mjs <studies-file.json> <study-id> <score> ["comment"]
+```
+
+The score card shows "Run without gain". Check it before accepting a report.
+
 ## Cast
 
 Read the [face guide](textures/faces.md) and

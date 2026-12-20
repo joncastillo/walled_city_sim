@@ -111,7 +111,7 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    stopping rules apply. Commit, report scores and push the work branch
    at meaningful checkpoints. Keep below-target work provisional.
 
-Stop a line of work after two consecutive attempts without a visible gain
+Stop a line of work after [five tries in a row without a gain](#count-the-tries)
 or when you have no new explanation to test. Switch to another ready gap.
 Carry that history across restarts. Revisit a stalled issue only with new
 evidence. Stop the run at a pause, time or spending limit, or when no
@@ -121,6 +121,19 @@ Label passing results **self-reviewed**. Human feedback can guide another
 pass. Never wait for votes or claim independent approval. If you cannot
 inspect the render, keep it provisional and work on another task. Deploy
 only where authorised and after the project's release checks pass.
+
+### Count the tries
+
+- A gain is a score at least 3 points above the best so far. It resets the run
+  without gain to 0. Any other scored try adds 1.
+- At 5 in a row without gain, mark the item stalled, restore the best version
+  and move on. Being told to keep agents busy does not reopen it.
+- Record every score with the project's score script, if it has one, so the
+  count is kept in the record and not remembered. Do not edit the counts by hand.
+- Show the run without gain beside the total tries on each score card, and
+  check it when reviewing an agent's report. A card with no run recorded has
+  not been checked.
+- Where a separate scorer is available, count a gain only when it confirms it.
 
 ### Quality target
 
@@ -412,7 +425,7 @@ above. For a standard run, use the following limits.
   stages or changing seeds cannot reset it. Count one planned batch as
   one revision. Inspecting frames is not a revision. Record newly found
   unrelated work for the next run. Fix or revert regressions before merging.
-- Stop that fix after two consecutive attempts without improvement or
+- Stop that fix after [five tries in a row without a gain](#count-the-tries) or
   when no new approach is supported by evidence. Keep the best verified
   result, log the remaining fault and continue the list. Stop the run
   on a pause, budget limit or when nothing is ready.
