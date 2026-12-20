@@ -9,6 +9,7 @@ import { northExit } from './map'
 import { foldingGate } from '../../../../components/architecture/folding-gate'
 import { barredFrontage } from '../../../../components/architecture/barred-frontage'
 import { roomGlow } from '../../../../components/architecture/opening-light'
+import { wornSteps } from '../../../../components/architecture/worn-steps'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
@@ -80,42 +81,43 @@ function barredWindow(o: T.Group) {
 }
 
 function threshold(o: T.Group) {
-  // Painted, since the relief is only a few centimetres deep: worn treads climbing into the dark between two walls (P09).
-  plate(o, .92, 2.2, 0, 1.1, .004, (c, w, h, r) => {
-    grime('#48352a', 472, 'rgba(14,10,6,.5)', 'rgba(170,135,90,.2)')(c, w, h, r)
-    const shape = (fill: string, p: number[]) => {
-      c.fillStyle = fill; c.beginPath(); c.moveTo(p[0] * w, p[1] * h)
-      for (let i = 2; i < p.length; i += 2) c.lineTo(p[i] * w, p[i + 1] * h)
-      c.fill()
-    }
-    const dark = c.createLinearGradient(0, 0, 0, h * .55); dark.addColorStop(0, '#0d0907'); dark.addColorStop(1, 'rgba(40,28,20,0)')
-    c.fillStyle = dark; c.fillRect(w * .22, 0, w * .78, h * .55)
-    // Each tread is uneven, hollowed in the middle and darker on its riser.
-    for (let i = 0; i < 6; i++) {
-      const y = .3 + i * .115 + i * i * .004, l = .34 - i * .03, lean = .035 + r() * .02
-      shape('#2c2117', [l, y, 1, y - lean, 1, y + .09, l - .02, y + .12])
-      shape('rgb(' + [58 + i * 9, 46 + i * 7, 34 + i * 5] + ')', [l, y, l + .2, y - .018 + r() * .014, .72, y - lean * .5 + .014, 1, y - lean, 1, y - lean + .035, .66, y + .038, l - .01, y + .042])
-      c.strokeStyle = 'rgba(190,168,132,.4)'; c.lineWidth = 3; c.beginPath(); c.moveTo(l * w, (y + .04) * h)
-      for (let k = 1; k <= 8; k++) c.lineTo((l + k * (1 - l) / 8) * w, (y + .038 - lean * k / 8 + r() * .008) * h)
-      c.stroke()
-      for (let k = 0; k < 90; k++) { c.fillStyle = k % 3 ? 'rgba(28,18,10,.35)' : 'rgba(225,200,155,.22)'; c.fillRect((l + r() * (1 - l)) * w, (y - .02 + r() * .11) * h, 2 + r() * 8, 1 + r() * 4) }
-    }
-    c.strokeStyle = 'rgba(15,9,5,.85)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(w * .62, h)
-    for (const [x, y] of [[.57, .94], [.6, .9], [.52, .86], [.55, .82]]) c.lineTo(x * w, y * h)
-    c.stroke()
-    c.fillStyle = 'rgba(190,150,60,.5)'; c.beginPath(); c.ellipse(w * .5, h * .64, w * .06, h * .012, .2, 0, 7); c.fill()
+  // The studied worn steps of P09, sheared into a shallow relief: each tread tips up to show its top and the flight
+  // climbs into the dark, up and to the left, beside a leaning green wall.
+  plate(o, .92, 2.2, 0, 1.1, .002, (c, w, h, r) => {
+    grime('#6d5d4c', 472, 'rgba(14,10,6,.45)', 'rgba(190,165,130,.18)')(c, w, h, r)
+    // The far wall of the well: old render, patched pale in places and cracked.
+    for (let i = 0; i < 40; i++) { const x = w * (.45 + r() * .55), y = r() * h * .85, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(178,162,138,.4)' : 'rgba(40,30,20,.45)'); g.addColorStop(1, 'rgba(120,100,80,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    c.strokeStyle = 'rgba(24,16,10,.7)'; c.lineWidth = 2
+    for (let i = 0; i < 6; i++) { let x = w * (.55 + r() * .4), y = r() * h * .7; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 26, y += 6 + r() * 24); c.stroke() }
+    const dark = c.createRadialGradient(w * .2, h * .08, 10, w * .2, h * .2, h * .5); dark.addColorStop(0, 'rgba(6,4,3,.97)'); dark.addColorStop(1, 'rgba(10,7,5,0)')
+    c.fillStyle = dark; c.fillRect(0, 0, w, h)
   })
-  // The leaning side wall, pale green and rubbed bare.
-  plate(o, .34, 2.2, -.3, 1.1, .03, (c, w, h, r) => {
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(w * .42, 0); c.lineTo(w * .99, h); c.lineTo(0, h); c.clip()
-    grime('#6c6f52', 481, 'rgba(62,48,26,.5)', 'rgba(214,214,180,.3)')(c, w, h, r)
-    c.strokeStyle = 'rgba(190,186,150,.55)'; c.lineWidth = 7; c.beginPath(); c.moveTo(w * .41, 0); c.lineTo(w * .98, h); c.stroke()
+  const steps = new T.Group()
+  wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
+  const flight = new T.Group()
+  flight.add(steps)
+  flight.matrixAutoUpdate = false
+  flight.matrix.set(1, 0, .34, .14, 0, 1, -.62, .1, 0, 0, .075, .128, 0, 0, 0, 1)
+  o.add(flight)
+  // The leaning side wall, pale green, mottled and rubbed bare.
+  plate(o, .5, 2.2, -.33, 1.1, .175, (c, w, h, r) => {
+    c.beginPath(); c.moveTo(0, h * .11); c.lineTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.lineTo(w * .6, h); c.lineTo(0, h); c.clip()
+    grime('#7d8268', 481, 'rgba(52,44,26,.55)', 'rgba(224,226,196,.34)')(c, w, h, r)
+    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(40,40,24,.5)' : 'rgba(220,222,196,.5)'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 4) }
+    // Pitted render, with bites out of the outer edge.
+    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(34,32,18,' + (.3 + r() * .5) + ')'; c.beginPath(); c.ellipse(r() * w, r() * h, 1 + r() * r() * 9, 1 + r() * r() * 7, r() * 3, 0, 7); c.fill() }
+    for (let i = 0; i < 40; i++) { const k = r(); c.fillStyle = '#3b382a'; c.beginPath(); c.arc(w * (.46 + k * .53) - r() * 4, h * (.17 + k * .71), 1 + r() * 7, 0, 7); c.fill() }
+    c.strokeStyle = 'rgba(30,24,16,.8)'; c.lineWidth = 9; c.beginPath(); c.moveTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.stroke()
   })
-  slab(o, .9, .075, .05, .01, .04, .03, '#4a3f30', grime('#776650', 473, 'rgba(20,12,6,.5)', 'rgba(215,195,160,.25)'))
-  rod(o, [-.46, 1.84, .06], [.1, 1.99, .05], .024, '#8b8472')
-  wire(o, [[-.3, 2.1, .05], [-.24, 1.86, .06], [-.3, 1.7, .055], [-.22, 1.55, .05]], .004, '#17130f')
-  const r = random(482)
-  for (let i = 0; i < 40; i++) box(o, [-.2 + r() * .6, .082, .02 + r() * .035], [.008 + r() * .03, .006, .008 + r() * .02], ['#a2905c', '#b7b09c', '#4a4336'][i % 3]).rotation.y = r() * 3
+  // Broken mortar and grit lie at the foot, and loose stone against the wall.
+  const rubble = random(483)
+  for (let i = 0; i < 46; i++) { const k = rubble(); box(o, [-.34 + rubble() * .8, .02 + k * k * .09 * (i % 3 ? .3 : 1), .14 + rubble() * .1], [.02 + rubble() * .07, .012 + rubble() * .035, .02 + rubble() * .05], ['#4a4036', '#6b6055', '#37302a'][i % 3]).rotation.set(rubble(), rubble() * 3, rubble()) }
+  rod(o, [-.46, 1.8, .2], [.16, 2.02, .12], .03, '#a9a28c')
+  rod(o, [-.46, 1.87, .19], [.1, 2.05, .12], .011, '#77705e')
+  for (let i = 0; i < 26; i++) box(o, [-.12 + rubble() * .09, 1.92 + rubble() * .09 - (i % 4) * .02, .17 + rubble() * .04], [.012 + rubble() * .03, .006 + rubble() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = rubble() * 3
+  for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
+  wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
+  wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
 }
 
 function stairWindow(o: T.Group) {
@@ -293,7 +295,7 @@ export const surfaceSpots = {
   shutter: { side: -1, z: -14.45, wall: flat(-1.5), build: shutter, fitted: true },
   barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow, fitted: true },
   stairWindow: { side: -1, z: northExit - 4.3, wall: passage(-1, northExit - 4.3), build: stairWindow, fitted: true },
-  threshold: { side: 1, z: northExit - .8, wall: passage(1, northExit - .8), build: threshold },
+  threshold: { side: 1, z: northExit - 6.35, wall: passage(1, northExit - 6.35), build: threshold, fitted: true },
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
   ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },

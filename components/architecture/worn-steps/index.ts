@@ -13,7 +13,7 @@ export function wornSteps(o: T.Object3D, { width = 1, steps = 6, rise = .19, goi
     c.strokeStyle = 'rgba(18,14,10,.7)'; c.lineWidth = 2
     for (let i = 0; i < 7; i++) { let x = r() * 512, y = r() * 512; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 7; j++) c.lineTo(x += (r() - .5) * 70, y += r() * 36); c.stroke() }
   }) })
-  const tops = [stone('#78746c', .55), stone('#66605a', .45), stone('#807c74', .7)], face = stone('#56524c', .9), dirt = stone('#453522', .95)
+  const tops = [stone('#6c6258', .55), stone('#5a5048', .45), stone('#746a5e', .7)], face = stone('#2c2824', .9), dirt = stone('#453522', .95)
   // A block whose front top edge is bitten and sagging.
   const slab = (w: number, h: number, d: number, mat: T.Material, wear: number) => {
     const g = new T.BoxGeometry(w, h, d, 18, 2, 4), p = g.attributes.position
@@ -27,12 +27,21 @@ export function wornSteps(o: T.Object3D, { width = 1, steps = 6, rise = .19, goi
   }
   for (let i = 0; i < steps; i++) {
     const y = rise * (i + 1), z = -going * i - .2
+    // The flight is broad at the foot and narrows as it turns away up the well.
+    const fit = 1.16 - i * .07, turn = -.011 * i * i
+    const first = o.children.length
     const riser = slab(width, y - .04, going, face, .012); riser.position.set(0, (y - .04) / 2, z - going / 2); o.add(riser)
-    const tread = slab(width, .045, going + .05, tops[i % 3], .02); tread.position.set((r() - .5) * .02, y - .022, z - going / 2 + .012); tread.rotation.y = (r() - .5) * .05; o.add(tread)
+    // Higher up the well the stone is lost in shadow.
+    const shade = tops[i % 3].clone(); shade.color.multiplyScalar(Math.max(.12, 1 - Math.max(0, i - 1) * .18))
+    const tread = slab(width, .045, going + .05, shade, .03); tread.position.set((r() - .5) * .02, y - .022, z - going / 2 + .012); tread.rotation.y = (r() - .5) * .05; o.add(tread)
+    // Feet have polished the nose of each tread pale, in broken lengths.
+    const nose = new T.MeshStandardMaterial({ color: new T.Color('#85786a').multiplyScalar(Math.max(.2, 1 - Math.max(0, i - 1) * .18)), roughness: .5 })
+    for (let j = 0; j < 9; j++) if (r() < .75) rod(o, [-width * .47 + j * width / 9.6, y - .004 - r() * .012, z + .05], [-width * .47 + (j + .5 + r() * .5) * width / 9.6, y - .004 - r() * .012, z + .05], .0045, nose, 5)
     for (let j = 0; j < 14; j++) {
       const bit = new T.Mesh(new T.IcosahedronGeometry(.006 + r() * r() * .024, 0), j % 3 ? dirt : face)
       bit.position.set((r() - .5) * width * .96, y - rise + .005, z + .012 + r() * .03); bit.scale.y = .45; o.add(bit)
     }
+    for (const part of o.children.slice(first)) { part.position.x = part.position.x * fit + turn; part.scale.x *= fit; part.rotation.y += .03 * i }
   }
   const sill = slab(width * 1.15, .09, .34, tops[0], .026); sill.position.set(0, .0, .02); o.add(sill)
   // The crack across the threshold and a patch of spilt ochre on the second tread.
