@@ -40,6 +40,10 @@ while the Christmas 2026 offer is available. Check availability before use.
 
 ## Run and review the studies
 
+Ignore lighting in every visual check for this run. Both the maker and
+the separate scorer must exclude lighting from scores, pass decisions
+and requests for another attempt.
+
 - Keep four cutout workers on depth or colour studies while eligible work
   remains. Reserve all four slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
