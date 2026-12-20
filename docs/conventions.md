@@ -11,4 +11,8 @@
 
 ## Check geometry changes
 
+Run `npm run check:seams` with Chrome installed. The check samples exposed faces of axis-aligned boxes with at least one side of 0.5 m or more. It includes thin slab edges but can miss small overlaps.
+
+Inspect curves, rotated props and decals in motion.
+
 Follow the [project conventions](../docs-project/conventions.md) for local checks.
