@@ -17,6 +17,8 @@ scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment
 scene.environmentIntensity = .16
 scene.add(new T.HemisphereLight('#aab4b8', '#2a2018', .45))
 scene.userData.exposure = Number(query.get('exposure') ?? 1.5)
+// Some reference photographs are black and white; mono=1 shows a study the same way so the two can be compared.
+if (query.has('mono')) document.querySelector('canvas')!.style.filter = 'grayscale(1) contrast(1.12) brightness(1.06)'
 const shop = await studies[query.get('shop') ?? 'tobacco'].build()
 scene.add(shop.group)
 // The extent of the whole study, and of anything that stands out into the street below head height.

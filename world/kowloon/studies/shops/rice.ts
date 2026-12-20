@@ -91,6 +91,21 @@ function passage(g: T.Group, back: number) {
   box(g, [-.74, 1.97, end + .36], [.4, .045, .045], glow('#eef0e0', 2.2))
   light(g, [-.7, 1.82, end + .55], '#dce4cc', 2.8, 2.6)
   light(g, [-.5, 1.55, back - .15], '#cdd8c8', .9, 1.8)
+  // A tube along the right wall lights the doors down the passage, and the wet floor throws it back.
+  box(g, [-.1, 1.9, back - .8], [.03, .035, 1.1], glow('#eef0e0', 2))
+  light(g, [-.35, 1.7, back - .75], '#e4ead8', 1.8, 2.2)
+  const sheen = canvasMap(128, 512, c => {
+    const s = random(61)
+    for (let i = 0; i < 260; i++) {
+      const x = 64 + (s() - .5) * s() * 120, y = s() * 512, w = 2 + s() * 16
+      c.fillStyle = `rgba(214,224,214,${.04 + s() ** 3 * .4})`
+      c.beginPath()
+      c.ellipse(x, y, w * .5, 1 + s() * 7, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, back - end + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), -.5, .006, (back + end) / 2)
+  wet.rotation.x = -Math.PI / 2
   box(g, [-.74, 1.83, end + .325], [.3, .1, .008], '#d0cbb6')
   for (let i = 0; i < 11; i++) box(g, [-.86 + i * .024, 1.83 + r() * .02, end + .331], [.012, .03 + r() * .03, .002], '#25201a')
   for (let i = 0; i < 60; i++) {
