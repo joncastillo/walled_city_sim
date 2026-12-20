@@ -168,7 +168,7 @@ export function ironCover(radius = .24) {
   const r = random(17)
   for (const [at, n] of [[.172, 34], [.14, 27], [.108, 21], [.076, 15], [.045, 9], [.016, 3]]) for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + at * 9
-    add(new T.SphereGeometry(.0112 * k, 8, 5), r() < .75 ? worn : iron, Math.cos(a) * at * k, .008, Math.sin(a) * at * k).scale.y = .6
+    add(new T.SphereGeometry(.0112 * k, 8, 5), r() < .75 ? worn : iron, Math.cos(a) * at * k + (r() - .5) * .006, .008, Math.sin(a) * at * k + (r() - .5) * .006).scale.set(.8 + r() * .5, .3 + r() * .5, .8 + r() * .5)
   }
   // Water lies between the studs.
   const film = water(); film.opacity = .4
