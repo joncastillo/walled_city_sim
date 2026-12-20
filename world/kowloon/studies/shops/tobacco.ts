@@ -1,3 +1,4 @@
+import { canvasMap } from '../../../../materials/canvas-map'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
 import { wares, tinStack, cartons, jar, bottle, board } from './wares'
 import { art, artMaterial } from './art'
@@ -138,7 +139,7 @@ export function tobacco(): Shop {
 
   const tin = new T.MeshStandardMaterial({ color: '#585b56', metalness: .65, roughness: .42 })
   // Chest freezer with sliding glass lids, standing left of the counter.
-  const steel = glossy({ color: '#6d706a' }, .3), bright = glossy({ color: '#c2c4bc' }, .45)
+  const steel = new T.MeshStandardMaterial({ map: (plaster('#8f928a', 66, 2.4)).map, metalness: .65, roughness: .34 }), bright = glossy({ color: '#c2c4bc' }, .45)
   box(g, [-.57, .4, -.92], [.7, .8, .6], tin)
   for (let i = 0; i < 60; i++) box(g, [-.9 + random(i + 5)() * .66, .02 + random(i + 9)() * .5 * random(i + 13)(), -.619], [.004 + random(i)() * .03, .003 + random(i + 1)() * .02, .001], '#2e2a22')
   box(g, [-.57, .815, -.92], [.74, .03, .64], steel)
@@ -155,8 +156,8 @@ export function tobacco(): Shop {
   box(g, [.33, .745, -.72], [1.02, .05, .46], steel)
   box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
   place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
-  jar(g, .33, .77, -.72, .09, .21, '#6a3c18', '#a92a1e', 2)
-  jar(g, .57, .77, -.68, .083, .19, '#8a5220', '#a92a1e', 3)
+  jar(g, .32, .77, -.72, .105, .25, '#6a3c18', '#a92a1e', 2)
+  jar(g, .57, .77, -.68, .1, .23, '#8a5220', '#a92a1e', 3)
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
   rod(g, [.75, .77, -.56], [.75, .86, -.56], .042, mug, 18)
   place(g, new T.Mesh(new T.TorusGeometry(.022, .007, 8, 16), mug), .705, .815, -.56)
@@ -205,6 +206,18 @@ export function tobacco(): Shop {
     }
   })
   place(g, fan, .89, .81, -1.08, -.12)
+  place(g, new T.Mesh(new T.CircleGeometry(.185, 32), new T.MeshBasicMaterial({ color: '#0b0a08' })), .89, 1.02, -1.1, -.12)
+  // Stains and chips down the two chest fronts.
+  const scuff = canvasMap(512, 256, c => {
+    const s = random(515)
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = i % 4 ? '#1a150e2e' : '#8d8a7c14'
+      c.fillRect(s() * 512, 256 - s() * s() * 256, 1 + s() * 9, 2 + s() * 22)
+    }
+  })
+  const grime = new T.MeshStandardMaterial({ map: scuff, transparent: true, depthWrite: false, roughness: .7 })
+  place(g, new T.Mesh(new T.PlaneGeometry(.7, .78), grime), -.57, .4, -.6185)
+  place(g, new T.Mesh(new T.PlaneGeometry(.98, .7), grime), .33, .36, -.5085)
 
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
   // Loose flex.
