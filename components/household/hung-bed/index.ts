@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { box, rod, paint } from '../../../engine/objects'
 
 // A second bed slung above the first: a plank tray on four steel hangers from the ceiling, with a rolled quilt
 // and a pillow. Origin under the middle of its boards; rise is the height from there to the ceiling.
@@ -15,7 +15,7 @@ export function hungBed(wood: T.Material | string, width = .66, length = 1.7, ri
     }
   }
   box(g, [0, .055, .06], [width - .05, .06, length - .3], '#b9ae8e')
-  const roll = new T.Mesh(new T.CylinderGeometry(.085, .085, width - .08, 18), new T.MeshStandardMaterial({ color: '#8a4a44', roughness: .9 }))
+  const roll = new T.Mesh(new T.CylinderGeometry(.085, .085, width - .08, 18), paint('#8a4a44'))
   roll.rotation.z = Math.PI / 2
   roll.scale.z = 1.15
   roll.position.set(0, .16, -length / 2 + .42)

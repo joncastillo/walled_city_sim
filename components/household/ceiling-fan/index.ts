@@ -27,6 +27,34 @@ function rotor() {
   return rotorShape = mergeGeometries(parts)
 }
 
+// Many fans for one builder: fixed stems and motors, and every rotor in one instanced mesh. Each spot is the
+// point on the ceiling and the angle its blades start at.
+export function ceilingFans(spots: [x: number, ceiling: number, z: number, phase: number][], drop = .22, speed = 2.1) {
+  const g = new T.Group()
+  for (const [x, y, z] of spots) {
+    rod(g, [x, y - .035, z], [x, y, z], .055, '#b7b09a', 10)
+    rod(g, [x, y - drop, z], [x, y - .03, z], .012, '#b7b09a', 6)
+    rod(g, [x, y - drop - .1, z], [x, y - drop, z], .085, '#b7b09a', 12)
+  }
+  const blades = new T.InstancedMesh(rotor(), vane, spots.length)
+  const at = new T.Object3D()
+  const turn = (time: number) => {
+    spots.forEach(([x, y, z, phase], i) => {
+      at.position.set(x, y - drop - .075, z)
+      at.rotation.y = phase + time * speed
+      at.updateMatrix()
+      blades.setMatrixAt(i, at.matrix)
+    })
+    blades.instanceMatrix.needsUpdate = true
+  }
+  turn(0)
+  blades.computeBoundingSphere()
+  blades.userData.live = true
+  blades.onBeforeRender = () => turn(performance.now() / 1000)
+  g.add(blades)
+  return g
+}
+
 export function ceilingFan(drop = .28, phase = 0, speed = 2.1) {
   const g = new T.Group()
   rod(g, [0, -.035, 0], [0, 0, 0], .055, enamel, 16)
