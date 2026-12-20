@@ -27,9 +27,16 @@ the affected view. A motion verdict requires seeing the action.
 - Reuse matching evidence. For an edit, inspect only what changed and
   any directly affected behaviour. Avoid rerunning a whole scene for a
   single prop. Save full comparisons for requested reviews.
+- Share one test browser at a time across agents. Close it when the check
+  or capture finishes. For a load check, report pass or the error in text.
+- For visual edits, open saved before and after shots side by side in an
+  image viewer. Match the camera and lighting. Crop at full resolution
+  only when a detail is hard to see.
 - When layout, collision or placement changes affect passage or seams,
   [check the changed boundaries](subtasks/_workflow_room-layout.md#check-passage-and-boundaries)
-  before declaring the area playable. Skip unrelated routes.
+  before declaring the area playable. If a route test changes, check its
+  new expectation against the plan and test both passage and blockage.
+  Compare nearby doors, windows and fixtures for accidental changes.
 - One coordinator runs required integration and release checks on the
   combined result. Reuse valid results. Repeat only invalidated checks.
   Report skipped checks as untested. Never infer a pass or bypass a
@@ -138,8 +145,11 @@ on their own rules.
    defect. If the target is already met, move on. If progress stalls,
    save the best version and name the evidence needed to resume.
 
-Each author scores their work. The coordinator checks the combined result
-before release. Use an independent reviewer when requested. Research
+Use the author's score to guide edits. For a playable asset, score the
+placed asset from the matched game camera. Keep isolated studies provisional.
+If the brief calls for a separate judge, use that judge's score for the
+target and record both scores. Carry the attempt count across handoffs.
+The coordinator checks the combined result before release. Research
 owners report source quality, uncertainty and coverage separately.
 
 ## Choose and prepare the work
@@ -171,8 +181,9 @@ owners report source quality, uncertainty and coverage separately.
 ### Parallel work
 
 Use one session unless the user requests parallel work. With that request,
-one coordinator chooses how many agents to run. Start with up to four
-independent workstreams, including any work the coordinator takes on.
+use up to four active workstreams in total unless the user sets another
+limit. Count builders, writers, researchers, reviewers and any task the
+coordinator takes on. Queue new work when all slots are in use.
 Use fewer if tasks overlap, memory is tight or the shared budget is low.
 If delegation is unavailable, continue in one session.
 
@@ -199,7 +210,9 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
    pivots and sockets early. Block only steps that need missing inputs.
 2. Give each writer a separate branch and worktree or equivalent isolated
    workspace. Assign one writer per shared file. Use separate output
-   folders. Check that each worker has the required local inputs.
+   folders. Check that each worker can read its inputs and write its
+   report. If workers cannot share a report folder, have each return its
+   local path. The coordinator collects completed files.
 3. Start ready tasks together. Queue heavy renders, generation and bakes
    one at a time per shared GPU. Keep CPU work moving. As each task
    finishes, assign the next ready object automatically. Resume unblocked
@@ -207,9 +220,13 @@ Wait for stable UVs before final wraps and settled fixtures before baking.
    widen a one-object brief. If an input changes, notify dependent owners
    and repeat only affected checks.
 4. Each author inspects the result and returns the commit, evidence,
-   progress entry and open issues. The coordinator integrates one tested
-   change at a time, checks shared boundaries and runs final checks on
-   the combined scene. Only the coordinator publishes. For a blind review,
+   progress entry and open issues. If the user asked to approve a merge,
+   show the comparison and wait for their decision. Integrate one change
+   at a time. When someone is using the preview, merge in a separate
+   worktree. Build and open the affected scene there. Check the changed
+   view or action and its boundaries before updating the preview.
+   Run final checks on the combined scene.
+   Only the coordinator publishes. For a blind review,
    choose someone who did not work on the change or see the answer key.
 5. Share one time and usage budget. Pass stop requests to every worker.
    Before resuming, check outstanding assignments and commits so a new
