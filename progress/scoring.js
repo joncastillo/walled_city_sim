@@ -1,4 +1,5 @@
 import { renderStudies } from './studies'
+import './feedback'
 
 // The ledger owns acceptance. A generation or diagnostic score never grants it.
 export function scoringRows({ checklist, scores, logs, captures, generations }) {
