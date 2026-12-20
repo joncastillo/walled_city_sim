@@ -59,7 +59,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   // Aerials: a boom lashed to a pole head, crossed by short rods.
   for (let i = 0; i < 9; i++) {
     const p = at([0, 0, 1, 3, 0, 4, 1, 3, 5][i], [1, .82, 1, 1, .66, .95, .72, .8, 1][i])
-    const dir = new T.Vector3([-1, -1, -.8, .3, -1, .6, -.9, -.5, -1][i], [.55, .35, .3, .7, .2, .5, .1, .5, .35][i], (r() - .5) * .5).normalize()
+    const dir = new T.Vector3([-1, -1, -.8, .3, -1, .6, -.9, -.5, -1][i], [.55, .35, .3, .7, .2, .5, .1, .5, .35][i] + (r() - .5) * .4, (r() - .5) * .9).normalize()
     const long = .8 + r() * .75, start = new T.Vector3(...p).addScaledVector(dir, -.12)
     const end = start.clone().addScaledVector(dir, long)
     rod(g, start.toArray(), end.toArray(), .022, iron, 6)
@@ -165,7 +165,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const u = v.getX(k), h = v.getY(k), down = .5 - h / 1.05
     v.setX(k, u * (.3 + .75 * Math.sin(down * 2 + .5)) + Math.sin(h * 11) * .03 + Math.sin(h * 29 + u * 13) * .006)
     v.setY(k, h + Math.sin(u * 37 + h * 3) * .03 * down)
-    v.setZ(k, Math.sin(u * 34 + h * 3 + Math.sin(h * 7) * 2) * .02 + Math.sin(h * 21 - u * 61) * .012 + Math.sin(u * 89 + h * 17) * .004)
+    v.setZ(k, Math.sin(u * 17 + h * 2) * .055 * down + Math.sin(u * 34 + h * 3 + Math.sin(h * 7) * 2) * .02 + Math.sin(h * 21 - u * 61) * .012 + Math.sin(u * 89 + h * 17) * .004)
     // Sharp crumples, and a torn outline that bites in from the sides and hem.
     const crease = Math.abs(((u * 9 + h * 7) % 1 + 1) % 1 - .5) - Math.abs(((u * 6 - h * 11) % 1 + 1) % 1 - .5)
     v.setZ(k, v.getZ(k) + crease * .028)
@@ -197,6 +197,18 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const points: XYZ[] = []
     for (let a = 0; a <= 40; a++) points.push([1.08 + y * .03 + Math.cos(a * .8) * .14, y + a * .004, .1 + Math.sin(a * .8) * .075])
     wire(g, points, .006, '#6e6a60')
+  }
+  // Pale leads hang slack in front, knotted round the poles.
+  for (let i = 0; i < 9; i++) {
+    const p = at(i % 4, .45 + r() * .45), x = -.6 + r() * 1.1
+    wire(g, [p, [(p[0] + x) / 2 + (r() - .5) * .3, p[1] * .45, .3 + r() * .15], [x, .15 + r() * .5, .36], [x + (r() - .5) * .5, .02, .5 + r() * .3]], .0045, i % 3 ? '#b9b4a4' : '#8f8a7c')
+  }
+  // A second, slighter mast stands behind with its own aerials.
+  rod(g, [-.05, 0, -.55], [.05, height * 1.3, -.6], .03, wood, 8)
+  for (const [y, side, long] of [[1.3, 1, .55], [1.18, -1, .7], [1.04, 1, .4]]) {
+    const from: XYZ = [.05, height * y, -.6], to: XYZ = [.05 + side * long, height * y + .16, -.55]
+    rod(g, from, to, .012, iron, 5)
+    for (let t = .15; t <= 1; t += .14) rod(g, [from[0] + (to[0] - from[0]) * t, from[1] + .16 * t - .08 - r() * .04, -.57], [from[0] + (to[0] - from[0]) * t + .03, from[1] + .16 * t + .08 + r() * .04, -.57], .006, iron, 4)
   }
   // The far ends of those lines are tied to a stay post.
   rod(g, [2.8, 0, -.4], [2.8, height * 1.45, -.4], .03, wood, 8)

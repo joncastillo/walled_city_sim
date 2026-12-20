@@ -123,7 +123,13 @@ function goods() {
     plate.position.set(3.18, .012 + i * .03, -.02)
     all.add(plate)
   }
-  all.add(cane, sacks, tin, label)
+  // The blue tub at the back of the delivery corner (P35).
+  const blue = new T.MeshStandardMaterial({ color: '#1d4f9c', roughness: .3, side: T.DoubleSide })
+  const tub = new T.Mesh(new T.CylinderGeometry(.16, .125, .2, 28, 1, true), blue), lip = new T.Mesh(new T.TorusGeometry(.16, .012, 8, 30), blue)
+  tub.position.set(3.45, .1, .01)
+  lip.position.set(3.45, .2, .01)
+  lip.rotation.x = Math.PI / 2
+  all.add(cane, sacks, tin, label, tub, lip)
   return all
 }
 
@@ -208,11 +214,11 @@ export function groundPieces(shell: T.Group) {
   run([[-.56, .1, -.14], [-.62, .042, -.42], [-.52, .042, -.66], [-.56, .03, -.92], [-.3, .02, -1.0]], .018, rubber)
   run([[-1.14, .03, -.7], [-.86, .06, -.62], [-.56, .065, -.58], [-.34, .02, -.5]], .012, rubber)
   run([[-1.16, .04, -.52], [-.8, .055, -.5], [-.4, .045, -.7], [-.34, .03, -.98]], .007, new T.MeshStandardMaterial({ color: '#9a7a38', roughness: .2, metalness: .85 }))
+  // A thin grey supply pipe lies down across the plate (P26), and more slack hose over the setts (P27).
+  rod(hoses, [-.68, .075, -.1], [-.74, .06, -1.02], .012, new T.MeshStandardMaterial({ color: '#8d9290', roughness: .28, metalness: .7 }))
+  run([[.95, .09, -.16], [.6, .03, -.36], [.2, .034, -.52], [-.08, .03, -.34], [-.4, .03, -.56], [-.7, .02, -.4]], .015, rubber)
+  run([[.05, .09, -.14], [-.02, .03, -.44], [.3, .03, -.66], [.62, .03, -.5], [.98, .02, -.66]], .011, rubber)
   put(hoses, 'lane-arrival-floor', 0, 0, far)
-  const ledge = new T.Mesh(new T.BoxGeometry(.11, .055, .62), new T.MeshStandardMaterial({ color: '#a89c80', roughness: .3, metalness: .1 }))
-  ledge.position.y = .02
-  ledge.rotation.y = .75
-  put(ledge, 'lane-arrival-floor', .72, .02, far - .34)
 
   // On and beside the black mat (P26): a grey pipe along its back edge, a balled white paper and a
   // plastic slipper left there.
@@ -229,6 +235,12 @@ export function groundPieces(shell: T.Group) {
   strap.position.set(0, .006, .035)
   sole.add(strap)
   beside.add(sole)
+  // Water standing on the mat (P26).
+  for (const [i, [x, z, wide, long]] of [[.34, -1.18, .34, .2], [.68, -1.1, .22, .28], [.5, -1.26, .4, .12]].entries()) {
+    const film = ground.puddle(wide, long, 830 + i, .7)
+    film.position.set(x, .032 + i * .0005, z)
+    beside.add(film)
+  }
   put(beside, 'lane-arrival-floor', 0, 0, far)
 
   // Instanced pieces are marked live, so that batching leaves their instances alone.

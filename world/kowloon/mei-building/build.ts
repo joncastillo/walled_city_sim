@@ -163,15 +163,25 @@ export function meiBuilding(parent: T.Group) {
       // The worn dark sill behind the mosaic and the slanted stone cheek beside it (P22).
       const stoneDark = wallFinish('cement', 91, '#5a574a', .3), side = inner.north + .004 + up
       span(stair.entry, stair.entry + .05, inner.north + .004, side, 0, .045, stoneDark)
-      span(stair.entry - .02, stair.entry + .7, side, side + .09, 0, .075, stoneDark)
+      span(stair.entry - .02, stair.entry + .7, side, side + .1, 0, .105, stoneDark)
+      // The nosing turns the corner: a grooved stone strip along the cheek side as well.
+      for (let k = 0; k < 3; k++) box(g, [stair.entry + .34, .012, side - .02 - k * .022], [.66, .006, .012], wallFinish('cement', 94, k % 2 ? '#3c3a32' : '#a5a294', .2))
+      for (let k = 0; k < 5; k++) box(g, [stair.entry + .08 + k * .135, .115, side + .05], [.12, .025, .11], wallFinish('cement', 93, '#77715f', .2)).rotation.z = (k % 3 - 1) * .09
       rod(g, [stair.entry + .68, .09, side + .045], [stair.entry, .14, side + .045], .03, iron, 8)
     })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
-      const render = wallFinish('cement', 92, '#8a8472', .3)
+      const render = wallFinish('cement', 92, '#b0a98f', .3)
+      // Dry leaves and crumbs on the treads.
+      const litter = wallFinish('cement', 95, '#8d7a4e', .2)
+      for (let i = 0; i < 26; i++) {
+        const s = i % 8, at = ((i * 37) % 100) / 100
+        box(g, [stair.entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
+      }
       for (let i = 0; i < 8; i++) {
         const front = stair.entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
-        box(g, [front - stair.tread / 2 - .012, y + .02, z], [stair.tread - .03, .045, .1], render)
+        box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
+        for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
     })

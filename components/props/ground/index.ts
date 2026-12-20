@@ -227,10 +227,13 @@ export function ironCover(radius = .24) {
   // Bigger broken stones heaped wet along the near-left of the rim.
   for (let i = 0; i < 22; i++) {
     const a = 2.3 + r() * 2, far = radius + .03 + r() * .09, size = .02 + r() * r() * .04
-    const rock = lump(size, size * .8, size * .8, 640 + i, i % 3 ? bed : pale)
+    const rock = lump(size, size * .6, size * .7, 640 + i, i % 6 ? stone('#3c3a36', .2, 16) : bed)
     rock.position.set(Math.cos(a) * far, -.006, Math.sin(a) * far)
     g.add(rock)
   }
+  // Two pry slots in the flange and the chips knocked out of it.
+  for (const a of [.5, .5 + Math.PI]) add(new T.BoxGeometry(.045 * k, .008, .016 * k), worn, Math.cos(a) * radius * .94, .016, Math.sin(a) * radius * .94).rotation.y = -a + Math.PI / 2
+  for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2; add(new T.SphereGeometry((.004 + r() * .006) * k, 5, 4), worn, Math.cos(a) * radius * .97, .017, Math.sin(a) * radius * .97).scale.set(1.6, .35, .8) }
   // Water lies between the ridges.
   const film = water(); film.opacity = .35
   add(new T.CircleGeometry(radius * .84, 40), film, 0, .0092, 0).rotation.x = -Math.PI / 2
@@ -447,6 +450,7 @@ export function drainMat(wide = .9, long = .55) {
         c.fillStyle = '#17140e'; c.fillRect((x + .39) * w, (y + .26) * h, w * .24, h * .44)
       }
     }
+    for (let i = 0; i < 6; i++) { const x = r() * 512, y = r() * 320, far = 40 + r() * 80, wet = c.createRadialGradient(x, y, 0, x, y, far); wet.addColorStop(0, 'rgba(30,22,10,.55)'); wet.addColorStop(1, 'rgba(30,22,10,0)'); c.fillStyle = wet; c.fillRect(x - far, y - far, far * 2, far * 2) }
     for (let i = 0; i < 1100; i++) { c.fillStyle = `rgba(52,38,18,${.08 + r() * .3})`; c.beginPath(); c.arc(r() * 512, r() * 320, .5 + r() * r() * 14, 0, 7); c.fill() }
   })
   const g = new T.Group()
@@ -456,7 +460,12 @@ export function drainMat(wide = .9, long = .55) {
   // A raised stud stands in every cell and catches the light (P26). Merged, so it batches as one mesh.
   const studs: T.BufferGeometry[] = [], stud = new T.CylinderGeometry(.55, .9, 1, 8), cw = wide / cols, ch = long / rows
   for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++)
-    studs.push(stud.clone().scale(cw * .2, .009, ch * .3).translate((x + .82) * cw - wide / 2, .018, (y + .5) * ch - long / 2))
+    {
+    // Some studs are worn low or gone.
+    const wear = hash(x * 7.3, y * 3.1)
+    if (wear < .09) continue
+    studs.push(stud.clone().scale(cw * (.16 + wear * .08), .004 + wear * .008, ch * (.24 + wear * .1)).translate((x + .82) * cw - wide / 2, .018, (y + .5) * ch - long / 2))
+  }
   g.add(new T.Mesh(mergeGeometries(studs), new T.MeshStandardMaterial({ color: '#cfc8b0', roughness: .24, metalness: .3 })))
   return g
 }
@@ -953,7 +962,7 @@ export function stairTread(wide: number, run: number, rise: number, variant = 0)
   const skin = (key: string, rows: number, grooves: boolean, tone: string, roughness: number) => {
     let made = treadSkins.get(key)
     if (!made) {
-      const map = stairTiles(Math.round(wide / .03), rows, grooves, grooves ? '#66685c' : '#3d3b31', 3 + rows + variant)
+      const map = stairTiles(Math.round(wide / .03), rows, grooves, grooves ? '#66685c' : '#57543f', 3 + rows + variant)
       treadSkins.set(key, made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .9, roughness, metalness: .02 }))
     }
     return made
@@ -1230,7 +1239,7 @@ export function brokenPlate(wide: number, long: number, high: number, seed: numb
 // A woven cane carrying basket, wider at the mouth, the strips passing in front of and behind the stakes.
 export function basket(radius = .24, high = .34) {
   const g = new T.Group(), stakes = 22
-  const cane = new T.MeshStandardMaterial({ color: '#7a5830', roughness: .55 }), old = new T.MeshStandardMaterial({ color: '#4e3619', roughness: .6 })
+  const cane = new T.MeshStandardMaterial({ color: '#6a4c2a', roughness: .5 }), old = new T.MeshStandardMaterial({ color: '#4e3619', roughness: .6 })
   const reach = (y: number) => radius * (.68 + .32 * (y / high) ** .7)
   const hoop = (y: number, thick: number, weave: number, material: T.Material) => {
     const points = Array.from({ length: stakes * 2 }, (_, i) => {
