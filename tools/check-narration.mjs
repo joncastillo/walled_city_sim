@@ -10,12 +10,12 @@ for (const file of readdirSync(home + '/lines').filter(f => f.endsWith('.json'))
     assert.ok(entry.id && entry.title && (entry.lines?.length || entry.near?.length), file + ' ' + entry.id)
     assert.ok(!ids.has(entry.id), 'Duplicate id ' + entry.id)
     ids.add(entry.id)
-    const spoken = [...(entry.lines || []).map((l, i) => [String(i), l]), ...(entry.near || []).map((l, i) => ['near' + i, l])]
+    const spoken = [...(entry.read ? [['read', entry.read]] : []), ...(entry.lines || []).map((l, i) => [String(i), l]), ...(entry.near || []).map((l, i) => ['near' + i, l])]
     nearLines += entry.near?.length || 0
     spoken.forEach(([i, line]) => {
       assert.ok(line.en?.trim() && line.source?.trim(), entry.id + ' needs words and a source')
       lines++
-      for (const code of ['en', 'yue', 'tl']) if (line[code] && !existsSync(home + '/voices/' + entry.id + '-' + i + '-' + code + '.mp3')) unrecorded++
+      for (const code of ['en', 'yue', 'tl']) if (line[code] && !existsSync('public/narration/' + entry.id + '-' + i + '-' + code + '.mp3')) unrecorded++
     })
   }
 }
