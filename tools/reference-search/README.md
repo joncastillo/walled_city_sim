@@ -1,0 +1,56 @@
+# Find a reference for an object
+
+Run these commands from the repo root. Build reads the study manifests from
+the checkout in `.local/private-board-source.txt`, or this checkout if unset.
+Use `build --source PATH` to choose another checkout.
+
+    python tools/reference-search/search.py build
+    python tools/reference-search/search.py search --text "pipe rack"
+    python tools/reference-search/search.py search --image .local/roller.jpg --text "noodle roller"
+
+## Search by meaning
+
+With Ollama running locally, install the models once and caption the crops:
+
+    ollama pull qwen3-vl:8b-instruct
+    ollama pull qwen3-embedding:0.6b
+    python tools/reference-search/search.py captions
+    python tools/reference-search/search.py search --semantic --text "metal tubes held against brickwork"
+
+Run build and captions again after changing studies. Identical crops share
+vectors and captions. Completed caption batches survive an interruption.
+Search combines label matches with cosine similarity for the supplied image
+and caption query. Check generated descriptions against the photos.
+
+## Reuse the result
+
+    python tools/reference-search/search.py context lane-20261220/pipes-1
+
+Open the crop and full photo. Check shape, dimensions and placement.
+If the same object already exists, reuse its component and give each
+placement its own transform and interaction state. Record its source file
+in the study's optional `component` field as a checkout-relative path.
+Rebuild the index to include the link. Save the chosen study ID, crop digest
+and camera in the checklist. Keep the target fixed while refining.
+
+## Run repeated searches
+
+Use `batch` to keep the index and image encoder in memory. Send one JSON
+query per line on stdin. Each line returns one JSON result on stdout.
+
+    {"text":"pipe rack","limit":3}
+    {"image":".local/roller.jpg","text":"noodle roller","limit":5}
+
+Both search commands accept `--semantic` and `--timings`. Timings go to
+stderr in seconds. Restart batch after rebuilding to load the new snapshot.
+
+## Setup
+
+Use Python with numpy, Pillow, torch, torchvision and transformers. Cache
+the image model once:
+
+    hf download facebook/dinov2-base --revision f9e44c814b77203eaa57a6bdbbd535f21ede1415 --include config.json preprocessor_config.json model.safetensors
+
+Images and queries stay local. SQLite stores the index under
+`.local/reference-search/`. Use `--index PATH` before the command to select
+a different index.
