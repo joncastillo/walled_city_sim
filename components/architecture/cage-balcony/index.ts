@@ -18,11 +18,14 @@ type Kind = 'iron' | 'front' | 'cut' | 'cloth' | 'stripe' | 'scroll' | 'pot' | '
 export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: number } = {}) {
   const lists = new Map<Kind, { matrix: T.Matrix4, color: T.Color }[]>()
   const dummy = new T.Object3D()
+  // The face being dressed, as a turn about the vertical. Everything placed afterwards is turned with it.
+  const turned = new T.Matrix4()
+  const turn = (angle: number) => { turned.makeRotationY(angle) }
   const put = (kind: Kind, color: string | T.Color, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0, ry = 0, rz = 0) => {
     dummy.position.set(x, y, z); dummy.scale.set(sx, sy, sz); dummy.rotation.set(rx, ry, rz); dummy.updateMatrix()
     let list = lists.get(kind)
     if (!list) lists.set(kind, list = [])
-    list.push({ matrix: dummy.matrix.clone(), color: new T.Color(color) })
+    list.push({ matrix: turned.clone().multiply(dummy.matrix), color: new T.Color(color) })
   }
   const kit = (seed: number) => {
     const r = random(seed)
@@ -51,6 +54,39 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       if (!low) for (let i = 1; i < Math.round(w / .28); i++) at(kind, frame, dx - w / 2 + i * w / Math.round(w / .28), sill + h / 2, .032, .03, h, .01)
       at(kind, frame, dx, sill + h * .68, .032, w, .03, .01)
       at(kind, '#8d877a', dx, sill - .05, .05, w + .14, .06, .1)
+    }
+    if (!door && r() < .7) {
+      // A glazed band across the whole bay over a painted parapet panel, casements left open, washing below (P44).
+      const w = width - .26, sill = .98 + r() * .1, h = 1.14 + r() * .26
+      const frame = pick(['#6f9088', '#54718a', '#8c5a3c', '#c6bfae', '#77786a'])
+      at('front', '#1c2122', 0, sill + h / 2, .012, w, h, .012)
+      const panes = Math.round(w / (low ? .48 : .27))
+      // Each light is divided into three rows of small panes, mostly old glass with a few papered or boarded.
+      const glass = pick(['#2f4352', '#3a4a50', '#43525c'])
+      for (let i = 0; i < panes; i++) {
+        const dx = -w / 2 + (i + .5) * w / panes, pw = w / panes - .03
+        for (let k = 0; k < 3; k++) {
+          const fill = r()
+          at('front', fill < .1 ? pick(['#d9d6c8', '#c9c2ae', '#8a6c48']) : fill < .16 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
+        }
+        if (!low && r() < .12) put('front', frame, x + dx - pw / 2, y + sill + h * .34, wall - .15, .022, h * .66, pw, 0, (r() - .5) * .9)
+      }
+      for (let i = 0; i <= panes; i++) at('front', frame, -w / 2 + i * w / panes, sill + h / 2, .036, i % 2 ? .03 : .055, h, .02)
+      for (const py of [0, h / 3, h * 2 / 3, h]) at('front', frame, 0, sill + py, .04, w + .05, .048, .026)
+      const panel = pick(['#7fa79c', '#7fa79c', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
+      at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
+      if (!low) {
+        for (let i = 0; i < 9; i++) at('front', pick(['#8a7868', '#98938a', '#a39a86']), (r() - .5) * (w - .2), sill - .56 + r() * .4, .103, .02 + r() * .07, .08 + r() * .2, .004)
+        for (let i = 0; i < 14; i++) { const rh = .02 + r() * r() * .22; at('front', pick(['#86552f', '#6e4a32']), (r() - .5) * (w - .1), sill - .62 + rh / 2, .105, .03 + r() * .16, rh, .004) }
+        at('front', '#8d877a', 0, sill - .06, .075, w + .16, .05, .15)
+      }
+      at('front', '#8d877a', 0, sill + h + .12, .11, w + .2, .06, .22)
+      if (r() < .65) {
+        at('front', '#a89466', 0, sill - .1, .34, w * .9, .022, .022)
+        for (const s of [-.42, .42]) at('front', '#4a3a2c', s * w, sill - .1, .22, .025, .025, .26)
+        for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const ch = .3 + r() * .45; put('cloth', pick(cloths), x + (r() - .5) * (w * .84), y + sill - .11 - ch / 2, wall - .35, .15 + r() * .2, ch, 1, 0, (r() - .5) * .4) }
+      }
+      return
     }
     if (!door) {
       for (let i = 0; i < 2; i++) window((i - .5) * width * .46 + (r() - .5) * .14, .85 + r() * .15, .75 + r() * .4, 1.05 + r() * .35, i === 1 && cut)
@@ -122,20 +158,21 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** A sagging line across a narrow gap, with what somebody pegged on it. */
-  function strung(a: [number, number, number], b: [number, number, number], seed: number) {
+  function strung(a: [number, number, number], b: [number, number, number], seed: number, bare = false) {
     const { r, pick } = kit(seed)
+    const across = Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? Math.PI / 2 : 0
     const point = (t: number) => new T.Vector3(...a).lerp(new T.Vector3(...b), t).setY(a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .22)
     for (let i = 0; i < 6; i++) {
       const from = point(i / 6), to = point((i + 1) / 6)
       dummy.position.copy(from).add(to).multiplyScalar(.5); dummy.scale.set(.012, .012, from.distanceTo(to)); dummy.lookAt(to); dummy.updateMatrix()
       let list = lists.get('line')
       if (!list) lists.set('line', list = [])
-      list.push({ matrix: dummy.matrix.clone(), color: new T.Color('#4a463c') })
+      list.push({ matrix: turned.clone().multiply(dummy.matrix), color: new T.Color(bare ? '#25241f' : '#4a463c') })
     }
-    for (let t = .2; t < .85; t += .16 + r() * .14) {
+    for (let t = .2; !bare && t < .85; t += .16 + r() * .14) {
       if (r() < .3) continue
       const p = point(t), h = .28 + r() * .4
-      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, (r() - .5) * .25)
+      put('cloth', pick(cloths), p.x, p.y - h / 2, p.z, .2 + r() * .2, h, 1, 0, across + (r() - .5) * .25)
     }
   }
 
@@ -175,10 +212,10 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** One household's cage, welded on later. `from` and `to` are its ends across the front. */
-  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72) {
+  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72, height?: number) {
     const { r, pick } = kit(seed)
     const w = to - from, mid = (from + to) / 2
-    const depth = Math.min(maxDepth, .48 + r() * .3), tall = 2.14 + r() * .22, floor = y + .12
+    const depth = Math.min(maxDepth, .48 + r() * .3), spread = r(), tall = height ?? 2.14 + spread * .22, floor = y + .12
     const age = Math.min(1, rust + r() * .55 - .1)
     const paint = new T.Color(pick(paints)), corroded = new T.Color('#6e4530')
     const tone = () => paint.clone().lerp(corroded, Math.max(0, age * r() * 1.3 - .25))
@@ -195,7 +232,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     const gap = (low ? .27 : .135) * (.9 + r() * .3), front = depth - .015
     for (let i = 0, n = Math.round(w / gap); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front, .017, tall, .017)
     for (let i = 0, n = Math.max(1, Math.round(w / .95)); i <= n; i++) iron(-w / 2 + i * w / n, tall / 2, front + .006, .042, tall, .042)
-    const lower = .58 + r() * .2, upper = tall - .5
+    const lower = Math.min(.58 + r() * .2, tall * .42), upper = tall - .5
     for (const at of [.02, lower, upper, tall]) iron(0, at, front + .008, w + .04, .04, .03)
     for (const s of [-1, 1]) {
       for (let j = 1; j <= (low ? 1 : 3); j++) iron(s * w / 2, tall / 2, j * front / (low ? 2 : 4), .017, tall, .017)
@@ -216,7 +253,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     for (let i = 0, n = Math.round(w / (low ? .4 : .13)); i <= n; i++) iron(-w / 2 + i * w / n, tall + .14, reach / 2, .045, .022, reach, roof, .16)
     // Screens, boards and furniture along the bars and the ends.
     for (let i = 0, n = (low ? 0 : 2) + Math.floor(r() * 4); i < n; i++) {
-      const bw = .3 + r() * .55, bh = .45 + r() * .7
+      const bw = .3 + r() * .55, bh = Math.min(.45 + r() * .7, tall * .55)
       iron((r() - .5) * (w - bw), bh / 2 + (r() < .3 ? .3 : 0), front - .05 - r() * .1, bw, bh, .025, pick(boards), 0, (r() - .5) * .07)
     }
     if (r() < .6) { const bw = .4 + r() * .4; iron((r() - .5) * (w - bw), .32, .2, bw, .64, .3, pick(boards)); iron((r() - .5) * (w - .5), .7, .18, .3, .12, .24, pick(cloths)) }
@@ -237,14 +274,32 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       }
     }
     hang(depth * .55, tall - .34, low ? 2 : 2 + Math.floor(r() * 5))
-    if (r() < .34) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 2 + Math.floor(r() * 4))
-    if (r() < .2) { const cw = Math.min(w * .6, .9 + r() * .9); put('stripe', pick(['#dfe4e4', '#8fb0c8', '#c9b89a']), mid + (r() - .5) * (w - cw), floor + lower + .35, wall - depth - .09, cw, .8 + r() * .55, 1) }
+    if (r() < .45) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 2 + Math.floor(r() * 4))
+    if (r() < .34) { const cw = Math.min(w * .66, 1 + r() * 1.1); put('stripe', pick(['#dfe4e4', '#8fb0c8', '#c9b89a']), mid + (r() - .5) * (w - cw), floor + lower + .35, wall - depth - .09, cw, Math.min(1 + r() * .55, tall * .62), 1) }
     if (!low && r() < .22) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
       const at = mid + (r() - .5) * (w - .3), size = .15 + r() * .12, drop = .1 + r() * .35
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
     if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + tall + .19, wall - depth * .5, seed + 41)
+    if (!low) {
+      // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
+      if (r() < .4) {
+        const mw = w * (.3 + r() * .4), mx = (r() - .5) * (w - mw), mh = tall - upper + r() * .45, wireTone = '#6c6a5c'
+        for (let dx = 0; dx <= mw; dx += .055) iron(mx - mw / 2 + dx, tall - mh / 2, depth + .012, .005, mh, .005, wireTone)
+        for (let dy = 0; dy <= mh; dy += .07) iron(mx, tall - dy, depth + .014, mw, .005, .005, wireTone)
+      }
+      // A crowded top shelf of pots, tins and odds and ends behind the upper bars.
+      if (r() < .55) {
+        const sw = w * (.45 + r() * .5), sx = (r() - .5) * (w - sw)
+        iron(sx, upper - .02, depth - .13, sw, .025, .2, '#2e2a24')
+        for (let dx = .07; dx < sw - .06; dx += .11 + r() * .08) {
+          const px = mid + sx - sw / 2 + dx, size = .07 + r() * .12
+          put('pot', pick(['#a86448', '#b98478', '#4a6a52', '#c9c6b8', '#3d6ea0', '#8c8c80', '#b5332a']), px, floor + upper + size / 2, wall - depth + .13, size * .8, size, size * .8)
+          if (r() < .45) for (let k = 0; k < 3; k++) put('leaf', pick(['#4f6b3a', '#5c7a40', '#6b8545']), px + (r() - .5) * .1, floor + upper + size + .05 + r() * .14, wall - depth + .13, .05 + r() * .08, .1 + r() * .18, .05, r(), r() * 3, r() - .5)
+        }
+      }
+    }
     // A small shelf outside the bars, with pots.
     if (r() < .68) {
       const sw = Math.min(w - .2, .8 + r() * 1.2), sx = (r() - .5) * (w - sw), sy = lower + .04
@@ -315,5 +370,5 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     return group
   }
 
-  return { facade, cage, link, pipes, strung, bracket, roof, cat, build }
+  return { turn, facade, cage, link, pipes, strung, bracket, roof, cat, build }
 }
