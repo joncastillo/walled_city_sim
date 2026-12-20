@@ -9,6 +9,7 @@ import { northExit } from './map'
 import { foldingGate } from '../../../../components/architecture/folding-gate'
 import { barredFrontage } from '../../../../components/architecture/barred-frontage'
 import { roomGlow } from '../../../../components/architecture/opening-light'
+import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
@@ -118,36 +119,38 @@ function threshold(o: T.Group) {
 }
 
 function stairWindow(o: T.Group) {
-  plate(o, 1.14, 2.1, 0, 1.2, .004, grime('#d3d1c6', 501, 'rgba(105,90,60,.2)', 'rgba(255,255,250,.3)'))
-  const green = grime('#66725a', 502, 'rgba(25,34,20,.4)', 'rgba(190,190,160,.16)')
-  const mesh: Paint = (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#f2e6c4'); g.addColorStop(1, '#b59a72')
-    c.fillStyle = g; c.fillRect(0, 0, w, h)
-    c.strokeStyle = 'rgba(96,80,56,.75)'; c.lineWidth = 2
-    for (let x = 0; x < w; x += 9) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke() }
-    for (let y = 0; y < h; y += 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke() }
-  }
-  slab(o, .62, 1.3, .02, .17, 1.22, .016, '#4f5a45', green)
-  plate(o, .56, .22, .17, 1.73, .03, mesh)
-  plate(o, .28, .3, .02, 1.42, .03, mesh)
-  for (const x of [-.14, .17, .48]) box(o, [x, 1.22, .04], [.03, 1.32, .025], '#74806a')
-  for (const y of [.57, .9, 1.25, 1.6, 1.87]) box(o, [.17, y, .044], [.64, .028, .025], '#6d7862')
-  about(o, 'lane-sign-no-littering', () => plate(o, .27, .21, .02, 1.11, .05, (c, w, h, r) => {
-    grime('#e2d7b2', 503, 'rgba(120,90,40,.15)')(c, w, h, r)
-    for (let i = 0; i < 6; i++) words(c, '\u{5404}\u{4f4f}\u{6236}\u{8acb}\u{52ff}\u{62cb}\u{68c4}', w * .1, h * (.1 + i * .155), h * .11, '#3a3228', w * .11, false)
-  }))
-  box(o, [.04, 1.83, .06], [.035, .36, .02], '#d8d5c8').rotation.z = .12
-  slab(o, .7, .05, .09, .17, 1.91, .045, '#8d8a7c', grime('#a9a596', 504))
-  wire(o, [[-.34, 2.25, .06], [-.22, 2.02, .06], [-.2, 1.75, .06], [-.22, 1.2, .06], [-.23, .25, .06]], .017, '#c9c7ba')
-  wire(o, [[-.5, .46, .03], [-.2, .42, .045], [.1, .47, .035], [.3, .4, .045], [.55, .45, .03]], .008, '#4a4a36')
-  // Coarse cloth hung on a nail.
+  plate(o, 1.14, 2.1, 0, 1.2, .004, (c, w, h, r) => {
+    // Old limewash, near white, flecked with black mould and rubbed through in small chips.
+    c.fillStyle = '#dbd9d0'; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, R = 5 + r() * r() * 50, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(120,108,80,.14)' : 'rgba(255,255,250,.35)'); g.addColorStop(1, 'rgba(200,196,180,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(38,36,28,' + (.2 + r() * .6) + ')'; c.beginPath(); c.arc(r() * w, r() * h, r() * r() * r() * 4, 0, 7); c.fill() }
+  })
+  // The studied window of P38, pressed close to the wall, its pipe running to the floor.
+  const window = new T.Group()
+  meshWindow(window, { width: .72, height: 1.18 })
+  window.position.set(.22, .68, .032); window.scale.z = .6
+  o.add(window)
+  window.traverse(part => {
+    const g = (part as T.Mesh).geometry as T.BoxGeometry | undefined
+    if (g?.parameters?.height === .235) part.userData.doc = 'lane-sign-no-littering'
+  })
+  // The wall turns a corner at the left, and the conduit rakes down to it from under the stair above.
+  plate(o, .17, 2.1, -.485, 1.2, .006, grime('#b9b6aa', 505, 'rgba(70,60,40,.28)'))
+  rod(o, [-.4, .15, .012], [-.4, 2.25, .012], .006, '#8d8a7c')
+  rod(o, [-.43, 2.24, .07], [-.19, 1.99, .06], .019, '#c3c1b4')
+  // Coarse sacking and a mustard cloth, bunched over a red hook and hanging in deep folds.
   const hung = o.children.length
-  const cloth = new T.PlaneGeometry(.24, .82, 8, 14), p = cloth.attributes.position
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.6 + .4 * (.5 - p.getY(i) / .82)), p.getY(i), Math.sin(p.getX(i) * 70 + p.getY(i) * 5) * .018)
-  cloth.computeVertexNormals()
-  const c = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#b79a5c', roughness: .95, side: T.DoubleSide }))
-  c.position.set(-.42, .88, .045); o.add(c)
-  wire(o, [[-.52, 1.24, .06], [-.43, 1.34, .07], [-.35, 1.26, .06]], .012, '#7a3426')
+  for (const [x, y, wide, tall, tone, z, phase] of [[-.44, .98, .3, .92, '#a8854a', .05, 0], [-.36, .9, .16, .7, '#8f887a', .062, 2], [-.47, 1.08, .2, .74, '#b79a5c', .082, 4], [-.35, .68, .15, .46, '#a97d30', .088, 1]] as const) {
+    const cloth = new T.PlaneGeometry(wide, tall, 10, 16), p = cloth.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / wide, v = .5 - p.getY(i) / tall
+      p.setXYZ(i, p.getX(i) * (.35 + .65 * Math.min(1, v * 2.2)) + Math.sin(v * 9 + phase) * .014, p.getY(i) - (1 - v) * u * u * .16, Math.sin(u * 17 + v * 3 + phase) * .02)
+    }
+    cloth.computeVertexNormals()
+    const c = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: tone, roughness: .95, side: T.DoubleSide }))
+    c.position.set(x, y, z); c.rotation.z = (phase - 2) * .03; o.add(c)
+  }
+  wire(o, [[-.56, 1.42, .08], [-.46, 1.55, .11], [-.36, 1.46, .1], [-.31, 1.36, .09]], .016, '#8a3226')
   for (const part of o.children.slice(hung)) tag(part, 'lane-hung-cloth')
 }
 
@@ -289,7 +292,7 @@ export const surfaceSpots = {
   panelDoor: { side: 1, z: northExit - 5, wall: passage(1, northExit - 5), build: panelDoor, fitted: true },
   shutter: { side: -1, z: -14.45, wall: flat(-1.5), build: shutter, fitted: true },
   barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow, fitted: true },
-  stairWindow: { side: -1, z: northExit - .75, wall: passage(-1, northExit - .75), build: stairWindow },
+  stairWindow: { side: -1, z: northExit - 4.3, wall: passage(-1, northExit - 4.3), build: stairWindow, fitted: true },
   threshold: { side: 1, z: northExit - .8, wall: passage(1, northExit - .8), build: threshold },
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },

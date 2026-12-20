@@ -29,14 +29,14 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
   }
   // A tube in its own paint: wire() comes out nearly black here.
   const tube = (points: number[][], radius: number, color: string) => o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', .2), 60, radius, 8), new T.MeshStandardMaterial({ color, roughness: .55, metalness: .2 })))
-  const green = paint(seed, '#4a5a42', 256, 256), frame = paint(seed + 1, '#68745e', 64, 512)
+  const green = paint(seed, '#344229', 256, 256, 1.5), frame = paint(seed + 1, '#4e5944', 64, 512, 1.4)
   const left = -width / 2, split = left + width * .62
   const mid = height * .5, high = height * .76
   // Warm light from the stair behind the upper lights.
   const glow = canvasMap(256, 256, c => {
     const q = random(seed + 2)
-    c.fillStyle = '#d9c3a0'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 26; i++) { const x = q() * 256, y = q() * 256, R = 14 + q() * 60, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(110,70,44,.5)' : 'rgba(255,246,222,.75)'); g.addColorStop(1, 'rgba(180,150,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    c.fillStyle = '#e2b884'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 26; i++) { const x = q() * 256, y = q() * 256, R = 14 + q() * 60, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(120,66,32,.65)' : 'rgba(255,232,190,.8)'); g.addColorStop(1, 'rgba(180,150,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
   })
   const behind = new T.MeshBasicMaterial({ map: glow })
   slab(0, (mid + height) / 2, -.04, width, height - mid, .004, behind)
@@ -68,7 +68,7 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
     m.position.set(i % 4 ? left + r() * width : [left, split, width / 2][i % 3] + (r() - .5) * .04, i % 4 ? rail + .016 + r() * .006 : r() * mid, .035)
     o.add(m)
   }
-  const notice = paint(seed + 4, '#ddd2a8', 320, 320, .4, c => {
+  const notice = paint(seed + 4, '#c9ae78', 320, 320, 1.1, c => {
     c.fillStyle = '#3c3a30'; c.textAlign = 'center'; c.font = 'bold 27px "KaiTi", "DFKai-SB", serif'
     ;['各住戶注意事項', '三樓以上住戶請勿', '亂拋垃圾入天井內', '以免渠道淤塞發臭', '電話三八六二四一', '違者自負一切責任', '樓宇管理委員會啟'].forEach((line, i) => c.fillText(line, 160, 42 + i * 42))
   })
@@ -78,6 +78,11 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61 }
   tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07], [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')
   for (const y of [height - .1, .1]) slab(px + (y > .5 ? .08 : 0), y, .05, .055, .022, .05, frame)
   tube([[px + .01, -.07, .04], [px + .3, -.1, .045], [left + width * .3, -.075, .03], [split, -.13, .04], [width / 2 + .05, -.1, .03]], .008, '#6a6844')
+  // Cobweb and grime hang in short threads all along the slack cable.
+  for (let i = 0; i < 70; i++) {
+    const k = r(), x = px + .3 + (width / 2 + .05 - px - .3) * k, y = -.1 + Math.sin(k * 6) * .022
+    tube([[x, y, .05], [x + (r() - .5) * .03, y - .006 - r() * .03, .048]], .0012 + r() * .002, '#4a4a2e')
+  }
   // The stone surround of the opening.
   const stone = paint(seed + 5, '#cfccbd', 256, 64)
   slab(0, -.035, .01, width + .1, .05, .05, stone)
