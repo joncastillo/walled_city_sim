@@ -26,7 +26,7 @@ main once before starting. Avoid pulling over unfinished work on each tick.
 Keep the computer awake. Test one step manually in the same environment.
 
 Check docs/usage.md and your remaining allowance. A timer cannot enforce
-spending limits. Leave .local/PAUSE in place for the retired worker.
+spending limits.
 Use .local/STOP for this run only. Run one writer per checkout.
 
 Before the first reference search and after each batch of new or changed

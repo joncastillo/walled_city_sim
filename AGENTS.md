@@ -11,7 +11,6 @@ Write in plain, natural English. Use ASCII. Lead with what the reader needs to d
 - For scene workflows, use the [Kowloon settings](docs/scene-workflow.md). Keep project details outside the shared workflow folder.
 - For objects, faces or lighting, read the [common instructions](docs/textures/common.md) before the specialist guide.
 - Keep only Markdown instructions in `ai_automation/`. Put scripts and viewers in `tools/`. Save drafts, temp files, captures and run reports under `.local/`.
-- Keep the retired texture queue and unattended worker disabled. Leave `.local/PAUSE` in place.
 - Follow the [release guide](docs/releases.md) when publishing.
 
 ## Development

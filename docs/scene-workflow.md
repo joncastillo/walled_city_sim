@@ -3,7 +3,7 @@
 Start with the [shared workflow](../ai_automation/WORKFLOW.md). Apply these
 settings only in Kowloon. Follow [AGENTS.md](../AGENTS.md),
 the [plan](plan.md) and [usage limits](usage.md).
-Leave `.local/PAUSE` in place and the retired worker off. Store the checklist
+Store the checklist
 in `.local/reviews/<scene>/plan.md`. Use dated references for local details.
 
 Read the [common rules](textures/common.md) before work on objects,
@@ -70,8 +70,7 @@ Give each owner the finding ID and a private path they can open from their
 worktree. Keep the [independent photo](textures/common.md#start-with-real-photos)
 out of generation. Never count a crop as another source.
 
-Use the active session for research. Leave `tools/research.py`, the retired
-worker and `.local/PAUSE` alone. Report [reference coverage](progress/README.md#reference-coverage)
+Use the active session for research. Report [reference coverage](progress/README.md#reference-coverage)
 at handoff.
 
 ## Match the street photograph
@@ -116,7 +115,6 @@ from competing GPU jobs. Keep layout, code and reference work moving.
 Blender and local Krea are enabled for all Kowloon workflows. Use either
 or both without asking for permission per asset, including when improving
 existing artwork. Respect explicit exclusions and fixed benchmark rules.
-Keep the retired worker disabled and leave `.local/PAUSE` in place.
 
 For scene realism, the scene owner starts with the
 [barber threshold and alley](create-scenes.md#match-the-north-block-in-blender)
