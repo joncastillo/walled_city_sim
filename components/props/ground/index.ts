@@ -367,7 +367,7 @@ function litterSkins() {
   }) })
   const plain = (color: string, roughness: number, opacity = 1) => new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 })
   return skins = {
-    paper: [plain('#d9d0b6', .75), plain('#b5a27c', .8), plain('#e2ded0', .62), plain('#8c7c5e', .85)].map((m, i) => {
+    paper: [plain('#cbbf9e', .78), plain('#a18c65', .82), plain('#d4ceba', .68), plain('#7c6c50', .86)].map((m, i) => {
       m.map = dots('#e8e4da', ['rgba(120,104,70,.3)', 'rgba(60,48,30,.25)', 'rgba(255,255,255,.4)'], 40 + i, 260, 14)
       return m
     }),
