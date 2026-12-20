@@ -22,7 +22,7 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     lid.position.set(x + px + (i === 2 ? .12 : 0), .925 + .47, range + (i === 2 ? .1 : 0))
     lid.rotation.z = i === 2 ? .35 : 0
     g.add(lid)
-    box(g, [x + px, .35, range - .46], [.3, .22, .02], glow('#ff8a3a', 2.2))
+    box(g, [x + px, .35, range - .46], [.3, .22, .02], new T.MeshBasicMaterial({ color: new T.Color('#ff8a3a').multiplyScalar(2.2) }))
   }
   said('shop-range')
   // Hood and flue over the range.

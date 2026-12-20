@@ -173,6 +173,10 @@ const notes = edition
   : earlierNotes
 const paths = Object.keys(notes).sort().reverse()
 if (edition) {
+  // An edition has no build days, so there is no timeline to list. The earlier record keeps it.
+  const aside = document.querySelector('aside')
+  aside.parentElement.classList.remove('lg:grid', 'lg:grid-cols-[17rem_minmax(0,1fr)]')
+  aside.hidden = true
   // Hide the earlier articles, day views and release list.
   for (const child of document.querySelector('[data-panel="timeline"]').children) if (child.id !== 'updates') child.style.display = 'none'
   document.querySelector('[data-earlier]').hidden = true

@@ -36,7 +36,7 @@ export function daylight(scene: T.Scene, low: boolean) {
     north: gate.z + road.farCurb, south: gate.z + road.curb,
   })
   let north = false, above = false
-  const sun = new T.DirectionalLight('#ffe3bf', 0)
+  const sun = new T.DirectionalLight('#ffe9cc', 0)
   sun.target.position.set(16, 1, 8)
   sun.position.set(24, 25, 14)
   sun.castShadow = !low
@@ -49,6 +49,7 @@ export function daylight(scene: T.Scene, low: boolean) {
   scene.add(sun, sun.target)
   const southLight=light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
   const northLight=light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
+  southLight.userData.sky = northLight.userData.sky = true
   const clouds=cloudCover(scene)
   const windows = daySources(scene)
   const shadedSky=new T.Color('#53616a')
@@ -73,11 +74,11 @@ export function daylight(scene: T.Scene, low: boolean) {
     northLight.intensity=night ? look.nightNorth : 22
     southLight.intensity=night ? look.nightSouth : 2.2
     windows(night ? 0 : 1)
-    sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#d5dfe2')
+    sky.set(night ? '#070c16' : summer ? '#a8d5f4' : wet > 0.5 ? '#7f93a2' : '#b7c4ca')
     clouds(time,wet,mist,approach>.01 || pos.y>12,night)
-    sun.intensity = night ? 0 : open * (summer ? 2 + summer : 1.93 - wet) * look.sun
+    sun.intensity = night ? 0 : open * (summer ? 2.9 + summer : 2.6 - wet) * look.sun
     fog.color.lerp(sky, approach * 0.83)
-    fog.density = T.MathUtils.lerp(fog.density, 0.002 + wet * 0.007 + mist * 0.14, approach)
+    fog.density = T.MathUtils.lerp(fog.density, (night ? 0.002 + wet * 0.007 : 0.001 + wet * 0.003) + mist * 0.14, approach)
     rooftopRain(time, above ? wet : 0)
     const nearLane = Math.abs(pos.x) < 6 && pos.y < 4 && pos.z > -15 && pos.z < 10
     for (const shower of laneRain) shower(time, nearLane ? wet : 0)

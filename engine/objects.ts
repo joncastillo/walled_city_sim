@@ -12,8 +12,9 @@ export function paint(color: string) {
   if (!paints.has(color)) paints.set(color, new T.MeshLambertMaterial({ color, map: grime }))
   return paints.get(color)!
 }
+// An unlit bulb, tube or lit pane. It goes dull in daylight (engine/lighting/lamps.ts).
 export const glow = (color: string, intensity = 1) =>
-  new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(intensity) })
+  new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(intensity), userData: { lamp: true } })
 
 type Finish = string | T.Material
 function mesh(parent: T.Object3D, geometry: T.BufferGeometry, finish: Finish, pos: XYZ) {
