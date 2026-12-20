@@ -1,4 +1,4 @@
-# Code architecture
+# Kowloon architecture
 
 The game uses TypeScript and Three.js. Vite builds the browser app.
 

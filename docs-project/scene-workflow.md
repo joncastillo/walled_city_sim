@@ -5,7 +5,7 @@ Mei is a fictional girl growing up in Kowloon Walled City.
 Start with the [shared workflow](../ai_automation/WORKFLOW.md). Apply these
 settings only in Kowloon. Follow [AGENTS.md](../AGENTS.md),
 the [plan](plan.md) and [usage limits](../docs/usage.md).
-Read the [conventions](../docs/conventions.md) and [architecture](../docs/architecture.md) before editing.
+Read the [conventions](../docs/conventions.md), [shared architecture](../docs/architecture.md) and [Kowloon architecture](architecture-kowloon.md) before editing.
 Store the checklist in `.local/reviews/<scene>/plan.md`. Use dated references for local details.
 
 Read the [common rules](../docs/textures/common.md) before work on objects,
