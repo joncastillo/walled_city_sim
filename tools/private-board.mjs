@@ -10,11 +10,11 @@ const local = resolve(source)
 const from = resolve(local, 'reviews/north-block'), to = 'dist/private'
 if (existsSync(setting) && !existsSync(from)) throw Error('Private board source folder is missing')
 const studies = []
-const copy = path => {
+const copy = (path, base = local) => {
   if (!path) return undefined
   const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
   if (!prefix) throw Error('Unexpected study image path')
-  const root = prefix === '/.local/' ? local : resolve(local, '../docs/research/photos')
+  const root = prefix === '/.local/' ? base : resolve(local, '../docs/research/photos')
   const file = resolve(root, path.slice(prefix.length)), kind = extname(file).toLowerCase()
   if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
   const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind
@@ -33,13 +33,16 @@ if (existsSync(from)) {
 }
 // Each later edition of the progress page has its own list.
 for (const { id } of JSON.parse(readFileSync('progress/editions.json', 'utf8'))) {
-  const folder = resolve(local, 'reviews', id)
-  if (!existsSync(folder)) continue
+  // This checkout's own studies come before the configured folder.
+  const base = [resolve('.local'), local].find(at => existsSync(resolve(at, 'reviews', id)))
+  if (!base) continue
+  const folder = resolve(base, 'reviews', id)
   mkdirSync(to + '/img', { recursive: true })
-  const list = []
+  const list = [], scores = folder + '/independent-scores.json'
+  const checks = new Map((existsSync(scores) ? JSON.parse(readFileSync(scores, 'utf8')) : []).map(row => [row.key, row.independent_score]))
   for (const name of readdirSync(folder).filter(name => /^studies-[a-z]+\.json$/.test(name))) {
     for (const study of JSON.parse(readFileSync(folder + '/' + name, 'utf8')))
-      list.push({ ...study, photo: copy(study.photo), cutout: copy(study.cutout), sample: copy(study.sample) })
+      list.push({ ...study, checked: checks.get(study.key || study.id), photo: copy(study.photo, base), cutout: copy(study.cutout, base), sample: copy(study.sample, base) })
   }
   writeFileSync(to + '/studies-' + id + '.json', JSON.stringify(list))
   console.log('Edition ' + id + ' studies copied: ' + list.length)
