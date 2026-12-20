@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { random, rod } from '../../../engine/objects'
+import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
-// Reusable alley floor pieces: wet slab, gutter, cover, drain plate, broken slabs, puddles and litter.
+// Reusable ground pieces: wet slab, gutter, cover, stair landing, broken slabs, puddles, litter and the
+// overhead grille that catches rubbish.
 // Each builder returns a group centred on its own origin, floor at y = 0, length along Z. Nothing here
 // knows where it goes in a map. Studied from the P22, blue lane and rubbish lane photographs.
 
@@ -160,9 +161,9 @@ export function ironCover(radius = .24) {
   add(new T.CylinderGeometry(radius, radius, .02, 48), iron, 0, -.002, 0)
   for (const [at, tube] of [[.228, .012], [.19, .007]]) add(new T.TorusGeometry(at * k, tube, 7, 56), iron, 0, .01, 0).rotation.x = Math.PI / 2
   const r = random(17)
-  for (const [at, n] of [[.158, 20], [.114, 14], [.07, 8], [.022, 3]]) for (let i = 0; i < n; i++) {
+  for (const [at, n] of [[.172, 34], [.14, 27], [.108, 21], [.076, 15], [.045, 9], [.016, 3]]) for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + at * 9
-    add(new T.SphereGeometry(.018 * k, 9, 6), r() < .75 ? worn : iron, Math.cos(a) * at * k, .008, Math.sin(a) * at * k).scale.y = .6
+    add(new T.SphereGeometry(.0112 * k, 8, 5), r() < .75 ? worn : iron, Math.cos(a) * at * k, .008, Math.sin(a) * at * k).scale.y = .6
   }
   // Water lies between the studs.
   const film = water(); film.opacity = .4
@@ -170,28 +171,40 @@ export function ironCover(radius = .24) {
   return g
 }
 
-// Mosaic-topped drain plate with a grooved concrete edge on its -X side.
-export function drainPlate(wide = .36, long = 1.05) {
+// The foot of a stair in a doorway, not part of the road (P22): a raised mosaic landing with a grooved
+// stone nosing toward the lane, a dark sill, and the next mosaic tread behind. Origin on the floor at the
+// middle of the front edge; the stair climbs toward +X and its width runs along Z.
+export function stairLanding(wide = 1.05, deep = .34, rise = .09) {
   const g = new T.Group()
-  const face = canvasMap(256, 768, c => {
-    const r = random(211), tones = ['#aba692', '#96988a', '#b4ac94', '#7f8a86', '#98836a', '#66788a', '#4a2622', '#2f3638']
-    c.fillStyle = '#4b473c'; c.fillRect(0, 0, 256, 768)
-    for (let y = 0; y < 27; y++) for (let x = 0; x < 7; x++) {
-      c.fillStyle = tones[Math.floor(r() * (r() < .84 ? 5 : 8))]
-      c.fillRect(62 + x * 27 + r() * 1.5, y * 28.4 + 2 + r() * 1.5, 23.5, 24.5)
-    }
-    c.fillStyle = '#96948a'; c.fillRect(0, 0, 58, 768)
-    for (const x of [9, 25, 41]) { c.fillStyle = '#2a2924'; c.fillRect(x, 0, 6, 768); c.fillStyle = '#c3c1b6'; c.fillRect(x + 6, 0, 2, 768) }
-    c.fillStyle = '#8d8a7d'; c.fillRect(0, 0, 256, 9); c.fillRect(0, 759, 256, 9)
-    for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(28,22,12,${.12 + r() * .35})`; c.beginPath(); c.arc(r() * 256, r() * 768, .5 + r() * r() * 9, 0, 7); c.fill() }
-  })
-  const top = new T.MeshStandardMaterial({ map: face, color: '#cfccbc', roughness: .24, metalness: .08, bumpMap: face, bumpScale: 1.5 })
-  const m = new T.Mesh(new T.PlaneGeometry(wide, long), top)
-  m.rotation.x = -Math.PI / 2; m.position.y = .022
-  g.add(m)
-  const edge = stone('#6b675c', .26, 31)
-  for (const x of [-wide / 2, wide / 2]) rod(g, [x, .012, long / 2], [x, .012, -long / 2], .012, edge, 8)
-  for (const z of [-long / 2, long / 2]) rod(g, [-wide / 2, .012, z], [wide / 2, .012, z], .012, edge, 8)
+  const mosaic = (cols: number, rows: number, nosing: number, seed: number) => {
+    const w = nosing + cols * 24, h = rows * 24
+    return canvasMap(w, h, c => {
+      const r = random(seed), tones = ['#b9b4a0', '#a3a595', '#c4bca4', '#86918d', '#9d886c', '#66788c', '#4a2420', '#2b3236']
+      c.fillStyle = '#57523f'; c.fillRect(0, 0, w, h)
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        c.fillStyle = tones[Math.floor(r() * (r() < .84 ? 5 : 8))]
+        c.fillRect(nosing + x * 24 + 2 + r(), y * 24 + 2 + r(), 20, 20)
+      }
+      if (nosing) {
+        c.fillStyle = '#98958a'; c.fillRect(0, 0, nosing, h)
+        for (const x of [8, 24, 40]) { c.fillStyle = '#2a2924'; c.fillRect(x, 0, 6, h); c.fillStyle = '#c6c3b6'; c.fillRect(x + 6, 0, 2, h) }
+      }
+      for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(30,24,12,${.1 + r() * .35})`; c.beginPath(); c.arc(r() * w, r() * h, .5 + r() * r() * 9, 0, 7); c.fill() }
+    })
+  }
+  const tiled = (face: T.Texture) => new T.MeshStandardMaterial({ map: face, color: '#c6c3b4', bumpMap: face, bumpScale: 1.5, roughness: .24, metalness: .08 })
+  const body = stone('#55503f', .34, 31), rows = Math.round(wide / .032)
+  const tread = (x: number, y: number, d: number, nosing: number, seed: number) => {
+    box(g, [x + d / 2, y / 2 - .005, 0], [d, y, wide], body)
+    const top = new T.Mesh(new T.PlaneGeometry(d, wide), tiled(mosaic(Math.round((d - (nosing ? .06 : 0)) / .032), rows, nosing, seed)))
+    top.rotation.x = -Math.PI / 2; top.position.set(x + d / 2, y + .001, 0)
+    g.add(top)
+  }
+  tread(0, rise, deep, 56, 211)
+  // The sill, worn round, and the tread above it.
+  box(g, [deep + .06, rise + .035, 0], [.12, .08, wide + .06], stone('#4c4738', .3, 33))
+  rod(g, [deep + .004, rise + .07, wide / 2], [deep + .004, rise + .07, -wide / 2], .016, body, 8)
+  tread(deep + .12, rise + .17, .24, 0, 97)
   return g
 }
 
@@ -359,25 +372,104 @@ export function drainMat(wide = .9, long = .55) {
   return g
 }
 
-// Open bar grating: deep bearing bars along Z, thin cross bars, angle-iron frames every panel.
-export function grating(wide: number, long: number, seed: number) {
-  const g = new T.Group(), r = random(seed)
-  const iron = new T.MeshStandardMaterial({ color: '#34322e', roughness: .42, metalness: .75, bumpMap: grit(seed, 4), bumpScale: 1 })
-  const bars = (nx: number, size: T.Vector3, place: (i: number) => [number, number, number]) => {
-    const mesh = new T.InstancedMesh(new T.BoxGeometry(size.x, size.y, size.z), iron, nx), at = new T.Object3D()
-    for (let i = 0; i < nx; i++) { at.position.set(...place(i)); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix) }
+// A wire grille stretched over a courtyard to catch what the flats above throw out (P32). Origin at the
+// courtyard floor; the mesh hangs at `high` between beams that run wall to wall along X. It sags between
+// them, carries clumped rubbish with gaps the light gets through, and drips rags and film underneath.
+export function rubbishGrille(wide: number, long: number, high: number, seed: number, clear: (x: number, z: number) => number = () => 0) {
+  const g = new T.Group(), r = random(seed), span = long / Math.max(1, Math.round(long / .9))
+  const yAt = (x: number, z: number) => {
+    const t = ((z + long / 2) / span) % 1
+    return high - .11 * Math.sin(Math.PI * t) * (1 - (2 * x / wide) ** 2) + (noise(x * 3 + seed, z * 3) - .5) * .035
+  }
+  const iron = new T.MeshStandardMaterial({ color: '#2f2a24', roughness: .55, metalness: .7, bumpMap: grit(seed, 4), bumpScale: 1 })
+  const at = new T.Object3D(), along = new T.Vector3(1, 0, 0), way = new T.Vector3()
+  const instanced = (geo: T.BufferGeometry, material: T.Material, count: number, place: (i: number, mesh: T.InstancedMesh) => void) => {
+    const mesh = new T.InstancedMesh(geo, material, count)
+    for (let i = 0; i < count; i++) { at.rotation.set(0, 0, 0); at.scale.set(1, 1, 1); place(i, mesh); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix) }
     g.add(mesh)
   }
-  const across = Math.round(wide / .038), along = Math.round(long / .095)
-  bars(across + 1, new T.Vector3(.007, .03, long), i => [-wide / 2 + i * wide / across + (r() - .5) * .003, 0, 0])
-  bars(along + 1, new T.Vector3(wide, .008, .008), i => [0, .014, -long / 2 + i * long / along])
-  const panels = Math.max(1, Math.round(wide / .6))
-  bars(panels + 1, new T.Vector3(.032, .034, long), i => [-wide / 2 + i * wide / panels, .002, 0])
-  bars(2, new T.Vector3(wide, .034, .032), i => [0, .002, (i - .5) * long])
-  // The dark of the pit below.
-  const pit = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshBasicMaterial({ color: '#050505' }))
-  pit.rotation.x = -Math.PI / 2; pit.position.y = -.09
-  g.add(pit)
+  // Each wire is short straight pieces laid along the sag.
+  const mesh = (cell: number, alongX: boolean) => {
+    const across = Math.round((alongX ? long : wide) / cell), steps = Math.round((alongX ? wide : long) / cell)
+    const step = (alongX ? wide : long) / steps
+    instanced(new T.BoxGeometry(1, .008, .008), iron, (across + 1) * steps, i => {
+      const line = -(alongX ? long : wide) / 2 + Math.floor(i / steps) * (alongX ? long : wide) / across
+      const from = -(alongX ? wide : long) / 2 + (i % steps) * step, to = from + step
+      const p = alongX ? [from, line] : [line, from], q = alongX ? [to, line] : [line, to]
+      const py = yAt(p[0], p[1]), qy = yAt(q[0], q[1])
+      way.set(q[0] - p[0], qy - py, q[1] - p[1])
+      at.position.set((p[0] + q[0]) / 2, (py + qy) / 2, (p[1] + q[1]) / 2)
+      at.scale.x = way.length() * 1.04
+      at.quaternion.setFromUnitVectors(along, way.normalize())
+    })
+  }
+  mesh(.085, true); mesh(.085, false)
+  // Angle-iron beams, edge rails and the struts that carry them off the walls.
+  for (let z = -long / 2; z <= long / 2 + .01; z += span) {
+    box(g, [0, high - .035, z], [wide + .08, .055, .045], iron)
+    for (const s of [-1, 1]) {
+      rod(g, [s * wide / 2, high - .5, z], [s * (wide / 2 - .42), high - .06, z], .018, iron, 8)
+      box(g, [s * (wide / 2 + .02), high - .3, z], [.03, .5, .06], iron)
+    }
+  }
+  for (const x of [-wide / 2, wide / 2]) box(g, [x, high - .02, 0], [.045, .05, long], iron)
+
+  // Rubbish: a few crumpled shapes repeated in many colours, heaped where it has caught.
+  const tints = ['#a8a396', '#6f695e', '#c4c0b4', '#4a3d30', '#5e241f', '#353f4e', '#7e6c6e', '#4f573f', '#8a7026', '#26231f', '#6b5940', '#8f8a7c']
+  const skin = new T.MeshStandardMaterial({ roughness: .68, side: T.DoubleSide, map: dots('#d8d4ca', ['rgba(80,60,30,.35)', 'rgba(20,16,10,.3)', 'rgba(255,255,255,.45)', 'rgba(130,40,30,.3)'], seed + 9, 520, 7) })
+  const crumple = (flat: number, s: number) => {
+    const geo = new T.PlaneGeometry(1, 1, 7, 7)
+    geo.rotateX(-Math.PI / 2)
+    const p = geo.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i)
+      p.setXYZ(i, x * (.6 + .8 * noise(x * 3 + s, z * 3)), (noise(x * 4 + s, z * 4) - .5) * flat, z * (.6 + .8 * noise(x * 3, z * 3 + s)))
+    }
+    geo.computeVertexNormals()
+    return geo
+  }
+  const spot = () => {
+    let x = 0, z = 0
+    for (let k = 0; k < 12; k++) { x = (r() - .5) * (wide - .12); z = (r() - .5) * (long - .12); if (fbm(x * 1.5 + seed, z * 1.5) > .5 && r() > clear(x, z)) break }
+    return [x, z, smooth(fbm(x * 1.5 + seed, z * 1.5), .5, .74)] as const
+  }
+  const area = wide * long
+  for (const [flat, each, size, rise] of [[.16, 34, .15, 1], [.5, 30, .11, 1.2], [.9, 16, .09, 1.5], [.06, 14, .24, .5]]) {
+    instanced(crumple(flat, flat * 37), skin, Math.round(area * each), (i, m) => {
+      const [x, z, heap] = spot(), s = size * (.5 + r())
+      at.position.set(x, yAt(x, z) + .012 + r() * r() * .2 * heap * rise, z)
+      at.scale.setScalar(s)
+      at.rotation.set((r() - .5) * .9, r() * 6.3, (r() - .5) * .9)
+      m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]))
+    })
+  }
+  // Rags and torn film caught in the wires and hanging below.
+  const strip = new T.PlaneGeometry(1, 1, 3, 9)
+  const p = strip.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) - .5, x = p.getX(i)
+    p.setXYZ(i, x * (1 + y * .7) + (noise(y * 7, x * 3) - .5) * .5, y, (noise(y * 5 + 3, x * 4) - .5) * .35)
+  }
+  strip.computeVertexNormals()
+  instanced(strip, skin, Math.round(area * 7), (i, m) => {
+    const [x, z] = spot(), long_ = .07 + r() * r() * .5
+    at.position.set(x, yAt(x, z), z)
+    at.scale.set(.025 + r() * .09, long_, .1)
+    at.rotation.y = r() * 6.3
+    m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]).multiplyScalar(.7))
+  })
+  // The bigger things: boards, tins, bottles.
+  const wood = new T.MeshStandardMaterial({ color: '#5a3a24', roughness: .75 })
+  for (let i = 0; i < Math.round(area * 1.2); i++) {
+    const [x, z] = spot()
+    const plank = box(g, [x, yAt(x, z) + .07 + r() * .08, z], [.25 + r() * .45, .02, .05 + r() * .14], wood)
+    plank.rotation.set((r() - .5) * .25, r() * 6.3, (r() - .5) * .25)
+  }
+  for (let i = 0; i < Math.round(area * 3); i++) {
+    const [x, z] = spot(), thing = scrap(i % 2 ? 'bottle' : 'can', seed * 7 + i)
+    thing.position.set(x, yAt(x, z) + .04 + r() * .06, z); thing.rotation.y = r() * 6.3
+    g.add(thing)
+  }
   return g
 }
 

@@ -236,7 +236,8 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 ## Reusable alley ground pieces (2026-12-20)
 
 - Files: `components/props/ground/index.ts`.
-- Added: builders for a wet slab, gutter, cast iron cover, tiled drain plate, broken slab, puddle, lumps, scraps and litter drifts. Invented wrappers, procedural textures only.
+- Added: builders for a wet slab, gutter, cast iron road cover, mosaic stair landing, stamped drain mat, broken slab, ledge, kerb, earth floor, puddle, droplets, lumps, wads, scraps, litter drifts, wire shelf and an overhead rubbish grille. Invented wrappers, procedural textures only.
+- Refined: the P22 mosaic is a stair landing, not a drain plate. The P32 grating is a grille over a temple courtyard, not a floor.
 - Status: Provisional. Not placed in the map; waiting for the 1:1 layout.
-- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23 and P24, self graded 55 to 66).
-- Limits: not seen in game, under game lighting or on the Low tier; no collision (all pieces are low); triangle cost not measured.
+- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23, P24, P26 and P32, self graded 74 to 79).
+- Limits: not seen in game, under game lighting or on the Low tier; no collision; triangle cost not measured; the game's mesh batching has not been tried on the instanced droplets and grille.
