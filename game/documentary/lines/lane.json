@@ -4302,30 +4302,30 @@
   ]
  },
  {
-  "id": "lane-drain-plate",
-  "title": "Tiled drain plate",
+  "id": "lane-stair-mosaic",
+  "title": "Mosaic landing",
   "lines": [
    {
+    "en": "Little mosaic tiles at the foot of the stair. Somebody wanted coming home to look nice, even here.",
+    "yue": "樓梯口鋪咗細細粒嘅馬賽克。就算喺呢度，都有人想返屋企嗰陣睇落靚啲。",
+    "tl": "Maliliit na mosaic sa paanan ng hagdan. Kahit dito, may gustong maging maganda ang pag-uwi.",
     "expression": "warm and curious",
-    "en": "A plate of tiny tiles in many colours covering the drain by the wall. It is prettier than a drain needs to be.",
-    "yue": "牆邊個渠上面鋪住五顏六色嘅細紙皮石。一個渠嚟講靚得滯。",
-    "tl": "Takip ng kanal sa tabi ng pader, maliliit na tisang iba-ibang kulay. Mas maganda pa sa kailangan ng kanal.",
     "source": "view"
    },
    {
+    "en": "The ridged edge is for your shoes, so wet feet have something to hold before the first step.",
+    "yue": "有坑紋嗰邊係防滑嘅，對鞋濕咗，上第一級之前都踩得穩啲。",
+    "tl": "Ang may guhit na gilid ay para sa sapatos, para may kapit ang basang paa bago ang unang baitang.",
     "expression": "warm and curious",
-    "en": "Somebody probably had leftover tiles. Leftover things go everywhere here.",
-    "yue": "多數係裝修剩低啲紙皮石。呢度剩低嘅嘢周圍用。",
-    "tl": "Malamang tirang tisa ng kung sino. Kung saan-saan napupunta ang tira rito.",
     "source": "view"
    }
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "The red ones are lucky. I only step on red.",
-    "yue": "紅色嗰啲好彩，我淨係踩紅色。",
-    "tl": "Suwerte ang pula. Pula lang ang tinatapakan ko.",
+    "en": "Careful, the tiles by the stair get slippery when the pipes drip.",
+    "yue": "小心呀，水喉一滴水，樓梯口啲磚就好跣。",
+    "tl": "Ingat, madulas ang tiles sa may hagdan kapag tumutulo ang mga tubo.",
+    "expression": "warm and curious",
     "source": "view"
    }
   ]

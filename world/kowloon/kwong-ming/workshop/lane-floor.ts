@@ -15,6 +15,14 @@ const speckle = (base: string, tones: string[], seed: number, n: number) => canv
   }
 })
 
+// A mosaic landing at the foot of the stair, its moulded ridges towards the street.
+export function stairMosaic() {
+  const landing = new T.Mesh(new T.PlaneGeometry(.66, 1.02), new T.MeshStandardMaterial({ map: mosaic(), color: '#8d8a7e', roughness: .24 }))
+  landing.rotation.set(-Math.PI / 2, 0, Math.PI)
+  landing.position.set(-1.4, .008, -1.1)
+  return landing
+}
+
 function mosaic() {
   return canvasMap(128, 448, c => {
     const r = random(211), tones = ['#b9b5a4', '#a7a99c', '#c4bdaa', '#8f9a94', '#9d8a72', '#5a2b26', '#3c4446']
@@ -162,14 +170,6 @@ export function laneFloor(g: T.Group) {
   }
 
   for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
-  const tiled = g.children.length
-  // Tiled plate over a drain at the right wall, with a ridged concrete edge.
-  const plate = new T.Mesh(new T.PlaneGeometry(.3, 1.02), new T.MeshStandardMaterial({ map: mosaic(), color: '#8d8a7e', roughness: .24 }))
-  plate.rotation.set(-Math.PI / 2, 0, .05); plate.position.set(.66, .012, -2.2); g.add(plate)
-  for (const x of [.495, .83]) rod(g, [x + .026, .006, -1.69], [x - .026, .006, -2.71], .013, lip, 6)
-  rod(g, [.52, .008, -1.69], [.855, .008, -1.71], .016, lip, 6)
-
-  for (const part of g.children.slice(tiled)) tag(part, 'lane-drain-plate')
   const broken = g.children.length
   const r = random(73)
   const ledge = new T.MeshStandardMaterial({ color: '#6c675a', roughness: .24, metalness: .08, bumpMap: grit(29), bumpScale: 2.5,
