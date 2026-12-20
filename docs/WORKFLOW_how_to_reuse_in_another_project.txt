@@ -5,8 +5,7 @@ Port the scene workflow
 2. Copy docs/conventions.md and docs/architecture.md into docs/. Leave the
    source project's research, progress records and assets behind.
 3. Create docs-project/ for the new project's settings. Use conventions.md
-   for local rules. Link architecture-<project>.md from scene-workflow.md
-   so the shared guide stays portable.
+   for local rules and architecture.md for module locations and runtime details.
 4. Open the new project in Codex or Claude Code. For a new scene, say:
    "Run ai_automation/SETUP.md with me. Save the brief and put project
    settings in docs-project/scene-workflow.md."
