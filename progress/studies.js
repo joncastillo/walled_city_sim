@@ -32,7 +32,7 @@ async function load() {
 }
 
 // A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
-const STALL = 5
+const STALL = 3
 const closed = study => !!verdict(study)
 // Why a study is finished with, or nothing while it is still in hand or queued.
 const verdict = study => study.working ? '' : study.approved ? 'Owner force approved' : study.score >= target ? 'Reached threshold'

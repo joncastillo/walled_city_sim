@@ -4,7 +4,7 @@
 // is marked stalled and takes no more scores. Keep the version that scored best.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
-export const GAIN = 3, STALL = 5
+export const GAIN = 3, STALL = 3
 
 const [file, id, raw, comment] = process.argv.slice(2)
 const score = Number(raw)
