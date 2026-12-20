@@ -112,6 +112,13 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     points[0][0] = points[4][0] = 0
     wire(g, points, .003 + r() * .004, ['#1e1c19', '#77705f', '#4a3f33'][i % 3])
   }
+  // Packing blocks wedged under the junction box, and a pale lead knotted round the far drops.
+  for (let i = 0; i < 2; i++) box(g, [reach + .08, y - gap * (3.55 + i * .5), -.02 - i * .03], [.05, gap * .42, .17 - i * .03], aged(['#9a8a5c', '#7d6a45'][i]))
+  let h = rows * gap + .15
+  const knot: XYZ[] = [[0, h, -.46], [reach + .14, h -= .1, -.46]]
+  while (h > -.1) knot.push([reach + .14 + r() * .03, h -= .05 + r() * .09, -.4 - r() * .2])
+  knot.push([0, h, -.55])
+  wire(g, knot, .006, '#9b927a')
   // Tie wires hold the leads to the bracket line.
   for (const z of arms) for (let row = 0; row < rows; row += 2) rod(g, [0, row * gap + .05, z], [reach + .05, row * gap + .05, z], .002, '#77705f', 5)
   return g
@@ -166,6 +173,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     for (let k = 0; k < 4; k++) points.push([x += (r() - .5) * .12, y -= .02 + r() * .08, .46 + r() * .03])
     points.push([x, bar, .43])
     wire(g, points, .0035, '#8f897a')
+    wire(g, [points[2], [points[2][0] + .06, points[2][1] + .03, .49], [points[2][0] + .02, points[2][1] - .04, .49], points[3]], .003, '#8f897a')
   }
   for (let i = 0; i < 28; i++) {
     const x = at(), z = .1 + r() * .38, x2 = x + (r() - .5) * .8, low = -depth * (.45 + r() * .75)
@@ -208,7 +216,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   const scrap = new T.PlaneGeometry(.07, .2, 3, 6), sv = scrap.attributes.position
   for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
   scrap.computeVertexNormals()
-  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#e4e2da', side: T.DoubleSide }))
+  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#8d8a82', side: T.DoubleSide }))
   cloth.position.set(-half * .04, -drop * 1.31, .29)
   g.add(cloth)
   // One heavy bent pipe drops down the right side.

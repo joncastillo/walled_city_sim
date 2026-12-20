@@ -40,6 +40,13 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       box(g, [x, y, z], [size * 1.15, size * 1.1, .03], steel)
     }
   }
+  // The heaviest run swings in from high on the left and passes in front of the bars.
+  for (let n = 0; n < count * .35; n++) {
+    const dx = (r() - .5) * .11, dy = (r() - .5) * .1
+    wire(g, [[-width * .5 + dx, -.02, -.1], [-width * .28 + dx, -drop * .5 + dy, -length * .08], [width * .08 + dx, -drop - .06 + dy, -length * .15],
+      [width * .36 + dx, -drop - .09 + dy, -length * .26], [width * .5, -drop + .02, -length * .45]], .006 + r() * .01, jackets[n % 6])
+  }
+  for (const [x, y, z] of [[-width * .28, -drop * .5, -length * .08], [width * .36, -drop - .09, -length * .26]]) rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
   // Fine tangle snarled round the bars.
   for (let n = 0; n < count * 3; n++) {
     const bar = barAt(-r() * length), x = (r() - .5) * width * .9, y = -drop + .02 + r() * r() * .3
@@ -49,7 +56,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, points, .0018 + r() * .0028, jackets[n % jackets.length])
   }
   // Torn plastic and cloth caught under the trunks.
-  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#6e2a2c'], [.12, -length * .3, .55, '#8c7f86'], [.3, -length * .5, .4, '#9a9486']] as const) {
+  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#3a1c1f'], [.12, -length * .3, .55, '#5d5359'], [.3, -length * .5, .4, '#5c584e']] as const) {
     const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
     for (let k = 0; k < v.count; k++) {
       const down = .5 - v.getY(k) / long

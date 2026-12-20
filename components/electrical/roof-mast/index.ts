@@ -83,7 +83,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   for (let k = 0; k < v.count; k++) {
     const u = v.getX(k), h = v.getY(k)
     v.setX(k, u * (.5 + .5 * (.5 - h / 1.05)) + Math.sin(h * 11) * .025)
-    v.setZ(k, Math.sin(u * 27 + h * 5) * .045 + Math.sin(h * 13 + u * 9) * .025)
+    v.setZ(k, Math.sin(u * 27 + h * 5) * .045 + Math.sin(h * 13 + u * 9) * .025 + Math.sin(u * 61 - h * 37) * .012)
   }
   cloth.computeVertexNormals()
   const tarp = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: '#7d879c', side: T.DoubleSide }))
@@ -102,6 +102,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   wire(g, [at(4, .55), [.72, 1.15, .32], at(3, .45)], .005, '#a7a293')
   box(g, [.12, .72, .05], [.55, .42, .25], aged('#3a3d42'))
   box(g, [.12, .72, .185], [.46, .34, .02], aged('#54585c'))
+  box(g, [.12, .9, .19], [.5, .025, .025], aged('#b9b7ae'))
   for (const x of [-.1, .34]) rod(g, [x, .5, .05], [x, 0, .05], .02, iron, 6)
   // Pale leads run down to the lower left.
   for (let i = 0; i < 9; i++) {
