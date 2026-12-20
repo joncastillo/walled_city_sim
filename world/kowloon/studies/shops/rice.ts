@@ -1,8 +1,10 @@
-import { T, box, rod, plaster, tube, place, label, glassCase, bag, random, glow, light, wire, drum, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, label, glassCase, random, glow, light, wire, drum, type Shop } from './kit'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
 import { art, artMaterial } from './art'
+import { bag } from './crumple'
+import { loadRubbish } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
@@ -10,8 +12,8 @@ import { reclaimed } from '../../../../materials/reclaimed'
 
 // Floor, side walls, ceiling and a back wall with the passage mouth left open.
 function room(g: T.Group, back: number) {
-  const wall = plaster('#6a665c', 6, 2.2), floor = concreteFloor()
-  floor.color.set('#4f4a42')
+  const wall = plaster('#4e4b43', 6, 3), floor = concreteFloor()
+  floor.color.set('#36322c')
   floor.roughness = .4
   box(g, [0, -.04, back / 2], [3.3, .08, -back], floor)
   for (const s of [-1, 1]) box(g, [s * 1.71, 1.3, back / 2], [.12, 2.6, -back], wall)
@@ -24,8 +26,8 @@ function room(g: T.Group, back: number) {
 // The passage runs on behind the store: wet floor, two doors, a lamp and a lit wall at the far end.
 function passage(g: T.Group, back: number) {
   const end = back - 1.7, wall = plaster('#46443c', 23, 2.8), floor = concreteFloor(), frame = '#5a574a', r = random(23)
-  floor.color.set('#2c2a25')
-  floor.roughness = .12
+  floor.color.set('#1c1b17')
+  floor.roughness = .04
   box(g, [-.5, -.04, (back + end) / 2], [.9, .08, back - end], floor)
   for (const x of [-1.01, .01]) box(g, [x, 1.05, (back + end) / 2 - .06], [.12, 2.1, back - end - .12], wall)
   box(g, [-.5, 2.16, (back + end) / 2 - .06], [1.14, .12, back - end - .12], plaster('#24221c', 24, 2))
@@ -80,6 +82,9 @@ function wrapper() {
   }) })
 }
 
+// The hanging bags are the shared rubbish pieces, so load those first.
+export const riceFigures = () => loadRubbish()
+
 // Rice and bottle store beside a passage, after P39.
 export function riceStore(): Shop {
   const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
@@ -128,6 +133,21 @@ export function riceStore(): Shop {
     place(g, glassCase(.44, .22, .58), left + .26, .48, z)
     for (let j = 0; j < 7; j++) bag(g, left + .17 + r() * .18, .48, z - .2 + r() * .4, .045 + r() * .03, .05 + r() * .06, ['#b9b4a2', '#9a9486', '#d4cfbe'][j % 3], j + i * 11)
   }
+
+  // Black damp patches climbing the left wall and lost paint under the window.
+  const damp = canvasMap(256, 256, c => {
+    const s = random(77)
+    for (let i = 0; i < 1400; i++) {
+      const x = s() * 256, y = 256 - s() * s() * 250
+      c.fillStyle = i % 9 ? '#15130f1c' : '#b7b0a022'
+      c.beginPath()
+      c.ellipse(x, y, 2 + s() * 12, 2 + s() * 20, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(2.1, 2.55), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9 })), -1.646, 1.28, -1.07, Math.PI / 2)
+  // Sheets of film and a cloth heaped under the printed bags and along the left cases.
+  for (let i = 0; i < 9; i++) bag(g, .72 + r() * .7, .02, -.5 - r() * .2, .13 + r() * .06, .2 + r() * .14, ['#6e685a', '#4a453a', '#8f897a'][i % 3], 300 + i)
 
   // Post between the passage and the store front.
   box(g, [-.07, 1.3, -.95], [.07, 2.6, .07], '#2a241c')
