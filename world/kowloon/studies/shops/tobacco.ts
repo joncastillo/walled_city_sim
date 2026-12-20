@@ -198,8 +198,8 @@ export function tobacco(): Shop {
   box(g, [.33, .745, -.72], [1.02, .05, .46], steel)
   box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
   place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
-  jar(g, .32, .77, -.72, .105, .25, '#6a3c18', '#a92a1e', 2)
-  jar(g, .57, .77, -.68, .1, .23, '#8a5220', '#a92a1e', 3)
+  jar(g, .32, .77, -.72, .105, .25, '#2a1006', '#a92a1e', 2)
+  jar(g, .57, .77, -.68, .1, .23, '#4a2408', '#a92a1e', 3)
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
   rod(g, [.75, .77, -.56], [.75, .86, -.56], .042, mug, 18)
   place(g, new T.Mesh(new T.TorusGeometry(.022, .007, 8, 16), mug), .705, .815, -.56)
@@ -267,13 +267,53 @@ export function tobacco(): Shop {
     const q = random(i + 911)
     box(g, [-.14 + q() * .95, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
   }
+  // The jars hold a dark mix of dried things, packed to the shoulder.
+  for (const [x, z, rad, seed] of [[.32, -.72, .1, 71], [.57, -.68, .095, 72]] as const) {
+    const q = random(seed), mix = new T.InstancedMesh(new T.DodecahedronGeometry(.017, 0), new T.MeshStandardMaterial({ roughness: .55 }), 260), bit = new T.Object3D(), tone = new T.Color()
+    for (let i = 0; i < 260; i++) {
+      const a = q() * Math.PI * 2, d = Math.sqrt(q()) * rad * .86
+      bit.position.set(x + Math.cos(a) * d, .79 + q() * .17, z + Math.sin(a) * d)
+      bit.rotation.set(q() * 3, q() * 3, q() * 3)
+      bit.scale.set(.6 + q(), .35 + q() * .6, .6 + q())
+      bit.updateMatrix()
+      mix.setMatrixAt(i, bit.matrix)
+      mix.setColorAt(i, tone.set(['#1c0e08', '#3a1c0c', '#6a3418', '#8a6a3a', '#24140c'][i % 5]))
+    }
+    g.add(mix)
+  }
+  // Wet-looking steel on the chest lids catches the lamp in long streaks.
+  const streaks = canvasMap(256, 128, c => {
+    const q = random(77)
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = `rgba(255,236,206,${.03 + q() ** 2 * .2})`
+      c.fillRect(q() * 256, q() * 128, 20 + q() * 90, 1 + q() * 2)
+    }
+  })
+  for (const [w, d, x, y, z] of [[.72, .6, -.57, .851, -.92], [1.0, .44, .33, .7715, -.72]] as const)
+    place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: streaks, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), x, y, z).rotation.x = -Math.PI / 2
+  // Soot and rain marks high on the back wall.
+  const soot = canvasMap(512, 256, c => {
+    const q = random(78)
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = '#1a100822'
+      c.fillRect(q() * 512, 0, 2 + q() * 10, 30 + q() * 190)
+    }
+    for (let i = 0; i < 1600; i++) {
+      c.fillStyle = q() < .7 ? '#1e140a2a' : '#e8dcc41a'
+      c.fillRect(q() * 512, q() ** 1.6 * 256, 2 + q() * 8, 2 + q() * 5)
+    }
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(2.6, 1.1), new T.MeshStandardMaterial({ map: soot, transparent: true, depthWrite: false, roughness: 1 })), 0, 1.95, back + .004)
+  // Folded striped cloth and coiled flex stuffed beside the fan.
+  for (let i = 0; i < 6; i++) box(g, [.66, .86 + i * .022, -1.12 + (i % 2) * .02], [.2 - i * .01, .02, .14], ['#c4beb0', '#5a6a8a', '#d0cabc', '#8a5a50'][i % 4]).rotation.z = (i % 3 - 1) * .08
+  for (let i = 0; i < 4; i++) wire(g, [[.6 + i * .03, 1.1, -1.05], [.72, .98 - i * .02, -.96], [.64 + i * .04, .8, -.98]], .0045, '#14110d')
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
   // Loose flex.
   wire(g, [[.62, 1.07, -1.3], [.5, .9, -1.28], [.68, .78, -1.2]], .004, '#c8c2ae')
   wire(g, [[-.64, 2.3, -1.5], [-.5, 2.0, -1.4], [-.66, 1.8, -1.4]], .004, '#1d1a15')
   tube(g, -.1, 2.2, -.75, .8, 1.1, '#ffd29a')
   light(g, [.7, 1.5, .1], '#ff8a32', 1.9, 3)
-  light(g, [.15, 1.45, .35], '#ffe2bc', 1.6, 2.4)
+  light(g, [.15, 1.45, .35], '#ffe2bc', 2.3, 2.3)
   light(g, [-.5, 1.1, .2], '#ffb060', .5, 2)
   return { group: g, footprint: { width: 2.6, depth: 1.8 }, solids: [[-.95, .85, -1.25, -.48], [-1.3, 1.3, -1.8, -1.45]] }
 }
