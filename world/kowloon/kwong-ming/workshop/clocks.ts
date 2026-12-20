@@ -2,6 +2,7 @@ import * as T from 'three'
 import { wallClock, type ClockStyle } from '../../../../components/household/wall-clock'
 import { lightFromShops } from './probes'
 import { homeY } from './upper/plan'
+import { tag } from '../../../../engine/tag'
 
 // Inferred placements: [style, colour, x, y, z, yaw].
 const places: [ClockStyle, string, number, number, number, number][] = [
@@ -21,6 +22,7 @@ export function clocks(scene: T.Scene) {
     clock.position.set(x, y, z)
     clock.rotation.y = yaw
     if (i) lightFromShops(clock)
-    scene.add(clock)
+    // Each clock is tagged with its own room: the flat upstairs, the finished work behind the repair bench, the shops.
+    scene.add(tag(clock, y > homeY ? 'home-wall-clock' : z < -5 ? 'clock' : 'shop-wall-clock'))
   }
 }

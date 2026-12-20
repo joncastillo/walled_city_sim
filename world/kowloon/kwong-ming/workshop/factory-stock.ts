@@ -1,10 +1,13 @@
+import { sections } from './said'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { sack } from '../../../../components/props/sack'
 
 export function factoryStock(group: T.Group, wood: T.Material) {
+  const said=sections(group)
   for(let i=0;i<3;i++)
     sack(group,[2.94+i*.47,.35,-4.88],[.216,.43,.237],[.03,i*.64,.08-i*.076],7+i)
+  said('shop-flour-sacks')
   for(let i=0;i<7;i++){
     const tray=new T.Group()
     tray.position.set(4.19,.911+.058*i,-4.94)
@@ -16,12 +19,15 @@ export function factoryStock(group: T.Group, wood: T.Material) {
       box(tray,[0,.036,s*.272],[.461,.044,.016],wood)
     }
   }
+  said('shop-noodle-trays')
 }
 
 // Shelves and sacks over and under the rear bench.
 export function rearStock(group: T.Group, wood: T.Material, metal: string) {
+  const said = sections(group)
   sack(group, [5.12, 0.33, -2.4], [0.26, 0.41, 0.26], [0.06, -0.2, -0.14], 4)
   sack(group, [5.18, 0.29, -2.0], [0.2, 0.36, 0.2], [0.14, -0.28, 0.03], 2)
+  said('shop-flour-sacks')
   for (const y of [1.62, 2.06]) {
     box(group, [5.27, y, -1.82], [0.45, 0.045, 2.2], wood)
     for (const z of [-2.8, -1.82, -.84]) {

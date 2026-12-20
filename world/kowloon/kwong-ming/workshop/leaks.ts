@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { rainLight } from '../../../../components/weather/rain'
 import { wire, random } from '../../../../engine/objects'
@@ -35,7 +36,7 @@ export function leaks(scene: T.Scene) {
     ripple.rotation.x = puddle.rotation.x = -Math.PI / 2
     ripple.position.set(x, 0.01, z)
     puddle.position.set(x, 0.007, z)
-    scene.add(drop, ripple, puddle)
+    scene.add(tag(drop, 'lane-drip'), tag(ripple, 'lane-drip'), tag(puddle, 'lane-damp-patch'))
     let age = -interval * r()
     const fall = Math.sqrt((2 * y) / 9.81)
     updates.push((dt, rain) => {
@@ -64,8 +65,8 @@ export function leaks(scene: T.Scene) {
     const mark = new T.Mesh(new T.PlaneGeometry(0.39, 2.62), damp)
     mark.position.set(x, 1.75, z)
     mark.rotation.y = (-side * Math.PI) / 2
-    scene.add(mark)
-    wire(
+    scene.add(tag(mark, 'lane-seep'))
+    tag(wire(
       scene,
       [
         [x, 2.58, z],
@@ -75,7 +76,7 @@ export function leaks(scene: T.Scene) {
       ],
       0.009,
       '#273834',
-    )
+    ), 'lane-seep')
     source(side * 1.428, 1.68, z, 16, true)
   }
   seep(1, -1.32)

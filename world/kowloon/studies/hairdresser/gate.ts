@@ -1,3 +1,5 @@
+import { tag } from '../../../../engine/tag'
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { box,rod } from '../../../../engine/objects'
 import { painted } from '../../../../materials/painted'
@@ -6,6 +8,7 @@ import { layout } from './layout'
 import { plasticSheet } from '../../../../components/weather/plastic-sheet'
 
 export function gate(g:T.Group, closed:boolean) {
+  const said = sections(g)
   const rail = aged('#655f51'), paint = painted('teal')
   const lintel = layout.ceiling - 2.3
   box(g,[-.074,2.3+lintel/2,-.12],[.146,lintel,layout.entryEnd+layout.width/2],aged('#887f70'))
@@ -52,6 +55,7 @@ export function gate(g:T.Group, closed:boolean) {
   }
   box(g,[.066,1.117,end+.027],[.066,2.175,.042],paint)
   rod(g,[.112,1.01,end+.028],[.112,1.215,end+.028],.014,rail)
+  said('shop-salon-gate')
 }
 
 // Static fittings are batched. Only the clear sheet rolls up with the weather.
@@ -59,6 +63,6 @@ export function rainSheet(scene:T.Scene,x:number,z:number) {
   const { model, sheet } = plasticSheet(1.69, 1.22)
   model.rotation.y=Math.PI/2
   model.position.set(x+.012,2.19,z-.52)
-  scene.add(model)
+  scene.add(tag(model, 'shop-rain-sheet'))
   return (rain:number) => { sheet.scale.y = rain>.01 ? 1 : .06 }
 }

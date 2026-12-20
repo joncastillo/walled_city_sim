@@ -2,6 +2,7 @@ import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { tag } from '../../../../engine/tag'
 
 function weave() {
   const r = random(93)
@@ -20,7 +21,7 @@ function weave() {
 }
 
 export function hangTowels(scene: T.Scene) {
-  rod(scene, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], .024, aged('#706753'), 16)
+  tag(rod(scene, [1.31, 2.18, 2.42], [1.31, 2.18, 4.12], .024, aged('#706753'), 16), 'towel')
   const map = weave()
   const cloths = [2.67, 3.12, 3.68].map((z, i) => {
     const length = .64 + i * .065
@@ -38,7 +39,7 @@ export function hangTowels(scene: T.Scene) {
     const cloth = new T.Mesh(geometry, material)
     cloth.position.set(1.286, 2.18, z)
     cloth.rotation.y = -Math.PI / 2
-    scene.add(cloth)
+    scene.add(tag(cloth, 'towel'))
     cloth.name = 'wash-towel-' + i
     let touch = 0
     cloth.userData.flick = () => { touch = 1 }

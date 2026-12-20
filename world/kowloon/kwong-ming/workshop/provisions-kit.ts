@@ -1,3 +1,4 @@
+import { sections } from './said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { snacks, scatter } from './provisions-snacks'
@@ -9,6 +10,7 @@ export function provisionsKit(g: T.Group) {
   const room = new T.Group(), top = .888
   room.userData.excludeFromBake = true
   g.add(room)
+  const said = sections(room)
   const brass = new T.MeshStandardMaterial({ color: '#b08d3f', roughness: .35, metalness: .85, envMapIntensity: .7 })
   const dark = new T.MeshStandardMaterial({ color: '#2a2622', roughness: .55, metalness: .2 })
   const wood = new T.MeshStandardMaterial({ color: '#6a4528', roughness: .6, metalness: 0 })
@@ -33,6 +35,7 @@ export function provisionsKit(g: T.Group) {
   scale.rotation.y = .35
   room.add(scale)
 
+  said('shop-balance')
   // An abacus: a wooden frame, a bar, and two decks of beads pushed to different sides.
   const abacus = new T.Group()
   box(abacus, [0, .008, 0], [.3, .016, .15], wood)
@@ -56,16 +59,19 @@ export function provisionsKit(g: T.Group) {
   abacus.rotation.y = -.25
   room.add(abacus)
 
+  said('shop-abacus')
   snacks(room, top)
 
   const altar = shrine()
   altar.position.set(1.85, 1.15, 2.425)
   altar.rotation.y = Math.PI
   room.add(altar)
+  said('shop-shrine')
 
   const fan = standFan(.2, '#7f9a86')
   fan.position.set(3.94, top, 1.38)
   fan.rotation.y = -1.9
   fan.scale.setScalar(.85)
   room.add(fan)
+  said('shop-table-fan')
 }

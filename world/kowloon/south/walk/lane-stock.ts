@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../engine/objects'
@@ -25,6 +26,7 @@ export function sacks() {
   const g = new T.Group(), r = random(52)
   const cloth = grime('#c4bfb1', '#584e3a', 110, 611, true)
   const skin = new T.MeshStandardMaterial({ map: cloth, bumpMap: cloth, bumpScale: 2.5, roughness: .97 })
+  const said = sections(g)
   let y = 0
   for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b9bbb4', .19], [.83, -.02, -.02, '#d9d4c8', .2], [.8, .01, .04, '#cbc3b6', .2], [.7, -.07, -.1, '#dcd8cc', .21]] as const).entries()) {
     const material = skin.clone()
@@ -46,6 +48,7 @@ export function sacks() {
     }
     y += h * .68
   }
+  said('shop-sacks')
   // Old boards and a zinc sheet leaning against the wall, and one laid across in front.
   const slab = (base: string, seed: number) => {
     const m = grime(base, '#4a3c2a', 80, seed)
@@ -57,6 +60,7 @@ export function sacks() {
   flat.rotation.set(-.55, .1, .08)
   mesh(g, new RoundedBoxGeometry(.66, .065, .09, 2, .008), slab('#564430', 9), -.45, .09, .3).rotation.z = .09
   mesh(g, new RoundedBoxGeometry(.3, .16, .2, 2, .008), slab('#57493a', 10), .28, .08, .24)
+  said('shop-old-boards')
   // The old biscuit tin, lid on, leaning on the stack.
   const tinMap = grime('#8b8d74', '#4f3a20', 40, 12)
   const tin = new T.Group()
@@ -71,12 +75,14 @@ export function sacks() {
   tin.rotation.set(-.12, -.22, .12)
   g.add(tin)
   rod(g, [.37, 0, .34], [.39, .24, .3], .022, new T.MeshStandardMaterial({ color: '#3d2420', roughness: .7 }), 8)
+  said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left.
   box(g, [-.55, .99, -.12], [.36, .055, .05], '#6a675c')
   rod(g, [-.71, .945, -.09], [-.39, .945, -.09], .02, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
   glow.position.set(-.55, .93, .05)
   g.add(glow)
+  said('shop-tube-light')
   return g
 }
 
@@ -96,6 +102,8 @@ export function jerryCan() {
   mesh(can, new T.CylinderGeometry(.03, .033, .055, 16), red, -.045, .435, -.02)
   mesh(can, new T.SphereGeometry(.032, 16, 8, 0, 7, 0, 1.4), red, -.045, .46, -.02).scale.y = .6
   g.add(can)
+  can.userData.doc = 'shop-jerry-can'
+  const said = sections(g)
   // Wet glazed tiles with strips of small dark squares, and a mossy stone kerb behind.
   const tiles = map(512, 512, (c, q) => {
     c.fillStyle = '#8d8a7c'
@@ -116,9 +124,11 @@ export function jerryCan() {
   }, 93)
   const floor = mesh(g, new T.PlaneGeometry(.9, .8), new T.MeshStandardMaterial({ map: tiles, roughness: .18, metalness: .25 }), 0, .006, -.02)
   floor.rotation.x = -Math.PI / 2
+  said('shop-wet-tiles')
   const stone = grime('#57544a', '#1d2014', 120, 94)
   const kerb = new T.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 4, roughness: .5 })
   mesh(g, new RoundedBoxGeometry(.3, .1, .18, 3, .025), kerb, -.32, .05, -.12).rotation.y = .35
   mesh(g, new RoundedBoxGeometry(.62, .09, .14, 3, .02), kerb, .08, .045, -.38)
+  said('shop-kerb')
   return g
 }

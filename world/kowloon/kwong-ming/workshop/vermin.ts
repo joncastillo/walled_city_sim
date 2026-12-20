@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { rat, swarm } from '../../../../components/animals/vermin'
@@ -28,11 +29,11 @@ export function vermin(scene: T.Scene, low: boolean) {
     const one = rat(), size = .9 + r() * .35
     one.model.scale.setScalar(size)
     one.model.visible = false
-    scene.add(one.model)
+    scene.add(tag(one.model, 'lane-rat'))
     return { ...one, route, length: route.getLength(), gone: 0, way: 1, pace: 0, goal: 0, wait: 1.5 + i * 4 + r() * 4, out: false }
   })
   const roaches = swarm('roach', low ? 14 : 24), flies = swarm('fly', low ? 14 : 26, 1.5)
-  scene.add(roaches.mesh, flies.mesh)
+  scene.add(tag(roaches.mesh, 'lane-cockroach'), tag(flies.mesh, 'lane-fly'))
   const bugs = Array.from({ length: roaches.mesh.count }, (_, i) => {
     const [x, z] = haunts[i % haunts.length]
     return { home: new T.Vector3(x, 0, z), at: new T.Vector3(x, 0, z), yaw: r() * 6.3, pace: 0, wait: r() * 3, hidden: 0 }

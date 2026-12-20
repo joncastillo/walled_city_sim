@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -13,11 +14,11 @@ export function roomServices(g: T.Group) {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
         b = points[i]
-      rod(g, a, b, radius, finish, 10)
+      tag(rod(g, a, b, radius, finish, 10), finish === galvanized ? 'lane-supply-pipes' : 'lane-conduit')
       if (i < points.length - 1) {
         const joint = new T.Mesh(new T.SphereGeometry(radius * 1.29, 8, 6), finish)
         joint.position.set(...b)
-        g.add(joint)
+        g.add(tag(joint, finish === galvanized ? 'lane-supply-pipes' : 'lane-conduit'))
       }
     }
   }

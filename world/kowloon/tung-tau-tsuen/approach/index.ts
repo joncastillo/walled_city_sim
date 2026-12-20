@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -7,15 +8,14 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
-import { stall } from './stall'
-import { noticeAt, points, northStalls } from './plan'
+import { noticeAt, points } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/workshop/lane-surfaces'
 import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
 
-export function approach(shell: T.Group, scene: T.Scene) {
+export function approach(shell: T.Group) {
   const r = random(432)
   const plaster = wallFinish('cement', 207, '#978b7b',1.2)
   const tiles = wallFinish('cement', 60, '#817c6d',1.34)
@@ -34,21 +34,22 @@ export function approach(shell: T.Group, scene: T.Scene) {
     g.matrix.makeTranslation(a.x, 0, a.z)
     g.matrix.elements[8] = (a.x - b.x) / length
     shell.add(g)
+    const first = g.children.length
     debris(g, length, i)
     if (i === 1) {
       const outer = half + 0.16
-      for (const side of [-1, 1]) {
+      about(g, 'road-passage-mouth', () => { for (const side of [-1, 1]) {
         const width = 1.7 - outer
         box(g, [side * (outer + width / 2), 1.6, -0.1], [width, 3.2, 0.2], plaster)
       }
-      box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster)
+      box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster) })
     }
-    const floor = box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete)
+    const floor = tag(box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete), 'road-passage-floor')
     const uv = floor.geometry.attributes.uv
     for (let n = 0; n < uv.count; n++)
       uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
     upperFaces(g, length, i, plaster, steel)
-    for (let k = 0; k < 9; k++) {
+    about(g, 'road-passage-pipes', () => { for (let k = 0; k < 9; k++) {
       const x = -1.004 + .116 * (k%5) + .026*Math.floor(k/5)
       const h = 1.973 + .027*(k%3) + .178*Math.floor(k/5)
       const sample = .017 + r() * .029
@@ -82,7 +83,8 @@ export function approach(shell: T.Group, scene: T.Scene) {
       for (let z = firstJoint; z > end+.086; z -= 2.34)
         rod(g, [x, h, z], [x, h, z - 0.086], radius + 0.013, metal)
     }
-    for(let j=0;j<7;j++) {
+    })
+    about(g, 'road-passage-cables', () => { for(let j=0;j<7;j++) {
       const x=-.91+j*.058, y=2.32+.034*(j%3)
       const route: [number,number,number][] = []
       for (let k=0;k<=12;k++)
@@ -98,39 +100,37 @@ export function approach(shell: T.Group, scene: T.Scene) {
         route.push([x,y,end],[x-.07,y,end-.059],[-half-.03,y,end-.073])
       }
       wire(g,route,.009+.002*(j%3),j%2?'#352b23':'#1e2120')
-    }
+    } })
     for (const side of [-1, 1]) {
       const count = i===1 ? 5 : Math.ceil(length / (2.1 + r()))
       const span = length / count
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
-        const shop = i===1 && northStalls.find(s=>s.side===side && s.bay===j)
-        if (shop) {
-          stall(g,scene,shop,span,z,plaster)
-          continue
-        }
         const x = side * half
-        box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
+        tag(box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles), 'road-passage-walls')
         const door = 0.72 + 0.42 * r()
         // A studied door or window takes this bay: the plain one is still drawn, but left out.
         const covered = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + z - s.z) < door / 2 + .6)
         const into = covered ? new T.Group() : g
         if (r() < 0.76) {
-          box(into, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)
+          const rolled = r() > 0.55
+          const from = into.children.length
+          box(into, [x - side * 0.025, 1, z], [0.05, 2, door], rolled ? shutter : steel)
           for (const edge of [-1, 1])
             box(into, [x - side * 0.05, 1.025, z + edge * door / 2], [0.08, 2.05, 0.06], rust)
           rod(into, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
+          for (const part of into.children.slice(from)) tag(part, rolled ? 'road-passage-shutter' : 'road-passage-door')
         } else {
-          box(into, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
+          about(into, 'road-passage-lit-window', () => { box(into, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
           for (let k = -4; k <= 4; k++)
-            rod(into, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel)
+            rod(into, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel) })
         }
         const p = z + span * 0.4
         if (side>0 && j%3!==2) continue
         const clear = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + p - s.z) < .55)
         const post = clear ? new T.Group() : g
-        rod(post, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
-        wire(post, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013)
+        about(post, 'road-passage-post', () => { rod(post, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
+        wire(post, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013) })
       }
     }
     if (i === 1) {
@@ -149,12 +149,16 @@ export function approach(shell: T.Group, scene: T.Scene) {
       })
       const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
       sign.position.set(0, 2.733, 0.104)
-      g.add(sign)
-      box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel)
+      g.add(tag(sign, 'road-sign-tung-tau-tsuen-road'))
+      tag(box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)
-      box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel)
-      g.add(board)
+      // The board is a backing, two sheets (the warning above the trespass notice) and four screws.
+      tag(board.children[1], 'road-rat-warning')
+      tag(board.children[2], 'road-no-trespass')
+      tag(box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel), 'road-notice-board')
+      g.add(tag(board, 'road-notice-board'))
     }
+    for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-walls'
   }
 }

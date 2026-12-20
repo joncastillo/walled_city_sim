@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { box } from '../../../../../engine/objects'
@@ -65,6 +66,6 @@ export function wallCalendar(g:T.Group,room:ReturnType<typeof household>,id:numb
   sheet.rotation.y=side*Math.PI/2
   sheet.rotateZ(.043*Math.sin(id))
   sheet.position.set(edge+side*.009,y+1.42,z)
-  g.add(sheet)
-  box(g,[edge+side*.013,y+1.65,z],[.024,.015,.345],'#714733')
+  g.add(tag(sheet, 'home-calendar'))
+  tag(box(g,[edge+side*.013,y+1.65,z],[.024,.015,.345],'#714733'), 'home-calendar')
 }

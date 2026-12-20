@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { rod } from '../../../../engine/objects'
 import { impactFilm } from '../../../../materials/impact-film'
@@ -35,18 +36,19 @@ function fallingWater(height: number) {
 
 // Both taps use the same turn, falling water, and ripples at the impact point.
 export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:number, open:boolean) {
+  const name = floor > .1 ? 'lane-basin-tap' : 'tap'
   const handle = new T.Group()
   handle.position.copy(at)
-  scene.add(handle)
+  scene.add(tag(handle, name))
   rod(handle,[-.052,0,0],[.052,0,0],.012,'#a58955',16)
   rod(handle,[0,-.012,0],[0,.012,0],.015,'#bc8755',16)
   const height = end.y - floor
   const { mesh: stream, clock } = fallingWater(height)
   stream.position.copy(end)
-  scene.add(stream)
+  scene.add(tag(stream, name))
   const puddle = new T.Group()
   puddle.position.set(end.x,floor+.003,end.z)
-  scene.add(puddle)
+  scene.add(tag(puddle, name))
   const basin = floor > .1
   const { mesh: pool, impact } = impactFilm(basin, clock)
   puddle.add(pool)
@@ -54,7 +56,7 @@ export function runningWater(scene:T.Scene, at:T.Vector3, end:T.Vector3, floor:n
   const bead = new T.SphereGeometry(.002,6,5)
   const drops = Array.from({length:12},() => {
     const drop = new T.Mesh(bead,spray)
-    scene.add(drop)
+    scene.add(tag(drop, name))
     return drop
   })
   let flow = open ? 1 : 0, level = open ? .38 : 0, age = 0

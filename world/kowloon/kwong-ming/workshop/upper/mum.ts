@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { person } from '../../../../../components/characters/people'
 import { box } from '../../../../../engine/objects'
@@ -9,10 +10,10 @@ export function readingMum(scene: T.Scene) {
   const [a,b,c,d] = tvSeats[0]
   model.position.set((a+b)/2, homeY, (c+d)/2)
   model.rotation.y = 2.07 - Math.PI
-  scene.add(model)
+  scene.add(tag(model, 'home-mum'))
   bones.hips.position.set(0, .475, .035)
   const book = new T.Group()
-  model.add(book)
+  model.add(tag(book, 'home-mum-book'))
   for (const sign of [-1,1]) {
     const side = sign < 0 ? 'L' : 'R'
     bones[`hip${side}`].rotation.set(1.46, -sign * .04, 0)

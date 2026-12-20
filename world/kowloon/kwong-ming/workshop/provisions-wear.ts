@@ -1,3 +1,4 @@
+import { sections } from './said'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -10,6 +11,7 @@ export function provisionsWear(g: T.Group) {
   const room = new T.Group(), r = random(515)
   room.userData.excludeFromBake = true
   g.add(room)
+  const said = sections(room)
   const north = .006, south = 2.434, top = 2.624
   const damp = '#3b2f1b', oil = '#2a2118', soot = '#17130f', yellow = '#7a5a1c'
   for (const [x, len, op] of [[1.95, .9, .5], [3.3, .8, .4], [4.7, 1.0, .55]])
@@ -28,6 +30,7 @@ export function provisionsWear(g: T.Group) {
   stain(room, 'smudge', [2.3, .004, 1.2], [1.2, 1.0], 'y+', '#2b2418', .26)
   stain(room, 'splash', [4.1, .004, 1.7], [.9, .8], 'y+', '#1f1a12', .3)
 
+  said('shop-damp')
   // A calendar from a supplier, a little crooked, and a bundle of red bags on a nail.
   const calendar = canvasMap(128, 192, c => {
     c.fillStyle = '#d9cfb4'
@@ -50,6 +53,7 @@ export function provisionsWear(g: T.Group) {
   sheet.rotation.set(0, Math.PI, .07)
   room.add(sheet)
   box(room, [3.62, 1.93, south - .012], [.018, .018, .012], '#2a2723')
+  said('shop-provisions-calendar')
   // The bags are tied by their handles into one knot, and the knot hangs from a bent nail.
   rod(room, [2.2, 1.56, south - .004], [2.2, 1.56, south - .03], .005, '#3a342c', 8)
   rod(room, [2.2, 1.56, south - .03], [2.2, 1.556, south - .045], .009, '#4a443a', 8)
@@ -63,11 +67,14 @@ export function provisionsWear(g: T.Group) {
     room.add(bag)
     wire(room, [[2.2, 1.49, south - .052], [2.2 + dx, 1.46, south - .06], [bag.position.x, bag.position.y + .06, bag.position.z]], .0025, '#a42a22')
   }
+  said('shop-red-bags')
   // A cord looped along the wall to a socket, and a sticky fly strip hanging from the ceiling.
   wire(room, [[2.9, 2.5, south - .01], [3.05, 2.38, south - .01], [3.15, 2.46, south - .01], [3.3, 2.2, south - .01], [3.35, 1.6, south - .01], [3.4, 1.25, south - .01]], .005, '#2a2723')
   box(room, [3.4, 1.2, south - .01], [.07, .1, .018], '#d6d0c0')
+  said('shop-power-cables')
   const strip = new T.Mesh(new T.CylinderGeometry(.008, .008, .4, 6), new T.MeshStandardMaterial({ color: '#c9a64a', roughness: .4 }))
   strip.position.set(3.05, top - .2, 1.9)
   room.add(strip)
   for (let i = 0; i < 14; i++) rod(room, [3.05 + (r() - .5) * .01, top - .05 - r() * .36, 1.9], [3.05 + (r() - .5) * .014, top - .045 - r() * .36, 1.9], .004, '#1c1a17', 4)
+  said('shop-fly-strip')
 }

@@ -1,3 +1,4 @@
+import { sections } from './said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod } from '../../../../engine/objects'
@@ -30,6 +31,7 @@ export function sundries(g:T.Group,y:number) {
   const soap=print('\u9999\u7682','#eee3c0','#167267')
   const pills=print('\u85e5\u4e38','#a52623','#e9c795')
   const wash=print('\u6d17\u9aee','#885325','#efce69')
+  const said=sections(g)
   function face(z:number,h:number,width:number,height:number,x:number,material:T.Material) {
     const label=new T.Mesh(new T.PlaneGeometry(width,height),material)
     label.rotation.y=-Math.PI/2
@@ -41,6 +43,7 @@ export function sundries(g:T.Group,y:number) {
     box(g,[-.104,y+h,z],[.068,.042,.113],'#27756b')
     face(z,h,.111,.041,-.139,soap)
   }
+  said('shop-soap')
   const bottle=new RoundedBoxGeometry(.067,.174,.069,2,.019)
   const ivory=new T.MeshPhongMaterial({color:'#eee0a8',shininess:32})
   for(let i=0;i<4;i++){
@@ -51,11 +54,13 @@ export function sundries(g:T.Group,y:number) {
     rod(g,[-.106,y+.17,z],[-.106,y+.206,z],.021,'#d19b27',12)
     face(z,.106,.06,.054,-.14,wash)
   }
+  said('shop-shampoo')
   for(let i=0;i<3;i++){
     const z=.202+i*.076
     box(g,[-.085,y+.05,z],[.11,.1,.07],'#a63426')
     face(z,.05,.068,.098,-.141,pills)
   }
+  said('shop-pills')
 }
 
 export function storyTin(g:T.Group){

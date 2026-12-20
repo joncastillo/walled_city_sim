@@ -82,8 +82,8 @@ export function inAlley(x: number, z: number, r: number) {
   const westEdge = Math.abs(z-toiletZ)<1+r ? toiletFront : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
-    ({ at, west, east }) => Math.abs(z - at.z) < halfWidth - r &&
-      x > west + r && x < Math.min(east, seal) - r,
+    ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&
+      x > stop + r && x < Math.min(east, seal) - r,
   )
   const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
   const stockAisle = x>3.9 && x<5.98-r && z>.48+r && z<1.29-r

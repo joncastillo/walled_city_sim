@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import { homeCage } from './home-cage'
 import { vinyl } from './fourth-room'
 import { rearUnits } from './floor-data'
@@ -28,6 +29,7 @@ import { glazing } from './glazing'
 import { lightwells } from './lightwells'
 
 export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Material) {
+  const first = g.children.length
   const plaster = wallFinish('hall',65,undefined,.4)
   const flatTile = worn('tile', 29)
   const laundryTile = worn('tile', 77)
@@ -54,12 +56,12 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     longWall(r, b, wallZ, y, ceiling)
     longWall(l, r, wallZ, top, ceiling)
     const finish = y === firstY ? earth : iron
-    const trimBase = top - 0.006
+    about(g, 'home-doorframe', () => { const trimBase = top - 0.006
     const jambOffset = 0.022 - jambLip
     for (const x of [l - jambOffset, r + jambOffset]) {
       box(g, [x, (y + trimBase) / 2, wallZ + partition / 2], [0.044, trimBase - y - .004, partition + 0.044], finish)
     }
-    box(g, [(l + r) / 2, trimBase + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish)
+    box(g, [(l + r) / 2, trimBase + 0.026, wallZ + partition / 2], [r - l + 0.088, 0.052, partition + 0.044], finish) })
   }
 
   function windowWall(a: number, b: number, wallZ: number, floor: number, ceiling: number,
@@ -74,19 +76,19 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
     const x = (left + right) / 2
     const finish = warm ? earth : iron
     const outside = warm ? -1 : 1
-    glazing(g, x, (low + high) / 2, face, w, height, !warm, scene)
+    about(g, warm ? 'home-window-flat' : 'home-window-laundry', () => { glazing(g, x, (low + high) / 2, face, w, height, !warm, scene)
     for (let i = 0; i < 6; i++) {
       const end = left + (i * w) / 5
       box(g, [end, (low + high) / 2, face], [0.036, height, 0.035], finish)
     }
     for (const y of [low + 0.023, (low + high) / 2, high - 0.023])
       box(g, [x, y, face], [w, 0.046, 0.047], finish)
-    box(g, [x, low - 0.019, face], [w + 0.13, 0.054, 0.32], finish)
+    box(g, [x, low - 0.019, face], [w + 0.13, 0.054, 0.32], finish) })
     fromSky(light(scene, [x, low + height * 0.8, face + outside * 0.23],
       warm ? '#e5c998' : '#9edce3', warm ? 1.8 : 3.2, warm ? 2.6 : 3.8))
   }
 
-  surface([start, entry, ...hall], firstY, firstCeiling, concrete)
+  about(g, 'home-corridor', () => { surface([start, entry, ...hall], firstY, firstCeiling, concrete) })
   households(g, concrete, plaster, scene)
   for (let i=2; i<5; i++)
     light(scene, [-10.11, firstY+1.96+i*nextFlight.steps*nextFlight.rise, 1.31], '#ffdaa7', 5, 3.8)
@@ -115,16 +117,16 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
       furnishRear(g,scene,level,y,left,right)
     })
   }
-  closedFrontage(g)
+  about(g, 'home-red-door', () => { closedFrontage(g) })
   for(const level of sharedLevels){
     const finish=level===1?'#786045':level===3?'#5c7064':'#744434'
-    sharedToilet(g,plaster,rowEnd,firstY+level*pitch,-1.1,finish)
+    about(g, 'home-shared-toilet', () => { sharedToilet(g,plaster,rowEnd,firstY+level*pitch,-1.1,finish) })
   }
   doorway(start, entry, hall[0] - partition, homeY, homeCeiling, flatDoor)
   const leaf = panelDoor(flatDoor[1] - flatDoor[0], 2.03, '#a43624', '#7e231b')
   leaf.position.set(flatDoor[1] + .06 + (flatDoor[1] - flatDoor[0])/2, homeY, hall[0] + .063)
-  g.add(leaf)
-  surface(flat, homeY, homeCeiling, flatTile)
+  g.add(tag(leaf, 'home-front-door'))
+  about(g, 'home-flat-floor', () => { surface(flat, homeY, homeCeiling, flatTile) })
   volume([flat[1], flat[1] + partition, flat[2], hall[0] - partition], homeY, homeCeiling, plaster)
   conversion(g, scene, flatTile, concrete)
   windowWall(flat[0] - partition, flat[1] + partition, flat[2] - partition,
@@ -135,7 +137,7 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   surface([hallEnd, end, ...hall], secondY, secondCeiling, concrete)
   longWall(hallEnd, end, hall[0] - partition, secondY, secondCeiling)
   doorway(hallEnd, end, hall[1], secondY, secondCeiling, laundryDoor)
-  surface(laundry, secondY, secondCeiling, laundryTile)
+  about(g, 'home-laundry-room', () => { surface(laundry, secondY, secondCeiling, laundryTile) })
   volume([end, end + partition, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
   roofStairs(g, concrete)
   volume([hallEnd - partition, hallEnd, hall[1] + partition, laundry[3]], secondY, secondCeiling, plaster)
@@ -144,17 +146,18 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
 
   const tube = glow('#d5f2d4', 1.2)
   for (const [x, y, z] of [[-10.83, 4.98, -1.44], [-18.21, 7.72, -0.72]]) {
-    box(g, [x, y + 0.08, z], [0.94, 0.13, 0.13], iron)
-    rod(g, [x - 0.41, y, z], [x + 0.41, y, z], 0.027, tube)
+    about(g, 'home-corridor-tube', () => { box(g, [x, y + 0.08, z], [0.94, 0.13, 0.13], iron)
+    rod(g, [x - 0.41, y, z], [x + 0.41, y, z], 0.027, tube) })
     light(scene, [x, y - 0.18, z], '#b7dec7', 1.8, 3.6)
   }
-  rod(g, [entry - 0.06, 5.08, -0.88], [start + 0.08, 5.08, -0.88], 0.018, earth)
+  about(g, 'home-corridor-cable', () => { rod(g, [entry - 0.06, 5.08, -0.88], [start + 0.08, 5.08, -0.88], 0.018, earth)
   for (const x of [-7.8, -8.98, -10.56, -12.48])
-    box(g, [x, 5.08, -0.859], [0.038, 0.078, 0.079], iron)
+    box(g, [x, 5.08, -0.859], [0.038, 0.078, 0.079], iron) })
   const number = enamel('2 / F', 0.51, 0.22, '#beb79a', '#2d3e39', 0.7)
   number.position.set(-16.77, secondY + 1.92, hall[0] + 0.02)
-  g.add(number)
+  g.add(tag(number, 'home-floor-number'))
   flatFurniture(g, scene, homeCeiling)
   laundryFurniture(g)
   lightwells(g, scene)
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-walls'
 }

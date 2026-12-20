@@ -1,3 +1,4 @@
+import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -96,10 +97,10 @@ function panelDoor(o: T.Group) {
   }
   plate(o, .95, 2.34, 0, 1.17, .004, grime('#817d70', 412))
   for (const x of [-.38, .12]) slab(o, .11, 1.92, .045, x, .96, .025, '#8d897c', tile, x < 0 ? 413 : 414)
-  slab(o, .72, .32, .05, -.08, 2.1, .03, '#77736a', (c, w, h, r) => {
+  about(o, 'lane-sign-lee-man', () => slab(o, .72, .32, .05, -.08, 2.1, .03, '#77736a', (c, w, h, r) => {
     grime('#cfcbbb', 415)(c, w, h, r)
     words(c, '\u{5229}\u{6c11}\u{5f71}\u{8863}\u{793e}', w * .16, h * .52, h * .55, '#1d1b18', w * .17, false)
-  })
+  }))
   slab(o, .39, 1.88, .018, -.13, .94, .016, '#55534b', grime('#77746a', 416))
   plate(o, .27, .92, -.13, 1.34, .028, (c, w, h, r) => {
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e7e8e0'); g.addColorStop(.55, '#a9ada5'); g.addColorStop(1, '#5d625c')
@@ -150,14 +151,14 @@ function shutter(o: T.Group) {
   box(o, [.02, .045, .035], [.68, .06, .03], '#55564f')
   for (const x of [-.32, .36]) box(o, [x, .93, .03], [.035, 1.86, .045], '#3f403a')
   slab(o, .72, .09, .08, .02, 1.89, .04, '#6b6c64', grime('#9a9b92', 432))
-  slab(o, .92, .38, .04, .06, 2.14, .025, '#b9b4a4', (c, w, h, r) => {
+  about(o, 'lane-sign-world-dental', () => slab(o, .92, .38, .04, .06, 2.14, .025, '#b9b4a4', (c, w, h, r) => {
     grime('#e6e1cf', 433, 'rgba(60,40,20,.18)')(c, w, h, r)
     words(c, '\u{4e16}\u{754c}\u{7259}\u{79d1}', w * .18, h * .53, h * .62, '#a5211a', w * .22, false)
-  })
-  slab(o, .14, 1.36, .035, .48, 1.2, .025, '#aaa595', (c, w, h, r) => {
+  }))
+  about(o, 'lane-sign-chan-dentist', () => slab(o, .14, 1.36, .035, .48, 1.2, .025, '#aaa595', (c, w, h, r) => {
     grime('#ddd8c6', 434)(c, w, h, r)
     words(c, '\u{9673}\u{767c}\u{7259}\u{91ab}', w / 2, h * .15, w * .72, '#171512', h * .22)
-  })
+  }))
   // Expanding gate drawn back to the left: crossed flats between uprights.
   for (let i = 0; i < 6; i++) {
     const x = -.56 + i * .045
@@ -190,11 +191,11 @@ function barredWindow(o: T.Group) {
   for (const y of [1.16, 1.57, 1.84]) box(o, [-.17, y, .05], [.8, .028, .03], '#9c8d77')
   box(o, [-.17, 1.135, .04], [.83, .032, .07], '#8a8270')
   // The door at the right edge.
-  slab(o, .27, 1.86, .022, .43, .93, .016, '#77705c', (c, w, h, r) => {
+  about(o, 'lane-sign-neighbours-door', () => slab(o, .27, 1.86, .022, .43, .93, .016, '#77705c', (c, w, h, r) => {
     grime('#a39c83', 442)(c, w, h, r)
     c.strokeStyle = 'rgba(50,45,30,.6)'; c.lineWidth = 3; c.strokeRect(10, 14, w - 20, h * .42); c.strokeRect(10, h * .52, w - 20, h * .42)
     words(c, '\u{8857}\u{574a}\u{4eba}\u{58eb}', w / 2, h * .2, w * .26, '#3a231c')
-  })
+  }))
   for (const x of [.28, .58]) box(o, [x, .95, .03], [.035, 1.9, .045], '#8d8571')
 }
 
@@ -231,11 +232,11 @@ function ironFrames(o: T.Group) {
   for (const x of [-.47, -.2, .05, .47]) box(o, [x, 1.08, .045], [.045, 2.16, .05], x === -.2 ? edge : iron)
   for (const y of [.05, .62, 1.72, 2.16]) box(o, [-.2, y, .05], [.55, .05, .04], iron)
   for (let i = 0; i < 9; i++) rod(o, [-.44 + i * .058, .08, .035], [-.44 + i * .058, 2.12, .035], .007, i % 3 ? iron : '#5a3a30')
-  slab(o, .37, 1.78, .025, .26, .89, .018, '#1b252c', (c, w, h, r) => {
+  about(o, 'lane-sign-keep-clear', () => slab(o, .37, 1.78, .025, .26, .89, .018, '#1b252c', (c, w, h, r) => {
     grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)
     words(c, 'TC2188', w * .53, h * .5, w * .24, '#d5d8d2', 0, false)
     words(c, '\u{8acb}\u{52ff}\u{963b}\u{585e}', w * .2, h * .72, w * .15, '#b9bdb6', w * .2, false)
-  })
+  }))
   plate(o, .31, 1.74, .26, .9, .033, (c, w, h, r) => {
     for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h; c.fillStyle = 'rgba(' + (105 + r() * 50 | 0) + ',' + (48 + r() * 24 | 0) + ',24,' + (.35 + r() * .45) + ')'; c.fillRect(x, y, 1 + r() * 4, 6 + r() * r() * 90) }
   })
@@ -304,21 +305,23 @@ function stairWindow(o: T.Group) {
   plate(o, .28, .3, .02, 1.42, .03, mesh)
   for (const x of [-.14, .17, .48]) box(o, [x, 1.22, .04], [.03, 1.32, .025], '#74806a')
   for (const y of [.57, .9, 1.25, 1.6, 1.87]) box(o, [.17, y, .044], [.64, .028, .025], '#6d7862')
-  plate(o, .27, .21, .02, 1.11, .05, (c, w, h, r) => {
+  about(o, 'lane-sign-no-littering', () => plate(o, .27, .21, .02, 1.11, .05, (c, w, h, r) => {
     grime('#e2d7b2', 503, 'rgba(120,90,40,.15)')(c, w, h, r)
     for (let i = 0; i < 6; i++) words(c, '\u{5404}\u{4f4f}\u{6236}\u{8acb}\u{52ff}\u{62cb}\u{68c4}', w * .1, h * (.1 + i * .155), h * .11, '#3a3228', w * .11, false)
-  })
+  }))
   box(o, [.04, 1.83, .06], [.035, .36, .02], '#d8d5c8').rotation.z = .12
   slab(o, .7, .05, .09, .17, 1.91, .045, '#8d8a7c', grime('#a9a596', 504))
   wire(o, [[-.34, 2.25, .06], [-.22, 2.02, .06], [-.2, 1.75, .06], [-.22, 1.2, .06], [-.23, .25, .06]], .017, '#c9c7ba')
   wire(o, [[-.5, .46, .03], [-.2, .42, .045], [.1, .47, .035], [.3, .4, .045], [.55, .45, .03]], .008, '#4a4a36')
   // Coarse cloth hung on a nail.
+  const hung = o.children.length
   const cloth = new T.PlaneGeometry(.24, .82, 8, 14), p = cloth.attributes.position
   for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.6 + .4 * (.5 - p.getY(i) / .82)), p.getY(i), Math.sin(p.getX(i) * 70 + p.getY(i) * 5) * .018)
   cloth.computeVertexNormals()
   const c = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#b79a5c', roughness: .95, side: T.DoubleSide }))
   c.position.set(-.42, .88, .045); o.add(c)
   wire(o, [[-.52, 1.24, .06], [-.43, 1.34, .07], [-.35, 1.26, .06]], .012, '#7a3426')
+  for (const part of o.children.slice(hung)) tag(part, 'lane-hung-cloth')
 }
 
 function balconyGrilles(o: T.Group) {
@@ -329,6 +332,7 @@ function balconyGrilles(o: T.Group) {
     grime('rgba(0,0,0,0)', 512)(c, W, H, q)
   })
   // Washing hung inside, and pots on the ledge.
+  const washing = o.children.length
   for (let i = 0; i < 10; i++) {
     const x = -.66 + i * .146 + (r() - .5) * .06, tall = .2 + r() * .24, wide = .09 + r() * .08
     const tone = ['#d9d6cc', '#c8a93a', '#3d4658', '#8a7a62', '#e6e2d8', '#3a2f28'][i % 6]
@@ -340,19 +344,24 @@ function balconyGrilles(o: T.Group) {
     const cloth = new T.Mesh(new T.ShapeGeometry(s), new T.MeshStandardMaterial({ color: tone, roughness: .95 }))
     cloth.position.set(x, high - .09, .022 + r() * .014); cloth.rotation.z = (r() - .5) * .16; o.add(cloth)
   }
+  for (const part of o.children.slice(washing)) tag(part, 'lane-balcony-washing')
+  const shelf = o.children.length
   // A shelf crowded with tins, boxes and a red basin.
   box(o, [0, low + .215, .045], [w - .04, .016, .04], '#4a3d2c')
   for (let i = 0; i < 16; i++) {
     const bw = .035 + r() * .07, bh = .03 + r() * .08, x = -.68 + i * .091 + (r() - .5) * .03
     box(o, [x, low + .02 + bh / 2 + (i % 3 ? 0 : .205), .035 + r() * .012], [bw, bh, .028], ['#6d5a40', '#9a9a90', '#7c3428', '#c4b48c', '#3f4a48'][i % 5]).rotation.z = (r() - .5) * .25
   }
+  for (const part of o.children.slice(shelf)) tag(part, 'lane-balcony-shelf')
   rod(o, [-.7, high - .08, .035], [.7, high - .1, .035], .005, '#2b2a26')
+  const pots = o.children.length
   for (let i = 0; i < 6; i++) {
     const x = -.45 + i * .17 + r() * .04
     const pot = new T.Mesh(new T.CylinderGeometry(.035, .026, .065, 10), new T.MeshStandardMaterial({ color: i % 3 ? '#a3553f' : '#b9b6a8', roughness: .85 }))
     pot.position.set(x, low + .26, .04); o.add(pot)
     for (let k = 0; k < 6; k++) box(o, [x + (r() - .5) * .08, low + .31 + r() * .06, .04], [.022, .03, .012], '#3f5a2e').rotation.z = r() * 3
   }
+  for (const part of o.children.slice(pots)) tag(part, 'lane-balcony-pots')
   for (let i = 0; i <= 16; i++) rod(o, [-w / 2 + i * w / 16, low, .065], [-w / 2 + i * w / 16, high, .065], i % 4 ? .0055 : .012, teal)
   for (const y of [low, low + .22, high - .22, high]) box(o, [0, y, .068], [w + .02, .022, .016], teal)
   // Curled ornament along the upper and lower panels.
@@ -364,10 +373,12 @@ function balconyGrilles(o: T.Group) {
   }
   slab(o, w + .08, .05, .09, 0, low - .03, .045, '#35403a', grime('#4f5a50', 513))
   // Corrugated hood.
+  const hood = o.children.length
   for (let i = 0; i < 40; i++) {
     const x = -w / 2 - .03 + i * (w + .06) / 39
     rod(o, [x, high + .11, .012], [x, high + .03, .11], .016, i % 2 ? '#6f665a' : '#8d8474')
   }
+  for (const part of o.children.slice(hood)) tag(part, 'lane-balcony-hood')
 }
 
 // Where the approach wall stands: it leans as the passage turns toward the road.
@@ -388,6 +399,12 @@ export const surfaceSpots = {
   balcony: { side: 1, z: northExit - 9, wall: passage(1, northExit - 9), build: balconyGrilles },
 }
 
+const surfaceIds: Record<keyof typeof surfaceSpots, string> = {
+  sheetDoor: 'lane-door-sheet', panelDoor: 'lane-door-panel', shutter: 'lane-dentist-shutter', barredWindow: 'lane-window-scraps',
+  stairWindow: 'lane-stair-window', threshold: 'lane-stair-threshold', metalGate: 'lane-gate-metal', lattice: 'lane-lattice',
+  ironFrames: 'lane-iron-frames', balcony: 'lane-balcony-grille',
+}
+
 // Squashes a relief so nothing stands more than a few centimetres off its wall.
 export function flush(o: T.Group, most = .045) {
   o.updateMatrixWorld(true)
@@ -396,7 +413,7 @@ export function flush(o: T.Group, most = .045) {
 }
 
 export function laneSurfaces(g: T.Group) {
-  for (const s of Object.values(surfaceSpots)) {
+  for (const [name, s] of Object.entries(surfaceSpots)) {
     const o = new T.Group(), out = -s.side
     const relief = new T.Group()
     s.build(relief)
@@ -405,6 +422,6 @@ export function laneSurfaces(g: T.Group) {
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)
     o.rotation.y = out * Math.PI / 2 + s.wall.yaw
-    g.add(o)
+    g.add(tag(o, surfaceIds[name as keyof typeof surfaceSpots]))
   }
 }

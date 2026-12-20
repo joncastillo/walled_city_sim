@@ -5,7 +5,6 @@
 Explore a fictional version of Kowloon Walled City in 1989.
 The game opens on Kwong Ming Street, where Mei fetches soy sauce for Mum's
 birthday supper. You can also
-[walk the lane without the errand](https://kowloon.joncastillo.dev/?story=off).
 
 An experimental north block, traced from a resident plan, opens with **Experimental
 version** in Controls. Shop assignments, interiors and building heights there are
@@ -43,7 +42,6 @@ NumPy. [Lighting setup](engine/lighting/README.md)
 | --- | --- |
 | `/?preview=block` | Playable north block |
 | `/` or `/?area=lane` | Original lane and birthday errand |
-| `/?area=lane&story=off` | Original lane with the errand disabled |
 | `/?preview=block&view=top` | North block from above |
 | `/?preview=facade` | Facade flyover |
 | `/?preview=mei` | Mei's walk cycle |

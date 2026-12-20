@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { textureURL } from '../../../../engine/quality'
 import { serviceCourt } from './service-court'
@@ -39,18 +40,18 @@ export function distantStreet(g: T.Group) {
       const h = floors * 2.78
       const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
       block.position.set(side * (23.46 + 12.4 * i), h / 2, 5.8 + i * 0.63)
-      g.add(block)
+      g.add(tag(block, 'road-tenement-' + (40 + side * 5 + i) % 4))
     }
     const corner = new T.Mesh(new T.BoxGeometry(21,16.8,12),tenement(85+side,6))
     corner.position.set(side*37.6,8.4,-19.6)
-    g.add(corner)
+    g.add(tag(corner, 'road-tenement-' + (85 + side) % 4))
     const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
     end.position.set(side * 52, 10.4, -11)
     end.rotation.y = side * 0.31
-    g.add(end)
+    g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
     const road = new T.Mesh(new T.PlaneGeometry(28, 25), new T.MeshLambertMaterial({ color: '#585650' }))
     road.rotation.x = -Math.PI / 2
     road.position.set(43 * side, 0, -12.5)
-    g.add(road)
+    g.add(tag(road, 'road-far-road'))
   }
 }

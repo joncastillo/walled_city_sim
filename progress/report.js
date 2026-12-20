@@ -25,12 +25,17 @@ if (import.meta.env.DEV && edition) {
     } catch { return [] }
   }
   const poll = async () => {
-    const rows = await Promise.all(['main', 'pipes', 'walls', 'ground', 'shops']
+    const rows = await Promise.all(['main', 'pipes', 'walls', 'ground', 'shops', 'doc-lane', 'doc-shops', 'doc-road']
       .map(who => read('/.local/reviews/' + edition.id + '/status-' + who + '.json')))
     const text = JSON.stringify(rows.flat())
-    if (text === (sessionStorage.getItem(liveKey) || '[]')) return
+    // The cutouts and their scores change on their own, so watch those files too.
+    const studies = JSON.stringify(await Promise.all((edition.studies || [])
+      .map(who => read('/.local/reviews/' + edition.id + '/studies-' + who + '.json'))))
+    const stale = text !== (sessionStorage.getItem(liveKey) || '[]')
+    const seen = sessionStorage.getItem(liveKey + '-studies')
     sessionStorage.setItem(liveKey, text)
-    location.reload()
+    sessionStorage.setItem(liveKey + '-studies', studies)
+    if (stale || (seen !== null && seen !== studies)) location.reload()
   }
   poll()
   setInterval(poll, 10000)

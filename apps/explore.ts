@@ -8,11 +8,8 @@ import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
 import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
 import { loadCrowd, loadPeople } from '../components/characters/people'
-import { neighbours } from '../game/stories/neighbours'
 import { crew, work } from '../components/characters/laborer'
 import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
-import { dialogue } from '../game/dialogue'
-import { storySession } from '../game/stories'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
@@ -68,13 +65,12 @@ export async function explore(
   let open = true, inLaundry = false
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
-  const story = new URLSearchParams(location.search).get('story') !== 'off'
-  document.querySelector<HTMLElement>('#objective')!.hidden = !story
   const start = startAt(new URLSearchParams(location.search).get('start'))
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
   const label = document.querySelector('h1')!
+  if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
@@ -89,32 +85,17 @@ export async function explore(
     c.fillStyle = g
     c.fillRect(0, 0, 128, 128)
   })
-  const { update: attend, keeper, barber, client } = staff(scene,shade)
+  const { update: attend } = staff(scene,shade)
   const mum = readingMum(scene)
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
-  const { goal, scenes, broadcast } = storySession(story, scene, camera, girl.person, keeper.model, objects, start === startAt(null))
-  const speakers = {
-    ...Object.fromEntries(crew.map(worker => [worker.name,worker])),
-    mum,
-    mei: { person: girl.person, model: girl.model },
-    keeper: { person: keeper.person, model: keeper.model, attend: keeper.attend, frameHeight: .34 },
-    ...(barber && { barber: { person: barber.person, model: barber.model, attend: barber.attend } }),
-    ...(client && { customer: client }),
-  }
-  const conversations = [...scenes, ...neighbours].filter(s => Object.hasOwn(speakers, s.with))
-  const talk = dialogue(camera, 'mei', speakers, conversations,
-    () => !!goal?.busy || !!goal?.occupied || !!broadcast?.active || objects.busy)
   objectTap(canvas, camera, ray => {
     if (inLaundry && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
       return () => { objects.laundry(); open = !open }
-    if (broadcast?.active || objects.busy) return
-    if (objects.reading) return objects.pick(ray)
-    if (goal && mum.model.visible && atHome(pos.x, pos.z, pos.y) && ray.intersectObject(mum.model).length)
-      return talk.pick(ray) ?? goal.remember
-    return goal?.pick(ray) ?? talk.pick(ray) ?? objects.pick(ray)
+    if (objects.busy) return
+    return objects.pick(ray)
   })
   const scurry = vermin(scene, low)
 
@@ -135,7 +116,7 @@ export async function explore(
   shadow.position.y = 0.007
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
-  const behind = new T.Vector3(), facing = new T.Vector3()
+  const behind = new T.Vector3()
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
@@ -153,20 +134,15 @@ export async function explore(
     animateSign?.(time)
     swayTowels(time,dt)
     if (orbit(dt)) {
-      talk.stop()
+      objects.stop()
       updateLeaks(dt, updateWeather(time, camera.position))
       const fog = scene.fog as T.FogExp2
       fog.density *= .34
       return
     }
     const { direction, yaw, pitch, running } = input(dt)
-    if (goal?.busy || objects.busy) direction.set(0,0,0)
+    if (objects.busy) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
-    const other = talk.facing(facing)
-    if (other && !walking) {
-      const delta = Math.atan2(pos.x - other.x, pos.z - other.z) - girl.model.rotation.y
-      girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7))
-    }
     const climbing = isClimbing(pos.x, pos.z)
     const pace = pos.y < roof.y-3 && ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
@@ -182,7 +158,6 @@ export async function explore(
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
     photos.update(place)
-    talk.update(dt, walking, place)
     inLaundry = place === 'Laundry'
     shutters.userData.slide(open, dt)
     if (label.textContent !== place) label.textContent = place
@@ -215,10 +190,6 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
-    const speaking = talk.frame(walking)
-    const home = atHome(pos.x, pos.z, pos.y)
-    goal?.update(dt, home, speaking, place)
-    broadcast?.update(dt, speaking, home, !!goal?.finished)
-    objects.update(dt,place,!!(speaking || goal?.occupied || broadcast?.active),walking)
+    objects.update(dt,place,false,walking)
   }
 }
