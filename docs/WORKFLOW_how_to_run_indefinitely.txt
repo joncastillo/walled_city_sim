@@ -24,7 +24,8 @@ cutouts, have one agent refresh the local index from the repo root:
     python tools/reference-search/search.py build
     python tools/reference-search/search.py captions
 
-Both commands reuse cached results. See tools/reference-search/README.md
+In Claude Code or Codex, open the queued crops and describe each one.
+Save the captions as JSON and import them with search.py captions --import FILE. See tools/reference-search/README.md
 for model setup and search examples.
 
 SHARED PROMPT
