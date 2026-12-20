@@ -89,8 +89,8 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     clip(g, [x, gap * 2.5, z], [0, 1, 0], radius, [0, gap * 2.5, z])
   }
   // A rag snagged behind the drops.
-  for (let i = 0; i < 9; i++)
-    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .016 + r() * .016, '#2c2e66')
+  for (let i = 0; i < 26; i++)
+    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#1d1f3d', '#272a4c', '#16182c'][i % 3])
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
   rod(g, [reach, y - gap * 1.4, -.12], [reach + .13, y - gap * 1.25, -.12], .042, aged('#b4b0a0'), 18)
   // Thin leads lie over the tiers, tied at the brackets.
@@ -134,8 +134,20 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     rod(g, [-width / 2, y - .05, z], [width / 2, y + .04, z], radius, aged(tones[Math.floor(r() * 4)]), 10)
   }
   const bar = -depth * .82
-  box(g, [0, bar, .4], [width, .06, .05], aged('#5b3429'))
-  for (const x of [-width * .42, width * .4]) rod(g, [x, bar, .4], [x, 0, .4], .009, steel, 6)
+  box(g, [width * .2, bar, .4], [width * .6, .055, .05], aged('#46282b'))
+  for (const x of [-width * .07, width * .44]) rod(g, [x, bar, .4], [x, 0, .4], .009, steel, 6)
+  // A long pale pipe slants down the right side, and a level tube runs along the left.
+  run(g, [[width * .42, 0, .42], [width * .36, -depth * .55, .42], [width * .27, -depth * .95, .4], [width * .27, -depth - .3, -.4], [width * .27, 0, -.4]], .045, tones[5], .12)
+  clip(g, [width * .39, -depth * .3, .42], [-.06, -.55, 0], .045, [width * .39, 0, .42])
+  run(g, [[-width / 2, -depth * .52, .46], [-width * .02, -depth * .46, .46], [width / 2, -depth * .44, .3]], .024, tones[2])
+  // Knotted pale string trails from the beam.
+  for (let i = 0; i < 7; i++) {
+    let x = width * (.12 + r() * .12), y = -depth * .5
+    const points: XYZ[] = [[x, 0, .48], [x, y, .48]]
+    for (let k = 0; k < 5; k++) points.push([x += (r() - .4) * .09, y -= r() * .1, .48 + r() * .02])
+    points.push([x, bar, .43])
+    wire(g, points, .004, '#9a9484')
+  }
   for (let i = 0; i < 28; i++) {
     const x = at(), z = .1 + r() * .38, x2 = x + (r() - .5) * .8, low = -depth * (.45 + r() * .75)
     // Slack leads that curl on the way down and hook back up.
@@ -169,6 +181,11 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     run(g, [[x, 0, z], foot, [-half, foot[1] - .05, z]], .018 + r() * .006, tones[5 - i])
     clip(g, mix([x, 0, z], foot, .12), [foot[0] - x, foot[1], 0], .022, [x + .06, 0, z])
   }
+  // One heavy bent pipe drops down the right side.
+  run(g, [[half * .86, 0, .42], [half * .62, -drop * .5, .42], [half * .4, -drop * .72, .4], [half * .1, -drop * .84, .2], [half, -drop * .84, .2]], .045, tones[1], .14)
+  clip(g, [half * .74, -drop * .25, .42], [-.24, -drop * .5, 0], .045, [half * .74, 0, .42])
+  box(g, [half * .1, -drop * .36, .4], [.05, .22, .03], aged('#8d897b'))
+  rod(g, [half * .1, 0, .4], [half * .1, -drop * .25, .4], .007, steel, 6)
   // A short angle iron under the slants, hung from the ceiling.
   for (const [y, x0, x1] of [[-drop * .56, -half * .1, half * .75]]) {
     box(g, [(x0 + x1) / 2, y, .33], [x1 - x0, .022, .03], steel)

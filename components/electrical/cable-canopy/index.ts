@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 
-const jackets = ['#181715', '#24221d', '#38302a', '#1a2423', '#181715', '#6c665a']
+const jackets = ['#2a2926', '#3a3830', '#4a3f35', '#2c3938', '#222120', '#7d776a']
 
 // A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
 export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4 } = {}) {
@@ -50,13 +50,13 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
-    const long = i ? .5 + r() * .45 : 1.6, wide = width * (i ? .34 + r() * .26 : .55)
+    const long = i ? .5 + r() * .45 : 1.7, wide = width * (i ? .34 + r() * .26 : .36)
     const sheet = new T.Group()
-    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#c4b894', '#8f846c', '#77776c'][i % 3]))
+    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3]))
     const x = i ? (r() - .5) * width * .5 : width * .2
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)
-    sheet.rotation.set((r() - .5) * .25, (r() - .5) * .5, .3 + (r() - .5) * .35)
+    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .12), (r() - .5) * .5 - (i ? 0 : .35), .3 + (r() - .5) * .35)
     sheet.updateMatrix()
     g.add(sheet)
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
