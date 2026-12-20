@@ -331,17 +331,23 @@ export function earthFloor(wide: number, long: number, seed: number, tone = '#5a
     k.fillStyle = '#808080'; k.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 9000; i++) { const v = r() < .5 ? 50 : 205; k.fillStyle = `rgba(${v},${v},${v},.5)`; k.beginPath(); k.arc(r() * 512, r() * 512, .5 + r() * r() * 5, 0, 7); k.fill() }
     k.strokeStyle = '#0c0c0c'
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 26; i++) {
       let x = r() * 512, y = r() * 512
-      k.lineWidth = .7 + r() * 1.8; k.beginPath(); k.moveTo(x, y)
+      k.lineWidth = 1.2 + r() * 3; k.beginPath(); k.moveTo(x, y)
       for (let s = 0; s < 11; s++) k.lineTo(x += (r() - .5) * 44, y += r() * 22)
       k.stroke()
     }
   })
   skin.colorSpace = T.NoColorSpace
   skin.repeat.set(wide / 1.6, long / 1.6)
+  // The same cracks and pocks drawn dark, so they read where no light rakes across them.
+  const cracks = canvasMap(512, 512, k => {
+    k.drawImage(skin.image as HTMLCanvasElement, 0, 0)
+    k.globalAlpha = .62; k.fillStyle = '#ffffff'; k.fillRect(0, 0, 512, 512); k.globalAlpha = 1
+  })
+  cracks.repeat.copy(skin.repeat)
   const g = new T.Group()
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, bumpMap: skin, bumpScale: 2.4 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, bumpMap: skin, bumpScale: 3.6, map: cracks })))
   return g
 }
 
