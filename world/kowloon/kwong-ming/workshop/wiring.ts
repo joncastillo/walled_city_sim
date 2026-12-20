@@ -40,19 +40,24 @@ export function wiring(g: T.Group, r: () => number) {
   }
   // Scrap roofing sheets hang from the rails as rough shelves for the cables.
   const shelves: { x: number, y: number, from: number, to: number }[] = []
+  const shelfEnd = -10.6
   for (let z = 7.1; z > -11.2;) {
-    const length = 1.15 + r() * 1.05, width = .55 + r() * .3
+    const full = 1.15 + r() * 1.05, width = .55 + r() * .3
+    // The sheets stop short of the hung pipes and cables, which they hid from below. The photographs of
+    // those show no roofing under them. Trimmed rather than left out, so the random run after it is unchanged.
+    const length = Math.max(.01, Math.min(full, z - shelfEnd)), kept = length >= .5
     const x = -.5 + r() * .34, y = 2.6 + r() * .07, mid = z - length / 2
     const sheet = roofSheet(width, length, ['#b08d74', '#a3a8a5', '#c09a7a', '#8f9a94'][Math.floor(r() * 4)], r)
     sheet.position.set(x, y, mid)
     sheet.rotation.set((r() - .5) * .07, (r() - .5) * .3, (r() - .5) * .17)
-    g.add(tag(sheet, 'lane-cable-shelf'))
+    if (kept) g.add(tag(sheet, 'lane-cable-shelf'))
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const at = mid + end * length * (.3 + r() * .12), edge = x + side * width * .44
-      tag(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute), 'lane-cable-shelf')
+      const tie = tag(wire(g, [[edge, y - .02, at], [edge + side * .02, y + .1, at], [edge + (r() - .5) * .1, 3.32, at + (r() - .5) * .16]], .004, jute), 'lane-cable-shelf')
+      if (!kept) g.remove(tie)
     }
-    shelves.push({ x, y, from: z, to: z - length })
-    z -= length + (r() < .35 ? -.12 : .1 + r() * .75)
+    if (kept) shelves.push({ x, y, from: z, to: z - length })
+    z -= full + (r() < .35 ? -.12 : .1 + r() * .75)
   }
   // Only the noodle sign and fixture branches cross to the opposite wall.
   wire(g,[[-trunkX,trunkY,-1.95],[.28,2.64,-1.96],[.91,2.395,-1.95]],.014)

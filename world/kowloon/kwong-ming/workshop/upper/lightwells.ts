@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { lightwellRuns } from '../../../../../components/plumbing/lightwell-runs'
+import { about } from '../../../../../engine/tag'
 import { fromSky } from '../../../../../engine/lighting/day-sources'
 import { box, light, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
@@ -71,6 +73,12 @@ export function lightwells(group: T.Group, scene: T.Scene) {
       for (let i = 0; i < 7; i++)
         box(group, [unitX, low + 0.555 + i * 0.044, unitZ - side * 0.181], [0.52, 0.016, 0.012], sill)
     }
+    // Pipes, lines and washing strung down the shaft, fixed to its side and far walls.
+    const bottomY = low - 2, deep = Math.abs(face - wall)
+    const runs = lightwellRuns({ width, depth: deep, height: tall - bottomY, seed: warm ? 6 : 11, walls: false })
+    runs.position.set(x, bottomY, (wall + face) / 2)
+    runs.rotation.y = side < 0 ? 0 : Math.PI
+    about(group, 'pipe', () => group.add(runs))
     fromSky(light(scene, [x + (warm ? 0.66 : 0.17), low + (warm ? 2.22 : 2.47), mid],
       warm ? '#d4d6b3' : '#a8d2df', warm ? 4.7 : 6.2, 5.2))
   }

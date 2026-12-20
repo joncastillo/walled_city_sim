@@ -129,16 +129,41 @@ try {
     }
     y=2.88
     const waypoints = [[-13.7,-1.1]]
-    for (let floor=1;floor<=5;floor++) {
+    const { flights, homes } = await import('/world/kowloon/kwong-ming/workshop/upper/ascent.ts')
+    for (let floor=1;floor<=flights;floor++) {
       waypoints.push([-13.7,-4.7],[-15.8,-4.7],[-15.8,-1.1])
       if (floor===1) waypoints.push([-18,-1.1],[-15.8,-1.1])
-      if (floor<5) waypoints.push([-13.7,-1.1])
+      if (floor<flights) waypoints.push([-13.7,-1.1])
     }
     waypoints.push([-21,-1.1])
+    y=2.88; x=-13.7; z=-1.1
+    // Landings without rooms behind them have shut doors.
+    for (let level=5;level<flights;level++)
+      if (openAt(-12.4,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
     for (const point of waypoints) traverse(...point)
     if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')
     for (const point of waypoints.reverse()) traverse(...point)
     if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
+    // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
+    const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
+    y=0; x=0; z=-6.75
+    traverse(-2.4,-6.75)
+    for (let n=0;n<wing.top;n++) {
+      for (const [kind,from] of wing.floors[n]) {
+        const at=wing.middle(from)
+        traverse(-2.4,at); traverse(-6.4,at)
+        if (!placeAt(x,z,y).startsWith(wing.names[kind])) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
+        traverse(-7.7,at); traverse(-2.4,at)
+      }
+      traverse(-2.4,-6.85); traverse(-5.6,-6.85); traverse(-5.6,-8); traverse(-2.6,-8)
+      if (Math.abs(y-wing.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)
+    }
+    traverse(-2.4,-12.5); traverse(-6,-12.5)
+    if (placeAt(x,z,y)!=='Kwong Wing rooftop') throw Error('Kwong Wing roof: '+placeAt(x,z,y))
+    traverse(-2.4,-12.5); traverse(-2.6,-8)
+    for (let n=wing.top-1;n>=0;n--) { traverse(-5.6,-8); traverse(-5.6,-6.85); traverse(-2.4,-6.85); traverse(-2.6,-8) }
+    traverse(-2.4,-6.75); traverse(0,-6.75)
+    if (Math.abs(y)>.02) throw Error('Kwong Wing return: '+y)
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }

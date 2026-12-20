@@ -6,7 +6,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { scan } from '../../../../../materials/scans'
 import { firstY, hall, nextFlight } from './plan'
-import { roof, sideWall, centerWall } from './ascent'
+import { roof, sideWall, centerWall, flights, homes } from './ascent'
 
 const { start: east, end: west, tread, rise, steps } = nextFlight
 const count = steps / 2
@@ -82,14 +82,16 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     rod(g, [mid-.47, ceiling-.14, z], [mid+.47, ceiling-.14, z], .026, tube) })
   }
 
-  function flight(a: number, b: number, y: number, direction: number) {
+  function flight(a: number, b: number, y: number, direction: number, level: number) {
     const z = direction < 0 ? mouth : turn
     const wallX = direction < 0 ? b : a
     const railX = wallX + direction * .11
     for (let i = 0; i < count; i++) {
       const h = y + (i+1)*rise
+      const seed = Math.round((h - Math.floor(level / homes) * homes * pitch) * 3931), key = (b-a).toFixed(3) + ':' + seed
+      if (!treads.has(key)) treads.set(key, wornStep(b-a, seed))
       const edge = z + direction*i*tread
-      const mesh = new T.Mesh(wornStep(b-a, Math.round(h * 3931)), step)
+      const mesh = new T.Mesh(treads.get(key)!, step)
       mesh.position.set((a+b)/2, h, edge)
       mesh.rotation.y = direction < 0 ? 0 : Math.PI
       g.add(tag(mesh, 'home-core-steps'))
@@ -109,27 +111,35 @@ export function stairCore(g: T.Group, concrete: T.Material) {
   // Close the unused half of the stairwell at the lowest and highest stops.
   span(west+sideWall, mid-spine, mouth-.12, mouth, base, firstY+pitch-thickness, paint)
   span(mid+spine, east-sideWall, mouth-.12, mouth, roof.y-thickness, cap, paint)
-  for (let level = 0; level <= 5; level++) {
+  // Upper floors repeat the lower treads, so their shapes are made once.
+  const treads = new Map<string, T.BufferGeometry>()
+  for (let level = 0; level <= flights; level++) {
     const y = firstY + level * pitch
-    const exitWest = level === 1 || level === 5
-    const entryEast = level < 5
+    const exitWest = level === 1 || level === flights
+    const entryEast = level < homes
     const left = exitWest ? west : west + shell
     const right = entryEast ? east : east - shell
     span(left, right, mouth, south, y-thickness, y, concrete)
     if (!exitWest) span(west, left, mouth, south, y-thickness, y+pitch-thickness, lime)
     if (!entryEast) span(right, east, mouth, south, y-thickness, y+pitch-thickness, lime)
-    const label = enamel(level === 5 ? 'R / F' : (level+1)+' / F', .48, .22, '#d2c4a2', '#34413d', .54)
+    const label = enamel(level === flights ? 'R / F' : (level+1)+' / F', .48, .22, '#d2c4a2', '#34413d', .54)
     label.position.set(mid, y+1.62, south-.012)
     label.rotation.y = Math.PI
     g.add(tag(label, 'home-floor-number'))
     lamp(y, (mouth+south)/2)
-    if (level === 5) break
+    // A shut flat door on each landing that has no rooms behind it yet.
+    if (level >= homes && level < flights) about(g, 'home-core-shut-door', () => {
+      const z = (mouth + south) / 2, x = right - .025
+      box(g, [x, y + 1.02, z], [.05, 2.04, .86], level % 2 ? '#4c5b4d' : '#6b3f31')
+      box(g, [x - .035, y + 1.02, z + .3], [.02, .12, .035], metal)
+    })
+    if (level === flights) break
     const half = y + count * rise
-    flight(mid+spine, east-sideWall, y, -1)
-    flight(west+sideWall, mid-spine, half, 1)
+    flight(mid+spine, east-sideWall, y, -1, level)
+    flight(west+sideWall, mid-spine, half, 1, level)
     span(west+sideWall, east-sideWall, north, turn, half-thickness, half, concrete)
     lamp(half, (north+turn)/2)
-    if (level === 4) {
+    if (level === flights - 1) {
       about(g, 'home-core-lamp', () => { for (const x of [mid-.38, mid+.38])
         rod(g, [x,half+pitch-thickness,(north+turn)/2], [x,cap,(north+turn)/2], .012, metal) })
     }

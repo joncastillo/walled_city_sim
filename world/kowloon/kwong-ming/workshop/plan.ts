@@ -42,7 +42,7 @@ export const tips = [
 ]
 
 // The stack of crates against the west wall.
-export const westCrate = [-1.34, -.89, -6.88, -6.14]
+export const westCrate = [-1.34, -.89, -12.9, -12.16]
 
 export const fixtures = [
   westCrate,

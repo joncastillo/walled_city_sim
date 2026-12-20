@@ -51,7 +51,7 @@ export function weather(scene: T.Scene, low: boolean) {
       * (1 - T.MathUtils.smoothstep(pos.y, 2.5, 4.5))
     gloom = T.MathUtils.damp(gloom, isClimbing(pos.x, pos.z) && pos.y < 5.5 ? 1 : 0, 2.2, previous < 0 ? 9 : Math.max(0, time-previous))
     const covered = (!night && pos.x > 1.3 && pos.x < 9 && pos.z > laneStart - 5.1 && pos.z < laneStart + 1.3 && pos.y < 3) ? 1 : 0
-    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : 1.15 - (storm ? .5 * k : 0)) * (1 - lane * (night ? 1 : -.05))
+    ambient.intensity = (1 - .5 * covered) * (1 - .78 * gloom) * (night ? T.MathUtils.lerp(.015, look.nightAmbient, openLast) : T.MathUtils.lerp(.5, 1.15, openLast) - (storm ? .25 * k : 0)) * (night ? 1 - lane : 1)
     // Daylight reaches the lane after bouncing off brick and rust.
     ambient.color.copy(shade).lerp(bounce, night ? 0 : lane * .8)
     fog.density = 0.021 + k * (mist ? 0.16 : storm ? 0.036 : 0.018)
@@ -60,7 +60,7 @@ export function weather(scene: T.Scene, low: boolean) {
     const open = exterior(time, pos, rain * k, hot ? k : 0, mist ? k : 0, night)
     openLast = open
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill : 1.35) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.9, .95 * look.dayExposure, open)
+    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? .02 + lightning * .5 : T.MathUtils.lerp(.14, .8, open)

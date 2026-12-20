@@ -21,12 +21,18 @@ export function northServices(shell: T.Group, scene: T.Scene, low: boolean) {
   const x = .3
   hang('lane-wire-knots', cableCanopy({ length: 3, width: 1.3, drop: .36, count: low ? 55 : 100, wall: -1.5 - x }), x, ceiling, -11)
   hang('pipe', riserKnot({ width: 2.98, depth: .72 }), 0, ceiling, -14.6)
-  hang('lane-water-main', pipeFan({ width: 2.98, drop: .58 }), 0, ceiling, -15.9)
+  hang('lane-water-main', pipeFan({ width: 2.98, drop: .76 }), 0, ceiling, -15.9)
   const tube = hungTube(.9, 1.5, ceiling - lamp.y)
   tube.position.set(lamp.x, lamp.y, lamp.z)
+  // Grey glass, so the dead tube does not read as lit by day. At night its own glow covers it.
+  tube.traverse((part) => {
+    const material = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
+    if (material?.userData.lamp) material.color.set('#454a47')
+  })
   about(shell, 'lane-tube-light', () => shell.add(tube))
   // Batching empties the shell, so the light itself goes on the scene.
-  light(scene, [lamp.x, lamp.y - .1, lamp.z], '#dfe8dc', 2.2, 4.2)
+  // The lamp sits well under the glass. Any closer and its weak daytime fill makes the dead tube look lit.
+  light(scene, [lamp.x, lamp.y - .5, lamp.z], '#dfe8dc', 2.2, 4.2)
   // Joists carry the pieces where the slot is open to the sky.
   for (const [from, to] of [[-10.75, -14.15], [-14.3, -16.5]])
     hang('lane-service-rack', joists(3.1, from - to, 0, (from - to) / Math.ceil((from - to) / .9)), 0, ceiling, to)
