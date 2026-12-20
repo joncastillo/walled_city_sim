@@ -175,7 +175,7 @@ function cast(g: T.Group) {
   soil(maker.model, 'c9bcab', 91)
   soil(maker.model, 'a79c8a', 92)
   const mouth = g.worldToLocal(maker.bones.chin.getWorldPosition(new T.Vector3()))
-  rod(g, [mouth.x + .042, mouth.y + .012, mouth.z + .012], [mouth.x + .105, mouth.y - .016, mouth.z + .04], .0042, '#e8e4d8', 6)
+  rod(g, [mouth.x + .004, mouth.y + .014, mouth.z + .002], [mouth.x + .068, mouth.y - .014, mouth.z + .026], .0042, '#e8e4d8', 6)
   // A second worker at the back bench.
   const helper = person('clerk', { top: '#c2a25c', bottom: '#2c2c34' })
   soil(helper.model, 'c2a25c', 93)
@@ -239,6 +239,9 @@ export function noodleWorks(): Shop {
   for (let i = 0; i < 9; i++) bag(g, (i % 2 ? 1 : -1) * (1.45 + r() * .2), 0, -.5 - r() * 2.6 - (i % 2 ? 1.2 : 0), .07 + r() * .06, .08 + r() * .14, ['#b9b4a6', '#54584a', '#8a7450'][i % 3], 200 + i)
   for (let i = 0; i < 5; i++) bag(g, .5 + r() * 1.1, .33, tz - .3 + r() * .6, .11 + r() * .05, .16 + r() * .14, ['#c9c4b4', '#8a7450', '#4a5244'][i % 3], 220 + i)
   bag(g, .5, .9, -2.62, .12, .16, '#cfc9ba', 231)
+  bag(g, .86, .9, -2.62, .13, .1, '#c9c6ba', 232)
+  bag(g, 1.2, 1.22, -2.62, .07, .24, '#1f7a32', 233)
+  drum(g, .72, .9, -2.42, .11, .1, glossy({ color: '#b4b6ae' }, .4), iron)
   // Packets wrapped in brown paper and tied, a ball of straw string and scissors.
   const paper = plaster('#a67f4e', 76, .5), twine = '#d8bc72'
   for (const [x, y, z, w, turn] of [[.62, .96, -2.2, .25, .2], [1.45, .96, -2.18, .3, -.15], [1.7, .97, -2.05, .2, .3]] as const) {
@@ -408,9 +411,9 @@ export function noodleWorks(): Shop {
   }
   lamp(-1.68, 1.95, -2.5, Math.PI / 2)
   lamp(1.62, 2.45, -2.6, Math.PI / 2 - .2)
-  light(g, [-1.4, 1.9, -2.5], '#d8f0d0', 2.2, 4)
-  light(g, [1.3, 2.3, -2.4], '#ffdca0', 1.7, 3.5)
-  light(g, [.2, 1.9, -.4], '#ffc488', 1.0, 3)
+  light(g, [-1.4, 1.85, -2.3], '#cfeecc', 2.8, 3.6)
+  light(g, [.9, 1.75, -1.5], '#ffcf88', 2.3, 2.8)
+  light(g, [.2, 1.6, -.4], '#ffb878', 1.1, 2.6)
   light(g, [-.3, 2.0, -4.0], '#d8e0c8', .8, 3)
   return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28]] }
 }
