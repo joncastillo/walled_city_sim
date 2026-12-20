@@ -3,7 +3,7 @@ import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
 import { knock } from '../engine/voice'
 import { documentary } from '../game/documentary'
-import { docAt } from '../engine/tag'
+import { docAt, docOf } from '../engine/tag'
 import './surroundings.css'
 
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {

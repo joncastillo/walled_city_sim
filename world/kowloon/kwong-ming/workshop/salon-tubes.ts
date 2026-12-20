@@ -41,6 +41,7 @@ export function strokeGlow(c: CanvasRenderingContext2D, index: number) {
 export function salonTubes(sign: T.Group, width: number, height: number) {
   const glass = glow('#ff9960', 3.2)
   const socket = '#44302b'
+  const from = sign.children.length
   for (const side of [-1, 1]) {
     letters.forEach((letter, index) => {
       const center = height * (.5 - (65 + (index + .5) * 255.5) / 1152)
@@ -58,4 +59,6 @@ export function salonTubes(sign: T.Group, width: number, height: number) {
       }
     })
   }
+  // The tubes are part of the salon's sign.
+  for (const part of sign.children.slice(from)) part.userData.doc = 'barber'
 }

@@ -1,3 +1,4 @@
+import { sections } from './said'
 import { washCorner } from '../../../../components/plumbing/wash-corner'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { exhaustFan } from '../../../../components/household/exhaust-fan'
@@ -10,11 +11,15 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   const g = new T.Group()
   g.position.y = homeY
   parent.add(g)
+  const said = sections(g)
   const tile = wallFinish('tile', 53, '#abae94')
   exhaustFan(g,[-12.18,1.87,-5.72],0,.14,2)
+  said('shop-exhaust-fan')
   washBucket(g,-11.11,.012,-5.466)
   box(g,[-11.695,.767,-5.713],[1.65,1.52,.014],washTile(1.65,1.52))
+  said('shop-washroom')
   washCorner(g,[-11.22,.01,-5.706],0,'shower',-.63)
+  said('shop-shower')
   const metal = '#716350'
   const pan = { left:-12.5, right:-11.94, front:-5.45, back:-4.9 }
   const bucket = { left:-11.91, right:-11.62, front:-5.7, back:-5.41 }
@@ -27,6 +32,7 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   light(scene,[-11.62,homeY+1.94,-5.21],'#e1dfbd',1.8,1.9)
   const x = (pan.left + pan.right) / 2
   const z = (pan.front + pan.back) / 2
+  said('shop-washroom')
   squatPan(g,x,z)
   const bx = (bucket.left + bucket.right) / 2
   const bz = (bucket.front + bucket.back) / 2
@@ -36,10 +42,12 @@ export function washroom(parent: T.Group, scene: T.Scene) {
   g.add(pail)
   rod(g, [bx, 0.151, bz], [bx, 0.155, bz], 0.104, '#5c695c', 18)
   wire(g, [[bx - 0.11, 0.212, bz], [bx, 0.33, bz + 0.025], [bx + 0.11, 0.212, bz]], 0.008, metal)
+  said('shop-flush-pail')
 
 }
 
 export function squatPan(g: T.Group,x: number,z: number) {
+  const said = sections(g)
   const ceramic = '#cdc6ad'
   const porcelain = new T.MeshLambertMaterial({ color: ceramic })
   box(g, [x, 0.009, z], [.56, .018, .55], ceramic)
@@ -56,10 +64,12 @@ export function squatPan(g: T.Group,x: number,z: number) {
   for (const dz of [-0.205, 0.205])
     for (let i = -5; i <= 5; i++)
       box(g, [x + i * 0.035, 0.022, z + dz], [0.014, 0.01, 0.101], '#8c856f')
+  said('shop-squat-pan')
 
 }
 
 export function washBucket(g:T.Group,x:number,y:number,z:number) {
+  const said=sections(g)
   const profile = [[0,0],[.164,0],[.202,.413],[.212,.417],[.212,.432],
     [.19,.43],[.154,.018],[0,.018]]
   const pail = new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),28),
@@ -73,4 +83,5 @@ export function washBucket(g:T.Group,x:number,y:number,z:number) {
   rod(g,[x,y+.322,z],[x,y+.397,z],.082,red,24)
   rod(g,[x,y+.399,z],[x,y+.402,z],.074,'#66362a',24)
   rod(g,[x,y+.37,z+.064],[x,y+.497,z+.23],.013,red)
+  said('shop-wash-bucket')
 }
