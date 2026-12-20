@@ -1,28 +1,16 @@
 import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
+import { stand, type Piece } from '../furnishing'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { birdCage } from '../../../../components/household/bird-cage'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
-import { crt } from '../../../../components/household/crt'
-import { foldingTable } from '../../../../components/household/folding-table'
-import { hungBags } from '../../../../components/household/hung-bags'
-import { plasticChair } from '../../../../components/household/plastic-chair'
-import { plasticDrawers } from '../../../../components/household/plastic-drawers'
-import { radio } from '../../../../components/household/radio'
-import { sewingMachine } from '../../../../components/household/sewing-machine'
-import { standFan } from '../../../../components/household/stand-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { waterCan } from '../../../../components/household/water-can'
-import { mahjongTable } from '../../../../components/household/mahjong'
-import { shrine } from '../../../../components/household/shrine'
-import { cartons, metalBench } from '../../../../components/props/workroom'
-import { cat } from '../../../../components/animals/cat'
-import { bays, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { solids } from './walk'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
@@ -134,11 +122,6 @@ export function wingOn(parent: T.Group) {
       g.add(leaf)
     }
   }
-  function stool(n: number, x: number, z: number, y: number) {
-    rod(g, [x, y + .42, z], [x, y + .455, z], .14, '#8a3a2a', 16)
-    for (const dx of [-.08, .08]) for (const dz of [-.08, .08]) rod(g, [x + dx * 1.2, y, z + dz * 1.2], [x + dx, y + .42, z + dz], .012, iron, 6)
-    solid(n, x - .14, x + .14, z - .14, z + .14)
-  }
   function bowls(x: number, y: number, z: number, count: number) {
     for (let i = 0; i < count; i++) rod(g, [x, y + i * .028, z], [x, y + i * .028 + .03, z], .07, i % 2 ? '#d9d5c6' : '#b9c4c2', 14)
   }
@@ -160,20 +143,6 @@ export function wingOn(parent: T.Group) {
       rod(g, [x, y, z], [x, y - long, z], .006, iron, 5)
       rod(g, [x, y - long, z - .012], [x, y - long, z + .012], .03 + r() * .045, r() < .5 ? '#8b8a84' : '#4b4a46', 14)
     }
-  }
-  function bed(n: number, x0: number, x1: number, z0: number, z1: number, y: number, tiers: number, seed: number) {
-    for (let k = 0; k < tiers; k++) {
-      const at = y + .34 + k * 1.05
-      span(x0, x1, z0, z1, at, at + .05, wood)
-      span(x0 + .03, x1 - .03, z0 + .02, z1 - .02, at + .05, at + .13, '#d6ccb4')
-      span(x0 + .08, x0 + .36, z0 + .1, z1 - .1, at + .13, at + .21, '#e8ddc4')
-      // A folded quilt and a rumpled blanket.
-      span(x1 - .42, x1 - .06, z0 + .06, z1 - .06, at + .13, at + .24, cloth[(seed + k) % cloth.length])
-      span(x0 + .55, x1 - .5, z0 + .015, z1 - .015, at + .13, at + .15, cloth[(seed + k + 3) % cloth.length])
-    }
-    for (const x of [x0 + .03, x1 - .03]) for (const z of [z0 + .03, z1 - .03])
-      rod(g, [x, y, z], [x, y + (tiers > 1 ? 1.75 : .62), z], .022, iron, 8)
-    solid(n, x0, x1, z0, z1)
   }
 
   // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
@@ -232,126 +201,15 @@ export function wingOn(parent: T.Group) {
     })
   }
 
-  function washer(n: number, x: number, z: number, y: number) {
-    about(g, 'wing-washer', () => {
-      span(x - .3, x + .3, z - .28, z + .28, y + .04, y + .84, '#d9dad4')
-      span(x - .3, x + .3, z + .14, z + .28, y + .84, y + .97, '#c4c6c0')
-      span(x - .22, x + .22, z - .22, z + .08, y + .84, y + .86, '#8d9a9c')
-      for (const s of [-.16, -.06]) rod(g, [x + s, y + .9, z + .14], [x + s, y + .9, z + .12], .022, '#55565a', 10)
-      for (const sx of [-.26, .26]) for (const sz of [-.24, .24]) rod(g, [x + sx, y, z + sz], [x + sx, y + .04, z + sz], .03, iron, 8)
-      wire(g, [[x + .3, y + .2, z + .1], [x + .42, y + .05, z + .2], [x + .5, y + .03, z + .1]], .022, '#8b8d86')
-      // A basket of washing on the lid.
-      rod(g, [x, y + .86, z - .06], [x, y + 1.0, z - .06], .17, '#a58a55', 16)
-      for (const [dx, c] of [[-.07, '#54707c'], [.05, '#d2cbb4'], [0, '#8c4a3c']] as const)
-        rod(g, [x + dx - .05, y + 1.01, z - .08], [x + dx + .07, y + 1.03, z - .03], .05, c, 10)
-      solid(n, x - .3, x + .3, z - .28, z + .28)
-    })
-  }
-
-  // Each flat: living space between the toilet and the kitchen, a clear way down the middle.
+  // What stands in a flat is its module's list. The kitchen is built in, and the fan and clock hang in every one.
   function furnish(n: number, kind: Kind, bay: number, y: number, ceiling: number) {
-    const [n0, s0] = bays[bay], north = n0 + .05, south = s0 - .05, z = middle(bay), seed = n * 13 + bay * 7
+    const x0 = corridor + .05, north = bays[bay][0] + .05, seed = n * 13 + bay * 7
     cooking(n, bay, y, seed)
-    put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, z)
+    put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, middle(bay))
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
-    crowd(n, bay, y, seed)
-    if (kind === 'washer') {
-      washer(n, lot.east - .42, south - .32, y)
-      bed(n, -5.62, -3.72, south - .82, south, y, 1, seed)
-      put(n, foldingTable(), 'thing-folding-table', -5.3, y, north + .5, .1, true)
-      stool(n, -5.7, north + .45, y); stool(n, -4.65, north + .55, y)
-      put(n, plasticDrawers(3, 1), 'home-plastic-drawers', -4.0, y, north + .22, 0, true)
-      put(n, crt(), 'home-kitchen-tv', -4.0, y + .84, north + .22)
-      put(n, standFan(.9), 'home-wall-fan', -3.2, y, south - .28, 2.6, true)
-      washing(-5.7, -3.9, y + 2.12, south - .42, seed)
-      washing(-3.2, -1.9, y + 2.12, south - .3, seed + 1)
-      put(n, hungBags(3, seed), 'thing-hung-bags', -5.9, y + 1.8, north + .1)
-    } else if (kind === 'bath') {
-      bed(n, -5.62, -3.7, south - .82, south, y, 2, seed)
-      // Washing lines right across the room.
-      for (const [at, offset] of [[north + .55, 0], [north + .95, 5], [south - .4, 9]])
-        washing(-5.9, -3.7, y + 2.16, at, seed + offset)
-      about(g, 'wing-tub', () => {
-        const x = -3.05, at = south - .5
-        rod(g, [x, y, at], [x, y + .03, at], .3, '#b9bcb4', 24)
-        const side = new T.Mesh(new T.CylinderGeometry(.36, .3, .28, 24, 1, true), new T.MeshLambertMaterial({ color: '#a94a40', side: T.DoubleSide }))
-        side.position.set(x, y + .17, at)
-        g.add(side)
-        rod(g, [x, y + .19, at], [x, y + .2, at], .33, '#8fa9ad', 24)
-        rod(g, [x + .5, y, at + .12], [x + .5, y + .22, at + .12], .11, '#5b7a9a', 14)
-        solid(n, x - .37, x + .62, at - .37, at + .37)
-      })
-      stool(n, -3.55, south - .25, y)
-      shelf(-5.95, -4.6, north, 1, y + 1.5, seed + 1)
-      utensils(-3.4, -2.0, y + 1.55, south - .03, seed + 3)
-      put(n, plasticDrawers(4, 2), 'home-plastic-drawers', -5.75, y, north + .22, 0, true)
-      put(n, radio(), 'home-radio', -6.2, y + 1.08, north + .22)
-      put(n, waterCan(), 'can', -2.0, y, south - .22, .4, true)
-      put(n, cat(1, .5), 'thing-cat', -4.9, y + 1.66, south - .42, -Math.PI / 2)
-    } else if (kind === 'sewing') {
-      put(n, sewingMachine(), 'thing-sewing-machine', -5.1, y, north + .42, 0, true)
-      stool(n, -5.1, north + .95, y)
-      bed(n, -5.6, -3.7, south - .82, south, y, 1, seed + 2)
-      about(g, 'wing-sewing', () => {
-        for (let i = 0; i < 9; i++) span(-4.55, -4.0, north + .03, north + .45, y + i * .055, y + i * .055 + .045, cloth[(i * 3) % cloth.length])
-        solid(n, -4.55, -4.0, north, north + .45)
-      })
-      put(n, plasticChair(), 'home-chairs', -2.3, y, south - .35, 2.2, true)
-      shelf(-6.3, -4.2, south, -1, y + 1.62, seed)
-      washing(-6.4, -4.6, y + 2.14, north + .7, seed)
-      put(n, plasticDrawers(3, 0), 'home-plastic-drawers', -3.45, y, south - .22, Math.PI, true)
-      put(n, crt(), 'home-kitchen-tv', -3.45, y + .84, south - .22, Math.PI)
-      washing(-3.3, -1.9, y + 2.14, south - .35, seed + 4)
-    } else if (kind === 'mahjong') {
-      put(n, mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]), 'thing-mahjong-table', -4.55, y, south - .85, 0, true)
-      put(n, shrine(), 'home-shrine', -3.45, y + 1.5, south - .02, Math.PI)
-      put(n, standFan(.9), 'home-wall-fan', -3.2, y, south - .28, 2.6, true)
-      put(n, plasticDrawers(4, 1), 'home-plastic-drawers', -5.75, y, north + .22, 0, true)
-      put(n, radio(), 'home-radio', -5.75, y + 1.08, north + .22)
-      shelf(-5.95, -4.6, north, 1, y + 1.5, seed + 1)
-      washing(-3.3, -1.9, y + 2.14, south - .35, seed + 4)
-    } else {
-      // Work taken in by the piece: a bench, boxed goods and a bunk squeezed beside them.
-      put(n, metalBench(1.3, seed), 'thing-work-bench', -5.15, y, north + .4, 0, true)
-      stool(n, -5.15, north + .95, y)
-      bed(n, -5.62, -3.7, south - .82, south, y, 2, seed + 4)
-      put(n, cartons(seed), 'thing-cartons', -2.35, y, south - .35, 0, true)
-      shelf(-4.6, -3.6, north, 1, y + 1.55, seed + 2)
-      washing(-5.9, -3.7, y + 2.16, north + .9, seed + 5)
-    }
-  }
-
-  // A family of three lives in each: a sleeping loft over the kitchen end, stacked cases and washing overhead.
-  // Only what stands on the floor, against the corridor wall, blocks the way.
-  function crowd(n: number, bay: number, y: number, seed: number) {
-    const [n0, s0] = bays[bay], north = n0 + .05, south = s0 - .05, r = random(seed + 90)
-    about(g, 'wing-loft', () => {
-      const x0 = -3.45, x1 = lot.east - .06, deck = y + 1.72
-      span(x0, x1, south - .85, south, deck, deck + .05, wood)
-      span(x0 + .05, x1 - .05, south - .8, south - .05, deck + .05, deck + .13, '#d6ccb4')
-      span(x0 + .1, x0 + .42, south - .7, south - .15, deck + .13, deck + .21, '#e8ddc4')
-      span(x1 - .7, x1 - .08, south - .82, south - .04, deck + .13, deck + .2, cloth[seed % cloth.length])
-      for (const x of [x0 + .1, x0 + .36]) rod(g, [x, y, south - 1.0], [x, deck + .3, south - .86], .016, wood, 6)
-      for (let at = .25; at < 1.6; at += .27) rod(g, [x0 + .1, y + at, south - 1.0 + at * .07], [x0 + .36, y + at, south - 1.0 + at * .07], .012, wood, 6)
-    })
-    about(g, 'wing-cases', () => {
-      // A shelf high along the north side, packed to the ceiling.
-      span(-5.9, -3.55, north, north + .34, y + 1.86, y + 1.89, wood)
-      for (let x = -5.82; x < -3.75;) {
-        const w = .24 + r() * .22, high = .14 + r() * .2
-        span(x, x + w - .02, north + .02, north + .3, y + 1.89, y + 1.89 + high, cloth[Math.floor(r() * cloth.length)])
-        x += w
-      }
-      // Cases and cartons stacked against the south wall, past the door.
-      const x = -5.95, z = south - .24
-      for (let i = 0, top = y; i < 4; i++) {
-        const high = .2 + r() * .12
-        span(x - .24, x + .24 - i * .03, z - .2 + i * .02, z + .2, top, top + high - .01, i % 2 ? '#a88a5e' : cloth[(seed + i) % cloth.length])
-        top += high
-      }
-      solid(n, x - .24, x + .24, z - .2, z + .2)
-    })
-    washing(-5.8, -3.6, y + 2.2, middle(bay) + .15, seed + 11)
+    const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => [piece, x0 + x, north + z, ...rest])
+    stand(g, y, items)
+    for (const [, x, z, , w, d] of items) if (w) solid(n, x - w / 2, x + w / 2, z - d / 2, z + d / 2)
   }
 
   // The corridor: pipes along the back wall, a drying pole, and on 1/F a bird cage and a pot by a door.

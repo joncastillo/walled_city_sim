@@ -1,0 +1,21 @@
+import type { Flat } from '../module'
+
+// A bunk, a tub to bathe in and washing right across the room.
+export const bath: Flat = {
+  name: 'Flat with tub',
+  items: [
+    ['bunk', 2.65, 2.6, 's', 1.85, 0.82],
+    ['tub', 4.35, 2.55, 'n', 0.75, 0.75],
+    ['stool', 3.85, 2.75, 'n', 0.3, 0.3],
+    ['drawers', 2, 0.22, 'n', 0.8, 0.42],
+    ['radio', 2, 0.22, 'n', 0, 0, 0.75],
+    ['can', 5.4, 2.8, 's', 0.3, 0.3],
+    ['washing', 2.4, 0.9, 'n', 0, 0],
+    ['washing', 4.2, 1.4, 'n', 0, 0],
+    ['sleepingLoft', 4.8, 2.6, 's', 0, 0],
+    ['loft', 2, 0.14, 'n', 0, 0],
+    ['loft', 3.2, 0.14, 'n', 0, 0],
+    ['boxes', 1.45, 2.79, 's', 0.45, 0.45],
+    ['washing', 2.7, 1.7, 'n', 0, 0],
+  ],
+}

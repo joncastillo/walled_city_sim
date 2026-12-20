@@ -1,3 +1,9 @@
+import type { Flat } from './flats/module'
+import { bath } from './flats/bath'
+import { washer } from './flats/washer'
+import { sewing } from './flats/sewing'
+import { mahjong } from './flats/mahjong'
+import { piecework } from './flats/piecework'
 // Kwong Wing building, lot 9-11 on the resident plan (public/references/study-3.png), west of Kwong Ming Street.
 // The traced lot is about 7.7 x 12.3 m with corners within two degrees of square, so it is squared here.
 // Its south end stops short of the older building next door until that is removed.
@@ -25,8 +31,6 @@ export type Kind = 'washer' | 'bath' | 'sewing' | 'mahjong' | 'piecework'
 const turns: Kind[] = ['bath', 'washer', 'sewing', 'mahjong', 'piecework']
 export const floors: Kind[][] = Array.from({ length: top }, (_, n): Kind[] =>
   n === 0 ? [] : [0, 1, 2].map(b => turns[((n - 1) * 3 + b) % turns.length]))
-export const names: Record<Kind, string> = {
-  washer: 'Flat with washing machine', bath: 'Flat with tub', sewing: 'Sewing flat', mahjong: 'Mahjong flat', piecework: 'Piecework flat',
-}
+export const flats: Record<Kind, Flat> = { washer, bath, sewing, mahjong, piecework }
 
 export const inWing = (x: number, z: number) => x < -1.05 && x > lot.west - .3 && z < lot.south && z > lot.north - .15

@@ -1,4 +1,4 @@
-import { bays, corridor, door, doorZ, floors, floorY, lot, names, stair, toiletEnd, toiletSide, top } from './plan'
+import { bays, corridor, door, doorZ, flats, floors, floorY, lot, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
 export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
@@ -80,5 +80,5 @@ export function wingPlace(x: number, z: number, y: number) {
   if (x <= corridor) return floor
   const bay = bays.findIndex(([north, south]) => z >= north && z <= south)
   if (bay < 0) return floor
-  return (x < toiletEnd && z < toiletSide(bay) ? 'Toilet' : names[floors[n][bay]]) + ' ' + floor
+  return (x < toiletEnd && z < toiletSide(bay) ? 'Toilet' : flats[floors[n][bay]].name) + ' ' + floor
 }
