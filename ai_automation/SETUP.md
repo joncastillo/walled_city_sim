@@ -5,7 +5,7 @@ to build or resume a scene. Run setup again only when the user asks to
 revisit the brief or a new scene needs its own decisions.
 
 1. Read the request, project instructions, existing plans and
-   `docs/scene-workflow.md` if present. Check for an existing scene,
+   `docs-project/scene-workflow.md` if present. Check for an existing scene,
    player and [base project features](subtasks/_setup_base-project.md).
    Summarise what is already known.
 2. Ask the [scene questions](subtasks/_setup_scene-questions.md) in

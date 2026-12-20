@@ -1,3 +1,3 @@
 # Project plan
 
-See the [Kowloon plan](kowloon/plan.md).
+See the [Kowloon plan](../docs-project/plan.md).

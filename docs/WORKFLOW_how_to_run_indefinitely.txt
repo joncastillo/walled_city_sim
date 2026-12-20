@@ -14,7 +14,7 @@ To start a scene, replace the bracketed text and paste this into Claude Code or 
 
     Build [scene and playable boundary]. If this is a new scene without a
     brief, run ai_automation/SETUP.md with me first and save the brief.
-    Otherwise use the existing brief. Continue with docs/scene-workflow.md.
+    Otherwise use the existing brief. Continue with docs-project/scene-workflow.md.
     Gather references, record cutouts, and
     build a walkable draft. Refresh the reference index as you go. For each
     important object, search for an existing component before building one,

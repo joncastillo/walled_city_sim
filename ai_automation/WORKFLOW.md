@@ -49,12 +49,12 @@ Merge existing host instructions when present. Keep shared
 methods here. Keep names, maps, asset paths, commands, review formats
 and permissions in the host project. Never require the source repository.
 
-1. Read the host project's instructions and `docs/scene-workflow.md` if
+1. Read the host project's instructions and `docs-project/scene-workflow.md` if
    present. Follow any project guides they link to for the current task.
 2. Follow the link to the relevant scene brief. If there is no guide,
    inspect the project and use the request. For a new scene, check the
    place, scope, viewpoint and first test before choosing a layout.
-3. During an editing run, create `docs/scene-workflow.md` when you have
+3. During an editing run, create `docs-project/scene-workflow.md` when you have
    confirmed settings worth reusing. Keep it short. Link to existing
    instructions for scope, references, tools, checks and releases. Test
    commands before recording them as working.

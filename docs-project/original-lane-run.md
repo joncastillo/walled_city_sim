@@ -7,7 +7,7 @@ temple and temple lanes are outside this run.
 
 ## Build the lane
 
-- Trace the resident plan at 1:1 using the [fitted scale](../map-block.md#scale-check).
+- Trace the resident plan at 1:1 using the [fitted scale](../docs/map-block.md#scale-check).
   Keep its angles and curves. Check curved walls against photos. Use
   documented building heights where available and label estimates.
 - Keep existing elements. Move or resize shops, stairs, rooms and Mei's
@@ -48,7 +48,7 @@ reference is bright, apply no penalty for that difference under any criterion.
 - Keep four cutout workers on depth or colour studies while eligible work
   remains. Reserve all four slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
-  checks through the [shared workflow](../../ai_automation/WORKFLOW.md#when-to-check).
+  checks through the [shared workflow](../ai_automation/WORKFLOW.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
   its score beside the maker's self score. Record the actual scoring model
   even when it matches the maker's. When the render changes, mark the
@@ -61,7 +61,7 @@ reference is bright, apply no penalty for that difference under any criterion.
   Usage and References on the left. Update the checklist when work starts
   or stops. Refresh "Being worked on now" and scores live on each report.
 - Commit and push regularly. Deploy tested milestones under the
-  [release guide](../releases.md). Check the changed progress page in preview
+  [release guide](../docs/releases.md). Check the changed progress page in preview
   and check edition files against the release allowlist before a long capture.
   Capture affected views and required release views. Reuse matching captures
   on retry and drop obsolete story views from the edition's capture list.

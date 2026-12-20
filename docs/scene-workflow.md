@@ -1,3 +1,3 @@
 # Scene workflow
 
-See the [Kowloon workflow](kowloon/scene-workflow.md).
+See the [Kowloon workflow](../docs-project/scene-workflow.md).

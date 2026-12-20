@@ -11,16 +11,16 @@ photo targets and review rules.
    the route with the resident plan and the view with a period photo.
    Check entrances, stairs and sightlines before adding detail.
 2. Choose one visible mismatch. [Find the reference crop and check for
-   a reusable component](../../tools/reference-search/README.md). Compare the
+   a reusable component](../tools/reference-search/README.md). Compare the
    revised object from the same camera. For this edition, exclude lighting
    and exposure differences from all review scores and pass decisions.
 3. Test the scene in use. Can Mei reach the object? Does the close-up show
    what she describes? Check requested character actions against the placed
-   props, and listen to the [documentary narration](../../game/documentary/README.md)
+   props, and listen to the [documentary narration](../game/documentary/README.md)
    in context. Keep phone materials lightweight and record the tier tested.
 
 Use the [scene workflow](scene-workflow.md) for the next pass and the
-[ledger](../textures/pending.md) for object status.
+[ledger](../docs/textures/pending.md) for object status.
 
 ## Visual references
 

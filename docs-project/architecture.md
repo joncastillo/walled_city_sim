@@ -1,0 +1,26 @@
+# Code architecture
+
+The game uses TypeScript and Three.js. Vite builds the browser app.
+
+## Modules
+
+- `apps/` connects scenes, controls and the camera.
+- `progress/` is a separate page in the base Vite build. The game menu
+  links to it. `report.js` connects the public ledger and score data to
+  the views. `scoring.js` groups generations by ID. See the
+  [progress guide](../docs/progress/README.md#update-the-progress-page).
+- `engine/` provides shared rendering and simulation code.
+- `materials/` defines surface effects.
+- `components/<category>/<slug>/` contains a reusable object and its public API.
+- `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
+- `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
+
+## Measure performance
+
+Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine/perf.ts`.
+
+Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
+
+## Location data
+
+A place's `plan.ts` defines dimensions, doors and fixtures. Rendering and collision use the same measurements. `world/kowloon/navigation.ts` connects routes between places.
