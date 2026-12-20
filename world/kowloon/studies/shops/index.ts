@@ -1,4 +1,4 @@
-import { tobacco } from './tobacco'
+import { tobacco, tobaccoFigures } from './tobacco'
 import { riceStore, riceFigures } from './rice'
 import { redSign } from './redsign'
 import { tiffin, figures } from './tiffin'
@@ -10,7 +10,7 @@ export type { Shop }
 const study = (photo: string, build: () => Shop, load?: () => Promise<void>) => ({ photo, build: async () => { await Promise.all([loadArt(), load?.()]); return build() } })
 // Self-contained shop studies, not yet placed in any map. photo is the reference each one follows.
 export const studies: Record<string, ReturnType<typeof study>> = {
-  tobacco: study('P15', tobacco),
+  tobacco: study('P15', tobacco, tobaccoFigures),
   rice: study('P39', riceStore, riceFigures),
   redSign: study('P28', redSign),
   tiffin: study('P35', tiffin, figures),

@@ -8,6 +8,48 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { glassCase } from './kit'
+import { bobbed } from './child'
+import { person, loadPeople } from '../../../../components/characters/people'
+
+export const tobaccoFigures = () => loadPeople()
+
+// The child sitting up on the freezer lid, one knee drawn up to look at it.
+function sitter(g: T.Group) {
+  const child = person('mei', { top: '#d8d4c4', bottom: '#b88a68' })
+  child.model.scale.setScalar(.82)
+  child.model.position.set(-.48, .44, -.93)
+  child.model.rotation.y = Math.PI + .55
+  bobbed(g, child)
+  const { bones } = child
+  bones.hipL.rotation.x = 1.55; bones.kneeL.rotation.x = -.5
+  bones.hipR.rotation.x = 2.15; bones.kneeR.rotation.x = -2.0
+  bones.torso.rotation.x = -.3
+  bones.head.rotation.x = -.42
+  child.model.updateMatrixWorld(true)
+  for (const side of ['L', 'R'] as const) {
+    child.reach(side, child.bones[`knee${'R'}`].getWorldPosition(new T.Vector3()))
+    child.close(side, .4)
+  }
+  child.update(0, .5)
+  // Striped shorts over the bare legs, and the yellow trim of the vest.
+  const stripes = canvasMap(64, 64, c => {
+    c.fillStyle = '#bcb6a8'
+    c.fillRect(0, 0, 64, 64)
+    c.fillStyle = '#6a6a68'
+    for (let y = 4; y < 64; y += 9) c.fillRect(0, y, 64, 2)
+  })
+  const cloth = new T.MeshStandardMaterial({ map: stripes, roughness: .9 })
+  const at = (name: string) => g.worldToLocal(bones[name as 'head'].getWorldPosition(new T.Vector3()))
+  for (const side of ['L', 'R']) {
+    const hip = at(`hip${side}`), knee = at(`knee${side}`)
+    rod(g, hip.toArray(), hip.clone().lerp(knee, .62).toArray(), .056, cloth, 14)
+    const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
+    rod(g, shoulder.clone().lerp(elbow, .5).toArray(), shoulder.clone().lerp(elbow, .62).toArray(), .037, '#d8a81e', 12)
+  }
+  place(g, new T.Mesh(new T.SphereGeometry(.082, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
+  const neck = at('head')
+  place(g, new T.Mesh(new T.TorusGeometry(.038, .006, 8, 20), new T.MeshStandardMaterial({ color: '#d8a81e' })), neck.x, neck.y - .03, neck.z).rotation.x = Math.PI / 2
+}
 
 // Pack art names for each shelf of the cabinet, top to bottom. null leaves a gap or an unreadable brand.
 const rows: (string | null)[][] = [
@@ -149,7 +191,7 @@ export function tobacco(): Shop {
   }
   box(g, [-.57, .842, -.63], [.66, .016, .02], bright)
   place(g, art('pepsi', .19, .27), -.74, .56, -.618)
-  telephone(g, -.62, .86, -1.08)
+  telephone(g, -.9, .86, -1.12)
 
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
   box(g, [.33, .36, -.72], [.98, .72, .42], tin)
@@ -219,12 +261,19 @@ export function tobacco(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(.7, .78), grime), -.57, .4, -.6185)
   place(g, new T.Mesh(new T.PlaneGeometry(.98, .7), grime), .33, .36, -.5085)
 
+  sitter(g)
+  // Sweet wrappers, slips and coins left about the counter.
+  for (let i = 0; i < 70; i++) {
+    const q = random(i + 911)
+    box(g, [-.14 + q() * .95, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
+  }
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
   // Loose flex.
   wire(g, [[.62, 1.07, -1.3], [.5, .9, -1.28], [.68, .78, -1.2]], .004, '#c8c2ae')
   wire(g, [[-.64, 2.3, -1.5], [-.5, 2.0, -1.4], [-.66, 1.8, -1.4]], .004, '#1d1a15')
   tube(g, -.1, 2.2, -.75, .8, 1.1, '#ffd29a')
-  light(g, [.7, 1.5, .1], '#ff8a32', 1.3, 3)
+  light(g, [.7, 1.5, .1], '#ff8a32', 1.9, 3)
+  light(g, [.15, 1.45, .35], '#ffe2bc', 1.6, 2.4)
   light(g, [-.5, 1.1, .2], '#ffb060', .5, 2)
   return { group: g, footprint: { width: 2.6, depth: 1.8 }, solids: [[-.95, .85, -1.25, -.48], [-1.3, 1.3, -1.8, -1.45]] }
 }
