@@ -40,6 +40,9 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       box(g, [x, y, z], [size * 1.15, size * 1.1, .03], steel)
     }
   }
+  // A steel tube let into both walls carries the low side of the mass.
+  rod(g, [-.95, -drop - .2, -length * .2], [width * .3, -drop - .2, -length * .2], .022, steel, 10)
+  rod(g, [width * .3, -drop - .2, -length * .2], [width * .3, 0, -length * .2], .008, steel, 6)
   // The heaviest run swings in from high on the left and passes in front of the bars.
   for (let n = 0; n < count * .35; n++) {
     const dx = (r() - .5) * .11, dy = (r() - .5) * .1
