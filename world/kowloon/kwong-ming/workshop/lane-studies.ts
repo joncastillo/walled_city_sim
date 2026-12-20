@@ -1,9 +1,8 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { windowMaterials, type WindowMaterials } from '../../north-block/lane-window-maps'
 import { flush } from './lane-surfaces'
-import { windowTypes, type Kit, type WindowType } from '../../north-block/lane-window-types'
+import { windowUnit, type WindowKind } from './window-builder'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
 // Names and dates are invented. Positions are inferred.
@@ -273,30 +272,10 @@ function chalkNumber(o: T.Group) {
   sheet(o, canvasMap(64, 24, c => { c.fillStyle = '#d5d8d0'; c.fillRect(0, 0, 64, 24) }), .234, .06, .063, -.117, .008)
 }
 
-// The five head-height windows of the lane studies, set into this lane's walls (windows-1 to 5).
-let glass: WindowMaterials | undefined
-function alleyWindow(type: WindowType, seed: number) {
-  return (o: T.Group) => {
-    const m = glass ??= windowMaterials(), r = random(seed), base = o.position.y
-    const add = (g: T.BufferGeometry, name: keyof WindowMaterials) => o.add(new T.Mesh(g, m[name]))
-    const k: Kit = {
-      r, yaw: 0, at: (u, out) => [u, out + .02],
-      soup: { box(color, x, y, z, sx, sy, sz, yaw = 0) { box(o, [x, y, z], [sx, sy, sz], color).rotation.y = yaw } },
-      pane(name, u, y, out, w, h, tile, turn = 0, roll = 0) {
-        const g = new T.PlaneGeometry(w, h)
-        if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile) }
-        add(g.rotateZ(roll).rotateY(turn).translate(u, y, out + .02), name)
-      },
-      drum(u, radius, h) {
-        const half = (g: T.BufferGeometry, name: keyof WindowMaterials, high: number) => add(g.scale(1, 1, .8).translate(u, high - base, .06), name)
-        half(new T.CylinderGeometry(radius, radius, h, 16, 1, false, -Math.PI / 2, Math.PI), 'ribbed', h / 2)
-        for (const v of [.06, .5, .96]) half(new T.CylinderGeometry(radius + .008, radius + .008, .025, 16, 1, false, -Math.PI / 2, Math.PI), 'rust', h * v)
-      },
-    }
-    type.draw(k, 0)
-  }
+// The five head-height windows of the lane studies (windows-1 to 5), built by window-builder.ts.
+function alleyWindow(kind: WindowKind, seed: number) {
+  return (o: T.Group) => windowUnit(o, kind, { seed, y: o.userData.y })
 }
-const [barred, steelWin, grille, timber, louvre] = windowTypes
 
 // Painted signs, notices, the board and the letter boxes (posters-1 to 3, 5, 9 to 15 and boards-1).
 // A glyph pushed about strip by strip, so it reads as brushed by hand rather than set in type.
@@ -541,10 +520,11 @@ export const studySpots = {
   shopPanel: { side: 1, face: .77, y: 1.7, z: 1.7, build: shopAndBox },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
-  window1: { side: -1, face: 1.47, y: 1.55, z: -13.4, build: alleyWindow(barred, 11) },
-  window3: { side: 1, face: 1.47, y: 1.52, z: -14.2, build: alleyWindow(grille, 13) },
-  window4: { side: 1, face: 1.47, y: 1.5, z: -16.4, build: alleyWindow(timber, 14) },
-  window5: { side: -1, face: 1.47, y: 1.55, z: -15.6, build: alleyWindow(louvre, 15) },  notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
+  window1: { side: -1, face: 1.47, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), deep: true },
+  window3: { side: 1, face: 1.47, y: 1.52, z: -14.2, build: alleyWindow('grille', 13), deep: true },
+  window4: { side: 1, face: 1.47, y: 1.5, z: -16.4, build: alleyWindow('timber', 14), deep: true },
+  window5: { side: -1, face: 1.47, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), deep: true },
+  notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: .83, y: 1.42, z: 5.75, build: chalkNumber },
   calendar: { side: -1, face: .87, y: 1.62, z: -7.34, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
@@ -555,8 +535,10 @@ export const studySpots = {
 export function laneStudies(g: T.Group, scene: T.Scene) {
   for (const s of Object.values(studySpots)) {
     const relief = new T.Group()
+    relief.userData.y = s.y
     s.build(relief)
-    flush(relief)
+    // Windows keep their depth; the flat studies are pressed close to the wall.
+    if (!('deep' in s)) flush(relief)
     hang(g, s.side, s.face, s.y, s.z).add(relief)
   }
   if (import.meta.env.DEV) studyCamera(scene)
