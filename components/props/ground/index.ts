@@ -53,7 +53,7 @@ const water = () => new T.MeshStandardMaterial({ color: '#0b0d0d', roughness: .0
 // What standing water mirrors in a dim alley: the sky slot overhead and smears of lamps and lit doorways.
 // MeshStandardMaterial turns this into its own environment map.
 let lamps: T.Texture | undefined
-function lampSmears() {
+export function lampSmears() {
   if (lamps) return lamps
   lamps = canvasMap(512, 256, c => {
     const r = random(91)
@@ -352,7 +352,7 @@ export function earthFloor(wide: number, long: number, seed: number, tone = '#5a
 }
 
 // A cast slab broken loose and sitting proud of the floor, ragged all round, wet on top.
-export function brokenSlab(wide: number, long: number, high: number, seed: number, tone = '#77746b', skin = .2) {
+export function brokenSlab(wide: number, long: number, high: number, seed: number, tone = '#77746b', skin = .2, grit_ = 1) {
   const g = new T.Group(), r = random(seed)
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
   const outline: T.Vector2[] = []
@@ -373,7 +373,7 @@ export function brokenSlab(wide: number, long: number, high: number, seed: numbe
   g.add(m)
   // Grit and black wet silt packed into the joint round the slab.
   const silt = gatherer(), pebble = new T.TetrahedronGeometry(1)
-  for (let i = 0; i < Math.round((wide + long) * 130); i++) {
+  for (let i = 0; i < Math.round((wide + long) * 130 * grit_); i++) {
     const side = Math.floor(r() * 4), t = r() - .5, out = 1 + (r() - .5) * .14
     const s = .008 + r() * r() * .03
     silt.add(pebble, new T.Vector3(side < 2 ? (side ? .5 : -.5) * wide * out : t * wide, .004 + r() * high * .35, side < 2 ? t * long : (side === 2 ? .5 : -.5) * long * out),
