@@ -215,10 +215,14 @@ function cast(g: T.Group) {
   g.add(maker.model)
   maker.model.updateMatrixWorld(true)
   const crown = g.worldToLocal(maker.bones.head.getWorldPosition(new T.Vector3()))
-  const cap = plaster('#5c5c60', 74, 1.6), hat = place(g, new T.Group(), crown.x - .012, crown.y + .14, crown.z, -1.95)
+  // A soft flat cap of mottled grey, pulled down over the brow.
+  const cap = grimy('#34343b', 74, { flour: .3, dirt: .4 }), hat = place(g, new T.Group(), crown.x - .012, crown.y + .128, crown.z, -1.95)
   const top = place(hat, new T.Mesh(new T.SphereGeometry(.108, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap), 0, 0, 0)
-  top.scale.set(1.14, .98, 1.24)
-  box(hat, [0, .008, -.125], [.13, .016, .07], cap)
+  top.scale.set(1.12, .86, 1.22)
+  top.position.z = -.008
+  const peak = place(hat, new T.Mesh(new T.CylinderGeometry(.075, .075, .012, 20, 1, false, Math.PI / 2, Math.PI), cap), 0, .006, -.085)
+  peak.scale.z = .85
+  peak.rotation.x = -.12
   hat.rotation.x = .12
   hat.updateMatrixWorld(true)
   maker.bones.head.attach(hat)
@@ -269,7 +273,7 @@ function cast(g: T.Group) {
   bobbed(g, child)
   child.bones.head.rotation.y = .5
   child.bones.head.rotation.z = -.09
-  pose(child, .16, -1.66, 2.45, -.08, .3, [[.47, .7, -1.72], [-.06, .48, -1.6]])
+  pose(child, .16, -1.66, 2.45, -.08, .52, [[.47, .7, -1.72], [-.06, .48, -1.6]])
   dress(g, child)
 }
 

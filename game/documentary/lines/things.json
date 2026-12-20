@@ -1,0 +1,245 @@
+[
+ {
+  "id": "thing-ceiling-fan",
+  "title": "A ceiling fan",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The fan goes round and round. It only moves the warm air about, but that still helps.",
+    "yue": "把吊扇轉吓轉吓。雖然淨係攪吓啲熱風，都好過冇。",
+    "tl": "Paikot-ikot ang bentilador. Mainit pa rin ang hangin, pero mas mabuti na ito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With windows so close to the next wall, a fan does the breeze's job.",
+    "yue": "啲窗同隔籬牆咁近，風入唔到，就靠把扇。",
+    "tl": "Dikit na ang bintana sa katabing pader, kaya bentilador ang gumagawa ng hangin.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I count the blades when it slows down. Three, every time.",
+    "yue": "佢慢落嚟我就數扇葉。次次都係三塊。",
+    "tl": "Binibilang ko ang talim kapag bumagal. Tatlo, lagi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "thing-sewing-machine",
+  "title": "A treadle sewing machine",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "You push the plate with your feet and the needle runs. No plug needed.",
+    "yue": "腳踩住塊板，支針就行。唔使插電。",
+    "tl": "Tinatapakan ang pedal at tatakbo ang karayom. Walang saksakan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Sewing is work you can do in a small room, one piece after another.",
+    "yue": "車衣喺細房都做得，一件接一件。",
+    "tl": "Kasya sa maliit na silid ang pananahi, sunud-sunod ang piraso.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I am not allowed to touch the wheel. I touch it a little.",
+    "yue": "大人唔畀我掂個轆。我掂少少啫。",
+    "tl": "Bawal kong hawakan ang gulong. Konti lang naman.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "thing-bird-cage",
+  "title": "A bird cage",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little bird in a bamboo cage, hung up where the air moves.",
+    "yue": "竹籠入面有隻雀仔，掛喺通風嘅地方。",
+    "tl": "Isang munting ibon sa hawlang kawayan, nakasabit kung saan may hangin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It hardly ever sees the sky from here. It still sings.",
+    "yue": "喺度好少見到天，佢照樣唱。",
+    "tl": "Halos hindi nito makita ang langit dito. Umaawit pa rin.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Morning, little one. Did you sleep?",
+    "yue": "早晨呀，雀仔。瞓得好唔好？",
+    "tl": "Magandang umaga, munti. Nakatulog ka ba?",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "thing-mahjong",
+  "title": "A mahjong table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The walls are built and waiting. Someone will sit down soon.",
+    "yue": "啲牌砌好晒，等緊人坐低。",
+    "tl": "Nakasalansan na ang mga pitsa. May uupo na maya-maya.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At night you hear the tiles through the walls, clack, clack.",
+    "yue": "夜晚隔住牆都聽到打牌聲，噼噼啪啪。",
+    "tl": "Sa gabi, rinig sa pader ang mga pitsa, klak, klak.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Four stools, four players, and always one more person giving advice.",
+    "yue": "四張櫈四個人，仲有一個喺度教路。",
+    "tl": "Apat na bangko, apat na manlalaro, at laging may isang nagpapayo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "thing-folding-table",
+  "title": "A folding table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Eat, fold it up, and the floor is yours again.",
+    "yue": "食完飯摺埋張檯，地方又返嚟。",
+    "tl": "Pagkakain, itiklop, at may sahig ka na ulit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In a room this size, one table has to be the kitchen table and the desk.",
+    "yue": "間房咁細，一張檯要做飯檯又做書檯。",
+    "tl": "Sa ganito kaliit, iisang mesa ang kainan at sulatan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The tea is still here. Somebody will be back.",
+    "yue": "壺茶仲喺度，有人會返嚟。",
+    "tl": "Narito pa ang tsaa. May babalik.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "thing-hung-bags",
+  "title": "Bags on the wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "No cupboard? Put it in a bag and hang it up.",
+    "yue": "冇櫃？搵個膠袋掛起佢。",
+    "tl": "Walang aparador? Isupot at isabit.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Every bag has something in it, and only one person knows which.",
+    "yue": "個個袋都有嘢，得一個人知邊個係邊個。",
+    "tl": "May laman ang bawat supot, at isa lang ang nakakaalam kung alin.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Up on the wall, things stay off the floor when water comes in.",
+    "yue": "掛上牆，入水都唔會浸親。",
+    "tl": "Kapag nakasabit, hindi mababasa kahit pasukin ng tubig.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "thing-hung-bed",
+  "title": "A bed hung from the ceiling",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "There was no room for another bed, so it went up.",
+    "yue": "冇位擺多張床，就掛上去。",
+    "tl": "Wala nang lugar sa isa pang kama, kaya itinaas.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I would like to sleep up there. Until I rolled over.",
+    "yue": "我都想瞓上面，翻身就另計。",
+    "tl": "Gusto kong matulog diyan. Hanggang sa gumulong ako.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When a family grows here, the room grows upwards.",
+    "yue": "屋企人多咗，間房就向上發展。",
+    "tl": "Kapag dumami ang pamilya, pataas lumalaki ang silid.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "thing-cat",
+  "title": "A cat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A cat with its paws tucked in. It has no plans to move.",
+    "yue": "隻貓縮埋對手，冇打算郁。",
+    "tl": "Pusang nakaipit ang mga paa. Walang balak umalis.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With so many rats about, a cat is good to have.",
+    "yue": "周圍咁多老鼠，有隻貓好好。",
+    "tl": "Sa dami ng daga, mabuting may pusa.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can pretend you did not see me. I saw you.",
+    "yue": "你扮見唔到我啦。我見到你喎。",
+    "tl": "Kunwari hindi mo ako nakita. Nakita kita.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "thing-umbrella",
+  "title": "An umbrella",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An umbrella indoors, waiting by the door.",
+    "yue": "把遮喺屋企門口等住。",
+    "tl": "Payong sa loob, naghihintay sa may pinto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Down in the lanes it drips even when the sky is dry. An umbrella helps.",
+    "yue": "落到巷仔，唔落雨都滴水，有把遮好啲。",
+    "tl": "Sa eskinita, may tumutulo kahit walang ulan. Malaking tulong ang payong.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Mine has one bent rib. I still like it.",
+    "yue": "我把遮斷咗一條骨，我照樣鍾意。",
+    "tl": "May isang baling tadyang ang payong ko. Gusto ko pa rin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

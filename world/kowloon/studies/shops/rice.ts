@@ -60,8 +60,11 @@ function room(g: T.Group, back: number) {
   floor.color.set('#36322c')
   floor.roughness = .4
   box(g, [0, -.04, back / 2], [3.3, .08, -back], floor)
-  for (const s of [-1, 1]) box(g, [s * 1.71, 1.3, back / 2], [.12, 2.6, -back], wall)
-  box(g, [-1.36, 1.3, back - .06], [.82, 2.6, .12], wall)
+  // The left wall is limewash, much paler than the rest.
+  const pale = grimy('#aaa79a', 7, { dirt: 1.3, flour: 0, smooth: true })
+  box(g, [-1.71, 1.3, back / 2], [.12, 2.6, -back], pale)
+  box(g, [1.71, 1.3, back / 2], [.12, 2.6, -back], wall)
+  box(g, [-1.36, 1.3, back - .06], [.82, 2.6, .12], pale)
   box(g, [.86, 1.3, back - .06], [1.82, 2.6, .12], wall)
   box(g, [-.5, 2.35, back - .06], [.9, .5, .12], wall)
   box(g, [0, 2.66, (back - .12) / 2], [3.54, .12, -back + .12], plaster('#4a4338', 9))

@@ -42,7 +42,7 @@ function wear(w: number, h: number) {
 }
 
 export function redSign(): Shop {
-  const g = new T.Group(), r = random(77), dark = grimy('#45423a', 11, { dirt: 1.2, flour: 0, smooth: true }), pale = grimy('#87928e', 12, { dirt: 1, flour: 0, smooth: true })
+  const g = new T.Group(), r = random(77), dark = grimy('#2c2a26', 11, { dirt: 1.2, flour: 0, smooth: true }), pale = grimy('#87928e', 12, { dirt: 1, flour: 0, smooth: true })
   const floor = concreteFloor()
   floor.color.set('#5e574c')
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
@@ -68,8 +68,9 @@ export function redSign(): Shop {
   place(g, new T.Mesh(new T.ShapeGeometry(skirt), plaster('#2e2a24', 14, 2)), .23, .34, -.006)
   const shadow = canvasMap(256, 256, c => {
     const fall = c.createLinearGradient(0, 0, 256, 60)
-    fall.addColorStop(.25, '#08060400')
-    fall.addColorStop(1, '#080604b0')
+    fall.addColorStop(.1, '#08060400')
+    fall.addColorStop(.6, '#08060488')
+    fall.addColorStop(1, '#080604e4')
     c.fillStyle = fall
     c.fillRect(0, 0, 256, 256)
   })
@@ -172,7 +173,7 @@ export function redSign(): Shop {
   // Stock stacked along the far end of the counter.
   for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
-  tube(g, 1.92, 2.08, -.3, 1.0, 3.4, '#dcf6ee')
+  tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
   // A striped plastic tarp slung over the front.
   const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position
   for (let i = 0; i < at.count; i++) {
