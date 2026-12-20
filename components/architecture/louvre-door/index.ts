@@ -1,0 +1,71 @@
+import * as T from 'three'
+import { box, random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// A louvred iron door with a chalk-numbered middle panel, and the barred fixed screen beside it (P23).
+// It faces +z, stands on y = 0; the door is centred on x = 0 and the screen lies to its left.
+export type LouvreDoor = { height?: number, door?: number, screen?: number, seed?: number }
+
+// Blue-green paint over iron, rust bleeding through in streaks.
+function iron(seed: number, base: string, rust = 1, w = 256, h = 512, mark?: (c: CanvasRenderingContext2D) => void) {
+  const map = canvasMap(w, h, c => {
+    const r = random(seed)
+    c.fillStyle = base; c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 90; i++) {
+      const x = r() * w, y = r() * h, R = 5 + r() * r() * w * .3, g = c.createRadialGradient(x, y, 0, x, y, R)
+      g.addColorStop(0, ['rgba(8,10,14,.45)', 'rgba(150,190,205,.2)', 'rgba(126,58,26,' + .45 * rust + ')'][i % 3]); g.addColorStop(1, 'rgba(40,40,40,0)')
+      c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+    }
+    for (let i = 0; i < 70; i++) { c.fillStyle = i % 3 ? 'rgba(8,8,10,.3)' : 'rgba(140,66,28,' + r() * .5 * rust + ')'; c.fillRect(r() * w, r() * h, 1 + r() * 4, 10 + r() * r() * h * .3) }
+    for (let i = 0; i < w * h / 160; i++) { c.fillStyle = i % 2 ? 'rgba(6,6,8,.45)' : 'rgba(180,205,215,.2)'; c.fillRect(r() * w, r() * h, 1.5, 1.5) }
+    mark?.(c)
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .55, metalness: .35 })
+}
+
+// Chalk written fast on the paint, tilted a little.
+function chalk(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, turn: number) {
+  c.save(); c.translate(x, y); c.rotate(turn)
+  c.font = size + 'px "Segoe Print", "Comic Sans MS", cursive'; c.textAlign = 'center'; c.fillStyle = 'rgba(226,230,224,.88)'
+  c.fillText(text, 0, 0)
+  c.restore()
+}
+
+export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = .8, seed = 31 }: LouvreDoor = {}) {
+  const r = random(seed)
+  const slab = (at: [number, number, number], size: [number, number, number], finish: T.Material) => {
+    const m = new T.Mesh(new T.BoxGeometry(...size), finish)
+    m.position.set(...at)
+    o.add(m)
+    return m
+  }
+  const frame = iron(seed, '#2a3840', 1.2), slat = iron(seed + 1, '#5b7480', .8, 256, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
+  // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
+  slab([0, height / 2, -.05], [door, height, .02], dark)
+  for (const s of [-1, 1]) slab([s * (door / 2 - .035), height / 2, 0], [.07, height, .07], frame)
+  for (const y of [.05, .82, 1.6, height - .04]) slab([0, y, 0], [door, .09, .072], frame)
+  for (const [from, to] of [[.11, .77], [1.66, height - .1]]) {
+    const n = Math.round((to - from) / .095)
+    for (let i = 0; i < n; i++) {
+      const blade = slab([(r() - .5) * .006, from + (i + .5) * (to - from) / n, .002], [door - .12, .082, .012], slat)
+      blade.rotation.set(-.75 + (r() - .5) * .14, 0, (r() - .5) * .02)
+    }
+  }
+  slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 2, '#33444b', .9, 256, 384, c => {
+    chalk(c, 'B1/6A', 120, 90, 54, -.16); chalk(c, 'W5+68', 128, 270, 62, -1.35)
+  }))
+  box(o, [-door / 2 + .1, 1.28, .05], [.05, .12, .04], '#14161a')
+  rod(o, [-door / 2 + .1, 1.24, .08], [-door / 2 + .19, 1.24, .08], .011, '#8a8f92')
+  // The concrete post the door shuts against, and the screen beside it.
+  const stone = iron(seed + 3, '#4a5a66', .5)
+  slab([door / 2 + .13, height / 2 + .2, .02], [.19, height + .4, .16], stone)
+  const left = -door / 2 - screen - .06, right = -door / 2 - .06
+  slab([(left + right) / 2, height / 2, -.09], [screen, height, .02], dark)
+  for (const x of [left, right]) slab([x, height / 2 + .12, .03], [.07, height + .24, .07], frame)
+  for (let x = left + .09, i = 0; x < right - .05; x += .085, i++) rod(o, [x, .7, .005], [x + (r() - .5) * .012, height + .1, .005], i % 4 ? .012 : .022, i % 3 ? '#27343c' : '#5a3426')
+  for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame)
+  // A small shutter grid behind the bars, and the chalked plate under them.
+  for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat)
+  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#31454f', .7, 320, 256, c => chalk(c, 'W6/17', 170, 110, 72, -.35)))
+  rod(o, [left, .72, .08], [right, .93, .08], .02, '#1a2228')
+}
