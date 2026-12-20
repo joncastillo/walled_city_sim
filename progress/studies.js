@@ -25,7 +25,10 @@ async function load() {
   if (!['127.0.0.1', 'localhost'].includes(location.hostname))
     return json('/private/studies' + (edition ? '-' + edition.id : '') + '.json')
   const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
-  return found.flatMap(list => Array.isArray(list) ? list : [])
+  // A separate checker's scores, shown beside each agent's own.
+  const checks = new Map((await json('/.local/reviews/' + folder + '/independent-scores.json') || []).map(row => [row.key, row]))
+  return found.flatMap(list => Array.isArray(list) ? list : []).map(study =>
+    ({ ...study, checked: checks.get(study.key || study.id)?.independent_score }))
 }
 
 const closed = study => study.state === 'done' || study.state === 'stalled'
@@ -54,6 +57,16 @@ function meter(part, tone) {
   return track
 }
 
+// Which models made and graded a study. A study's own fields win over the edition's defaults.
+function pills(study) {
+  const models = edition?.models, row = node('div', 'mt-2 flex flex-wrap gap-1')
+  const image = study.imageModel || models?.image?.[study.id]
+  for (const [label, name] of [['Made by', study.maker || models?.maker], ['Self score', models?.self],
+    ['Checker', Number.isFinite(study.checked) && models?.checker], ['Image model', image]])
+    if (name) row.append(node('span', 'rounded-full border border-line px-2 py-0.5 text-xs text-muted', label + ': ' + name))
+  return row
+}
+
 function card(study, n, enlarge) {
   const item = node('div', 'grid grid-cols-2 gap-3 border-t border-line py-3 sm:grid-cols-[1fr_1fr_1.4fr]')
   item.append(picture(study.cutout, n + '. Cutout', enlarge), picture(study.sample, 'Ours', enlarge))
@@ -63,9 +76,11 @@ function card(study, n, enlarge) {
   top.append(node('strong', 'text-3xl ' + (graded && study.score >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(study.score) : '--'),
     node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + (study.grader === 'independent' ? ', separate checker' : ', self-graded') : 'not graded yet'))
   const state = study.state === 'done' ? 'Done' : study.state === 'stalled' ? 'Stalled: best kept' : 'Still working'
-  side.append(top, meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
+  side.append(top)
+  if (Number.isFinite(study.checked)) side.append(node('div', 'text-sm text-rose-300', 'Separate checker: ' + study.checked + ' / 100'))
+  side.append(meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
-    node('p', 'mt-1 text-sm', study.comment || ''))
+    node('p', 'mt-1 text-sm', study.comment || ''), pills(study))
   item.append(side)
   return item
 }
