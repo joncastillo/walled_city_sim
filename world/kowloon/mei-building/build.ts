@@ -144,6 +144,14 @@ export function meiBuilding(parent: T.Group) {
     const at = rect(street[0]).west
     span(at - wallThickness, at, stair.south + .12, inner.south, .004, floorY(1) - .2, inside)
   })
+  // The shop's own walls.
+  about(g, 'shop-salon-walls', () => {
+    const high = floorY(1) - .2
+    for (const p of street) {
+      for (const [a, b, c, d] of p.room.walls ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, .004, high, inside)
+      for (const [a, b, c, d] of p.room.doors ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, doorHead, high, inside)
+    }
+  })
   // The shop's toilet, on the same stack.
   lavatories(.004, [toilets[1]])
   about(g, 'home-core-steps', () => flights(0))

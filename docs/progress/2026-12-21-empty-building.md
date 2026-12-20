@@ -10,4 +10,4 @@ The old building is gone. A new one stands on the lot from the resident map, wit
 
 The building shows plain for now; add `&rooms` to the address to see the room walls. The shop has its own toilet on the same pipe.
 
-The rooms are not furnished yet. The game starts again and a few views were checked; phone and frame rate were not tested.
+The hairdresser is back, in the ground floor shop: mirror along one wall, a solid wall opposite and a curtain through to the back. The other rooms are not furnished yet. The game starts again and a few views were checked; phone and frame rate were not tested.

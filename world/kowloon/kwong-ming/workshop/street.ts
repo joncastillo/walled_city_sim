@@ -1,3 +1,4 @@
+import { salonShop } from './salon-shop'
 import { tag, about, docOf } from '../../../../engine/tag'
 import { notice } from './notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
@@ -250,6 +251,7 @@ export function street(scene: T.Scene, low: boolean) {
   groundPieces(shell)
   demolish(shell)
   building.build(shell)
+  salonShop(scene, low)
   // The meter bank, one meter for each of the building's units.
   const meters = new T.Group()
   meterBank(meters, building.units)

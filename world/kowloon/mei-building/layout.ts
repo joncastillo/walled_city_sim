@@ -3,7 +3,7 @@ import type { Room, Side, Window } from './rooms/module'
 import { alcove } from './rooms/alcove'
 import { frontHome } from './rooms/front-home'
 import { landing } from './rooms/landing'
-import { shopRoom } from './rooms/shop-room'
+import { salon } from './rooms/salon'
 import { sideHome } from './rooms/side-home'
 import { wholeFloor } from './rooms/whole-floor'
 
@@ -38,7 +38,7 @@ export const uses: (string | [string, string])[] = [
 export const units = ['G1', 'G2', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
 
 export const street: Placed[] = [
-  { room: shopRoom, x: inner.east - shopRoom.width, z: stair.south + .12, wall: 'none', name: shopRoom.name },
+  { room: salon, x: inner.east - salon.width, z: stair.south + .12, wall: 'none', name: salon.name },
 ]
 
 const top = stair.south + .12

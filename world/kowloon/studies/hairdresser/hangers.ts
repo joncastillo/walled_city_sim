@@ -44,19 +44,20 @@ function towel(g: T.Object3D, cloth: T.Material, at: [number, number, number], y
   }
 }
 
-export function hangingTowels(g: T.Group, advance: number) {
+export function hangingTowels(g: T.Group, advance: number, fitted = false) {
   const room = new T.Group()
   room.userData.excludeFromBake = true
   const cloth = stripes(), side = -layout.width / 2 + .075, front = advance - .24
-  rod(room, [-1.95, 1.99, side], [-.3, 1.99, side], .008, '#8d8d85', 8)
-  for (const [i, x] of [-1.79, -1.52, -1.27, -.86, -.55].entries())
+  // Fitted, the doorway is on this side, so only the towels on the wall opposite the mirror stay.
+  if (!fitted) rod(room, [-1.95, 1.99, side], [-.3, 1.99, side], .008, '#8d8d85', 8)
+  for (const [i, x] of (fitted ? [] : [-1.79, -1.52, -1.27, -.86, -.55]).entries())
     towel(room, cloth, [x, 1.978, side], (i % 3 - 1) * .12, .44 + (i % 2) * .05, i)
   // Over the low front wall, where the mirror catches them.
   rod(room, [front, 2.25, -1.74], [front, 2.25, .1], .008, '#8d8d85', 8)
   for (const [i, z] of [-1.18, -.9, -.66, -.2].entries())
     towel(room, cloth, [front, 2.238, z], Math.PI / 2 + (i % 3 - 1) * .1, .4 + (i % 2) * .06, i + 7)
   // One on the pier beside the doorway.
-  towel(room, cloth, [advance - .12, 2.1, 1.66], -Math.PI / 2, .46, 3)
+  if (!fitted) towel(room, cloth, [advance - .12, 2.1, 1.66], -Math.PI / 2, .46, 3)
   batch(room)
   g.add(room)
 }

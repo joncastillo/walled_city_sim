@@ -2,7 +2,7 @@
 import type * as T from 'three'
 import { light } from '../../../engine/objects'
 import { meiBuilding } from './build'
-import { floorY, inLot, lot, top } from './plan'
+import { floorY, inLot, lot, top, inner } from './plan'
 import { buildingCeiling, buildingElevation, buildingPlace, buildingRoute, levelAt, onFlights } from './walk'
 
 import { units } from './layout'
@@ -11,6 +11,8 @@ export { aerials } from './aerials'
 
 export const building = {
   units,
+  // The shop's inside north-west corner and size, for the game to furnish.
+  shop: { x: inner.east - 3.35, z: stair.south + .12, width: 3.35, depth: 5.08 },
   // Where the meter bank hangs: on the south side wall inside the foot of the stair, facing north.
   meterWall: { x: -2.17, z: stair.south - .02, facing: Math.PI },
   lot,

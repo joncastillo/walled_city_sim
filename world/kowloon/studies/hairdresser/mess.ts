@@ -14,7 +14,7 @@ import { barberTools } from './tools'
 const depthX = () => layout.depth - .02
 
 // Loose things a working shop leaves out. Kept out of the baked light because they get moved and added to.
-export function mess(g: T.Group, advance: number) {
+export function mess(g: T.Group, advance: number, fitted = false) {
   const room = new T.Group(), r = random(404)
   room.userData.excludeFromBake = true
   g.add(room)
@@ -79,21 +79,21 @@ export function mess(g: T.Group, advance: number) {
   }
   said('shop-shelf-odds')
   // A window air conditioner over the doorway and a conduit along the ceiling.
-  doorAircon(room, advance)
+  if (!fitted) doorAircon(room, advance)
   rod(room, [-depthX(), 2.58, -1.52], [-.4, 2.58, -1.52], .013, '#8e9288', 8)
   for (const cx of [-1.8, -1.25, -.7, -.45]) box(room, [cx, 2.575, -1.52], [.04, .03, .036], '#6c6e66')
   said('shop-aircon')
   barberTools(room, x, top, r)
   // A projecting blade sign on an iron bracket, read from along the lane: this shop cuts hair for men and women.
-  for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {
+  if (!fitted) for (const [face, yaw] of [[.011, 0], [-.011, Math.PI]] as const) {
     const blade = enamel('\u{5973}\u{5b50}\u{7f8e}\u{9aee}', .27, .86, '#d9d1b8', '#a02a20')
     blade.position.set(.42, 2.18, -layout.width / 2 + .34 + face)
     blade.rotation.y = yaw
     blade.userData.lettering = true
     room.add(blade)
   }
-  rod(room, [.02, 2.62, -layout.width / 2 + .34], [.5, 2.62, -layout.width / 2 + .34], .012, '#2f2b26', 8)
-  for (const dz of [-.08, .08]) rod(room, [.42, 2.62, -layout.width / 2 + .34 + dz], [.42, 2.6, -layout.width / 2 + .34 + dz], .004, '#2f2b26', 5)
+  if (!fitted) rod(room, [.02, 2.62, -layout.width / 2 + .34], [.5, 2.62, -layout.width / 2 + .34], .012, '#2f2b26', 8)
+  if (!fitted) for (const dz of [-.08, .08]) rod(room, [.42, 2.62, -layout.width / 2 + .34 + dz], [.42, 2.6, -layout.width / 2 + .34 + dz], .004, '#2f2b26', 5)
   said('shop-salon-blade-sign')
   // A small shrine high on the back wall, above the counter at the far end.
   const altar = shrine()

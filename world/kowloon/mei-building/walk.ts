@@ -44,6 +44,9 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   if (n === 0) {
     // In from the lane to the foot of the stair, or into one of the open rooms.
     if (z < stair.south) return x >= stair.entry && z > inner.north + r && z < stair.south - r
+    if (street.some(p => [...p.room.walls ?? [], ...p.room.blocks ?? []].some(([a, b, c, d]) =>
+      x > p.x + a - r && x < p.x + b + r && z > p.z + c - r && z < p.z + d + r) ||
+      (p.room.posts ?? []).some(([px, pz, pr]) => Math.hypot(x - p.x - px, z - p.z - pz) < pr + r))) return false
     return street.some(p => { const a = rect(p); return x > a.west + r && z > a.north + r && z < a.south - r })
   }
   const landing = x >= stair.entry && x < inner.east - r && z > inner.north + r && z < stair.south - r

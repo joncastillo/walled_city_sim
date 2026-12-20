@@ -48,7 +48,7 @@ export async function explore(
   camera.layers.enable(1)
   const drive = traffic(scene, low)
   const swayTowels = hangTowels(scene)
-  if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
+  await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
   await loadCrowd()
   const conflicts = street(scene, low)

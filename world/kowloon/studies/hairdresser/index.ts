@@ -18,7 +18,8 @@ import { mosaic } from './floor'
 import { hangingTowels } from './hangers'
 import { curlerStand } from './stand'
 
-export function hairdresser(advance=0) {
+// 'fitted' gives only the furnishings, for a shop whose building brings its own walls, floor slab and front.
+export function hairdresser(advance=0, fitted=false) {
   const g = new T.Group()
   const said = sections(g)
   const { depth, width, ceiling, entryStart, entryEnd } = layout
@@ -28,18 +29,19 @@ export function hairdresser(advance=0) {
   const span = width + 0.44
   const length = depth+advance
   box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], mosaic(depth, span))
-  box(g, [(advance-depth)/2, ceiling + 0.095, 0], [length, 0.19, span], wall)
-  box(g, [advance-0.084, (3.33 + ceiling + 0.19) / 2, 0], [0.168, 3.33 - ceiling - 0.19, span], wall)
-  box(g, [-depth - 0.08, ceiling / 2, 0], [0.16, ceiling, span], wall)
+  const shell = new T.Group(), around = fitted ? shell : g
+  box(around, [(advance-depth)/2, ceiling + 0.095, 0], [length, 0.19, span], wall)
+  box(around, [advance-0.084, (3.33 + ceiling + 0.19) / 2, 0], [0.168, 3.33 - ceiling - 0.19, span], wall)
+  box(around, [-depth - 0.08, ceiling / 2, 0], [0.16, ceiling, span], wall)
   for (const s of [-1, 1]) {
     const z = s * (width / 2 + 0.11)
-    box(g, [(advance-depth)/2, 0.455, z], [length, 0.91, 0.22], tile)
-    box(g, [(advance-depth)/2, (ceiling + 0.91) / 2, z], [length, ceiling - 0.91, 0.22], wall)
+    box(around, [(advance-depth)/2, 0.455, z], [length, 0.91, 0.22], tile)
+    box(around, [(advance-depth)/2, (ceiling + 0.91) / 2, z], [length, ceiling - 0.91, 0.22], wall)
   }
   const facade=new T.Group()
   facade.position.x=advance
   facade.userData.liveLight = true
-  g.add(tag(facade,'shop-salon-front'))
+  if (!fitted) g.add(tag(facade,'shop-salon-front'))
   if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],mosaic(advance,width))
   said('shop-salon-walls')
   const half = width / 2
@@ -79,21 +81,22 @@ export function hairdresser(advance=0) {
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
   said('shop-barber-chair')
   // Waiting chairs stand against the front wall, under the plastic sheet, facing into the shop.
-  for (const [i,z] of layout.waiting.entries()){
+  for (const [i,z] of fitted ? [] : layout.waiting.entries()){
     const seat=plasticChair(i ? '#517d75' : '#a94a32')
     seat.position.set(layout.waitingX,0,z)
     seat.rotation.y=-Math.PI/2+(i ? -.12 : .1)
     g.add(seat)
   }
   said('shop-waiting-chairs')
-  grime(g, advance)
+  grime(g, advance, fitted)
   said('shop-damp')
-  mess(g, advance)
-  hangingTowels(g, advance)
+  mess(g, advance, fitted)
+  hangingTowels(g, advance, fitted)
   said('shop-drying-towels')
   curlerStand(g)
   said('shop-curlers')
   salonFinishes(g, leather, nickel)
-  salonSurfaces(g)
+  // The baked light was made for the old walls.
+  if (!fitted) salonSurfaces(g)
   return g
 }

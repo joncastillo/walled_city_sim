@@ -10,6 +10,12 @@ export type Room = {
   // A whole side left open to the street.
   open?: Side
   windows: Window[]
+  // The room's own walls and counters as [west, east, north, south]. 'walls' are drawn to the ceiling; 'doors' get a
+  // lintel above; 'blocks' and 'posts' (x, z, radius) are furniture that only stops Mei walking.
+  walls?: number[][]
+  doors?: number[][]
+  blocks?: number[][]
+  posts?: number[][]
 }
 
 export const doorHead = 2.05

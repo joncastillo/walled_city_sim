@@ -6,7 +6,7 @@ import { random } from '../../../../engine/objects'
 const stain = (p: T.Object3D, k: StainKind, at: [number, number, number], s: [number, number], f: Facing, tint?: string, op = .5, spin?: number) => place(p, k, at, s, f, tint, Math.min(.9, op * 1.4), spin)
 
 // Years of damp, hair oil and hands on a small shop. Placed where grime gathers, and left uneven on purpose.
-export function grime(g: T.Group, advance: number) {
+export function grime(g: T.Group, advance: number, fitted = false) {
   const { depth, width, ceiling, chairX, seats } = layout
   const back = -depth + .004, side = width / 2 - .004, top = ceiling - .004
   const damp = '#5d4d2e', oil = '#3a2f1f', soot = '#241f1a', yellow = '#8a6b2a'
@@ -21,7 +21,7 @@ export function grime(g: T.Group, advance: number) {
   stain(g, 'smudge', [-1.58, 1.42, -side], [.5, .44], 'z+', oil, .3, .3)
   stain(g, 'scuff', [chairX - .1, 1.03, -side], [.95, .22], 'z+', oil, .45)
   stain(g, 'scuff', [chairX + .25, 1.0, side], [.7, .2], 'z-', oil, .38, .02)
-  stain(g, 'smudge', [advance - .1, 1.25, layout.entryEnd + .12], [.4, .5], 'x-', oil, .3)
+  if (!fitted) stain(g, 'smudge', [advance - .1, 1.25, layout.entryEnd + .12], [.4, .5], 'x-', oil, .3)
   // Tube soot and a yellow water mark on the ceiling.
   stain(g, 'smudge', [-1.84, top, .35], [.55, 2.6], 'y-', soot, .42)
   stain(g, 'smudge', [-1.9, top, -1.38], [1.2, .9], 'y-', yellow, .4, .5)
