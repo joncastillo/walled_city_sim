@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 
-const jackets = ['#2a2926', '#3a3830', '#4a3f35', '#2c3938', '#222120', '#7d776a']
+const jackets = ['#242320', '#302e28', '#3a322b', '#222b2b', '#1c1b1a', '#69645a']
 
 // A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
 export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4 } = {}) {
@@ -28,12 +28,12 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, points, .003 + r() ** 2 * .011, jackets[Math.floor(r() * jackets.length)])
   }
   // Two taut trunks cross from high on the left down to the bars on the right, bound at intervals.
-  for (const [from, to, size, many] of [[-.5, .34, .12, count * .6], [-.3, .46, .07, count * .3]]) {
+  for (const [from, to, size, many] of [[-.5, .34, .13, count], [-.3, .46, .08, count * .45]]) {
     const path: XYZ[] = [[width * from, -.02, -.5], [width * (from * .55), -drop * .55, -length * .16],
       [width * (to * .4), -drop * .9, -length * .27], [width * to, -drop + .05, -length * .46], [width * .1, -drop + .04, -length - .06]]
     for (let n = 0; n < many; n++) {
       const dx = (r() - .5) * size, dy = (r() - .5) * size
-      wire(g, path.map(([x, y, z], i): XYZ => [x + dx + (r() - .5) * .03, y + (i ? dy : dy * .2) + (r() - .5) * .03, z]), .006 + r() * .009, jackets[n % 5])
+      wire(g, path.map(([x, y, z], i): XYZ => [x + dx + (r() - .5) * .03, y + (i ? dy : dy * .2) + (r() - .5) * .03, z]), .006 + r() * .009, jackets[n % 6])
     }
     for (const [x, y, z] of path.slice(1, 4)) {
       rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
@@ -50,13 +50,13 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
-    const long = i ? .5 + r() * .45 : 1.7, wide = width * (i ? .34 + r() * .26 : .36)
+    const long = i ? .5 + r() * .45 : 1.4, wide = width * (i ? .34 + r() * .26 : .28)
     const sheet = new T.Group()
     box(sheet, [0, 0, 0], [wide, .012, long], aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3]))
     const x = i ? (r() - .5) * width * .5 : width * .2
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)
-    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .12), (r() - .5) * .5 - (i ? 0 : .35), .3 + (r() - .5) * .35)
+    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .6), (r() - .5) * .5 + (i ? 0 : .7), (i ? .3 : .18) + (r() - .5) * .25)
     sheet.updateMatrix()
     g.add(sheet)
     for (const side of [-1, 1]) for (const end of [-1, 1]) {

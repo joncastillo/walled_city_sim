@@ -48,7 +48,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
       rod(g, [0, y - .12, z], [reach * .7, y, z], .008, steel, 6)
     }
     for (let n = 0; n < count; n++) {
-      const radius = .012 + r() ** 2 * .03, x = Math.max(radius, reach - .03 - n * .09 - r() * .02)
+      const radius = .012 + r() ** 2 * .03 + (row < 4 ? .009 : 0), x = Math.max(radius, reach - .03 - n * .09 - r() * .02)
       const h = y + .011 + radius
       // Both ends turn back into the wall.
       const a = -length / 2 - r() * .08, b = length / 2 + r() * .08
@@ -88,13 +88,19 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     run(g, [[0, rows * gap + .2, z], [x, rows * gap + .18, z], [x, -.2 - r() * .1, z + (r() - .5) * .1], [0, -.3, z]], radius, tones[i % tones.length])
     clip(g, [x, gap * 2.5, z], [0, 1, 0], radius, [0, gap * 2.5, z])
   }
+  // Two more heavy bends low on the rack.
+  for (const [at, high, low, radius] of [[.5, gap * 3, -gap * .3, .032], [-.55, gap * 4.6, gap * 1.2, .028]]) {
+    const x = reach + .09
+    run(g, [[0, high, at], [x, high, at], [x, high, at - .3], [x, low, at - .34], [0, low, at - .34]], radius, tones[1], .08)
+    clip(g, [x, high, at - .12], [0, 0, 1], radius, [0, high, at - .12])
+  }
   // A rag snagged behind the drops.
   for (let i = 0; i < 26; i++)
     wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#1d1f3d', '#272a4c', '#16182c'][i % 3])
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
   rod(g, [reach, y - gap * 1.4, -.12], [reach + .13, y - gap * 1.25, -.12], .042, aged('#b4b0a0'), 18)
   // Thin leads lie over the tiers, tied at the brackets.
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 13; i++) {
     const level = r() * rows * gap, points: XYZ[] = []
     for (let k = 0; k <= 4; k++) points.push([reach + .02 + r() * .03, level + (r() - .5) * .22 + (k - 2) * (r() - .4) * .09, -length / 2 + k * length / 4])
     points[0][0] = points[4][0] = 0
@@ -142,11 +148,12 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   run(g, [[-width / 2, -depth * .52, .46], [-width * .02, -depth * .46, .46], [width / 2, -depth * .44, .3]], .024, tones[2])
   // Knotted pale string trails from the beam.
   for (let i = 0; i < 7; i++) {
-    let x = width * (.12 + r() * .12), y = -depth * .5
-    const points: XYZ[] = [[x, 0, .48], [x, y, .48]]
-    for (let k = 0; k < 5; k++) points.push([x += (r() - .4) * .09, y -= r() * .1, .48 + r() * .02])
+    // Each hangs from the grey tube and is tied off on the beam.
+    let x = width * (.1 + r() * .22), y = -depth * .46
+    const points: XYZ[] = [[x, y, .47]]
+    for (let k = 0; k < 4; k++) points.push([x += (r() - .5) * .12, y -= .02 + r() * .08, .46 + r() * .03])
     points.push([x, bar, .43])
-    wire(g, points, .004, '#9a9484')
+    wire(g, points, .0035, '#8f897a')
   }
   for (let i = 0; i < 28; i++) {
     const x = at(), z = .1 + r() * .38, x2 = x + (r() - .5) * .8, low = -depth * (.45 + r() * .75)
@@ -157,7 +164,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
       points.push([x + (x2 - x) * t + (r() - .5) * .14, low * Math.sin(Math.PI * t * .85), z + (r() - .5) * .08])
     }
     points.push([x2, 0, z - .5])
-    wire(g, points, .002 + r() * .0045, ['#1e1c19', '#8a826d', '#3b332b'][i % 3])
+    wire(g, points, .002 + r() * .0045, i % 7 ? ['#1e1c19', '#3b332b'][i % 2] : '#5c564a')
   }
   box(g, [width * .06, -depth * .55, .43], [.17, .12, .05], aged('#a8a08a'))
   rod(g, [width * .06, -depth * .49, .43], [width * .06, 0, .43], .014, steel, 8)
