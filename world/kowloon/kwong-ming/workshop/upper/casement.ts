@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { hangingCloth } from '../../../../../components/household/clothesline'
@@ -22,11 +23,12 @@ export function casements(scene:T.Scene,glass:T.Material,x:number,y:number,z:num
     for (let k=0;k<uv.count;k++) uv.setXY(k,(2+i+uv.getX(k))/5,uv.getY(k)/2)
     pane.position.x=dx
     leaf.add(pane)
+    tag(leaf, 'home-casement')
     leaves.push(leaf)
     const bamboo = new T.Group()
     bamboo.position.set(center,y-h/2+.093,0)
     bamboo.rotation.y = -Math.PI/2
-    poles.add(bamboo)
+    poles.add(tag(bamboo, 'home-bamboo-poles'))
     rod(bamboo,[-.23,0,0],[1.58,0,0],.019,'#ac8656')
     for (const node of [-.15,.18,.56,.96,1.34])
       rod(bamboo,[node,0,0],[node+.023,0,0],.022,'#866332')

@@ -1,3 +1,4 @@
+import { about } from '../../../../../engine/tag'
 import { reclaimed } from '../../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../../engine/objects'
@@ -57,13 +58,15 @@ function storedQuilt(g: T.Group, y: number) {
 }
 
 export function storage(g: T.Group, floor: number) {
+  const first = g.children.length
   const y = floor + 2.0
   box(g,[-10.38,y,-4.54],[.59,.035,1.91],reclaimed())
-  storedQuilt(g, y + 0.02)
+  about(g, 'home-stored-quilt', () => { storedQuilt(g, y + 0.02) })
   for (const z of [-5.21, -3.74]) {
     box(g, [-10.39, y + 0.17, z], [0.49, 0.3, 0.284], '#a68150')
     box(g, [-10.14, y + 0.23, z], [0.013, 0.065, 0.16], '#d6cba6')
   }
-  shoppingBag(g, -8.11, floor+1.75, -3.32, '#ab413b', .77)
-  shoppingBag(g, -8.11, floor+1.75, -3.09, '#e2ba56', .73)
+  about(g, 'home-shopping-bags', () => { shoppingBag(g, -8.11, floor+1.75, -3.32, '#ab413b', .77)
+  shoppingBag(g, -8.11, floor+1.75, -3.09, '#e2ba56', .73) })
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-boxes'
 }

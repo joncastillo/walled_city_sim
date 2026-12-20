@@ -16,9 +16,7 @@ const local = (s: Shop, x: number, z: number) => [s.x - x, s.z - z] as const
 export function onShopFitting(x: number, z: number, r: number) {
   return laneShops.some(s => {
     const [along, into] = local(s, x, z)
-    // Wah Sing's model has its own half-drawn gate across the west side of the front.
-    const gate: [number, number, number, number][] = s === wahSing ? [[.1, 1.6, -.15, .2]] : []
-    return [...gate, ...furniture[s.kind]!].some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)
+    return furniture[s.kind]!.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)
   })
 }
 

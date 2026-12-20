@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { batch } from '../../../../engine/objects'
@@ -28,7 +29,7 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
   }
   const cars = [[0,1,3,2,1],[2,3,1,2,3]].flatMap((types,lane) =>
     types.map((type,i) => {
-      const car = models[type].clone()
+      const car = tag(models[type].clone(), ['road-bus', 'road-taxi-passing', 'road-car-blue', 'road-car-beige'][type])
       car.rotation.y = lane ? Math.PI : 0
       car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? lanes[1] : lanes[0])
       group.add(car)

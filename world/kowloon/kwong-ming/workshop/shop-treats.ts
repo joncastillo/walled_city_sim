@@ -1,9 +1,11 @@
+import { sections } from './said'
 import * as T from 'three'
 import { beerCrate, riceBarrel } from '../../../../components/retail/bulk'
 import { comicLine, lollipops, moneyTin, netBalls, pinwheels } from '../../../../components/retail/toys'
 import { rod } from '../../../../engine/objects'
 
 export function shopTreats(g: T.Group) {
+  const said = sections(g)
   function put(piece: T.Group, x: number, y: number, z: number, yaw = 0) {
     piece.position.set(x, y, z)
     piece.rotation.y = yaw
@@ -12,12 +14,22 @@ export function shopTreats(g: T.Group) {
   rod(g, [2.2, 2.5, 1.52], [4.4, 2.5, 1.52], .008, '#8b6a41', 6)
   put(netBalls(3, 2), 2.66, 2.5, 1.52)
   put(netBalls(2, 5), 3.98, 2.5, 1.54)
+  said('shop-net-balls')
   put(pinwheels(), 3.6, 2.5, 1.5, Math.PI)
+  said('shop-pinwheels')
   put(moneyTin(.28), 3.04, 2.5, 1.5)
+  said('shop-money-tin')
   put(lollipops(), 3.02, .888, 1.63)
+  said('shop-lollipops')
   put(comicLine(.6, 2), 3.82, .77, 1.276, Math.PI)
+  said('shop-comics')
   put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3'), 4.73, 0, .27)
+  said('shop-rice-silk')
   put(riceBarrel('\u{7cef}\u{7c73}', '$4', .175, .5), 5.12, 0, .29)
+  said('shop-rice-glutinous')
   const crates: [string, string, boolean][] = [['#1f5a3c', '\u{7345}\u{738b}', true], ['#1f5a3c', '\u{7345}\u{738b}', true], ['#b3271e', '\u{6c7d}\u{6c34}', true]]
-  for (const [i, [color, name, full]] of crates.entries()) put(beerCrate(color, name, full), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+  for (const [i, [color, name, full]] of crates.entries()) {
+    put(beerCrate(color, name, full), 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
+  }
 }

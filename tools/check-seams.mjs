@@ -41,7 +41,7 @@ try {
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
-    if (!openAt(-5.5, laneStart) || openAt(-6.1, laneStart)) throw Error('West lane end')
+    if (!openAt(-1.4, laneStart) || openAt(-2, laneStart)) throw Error('West gate')
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
     walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
     walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')

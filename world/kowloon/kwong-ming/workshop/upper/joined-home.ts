@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../../engine/objects'
 import { wallFan } from '../../../../../components/household/wall-fan'
@@ -35,8 +36,9 @@ export function posters(g:T.Group,x=-10.34,z=-.669) {
     const sheet=new T.Mesh(new T.PlaneGeometry(.43,.59),new T.MeshLambertMaterial({map}))
     sheet.position.set(x+i*.46,1.51-i*.11,z)
     sheet.rotation.z=.057-i*.089
-    g.add(sheet)
-    box(g,[-10.34+i*.46,1.80-i*.11,-.665],[.08,.029,.004],'#cabc91')
+    const id = i ? 'home-poster-summer' : 'home-poster-night'
+    g.add(tag(sheet, id))
+    tag(box(g,[-10.34+i*.46,1.80-i*.11,-.665],[.08,.029,.004],'#cabc91'), id)
   }
 }
 
@@ -44,7 +46,7 @@ function waste(g:T.Group) {
   const r=random(1989)
   const bin=new T.Mesh(new T.CylinderGeometry(.163,.112,.35,16),new T.MeshLambertMaterial({color:'#52624c'}))
   bin.position.set(-9.66,.175,1.82)
-  g.add(bin)
+  g.add(tag(bin, 'home-waste-bin'))
   const paper=['#cebd94','#a25439','#d4d4c3','#b8976e'].map(color=>new T.MeshLambertMaterial({color}))
   for(let i=0;i<27;i++){
     const scrap=new T.Mesh(new T.DodecahedronGeometry(.033+r()*.041),
@@ -53,53 +55,54 @@ function waste(g:T.Group) {
     scrap.position.set(-9.66+d*Math.cos(a),.35+.107*r()-.39*d,1.82+d*Math.sin(a))
     scrap.scale.y=.45+r()*.45
     scrap.rotation.set(i,a,r())
-    g.add(scrap)
+    g.add(tag(scrap, 'home-waste-paper'))
   }
 }
 
 export function joinedHome(parent:T.Group,y:number) {
   const g=new T.Group()
+  tag(g, 'home-jar-shelves')
   parent.add(g)
   g.position.set(-transfer,y,0)
   const wood=reclaimed(2), dark=reclaimed(3)
   const fan=wallFan()
   fan.position.set(-9.54,1.97,-.68)
-  g.add(fan)
+  g.add(tag(fan, 'home-wall-fan'))
   posters(g)
   waste(g)
-  box(g,[-9.61,.35,.6],[.562,.7,1.77],wood)
+  about(g, 'home-sideboard', () => { box(g,[-9.61,.35,.6],[.562,.7,1.77],wood)
   box(g,[-9.61,.723,.6],[.59,.046,1.82],dark)
   for(let i=0;i<4;i++){
     const z=-.042+.424*i
     box(g,[-9.905,.36,z],[.024,.61,.402],dark)
     rod(g,[-9.923,.55,z],[-9.955,.55,z],.016,'#c6a767')
-  }
+  } })
   const set=new T.Group()
   set.position.set(-1.38,0,5.32)
-  g.add(set)
+  g.add(tag(set, 'home-neighbour-tv'))
   television(set,.746)
-  telephone(g,-9.61,.746,.153,true).rotation.y=-1.41
-  wire(g,[[-9.53,.808,.12],[-9.32,.76,.11],[-9.31,.76,-.684]],.005,'#393730')
-  for(const h of [.075,.85,1.48,1.94]){
+  tag(telephone(g,-9.61,.746,.153,true), 'home-telephone').rotation.y=-1.41
+  about(g, 'home-telephone', () => { wire(g,[[-9.53,.808,.12],[-9.32,.76,.11],[-9.31,.76,-.684]],.005,'#393730') })
+  about(g, 'home-jar-shelves', () => { for(const h of [.075,.85,1.48,1.94]){
     box(g,[-9.61,h,3.16],[.56,.042,1.92],wood)
     if(h<.8 || h>1.45) for(let j=0;j<9;j++){
       const z=2.35+j*.198, top=h+.14+.05*((j+Math.floor(h*7))%3)
       rod(g,[-9.53,h+.021,z],[-9.53,top,z],.073,['#506751','#ab7c4d','#713f30'][j%3],12)
       rod(g,[-9.53,top,z],[-9.53,top+.021,z],.07,'#d4b675',12)
     }
-  }
+  } })
   for(const z of [2.176,4.144])
     box(g,[-9.61,.99,z],[.55,1.98,.042],dark)
-  box(g,[-9.6,.916,2.63],[.423,.089,.59],'#767872')
+  about(g, 'home-neighbour-wok', () => { box(g,[-9.6,.916,2.63],[.423,.089,.59],'#767872')
   rod(g,[-9.6,.962,2.63],[-9.6,1.08,2.63],.16,'#24271f',20)
-  rod(g,[-9.65,1.053,2.74],[-9.83,1.097,2.94],.021,'#463428')
-  for(let i=0;i<3;i++) bowl(g,-9.719,.871+i*.028,3.16)
-  washBucket(g,-9.593,.872,3.794)
+  rod(g,[-9.65,1.053,2.74],[-9.83,1.097,2.94],.021,'#463428') })
+  about(g, 'home-rice-bowls', () => { for(let i=0;i<3;i++) bowl(g,-9.719,.871+i*.028,3.16) })
+  about(g, 'home-wash-bucket', () => { washBucket(g,-9.593,.872,3.794) })
   const tableX=-10.76+transfer
-  box(g,[tableX,.703,2.37],[.69,.056,.84],wood)
+  about(g, 'home-neighbour-table', () => { box(g,[tableX,.703,2.37],[.69,.056,.84],wood)
   for(const dx of [-.293,.293]) for(const dz of [-.33,.33])
-    box(g,[tableX+dx,.338,2.37+dz],[.061,.676,.061],dark)
-  for(let i=0;i<3;i++) bowl(g,tableX-.21+.21*i,.732,2.34+.19*Math.cos(i*3))
+    box(g,[tableX+dx,.338,2.37+dz],[.061,.676,.061],dark) })
+  about(g, 'home-rice-bowls', () => { for(let i=0;i<3;i++) bowl(g,tableX-.21+.21*i,.732,2.34+.19*Math.cos(i*3)) })
   for(let j=0;j<4;j++)
-    box(g,[tableX,.74+j*.012,2.65],[.23,.011,.162],j%2?'#c79e7b':'#dfd1aa').rotation.y=.114*j
+    tag(box(g,[tableX,.74+j*.012,2.65],[.23,.011,.162],j%2?'#c79e7b':'#dfd1aa'), 'home-paper-stack').rotation.y=.114*j
 }

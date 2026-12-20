@@ -1,0 +1,36 @@
+[
+ {
+  "id": "intro-kwong-ming-street",
+  "title": "Kwong Ming Street",
+  "place": "Kwong Ming Street",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is Kwong Ming Street, where I live, inside the Kowloon Walled City. We call it a street, but two people can hardly pass. Look up: the pipes and wires go wherever somebody needed them, and the buildings lean so close that noon looks like evening.",
+    "yue": "呢度係光明街，我住喺呢度，九龍城寨入面。話就話係條街，其實兩個人都好難擦身而過。你望下上面，啲水喉電線，邊度有人要就拉去邊度。啲樓挨到咁埋，中午都好似傍晚。",
+    "tl": "Ito ang Kalye Kwong Ming, dito ako nakatira, sa loob ng Walled City ng Kowloon. Kalye ang tawag namin, pero halos hindi magkasya ang dalawang tao. Tumingala ka: kung saan may nangailangan, doon gumapang ang mga tubo at kawad, at sa sobrang dikit ng mga gusali, parang dapit-hapon kahit tanghali.",
+    "source": "view; narrow lanes, overhead services and blocked daylight are described in City of Darkness"
+   }
+  ]
+ },
+ {
+  "id": "bicycle",
+  "title": "Bicycles",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bicycles, leaning where there is room for them. In lanes this narrow people mostly walk, and wheels wait by the doors.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "curious",
+    "en": "Whose bicycle is that? There is hardly room to ride it in here.",
+    "yue": "嗰架單車邊個㗎？呢度咁窄，邊有位踩呀。",
+    "tl": "Kaninong bisikleta iyan? Halos walang puwang para sumakay dito.",
+    "source": "view"
+   }
+  ]
+ }
+]

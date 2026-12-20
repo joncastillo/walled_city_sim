@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -31,14 +32,14 @@ export function debris(g: T.Group, length: number, seed: number) {
         pos.setZ(n, size * (r() ** 2 * 0.23 + crease * 0.12))
       }
       crumple.computeVertexNormals()
-      const scrap = new T.Mesh(crumple, k % 3 === 0 ? paper : scraps[k % scraps.length])
+      const scrap = tag(new T.Mesh(crumple, k % 3 === 0 ? paper : scraps[k % scraps.length]), k % 3 === 0 ? 'road-litter-newsprint' : 'road-litter-scraps')
       scrap.position.set(x - side * r() * 0.19, 0.003 + k * 0.004, z + r() * 0.19)
       scrap.rotation.set(-Math.PI / 2, 0, r() * 6)
       g.add(scrap)
     }
   }
   if (seed !== 1) return
-  box(g, [-0.83, 0.053, -3.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21
+  about(g, 'road-litter-redbox', () => { box(g, [-0.83, 0.053, -3.41], [0.21, 0.106, 0.13], '#813f2b').rotation.y = -0.21 })
   const sack = new T.SphereGeometry(1, 18, 12)
   const p = sack.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -47,8 +48,8 @@ export function debris(g: T.Group, length: number, seed: number) {
     p.setXYZ(i, p.getX(i) * 0.18 * fold, Math.max(0, 0.13 + y * 0.19), p.getZ(i) * 0.24 * fold)
   }
   sack.computeVertexNormals()
-  const bag = new T.Mesh(sack, new T.MeshPhongMaterial({ color: '#615650', shininess: 8 }))
+  about(g, 'road-litter-bag', () => { const bag = new T.Mesh(sack, new T.MeshPhongMaterial({ color: '#615650', shininess: 8 }))
   bag.position.set(-0.88, 0.002, -3.68)
   g.add(bag)
-  rod(g, [-0.88, 0.29, -3.68], [-0.91, 0.35, -3.7], 0.03, '#71665f')
+  rod(g, [-0.88, 0.29, -3.68], [-0.91, 0.35, -3.7], 0.03, '#71665f') })
 }

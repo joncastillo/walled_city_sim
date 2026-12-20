@@ -2,12 +2,13 @@ import * as T from 'three'
 import { broom, type BroomKind } from '../../../../components/household/broom'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { tag } from '../../../../engine/tag'
 
 // Brooms for sale stand head up in a drum inside the window, out of the rain.
 export function broomRack(g: T.Group) {
   const rack = new T.Group(), tin = aged('#7d8480') as T.MeshStandardMaterial
   rack.position.set(1.43, .012, 2.2)
-  g.add(rack)
+  g.add(tag(rack, 'shop-brooms'))
   const wall = [[0, .012], [.125, .012], [.142, .4], [.149, .404], [.142, .408], [.134, .4], [.118, .02], [0, .02]]
   rack.add(new T.Mesh(new T.LatheGeometry(wall.map(([x, y]) => new T.Vector2(x, y)), 28), tin))
   const stock: [BroomKind, number, number, number][] = [['plastic', -.09, .1, .4], ['grass', .02, -.1, 1.2], ['twig', .09, .07, -.5]]
@@ -32,5 +33,5 @@ export function broomRack(g: T.Group) {
   }) }))
   card.position.set(.02, .24, -.146)
   card.rotation.set(-.04, Math.PI, 0)
-  rack.add(card)
+  rack.add(tag(card, 'shop-broom-price'))
 }
