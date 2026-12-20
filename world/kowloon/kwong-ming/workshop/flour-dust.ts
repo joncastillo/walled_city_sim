@@ -1,8 +1,9 @@
 import * as T from 'three'
 
-function dusty(material:T.Material) {
+// 'extra' lays more flour everywhere; it also lies thicker low on walls and legs when set.
+function dusty(material:T.Material, extra=0) {
   const m=material.clone()
-  m.customProgramCacheKey=()=>material.customProgramCacheKey()+'flour'
+  m.customProgramCacheKey=()=>material.customProgramCacheKey()+'flour'+extra
   m.onBeforeCompile=(shader,renderer)=>{
     material.onBeforeCompile(shader,renderer)
     shader.vertexShader='varying vec3 dustPoint; varying float facingUp;\n'+shader.vertexShader.replace(
@@ -33,6 +34,7 @@ function dusty(material:T.Material) {
       float desk=1.-smoothstep(.2,.93,length(dustPoint-vec3(4.,1.2,-1.15)));
       loadDust+=.31*desk;
       loadDust+=.21*exp(-length(dustPoint-vec3(3.3,1.4,-4.85)));
+      ${extra ? 'loadDust+=' + extra.toFixed(2) + '+.2*(1.-smoothstep(0.,1.6,dustPoint.y))+.14*(1.-top);' : ''}
       float cover=smoothstep(.24,1.23,loadDust+layers-.24);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.76,.64),cover*.93);
     `)
@@ -40,11 +42,12 @@ function dusty(material:T.Material) {
   return m
 }
 
-export function flourDust(g:T.Group) {
-  const colors=dusty(new T.MeshLambertMaterial({vertexColors:true}))
+export function flourDust(g:T.Object3D, extra=0) {
+  const colors=dusty(new T.MeshLambertMaterial({vertexColors:true}), extra)
   const finishes=new Map<T.Material,T.Material>()
   g.traverse(o=>{
-    if(!(o instanceof T.Mesh)) return
+    // Loose noodles keep their colour, and people are dusted by their own clothes.
+    if(!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || o instanceof T.SkinnedMesh) return
     const m=o.material
     if(m instanceof T.MeshLambertMaterial && !m.map && !m.transparent){
       const rgb=new Float32Array(o.geometry.attributes.position.count*3)
@@ -52,7 +55,7 @@ export function flourDust(g:T.Group) {
       o.geometry.setAttribute('color',new T.BufferAttribute(rgb,3))
       o.material=colors
     } else if(m instanceof T.MeshStandardMaterial || m instanceof T.MeshPhongMaterial){
-      if(!finishes.has(m)) finishes.set(m,dusty(m))
+      if(!finishes.has(m)) finishes.set(m,dusty(m, extra))
       o.material=finishes.get(m)
     }
   })

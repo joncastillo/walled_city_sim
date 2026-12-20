@@ -4,8 +4,8 @@ import { sparks } from '../../../../components/electrical/sparks'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { tag as narrated } from '../../../../engine/tag'
 
-// Story: Uncle Keung's meter in the bank by the stairs has failed, so he trades by candlelight.
-const meter = { x: -.728, y: 1.7, z: -3.396 }
+// Story: Uncle Keung's meter, on the wall beside the lane sink, has failed, so he trades by candlelight.
+const meter = { x: 1.25, y: 1.75, z: 4.38 }
 const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
 
 export function powerCut(scene: T.Scene) {
@@ -17,7 +17,7 @@ export function powerCut(scene: T.Scene) {
   })
   const fault = sparks()
   fault.model.position.set(meter.x, meter.y, meter.z)
-  fault.model.rotation.y = Math.PI / 2
+  fault.model.rotation.y = -Math.PI / 2
   const scorch = new T.Mesh(new T.PlaneGeometry(.42, .5), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
     const soot = c.createRadialGradient(64, 74, 3, 64, 60, 62)
     soot.addColorStop(0, '#050403f0')
@@ -39,7 +39,7 @@ export function powerCut(scene: T.Scene) {
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08
   fault.model.add(narrated(tag, 'shop-meter-tag'))
-  // The failed meter stood on the demolished front, so it is not placed.
+  scene.add(fault.model)
   return (time: number) => {
     for (const one of candles) one.flicker(time)
     return fault.update(time)

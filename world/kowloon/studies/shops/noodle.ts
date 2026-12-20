@@ -8,6 +8,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { flourFloor } from '../../../../components/props/flour-bag'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { grimy, floured, wallWear, sheetMap } from './flour-wear'
+import { flourDust } from '../../kwong-ming/workshop/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { bag } from './crumple'
 import { bobbed } from './child'
@@ -273,7 +274,7 @@ function cast(g: T.Group) {
   bobbed(g, child)
   child.bones.head.rotation.y = .5
   child.bones.head.rotation.z = -.09
-  pose(child, .16, -1.66, 2.45, -.08, .52, [[.47, .7, -1.72], [-.06, .48, -1.6]])
+  pose(child, .16, -1.66, 2.45, -.08, .52, [[.4, .55, -1.69], [-.06, .48, -1.6]])
   dress(g, child)
 }
 
@@ -587,6 +588,8 @@ export function noodleWorks(): Shop {
   gather(g)
   wallWear(g, W, D, H)
   said('shop-noodle-workroom')
+  // Flour over everything, as in the photograph: floor, walls, machines, table and telephones.
+  flourDust(g, -.3)
   cast(g)
 
   // Two fluorescent tubes, as in the photograph, and a little fill from the door.

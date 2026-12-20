@@ -6,13 +6,14 @@ import { floorY, inLot, lot, top, inner } from './plan'
 import { buildingCeiling, buildingElevation, buildingPlace, buildingRoute, levelAt, onFlights } from './walk'
 
 import { units } from './layout'
+import { salon } from './rooms/salon'
 import { stair } from './plan'
 export { aerials } from './aerials'
 
 export const building = {
   units,
   // The shop's inside north-west corner and size, for the game to furnish.
-  shop: { x: inner.east - 3.35, z: stair.south + .12, width: 3.35, depth: 5.08 },
+  shop: { x: inner.east - salon.width, z: stair.south + .12, width: salon.width, depth: salon.depth },
   // Where the meter bank hangs: on the south side wall inside the foot of the stair, facing north.
   meterWall: { x: -2.17, z: stair.south - .02, facing: Math.PI },
   lot,

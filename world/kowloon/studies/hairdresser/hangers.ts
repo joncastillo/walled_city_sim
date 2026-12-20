@@ -47,7 +47,7 @@ function towel(g: T.Object3D, cloth: T.Material, at: [number, number, number], y
 export function hangingTowels(g: T.Group, advance: number, fitted = false) {
   const room = new T.Group()
   room.userData.excludeFromBake = true
-  const cloth = stripes(), side = -layout.width / 2 + .075, front = advance - .24
+  const cloth = stripes(), side = -layout.width / 2 + .075, front = fitted ? .105 : advance - .24
   // Fitted, the doorway is on this side, so only the towels on the wall opposite the mirror stay.
   if (!fitted) rod(room, [-1.95, 1.99, side], [-.3, 1.99, side], .008, '#8d8d85', 8)
   for (const [i, x] of (fitted ? [] : [-1.79, -1.52, -1.27, -.86, -.55]).entries())

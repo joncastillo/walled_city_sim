@@ -101,15 +101,15 @@ try {
   for (let n = plan.top - 1; n >= 0; n--) { go(-2.2, -2.7); go(-5.4, -2.7); go(-5.4, -3.6); go(-2.2, -3.6) }
   go(-1.2, -3.6)
   if (Math.abs(y) > .02) throw Error('Return to the lane: ' + y)
-  // Into the salon by its door, past the chairs, through the curtain to the back and its toilet.
+  // Into the salon by its door, past the chairs, then into the storage and the toilet behind it.
   {
     const [placed] = layout.street, to = (lx, lz) => go(placed.x + lx, placed.z + lz)
     x = -1.2; y = 0; z = placed.z + .88
-    to(3.05, .88); to(3.0, 1.72); to(.83, 1.72)
+    to(3.5, .88); to(3.4, 1.75); to(2.775, 1.75)
     if (at() !== placed.room.name) throw Error('Not inside ' + placed.room.name + ': ' + at())
-    to(.83, 2.6)
+    to(2.775, 3.5); to(2.775, 1.75); to(1.075, 1.75); to(1.075, 4.3)
     const t = plan.toilets[1]
-    go((t.west + t.east) / 2, placed.z + 2.6); go((t.west + t.east) / 2, t.south - .4)
+    go((t.west + t.east) / 2, t.south - .4)
   }
   console.log('Building walk passed: street, ' + (plan.top - 1) + ' floors, roof and ' + '2 homes a floor, ' + layout.atticFrom.length + ' attics, ' + layout.street.length + ' at street level.')
 } finally {

@@ -7,6 +7,7 @@ import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { noodleTray } from './stock'
+import { flourDust } from './flour-dust'
 import { noodleBay, repairShift, workshop } from './plan'
 
 // The noodle workshop study set into the lane, its open front at workshop.front and its room running east, and the
@@ -75,6 +76,7 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
 
   // The fittings of the old, smaller room.
   const put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw = 0) => {
+    flourDust(piece, -.3)
     piece.position.set(x, y, z)
     piece.rotation.y = yaw
     g.add(tag(piece, id))
