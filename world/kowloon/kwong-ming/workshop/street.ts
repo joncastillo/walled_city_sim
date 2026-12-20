@@ -23,6 +23,7 @@ import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
+import { northServices } from './north-services'
 import { directions } from './directions'
 import { servicePassage } from './postman'
 import { electrical } from './electrical'
@@ -165,6 +166,7 @@ export function street(scene: T.Scene, low: boolean) {
   massing(shell, wall)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
+  northServices(shell, low)
   wallAdverts(shell)
   barriers(shell)
   roomServices(shell)
