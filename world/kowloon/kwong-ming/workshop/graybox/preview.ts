@@ -13,7 +13,7 @@ export function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTM
 
   const map = new T.TextureLoader().load('/references/study-3.png')
   map.colorSpace = T.SRGBColorSpace
-  const corners: Pixel[] = [[660, 310], [810, 310], [810, 500], [660, 500]]
+  const corners: Pixel[] = [[540, 12], [810, 12], [810, 500], [540, 500]]
   const ground = new T.BufferGeometry()
   ground.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(p => [local(p).x, 0, local(p).z]), 3))
   ground.setAttribute('uv', new T.Float32BufferAttribute(corners.flatMap(([x, y]) => [x / 850, 1 - y / 672]), 2))
@@ -45,7 +45,7 @@ export function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTM
     return hit
   }
   const open = (x: number, z: number) => [[-.2, 0], [.2, 0], [0, -.2], [0, .2]].every(([dx, dz]) =>
-    inside(trace.keep, x + dx, z + dz) && !trace.lots.some(lot => inside(lot.at, x + dx, z + dz)))
+    (inside(trace.keep, x + dx, z + dz) || inside(trace.street, x + dx, z + dz)) && !trace.lots.some(lot => inside(lot.at, x + dx, z + dz)))
 
   const spot = at(trace.start), ahead = at(trace.end)
   let x = spot.x, z = spot.z, yaw = Math.atan2(spot.x - ahead.x, spot.z - ahead.z), pitch = 0
@@ -58,7 +58,7 @@ export function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTM
     yaw -= e.movementX * .004
     pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * .004))
   })
-  camera.far = 400
+  camera.far = 600
   camera.updateProjectionMatrix()
   camera.rotation.order = 'YXZ'
 
@@ -75,7 +75,8 @@ export function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTM
       block.material.opacity = top ? .55 : 1
     }
     if (top) {
-      camera.position.set(0, 75, -5)
+      const mid = at([668, 245])
+      camera.position.set(mid.x, 185, mid.z)
       camera.rotation.set(-Math.PI / 2, 0, 0)
     } else {
       camera.position.set(x, 1.55, z)
