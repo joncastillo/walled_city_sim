@@ -33,7 +33,7 @@ export function readingMum(scene: T.Scene) {
   const local = new T.Vector3(), hand = new T.Vector3()
   let attention = 0
   function update(time: number, dt: number, mei: T.Vector3, home: boolean) {
-    model.visible = model.position.distanceToSquared(mei) < 24
+    model.visible = model.getWorldPosition(hand).distanceToSquared(mei) < 24
     if (!model.visible) return
     model.worldToLocal(local.copy(mei))
     attention = T.MathUtils.damp(attention, home && Math.abs(local.y) < .5 ? 1 : 0, 4, dt)

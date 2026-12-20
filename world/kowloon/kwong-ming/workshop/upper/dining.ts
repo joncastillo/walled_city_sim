@@ -58,10 +58,6 @@ export function bowl(g: T.Group, x: number, y: number, z: number) {
 export function dining(g: T.Group, floor: number) {
   const first = g.children.length
   about(g, 'home-tv', () => { television(g, floor + tvPosition.shelf) })
-  const steel = '#bbb9ad'
-  const y = floor + 0.765
-  const [left,right,back,front]=table
-  const cx=(left+right)/2, cz=(back+front)/2
   for(const [i,[a,b,c,d]] of tvSeats.entries()){
     const chair=plasticChair(i?'#865044':'#56766c')
     chair.position.set((a+b)/2,floor+(i?.027:0),(c+d)/2)
@@ -69,6 +65,17 @@ export function dining(g: T.Group, floor: number) {
     chair.scale.setScalar(.86)
     g.add(tag(chair, 'home-chairs'))
   }
+  tableSetting(g, floor)
+  steelTins(g, floor)
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-table'
+}
+
+// What is laid on the family's table, and the stools under it.
+export function tableSetting(g: T.Group, floor: number) {
+  const steel = '#bbb9ad'
+  const y = floor + 0.765
+  const [left,right,back,front]=table
+  const cx=(left+right)/2, cz=(back+front)/2
   box(g,[right+.003,y-.022,cz],[.006,.027,front-back-.01],steel)
   for(const x of [cx-.193,cx+.193]) for(const z of [cz-.302,cz+.302]){
     about(g, 'home-rice-bowls', () => bowl(g,x,y,z))
@@ -82,6 +89,10 @@ export function dining(g: T.Group, floor: number) {
       rod(g,[foot+dx,floor,z+dz],[foot+dx,floor+.39,z+dz],.014,steel) })
   }
   about(g, 'home-water-jug', () => { tableItems(g,floor,cx,cz) })
+}
+
+export function steelTins(g: T.Group, floor: number) {
+  const steel = '#bbb9ad'
   about(g, 'home-steel-tins', () => { for (const [x, z, base, h] of [
     [-8.2, -3.75, 0, 0.11],
     [-8.2, -3.75, 0.12, 0.23],
@@ -91,7 +102,6 @@ export function dining(g: T.Group, floor: number) {
     rod(g, [x, floor + 0.82 + h, z], [x, floor + 0.83 + h, z], 0.124, steel, 24)
   }
   rod(g, [-8.2, floor + 1.06, -3.75], [-8.2, floor + 1.093, -3.75], 0.031, '#302b24') })
-  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-table'
 }
 
 function tableItems(g:T.Group,y:number,x:number,z:number){

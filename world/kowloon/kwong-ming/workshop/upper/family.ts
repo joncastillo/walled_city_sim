@@ -8,9 +8,16 @@ import { bedding } from './flat-details'
 import { storage } from './storage'
 
 export function family(g: T.Group, floor: number) {
-  const frame = '#713c30'
-  for (const site of [bed, secondBed]) {
-    const y = site === bed ? floor : loftY
+  for (const site of [bed, secondBed]) familyBunk(g, site, site === bed ? floor : loftY)
+  const y = floor
+  about(g, 'home-boxes', () => { storage(g,y) })
+  familyWardrobe(g, y)
+}
+
+// One of the family's bunks on its angle frame, where it stood in the old flat. The first bed's lower mattress is
+// left out: flat-details draws its bedding.
+export function familyBunk(g: T.Group, site: typeof bed, y: number) {
+    const frame = '#713c30'
     const [a,b,c,d] = site
     const x = (a+b)/2, z = (c+d)/2
     const width = b-a
@@ -36,9 +43,9 @@ export function family(g: T.Group, floor: number) {
     rod(g,[edge,y+.02,d-.42],[edge,y+1.69,d-.42],.017,frame)
     for (let i=1;i<=4;i++)
       rod(g,[edge,y+i*.29,d-.42],[edge,y+i*.29,d-.025],.015,frame) })
-  }
-  const y = floor
-  about(g, 'home-boxes', () => { storage(g,y) })
+}
+
+export function familyWardrobe(g: T.Group, y: number) {
   const wood = reclaimed(1)
   about(g, 'home-wardrobe', () => { for (const z of [-3.38,-2.32]) box(g,[-8.1,y+.96,z],[.46,1.92,.036],wood)
   for (const h of [.05,.33,.61,.89,1.91])

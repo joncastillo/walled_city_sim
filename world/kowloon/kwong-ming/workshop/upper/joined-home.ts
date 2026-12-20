@@ -59,6 +59,20 @@ function waste(g:T.Group) {
   }
 }
 
+// The sideboard with the black telephone on it.
+export function phoneStand(g: T.Group) {
+  const wood=reclaimed(2), dark=reclaimed(3)
+  about(g, 'home-sideboard', () => { box(g,[-9.61,.35,.6],[.562,.7,1.77],wood)
+  box(g,[-9.61,.723,.6],[.59,.046,1.82],dark)
+  for(let i=0;i<4;i++){
+    const z=-.042+.424*i
+    box(g,[-9.905,.36,z],[.024,.61,.402],dark)
+    rod(g,[-9.923,.55,z],[-9.955,.55,z],.016,'#c6a767')
+  } })
+  tag(telephone(g,-9.61,.746,.153,true), 'home-telephone').rotation.y=-1.41
+  about(g, 'home-telephone', () => { wire(g,[[-9.53,.808,.12],[-9.34,.76,.2],[-9.34,.3,.3]],.005,'#393730') })
+}
+
 export function joinedHome(parent:T.Group,y:number) {
   const g=new T.Group()
   tag(g, 'home-jar-shelves')
@@ -70,19 +84,11 @@ export function joinedHome(parent:T.Group,y:number) {
   g.add(tag(fan, 'home-wall-fan'))
   posters(g)
   waste(g)
-  about(g, 'home-sideboard', () => { box(g,[-9.61,.35,.6],[.562,.7,1.77],wood)
-  box(g,[-9.61,.723,.6],[.59,.046,1.82],dark)
-  for(let i=0;i<4;i++){
-    const z=-.042+.424*i
-    box(g,[-9.905,.36,z],[.024,.61,.402],dark)
-    rod(g,[-9.923,.55,z],[-9.955,.55,z],.016,'#c6a767')
-  } })
+  phoneStand(g)
   const set=new T.Group()
   set.position.set(-1.38,0,5.32)
   g.add(tag(set, 'home-neighbour-tv'))
   television(set,.746)
-  tag(telephone(g,-9.61,.746,.153,true), 'home-telephone').rotation.y=-1.41
-  about(g, 'home-telephone', () => { wire(g,[[-9.53,.808,.12],[-9.32,.76,.11],[-9.31,.76,-.684]],.005,'#393730') })
   about(g, 'home-jar-shelves', () => { for(const h of [.075,.85,1.48,1.94]){
     box(g,[-9.61,h,3.16],[.56,.042,1.92],wood)
     if(h<.8 || h>1.45) for(let j=0;j<9;j++){

@@ -13,15 +13,7 @@ export function homeExtras(g: T.Group) {
   g.add(tag(fan, 'thing-ceiling-fan'))
 
   // Under the high end of the ladder.
-  about(g, 'home-washer', () => {
-    const x = -12.18, z = -3.04, y = homeY
-    box(g, [x, y + .44, z], [.56, .8, .52], '#d9dad4')
-    box(g, [x - .22, y + .9, z], [.12, .12, .52], '#c4c6c0')
-    box(g, [x + .04, y + .85, z], [.34, .02, .42], '#8d9a9c')
-    for (const dz of [-.1, .05]) rod(g, [x - .16, y + .9, z + dz], [x - .14, y + .9, z + dz], .022, '#55565a', 10)
-    for (const dx of [-.23, .23]) for (const dz of [-.21, .21]) rod(g, [x + dx, y, z + dz], [x + dx, y + .04, z + dz], .03, iron, 8)
-    wire(g, [[x, y + .2, z + .26], [x + .1, y + .04, z + .38], [x + .3, y + .02, z + .42]], .02, '#8b8d86')
-  })
+  washingMachine(g, -12.18, homeY, -3.04)
 
   // A plank door cut into the north wall beside the window, patched with tin, for getting out to the cage.
   about(g, 'home-balcony-door', () => {
@@ -35,5 +27,17 @@ export function homeExtras(g: T.Group) {
     for (const high of [.34, 1.62]) box(g, [x - .25, y + high, z + .04], [.09, .035, .012], iron)
     rod(g, [x + .17, y + 1.04, z + .02], [x + .17, y + 1.04, z + .09], .016, iron, 8)
     wire(g, [[x + .17, y + 1.04, z + .085], [x + .24, y + 1.12, z + .07], [x + .31, y + 1.1, z + .03]], .004, '#2b2b28')
+  })
+}
+
+export function washingMachine(g: T.Group, x: number, y: number, z: number) {
+  const iron = aged('#55514a')
+  about(g, 'home-washer', () => {
+    box(g, [x, y + .44, z], [.56, .8, .52], '#d9dad4')
+    box(g, [x - .22, y + .9, z], [.12, .12, .52], '#c4c6c0')
+    box(g, [x + .04, y + .85, z], [.34, .02, .42], '#8d9a9c')
+    for (const dz of [-.1, .05]) rod(g, [x - .16, y + .9, z + dz], [x - .14, y + .9, z + dz], .022, '#55565a', 10)
+    for (const dx of [-.23, .23]) for (const dz of [-.21, .21]) rod(g, [x + dx, y, z + dz], [x + dx, y + .04, z + dz], .03, iron, 8)
+    wire(g, [[x, y + .2, z + .26], [x + .1, y + .04, z + .38], [x + .3, y + .02, z + .42]], .02, '#8b8d86')
   })
 }

@@ -10,6 +10,11 @@ import { homeY, counter } from './plan'
 
 export function kitchenette(parent: T.Group, scene: T.Scene) {
   about(parent, 'home-toilet-corner', () => { washroom(parent,scene) })
+  kitchenCounter(parent, scene, homeY)
+}
+
+// The narrow counter: stove and wok, fridge, sink with its water urn, shelves and a small set.
+export function kitchenCounter(parent: T.Group, scene: T.Object3D, floor: number) {
   const [a,b,c,d] = counter
   const x = (a+b)/2, z = (c+d)/2
   const wood = reclaimed(1)
@@ -17,7 +22,7 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   const g = new T.Group()
   tag(g, 'home-water-urn')
   parent.add(g)
-  g.position.y = homeY
+  g.position.y = floor
   about(g, 'home-kitchen-shelves', () => { for (const end of [c+.02,d-.02]) box(g,[x,.42,end],[b-a,.84,.034],wood)
   for (const h of [.065,.83,1.61,1.98]) box(g,[x,h,z],[b-a-.009,.035,d-c-.079],wood) })
   about(g, 'home-kitchen-jars', () => { for (let i=0;i<3;i++) {
@@ -29,7 +34,7 @@ export function kitchenette(parent: T.Group, scene: T.Scene) {
   const tv = crt()
   tv.name = 'kitchen-set'
   tv.scale.setScalar(.66)
-  tv.position.set(x, homeY+1.628, d-.22)
+  tv.position.set(x, floor+1.628, d-.22)
   tv.rotation.y = -Math.PI/2
   scene.add(tag(tv, 'home-kitchen-tv'))
   const pot = c+.21

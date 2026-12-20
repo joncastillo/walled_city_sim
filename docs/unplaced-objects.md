@@ -14,13 +14,14 @@ The aerials, the lashed mast and the pigeon loft are back on the new roof.
 
 ## Homes
 
-| Object | Code |
+Mei's home and the attic use her old things again, through `kwong-ming/old-home.ts`: the two bunks and patchwork bedding, wardrobe, high shelf and bags, table setting, mother reading, television cabinet, kitchen counter, telephone, posters, washing machine, fans, calendar, window blind, caged balcony, umbrella, hung bed and drawer towers.
+
+| Still waiting | Code |
 |---|---|
-| Hung bed, mahjong table, umbrella | `components/household/{hung-bed,mahjong,umbrella}/` |
-| Caged balcony, balcony door, washing machine, ceiling fan | `upper/{home-cage,home-extras}.ts` |
-| Bunks, ladder, loft, sealed door | `upper/{sleeping-bay,loft,attic,sealed-door}.ts` |
-| Kitchens, dining things, storage, shelves | `upper/{kitchen,dining,storage,things}.ts` |
-| Family furniture, Mei's mother reading | `upper/{family,flat-details,flat-fabric,joined-home,rear-furniture,mum}.ts` |
+| Balcony door | `upper/home-extras.ts` |
+| Ladder, loft, sealed door, neighbours' bunks | `upper/{sleeping-bay,loft,attic,sealed-door}.ts` |
+| Rear-room furniture, jar shelves and neighbour's things | `upper/{rear-furniture,joined-home}.ts` |
+| Sewing machines and other loose things from the drawings | `upper/things.ts` |
 | Windows and glazing | `upper/{casement,glazing}.ts` |
 
 ## Businesses

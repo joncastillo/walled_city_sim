@@ -13,6 +13,7 @@ import { birdCage } from '../../../components/household/bird-cage'
 import { roomProps } from '../../../components/household/room-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
+import { oldHome } from './old-home'
 
 const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
 type Point = [number, number, number]
@@ -120,9 +121,10 @@ const made = new Map<string, T.Object3D>()
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [kind, x, z, wall, , , up = 0] of items) {
     const prop = roomProps.get(modelled[kind] ?? kind)
-    if (!prop && !kinds[kind]) throw Error('No furniture called ' + kind)
-    if (!made.has(kind)) made.set(kind, prop ?? kinds[kind]())
-    const piece = made.get(kind)!.clone()
+    if (!prop && !kinds[kind] && !oldHome[kind]) throw Error('No furniture called ' + kind)
+    if (!prop && !oldHome[kind] && !made.has(kind)) made.set(kind, kinds[kind]())
+    // Mei's old things are built afresh each time: a clone would lose what turns and moves them.
+    const piece = prop ? prop.clone() : oldHome[kind]?.() ?? made.get(kind)!.clone()
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     piece.traverse(o => { if (o instanceof T.Mesh) o.geometry = o.geometry.clone() })
     piece.position.set(x, y + up, z)
