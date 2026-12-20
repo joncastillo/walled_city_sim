@@ -26,30 +26,44 @@ function band(v: T.Vector3[]): P[] {
   return poly.map(p => [p[0], p[2]])
 }
 
+// Reused between calls: each edge's run, rise and sideways shift by r.
+const edge = { dx: new Float64Array(8), dz: new Float64Array(8), ox: new Float64Array(8), oz: new Float64Array(8), flat: new Uint8Array(8) }
+
+// This runs for every triangle near the ground, so it avoids closures and per-row setup.
 function stamp(mask: Uint8Array, area: Area, nx: number, nz: number, poly: P[], r: number) {
-  const zs = poly.map(p => p[1])
-  const k0 = Math.max(0, Math.floor((Math.min(...zs) - r - area.minZ) / cell))
-  const k1 = Math.min(nz - 1, Math.ceil((Math.max(...zs) + r - area.minZ) / cell))
+  const n = poly.length
+  if (n > edge.dx.length) for (const key of ['dx', 'dz', 'ox', 'oz'] as const) edge[key] = new Float64Array(n * 2)
+  if (n > edge.flat.length) edge.flat = new Uint8Array(n * 2)
+  let minZ = Infinity, maxZ = -Infinity
+  for (let i = 0; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz)
+    minZ = Math.min(minZ, a[1]); maxZ = Math.max(maxZ, a[1])
+    edge.dx[i] = dx; edge.dz[i] = dz
+    // 2: no length, so only its end cap counts. 1: level with the rows, so no row crosses it.
+    edge.flat[i] = len < 1e-6 ? 2 : Math.abs(dz) < 1e-9 ? 1 : 0
+    edge.ox[i] = -dz / len * r; edge.oz[i] = dx / len * r
+  }
+  const k0 = Math.max(0, Math.floor((minZ - r - area.minZ) / cell))
+  const k1 = Math.min(nz - 1, Math.ceil((maxZ + r - area.minZ) / cell))
   for (let k = k0; k <= k1; k++) {
     // Each row is covered by one span: the polygon grown by r is as wide as its edges are within r of the row.
     const z = area.minZ + (k + .5) * cell
     let lo = 1e9, hi = -1e9
-    poly.forEach((a, i) => {
-      const b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz)
+    for (let i = 0; i < n; i++) {
+      const a = poly[i]
       // End caps.
       const h = r * r - (z - a[1]) ** 2
       if (h >= 0) { const w = Math.sqrt(h); lo = Math.min(lo, a[0] - w); hi = Math.max(hi, a[0] + w) }
-      if (len < 1e-6) return
+      if (edge.flat[i]) continue
       // The edge itself, shifted r to either side.
-      const ox = -dz / len * r, oz = dx / len * r
-      for (const s of [-1, 0, 1]) {
-        if (Math.abs(dz) < 1e-9) continue
+      const dx = edge.dx[i], dz = edge.dz[i], ox = edge.ox[i], oz = edge.oz[i]
+      for (let s = -1; s <= 1; s++) {
         const t = (z - a[1] - oz * s) / dz
         if (t < 0 || t > 1) continue
         const x = a[0] + dx * t + ox * s
         lo = Math.min(lo, x); hi = Math.max(hi, x)
       }
-    })
+    }
     if (lo > hi) continue
     const i0 = Math.max(0, Math.ceil((lo - area.minX) / cell - .5)), i1 = Math.min(nx - 1, Math.floor((hi - area.minX) / cell - .5))
     if (i1 >= i0) mask.fill(1, k * nx + i0, k * nx + i1 + 1)
