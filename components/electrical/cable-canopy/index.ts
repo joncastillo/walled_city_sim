@@ -15,8 +15,17 @@ function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
 
 const jackets = ['#201f1c', '#2a2823', '#332c26', '#1e2626', '#191817', '#625d53']
 
+// Shared by colour so that batching can merge the scraps and rags.
+const cloths = new Map<string, T.Material>()
+function sheeting(color: string, opacity = 1) {
+  const key = color + opacity
+  let made = cloths.get(key)
+  if (!made) cloths.set(key, made = new T.MeshLambertMaterial({ color, opacity, transparent: opacity < 1, depthWrite: opacity === 1, side: T.DoubleSide }))
+  return made
+}
+
 // A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
-export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4 } = {}) {
+export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4, wall = -.95 } = {}) {
   const g = new T.Group(), r = random(seed), steel = aged('#2e2b26')
   const bars = Math.max(2, Math.round(length / 1.3) + 1), step = length / (bars - 1)
   for (let i = 0; i < bars; i++) {
@@ -68,7 +77,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     const scrap = new T.PlaneGeometry(.02 + r() * .08, .015 + r() * .05, 2, 2), sv = scrap.attributes.position
     for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.6 + r() * .8), sv.getY(k) * (.6 + r() * .8), (r() - .5) * .02)
     scrap.computeVertexNormals()
-    const piece = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: ['#8e897c', '#6d675a', '#a59c84', '#5b4f4f'][i % 4], side: T.DoubleSide }))
+    const piece = new T.Mesh(scrap, sheeting(['#8e897c', '#6d675a', '#a59c84', '#5b4f4f'][i % 4]))
     const z = -r() * length * .7, x = (r() - .3) * width * .7
     piece.position.set(x, -drop - r() * r() * .16 + .03, z)
     piece.rotation.set(r() * 3, r() * 3, r() * 3)
@@ -76,7 +85,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, [[x, piece.position.y, z], [x, -drop + .025, barAt(z)]], .001, '#4b4234')
   }
   // A steel tube let into both walls carries the low side of the mass.
-  rod(g, [-.95, -drop - .2, -length * .2], [-width * .12, -drop - .2, -length * .2], .018, steel, 10)
+  rod(g, [wall, -drop - .2, -length * .2], [-width * .12, -drop - .2, -length * .2], .018, steel, 10)
   rod(g, [-width * .12, -drop - .2, -length * .2], [-width * .12, 0, -length * .2], .008, steel, 6)
   // Loose tails and scraps dangle further along, each caught on a bar.
   for (let i = 0; i < 180; i++) {
@@ -107,7 +116,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
     }
     veil.computeVertexNormals()
-    const drape = new T.Mesh(veil, new T.MeshLambertMaterial({ color: '#b7a9ac', transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }))
+    const drape = new T.Mesh(veil, sheeting('#b7a9ac', .3))
     const x = -width * .02, z = -length * .17
     drape.position.set(x, -drop - .17, z)
     g.add(drape)
@@ -135,7 +144,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setZ(k, Math.sin(v.getX(k) * 130 + down * 7) * .035 + Math.sin(down * 31) * .015)
     }
     cloth.computeVertexNormals()
-    const rag = new T.Mesh(cloth, new T.MeshLambertMaterial({ color, side: T.DoubleSide }))
+    const rag = new T.Mesh(cloth, sheeting(color))
     rag.position.set(width * x, -drop - long / 2 + .05, z)
     g.add(rag)
     wire(g, [[width * x - .05, -drop + .02, barAt(z)], [width * x, -drop + .05, z], [width * x + .05, -drop + .02, barAt(z)]], .004, '#4b4234')
