@@ -274,7 +274,7 @@ function chalkNumber(o: T.Group) {
 
 // The five head-height windows of the lane studies (windows-1 to 5), built by window-builder.ts.
 function alleyWindow(kind: WindowKind, seed: number) {
-  return (o: T.Group) => windowUnit(o, kind, { seed, y: o.userData.y })
+  return (o: T.Group) => windowUnit(o, kind, { seed, y: o.userData.y, wall: o.userData.wall })
 }
 
 // Painted signs, notices, the board and the letter boxes (posters-1 to 3, 5, 9 to 15 and boards-1).
@@ -532,10 +532,21 @@ export const studySpots = {
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement },
 }
 
+// The finish of the wall a study sits on, found by looking, so a window takes its colour wherever it is put.
+function wallBehind(g: T.Group, side: number, y: number, z: number) {
+  g.updateMatrixWorld(true)
+  const ray = new T.Raycaster(new T.Vector3(0, y, z), new T.Vector3(side, 0, 0))
+  for (const { object } of ray.intersectObjects(g.children)) {
+    const m = object as T.Mesh<T.BoxGeometry, T.Material>
+    if (m.geometry.parameters?.height > 2) return m.material
+  }
+}
+
 export function laneStudies(g: T.Group, scene: T.Scene) {
   for (const s of Object.values(studySpots)) {
     const relief = new T.Group()
     relief.userData.y = s.y
+    if ('deep' in s) relief.userData.wall = wallBehind(g, s.side, s.y, s.z)
     s.build(relief)
     // Windows keep their depth; the flat studies are pressed close to the wall.
     if (!('deep' in s)) flush(relief)
