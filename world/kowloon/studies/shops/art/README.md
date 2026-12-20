@@ -1,6 +1,6 @@
 # Shop artwork
 
-Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. Crop boxes, prompts and strengths are in `tools/shop-view/art-jobs.json`; rebuild with `tools/shop-view/art.py`. Crops and photo pixels are not committed.
+Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. The P28 sign and post use the brush shapes lifted from the photo by colour and outline (`lift` and `outline` jobs), so their strokes follow the hand lettering; no photo colour or pixel is kept. Crop boxes, prompts and strengths are in `tools/shop-view/art-jobs.json`; rebuild with `tools/shop-view/art.py`. Crops and photo pixels are not committed.
 
 These are real brand marks, used for personal experimental work.
 
@@ -42,6 +42,6 @@ These are real brand marks, used for personal experimental work.
 | tag-2.webp | Rice price slat (system font layout) | P39 |
 | tag-3.webp | Rice price slat (system font layout) | P39 |
 | tag-4.webp | Rice price slat (system font layout) | P39 |
-| sign-wall.webp | Wall sign of the Hang Heung Chai store and its address (system font layout) | P28 |
-| sign-post.webp | Door post lettering (system font layout) | P28 |
+| sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
+| sign-post.webp | Door post lettering; brush outlines traced from the photo | P28 |
 | scrawl.webp | Handwritten notes on the wall | P15 |

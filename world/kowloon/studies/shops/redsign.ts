@@ -55,19 +55,19 @@ export function redSign(): Shop {
   const lamp = new T.Group()
   place(g, lamp, 0, 0, 0)
   box(lamp, [-1.32, 2.57, -1.56], [.34, .1, .08], glow('#dff4ee', 1.7))
-  light(lamp, [-1.35, 2.4, -1.3], '#9cc4d0', 1.5, 3.4)
-  light(lamp, [-.95, .75, -.25], '#ff8a2a', .8, 1.8)
+  light(lamp, [-1.35, 2.4, -1.3], '#6fb4c8', 2.2, 2.6)
+  light(lamp, [-.95, .75, -.25], '#ff7a14', 1.5, 1.6)
 
   // The painted panel on its pier, with a meter and a drain pipe over it.
   box(g, [.23, 1.35, -.18], [1.56, 2.7, .32], dark)
   place(g, art('sign-wall', 1.22, 1.72), .23, 1.2, -.012)
   place(g, wear(1.22, 1.72), .23, 1.2, -.01)
-  box(g, [-.02, 1.86, .03], [.19, .27, .07], '#34322a')
-  place(g, label('3128', .13, .08, '#cfc6a8', '#201a12', 322), -.02, 1.83, .067)
+  box(g, [-.07, 1.75, .03], [.2, .38, .07], '#1c1a16')
+  place(g, label('3128', .13, .08, '#cfc6a8', '#201a12', 322), -.07, 1.66, .067)
   box(g, [.56, 1.86, .005], [.15, .42, .03], '#2b241a')
   rod(g, [.27, .0, .05], [.27, 2.1, .05], .014, '#3a372e')
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
-  light(g, [-.7, 1.45, .65], '#ff7a18', 3.4, 2.6)
+  light(g, [-.7, 1.45, .65], '#ff6a0c', 4.2, 2.4)
 
   // Door post with the shop name cut into black lacquer.
   box(g, [1.15, 1.08, -.1], [.3, 2.16, .2], '#1e2224')
@@ -91,6 +91,11 @@ export function redSign(): Shop {
       else if (kind === 2) { for (let j = 0; j < 3; j++) bottle(g, x + .03 + j * .052, y, back + .12, .2, ['#c8d4c0', '#5a2a10', '#d99a2a'][j], ware); x += .18 }
       else { cartons(g, ware, x, y, back + .12, 2, 3, [.07, .055, .1], row * 10 + i); x += .17 }
     }
+  }
+  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 26; i++) {
+    const x = x0 + .04 + i * .046, tall = .04 + r() * .09
+    if (r() < .8) box(g, [x, y + tall / 2, back + .05 + r() * .03], [.036, tall, .05], ['#b9402e', '#d8d2bc', '#2e6a4a', '#d0a02c', '#2c5590', '#e4e0d0'][(row * 5 + i) % 6])
+    if (i % 2) cartons(g, stock[(row + i) % stock.length], x - .02, y, back + .18, 1, 1 + (i % 3 === 0 ? 1 : 0), [.04, .035, .05], row * 40 + i)
   }
   for (const x of [x0 + .02, 1.92, x1 - .02]) box(g, [x, 1.02, back + .2], [.022, 2.04, .016], '#dfe2d2')
   // Glass counter at the front right.
@@ -135,6 +140,25 @@ export function redSign(): Shop {
       c.fillRect(r() * 256, r() * 64, 2 + r() * 8, 1 + r() * 3)
     }
   })
+  // The black overhang: bamboo, flex and rubbish lodged above the lane.
+  for (let i = 0; i < 46; i++) {
+    const x = -.6 + r() * 2.6, y = 2.3 + r() * .5, z = .05 + r() * .6, run = .5 + r() * 1.4
+    rod(g, [x, y, z], [x + run, y - .1 - r() * .2, z + (r() - .5) * .25], .008 + r() * .022, ['#15120e', '#221c14', '#0e0c0a'][i % 3], 6)
+  }
+  box(g, [.7, 2.86, .2], [3.8, .3, .9], '#0c0b09')
+  // Old posters scraped off the stair wall: ragged paper and ghosts of their print.
+  const scraps = canvasMap(256, 256, k => {
+    const q = random(91)
+    k.clearRect(0, 0, 256, 256)
+    for (let i = 0; i < 620; i++) {
+      const column = Math.floor(q() * 3), x = 62 + column * 52 + (q() - .5) * 40, y = 26 + q() ** 1.3 * 200
+      k.fillStyle = ['#3d3a2e88', '#2c241c66', '#8a8a7455', '#5a3a2a55'][i % 4]
+      k.beginPath()
+      k.ellipse(x, y, 1 + q() * 5, 1 + q() * 9, q() * 3, 0, Math.PI * 2)
+      k.fill()
+    }
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(.8, .72), new T.MeshStandardMaterial({ map: scraps, transparent: true, depthWrite: false, roughness: 1 })), -1.6, 2.02, -1.614)
   place(g, new T.Mesh(tarp, new T.MeshStandardMaterial({ map: stripes, side: T.DoubleSide, roughness: .6 })), 1.0, 2.5, -.02)
   return { group: g, footprint: { width: 4.9, depth: 1.75 }, solids: [[-2.35, -.55, -1.75, -.1], [-.55, 1.32, -1.75, 0], [1.3, 2.6, -1.05, 0]] }
 }

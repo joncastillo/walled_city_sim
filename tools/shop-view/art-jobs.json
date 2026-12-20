@@ -885,430 +885,87 @@
   "prompt": "cream paper price slat with black Chinese brush calligraphy written top to bottom, sharp ink, flat front-on, even light"
  },
  "sign-wall": {
-  "layout": {
-   "ground": "#d9c49a",
-   "items": [
-    [
-     "\u674f",
-     128,
-     151,
-     206,
-     "#a21f16"
-    ],
-    [
-     "\u9999",
-     172,
-     488,
-     206,
-     "#a21f16"
-    ],
-    [
-     "\u9f4b",
-     194,
-     798,
-     206,
-     "#a21f16"
-    ],
-    [
-     "\u58eb",
-     210,
-     976,
-     144,
-     "#a21f16"
-    ],
-    [
-     "\u591a",
-     172,
-     1103,
-     124,
-     "#a21f16"
-    ],
-    [
-     "\u9999",
-     326,
-     103,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u7159",
-     330,
-     210,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u6c7d",
-     334,
-     318,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u6c34",
-     338,
-     425,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u5564",
-     342,
-     532,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u9152",
-     347,
-     639,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u8534",
-     351,
-     747,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u96c0",
-     355,
-     854,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u79df",
-     359,
-     961,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u8cc3",
-     363,
-     1068,
-     85,
-     "#a21f16"
-    ],
-    [
-     "\u897f",
-     722,
-     536,
-     124,
-     "#a21f16"
-    ],
-    [
-     "\u57ce",
-     595,
-     619,
-     124,
-     "#a21f16"
-    ],
-    [
-     "\u8def",
-     485,
-     754,
-     124,
-     "#a21f16"
-    ],
-    [
-     "\u4e09",
-     760,
-     726,
-     110,
-     "#a21f16"
-    ],
-    [
-     "\u5341",
-     660,
-     800,
-     110,
-     "#a21f16"
-    ],
-    [
-     "\u4e00",
-     560,
-     887,
-     103,
-     "#a21f16"
-    ],
-    [
-     "\u865f",
-     485,
-     997,
-     124,
-     "#a21f16"
-    ],
-    [
-     "poly",
-     [
-      [
-       578,
-       976
-      ],
-      [
-       736,
-       873
-      ],
-      [
-       722,
-       853
-      ],
-      [
-       804,
-       822
-      ],
-      [
-       791,
-       914
-      ],
-      [
-       770,
-       901
-      ],
-      [
-       612,
-       1059
-      ]
-     ],
-     "#a21f16"
-    ]
-   ]
-  },
   "photo": "P28-stair-and-shop-signs",
   "size": [
    832,
    1152
   ],
-  "strength": 0.18,
-  "prompt": "old hand painted shop sign, red Chinese brush calligraphy painted on a weathered cream plaster wall, a red painted arrow, flaking paint, rain stains and grime, flat front-on, even white light"
- },
- "sign-post": {
-  "layout": {
-   "ground": "#17191a",
-   "items": [
+  "strength": 0.16,
+  "prompt": "old hand painted shop sign, red Chinese brush calligraphy painted on a weathered cream plaster wall, a red painted arrow, flaking paint, rain stains and grime, flat front-on, even white light",
+  "lift": {
+   "quad": [
     [
-     "\u674f",
-     125,
-     250,
-     210,
-     "#c9c6b8"
+     644,
+     389
     ],
     [
-     "\u674f",
-     131,
-     250,
-     210,
-     "#c9c6b8"
+     1005,
+     401
     ],
     [
-     "\u674f",
-     128,
-     247,
-     210,
-     "#c9c6b8"
+     999,
+     808
     ],
     [
-     "\u674f",
-     128,
-     253,
-     210,
-     "#c9c6b8"
+     668,
+     908
+    ]
+   ],
+   "blur": 1.1,
+   "cut": 0.66,
+   "median": 5,
+   "ground": "#d9c49a",
+   "paint": "#a21f16",
+   "clear": [
+    [
+     140,
+     70,
+     285,
+     345
     ],
     [
-     "\u674f",
-     126,
-     248,
-     210,
-     "#c9c6b8"
+     370,
+     0,
+     460,
+     300
     ],
     [
-     "\u674f",
-     130,
-     252,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u674f",
-     126,
-     252,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u674f",
-     130,
-     248,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u674f",
-     128,
-     250,
-     210,
-     "#6e1512"
-    ],
-    [
-     "\u9999",
-     125,
-     600,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     131,
-     600,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     128,
-     597,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     128,
-     603,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     126,
-     598,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     130,
-     602,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     126,
-     602,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     130,
-     598,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9999",
-     128,
-     600,
-     210,
-     "#6e1512"
-    ],
-    [
-     "\u9f4b",
-     125,
-     950,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     131,
-     950,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     128,
-     947,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     128,
-     953,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     126,
-     948,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     130,
-     952,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     126,
-     952,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     130,
-     948,
-     210,
-     "#c9c6b8"
-    ],
-    [
-     "\u9f4b",
-     128,
-     950,
-     210,
-     "#6e1512"
-    ],
-    [
-     "KB",
-     222,
-     560,
-     30,
-     "#b8b8b0"
-    ],
-    [
-     "25",
-     222,
-     610,
-     30,
-     "#b8b8b0"
-    ],
-    [
-     "76",
-     222,
-     655,
-     30,
-     "#b8b8b0"
+     0,
+     700,
+     8,
+     1152
     ]
    ]
-  },
+  }
+ },
+ "sign-post": {
   "photo": "P28-stair-and-shop-signs",
   "size": [
    256,
    1216
   ],
-  "strength": 0.3,
-  "prompt": "black lacquered wooden door post with three large dark red brush Chinese characters outlined in white, small chalk numbers, worn, flat front-on, even light"
+  "strength": 0.14,
+  "prompt": "black lacquered wooden door post with three large dark red brush Chinese characters outlined in white, small chalk numbers, worn, flat front-on, even light",
+  "outline": {
+   "quad": [
+    [
+     1058,
+     412
+    ],
+    [
+     1134,
+     412
+    ],
+    [
+     1146,
+     840
+    ],
+    [
+     1068,
+     852
+    ]
+   ]
+  }
  },
  "scrawl": {
   "photo": "P15-girard-sundry-1989",

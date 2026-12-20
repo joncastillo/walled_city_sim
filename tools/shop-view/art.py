@@ -4,7 +4,7 @@ Crops and every attempt stay in .local/shop-art. Only the chosen artwork is copi
 python tools/shop-view/art.py --keep name=seed ..."""
 import io, json, sys, time, uuid, urllib.request, urllib.parse
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / '.local' / 'shop-art'
@@ -47,7 +47,78 @@ def stamp(image, items):
         draw.text((x, y), text, font=ImageFont.truetype('C:/Windows/Fonts/msjhbd.ttc', size), fill=colour, anchor='mm')
 
 
+def lift(refs, job):
+    """Take brush lettering shapes straight from the photo and repaint them in flat colour."""
+    how = job['lift']
+    photo = Image.open(Path(refs) / job['photo'] / 'original.jpg').convert('RGB')
+    size = tuple(job['size'])
+    tl, tr, br, bl = how['quad']
+    flat = photo.transform(size, Image.QUAD, [*tl, *bl, *br, *tr], Image.BICUBIC).filter(ImageFilter.GaussianBlur(how['blur']))
+    red, green, _ = flat.split()
+    ratio = Image.new('L', size)
+    ratio.putdata([min(255, 255 * g // max(1, r)) for r, g in zip(red.tobytes(), green.tobytes())])
+    # A lamp tints the wall, so compare each pixel with the wall around it.
+    wall = ratio.filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.GaussianBlur(24))
+    mask = Image.new('L', size)
+    mask.putdata([255 if r > 40 and p < how['cut'] * max(1, w) else 0
+                  for r, p, w in zip(red.tobytes(), ratio.tobytes(), wall.tobytes())])
+    mask = mask.filter(ImageFilter.MedianFilter(how['median']))
+    draw = ImageDraw.Draw(mask)
+    for box in how.get('clear', []):
+        draw.rectangle(box, fill=0)
+    image = Image.new('RGB', size, how['ground'])
+    if 'edge' in how:
+        image.paste(Image.new('RGB', size, how['edge']), mask=mask.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(.8)))
+    image.paste(Image.new('RGB', size, how['paint']), mask=mask.filter(ImageFilter.GaussianBlur(.8)))
+    return image
+
+
+def specks(mask, least):
+    """Drop blobs smaller than a stroke."""
+    width, height = mask.size
+    pixels = bytearray(mask.tobytes())
+    seen = bytearray(len(pixels))
+    for start, value in enumerate(pixels):
+        if not value or seen[start]:
+            continue
+        blob, todo = [], [start]
+        seen[start] = 1
+        while todo:
+            at = todo.pop()
+            blob.append(at)
+            for near in (at - 1, at + 1, at - width, at + width):
+                if 0 <= near < len(pixels) and pixels[near] and not seen[near]:
+                    seen[near] = 1
+                    todo.append(near)
+        if len(blob) < least:
+            for at in blob:
+                pixels[at] = 0
+    return Image.frombytes('L', mask.size, bytes(pixels))
+
+
+def outline(refs, job):
+    """The door post: pale brush outlines round red characters on black lacquer."""
+    how = job['outline']
+    photo = Image.open(Path(refs) / job['photo'] / 'original.jpg').convert('RGB')
+    size = tuple(job['size'])
+    tl, tr, br, bl = how['quad']
+    flat = photo.transform(size, Image.QUAD, [*tl, *bl, *br, *tr], Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.2))
+    grey = flat.convert('L')
+    base = grey.filter(ImageFilter.GaussianBlur(10))
+    edge = Image.frombytes('L', size, bytes(255 if (a - b) * 12 + 40 > 90 else 0 for a, b in zip(grey.tobytes(), base.tobytes())))
+    red, green, _ = flat.split()
+    fill = Image.frombytes('L', size, bytes(255 if r > 16 and g < r * .8 and r - g > 6 else 0 for r, g in zip(red.tobytes(), green.tobytes())))
+    image = Image.new('RGB', size, '#17191a')
+    for mask, colour in ((specks(fill.filter(ImageFilter.MedianFilter(5)), 250), '#7e1a1c'), (specks(edge.filter(ImageFilter.MedianFilter(3)), 120), '#9b998c')):
+        image.paste(Image.new('RGB', size, colour), mask=mask.filter(ImageFilter.GaussianBlur(.8)))
+    return image
+
+
 def crop(refs, job):
+    if 'outline' in job:
+        return outline(refs, job)
+    if 'lift' in job:
+        return lift(refs, job)
     if 'layout' in job:
         return compose(job)
     image = Image.open(Path(refs) / job['photo'] / 'original.jpg').convert('RGB')
