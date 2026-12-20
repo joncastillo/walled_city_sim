@@ -40,14 +40,14 @@ function glints(w: number, d: number) {
   const map = canvasMap(256, 512, c => {
     const r = random(17)
     c.clearRect(0, 0, 256, 512)
-    for (let i = 0; i < 90; i++) {
-      const x = 128 + (r() - .5) * 220, y = r() * 512, reach = 3 + r() ** 2 * 26
+    for (let i = 0; i < 55; i++) {
+      const x = 128 + (r() - .5) * 220, y = r() * 512, reach = 6 + r() ** 2 * 24
       const smear = c.createRadialGradient(x, y, 0, x, y, reach)
       smear.addColorStop(0, i % 6 ? '#8c968e2c' : '#d8e0d250')
       smear.addColorStop(1, '#8c968e00')
       c.save()
       c.translate(x, y)
-      c.scale(1, 2.2)
+      c.scale(.7, 4.5)
       c.translate(-x, -y)
       c.fillStyle = smear
       c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
@@ -369,8 +369,9 @@ export function tiffin(): Shop {
     const x = -3.05 + r() * .5, z = -2.2 + r() * .5, rad = .07 + r() * .07
     drum(g, x, 0, z, rad, .09 + r() * .14, steel, bright)
   }
-  const low = basket(.24, .4)
-  place(g, low, -1.68, 0, .12)
+  // The big basket in the near corner.
+  const low = basket(.3, .46)
+  place(g, low, -1.42, 0, .5)
 
   // The far end of the bench run: pot shelves, hung washing and stacked dishes.
   for (const y of [.55, .92, 1.3]) {
@@ -400,12 +401,20 @@ export function tiffin(): Shop {
   box(g, [1.84, 1.3, -1.1], [.12, 2.6, 2.2], wall)
   box(g, [1.38, .42, -1.62], [.6, .56, .32], '#2a241c')
   for (let i = 0; i < 4; i++) drum(g, 1.18 + i * .13, .7, -1.62, .05, .1 + (i % 2) * .08, alloy, alloy)
-  box(g, [1.66, 2.1, -1.0], [.42, .05, .05], glow('#eef2e4', 2.8))
+  // The lit room beyond: a pale wall under its tube, and pots and kettles standing dark against it.
+  box(g, [1.6, 2.1, -1.0], [.46, .045, .05], glow('#eef2e4', 2.8))
   light(g, [1.55, 1.9, -1.55], '#e8f0e0', 1.3, 2.2)
-  place(g, new T.Mesh(new T.PlaneGeometry(.34, 1.5), new T.MeshStandardMaterial({ color: '#8d9088', emissive: '#3a3e38', roughness: 1 })), 1.6, 1.5, -.9)
-  for (const x of [1.45, 1.75]) box(g, [x, 1.3, -.84], [.04, 2.3, .04], '#14130f')
-  for (const y of [.75, 1.55]) box(g, [1.6, y, -.84], [.34, .03, .03], '#14130f')
-  for (const [x, h] of [[1.52, .34], [1.62, .46], [1.69, .26]] as const) bottle(g, x, .76, -.88, h * .6, '#15100a', wares.sauce, '#2a1a12')
+  light(g, [1.55, 1.95, -.88], '#eef2e4', .9, 1.4)
+  place(g, new T.Mesh(new T.PlaneGeometry(.5, 1.6), new T.MeshStandardMaterial({ color: '#9da096', emissive: '#41453e', roughness: 1 })), 1.6, 1.55, -.93)
+  box(g, [1.62, 1.22, -.82], [.44, .05, .2], '#1c1a15')
+  for (const [x, rad, h] of [[1.47, .06, .2], [1.62, .085, .28], [1.75, .05, .14]] as const) {
+    drum(g, x, 1.25, -.82, rad, h, plaster('#24221d', 63, 1), plaster('#35322b', 64, 1))
+    drum(g, x, 1.25 + h, -.82, rad * .5, .05, plaster('#24221d', 63, 1), plaster('#35322b', 64, 1))
+  }
+  for (const [x, y] of [[1.5, 1.8], [1.72, 1.95]] as const) {
+    rod(g, [x, 2.6, -.86], [x, y, -.86], .003, '#14130f', 4)
+    drum(g, x, y - .11, -.86, .07, .11, plaster('#2e2c26', 65, 1), plaster('#2e2c26', 65, 1))
+  }
   // Damp, peeling plaster inside the second doorway and soot down the kitchen wall.
   const peel = grimy('#4a4940', 57, { dirt: 1.2, flour: .2, rust: true })
   place(g, new T.Mesh(new T.PlaneGeometry(1.26, 2.4), peel), 1.14, 1.32, -1.818)
@@ -444,11 +453,16 @@ export function tiffin(): Shop {
     else box(g, [x, y, z], [.14 + r() * .1, .3 + r() * .25, .02], ['#3a3428', '#6a6452', '#242a36'][i % 3]).rotation.set(0, r() - .5, (r() - .5) * .3)
   }
   const pool = canvasMap(128, 512, c => {
-    for (let i = 0; i < 220; i++) {
-      c.fillStyle = `rgba(255,214,170,${.03 + r() ** 3 * .3})`
-      c.beginPath()
-      c.ellipse(64 + (r() - .5) * r() * 100, r() * 512, 1 + r() * 6, 2 + r() * 22, 0, 0, Math.PI * 2)
-      c.fill()
+    for (let i = 0; i < 70; i++) {
+      const smear = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      smear.addColorStop(0, `rgba(255,214,170,${.05 + r() ** 2 * .24})`)
+      smear.addColorStop(1, 'rgba(255,214,170,0)')
+      c.save()
+      c.translate(64 + (r() - .5) * r() * 100, r() * 512)
+      c.scale(2 + r() * 7, 20 + r() * 70)
+      c.fillStyle = smear
+      c.fillRect(-1, -1, 2, 2)
+      c.restore()
     }
   })
   for (const [w, d, x, z] of [[.5, 2.6, -1.35, -.7], [.3, 1.6, -.75, .0]] as const)
