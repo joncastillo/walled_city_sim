@@ -101,7 +101,7 @@ function photoGroup(studies, enlarge, shown) {
     node('span', 'ml-auto text-sm text-amber', part + '% saturated (' + done + ' of ' + studies.length + ' cutouts)'))
   section.append(head, meter(part, 'bg-emerald-500'))
   const body = node('div', 'mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')
-  const main = node('div', 'self-start lg:sticky lg:top-4'), frame = node('div', 'relative')
+  const main = node('div', 'self-start lg:sticky lg:top-4'), frame = node('div', 'relative overflow-hidden')
   if (studies[0].photo) {
     const img = new Image()
     img.src = studies[0].photo
