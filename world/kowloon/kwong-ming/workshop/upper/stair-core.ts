@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, random, rod } from '../../../../../engine/objects'
 import { enamel } from '../../../../../components/signs/enamel'
@@ -55,6 +56,7 @@ function wornStep(width: number, seed: number) {
 }
 
 export function stairCore(g: T.Group, concrete: T.Material) {
+  const first = g.children.length
   const step = new T.MeshStandardMaterial({
     ...scan('concrete_floor_worn_001'),
     vertexColors: true,
@@ -76,8 +78,8 @@ export function stairCore(g: T.Group, concrete: T.Material) {
 
   function lamp(y: number, z: number) {
     const ceiling = y + pitch - thickness
-    box(g, [mid, ceiling-.062, z], [1.04, .124, .13], metal)
-    rod(g, [mid-.47, ceiling-.14, z], [mid+.47, ceiling-.14, z], .026, tube)
+    about(g, 'home-core-lamp', () => { box(g, [mid, ceiling-.062, z], [1.04, .124, .13], metal)
+    rod(g, [mid-.47, ceiling-.14, z], [mid+.47, ceiling-.14, z], .026, tube) })
   }
 
   function flight(a: number, b: number, y: number, direction: number) {
@@ -90,11 +92,11 @@ export function stairCore(g: T.Group, concrete: T.Material) {
       const mesh = new T.Mesh(wornStep(b-a, Math.round(h * 3931)), step)
       mesh.position.set((a+b)/2, h, edge)
       mesh.rotation.y = direction < 0 ? 0 : Math.PI
-      g.add(mesh)
+      g.add(tag(mesh, 'home-core-steps'))
       if (i % 3 === 0)
-        rod(g, [wallX,h+.79,edge], [railX,h+.79,edge], .016, rail)
+        tag(rod(g, [wallX,h+.79,edge], [railX,h+.79,edge], .016, rail), 'home-core-rail')
     }
-    rod(g, [railX,y+.79+rise,z], [railX,y+.79+(count+1)*rise,z+direction*count*tread], .033, rail)
+    tag(rod(g, [railX,y+.79+rise,z], [railX,y+.79+(count+1)*rise,z+direction*count*tread], .033, rail), 'home-core-rail')
   }
 
   span(west, east, north-shell, north, base, cap, paint)
@@ -119,7 +121,7 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     const label = enamel(level === 5 ? 'R / F' : (level+1)+' / F', .48, .22, '#d2c4a2', '#34413d', .54)
     label.position.set(mid, y+1.62, south-.012)
     label.rotation.y = Math.PI
-    g.add(label)
+    g.add(tag(label, 'home-floor-number'))
     lamp(y, (mouth+south)/2)
     if (level === 5) break
     const half = y + count * rise
@@ -128,14 +130,16 @@ export function stairCore(g: T.Group, concrete: T.Material) {
     span(west+sideWall, east-sideWall, north, turn, half-thickness, half, concrete)
     lamp(half, (north+turn)/2)
     if (level === 4) {
-      for (const x of [mid-.38, mid+.38])
-        rod(g, [x,half+pitch-thickness,(north+turn)/2], [x,cap,(north+turn)/2], .012, metal)
+      about(g, 'home-core-lamp', () => { for (const x of [mid-.38, mid+.38])
+        rod(g, [x,half+pitch-thickness,(north+turn)/2], [x,cap,(north+turn)/2], .012, metal) })
     }
     const h = half+.79+rise
+    about(g, 'home-core-rail', () => { 
     rod(g, [west+sideWall, h, turn], [west+sideWall+.11, h, turn], .016, rail)
     rod(g, [east-sideWall, h, turn], [east-sideWall-.11, h, turn], .016, rail)
     rod(g, [west+sideWall+.11,h,north+.1], [east-sideWall-.11,h,north+.1], .033, rail)
     for (const x of [west+sideWall+.11, east-sideWall-.11])
-      rod(g, [x,h,north+.1], [x,h,turn], .033, rail)
+      rod(g, [x,h,north+.1], [x,h,turn], .033, rail) })
   }
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-core-walls'
 }

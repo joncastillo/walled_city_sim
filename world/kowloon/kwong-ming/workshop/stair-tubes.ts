@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, light, random } from '../../../../engine/objects'
 import { firstY, nextFlight } from './upper/plan'
@@ -20,7 +21,7 @@ export function stairTubes(scene: T.Scene) {
     tube.rotation.z = Math.PI / 2
     tube.position.y = -.014
     fixture.add(tube)
-    scene.add(fixture)
+    scene.add(tag(fixture, 'home-stair-tube'))
     return { glass, lamp: light(scene, [x, y - .16, z - .05], '#c2ded0', .7, 3.5), seed: i * 137 + 11 }
   })
   // Weaker tubes that stay lit at the turns. They share one lamp, moved to the turn nearest the viewer.
@@ -29,11 +30,11 @@ export function stairTubes(scene: T.Scene) {
     ...[0, 1, 2, 3, 4].map(level => [mid, firstY + (level + .5) * storey + 2.15, back + .06] as T.Vector3Tuple)]
   const steady = new T.MeshBasicMaterial({ color: new T.Color('#cfe6d4').multiplyScalar(.5) })
   for (const [x, y, z] of turns) {
-    box(scene, [x, y + .03, z - .025], [.5, .045, .05], '#7d8075')
+    tag(box(scene, [x, y + .03, z - .025], [.5, .045, .05], '#7d8075'), 'home-stair-night-tube')
     const tube = new T.Mesh(new T.CylinderGeometry(.015, .015, .44, 10), steady)
     tube.rotation.z = Math.PI / 2
     tube.position.set(x, y, z + .01)
-    scene.add(tube)
+    scene.add(tag(tube, 'home-stair-night-tube'))
   }
   const shared = light(scene, turns[0], '#bcd8cc', .4, 3.6)
   const at = new T.Vector3(), best = new T.Vector3()

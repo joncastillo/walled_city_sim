@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -6,6 +7,7 @@ import { washBucket } from '../washroom'
 import { bowl } from './dining'
 
 export function bunkScreen(g:T.Group,bed:number,y:number){
+  const first = g.children.length
   const x=bed+.398
   const iron='#63594a'
   for(const z of [1.23,1.575])
@@ -43,10 +45,12 @@ export function bunkScreen(g:T.Group,bed:number,y:number){
     ring.position.set(x,y+2.102,1.85+i*1.354/7)
     g.add(ring)
   }
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-bunk-curtain'
 }
 
 export function compactKitchen(parent:T.Group,x:number,y:number){
   const g=new T.Group()
+  tag(g, 'home-kitchen-shelves')
   g.position.set(x,y,0)
   parent.add(g)
   const wood=reclaimed(1), iron='#61584a'
@@ -59,19 +63,19 @@ export function compactKitchen(parent:T.Group,x:number,y:number){
     box(g,[.02,1.701,z],[.038,.527,.051],iron)
     rod(g,[.02,1.36,z],[.21,1.51,z],.01,iron)
   }
-  for(let i=0;i<10;i++){
+  about(g, 'home-kitchen-jars', () => { for(let i=0;i<10;i++){
     const z=.695+i*.195, h=1.716+(i%4)*.035
     rod(g,[.139,1.565,z],[.139,h,z],.069,['#896347','#385850','#a3844b'][i%3],12)
     rod(g,[.139,h,z],[.139,h+.02,z],.071,'#beb090',12)
-  }
-  box(g,[.208,.88,.952],[.386,.1,.57],'#99937e')
+  } })
+  about(g, 'home-kitchen-stove', () => { box(g,[.208,.88,.952],[.386,.1,.57],'#99937e')
   rod(g,[.21,.929,.912],[.21,.967,.912],.129,iron)
   rod(g,[.213,.966,.917],[.213,1.103,.917],.152,'#303631',24)
-  rod(g,[.22,1.079,1.03],[.32,1.093,1.29],.019,'#654336')
-  washBucket(g,.207,.829,2.487)
-  for(let i=0;i<4;i++) bowl(g,.22,.829+.028*i,1.431)
-  box(g,[.21,.86,1.914],[.367,.057,.488],iron)
-  box(g,[.21,.89,1.914],[.305,.008,.424],'#393b34')
-  rod(g,[.213,.11,1.09],[.213,.613,1.09],.148,'#93553b',20)
-  for(const z of [1.946,2.352]) box(g,[.217,.294,z],[.33,.36,.374],'#8c714a')
+  rod(g,[.22,1.079,1.03],[.32,1.093,1.29],.019,'#654336') })
+  about(g, 'home-wash-bucket', () => { washBucket(g,.207,.829,2.487) })
+  about(g, 'home-rice-bowls', () => { for(let i=0;i<4;i++) bowl(g,.22,.829+.028*i,1.431) })
+  about(g, 'home-kitchen-hotplate', () => { box(g,[.21,.86,1.914],[.367,.057,.488],iron)
+  box(g,[.21,.89,1.914],[.305,.008,.424],'#393b34') })
+  about(g, 'home-kitchen-crocks', () => { rod(g,[.213,.11,1.09],[.213,.613,1.09],.148,'#93553b',20)
+  for(const z of [1.946,2.352]) box(g,[.217,.294,z],[.33,.36,.374],'#8c714a') })
 }

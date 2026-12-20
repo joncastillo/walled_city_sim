@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import { joinedHome } from './joined-home'
 import { vinyl } from './fourth-room'
 import { sideRoom } from './side-room'
@@ -13,6 +14,7 @@ import { firstY, hall, partition } from './plan'
 import { thirdDivider, corridorEdge, household, extraDepth, pitch, roomWidth, roomFront, roomBack, rowStart, rowEnd, halfDoor } from './households'
 
 export function households(g: T.Group, floor: T.Material, base: T.Material, scene:T.Scene) {
+  const first = g.children.length
   const middle = (rowStart+rowEnd)/2
   const slabStart = hall[1]
   const depth = roomBack-slabStart
@@ -66,26 +68,27 @@ export function households(g: T.Group, floor: T.Material, base: T.Material, scen
       if(i!==2 || bay!==0) wallCalendar(g,room,i*3+bay)
       cagedWindow(g,room,i*3+bay,plaster)
       if(!room.privatePan){
-        box(g,[desk,y+.736,3.028+extraDepth],[.68,.05,.61],wood)
+        about(g, 'home-neighbour-desk', () => { box(g,[desk,y+.736,3.028+extraDepth],[.68,.05,.61],wood)
         for (const dx of [-.32,.32]) box(g,[desk+dx,y+.355,3.03+extraDepth],[.04,.71,.5],wood)
         for (let j=0;j<(i+bay)%4+1;j++)
           box(g,[desk-.14,y+.78+j*.039,3.06+extraDepth],[.25,.038,.21],cloth[(j+i)%5]).rotation.y = .09*j
-        rod(g,[desk+.18,y+.765,2.94+extraDepth],[desk+.18,y+.883,2.94+extraDepth],.047,'#e6dbcd',10)
+        rod(g,[desk+.18,y+.765,2.94+extraDepth],[desk+.18,y+.883,2.94+extraDepth],.047,'#e6dbcd',10) })
       }
       if(i===2 && bay===0) bunkScreen(g,bed,y)
       if(i===2 && bay===2) compactKitchen(g,thirdDivider+.07,y)
       const bunk = (i+bay)%3 !== 1
-      for (const dx of [-.32,.32]) for (const z of [1.24,3.18])
+      about(g, 'home-neighbour-bunk', () => { for (const dx of [-.32,.32]) for (const z of [1.24,3.18])
         rod(g,[bed+dx,y,z],[bed+dx,y+(bunk?1.83:.78),z],.022,wood,8)
       for (const lift of bunk ? [.38,1.48] : [.43]) {
         box(g,[bed,y+lift,2.21],[.69,.07,1.94],wood)
         box(g,[bed,y+lift+.078,2.21],[.68,.085,1.9],'#cbbfa5')
         box(g,[bed,y+lift+.16,2.93],[.61,.08,.33],'#e4d6ba')
-        quilt(g,bed,y+lift+.133,i+2*bay+Math.floor(lift),i===2 || i===3)
+        tag(quilt(g,bed,y+lift+.133,i+2*bay+Math.floor(lift),i===2 || i===3), 'home-neighbour-quilt')
       }
       if (bunk && !(i===2 && bay===0)) for (const h of [.67,.95,1.23,1.76])
-        rod(g,[bed-.32,y+h,1.24],[bed+.32,y+h,1.24],.013,wood,7)
-      box(g,[x,y+2.34,1.77],[.57,.055,.07],light)
+        rod(g,[bed-.32,y+h,1.24],[bed+.32,y+h,1.24],.013,wood,7) })
+      about(g, 'home-neighbour-tube', () => { box(g,[x,y+2.34,1.77],[.57,.055,.07],light) })
     }
   }
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-neighbour-walls'
 }

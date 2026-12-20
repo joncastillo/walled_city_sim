@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
@@ -5,6 +6,7 @@ import { flat, homeY, partition } from './plan'
 
 export function homeCage(parent: T.Group) {
   const g = new T.Group()
+  tag(g, 'home-balcony-cage')
   g.position.set(-9.28,homeY,flat[2]-partition)
   parent.add(g)
   const metal = aged('#416456')
@@ -38,7 +40,7 @@ export function homeCage(parent: T.Group) {
       color:['#a45347','#e1cd9a','#5e8991'][i],side:T.DoubleSide,
     }))
     towel.position.set(x,1.93-length/2,-.48)
-    g.add(towel)
-    for (const dx of [-.12,.12]) box(g,[x+dx,1.94,-.48],[.016,.082,.039],'#b1814e')
+    g.add(tag(towel, 'home-towels'))
+    for (const dx of [-.12,.12]) tag(box(g,[x+dx,1.94,-.48],[.016,.082,.039],'#b1814e'), 'home-towels')
   }
 }

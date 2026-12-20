@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { tier as textureTier } from '../../../../engine/quality'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
@@ -106,6 +107,7 @@ export function frontageSigns(g: T.Group) {
     return new T.Mesh(geometry, material)
   }
   return (index: number, x: number, y: number, z: number, scale: number, projecting: boolean) => {
+    const from = g.children.length
     const sign = new T.Group()
     sign.position.set(x, y, z)
     sign.rotation.y = projecting ? Math.PI / 2 : Math.PI
@@ -128,5 +130,7 @@ export function frontageSigns(g: T.Group) {
           box(g, [x, y + dy, .65 - length / 2], [0.045, 0.045, length], frame)
       }
     }
+    // One id to a sign, brackets and all.
+    for (const part of g.children.slice(from)) tag(part, 'road-sign-' + index)
   }
 }
