@@ -28,7 +28,7 @@ export const upper: Placed[] = [
 // cutaway (public/references/grand-panorama-1.jpg to 5), which is not tied to addresses, so which floor has which
 // is our choice. The brothel and Mei's home are the owner's. None of it is furnished yet.
 export const uses: [string, string, string][] = [
-  ['Dentist', 'Dentist\'s home', 'Common toilet'],
+  ['Acupuncture clinic', 'Acupuncturist\'s home', 'Common toilet'],
   ['Brothel', 'Sewing workshop', 'Sewing toilet'],
   ['Dumpling maker', 'Family flat', 'Common toilet'],
   ['Mei\'s living room', 'Mei\'s bedroom and kitchen', 'Mei\'s toilet'],
