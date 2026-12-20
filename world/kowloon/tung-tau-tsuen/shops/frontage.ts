@@ -1,6 +1,8 @@
 import { about, tag } from '../../../../engine/tag'
 import * as T from 'three'
-import { balcony } from '../../../../components/architecture/balcony'
+import { cageFronts } from '../../../../components/architecture/cage-balcony'
+import { tier } from '../../../../engine/quality'
+import { weather } from '../../../../materials/weathering'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -26,6 +28,9 @@ export function frontage(g: T.Group) {
   const tube = glow('#ffe2ae', 1.0)
   const sign = frontageSigns(g)
   const r = random(212)
+  const low = tier === 'low'
+  const fronts = cageFronts({ low })
+  const cells: { x: number, y: number, z: number, bay: number, level: number }[] = []
   for (const side of [-1, 1]) {
     for (let bay = 0; bay < 5; bay++) {
       const i = bay + (side === 1 ? 5 : 0)
@@ -66,24 +71,10 @@ export function frontage(g: T.Group) {
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
         const z = face + (level > 2 ? 0.24 : 0) + 0.06
-        if (level < 2 && (i + level) % 3 !== 1) {
-          const room = new T.Group()
-          room.position.set(x, y, z)
-          room.rotation.y = Math.PI
-          room.scale.set((bayWidth - 0.014) / 3.4, 2.72 / 2.9, 1)
-          g.add(tag(room, 'road-balcony-cage'))
-          balcony(room, { seed: i * 133 + 175 + level * 21,
-            cage: (i + level) % 4 !== 0, awning: i % 2 === 0,
-            garments: (i + level) % 4, extension: 0.49 + r() * 0.42 }, finish)
-          // The washing is the only flat sheet in a balcony, and the pots the only short wide tubs.
-          room.traverse(part => {
-            const shape = (part as T.Mesh).geometry as { type?: string, parameters?: { radiusTop?: number } } | undefined
-            if (shape?.type === 'PlaneGeometry') tag(part, 'road-balcony-laundry')
-            if (shape?.parameters?.radiusTop === .128 || shape?.parameters?.radiusTop === .043) tag(part, 'road-balcony-plants')
-          })
-        } else {
-          upperBay(g, x, y, z, bayWidth, i, level, level === 2 ? finish : wallColors[i % 5], metal, r)
-        }
+        // Sign placement shares this random run, so draw what the old windows and balconies drew.
+        for (let n = level < 2 && (i + level) % 3 !== 1 ? 1 : 3; n > 0; n--) r()
+        about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : wallColors[(i + (level > 7 ? 2 : 0)) % 5]) })
+        cells.push({ x, y, z, bay: i, level })
       }
       const roof = beam + storeys * 2.72
       const back = 5.2 + bay * .13
@@ -109,6 +100,7 @@ export function frontage(g: T.Group) {
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
   }
+  cages(g, fronts, cells, low)
   about(g, 'road-gateway', () => { box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime) })
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
@@ -209,22 +201,55 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
     rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
 }
 
-function upperBay(g: T.Group, x: number, y: number, z: number, w: number, i: number,
-  level: number, wall: string | T.Material, metal: T.Material, r: () => number) {
-  about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [w - 0.015, 2.72, 0.8], wall) })
-  about(g, 'road-upper-windows', () => { for (let j = 0; j < 3; j++) {
-    const xx = x + (j - 1) * 0.91
-    const h = 1.12 + r() * 0.31
-    const yy = y + 1.43 + (j === 0 ? 0.09 : 0)
-    box(g, [xx, yy, z - 0.017], [0.78, h, 0.035], '#414741')
-    box(g, [xx + 0.02, yy, z - 0.041], [0.68, h - 0.11, 0.022],
-      ['#526363', '#958d73', '#354145', '#68736d'][(i + j + level) % 4])
-    for (const dx of [-0.28, -0.09, 0.10, 0.29])
-      box(g, [xx + dx, yy, z - 0.062], [0.022, h - 0.066, 0.018], metal)
-  } })
-  if ((i + level) % 3 === 0) {
-    about(g, 'road-window-aircon', () => { box(g, [x + 0.75, y + 0.56, z - 0.14], [0.65, 0.39, 0.28], '#a4a393')
-    for (let j = 0; j < 5; j++)
-      box(g, [x + 0.75, y + 0.43 + j * 0.062, z - 0.29], [0.53, 0.016, 0.013], '#5a5c51') })
+// The flat front goes up first, then the cages households hung on it, kept clear of the signs and their irons.
+function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: number, y: number, z: number, bay: number, level: number }[], low: boolean) {
+  g.updateMatrixWorld(true)
+  const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
+  for (const { x, y, z, bay, level } of cells) {
+    const seed = bay * 977 + level * 131 + 5, pick = random(seed)
+    for (let i = 0; i < 3; i++) pick()
+    // The widest stretch of this floor that no sign or bracket reaches into.
+    let spans: [number, number][] = [[x - bayWidth / 2 + .05, x + bayWidth * .44]]
+    const depth = level < 3 ? .66 : .8
+    for (const s of signs) {
+      if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
+      spans = spans.flatMap(([a, b]) => ([[a, Math.min(b, s.min.x - .06)], [Math.max(a, s.max.x + .06), b]] as [number, number][]).filter(([c, d]) => d - c > .2))
+    }
+    let [from, to] = spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0]
+    const roll = pick()
+    // One bay in seven never built out, and some households managed only a small one.
+    const caged = roll > .14 && to - from >= 1.15
+    if (caged && roll < .34 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
+    const span = { x, y, wall: z, width: bayWidth - .02, seed }
+    if (!caged) { fronts.facade(span); continue }
+    const centre = (from + to) / 2 - x, room = to - from
+    // The door opens onto the balcony wherever that stretch is.
+    const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (bayWidth / 2 - .55)))
+    fronts.facade(span, { door: true, doorAt })
+    fronts.cage(from, to, y, z, seed + 3, depth)
   }
+  // Pipes and cables climb each building's left edge, and its roof has a rail, aerials and what people put up there.
+  for (const side of [-1, 1]) for (let bay = 0; bay < 5; bay++) {
+    const i = bay + (side === 1 ? 5 : 0), x = side * (gateHalfWidth + (bay + .5) * bayWidth)
+    const own = cells.filter(c => c.bay === i)
+    for (const c of own) fronts.pipes(c.x - bayWidth / 2 + .09, c.y, c.z, 2.72, i * 53 + 7)
+    const top = own[own.length - 1]
+    fronts.roof(x, top.y + 2.72, top.z, bayWidth - .06, i * 61 + 13)
+  }
+  // Washing strung across the narrow gap above the gate, and on poles from its side walls.
+  for (const c of cells) {
+    if (c.level < 4 || (c.bay !== 0 && c.bay !== 5)) continue
+    const way = c.bay === 0 ? 1 : -1, edge = way * -(gateHalfWidth + .006), seed = c.level * 89 + c.bay
+    if (c.level % 2 === 0 && c.bay === 0) fronts.strung([-gateHalfWidth, c.y + 1.9, c.z + .25 + (c.level % 3) * .2], [gateHalfWidth, c.y + 1.5 + (c.level % 4) * .25, c.z + .3], seed)
+    if ((c.level + c.bay) % 3 !== 0) fronts.bracket(edge, c.y + 1.2 + (c.level % 3) * .3, c.z + .2 + (c.level % 2) * .3, way, seed + 3)
+  }
+  // Short links between neighbouring buildings, where no sign hangs.
+  for (const side of [-1, 1]) for (const [bay, level] of [[1.5, 6], [3.5, 8]] as const) {
+    const x = side * (gateHalfWidth + (bay + .5) * bayWidth), cell = cells.find(c => c.level === level && Math.abs(c.x - x) < bayWidth)!
+    const box3 = new T.Box3(new T.Vector3(x - .7, cell.y, cell.z - 1), new T.Vector3(x + .7, cell.y + 2.2, cell.z))
+    if (!signs.some(s => s.intersectsBox(box3))) fronts.link(x, cell.y, cell.z, 1.2, bay * 41 + level)
+  }
+  const group = fronts.build()
+  if (!low) weather(group, { grime: .85, wet: .3 })
+  g.add(group)
 }

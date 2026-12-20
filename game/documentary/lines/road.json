@@ -1949,6 +1949,41 @@
     "yue": "鐵籠接住樓上跌落嚟嘅嘢：衫夾、果皮，聽講試過成條魚。",
     "tl": "Sinasalo ng kulungan ang nahuhulog: sipit, balat, at minsan daw isang buong isda.",
     "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Every cage is one household's own work: its own bars, its own paint, its own bit of roof.",
+    "yue": "每個籠都係一家人自己整：自己嘅鐵枝、自己嘅油漆、自己嘅簷篷。",
+    "tl": "Bawat kulungan ay gawa ng isang pamilya: sariling bakal, sariling pintura, sariling bubong.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Out there you get light and air, room for washing, and a pot or two of something green.",
+    "yue": "出面有光有風，又可以晾衫，仲可以種一兩盆嘢。",
+    "tl": "Sa labas may liwanag at hangin, lugar sa labada, at isa o dalawang paso ng halaman.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The bars keep small children in and thieves out.",
+    "yue": "啲鐵枝，細路唔會跌落去，賊又爬唔入嚟。",
+    "tl": "Pinipigilan ng bakal ang bata na mahulog at ang magnanakaw na makapasok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You see cages like these on old buildings all over Hong Kong, not just ours.",
+    "yue": "香港好多舊樓都有呢啲籠，唔係得我哋呢度。",
+    "tl": "Marami ring lumang gusali sa Hong Kong ang may ganitong kulungan, hindi lang sa amin.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If I had one, I'd sit out there with my homework and watch the whole road.",
+    "yue": "如果我有一個，我就坐出去做功課，睇住成條街。",
+    "tl": "Kung meron ako, doon ako uupo sa paggawa ng takdang-aralin at panonoorin ang buong daan.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
@@ -10105,6 +10140,108 @@
     "yue": "佢對住我眨，我先唔理佢。",
     "tl": "Kumikindat sa akin. Hindi ako kikindat pabalik.",
     "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-knocked-opening",
+  "title": "Openings knocked through",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Somebody knocked this door through afterwards. You can see where the new plaster stops.",
+    "yue": "呢道門係後來鑿開嘅。睇下啲新灰水到邊度就知。",
+    "tl": "Binutas lang ang pintong ito kalaunan. Kita kung saan natatapos ang bagong palitada.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Need a window? Some neighbours just knock one through, then find a frame that nearly fits.",
+    "yue": "想要個窗？有啲街坊就咁鑿一個，之後搵個差唔多啱嘅窗框。",
+    "tl": "Kailangan ng bintana? May kapitbahay na basta bumubutas, tapos hahanap ng hamba na halos kasya.",
+    "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "That frame doesn't match anything next to it.",
+    "yue": "嗰個窗框同隔籬冇一個襯。",
+    "tl": "Walang katugma ang hambang iyon sa katabi.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "road-wall-pipes",
+  "title": "Pipes up the wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "All those pipes and wires go up the outside. When one leaks, everybody argues about whose it is.",
+    "yue": "啲水喉同電線全部喺出面爬上去。邊條漏水，大家就嗌交話係邊個嘅。",
+    "tl": "Sa labas umaakyat ang mga tubo at kawad. Kapag may tumagas, nagtatalo kung kanino.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Uncle says follow the pipe and you'll find out who's got water today.",
+    "yue": "阿叔話跟住條喉行，就知今日邊個有水。",
+    "tl": "Sabi ng tiyo, sundan mo ang tubo at malalaman mo kung sino ang may tubig ngayon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "road-ledge-cat",
+  "title": "Cat on a ledge",
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "There's a cat up there, asleep where nobody can reach it.",
+    "yue": "上面有隻貓，瞓喺冇人掂到嘅地方。",
+    "tl": "May pusa sa itaas, tulog kung saan walang makaabot.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I think it belongs to three families. It eats like it does.",
+    "yue": "我估佢係三家人養嘅，睇佢食相就知。",
+    "tl": "Sa tingin ko tatlong pamilya ang may-ari niyan. Halata sa takaw.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "road-hung-bags",
+  "title": "Bags hung outside",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bags hung outside stay away from the rats, and the air gets round them.",
+    "yue": "啲袋掛出面，老鼠掂唔到，又通風。",
+    "tl": "Ang mga bag na nakasabit sa labas, hindi aabot ng daga at nahahanginan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "road-strung-washing",
+  "title": "Washing across the gap",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "They've strung a line right across the gap. You could pass the salt over, nearly.",
+    "yue": "佢哋喺條罅度拉咗條繩。差唔多可以遞支鹽過去。",
+    "tl": "May sampayang nakatali sa pagitan. Halos maiabot mo na ang asin sa kabila.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If a sock drops in there, it's gone for good.",
+    "yue": "襪跌落嗰度就搵唔返㗎喇。",
+    "tl": "Kapag nahulog ang medyas diyan, wala na talaga.",
+    "source": "story; Mei is fictional"
    }
   ]
  }

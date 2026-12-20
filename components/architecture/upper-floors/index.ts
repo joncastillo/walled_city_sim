@@ -36,11 +36,19 @@ export function upperFloors(o: T.Object3D, { width, floors, seed, pitch = 2.9, d
   }
   // Roof: parapet, a shed, a tank and aerials.
   box(o, [0, height + .2, -.09], [width - .01, .4, .18], pick(walls))
+  for (const at of [.62, .95]) box(o, [0, height + at, -.05], [width - .06, .03, .03], '#4f5049')
+  for (let x = -width / 2 + .1; x < width / 2; x += low ? .9 : .42) box(o, [x, height + .68, -.05], [.025, .56, .025], '#4f5049')
+  for (let i = 0, n = low ? 0 : 2 + Math.floor(r() * 4); i < n; i++) {
+    const x = (r() - .5) * (width - .5)
+    box(o, [x, height + .5, -.4], [.24, .24, .24], '#a86448')
+    for (let k = 0; k < 4; k++) box(o, [x + (r() - .5) * .25, height + .7 + r() * .35, -.4 + (r() - .5) * .25], [.14, .16 + r() * .24, .14], pick(['#4f6b3a', '#5c7a40', '#3f5b34']))
+  }
   box(o, [(r() - .5) * width * .4, height + .6, -depth * .55], [width * (.3 + r() * .25), 1.2, depth * .6], pick(['#6d6a5c', '#79716a', '#5f6a66']))
   if (r() < .6) rod(o, [width * .28, height, -depth * .5], [width * .28, height + 1.05, -depth * .5], .42, '#80857e', low ? 6 : 10)
-  for (let k = 0; k < (low ? 1 : 3); k++) {
+  for (let k = 0; k < (low ? 2 : 5); k++) {
     const x = (r() - .5) * width * .8, top = height + 1.2 + r() * 2
-    rod(o, [x, height, -.4 - r() * depth * .5], [x, top, -.4 - r() * depth * .5], .018, '#39362f', 4)
-    box(o, [x, top, -.6], [.9, .025, .025], '#39362f')
+    const z = -.4 - k * .11 - r() * .08
+    rod(o, [x, height, z], [x, top, z], .018, '#39362f', 4)
+    box(o, [x, top, z + .02], [.9, .025, .025], '#39362f')
   }
 }

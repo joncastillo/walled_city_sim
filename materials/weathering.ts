@@ -26,7 +26,7 @@ export function weather(root: T.Object3D, { grime = 1, wet = .5, keep }: { grime
         shader.uniforms.wGrime = { value: grime }
         shader.uniforms.wWet = { value: wet }
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wAt;')
-          .replace('#include <project_vertex>', '#include <project_vertex>\nwAt = (modelMatrix * vec4(transformed, 1.)).xyz;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wPos = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwPos = instanceMatrix * wPos;\n#endif\nwAt = (modelMatrix * wPos).xyz;')
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wAt;\nuniform float wGrime, wWet;\n' + noise)
           .replace('#include <map_fragment>', `#include <map_fragment>
             float wBroad = wNoise(wAt * 4.) * .6 + wNoise(wAt * 13.) * .4;
