@@ -1,4 +1,5 @@
 import { T, box, rod, plaster, tube, place, label, bag, basket, random, light, glow, drum, wire, type Shop } from './kit'
+import { art } from './art'
 import { wares, cartons, bottle, board, print } from './wares'
 import { concreteFloor } from '../../../../materials/concrete'
 import { glossy } from '../../../../materials/shop-reflection'
@@ -26,7 +27,9 @@ export function tiffin(): Shop {
   // Local +X runs along the partition towards the back; local +Z faces the lane.
   box(run, [.95, 1.2, -.07], [1.9, 2.4, .1], wall)
   for (const x of [.02, .5, 1.25]) box(run, [x, 1.2, .0], [.05, 2.4, .05], wood)
-  place(run, label('\u{98ef} \u{76d2} \u{5916} \u{8ce3} \u{4e09}\u{6a13}\u{5341} \u{4e94}\u{6a13}\u{56db}', .32, .46, '#1f2622', '#c9cdc0', 351), .36, 1.62, .03)
+  // A chalked slate; the writing in the photograph cannot be read, so it stays as strokes.
+  box(run, [.36, 1.62, .0], [.32, .46, .02], '#1f2622')
+  for (let i = 0; i < 34; i++) box(run, [.24 + (i % 5) * .055 + r() * .02, 1.8 - Math.floor(i / 5) * .06 - r() * .015, .012], [.012 + r() * .026, .004, .002], '#9ea39a')
   for (const y of [1.3, 1.78]) board(run, .55, 1.6, y, .09, .2)
   for (let i = 0; i < 9; i++) {
     if (i % 3) bag(run, .62 + i * .11, 1.3, .1, .06, .1 + r() * .1, ['#b9b4a2', '#8a7a5a', '#cfccc0'][i % 3], i + 40)
@@ -54,7 +57,7 @@ export function tiffin(): Shop {
   }
   bag(bench, -.3, .73, .05, .08, .14, '#cfd0c4', 4)
   bag(bench, .0, .28, .02, .12, .24, '#b9b4a2', 7)
-  drum(bench, -.19, .28, 0, .09, .16, print(wares.pork, 2), bright)
+  drum(bench, -.19, .28, 0, .09, .16, print(wares.knorr, 2), bright)
 
   // Stacks of lidded aluminium dishes.
   const alloy = new T.MeshStandardMaterial({ color: '#b9bbb5', metalness: .75, roughness: .38 })
@@ -87,7 +90,7 @@ export function tiffin(): Shop {
   const oil = new T.Group()
   place(g, oil, -.34, 0, .1, .15)
   box(oil, [0, .15, 0], [.2, .3, .2], glossy({ color: '#b9bbb0' }, .35))
-  place(oil, label('\u{9e7f}\u{724c}\u{751f}\u{6cb9}', .17, .19, '#e6ddc4', '#a8221c', 353), 0, .15, .102)
+  place(oil, art('oil', .13, .28), 0, .15, .102)
   bag(g, -.34, .3, .1, .1, .27, '#a9a79c', 2)
   bag(g, -.13, .0, .16, .13, .24, '#b4b2a8', 5)
   bag(g, -.15, .2, .1, .11, .26, '#9d9b90', 9)

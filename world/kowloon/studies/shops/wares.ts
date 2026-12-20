@@ -1,13 +1,15 @@
 import { T, box, rod, random, canvasMap, drum, place } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
+import { artMaterial } from './art'
 
-// Invented packaging. Names and marks belong to no real company.
+// Branded goods use artwork redrawn from the photos. Wrappers with no legible brand stay plain.
 const cache = new Map<string, T.Material>()
 export function print(ware: Ware, repeat = 1) {
+  if (ware.art) return artMaterial(ware.art, repeat)
   const { name, caption, ground, ink } = ware, key = name + caption + ground + repeat
   if (!cache.has(key)) {
     const map = canvasMap(256, 160, c => {
-      const r = random(name.charCodeAt(0) + caption.length)
+      const r = random(ground.charCodeAt(1) * 31 + name.length + caption.length)
       c.fillStyle = ground
       c.fillRect(0, 0, 256, 160)
       c.fillStyle = ink
@@ -29,26 +31,32 @@ export function print(ware: Ware, repeat = 1) {
   return cache.get(key)!
 }
 
-export type Ware = { name: string, caption: string, ground: string, ink: string }
-const w = (name: string, caption: string, ground: string, ink: string): Ware => ({ name, caption, ground, ink })
+export type Ware = { name: string, caption: string, ground: string, ink: string, art?: string }
+const plain = (ground: string, ink: string): Ware => ({ name: '', caption: '', ground, ink })
+const brand = (art: string): Ware => ({ name: '', caption: '', ground: '#888888', ink: '#888888', art })
 export const wares = {
-  dace: w('\u{9bea}\u{9b5a}', 'OCEAN PEARL', '#1f4f96', '#f4ead0'),
-  tomato: w('\u{8304}\u{6c41}', 'RED ROOSTER', '#b12a1e', '#f6e3a8'),
-  beans: w('\u{8c46}\u{8c49}', 'GOLD BOAT', '#e0b22c', '#8c1f16'),
-  milk: w('\u{7149}\u{5976}', 'TWIN CRANE', '#e8dcc0', '#1f4e82'),
-  pork: w('\u{5348}\u{9910}', 'JADE CUP', '#2e6b48', '#f0e2b0'),
-  lychee: w('\u{8354}\u{679d}', 'SPRING', '#d9808a', '#fff0d8'),
-  tissue: w('\u{7d19}\u{5dfe}', 'SOFT CLOUD', '#dfe6ee', '#2a5aa0'),
-  rose: w('\u{885b}\u{751f}\u{7d19}', 'ROSE', '#e2a0b2', '#7b2a50'),
-  mint: w('\u{885b}\u{751f}\u{7d19}', 'MINT', '#9ccdb4', '#1f5a46'),
-  gum: w('\u{9999}\u{53e3}\u{7cd6}', 'GREEN LEAF', '#c8cf52', '#2b5a2a'),
-  soap: w('\u{80a5}\u{7682}', 'LUCKY STAR', '#e8e2d2', '#b12a1e'),
-  cigarette: w('\u{91d1}\u{7345}', 'GOLDEN LION', '#e9e2d0', '#b3271e'),
-  soda: w('\u{6a58}\u{6c41}', 'SUNNY', '#e08a22', '#fff3d8'),
-  beer: w('\u{5564}\u{9152}', 'HARBOUR', '#d9d2bc', '#8c1f16'),
-  sauce: w('\u{8c49}\u{6cb9}', 'NINE DRAGONS', '#b12a1e', '#f6e3a8'),
-  snack: w('\u{8766}\u{689d}', 'CRISPY', '#c8362a', '#f8e6b0'),
-  candy: w('\u{6885}\u{5b50}', 'PLUM', '#2b5f8f', '#f6e8c0'),
+  maling: brand('tin-maling'),
+  sardine: brand('tin-sardine-red'),
+  fish: brand('tin-sardine-yellow'),
+  ovaltine: brand('tin-ovaltine'),
+  fruit: brand('tin-fruit'),
+  knorr: brand('knorr'),
+  butter: brand('butter-cookies'),
+  laurier: brand('laurier'),
+  gum: brand('doublemint'),
+  sunkist: brand('sunkist'),
+  yakult: brand('yakult'),
+  chocolate: brand('fruitnut'),
+  soda: plain('#d8cfb4', '#8a2a1c'),
+  cigarette: brand('pack-marlboro'),
+  milk: plain('#e8dcc0', '#1f4e82'),
+  tissue: plain('#dfe6ee', '#2a5aa0'),
+  pink: plain('#e2a0b2', '#c2607a'),
+  green: plain('#9ccdb4', '#4a8a70'),
+  soap: plain('#e8e2d2', '#b12a1e'),
+  sauce: plain('#b12a1e', '#f6e3a8'),
+  snack: plain('#c8362a', '#f8e6b0'),
+  candy: plain('#2b5f8f', '#f6e8c0'),
 }
 
 // A block of tins: columns wide, levels high, with a few gaps and turns. Left end at x.

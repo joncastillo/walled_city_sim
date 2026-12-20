@@ -108,6 +108,22 @@ let pane: T.Material | undefined
 export const glass = () => pane ??= new T.MeshPhongMaterial({ color: '#bfd4ce', transparent: true, opacity: .12,
   depthWrite: false, shininess: 90, specular: 0x999999 })
 
+// Wrap straight shelving round a curve in plan: each piece moves by f(x) and turns to the tangent.
+export function bend(from: T.Object3D, into: T.Object3D, f: (x: number) => number) {
+  from.updateMatrixWorld(true)
+  const pieces: T.Mesh[] = []
+  from.traverse(part => { if (part instanceof T.Mesh) pieces.push(part) })
+  const at = new T.Vector3(), turn = new T.Quaternion(), size = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+  for (const piece of pieces) {
+    piece.matrixWorld.decompose(at, turn, size)
+    const slope = (f(at.x + .01) - f(at.x - .01)) / .02
+    piece.position.set(at.x, at.y, at.z + f(at.x))
+    piece.quaternion.setFromAxisAngle(up, -Math.atan(slope)).multiply(turn)
+    piece.scale.copy(size)
+    into.add(piece)
+  }
+}
+
 // A counter display case: metal angle frame, glass panes and a glass shelf. Base at the origin.
 export function glassCase(w: number, h: number, d: number, frame = '#a9a89c') {
   const g = new T.Group(), metal = glossy({ color: frame }, .3)
