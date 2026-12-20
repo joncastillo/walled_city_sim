@@ -18,6 +18,15 @@ Check docs/usage.md and your remaining allowance. A timer cannot enforce
 spending limits. Leave .local/PAUSE in place for the retired worker.
 Use .local/STOP for this run only. Run one writer per checkout.
 
+Before the first reference search and after each batch of new or changed
+cutouts, have one agent refresh the local index from the repo root:
+
+    python tools/reference-search/search.py build
+    python tools/reference-search/search.py captions
+
+Both commands reuse cached results. See tools/reference-search/README.md
+for model setup and search examples.
+
 SHARED PROMPT
 
     Run ai_automation/WORKFLOW.md in Autonomous Realism Mode.
