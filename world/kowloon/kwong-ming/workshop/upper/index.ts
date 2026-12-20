@@ -23,6 +23,7 @@ import {
 } from './plan'
 import { flatFurniture, laundryFurniture } from './rooms'
 import { households } from './household-row'
+import { things } from './things'
 import { conversion } from './conversion'
 import { roofStairs } from './roof-stairs'
 import { glazing } from './glazing'
@@ -159,5 +160,6 @@ export function upper(g: T.Group, scene: T.Scene, entry: number, concrete: T.Mat
   flatFurniture(g, scene, homeCeiling)
   laundryFurniture(g)
   lightwells(g, scene)
+  things(g)
   for (const part of g.children.slice(first)) part.userData.doc ??= 'home-walls'
 }

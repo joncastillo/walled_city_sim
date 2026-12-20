@@ -273,10 +273,10 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
 
 // A food packer's bench along a wall beside a stepped doorway, after P35. The cook and the carrier use the shared cast, so call loadPeople and loadCrowd first (see figures).
 export function tiffin(): Shop {
-  const g = new T.Group(), r = random(355), wall = grimy('#555044', 15, { dirt: 1.3, flour: .1, rust: true }), wood = reclaimed(1)
+  const g = new T.Group(), r = random(355), wall = grimy('#4a4438', 15, { dirt: 1.5, flour: .06, rust: true, smooth: true }), wood = reclaimed(1)
   const floor = concreteFloor()
-  floor.color.set('#3d3831')
-  floor.roughness = .35
+  floor.color.set('#3a2c1e')
+  floor.roughness = .12
   box(g, [-.24, -.04, -1.1], [3.32, .08, 2.2], floor)
   place(g, water(2.4, 2.1), -1.0, .004, -1.0)
   place(g, glints(1.5, 2.0), -1.15, .007, -.8)
@@ -400,7 +400,7 @@ export function tiffin(): Shop {
   box(g, [1.84, 1.3, -1.1], [.12, 2.6, 2.2], wall)
   box(g, [1.38, .42, -1.62], [.6, .56, .32], '#2a241c')
   for (let i = 0; i < 4; i++) drum(g, 1.18 + i * .13, .7, -1.62, .05, .1 + (i % 2) * .08, alloy, alloy)
-  box(g, [1.56, 2.02, -1.15], [.38, .045, .05], glow('#eef2e4', 2.4))
+  box(g, [1.66, 2.1, -1.0], [.42, .05, .05], glow('#eef2e4', 2.8))
   light(g, [1.55, 1.9, -1.55], '#e8f0e0', 1.3, 2.2)
   place(g, new T.Mesh(new T.PlaneGeometry(.34, 1.5), new T.MeshStandardMaterial({ color: '#8d9088', emissive: '#3a3e38', roughness: 1 })), 1.6, 1.5, -.9)
   for (const x of [1.45, 1.75]) box(g, [x, 1.3, -.84], [.04, 2.3, .04], '#14130f')
@@ -435,6 +435,24 @@ export function tiffin(): Shop {
   // A bundle of pipes and flex dropping beside the door.
   for (let i = 0; i < 5; i++) wire(g, [[.16 + i * .025, 2.6, -.05], [.2 + i * .03, 1.6 - i * .1, -.02 - i * .01], [.15 + i * .012, .14, .0]], .006 + (i % 2) * .005, '#1a1813')
   bag(g, -.3, 1.95, .06, .09, .26, '#7d2a26', 15)
+
+  // Carrier bags, cloths and cord hung thick over the lane, and lamp light standing in the wet below them.
+  for (let i = 0; i < 26; i++) {
+    const x = -2.6 + r() * 1.7, z = -.9 - r() * 2.4, y = 1.72 + r() * .55
+    wire(g, [[x, 2.6, z], [x + (r() - .5) * .08, y + .3, z], [x, y + .16, z]], .003, '#15120e')
+    if (i % 3) bag(g, x, y, z, .06 + r() * .08, .16 + r() * .2, ['#8d2f2a', '#b9b4a2', '#5a554a', '#2e3c56', '#a87a8a'][i % 5], 90 + i)
+    else box(g, [x, y, z], [.14 + r() * .1, .3 + r() * .25, .02], ['#3a3428', '#6a6452', '#242a36'][i % 3]).rotation.set(0, r() - .5, (r() - .5) * .3)
+  }
+  const pool = canvasMap(128, 512, c => {
+    for (let i = 0; i < 220; i++) {
+      c.fillStyle = `rgba(255,214,170,${.03 + r() ** 3 * .3})`
+      c.beginPath()
+      c.ellipse(64 + (r() - .5) * r() * 100, r() * 512, 1 + r() * 6, 2 + r() * 22, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  for (const [w, d, x, z] of [[.5, 2.6, -1.35, -.7], [.3, 1.6, -.75, .0]] as const)
+    place(g, new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })), x, .009, z).rotation.x = -Math.PI / 2
 
   // Ladles, coils of flex and paper notices crowding the partition above the cookers.
   for (let i = 0; i < 24; i++) {
