@@ -75,6 +75,23 @@ export function crowdedWall(width: number, seed: number) {
   ]
 
   const left = -width / 2, right = width / 2
+  // The ceiling line: a timber on brackets with rolled mats, flat boxes and pots pushed along it.
+  at(dark, block(width, .045, .07), 0, 2.4, .035)
+  for (let x = left + .14; x < right - .1; x += .27) {
+    const k = r()
+    if (k < .35) at(colour(), tube(.045, .2), x, 2.46, .08, Math.PI / 2)
+    else if (k < .65) at(colour(), block(.2, .055, .13), x, 2.45, .07)
+    else if (k < .85) at(enamel, tube(.05, .07, 10, .035), x, 2.455, .07)
+    else { cord(x, 2.38, .06); at(tin, tube(.035, .06), x, 2.29, .045) }
+  }
+  // Small things fill what is left between the nails: cups on hooks, cards, packets and tins on tiny ledges.
+  for (let x = left + .31; x < right - .1; x += .3) for (const y of [1.73, 1.24, 1.03]) {
+    const k = r()
+    if (k < .25) { nail(x, y + .04); at(any([cream, enamel, '#a44a3a']), tube(.033, .06), x, y - .01, .06) }
+    else if (k < .5) { at(cream, block(.085, .11, .008), x, y, .008); at(colour(), block(.06, .04, .006), x, y + .015, .015) }
+    else if (k < .7) { at(wood, block(.14, .015, .08), x, y - .05, .04); at(colour(), block(.05, .08, .05), x - .035, y, .045); at(tin, tube(.026, .06), x + .035, y - .012, .045) }
+    else if (k < .8) { const red = '#a32d24'; at(red, block(.09, .09, .006), x, y, .008, Math.PI / 4); at('#d8b45a', block(.03, .03, .004), x, y, .014, Math.PI / 4) }
+  }
   // The top row: one long shelf under the ceiling, with things hung from its edge.
   shelf(left, right, 2.1)
   for (let x = left + .15; x < right - .1; x += .21) if (r() < .5) { const d = .07 + r() * .09; at(dark, block(.006, d, .006), x, 2.085 - d / 2, .2); at(colour(), ball(.06, .1, .05), x, 2.06 - d, .2) }
