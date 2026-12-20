@@ -64,7 +64,7 @@ export function wingOn(parent: T.Group) {
 
   // The street face: a barred window to each room.
   function front(y: number, h: number, n: number) {
-    const x = lot.east + shell / 2, a = lot.east + .006, b = lot.east + shell - .006
+    const x = lot.east + shell / 2, a = lot.east + .011, b = lot.east + shell - .006
     let at = lot.north
     for (const [mid, half] of bays.map((_, i): [number, number] => [middle(i), .72])) {
       span(a, b, at, mid - half, y, y + h, outer)
@@ -360,7 +360,7 @@ export function wingOn(parent: T.Group) {
     span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, 0, high, outer)
     span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
-    span(lot.east, lot.east + .2, lot.north, -16.672, 0, 3.4, outer)
+    span(lot.east, lot.east + .188, lot.north, -16.672, 0, 3.4, outer)
     span(stair.foot, lot.east, stair.divide - .05, stair.divide + .05, 0, high, inner)
     span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, inner)
     span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, inner)
@@ -381,7 +381,7 @@ export function wingOn(parent: T.Group) {
       span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, outer)
       span(lot.west - shell, lot.west, lot.north, lot.south, low, high, outer)
       if (n < top) front(low, high - low, n)
-      else span(lot.east + .006, lot.east + shell - .006, lot.north, lot.south, low, high, outer)
+      else span(lot.east + .011, lot.east + shell - .006, lot.north, lot.south, low, high, outer)
     })
     if (n === top) break
     const ceiling = floorY(n + 1) - .2
