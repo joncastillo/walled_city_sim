@@ -55,6 +55,39 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       at(kind, frame, dx, sill + h * .68, .032, w, .03, .01)
       at(kind, '#8d877a', dx, sill - .05, .05, w + .14, .06, .1)
     }
+    if (!door && r() < .7) {
+      // A glazed band across the whole bay over a painted parapet panel, casements left open, washing below (P44).
+      const w = width - .26, sill = .98 + r() * .1, h = 1.14 + r() * .26
+      const frame = pick(['#6f9088', '#54718a', '#8c5a3c', '#c6bfae', '#77786a'])
+      at('front', '#1c2122', 0, sill + h / 2, .012, w, h, .012)
+      const panes = Math.round(w / (low ? .48 : .27))
+      // Each light is divided into three rows of small panes, mostly old glass with a few papered or boarded.
+      const glass = pick(['#2f4352', '#3a4a50', '#43525c'])
+      for (let i = 0; i < panes; i++) {
+        const dx = -w / 2 + (i + .5) * w / panes, pw = w / panes - .03
+        for (let k = 0; k < 3; k++) {
+          const fill = r()
+          at('front', fill < .1 ? pick(['#d9d6c8', '#c9c2ae', '#8a6c48']) : fill < .16 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
+        }
+        if (!low && r() < .12) put('front', frame, x + dx - pw / 2, y + sill + h * .34, wall - .15, .022, h * .66, pw, 0, (r() - .5) * .9)
+      }
+      for (let i = 0; i <= panes; i++) at('front', frame, -w / 2 + i * w / panes, sill + h / 2, .036, i % 2 ? .03 : .055, h, .02)
+      for (const py of [0, h / 3, h * 2 / 3, h]) at('front', frame, 0, sill + py, .04, w + .05, .048, .026)
+      const panel = pick(['#7fa79c', '#7fa79c', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
+      at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
+      if (!low) {
+        for (let i = 0; i < 9; i++) at('front', pick(['#8a7868', '#98938a', '#a39a86']), (r() - .5) * (w - .2), sill - .56 + r() * .4, .103, .02 + r() * .07, .08 + r() * .2, .004)
+        for (let i = 0; i < 14; i++) { const rh = .02 + r() * r() * .22; at('front', pick(['#86552f', '#6e4a32']), (r() - .5) * (w - .1), sill - .62 + rh / 2, .105, .03 + r() * .16, rh, .004) }
+        at('front', '#8d877a', 0, sill - .06, .075, w + .16, .05, .15)
+      }
+      at('front', '#8d877a', 0, sill + h + .12, .11, w + .2, .06, .22)
+      if (r() < .65) {
+        at('front', '#a89466', 0, sill - .1, .34, w * .9, .022, .022)
+        for (const s of [-.42, .42]) at('front', '#4a3a2c', s * w, sill - .1, .22, .025, .025, .26)
+        for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const ch = .3 + r() * .45; put('cloth', pick(cloths), x + (r() - .5) * (w * .84), y + sill - .11 - ch / 2, wall - .35, .15 + r() * .2, ch, 1, 0, (r() - .5) * .4) }
+      }
+      return
+    }
     if (!door) {
       for (let i = 0; i < 2; i++) window((i - .5) * width * .46 + (r() - .5) * .14, .85 + r() * .15, .75 + r() * .4, 1.05 + r() * .35, i === 1 && cut)
       if (r() < .3) {
