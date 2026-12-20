@@ -9,10 +9,11 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   wingDoor: { x:-.2, z:-4.6, yaw:.42, pitch:.02 },
-  wingDesks: { x:-3.5, z:-15.3, y:2.88+2.72, yaw:.9, pitch:.15 },
-  wingFlat: { x:-3.5, z:-12.6, y:2.88+3*2.72, yaw:Math.PI/2, pitch:.2 },
-  wingHair: { x:-3.5, z:-15.3, y:2.88+2*2.72, yaw:Math.PI/2+.35, pitch:.2 },
-  wingRoof: { x:-2.6, z:-8, y:2.88+11*2.72, yaw:.3, pitch:.02 },
+  wingCorridor: { x:-8.62, z:-8.9, y:2.88, yaw:0, pitch:-.05 },
+  wingBath: { x:-6.4, z:-15.5, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
+  wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
+  wingSewing: { x:-6.4, z:-9.3, y:2.88, yaw:-Math.PI/2+.2, pitch:-.22 },
+  wingRoof: { x:-8.62, z:-9, y:2.88+11*2.72, yaw:-.3, pitch:.02 },
   // The opening is in the passage past the cycle shop, looking back toward the lane.
   arrival: { x: 6.7, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },

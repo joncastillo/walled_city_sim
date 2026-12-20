@@ -395,15 +395,6 @@ const shopPanel = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => 
   age(c, W, H, r, 200, 'rgba(50,22,6,.1)')
 }, .03, '#2a130a', 0, .3)
 
-function shopAndBox(o: T.Group) {
-  shopPanel(o)
-  const fitting = o.children.length
-  box(o, [-.02, .37, .085], [.11, .2, .07], '#12110f')
-  box(o, [-.02, .33, .123], [.06, .02, .006], '#77756c')
-  rod(o, [.07, .53, .08], [.075, -.52, .08], .012, '#171310')
-  rod(o, [-.02, .47, .085], [.07, .5, .08], .007, '#12110f')
-  for (const part of o.children.slice(fitting)) tag(part, 'lane-black-box')
-}
 
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
 const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => {
@@ -509,9 +500,9 @@ function flaked(o: T.Group) {
 
 export const studySpots = {
   flaked: { side: 1, face: .96, y: 1.22, z: -5.02, build: flaked },
-  notice1: { side: 1, face: .97, y: 1.6, z: -.3, build: ratBait },
+  notice1: { side: -1, face: .87, y: 1.62, z: -7.34, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
-  shopPanel: { side: 1, face: .77, y: 1.7, z: 1.7, build: shopAndBox },
+  shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true },
@@ -520,7 +511,8 @@ export const studySpots = {
   window5: { side: -1, face: 1.5, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), wall: true },
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: .76, y: 1.42, z: 6.47, build: chalkNumber },
-  calendar: { side: -1, face: .87, y: 1.62, z: -7.34, build: calendar },
+  // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
+  calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: shrine },
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement },

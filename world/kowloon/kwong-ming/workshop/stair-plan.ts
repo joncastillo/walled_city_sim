@@ -81,7 +81,7 @@ function slopeRise(treads: number, count: number, height: number) {
 }
 
 export function isClimbing(x: number, z: number) {
-  if (inWing(x,z)) return x < wing.landing && x > wing.turn && z > wing.inner
+  if (inWing(x,z)) return x > wing.landing && x < wing.turn && z > wing.inner
   if (x <= nextFlight.start) return x >= nextFlight.end && z < hall[0] && z > hall[0] - nextFlight.tread * nextFlight.steps / 2
   if (x > -landing) return firstStair(x, z, 0) && x < -start && x > -divider && z > secondTop
   return false

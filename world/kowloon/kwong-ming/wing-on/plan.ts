@@ -1,42 +1,31 @@
 // Kwong Wing building, lot 9-11 on the resident plan (public/references/study-3.png), west of Kwong Ming Street.
-// Every floor has this one footprint. Rooms follow the Grand Panorama section beside the street; sizes are inferred.
-export const lot = { west: -8.5, east: -1.7, north: -16.7, south: -6.35 }
+// The traced lot is about 7.7 x 12.3 m with corners within two degrees of square, so it is squared here.
+// Its south end stops short of the older building next door until that is removed.
+export const lot = { west: -9, east: -1.7, north: -17.95, south: -6.35 }
 export const shell = .15
 export const top = 12
 export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
 
-// One stair in the south corner, from the street door to the roof.
-export const stair = { inner: -8.55, landing: -3, turn: -5.1, west: -6.2, tread: .2625, divide: -7.4 }
-export const door = { from: -7.2, to: lot.south }
+// One stair in the south corner. A straight flight climbs from the street door to 1/F, then turns floor by floor.
+export const stair = { inner: -8.55, divide: -7.45, landing: -7.4, turn: -5.3, end: -4.2, foot: -3.2, tread: .2625 }
+export const door = { from: -7.3, to: lot.south }
 
-export const corridor = -3
-export const wet = -7.1
-export const bays: [number, number][] = [[lot.north, -13.98], [-13.98, -11.27], [-11.27, stair.inner]]
+// The corridor runs along the back; three rooms run from it to their windows on the street.
+export const corridor = -8.25
+export const toiletEnd = -6.6
+export const kitchen = -3.55
+const span = (stair.inner - lot.north) / 3
+export const bays: [number, number][] = [0, 1, 2].map(i => [lot.north + i * span, lot.north + (i + 1) * span])
 export const middle = (bay: number) => (bays[bay][0] + bays[bay][1]) / 2
+export const doorZ = (bay: number) => bays[bay][1] - .68
+export const toiletSide = (bay: number) => bays[bay][0] + 1.65
+
+export type Kind = 'washer' | 'bath' | 'sewing' | 'bare'
+// Only 1/F is furnished so far; the other floors wait for the owner to approve it.
+export const floors: Kind[][] = Array.from({ length: top }, (_, n): Kind[] =>
+  n === 0 ? [] : n === 1 ? ['bath', 'washer', 'sewing'] : ['bare', 'bare', 'bare'])
+export const names: Record<Kind, string> = {
+  washer: 'Flat with washing machine', bath: 'Flat with tub', sewing: 'Sewing flat', bare: 'Empty flat',
+}
 
 export const inWing = (x: number, z: number) => x < -1.05 && x > lot.west - .3 && z < lot.south && z > lot.north - .15
-
-export type Kind = 'spinning' | 'metal' | 'store' | 'hanging' | 'sewing' | 'desks' | 'hair' | 'flat' | 'family' |
-  'lounge' | 'office' | 'empty' | 'packing' | 'dorm'
-export type Unit = [kind: Kind, from: number, to: number]
-
-// Ground floor first. Each entry is what the drawing shows on that storey, north bay first.
-export const floors: Unit[][] = [
-  [['spinning', 0, 1], ['metal', 2, 2]],
-  [['store', 0, 0], ['hanging', 1, 1], ['sewing', 2, 2]],
-  [['desks', 0, 2]],
-  [['hair', 0, 1], ['flat', 2, 2]],
-  [['flat', 0, 0], ['family', 1, 1], ['store', 2, 2]],
-  [['empty', 0, 0], ['packing', 1, 2]],
-  [['lounge', 0, 0], ['office', 1, 1], ['flat', 2, 2]],
-  [['family', 0, 0], ['dorm', 1, 1], ['flat', 2, 2]],
-  [['flat', 0, 0], ['lounge', 1, 1], ['family', 2, 2]],
-  [['family', 0, 0], ['flat', 1, 1], ['lounge', 2, 2]],
-  [['flat', 0, 0], ['family', 1, 1], ['flat', 2, 2]],
-  [['lounge', 0, 0], ['flat', 1, 1], ['family', 2, 2]],
-]
-export const names: Record<Kind, string> = {
-  spinning: 'Spinning workshop', metal: 'Sheet metal shop', store: 'Stores', hanging: 'Yarn workshop', sewing: 'Sewing room',
-  desks: 'Room of desks', hair: 'Hairdresser', flat: 'Flat', family: 'Family flat', lounge: 'Sitting room',
-  office: 'Small office', empty: 'Empty unit', packing: 'Packing workshop', dorm: 'Sleeping cubicles',
-}

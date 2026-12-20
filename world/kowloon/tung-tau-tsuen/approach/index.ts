@@ -14,6 +14,7 @@ import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/workshop/lane-surfaces'
 import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
+import { heap } from './heap'
 
 export function approach(shell: T.Group) {
   const r = random(432)
@@ -121,9 +122,7 @@ export function approach(shell: T.Group) {
           rod(into, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
           for (const part of into.children.slice(from)) tag(part, rolled ? 'road-passage-shutter' : 'road-passage-door')
         } else {
-          about(into, 'road-passage-lit-window', () => { box(into, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
-          for (let k = -4; k <= 4; k++)
-            rod(into, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel) })
+          tag(box(into, [x - side * 0.025, 1, z], [0.05, 2, door], steel), 'road-passage-door')
         }
         const p = z + span * 0.4
         if (side>0 && j%3!==2) continue
@@ -150,6 +149,8 @@ export function approach(shell: T.Group) {
       const sign = new T.Mesh(new T.PlaneGeometry(1.57, 0.367), new T.MeshBasicMaterial({ map: lettering }))
       sign.position.set(0, 2.733, 0.104)
       g.add(tag(sign, 'road-sign-tung-tau-tsuen-road'))
+      // The north passage is shut here for now by a heap of rubbish across its mouth.
+      heap(g, half)
       tag(box(g, [0, 2.733, 0.073], [1.605, 0.397, 0.052], steel), 'road-sign-tung-tau-tsuen-road')
       const board = notice()
       board.position.set(noticeAt.x, 1.27, noticeAt.z)

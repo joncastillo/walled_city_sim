@@ -56,7 +56,7 @@ export function stairTubes(scene: T.Scene) {
       while (n < top - 1 && pos.y > floorY(n + 1) - .9) n++
       const bay = bays.findIndex(([, south]) => pos.z < south)
       room.position.set(-4.8, floorY(n) + 2.15, middle(bay < 0 ? 2 : bay))
-      corridorLamp.position.set(-2.3, floorY(n) + 2.2, Math.max(-15, Math.min(-7.2, pos.z)))
+      corridorLamp.position.set(-8.62, floorY(n) + 2.2, Math.max(-15, Math.min(-7.2, pos.z)))
     }
     for (const { glass, lamp, seed } of tubes) {
       // Long steady spells, broken by bursts of stuttering.

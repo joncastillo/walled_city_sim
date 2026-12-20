@@ -85,7 +85,7 @@ export function stair(g: T.Group, scene: T.Scene) {
     const x = -start - i*tread, y = .84 + i*rise
     if (i % 3 === 0) rod(g, [x,y,near], [x,y,near-.12], .019, handrail)
   }
-  stairRail(g, -start, rise, -bend, turnY + rise, near - .12)
+  stairRail(g, -start, 0, -bend, turnY, near - .12)
   rod(g, [-start,.84,near-.12], [-bend,turnY+.84,near-.12], .036, handrail)
   rod(g, [-bend,turnY+.84,near-.12], [-divider+.12,turnY+.84,near-.12], .036, handrail)
   rod(g, [-divider+.12,turnY+.84,near-.12], [-divider+.12,turnY+.84,north], .036, handrail)

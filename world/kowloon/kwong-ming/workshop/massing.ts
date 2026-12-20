@@ -4,6 +4,7 @@ import { box } from '../../../../engine/objects'
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
 import { roof } from './upper/ascent'
 import { wingOn } from '../wing-on/build'
+import { lot, shell } from '../wing-on/plan'
 import { firstY, nextFlight } from './upper/plan'
 
 const rise = nextFlight.steps * nextFlight.rise
@@ -24,7 +25,7 @@ export function massing(g: T.Group, wall: T.Material) {
     [south.west - .2, -1.66, 3.7, laneStart - halfWidth, 12],
     [-2.3, -1.66, -6.2, 3.7, 12],
     // Built over both side lanes and behind their far ends.
-    [north.west - .206, -1.654, ns - .006, ne + .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
+    [north.west - .206, -1.654, ns - .006, lot.north - shell - .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
     // Over the Wing On flats, which stop at the fifth floor up.
     [-7.4, -2.294, -6.196, 3.696, 6, firstY + 5 * rise],
     // Under the Wing On roof.

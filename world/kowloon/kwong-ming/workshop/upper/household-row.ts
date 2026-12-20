@@ -1,7 +1,6 @@
 import { about, tag } from '../../../../../engine/tag'
 import { joinedHome } from './joined-home'
 import { vinyl } from './fourth-room'
-import { sideRoom } from './side-room'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { bunkScreen, compactKitchen } from './third-floor'
 import { quilt, wallCalendar } from './flat-fabric'
@@ -36,11 +35,9 @@ export function households(g: T.Group, floor: T.Material, base: T.Material, scen
     if(i<2) box(g,[middle,y+1.2,roomBack+.07],[roomWidth*2,2.4,.14],plaster)
     const bays = i<2 ? [0,1] : [0,1,2]
     const partitions = [rowStart+.07,rowEnd-.07]
-    if(i===1) partitions.shift()
-    else for(const bay of bays.slice(i===2 ? 2 : 1)) partitions.push(i===2 ? thirdDivider : rowStart+bay*(rowEnd-rowStart)/bays.length)
+    if(i!==1) for(const bay of bays.slice(i===2 ? 2 : 1)) partitions.push(i===2 ? thirdDivider : rowStart+bay*(rowEnd-rowStart)/bays.length)
     for (const x of partitions)
       box(g,[x,y+1.2,(roomBack+roomFront)/2],[.14,2.4,roomBack-roomFront],plaster)
-    if(i===1) sideRoom(g,scene,y,floor,plaster)
     for (const bay of bays) {
       const room=household(i,bay)
       const {x,door,bed,desk,width}=room

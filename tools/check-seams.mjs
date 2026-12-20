@@ -92,7 +92,6 @@ try {
       if (level===1) {
         traverse(household(1,1).door,1.51)
         traverse(household(1,0).door,1.51)
-        traverse(-15.95,1.51)
         traverse(household(1,0).door,1.51)
         traverse(household(1,0).door,-1.1)
       }
@@ -146,38 +145,31 @@ try {
     if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
-    y=0; x=0; z=-6.75
-    traverse(-2.4,-6.75)
-    for (let n=0;n<wing.top;n++) {
-      for (const [kind,from] of wing.floors[n]) {
-        const at=wing.middle(from)
-        traverse(-2.4,at); traverse(-6.4,at)
+    y=0; x=0; z=-6.85
+    traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
+    for (let n=1;n<wing.top;n++) {
+      for (const [bay,kind] of wing.floors[n].entries()) {
+        const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.3
+        traverse(-8.62,-7.9); traverse(-8.62,door); traverse(-6.3,door); traverse(-6.3,open); traverse(-5,open)
         if (!placeAt(x,z,y).startsWith(wing.names[kind])) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
-        traverse(-7.7,at); traverse(-2.4,at)
+        traverse(-6.3,open); traverse(-6.3,door); traverse(-8.62,door); traverse(-8.62,-7.9)
       }
-      traverse(-2.4,-6.85); traverse(-5.6,-6.85); traverse(-5.6,-8); traverse(-2.6,-8)
+      traverse(-7.8,-8); traverse(-4.6,-8); traverse(-4.6,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
       if (Math.abs(y-wing.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)
     }
-    traverse(-2.4,-12.5); traverse(-6,-12.5)
+    traverse(-8.62,-7.9); traverse(-8.62,-12.5); traverse(-6,-12.5)
     if (placeAt(x,z,y)!=='Kwong Wing rooftop') throw Error('Kwong Wing roof: '+placeAt(x,z,y))
-    traverse(-2.4,-12.5); traverse(-2.6,-8)
-    for (let n=wing.top-1;n>=0;n--) { traverse(-5.6,-8); traverse(-5.6,-6.85); traverse(-2.4,-6.85); traverse(-2.6,-8) }
-    traverse(-2.4,-6.75); traverse(0,-6.75)
+    traverse(-8.62,-12.5); traverse(-8.62,-7.9); traverse(-7.8,-7.9)
+    for (let n=wing.top-1;n>=1;n--) { traverse(-7.8,-6.85); traverse(-4.6,-6.85); traverse(-4.6,-8); traverse(-7.8,-8) }
+    traverse(-7.8,-6.85); traverse(-2.4,-6.85); traverse(0,-6.85)
     if (Math.abs(y)>.02) throw Error('Kwong Wing return: '+y)
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
     const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
-    for (const [i, b] of points.entries()) {
-      if (!i) continue
-      const a = points[i - 1]
-      walk(a.x, a.z, b.x, b.z, b === gate ? 'Tung Tau Tsuen Road' : 'North passage')
-    }
-    if (openAt(2, -12)) throw Error('Unexpected east crossing at 12A')
-    const { businesses } = await import('/world/kowloon/tung-tau-tsuen/shops/plan.ts')
-    for (const { x, name } of businesses)
-      walk(gate.x + x, gate.z - .7, gate.x + x, gate.z + 2.75, name)
-    walk(gate.x, gate.z, gate.x, gate.z - 12, 'Tung Tau Tsuen Road')
+    // The north passage is shut at its mouth for now.
+    for (const x of [-.9, -.5, 0, .5, .9])
+      if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
     const { salon, barberSpot } = await import('/world/kowloon/kwong-ming/workshop/salon.ts')
     const { layout } = await import('/world/kowloon/studies/hairdresser/layout.ts')
     for (const radius of [0.21, 0.3]) {

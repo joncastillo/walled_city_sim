@@ -88,9 +88,15 @@ export function batch(group: T.Group, spatial = false) {
   const live: T.Object3D[] = []
   group.traverse(o => { if (o.userData.live) live.push(o) })
   for (const o of live) { o.userData.doc ??= docOf(o); group.attach(o); group.remove(o) }
+  // A shape used by several parts must be copied, or each part would move it again.
+  const seen = new Set<T.BufferGeometry>(), shared = new Set<T.BufferGeometry>()
+  group.traverse((obj) => {
+    if (obj instanceof T.Mesh) (seen.has(obj.geometry) ? shared : seen).add(obj.geometry)
+  })
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
-    const geo = obj.geometry.applyMatrix4(obj.matrixWorld)
+    const own = shared.has(obj.geometry) ? obj.geometry.clone() : obj.geometry
+    const geo = own.applyMatrix4(obj.matrixWorld)
     let mat = obj.material
     let cell = ''
     if (spatial) {

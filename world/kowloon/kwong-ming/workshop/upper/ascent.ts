@@ -29,8 +29,6 @@ export function ascentY(x: number, z: number, y: number) {
 }
 
 export function upperRoute(x: number, z: number, r: number, y: number) {
-  if(Math.abs(y-secondY)<.24 && x>-16.42+r && x<=start && z>.08+r && z<4.39-r)
-    return z<2.08-r
   // The corridor narrows at the shop corner. Keep the full body clear on approach.
   if(x>=start-r && z>=corridorEdge-r && !onRoof(y))return false
   const landing = z > hall[0] + r && z < hall[1] - r
