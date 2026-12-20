@@ -146,11 +146,12 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   const cloth = new T.SphereGeometry(1, 40, 30), cv = cloth.attributes.position, v = new T.Vector3()
   for (let i = 0; i < cv.count; i++) {
     v.fromBufferAttribute(cv, i)
-    const fold = 1 + .24 * Math.sin(v.y * 9 + v.z * 5) + .2 * Math.sin(v.z * 13 - v.y * 6 + v.x * 4)
-    cv.setXYZ(i, v.x * .06 * fold, v.y * .14 * fold - (v.z > 0 ? v.z * .07 : 0), v.z * .12 * fold)
+    // Slumped over the run: narrow at the knot, falling in uneven folds.
+    const fold = 1 + .11 * Math.sin(v.z * 9 + v.y * 2) + .05 * Math.sin(v.z * 19 - v.x * 6), hang = Math.max(0, -v.y)
+    cv.setXYZ(i, v.x * .035 * fold, v.y * .11 - hang * hang * .09 * Math.sin(v.z * 5 + 1), v.z * (.045 + hang * .05) * fold)
   }
   cloth.computeVertexNormals()
-  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1 }))
+  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1a1e2e', roughness: 1 }))
   rag.position.set(reach + .05, gap * 4.3, -.27)
   g.add(rag)
   wire(g, [[0, gap * 6.4, -.2], [reach + .02, gap * 5.6, -.26], [0, gap * 6.4, -.34]], .004, '#77705f')
@@ -220,11 +221,11 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   const wad = new T.SphereGeometry(1, 30, 22), wv = wad.attributes.position, v = new T.Vector3()
   for (let i = 0; i < wv.count; i++) {
     v.fromBufferAttribute(wv, i)
-    const fold = 1 + .25 * Math.sin(v.y * 8 + v.z * 6) + .2 * Math.sin(v.x * 11 - v.y * 7)
-    wv.setXYZ(i, v.x * .085 * fold, v.y * .06 * fold, v.z * .05 * fold)
+    const fold = 1 + .1 * Math.sin(v.y * 7 + v.x * 3) + .06 * Math.sin(v.x * 13 - v.y * 5)
+    wv.setXYZ(i, v.x * .08 * fold, v.y * .04 * fold - Math.max(0, -v.y) * .04 * (1 + Math.sin(v.x * 9)), v.z * .045 * fold)
   }
   wad.computeVertexNormals()
-  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#1c2250', roughness: .85 }))
+  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#1d2130', roughness: 1 }))
   rag.position.set(-width * .24, -depth * .99, .46)
   g.add(rag)
   wire(g, [[-width * .3, -depth * .9, .49], [-width * .24, -depth * .93, .52], [-width * .17, -depth * .9, .49]], .004, '#77705f')

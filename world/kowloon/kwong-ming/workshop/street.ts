@@ -165,7 +165,7 @@ export function street(scene: T.Scene, low: boolean) {
   massing(shell, wall)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
-  northServices(shell, low)
+  northServices(shell, scene, low)
   wallAdverts(shell)
   barriers(shell)
   roomServices(shell)
