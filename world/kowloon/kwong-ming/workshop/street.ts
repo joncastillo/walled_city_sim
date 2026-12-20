@@ -25,7 +25,7 @@ import { tangles } from './tangles'
 import { northServices } from './north-services'
 import { directions } from './directions'
 import { servicePassage } from './postman'
-import { electrical } from './electrical'
+import { electrical, meterBank } from './electrical'
 import { approach } from '../../tung-tau-tsuen/approach'
 import { roadside } from '../../tung-tau-tsuen/shops'
 import { gate } from '../../tung-tau-tsuen/approach/plan'
@@ -250,6 +250,14 @@ export function street(scene: T.Scene, low: boolean) {
   groundPieces(shell)
   demolish(shell)
   building.build(shell)
+  // The meter bank, one meter for each of the building's units.
+  const meters = new T.Group()
+  meterBank(meters, building.units)
+  const bank = meters.children[0]
+  bank.position.set(building.meterWall.x, .45, building.meterWall.z)
+  bank.rotation.y = building.meterWall.facing
+  bank.scale.setScalar(.68)
+  shell.add(tag(meters, 'meter'))
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batchNamed(shell, low)
   if (!low) lightFromShops(shell)

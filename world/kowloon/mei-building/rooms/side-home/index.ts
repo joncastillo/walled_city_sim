@@ -5,6 +5,6 @@ export const sideHome: Room = {
   name: 'Side home', width: 3.3, depth: 5.08,
   door: { side: 'east', from: .35, to: 1.2 },
   windows: [
-    { side: 'south', from: .95, to: 2.15, sill: .9, head: 2.15 },
+    { side: 'south', from: .85, to: 2.05, sill: .9, head: 2.15 },
   ],
 }

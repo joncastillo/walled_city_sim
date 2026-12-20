@@ -49,6 +49,20 @@ try {
       }
       go(-2.2, 0); go(-2.2, -2.7)
       layout.fitted.rooms = true
+      if (typeof layout.uses[n] === 'string') {
+        // One business has the floor: across it and into both toilets.
+        const name = layout.uses[n] + ', ' + (n + 1) + ' / F'
+        go(-2.2, 0); go(-6.5, 0)
+        if (at() !== name) throw Error('Not in the ' + name + ': ' + at())
+        for (const t of plan.toilets) {
+          const tx = (t.door.from + t.door.to) / 2
+          go(tx, 0); go(tx, t.north + .55)
+          if (at() !== 'Toilet, ' + (n + 1) + ' / F') throw Error('Not in the toilet: ' + at())
+          go(tx, 0)
+        }
+        go(-2.2, 0); go(-2.2, -2.7); go(-2.2, -3.6)
+        continue
+      }
       // From the landing into both homes, the corner behind the stair, and any ladder up to an attic.
       const rooms = layout.floorPlan(n + 1), [landing, front, side, alcove] = rooms
       const named = p => p.name + ', ' + (n + 1) + ' / F'

@@ -2,7 +2,9 @@
 
 The old building is gone. A new one stands on the lot from the resident map, with a switchback stair to the roof.
 
-- Each floor has two homes off a short landing.
+- Most floors have two homes off a short landing; the brothel and three workshops take a whole floor each.
+- A numbered electric meter for every home, business and shop hangs by the ground stair.
+- Each toilet has a squat pan with a chain flush, a sink and a shower head.
 - Both toilets are at the same spot on every floor, over one drain pipe that runs down the lane wall.
 - Mei's home on 4/F has cut through the ceiling for an attic, and so has a home on 7/F.
 

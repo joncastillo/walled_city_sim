@@ -6,6 +6,7 @@ import { landing } from './rooms/landing'
 import { shopRoom } from './rooms/shop-room'
 import { sideHome } from './rooms/side-home'
 import { stall } from './rooms/stall'
+import { wholeFloor } from './rooms/whole-floor'
 
 // Where each room stands: its north-west inside corner. A room's wall on its door side has the door ('door'),
 // is solid ('closed') or is left out ('none').
@@ -17,21 +18,25 @@ export const fitted = { rooms: typeof location !== 'undefined' && new URLSearchP
 // The homes on these floors have dug up through the ceiling: a ladder behind the stair, an attic above.
 export const atticFrom = [4, 7]
 
-// The names of the front and side homes from 1 / F up. The trades are labelled on the cutaway
-// (public/references/grand-panorama-1.jpg to 5), which is not tied to addresses, so which floor has which is our
-// choice. The brothel and Mei's home are the owner's. Nothing is furnished yet.
-export const uses: [string, string][] = [
+// What is on each floor from 1 / F up: the names of the front and side homes, or one name for a business that
+// takes the whole floor. The trades are labelled on the cutaway (public/references/grand-panorama-1.jpg to 5),
+// which is not tied to addresses, so which floor has which is our choice. The brothel and Mei's home are the
+// owner's, and so is giving the brothel and the workshops whole floors. Nothing is furnished yet.
+export const uses: (string | [string, string])[] = [
   ['Acupuncture clinic', 'Acupuncturist\'s home'],
-  ['Brothel', 'Sewing workshop'],
-  ['Dumpling maker', 'Family flat'],
+  'Brothel',
+  'Sewing workshop',
   ['Neighbour\'s flat', 'Mei\'s home'],
   ['Clinic', 'Operating room'],
+  'Dumpling maker',
   ['Mahjong parlour', 'Family flat'],
-  ['Bird shop', 'Family flat'],
-  ['Brush workshop', 'Family flat'],
   ['Altar room', 'Old resident\'s room'],
+  'Brush workshop',
   ['Flat with washing machine', 'Flat with bunk and kitchenette'],
 ]
+
+// Every unit has its own electric meter: the two shops at street level, then each home or business above.
+export const units = ['G1', 'G2', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
 
 export const street: Placed[] = [
   { room: stall, x: inner.east - stall.width, z: -1.9, wall: 'none', name: stall.name },
@@ -40,14 +45,17 @@ export const street: Placed[] = [
 
 const top = stair.south + .12
 export function floorPlan(floor: number): Placed[] {
-  const [front, side] = uses[floor - 1]
+  const use = uses[floor - 1], whole = typeof use === 'string'
+  const [front, side] = whole ? [use, use] : use
   const attic = atticFrom.includes(floor - 1), ladder = atticFrom.includes(floor)
+  const corner: Placed = { room: alcove, x: inner.west, z: inner.north, wall: attic ? 'closed' : ladder ? 'none' : 'door',
+    name: attic ? (floor === 5 ? 'Mei\'s attic' : 'Attic') : side }
+  if (whole) return [{ room: wholeFloor, x: inner.west, z: top, wall: 'none', name: use }, corner]
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
     { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front },
     { room: sideHome, x: inner.west, z: top, wall: 'door', name: side },
-    { room: alcove, x: inner.west, z: inner.north, wall: attic ? 'closed' : ladder ? 'none' : 'door',
-      name: attic ? (floor === 5 ? 'Mei\'s attic' : 'Attic') : side },
+    corner,
   ]
 }
 

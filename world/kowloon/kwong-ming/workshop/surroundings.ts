@@ -50,7 +50,6 @@ export function surroundings(scene:T.Scene) {
     add('wires','Follow the wires',new V(x,1.65,z),new V(.32,2.15,.32))
   for (const [x,z] of [[1.33,4.72],[.8,2.34],[.8,-4.38],[1.33,-7.42],[-.8,4.02],[-.8,.15],[-1.33,-6.08],[-1.33,-9.95]])
     add('pipe','Listen to pipe',new V(x,1.02,z),new V(.19,2.1,.19))
-  add('meter','Watch sparking meter',new V(-.728,1.7,-3.396),new V(.36,.76,1),{automatic:true})
   add('candle','Watch the candle',new V(.925,.96,1.36),new V(.19,.29,.18))
   add('bicycle','Look at the bicycles',new V(bikeShop.x,1.15,passage.north-.54),new V(2.35,2,.95))
   for (let i=0;i<3;i++) {

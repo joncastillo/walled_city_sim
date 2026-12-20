@@ -5,9 +5,14 @@ import { meiBuilding } from './build'
 import { floorY, inLot, lot, top } from './plan'
 import { buildingCeiling, buildingElevation, buildingPlace, buildingRoute, levelAt, onFlights } from './walk'
 
+import { units } from './layout'
+import { stair } from './plan'
 export { aerials } from './aerials'
 
 export const building = {
+  units,
+  // Where the meter bank hangs: on the south side wall inside the foot of the stair, facing north.
+  meterWall: { x: -2.17, z: stair.south - .02, facing: Math.PI },
   lot,
   build: meiBuilding,
   contains: inLot,

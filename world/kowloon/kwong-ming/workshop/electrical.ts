@@ -86,29 +86,33 @@ export function electrical(g: T.Group, side: number, z: number, id = Math.round(
   return unit
 }
 
-export function meterBank(parent:T.Group) {
+// One meter to a unit, six to a row, the rows added downwards.
+export function meterBank(parent:T.Group, units:string[]) {
+  const rows = Math.ceil(units.length/6), height = rows*.55+.09
   const g = new T.Group()
   g.position.set(-1.478,0,-3.01)
   g.rotation.y = Math.PI/2
   parent.add(g)
   const board = aged('#66584a')
-  box(g,[0,1.398,0],[1.61,1.19,.052],board)
+  box(g,[0,1.993-height/2,0],[1.61,height,.052],board)
   for(let col=0;col<6;col++){
     const x=(col-2.5)*.257
-    for(const y of [1.08,1.63]){
-      const id = col + (y>1.5 ? 6 : 0)
+    for(let row=0;row<rows;row++){
+      const y = 1.63-row*.55, id = row*6+col
+      if(id>=units.length) continue
       const unit = electrical(g,1,col,id)
       unit.position.set(x,y,.101)
       unit.scale.setScalar(.76)
       unit.rotation.set(0,0,.032*Math.sin(id*7))
-      if(y<1.5) rod(g,[x,1.435,.112],[x,1.49,.112],.012,board)
+      if(row) rod(g,[x,y+.355,.112],[x,y+.41,.112],.012,board)
       if(id!==4 && id!==8){
         const label=canvasMap(96,40,c=>{
           c.fillStyle=['#b5ae8e','#ae8459','#adaba0'][id%3]
           c.fillRect(0,0,96,40)
           c.font='bold 32px monospace'
           c.fillStyle='#373127'
-          c.fillText(String(101+id),15,32)
+          c.textAlign='center'
+          c.fillText(units[id],48,32)
         })
         const tag=new T.Mesh(new T.PlaneGeometry(.10,.042),new T.MeshLambertMaterial({map:label}))
         tag.position.set(-.055,-.083,.077)

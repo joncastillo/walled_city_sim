@@ -3,7 +3,6 @@ import { box, rod } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
 import { wallFinish } from '../../../materials/wall-finish'
 import { aged } from '../../../materials/oxidation'
-import { enamel } from '../../../components/signs/enamel'
 import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
@@ -88,6 +87,19 @@ export function meiBuilding(parent: T.Group) {
         span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
         rod(g, [x, floor + 1.95, t.south - .08], [x, floor + .12, t.south - .08], .018, iron, 6)
         rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
+        // A sink by the door on the stack side, and a shower head on the other wall.
+        const s = x < stack.x ? 1 : -1, near = x + s * ((t.east - t.west) / 2 - .07), far = x - s * ((t.east - t.west) / 2 - .07)
+        const bz = t.north + .36
+        span(...[near - s * .24, near].sort((a, b) => a - b) as [number, number], bz - .19, bz + .19, floor + .74, floor + .86, porcelain)
+        span(...[near - s * .2, near - s * .04].sort((a, b) => a - b) as [number, number], bz - .14, bz + .14, floor + .861, floor + .864, iron)
+        rod(g, [near - s * .03, floor + 1.05, bz], [near - s * .1, floor + 1.05, bz], .012, iron, 6)
+        rod(g, [near - s * .03, floor + 1.05, bz], [near - s * .03, floor + .86, bz], .012, iron, 6)
+        rod(g, [near - s * .12, floor + .74, bz], [near - s * .03, floor + .1, bz], .022, drain, 6)
+        const sz = t.south - .4
+        rod(g, [far + s * .025, floor + .15, sz], [far + s * .025, floor + 2.05, sz], .011, iron, 6)
+        rod(g, [far + s * .025, floor + 2.05, sz], [far + s * .2, floor + 2, sz], .011, iron, 6)
+        rod(g, [far + s * .2, floor + 2.015, sz], [far + s * .2, floor + 1.965, sz], .055, iron, 12)
+        rod(g, [far + s * .025, floor + 1.1, sz - .05], [far + s * .025, floor + 1.1, sz + .05], .018, iron, 8)
         // Through the wall and along to the stack.
         rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
       }
@@ -198,10 +210,6 @@ export function meiBuilding(parent: T.Group) {
       lavatories(y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
-    const label = enamel(n + ' / F', .4, .19, '#d2c4a2', '#34413d', .54)
-    label.position.set(inner.east - .012, y + 1.75, -2.75)
-    label.rotation.y = -Math.PI / 2
-    g.add(tag(label, 'home-floor-number'))
   }
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))

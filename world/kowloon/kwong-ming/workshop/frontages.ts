@@ -2,7 +2,6 @@ import { tag, about } from '../../../../engine/tag'
 import { notice } from './notices'
 import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
-import { meterBank } from './electrical'
 import { paper } from '../../../../components/signs/notice'
 import { westCrate, projections, repairDoor, toiletFront, toiletZ, workshop } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -76,10 +75,6 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[-1.04,2.983,-5],[.14,.834,2],stained)
     box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
   })
-  const meters=new T.Group()
-  meters.position.x=.53
-  meterBank(meters)
-  g.add(tag(meters, 'meter'))
   const poster = paper(false)
   poster.position.set(-1.491,1.37,-11.6)
   poster.rotation.y = Math.PI/2
