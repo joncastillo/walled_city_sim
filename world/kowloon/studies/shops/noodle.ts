@@ -275,7 +275,9 @@ function cast(g: T.Group) {
   bobbed(g, child)
   child.bones.head.rotation.y = .5
   child.bones.head.rotation.z = -.09
-  pose(child, .04, -1.34, 2.45, -.08, -.3, [[.3, .6, -1.36], [-.18, .5, -1.3]])
+  child.bones.head.rotation.y = .8
+  child.bones.head.rotation.z = -.2
+  pose(child, .04, -1.34, 2.45, -.08, -.42, [[.3, .6, -1.36], [-.18, .5, -1.3]])
   dress(g, child)
 }
 
@@ -605,6 +607,12 @@ export function noodleWorks(): Shop {
     const s = random(i + 940)
     bag(g, -.45 + s() * 1.9, 1.45 + s() * .75, -5.05 + s() * .1, .07 + s() * .08, .12 + s() * .2, ['#4a4a3a', '#6a6a58', '#2c3a4c', '#8a7a2a', '#5a2a20'][i % 5], i + 31)
   }
+  // Hoses, sacking and cans crowding the dark upper wall behind the maker.
+  for (let i = 0; i < 9; i++) wire(g, [[-.3 + i * .22, 2.6, -4.6], [-.2 + i * .2, 2.0 + (i % 3) * .14, -4.95], [.1 + i * .17, 1.62 + (i % 4) * .08, -4.9]], .008 + (i % 3) * .004, ['#15120f', '#3a2a18', '#4a5040'][i % 3])
+  for (let i = 0; i < 14; i++) {
+    const s = random(i + 990)
+    box(g, [-.35 + i * .14, 1.85 + (i % 3) * .2, -4.9], [.09 + s() * .12, .1 + s() * .22, .08], ['#2a2a24', '#4a3a24', '#5a5a4a', '#20282c'][i % 4]).rotation.z = (s() - .5) * .8
+  }
   gather(g)
   wallWear(g, W, D, H)
   said('shop-noodle-workroom')
@@ -620,6 +628,11 @@ export function noodleWorks(): Shop {
   }
   lamp(-1.68, 1.95, -2.5, Math.PI / 2)
   lamp(1.62, 2.45, -2.6, Math.PI / 2 - .2)
+  // The two tubes that show in the photograph's top corners.
+  lamp(-.98, 1.9, -2.2, .42)
+  lamp(1.2, 2.26, -2.25, -.5)
+  const lit = new T.MeshBasicMaterial({ color: '#f4ffee', toneMapped: false })
+  for (const [x, y, z, yaw] of [[-.98, 1.884, -2.2, .42], [1.2, 2.244, -2.25, -.5]] as const) box(g, [x, y, z], [.84, .03, .04], lit).rotation.y = yaw
   said('shop-tube-light')
   light(g, [-1.4, 1.85, -2.3], '#cfeecc', 3.2, 3.2)
   light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)

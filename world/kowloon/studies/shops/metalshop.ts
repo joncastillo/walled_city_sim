@@ -14,8 +14,9 @@ export async function metalFigures() {
 
 export function metalShop(): Shop {
   const g = new T.Group(), r = random(651)
-  const W = 3.8, D = 2.4, H = 3.0
+  const W = 5.2, D = 2.4, H = 3.0
   shell(g, W, D, H, plaster('#6c6a5e', 301, 2.6))
+  const fixed = g.children.length
   const wood = reclaimed(1), iron = aged('#3b3830'), back = -D
   const zinc = new T.MeshStandardMaterial({ color: '#a7aaa2', metalness: .75, roughness: .38, side: T.DoubleSide })
   const dull = new T.MeshStandardMaterial({ map: grimy('#85877e', 302, { dirt: 1, flour: 0, rust: true }).map, metalness: .55, roughness: .55, side: T.DoubleSide })
@@ -30,8 +31,8 @@ export function metalShop(): Shop {
   }
 
   // The loft over the right of the shop, its posts and the ladder up to it.
-  box(g, [.82, 1.82, back + .72], [2.16, .06, 1.44], wood)
-  box(g, [.82, 1.76, back + 1.44], [2.16, .1, .07], wood)
+  box(g, [.57, 1.82, back + .72], [3.4, .06, 1.44], wood)
+  box(g, [.57, 1.76, back + 1.44], [3.4, .1, .07], wood)
   for (const x of [-.24, 1.86]) box(g, [x, .9, back + 1.44], [.07, 1.8, .07], wood)
   for (const x of [-.52, -.29]) rod(g, [x, 0, -.55], [x + .02, 2.05, -.99], .022, wood, 8)
   for (let i = 1; i < 8; i++) rod(g, [-.52 + i * .003, i * .24, -.55 - i * .052], [-.29 + i * .003, i * .24, -.55 - i * .052], .014, wood, 6)
@@ -55,7 +56,7 @@ export function metalShop(): Shop {
     rod(g, [x, y, z - .06], [x, y, z + .1], radius * .14, iron, 16)
   }
   for (const [x, spin] of [[.42, 1], [1.36, -1]] as const) {
-    wheel(x, 1.18, back + .09, .31)
+    wheel(x, 1.24, back + .09, .42)
     const head = x + spin * .3
     rod(g, [head, .86, back + .1], [head, .86, back + .42], .022, iron, 8)
     drum(g, head, .8, back + .42, .1, .035, zinc, zinc)
@@ -85,8 +86,10 @@ export function metalShop(): Shop {
   }
 
   // The high pulley with its rope and weight, the switch board and cloths on a rail.
-  wheel(-1.3, 2.45, back + .12, .27)
-  box(g, [-1.3, 2.78, back + .1], [.09, .44, .08], iron)
+  wheel(-1.3, 2.4, back + .7, .45)
+  box(g, [-1.3, 2.82, back + .7], [.1, .5, .08], iron)
+  rod(g, [-1.3, 2.4, back + .72], [-1.3, 1.5, back + .72], .02, iron, 8)
+  box(g, [-1.3, 1.45, back + .72], [.2, .34, .14], grimy('#8a866e', 303, { dirt: 1, flour: 0, rust: true }))
   wire(g, [[-1.55, 2.45, back + .16], [-1.55, 1.1, back + .2]], .007, '#6a5838')
   wire(g, [[-1.08, 2.58, back + .16], [-.86, 1.9, back + .5], [-.78, 1.18, -1.2]], .007, '#6a5838')
   box(g, [-1.55, .96, back + .2], [.16, .3, .14], iron)
@@ -123,7 +126,7 @@ export function metalShop(): Shop {
     drum(g, x, 0, back + 1.04, .14, .42, wood as T.Material, wood as T.Material)
     const man = person(i ? 'clerk' : 'porter', { top: i ? '#8a8a7c' : '#c4bca4', bottom: '#33332f' })
     man.model.position.set(x, -.4, back + 1.04)
-    man.model.rotation.y = 0
+    man.model.rotation.y = i ? .7 : .35
     g.add(man.model)
     const { bones } = man
     bones.hipL.rotation.x = 1.5; bones.hipR.rotation.x = 1.45
@@ -139,9 +142,10 @@ export function metalShop(): Shop {
   }
   const hauler = person('elder', { top: '#b9b09a', bottom: '#2c3038' })
   hauler.model.position.set(-.82, 0, -.98)
-  hauler.model.rotation.y = .5
+  hauler.model.rotation.y = 1.15
   g.add(hauler.model)
-  hauler.bones.torso.rotation.x = -.12
+  hauler.bones.torso.rotation.x = -.35
+  hauler.bones.hipL.rotation.x = .45; hauler.bones.kneeL.rotation.x = -.5; hauler.bones.hipR.rotation.x = -.25
   hauler.bones.head.rotation.x = .2
   hauler.model.updateMatrixWorld(true)
   for (const [side, y] of [['L', 1.42], ['R', 1.2]] as const) {
@@ -149,6 +153,84 @@ export function metalShop(): Shop {
     hauler.close(side, .9)
   }
   hauler.update(0, .5)
+
+  // The upper floor of the drawing: a clerk at a desk and a man standing among the stacked goods.
+  const up = (who: ReturnType<typeof person>, x: number, y: number, yaw: number) => {
+    who.model.position.set(x, y, back + .7)
+    who.model.rotation.y = yaw
+    who.model.scale.setScalar(.66)
+    g.add(who.model)
+  }
+  const stander = person('porter', { top: '#c47a4a', bottom: '#6a4632' })
+  up(stander, .12, 1.85, 1.3)
+  stander.update(0, .5)
+  const clerk = person('clerk', { top: '#c47a4a', bottom: '#6a4632' })
+  up(clerk, 1.5, 1.66, 1.57)
+  clerk.bones.hipL.rotation.x = clerk.bones.hipR.rotation.x = 1.5
+  clerk.bones.kneeL.rotation.x = clerk.bones.kneeR.rotation.x = -1.45
+  clerk.bones.armL.rotation.x = clerk.bones.armR.rotation.x = .7
+  clerk.update(0, .5)
+  box(g, [1.5, 2.04, back + .7], [.3, .03, .32], wood)
+  box(g, [1.37, 2.22, back + .7], [.03, .34, .3], iron)
+  box(g, [1.93, 2.12, back + .7], [.36, .5, .4], wood)
+  for (let i = 0; i < 14; i++) box(g, [-.1 + (i % 2) * .26 + .28, 1.89 + Math.floor(i / 2) * .07, back + .5], [.22, .06, .3], [wood, dull, zinc][i % 3] as T.Material)
+  // Hand tools, patterns and small fittings cover the walls.
+  for (let i = 0; i < 90; i++) {
+    const x = -1.9 + r() * 3.8, y = .9 + r() * 1.9, tall = r() < .6
+    box(g, [x, y, back + .03], tall ? [.025 + r() * .04, .14 + r() * .24, .03] : [.14 + r() * .2, .03 + r() * .06, .04], i % 4 ? iron : dull).rotation.z = (r() - .5) * .5
+  }
+  // A trestle of flat stock at the left, with the second rope running down to it.
+  for (const s of [-1, 1]) rod(g, [-1.5 + s * .34, 0, -.55], [-1.5, .86, -.6], .024, wood, 8)
+  rod(g, [-1.75, .34, -.56], [-1.25, .34, -.56], .016, wood, 6)
+  for (let i = 0; i < 4; i++) box(g, [-1.5, .06 + i * .045, -.52], [.8 - i * .06, .035, .3], i % 2 ? zinc : dull)
+  wire(g, [[-1.5, .86, -.6], [-.86, 1.5, -1.0]], .007, '#6a5838')
+  wire(g, [[-1.5, .86, -.6], [-1.3, 2.45, back + .16]], .007, '#6a5838')
+  for (let i = 0; i < 5; i++) box(g, [-1.12 + i * .13, 1.36 - (i % 2) * .05, back + .2], [.11, .44, .02], ['#d8d4c4', '#8a8674', '#c8c0a8', '#3a4656'][i % 4])
+  // Tubs heaped with curled offcuts stand along the front.
+  for (const x of [-.95, .25, 1.55]) {
+    box(g, [x, .14, -.32], [.46, .28, .34], dull)
+    for (let i = 0; i < 40; i++) wire(g, [[x + (r() - .5) * .4, .28, -.32 + (r() - .5) * .28], [x + (r() - .5) * .46, .3 + r() * .14, -.32 + (r() - .5) * .3], [x + (r() - .5) * .42, .29 + r() * .08, -.32 + (r() - .5) * .28]], .006, i % 2 ? '#c4c6be' : '#77796f')
+  }
+  // The wide rack of bowls beside the ladder, and shirts on a long rail left of it.
+  const rack = place(g, new T.Group(), -.56, 0, back + .42)
+  for (const x of [-.36, .36]) box(rack, [x, .6, 0], [.04, 1.2, .3], wood)
+  for (const y of [.12, .48, .84, 1.18]) {
+    box(rack, [0, y, 0], [.74, .03, .32], wood)
+    for (let i = 0; i < 4; i++) {
+      const made = place(rack, new T.Mesh(bowl, i % 2 ? zinc : dull), -.26 + i * .173, y + .02, .03)
+      made.scale.set(.8, 1.25, .8)
+    }
+  }
+  rod(g, [-1.35, 1.72, back + .3], [-.2, 1.72, back + .3], .012, iron, 8)
+  for (let i = 0; i < 7; i++) box(g, [-1.2 + i * .15, 1.46 - (i % 3) * .03, back + .3], [.13, .46, .03], ['#d8d4c4', '#8a8674', '#c8c0a8', '#3a4656', '#e0dccc'][i % 5]).rotation.z = (r() - .5) * .12
+  for (const [x, y] of [[-1.1, 2.1], [-.6, 2.32], [-.45, 2.05]] as const) for (let i = 0; i < 4; i++) box(g, [x, y + i * .045, back + .14], [.34 - i * .02, .032, .22], i % 2 ? dull : wood)
+  // Pipes and boxed fittings crowd the ceiling and upper wall; the wheels carry pale discs off centre.
+  const pale = grimy('#b8b09a', 304, { dirt: 1, flour: 0, rust: true })
+  for (let i = 0; i < 7; i++) rod(g, [-1.85, 2.93 - i * .045, back + .1 + i * .11], [1.85, 2.9 - i * .04, back + .08 + i * .1], .014 + (i % 3) * .009, i % 2 ? iron : dull, 8)
+  for (const x of [.42, 1.36]) {
+    place(g, new T.Mesh(new T.CircleGeometry(.29, 36), pale), x - .05, 1.2, back + .055)
+    rod(g, [x, 1.66, back + .08], [x - .17, 1.02, back + .1], .022, iron, 8)
+    for (const y of [1.7, 1.66]) rod(g, [x - .14, y, back + .2], [x + .14, y, back + .2], .03, dull, 10)
+  }
+  for (const [x, y, w, h] of [[-.8, 2.45, .36, .3], [-1.05, 1.98, .2, .42], [-.45, 2.62, .24, .18], [.2, 2.55, .2, .34], [-1.78, 2.35, .14, .5], [-1.88, 1.2, .12, .4]] as const) {
+    box(g, [x, y, back + .08], [w, h, .09], pale)
+    for (let i = 1; i < 4; i++) box(g, [x, y - h / 2 + i * h / 4, back + .135], [w * .75, .02, .01], iron)
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = -.95 + r() * 2.7, y = 2.55 + r() * .3
+    wire(g, [[x, 2.95, back + .5 + r() * .5], [x, y, back + .5]], .004, '#22201a')
+    box(g, [x, y - .08, back + .5], [.03 + r() * .1, .1 + r() * .14, .03], i % 2 ? iron : dull)
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = -.15 + r() * 2.0, y = .75 + r() * .95
+    box(g, [x, y, back + .04], i % 3 ? [.03, .16 + r() * .16, .03] : [.16 + r() * .14, .1 + r() * .1, .05], i % 3 ? iron : wood).rotation.z = (r() - .5) * .7
+  }
+  // The drawing is much wider than it is tall: open the two halves out.
+  for (const part of g.children.slice(fixed)) {
+    const x = new T.Box3().setFromObject(part).getCenter(new T.Vector3()).x
+    if (x < -.62) part.position.x -= .55
+    else if (x > .02) part.position.x += .5
+  }
 
   tube(g, .8, 1.72, back + .9, .8, 1.6, '#e8f0dc')
   light(g, [-1.0, 2.4, -.6], '#ffd8a8', 2.2, 4)
