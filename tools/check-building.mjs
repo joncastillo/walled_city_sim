@@ -110,7 +110,7 @@ try {
     x = -1.2; y = 0; z = (room.north + room.south) / 2
     go(room.west + .4, z)
     if (at() !== placed.room.name) throw Error('Not inside ' + placed.room.name + ': ' + at())
-    if (placed.room.name === 'Empty room') {
+    if (placed.room.name === 'Shop') {
       const t = plan.toilets[1], tx = (t.door.from + t.door.to) / 2
       go(tx, z); go(tx, t.north + .55)
       if (at() !== 'Shop toilet') throw Error('Not in the shop toilet: ' + at())

@@ -7,7 +7,7 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
-import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, rect, street, toiletWalls, windowsOn, type Placed } from './layout'
+import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, toiletWalls, windowsOn, type Placed } from './layout'
 import { doorHead } from './rooms/module'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -155,13 +155,6 @@ export function meiBuilding(parent: T.Group) {
     face('east', .004, high, 0, [{ from: inner.north, to: stair.south - .05, sill: 0, head: 2.3 }, ...fronts])
     span(stair.west - .12, inner.east, stair.south, stair.south + .12, .004, high, inside)
     span(stair.west - .12, stair.west, inner.north, stair.south, .004, high, inside)
-    for (const p of street) {
-      const a = rect(p)
-      span(a.west - .12, a.west, a.north, a.south, .004, high, inside)
-      // A room that reaches the lane wall needs no wall of its own there.
-      for (const [from, to] of [[a.north - .1, a.north], [a.south, a.south + .1]]) if (from < inner.south - .01)
-        span(a.west - .12, inner.east, from, to, .004, high, inside)
-    }
   })
   // The shop's toilet, on the same stack.
   lavatories(.004, floorY(1) - .2, [toilets[1]])

@@ -1,6 +1,5 @@
 import type { Room } from '../module'
 
-// The street-level room where the salon was, open to the lane without a door.
-export const shopRoom: Room = {
-  name: 'Empty room', width: 3.6, depth: 3.0, open: 'east', windows: [],
-}
+// The shop takes the whole ground floor behind the stair, open to the street. A second shop is assumed to have its
+// own back entrance elsewhere; nothing is built for it.
+export const shopRoom: Room = { name: 'Shop', width: 6.75, depth: 5.08, open: 'east', windows: [] }

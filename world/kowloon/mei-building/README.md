@@ -1,6 +1,6 @@
 # Mei's building
 
-A bare building on lot 3A-4A of the resident map: a switchback stair from the street to the roof, empty floors, and an open stall and room at street level.
+A bare building on lot 3A-4A of the resident map: a switchback stair from the street to the roof, empty floors, and one open shop taking the ground floor.
 
 The rest of the game imports `building` from `index.ts` and nothing else.
 

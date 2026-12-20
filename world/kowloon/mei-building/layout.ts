@@ -5,7 +5,6 @@ import { frontHome } from './rooms/front-home'
 import { landing } from './rooms/landing'
 import { shopRoom } from './rooms/shop-room'
 import { sideHome } from './rooms/side-home'
-import { stall } from './rooms/stall'
 import { wholeFloor } from './rooms/whole-floor'
 
 // Where each room stands: its north-west inside corner. A room's wall on its door side has the door ('door'),
@@ -35,12 +34,11 @@ export const uses: (string | [string, string])[] = [
   ['Flat with washing machine', 'Flat with bunk and kitchenette'],
 ]
 
-// Every unit has its own electric meter: the two shops at street level, then each home or business above.
-export const units = ['G1', 'G2', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
+// Every unit has its own electric meter: the shop at street level, then each home or business above.
+export const units = ['G', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]
 
 export const street: Placed[] = [
-  { room: stall, x: inner.east - stall.width, z: -1.9, wall: 'none', name: stall.name },
-  { room: shopRoom, x: inner.east - shopRoom.width, z: .05, wall: 'none', name: shopRoom.name },
+  { room: shopRoom, x: inner.west, z: stair.south + .12, wall: 'none', name: shopRoom.name },
 ]
 
 const top = stair.south + .12
