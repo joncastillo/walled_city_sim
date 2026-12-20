@@ -11,6 +11,49 @@ import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 
+// The soft bloom round a bare lamp.
+let halo: T.Texture | undefined
+function glare(g: T.Object3D, x: number, y: number, z: number, size: number, strength = .8) {
+  halo ??= canvasMap(128, 128, c => {
+    const fade = c.createRadialGradient(64, 64, 2, 64, 64, 64)
+    fade.addColorStop(0, '#fff6e0ff')
+    fade.addColorStop(.2, '#ffecc466')
+    fade.addColorStop(1, '#ffecc400')
+    c.fillStyle = fade
+    c.fillRect(0, 0, 128, 128)
+  })
+  const bloom = new T.Sprite(new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, opacity: strength }))
+  bloom.scale.setScalar(size)
+  return place(g, bloom, x, y, z)
+}
+
+// Everything that has collected overhead: flex, pipes, hooks, loose rag and cloudy film bags on strings.
+function overhead(g: T.Group) {
+  const r = random(3107), dark = ['#17140f', '#2b261e', '#453d2e', '#5c5444']
+  for (let i = 0; i < 46; i++) {
+    const x = -1.6 + r() * 3.2, z = -.15 - r() * 1.7, y = 2.34 + r() * .24
+    wire(g, [[x, 2.6, z], [x + (r() - .5) * .5, y - r() * .2, z + (r() - .5) * .3], [x + (r() - .5) * .8, y + .1, z + (r() - .5) * .5]], .002 + r() * .006, dark[i % 4])
+  }
+  for (let i = 0; i < 12; i++) {
+    const z = -.2 - r() * 1.7, y = 2.3 + r() * .27
+    rod(g, [-1.64, y, z], [-.1 + r() * 1.7, y - r() * .2, z + (r() - .5) * .6], .006 + r() * .016, dark[1 + i % 3], 6)
+  }
+  const film = new T.MeshPhysicalMaterial({ color: '#e4e6dc', transparent: true, opacity: .34, roughness: .12, depthWrite: false })
+  for (let i = 0; i < 18; i++) {
+    const x = .66 + r() * .96, z = -.3 - r() * .9, y = 1.52 + r() * .48, size = .035 + r() * .055
+    const geo = new T.IcosahedronGeometry(size, 3), at = geo.attributes.position
+    for (let j = 0; j < at.count; j++) {
+      const px = at.getX(j), py = at.getY(j), pz = at.getZ(j), fold = 1 + .2 * Math.sin(px * 130 + i) * Math.sin(py * 90) + .12 * Math.sin(pz * 160 + i)
+      const up = py / size, pinch = up > .2 ? 1 - .75 * (up - .2) : 1
+      at.setXYZ(j, px * fold * pinch, py * (1.6 + r() * .02), pz * fold * pinch)
+    }
+    geo.computeVertexNormals()
+    place(g, new T.Mesh(geo, film), x, y, z, r() * 3)
+    if (i % 2) bag(g, x, y - size * 1.1, z, size * .6, size * 1.3, ['#8a6a44', '#a5a294', '#6a4630', '#b9b4a2'][i % 4], 500 + i)
+    rod(g, [x, y + size, z], [x + (r() - .5) * .06, 2.6, z], .0016, '#4a4438', 3)
+  }
+}
+
 // Floor, side walls, ceiling and a back wall with the passage mouth left open.
 function room(g: T.Group, back: number) {
   const wall = grimy('#605c52', 6, { dirt: 1.4, flour: 0, smooth: true }), floor = concreteFloor()
@@ -46,9 +89,25 @@ function passage(g: T.Group, back: number) {
     box(g, [x + .1, h * .52, z + .025], [.025, .09, .012], '#8d8a7c')
   }
   box(g, [-.74, 1.97, end + .36], [.4, .045, .045], glow('#eef0e0', 2.2))
-  light(g, [-.7, 1.82, end + .55], '#dce4cc', 1.4, 2.2)
+  light(g, [-.7, 1.82, end + .55], '#dce4cc', 2.8, 2.6)
+  light(g, [-.5, 1.55, back - .15], '#cdd8c8', .9, 1.8)
   box(g, [-.74, 1.83, end + .325], [.3, .1, .008], '#d0cbb6')
   for (let i = 0; i < 11; i++) box(g, [-.86 + i * .024, 1.83 + r() * .02, end + .331], [.012, .03 + r() * .03, .002], '#25201a')
+  for (let i = 0; i < 60; i++) {
+    const x = -.9 + r() * .8, z = back + .1 - r() * 1.75, w = .02 + r() * .07
+    place(g, new T.Mesh(new T.DodecahedronGeometry(w * .35), new T.MeshStandardMaterial({ color: ['#3a362c', '#5a5446', '#8a826c'][i % 3], roughness: .35 })), x, .004, z, r() * 3).scale.y = .25
+  }
+  const scrawl = (seed: number) => new T.MeshStandardMaterial({ roughness: .9, map: canvasMap(128, 256, c => {
+    const s = random(seed)
+    c.fillStyle = '#a9a18a'
+    c.fillRect(0, 0, 128, 256)
+    c.fillStyle = '#2a241c'
+    c.font = '34px "DFKai-SB", "KaiTi", serif'
+    for (let i = 0; i < 6; i++) c.fillText(String.fromCharCode(0x4e00 + Math.floor(s() * 400)), 30 + (i % 2) * 40, 50 + Math.floor(i / 2) * 52)
+    for (let i = 0; i < 900; i++) { c.fillStyle = s() < .5 ? '#3a2e1e22' : '#e8e0c81c'; c.fillRect(s() * 128, s() * 256, 2 + s() * 9, 2 + s() * 6) }
+  }) })
+  for (const [z, y, seed] of [[back - .2, 1.36, 41], [back - .86, 1.2, 43], [back - 1.3, 1.42, 47]]) place(g, new T.Mesh(new T.PlaneGeometry(.14, .28), scrawl(seed)), -.045, y, z, -Math.PI / 2)
+  for (const [y, z] of [[.55, -.3], [.3, -.9]]) rod(g, [-.93, y, back + z], [-.93, y + .9, back + z - .5], .022, '#2a271f', 8)
   for (let i = 0; i < 4; i++) rod(g, [-.93, 1.2 + i * .06, back], [-.93, 1.5 + i * .07, end], .008, '#24221c', 5)
   // Paint lost in patches, a sleeve of pipes, a meter box and water lying on the floor.
   for (let i = 0; i < 26; i++) box(g, [-.944, .15 + r() * 1.8, back - .1 - r() * 1.5], [.004, .03 + r() * .22, .03 + r() * .12], ['#2e2c25', '#6c685a', '#54503f'][i % 3]).rotation.x = (r() - .5) * .8
@@ -322,5 +381,10 @@ export function riceStore(): Shop {
   place(g, new T.Mesh(new T.SphereGeometry(.035, 10, 8), glow('#ffe8c0', 2)), .66, 2.02, -.9)
   tube(g, 1.05, 2.4, -.5, .7, 1.6, '#ffe0b0')
   light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
+  overhead(g)
+  glare(g, .66, 2.02, -.86, .6, .85)
+  glare(g, 1.05, 2.4, -.46, 1.2, .55)
+  glare(g, .34, 2.14, -1.4, .5, .4)
+  glare(g, -.72, 1.95, back - 1.32, .55, .75)
   return { group: g, footprint: { width: 3.3, depth: 3.97 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }
 }
