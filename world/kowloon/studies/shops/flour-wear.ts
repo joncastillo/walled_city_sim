@@ -138,7 +138,15 @@ export function wallWear(g: T.Object3D, width: number, depth: number, height: nu
       c.fillStyle = '#0c090630'
       c.fillRect(r() * 1024, 0, 2 + r() * 14, 80 + r() * 340)
     }
-    for (let i = 0; i < 4200; i++) blot('#d8cfb612', r() * 1024, 512 - r() ** 2.4 * 270, 2 + r() * 16, 2 + r() * 10)
+    // Soft drifts built from many fine specks, so no single mark reads as a circle.
+    for (let i = 0; i < 26000; i++) blot('#d8cfb618', r() * 1024, 512 - r() ** 2.2 * 260, .8 + r() * 4, .8 + r() * 3)
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 1024, y = 512 - r() * 150, reach = 30 + r() * 90, drift = c.createRadialGradient(x, y, 0, x, y, reach)
+      drift.addColorStop(0, '#d8cfb630')
+      drift.addColorStop(1, '#d8cfb600')
+      c.fillStyle = drift
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
     for (let i = 0; i < 20; i++) {
       let x = r() * 1024, y = 120 + r() * 380
       const color = i % 3 ? '#8a826870' : '#201a1070'

@@ -53,7 +53,7 @@ function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: nu
     at.rotation.set((r() - .5) * .8, r() * Math.PI * 2, (r() - .5) * .8)
     at.updateMatrix()
     mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.112 + r() * .016, .82, .4 + r() * .24))
+    mesh.setColorAt(i, tone.setHSL(.103 + r() * .016, .82, .4 + r() * .24))
   }
   place(g, mesh, x, y, z)
 }
@@ -127,6 +127,19 @@ function roller(g: T.Object3D) {
   rod(g, [-.47, .28, -.26], [-.62, .28, -.3], .02, steel)
 }
 
+// Flour and grease worked into one garment of a shared figure, found by its flat colour.
+function soil(model: T.Object3D, colour: string, seed: number) {
+  model.traverse(part => {
+    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.color.getHexString() !== colour) return
+    const worn = grimy('#' + colour, seed, { flour: .3, dirt: .28 }).map!
+    worn.wrapS = worn.wrapT = T.RepeatWrapping
+    worn.repeat.set(2, 2)
+    part.material = part.material.clone()
+    part.material.map = worn
+    part.material.color.set('#ffffff')
+  })
+}
+
 function cast(g: T.Group) {
   const hand = new T.Vector3()
   const pose = (who: ReturnType<typeof person>, x: number, z: number, yaw: number, lean: number, nod: number, hands: [number, number, number][]) => {
@@ -151,17 +164,21 @@ function cast(g: T.Group) {
   g.add(maker.model)
   maker.model.updateMatrixWorld(true)
   const crown = g.worldToLocal(maker.bones.head.getWorldPosition(new T.Vector3()))
-  const cap = plaster('#5c5c60', 74, 1.6), hat = place(g, new T.Group(), crown.x, crown.y + .15, crown.z, -1.95)
+  const cap = plaster('#5c5c60', 74, 1.6), hat = place(g, new T.Group(), crown.x - .012, crown.y + .14, crown.z, -1.95)
   const top = place(hat, new T.Mesh(new T.SphereGeometry(.108, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap), 0, 0, 0)
-  top.scale.set(1.02, .62, 1.1)
+  top.scale.set(1.14, .98, 1.24)
   box(hat, [0, .008, -.125], [.13, .016, .07], cap)
+  hat.rotation.x = .12
   hat.updateMatrixWorld(true)
   maker.bones.head.attach(hat)
   pose(maker, .26, -2.14, -1.95, -.2, -.3, [[.72, .98, -2.24], [.74, .98, -1.97]])
+  soil(maker.model, 'c9bcab', 91)
+  soil(maker.model, 'a79c8a', 92)
   const mouth = g.worldToLocal(maker.bones.chin.getWorldPosition(new T.Vector3()))
-  rod(g, [mouth.x + .07, mouth.y + .01, mouth.z + .02], [mouth.x + .14, mouth.y - .02, mouth.z + .05], .0042, '#e8e4d8', 6)
+  rod(g, [mouth.x + .042, mouth.y + .012, mouth.z + .012], [mouth.x + .105, mouth.y - .016, mouth.z + .04], .0042, '#e8e4d8', 6)
   // A second worker at the back bench.
   const helper = person('clerk', { top: '#c2a25c', bottom: '#2c2c34' })
+  soil(helper.model, 'c2a25c', 93)
   helper.model.scale.setScalar(.9)
   pose(helper, -.98, -3.55, 1.75, -.34, -.2, [[-1.38, .9, -3.45], [-1.38, .9, -3.7]])
 }
@@ -211,10 +228,10 @@ export function noodleWorks(): Shop {
   }
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, [tx + x * (tw / 2 - .05), .43, tz + z * (td / 2 - .05)], [.07, .86, .07], iron)
   box(g, [tx, .3, tz], [tw - .12, .035, td - .12], wood)
-  heap(g, .55, .892, -1.84, .2, .16, .1, 900, 1)
-  heap(g, .9, .892, -1.9, .22, .17, .11, 1000, 2)
+  heap(g, .55, .892, -1.84, .2, .17, .17, 1500, 1)
+  heap(g, .92, .892, -1.92, .22, .18, .19, 1700, 2)
   heap(g, 1.6, .892, -1.78, .16, .13, .06, 420, 3)
-  heap(g, .74, .892, -1.72, .13, .09, .07, 450, 9)
+  heap(g, .72, .892, -1.71, .14, .1, .1, 700, 9)
   heap(g, 1.28, .892, -1.7, .12, .09, .03, 200, 10)
   box(g, [tx - tw / 2 - .005, .8, tz], [.03, .11, td], iron)
   box(g, [tx, .8, tz + td / 2 + .005], [tw, .11, .03], iron)
