@@ -1135,7 +1135,7 @@ export function wetMat(wide = 1.1, long = .6, seed = 14) {
   mat.position.y = .016
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
-  for (let i = 0; i < 11; i++) { const drip = puddle(.03 + r() * r() * .16, .025 + r() * r() * .1, seed + i * 5); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
+  for (let i = 0; i < 16; i++) { const drip = puddle(.04 + r() * r() * .34, .035 + r() * r() * .2, seed + i * 5, i % 2 ? .5 : 0); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
   for (let i = 0; i < 3; i++) { const bit = scrap('paper', seed * 9 + i); bit.scale.setScalar(.5); bit.position.set((r() - .2) * wide * .5, .033, (r() - .3) * long * .6); g.add(bit) }
   return g
 }
