@@ -232,7 +232,7 @@ function cast(g: T.Group) {
     part.material.color.set('#ffffff')
   })
   // A bobbed cut, set on while the figure stands upright so that it then travels with the head.
-  child.model.position.set(.02, 0, -1.66)
+  child.model.position.set(.16, 0, -1.66)
   child.model.rotation.y = 2.85
   g.add(child.model)
   child.model.updateMatrixWorld(true)
@@ -253,7 +253,7 @@ function cast(g: T.Group) {
     place(bob, new T.Mesh(lock, black), x, y, z).scale.set(w, h, d)
   bob.updateMatrixWorld(true)
   child.bones.head.attach(bob)
-  pose(child, .02, -1.66, 2.85, -.04, .18, [[.34, .6, -1.6], [-.16, .46, -1.62]])
+  pose(child, .16, -1.66, 2.85, -.04, .24, [[.48, .6, -1.6], [-.02, .46, -1.62]])
   // Long sleeves over the shared figure's bare arms, laid from joint to joint once posed.
   const sleeve = new T.MeshStandardMaterial({ color: '#a82a1e', roughness: .85 })
   for (const side of ['L', 'R'] as const) {
@@ -520,5 +520,5 @@ export function noodleWorks(): Shop {
   light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)
   light(g, [-.35, 1.5, -.55], '#ffc590', 2, 2.8)
   light(g, [-.3, 2.0, -4.0], '#d8e0c8', .8, 3)
-  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28], [-.14, .2, -1.82, -1.5]] }
+  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28], [.02, .3, -1.82, -1.5]] }
 }
