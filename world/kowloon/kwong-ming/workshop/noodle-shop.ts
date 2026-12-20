@@ -58,6 +58,10 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
   })
   // The bake keeps only meshes. Every lamp costs each lit surface, so the room keeps three of the study's four, one on phones.
   for (const [i, lamp] of lights.entries()) {
+    // The lane's own fill already lifts this room, so its lamps run lower than in the study and fall off sooner,
+    // leaving the upper walls and the back in shadow as in the photograph.
+    lamp.intensity *= [.6, .72, 1, .8][i] ?? 1
+    lamp.distance *= .85
     if ((low ? [1] : [0, 1, 3]).includes(i)) scene.attach(lamp)
     else lamp.removeFromParent()
   }
@@ -65,8 +69,8 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
   if (low) {
     const only = lights[1]
     only.position.set(front + 1.9, 2.3, (north + south) / 2)
-    only.intensity = 6
-    only.distance = 6.5
+    only.intensity = 4.8
+    only.distance = 5.8
   }
 
   // The fittings of the old, smaller room.
