@@ -1,0 +1,161 @@
+import { T, box, rod, plaster, tube, place, label, glassCase, bag, random, shell, glow, light, type Shop } from './kit'
+import { wares, tinStack, cartons, jar, bottle, board, print } from './wares'
+import { sack } from '../../../../components/props/sack'
+import { glossy } from '../../../../materials/shop-reflection'
+import { aged } from '../../../../materials/oxidation'
+import { reclaimed } from '../../../../materials/reclaimed'
+
+// Rice and bottle store beside a passage, after P39.
+export function riceStore(): Shop {
+  const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
+  shell(g, 3.3, 2.2, 2.6, plaster('#4b4840', 6, 2.2))
+  // The passage mouth behind, left of the store: a dark opening with a lit door beyond.
+  box(g, [-.5, 1.05, back + .012], [.7, 2.1, .02], '#15130f')
+  box(g, [-.33, .98, back + .03], [.2, 1.6, .012], '#5a5a4e')
+  // Door frames, a house number slip and steps going down the passage.
+  for (const x of [-.83, -.47, -.19]) box(g, [x, 1.02, back + .05], [.035, 2.04, .03], '#4a473d')
+  place(g, label('\u{5341}\u{4e94}\u{865f}', .2, .07, '#bdb8a4', '#24201a', 63), -.62, 1.88, back + .07)
+  for (let i = 0; i < 3; i++) box(g, [-.5, .03 + i * .05, back + .34 - i * .1], [.66, .06 + i * .1, .1], '#3a372f')
+  light(g, [-.4, 1.7, back + .4], '#d8e0c8', .7, 2)
+  box(g, [-.33, 1.82, back + .05], [.3, .03, .03], glow('#e8ead8', 1.6))
+  // Drooping pipes above the passage.
+  for (let i = 0; i < 7; i++) rod(g, [-.85 + i * .11, 2.55, back + .18 + (i % 3) * .08], [-.5 + i * .12, 1.62 + r() * .3, back + .12], .006 + r() * .01, '#38322a', 6)
+
+  // A stair soffit and pipe run close off the top of the passage.
+  const soffit = box(g, [-.5, 2.3, back + .38], [1.0, .12, .8], '#211e18')
+  soffit.rotation.x = -.45
+  for (let i = 0; i < 9; i++) rod(g, [-1.0, 2.5 - i * .045, back + .5 + (i % 3) * .07], [.0, 2.05 - i * .05, back + .14], .009 + (i % 3) * .006, ['#1c1a15', '#3b362c', '#2a2620'][i % 3], 7)
+
+  // Left wall: hanging packs of paper rolls on a cord, a narrow glass cabinet and low display cases.
+  const left = -1.65
+  rod(g, [left + .05, 1.56, -.3], [left + .05, 1.5, -1.6], .004, '#3a352c', 4)
+  for (let s = 0; s < 2; s++) {
+    for (let i = 0; i < 4; i++) {
+      const pack = new T.Mesh(new T.CylinderGeometry(.062, .062, .2, 14), print(s ? wares.tissue : wares.soap, 3))
+      pack.rotation.x = Math.PI / 2 + (r() - .5) * .2
+      place(g, pack, left + .08 + s * .02, 1.38 - i * .12, -.72 - s * .2 + (r() - .5) * .03)
+    }
+    rod(g, [left + .08, 1.54, -.72 - s * .2], [left + .08, .96, -.72 - s * .2], .003, '#cfc8b4', 4)
+    bag(g, left + .08, .92, -.72 - s * .2, .06, .1, '#cfd0c4', s + 3)
+  }
+  const cabinet = place(g, new T.Group(), left + .14, 0, -1.55, Math.PI / 2)
+  for (const x of [-.2, .2]) box(cabinet, [x, .72, 0], [.025, 1.44, .2], '#a9a89c')
+  box(cabinet, [0, .72, -.096], [.375, 1.44, .006], '#4a473c')
+  for (const y of [.18, .5, .8, 1.1, 1.43]) {
+    board(cabinet, -.188, .188, y, 0, .19, '#8d8a7c')
+    if (y < 1.4) cartons(cabinet, [wares.snack, wares.candy, wares.milk, wares.soap][Math.floor(y * 3) % 4], -.17, y, 0, 3, 2, [.105, .08, .12], y * 10)
+  }
+  for (const [i, z] of [-.32, -.94].entries()) {
+    box(g, [left + .26, .24, z], [.44, .48, .58], wood)
+    place(g, glassCase(.44, .22, .58), left + .26, .48, z)
+    for (let j = 0; j < 7; j++) bag(g, left + .17 + r() * .18, .48, z - .2 + r() * .4, .045 + r() * .03, .05 + r() * .06, ['#b9b4a2', '#9a9486', '#d4cfbe'][j % 3], j + i * 11)
+  }
+
+  // Post between the passage and the store front.
+  box(g, [-.07, 1.3, -.95], [.07, 2.6, .07], '#2a241c')
+
+  // Bottle shelving under a soft drink board.
+  const shelfZ = -1.72
+  for (const x of [.02, .66]) box(g, [x, 1.18, shelfZ], [.03, 2.36, .26], wood)
+  box(g, [.34, 1.18, shelfZ - .12], [.61, 2.36, .012], '#c2bda8')
+  const fizz = ['#5a2a10', '#d99a2a', '#c8d4c0', '#2e5a2c', '#e6e2d2']
+  for (const [row, y] of [.72, 1.02, 1.36, 1.66, 1.98].entries()) {
+    board(g, .035, .645, y, shelfZ, .26, '#a8a492')
+    for (let i = 0; i < 8; i++) {
+      const tall = row === 4 ? .2 : row === 2 ? .17 : .26
+      bottle(g, .075 + i * .076, y, shelfZ + .04, tall + r() * .012, fizz[(row * 2 + Math.floor(i / 3)) % 5], [wares.soda, wares.beer, wares.sauce][(row + Math.floor(i / 4)) % 3])
+      bottle(g, .11 + i * .072, y, shelfZ - .06, tall, fizz[(row + i) % 5], wares.beer)
+    }
+  }
+  const fascia = label('\u{967d}\u{5149}\u{6c7d}\u{6c34}', .68, .19, '#8f221c', '#f0e8d4', 61)
+  place(g, fascia, .34, 2.33, shelfZ + .15)
+  tube(g, .34, 2.14, shelfZ + .28, .5, 1.5)
+
+  // Right wall of goods: tins, cartons and packets up to the ceiling.
+  for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
+    board(g, .7, 1.64, y, back + .14, .28)
+    if (row === 3) for (let i = 0; i < 12; i++) bottle(g, .75 + i * .072, y, back + .18, .25, '#241208', wares.sauce, '#b3281c')
+    else {
+      cartons(g, [wares.milk, wares.candy, wares.soap][row], .72, y, back + .17, 3, 2, [.11, .1, .14], 70 + row)
+      tinStack(g, [wares.dace, wares.tomato, wares.pork][row], 1.12, y, back + .18, 6, 2, .04, .085, 74 + row)
+    }
+  }
+  // Open cartons jutting out on the right.
+  for (const [i, [x, y, w]] of ([[1.34, 1.02, .42], [1.5, 1.26, .34], [1.22, 1.3, .2]] as const).entries()) {
+    const card = place(g, new T.Group(), x, y, -1.2 - i * .1, -.2 + i * .15)
+    box(card, [0, .11, 0], [w, .22, .26], '#a8855a')
+    place(card, label(['\u{5065}\u{5eb7}\u{98f2}\u{54c1}', '\u{77f3}\u{7063}\u{7c73}\u{7c89}', '\u{7cd6}\u{679c}'][i], w * .9, .1, '#a8855a', '#3a2416', 80 + i), 0, .11, .132)
+  }
+  box(g, [1.42, .5, -1.25], [.42, 1.0, .4], wood)
+
+  // Sloped rice trays with heaps and upright price slats.
+  box(g, [.62, .34, -1.18], [1.02, .68, .44], wood)
+  const grain = new T.MeshStandardMaterial({ color: '#c4bda8', roughness: 1 })
+  const names = ['\u{91d1}\u{9cf3}\u{9999}\u{7c73}', '\u{4e1d}\u{82d7}\u{7c73}', '\u{5929}\u{5802}\u{725b}\u{7c73}', '\u{897f}\u{8ca2}\u{73cd}\u{73e0}']
+  for (let i = 0; i < 6; i++) {
+    const x = .27 + (i % 3) * .34, row = Math.floor(i / 3), z = -1.05 - row * .22, y = .68 + row * .09
+    box(g, [x, y + .02, z], [.31, .04, .21], '#4a3a26')
+    for (const e of [-1, 1]) box(g, [x + e * .155, y + .055, z], [.012, .04, .21], '#4a3a26')
+    const heap = new T.SphereGeometry(.125, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position
+    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) * (1 + .12 * Math.sin(at.getX(j) * 140 + i) * Math.sin(at.getZ(j) * 170)))
+    heap.computeVertexNormals()
+    heap.scale(1.12, .6, .75)
+    place(g, new T.Mesh(heap, grain), x, y + .04, z, r())
+    if (i < 4) {
+      const slat = place(g, new T.Group(), x + .09, y + .2, z - .03, -.1)
+      slat.rotation.z = (r() - .5) * .14
+      box(slat, [0, 0, -.004], [.056, .26, .006], '#d9d0b4')
+      place(slat, label(names[i], .05, .25, '#e6ddc0', '#1e140c', 90 + i), 0, 0, 0)
+    }
+  }
+  // Big glass jars of dried goods behind the trays.
+  for (const [i, x] of [.72, .92, 1.1].entries()) jar(g, x, .86, -1.5, .085, .2, ['#8a5a28', '#b0843c', '#6a3a20'][i], '#8d8c84', 10 + i)
+  box(g, [.92, .43, -1.5], [.66, .86, .2], wood)
+
+  // Stepped glass cases full of cartons at the front corner.
+  for (const [x, y, z, w, h] of [[.02, 0, -.95, .3, .72], [.24, 0, -.62, .42, .4], [.24, .4, -.62, .42, .26]] as const) {
+    place(g, glassCase(w, h, .28), x, y, z)
+    cartons(g, wares.cigarette, x - w / 2 + .03, y + .01, z, Math.floor((w - .05) / .07), 3, [.062, h * .14, .09], Math.round(x * 90 + y * 50))
+    cartons(g, wares.candy, x - w / 2 + .04, y + h * .49, z, Math.floor((w - .06) / .09), 2, [.08, h * .14, .1], Math.round(x * 40 + 7))
+  }
+  // Stacked rice sacks.
+  for (const [i, [x, y, z]] of ([[.84, .12, -.78], [1.2, .11, -.82], [1.0, .34, -.8], [.86, .55, -.86], [1.22, .52, -.84]] as const).entries())
+    sack(g, [x, y + .02, z], [.14, .22, .14], [Math.PI / 2, 0, Math.PI / 2 + (r() - .5) * .25], i + 1)
+  for (let i = 0; i < 3; i++) {
+    const tag = label('\u{99d9}\u{5cf0}\u{8089}\u{9d28}', .24, .09, '#d8d2bc', '#7a1c14', 100 + i)
+    tag.rotation.x = -.5
+    place(g, tag, .85 + i * .16, .3 + i * .16, -.6 - i * .05)
+  }
+  // Chest freezers across the front right.
+  const bright = glossy({ color: '#b8bab2' }, .4)
+  for (const [x, z, yaw] of [[1.02, -.28, -.08], [1.42, -.5, -.3]]) {
+    const chest = place(g, new T.Group(), x, 0, z, yaw)
+    box(chest, [0, .25, 0], [.5, .5, .4], '#c2c0b0')
+    for (const e of [-1, 1]) {
+      box(chest, [e * .25, .52, 0], [.024, .04, .42], bright)
+      box(chest, [0, .52, e * .2], [.48, .04, .024], bright)
+    }
+    place(chest, glassCase(.48, .045, .38), 0, .5, 0)
+    cartons(chest, wares.milk, -.2, .44, 0, 4, 1, [.085, .06, .3], 110)
+  }
+  // Goods hanging from a frame over the counter.
+  const iron = aged('#3a342a')
+  for (const z of [-.75, -1.25]) rod(g, [.1, 2.02, z], [1.6, 2.02, z], .012, iron)
+  for (const x of [.1, .85, 1.6]) rod(g, [x, 2.02, -.75], [x, 2.6, -.75], .006, iron, 4)
+  for (let i = 0; i < 22; i++) {
+    const x = .72 + r() * .86, z = -.75 - (i % 3) * .2, drop = .06 + r() * .3
+    rod(g, [x, 2.02, z], [x, 2.02 - drop, z], .002, iron, 3)
+    if (i % 3 === 0) for (let j = 0; j < 4; j++) box(g, [x + (j % 2) * .016, 2.0 - drop - j * .07, z], [.075, .085, .014], print([wares.soap, wares.beer, wares.milk, wares.snack][i % 4])).rotation.z = (r() - .5) * .5
+    else for (let j = 0; j < 2; j++) bag(g, x + (r() - .5) * .04, 1.9 - drop - j * .09, z, .04 + r() * .025, .09 + r() * .06, ['#8f897a', '#a5a294', '#7d7258', '#6a4a30'][i % 4], i * 3 + j + 20)
+  }
+  // Loose cartons and tins crowding the back of the counter.
+  for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.tomato][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)
+  // A hanging pan lamp.
+  const shade = new T.Mesh(new T.ConeGeometry(.12, .09, 20, 1, true), new T.MeshStandardMaterial({ color: '#3f4440', side: T.DoubleSide }))
+  place(g, shade, .66, 2.06, -.9)
+  rod(g, [.66, 2.1, -.9], [.66, 2.6, -.9], .005, iron, 4)
+  place(g, new T.Mesh(new T.SphereGeometry(.035, 10, 8), glow('#ffe8c0', 2)), .66, 2.02, -.9)
+  tube(g, 1.05, 2.4, -.5, .7, 1.6, '#ffe0b0')
+  light(g, [.6, 1.4, .2], '#ffc888', .8, 3)
+  return { group: g, footprint: { width: 3.3, depth: 2.2 }, solids: [[-1.65, -1.18, -1.8, 0], [-.1, 1.65, -2.2, -.08]] }
+}
