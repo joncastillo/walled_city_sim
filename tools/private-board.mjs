@@ -24,7 +24,7 @@ const copy = (path, base = local) => {
 }
 if (existsSync(from)) {
   mkdirSync(to + '/img', { recursive: true })
-  for (const list of readdirSync(from).filter(name => /^studies-[a-z]+\.json$/.test(name))) {
+  for (const list of readdirSync(from).filter(name => /^studies-[a-z-]+\.json$/.test(name))) {
     for (const study of JSON.parse(readFileSync(from + '/' + list, 'utf8'))) {
       studies.push({ ...study, photo: copy(study.photo), cutout: copy(study.cutout), sample: copy(study.sample) })
     }
@@ -41,7 +41,7 @@ for (const { id } of JSON.parse(readFileSync('progress/editions.json', 'utf8')))
   mkdirSync(to + '/img', { recursive: true })
   const list = [], scores = folder + '/independent-scores.json'
   const checks = new Map((existsSync(scores) ? JSON.parse(readFileSync(scores, 'utf8')) : []).map(row => [row.key, row.independent_score]))
-  for (const name of readdirSync(folder).filter(name => /^studies-[a-z]+\.json$/.test(name))) {
+  for (const name of readdirSync(folder).filter(name => /^studies-[a-z-]+\.json$/.test(name))) {
     for (const study of JSON.parse(readFileSync(folder + '/' + name, 'utf8')))
       list.push({ ...study, checked: checks.get(study.key || study.id), photo: copy(study.photo, base), cutout: copy(study.cutout, base), sample: copy(study.sample, base) })
   }

@@ -1,0 +1,24 @@
+// The owner's feedback chat on the public progress page. Every request needs the passcode
+// (the FEEDBACK_KEY secret), so only the owner and the agent working for them can read or write.
+const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url)
+    if (url.pathname !== '/api/feedback') return env.ASSETS.fetch(request)
+    if (!env.FEEDBACK_KEY || request.headers.get('authorization') !== 'Bearer ' + env.FEEDBACK_KEY)
+      return reply({ error: 'Wrong passcode' }, 401)
+    if (request.method === 'POST') {
+      const body = await request.json().catch(() => null)
+      const text = String(body?.text || '').trim().slice(0, 2000)
+      if (!text) return reply({ error: 'Empty message' }, 400)
+      const at = new Date().toISOString()
+      const message = { at, text, from: body.from === 'claude' ? 'claude' : 'owner', page: String(body.page || '').slice(0, 200), device: String(body.device || '').slice(0, 200) }
+      await env.FEEDBACK.put('m:' + at + ':' + crypto.randomUUID().slice(0, 8), JSON.stringify(message))
+      return reply(message, 201)
+    }
+    const { keys } = await env.FEEDBACK.list({ prefix: 'm:' })
+    const messages = await Promise.all(keys.slice(-100).map(key => env.FEEDBACK.get(key.name, 'json')))
+    return reply(messages.filter(Boolean))
+  },
+}

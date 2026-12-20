@@ -2,6 +2,8 @@
   "name": "joncastillo-kowloon",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  "assets": { "directory": "./dist" },
+  "main": "tools/feedback-worker.js",
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "FEEDBACK", "id": "2cd1beac282044dabf8a69c5949d219c" }],
   "routes": [{ "pattern": "kowloon.joncastillo.dev", "custom_domain": true }]
 }
