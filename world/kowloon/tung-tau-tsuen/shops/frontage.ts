@@ -209,7 +209,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
-    let spans: [number, number][] = [[x - bayWidth / 2 + .05, x + bayWidth * .44]]
+    let spans: [number, number][] = [[x - bayWidth / 2 + .05, x + bayWidth / 2 - .05]]
     const depth = level < 3 ? .66 : .8
     for (const s of signs) {
       if (s.max.y < y - .45 || s.min.y > y + 2.66 || s.max.z < z - depth - .28 || s.min.z > z) continue
@@ -218,8 +218,8 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     let [from, to] = spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0]
     const roll = pick()
     // One bay in seven never built out, and some households managed only a small one.
-    const caged = roll > .14 && to - from >= 1.15
-    if (caged && roll < .34 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
+    const caged = roll > .09 && to - from >= 1.15
+    if (caged && roll < .2 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
     const span = { x, y, wall: z, width: bayWidth - .02, seed }
     if (!caged) { fronts.facade(span); continue }
     const centre = (from + to) / 2 - x, room = to - from

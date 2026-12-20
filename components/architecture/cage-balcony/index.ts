@@ -241,14 +241,32 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       }
     }
     hang(depth * .55, tall - .34, low ? 2 : 2 + Math.floor(r() * 5))
-    if (r() < .34) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 2 + Math.floor(r() * 4))
-    if (r() < .2) { const cw = Math.min(w * .6, .9 + r() * .9); put('stripe', pick(['#dfe4e4', '#8fb0c8', '#c9b89a']), mid + (r() - .5) * (w - cw), floor + lower + .35, wall - depth - .09, cw, .8 + r() * .55, 1) }
+    if (r() < .45) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 2 + Math.floor(r() * 4))
+    if (r() < .34) { const cw = Math.min(w * .66, 1 + r() * 1.1); put('stripe', pick(['#dfe4e4', '#8fb0c8', '#c9b89a']), mid + (r() - .5) * (w - cw), floor + lower + .35, wall - depth - .09, cw, Math.min(1 + r() * .55, tall * .62), 1) }
     if (!low && r() < .22) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
       const at = mid + (r() - .5) * (w - .3), size = .15 + r() * .12, drop = .1 + r() * .35
       put('line', '#4a463c', at, floor + upper - drop / 2, wall - depth - .02, .01, drop, .01)
       put('bag', pick(['#c9c3b0', '#8a6c48', '#a8432f', '#3f5878', '#d8d4c4']), at, floor + upper - drop - size * .55, wall - depth - .02, size, size * 1.25, size * .8, r() * .4, r() * 3)
     }
     if (r() < .12) cat(mid + (r() - .5) * (w - .7), floor + tall + .19, wall - depth * .5, seed + 41)
+    if (!low) {
+      // Wire netting wired over a stretch of the upper bars, against cats and falling pegs.
+      if (r() < .4) {
+        const mw = w * (.3 + r() * .4), mx = (r() - .5) * (w - mw), mh = tall - upper + r() * .45, wireTone = '#6c6a5c'
+        for (let dx = 0; dx <= mw; dx += .055) iron(mx - mw / 2 + dx, tall - mh / 2, depth + .012, .005, mh, .005, wireTone)
+        for (let dy = 0; dy <= mh; dy += .07) iron(mx, tall - dy, depth + .014, mw, .005, .005, wireTone)
+      }
+      // A crowded top shelf of pots, tins and odds and ends behind the upper bars.
+      if (r() < .55) {
+        const sw = w * (.45 + r() * .5), sx = (r() - .5) * (w - sw)
+        iron(sx, upper - .02, depth - .13, sw, .025, .2, '#2e2a24')
+        for (let dx = .07; dx < sw - .06; dx += .11 + r() * .08) {
+          const px = mid + sx - sw / 2 + dx, size = .07 + r() * .12
+          put('pot', pick(['#a86448', '#b98478', '#4a6a52', '#c9c6b8', '#3d6ea0', '#8c8c80', '#b5332a']), px, floor + upper + size / 2, wall - depth + .13, size * .8, size, size * .8)
+          if (r() < .45) for (let k = 0; k < 3; k++) put('leaf', pick(['#4f6b3a', '#5c7a40', '#6b8545']), px + (r() - .5) * .1, floor + upper + size + .05 + r() * .14, wall - depth + .13, .05 + r() * .08, .1 + r() * .18, .05, r(), r() * 3, r() - .5)
+        }
+      }
+    }
     // A small shelf outside the bars, with pots.
     if (r() < .68) {
       const sw = Math.min(w - .2, .8 + r() * 1.2), sx = (r() - .5) * (w - sw), sy = lower + .04
