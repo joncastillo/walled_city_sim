@@ -64,6 +64,9 @@ function sheet(g: T.Object3D, w: number, d: number, sag: number, seed: number, m
   const mesh = new T.Mesh(geometry, material)
   mesh.rotation.x = -Math.PI / 2
   g.add(mesh)
+  // Creases that run every way, so no two folds repeat.
+  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) + .018 * Math.sin(at.getX(i) * 43 + at.getY(i) * 29 + seed) * Math.sin(at.getY(i) * 61 - at.getX(i) * 17) + (r() - .5) * .014)
+  geometry.computeVertexNormals()
   return mesh
 }
 
@@ -88,17 +91,37 @@ function seat(g: T.Group, who: Person, x: number, z: number, yaw: number, hands:
   const at = (bone: 'armL' | 'armR' | 'elbowL' | 'elbowR' | 'handL' | 'handR'): [number, number, number] => g.worldToLocal(bones[bone].getWorldPosition(new T.Vector3())).toArray()
   const wool = matte(sleeve)
   for (const side of ['L', 'R'] as const) {
-    rod(g, at(`arm${side}`), at(`elbow${side}`), .044, wool, 10)
-    rod(g, at(`elbow${side}`), at(`hand${side}`), .032, wool, 10)
-    place(g, new T.Mesh(new T.SphereGeometry(.045, 10, 8), wool), ...at(`arm${side}`))
-    place(g, new T.Mesh(new T.SphereGeometry(.037, 10, 8), wool), ...at(`elbow${side}`))
+    // One sleeve from shoulder to wrist, rumpled, gathered at the elbow and cuff.
+    const points = [at(`arm${side}`), at(`elbow${side}`), at(`hand${side}`)].map(p => new T.Vector3(...p))
+    const path = new T.CatmullRomCurve3(points, false, 'catmullrom', .25)
+    const shape = new T.TubeGeometry(path, 30, 1, 14), v = shape.attributes.position, p = new T.Vector3()
+    for (let j = 0; j <= 30; j++) {
+      const u = j / 30, centre = path.getPointAt(u)
+      for (let k = 0; k <= 14; k++) {
+        const i = j * 15 + k
+        p.fromBufferAttribute(v, i).sub(centre).multiplyScalar((.064 - .026 * u) * (1 + .16 * Math.sin(u * 47 + k * 1.4) * Math.sin(k * 2.3 + u * 19))).add(centre)
+        v.setXYZ(i, p.x, p.y, p.z)
+      }
+    }
+    shape.computeVertexNormals()
+    g.add(new T.Mesh(shape, wool))
+    place(g, new T.Mesh(new T.SphereGeometry(.064, 12, 8), wool), ...at(`arm${side}`))
+    place(g, new T.Mesh(new T.TorusGeometry(.031, .009, 6, 14), wool), ...at(`hand${side}`))
   }
   box(g, [x, .2, z], [.28, .05, .24], '#5a3a20')
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rod(g, [x + a * .11, 0, z + b * .09], [x + a * .1, .19, z + b * .08], .016, '#4a3018', 6)
 }
 
 export function packing(): Shop {
-  const g = new T.Group(), r = random(36), wood = reclaimed(5), timber = matte('#6e4a2a', .6), dark = matte('#2a2118')
+  const g = new T.Group(), r = random(36), wood = reclaimed(5), timber = new T.MeshStandardMaterial({ map: canvasMap(256, 256, c => {
+    const s = random(8)
+    c.fillStyle = '#a5773c'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 220; i++) {
+      c.fillStyle = i % 3 ? 'rgba(96,60,24,.22)' : 'rgba(214,170,100,.2)'
+      c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 20 + s() * 110)
+    }
+  }), roughness: .45 }), dark = matte('#2a2118')
   const right = .7, left = -1.45, far = -4.6
   // Pale limewash on the right, a dark patched wall on the left, and the lane running on to a shut door.
   const pale = grimy('#aaa595', 36, { dirt: .9, flour: 0, rust: true }), black = grimy('#3a3126', 37, { dirt: 1.5, flour: 0, rust: true }), floor = concreteFloor()
@@ -156,14 +179,14 @@ export function packing(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(.2, .6), new T.MeshStandardMaterial({ map: writing, transparent: true, roughness: 1 })), right - .004, 1.5, -2.3, -Math.PI / 2)
   place(g, new T.Mesh(new T.PlaneGeometry(.3, .36), matte('#b9b4a0')), right - .005, 1.66, -1.72, -Math.PI / 2)
   for (let i = 0; i < 5; i++) box(g, [right - .008, 1.76 - i * .05, -1.72], [.002, .012, .2], '#3a352a')
-  const white = new T.MeshStandardMaterial({ color: '#d6d8d2', roughness: .3, transparent: true, opacity: .93, side: T.DoubleSide })
+  const white = new T.MeshStandardMaterial({ color: '#d6d8d2', roughness: .7, transparent: true, opacity: .93, side: T.DoubleSide })
   const drape = sheet(g, .5, .72, .09, 7, white)
   drape.rotation.set(0, -Math.PI / 2 + .25, .12)
   drape.position.set(.66, 1.72, -1.15)
 
   // Plastic and sacking rigged overhead to catch the drips, on cords and poles, with a timber box beam.
-  const brown = new T.MeshStandardMaterial({ color: '#5e3c1e', roughness: .14, transparent: true, opacity: .84, side: T.DoubleSide, depthWrite: false })
-  const clear = new T.MeshStandardMaterial({ color: '#b9b4a0', roughness: .15, transparent: true, opacity: .4, side: T.DoubleSide, depthWrite: false })
+  const brown = new T.MeshStandardMaterial({ color: '#4a3220', roughness: .55, transparent: true, opacity: .84, side: T.DoubleSide, depthWrite: false })
+  const clear = new T.MeshStandardMaterial({ color: '#8f8a78', roughness: .5, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })
   sheet(g, .9, 1.3, .26, 3, brown).position.set(-.92, 2.02, -2.0)
   sheet(g, .8, .9, .2, 5, clear).position.set(-.55, 2.14, -3.0)
   sheet(g, .7, 1.0, .18, 9, brown).position.set(-1.0, 2.2, -3.4)
@@ -187,6 +210,64 @@ export function packing(): Shop {
   light(g, [-.2, 1.8, -.4], '#fff2e0', 2.6, 4)
   light(g, [-.3, 2.0, -1.9], '#f4ead8', 1.3, 3)
 
+  // Years of grime: boards, tins, rags, cords and torn paper down both walls, and wet litter underfoot.
+  const rag = ['#2e2a20', '#3c382c', '#4a3e28', '#1c1a14', '#382c24', '#545040'].map(tone => matte(tone, .95))
+  for (let i = 0; i < 150; i++) {
+    const s = random(i + 2100), dark2 = i % 3 > 0, x = dark2 ? left + .02 + s() * .02 : right - .003, y = .05 + s() * (dark2 ? 2.3 : .8), z = -.5 - s() * 3.7
+    if (i % 9 === 0 && dark2) bag(g, x + (dark2 ? .09 : -.05), .4 + s() * 1.5, z, .05 + s() * .05, .12 + s() * .2, ['#4a3a30', '#2c2a22', '#6a6250'][i % 3], 500 + i)
+    else box(g, [x, y, z], [dark2 ? .02 + s() * .03 : .004, .03 + s() * .24, .03 + s() * .18], rag[i % 6]).rotation.x = (s() - .5) * .5
+  }
+  for (let i = 0; i < 260; i++) {
+    const s = random(i + 2500)
+    box(g, [left + .05 + s() * 1.35, .012 + s() * .03 * (i % 7 === 0 ? 3 : 1), -.3 - s() * 3.2], [.015 + s() * .06, .006, .01 + s() * .05], i % 5 ? rag[i % 6] : matte('#b8b4a4')).rotation.set((s() - .5) * .6, s() * 3, (s() - .5) * .6)
+  }
+  for (let i = 0; i < 10; i++) {
+    const s = random(i + 2900), z = -.8 - s() * 3
+    wire(g, [[left + .08, 2.45, z], [left + .05 + s() * .1, 1.6 + s() * .5, z + (s() - .5) * .5], [left + .09, .9 + s() * .6, z + (s() - .5) * .9]], .005, '#141008')
+  }
+  // Offcuts and wrappers over the near end of the table.
+  for (let i = 0; i < 36; i++) {
+    const s = random(i + 3100)
+    box(g, [.08 + s() * .56, .724, -1.15 - s() * 1.9], [.015 + s() * .035, .004, .012 + s() * .03], i % 2 ? matte('#d9d6c8') : matte('#8c4a24')).rotation.y = s() * 3
+  }
+
+  // The tall stack of small clear packets beside the carton, and the blue basin on the floor by the table leg.
+  const packet = ['#d8cfc4', '#c9a8a4', '#bfb6a4'].map(tone => matte(tone, .35))
+  for (let i = 0; i < 90; i++) {
+    const s = random(i + 3300), level = Math.floor(i / 9)
+    box(g, [.24 + (i % 3) * .055 + (s() - .5) * .02, .735 + level * .03, -1.92 + (Math.floor(i / 3) % 3) * .055 + (s() - .5) * .02], [.05, .028, .045], packet[(i + level) % 3]).rotation.set((s() - .5) * .25, s() * 3, (s() - .5) * .25)
+  }
+  drum(g, .34, 0, -.62, .2, .17, matte('#2f3f8a', .35), matte('#22306a', .35))
+  place(g, new T.Mesh(new T.TorusGeometry(.2, .014, 8, 28), matte('#3a4a9a', .35)), .34, .17, -.62, 0).rotation.x = Math.PI / 2
+  // Damp grime has spread up the pale wall from the floor and down from the ceiling.
+  const damp = canvasMap(512, 256, c => {
+    const s = random(3500)
+    c.clearRect(0, 0, 512, 256)
+    for (let i = 0; i < 1500; i++) {
+      c.fillStyle = i % 4 ? 'rgba(52,46,32,.11)' : 'rgba(20,16,10,.16)'
+      c.beginPath()
+      c.ellipse(s() * 512, i % 3 ? 256 - s() ** 2 * 170 : s() ** 2 * 100, 2 + s() * 12, 2 + s() * 18, s() * 3, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(4.2, 2.6), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: 1 })), right - .001, 1.3, -2.2, -Math.PI / 2)
+  rod(g, [right - .02, 1.05, -.4], [right - .02, .95, -3.3], .011, dark, 6)
+
+  // Two filled pale sacks rest against the wall behind the carton, and a broad heap of clear packets stands in front of it.
+  bag(g, .55, 1.03, -2.05, .12, .24, '#d2d0c6', 95)
+  bag(g, .56, 1.08, -2.3, .11, .2, '#c2c4bc', 96)
+  const clearPack = new T.MeshStandardMaterial({ color: '#e4ddd2', roughness: .25, transparent: true, opacity: .78 })
+  for (let i = 0; i < 130; i++) {
+    const s = random(i + 3900), up = s()
+    box(g, [.27 + (s() - .5) * .2 * (1 - up * .5), .73 + up * .24, -1.74 - .1 * s() - (s() - .5) * .1], [.045, .022, .035], i % 7 ? clearPack : matte('#b4544a', .4)).rotation.set((s() - .5) * 1.2, s() * 3, (s() - .5) * 1.2)
+  }
+  // Bundles of sacking and a red bag lashed up under the plastic on the left, and a cloth thrown on the table.
+  bag(g, -.92, 1.78, -1.95, .2, .32, '#5a2c1c', 91)
+  bag(g, -.72, 1.9, -2.3, .17, .26, '#4a3a24', 92)
+  bag(g, -1.05, 1.72, -2.55, .14, .24, '#6a5434', 93)
+  for (const [x, z] of [[-.92, -1.95], [-.72, -2.3], [-1.05, -2.55]] as const) wire(g, [[x, 2.0, z], [x + .06, 2.5, z]], .006, '#17130e')
+  for (const [x, z, turn] of [[.13, -1.28, .3], [.17, -1.36, -.5]] as const) box(g, [x, .73, z], [.11, .012, .15], matte('#d2cfc2', .9)).rotation.y = turn
+
   // Three at the table and two men talking by the ladder.
   seat(g, person('mum', { top: '#8f989c', bottom: '#23252a' }), -.38, -1.55, -1.95, [[.08, .76, -1.44], [.12, .76, -1.72]], '#8f989c', -.3)
   seat(g, person('mum', { top: '#3d2436', bottom: '#1d1d22' }), -.17, -2.2, -1.75, [[.14, .76, -2.06], [.18, .76, -2.34]], '#3d2436', -.22)
@@ -194,7 +275,7 @@ export function packing(): Shop {
   standing.model.position.set(.02, 0, -3.3)
   standing.model.rotation.y = .12
   g.add(standing.model)
-  standing.bones.torso.rotation.x = -.55
+  standing.bones.torso.rotation.x = -.85
   standing.bones.head.rotation.x = .1
   standing.update(0, .5)
   for (const [i, [who, top, x, z, yaw]] of ([['porter', '#1c1c22', -.82, -3.3, -2.5], ['elder', '#a89678', -.56, -3.55, -2.9]] as const).entries()) {
