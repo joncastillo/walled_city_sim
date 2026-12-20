@@ -135,6 +135,26 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       wire(g, [at.toArray(), [at.x, -drop + .02, z]], .003, '#8a7a5c')
     }
   }
+  // Heavy old cables and sodden cloth drape through the middle of the mass.
+  for (let n = 0; n < 16; n++) {
+    const z = -length * r() * .7, x0 = -width * (.55 - r() * .3), x1 = width * (r() * .5 - .1), low = -drop - .02 - r() * .22
+    fullWire(g, [[x0, -.02, z + .15], [x0 * .6, low * .8, z], [(x0 + x1) / 2, low, z - .25], [x1, -drop + .02, barAt(z - .5)]], .011 + r() * .012, jackets[n % 5])
+  }
+  for (let i = 0; i < 14; i++) {
+    const z = -length * (.05 + r() * .7), x = (r() - .45) * width * .8, wide = .1 + r() * .2, long = .1 + r() ** 2 * .42
+    const sag = new T.PlaneGeometry(wide, long, 14, 20), v = sag.attributes.position
+    for (let k = 0; k < v.count; k++) {
+      const u = v.getX(k) / wide, down = .5 - v.getY(k) / long
+      v.setXYZ(k, u * wide * (1.1 - down * .8 + Math.sin(down * 11 + i) * .2), -down * long * (1 + .25 * Math.sin(u * 9 + i) * down),
+        Math.sin(u * 19 + i + Math.sin(down * 5) * 2) * wide * .17 + (r() - .5) * .008)
+    }
+    sag.computeVertexNormals()
+    const rag = new T.Mesh(sag, sheeting(['#1d1b18', '#2b2823', '#3a352c', '#4a4640', '#241a18'][i % 5]))
+    rag.position.set(x, -drop + .03, z)
+    rag.rotation.y = (r() - .5) * 1.4
+    g.add(rag)
+    wire(g, [[x - wide / 2, -drop + .03, z], [x, -drop + .06, z], [x + wide / 2, -drop + .02, barAt(z)]], .004, '#2a2620')
+  }
   // Torn plastic and cloth caught under the trunks.
   for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#37313a'], [.3, -length * .5, .4, '#5c584e']] as const) {
     const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position

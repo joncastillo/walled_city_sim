@@ -45,9 +45,10 @@ import { worn } from '../../../../materials/surfaces'
 import { aged } from '../../../../materials/oxidation'
 import { northEdge, southEdge } from './map'
 import { paving } from '../../../../materials/wet'
-import { factory } from './factory'
+import { noodleShop } from './noodle-shop'
+import { repairShift } from './plan'
 import { repairStall } from './repair-stall'
-import { fixtures } from './plan'
+import { westCrate } from './plan'
 
 function crateSlat(
   shell: T.Group, finish: T.Material, color: T.Color, length: number,
@@ -117,8 +118,8 @@ export function street(scene: T.Scene, low: boolean) {
   floor.name='kwong-ming-pavement'
   tag(floor, 'lane-pavement')
   about(shell, 'lane-steps', () => pavingSteps(shell))
-  factory(shell, scene)
-  repairStall(shell, scene)
+  noodleShop(shell, scene, low)
+  repairStall(shell, scene, { shift: repairShift, signX: .82 })
   stair(shell, scene)
   frontages(shell, scene, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
@@ -171,7 +172,7 @@ export function street(scene: T.Scene, low: boolean) {
   massing(shell, wall)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
-  northServices(shell, low)
+  northServices(shell, scene, low)
   wallAdverts(shell)
   barriers(shell)
   roomServices(shell)
@@ -184,7 +185,7 @@ export function street(scene: T.Scene, low: boolean) {
   for (const z of [-2.47, -3.53]) about(shell, 'lane-sign-sang-kee', () => box(shell,[.928,2.33,z],[.059,.3,.84],rust))
   notice(shell,header,'lane-sign-sang-kee','Sang Kee Noodle Factory',.8,.26)
   shell.add(tag(header, 'lane-sign-sang-kee'))
-  const [a, b, c, d] = fixtures[3]
+  const [a, b, c, d] = westCrate
   const crateWidth = b - a
   const crateLength = d - c
   const crateX = (a + b) / 2

@@ -22,7 +22,31 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   const down = new T.Vector3(0,-1,0)
   let near:Interest | undefined, active:Interest | undefined
   let elapsed = 0, dwell = 0, blocked = true
+  // A sign across a narrow lane cannot be viewed from as far back as its size asks. Stop short of whatever is in the
+  // way and widen the lens by as much, so the whole sign stays in the picture.
+  let lens:number | undefined, stand = 1
+  function frameSign(item:Interest) {
+    const view = item.view!, want = view.length()*Math.max(1,.86/camera.aspect)
+    const away = view.clone().normalize()
+    refresh()
+    sight.set(aim.copy(item.at).addScaledVector(away,.15), away)
+    sight.layers.enableAll()
+    const hit = sight.intersectObjects(meshes,false).find(({object})=>{
+      const material = [(object as T.Mesh).material].flat()[0]
+      for (let o:T.Object3D|null = object; o; o = o.parent) if (!o.visible || o === mei) return false
+      return !(material.transparent && !material.depthWrite)
+    })
+    const room = hit ? Math.max(.3, hit.distance+.15-.12) : want
+    const distance = Math.min(want,room)
+    stand = distance/view.length()
+    if (distance < want) {
+      lens = camera.fov
+      camera.fov = Math.min(105, 2*T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(lens)/2)*want/distance)))
+      camera.updateProjectionMatrix()
+    }
+  }
   function close() {
+    if (lens !== undefined) { camera.fov = lens; lens = undefined; camera.updateProjectionMatrix() }
     fill.intensity = 0
     active = undefined
     arm.hide()
@@ -34,6 +58,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       fill.intensity = item.read ? 2 : .38
       active = item
       elapsed = 0
+      if (item.read && !item.touch) frameSign(item)
     }
   }
   function interact() {
@@ -72,12 +97,15 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   }
   // What the ray meets first, if it is a tagged thing. Anything solid and untagged hides what is behind it.
   let meshes:T.Object3D[] = [], listed = 0
-  function seen(ray:T.Raycaster) {
+  function refresh() {
     if (performance.now()-listed > 4000) {
       listed = performance.now()
       meshes = []
       scene.traverse(o=>{ if ((o as T.Mesh).isMesh) meshes.push(o) })
     }
+  }
+  function seen(ray:T.Raycaster) {
+    refresh()
     ray.layers.enableAll()
     for (const {object,distance,faceIndex} of ray.intersectObjects(meshes,false)) {
       if (distance > 16) return
@@ -114,7 +142,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function frame(item:Interest,dt:number) {
     const view = item.view!
     mei.visible = false
-    camera.position.copy(item.at).addScaledVector(view, Math.max(1,.86/camera.aspect))
+    camera.position.copy(item.at).addScaledVector(view, item.read && !item.touch ? stand : Math.max(1,.86/camera.aspect))
     camera.lookAt(item.at)
     if (!item.touch) return
     const previous = elapsed

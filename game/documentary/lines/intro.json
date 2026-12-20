@@ -10,6 +10,20 @@
     "yue": "呢度係光明街，我住喺呢度，九龍城寨入面。話就話係條街，其實兩個人都好難擦身而過。你望下上面，啲水喉電線，邊度有人要就拉去邊度。啲樓挨到咁埋，中午都好似傍晚。",
     "tl": "Ito ang Kalye Kwong Ming, dito ako nakatira, sa loob ng Walled City ng Kowloon. Kalye ang tawag namin, pero halos hindi magkasya ang dalawang tao. Tumingala ka: kung saan may nangailangan, doon gumapang ang mga tubo at kawad, at sa sobrang dikit ng mga gusali, parang dapit-hapon kahit tanghali.",
     "source": "view; narrow lanes, overhead services and blocked daylight are described in City of Darkness"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Most of the City never sees daylight, so on this street the tube lights keep the hours, not the sun.",
+    "yue": "城寨大部分地方見唔到天日，呢條街靠光管分時間，唔靠太陽。",
+    "tl": "Walang araw ang karamihan ng City, kaya ilaw na tubo, hindi araw, ang orasan ng kalyeng ito.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Planes going into Kai Tak pass so close that the whole street pauses mid-sentence, then carries on.",
+    "yue": "飛去啟德嘅飛機咁近，成條街講到一半停一停，再繼續。",
+    "tl": "Sa lapit ng eroplanong pa-Kai Tak, tumitigil sa gitna ng salita ang buong kalye, saka tutuloy.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ]
  },
@@ -19,8 +33,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Bicycles, leaning where there is room for them. In lanes this narrow people mostly walk, and wheels wait by the doors.",
+    "en": "Indoors there is no room for a bicycle, so it lives out here and hopes nobody needs to pass.",
+    "yue": "屋企冇位放單車，唯有擺出嚟，希望冇人要過。",
+    "tl": "Walang puwang sa loob para sa bisikleta, kaya nasa labas at umaasang walang daraan.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A delivery bicycle stops at the edge of the City. Inside, stairs and turns make shoulders faster than wheels.",
+    "yue": "送貨單車去到城寨邊就停。入面樓梯多彎位多，膊頭快過車輪。",
+    "tl": "Sa gilid ng City tumitigil ang bisikleta. Sa loob, mas mabilis ang balikat kaysa gulong.",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I learned to ride on the road outside, because in our lane I could only learn to crash.",
+    "yue": "我喺出面條路學踩車，喺我哋條巷淨係學到撞牆。",
+    "tl": "Sa labas ako natutong magbisikleta. Sa eskinita namin, pagbangga lang ang matututunan.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
