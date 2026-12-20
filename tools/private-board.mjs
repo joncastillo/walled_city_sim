@@ -12,6 +12,8 @@ if (existsSync(setting) && !existsSync(from)) throw Error('Private board source 
 const studies = []
 const copy = (path, base = local) => {
   if (!path) return undefined
+  // The hosted reference images are already on the site.
+  if (/^\/references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) return path
   const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
   if (!prefix) throw Error('Unexpected study image path')
   const root = prefix === '/.local/' ? base : resolve(local, '../docs/research/photos')
