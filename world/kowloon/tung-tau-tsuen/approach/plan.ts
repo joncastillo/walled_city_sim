@@ -22,6 +22,8 @@ export function northAt(x: number, z: number, r: number) {
   if (Math.abs(z - northExit - .1) < .42 + r) return false
   if (roadsideAt(x - gate.x, z - gate.z, r)) return true
   const offset = x - centerAt(z)
+  // The stair grille and its drum stand out from the left wall.
+  if (Math.abs(z - northExit + 7) < 0.36 + r && offset < -0.78 + r) return false
   if (Math.abs(z - northExit + 5.55) < 0.35 + r && offset < -0.67 + r) return false
   if (z > northExit - 3 - r && z < northExit + r && offset < -0.86 + r) return false
   if (Math.abs(z - northExit - noticeAt.z) < 0.18 + r &&

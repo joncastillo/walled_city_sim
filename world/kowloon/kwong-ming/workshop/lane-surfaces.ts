@@ -15,6 +15,7 @@ import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { flakedWall } from '../../../../components/architecture/flaked-wall'
+import { grilleDrum, grilleOpening, stairGrille } from './stair-grille'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -343,6 +344,38 @@ function flakedBay(o: T.Group) {
   }
 }
 
+// The foot of a stair seen through an iron grille, with a steel drum before it (P24). The well behind is
+// pressed shallow so it stands on the passage wall.
+function grilleBay(o: T.Group) {
+  const well = new T.Group()
+  stairGrille(well, 241)
+  well.scale.z = .2
+  well.position.z = .15
+  o.add(well)
+  const { w, h } = grilleOpening
+  // The well sinks into dark toward the foot of the stair.
+  const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.5, 'rgba(14,8,20,.12)'); g.addColorStop(.78, 'rgba(14,8,20,.86)'); g.addColorStop(1, 'rgba(14,8,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
+  const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
+  veil.position.set(0, h / 2, .139); o.add(veil)
+  // Rags and a torn wrapping hang from the head of the grille.
+  const r = random(245)
+  for (let i = 0; i < 34; i++) box(o, [-w * .3 + r() * w * .72, h - .03 - r() * r() * .17, .15 + r() * .012], [.02 + r() * .06, .03 + r() * .09, .006], ['#22141e', '#301c2a', '#453640', '#17111c'][i % 4]).rotation.z = (r() - .5) * 1.2
+  // Rendered jambs and a head close the sides of the well.
+  for (const x of [-1, 1]) slab(o, .27, h + .1, .16, x * (w / 2 + .13), (h + .1) / 2, .08, '#453d48', grime(x > 0 ? '#1d1622' : '#4a414e', 242 + x, 'rgba(12,8,16,.5)', x > 0 ? 'rgba(130,120,140,.08)' : 'rgba(130,120,140,.2)'))
+  slab(o, w, .12, .16, 0, h + .05, .08, '#453d48', grime('#4a414e', 244, 'rgba(12,8,16,.5)', 'rgba(130,120,140,.2)'))
+  const drum = new T.Group()
+  grilleDrum(drum, 0, 0)
+  drum.scale.z = .55
+  drum.position.set(-w / 2 - .02, 0, .26)
+  o.add(drum)
+  // The well takes little light and the drum is a deep, stained maroon.
+  for (const [group, tone, glow] of [[well, .5, .45], [drum, .14, .18]] as const) group.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.color) return
+    const dim = m.clone(); dim.color.multiplyScalar(tone); if (dim.emissiveMap) dim.emissiveIntensity *= glow; mesh.material = dim
+  })
+}
+
 // Where the approach wall stands: it leans as the passage turns toward the road.
 const lean = Math.atan((points[0].x - points[1].x) / (points[0].z - points[1].z))
 const passage = (side: number, z: number) => ({ x: centerAt(z) + side * gateHalfWidth, yaw: lean })
@@ -359,13 +392,14 @@ export const surfaceSpots = {
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
   ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },
   flaked: { side: -1, z: northExit - 8.5, wall: passage(-1, northExit - 8.5), build: flakedBay, fitted: true },
+  stairGrille: { side: -1, z: northExit - 7, wall: passage(-1, northExit - 7), build: grilleBay, fitted: true },
   balcony: { side: 1, z: northExit - 9.45, wall: passage(1, northExit - 9.45), build: balconyGrilles, fitted: true },
 }
 
 const surfaceIds: Record<keyof typeof surfaceSpots, string> = {
   sheetDoor: 'lane-door-sheet', panelDoor: 'lane-door-panel', shutter: 'lane-dentist-shutter', barredWindow: 'lane-window-scraps',
   stairWindow: 'lane-stair-window', threshold: 'lane-stair-threshold', metalGate: 'lane-gate-metal', lattice: 'lane-lattice',
-  ironFrames: 'lane-iron-frames', flaked: 'lane-flaked-wall', balcony: 'lane-balcony-grille',
+  ironFrames: 'lane-iron-frames', flaked: 'lane-flaked-wall', stairGrille: 'lane-stair-grille', balcony: 'lane-balcony-grille',
 }
 
 // Squashes a relief so nothing stands more than a few centimetres off its wall.
