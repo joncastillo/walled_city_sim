@@ -334,6 +334,27 @@ function metalGate(o: T.Group) {
 
 function ironFrames(o: T.Group) {
   const door = fitted(o, 1.15, 2.5, .12, g => louvreDoor(g, { height: 2.2, door: .46, screen: .48 }))
+  // Pipes and slack wires knot together over the doorway.
+  const r = random(463), sx = 1, rail = door.scale.z * .1
+  for (let i = 0; i < 9; i++) {
+    const y = 2.3 + r() * .42, z = .08 + r() * .2
+    rod(o, [-.62 * sx, y + (r() - .5) * .14, z], [.62 * sx, y + (r() - .5) * .24, z + (r() - .5) * .08], .012 + r() * .018, ['#14181e', '#3c4652', '#5a3426', '#1d2530'][i % 4])
+  }
+  for (let i = 0; i < 22; i++) {
+    const x = -.55 + r() * 1.1, y = 2.3 + r() * .4, z = .1 + r() * .18
+    wire(o, [[x, y + .18, z], [x + (r() - .5) * .3, y - r() * .22, z + .03], [x + (r() - .5) * .4, y + r() * .2, z - .02 + rail]], .004 + r() * .004, i % 4 ? '#0c0e12' : '#4a525c')
+  }
+  // Heavy risers stand proud of the screen, and more pipes climb off toward the light.
+  for (const [x, radius, colour] of [[-.5, .026, '#161c26'], [-.2, .03, '#10151e'], [-.06, .018, '#3a2018']] as const) rod(o, [x, .7, .15], [x + (r() - .5) * .05, 2.55 + r() * .2, .16], radius, colour, 8)
+  for (let i = 0; i < 10; i++) {
+    const y = 2.46 + r() * .42, z = .1 + r() * .26
+    rod(o, [-.64 + r() * .5, y, z], [.05 + r() * .58, y + .1 + r() * .34, z - r() * .1], .008 + r() * .014, ['#0e1218', '#56606c', '#6a3a26'][i % 3])
+  }
+  // Loose cable loops hang in the gaps and trail down the wall.
+  for (let i = 0; i < 30; i++) {
+    const x = -.66 + r() * 1.3, y = 2.34 + r() * .5, z = .12 + r() * .2, drop = .08 + r() * r() * .5, span = (r() - .5) * .5
+    wire(o, [[x, y + .1, z], [x + span * .5, y - drop, z + .04], [x + span, y + (r() - .3) * .2, z - .03]], .0028 + r() * .0035, i % 5 ? '#090b0f' : '#6a6f74')
+  }
   // The plate the narration reads, fixed to the post.
   about(o, 'lane-sign-keep-clear', () => slab(o, .15, .42, .012, .49, 1.45, door.scale.z * .2 + .02, '#1b252c', (c, w, h, r) => {
     grime('#3b4a52', 462, 'rgba(10,10,14,.45)', 'rgba(150,80,60,.25)')(c, w, h, r)

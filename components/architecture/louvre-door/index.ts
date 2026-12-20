@@ -50,7 +50,7 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     o.add(m)
     return m
   }
-  const frame = iron(seed, '#2a3840', 1.2), slat = iron(seed + 1, '#476070', .45, 256, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
+  const frame = iron(seed, '#1c2e44', .6), slat = iron(seed + 1, '#2e4c6c', .15, 256, 64), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
   // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
   slab([0, height / 2, -.05], [door, height, .02], dark)
   for (const s of [-1, 1]) slab([s * (door / 2 - .035), height / 2, 0], [.07, height, .07], frame)
@@ -58,17 +58,18 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const [from, to] of [[.11, .77], [1.66, height - .1]]) {
     const n = Math.round((to - from) / .095)
     for (let i = 0; i < n; i++) {
-      const blade = slab([(r() - .5) * .006, from + (i + .5) * (to - from) / n, .002], [door - .12, .082, .012], slat)
-      blade.rotation.set(-.75 + (r() - .5) * .14, 0, (r() - .5) * .02)
+      const blade = slab([(r() - .5) * .006, from + (i + .5) * (to - from) / n, .002], [door - .12, .088, .016], slat)
+      blade.position.z = .024
+      blade.rotation.set(-.62 + (r() - .5) * .14, 0, (r() - .5) * .02)
     }
   }
-  slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 2, '#33444b', .9, 256, 384, c => {
+  slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 2, '#22384e', .5, 256, 384, c => {
     chalk(c, 'B1/6A', 120, 90, 54, -.16); chalk(c, 'W5+68', 128, 270, 62, -1.35)
   }))
   box(o, [-door / 2 + .1, 1.28, .05], [.05, .12, .04], '#14161a')
   rod(o, [-door / 2 + .1, 1.24, .08], [-door / 2 + .19, 1.24, .08], .011, '#8a8f92')
   // The concrete post the door shuts against, and the screen beside it.
-  const stone = iron(seed + 3, '#4a5a66', .5)
+  const stone = iron(seed + 3, '#232a33', .1)
   slab([door / 2 + .13, height / 2 + .2, .02], [.19, height + .4, .16], stone)
   const left = -door / 2 - screen - .06, right = -door / 2 - .06
   slab([(left + right) / 2, height / 2, -.09], [screen, height, .02], dark)
@@ -77,6 +78,19 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame)
   // A small shutter grid behind the bars, and the chalked plate under them.
   for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat)
-  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#31454f', .7, 320, 256, c => chalk(c, 'W6/17', 228, 92, 58, -.35)))
+  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], iron(seed + 4, '#223a52', .4, 320, 256, c => chalk(c, 'W6/17', 228, 92, 58, -.35)))
   rod(o, [left, .72, .08], [right, .93, .08], .02, '#1a2228')
+  // An orange bloom runs down the jamb past the upper louvres.
+  const bloom = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, map: canvasMap(64, 512, c => {
+    const q = random(seed + 61)
+    for (let i = 0; i < 70; i++) { const x = 32 + (q() - .5) * 34, y = q() * q() * 470, R = 4 + q() * 20, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(140,66,32,.5)' : 'rgba(176,112,66,.35)'); g.addColorStop(1, 'rgba(120,50,20,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  }) })
+  const jamb = new T.Mesh(new T.PlaneGeometry(.1, 1.2), bloom); jamb.position.set(door / 2 - .02, height - .68, .042); o.add(jamb)
+  // Rust blooms down the middle of the screen, and dirt and scraps gather at the threshold.
+  rod(o, [left + .28, .76, .04], [left + .28, 1.45, .04], .026, '#4a2014')
+  for (let i = 0; i < 90; i++) {
+    const x = left + r() * (door / 2 + .2 - left), pale = i % 11 === 0
+    const bit = box(o, [x, .012 + r() * .02, .1 + r() * r() * .26], [.012 + r() * .05, .006 + r() * .025, .012 + r() * .04], pale ? '#a9a690' : ['#1c1814', '#2e261e', '#453a2c'][i % 3])
+    bit.rotation.set(r() * .5, r() * 3, r() * .5)
+  }
 }
