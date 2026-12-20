@@ -537,6 +537,23 @@ function litterSkins() {
   }
 }
 
+// An empty carton, flaps sprung, lying where it was dropped.
+export function carton(size: number, seed: number) {
+  const g = new T.Group(), r = random(seed), skin = new T.MeshStandardMaterial({ color: ['#6e5335', '#85694a', '#57432c'][seed % 3], roughness: .85, side: T.DoubleSide,
+    map: dots('#d0c0a0', ['rgba(60,40,20,.3)', 'rgba(255,240,210,.25)'], seed + 3, 300, 10) })
+  const high = size * (.35 + r() * .4), deep = size * .75
+  const panel = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number, rz = 0) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), skin); m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); g.add(m)
+  }
+  panel(size, deep, 0, .006, 0, -Math.PI / 2, 0)
+  for (const s of [-1, 1]) {
+    panel(size, high, 0, high / 2, s * deep / 2, 0, 0)
+    panel(deep, high, s * size / 2, high / 2, 0, 0, Math.PI / 2)
+    panel(size, deep * .4, 0, high + .02, s * deep * (.5 + .12 * r()), -Math.PI / 2 + s * (.3 + r() * .7), 0)
+  }
+  return g
+}
+
 export type Scrap = 'paper' | 'wrapper' | 'film' | 'card' | 'can' | 'bottle' | 'stick' | 'crumbs'
 export function scrap(kind: Scrap, seed: number) {
   const g = new T.Group(), r = random(seed), s = litterSkins()
