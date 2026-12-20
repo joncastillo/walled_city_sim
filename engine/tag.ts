@@ -14,6 +14,13 @@ export function about<R>(group: T.Object3D, id: string, build: () => R): R {
   return result
 }
 
+// The same, for a hit on triangle `face`. Batched meshes list [end triangle, id] for each part.
+export function docAt(object: T.Object3D, face?: number): string | undefined {
+  const parts = object.userData.docs as [number, string | undefined][] | undefined
+  if (parts && face != null) return parts.find(([end]) => face < end)?.[1]
+  return docOf(object)
+}
+
 export function docOf(object: T.Object3D | null): string | undefined {
   for (; object; object = object.parent) if (object.userData.doc) return object.userData.doc
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { docOf } from './tag'
 import { tier } from './quality'
 
 export type XYZ = [number, number, number]
@@ -78,14 +79,14 @@ export function random(seed: number) {
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
 export function batch(group: T.Group, spatial = false) {
-  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[]}>()
+  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:(string|undefined)[]}>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
   // Hired workers move, and their geometry is shared with the rest of the cast, so keep them out of the bake.
   const live: T.Object3D[] = []
   group.traverse(o => { if (o.userData.live) live.push(o) })
-  for (const o of live) { group.attach(o); group.remove(o) }
+  for (const o of live) { o.userData.doc ??= docOf(o); group.attach(o); group.remove(o) }
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
     const geo = obj.geometry.applyMatrix4(obj.matrixWorld)
@@ -106,16 +107,27 @@ export function batch(group: T.Group, spatial = false) {
       }
     }
     const key = mat.uuid + cell
-    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[]}
+    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as (string|undefined)[]}
     bucket.list.push(geo)
+    bucket.docs.push(docOf(obj))
     buckets.set(key, bucket)
   })
   group.clear()
-  for (const {mat, list} of buckets.values()) {
+  for (const {mat, list, docs} of buckets.values()) {
     // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
     const mixed = list.some(g => !!g.index !== !!list[0].index)
     const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list
-    group.add(new T.Mesh(mergeGeometries(inputs), mat))
+    const merged = new T.Mesh(mergeGeometries(inputs), mat)
+    // Merging loses the parts, so keep which run of triangles is which, for narration taps.
+    if (docs.some(Boolean)) {
+      let end = 0
+      // The third value is the part's centre, so a walk-up remark can tell how near that part is.
+      merged.userData.docs = list.map((g, i) => {
+        g.computeBoundingBox()
+        return [end += (g.index ?? g.attributes.position).count / 3, docs[i], g.boundingBox!.getCenter(new T.Vector3())]
+      })
+    }
+    group.add(merged)
     if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())
   }

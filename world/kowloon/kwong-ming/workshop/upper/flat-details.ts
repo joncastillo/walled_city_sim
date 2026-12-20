@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import { wallFan } from '../../../../../components/household/wall-fan'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
@@ -38,7 +39,7 @@ export function bedding(g: T.Group, y: number) {
       0.009 * tuck * crease)
   }
   cover.computeVertexNormals()
-  g.add(new T.Mesh(cover, new T.MeshStandardMaterial({ map, roughness: 0.97, side: T.DoubleSide })))
+  g.add(tag(new T.Mesh(cover, new T.MeshStandardMaterial({ map, roughness: 0.97, side: T.DoubleSide })), 'home-blanket'))
   const throwMap = canvasMap(128, 128, c => {
     const scraps = [
       [0, 0, 51, 38, '#b7936f'], [51, 0, 77, 38, '#8e584e'],
@@ -87,16 +88,16 @@ export function bedding(g: T.Group, y: number) {
         (0.043 + 0.009 * pleat) * Math.sin(bend))
   }
   throwGeometry.computeVertexNormals()
-  g.add(new T.Mesh(throwGeometry, new T.MeshStandardMaterial({
+  g.add(tag(new T.Mesh(throwGeometry, new T.MeshStandardMaterial({
     map: throwMap, roughness: 1, side: T.DoubleSide,
-  })))
+  })), 'home-patchwork'))
 
   const pillow = new T.Mesh(new T.SphereGeometry(1, 24, 12),
     new T.MeshStandardMaterial({ color: '#d5c8a6', roughness: 1 }))
   pillow.scale.set(0.33, 0.075, 0.197)
   pillow.position.set(-10.15, y + 0.563, -5.26)
   pillow.rotation.y = 0.085
-  g.add(pillow)
+  g.add(tag(pillow, 'home-pillow'))
 }
 
 function windowShade(g: T.Group, y: number) {
@@ -139,9 +140,9 @@ function windowShade(g: T.Group, y: number) {
 
 export function flatDetails(g: T.Group, y: number) {
   bedding(g, y)
-  windowShade(g, y)
+  about(g, 'home-window-shade', () => { windowShade(g, y) })
   const fan = wallFan()
   fan.position.set(-8.07, y + 1.72, -5.72)
-  g.add(fan)
+  g.add(tag(fan, 'home-wall-fan'))
 
 }

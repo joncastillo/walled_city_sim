@@ -1,5 +1,5 @@
 import { stairMosaic } from './lane-floor'
-import { tag } from '../../../../engine/tag'
+import { about, tag } from '../../../../engine/tag'
 import { concreteSteps } from '../../../../components/architecture/concrete-step'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
@@ -15,6 +15,7 @@ import {
 } from './stair-plan'
 
 export function stair(g: T.Group, scene: T.Scene) {
+  const first = g.children.length
   const step = concreteSteps()
   const concrete = wallFinish('cement', 73),
     lime = wallFinish('stairs', 16, '#c6bba8', .6),
@@ -24,7 +25,7 @@ export function stair(g: T.Group, scene: T.Scene) {
   const far = north+inset
   const turnY = lowerSteps * rise
   function slab(a: number, b: number, c: number, d: number, y: number) {
-    box(g, [-(a+b)/2, y-.1, (c+d)/2], [b-a, .2, d-c], concrete)
+    tag(box(g, [-(a+b)/2, y-.1, (c+d)/2], [b-a, .2, d-c], concrete), 'home-stair-landing')
   }
   function wall(a: number, b: number, c: number, d: number) {
     box(g, [-(a+b)/2, firstCeiling/2, (c+d)/2], [b-a, firstCeiling, d-c], lime)
@@ -34,13 +35,13 @@ export function stair(g: T.Group, scene: T.Scene) {
   const across = -(bend + divider) / 2
   for (let i = 0; i < lowerSteps; i++) {
     const d = start + tread * i, y = (i + 1) * rise
-    step(g,[-d,y,center],near-far,tread,.2,Math.PI/2)
+    about(g, 'home-stair-steps', () => { step(g,[-d,y,center],near-far,tread,.2,Math.PI/2) })
   }
   slab(bend, divider, north, near, turnY)
   stairPaper(g, -divider, turnY, center)
   for (let i = 0; i < steps - lowerSteps; i++) {
     const z = north - tread * i, y = turnY + (i + 1) * rise
-    step(g,[across,y,z],divider-bend,tread,.2)
+    about(g, 'home-stair-steps', () => { step(g,[across,y,z],divider-bend,tread,.2) })
   }
   slab(bend, landing, rear, secondTop, height)
   slab(divider + spine, landing, secondTop, south, height)
@@ -69,9 +70,9 @@ export function stair(g: T.Group, scene: T.Scene) {
     const patch = bareBlock(w, h, seed)
     patch.position.set(x, treadAt(x) + lift, side < 0 ? far + .002 : near - .002)
     if (side > 0) patch.rotation.y = Math.PI
-    g.add(patch)
+    g.add(tag(patch, 'home-stair-bare-block'))
   }
-  for (let i = 0; i <= lowerSteps; i++) {
+  about(g, 'home-stair-handrail', () => { for (let i = 0; i <= lowerSteps; i++) {
     const x = -start - i*tread, y = .84 + i*rise
     if (i % 3 === 0) rod(g, [x,y,near], [x,y,near-.12], .019, handrail)
   }
@@ -83,8 +84,9 @@ export function stair(g: T.Group, scene: T.Scene) {
   for (const z of [center, north, north-3*tread, north-6*tread, secondTop+.1]) {
     const y = turnY + .84 + Math.max(0, north-z)*rise/tread
     rod(g, [-divider,y,z], [-divider+.12,y,z], .019, handrail)
-  }
+  } })
   const gateZ = center + 0.93
+  const gateStart = g.children.length
   for (let i = 0; i < 12; i++)
     box(g, [-landing + 0.067 + i * 0.099, height + 1.07, gateZ], [0.025, 2.14, 0.024], handrail)
   for (const y of [0.1, 0.92, 1.05, 1.97])
@@ -94,5 +96,9 @@ export function stair(g: T.Group, scene: T.Scene) {
       0.028, handrail)
   rod(g, [-landing + 1.1, height + 0.99, gateZ - 0.063],
     [-landing + 1.1, height + 0.99, gateZ + 0.009], 0.019, handrail)
+  for (const part of g.children.slice(gateStart)) tag(part, 'home-stair-gate')
+  const shellEnd = g.children.length
   upper(g, scene, -landing, concrete)
+  // Walls and ceilings of this flight, which no name above covers.
+  for (const part of g.children.slice(first, shellEnd)) part.userData.doc ??= 'home-stair-walls'
 }

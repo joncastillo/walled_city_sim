@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { glow, wire } from '../../../../../engine/objects'
 import { secondY } from './plan'
@@ -5,7 +6,7 @@ import { secondY } from './plan'
 export function lips(scene: T.Scene) {
   const g = new T.Group()
   g.position.set(-10.07,secondY+2.2,-1.962)
-  scene.add(g)
+  scene.add(tag(g, 'home-neon-lips'))
   const fixed = glow('#ff213b',3)
   const closed = glow('#ff8c94',2)
   const open = glow('#ff8c94',2)

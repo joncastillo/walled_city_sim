@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../../engine/tag'
 import { table, tvSeats } from './plan'
 import { plasticChair } from '../../../../../components/household/plastic-chair'
 import * as T from 'three'
@@ -55,7 +56,8 @@ export function bowl(g: T.Group, x: number, y: number, z: number) {
 }
 
 export function dining(g: T.Group, floor: number) {
-  television(g, floor + tvPosition.shelf)
+  const first = g.children.length
+  about(g, 'home-tv', () => { television(g, floor + tvPosition.shelf) })
   const steel = '#bbb9ad'
   const y = floor + 0.765
   const [left,right,back,front]=table
@@ -65,22 +67,22 @@ export function dining(g: T.Group, floor: number) {
     chair.position.set((a+b)/2,floor+(i?.027:0),(c+d)/2)
     chair.rotation.y=i?2.23:2.07
     chair.scale.setScalar(.86)
-    g.add(chair)
+    g.add(tag(chair, 'home-chairs'))
   }
   box(g,[right+.003,y-.022,cz],[.006,.027,front-back-.01],steel)
   for(const x of [cx-.193,cx+.193]) for(const z of [cz-.302,cz+.302]){
-    bowl(g,x,y,z)
+    about(g, 'home-rice-bowls', () => bowl(g,x,y,z))
     const rest = z > cz ? .1 * Math.sign(cx - x) : 0
     const height = y + (rest ? .004 : .071)
-    for(const d of [0,.013])
-      rod(g,[x+rest+d,height,z-.11],[x+rest+d-.012,height,z+.11],.0035,'#89362a')
-    const foot=cx+Math.sign(x-cx)*.153
+    about(g, 'home-chopsticks', () => { for(const d of [0,.013])
+      rod(g,[x+rest+d,height,z-.11],[x+rest+d-.012,height,z+.11],.0035,'#89362a') })
+    about(g, 'home-stools', () => { const foot=cx+Math.sign(x-cx)*.153
     rod(g,[foot,floor+.39,z],[foot,floor+.425,z],.138,'#884531',20)
     for(const dx of [-.07,.07]) for(const dz of [-.08,.08])
-      rod(g,[foot+dx,floor,z+dz],[foot+dx,floor+.39,z+dz],.014,steel)
+      rod(g,[foot+dx,floor,z+dz],[foot+dx,floor+.39,z+dz],.014,steel) })
   }
-  tableItems(g,floor,cx,cz)
-  for (const [x, z, base, h] of [
+  about(g, 'home-water-jug', () => { tableItems(g,floor,cx,cz) })
+  about(g, 'home-steel-tins', () => { for (const [x, z, base, h] of [
     [-8.2, -3.75, 0, 0.11],
     [-8.2, -3.75, 0.12, 0.23],
     [-8.22, -4.01, 0, 0.09],
@@ -88,7 +90,8 @@ export function dining(g: T.Group, floor: number) {
     rod(g, [x, floor + 0.82 + base, z], [x, floor + 0.82 + h, z], 0.118, '#777973', 24)
     rod(g, [x, floor + 0.82 + h, z], [x, floor + 0.83 + h, z], 0.124, steel, 24)
   }
-  rod(g, [-8.2, floor + 1.06, -3.75], [-8.2, floor + 1.093, -3.75], 0.031, '#302b24')
+  rod(g, [-8.2, floor + 1.06, -3.75], [-8.2, floor + 1.093, -3.75], 0.031, '#302b24') })
+  for (const part of g.children.slice(first)) part.userData.doc ??= 'home-table'
 }
 
 function tableItems(g:T.Group,y:number,x:number,z:number){
@@ -99,7 +102,7 @@ function tableItems(g:T.Group,y:number,x:number,z:number){
   wire(g,[[x-.29,y+1.06,z],[x-.14,y+1.259,z],[x+.01,y+1.06,z]],.005,'#655745')
   rod(g,[x-.14,y+1.108,z+.055],[x-.14,y+1.153,z+.055],.049,'#799591',16)
   rod(g,[x-.11,y+1.133,z+.055],[x+.05,y+1.153,z+.055],.012,'#799591')
-  for (let i = 0; i < 3; i++)
+  about(g, 'home-homework', () => { for (let i = 0; i < 3; i++)
     box(g, [x+.125 + i * 0.015, y + 0.768 + i * 0.004, z], [0.29, 0.003, 0.21], '#d2c5a8').rotation.y = 0.08 + i * 0.08
-  rod(g, [x+.046, y + 0.785, z], [x+.24, y + 0.785, z+.06], 0.008, '#544432', 8)
+  rod(g, [x+.046, y + 0.785, z], [x+.24, y + 0.785, z+.06], 0.008, '#544432', 8) })
 }
