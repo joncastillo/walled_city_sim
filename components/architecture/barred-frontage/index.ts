@@ -31,8 +31,8 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     c.strokeStyle = 'rgba(128,116,94,.4)'; c.lineWidth = 1.5
     for (let y = 0; y < H; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke() }
     for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke() }
-    c.fillStyle = '#6a2a20'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 118px ' + han
-    ;[...name].forEach((t, i) => c.fillText(t, W * (compact ? .22 + i * .28 : .3 + i * .24), H * .075))
+    c.fillStyle = '#3a241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 118px ' + han
+    ;[...name].forEach((t, i) => c.fillText(t, W * (compact ? .2 + i * .3 : .3 + i * .24), H * (compact ? .11 : .075)))
   }, seed)
   slab(0, 1.05, -.06, wide, 2.1, .08, tiles)
   // The window: a dim room with pale shapes behind iron bars.
@@ -40,17 +40,17 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     c.fillStyle = '#35332a'; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 34; i++) { c.fillStyle = 'rgba(' + [ '190,178,146', '96,112,96', '14,12,8', '150,96,60' ][i % 4] + ',' + (.25 + q() * .5) + ')'; c.fillRect(q() * W, q() * H, 16 + q() * 80, 12 + q() * 90) }
   }, seed + 1)
-  const left = compact ? -.66 : -.98, right = compact ? .2 : .48, low = .76, high = 1.74, x = (left + right) / 2, w = right - left
+  const left = compact ? -.69 : -.98, right = compact ? .24 : .48, low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74, x = (left + right) / 2, w = right - left
   slab(x, (low + high) / 2, -.018, w, high - low, .008, room)
   // the room inside, and the shadow of the reveal
   const lit = roomGlow(o, w, high - low, { x, y: (low + high) / 2, z: -.012, seed, tone: [176, 150, 96], lampAt: [.3, .3] })
   ;(lit.material as T.MeshStandardMaterial).transparent = true
   ;(lit.material as T.MeshStandardMaterial).opacity = .7
   wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0195, strength: .5 })
-  const bars = flat('#8c7a66')
-  for (let at = left + .03; at < right; at += .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
-  for (const y of [low + .01, low + .5, high - .01]) slab(x, y, .042, w, .028, .016, bars)
-  for (const at of [left, x, right]) slab(at, (low + high) / 2, .025, .03, high - low, .08, flat('#9a8a76'))
+  const bars = flat(compact ? '#705a48' : '#8c7a66')
+  for (let at = left + .03; at < right; at += compact ? .058 : .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], compact ? .0075 : .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
+  for (const y of compact ? [low + .01, high - .01] : [low + .01, low + .5, high - .01]) slab(x, y, .042, w, compact ? .02 : .028, .016, bars)
+  for (const at of compact ? [right] : [left, x, right]) slab(at, (low + high) / 2, .025, .03, high - low, .08, flat('#9a8a76'))
   slab(x, low - .03, .04, w + .06, .045, .1, flat('#b8ae98'))
   slab(x, high + .025, .03, w + .06, .045, .1, flat('#bcb29c'))
   // Notices pasted under the sill.
@@ -63,9 +63,30 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
       if (i === 4) { c.fillStyle = '#a02a20'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(14 + k * 17, 12, 6, 0, 7); c.fill() } }
     }, seed + 4 + i))
   })
+  if (compact) {
+    // Printed sheets crowd the tiles under the sill, with a row of red seals by the door.
+    for (let i = 0; i < 16; i++) {
+      const nw = .07 + r() * .14, nh = .06 + r() * .16
+      slab(-.6 + r() * .74, .96 - nh / 2 - r() * r() * .46, -.0145 + i * .0001, nw, nh, .001, sheet(nw, nh, (c, W, H, q) => {
+        c.fillStyle = i % 3 ? '#e4dece' : '#d8d2c2'; c.fillRect(0, 0, W, H)
+        c.fillStyle = 'rgba(52,40,34,.75)'
+        if (i % 4 === 0) { c.fillRect(W * .15, 4, W * .7, 9); c.fillStyle = 'rgba(150,50,36,.65)'; c.fillRect(W * .1, H - 8, W * .3, 5); c.fillStyle = 'rgba(52,40,34,.75)' }
+        for (let y = 7; y < H - 5; y += 6 + q() * 5) for (let u = 4; u < W - 6; u += 4 + q() * 7) if (q() > .45) c.fillRect(u, y + q() * 2, 2 + q() * 6, 1 + q() * 2)
+      }, seed + 30 + i))
+    }
+    // A card with four red seals is stuck to the pier between window and door.
+    slab(.262, .88, .012, .06, .2, .004, flat('#e8e2d4'))
+    for (let k = 0; k < 4; k++) slab(.262, .96 - k * .022, .016, .016, .016, .002, flat('#a0342a'))
+    for (let k = 0; k < 5; k++) slab(.262, .86 - k * .02, .016, .035 + r() * .015, .005, .001, flat('#5a4a40'))
+    rod(o, [left, low + (high - low) * .52, .056], [right, low + (high - low) * .5, .056], .011, '#8d8a80', 8)
+    // Faded paint flakes off the bars.
+    for (let k = 0; k < 60; k++) { const bx = left + .03 + Math.floor(r() * 16) * .058, y = low + .02 + r() * (high - low - .1); rod(o, [bx, y, .0392], [bx, y + .01 + r() * .05, .0392], .0022, k % 2 ? '#4a3a30' : '#b8ab98', 4) }
+    // A tube lamp and clutter show between the bars.
+    for (const [bx, by, bw] of [[-.52, 1.52, .2], [-.04, 1.46, .14]]) slab(bx, by, -.01, bw, .012, .004, new T.MeshBasicMaterial({ color: '#a8a898' }))
+  }
   // The door: a grey-green leaf in a painted frame, its name written down it.
   const leaf = sheet(.34, 1.5, (c, W, H, q) => {
-    c.fillStyle = '#76796a'; c.fillRect(0, 0, W, H)
+    c.fillStyle = compact ? '#656858' : '#76796a'; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(40,40,30,.14)'; c.fillRect(q() * W, q() * H, 2 + q() * 9, 20 + q() * 90) }
     c.strokeStyle = 'rgba(36,34,26,.6)'; c.lineWidth = 3; c.strokeRect(12, 16, W - 24, H * .5); c.strokeRect(12, H * .57, W - 24, H * .39)
     c.fillStyle = '#35241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 40px ' + han
