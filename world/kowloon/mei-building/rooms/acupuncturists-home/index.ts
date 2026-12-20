@@ -6,7 +6,7 @@ export const acupuncturistsHome: Fitting = {
   items: [
     ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82],
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82],
-    ['almirah', 0.23, 0.58, 'w', 0.44, 0.9],
+    ['fridge', 0.3, 0.45, 'w', 0.6, 0.6],
     ['cabinet', 2.95, 0.22, 'n', 0.6, 0.42],
     ['table', 1.3, 2.35, 'n', 0.55, 0.55],
     ['cookcorner', 3.05, 1.75, 'e', 0.5, 0.68],
@@ -14,6 +14,8 @@ export const acupuncturistsHome: Fitting = {
     ['studydesk', 1.45, 4.86, 's', 0.66, 0.42],
     ['chart', 3.3, 3.7, 'e', 0, 0],
     ['bedcurtain', 0.88, 1.75, 'w', 0, 0],
+    ['lamp', 1.3, 2.35, 'n', 0, 0],
+    ['wallclock', 0, 0.9, 'w', 0, 0],
     ['bags', 0, 1.2, 'w', 0, 0],
     ['clothespole', 1.55, 3.6, 'n', 0, 0],
     ['washing', 1, 1.4, 'n', 0, 0],

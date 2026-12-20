@@ -19,6 +19,7 @@ import { oldHome } from './old-home'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { resident } from '../../../components/household/crowded-wall/residents'
+import { shelving, wallArt, slashMirror, hungBottles, oven } from '../../../components/household/crowded-wall/extras'
 
 const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
 type Point = [number, number, number]
@@ -41,6 +42,8 @@ const kinds: Record<string, () => T.Object3D> = {
   crowd8: () => crowdedWall(.8, 11), crowd10: () => crowdedWall(1, 23), crowd14: () => crowdedWall(1.4, 37),
   crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
   tvchest: () => tvChest(),
+  shelving: () => shelving(.9, 3), shelving2: () => shelving(.8, 1), wallart: () => wallArt(), slash: () => slashMirror(),
+  bottles: () => hungBottles(), oven: () => oven(),
   sitter: () => resident('keeper', { top: '#d8d0bd', bottom: '#4a4650' }, true),
   sitter2: () => resident('barber', { top: '#b06a44', bottom: '#33332f' }, true),
   cook: () => resident('barber', { top: '#d9a05a', bottom: '#3f4047' }, false),
@@ -65,6 +68,16 @@ const kinds: Record<string, () => T.Object3D> = {
     for (const x of [-.4, .4]) { bar(g, [x, .93, 0], [x, 1.12, 0], .035, '#b59a5c'); bar(g, [x, 1.12, 0], [x, 1.19, 0], .012, '#c0392b') }
     bar(g, [0, .93, .05], [0, 1.02, .05], .07, '#8a7c5a')
     for (const x of [-.18, .18]) bar(g, [x, .93, .1], [x, .99, .1], .05, '#d9861f')
+  }),
+  // A door or tall cupboard front with a red diamond of paper and two couplet strips, as in the drawing of the old resident's room.
+  paperdoor: () => group(g => {
+    slab(g, 0, .98, .02, .82, 1.96, .04, '#8fa08a')
+    slab(g, 0, .98, .045, .7, 1.84, .012, '#9db099')
+    const diamond = slab(g, 0, 1.55, .056, .2, .2, .006, '#b02a22')
+    diamond.rotation.z = Math.PI / 4
+    for (const x of [-.2, .2]) slab(g, x, 1.5, .056, .07, .44, .006, '#b02a22')
+    slab(g, .3, .95, .06, .03, .12, .02, steel)
+    slab(g, 0, .3, .056, .66, .02, .006, '#6f7c6c')
   }),
   curtain: () => group(g => {
     bar(g, [-.55, 1.95, 0], [.55, 1.95, 0], .012, steel)
