@@ -1,6 +1,17 @@
 import * as T from 'three'
-import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
+import { box, random, rod, wire as fullWire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+
+// Thin cable is only a few pixels wide, so it gets fewer segments and sides than the engine default.
+function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
+  const m = fullWire(g, points, radius, color)
+  if (radius < .009) {
+    const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
+    m.geometry.dispose()
+    m.geometry = new T.TubeGeometry(path, points.length * 3, radius, radius < .0045 ? 3 : 4)
+  }
+  return m
+}
 
 const jackets = ['#201f1c', '#2a2823', '#332c26', '#1e2626', '#191817', '#625d53']
 
