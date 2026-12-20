@@ -136,8 +136,19 @@ try {
       if (floor<flights) waypoints.push([-13.7,-1.1])
     }
     waypoints.push([-21,-1.1])
-    // Landings without flats behind them have shut doors.
-    for (let level=homes;level<flights;level++)
+    // Three trades open off their landings and have furniture to walk round.
+    const { trades, tradesTop, tradeY } = await import('/world/kowloon/kwong-ming/workshop/upper/trades.ts')
+    for (const { level, place } of trades) {
+      y=tradeY(level); x=-13.7; z=-1.1
+      traverse(-12.2,-1.1)
+      traverse(-10.2,-1.1)
+      if (placeAt(x,z,y)!==place) throw Error('Not inside '+place)
+      traverse(-8.4,-1.1)
+      traverse(-13.7,-1.1)
+    }
+    y=2.88; x=-13.7; z=-1.1
+    // Landings without rooms behind them have shut doors.
+    for (let level=tradesTop;level<flights;level++)
       if (openAt(-12.4,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
     for (const point of waypoints) traverse(...point)
     if (placeAt(x,z,y)!=='Rooftop' || openAt(-26,z,.21,y)) throw Error('Roof access')

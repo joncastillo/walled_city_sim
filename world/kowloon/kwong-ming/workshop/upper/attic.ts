@@ -12,7 +12,12 @@ export function attic(g: T.Group) {
   const tile = '#b9c2bb', pan = '#e4e0d2', pipe = '#8f9088'
   const toiletStart = g.children.length
   // Toilet corner above the lower toilet: a half wall, a pan, a high cistern and a stack pipe.
-  box(g, [-12.14, y + .95, -4.5], [.8, 1.9, .08], tile)
+  box(g, [-12.14, y + 1.195, -4.5], [.8, 2.39, .08], tile)
+  // A side wall with a shut door closes the corner off from the room.
+  for (const [a, b] of [[-5.71, -5.47], [-4.77, -4.52]]) box(g, [-11.76, y + 1.192, (a + b) / 2], [.06, 2.384, b - a], tile)
+  box(g, [-11.76, y + 2.195, -5.12], [.06, .39, .7], tile)
+  box(g, [-11.76, y + 1, -5.12], [.035, 2, .68], '#5a6b5c')
+  box(g, [-11.725, y + 1, -4.9], [.025, .1, .03], '#b59a5c')
   box(g, [-12.22, y + .15, -5.18], [.5, .3, .56], pan)
   box(g, [-12.22, y + .33, -5.18], [.42, .05, .5], '#2a2926')
   box(g, [-11.78, y + 1.5, -5.6], [.3, .34, .16], pan)

@@ -7,10 +7,12 @@ import { hall } from './plan'
 import { block } from '../../../south/frontage/block'
 import { aerials } from './aerials'
 import { stairCore } from './stair-core'
+import { tradeRooms } from './trades'
 import { pigeonLoft } from '../../../../../components/architecture/pigeon-loft'
 
 export function roofStairs(g: T.Group, concrete: T.Material) {
   about(g, 'home-core-walls', () => { stairCore(g, concrete) })
+  tradeRooms(g, concrete)
   const { west, east, north, south, y } = roof
   const x = (west+east)/2, z = (north+south)/2
   const old = wallFinish('exterior', 44, '#979383', .93)
