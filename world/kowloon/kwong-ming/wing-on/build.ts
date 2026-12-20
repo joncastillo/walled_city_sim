@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { stand, type Piece } from '../furnishing'
+import { mahjongPlayers } from '../../../../components/household/mahjong/players'
 import { sewingWorker } from '../../../../components/household/sewing-machine/worker'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
@@ -218,6 +219,9 @@ export function wingOn(parent: T.Group) {
       her.position.set(machine[1], y, machine[2])
       put(n, her, 'wing-flat-sewing', machine[1], y, machine[2])
     }
+    // Where the door stands open, the neighbours are at their game.
+    const table = items.find(([piece]) => piece === 'mahjong')
+    if (table && openFlat(n, bay)) put(n, mahjongPlayers(), 'wing-flat-mahjong', table[1], y, table[2])
     for (const [, x, z, , w, d] of items) if (w) solid(n, x - w / 2, x + w / 2, z - d / 2, z + d / 2)
   }
 
