@@ -1,13 +1,34 @@
 import * as T from 'three'
-import { box, rod, random } from '../../../engine/objects'
+import { box, rod, random, wire } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { brokenEdge, roomGlow, wallShade } from '../opening-light'
+import { roomGlow, wallShade } from '../opening-light'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
 // Like windowUnit with no recess: built facing +z, centred on the opening, set on a solid wall with nothing
 // behind z = 0, and framed by a narrow surround of the wall's own material.
 export const laneOpenings = { barred: [.4, 1.06], grille: [.48, 1.08], timber: [.66, .96], shutter: [.62, .86] } as const
 export type LaneWindow = keyof typeof laneOpenings
+
+// The broken lip of a hole knocked through plaster: one raised skin with a torn outline, running out to nothing.
+function ragged(o: T.Object3D, w: number, h: number, wall: T.Material, r: () => number) {
+  const outline = (path: T.Path, grow: number, jag: number) => {
+    const pts: T.Vector2[] = []
+    const side = (ax: number, ay: number, bx: number, by: number, nx: number, ny: number) => {
+      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / .05)
+      for (let i = 0; i < n; i++) { const k = grow + r() * jag * (r() < .15 ? 2.6 : 1); pts.push(new T.Vector2(ax + (bx - ax) * i / n + nx * k, ay + (by - ay) * i / n + ny * k)) }
+    }
+    const x = w / 2, y = h / 2
+    side(-x, -y, x, -y, 0, -1); side(x, -y, x, y, 1, 0); side(x, y, -x, y, 0, 1); side(-x, y, -x, -y, -1, 0)
+    path.setFromPoints(pts); path.closePath()
+  }
+  // Two steps, so the edge thins toward the wall around it.
+  for (const [grow, jag, depth] of [[.012, .035, .008], [.004, .014, .068]] as const) {
+    const shape = new T.Shape(), hole = new T.Path()
+    outline(shape, grow, jag); outline(hole, -.012, .007); shape.holes.push(hole)
+    const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .006, bevelThickness: .008, bevelSegments: 1 })
+    o.add(new T.Mesh(g, wall))
+  }
+}
 
 export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: { wall: T.Material, seed?: number }) {
   const [w, h] = laneOpenings[kind], r = random(seed), j = .075
@@ -18,44 +39,151 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   const at = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) => box(o, [x, y, z], [sx, sy, sz], m)
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material) => rod(o, a, b, radius, m, 6)
   const dark = worn('#0c0a0a')
+  // Plaster broken round a knocked-through hole is stained dark brown.
+  const lip = (wall as T.MeshStandardMaterial).clone()
+  lip.color.multiply(new T.Color('#8a745c'))
   // Surround and sill, in one with the wall.
-  for (const s of [-1, 1]) at(s * (w / 2 + j / 2), 0, .06, j, h + j * 2, .12, wall)
-  for (const s of [-1, 1]) at(0, s * (h / 2 + j / 2), .06, w, j, .12, wall)
+  // The barred window of P13 is a ragged hole in old plaster: no dressed surround and no sill.
+  if (kind === 'barred') {
+    // The broken plaster is stained dark brown where the hole was knocked through.
+    ragged(o, w, h, lip, r)
+  }
+  else if (kind === 'shutter') {
+    for (const s of [-1, 1]) at(s * (w / 2 + j / 2), 0, .06, j, h + j * 2, .12, wall)
+    for (const s of [-1, 1]) at(0, s * (h / 2 + j / 2), .06, w, j, .12, wall)
+    at(0, -h / 2 - j * .7, .07, w + j * 2.8, .045, .14, wall)
+  } else if (kind === 'timber') {
+    const paint = worn('#93858e')
+    at(0, h / 2 + j / 2, .06, w, j, .12, paint); at(0, -h / 2 - j / 2, .06, w, j, .12, paint)
+    at(0, -h / 2 - j * .7, .07, w + j * 2.8, .03, .135, paint)
+  }
   wallShade(o, w + j * 2, h + j * 2)
-  at(0, -h / 2 - j * .7, .07, w + j * 2.8, .045, .14, wall)
   at(0, 0, .006, w, h, .008, dark)
   if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'timber' ? { tone: [112, 92, 128], lampAt: [.4, .2] } : kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
   // The sides of the reveal, in shadow.
-  for (const s of [-1, 1]) { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
-  if (kind === 'barred' || kind === 'grille') brokenEdge(o, w + j, h + j, wall, { seed, proud: .115 })
-  if (kind === 'barred') {
-    const wood = worn('#3a2a1c'), iron = worn('#5a4432'), lit = worn('#a89468'), paper = worn('#aaa390')
-    for (const x of [-w / 2 + .018, w * .08, w / 2 - .018]) at(x, 0, .02, .03, h, .016, wood)
-    for (const y of [-h / 2 + .018, h * .17, h / 2 - .018]) at(0, y, .02, w, .03, .016, wood)
-    for (let i = 0; i < 4; i++) { const x = -w * .18 + i * w * .2; bar([x, -h / 2, .06], [x + (r() - .5) * .02, h / 2, .062], .007, iron) }
-    for (const y of [-h * .36, 0, h * .37]) bar([-w * .3, y, .07], [w / 2, y + (r() - .5) * .03, .072], .008, iron)
-    bar([w * .2, -h * .48, .035], [w * .17, h * .06, .035], .014, lit)
-    for (const [x, y, len, wide, turn] of [[0, .32, .2, .045, .38], [.1, .1, .28, .06, .3]] as const) at(x * w / .4, y * h / 1.06, .045, wide, len * h / 1.06, .003, paper).rotation.z = turn
-  } else if (kind === 'grille') {
-    const frame = worn('#2a2a28'), wire = worn('#77746e'), stone = worn('#8e8c86')
-    for (const s of [-1, 1]) { at(s * (w / 2 - .016), 0, .075, .032, h, .022, frame); at(0, s * (h / 2 - .016), .075, w, .032, .022, frame) }
-    for (let x = -w / 2 + .05; x < w / 2 - .03; x += .03) bar([x, -h / 2, .068], [x + (r() - .5) * .008, h / 2, .068], .0014, wire)
-    for (let y = -h / 2 + .05; y < h / 2 - .03; y += .046) bar([-w / 2, y, .071], [w / 2, y + (r() - .5) * .01, .071], .0016, wire)
-    // A diamond pattern over the mesh, so the grille reads as the ornamental one the narration describes.
-    const iron = worn('#4c4a44')
-    for (let y = -h / 2 + .02; y < h / 2 - .2; y += .2) for (const [x0, x1] of [[-w / 2 + .03, 0], [0, w / 2 - .03]]) {
-      bar([x0, y + .1, .08], [(x0 + x1) / 2, y + .2, .08], .005, iron); bar([(x0 + x1) / 2, y + .2, .08], [x1, y + .1, .08], .005, iron)
-      bar([x1, y + .1, .08], [(x0 + x1) / 2, y, .08], .005, iron); bar([(x0 + x1) / 2, y, .08], [x0, y + .1, .08], .005, iron)
+  if (kind !== 'barred') for (const s of [-1, 1]) { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
+    if (kind === 'barred') {
+    const wood = worn('#2e2318'), iron = worn('#453428'), lit = worn('#6e5f42'), paper = worn('#827c6c')
+    // The left half stands open and black; close-set timber slats, some broken, fill the right.
+    const black = new T.MeshStandardMaterial({ color: '#070605', roughness: 1 })
+    at(-w * .25, 0, .05, w * .5 + .02, h + .01, .006, black)
+    // Stubs of plaster and splintered frame break the straight edge of the hole.
+    for (let i = 0; i < 16; i++) {
+      const y = -h / 2 + r() * h, s = i % 2 ? 1 : -1
+      at(s * (w / 2 + .002), y, .09, .016 + r() * .028, .03 + r() * .09, .02, i % 3 ? lip : wood).rotation.z = (r() - .5) * .6
+      at((r() - .5) * w, s * (h / 2 + .002), .09, .03 + r() * .09, .015 + r() * .025, .02, i % 3 ? lip : wood).rotation.z = (r() - .5) * .5
     }
-    at(0, h / 2 + .008, .1, w + .03, .03, .05, stone); at(.02, -h / 2 - .014, .11, w + .07, .045, .06, stone)
-    at(w * .28, -h * .28, .03, .07, h * .3, .004, worn('#cfcdc6'))
+    for (let i = 0; i < 5; i++) at(w / 2 - .02 - r() * w * .4, -h / 2 + r() * h, .082, .008 + r() * .025, .03 + r() * .1, .004, iron).rotation.z = (r() - .5) * .9
+    at(w * .02, 0, .03, .03, h, .02, wood); at(w / 2 - .012, 0, .04, .024, h, .03, wood)
+    for (const y of [-h / 2 + .02, -h * .12, h * .24]) at(w * .2, y, .045, w * .6, .022, .016, wood).rotation.z = (r() - .5) * .08
+    for (let i = 0; i < 5; i++) {
+      const x = w * .08 + i * w * .085, short = i % 3 === 1 ? .28 * h : 0
+      bar([x, -h / 2, .055 + r() * .012], [x + (r() - .5) * .025, h / 2 - short, .055 + r() * .012], .005 + r() * .003, i % 2 ? iron : wood)
+    }
+    for (const y of [-h * .36, h * .02, h * .37]) bar([-w * .08, y, .072], [w / 2, y + (r() - .5) * .04, .074], .0045, iron)
+    // A frame edge and a rail just show deep in the dark half.
+    const deep = new T.MeshStandardMaterial({ color: '#1a140f', roughness: 1 })
+    at(-w * .34, 0, .056, .012, h * .96, .003, deep); at(-w * .24, h * .12, .056, w * .46, .012, .003, deep)
+    // Two broad uprights, one broken off short, and a patch of board nailed low on the left.
+    const board = new T.MeshStandardMaterial({ color: '#1d160f', roughness: 1 })
+    at(w * .14, -h * .06, .07, .05, h * .86, .012, board).rotation.z = .025
+    at(w * .36, -h * .14, .075, .042, h * .7, .012, board).rotation.z = -.02
+    at(-w * .36, -h * .44, .08, .075, .085, .008, iron).rotation.z = .08
+    // Broken boards lean across the head, and pale torn paper hangs in long strips.
+    // Torn sacking and split boards crowd the upper right, hanging at odd lengths.
+    const rag = new T.MeshStandardMaterial({ color: '#231c14', roughness: 1, side: T.DoubleSide })
+    for (let i = 0; i < 9; i++) {
+      const x = w * .06 + r() * w * .42, len = h * (.14 + r() * .3), shape = new T.Shape()
+      shape.moveTo(-.022, 0); shape.lineTo(.03, 0); shape.lineTo(.006 + r() * .02, -len * .55); shape.lineTo(.012, -len); shape.lineTo(-.012 - r() * .016, -len * .6)
+      const m = new T.Mesh(new T.ShapeGeometry(shape), i % 3 ? rag : wood)
+      m.position.set(x, h / 2 + .02 - r() * h * .08, .088 + r() * .012); m.rotation.z = (r() - .3) * .5; o.add(m)
+    }
+    // A slanted length of frame across the head, a faded rag knotted to it, and worn edges catching light on the uprights.
+    bar([-w * .5, h * .53, .1], [w * .12, h * .4, .1], .014, wood)
+    for (const [x, y, sx, sy, turn] of [[-.22, .465, .05, .03, .4], [-.16, .44, .022, .07, .2]] as const)
+      at(x * w, y * h, .108, sx, sy, .008, worn('#3f6660')).rotation.z = turn
+    for (const [x, len] of [[.1, .52], [.33, .42]] as const) at(x * w, -h * .08, .083, .005, len * h, .003, lit)
+    for (const [a, b, t] of [[[-.04, .53], [.2, .2], .013], [[.04, .55], [.22, .36], .016], [[-.12, .5], [.02, .34], .008]] as const)
+      bar([a[0] * w / .4, a[1] * h / 1.06, .09], [b[0] * w / .4, b[1] * h / 1.06, .08], t, wood)
+    for (const [x, y, len, wide, turn, m] of [[.02, .26, .26, .034, .36, paper], [.09, .08, .3, .028, .22, paper], [.12, -.2, .3, .016, .05, lit], [.05, -.3, .22, .012, -.04, lit], [-.05, .42, .09, .06, .7, lit]] as const) {
+      // Each strip is torn: narrow at one end, notched at the sides.
+      const L = len * h / 1.06, torn = new T.Shape()
+      torn.moveTo(-wide * .5, L / 2); torn.lineTo(wide * .4, L * .46); torn.lineTo(wide * .15, L * .12); torn.lineTo(wide * .5, -L * .05); torn.lineTo(wide * .1, -L / 2); torn.lineTo(-wide * .2, -L * .3); torn.lineTo(-wide * .45, L * .08)
+      const sheet = new T.Mesh(new T.ShapeGeometry(torn), m)
+      sheet.position.set(x * w / .4, y * h / 1.06, .086); sheet.rotation.z = turn; o.add(sheet)
+    }
+    for (const s of [-1, 1]) wire(o, [[-w / 2 - .12, h / 2 + .12 + s * .03, .14], [0, h / 2 - .02 + s * .05, .16], [w / 2 + .12, h / 2 - .14 + s * .04, .13]], .0045, '#15110e')
+  } else if (kind === 'grille') {
+    // P33: a fine close mesh in a thin iron frame, rough stone to one side and a drain pipe with a rusty box to the other.
+    const frame = worn('#1e1e1c'), mesh = worn('#4a4944'), stone = worn('#504e48'), pipe = worn('#6f6c64'), rust = worn('#4a4038')
+    for (const s of [-1, 1]) { at(s * (w / 2 - .016), 0, .075, .032, h, .022, frame); at(0, s * (h / 2 - .016), .075, w, .032, .022, frame) }
+    for (let x = -w / 2 + .045; x < w / 2 - .03; x += .034) bar([x, -h / 2, .068], [x + (r() - .5) * .006, h / 2, .068], .0011, mesh)
+    for (let y = -h / 2 + .04; y < h / 2 - .03; y += .022) bar([-w / 2, y, .071], [w / 2, y + (r() - .5) * .006, .071], .0017, mesh)
+    at(-w * .12, 0, .072, .012, h, .008, frame)
+    // Rough stone blocks, no two the same, run up the left side past the frame.
+    const jamb = new T.Shape(), top = h / 2 + .2, edge = -w / 2 - .012
+    jamb.moveTo(edge, -top - .1); jamb.lineTo(edge, top)
+    for (let y = top; y > -top - .1; y -= .05) jamb.lineTo(-w / 2 - .11 - r() * .055, y)
+    const rock = new T.Mesh(new T.ExtrudeGeometry(jamb, { depth: .07, bevelEnabled: true, bevelSize: .012, bevelThickness: .025, bevelSegments: 2 }), stone)
+    o.add(rock)
+    for (let i = 0; i < 70; i++) {
+      const m = box(o, [edge - .015 - r() * .1, -top + r() * top * 2, .095 + r() * .012], [.012 + r() * .035, .012 + r() * .04, .012 + r() * .018], stone)
+      m.rotation.set(r() * .6, r() * .6, r() * 3)
+    }
+    at(0, h / 2 + .012, .1, w + .03, .022, .05, stone); at(-.01, -h / 2 - .06, .1, w + .1, .1, .1, stone).rotation.z = -.04
+    const px = w / 2 + .085
+    bar([px, -h / 2 - .2, .08], [px, h * .28, .08], .045, pipe); bar([px - .012, h * .28, .08], [px - .012, h / 2 + .22, .08], .034, pipe)
+    for (const y of [-h * .3, h * .28, h * .34]) at(px - .004, y, .09, .12, .026, .09, rust)
+    // The box of fuses fixed beside the mesh, with its leads.
+    at(w / 2 + .045, -h * .08, .13, .11, .13, .09, rust); at(w / 2 + .045, -h * .08 + .075, .135, .14, .018, .11, frame)
+    for (const [x, y] of [[.02, -.01], [.05, .02], [.08, 0]]) { at(w / 2 + x, -h * .08 + y, .178, .016, .04, .008, pipe); wire(o, [[w / 2 + x, -h * .14 + y, .17], [w / 2 + x + .02, -h * .3, .15], [px, -h * .42 + y, .13]], .004, '#141210') }
+    const crumple = new T.Shape()
+    ;[[.26, -.14], [.4, -.17], [.36, -.23], [.45, -.29], [.34, -.33], [.4, -.4], [.24, -.38], [.28, -.3], [.17, -.27], [.3, -.21]].forEach(([x, y], i) => crumple[i ? 'lineTo' : 'moveTo'](x * w, y * h))
+    const heap = new T.Mesh(new T.ShapeGeometry(crumple), worn('#8f8d85')); heap.position.z = .03; o.add(heap)
+    for (let i = 0; i < 40; i++) at(w * (.3 + (r() - .5) * .18), h * (-.27 + (r() - .5) * .22), .033, .004 + r() * .012, .01 + r() * .03, .002, worn(i % 3 ? '#b9b7af' : '#4a4843')).rotation.z = r() * 3
+    // A wide collar on the pipe, and a wire basket hung under the box.
+    at(px - .012, h * .33, .085, .11, .045, .09, frame); at(px - .012, h * .33 + .026, .085, .13, .012, .1, mesh)
+    for (let x = -.05; x <= .05; x += .02) bar([w / 2 + .045 + x, -h * .2, .17], [w / 2 + .045 + x, -h * .36, .15], .0022, mesh)
+    for (const y of [-.2, -.28, -.36]) bar([w / 2 - .005, y * h, y < -.3 ? .152 : .17], [w / 2 + .095, y * h, y < -.3 ? .152 : .17], .0026, mesh)
   } else if (kind === 'timber') {
-    // Toned well down from the pink of the photo's cast, so it sits with the lane's own walls.
-    const wood = worn('#564a46'), jamb = worn('#6e625c')
-    for (const s of [-1, 1]) at(s * (w / 2 - .022), 0, .06, .044, h, .08, jamb)
+    // U14: a tall casement between two broad posts of flaking pale paint, its glass dusty and half dark.
+    const wood = worn('#6f606a'), post = worn('#a99ba3'), seam = worn('#4a3f45')
+    for (const s of [-1, 1]) {
+      at(s * (w / 2 + .045), .05, .07, .14, h + .52, .1, post)
+      bar([s * (w / 2 + .03 + r() * .03), h * .55, .123], [s * (w / 2 + .05 + r() * .03), h * .12, .123], .0028, seam)
+      at(s * (w / 2 - .022), 0, .07, .008, h + .2, .11, seam)
+      for (const y of [-h * .3, h * .12]) at(s * (w / 2 + .05), y + s * .05, .122, .13, .012, .006, seam)
+    }
+    at(-w / 2 - .065, h * .1, .128, .028, h * 1.25, .024, post); at(-w / 2 - .046, h * .1, .127, .007, h * 1.25, .022, seam)
     for (const x of [-.17, .07]) bar([x * w / .66, -h / 2, .05], [x * w / .66 + .008, h / 2, .05], .019, wood)
     for (const y of [-.22, .18]) bar([-w / 2, y * h + .03, .056], [w / 2, y * h - .03, .056], .014, wood)
     for (const s of [-1, 1]) at(0, s * (h / 2 - .02), .05, w, .04, .05, wood)
+    // Dust lies on some panes and not others.
+    const dust = canvasMap(128, 192, c => {
+      for (let i = 0; i < 90; i++) {
+        const x = r() * 128, y = 192 - r() * r() * 180, R = 5 + r() * 26, g = c.createRadialGradient(x, y, 0, x, y, R)
+        g.addColorStop(0, 'rgba(178,160,180,' + (.03 + r() * .11) + ')'); g.addColorStop(1, 'rgba(178,160,180,0)')
+        c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
+      }
+      c.fillStyle = 'rgba(190,176,192,.1)'
+      for (let i = 0; i < 90; i++) c.fillRect(r() * 128, r() * 192, 1, 4 + r() * 30)
+    })
+    at(0, 0, .024, w - .05, h - .04, .001, new T.MeshStandardMaterial({ map: dust, roughness: .5, transparent: true, depthWrite: false }))
+    // Flaked paint shows darker wood in ragged patches down both posts, and black gaps stand in the broken panes.
+    for (let i = 0; i < 26; i++) {
+      const s = i % 2 ? 1 : -1, patch = new T.Shape(), n = 13, R = .005 + r() * .016
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, d = R * (.4 + r()); patch[k ? 'lineTo' : 'moveTo'](Math.cos(a) * d * .7, Math.sin(a) * d * 3) }
+      const m = new T.Mesh(new T.ShapeGeometry(patch), seam); m.position.set(s * (w / 2 + .012 + r() * .08), (r() - .5) * h * 1.15, .1215); o.add(m)
+    }
+    // The dark of the room falls off softly from the head, so no patch shows an edge.
+    at(0, 0, .027, w - .06, h - .05, .001, new T.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, map: canvasMap(64, 96, c => {
+      const g = c.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(10,8,13,.9)'); g.addColorStop(.45, 'rgba(10,8,13,.5)'); g.addColorStop(1, 'rgba(10,8,13,.1)')
+      c.fillStyle = g; c.fillRect(0, 0, 64, 96)
+      for (const [x, y] of [[50, 30], [12, 50]]) { const d = c.createRadialGradient(x, y, 0, x, y, 22); d.addColorStop(0, 'rgba(10,8,13,.8)'); d.addColorStop(1, 'rgba(10,8,13,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 96) }
+    }) }))
+    // A coil of dark wire and a rag hang at the upper left.
+    const loop = new T.Mesh(new T.TorusGeometry(.045, .008, 6, 18), worn('#1c1a1e')); loop.position.set(-w / 2 - .06, h * .47, .14); o.add(loop)
+    wire(o, [[-w / 2 - .06, h / 2 + .14, .13], [-w / 2 - .09, h * .3, .14], [-w / 2 - .05, h * .12, .135]], .006, '#1c1a1e')
   } else {
     const slat = worn('#77626e'), frame = worn('#54475a')
     for (let y = -h / 2 + .045; y < h / 2 - .03; y += .042) at(0, y, .03, w - .04, .028, .01, slat).rotation.x = -.6
