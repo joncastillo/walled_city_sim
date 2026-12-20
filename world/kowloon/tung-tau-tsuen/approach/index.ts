@@ -159,6 +159,6 @@ export function approach(shell: T.Group) {
       tag(box(g, [0.975, 1.27, -3.5], [0.32, 0.54, 0.11], steel), 'road-notice-board')
       g.add(tag(board, 'road-notice-board'))
     }
-    for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-fittings'
+    for (const part of g.children.slice(first)) part.userData.doc ??= 'road-passage-walls'
   }
 }
