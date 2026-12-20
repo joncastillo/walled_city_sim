@@ -90,7 +90,7 @@ export function onShopFace(x: number, z: number) {
   return shops.some(s => {
     const poly = lotMetres(s.lot), a = poly[s.edge], b = poly[(s.edge + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1])
     const u = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L, into = (x - s.x) * s.nx + (z - s.z) * s.nz
-    return u > -.7 && u < L + .7 && into > -1.9 && into < .4
+    return u > 0 && u < L && into > -1.9 && into < .4 // only the face itself, or the gap to the next lot is left open
   })
 }
 
