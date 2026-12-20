@@ -148,7 +148,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   rod(g, [width * .34, -drop - .28, -length * .24], [width * .34, 0, -length * .24], .006, steel, 6)
   // A torn pale veil and a loose fringe of thin ends hang low in the middle.
   for (let i = 0; i < 160; i++) {
-    const z = -length * (.12 + r() * .5), bar = barAt(z), x = (r() - .4) * width * .42, low = -drop - .05 - r() * r() * .45
+    const z = -length * (.12 + r() * .8), bar = barAt(z), x = (r() - .4) * width * .42, low = -drop - .05 - r() * r() * .45
     wire(g, [[x, -drop + .02, bar], [x + (r() - .5) * .14, (low - drop) / 2, z], [x + (r() - .5) * .2, low, z + (r() - .5) * .12]],
       .0008 + r() * .0018, i % 4 ? jackets[i % 5] : '#8b877a')
   }

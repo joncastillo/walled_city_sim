@@ -189,13 +189,13 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     const x = at(), z = (r() - .5) * .5, y = -.14 - r() * .42, x2 = x + (r() - .5) * .7
     const radius = i < 2 ? .072 : .032 + r() * .02
     run(g, [[x, 0, z], [x, y, z], [x2, y - r() * .06, z], [x2 + (r() - .5) * .2, -depth - r() * .2, z - r() * .2],
-      [x2, -depth - .3, -.6], [x2, 0, -.6]], radius, tones[(i * 2 + 1) % tones.length], radius * 2.4)
+      [x2, -depth - .3, -.6], [x2, 0, -.6]], radius, i % 2 ? '#2c2b29' : tones[(i * 2 + 1) % tones.length], radius * 2.4)
     clip(g, [x, y * .55, z], [0, 1, 0], radius, [x + .13, 0, z])
   }
   for (let i = 0; i < 9; i++) {
     const x = at(), z = .02 + r() * .3
     run(g, [[x, 0, z], [x + (r() - .5) * .35, -depth * (.5 + r() * .6), z], [x + (r() - .5) * .3, -depth * (.8 + r() * .5), -.5],
-      [x, 0, -.6]], .012 + r() * .018, tones[Math.floor(r() * tones.length)])
+      [x, 0, -.6]], .012 + r() * .018, ['#20211f', '#2e2c29', '#3a2d25', '#4c4a46'][Math.floor(r() * 4)])
     clip(g, [x, -.04, z], [0, 1, 0], .02, [x + .05, 0, z])
   }
   // The front bend crosses over and drops.
