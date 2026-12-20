@@ -40,6 +40,12 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       box(g, [x, y, z], [size * 1.15, size * 1.1, .03], steel)
     }
   }
+  // A dense upper layer snakes between the bars, close under the slab.
+  for (let n = 0; n < count * 1.6; n++) {
+    const bar = barAt(-r() * length), next = Math.max(-length, bar - step), x = (r() - .5) * width, x2 = x + (r() - .5) * width * .6
+    wire(g, [[x, -drop + .03, bar], [(x + x2) / 2 + (r() - .5) * .3, -drop * r() * .9, (bar + next) / 2 + (r() - .5) * .4], [x2, -drop + .03, next]],
+      .002 + r() ** 2 * .008, jackets[n % 5])
+  }
   // A steel tube let into both walls carries the low side of the mass.
   rod(g, [-.95, -drop - .2, -length * .2], [width * .3, -drop - .2, -length * .2], .022, steel, 10)
   rod(g, [width * .3, -drop - .2, -length * .2], [width * .3, 0, -length * .2], .008, steel, 6)
@@ -76,7 +82,15 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let i = 0; i < sheets; i++) {
     const long = i ? .5 + r() * .45 : 1.4, wide = width * (i ? .34 + r() * .26 : .28)
     const sheet = new T.Group()
-    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3]))
+    // Creased board with its edges curling.
+    const board = new T.BoxGeometry(wide, .012, long, 8, 1, 20), bv = board.attributes.position
+    for (let k = 0; k < bv.count; k++) {
+      const x = bv.getX(k) / wide, z = bv.getZ(k) / long
+      bv.setY(k, bv.getY(k) + Math.sin(z * 19 + x * 7) * .012 + Math.sin(z * 7 - x * 11 + i) * .018 - x * x * .09)
+      bv.setX(k, bv.getX(k) * (1 + Math.sin(z * 31) * .07 + Math.sin(z * 11) * .06))
+    }
+    board.computeVertexNormals()
+    sheet.add(new T.Mesh(board, aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3])))
     const x = i ? (r() - .5) * width * .5 : width * .2
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)

@@ -1,10 +1,43 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { canvasMap } from '../../../materials/canvas-map'
 
 // Overhead pipework as reusable pieces. Every run ends in a wall or ceiling, or rests on a bracket.
-const tones = ['#5d5a52', '#47453f', '#6a6558', '#3c3f3a', '#503a2c', '#726b5d']
+const tones = ['#69665e', '#4c4a46', '#7a756a', '#3e423f', '#544032', '#86806f']
 const iron = () => aged('#453c36')
+
+// Old paint on round pipe: smooth, with drip streaks, grime and only a little rust.
+const coats = new Map<string, T.Material>()
+function coat(color: string) {
+  let made = coats.get(color)
+  if (made) return made
+  const r = random(parseInt(color.slice(1), 16))
+  const map = canvasMap(128, 512, c => {
+    c.fillStyle = color
+    c.fillRect(0, 0, 128, 512)
+    // Fine pitting keeps the surface from reading as plastic.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = i % 3 ? '#140f0b38' : '#ddd6c41c'
+      c.fillRect(r() * 128, r() * 512, 1 + r() * 2, 1 + r() * 2)
+    }
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = ['#14100d30', '#e8e2d414', '#5a2f1a22'][i % 3]
+      c.fillRect(r() * 128, r() * 512, 1 + r() * 4, 8 + r() ** 2 * 120)
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = r() * 128, y = r() * 512, s = 4 + r() * 16
+      const spot = c.createRadialGradient(x, y, 0, x, y, s)
+      spot.addColorStop(0, i % 3 ? '#1b140f88' : '#6e381c99')
+      spot.addColorStop(1, '#00000000')
+      c.fillStyle = spot
+      c.fillRect(x - s, y - s, 2 * s, 2 * s)
+    }
+  })
+  made = new T.MeshStandardMaterial({ map, roughness: .72, metalness: .14 })
+  coats.set(color, made)
+  return made
+}
 
 // A visible fixing: a band round the pipe and a stem back to the wall, ceiling or bar that carries it.
 export function clip(g: T.Object3D, at: XYZ, along: XYZ, radius: number, anchor: XYZ) {
@@ -18,7 +51,7 @@ const mix = (a: XYZ, b: XYZ, t: number): XYZ => [a[0] + (b[0] - a[0]) * t, a[1] 
 
 // A run through its corners, with a tight elbow at each turn and a collar either side of it.
 export function run(g: T.Object3D, points: XYZ[], radius: number, color: string, bend = radius * 2.6) {
-  const finish = aged(color), collar = aged('#4b443c')
+  const finish = coat(color), collar = aged('#4b443c')
   const p = points.map(v => new T.Vector3(...v))
   let from = p[0]
   for (let i = 1; i < p.length; i++) {
@@ -59,7 +92,9 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
       const h = y + .011 + radius
       // Both ends turn back into the wall.
       const a = -length / 2 - r() * .08, b = length / 2 + r() * .08
-      run(g, [[0, h, a], [x, h, a], [x, h, b], [0, h, b]], radius, tones[Math.floor(r() * tones.length)])
+      // Long runs settle unevenly between their brackets.
+      const s1 = (r() - .5) * .035, s2 = (r() - .5) * .035
+      run(g, [[0, h, a], [x, h + s1, a], [x, h + (s1 + s2) / 2 - r() * .012, 0], [x, h + s2, b], [0, h, b]], radius, tones[Math.floor(r() * tones.length)])
     }
   }
   // Branches slant across the tiers and go back into the wall above and below.
@@ -108,8 +143,17 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     clip(g, mix(from, to, .5), [0, to[1] - from[1], b - a], radius, [0, (from[1] + to[1]) / 2, (a + b) / 2])
   }
   // A rag snagged behind the drops.
-  for (let i = 0; i < 26; i++)
-    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#262a4e', '#323660', '#1c1f3c'][i % 3])
+  const cloth = new T.SphereGeometry(1, 40, 30), cv = cloth.attributes.position, v = new T.Vector3()
+  for (let i = 0; i < cv.count; i++) {
+    v.fromBufferAttribute(cv, i)
+    const fold = 1 + .24 * Math.sin(v.y * 9 + v.z * 5) + .2 * Math.sin(v.z * 13 - v.y * 6 + v.x * 4)
+    cv.setXYZ(i, v.x * .06 * fold, v.y * .14 * fold - (v.z > 0 ? v.z * .07 : 0), v.z * .12 * fold)
+  }
+  cloth.computeVertexNormals()
+  const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1, flatShading: true }))
+  rag.position.set(reach - .03, gap * 4.5, -.27)
+  g.add(rag)
+  wire(g, [[0, gap * 6.4, -.2], [reach + .02, gap * 5.6, -.26], [0, gap * 6.4, -.34]], .004, '#77705f')
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
   rod(g, [reach + .11, y - gap * 1.3, -.13], [reach + .12, y - gap * .7, -.14], .045, aged('#b4b0a0'), 18)
   rod(g, [reach, y - gap * 1.3, -.13], [reach + .11, y - gap * 1.3, -.13], .012, steel, 6)
@@ -184,12 +228,12 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     // Each hangs from the grey tube and is tied off on the beam.
     let x = width * (.1 + r() * .22), y = -depth * .46
     const points: XYZ[] = [[x, y, .47]]
-    for (let k = 0; k < 4; k++) points.push([x += (r() - .5) * .12, y -= .02 + r() * .08, .46 + r() * .03])
+    for (let k = 0; k < 7; k++) points.push([x += (r() - .5) * .16 * r(), y -= r() * .06 - (k % 3 ? 0 : .03 * r()), .46 + r() * .04])
     points.push([x, bar, .43])
     wire(g, points, .0035, '#8f897a')
     wire(g, [points[2], [points[2][0] + .06, points[2][1] + .03, .49], [points[2][0] + .02, points[2][1] - .04, .49], points[3]], .003, '#8f897a')
   }
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 18; i++) {
     const x = at(), z = .1 + r() * .38, x2 = x + (r() - .5) * .8, low = -depth * (.45 + r() * .75)
     // Slack leads that curl on the way down and hook back up.
     const points: XYZ[] = [[x, 0, z]]
@@ -241,7 +285,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   // One heavy bent pipe drops down the right side.
   run(g, [[half * .86, 0, .42], [half * .62, -drop * .5, .42], [half * .4, -drop * .72, .4], [half * .1, -drop * .84, .2], [half, -drop * .84, .2]], .045, tones[1], .14)
   clip(g, [half * .74, -drop * .25, .42], [-.24, -drop * .5, 0], .045, [half * .74, 0, .42])
-  box(g, [half * .1, -drop * .36, .4], [.05, .22, .03], aged('#8d897b'))
+  rod(g, [half * .1, -drop * .25, .4], [half * .1, -drop * .44, .4], .024, aged('#77746a'), 12)
   rod(g, [half * .1, 0, .4], [half * .1, -drop * .25, .4], .007, steel, 6)
   // A short angle iron under the slants, hung from the ceiling.
   for (const [y, x0, x1] of [[-drop * .56, -half * .1, half * .75]]) {
@@ -263,7 +307,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   }
   for (let i = 0; i < 8; i++) {
     const y = i < 3 ? -drop * (.08 + i * .11) : -drop * (.72 + (i - 3) * .12) - r() * .05, z = -r() * .3
-    run(g, [[-half, y, z], [half, y + (r() - .5) * .12, z]], .01 + r() * .02, tones[(i + 2) % tones.length])
+    const mid = (r() - .5) * width * .7
+    run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .007 + r() ** 2 * .03, tones[(i + 2) % tones.length])
   }
   for (let i = 0; i < 10; i++) {
     const x = (r() - .5) * width * .8, z = .2 + r() * .15
