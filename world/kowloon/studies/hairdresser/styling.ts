@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { rod, random } from '../../../../engine/objects'
 import { layout } from './layout'
@@ -31,8 +32,11 @@ function rollers(g: T.Group) {
 }
 
 export function styling(g: T.Group) {
+  const said = sections(g)
   rollers(g)
+  said('shop-curlers')
   styleCards(g)
+  said('shop-style-cards')
   // Estimated 460 x 920 mm towel. Fade the dye towards the bound ends.
   const map = canvasMap(256, 512, c => {
     c.scale(256 / 460, 512 / 920)

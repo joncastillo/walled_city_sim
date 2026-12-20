@@ -1,3 +1,5 @@
+import { tag } from '../../../../engine/tag'
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -19,9 +21,11 @@ function crate(g: T.Group, x: number, y: number, z: number, angle: number) {
 }
 
 export function delivery(g: T.Group, west: number, north: number) {
+  const said=sections(g)
   crate(g,west+.25,.003,north+.285,.064)
   crate(g,west+.746,.003,north+.29,-.098)
   crate(g,west+.25,.291,north+.285,-.046)
+  said('shop-crates')
   const cart = new T.Group()
   cart.position.set(14.42,0,11.44)
   cart.rotation.y = -.14
@@ -36,6 +40,7 @@ export function delivery(g: T.Group, west: number, north: number) {
   wire(cart,[[-.336,.19,-.226],[-.36,.921,-.226],[-.36,.97,-.191],
     [-.36,.97,.191],[-.36,.921,.226],[-.336,.19,.226]],.016,steel)
   rod(cart,[-.35,.55,-.23],[-.35,.55,.23],.012,steel)
+  said('shop-handcart')
   const label = canvasMap(256,128,c=>{
     c.fillStyle='#e9ddbf'
     c.fillRect(0,0,256,128)
@@ -48,7 +53,7 @@ export function delivery(g: T.Group, west: number, north: number) {
     const carton = new T.Group()
     carton.position.set(i*.026,h,0)
     carton.rotation.y = i*.062
-    cart.add(carton)
+    cart.add(tag(carton, 'shop-cartons'))
     box(carton,[0,.16,0],[.58,.32,.419],i?'#b39560':'#a68150')
     box(carton,[0,.321,0],[.577,.002,.051],'#c3a776')
     for (const x of [-.203,.203]) box(carton,[x,.161,0],[.012,.324,.422],'#dfd4aa')

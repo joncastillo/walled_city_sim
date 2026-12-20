@@ -1,5 +1,6 @@
 """Record the narration with Fish Audio's free model. Needs APIKEY_FISH_AUDIO and ffmpeg.
-Run from the repository root: python tools/voices/documentary.py [id ...]. Only changed lines are recorded."""
+Run from the repository root: python tools/voices/documentary.py [--en] [id ...]. Only changed lines are recorded.
+--en records English only. Signs and posters are recorded first."""
 import hashlib
 import json
 import os
@@ -20,7 +21,10 @@ MODELS = ['s3-pro-free', 's2.1-pro-free']
 home = Path('game/documentary')
 work = Path('.local/tmp/narration')
 work.mkdir(parents=True, exist_ok=True)
-(home / 'voices').mkdir(exist_ok=True)
+clips = Path('public/narration')
+clips.mkdir(parents=True, exist_ok=True)
+english = '--en' in sys.argv
+only = [a for a in sys.argv[1:] if not a.startswith('--')]
 
 
 def speak(text, voice):
@@ -42,10 +46,10 @@ def speak(text, voice):
         time.sleep(5 * (attempt + 1))
 
 
-def record(job, folder=home):
+def record(job, folder=clips):
     name, prompt, who = job
     voice = VOICES[who]
-    out, stamp = folder / 'voices' / (name + '.mp3'), work / (name + '.sha256')
+    out, stamp = folder / (name + '.mp3'), work / (name + '.sha256')
     digest = hashlib.sha256((voice + prompt).encode()).hexdigest()
     if out.exists() and stamp.exists() and stamp.read_text() == digest:
         return
@@ -56,7 +60,7 @@ def record(job, folder=home):
     raw = work / (name + '.raw.mp3')
     raw.write_bytes(sound)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-af', 'loudnorm=I=-18:TP=-2', '-ac', '1',
-                    '-ar', '44100', '-b:a', '56k', str(out)], check=True)
+                    '-ar', '44100', '-b:a', '40k', str(out)], check=True)
     raw.unlink()
     stamp.write_text(digest)
     print('recorded', name, flush=True)
@@ -65,20 +69,23 @@ def record(job, folder=home):
 jobs = []
 for path in sorted((home / 'lines').glob('*.json')):
     for entry in json.loads(path.read_text(encoding='utf-8')):
-        if sys.argv[1:] and entry['id'] not in sys.argv[1:]:
+        if only and entry['id'] not in only:
             continue
         spoken = [(str(i), line) for i, line in enumerate(entry.get('lines', []))]
         spoken += [(f'near{i}', line) for i, line in enumerate(entry.get('near', []))]
+        if entry.get('read'):
+            spoken.insert(0, ('read', entry['read']))
         for i, line in spoken:
-            for code in ('en', 'yue', 'tl'):
+            for code in ('en',) if english else ('en', 'yue', 'tl'):
                 if line.get(code):
                     jobs.append((f"{entry['id']}-{i}-{code}", f"[{line.get('expression') or 'warm and curious'}] {line[code]}", line.get('by', 'mei')))
 # The reference-photo captions are read by the same narrator, into their own folder.
 photos = Path('game/location-photos')
 captions = [(f"{entry['with']}-0-en", '[warm and curious] ' + entry['lines'][0]['en'], 'mei')
             for entry in json.loads((photos / 'lines.json').read_text(encoding='utf-8'))
-            if not sys.argv[1:] or entry['with'] in sys.argv[1:]]
+            if not only or entry['with'] in only]
+jobs.sort(key=lambda job: not any(word in job[0] for word in ('sign', 'poster', 'board', 'notice', 'banner')))
 print(len(jobs) + len(captions), 'lines', flush=True)
 with ThreadPoolExecutor(3) as pool:
     list(pool.map(record, jobs))
-    list(pool.map(lambda job: record(job, photos), captions))
+    list(pool.map(lambda job: record(job, photos / 'voices'), captions))

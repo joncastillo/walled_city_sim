@@ -1,3 +1,4 @@
+import { sections } from './said'
 import { mixer, cutter } from '../../../../components/props/noodle-machines'
 import { accounts } from './accounts'
 import { flourDust } from './flour-dust'
@@ -12,12 +13,14 @@ import { plankShelf } from '../../../../components/retail/plank-shelf'
 import { noodleTray } from './stock'
 import { factoryStock, rearStock } from './factory-stock'
 import { flourFinishes } from './flour'
+import { tag } from '../../../../engine/tag'
 
 // half builds only the noodle side, without the repair stall's half of the walls (north block). lamp is the point light's
 // strength, 0 for none.
 export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 4.6, tube = 3 } = {}) {
   const group=new T.Group()
   parent.add(group)
+  const said = sections(group)
   const tile = wallFinish('tile', 99, '#b9b9a5', .23),
     wood = reclaimed(2),
     metal = '#424843'
@@ -28,6 +31,7 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   box(group, [5.58, 1.5, mid], [0.16, 3, span], tile)
   for (const z of half ? [-0.595] : [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
   box(group, [3.6, 3, mid], [3.8, 0.12, span], metal)
+  said('shop-noodle-room')
   for (const [i, [a, b, c, d]] of fixtures.slice(0, 3).entries()) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
     const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], flour.bench)
@@ -43,43 +47,59 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
     for (const x of [a + 0.06, b - 0.06])
       for (const z of [c + 0.06, d - 0.06]) box(group, [x, 0.4, z], [0.086, 0.8, 0.086], metal)
   }
+  said('shop-noodle-bench')
   // The roller and its stock were laid out for the far wall. Turn them to face the aisle.
   const line = new T.Group()
   line.position.set(6.61, 0, -6.03)
   line.rotation.y = Math.PI
   group.add(line)
+  const made = sections(line)
   roller(line, flour.cast, flour.steel)
+  made('shop-noodle-roller')
   factoryStock(line, wood)
+  said('shop-noodle-roller')
   const kneader=mixer(flour.cast,flour.steel)
   kneader.scale.setScalar(.88)
   kneader.position.set(5.04,.949,-2.62)
   group.add(kneader)
+  said('shop-noodle-mixer')
   const handCut=cutter(new T.MeshStandardMaterial({color:'#466042'}),flour.steel)
   handCut.position.set(4.98,.9475,-2.06)
   group.add(handCut)
+  said('shop-noodle-cutter')
   rearStock(group, wood, metal)
+  said('shop-noodle-stock')
   workbench(group, flour.bench)
+  said('shop-noodle-bench')
   const tray = new T.Group()
   tray.position.set(-.46, .415, .1)
   noodleTray(tray)
+  tag(tray, 'shop-noodle-nests')
   scene.add(tray)
   accounts(group)
+  said('shop-account-books')
   for (const [i, levels] of [8, 9, 7].entries()) {
     const bags = flourStack(levels, i + 2)
     bags.position.set(2.55 + i * .6, 0, stallWall + .24)
     group.add(bags)
   }
+  said('shop-flour-bags')
   const steam = steamer(5)
   steam.position.set(4.34, 0, stallWall + .29)
   group.add(steam)
+  said('shop-noodle-steamer')
   const shelf = plankShelf(2.3, [{ y: 1.68, kind: 'boxes', stack: 3 }, { y: 2.02, kind: 'flat', stack: 4 }], .2, 9)
   shelf.position.set(2.2, 0, stallWall + .062)
   group.add(shelf)
+  said('shop-noodle-shelf')
   hangingNoodles(group)
+  said('shop-drying-noodles')
   box(group, [3.32, 1.5, stallWall], [4.3, 2.88, .12], tile)
+  said('shop-noodle-room')
   flourDust(group)
   box(group, [3.3, 2.62, -2.02], [1.28, 0.07, 0.13], metal)
   box(group, [3.3, 2.57, -2.02], [1.24, 0.035, 0.1], glow('#fff2c9', tube))
+  said('shop-tube-light')
   if (lamp) light(scene, [3.2, 2.12, -2.05], '#ffcd88', lamp, 3.9)
 }
 

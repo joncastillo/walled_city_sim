@@ -47,6 +47,7 @@ function jars(room: T.Group) {
       const a = rnd() * 6.28, d = Math.sqrt(rnd()) * (r - .017)
       bits.push(new T.IcosahedronGeometry(.012 + rnd() * .005, 0).scale(1, .7, 1).rotateY(rnd() * 3).translate(x + Math.cos(a) * d, y + .012 + i / 90 * h * .68 + rnd() * .006, z + Math.sin(a) * d))
     }
+    const from = room.children.length
     merged(room, bits, flat(fruit, .35))
     const body = [[0, 0], [r * .92, 0], [r, .015], [r, h * .84], [r * .72, h * .95], [r * .72, h]].map(([a, b]) => new T.Vector2(a, b))
     add(room, new T.LatheGeometry(body, 18), glass, x, y, z)
@@ -58,6 +59,7 @@ function jars(room: T.Group) {
       words(g, name, 64, 50, 40, '#8c2014'); wear(g, 0, 0, 128, 96, 60)
     })
     add(room, new T.CylinderGeometry(r + .0015, r + .0015, h * .36, 12, 1, true, Math.PI - .65, 1.3), paint(label), x, y + h * .42, z)
+    for (const part of room.children.slice(from)) part.userData.doc = 'shop-jar-' + (name === '話梅' ? 'plum' : name === '陳皮' ? 'peel' : 'hawthorn')
   }
 }
 
@@ -72,6 +74,7 @@ function rack(room: T.Group) {
   }))
   const group = new T.Group()
   group.position.set(.3, .924, 2.27); group.rotation.y = .12
+  group.userData.doc = 'shop-cigarette-cabinet'
   room.add(group)
   const wood: T.BufferGeometry[] = [new T.BoxGeometry(.4, .62, .012).translate(0, .31, .045)]
   for (const s of [-1, 1]) wood.push(new T.BoxGeometry(.014, .62, .09).translate(s * .2, .31, 0))

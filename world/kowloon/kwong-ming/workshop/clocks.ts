@@ -22,7 +22,7 @@ export function clocks(scene: T.Scene) {
     clock.position.set(x, y, z)
     clock.rotation.y = yaw
     if (i) lightFromShops(clock)
-    // The one in the flat upstairs narrates; the others are tagged with their own rooms.
-    scene.add(y > homeY ? tag(clock, 'home-wall-clock') : clock)
+    // Each clock is tagged with its own room: the flat upstairs, the finished work behind the repair bench, the shops.
+    scene.add(tag(clock, y > homeY ? 'home-wall-clock' : z < -5 ? 'clock' : 'shop-wall-clock'))
   }
 }

@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import { delivery } from './delivery'
 import { exitElevation } from './exit-front'
 import * as T from 'three'
@@ -23,17 +24,21 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   const paving = concreteFloor()
   paving.color.set('#a9a49c')
   paving.roughness = 0.66
+  const said = sections(g)
   exitElevation(g)
+  said('shop-south-facade')
   const skyline = block()
   skyline.position.set(anchor.x, 0, anchor.z)
   skyline.rotation.y = anchor.yaw
   g.add(skyline)
+  said('shop-far-tower')
   const insideFloor = worn('paving', 112)
   const lime = worn('plaster', 52)
   const tile = worn('tile', 29)
   const shutter = worn('shutter', 16)
   const iron = aged('#636859')
   const slab = box(g, [mid, -0.04, (north + south) / 2], [length, 0.08, width], paving)
+  said('shop-south-paving')
   const uv = slab.geometry.attributes.uv
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, uv.getX(i) * length / 3, uv.getY(i) * width / 3)
@@ -41,6 +46,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
     box(g, [west - 0.09, 1.6, (a + b) / 2], [0.18, 3.2, b - a], lime)
   }
 
+  said('shop-south-walls')
   for (const [z, facing] of [[north, 1], [south, -1]]) {
     const step = length / 5
     for (let i = 0; i < 5; i++) {
@@ -56,6 +62,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
         for (const [a, b] of spans) {
           if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, facing === -1 && a >= shop.east ? i + 1 : i, plain, shutter)
           else box(g, [(a + b) / 2, 1.55, z - facing * 0.115], [b - a, 3.1, 0.23], tile)
+          said('shop-south-walls')
         }
       }
       const storeys = (facing === 1 ? [2, 2, 1, 2, 1] : [1, 2, 1, 1, 2])[i]
@@ -82,6 +89,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
           part.position.y -= 0.008
           part.scale.x = 0.996
         }
+        said('shop-south-balconies')
       }
       const doorway = facing === -1 && x + step * 0.41 > porkShop.west && x + step * 0.41 < porkShop.east
       const inShop = facing === 1 && laneShops.some(s => Math.abs(x + step * 0.41 - s.x) < s.width / 2 + .1)
@@ -91,24 +99,31 @@ export function outdoor(g: T.Group, scene: T.Scene) {
         rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
         for (const y of [0.63, 1.7, 2.61])
           box(g, [pipeX, y, drainZ], [0.106, 0.035, 0.094], '#765841')
+        said('shop-drainpipe')
       }
     }
   }
   shutterCovers(g, west, length / 5, north, iron)
+  said('shop-tin-awnings')
   box(g, [east + 0.10, 1.58, (north + south) / 2], [0.2, 3.16, width], lime)
   box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
   for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
+  said('shop-end-shutter')
   sundries(g, scene, tile, insideFloor)
+  said('shop-sundries')
   const stall = new T.Group()
   charSiu(stall, scene)
   stallSurfaces(stall)
   g.add(stall)
+  said('shop-kam-kee')
   dressing(g, iron)
+  said('shop-litter')
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
     wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, 8.8],
       [x - 1, 4.18, south]], 0.012, '#34352b')
   }
+  said('shop-south-wires')
 }
 
 function shutterCovers(g: T.Group, west: number, bay: number, north: number, iron: T.Material) {
@@ -170,22 +185,27 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
 
 function groundBay(g: T.Group, x: number, width: number, z: number, facing: number, i: number,
   wall: T.Material, shutter: T.Material) {
+  const said = sections(g)
   box(g, [x, 1.55, z - facing * 0.115], [width, 3.1, 0.23], wall)
+  said('shop-south-walls')
   if (i % 3 !== 0) {
     const w = width * (i % 3 === 1 ? 0.78 : 0.6)
     box(g, [x - 0.1, 1.13, z + facing * 0.014], [w, 2.26, 0.028], shutter)
     for (const dx of [-w / 2, w / 2])
       box(g, [x - 0.1 + dx, 1.14, z + facing * 0.031], [0.06, 2.28, 0.065], '#745848')
+    said('shop-south-shutter')
   } else {
     box(g, [x - 0.38, 1.86, z + facing * 0.02], [0.88, 0.55, 0.04], '#323934')
     for (let j = 0; j < 7; j++) {
       box(g, [x - 0.75 + j * 0.12, 1.86, z + facing * 0.052], [0.024, 0.52, 0.027], '#8c8872')
     }
+    said('shop-south-window')
   }
 }
 
 function dressing(g: T.Group, iron: T.Material) {
   const [bench, crates, bins] = streetFurniture
+  const said = sections(g)
   for (const x of [bench.west + 0.08, bench.east - 0.08]) {
     for (const z of [bench.north + 0.05, bench.south - 0.05])
       box(g, [x, 0.22, z], [0.055, 0.44, 0.055], iron)
@@ -193,6 +213,7 @@ function dressing(g: T.Group, iron: T.Material) {
   for (let i = 0; i < 4; i++)
     box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
       [bench.east - bench.west, 0.045, 0.105], '#846950')
+  said('shop-bench')
   delivery(g, crates.west, crates.north)
   for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
     const z = (bins.north + bins.south) / 2
@@ -201,10 +222,12 @@ function dressing(g: T.Group, iron: T.Material) {
     box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348')
   }
 
+  said('shop-bins')
   for (const [x, z] of [[10.45, 6.02], [14.16, 10.69], [18.74, 5.81], [22.78, 11.08]]) {
     box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
     for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
   }
+  said('shop-drain-grate')
   const r = random(422)
   for (let i = 0; i < 29; i++) {
     const x = street.west + 0.4 + r() * (street.east - street.west - 0.8)
@@ -213,4 +236,5 @@ function dressing(g: T.Group, iron: T.Material) {
       i % 4 === 0 ? '#8d8167' : '#605b49')
     scrap.rotation.y = r() * Math.PI
   }
+  said('shop-litter')
 }

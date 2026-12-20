@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tier } from '../../../../engine/quality'
@@ -15,7 +16,7 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     pane.layers.set(1)
     pane.rotation.y = Math.PI / 2
     pane.position.set(x - layout.depth + 0.063, 1.43, z)
-    return pane
+    return tag(pane, 'shop-salon-mirror')
   }
   const high = !mobile && tier === 'high'
   const limit = mobile ? 1024 : high ? 4096 : 2048
@@ -52,5 +53,5 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
   glass.layers.set(1)
   glass.rotation.y = Math.PI / 2
   glass.position.set(x - layout.depth + 0.063, 1.43, z)
-  return glass
+  return tag(glass, 'shop-salon-mirror')
 }
