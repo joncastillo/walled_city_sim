@@ -22,7 +22,7 @@ async function json(url) {
 // The published site holds one gathered list; on this computer the lists are read where the work writes them.
 async function load() {
   const folder = edition?.id || 'north-block', names = edition?.studies || lists
-  if (!['127.0.0.1', 'localhost'].includes(location.hostname))
+  if (!import.meta.env.DEV)
     return json('/progress/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
   const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
   // A separate checker's scores, shown beside each agent's own.

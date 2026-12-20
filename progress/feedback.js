@@ -72,4 +72,4 @@ function start() {
   }
 }
 
-if (!['127.0.0.1', 'localhost'].includes(location.hostname)) start()
+if (!import.meta.env.DEV) start()
