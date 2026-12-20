@@ -46,6 +46,23 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, [[x, -drop + .03, bar], [(x + x2) / 2 + (r() - .5) * .3, -drop * r() * .9, (bar + next) / 2 + (r() - .5) * .4], [x2, -drop + .03, next]],
       .002 + r() ** 2 * .008, jackets[n % 5])
   }
+  // Fine pale leads catch the light across the dark mass.
+  for (let n = 0; n < count * .25; n++) {
+    const bar = barAt(-r() * length * .5), next = Math.max(-length, bar - step), x = (r() - .5) * width, x2 = (r() - .5) * width
+    wire(g, [[x, -drop + .02, bar], [(x + x2) / 2, -drop - r() * .2, (bar + next) / 2], [x2, -drop + .02, next]], .0014 + r() * .002, '#a7a498')
+  }
+  // Thin torn plastic film hangs from the lowest tangle.
+  const film = new T.PlaneGeometry(.2, .42, 10, 14), fv = film.attributes.position
+  for (let k = 0; k < fv.count; k++) {
+    const down = .5 - fv.getY(k) / .42
+    fv.setX(k, fv.getX(k) * (.2 + down * (1.1 + Math.sin(down * 13) * .2)))
+    fv.setZ(k, Math.sin(fv.getX(k) * 90 + down * 9) * .025)
+  }
+  film.computeVertexNormals()
+  const plastic = new T.Mesh(film, new T.MeshStandardMaterial({ color: '#b79aa6', transparent: true, opacity: .55, roughness: .35, side: T.DoubleSide, depthWrite: false }))
+  plastic.position.set(-width * .05, -drop - .26, -length * .22)
+  g.add(plastic)
+  wire(g, [[-width * .25, -drop, barAt(-length * .22)], [-width * .05, -drop - .05, -length * .22], [width * .2, -drop, barAt(-length * .22)]], .0035, '#4b4234')
   // A steel tube let into both walls carries the low side of the mass.
   rod(g, [-.95, -drop - .2, -length * .2], [width * .3, -drop - .2, -length * .2], .022, steel, 10)
   rod(g, [width * .3, -drop - .2, -length * .2], [width * .3, 0, -length * .2], .008, steel, 6)

@@ -102,7 +102,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     const z = (r() - .5) * length * .6, x = reach + .04, low = -.1 - r() * .2, high = rows * gap + r() * .2
     const lean = (i % 2 ? 1 : -1) * (.2 + r() * .45)
     const radius = .024 + r() * .014
-    run(g, [[0, low, z], [x, low, z], [x, high, z + lean], [0, high, z + lean]], radius, tones[i * 2])
+    run(g, [[0, low, z], [x, low, z], [x, high, z + lean], [0, high, z + lean]], radius, ['#8a8570', '#77736a', '#6d6a58'][i])
     for (const t of [.3, .72]) {
       const at = mix([x, low, z], [x, high, z + lean], t)
       clip(g, at, [0, high - low, lean], radius, [0, at[1], at[2]])
@@ -151,7 +151,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   }
   cloth.computeVertexNormals()
   const rag = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#1b1e42', roughness: 1, flatShading: true }))
-  rag.position.set(reach - .03, gap * 4.5, -.27)
+  rag.position.set(reach + .05, gap * 4.3, -.27)
   g.add(rag)
   wire(g, [[0, gap * 6.4, -.2], [reach + .02, gap * 5.6, -.26], [0, gap * 6.4, -.34]], .004, '#77705f')
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
@@ -165,15 +165,15 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     wire(g, points, .003 + r() * .004, ['#1e1c19', '#77705f', '#4a3f33'][i % 3])
   }
   // Packing blocks wedged under the junction box, and a pale lead knotted round the far drops.
-  for (let i = 0; i < 2; i++) box(g, [reach + .08, y - gap * (3.55 + i * .5), -.02 - i * .03], [.05, gap * .42, .17 - i * .03], aged(['#9a8a5c', '#7d6a45'][i]))
+  for (let i = 0; i < 2; i++) box(g, [reach + .08, y - gap * (3.55 + i * .5), -.02 - i * .03], [.05, gap * .42, .17 - i * .03], aged(['#6f6a58', '#565043'][i]))
   let h = rows * gap + .15
   const knot: XYZ[] = [[0, h, -.46], [reach + .14, h -= .1, -.46]]
   while (h > -.1) knot.push([reach + .14 + r() * .03, h -= .05 + r() * .09, -.4 - r() * .2])
   knot.push([0, h, -.55])
   wire(g, knot, .0045, '#6f6857')
   // Thin pale leads laid along the tiers, tied off at the wall each end.
-  for (let i = 0; i < 6; i++) {
-    const h = (i + .4) * rows * gap / 6, x = reach + .1
+  for (let i = 0; i < 3; i++) {
+    const h = (i + .4) * rows * gap / 3, x = reach + .1
     wire(g, [[0, h, -length / 2], [x, h - r() * .03, -length / 4], [x, h - .03 - r() * .05, r() * .3], [x, h + r() * .04, length / 3], [0, h, length / 2]], .0028, '#7b745f')
   }
   // Tie wires hold the leads to the bracket line.
@@ -276,12 +276,18 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     const x = -half * (.86 - i * .11), y = -drop * (.82 + i * .09)
     run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, tones[i % 4 * 1])
   }
-  const scrap = new T.PlaneGeometry(.07, .2, 3, 6), sv = scrap.attributes.position
+  const scrap = new T.PlaneGeometry(.05, .13, 3, 6), sv = scrap.attributes.position
   for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
   scrap.computeVertexNormals()
-  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#77746c', side: T.DoubleSide }))
+  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#57554f', side: T.DoubleSide }))
   cloth.position.set(-half * .04, -drop * 1.31, .29)
   g.add(cloth)
+  // Thin pale tubes slide down from the upper left to a common header.
+  for (let i = 0; i < 5; i++) {
+    const x = -half * (.8 - i * .14), y = -drop * (.66 + i * .05), z = .34 + i * .012
+    run(g, [[x, 0, z], [x + width * (.16 + r() * .06), y, z], [half, y - .02, z]], .0075 + r() * .004, tones[i % 2 ? 5 : 2])
+    clip(g, mix([x, 0, z], [x + width * .19, y, z], .08), [.19 * width, y, 0], .01, [x + .05, 0, z])
+  }
   // One heavy bent pipe drops down the right side.
   run(g, [[half * .86, 0, .42], [half * .62, -drop * .5, .42], [half * .4, -drop * .72, .4], [half * .1, -drop * .84, .2], [half, -drop * .84, .2]], .045, tones[1], .14)
   clip(g, [half * .74, -drop * .25, .42], [-.24, -drop * .5, 0], .045, [half * .74, 0, .42])
