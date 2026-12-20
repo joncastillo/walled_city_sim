@@ -1,14 +1,20 @@
 import type { Fitting } from '../module'
 
-// The household altar, stools and stored bundles.
+// The curtained shrine under its canopy, the kneeling bench, hanging scrolls and red lanterns.
 export const altarRoom: Fitting = {
   name: 'Altar room',
   items: [
-    ['stool', 2.3, 1, 'n', 0.3, 0.3],
-    ['stool', 2.3, 2.2, 'n', 0.3, 0.3],
+    ['shrinealtar', 2.22, 0, 'n', 1.75, 1.15],
+    ['scrolls', 1.19, 0, 'n', 0, 0],
+    ['scrolls', 3.2, 0, 'n', 0, 0],
+    ['banners', 3.35, 3.0, 'e', 0, 0],
+    ['tubelight', 1.8, 1.1, 'n', 0, 0],
+    ['longtable', 2.25, 1.3, 'n', 1.1, 0.38],
+    ['stool', 2.95, 2.1, 'n', 0.3, 0.3],
     ['cartons', 2.6, 3.05, 's', 0.85, 0.65],
-    ['altartable', 2.35, 0, 'n', 1.45, 1],
-    ['wallbits', 0, 0.9, 'w', 0, 0],
+    ['banners', 0, 1.1, 'w', 0, 0],
     ['bags', 3.35, 3.05, 'e', 0, 0],
+    ['wallclock', 3.35, 0.45, 'e', 0, 0],
+    ['ceilfan', 1.8, 2, 'n', 0, 0],
   ],
 }
