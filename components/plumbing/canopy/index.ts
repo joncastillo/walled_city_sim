@@ -276,7 +276,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.36 + t * .25 + r() * .36)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
-      [x + width * .3, low, -length * .5], [half, low, -length * .5]], radius, tones[Math.floor(r() * tones.length)])
+      [x + width * .3, low, -length * .5], [half, low, -length * .5]], radius, ['#2f302d', '#4c4a46', '#544032', '#3e423f', '#69665e'][Math.floor(r() * 5)])
     clip(g, [x + width * .015, -.04, z - .025], [.1, -1, 0], radius, [x, 0, z])
   }
   // Pipes lying across the others, clipped to the ceiling at the top and the side wall below.
@@ -331,7 +331,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   for (let i = 0; i < 6; i++) {
     const y = i < 3 ? -drop * (.08 + i * .11) : -drop * [.74, .8, 1.04, 1.1, 1.36][i - 3] - r() * .02, z = -r() * .3
     const mid = (r() - .5) * width * .7
-    run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .007 + r() ** 2 * .03, tones[(i + 2) % tones.length])
+    run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .006 + r() ** 2 * .034, ['#3e423f', '#4c4a46', '#544032', '#69665e'][i % 4])
   }
   for (let i = 0; i < 10; i++) {
     const x = (r() - .5) * width * .8, z = .2 + r() * .15
