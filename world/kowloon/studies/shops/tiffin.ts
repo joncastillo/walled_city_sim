@@ -1,5 +1,7 @@
-import { T, box, rod, plaster, tube, place, label, bag, basket, random, light, glow, drum, wire, type Shop } from './kit'
+import { T, box, rod, plaster, tube, place, label, basket, random, light, glow, drum, wire, type Shop } from './kit'
 import { art } from './art'
+import { bag } from './crumple'
+import { loadRubbish } from '../../../../components/props/rubbish'
 import { wares, cartons, bottle, board, print } from './wares'
 import { concreteFloor } from '../../../../materials/concrete'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -72,6 +74,7 @@ function flaking(w: number, h: number) {
 export async function figures() {
   await loadPeople()
   await loadCrowd()
+  await loadRubbish()
 }
 
 function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: number) => void) {
@@ -148,6 +151,27 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
     cook.close(side, .4)
   }
   cook.update(0, .5)
+  // Her shirt in the photograph is a yellow and white check.
+  const check = canvasMap(256, 256, c => {
+    c.fillStyle = '#d8cfa8'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 256; i += 32) {
+      c.fillStyle = '#c89a2a90'
+      c.fillRect(i, 0, 14, 256)
+      c.fillRect(0, i, 256, 14)
+      c.fillStyle = '#4a5a7a80'
+      c.fillRect(i + 20, 0, 3, 256)
+      c.fillRect(0, i + 20, 256, 3)
+    }
+  })
+  check.wrapS = check.wrapT = T.RepeatWrapping
+  check.repeat.set(3, 3)
+  cook.model.traverse(part => {
+    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.color.getHexString() !== 'b59a3c') return
+    part.material = part.material.clone()
+    part.material.map = check
+    part.material.color.set('#ffffff')
+  })
 }
 
 // A food packer's bench along a wall beside a stepped doorway, after P35. The cook and the carrier use the shared cast, so call loadPeople and loadCrowd first (see figures).
@@ -239,9 +263,9 @@ export function tiffin(): Shop {
   place(g, oil, -.34, 0, .1, .15)
   box(oil, [0, .15, 0], [.2, .3, .2], glossy({ color: '#b9bbb0' }, .35))
   place(oil, art('oil', .13, .28), 0, .15, .102)
-  bag(g, -.34, .3, .1, .1, .27, '#a9a79c', 2)
-  bag(g, -.13, .0, .16, .13, .24, '#b4b2a8', 5)
-  bag(g, -.15, .2, .1, .11, .26, '#9d9b90', 9)
+  bag(g, -.34, .3, .1, .13, .27, '#d8d6cc', 2)
+  bag(g, -.13, .0, .16, .16, .24, '#cfcdc2', 5)
+  bag(g, -.13, .2, .1, .13, .24, '#c4c2b6', 9)
   // Lidded pots and a second basket deep in the kitchen, and a rail of dark clothes.
   for (let i = 0; i < 14; i++) {
     const x = -1.86 + r() * .5, z = -2.05 + r() * .5, rad = .07 + r() * .07
@@ -302,6 +326,7 @@ export function tiffin(): Shop {
     for (let i = 0; i < 2; i++) drum(p, x, y - .4 + i * .14, z, .11, .13, wrap, wrap)
     for (const h of [.34, .2]) place(p, new T.Mesh(new T.TorusGeometry(.112, .004, 4, 28), new T.MeshBasicMaterial({ color: '#6d6a5e' })), x, y - h, z).rotation.x = Math.PI / 2
     wire(p, [[x - .1, y - .13, z], [x, y, z], [x + .1, y - .13, z]], .004, '#8a8678')
+    bag(p, x, y - .17, z, .085, .1, '#cfcdc2', x > .7 ? 6 : 7)
   })
   // Pans hung on the post and a red bag above.
   const iron = aged('#3b3830')

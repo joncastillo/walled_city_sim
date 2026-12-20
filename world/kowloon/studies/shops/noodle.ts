@@ -4,7 +4,8 @@ import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { flourStack, flourFloor } from '../../../../components/props/flour-bag'
-import { loadRubbish, bag as film } from '../../../../components/props/rubbish'
+import { loadRubbish } from '../../../../components/props/rubbish'
+import { bag } from './crumple'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
@@ -19,17 +20,6 @@ export async function noodleFigures() {
 }
 
 const flour = () => plaster('#b9b2a0', 71, 1.3)
-
-// A crumpled carrier bag from the shared rubbish pieces, sized like the kit's: radius, height, base at y.
-function bag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, color: string, seed: number) {
-  const made = film(g, seed % 3 === 0 ? 'bag-2' : 'bag-0', color)
-  made.geometry.computeBoundingBox()
-  const box0 = made.geometry.boundingBox!, size = box0.getSize(new T.Vector3())
-  made.scale.set(radius * 2.2 / size.x, height / size.y, radius * 2.2 / size.z)
-  made.position.set(x, y - box0.min.y * made.scale.y, z)
-  made.rotation.y = seed * 2.3
-  return made
-}
 
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
 function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
