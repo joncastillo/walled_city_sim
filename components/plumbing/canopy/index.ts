@@ -265,6 +265,13 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     rod(g, [x + width * .06, -depth * (.34 + i * .07), .5], [x + width * .06, 0, .5], .004, steel, 6)
     clip(g, mix([x + width * .06, -depth * (.34 + i * .07), .5], foot, .3), [-.16, -depth * .6, 0], .012, [-width / 2, foot[1] * .7, .5])
   }
+  // Pale roots and old cord loop across the front from the upper pipes.
+  for (let i = 0; i < 7; i++) {
+    const x = (r() - .5) * width * .8, z = .5 + r() * .05, x2 = x - .12 - r() * .26
+    wire(g, [[x2, -depth * .6, z], [x2 + .05, -depth * .66, z + .02], [x2 - .02, -depth * .7, z - .02], [x2 + .09, -depth * .76, z], [x2 + .02, bar, .43]], .003, '#857a62')
+    wire(g, [[x, 0, z - .1], [x - r() * .05, -depth * .3, z], [(x + x2) / 2 + (r() - .5) * .16, -depth * (.45 + r() * .2), z + .03],
+      [x2, -depth * (.62 + r() * .25), z], [x2 - r() * .1, bar, .43]], .0035 + r() * .004, '#857a62')
+  }
   return g
 }
 
@@ -276,7 +283,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.36 + t * .25 + r() * .36)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
-      [x + width * .3, low, -length * .5], [half, low, -length * .5]], radius, ['#2f302d', '#4c4a46', '#544032', '#3e423f', '#69665e'][Math.floor(r() * 5)])
+      [x + width * (.26 + r() * .1), low - r() * .07, -length * .5], [half, low + (r() - .5) * .22, -length * .5]], radius, ['#2f302d', '#4c4a46', '#544032', '#3e423f', '#69665e'][Math.floor(r() * 5)])
     clip(g, [x + width * .015, -.04, z - .025], [.1, -1, 0], radius, [x, 0, z])
   }
   // Pipes lying across the others, clipped to the ceiling at the top and the side wall below.
