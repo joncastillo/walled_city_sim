@@ -96,7 +96,7 @@ export function neon(text: string, width: number, height: number, jade: boolean)
     const letters = new T.Group()
     salonTubes(letters, width, height)
     const glass = new T.MeshPhongMaterial({
-      color: '#ad3926', emissive: '#ff783e', emissiveIntensity: 1.65,
+      color: '#ad3926', emissive: '#ff783e', emissiveIntensity: 1.65, userData: { lamp: true },
       specular: '#ffceaa', shininess: 55,
     })
     for (const stroke of letters.children) {

@@ -2,28 +2,26 @@
 
 [Play](https://kowloon.joncastillo.dev/) | [Progress and references](https://kowloon.joncastillo.dev/progress/)
 
-Explore a fictional version of Kowloon Walled City in 1989.
-The game opens on Kwong Ming Street, where Mei fetches soy sauce for Mum's
-birthday supper. You can also
+Explore a fictional version of Kowloon Walled City as Mei, a girl growing up
+there in 1989. There is no mission. Walk around, look closely and listen to
+what she has to say about the place.
 
-An experimental north block, traced from a resident plan, opens with **Experimental
-version** in Controls. Shop assignments, interiors and building heights there are
-partly inferred. [Map notes](docs/map-block.md)
+The game opens on Kwong Ming Street. **Experimental version** in Controls opens
+a north block traced from a resident plan. Shops, interiors and building heights
+there are partly guesses. [Map notes](docs/map-block.md)
 
 ## Controls
 
-- **Keyboard and mouse:** Walk with WASD or the arrow keys. Hold Shift to run.
-  Drag to look, or turn with Q and E.
-- **Touch:** Nudge the left stick to walk. Push it to the edge to run.
-  Drag elsewhere on the scene to look.
-- **Location photos:** Tap a thumbnail at the lower right to see the full
-  photo, its credit and Mei's commentary. Mei reads it in English. Choose
-  **Voices off** to read silently, or **Location photos off** to hide the thumbnails.
-- **Original lane:** Click a person or press T to talk. Click a nearby
-  object to inspect it. Escape closes a conversation.
+- **Walk:** WASD or the arrow keys. Hold Shift to run. On a phone, nudge the
+  left stick to walk and push it to the edge to run.
+- **Look:** Drag the scene. On a keyboard you can also turn with Q and E.
+- **Listen:** Click or tap an object, sign or poster, or press F, and Mei talks
+  about it. She reads signs aloud in English. Escape stops her.
+- **Photos:** Tap a thumbnail at the lower right to see a photo of the real
+  place, its credit and what Mei says about it.
 
-Open **Controls** to change the time, weather or texture quality, switch
-versions, or open the progress page.
+Open **Controls** to change the time of day, weather, texture quality, voice
+language, subtitles or version. Some newer lines are recorded in English only.
 
 ## Run locally
 
@@ -33,33 +31,32 @@ From the project root:
     npm ci
     npm run dev
 
-Open the URL Vite prints. Run `npm run build` to check TypeScript, prepare
-texture tiers and write the production files to `dist/`. A cold lighting
-check needs Chrome. Rebuilding changed lightmaps also needs Blender and
-NumPy. [Lighting setup](engine/lighting/README.md)
+Open the address Vite prints. `npm run build` checks the TypeScript, prepares
+the textures and writes the site to `dist/`. Checking the baked lighting needs
+Chrome. Rebuilding it also needs Blender and NumPy.
+[Lighting setup](engine/lighting/README.md)
 
-| Local URL | Opens |
+| Local address | Opens |
 | --- | --- |
-| `/?preview=block` | Playable north block |
-| `/` or `/?area=lane` | Original lane and birthday errand |
+| `/` | Original lane |
+| `/?preview=block` | North block |
 | `/?preview=block&view=top` | North block from above |
-| `/?preview=facade` | Facade flyover |
+| `/?preview=street&full` | The whole traced street, in plain blocks |
+| `/?preview=facade` | Flyover of the outside |
 | `/?preview=mei` | Mei's walk cycle |
-| `/?preview=pipe` | Weathered plumbing |
+| `/?preview=pipe` | Weathered pipework |
 | `/?preview=sign` | Enamel sign |
 
 ## Work on the project
 
 Read [AGENTS.md](AGENTS.md) and the [Kowloon settings](docs/scene-workflow.md).
-Record each new or refined object or scene in the [ledger](docs/textures/pending.md).
+Record each new or improved object or scene in the [ledger](docs/textures/pending.md).
 
 - Start a new scene with [SETUP.md](ai_automation/SETUP.md).
   Build or resume one with [WORKFLOW.md](ai_automation/WORKFLOW.md).
-  The workflow links to the relevant subtasks.
-- Use the [long-run instructions](docs/WORKFLOW_how_to_run_indefinitely.txt)
+- Run it for a long time with the [long-run instructions](docs/WORKFLOW_how_to_run_indefinitely.txt),
   or [copy the workflow to another project](docs/WORKFLOW_how_to_reuse_in_another_project.txt).
-- For Kowloon files and commands, see [faces](docs/create-faces.md),
-  [objects](docs/create-objects.md), [scenes](docs/create-scenes.md)
-  and [audio](docs/create-audio.md).
+- Guides for [faces](docs/create-faces.md), [objects](docs/create-objects.md),
+  [scenes](docs/create-scenes.md) and [audio](docs/create-audio.md).
 - [Record a progress update](docs/progress/README.md#update-the-progress-page)
   and follow the [release guide](docs/releases.md) when publishing.

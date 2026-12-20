@@ -11,6 +11,7 @@ export function mobileLights(scene: T.Scene, limit = 9) {
   })
   const pool = sources.slice(0,limit).map(() => {
     const lamp = new T.PointLight()
+    lamp.userData.pool = true
     scene.add(lamp)
     return lamp
   })
