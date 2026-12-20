@@ -4,8 +4,11 @@ import type { Fitting } from '../module'
 export const sewingWorkshop: Fitting = {
   name: 'Sewing workshop',
   items: [
-    ['boltshelf', 2.6, 0, 'n', 0.95, 0.8],
-    ['leanbolts', 3.35, 0, 'n', 0.6, 0.8],
+    ['highstacks', 3.6, 0, 'n', 0, 0],
+    ['drawers', 2.0, 0.25, 'n', 0.6, 0.45],
+    ['patternladder', 3.75, 0, 'n', 0, 0],
+    ['boltshelf', 2.8, 0, 'n', 0.95, 0.8],
+    ['leanbolts', 3.5, 0, 'n', 0.6, 0.8],
     ['machine', 4.6, 0.35, 'n', 0.85, 0.45],
     ['stool', 4.6, 0.85, 'n', 0.3, 0.3],
     ['awning', 4.75, 0, 'n', 0, 0],
@@ -29,6 +32,7 @@ export const sewingWorkshop: Fitting = {
     ['wallclock', 1.9, 0, 'n', 0, 0],
     ['ceilfan', 4.1, 1.3, 'n', 0, 0],
     ['ceilfan', 1.9, 2.6, 'n', 0, 0],
+    ['cartons', 5.0, 0.25, 'n', 0, 0],
     ['tubelight', 2.8, 1.2, 'n', 0, 0],
     ['tubelight', 5.3, 1.2, 'n', 0, 0],
   ],

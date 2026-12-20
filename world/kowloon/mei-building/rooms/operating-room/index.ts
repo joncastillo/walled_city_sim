@@ -12,7 +12,7 @@ export const operatingRoom: Fitting = {
     ['washstand', 0, 3.95, 'w', 0.8, 0.8],
     ['glasscab', 0, 1.2, 'w', 0.8, 0.8],
     ['glasscab', 0, 4.7, 'w', 0.8, 0.8],
-    ['stool', 0.6, 1.55, 'n', 0.3, 0.3],
+    ['stool', 1.45, 3.45, 'n', 0.3, 0.3],
     ['screen', 2.5, 0.2, 'n', 1.3, 0.15],
     ['wallbasin', 3.3, 2, 'e', 0.8, 0.5],
     ['coat', 3.3, 3.2, 'e', 0, 0],

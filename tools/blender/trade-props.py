@@ -170,6 +170,7 @@ rod((-.55, 0, 2.52), (-.55, 0, 2.38), .07, 'iron', 10)
 strut((-.55, 0, 2.4), (-.3, 0, 2.02), .022, 'steel'); strut((-.3, 0, 2.02), (0, 0, 2.14), .022, 'steel')
 ball(-.3, 0, 2.02, .045, 'iron'); strut((0, 0, 2.14), (0, 0, 1.98), .018, 'steel')
 rod((0, 0, 1.84), (0, 0, 1.93), .34, 'enamel', 18, .22); rod((0, 0, 1.93), (0, 0, 2.0), .22, 'enamel', 18, .08); rod((0, 0, 1.828), (0, 0, 1.842), .3, 'white', 18); ring(0, 0, 1.84, .34, .012, 'iron', False)
+rod((-.3, -.04, 2.02), (-.3, .04, 2.02), .09, 'steel', 14); strut((-.55, 0, 2.3), (-.36, 0, 1.98), .012, 'steel')
 done('oplamp')
 
 # The operating table, draped, on its pedestal.
@@ -207,6 +208,7 @@ for z in (.69, .99, 1.29):
 for x in (-.355, 0, .355): box(x, .375, 1.12, .022, .014, .9, 'white', 0)
 for z in (.7, 1.555): box(0, .375, z, .73, .014, .03, 'white', 0)
 box(-.06, .4, 1.1, .014, .02, .12, 'iron', 0)
+for x in (-.25, .12): strut((x, .385, 1.45), (x + .2, .385, .85), .008, 'white'); strut((x + .07, .385, 1.45), (x + .2, .385, 1.1), .005, 'white')
 box(-.2, .19, 1.66, .2, .24, .12, 'cream', .01); box(.14, .19, 1.64, .34, .28, .07, 'white', .01); box(.12, .19, 1.71, .3, .26, .06, 'ochre', .01)
 done('glasscab')
 
@@ -531,13 +533,13 @@ for x, long in ((-.07, .9), (.08, .7)):
 done('scrolls')
 
 # The long table laid before the shrine.
-legs(.98, .26, .66)
-box(0, 0, .68, 1.08, .36, .04, 'darkwood', .006); box(0, .17, .57, 1.04, .014, .18, 'red', 0)
-for i in range(7):
-  x = -.45 + i * .15
+legs(.8, .26, .66)
+box(0, 0, .68, .9, .36, .04, 'darkwood', .006); box(0, .17, .57, .86, .014, .18, 'red', 0)
+for i in range(6):
+  x = -.36 + i * .145
   if i % 3 == 1: rod((x, 0, .7), (x, 0, .86), .02, 'gold', 6); ball(x, 0, .89, .022, 'red', 1.5)
   else:
-    tub(x, 0, .7, .06, .03, 'white'); ball(x, 0, .75, .035, 'ochre')
+    tub(x, 0, .7, .055, .03, 'white'); ball(x, 0, .75, .032, 'ochre')
 done('longtable')
 
 # A striped cloth shade over the sewing bench.
@@ -584,6 +586,30 @@ box(0, 0, .39, .7, .5, .74, 'bamboo', .01); box(0, 0, .79, .76, .56, .05, 'wood'
 for x in (-.34, 0, .34): box(x, .254, .39, .04, .012, .74, 'wood', 0)
 tub(-.18, 0, .815, .14, .17, 'steel'); ball(-.18, 0, .99, .13, 'steel', .35); tub(.16, .08, .815, .09, .1, 'enamel'); rod((.18, -.12, .815), (.18, -.12, 1.0), .05, 'bristle', 10)
 done('counter')
+
+# The small padded table where the doctor gives a child an injection.
+legs(.6, .36, .6, colour='iron', s=.035)
+box(0, 0, .28, .6, .36, .02, 'iron', 0); box(0, 0, .63, .68, .44, .07, 'white', .025)
+rod((-.14, 0, .72), (.12, 0, .73), .07, 'cream', 8, .08); ball(.21, 0, .75, .068, 'skin'); ball(.22, 0, .775, .062, 'black', .7)
+for d in (-.05, .05): strut((-.14, d, .71), (-.31, d, .7), .026, 'blue'); strut((.08, d * 2, .73), (-.06, d * 2.4, .69), .018, 'skin')
+done('examtable')
+
+# A high shelf right across the wall, piled with folded work.
+box(0, .16, 2.12, 2.1, .32, .025, 'darkwood', 0)
+for s in (-.95, 0, .95): strut((s, 0, 1.98), (s, .28, 2.11), .01)
+x = -.98
+while x < .9:
+  w = .22 + rng.random() * .16
+  for i in range(rng.randint(2, 5)): box(x + w / 2, .16, 2.155 + i * .05, w, .28, .042, rng.choice(('cream', 'white', 'blue', 'cream', 'ochre')), .008)
+  x += w + .03
+done('highstacks')
+
+# The long board of pattern sticks leaning up the wall, ladder fashion.
+for x in (-.11, .03): strut((x + .2, .34, 0), (x - .12, .03, 2.3), .022, 'bamboo')
+for i in range(12):
+  t = (i + .5) / 12
+  strut((-.11 + .2 * (1 - t) - .12 * t, .34 - .31 * t, 2.3 * t), (.03 + .2 * (1 - t) - .12 * t, .34 - .31 * t, 2.3 * t), .012, 'bamboo')
+done('patternladder')
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 for o in bpy.context.scene.objects: o.select_set(True)
