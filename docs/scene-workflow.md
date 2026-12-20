@@ -48,7 +48,8 @@ Update the ledger as work changes. Follow the
 ## Reference research
 
 For an existing object, [search the cutout index](../tools/reference-search/README.md)
-by name and current render. Inspect the full photo and record the chosen study
+by name, caption or current render. Check linked components for reuse.
+Inspect the full photo and record the chosen study
 ID and crop in the checklist. Keep the same target through refinements.
 Reserve the independent review photo for judging.
 

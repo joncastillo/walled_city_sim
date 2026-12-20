@@ -21,7 +21,7 @@ def records(root):
             if not study.get("cutout"):
                 continue
             crop = asset(root, study["cutout"])
-            yield {
+            row = {
                 "id": f"{manifest.parent.name}/{study['id']}",
                 "object": study["object"],
                 "photo_name": study.get("photoName", ""),
@@ -31,3 +31,6 @@ def records(root):
                 "manifest": str(manifest),
                 "digest": hashlib.sha256(Path(crop).read_bytes()).hexdigest(),
             }
+            if study.get("component"):
+                row["component"] = asset(root, study["component"])
+            yield row
