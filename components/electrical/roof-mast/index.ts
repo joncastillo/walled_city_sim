@@ -62,12 +62,12 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const dir = new T.Vector3([-1, -1, -.8, .3, -1, .6, -.9, -.5, -1][i], [.55, .35, .3, .7, .2, .5, .1, .5, .35][i], (r() - .5) * .5).normalize()
     const long = .8 + r() * .75, start = new T.Vector3(...p).addScaledVector(dir, -.12)
     const end = start.clone().addScaledVector(dir, long)
-    rod(g, start.toArray(), end.toArray(), .014, iron, 6)
+    rod(g, start.toArray(), end.toArray(), .022, iron, 6)
     const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, .6 + r())
     for (let t = .12; t < 1; t += .1) {
-      const c = start.clone().lerp(end, t), half = .14 - t * .05
+      const c = start.clone().lerp(end, t), half = (.14 - t * .05) * (.7 + r() * .7)
       // Elements bend back from the boom like wings.
-      for (const s of [-1, 1]) rod(g, c.toArray(), c.clone().addScaledVector(across, s * half).addScaledVector(dir, i % 2 ? .05 : -.02).toArray(), .0055, i % 2 ? bright : iron, 5)
+      for (const s of [-1, 1]) rod(g, c.toArray(), c.clone().addScaledVector(across, s * half).addScaledVector(dir, (i % 2 ? .05 : -.02) + (r() - .5) * .08).toArray(), r() < .15 ? .004 : .009, i % 2 ? bright : iron, 5)
     }
     box(g, p, [.05, .07, .05], i % 3 ? wood : aged('#b0934a'))
   }
@@ -160,7 +160,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     wire(g, [p, [p[0] + 1.3, p[1] + (r() - .5) * .3, p[2]], [p[0] + 2.8, p[1] + (r() - .5) * .8, p[2] - .4]], .003, '#1c1b19')
   }
   // A torn silver tarpaulin, creased hard, tied to the right-hand pole.
-  const cloth = new T.PlaneGeometry(.45, 1.05, 30, 60), v = cloth.attributes.position
+  const cloth = new T.PlaneGeometry(.54, 1.3, 30, 60), v = cloth.attributes.position
   for (let k = 0; k < v.count; k++) {
     const u = v.getX(k), h = v.getY(k), down = .5 - h / 1.05
     v.setX(k, u * (.3 + .75 * Math.sin(down * 2 + .5)) + Math.sin(h * 11) * .03 + Math.sin(h * 29 + u * 13) * .006)
@@ -175,7 +175,7 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   }
   cloth.computeVertexNormals()
   const tarp = new T.Mesh(cloth, sheeting(seed))
-  tarp.position.set(.72, .62, .32)
+  tarp.position.set(.72, .7, .32)
   tarp.rotation.z = -.14
   g.add(tarp)
   wire(g, [at(4, .55), [.72, 1.15, .32], at(3, .45)], .005, '#a7a293')
@@ -187,6 +187,16 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
   for (let i = 0; i < 9; i++) {
     const p = at(i % 3, .35 + r() * .45), foot: XYZ = [-1.3 - r() * .3, 0, .3 + r() * .5]
     wire(g, [p, [(p[0] + foot[0]) / 2 + (r() - .5) * .2, p[1] * .4, .4], foot], .005, '#b9b4a4')
+  }
+  // Two stout weathered timbers stand lashed together at the right, a little out of true.
+  for (const [x, lean, tall] of [[.98, .12, 1.02], [1.12, .03, .95]]) {
+    rod(g, [x, 0, .1], [x + lean, height * tall, .1], .055, wood, 9)
+    box(g, [x, .2, .1], [.13, .4, .13], iron)
+  }
+  for (const y of [.55, 1.35, 2.05]) {
+    const points: XYZ[] = []
+    for (let a = 0; a <= 40; a++) points.push([1.08 + y * .03 + Math.cos(a * .8) * .14, y + a * .004, .1 + Math.sin(a * .8) * .075])
+    wire(g, points, .006, '#6e6a60')
   }
   // The far ends of those lines are tied to a stay post.
   rod(g, [2.8, 0, -.4], [2.8, height * 1.45, -.4], .03, wood, 8)

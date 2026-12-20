@@ -85,6 +85,8 @@ export const fixtures = [
   [3.2,3.52,-2.65,-2.37],
   [4.95,5.45,-3.85,-3.45],
   [.9,1.1,-3.15,-3.0],
+  // Basket, sacks and tin along the stall's side of the partition.
+  [2.02, 4.1, -5.14, -4.8],
   // Repair bench, stool, televisions and fan.
   ...modelFittings.slice(5).map(([a,b,c,d])=>[a,b,c+repairShift,d+repairShift]),
   ...tips.map(({ side, z, length, depth }) => side > 0

@@ -10,6 +10,7 @@ import { floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, 
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../components/plumbing/wet-kit'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { doorHead, wallThickness } from './rooms/module'
+import { stairLanding, stairTread } from '../../../components/props/ground'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -140,6 +141,40 @@ export function meiBuilding(parent: T.Group) {
       span(back, back + stair.tread, stair.mid + .05, stair.south - .004, at - .2, at, concrete)
     }
     span(stair.west, stair.turn, inner.north + .002, stair.south - .002, low + h / 2 - .18, low + h / 2, concrete)
+    // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
+    // door (P22).
+    about(g, 'home-stair-steps', () => {
+      const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
+        const piece = stairTread(wide, stair.tread, rise, variant % 3)
+        piece.position.set(x, y, z)
+        piece.rotation.y = yaw
+        g.add(piece)
+      }
+      const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
+      for (let i = 0; i < 8; i++) {
+        step(stair.entry - i * stair.tread + .006, low + (i + 1) * rise + .001, inner.north + .004 + up / 2, up, Math.PI / 2, i)
+        step(stair.turn + i * stair.tread - .006, low + h / 2 + (i + 1) * rise + .001, stair.mid + .05 + back / 2, back, -Math.PI / 2, i + 1)
+      }
+      if (n) return
+      const landing = stairLanding(up, .68, .01, false)
+      landing.position.set(stair.entry + .7, 0, inner.north + .004 + up / 2)
+      landing.rotation.y = Math.PI
+      g.add(landing)
+      // The worn dark sill behind the mosaic and the slanted stone cheek beside it (P22).
+      const stoneDark = wallFinish('cement', 91, '#5a574a', .3), side = inner.north + .004 + up
+      span(stair.entry, stair.entry + .05, inner.north + .004, side, 0, .045, stoneDark)
+      span(stair.entry - .02, stair.entry + .7, side, side + .09, 0, .075, stoneDark)
+      rod(g, [stair.entry + .68, .09, side + .045], [stair.entry, .14, side + .045], .03, iron, 8)
+    })
+    // The closed side of the flight steps up beside the rail in broken render blocks (P38).
+    about(g, 'home-stair-steps', () => {
+      const render = wallFinish('cement', 92, '#8a8472', .3)
+      for (let i = 0; i < 8; i++) {
+        const front = stair.entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
+        box(g, [front - stair.tread / 2 - .012, y + .02, z], [stair.tread - .03, .045, .1], render)
+        box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
+      }
+    })
     about(g, 'home-core-rail', () => {
       rod(g, [stair.entry, low + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
