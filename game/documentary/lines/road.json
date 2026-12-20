@@ -10107,5 +10107,32 @@
     "source": "view"
    }
   ]
+ },
+ {
+  "id": "home-core-shut-door",
+  "title": "Shut door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Keep climbing and you pass door after door. Behind each one, somebody has fitted a whole home into one small space.",
+    "yue": "一路行上去，一道門接一道門。每道門後面，都有人將成頭家塞入一個細地方。",
+    "tl": "Habang umaakyat, sunud-sunod ang pinto. Sa likod ng bawat isa, may buong tahanang isiniksik sa maliit na lugar.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There is no lift. Water, gas bottles and furniture all go past this door on somebody's back.",
+    "yue": "冇𨋢。水、石油氣罐、傢俬，全部都要靠人揹過呢道門口。",
+    "tl": "Walang elevator. Ang tubig, tangke ng gas at muwebles ay pinapasan ng tao paakyat.",
+    "source": "City of Darkness (1993): no lifts in nearly all blocks"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Buildings here stop at about fourteen floors. Any higher and they would be in the way of the planes.",
+    "yue": "呢度啲樓最高大約十四層。再高就會阻住飛機。",
+    "tl": "Mga labing-apat na palapag ang pinakamataas dito. Kapag mas mataas, sasagabal sa eroplano.",
+    "source": "South China Morning Post cutaway, Kai Tak height limit"
+   }
+  ]
  }
 ]
