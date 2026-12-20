@@ -3,7 +3,7 @@ import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
 import { knock } from '../engine/voice'
 import { documentary } from '../game/documentary'
-import { docOf } from '../engine/tag'
+import { docAt } from '../engine/tag'
 import './surroundings.css'
 
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {
@@ -79,14 +79,14 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       scene.traverse(o=>{ if ((o as T.Mesh).isMesh) meshes.push(o) })
     }
     ray.layers.enableAll()
-    for (const {object,distance} of ray.intersectObjects(meshes,false)) {
+    for (const {object,distance,faceIndex} of ray.intersectObjects(meshes,false)) {
       if (distance > 16) return
       const material = [(object as T.Mesh).material].flat()[0]
       if (material.transparent && !material.depthWrite) continue
       let shown = true, self = false
       for (let o:T.Object3D|null = object; o; o = o.parent) { shown &&= o.visible; self ||= o === mei }
       if (!shown || self) continue
-      const id = docOf(object)
+      const id = docAt(object, faceIndex ?? undefined)
       return id && narration.title(id) ? id : undefined
     }
   }
