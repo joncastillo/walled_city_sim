@@ -44,7 +44,7 @@ function sitter(g: T.Group) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
     rod(g, hip.toArray(), hip.clone().lerp(knee, .62).toArray(), .056, cloth, 14)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
-    rod(g, shoulder.clone().lerp(elbow, .5).toArray(), shoulder.clone().lerp(elbow, .62).toArray(), .037, '#d8a81e', 12)
+    rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12)
   }
   place(g, new T.Mesh(new T.SphereGeometry(.082, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
   const neck = at('head')
@@ -88,7 +88,7 @@ function cigarettes(g: T.Group) {
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.
 export function tobacco(): Shop {
-  const g = new T.Group(), wood = reclaimed(2), back = -1.7, wall = plaster('#a98a66', 4, 1.5)
+  const g = new T.Group(), wood = reclaimed(2), back = -1.7, wall = plaster('#bfae9a', 4, 2.6)
   shell(g, 2.6, 1.8, 2.45, wall)
 
   // The back corner is curved: both ends of the shelving come forward.
@@ -198,8 +198,19 @@ export function tobacco(): Shop {
   box(g, [.33, .745, -.72], [1.02, .05, .46], steel)
   box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
   place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
-  jar(g, .32, .77, -.72, .105, .25, '#2a1006', '#a92a1e', 2)
-  jar(g, .57, .77, -.68, .1, .23, '#4a2408', '#a92a1e', 3)
+  // The two sweet jars are old amber plastic, much darker than new glass.
+  const amber = new T.Group()
+  g.add(amber)
+  jar(amber, .32, .77, -.72, .105, .25, '#2a1006', '#a92a1e', 2)
+  jar(amber, .57, .77, -.68, .1, .23, '#4a2408', '#a92a1e', 3)
+  amber.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    for (const m of [part.material].flat()) if (m instanceof T.MeshPhongMaterial && m.transparent) {
+      m.color.set('#6a3a12')
+      m.specular.set('#4a3a28')
+      m.opacity = .52
+    }
+  })
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
   rod(g, [.75, .77, -.56], [.75, .86, -.56], .042, mug, 18)
   place(g, new T.Mesh(new T.TorusGeometry(.022, .007, 8, 16), mug), .705, .815, -.56)
