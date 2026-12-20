@@ -19,6 +19,20 @@ export const stallWall = -3
 export const toiletFront = .97
 export const toiletZ = -5
 
+// The noodle workshop fills the lane front from the provisions shop north to its own partition. The repair stall
+// moved north of it: repairShift is how far from its model position (noodleBay, stallWall) it now stands, and it
+// opens through the next bay, where the folding gate now closes only the south part.
+export const workshop = { front: 1.7, rear: 6.9, south: -.675, north: -4.675, partition: -4.8, door: [-3.02, -2.06] }
+export const repairShift = -1.74
+export const repairDoor = [-6.83, -5.6]
+
+// Furniture of the older rooms in their model positions. The north block reuses those rooms.
+export const modelFittings = [
+  [4.16, 5.46, -1.5, -.72], [4.62, 5.46, -2.92, -1.82], [2.11, 4.06, -1.57, -.72],
+  [2.25, 4.05, -2.94, -2.56], [4.08, 4.6, -2.94, -2.42],
+  [2.24, 4.95, -5.32, -4.62], [3.04, 3.36, -4.54, -4.22], [4.96, 5.5, -5.32, -3.06], [4.38, 4.82, -3.28, -3.06],
+]
+
 // How far a wall-hugging hose or rat may stray from the middle, outside the toilet.
 export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < 1.1 ? toiletFront - .08 : 1.25
 
@@ -27,11 +41,11 @@ export const tips = [
   { side: 1, z: 2.86, length: .42, depth: .5 },
 ]
 
+// The stack of crates against the west wall.
+export const westCrate = [-1.34, -.89, -6.88, -6.14]
+
 export const fixtures = [
-  [4.16, 5.46, -1.5, -.72],
-  [4.62, 5.46, -2.92, -1.82],
-  [2.11, 4.06, -1.57, -.72],
-  [-1.34, -.89, -6.88, -6.14],
+  westCrate,
   [1.02, 1.5, 3.1, 3.95],
   [-1.37, 1.46, 8.63, 9.14],
   [-1.5,-.7,-10.65,-7.08],
@@ -46,27 +60,34 @@ export const fixtures = [
   [-1.5,-.79,-3.99,-2.1],
   [-1.5,-.89,0,2.43],
   [-1.5,-.89,3.54,4],
-  [.85,1.5,-4.49,-3.78],
-  [.85,1.5,-2.12,.16],
+  [.85,1.2,-4.49,-3.02],
+  [.85,1.2,-2.12,-.6],
+  [.85,1.5,-.66,.16],
   [.81,1.5,1.1,2.54],
-  ...projections.map(({side,z,width,depth})=>{
-    const edge = side*(1.28-depth)
-    return [Math.min(side*1.5,edge),Math.max(side*1.5,edge),z-width/2-.06,z+width/2+.06]
+  // The bay north of the workshop is open in its north part, so only its gate and side walls block.
+  ...projections.flatMap(({side,z,width,depth},i)=>{
+    const edge = side*(1.28-depth), x = [Math.min(side*1.5,edge),Math.max(side*1.5,edge)]
+    return i===1 ? [[...x,repairDoor[1],z+width/2+.06],[...x,z-width/2-.06,repairDoor[0]]]
+      : [[...x,z-width/2-.06,z+width/2+.06]]
   }),
   [1.72,2.47,1.97,2.44],
   [3.97,4.49,2.02,2.41],
   [3.91,4.37,1.47,1.8],
   [1.27,1.59,2.04,2.4],
-  // Dividing wall, flour bags, steamer, repair bench, stool, televisions and fans.
-  [.95,5.5,stallWall-.06,stallWall+.06],
-  [.9,1.2,stallWall-.12,stallWall+.12],
-  [.88,1,-2.88,-2.68],
-  [2.25,4.05,-2.94,-2.56],
-  [4.08,4.6,-2.94,-2.42],
-  [2.24,4.95,-5.32,-4.62],
-  [3.04,3.36,-4.54,-4.22],
-  [4.96,5.5,-5.32,-3.06],
-  [4.38,4.82,-3.28,-3.06],
+  // The workshop's partition and south wall, its roller, table, sacks, desk and two workers.
+  [1.17,6.9,workshop.partition,workshop.north],
+  [1.17,6.9,workshop.south,-.515],
+  [2.7,3.8,-4.675,-3.32],
+  [3.25,5.25,-2.18,-.675],
+  [4.7,5.7,-4.675,-3.6],
+  [5.7,6.9,-4.675,-.675],
+  [1.98,2.88,-1.33,-.675],
+  [3.65,4.05,-2.62,-2.18],
+  [3.2,3.52,-2.65,-2.37],
+  [4.95,5.45,-3.85,-3.45],
+  [.9,1.1,-3.15,-3.0],
+  // Repair bench, stool, televisions and fan.
+  ...modelFittings.slice(5).map(([a,b,c,d])=>[a,b,c+repairShift,d+repairShift]),
   ...tips.map(({ side, z, length, depth }) => side > 0
     ? [1.5 - depth * .85, 1.5, z - length / 2, z + length / 2] : [-1.5, -1.5 + depth * .85, z - length / 2, z + length / 2]),
 ]
@@ -85,12 +106,14 @@ export function inAlley(x: number, z: number, r: number) {
     ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&
       x > stop + r && x < Math.min(east, seal) - r,
   )
-  const doorway = x > 1 && x < 2 && Math.abs(z + 3) < 0.88 - r
+  // The workshop door through the frontage, and the repair stall's way in through the bay.
+  const through = ([from, to]: number[], west: number) => x > west && x < 2 && z > from + r && z < to - r
+  const doorway = through(workshop.door, .9) || through(repairDoor, .7)
   const stockAisle = x>3.9 && x<5.98-r && z>.48+r && z<1.29-r
   const provisions = stockAisle || (x>1 && x<2.1 && z>.178+r && z<1.068-r) ||
     (x>1.17+r && x<4.38-r && z>.04+r && z<2.41-r)
-  const bay=noodleBay
-  const shop = x > bay.inner+r && x < bay.rear-r && z>bay.north+r && z<bay.south-r
+  const shop = z > workshop.north+r && z < workshop.south-r && x > 1.17+r && x < workshop.rear-r
+    || z > noodleBay.north+repairShift+r && z < workshop.partition-r && x > noodleBay.inner+r && x < noodleBay.rear-r
   return (
     (inCommonToilet(-x-toiletFront,z-toiletZ,r) || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)

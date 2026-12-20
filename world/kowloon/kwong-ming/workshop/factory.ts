@@ -6,7 +6,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow, random, light, paint, wire } from '../../../../engine/objects'
-import { fixtures, noodleBay, stallWall } from './plan'
+import { modelFittings, noodleBay, stallWall } from './plan'
 import { flourFloor, flourStack } from '../../../../components/props/flour-bag'
 import { steamer } from '../../../../components/props/steamer'
 import { plankShelf } from '../../../../components/retail/plank-shelf'
@@ -32,10 +32,10 @@ export function factory(parent: T.Group, scene: T.Scene, { half = false, lamp = 
   for (const z of half ? [-0.595] : [-0.595, -5.405]) box(group, [3.52, 1.5, z], [4.05, 3, 0.16], tile)
   box(group, [3.6, 3, mid], [3.8, 0.12, span], metal)
   said('shop-noodle-room')
-  for (const [i, [a, b, c, d]] of fixtures.slice(0, 3).entries()) {
+  for (const [i, [a, b, c, d]] of modelFittings.slice(0, 3).entries()) {
     box(group, [(a + b) / 2, 0.85, (c + d) / 2], [b - a, 0.09, d - c], wood)
     const top = box(group, [(a + b) / 2, 0.902, (c + d) / 2], [b - a - 0.04, 0.016, d - c - 0.04], flour.bench)
-    if (a === fixtures[1][0]) {
+    if (a === modelFittings[1][0]) {
       top.material = prepSurface()
       const uv = top.geometry.getAttribute('uv')
       for (let i = 0; i < uv.count; i++) {

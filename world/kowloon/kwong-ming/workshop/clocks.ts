@@ -3,16 +3,17 @@ import { wallClock, type ClockStyle } from '../../../../components/household/wal
 import { lightFromShops } from './probes'
 import { homeY } from './upper/plan'
 import { tag } from '../../../../engine/tag'
+import { repairShift } from './plan'
 
 // Inferred placements: [style, colour, x, y, z, yaw].
 const places: [ClockStyle, string, number, number, number, number][] = [
   ['round', '#a8322a', 5.112, 2.33, 2.1, -Math.PI / 2],
   ['square', '#7d8f86', -2.45, 2.02, .232, 0],
-  ['round', '#2f6f63', 4.5, 2.02, -.69, Math.PI],
+  ['round', '#2f6f63', 6.885, 2.25, -1.25, -Math.PI / 2],
   // The repair stall hangs its finished work behind the bench.
-  ['square', '#b8ad94', 2.42, 2.02, -5.306, 0], ['round', '#d9d2bd', 2.8, 1.72, -5.306, 0], ['square', '#8e3128', 2.95, 2.24, -5.306, 0],
-  ['round', '#2d4f7c', 3.2, 1.83, -5.306, 0], ['round', '#e0dac8', 3.6, 2.06, -5.306, 0], ['round', '#b5652a', 2.39, 1.53, -5.306, 0],
-  ['square', '#4d6670', 4.15, 2.28, -5.306, 0], ['round', '#39393a', 3.52, 1.53, -5.306, 0],
+  ['square', '#b8ad94', 2.42, 2.02, -5.306 + repairShift, 0], ['round', '#d9d2bd', 2.8, 1.72, -5.306 + repairShift, 0], ['square', '#8e3128', 2.95, 2.24, -5.306 + repairShift, 0],
+  ['round', '#2d4f7c', 3.2, 1.83, -5.306 + repairShift, 0], ['round', '#e0dac8', 3.6, 2.06, -5.306 + repairShift, 0], ['round', '#b5652a', 2.39, 1.53, -5.306 + repairShift, 0],
+  ['square', '#4d6670', 4.15, 2.28, -5.306 + repairShift, 0], ['round', '#39393a', 3.52, 1.53, -5.306 + repairShift, 0],
   ['round', '#c9b98e', -10.33, homeY + 1.82, -2.252, Math.PI],
 ]
 

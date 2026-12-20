@@ -1,6 +1,6 @@
 import { stairMosaic } from './lane-floor'
 import { stairLanding } from '../../../../components/props/ground'
-import { placed } from './ground-pieces'
+import { placed, lightLanding } from './ground-pieces'
 import { about, tag } from '../../../../engine/tag'
 import { concreteSteps } from '../../../../components/architecture/concrete-step'
 import * as T from 'three'
@@ -38,6 +38,7 @@ export function stair(g: T.Group, scene: T.Scene) {
     const landing = stairLanding(1.02, .66, .01, false)
     landing.position.set(-1.07, -.002, center)
     landing.rotation.y = Math.PI
+    lightLanding(landing)
     g.add(tag(landing, 'lane-stair-mosaic'))
   } else g.add(tag(stairMosaic(), 'lane-stair-mosaic'))
   const across = -(bend + divider) / 2

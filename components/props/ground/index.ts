@@ -50,10 +50,30 @@ const stone = (colour: string, roughness: number, seed: number) => {
 
 const water = () => new T.MeshStandardMaterial({ color: '#0b0d0d', roughness: .025, metalness: .35, transparent: true, depthWrite: false, opacity: .82 })
 
-// Standing water with a ragged edge that fades into the wet ground round it.
-export function puddle(wide: number, long: number, seed: number) {
+// What standing water mirrors in a dim alley: the sky slot overhead and smears of lamps and lit doorways.
+// MeshStandardMaterial turns this into its own environment map.
+let lamps: T.Texture | undefined
+function lampSmears() {
+  if (lamps) return lamps
+  lamps = canvasMap(512, 256, c => {
+    const r = random(91)
+    c.fillStyle = '#0d1416'; c.fillRect(0, 0, 512, 256)
+    c.fillStyle = '#9fc0c8'; c.fillRect(0, 0, 512, 34)
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = i % 3 ? 'rgba(150,190,196,.75)' : 'rgba(255,196,128,.85)'
+      c.fillRect(r() * 512, 42 + r() * 78, 5 + r() * 22, 4 + r() * 26)
+    }
+  })
+  lamps.mapping = T.EquirectangularReflectionMapping
+  return lamps
+}
+
+// Standing water with a ragged edge that fades into the wet ground round it. Where the scene has no
+// reflections of its own, `glint` above 0 makes the water mirror lamp smears at that strength.
+export function puddle(wide: number, long: number, seed: number, glint = 0) {
   const g = new T.Group()
   const sheet = water()
+  if (glint) { sheet.envMap = lampSmears(); sheet.envMapIntensity = glint }
   sheet.alphaMap = canvasMap(256, 256, c => {
     const img = c.createImageData(256, 256)
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
@@ -173,13 +193,30 @@ export function ironCover(radius = .24) {
   add(new T.CylinderGeometry(radius, radius, .02, 48), iron, 0, -.002, 0)
   for (const [at, tube] of [[.228, .012], [.19, .007]]) add(new T.TorusGeometry(at * k, tube, 7, 56), iron, 0, .01, 0).rotation.x = Math.PI / 2
   const r = random(17)
-  for (const [at, n] of [[.172, 34], [.14, 27], [.108, 21], [.076, 15], [.045, 9], [.016, 3]]) for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2 + at * 9
-    add(new T.SphereGeometry(.0112 * k, 8, 5), r() < .75 ? worn : iron, Math.cos(a) * at * k + (r() - .5) * .006, .008, Math.sin(a) * at * k + (r() - .5) * .006).scale.set(.8 + r() * .5, .3 + r() * .5, .8 + r() * .5)
+  // Two families of crescent ridges, back to back (P22), each beaded with rubbed bumps.
+  for (const side of [-1, 1]) for (const [i, far] of [.06, .095, .13, .165, .2].entries()) {
+    const cx = -side * .02 * k, span = 1.15 - i * .05, arc = new T.TorusGeometry(far * k, .0052 * k, 5, 28, span * 2)
+    const ridge = add(arc, iron, cx, .0085, 0)
+    ridge.rotation.set(-Math.PI / 2, 0, (side > 0 ? 0 : Math.PI) - span)
+    const beads = Math.round(far * 115)
+    for (let j = 0; j <= beads; j++) {
+      const a = (side > 0 ? 0 : Math.PI) - span + j / beads * span * 2
+      if (r() < .18) continue
+      add(new T.SphereGeometry(.0078 * k, 7, 4), r() < .7 ? worn : iron, cx + Math.cos(a) * far * k, .0125, -Math.sin(a) * far * k).scale.set(.85 + r() * .4, .45 + r() * .4, .85 + r() * .4)
+    }
   }
-  // Water lies between the studs.
-  const film = water(); film.opacity = .4
-  add(new T.CircleGeometry(radius * .82, 40), film, 0, .0095, 0).rotation.x = -Math.PI / 2
+  for (const x of [-.018, .018]) add(new T.SphereGeometry(.016 * k, 8, 5), worn, x * k, .009, 0).scale.y = .5
+  // Bedded in the concrete: grit and crumbs packed against the rim and thrown over the flange.
+  const bed = stone('#55524a', .42, 12), pale = stone('#77746a', .3, 14)
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2, far = radius + .002 + r() * r() * .05 - (i % 7 === 0 ? .03 : 0), size = .004 + r() * r() * .017
+    const crumb = lump(size, size * .7, size, 300 + i, i % 5 ? bed : pale)
+    crumb.position.set(Math.cos(a) * far, -.001, Math.sin(a) * far)
+    g.add(crumb)
+  }
+  // Water lies between the ridges.
+  const film = water(); film.opacity = .35
+  add(new T.CircleGeometry(radius * .84, 40), film, 0, .0092, 0).rotation.x = -Math.PI / 2
   return g
 }
 
@@ -294,17 +331,23 @@ export function earthFloor(wide: number, long: number, seed: number, tone = '#5a
     k.fillStyle = '#808080'; k.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 9000; i++) { const v = r() < .5 ? 50 : 205; k.fillStyle = `rgba(${v},${v},${v},.5)`; k.beginPath(); k.arc(r() * 512, r() * 512, .5 + r() * r() * 5, 0, 7); k.fill() }
     k.strokeStyle = '#0c0c0c'
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 26; i++) {
       let x = r() * 512, y = r() * 512
-      k.lineWidth = .7 + r() * 1.8; k.beginPath(); k.moveTo(x, y)
+      k.lineWidth = 1.2 + r() * 3; k.beginPath(); k.moveTo(x, y)
       for (let s = 0; s < 11; s++) k.lineTo(x += (r() - .5) * 44, y += r() * 22)
       k.stroke()
     }
   })
   skin.colorSpace = T.NoColorSpace
   skin.repeat.set(wide / 1.6, long / 1.6)
+  // The same cracks and pocks drawn dark, so they read where no light rakes across them.
+  const cracks = canvasMap(512, 512, k => {
+    k.drawImage(skin.image as HTMLCanvasElement, 0, 0)
+    k.globalAlpha = .62; k.fillStyle = '#ffffff'; k.fillRect(0, 0, 512, 512); k.globalAlpha = 1
+  })
+  cracks.repeat.copy(skin.repeat)
   const g = new T.Group()
-  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, bumpMap: skin, bumpScale: 2.4 })))
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, bumpMap: skin, bumpScale: 3.6, map: cracks })))
   return g
 }
 
@@ -393,6 +436,11 @@ export function drainMat(wide = .9, long = .55) {
   const m = new T.Mesh(new T.PlaneGeometry(wide, long), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: 3, roughness: .32, metalness: .2 }))
   m.rotation.x = -Math.PI / 2; m.position.y = .014
   g.add(m)
+  // A raised stud stands in every cell and catches the light (P26). Merged, so it batches as one mesh.
+  const studs: T.BufferGeometry[] = [], stud = new T.CylinderGeometry(.55, .9, 1, 8), cw = wide / cols, ch = long / rows
+  for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++)
+    studs.push(stud.clone().scale(cw * .2, .009, ch * .3).translate((x + .82) * cw - wide / 2, .018, (y + .5) * ch - long / 2))
+  g.add(new T.Mesh(mergeGeometries(studs), new T.MeshStandardMaterial({ color: '#cfc8b0', roughness: .24, metalness: .3 })))
   return g
 }
 
@@ -843,6 +891,17 @@ function stairTiles(cols: number, rows: number, grooves: boolean, base: string, 
       d[o] *= k; d[o + 1] *= k; d[o + 2] *= k
     }
     c.putImageData(image, 0, 0)
+    // Grey dust settled against the riser behind, black scuffs and a few long stains.
+    const dust = c.createLinearGradient(0, 0, 0, h * .55)
+    dust.addColorStop(0, 'rgba(150,142,120,.42)'); dust.addColorStop(1, 'rgba(150,142,120,0)')
+    if (grooves) { c.fillStyle = dust; c.fillRect(0, 0, w, h) }
+    c.filter = 'blur(3px)'
+    for (let i = 0; i < 70; i++) {
+      const x = r() * w, y = r() * h
+      c.fillStyle = i % 4 ? `rgba(16,12,6,${.15 + r() * .35})` : `rgba(170,160,134,${.1 + r() * .25})`
+      c.beginPath(); c.ellipse(x, y, 4 + r() * r() * 30, 3 + r() * r() * 14, (r() - .5) * .7, 0, 7); c.fill()
+    }
+    c.filter = 'none'
   })
 }
 
@@ -890,18 +949,28 @@ export function tiledStair(wide = 1, steps = 4, rise = .17, run = .28, seed = 3,
       rod(g, [x, top - .011 - r() * .003, front + .016 - r() * .005], [x + long - .004 - (r() < .25 ? .02 : 0), top - .011, front + .016], .011, stone('#77705c', .5, seed + 2), 8)
       x += long
     }
-    for (let k = 0; k < 5; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
+    for (let k = 0; k < 2; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
     // Grit banked into the back corner, dry leaf scraps, and the broken corner where the tread meets the cheek.
     for (let k = 0; k < 40; k++) { const s2 = .003 + r() * r() * .012, dust = lump(s2, s2 * .5, s2, i * 41 + k, stone('#565040', .8, seed + 4)); dust.position.set(k < 26 ? (r() - .5) * wide : wide / 2 - r() * r() * .16, top, front - (k < 26 ? run - r() * r() * .06 : r() * run)); g.add(dust) }
     if (i % 2 === 0) { const leaf = scrap('paper', seed * 7 + i); leaf.scale.setScalar(.3); leaf.position.set((r() - .5) * wide * .7, top + .004, front - r() * run * .7); g.add(leaf) }
-    if (cheek) for (let k = 0; k < 6; k++) { const s2 = .022 + r() * .03, tile = box(g, [wide / 2 - .015 - r() * .08, top + .006, front - r() * run * .8], [s2, .012, s2 * (.6 + r())], stone('#6c6552', .6, seed + 5)); tile.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5) }
+    if (cheek) for (let k = 0; k < 3; k++) { const s2 = .022 + r() * .03, tile = box(g, [wide / 2 - .015 - r() * .08, top + .006, front - r() * run * .8], [s2, .012, s2 * (.6 + r())], stone('#6c6552', .6, seed + 5)); tile.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5) }
     if (cheek) { const chip = lump(.05 + r() * .04, .06, .08, seed + i * 3, stone('#6a665a', .7, seed + 8)); chip.position.set(wide / 2 - .02, top - .03, front - .03); g.add(chip) }
   }
   if (cheek) {
-    const shape = new T.Shape([new T.Vector2(-.03, 0), new T.Vector2(steps * run, 0), new T.Vector2(steps * run, steps * rise + .06), new T.Vector2(-.03, rise * .7)])
-    const side = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .14, bevelEnabled: false }), new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed, '#85806f', .25, 0).map, bumpMap: grit(seed, 1), bumpScale: .6, roughness: .9 }))
-    side.rotation.y = Math.PI / 2; side.position.x = wide / 2
-    g.add(side)
+    // The closed side steps up with the flight (P38), its rendered blocks broken along every edge.
+    const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed, '#7e796a', .3, 0).map, bumpMap: grit(seed, 3), bumpScale: 3, roughness: .9 })
+    const raw = stone('#6e695a', .8, seed + 6)
+    for (let i = 0; i < steps; i++) {
+      const top = (i + 1) * rise + .035, front = -i * run - .02
+      box(g, [wide / 2 + .08, top / 2, front - run / 2], [.16, top, run], skin)
+      for (let k = 0; k < 34; k++) {
+        const s2 = .006 + r() * r() * .026, bit = lump(s2, s2 * .9, s2, 600 + i * 40 + k, k % 3 ? raw : skin)
+        const onFront = k < 14
+        bit.position.set(wide / 2 + r() * .16, onFront ? top - r() * r() * .1 - .008 : top - .008, onFront ? front + r() * .008 : front - r() * r() * run)
+        bit.rotation.set(r(), r() * 3, r())
+        g.add(bit)
+      }
+    }
   }
   return g
 }
@@ -946,10 +1015,10 @@ export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', du
 
 // The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
 export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
-  const g = floor ? shopFloor(wide, long, seed, '#4a4a42', .55, .45) : new T.Group(), r = random(seed)
+  const g = floor ? shopFloor(wide, long, seed, '#404038', .42, .6) : new T.Group(), r = random(seed)
   const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
   // The raised slab, two pours thick, its edges broken back unevenly.
-  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .2, 0).map, bumpMap: grit(seed + 3, 1), bumpScale: 2, roughness: .82 })
+  const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .5, 0).map, bumpMap: grit(seed + 3, 3), bumpScale: 4, roughness: .82 })
   const slab = (w: number, d: number, y: number, high: number) => {
     const points: T.Vector2[] = []
     for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (let i = 0; i < 9; i++) {
@@ -967,6 +1036,23 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
   }
   slab(wide * .5, long * .31, 0, .03)
   slab(wide * .56, long * .34, .05, .04)
+  // Grit and pocks trodden into the top of the slab.
+  for (let i = 0; i < 130; i++) {
+    const s = .003 + r() * r() * .014, ax = (r() - .5) * wide * .5, az = (r() - .5) * long * .3
+    const bit = lump(s, s * .5, s, 1400 + i, i % 3 ? mortar : dark)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), .092, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    g.add(bit)
+  }
+  // The lower pour has broken into lumps along the near face and spilled as a heap to one side.
+  const sand = stone('#9a9282', .9, seed + 4)
+  for (let i = 0; i < (floor ? 150 : 50); i++) {
+    const face = i % 3 !== 0, s = .012 + r() * r() * .05
+    const ax = face ? (r() - .5) * wide * .56 : -wide * .27 - r() * r() * wide * .2, az = face ? long * .17 + r() * r() * .08 : (r() - .35) * long * .34
+    const bit = lump(s, s * .8, s * .85, 900 + i, i % 4 < 2 ? sand : mortar)
+    bit.position.set(ax * Math.cos(.35) + az * Math.sin(.35), face ? r() * .022 - .008 : r() * .02, -long * .24 - ax * Math.sin(.35) + az * Math.cos(.35))
+    bit.rotation.set(r() * .8, r() * 3, r() * .8)
+    g.add(bit)
+  }
   // Crumbs broken off all round the edge of the slab.
   for (let i = 0; i < (floor ? 260 : 80); i++) {
     const side = r() < .5, t = r() - .5, ax = (side ? t : Math.sign(t) * .49) * wide * .54, az = (side ? Math.sign(r() - .4) * .49 : t) * long * .33
@@ -980,7 +1066,7 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
     bit.position.set(near ? -wide * .22 + (r() - .5) * wide * .34 : (r() - .5) * wide, -.004, near ? -long * .14 + (r() - .5) * long * .3 : (r() - .5) * long)
     g.add(bit)
   }
-  for (let i = 0; i < 22; i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
+  for (let i = 0; i < (floor ? 60 : 22); i++) { const bit = scrap(i % 3 ? 'crumbs' : i % 2 ? 'stick' : 'paper', seed * 50 + i); bit.scale.setScalar(.45); bit.position.set((r() - .5) * wide * .9, .004, (r() - .5) * long * .9); bit.rotation.y = r() * 6; g.add(bit) }
   return g
 }
 
@@ -1049,7 +1135,7 @@ export function wetMat(wide = 1.1, long = .6, seed = 14) {
   mat.position.y = .016
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
-  for (let i = 0; i < 11; i++) { const drip = puddle(.03 + r() * r() * .16, .025 + r() * r() * .1, seed + i * 5); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
+  for (let i = 0; i < 16; i++) { const drip = puddle(.04 + r() * r() * .34, .035 + r() * r() * .2, seed + i * 5, i % 2 ? .5 : 0); drip.position.set((r() - .5) * wide * .82, .028, (r() - .5) * long * .78); drip.rotation.y = r() * 6; g.add(drip) }
   for (let i = 0; i < 3; i++) { const bit = scrap('paper', seed * 9 + i); bit.scale.setScalar(.5); bit.position.set((r() - .2) * wide * .5, .033, (r() - .3) * long * .6); g.add(bit) }
   return g
 }

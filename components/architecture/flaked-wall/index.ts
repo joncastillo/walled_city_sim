@@ -30,6 +30,25 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     // Soften the grain, as the print does.
     c.filter = 'blur(1.4px)'; c.drawImage(c.canvas, 0, 0); c.filter = 'none'
     const q = random(seed + 1)
+    // Bills pasted over bills, each torn back to show what is under it.
+    const torn = (x: number, y: number, w: number, h: number) => {
+      c.beginPath()
+      for (let i = 0; i < 40; i++) {
+        const t = i / 40 * 4, side = Math.floor(t), u = t - side, j = q() < .12 ? 16 : 5
+        const [px, py] = [[u, 0], [1, u], [1 - u, 1], [0, 1 - u]][side]
+        c.lineTo(x + px * w + (q() - .5) * j * 2, y + py * h + (q() - .5) * j * 2)
+      }
+      c.closePath()
+    }
+    for (let i = 0; i < 24; i++) {
+      const x = 120 + q() * 220, y = 120 + q() * 430, w = 36 + q() * 90, h = 30 + q() * 110, v = 100 + q() * 125 | 0
+      c.fillStyle = 'rgba(20,18,16,.45)'; torn(x + 3, y + 4, w, h); c.fill()
+      c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v - 5) + ')'; torn(x, y, w, h); c.fill()
+      if (i % 3 === 0) continue
+      // columns of faded print
+      c.fillStyle = v > 150 ? 'rgba(30,28,26,.6)' : 'rgba(225,222,214,.45)'
+      for (let col = x + 8; col < x + w - 8; col += 10) for (let row = y + 8; row < y + h - 10; row += 8) if (q() < .7) c.fillRect(col, row, 4 + q() * 3, 3 + q() * 3)
+    }
     // Torn bills and the dark holes where fittings came away.
     const scrap = (x: number, y: number, w: number, h: number, tone: string) => {
       c.fillStyle = tone; c.beginPath()
