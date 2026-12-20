@@ -2,6 +2,7 @@ import { inWing, lot } from './kwong-ming/wing-on/plan'
 import { wingPlace, wingRoute, wingElevation, wingCeiling } from './kwong-ming/wing-on/walk'
 import { stair as wingStair } from './kwong-ming/wing-on/plan'
 import { building } from './mei-building'
+import { inWell } from './kwong-ming/wing-on/lightwell'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
@@ -36,10 +37,12 @@ export function openAt(x: number, z: number, radius = 0.21, y = 0) {
   if (inWing(x,z) && wingRoute(x,z,radius,y)) return true
   if (building.contains(x,z) && building.open(x,z,radius,y)) return true
   // Upstairs there is only the building to stand in.
+  if (y < .5 && inWell(x,z,radius)) return true
   return y < .5 && routes.some((contains) => contains(x, z, radius))
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
+  if (y < .5 && inWell(x,z,0) && z > lot.south) return 'Lightwell'
   if (inWing(x,z) && x < lot.east) return wingPlace(x,z,y)
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {

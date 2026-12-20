@@ -86,8 +86,8 @@ function drape(wide: number, long: number, seed: number, material: T.Material) {
 }
 
 // A crumpled lump of paper, rag or bag.
-function wad(size: number, seed: number, material: T.Material) {
-  const geometry = new T.IcosahedronGeometry(size, 2), v = geometry.attributes.position
+function wad(size: number, seed: number, material: T.Material, detail = 2) {
+  const geometry = new T.IcosahedronGeometry(size, detail), v = geometry.attributes.position
   for (let k = 0; k < v.count; k++) {
     const x = v.getX(k), y = v.getY(k), z = v.getZ(k)
     const s = 1 + Math.sin(x * 190 + seed) * .3 + Math.sin(z * 230 - y * 150 + seed) * .25
@@ -97,36 +97,71 @@ function wad(size: number, seed: number, material: T.Material) {
   return new T.Mesh(geometry, material)
 }
 
-export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, walls = true } = {}) {
+// storey and first place the ledges. tall adds washing poles, lines and rags up a high shaft. door is a way in through
+// the +x wall, as [from, to, head] along z.
+export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, walls = true, storey = 1.55, first = 1.15,
+  tall = false, door = undefined as [number, number, number] | undefined } = {}) {
   const g = new T.Group(), r = random(seed), hw = width / 2, hd = depth / 2, steel = aged('#3a332b')
   const dark = new T.MeshStandardMaterial({ color: '#0b0a09', roughness: 1 })
   const rust = ['#3d2218', '#27201c', '#4e2a1a', '#2c2a26'].map((c) => aged(c))
-  const litter = ['#aeaca6', '#8a8880', '#736f66', '#4c4d52', '#9a988f'].map(cloth)
+  const litter = (tall ? ['#8b877d', '#6c675c', '#524a3c', '#37383c', '#776f5c'] : ['#aeaca6', '#8a8880', '#736f66', '#4c4d52', '#9a988f']).map(cloth)
   function heap(y: number, z: number, deep: number, count: number) {
     for (let i = 0; i < count; i++) {
-      const piece = wad(.022 + r() ** 2 * .065, i, litter[i % 5])
+      const piece = wad(.022 + r() ** 2 * .065, i, litter[i % 5], tall ? 1 : 2)
       piece.position.set((r() - .5) * width * .95, y + r() * r() * .1, z + (r() - .5) * deep)
       piece.rotation.set((r() - .5), r() * 3, (r() - .5))
       g.add(piece)
     }
   }
-  const storey = 1.55
+  // Whether a thing at z on the +x wall, this high up, would stand in the doorway.
+  const barred = (z: number, low: number, half = 0) => !!door && low < door[2] && z + half > door[0] && z - half < door[1]
   if (walls) {
     const face = (w: number, h: number, material: T.Material, x: number, y: number, z: number, turn: number) => {
       const m = new T.Mesh(new T.PlaneGeometry(w, h), material)
       m.position.set(x, y, z); m.rotation.y = turn; g.add(m)
     }
     face(depth, height, damp('#8f7d60', seed + 1, 1, height / 3), -hw, height / 2, 0, Math.PI / 2)
-    face(depth, height, damp('#3f3731', seed + 2, 1, height / 3), hw, height / 2, 0, -Math.PI / 2)
-    face(width, height, damp('#96805c', seed + 3, 1, height / 3), 0, height / 2, -hd, 0)
+    const right = damp('#3f3731', seed + 2, 1, height / 3)
+    if (door) {
+      const [from, to, head] = door
+      face(from + hd, head, right, hw, head / 2, (from - hd) / 2, -Math.PI / 2)
+      face(hd - to, head, right, hw, head / 2, (to + hd) / 2, -Math.PI / 2)
+      face(depth, height - head, right, hw, (height + head) / 2, 0, -Math.PI / 2)
+    } else face(depth, height, right, hw, height / 2, 0, -Math.PI / 2)
+    face(width, height, damp(tall ? '#8a6f4e' : '#96805c', seed + 3, 1, height / 3), 0, height / 2, -hd, 0)
+    // Grey-brown drips run down the far wall from the joint under every ledge.
+    if (tall) for (let y = first; y < height; y += storey) for (let i = 0; i < 5; i++) {
+      const long = .25 + r() * 1.3
+      const drip = new T.Mesh(new T.PlaneGeometry(.015 + r() * .05, long), cloth(['#241a10', '#3a2a18', '#17120d'][i % 3]))
+      drip.position.set((r() - .5) * width * .9, y - long / 2, -hd + .006 + i * .001)
+      g.add(drip)
+    }
+    // A barred window and a soil pipe with its branches low on the far wall.
+    if (tall) {
+      box(g, [.28, 1.5, -hd + .012], [.6, .8, .02], dark)
+      for (let x = 0; x <= .56; x += .08) rod(g, [x, 1.08, -hd + .07], [x, 1.92, -hd + .07], .008, steel, 5)
+      run(g, [[-.55, 0, -hd + .1], [-.55, 2.1, -hd + .1], [-.3, 2.35, -hd + .1], [width / 2, 2.4, -hd + .1]], .06, '#4d392b')
+      run(g, [[-.55, 1.2, -hd + .1], [.1, .95, -hd + .14], [.62, .9, -hd + .1]], .032, '#3f3d37')
+    }
     face(width, height * .4, new T.MeshLambertMaterial({ color: '#17130f' }), 0, height * .2, hd, Math.PI)
     const slab = damp('#938871', seed + 4, 2, .12), edge = damp('#4d4336', seed + 5, 2, .1)
-    for (let y = 1.15, n = 0; y < height; y += storey, n++) {
+    for (let y = first, n = 0; y < height; y += storey, n++) {
       // A slab juts from the back wall at every storey, its edge broken and heaped with rubbish.
-      const out = .14 + r() * .2
+      // Up a tall shaft some ledges reach well out, as far as half the well.
+      const out = (.14 + r() * .2) * (tall ? 1.3 + (n % 3) * .7 : 1)
       box(g, [0, y, -hd + out / 2], [width, .09, out], edge)
       box(g, [0, y + .17, -hd + .025], [width, .26, .05], slab)
-      heap(y + .07, -hd + out * .75, out * .5, Math.max(20, 90 - n * 8))
+      heap(y + .07, -hd + out * .75, out * .5, tall ? Math.round(50 + out * 90) : Math.max(20, 90 - n * 8))
+      if (tall) {
+        // Paper and plastic hang off the broken edge over a drain pipe slung under it.
+        rod(g, [-hw, y - .09, -hd + out - .05], [hw, y - .12 - r() * .1, -hd + out - .05], .022, rust[n % 4], 8)
+        for (let i = 0; i < 6; i++) {
+          const rag = drape(.04 + r() * .14, .08 + r() ** 2 * .55, n * 31 + i, cloth(['#77736a', '#5d5748', '#46423a', '#8a857a'][i % 4]))
+          rag.position.set((r() - .5) * width * .9, y - .03, -hd + out + .01)
+          rag.rotation.y = (r() - .5) * .9
+          g.add(rag)
+        }
+      }
       // A window recess above it, barred, beside a patched door.
       const x = (n % 2 ? -1 : 1) * width * .2
       box(g, [x, y + .82, -hd + .012], [.46, .72, .02], dark)
@@ -136,6 +171,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       // Openings and ledges on the side walls.
       for (const side of [-1, 1]) {
         const z = (r() - .5) * depth * .45
+        if (side > 0 && barred(z, y + .4, .26)) continue
         box(g, [side * (hw - .008), y + .8, z], [.014, .7, .44], dark)
         box(g, [side * (hw - .05), y + .42, z], [.1, .05, .52], edge)
         for (let k = -2; k <= 2; k++) rod(g, [side * (hw - .04), y + .45, z + k * .09], [side * (hw - .04), y + 1.15, z + k * .09], .006, steel, 5)
@@ -143,11 +179,11 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     }
     // Rusty sheet shutters and a frame down the dark wall.
     for (let y = .7; y < height * .62; y += .62) for (const z of [-.45, 0, .45]) {
-      if (r() < .25) continue
+      if (r() < .25 || barred(z * depth / 1.4, y - .3, .19)) continue
       box(g, [hw - .06, y + r() * .06, z * depth / 1.4], [.014, .54, .36], rust[Math.floor(r() * 4)])
     }
-    for (let z = -hd * .92; z <= hd * .92; z += .31) rod(g, [hw - .09, .3, z], [hw - .09, height * .66, z], .011, steel, 5)
-    for (let y = .4; y < height * .66; y += .62) box(g, [hw - .09, y, 0], [.025, .025, depth * .94], steel)
+    for (let z = -hd * .92; z <= hd * .92; z += .31) rod(g, [hw - .09, barred(z, .3) ? door![2] : .3, z], [hw - .09, height * .66, z], .011, steel, 5)
+    for (let y = door ? door[2] + .1 : .4; y < height * .66; y += .62) box(g, [hw - .09, y, 0], [.025, .025, depth * .94], steel)
   }
   // Risers climb the walls, two of them stout.
   const tones = ['#5f5a4e', '#3f3d37', '#4d392b', '#6a6254']
@@ -157,7 +193,10 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     const wall: [number, number] = side === 0 ? [-hw, along * depth] : side === 1 ? [hw, along * depth] : [along * width, -hd]
     const out: [number, number] = side === 0 ? [1, 0] : side === 1 ? [-1, 0] : [0, 1]
     const off = radius + .05 + r() * .09, x = wall[0] + out[0] * off, z = wall[1] + out[1] * off
-    const top = height * (.55 + r() * .45), low = r() * height * .2
+    const top = height * (.55 + r() * .45)
+    let low = r() * height * .2
+    // A riser over the doorway starts at its head.
+    if (side === 1 && barred(along * depth, low, .08)) low = door![2] + .05
     run(g, [[wall[0], low, wall[1]], [x, low, z], [x + (r() - .5) * .08, (low + top) / 2, z], [x, top, z], [wall[0], top, wall[1]]], radius, tones[i % 4])
     for (let y = low + .5; y < top - .2; y += 1.1) box(g, [(x + wall[0]) / 2, y, (z + wall[1]) / 2], [side < 2 ? off : .03, .025, side < 2 ? .03 : off], steel)
   }
@@ -166,8 +205,8 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   for (let i = 0; i < 30; i++) {
     const side = i % 2 ? 1 : -1, z = (r() - .5) * depth * .8
     const foot: XYZ = [hw * side, .2 + r() * 2.5, z], top: XYZ = [hw * side * (r() < .7 ? 1 : -1), height * (.6 + r() * .4), z * .4 + (r() - .5) * .4]
-    wire(g, [foot, [(foot[0] + top[0]) * .5 * (.45 + r() * .4), (foot[1] + top[1]) / 2, (z + top[2]) / 2 + (r() - .5) * .25], top],
-      .0022 + r() ** 2 * .006, ['#8c7d5c', '#5f5a4c', '#161513', '#a3946f'][(i >> 1) % 4])
+    wire(g, [foot, [(foot[0] + top[0]) * .5 * (.45 + r() * .4), (foot[1] + top[1]) / 2 - (tall ? r() * 4 : 0), (z + top[2]) / 2 + (r() - .5) * .25], top],
+      .0022 + r() ** 2 * .006, (tall ? ['#4c4535', '#2b2923', '#161513', '#776b50'] : ['#8c7d5c', '#5f5a4c', '#161513', '#a3946f'])[(i >> 1) % 4])
     eye(foot, side); eye(top, Math.sign(top[0]))
   }
   for (let i = 0; i < 9; i++) {
@@ -176,7 +215,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     eye(a, -1); eye(b, 1)
   }
   // The plaster low on the back wall is paler, patched over many times.
-  if (walls) for (const [x, y, w, h] of [[-.14, 1.75, .62, .9], [.34, 3.2, .5, .7], [-.3, 4.9, .45, .8]]) {
+  if (walls) for (const [x, y, w, h] of tall ? [[-.5, 4.6, .5, .8], [.45, 8.1, .55, 1], [-.2, 13.4, .7, .9]] : [[-.14, 1.75, .62, .9], [.34, 3.2, .5, .7], [-.3, 4.9, .45, .8]]) {
     const patch = new T.Mesh(new T.PlaneGeometry(w, h), damp('#c2a77a', seed + Math.round(y * 9), 1, 1))
     patch.position.set(x, y, -hd + .022)
     g.add(patch)
@@ -206,6 +245,75 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     g.add(knot)
   }
   wire(g, [[-hw, 2.27, .02], [-hw * .55, 2.22, .1], [hw, 2.9, -.05]], .007, '#a3946f')
+  // Up a tall shaft: more washing on poles, lines, rags and plastic at every floor.
+  // The top two floors stay clear, so the patch of sky shows.
+  if (tall) for (let y = first + storey * 1.6, n = 0; y < height - 6; y += storey, n++) {
+    const z = ((n * 5) % 7 / 7 - .5) * depth * .7
+    rod(g, [-hw, y, z], [hw, y + (r() - .5) * .2, z], .016, steel, 6)
+    const from = (r() - .7) * width * .5
+    for (let i = 0; i < 2 + n % 4; i++) {
+      const piece = drape(.12 + r() * .12, .3 + r() * .6, n * 17 + i, cloth(['#27366b', '#8f7c2c', '#706a5d', '#8f897c', '#5a2f2b', '#56524a'][(n + i * 2) % 6]))
+      piece.position.set(from + i * .14, y, z)
+      piece.rotation.y = (r() - .5) * .9
+      g.add(piece)
+    }
+    for (let i = 0; i < 5; i++) {
+      const a: XYZ = [-hw, y + r() * storey, (r() - .5) * depth], b: XYZ = [hw, y + r() * storey, (r() - .5) * depth]
+      wire(g, [a, [0, (a[1] + b[1]) / 2 - r() * .25, (a[2] + b[2]) / 2], b], .003 + r() * .006, ['#161513', '#242119', '#8c7d5c'][i % 3])
+    }
+    for (const side of [-1, 1]) {
+      const rag = drape(.1 + r() * .2, .2 + r() * .6, n * 23 + side + 3, cloth(['#9f9d97', '#56524a', '#4f4a40', '#77736a'][(n + side + 1) % 4]))
+      rag.position.set(side * hw * (.55 + r() * .3), y + storey * .5, (r() - .5) * depth * .8)
+      rag.rotation.y = Math.PI / 2 + (r() - .5)
+      g.add(rag)
+    }
+  }
+  if (tall) {
+    // Cables tied in bundles up both walls, slack between their ties.
+    for (let i = 0; i < 22; i++) {
+      const side = i % 2 ? 1 : -1, x = side * (hw - .1 - (i % 3) * .025), z = -hd * .7 + (i % 5) * depth * .16
+      const points: XYZ[] = [[x, side > 0 && barred(z, 0, .2) ? door![2] : .4, z]]
+      while (points[points.length - 1][1] < height - 2) points.push([x - side * r() * .12, points[points.length - 1][1] + 1.2 + r() * 1.6, z + (r() - .5) * .3])
+      wire(g, points, .005 + r() * .009, ['#161513', '#242119', '#3a3128'][i % 3])
+    }
+    // Caged balconies built out of the walls, stuffed with washing and junk.
+    for (let y = first + storey * .55, n = 0; y < height - 2; y += storey, n++) {
+      const side = n % 2 ? 1 : -1, out = .25 + (n % 3) * .08, long = .55 + r() * .5, z = (r() - .5) * (depth - long - .3)
+      const x = side * (hw - out), mid = side * (hw - out / 2)
+      box(g, [mid, y, z], [out, .05, long], rust[n % 4])
+      for (let dz = -long / 2; dz <= long / 2 + .001; dz += long / 7) {
+        rod(g, [x, y, z + dz], [x, y + .7, z + dz], .008, steel, 5)
+        rod(g, [x, y, z + dz], [side * hw, y - .02, z + dz], .008, steel, 5)
+      }
+      for (const dy of [.36, .7]) rod(g, [x, y + dy, z - long / 2], [x, y + dy, z + long / 2], .012, steel, 6)
+      for (let i = 0; i < 4; i++) {
+        const piece = drape(.1 + r() * .12, .25 + r() * .5, n * 41 + i, cloth(['#706a5d', '#8f897c', '#27366b', '#4f4a40', '#8f7c2c', '#6b6a66'][(n + i) % 6]))
+        piece.position.set(x - side * .02, y + .7 - r() * .2, z + (i / 3 - .5) * long * .85)
+        piece.rotation.y = Math.PI / 2 + (r() - .5) * .5
+        g.add(piece)
+      }
+    }
+    // A grille under the lowest ledge, with what has dropped on it: paper, bags and short lengths of pipe.
+    const low = first - .34, far = -hd + .66
+    for (let x = -hw + .06; x < hw; x += .11) rod(g, [x, low, -hd], [x, low, far], .008, steel, 5)
+    for (const z of [-hd + .22, -hd + .44, far]) rod(g, [-hw, low, z], [hw, low, z], .014, steel, 6)
+    heap(low + .04, -hd + .42, .42, 110)
+    for (let i = 0; i < 7; i++) rod(g, [(r() - .5) * width * .8, low + .03, -hd + .1 + r() * .2], [(r() - .5) * width * .8, low + .08, far - r() * .2], .012 + r() * .022, rust[i % 4], 6)
+    for (let i = 0; i < 12; i++) {
+      const rag = drape(.04 + r() * .13, .08 + r() ** 2 * .5, 301 + i, cloth(['#77736a', '#5d5748', '#8a857a', '#6b604c'][i % 4]))
+      rag.position.set((r() - .5) * width * .92, low, far - r() * .12)
+      rag.rotation.y = (r() - .5)
+      g.add(rag)
+    }
+    // Long sheets of old plastic caught high on the left side.
+    const sheeting = new T.MeshStandardMaterial({ color: '#6b604c', roughness: .6, side: T.DoubleSide })
+    for (const [i, y] of [6.4, 10.9, 17.5].entries()) {
+      const sheet = drape(.32 - i * .05, 2.6 - i * .4, 57 + i, sheeting)
+      sheet.position.set(-hw + .32, y, (i - 1) * depth * .22)
+      sheet.rotation.y = 1.1 + i * .7
+      g.add(sheet)
+    }
+  }
   // Old pale ropes, hauled tight from low on the left to high in the middle of the back wall.
   for (let i = 0; i < 6; i++) {
     const foot: XYZ = [-hw, .5 + i * .3 + r() * .2, .3 - i * .07], top: XYZ = [-.3 + r() * .6, height * (.55 + r() * .35), -hd + .03]
@@ -214,7 +322,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   }
   // Torn paper and plastic stuck on the back wall and dangling from the slab edges.
   for (let i = 0; walls && i < 26; i++) {
-    const rag = drape(.03 + r() * .09, .06 + r() ** 2 * .3, i * 5 + 9, cloth(['#9f9d97', '#77736a', '#56524a', '#b0ada4'][i % 4]))
+    const rag = drape(.03 + r() * .09, .06 + r() ** 2 * .3, i * 5 + 9, cloth((tall ? ['#77736a', '#5d5748', '#46423a', '#8a857a'] : ['#9f9d97', '#77736a', '#56524a', '#b0ada4'])[i % 4]))
     rag.position.set((r() - .5) * width * .85, 1.12 + storey * Math.floor(r() * 3), -hd + .16 + r() * .18)
     rag.rotation.y = (r() - .5) * .8
     g.add(rag)

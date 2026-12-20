@@ -13,6 +13,7 @@ export const starts = {
   wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
   wingSewing: { x:-6.4, z:-9.3, y:2.88, yaw:-Math.PI/2+.2, pitch:-.22 },
   ...building.starts,
+  lightwell: { x: -2.95, z: -5.3, yaw: Math.PI / 2, pitch: 1.3 },
   wingRoof: { x:-8.62, z:-9, y:2.88+11*2.72, yaw:-.3, pitch:.02 },
   // The opening is in the passage past the cycle shop, looking back toward the lane.
   arrival: { x: 6.7, z: laneStart, yaw: Math.PI / 2 },
