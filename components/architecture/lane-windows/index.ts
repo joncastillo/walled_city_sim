@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { brokenEdge, roomGlow, wallShade } from '../opening-light'
 
 // The studied windows resized to the four openings the lane's wall windows use now, so they can be swapped in.
 // Like windowUnit with no recess: built facing +z, centred on the opening, set on a solid wall with nothing
@@ -18,10 +19,15 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   const bar = (a: [number, number, number], b: [number, number, number], radius: number, m: T.Material) => rod(o, a, b, radius, m, 6)
   const dark = worn('#0c0a0a')
   // Surround and sill, in one with the wall.
-  for (const s of [-1, 1]) at(s * (w / 2 + j / 2), 0, .045, j, h + j * 2, .09, wall)
-  for (const s of [-1, 1]) at(0, s * (h / 2 + j / 2), .045, w, j, .09, wall)
+  for (const s of [-1, 1]) at(s * (w / 2 + j / 2), 0, .06, j, h + j * 2, .12, wall)
+  for (const s of [-1, 1]) at(0, s * (h / 2 + j / 2), .06, w, j, .12, wall)
+  wallShade(o, w + j * 2, h + j * 2)
   at(0, -h / 2 - j * .7, .07, w + j * 2.8, .045, .14, wall)
   at(0, 0, .006, w, h, .008, dark)
+  if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'timber' ? { tone: [112, 92, 128], lampAt: [.4, .2] } : kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
+  // The sides of the reveal, in shadow.
+  for (const s of [-1, 1]) { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
+  if (kind === 'barred' || kind === 'grille') brokenEdge(o, w + j, h + j, wall, { seed, proud: .115 })
   if (kind === 'barred') {
     const wood = worn('#3a2a1c'), iron = worn('#5a4432'), lit = worn('#a89468'), paper = worn('#aaa390')
     for (const x of [-w / 2 + .018, w * .08, w / 2 - .018]) at(x, 0, .02, .03, h, .016, wood)

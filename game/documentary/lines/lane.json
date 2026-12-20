@@ -1383,21 +1383,76 @@
   ]
  },
  {
-  "id": "lane-standpipe-post",
-  "title": "Stone post",
+  "id": "lane-sign-well-water",
+  "title": "Well water warning",
+  "read": {
+   "expression": "reading aloud",
+   "en": "This well water is not fit for drinking. Signed, the Urban Services Department.",
+   "yue": "此井水不適宜飲用。市政總署。",
+   "tl": "Hindi angkop inumin ang tubig-balon na ito. Kagawaran ng Urban Services.",
+   "source": "view; translated from the lettering drawn on it"
+  },
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Stone lasts here longer than rules. Nobody remembers who set this post, but everybody uses it.",
-    "yue": "石頭喺度長命過規矩。冇人記得邊個裝，人人都用。",
-    "tl": "Mas matagal ang bato kaysa tuntunin dito. Walang nakaaalala kung sino ang nagtayo, pero gamit ng lahat.",
+    "en": "Red paint, so nobody can say they missed it. Washing is one thing. Drinking is another.",
+    "yue": "寫到紅卜卜，冇人可以話睇唔到。洗嘢還洗嘢，飲就另一回事。",
+    "tl": "Pulang pintura, para walang makapagsabing hindi nakita. Iba ang panlaba, iba ang inumin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The government says little about most things in here. About this water, it painted the wall.",
+    "yue": "城寨好多嘢政府都唔出聲。呢啲水，佢就寫到上牆。",
+    "tl": "Kaunti ang sinasabi ng pamahalaan tungkol sa loob. Tungkol sa tubig na ito, pininturahan nila ang pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "So we fetch drinking water from the standpipe and carry it home, and it is heavy the whole way.",
+    "yue": "所以飲嘅水要喺街喉度攞，一路拎返屋企，重到死。",
+    "tl": "Kaya sa gripo kami kumukuha ng inumin at binubuhat pauwi, mabigat sa buong daan.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are some seventy wells in and under the City. Electric pumps push the water up to tanks on the roof, and pipes bring it down to us.",
+    "yue": "城寨入面同附近有七十口井左右。電泵將水抽上天台水缸，再由水喉送落嚟。",
+    "tl": "May humigit-kumulang pitumpung balon dito. Binobomba ang tubig sa tangke sa bubong, saka pinadadaloy pababa.",
+    "source": "City of Darkness (1993) and secondary accounts; counts vary between 67 and 77 wells"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Well water here can come out cloudy, or smelling. The drains run very close to it.",
+    "yue": "呢度啲井水有時係濁嘅，有時有味。啲坑渠離得好近。",
+    "tl": "Minsan malabo o may amoy ang tubig-balon dito. Napakalapit ng mga kanal.",
+    "source": "City of Darkness (1993) and secondary accounts; counts vary between 67 and 77 wells"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The government did not bring its mains to our doors. The water sellers did, and they collect their fees.",
+    "yue": "政府冇將水管接到我哋門口。賣水嘅人接咗，仲會嚟收錢。",
+    "tl": "Hindi ikinabit ng pamahalaan ang tubo sa aming pintuan. Ang mga nagtitinda ng tubig ang gumawa, at naniningil sila.",
+    "source": "Land 13(12):2112, City land administration study"
+   }
+  ]
+ },
+ {
+  "id": "lane-standpipe-post",
+  "title": "Block at the taps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A pale block standing right between the taps, with the pipe running round it. No writing on it that I can find.",
+    "yue": "兩邊水喉中間企住嚿灰白色嘅嘢，水管繞住佢。上面搵唔到字。",
+    "tl": "Maputlang bloke sa gitna ng mga gripo, paikot ang tubo. Wala akong makitang sulat.",
     "source": "view"
    },
    {
     "expression": "fond and playful",
-    "en": "When the clearance men counted the homes, I sat here and counted them counting.",
-    "yue": "清拆啲人嚟點屋嗰陣，我坐喺度數佢哋點數。",
-    "tl": "Nang magbilang ng bahay ang mga taga-giba, naupo ako rito at binilang sila habang nagbibilang.",
+    "en": "It is the handiest thing here to lean a hip against while a bucket fills.",
+    "yue": "等桶水滿嗰陣，挨住佢最啱。",
+    "tl": "Ito ang pinakamasarap sandalan habang pinupuno ang timba.",
     "source": "story; Mei is fictional"
    },
    {

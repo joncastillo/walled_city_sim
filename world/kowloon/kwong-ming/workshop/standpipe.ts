@@ -3,9 +3,30 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
+
+function warning() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 560
+  canvas.height = 860
+  const c = canvas.getContext('2d')!
+  c.fillStyle = '#c4230f'
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  // Read from the right: the warning, then the department that signs it.
+  const columns = [['此井水', 470, 130, 118], ['不適宜', 335, 130, 118], ['飲用', 200, 130, 118], ['市政總署', 70, 300, 82]] as const
+  for (const [text, x, top, size] of columns) {
+    c.font = size + 'px "KaiTi", "DFKai-SB", "Noto Serif TC", serif'
+    for (const [i, char] of [...text].entries()) c.fillText(char, x, top + i * size * 1.12)
+  }
+  const texture = new T.CanvasTexture(canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
@@ -18,6 +39,11 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     box(g,[side*2.008,1.59,.46],[.126,3.175,.884],wall)
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
+  // P26: the Urban Services warning in red on the plaster beside the taps.
+  const notice = new T.Mesh(new T.PlaneGeometry(.62,1.02), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
+  notice.position.set(1.66,1.66,.884)
+  notice.rotation.y = Math.PI
+  g.add(tag(notice, 'lane-sign-well-water'))
   const gateFrom = g.children.length
   const gate=aged('#544c38')
   box(g,[.12,1.176,.836],[2.47,2.352,.09],'#292820')
@@ -30,8 +56,9 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
-  const post = new T.Mesh(new T.CapsuleGeometry(.214,.58,5,20),cement)
-  post.position.set(0,.342,-.257)
+  // P26: a squared pale block with rounded shoulders stands between the taps.
+  const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),cement)
+  post.position.set(0,.47,-.257)
   g.add(tag(post, 'lane-standpipe-post'))
   tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
   const taps = g.children.length
