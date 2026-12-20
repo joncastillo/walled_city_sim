@@ -77,7 +77,8 @@ function card(study, n, enlarge) {
   const top = node('div', 'flex items-baseline gap-2')
   top.append(node('strong', 'text-3xl ' + (graded && study.score >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(study.score) : '--'),
     node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + (study.grader === 'independent' ? ', separate checker' : ', self-graded') : 'not graded yet'))
-  const state = study.state === 'done' ? 'Done' : study.state === 'stalled' ? 'Stalled: best kept' : 'Still working'
+  const state = study.approved ? 'Approved by owner' : study.state === 'done' ? 'Done' : study.state === 'stalled' ? 'Stalled: best kept'
+    : study.state === 'queued' ? 'Queued for retest' : 'Still working'
   side.append(top)
   if (Number.isFinite(study.checked)) side.append(node('div', 'text-sm text-rose-300', 'Separate checker: ' + study.checked + ' / 100'))
   side.append(meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
