@@ -1,6 +1,37 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
+import { canvasMap } from '../../../materials/canvas-map'
+
+// Weathered woven sheet: sharp creases, grime along the hem and a few stains.
+function sheeting(seed: number) {
+  const r = random(seed)
+  const map = canvasMap(256, 512, c => {
+    c.fillStyle = '#737e94'
+    c.fillRect(0, 0, 256, 512)
+    for (let i = 0; i < 150; i++) {
+      let x = r() * 256, y = r() * 512
+      c.strokeStyle = i % 2 ? '#e8ecf270' : '#2b303c70'
+      c.lineWidth = .7 + r() * 2.5
+      c.beginPath(); c.moveTo(x, y)
+      for (let k = 0; k < 3; k++) c.lineTo(x += (r() - .5) * 60, y += (r() - .3) * 50)
+      c.stroke()
+    }
+    for (let i = 0; i < 5000; i++) {
+      c.fillStyle = i % 3 ? '#20242c40' : '#ffffff30'
+      c.fillRect(r() * 256, r() * 512, 2, 1 + r())
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 256, y = 200 + r() * 312, s = 10 + r() * 50
+      const blot = c.createRadialGradient(x, y, 0, x, y, s)
+      blot.addColorStop(0, '#2e271c90')
+      blot.addColorStop(1, '#2e271c00')
+      c.fillStyle = blot
+      c.fillRect(x - s, y - s, 2 * s, 2 * s)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 3, roughness: .6, metalness: .15, side: T.DoubleSide })
+}
 
 // A lashed cluster of leaning poles with aerials, coils and guy wires. The roof is y = 0.
 export function roofMast({ height = 2.6, seed = 7 } = {}) {
@@ -39,6 +70,41 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
       for (const s of [-1, 1]) rod(g, c.toArray(), c.clone().addScaledVector(across, s * half).addScaledVector(dir, i % 2 ? .05 : -.02).toArray(), .0055, i % 2 ? bright : iron, 5)
     }
     box(g, p, [.05, .07, .05], i % 3 ? wood : aged('#b0934a'))
+  }
+  // Smaller aerials, many of them broken, crowd the upper half.
+  for (let i = 0; i < 14; i++) {
+    const p = at(i % 6, .45 + r() * .55)
+    const dir = new T.Vector3(r() < .72 ? -.4 - r() * .6 : .5, .05 + r() * .6, (r() - .5) * .8).normalize()
+    const end = new T.Vector3(...p).addScaledVector(dir, .3 + r() * .55)
+    rod(g, p, end.toArray(), .008, iron, 5)
+    const across = new T.Vector3(0, 1, 0).cross(dir).normalize().applyAxisAngle(dir, r() * 2)
+    for (let t = .2; t <= 1; t += .11) {
+      const c = new T.Vector3(...p).lerp(end, t), half = .03 + r() * .07
+      rod(g, c.clone().addScaledVector(across, -half).toArray(), c.clone().addScaledVector(across, half * (r() < .2 ? .2 : 1)).toArray(), .0045, iron, 4)
+    }
+    box(g, p, [.05, .06, .05], wood)
+  }
+  // Two long heavy booms reach out low to the left, thick with dark elements.
+  for (const [i, t, dx, dy] of [[1, .7, -1.25, .12], [0, .5, -1.35, .42]]) {
+    const p = at(i, t), from = new T.Vector3(...p), end = from.clone().add(new T.Vector3(dx, dy, .25))
+    rod(g, p, end.toArray(), .02, iron, 6)
+    for (let k = .1; k <= 1; k += .055) {
+      const c = from.clone().lerp(end, k)
+      rod(g, [c.x - .035, c.y - .09, c.z - .03], [c.x + .035, c.y + .09, c.z + .03], .01, iron, 5)
+      box(g, c.toArray(), [.04, .03, .05], wood)
+    }
+  }
+  // Lashings of old wire wrap the joints.
+  for (let i = 0; i < 24; i++) {
+    const n = i % 6, t = .2 + r() * .75, p = at(n, t), q = at(n, t + .05)
+    const points: XYZ[] = []
+    for (let a = 0; a <= 24; a++) points.push([p[0] + (q[0] - p[0]) * a / 24 + Math.cos(a * 1.05) * .048, p[1] + (q[1] - p[1]) * a / 24, p[2] + Math.sin(a * 1.05) * .048])
+    wire(g, points, .0045, i % 3 ? '#1c1b19' : '#6e6a60')
+  }
+  // Panels of wire netting are tied up among the poles.
+  for (const [x, y, w, h, z] of [[-.5, 1.1, .8, .7, -.16], [.35, .75, .9, .8, -.24], [-.2, 1.75, .55, .45, .1]]) {
+    for (let k = 0; k <= w / .07; k++) rod(g, [x - w / 2 + k * .07, y - h / 2, z], [x - w / 2 + k * .07 + (r() - .5) * .04, y + h / 2, z], .0025, iron, 3)
+    for (let k = 0; k <= h / .07; k++) rod(g, [x - w / 2, y - h / 2 + k * .07, z], [x + w / 2, y - h / 2 + k * .07 + (r() - .5) * .04, z], .0025, iron, 3)
   }
   // Mesh reflectors hang behind the two busiest heads.
   for (const [i, t] of [[0, .86], [1, 1]]) {
@@ -93,24 +159,16 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const p = at(i % 6, .75 + r() * .25)
     wire(g, [p, [p[0] + 1.3, p[1] + (r() - .5) * .3, p[2]], [p[0] + 2.8, p[1] + (r() - .5) * .8, p[2] - .4]], .003, '#1c1b19')
   }
-  // A torn tarpaulin tied to the right-hand pole, and a dead set wedged in the middle.
-  const cloth = new T.PlaneGeometry(.45, 1.05, 9, 18), v = cloth.attributes.position
+  // A torn silver tarpaulin, creased hard, tied to the right-hand pole.
+  const cloth = new T.PlaneGeometry(.45, 1.05, 30, 60), v = cloth.attributes.position
   for (let k = 0; k < v.count; k++) {
-    const u = v.getX(k), h = v.getY(k)
-    v.setX(k, u * (.5 + .5 * (.5 - h / 1.05)) + Math.sin(h * 11) * .025)
-    v.setZ(k, Math.sin(u * 27 + h * 5) * .045 + Math.sin(h * 13 + u * 9) * .025 + Math.sin(u * 61 - h * 37) * .012)
+    const u = v.getX(k), h = v.getY(k), down = .5 - h / 1.05
+    v.setX(k, u * (.3 + .75 * Math.sin(down * 2 + .5)) + Math.sin(h * 11) * .03 + Math.sin(h * 29 + u * 13) * .006)
+    v.setY(k, h + Math.sin(u * 37 + h * 3) * .03 * down)
+    v.setZ(k, Math.sin(u * 34 + h * 3 + Math.sin(h * 7) * 2) * .02 + Math.sin(h * 21 - u * 61) * .012 + Math.sin(u * 89 + h * 17) * .004)
   }
   cloth.computeVertexNormals()
-  const tarp = new T.Mesh(cloth, new T.MeshLambertMaterial({ color: '#7d879c', side: T.DoubleSide }))
-  // Woven stripes and the seams of a patched sheet.
-  for (let y = -.45; y < .5; y += .11) {
-    const points: XYZ[] = []
-    for (let k = 0; k <= 8; k++) {
-      const u = (k / 8 - .5) * .45
-      points.push([u * (.5 + .5 * (.5 - y / 1.05)) + Math.sin(y * 11) * .025, y + Math.sin(k + y * 9) * .008, Math.sin(u * 27 + y * 5) * .045 + Math.sin(y * 13 + u * 9) * .025 + .004])
-    }
-    wire(tarp, points, .004, r() < .5 ? '#4d5670' : '#b9bec9')
-  }
+  const tarp = new T.Mesh(cloth, sheeting(seed))
   tarp.position.set(.72, .62, .32)
   tarp.rotation.z = -.14
   g.add(tarp)

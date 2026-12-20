@@ -16,9 +16,14 @@ import { noodleBay, stallWall } from './plan'
 
 // Clock, radio and television repairs. Trade and fittings are inferred.
 // signX is where the sign hangs, lamp the point light's strength (0 for none); the north block sets both.
-export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lamp: strength = 4.4, tube = 2.4 } = {}) {
+// shift moves the whole stall north or south from the position it was laid out in.
+export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lamp: strength = 4.4, tube = 2.4, shift = 0 } = {}) {
   const g = new T.Group(), r = random(318), wood = reclaimed(2), iron = aged('#5a564b')
   parent.add(g)
+  g.position.z = shift
+  // Lamps and fittings kept out of the bake move with it.
+  const loose = shift ? new T.Group() : scene
+  if (shift) { loose.position.z = shift; scene.add(loose) }
   const said = sections(g)
   const { inner, rear, north } = noodleBay, south = stallWall - .06
   box(g, [(inner + rear) / 2, -.05, (north + south) / 2], [rear - inner, .1, south - north], wallFinish('cement', 31, '#8d867a', 1.1))
@@ -59,7 +64,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   const shade = new T.Mesh(new T.ConeGeometry(.075, .085, 20, 1, true), new T.MeshLambertMaterial({ color: '#41604d', side: T.DoubleSide }))
   shade.position.set(3.79, 1.22, -4.94)
   g.add(shade)
-  const lamp = rod(scene, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
+  const lamp = rod(loose, [3.79, 1.18, -4.94], [3.79, 1.21, -4.94], .022, glow('#ffd9a0', 2.4))
   lamp.name = 'bench-lamp'
   tag(lamp, 'lamp')
   const beam = new T.Mesh(new T.CircleGeometry(.17,32), new T.MeshBasicMaterial({
@@ -69,7 +74,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   beam.position.set(3.79,.856,-4.94)
   beam.name = 'bench-beam'
   tag(beam, 'lamp')
-  scene.add(beam)
+  loose.add(beam)
   said('lamp')
   telephone(g, 2.86, .845, -5.1)
   said('shop-repair-telephone')
@@ -104,7 +109,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   tested.position.set(4.27,.845,-4.99)
   tested.rotation.y = -.36
   tag(tested, 'tv')
-  scene.add(tested)
+  loose.add(tested)
   // The dividing wall carries spares, belts and coils of wire.
   for (const y of [1.5, 1.86, 2.2]) {
     box(g, [3.25, y, south - .12], [2.6, .025, .23], wood)
@@ -128,7 +133,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   tag(fan, 'fan')
   fan.position.set(4.6,.43,south-.12)
   fan.rotation.y = Math.PI + .1
-  scene.add(fan)
+  loose.add(fan)
   const sign = enamel('\u{9418}\u{9336}\u{96fb}\u{5668}', .78, .21, '#e6dcc0', '#a22a1e', 0, 'RADIO TV CLOCKS')
   sign.position.set(signX, 2.32, -3.53)
   sign.rotation.y = -Math.PI / 2
@@ -139,5 +144,5 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   box(g, [3.4, 2.62, -4.4], [1.28, .07, .13], iron)
   box(g, [3.4, 2.57, -4.4], [1.24, .035, .1], glow('#fff2c9', tube))
   said('shop-tube-light')
-  if (strength) light(scene, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
+  if (strength) light(loose, [3.35, 2.1, -4.2], '#ffcd88', strength, 4.2)
 }

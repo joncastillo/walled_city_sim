@@ -1,0 +1,985 @@
+{
+ "kent-header": {
+  "photo": "P15-girard-sundry-1989",
+  "quad": [
+   [
+    57,
+    65
+   ],
+   [
+    381,
+    141
+   ],
+   [
+    379,
+    234
+   ],
+   [
+    57,
+    173
+   ]
+  ],
+  "size": [
+   1280,
+   400
+  ],
+  "strength": 0.5,
+  "prompt": "flat front-on printed advertising header of a cigarette cabinet, white board in three panels: left panel red Chinese text in two lines \u65b0\u4e0a\u5e02 \u7f8e\u570b\u7279\u9187\u5065\u724c \u54c1\u5473\u81ea\u6210\u4e00\u6d3e; middle panel red square crest, the word KENT in red and Lights below, then a blue photo of two legs wearing red roller skates; right panel dark blue crest and large black word KENT. Crisp 1980s print, sharp lettering, even light",
+  "seeds": [
+   3,
+   4
+  ],
+  "stamp": [
+   [
+    "patch",
+    [
+     40,
+     50,
+     440,
+     265
+    ]
+   ],
+   [
+    "\u65b0 \u4e0a \u5e02",
+    210,
+    95,
+    50,
+    "#9e2218"
+   ],
+   [
+    "\u7f8e\u570b\u7279\u9187\u5065\u724c",
+    250,
+    160,
+    48,
+    "#9e2218"
+   ],
+   [
+    "\u54c1\u5473\u81ea\u6210\u4e00\u6d3e",
+    250,
+    222,
+    48,
+    "#9e2218"
+   ]
+  ]
+ },
+ "pack-kent": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   238,
+   295,
+   263,
+   347
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, white KENT cigarette pack, small black square emblem with gold castle at top, large black word KENT"
+ },
+ "pack-kent-lights": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   124,
+   424,
+   154,
+   469
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, white cigarette pack, red-brown square crest at top, word KENT in brown red, small word Lights below"
+ },
+ "pack-marlboro": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   300,
+   303,
+   326,
+   352
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Marlboro cigarette pack, red chevron roof shape on the top half, white below, gold crest, black word Marlboro, no other text anywhere",
+  "seeds": [
+   5
+  ]
+ },
+ "pack-marlboro-lights": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   217,
+   430,
+   244,
+   473
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Marlboro Lights cigarette pack, gold chevron on the top half, white below, black word Marlboro"
+ },
+ "pack-winston": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   180,
+   288,
+   209,
+   338
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.65,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Winston cigarette pack, red top and bottom, white middle band with the word Winston in red serif"
+ },
+ "pack-winston-gold": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   119,
+   278,
+   150,
+   332
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.65,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, gold foil Winston cigarette pack with a red label carrying the word Winston"
+ },
+ "pack-salem": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   297,
+   435,
+   322,
+   475
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Salem menthol cigarette pack, teal green and white, large word Salem in dark serif"
+ },
+ "pack-benson": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   150,
+   358,
+   182,
+   402
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.65,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, gold Benson & Hedges cigarette pack, black chevron line, round black seal, lettering BENSON & HEDGES"
+ },
+ "pack-lucky": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   117,
+   365,
+   148,
+   402
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, white Lucky Strike cigarette pack with a large red bullseye circle and the words LUCKY STRIKE"
+ },
+ "pack-capstan": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   61,
+   491,
+   89,
+   537
+  ],
+  "size": [
+   384,
+   640
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, white Capstan cigarette pack with blue and red vertical stripes, red word CAPSTAN"
+ },
+ "pepsi": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   144,
+   819,
+   225,
+   994
+  ],
+  "size": [
+   448,
+   640
+  ],
+  "strength": 0.55,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, white enamel Pepsi plate, red white and blue round Pepsi globe with the word PEPSI across the middle"
+ },
+ "mountain-cream": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   688,
+   865,
+   900,
+   945
+  ],
+  "size": [
+   1280,
+   256
+  ],
+  "strength": 0.6,
+  "prompt": "flat front-on metal nameplate, grey cream painted strip with dark blue flowing script lettering reading Mountain Cream, small red Chinese \u96ea\u5c71 at the left, even light, sharp",
+  "seeds": [
+   3,
+   4
+  ]
+ },
+ "tin-ovaltine": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   626,
+   300,
+   690,
+   345
+  ],
+  "size": [
+   896,
+   384
+  ],
+  "strength": 0.66,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, wide Ovaltine tin label, the complete word OVALTINE in bold black centred with margins on both sides, pink and orange bands, orange Chinese \u963f\u83ef\u7530 below",
+  "seeds": [
+   5
+  ]
+ },
+ "tin-maling": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   636,
+   338,
+   690,
+   388
+  ],
+  "size": [
+   512,
+   384
+  ],
+  "strength": 0.6,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Ma Ling canned food label, deep blue with white top band carrying red script Maling, oval picture of braised food, yellow Chinese characters \u6885\u6797"
+ },
+ "tin-sardine-yellow": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   381,
+   376,
+   450,
+   412
+  ],
+  "size": [
+   640,
+   320
+  ],
+  "strength": 0.55,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, canned fish label, bright yellow with a red lower corner and a silver fish picture, small red lettering"
+ },
+ "tin-sardine-red": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   520,
+   372,
+   566,
+   416
+  ],
+  "size": [
+   512,
+   384
+  ],
+  "strength": 0.55,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, canned fish label, red with diagonal silver sardines, thin gold bands, absolutely no lettering, no words",
+  "seeds": [
+   5
+  ]
+ },
+ "tin-fruit": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   944,
+   236,
+   990,
+   285
+  ],
+  "size": [
+   512,
+   512
+  ],
+  "strength": 0.65,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, canned pineapple label, red with a white brush swoosh and yellow sliced pineapple picture, no lettering, no words",
+  "seeds": [
+   5
+  ]
+ },
+ "knorr": {
+  "photo": "P15-girard-sundry-1989",
+  "size": [
+   768,
+   320
+  ],
+  "strength": 0.25,
+  "prompt": "front of a green Knorr Swiss chicken broth box, white script Knorr, yellow words Chicken Broth, yellow goose line drawing, crisp 1980s print, flat front-on",
+  "layout": {
+   "ground": "#17452e",
+   "items": [
+    [
+     "poly",
+     [
+      [
+       40,
+       320
+      ],
+      [
+       70,
+       150
+      ],
+      [
+       100,
+       110
+      ],
+      [
+       150,
+       100
+      ],
+      [
+       190,
+       120
+      ],
+      [
+       140,
+       130
+      ],
+      [
+       110,
+       160
+      ],
+      [
+       100,
+       320
+      ]
+     ],
+     "#e8b820"
+    ],
+    [
+     "Knorr",
+     470,
+     120,
+     170,
+     "#f6f3e6",
+     "segoesc.ttf"
+    ],
+    [
+     "Swiss Chicken Broth",
+     450,
+     255,
+     48,
+     "#f0c32a",
+     "arialbd.ttf"
+    ]
+   ]
+  }
+ },
+ "butter-cookies": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   1125,
+   103,
+   1214,
+   147
+  ],
+  "size": [
+   640,
+   320
+  ],
+  "strength": 0.62,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, blue butter cookies tin side, white capital words BUTTER COOKIES, small red and gold crest at the left"
+ },
+ "laurier": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   622,
+   55,
+   675,
+   90
+  ],
+  "size": [
+   640,
+   384
+  ],
+  "strength": 0.66,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Laurier sanitary pads packet, white with blue ends, pink oval, blue word LAURIER"
+ },
+ "roll-hearts": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   700,
+   70,
+   765,
+   130
+  ],
+  "size": [
+   512,
+   384
+  ],
+  "strength": 0.95,
+  "prompt": "seamless flat printed wrapping paper pattern filling the whole image, cream white with many small red hearts and a few large red round rosettes, no objects, no rolls, even light",
+  "seeds": [
+   5
+  ]
+ },
+ "doublemint": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   855,
+   690,
+   918,
+   715
+  ],
+  "size": [
+   768,
+   288
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Wrigley Doublemint chewing gum multipack front, green with a dark green oval carrying white word DOUBLEMINT, small WRIGLEY above"
+ },
+ "coke": {
+  "photo": "P39-shop-and-stair",
+  "box": [
+   575,
+   42,
+   670,
+   76
+  ],
+  "size": [
+   1024,
+   384
+  ],
+  "strength": 0.62,
+  "prompt": "flat front-on enamel soft drink fascia board, deep red, white flowing Coca-Cola script logo in the centre, slightly worn, even light",
+  "seeds": [
+   3,
+   4
+  ]
+ },
+ "lucozade": {
+  "photo": "P39-shop-and-stair",
+  "box": [
+   893,
+   300,
+   943,
+   325
+  ],
+  "size": [
+   768,
+   256
+  ],
+  "strength": 0.6,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, carton print, the complete word Lucozade in white italic centred with wide margins, on a red label on brown cardboard",
+  "seeds": [
+   5
+  ]
+ },
+ "shekwan": {
+  "photo": "P39-shop-and-stair",
+  "box": [
+   915,
+   340,
+   998,
+   400
+  ],
+  "size": [
+   768,
+   512
+  ],
+  "strength": 0.55,
+  "prompt": "flat front-on brown cardboard carton print, large black brush Chinese characters \u77f3\u7063\u7c73\u9152, lines of small print, the words SHIWAN RICE WINE, even light",
+  "seeds": [
+   3,
+   4
+  ]
+ },
+ "saxo": {
+  "photo": "P39-shop-and-stair",
+  "box": [
+   542,
+   230,
+   572,
+   300
+  ],
+  "size": [
+   320,
+   704
+  ],
+  "strength": 0.62,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Saxo table salt bag, white paper with large vertical blue word SAXO and a small green leaf and lemon drawing"
+ },
+ "oil": {
+  "layout": {
+   "ground": "#e9dfc0",
+   "items": [
+    [
+     "rect",
+     [
+      0,
+      0,
+      448,
+      70
+     ],
+     "#b9b9ae"
+    ],
+    [
+     "rect",
+     [
+      14,
+      90,
+      434,
+      100
+     ],
+     "#b3241c"
+    ],
+    [
+     "rect",
+     [
+      14,
+      520,
+      434,
+      526
+     ],
+     "#2f6a3a"
+    ],
+    [
+     "rect",
+     [
+      0,
+      680,
+      448,
+      960
+     ],
+     "#b3241c"
+    ],
+    [
+     "rect",
+     [
+      40,
+      150,
+      408,
+      390
+     ],
+     "#b3241c"
+    ],
+    [
+     "\u7345\u7403\u561c",
+     224,
+     270,
+     104,
+     "#f4ecd8"
+    ],
+    [
+     "Lion & Globe",
+     224,
+     450,
+     56,
+     "#1f1a14",
+     "arialbd.ttf"
+    ],
+    [
+     "peanut oil",
+     224,
+     590,
+     56,
+     "#b3241c",
+     "arialbd.ttf"
+    ],
+    [
+     "\u82b1\u751f\u6cb9",
+     224,
+     800,
+     118,
+     "#f4ecd8"
+    ]
+   ]
+  },
+  "photo": "P35-delivery-workshop",
+  "size": [
+   448,
+   960
+  ],
+  "strength": 0.14,
+  "prompt": "vintage peanut oil tin label, cream with floral border ornaments, red oval panel with white Chinese characters, English lettering, red lower panel, crisp 1980s print, flat front-on",
+  "seeds": [
+   6
+  ]
+ },
+ "sunkist": {
+  "photo": "P28-stair-and-shop-signs",
+  "box": [
+   1301,
+   414,
+   1336,
+   442
+  ],
+  "size": [
+   512,
+   448
+  ],
+  "strength": 0.66,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Sunkist carton print, white with an orange and green Sunkist mark, red Chinese characters \u65b0\u5947\u58eb"
+ },
+ "yakult": {
+  "photo": "P28-stair-and-shop-signs",
+  "box": [
+   1272,
+   716,
+   1290,
+   742
+  ],
+  "size": [
+   256,
+   448
+  ],
+  "strength": 0.7,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Yakult bottle wrap label, white with red word Yakult and red Chinese \u76ca\u529b\u591a"
+ },
+ "fruitnut": {
+  "photo": "P28-stair-and-shop-signs",
+  "box": [
+   1310,
+   766,
+   1352,
+   782
+  ],
+  "size": [
+   768,
+   256
+  ],
+  "strength": 0.68,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, Cadbury chocolate bar wrapper, deep purple with white script Cadbury and words FRUIT & NUT"
+ },
+ "cola-chest": {
+  "photo": "P28-stair-and-shop-signs",
+  "box": [
+   1163,
+   948,
+   1188,
+   985
+  ],
+  "size": [
+   640,
+   448
+  ],
+  "strength": 0.75,
+  "prompt": "flat front-on product label artwork, filling the whole image edge to edge, crisp clean offset printing, 1980s Hong Kong, sharp legible lettering, even studio light, no hands, no shelf, red soft drink chest panel, the four complete white Chinese characters \u53ef\u53e3\u53ef\u6a02 centred with margins, nothing else",
+  "seeds": [
+   5
+  ]
+ },
+ "tag-1": {
+  "layout": {
+   "ground": "#e3dabb",
+   "items": [
+    [
+     "\u91d1",
+     64,
+     105,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u9cf3",
+     64,
+     255,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u9999",
+     64,
+     405,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7c73",
+     64,
+     555,
+     96,
+     "#17100a"
+    ]
+   ]
+  },
+  "photo": "P39-shop-and-stair",
+  "size": [
+   128,
+   704
+  ],
+  "strength": 0.25,
+  "prompt": "cream paper price slat with black Chinese brush calligraphy written top to bottom, sharp ink, flat front-on, even light"
+ },
+ "tag-2": {
+  "layout": {
+   "ground": "#e3dabb",
+   "items": [
+    [
+     "\u7279",
+     64,
+     85,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7d1a",
+     64,
+     195,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u91d1",
+     64,
+     305,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u51a0",
+     64,
+     415,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7d72",
+     64,
+     525,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u82d7",
+     64,
+     635,
+     96,
+     "#17100a"
+    ]
+   ]
+  },
+  "photo": "P39-shop-and-stair",
+  "size": [
+   128,
+   704
+  ],
+  "strength": 0.25,
+  "prompt": "cream paper price slat with black Chinese brush calligraphy written top to bottom, sharp ink, flat front-on, even light"
+ },
+ "tag-3": {
+  "layout": {
+   "ground": "#e3dabb",
+   "items": [
+    [
+     "\u5929",
+     64,
+     105,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u5b57",
+     64,
+     255,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7d72",
+     64,
+     405,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u82d7",
+     64,
+     555,
+     96,
+     "#17100a"
+    ]
+   ]
+  },
+  "photo": "P39-shop-and-stair",
+  "size": [
+   128,
+   704
+  ],
+  "strength": 0.25,
+  "prompt": "cream paper price slat with black Chinese brush calligraphy written top to bottom, sharp ink, flat front-on, even light"
+ },
+ "tag-4": {
+  "layout": {
+   "ground": "#e3dabb",
+   "items": [
+    [
+     "\u9280",
+     64,
+     96,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7d72",
+     64,
+     228,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u9753",
+     64,
+     360,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u767d",
+     64,
+     492,
+     96,
+     "#17100a"
+    ],
+    [
+     "\u7c73",
+     64,
+     624,
+     96,
+     "#17100a"
+    ]
+   ]
+  },
+  "photo": "P39-shop-and-stair",
+  "size": [
+   128,
+   704
+  ],
+  "strength": 0.25,
+  "prompt": "cream paper price slat with black Chinese brush calligraphy written top to bottom, sharp ink, flat front-on, even light"
+ },
+ "sign-wall": {
+  "photo": "P28-stair-and-shop-signs",
+  "size": [
+   832,
+   1152
+  ],
+  "strength": 0.16,
+  "prompt": "old hand painted shop sign, red Chinese brush calligraphy painted on a weathered cream plaster wall, a red painted arrow, flaking paint, rain stains and grime, flat front-on, even white light",
+  "lift": {
+   "quad": [
+    [
+     644,
+     389
+    ],
+    [
+     1005,
+     401
+    ],
+    [
+     999,
+     808
+    ],
+    [
+     668,
+     908
+    ]
+   ],
+   "blur": 1.1,
+   "cut": 0.66,
+   "median": 5,
+   "ground": "#d9c49a",
+   "paint": "#a21f16",
+   "clear": [
+    [
+     140,
+     70,
+     285,
+     345
+    ],
+    [
+     370,
+     0,
+     460,
+     300
+    ],
+    [
+     0,
+     700,
+     8,
+     1152
+    ]
+   ]
+  }
+ },
+ "sign-post": {
+  "photo": "P28-stair-and-shop-signs",
+  "size": [
+   256,
+   1216
+  ],
+  "strength": 0.14,
+  "prompt": "black lacquered wooden door post with three large dark red brush Chinese characters outlined in white, small chalk numbers, worn, flat front-on, even light",
+  "outline": {
+   "quad": [
+    [
+     1058,
+     412
+    ],
+    [
+     1134,
+     412
+    ],
+    [
+     1146,
+     840
+    ],
+    [
+     1068,
+     852
+    ]
+   ]
+  }
+ },
+ "scrawl": {
+  "photo": "P15-girard-sundry-1989",
+  "box": [
+   56,
+   625,
+   338,
+   694
+  ],
+  "size": [
+   1024,
+   256
+  ],
+  "strength": 0.3,
+  "prompt": "flat front-on dirty cream painted wall covered in small handwritten black marker notes, telephone numbers and names, grime, even light"
+ }
+}
