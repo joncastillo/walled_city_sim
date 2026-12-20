@@ -22,8 +22,8 @@ fitViewport(renderer,camera,mobile)
 export async function start() {
   mark('code')
   const query = new URLSearchParams(location.search)
-  // The traced north block is the default. ?area=lane or any ?start= opens the old lane.
-  const mode = query.get('preview') ?? (query.get('area') === 'lane' || query.has('start') ? null : 'block')
+  // The original lane is the default. The traced north block opens with ?preview=block.
+  const mode = query.get('preview')
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || mode === 'facade' || blockLit) && !mobile && renderer.extensions.has('EXT_color_buffer_float')
@@ -57,6 +57,8 @@ export async function start() {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
     relight?.(camera)
+    // Capture scripts may hold the camera for a study view. Dev server only.
+    if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
     draw(scene)
     cleanTextures?.(ms)
     measure?.()

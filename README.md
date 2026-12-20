@@ -42,8 +42,8 @@ NumPy. [Lighting setup](engine/lighting/README.md)
 
 | Local URL | Opens |
 | --- | --- |
-| `/` | Playable north block |
-| `/?area=lane` | Original lane and birthday errand |
+| `/?preview=block` | Playable north block |
+| `/` or `/?area=lane` | Original lane and birthday errand |
 | `/?area=lane&story=off` | Original lane with the errand disabled |
 | `/?preview=block&view=top` | North block from above |
 | `/?preview=facade` | Facade flyover |
