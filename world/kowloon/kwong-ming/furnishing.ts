@@ -19,7 +19,7 @@ import { oldHome } from './old-home'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { resident } from '../../../components/household/crowded-wall/residents'
-import { shelving, wallArt, slashMirror, hungBottles, oven } from '../../../components/household/crowded-wall/extras'
+import { shelving, wallArt, slashMirror, hungBottles, oven, hungDress } from '../../../components/household/crowded-wall/extras'
 
 const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
 type Point = [number, number, number]
@@ -43,7 +43,7 @@ const kinds: Record<string, () => T.Object3D> = {
   crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
   tvchest: () => tvChest(),
   shelving: () => shelving(.9, 3), shelving2: () => shelving(.8, 1), wallart: () => wallArt(), slash: () => slashMirror(),
-  bottles: () => hungBottles(), oven: () => oven(),
+  bottles: () => hungBottles(), oven: () => oven(), purpledress: () => hungDress(),
   sitter: () => resident('keeper', { top: '#d8d0bd', bottom: '#4a4650' }, true),
   sitter2: () => resident('barber', { top: '#b06a44', bottom: '#33332f' }, true),
   cook: () => resident('barber', { top: '#d9a05a', bottom: '#3f4047' }, false),

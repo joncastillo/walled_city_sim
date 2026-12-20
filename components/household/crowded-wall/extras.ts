@@ -75,3 +75,14 @@ export function oven() {
   for (const y of [.2, .1]) at(dark, ring(.025, .02, 10), .17, y, .348)
   return group(parts)
 }
+
+// A purple dress on a hanger, hung from a hook on a cupboard front.
+export function hungDress() {
+  const { parts, at } = make()
+  at(wood, block(.3, .014, .014), 0, 1.78, 0); at(dark, block(.008, .06, .008), 0, 1.82, 0)
+  at('#8c78a8', block(.2, .3, .035), 0, 1.6, 0)
+  at('#8c78a8', block(.38, .5, .03), 0, 1.2, 0)
+  for (const s of [-1, 1]) at('#8c78a8', block(.07, .2, .03), s * .13, 1.66, 0, s * .4)
+  at('#ddd5c0', block(.1, .025, .036), 0, 1.74, 0)
+  return group(parts)
+}
