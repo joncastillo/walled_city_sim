@@ -1,5 +1,4 @@
 import { tag } from '../../../../engine/tag'
-import { canvasMap } from '../../../../materials/canvas-map'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
@@ -27,6 +26,9 @@ function warning() {
   texture.anisotropy = 8
   return texture
 }
+
+// How far the taps stand out from the gate, towards the middle of the ground (study-14).
+const out = .62
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
@@ -58,20 +60,20 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
   const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),cement)
-  post.position.set(0,.47,-.257)
+  post.position.set(0,.47,-.257-out)
   g.add(tag(post, 'lane-standpipe-post'))
-  tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
+  tag(box(g,[0,.052,-.25-out],[.49,.104,.486],cement), 'lane-standpipe-post')
   const taps = g.children.length
-  rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
-  for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
+  rod(g,[-.98,.765,-.26-out],[.99,.765,-.26-out],.028,iron,16)
+  for (const x of [-.96,.98]) rod(g,[x,0,-.26-out],[x,.765,-.26-out],.024,iron)
   const rng = random(33)
   for (const [i,x] of [-.84,-.52,.35,.66,.89].entries()) {
-    rod(g,[x,.765,-.26],[x,.765,-.43],.022,iron)
-    rod(g,[x,.77,-.43],[x,.68,-.43],.019,iron)
-    rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
-    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
-    else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
-    if (i !== 1) tag(wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
+    rod(g,[x,.765,-.26-out],[x,.765,-.43-out],.022,iron)
+    rod(g,[x,.77,-.43-out],[x,.68,-.43-out],.019,iron)
+    rod(g,[x,.765,-.36-out],[x,.855,-.36-out],.009,iron)
+    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36-out),new T.Vector3(x,.68,z-.43-out),0,true)
+    else rod(g,[x-.047,.854,-.36-out],[x+.047,.854,-.36-out],.011,iron)
+    if (i !== 1) tag(wire(g,[[x,.69,-.43-out],[x,.105,-.423-out],[x+.12,.036,-.31-out],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840'), 'lane-hoses')
   }
   for (const part of g.children.slice(taps)) tag(part, 'tap')
@@ -94,41 +96,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id
-    can.position.set(1.14-i*.48,0,z-.65)
-    // Uneven masking tape and permanent marker. Keep the puzzle IDs on the cans.
-    const map = canvasMap(256,212,c=>{
-      const wear = random(381+i)
-      c.fillStyle = ['#d6c49d','#e2d2ab','#c7b994'][i]
-      c.beginPath()
-      c.moveTo(12,18)
-      c.lineTo(242,13)
-      for(let y=14;y<198;y+=4) c.lineTo(240+wear()*10,y)
-      c.lineTo(12,192)
-      for(let y=192;y>18;y-=4) c.lineTo(8+wear()*10,y)
-      c.fill()
-      c.clip()
-      c.strokeStyle = '#201e1be6'
-      c.lineWidth = 15
-      c.lineCap = 'round'
-      c.lineJoin = 'round'
-      c.stroke(new Path2D([
-        'M75 165 L123 43 Q127 36 133 53 L173 167 M90 121 L165 117',
-        'M88 45 L94 169 M87 51 C160 18 191 79 101 106 C204 82 186 180 92 163',
-        'M171 62 C134 8 69 77 87 138 Q103 192 176 142',
-      ][i]))
-      for(let k=0;k<3000;k++){
-        c.fillStyle = k%2 ? '#60401824' : '#fff4d32a'
-        c.fillRect(wear()*256,wear()*212,wear()*5,1)
-      }
-    })
-    const label = new T.Mesh(new T.PlaneGeometry(.146,.121),
-      new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.92,emissiveMap:map,emissive:0x383123}))
-    const bounds = new T.Box3().setFromObject(can)
-    label.position.set(0,.24,bounds.min.z-can.position.z-.002)
-    label.rotation.y = Math.PI
-    label.rotation.z = [.073,-.046,.105][i]
-    label.position.y += [.006,-.009,.021][i]
-    can.add(label)
+    can.position.set(1.14-i*.48,0,z-.65-out)
     scene.add(tag(can, 'can'))
   }
   const stones = g.children.length

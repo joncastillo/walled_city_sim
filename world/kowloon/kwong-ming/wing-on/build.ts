@@ -16,7 +16,11 @@ import { radio } from '../../../../components/household/radio'
 import { sewingMachine } from '../../../../components/household/sewing-machine'
 import { standFan } from '../../../../components/household/stand-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
+import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { waterCan } from '../../../../components/household/water-can'
+import { mahjongTable } from '../../../../components/household/mahjong'
+import { shrine } from '../../../../components/household/shrine'
+import { cartons, metalBench } from '../../../../components/props/workroom'
 import { cat } from '../../../../components/animals/cat'
 import { bays, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { solids } from './walk'
@@ -197,8 +201,9 @@ export function wingOn(parent: T.Group) {
       for (let i = 0; i < 24; i++) rod(g, [west + .24, y + 1.92 - i * .032, north + .57], [west + .24, y + 1.9 - i * .032, north + .57 + (i % 2 ? .004 : -.004)], .006, '#8b8d86', 5)
       rod(g, [west + .24, y + 1.15, north + .57], [west + .24, y + 1.06, north + .57], .016, wood, 8)
       solid(n, west, west + .75, north, north + .7)
-      rod(g, [toiletEnd - .25, y, north + .25], [toiletEnd - .25, y + .27, north + .25], .15, '#3f6c9a', 14)
-      solid(n, toiletEnd - .4, toiletEnd - .1, north + .1, north + .4)
+      wallBasin(g, toiletEnd - .03, y, north + .85, -1)
+      shower(g, toiletEnd - .03, y, north + .38, -1)
+      if (n >= rationedFrom || (n + bay) % 3) bucketAndScoop(g, toiletEnd - .25, y, north + .25)
     })
   }
 
@@ -249,6 +254,7 @@ export function wingOn(parent: T.Group) {
     cooking(n, bay, y, seed)
     put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, z)
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
+    crowd(n, bay, y, seed)
     if (kind === 'washer') {
       washer(n, lot.east - .42, south - .32, y)
       bed(n, -5.62, -3.72, south - .82, south, y, 1, seed)
@@ -296,7 +302,56 @@ export function wingOn(parent: T.Group) {
       put(n, plasticDrawers(3, 0), 'home-plastic-drawers', -3.45, y, south - .22, Math.PI, true)
       put(n, crt(), 'home-kitchen-tv', -3.45, y + .84, south - .22, Math.PI)
       washing(-3.3, -1.9, y + 2.14, south - .35, seed + 4)
+    } else if (kind === 'mahjong') {
+      put(n, mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]), 'thing-mahjong-table', -4.55, y, south - .85, 0, true)
+      put(n, shrine(), 'home-shrine', -3.45, y + 1.5, south - .02, Math.PI)
+      put(n, standFan(.9), 'home-wall-fan', -3.2, y, south - .28, 2.6, true)
+      put(n, plasticDrawers(4, 1), 'home-plastic-drawers', -5.75, y, north + .22, 0, true)
+      put(n, radio(), 'home-radio', -5.75, y + 1.08, north + .22)
+      shelf(-5.95, -4.6, north, 1, y + 1.5, seed + 1)
+      washing(-3.3, -1.9, y + 2.14, south - .35, seed + 4)
+    } else {
+      // Work taken in by the piece: a bench, boxed goods and a bunk squeezed beside them.
+      put(n, metalBench(1.3, seed), 'thing-work-bench', -5.15, y, north + .4, 0, true)
+      stool(n, -5.15, north + .95, y)
+      bed(n, -5.62, -3.7, south - .82, south, y, 2, seed + 4)
+      put(n, cartons(seed), 'thing-cartons', -2.35, y, south - .35, 0, true)
+      shelf(-4.6, -3.6, north, 1, y + 1.55, seed + 2)
+      washing(-5.9, -3.7, y + 2.16, north + .9, seed + 5)
     }
+  }
+
+  // A family of three lives in each: a sleeping loft over the kitchen end, stacked cases and washing overhead.
+  // Only what stands on the floor, against the corridor wall, blocks the way.
+  function crowd(n: number, bay: number, y: number, seed: number) {
+    const [n0, s0] = bays[bay], north = n0 + .05, south = s0 - .05, r = random(seed + 90)
+    about(g, 'wing-loft', () => {
+      const x0 = -3.45, x1 = lot.east - .06, deck = y + 1.72
+      span(x0, x1, south - .85, south, deck, deck + .05, wood)
+      span(x0 + .05, x1 - .05, south - .8, south - .05, deck + .05, deck + .13, '#d6ccb4')
+      span(x0 + .1, x0 + .42, south - .7, south - .15, deck + .13, deck + .21, '#e8ddc4')
+      span(x1 - .7, x1 - .08, south - .82, south - .04, deck + .13, deck + .2, cloth[seed % cloth.length])
+      for (const x of [x0 + .1, x0 + .36]) rod(g, [x, y, south - 1.0], [x, deck + .3, south - .86], .016, wood, 6)
+      for (let at = .25; at < 1.6; at += .27) rod(g, [x0 + .1, y + at, south - 1.0 + at * .07], [x0 + .36, y + at, south - 1.0 + at * .07], .012, wood, 6)
+    })
+    about(g, 'wing-cases', () => {
+      // A shelf high along the north side, packed to the ceiling.
+      span(-5.9, -3.55, north, north + .34, y + 1.86, y + 1.89, wood)
+      for (let x = -5.82; x < -3.75;) {
+        const w = .24 + r() * .22, high = .14 + r() * .2
+        span(x, x + w - .02, north + .02, north + .3, y + 1.89, y + 1.89 + high, cloth[Math.floor(r() * cloth.length)])
+        x += w
+      }
+      // Cases and cartons stacked against the south wall, past the door.
+      const x = -5.95, z = south - .24
+      for (let i = 0, top = y; i < 4; i++) {
+        const high = .2 + r() * .12
+        span(x - .24, x + .24 - i * .03, z - .2 + i * .02, z + .2, top, top + high - .01, i % 2 ? '#a88a5e' : cloth[(seed + i) % cloth.length])
+        top += high
+      }
+      solid(n, x - .24, x + .24, z - .2, z + .2)
+    })
+    washing(-5.8, -3.6, y + 2.2, middle(bay) + .15, seed + 11)
   }
 
   // The corridor: pipes along the back wall, a drying pole, and on 1/F a bird cage and a pot by a door.
@@ -390,10 +445,6 @@ export function wingOn(parent: T.Group) {
       span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, inner)
       span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, inner)
     })
-    const label = enamel(n + ' / F', .4, .19, '#d2c4a2', '#34413d', .54)
-    label.position.set(lot.west + .72, y + 1.75, lot.south - .012)
-    label.rotation.y = Math.PI
-    g.add(tag(label, 'wing-floor-' + n))
     about(g, 'wing-walls', () => {
       wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, inner, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
@@ -405,7 +456,7 @@ export function wingOn(parent: T.Group) {
     })
     for (const [b, kind] of floors[n].entries()) {
       toilet(n, b, y, ceiling)
-      if (kind !== 'bare') about(g, 'wing-flat-' + kind, () => furnish(n, kind, b, y, ceiling))
+      about(g, 'wing-flat-' + kind, () => furnish(n, kind, b, y, ceiling))
     }
     passage(n, y, ceiling)
     about(g, 'wing-lamp', () => {

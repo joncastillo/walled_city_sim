@@ -14,12 +14,19 @@ export const stairDoor = { from: -2.65, to: -1.75 }
 export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.55, -3.85, .65, 1.95]]
 
 // The toilets are part of the building: two places on every floor above the street, and the eastern one for the shop
-// below, back against the lane wall on either side of one drain stack. The building gives only the pan, cistern and
-// drain; whoever has the room decides on walls, a door or a sink. 'vent' is the small window, along x.
+// below, back against the lane wall on either side of one drain stack. Upstairs each is walled, with its door to the
+// north, a sink and a shower; the shop walls its own. 'vent' is the small window, along x.
 export const toilets = [
   { west: -6.25, east: -5.05, north: 1.8, south: inner.south, vent: { from: -5.95, to: -5.6 } },
   { west: -4.95, east: -3.75, north: 1.8, south: inner.south, vent: { from: -4.4, to: -4.05 } },
 ]
+export const toiletDoor = .72
+// A toilet's own walls as [west, east, north, south]: two sides, and the two pieces beside its door.
+export const toiletWalls = ({ west, east, north, south }: typeof toilets[number]) => {
+  const mid = (west + east) / 2
+  return [[west, west + .05, north, south], [east - .05, east, north, south],
+    [west + .05, mid - toiletDoor / 2, north, north + .05], [mid + toiletDoor / 2, east - .05, north, north + .05]]
+}
 export const stack = { x: -5, z: lot.south + .07 }
 
 export const inLot = (x: number, z: number) => x < -.9 && x > lot.west && z > lot.north && z < lot.south

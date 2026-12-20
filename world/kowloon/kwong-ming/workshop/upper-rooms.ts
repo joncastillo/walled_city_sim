@@ -1,0 +1,109 @@
+// Draws what Mei's building says stands in each room above the street.
+import * as T from 'three'
+import { box, rod, paint } from '../../../../engine/objects'
+import { building } from '../../mei-building'
+import { bunkBed, sofa, tvSet, wardrobe, drawers, riceCooker, stoveCounter, sink, washing } from '../../../../components/household/flat-furniture'
+import { desk, chair, cartons, sacks, metalBench } from '../../../../components/props/workroom'
+import { sewingMachine } from '../../../../components/household/sewing-machine'
+import { mahjongTable } from '../../../../components/household/mahjong'
+import { foldingTable } from '../../../../components/household/folding-table'
+import { standFan } from '../../../../components/household/stand-fan'
+import { shrine } from '../../../../components/household/shrine'
+import { radio } from '../../../../components/household/radio'
+import { birdCage } from '../../../../components/household/bird-cage'
+import { steamer } from '../../../../components/props/steamer'
+
+const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
+type Point = [number, number, number]
+const group = (build: (g: T.Group) => void) => { const g = new T.Group(); build(g); return g }
+const set = (g: T.Group, piece: T.Object3D, y: number) => { piece.position.y = y; g.add(piece) }
+const slab = (g: T.Group, x: number, y: number, z: number, w: number, h: number, d: number, color: string) => box(g, [x, y, z], [w, h, d], paint(color))
+const bar = (g: T.Group, a: Point, b: Point, r: number, color: string) => rod(g, a, b, r, paint(color), 6)
+const legs = (g: T.Group, w: number, d: number, h: number, color: string) => {
+  for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) bar(g, [x, 0, z], [x, h, z], .018, color)
+}
+
+// Each piece has its back to -Z. Beds, couches and mats run along X.
+const kinds: Record<string, () => T.Object3D> = {
+  bunk: () => bunkBed(1.8, .8, 2, 3), bed: () => bunkBed(1.8, .8, 1, 5), sofa: () => sofa(1.45),
+  wardrobe: () => wardrobe(), drawers: () => drawers(), tv: () => tvSet(1), cooker: () => riceCooker(),
+  stove: () => stoveCounter(), sink: () => sink(), desk: () => desk(), chair: () => chair(), cartons: () => cartons(2),
+  sacks: () => sacks(2), machine: () => sewingMachine(), mahjong: () => mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]),
+  table: () => foldingTable(), fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
+  steamers: () => group(g => { slab(g, 0, .3, 0, .46, .6, .46, wood); set(g, steamer(5), .6) }),
+  stool: () => group(g => { slab(g, 0, .43, 0, .28, .035, .28, wood); legs(g, .22, .22, .42, wood) }),
+  couch: () => group(g => {
+    legs(g, 1.66, .6, .66, steel)
+    slab(g, 0, .7, 0, 1.78, .1, .7, linen)
+    slab(g, -.68, .8, 0, .34, .1, .56, '#eee9dc')
+    slab(g, .42, .755, 0, .7, .02, .72, '#7f9a92')
+  }),
+  mat: () => group(g => { slab(g, 0, .06, 0, 1.68, .12, .72, '#b9ae92'); slab(g, -.62, .15, 0, .3, .09, .5, linen); slab(g, .4, .14, 0, .8, .05, .74, '#8c4a3c') }),
+  cabinet: () => group(g => {
+    slab(g, 0, .75, 0, .82, 1.5, .4, wood)
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) slab(g, -.32 + i * .16, .18 + j * .23, .205, .13, .18, .012, '#8a6440')
+    for (let i = 0; i < 7; i++) bar(g, [-.3 + i * .1, 1.5, 0], [-.3 + i * .1, 1.66 + (i % 3) * .03, 0], .035, ['#7a8a7a', '#b08d57', linen][i % 3])
+  }),
+  chest: () => group(g => { slab(g, 0, .2, 0, .76, .4, .4, '#5a3426'); slab(g, 0, .42, 0, .78, .04, .42, wood); slab(g, 0, .3, .205, .1, .1, .012, '#b59a5c') }),
+  altar: () => group(g => {
+    slab(g, 0, .9, 0, 1.15, .05, .42, '#7a2018')
+    legs(g, 1.02, .32, .88, '#5a1a12')
+    slab(g, 0, .5, 0, 1.05, .03, .34, '#5a1a12')
+    for (const x of [-.4, .4]) { bar(g, [x, .93, 0], [x, 1.12, 0], .035, '#b59a5c'); bar(g, [x, 1.12, 0], [x, 1.19, 0], .012, '#c0392b') }
+    bar(g, [0, .93, .05], [0, 1.02, .05], .07, '#8a7c5a')
+    for (const x of [-.18, .18]) bar(g, [x, .93, .1], [x, .99, .1], .05, '#d9861f')
+  }),
+  curtain: () => group(g => {
+    bar(g, [-.55, 1.95, 0], [.55, 1.95, 0], .012, steel)
+    for (let i = 0; i < 10; i++) slab(g, -.45 + i * .1, 1.14, (i % 2) * .03, .11, 1.58, .012, i % 3 ? '#8a3b34' : '#a2483c')
+  }),
+  chart: () => group(g => {
+    slab(g, 0, 1.55, -.012, .5, .72, .008, '#e6ddc4')
+    bar(g, [0, 1.3, -.004], [0, 1.72, -.004], .05, '#b9806a')
+    for (const s of [-1, 1]) { bar(g, [s * .04, 1.68, -.004], [s * .15, 1.45, -.004], .016, '#b9806a'); bar(g, [s * .03, 1.33, -.004], [s * .07, 1.22, -.004], .022, '#b9806a') }
+  }),
+  lamp: () => group(g => { bar(g, [0, 2.5, 0], [0, 1.85, 0], .012, steel); bar(g, [0, 1.85, 0], [0, 1.74, 0], .22, '#c9ccc6'); bar(g, [0, 1.74, 0], [0, 1.72, 0], .17, '#fff2d0') }),
+  washer: () => group(g => { slab(g, 0, .42, 0, .56, .84, .54, '#e4e2da'); bar(g, [0, .84, 0], [0, .87, 0], .2, steel); slab(g, 0, .93, -.22, .52, .16, .08, '#cfd2cc') }),
+  // A shelf of cases and bundles above head height.
+  loft: () => group(g => {
+    slab(g, 0, 1.86, 0, 1.1, .03, .28, wood)
+    for (const x of [-.5, .5]) bar(g, [x, 1.86, .12], [x, 1.66, -.13], .008, steel)
+    slab(g, -.32, 1.99, 0, .38, .22, .24, '#8c4a3c'); slab(g, .1, 1.96, 0, .4, .17, .25, '#a88a5e')
+    slab(g, .43, 2.02, 0, .2, .28, .22, '#54707c'); slab(g, .08, 2.09, 0, .3, .09, .22, '#b89c70')
+  }),
+  boxes: () => group(g => {
+    slab(g, 0, .14, 0, .38, .28, .36, '#a88a5e'); slab(g, .02, .39, -.01, .34, .2, .3, '#9a7c52')
+    slab(g, -.01, .55, 0, .3, .12, .28, '#54707c'); slab(g, 0, .65, .01, .28, .07, .26, '#d2cbb4')
+  }),
+  basins: () => group(g => {
+    for (const [i, color] of ['#a5402f', '#d9d6ca', '#3f6c9a'].entries()) bar(g, [0, i * .09, 0], [0, i * .09 + .08, 0], .21 - i * .02, color)
+    bar(g, [.02, .28, 0], [.02, .5, 0], .11, '#b9bcb4')
+  }),
+  washing: () => group(g => set(g, washing(1.6, 4), 2.05)),
+  cage: () => group(g => set(g, birdCage(), 2.2)),
+  shrine: () => group(g => set(g, shrine(), 1.5)),
+  brushes: () => group(g => {
+    g.add(metalBench(1.3, 3))
+    for (let i = 0; i < 9; i++) {
+      const x = -.52 + i * .13, z = -.14 + (i % 3) * .12
+      bar(g, [x, .66, z], [x, .74, z], .035, wood)
+      bar(g, [x, .74, z], [x, .84, z], .042, ['#2a241c', '#b59a5c', '#6a4a2a'][i % 3])
+    }
+  }),
+}
+// How far a piece turns to stand with its back to each wall.
+const turn = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
+
+export function upperRooms(shell: T.Group) {
+  const made = new Map<string, T.Object3D>()
+  for (const { y, items } of building.floors()) for (const [kind, x, z, wall, , , up = 0] of items) {
+    if (!kinds[kind]) throw Error('No furniture called ' + kind)
+    if (!made.has(kind)) made.set(kind, kinds[kind]())
+    const piece = made.get(kind)!.clone()
+    // The bake moves each geometry into place and merges by material, so no geometry may be shared.
+    piece.traverse(o => { if (o instanceof T.Mesh) o.geometry = o.geometry.clone() })
+    piece.position.set(x, y + up, z)
+    piece.rotation.y = turn[wall]
+    shell.add(piece)
+  }
+}

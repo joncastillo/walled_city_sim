@@ -18,5 +18,10 @@ export type Room = {
   posts?: number[][]
 }
 
+// What a business or home puts in its room: [kind, x, z, the wall it has its back to, block width, block depth,
+// height]. The building keeps Mei out of the blocks; the game draws the kinds.
+export type Item = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?]
+export type Fitting = { name: string, items: Item[] }
+
 export const doorHead = 2.05
 export const wallThickness = .1

@@ -20,12 +20,13 @@ export const middle = (bay: number) => (bays[bay][0] + bays[bay][1]) / 2
 export const doorZ = (bay: number) => bays[bay][1] - .68
 export const toiletSide = (bay: number) => bays[bay][0] + 1.65
 
-export type Kind = 'washer' | 'bath' | 'sewing' | 'bare'
-// Only 1/F is furnished so far; the other floors wait for the owner to approve it.
+export type Kind = 'washer' | 'bath' | 'sewing' | 'mahjong' | 'piecework'
+// 1/F is as the owner described it. Above it the five kinds of flat take turns, so no two floors running are alike.
+const turns: Kind[] = ['bath', 'washer', 'sewing', 'mahjong', 'piecework']
 export const floors: Kind[][] = Array.from({ length: top }, (_, n): Kind[] =>
-  n === 0 ? [] : n === 1 ? ['bath', 'washer', 'sewing'] : ['bare', 'bare', 'bare'])
+  n === 0 ? [] : [0, 1, 2].map(b => turns[((n - 1) * 3 + b) % turns.length]))
 export const names: Record<Kind, string> = {
-  washer: 'Flat with washing machine', bath: 'Flat with tub', sewing: 'Sewing flat', bare: 'Empty flat',
+  washer: 'Flat with washing machine', bath: 'Flat with tub', sewing: 'Sewing flat', mahjong: 'Mahjong flat', piecework: 'Piecework flat',
 }
 
 export const inWing = (x: number, z: number) => x < -1.05 && x > lot.west - .3 && z < lot.south && z > lot.north - .15

@@ -5,6 +5,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { sink } from '../../../../components/household/flat-furniture'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from './washroom'
+import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
 
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
 
@@ -68,6 +69,10 @@ export function salonBack(g: T.Group, x: number, z: number) {
     basin.rotation.y = Math.PI / 2
     basin.position.set(x + .19, 0, z + 2.93)
     g.add(basin)
+  })
+  about(g, 'shop-washroom', () => {
+    shower(g, x + 1.9, 0, z + 4.55, -1)
+    bucketAndScoop(g, x + 1.68, y, z + 4.2)
   })
   about(g, 'home-washer', () => {
     washer(g, x + .31, y, z + 3.55)

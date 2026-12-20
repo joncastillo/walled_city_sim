@@ -43,8 +43,11 @@ export function salonShop(scene: T.Scene, low: boolean) {
     skin(x + 3.15, front, wall - .002, wall)
     skin(front - .002, front, z, z + .48)
     skin(front - .002, front, z + 1.28, wall)
-    // The floor runs on past the study's tiles to the far wall.
-    box(g, [x + width / 2, .002, z + (depth + far) / 2], [width, .014, far - depth], mosaic(far - depth, width))
+    // One mosaic floor over the salon and on into the storage, stopping at the walls.
+    const floor = (west: number, east: number, north: number, south: number) =>
+      box(g, [(west + east) / 2, .003, (north + south) / 2], [east - west, .01, south - north], mosaic(east - west, south - north))
+    floor(x, front, z, wall + .1)
+    floor(x + 1.95, front, wall + .1, z + building.shop.depth)
   })
   for (const [along, color] of [[1.92, '#a94a32'], [3.45, '#517d75']] as const) {
     const seat = plasticChair(color)

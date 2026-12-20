@@ -45,7 +45,7 @@ try {
       go(-2.2, -2.7); go(-2.2, -1); go(-7.8, -1); go(-7.8, 2.6); go(-6.5, 2.6); go(-6.5, 0)
       for (const t of plan.toilets) {
         const tx = (t.west + t.east) / 2
-        go(tx, 0); go(tx, t.south - .4); go(tx, 0)
+        go(tx, 0); go(tx, t.north - .35); go(tx, t.south - .4); go(tx, t.north - .35); go(tx, 0)
       }
       go(-2.2, 0); go(-2.2, -2.7)
       layout.fitted.rooms = true
@@ -56,7 +56,13 @@ try {
         if (at() !== name) throw Error('Not in the ' + name + ': ' + at())
         for (const t of plan.toilets) {
           const tx = (t.west + t.east) / 2
-          go(tx, 0); go(tx, t.south - .4); go(tx, 0)
+          go(tx, 0); go(tx, t.north - .35); go(tx, t.south - .4); go(tx, t.north - .35); go(tx, 0)
+        }
+        if (layout.atticFrom.includes(n + 1)) {
+          const l = layout.ladder, lx = (l.west + l.east) / 2, ux = plan.inner.west + 1.12
+          go(-2.2, 0); go(ux, 0); go(ux, -2.1); go(lx, -2.1); go(lx, l.top - .15)
+          if (Math.abs(y - plan.floorY(n + 2)) > .02) throw Error('Ladder misses the attic: ' + y)
+          go(lx, -2.1); go(ux, -2.1); go(ux, 0)
         }
         go(-2.2, 0); go(-2.2, -2.7); go(-2.2, -3.6)
         continue
@@ -72,7 +78,7 @@ try {
         const t = plan.toilets[i], tx = (t.west + t.east) / 2
         if (Math.abs(t.south - plan.inner.south) > .01 || Math.min(Math.abs(t.west - plan.stack.x), Math.abs(t.east - plan.stack.x)) > .1)
           throw Error('Toilet off the drain stack: ' + i)
-        go(tx, t.north); go(tx, t.south - .4); go(tx, t.north)
+        go(tx, t.north - .35); go(tx, t.south - .4); go(tx, t.north - .35)
       }
       const line = middle(landing)[1], door = layout.doorway(front), dx = (door.west + door.east) / 2
       go(-2.2, -2.7); go(-2.2, line)

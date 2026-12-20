@@ -1,5 +1,21 @@
 import { inner, stair, toilets } from './plan'
-import type { Room, Side, Window } from './rooms/module'
+import type { Fitting, Item, Room, Side, Window } from './rooms/module'
+import { acupunctureClinic } from './rooms/acupuncture-clinic'
+import { acupuncturistsHome } from './rooms/acupuncturists-home'
+import { brothel } from './rooms/brothel'
+import { sewingWorkshop } from './rooms/sewing-workshop'
+import { neighboursFlat } from './rooms/neighbours-flat'
+import { meisHome } from './rooms/meis-home'
+import { clinic } from './rooms/clinic'
+import { operatingRoom } from './rooms/operating-room'
+import { dumplingMaker } from './rooms/dumpling-maker'
+import { altarRoom } from './rooms/altar-room'
+import { oldResidentsRoom } from './rooms/old-residents-room'
+import { brushWorkshop } from './rooms/brush-workshop'
+import { washingFlat } from './rooms/washing-flat'
+import { bunkFlat } from './rooms/bunk-flat'
+import { attic } from './rooms/attic'
+import { familyHome } from './rooms/family-home'
 import { alcove } from './rooms/alcove'
 import { frontHome } from './rooms/front-home'
 import { landing } from './rooms/landing'
@@ -11,8 +27,8 @@ import { wholeFloor } from './rooms/whole-floor'
 // is solid ('closed') or is left out ('none').
 export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string }
 
-// The building shows plain: no room walls, ladders or attics. Add &rooms to the address to fit the rooms.
-export const fitted = { rooms: typeof location !== 'undefined' && new URLSearchParams(location.search).has('rooms') }
+// The rooms are fitted: walls, furniture, ladders and attics. Add &plain to the address for the bare building.
+export const fitted = { rooms: typeof location === 'undefined' || !new URLSearchParams(location.search).has('plain') }
 
 // The homes on these floors have dug up through the ceiling: a ladder behind the stair, an attic above.
 export const atticFrom = [4, 7]
@@ -20,19 +36,29 @@ export const atticFrom = [4, 7]
 // What is on each floor from 1 / F up: the names of the front and side homes, or one name for a business that
 // takes the whole floor. The trades are labelled on the cutaway (public/references/grand-panorama-1.jpg to 5),
 // which is not tied to addresses, so which floor has which is our choice. The brothel and Mei's home are the
-// owner's, and so is giving the brothel and the workshops whole floors. Nothing is furnished yet.
+// owner's, and so is giving the brothel and the workshops whole floors.
 export const uses: (string | [string, string])[] = [
   ['Acupuncture clinic', 'Acupuncturist\'s home'],
   'Brothel',
   'Sewing workshop',
   ['Neighbour\'s flat', 'Mei\'s home'],
-  ['Clinic', 'Operating room'],
+  'Family home',
   'Dumpling maker',
-  ['Mahjong parlour', 'Family flat'],
+  ['Clinic', 'Operating room'],
   ['Altar room', 'Old resident\'s room'],
   'Brush workshop',
   ['Flat with washing machine', 'Flat with bunk and kitchenette'],
 ]
+
+// What each home or business puts in its room.
+const fittings: Record<string, Fitting> = Object.fromEntries([acupunctureClinic, acupuncturistsHome, brothel, sewingWorkshop, neighboursFlat, meisHome, clinic, operatingRoom, dumplingMaker, altarRoom, oldResidentsRoom, brushWorkshop, washingFlat, bunkFlat, attic, familyHome].map(f => [f.name, f]))
+
+// Everything on a floor, placed in the building.
+export function furniture(floor: number): Item[] {
+  // The corner behind the stair shares its home's name; it is furnished only as an attic.
+  return floorPlan(floor).flatMap(p => (fittings[p.room !== alcove ? p.name : p.wall === 'closed' ? attic.name : '']?.items ?? [])
+    .map(([kind, x, z, ...rest]): Item => [kind, p.x + x, p.z + z, ...rest]))
+}
 
 // Every unit has its own electric meter: the two shops at street level, then each home or business above.
 export const units = ['G1', 'G2', ...uses.flatMap((use, i) => typeof use === 'string' ? [`${i + 1}`] : [`${i + 1}A`, `${i + 1}B`])]

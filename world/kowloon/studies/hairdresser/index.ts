@@ -28,7 +28,8 @@ export function hairdresser(advance=0, fitted=false) {
     steel = aged('#78634a')
   const span = width + 0.44
   const length = depth+advance
-  box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], mosaic(depth, span))
+  // A fitted shop lays its own floor, cut to its walls.
+  if (!fitted) box(g, [-depth / 2, -0.055, 0], [depth, 0.11, span], mosaic(depth, span))
   const shell = new T.Group(), around = fitted ? shell : g
   box(around, [(advance-depth)/2, ceiling + 0.095, 0], [length, 0.19, span], wall)
   box(around, [advance-0.084, (3.33 + ceiling + 0.19) / 2, 0], [0.168, 3.33 - ceiling - 0.19, span], wall)

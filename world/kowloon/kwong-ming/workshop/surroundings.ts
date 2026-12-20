@@ -36,7 +36,7 @@ export function surroundings(scene:T.Scene) {
   const cans = ['A','B','C'].map(id=>{
     const model = get('can-'+id)
     let knock = 0
-    add(model.name,'Knock on '+id,model.position.clone().add(new V(0,.24,0)),new V(.4,.52,.4),
+    add(model.name,'Knock on the water can',model.position.clone().add(new V(0,.24,0)),new V(.4,.52,.4),
       {touch:()=>{knock=1},view:new V(-.04,.24,-.63)})
     return (dt:number)=>{
       knock = Math.max(0,knock-dt*1.25)

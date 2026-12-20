@@ -5,13 +5,15 @@ import { meiBuilding } from './build'
 import { floorY, inLot, lot, top, inner } from './plan'
 import { buildingCeiling, buildingElevation, buildingPlace, buildingRoute, levelAt, onFlights } from './walk'
 
-import { units } from './layout'
+import { fitted, furniture, units } from './layout'
 import { salon } from './rooms/salon'
 import { stair } from './plan'
 export { aerials } from './aerials'
 
 export const building = {
   units,
+  // What the game is to draw in the rooms of each floor, and that floor's height.
+  floors: () => fitted.rooms ? Array.from({ length: top - 1 }, (_, i) => ({ y: floorY(i + 1), items: furniture(i + 1) })) : [],
   // The shop's inside north-west corner and size, for the game to furnish.
   shop: { x: inner.east - salon.width, z: stair.south + .12, width: salon.width, depth: salon.depth },
   // Where the meter bank hangs: on the south side wall inside the foot of the stair, facing north.

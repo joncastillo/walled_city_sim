@@ -4,7 +4,7 @@ A bare building on lot 3A-4A of the resident map: a switchback stair from the st
 
 The rest of the game imports `building` from `index.ts` and nothing else.
 
-The building shows plain: stair, floors, windows, toilets and roof. Add `&rooms` to the address to fit the rooms.
+Each business and home has its own module under `rooms/` listing what stands in it; the game draws the pieces (`kwong-ming/workshop/upper-rooms.ts`). Add `&plain` to the address for the bare stair, floors, windows, toilets and roof.
 
 | File | Holds |
 |---|---|

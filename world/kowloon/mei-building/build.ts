@@ -6,7 +6,8 @@ import { aged } from '../../../materials/oxidation'
 import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
-import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
+import { floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
+import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../components/plumbing/wet-kit'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { doorHead, wallThickness } from './rooms/module'
 
@@ -85,6 +86,23 @@ export function meiBuilding(parent: T.Group) {
         rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
         // Through the wall and along to the stack.
         rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
+      }
+    })
+  }
+
+  // Walls, door, sink, shower and water bucket round each toilet upstairs.
+  function washRooms(n: number, floor: number, high: number) {
+    about(g, 'shop-washroom', () => {
+      for (const [i, t] of toilets.entries()) {
+        for (const [a, b, c, d] of toiletWalls(t)) span(a, b, c, d, floor, high, inside)
+        const mid = (t.west + t.east) / 2
+        span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
+        // The door stands open inside, against the west wall.
+        span(t.west + .055, t.west + .08, t.north + .06, t.north + .66, floor + .02, floor + 2, rail)
+        wallBasin(g, t.east - .05, floor, t.north + .36, -1)
+        shower(g, t.east - .05, floor, t.south - .42, -1)
+        // Lower floors have running water, and only some keep a bucket.
+        if (n >= rationedFrom || (n + i) % 3) bucketAndScoop(g, t.west + .27, floor, t.north + .9)
       }
     })
   }
@@ -197,6 +215,7 @@ export function meiBuilding(parent: T.Group) {
       well(y, high, y)
       partitions(y, high, y, rooms)
       lavatories(y)
+      washRooms(n, y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
   }

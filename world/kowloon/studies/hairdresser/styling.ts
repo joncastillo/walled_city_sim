@@ -150,9 +150,4 @@ function styleCards(g: T.Group) {
   cards.scale.setScalar(.82)
   cards.position.set(-layout.depth + .006, 2.12, (layout.seats[0] + layout.seats[1]) / 2)
   g.add(cards)
-  // A second, smaller cluster has crept along the wall towards the door end (study-9).
-  const more = cards.clone()
-  more.scale.setScalar(.6)
-  more.position.set(-layout.depth + .007, 2.13, -1.36)
-  g.add(more)
 }

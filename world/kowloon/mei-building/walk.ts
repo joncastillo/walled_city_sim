@@ -1,5 +1,5 @@
-import { floorY, inLot, inner, roofBlocks, stair, stairDoor, top } from './plan'
-import { atticFrom, doorWall, doorway, fitted, floorPlan, ladder, rect, street } from './layout'
+import { floorY, inLot, inner, roofBlocks, stair, stairDoor, toilets, toiletWalls, top } from './plan'
+import { atticFrom, doorWall, doorway, fitted, floorPlan, furniture, ladder, rect, street } from './layout'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -41,6 +41,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
     return climb(x, z, y) !== undefined
   }
   if (n < 0) return false
+  if (n > 0 && n < top && toilets.some(t => toiletWalls(t).some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r))) return false
   if (n === 0) {
     // In from the lane to the foot of the stair, or into one of the open rooms.
     if (z < stair.south) return x >= stair.entry && z > inner.north + r && z < stair.south - r
@@ -65,6 +66,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
     const a = rect(p)
     if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) {
       // The hole the ladder comes up through.
+      if (furniture(n).some(([, fx, fz, , w, d]) => w && Math.abs(x - fx) < w / 2 + r && Math.abs(z - fz) < d / 2 + r)) return false
       return !(atticFrom.includes(n - 1) && x < ladder.east + r && x > ladder.west && z > ladder.top && z < ladder.bottom + r)
     }
     if (p.wall === 'closed' || !p.room.door) return false
