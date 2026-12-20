@@ -600,31 +600,51 @@ export function litterDrift(wide: number, long: number, count: number, seed: num
 // draw calls. Low enough to walk on; litter stays out of the middle 1.1 m.
 const CHANNEL = .66
 
-// Colour and gloss for the whole length, so nothing repeats along the street.
+// Colour and gloss for the whole length, so nothing repeats along the street. The slow noise is worked
+// out every fourth pixel and blended between, which is about ten times quicker than doing it per pixel.
+const STEP = 4
 function streetSkin(wide: number, long: number, seed: number) {
   const w = 384, h = Math.min(4096, Math.round(long * 128))
   const tones = ['#1c1a16', '#47412f', '#7d7660'].map(t => [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16)))
-  let gloss!: CanvasRenderingContext2D
-  const glossMap = canvasMap(w, h, c => { gloss = c })
-  const colour = canvasMap(w, h, c => {
-    const img = c.createImageData(w, h), shine = gloss.createImageData(w, h)
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const wx = (x / w - .5) * wide, wz = (y / h - .5) * long, i = (y * w + x) * 4
-      const rough = smooth(Math.abs(wx), wide * .28, wide * .48)
-      const body = smooth(fbm(wx * 2.3 + seed, wz * 1.5) + rough * .12, .4, .56)
-      const chip = hash(x + seed, y), stain = smooth(fbm(wx * 5.5 + 11, wz * 4.2 + seed), .5, .62)
-      const light = smooth(fbm(wx * 3.7, wz * 2.4 + seed) * .85 + noise(wx * 41, wz * 41) * .15, .55, .72) * body
-      // Standing water in the hollows, and longer pools along the middle where the far light glares.
-      const pool = smooth(fbm(wx * 1.1 + seed * 3, wz * .55) + (noise(wx * 9, wz * 9) - .5) * .16, .59, .64)
-      const wet = Math.max(pool, 1 - smooth(fbm(wx * 1.6 + seed * 2, wz * 1.1) + (noise(wx * 23, wz * 23) - .5) * .25, .44, .6))
+  const cols = w / STEP + 2, rows = Math.ceil(h / STEP) + 2
+  const fields = Array.from({ length: 5 }, () => new Float32Array(cols * rows))
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const wx = (i * STEP / w - .5) * wide, wz = (j * STEP / h - .5) * long, n = j * cols + i
+    const rough = smooth(Math.abs(wx), wide * .28, wide * .48)
+    fields[0][n] = fbm(wx * 2.3 + seed, wz * 1.5) + rough * .12
+    fields[1][n] = fbm(wx * 3.7, wz * 2.4 + seed)
+    fields[2][n] = fbm(wx * 5.5 + 11, wz * 4.2 + seed)
+    fields[3][n] = fbm(wx * 1.1 + seed * 3, wz * .55) + (noise(wx * 9, wz * 9) - .5) * .16
+    fields[4][n] = fbm(wx * 1.6 + seed * 2, wz * 1.1) + (noise(wx * 23, wz * 23) - .5) * .25
+  }
+  const colourData = new ImageData(w, h), shineData = new ImageData(w, h), at = new Float32Array(5)
+  const paint = colourData.data, shine = shineData.data
+  for (let y = 0; y < h; y++) {
+    const j = Math.floor(y / STEP), v = y / STEP - j
+    for (let x = 0; x < w; x++) {
+      const i = Math.floor(x / STEP), u = x / STEP - i, n = j * cols + i, o = (y * w + x) * 4
+      for (let f = 0; f < 5; f++) {
+        const q = fields[f], top = q[n] + (q[n + 1] - q[n]) * u, low = q[n + cols] + (q[n + cols + 1] - q[n + cols]) * u
+        at[f] = top + (low - top) * v
+      }
+      // Cheap integer grain for the pale chips and dark pores.
+      const bits = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + seed, 1274126177)
+      const chip = (Math.imul(bits ^ (bits >>> 13), 1103515245) >>> 16) / 65536
+      const body = smooth(at[0], .4, .56), light = smooth(at[1] * .85 + chip * .15, .55, .72) * body
+      const stain = smooth(at[2], .5, .62), pool = smooth(at[3], .59, .64), wet = Math.max(pool, 1 - smooth(at[4], .44, .6))
       const k = (1 - .45 * stain) * (1 - .38 * pool) * (chip > .9 ? 1.6 : chip < .1 ? .6 : 1)
-      for (let n = 0; n < 3; n++) img.data[i + n] = T.MathUtils.lerp(T.MathUtils.lerp(tones[0][n], tones[1][n], body), tones[2][n], light) * k
-      img.data[i + 3] = 255
-      const v = 255 * T.MathUtils.lerp(T.MathUtils.lerp(.6, .1, wet), .025, pool)
-      shine.data.set([v, v, v, 255], i)
+      for (let c = 0; c < 3; c++) {
+        const base = tones[0][c] + (tones[1][c] - tones[0][c]) * body
+        paint[o + c] = (base + (tones[2][c] - base) * light) * k
+      }
+      paint[o + 3] = 255
+      const matte = .6 + (.1 - .6) * wet
+      shine[o] = shine[o + 1] = shine[o + 2] = 255 * (matte + (.025 - matte) * pool)
+      shine[o + 3] = 255
     }
-    c.putImageData(img, 0, 0); gloss.putImageData(shine, 0, 0)
-  })
+  }
+  const colour = canvasMap(w, h, c => c.putImageData(colourData, 0, 0))
+  const glossMap = canvasMap(w, h, c => c.putImageData(shineData, 0, 0))
   glossMap.colorSpace = T.NoColorSpace
   return { colour, glossMap }
 }
