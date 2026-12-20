@@ -968,14 +968,14 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6, floor = true) {
   slab(wide * .5, long * .31, 0, .03)
   slab(wide * .56, long * .34, .05, .04)
   // Crumbs broken off all round the edge of the slab.
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < (floor ? 260 : 80); i++) {
     const side = r() < .5, t = r() - .5, ax = (side ? t : Math.sign(t) * .49) * wide * .54, az = (side ? Math.sign(r() - .4) * .49 : t) * long * .33
     const s = .005 + r() * r() * .028, bit = lump(s, s * .7, s * .9, i + 500, r() < .75 ? mortar : dark)
     bit.position.set(ax * Math.cos(.35) - az * Math.sin(.35) + (r() - .5) * .04, r() < .6 ? -.003 : .03, -long * .24 + ax * Math.sin(.35) + az * Math.cos(.35) + (r() - .5) * .04)
     g.add(bit)
   }
-  for (let i = 0; i < 320; i++) {
-    const near = i < 170, s = .006 + r() * r() * (near ? .06 : .024)
+  for (let i = 0; i < (floor ? 320 : 100); i++) {
+    const near = i < (floor ? 170 : 55), s = .006 + r() * r() * (near ? .06 : .024)
     const bit = lump(s, s * .7, s, i, r() < .7 ? mortar : dark)
     bit.position.set(near ? -wide * .22 + (r() - .5) * wide * .34 : (r() - .5) * wide, -.004, near ? -long * .14 + (r() - .5) * long * .3 : (r() - .5) * long)
     g.add(bit)
