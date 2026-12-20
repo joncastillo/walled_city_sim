@@ -4,7 +4,16 @@ type Wear = { flour?: number; dirt?: number; rust?: boolean; carton?: boolean; g
 
 // A painted surface that has been handled for years: stains, scratches, flour settled along the top and, on
 // cartons, folded flaps, parcel tape and faded print. Procedural, so no two seeds match.
-export function grimy(tone: string, seed: number, { flour = .5, dirt = .7, rust = false, carton = false, grain = false, smooth = false }: Wear = {}) {
+// The same surface asked for twice is one material, so it bakes into one draw call.
+const made = new Map<string, T.MeshStandardMaterial>()
+
+export function grimy(tone: string, seed: number, wear: Wear = {}) {
+  const key = JSON.stringify([tone, seed, wear])
+  if (!made.has(key)) made.set(key, paint(tone, seed, wear))
+  return made.get(key)!
+}
+
+function paint(tone: string, seed: number, { flour = .5, dirt = .7, rust = false, carton = false, grain = false, smooth = false }: Wear) {
   const map = canvasMap(256, 256, c => {
     const r = random(seed * 131 + 11)
     c.fillStyle = tone

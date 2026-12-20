@@ -24,17 +24,23 @@ export async function noodleFigures() {
   await loadRubbish()
 }
 
-const flour = () => floured(71)
+let dusted: T.MeshStandardMaterial | undefined
+const flour = () => dusted ??= floured(71)
+const tins = new Map<string, T.Material>()
+const tin = (color: string) => tins.get(color) ?? tins.set(color, glossy({ color }, .2)).get(color)!
 
 // White cloth sacks lying flat on one another, sagging and dusty; the photograph shows no print on them.
 function sackStack(levels: number, seed: number, w: number, d: number) {
   const g = new T.Group(), r = random(seed * 31 + 7), cloth = grimy('#dcd8cc', seed + 40, { grain: true, flour: .25, dirt: .25 })
   for (let i = 0; i < levels; i++) {
-    const h = .15, shape = new RoundedBoxGeometry(w * (.86 + r() * .24), h + .02, d * (.9 + r() * .2), 5, .06), at = shape.attributes.position
+    // A filled cloth sack: a soft pillow, pinched at the ends, settled where the one above presses on it.
+    const h = .15, shape = new T.SphereGeometry(1, 36, 20), at = shape.attributes.position
+    const long = w * (.86 + r() * .24) / 2, wide = d * (.9 + r() * .2) / 2, soft = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p
     for (let k = 0; k < at.count; k++) {
-      const x = at.getX(k), y = at.getY(k), z = at.getZ(k), belly = 1 - .5 * Math.abs(2 * x / w) ** 3
-      at.setY(k, y * (.55 + .55 * belly) + .022 * Math.sin(x * 13 + i * 2) * Math.sin(z * 17 + i) + .007 * Math.sin(x * 47 + z * 37 + i) - .03 * (2 * x / w) ** 2 * (i % 2))
-      at.setZ(k, z * (1 + .08 * belly) + .006 * Math.sin(y * 90 + x * 19))
+      const u = at.getX(k), v = at.getY(k), s = at.getZ(k), x = soft(u, .5) * long, z = soft(s, .62) * wide * (1 - .22 * Math.abs(u) ** 6)
+      const belly = 1 - .45 * Math.abs(u) ** 3
+      const fold = .014 * Math.sin(x * 16 + i * 2) * Math.sin(z * 21 + i) + .006 * Math.sin(x * 53 + z * 41 + i) + .004 * Math.sin(z * 90 - x * 30)
+      at.setXYZ(k, x, soft(v, .8) * h * .66 * belly + fold * Math.abs(v) - .022 * u * u * (i % 2 ? 1 : .2), z + .006 * Math.sin(v * 9 + x * 19))
     }
     shape.computeVertexNormals()
     const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i + .5), (r() - .5) * .1, (r() - .5) * .42)
@@ -46,9 +52,10 @@ function sackStack(levels: number, seed: number, w: number, d: number) {
 }
 
 // Loose yellow noodles lying in a heap: many short strands, thicker towards the middle.
+let strands: { geometry: T.BufferGeometry, material: T.Material } | undefined
 function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: number, tall: number, count: number, seed: number) {
-  const r = random(seed), strand = new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 5, .0024, 3)
-  const mesh = new T.InstancedMesh(strand, new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }), count)
+  strands ??= { geometry: new T.TubeGeometry(new T.CatmullRomCurve3([[-.05, 0, 0], [-.025, .007, .018], [0, -.004, -.012], [.025, .008, .015], [.05, 0, -.006]].map(p => new T.Vector3(...p))), 4, .0021, 3), material: new T.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }) }
+  const r = random(seed), mesh = new T.InstancedMesh(strands.geometry, strands.material, count)
   const at = new T.Object3D(), tone = new T.Color()
   for (let i = 0; i < count; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r())
@@ -56,16 +63,42 @@ function heap(g: T.Object3D, x: number, y: number, z: number, rx: number, rz: nu
     at.rotation.set((r() - .5) * .8, r() * Math.PI * 2, (r() - .5) * .8)
     at.updateMatrix()
     mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.103 + r() * .016, .82, .4 + r() * .24))
+    mesh.setColorAt(i, tone.setHSL(.106 + r() * .014, .74, .46 + r() * .26))
   }
+  mesh.name = 'heap'
   // Instanced and moving parts stay out of the lane's geometry bake.
   mesh.userData.live = true
   place(g, mesh, x, y, z)
 }
 
+// All the loose heaps under one name become one instanced mesh, their strands taken in turn so that drawing only
+// the first half thins every heap alike.
+function gather(g: T.Object3D) {
+  const found = new Map<string, T.InstancedMesh[]>()
+  for (const child of g.children) if (child instanceof T.InstancedMesh && child.name === 'heap') {
+    const id = child.userData.doc ?? ''
+    found.set(id, [...found.get(id) ?? [], child])
+  }
+  const matrix = new T.Matrix4(), tone = new T.Color()
+  for (const [id, heaps] of found) {
+    const one = new T.InstancedMesh(heaps[0].geometry, heaps[0].material, heaps.reduce((n, h) => n + h.count, 0))
+    for (let i = 0, at = 0; at < one.count; i++) for (const part of heaps) {
+      if (i >= part.count) continue
+      part.getMatrixAt(i, matrix)
+      part.getColorAt(i, tone)
+      part.updateMatrix()
+      one.setMatrixAt(at, matrix.premultiply(part.matrix))
+      one.setColorAt(at++, tone)
+    }
+    one.userData = { live: true, doc: id }
+    g.add(one)
+    for (const part of heaps) g.remove(part)
+  }
+}
+
 // The sheeting roller: two cast side frames, steel rolls and guide bars, a gear train and a floured feed board.
 function roller(g: T.Object3D) {
-  const cast = grimy('#54524a', 72, { flour: .5, dirt: .7, rust: true }), steel = new T.MeshStandardMaterial({ map: (plaster('#a29d8c', 86, 2.4)).map, metalness: .45, roughness: .55 })
+  const cast = grimy('#43413a', 72, { flour: .5, dirt: 1, rust: true }), steel = new T.MeshStandardMaterial({ map: (plaster('#a29d8c', 86, 2.4)).map, metalness: .45, roughness: .55 })
   const dark = new T.MeshStandardMaterial({ color: '#2a2a28', metalness: .6, roughness: .5 }), dough = plaster('#d8cda8', 73, .4)
   // Local +X runs along the rolls towards the open floor, +Z towards the viewer.
   for (const x of [-.52, .52]) {
@@ -115,6 +148,19 @@ function roller(g: T.Object3D) {
   for (let i = 0; i < 34; i++) place(g, new T.Mesh(new T.TorusGeometry(.107, .006, 4, 24), dark), -.44 + i * .0267, .72, .14, Math.PI / 2)
   for (const [y, z] of [[.95, .28], [.62, .36]]) rod(g, [-.58, y, z], [.66, y, z], .022, steel, 14)
   box(g, [0, .99, .17], [.92, .018, .1], caked)
+  // The long guide pipes that stand out past the frame, their brackets, and the black grooved feed roll below.
+  const worn = new T.MeshStandardMaterial({ map: grimy('#8d8c86', 95, { flour: .5, dirt: 1, smooth: true }).map, metalness: .7, roughness: .38 }), rubber = new T.MeshStandardMaterial({ color: '#171715', roughness: .55, metalness: .3 })
+  for (const [y, z, radius, reach] of [[1.04, .43, .022, .6], [.93, .46, .026, .57], [.62, .46, .014, .56]] as const) {
+    rod(g, [-.6, y, z], [reach, y - .015, z], radius, worn, 14)
+    for (const x of [-.53, .53]) box(g, [x, y, (z + .3) / 2], [.04, .05, z - .3 + .05], cast)
+    rod(g, [reach - .02, y - .015, z], [reach + .015, y - .016, z], radius * 1.18, dark, 14)
+  }
+  rod(g, [-.55, .66, .36], [.58, .66, .36], .075, rubber, 24)
+  for (let i = 0; i < 38; i++) place(g, new T.Mesh(new T.TorusGeometry(.076, .0055, 4, 20), rubber), -.45 + i * .0245, .66, .36, Math.PI / 2)
+  for (let i = 0; i < 90; i++) {
+    const s = random(i + 601)
+    box(g, [(s() - .5) * 1.1, .86 + s() * .26, .28 + s() * .1], [.008 + s() * .035, .004 + s() * .012, .008 + s() * .02], caked)
+  }
   // Gear wheels, a flywheel and the drive belt on the wall end.
   const wheel = (x: number, y: number, z: number, radius: number) => {
     const rim = place(g, new T.Mesh(new T.TorusGeometry(radius, radius * .1, 8, 40), dark), x, y, z, Math.PI / 2)
@@ -191,6 +237,8 @@ function cast(g: T.Group) {
   const smoke = sections(g)
   rod(g, [mouth.x + .004, mouth.y + .014, mouth.z + .002], [mouth.x + .068, mouth.y - .014, mouth.z + .026], .0042, '#e8e4d8', 6)
   smoke('shop-noodle-maker')
+  const parcel = place(g, new T.Mesh(new RoundedBoxGeometry(.15, .1, .2, 4, .045), plaster('#a67f4e', 76, .5)), .76, .975, -2.1, .2)
+  tag(parcel, 'shop-noodle-packets')
   // A second worker at the back bench.
   const helper = person('clerk', { top: '#c2a25c', bottom: '#2c2c34' })
   soil(helper.model, 'c2a25c', 93)
@@ -216,34 +264,81 @@ function cast(g: T.Group) {
   tag(child.model, 'shop-noodle-child').userData.live = true
   child.model.scale.setScalar(.84)
   child.bones.head.scale.setScalar(1.08)
-  const jacket = canvasMap(128, 128, c => {
-    c.fillStyle = '#ad2a1e'
-    c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#c99a22'
-    c.fillRect(0, 56, 128, 44)
-    c.fillStyle = '#d9d2c2'
-    c.fillRect(0, 52, 128, 3)
-  })
-  jacket.wrapS = jacket.wrapT = T.RepeatWrapping
-  jacket.repeat.set(2, 2)
-  child.model.traverse(part => {
-    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.color.getHexString() !== 'b0261c') return
-    part.material = part.material.clone()
-    part.material.map = jacket
-    part.material.color.set('#ffffff')
-  })
   child.model.position.set(.16, 0, -1.66)
-  child.model.rotation.y = 2.85
+  child.model.rotation.y = 2.45
   bobbed(g, child)
-  pose(child, .16, -1.66, 2.85, -.04, .24, [[.48, .6, -1.6], [-.02, .46, -1.62]])
-  // Long sleeves over the shared figure's bare arms, laid from joint to joint once posed.
-  const sleeve = new T.MeshStandardMaterial({ color: '#a82a1e', roughness: .85 })
-  for (const side of ['L', 'R'] as const) {
-    const [shoulder, elbow, hand] = [child.bones[`arm${side}`], child.bones[`elbow${side}`], child.bones[`grip${side}`]].map(bone => g.worldToLocal(bone.getWorldPosition(new T.Vector3())))
-    tag(rod(g, shoulder.toArray(), elbow.toArray(), .034, sleeve, 10), 'shop-noodle-child')
-    tag(place(g, new T.Mesh(new T.SphereGeometry(.034, 14, 10), sleeve), elbow.x, elbow.y, elbow.z), 'shop-noodle-child')
-    tag(rod(g, elbow.toArray(), elbow.clone().lerp(hand, .82).toArray(), .03, sleeve, 10), 'shop-noodle-child')
+  child.bones.head.rotation.y = .5
+  child.bones.head.rotation.z = -.09
+  pose(child, .16, -1.66, 2.45, -.08, .3, [[.47, .7, -1.72], [-.06, .48, -1.6]])
+  dress(g, child)
+}
+
+// A sleeve or trouser leg that bends smoothly through its joints and narrows towards the end.
+function limb(points: T.Vector3[], radius: (t: number) => number, material: T.Material) {
+  const path = new T.CatmullRomCurve3(points, false, 'catmullrom', .35), shape = new T.TubeGeometry(path, 24, 1, 14), at = shape.attributes.position, p = new T.Vector3()
+  for (let j = 0; j <= 24; j++) {
+    const u = j / 24, centre = path.getPointAt(u)
+    for (let k = 0; k <= 14; k++) {
+      const i = j * 15 + k
+      p.fromBufferAttribute(at, i).sub(centre).multiplyScalar(radius(u) * (1 + .09 * Math.sin(u * 41 + k * .9) * Math.sin(k * 2.1 + u * 13))).add(centre)
+      at.setXYZ(i, p.x, p.y, p.z)
+    }
   }
+  shape.computeVertexNormals()
+  return new T.Mesh(shape, material)
+}
+
+// The child's padded jacket: red over olive yellow with a zip and striped sleeves, laid over the posed figure.
+function dress(g: T.Group, child: ReturnType<typeof person>) {
+  const at = (name: string) => g.worldToLocal((child.bones as unknown as Record<string, T.Object3D>)[name].getWorldPosition(new T.Vector3()))
+  const cloth = (draw: (c: CanvasRenderingContext2D) => void) => new T.MeshStandardMaterial({ roughness: .86, side: T.DoubleSide, map: canvasMap(256, 256, c => {
+    draw(c)
+    const s = random(53)
+    for (let i = 0; i < 1400; i++) {
+      c.fillStyle = s() < .6 ? '#1a0c0616' : '#f4e8d00e'
+      c.fillRect(s() * 256, s() * 256, 2 + s() * 14, 1 + s() * 4)
+    }
+  }) })
+  // Canvas rows run from the neck (top) to the hem; the middle column is the chest.
+  const front = cloth(c => {
+    c.fillStyle = '#a3281c'
+    c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#b08a22'
+    c.beginPath()
+    c.moveTo(0, 130)
+    c.lineTo(128, 70)
+    c.lineTo(256, 130)
+    c.lineTo(256, 256)
+    c.lineTo(0, 256)
+    c.fill()
+    c.fillStyle = '#d8d0bc'
+    c.fillRect(126, 0, 4, 256)
+    c.fillStyle = '#7c1a14'
+    c.fillRect(0, 236, 256, 20)
+  })
+  const sleeve = cloth(c => {
+    c.fillStyle = '#a3281c'
+    c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#ddd4c0'
+    for (const y of [56, 76]) c.fillRect(0, y, 256, 5)
+    c.fillStyle = '#7c1a14'
+    c.fillRect(232, 0, 24, 256)
+  })
+  const hips = at('hips'), neck = at('head'), up = neck.clone().sub(hips), length = up.length()
+  const profile = [[.098, -.02], [.108, .1], [.1, .35], [.11, .66], [.112, .8], [.085, .9], [.04, .95]].map(([r, v]) => new T.Vector2(r, v * length))
+  const body = new T.LatheGeometry(profile, 28), p = body.attributes.position
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + .03 * Math.sin(p.getY(i) * 70 + p.getZ(i) * 40)), p.getY(i), p.getZ(i) * .74)
+  body.computeVertexNormals()
+  const coat = tag(place(g, new T.Mesh(body, front), hips.x, hips.y, hips.z), 'shop-noodle-child')
+  coat.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), up.normalize()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), child.model.rotation.y + Math.PI))
+  for (const side of ['L', 'R']) {
+    const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`), wrist = elbow.clone().lerp(at(`grip${side}`), .84)
+    const top = shoulder.clone().lerp(neck.clone().setY(shoulder.y), .25)
+    tag(place(g, limb([top, shoulder, elbow, wrist], u => .046 - .019 * u + (u > .9 ? .004 : 0), sleeve), 0, 0, 0), 'shop-noodle-child')
+  }
+  const collar = place(g, new T.Mesh(new T.TorusGeometry(.043, .016, 8, 20), front), neck.x, neck.y - .035, neck.z)
+  collar.rotation.x = Math.PI / 2
+  tag(collar, 'shop-noodle-child')
 }
 
 export function noodleWorks(): Shop {
@@ -366,7 +461,7 @@ export function noodleWorks(): Shop {
   // Tins, bottles, sacking and a second stack of cartons across the back.
   for (const [x, y, w, h] of [[.82, 0, .46, .5], [.84, .5, .4, .36], [.8, .86, .34, .3], [-.62, 0, .46, .44], [-.6, .44, .36, .34]] as const)
     box(g, [x, y + h / 2, -4.85], [w, h, .4], card[Math.round(x * 5 + y * 7 + 9) % 3]).rotation.y = (r() - .5) * .16
-  for (let i = 0; i < 16; i++) drum(g, -.14 + r() * .9, 1.53, -4.8 + r() * .2, .025 + r() * .035, .06 + r() * .16, glossy({ color: ['#8a8676', '#5a3426', '#39463a', '#6a5a3a'][i % 4] }, .2), iron)
+  for (let i = 0; i < 16; i++) drum(g, -.14 + r() * .9, 1.53, -4.8 + r() * .2, .025 + r() * .035, .06 + r() * .16, tin(['#8a8676', '#5a3426', '#39463a', '#6a5a3a'][i % 4]), iron)
   // The printed carton beside the maker.
   place(g, label('\u{5148}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .82, -4.075)
   place(g, label('\u{65bd}', .12, .12, '#8c6e46', '#4a1c14', 90), .1, .68, -4.075)
@@ -383,7 +478,7 @@ export function noodleWorks(): Shop {
   box(g, [.3, 1.22, -4.7], [.9, .62, .46], enamelled)
   box(g, [.3, .45, -4.7], [.82, .9, .42], iron)
   for (const x of [.08, .52]) box(g, [x, 1.22, -4.462], [.4, .54, .008], grimy('#90691f', 83, { dirt: 1.3, flour: .3, rust: true }))
-  for (let i = 0; i < 8; i++) drum(g, -.02 + i * .09, 1.53, -4.62, .035, .07 + r() * .05, glossy({ color: ['#c8c4b4', '#7a8a7a', '#9a5a3a'][i % 3] }, .2), iron)
+  for (let i = 0; i < 8; i++) drum(g, -.02 + i * .09, 1.53, -4.62, .035, .07 + r() * .05, tin(['#c8c4b4', '#7a8a7a', '#9a5a3a'][i % 3]), iron)
   said('shop-noodle-stock')
   // Where the helper works: a trough on a bench along the left wall.
   box(g, [-1.42, .76, -3.55], [.62, .06, .9], wood)
@@ -485,6 +580,7 @@ export function noodleWorks(): Shop {
     const x = new T.Box3().setFromObject(part).getCenter(new T.Vector3()).x
     if (Math.abs(x) > .3) part.position.x += Math.sign(x) * .2
   }
+  gather(g)
   wallWear(g, W, D, H)
   said('shop-noodle-workroom')
   cast(g)
@@ -498,9 +594,9 @@ export function noodleWorks(): Shop {
   lamp(-1.68, 1.95, -2.5, Math.PI / 2)
   lamp(1.62, 2.45, -2.6, Math.PI / 2 - .2)
   said('shop-tube-light')
-  light(g, [-1.4, 1.85, -2.3], '#cfeecc', 2.8, 3.6)
+  light(g, [-1.4, 1.85, -2.3], '#cfeecc', 3.2, 3.2)
   light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)
   light(g, [-.35, 1.5, -.55], '#ffc590', 2, 2.8)
-  light(g, [-.3, 2.0, -4.0], '#d8e0c8', .8, 3)
+  light(g, [-.3, 2.0, -4.0], '#d8e0c8', .5, 3)
   return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28], [.02, .3, -1.82, -1.5]] }
 }
