@@ -209,9 +209,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This says Tak Sang Dentist. Tak means virtue and sang means life. The two big characters after it say teeth department. It faces the road, where patients from outside can see it.",
-    "yue": "寫住「德生牙科」，下面英文係 DENTIST。「德生」係好意頭嘅名。佢向住馬路，出面嘅病人望到。",
-    "tl": "Tak Sang Dentist ang nakasulat. Kabutihan ang Tak, buhay ang Sang. Ang dalawang huling titik ay nangangahulugang pangngipin. Nakaharap sa daan para makita ng pasyente sa labas.",
+    "en": "This says Tak Sang Dentist. It faces the road, where patients from outside can see it.",
+    "yue": "寫住「德生牙科」，下面英文係 DENTIST。佢向住馬路，出面嘅病人望到。",
+    "tl": "Tak Sang Dentist ang nakasulat. Nakaharap sa daan para makita ng pasyente sa labas.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -321,9 +321,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "To Kwa Chemist, it says. To Kwa is how you'd write the name of To Kwa Wan, a part of Kowloon not far from here. It names a district outside, though the shop stands on our edge.",
-    "yue": "「土瓜藥房」。「土瓜」即係土瓜灣嗰兩個字，離呢度唔遠。寫住出面嘅地名，舖頭就喺我哋城寨邊。",
-    "tl": "To Kwa Chemist. Ang To Kwa ay galing sa To Kwa Wan, isang bahagi ng Kowloon na hindi kalayuan. Distrito sa labas ang pangalan, pero nasa gilid namin ang tindahan.",
+    "en": "To Kwa Chemist, it says. It names a district outside, though the shop stands on our edge.",
+    "yue": "「土瓜藥房」。寫住出面嘅地名，舖頭就喺我哋城寨邊。",
+    "tl": "To Kwa Chemist. Distrito sa labas ang pangalan, pero nasa gilid namin ang tindahan.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -423,9 +423,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Yu Yee General Store. Yu yee means as you wish, so it's a lucky name for a shop that sells a bit of everything. It serves both the road and the alleys behind.",
-    "yue": "「如意雜貨」。「如意」即係事事順心，乜都有得賣嘅舖改呢個名最啱。佢做馬路同後面巷仔兩邊生意。",
-    "tl": "Yu Yee General Store. Ayon sa iyong nais ang ibig sabihin ng yu yee, suwerteng pangalan para sa tindahang may kaunti ng lahat. Suki nito ang daan at ang mga eskinita sa likod.",
+    "en": "Yu Yee General Store. It serves both the road and the alleys behind.",
+    "yue": "「如意雜貨」。佢做馬路同後面巷仔兩邊生意。",
+    "tl": "Yu Yee General Store. Suki nito ang daan at ang mga eskinita sa likod.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -457,9 +457,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Shing Kee Store. A si-do is a corner shop, from the English word store. You buy cold drinks and biscuits there. This one has city customers who climb back home with their bags.",
-    "yue": "「盛記士多」。「士多」係由英文 store 嚟㗎，買汽水餅乾最啱。啲城寨客買完嘢要爬樓返屋企。",
-    "tl": "Shing Kee Store. Ang si-do ay galing sa salitang Ingles na store: malamig na inumin at biskwit ang binibili roon. Mga taga-City ang suki na aakyat pauwi dala ang pinamili.",
+    "en": "Shing Kee Store. This one has city customers who climb back home with their bags.",
+    "yue": "「盛記士多」。啲城寨客買完嘢要爬樓返屋企。",
+    "tl": "Shing Kee Store. Mga taga-City ang suki na aakyat pauwi dala ang pinamili.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -491,9 +491,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Kam Kee roast meats. Siu mei is roast duck, pork and char siu, hung up shiny in the window. Roasting meat is one of the trades you smell inside the City.",
-    "yue": "「金記燒味」。燒鴨、燒肉、叉燒，油淋淋掛喺櫥窗。燒味係喺城寨聞得到嘅行業。",
-    "tl": "Kam Kee na inihaw na karne. Ang siu mei ay inihaw na pato, baboy at char siu na makintab na nakasabit sa bintana. Isa ang pag-iihaw sa mga hanapbuhay na maaamoy sa City.",
+    "en": "Kam Kee roast meats. Roasting meat is one of the trades you smell inside the City.",
+    "yue": "「金記燒味」。燒味係喺城寨聞得到嘅行業。",
+    "tl": "Kam Kee na inihaw na karne. Isa ang pag-iihaw sa mga hanapbuhay na maaamoy sa City.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
@@ -534,9 +534,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Wo Shun Tea Room. A tea room is where grown-ups sit for hours with one cup of milk tea and a newspaper. Grown-ups talk about compensation over that milk tea now.",
-    "yue": "「和順茶室」。大人喺茶室可以飲住一杯奶茶、睇份報紙坐成個鐘。大人而家飲住奶茶傾賠償。",
-    "tl": "Wo Shun Tea Room. Sa tea room, ilang oras nakaupo ang matatanda na may isang tasa ng milk tea at dyaryo. Sa milk tea na ngayon pinag-uusapan ang bayad.",
+    "en": "Wo Shun Tea Room. Grown-ups talk about compensation over that milk tea now.",
+    "yue": "「和順茶室」。大人而家飲住奶茶傾賠償。",
+    "tl": "Wo Shun Tea Room. Sa milk tea na ngayon pinag-uusapan ang bayad.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -568,9 +568,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Sun Kwong again, but this one says dental surgery in English. Surgery sounds scarier than dentist. Out here on the road, English on a board looks official.",
-    "yue": "又係「新光牙科」，不過呢塊英文寫 DENTAL SURGERY。聽落仲得人驚過 dentist。喺馬路邊寫英文，睇落好正式。",
-    "tl": "Sun Kwong ulit, pero dental surgery ang Ingles nito. Mas nakakatakot pakinggan ang surgery kaysa dentist. Sa tabi ng daan, mukhang opisyal ang Ingles.",
+    "en": "Sun Kwong again, but this one says dental surgery in English. Out here on the road, English on a board looks official.",
+    "yue": "又係「新光牙科」，不過呢塊英文寫 DENTAL SURGERY。喺馬路邊寫英文，睇落好正式。",
+    "tl": "Sun Kwong ulit, pero dental surgery ang Ingles nito. Sa tabi ng daan, mukhang opisyal ang Ingles.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -670,9 +670,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Tin Wo Dental. Tin is sky and wo is peace. That's a big name for one dentist's chair. It is a big name over a room that may be very small.",
-    "yue": "「天和牙科」。「天和」好大氣，一張牙醫櫈都改咁大個名。咁大個名，間房可能好細。",
-    "tl": "Tin Wo Dental. Langit ang Tin, kapayapaan ang Wo. Ang laki ng pangalan para sa isang upuan ng dentista. Malaking pangalan sa maaaring napakaliit na silid.",
+    "en": "Tin Wo Dental. It is a big name over a room that may be very small.",
+    "yue": "「天和牙科」。咁大個名，間房可能好細。",
+    "tl": "Tin Wo Dental. Malaking pangalan sa maaaring napakaliit na silid.",
     "source": "view; the name is invented for the game"
    },
    {
@@ -704,9 +704,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Lam's Clinic. Lam is a family name, and it's also the word for a forest, two trees side by side. A family name on a board is how City people remember whose door to take.",
-    "yue": "「林氏診所」。個「林」字就係兩棵樹企埋一齊。招牌寫個姓，街坊就記得搵邊個。",
-    "tl": "Klinika ni Lam. Apelyido ang Lam at salita rin para sa gubat: dalawang punong magkatabi. Apelyido ang tanda ng taga-City kung kaninong pinto pupunta.",
+    "en": "Lam's Clinic. A family name on a board is how City people remember whose door to take.",
+    "yue": "「林氏診所」。招牌寫個姓，街坊就記得搵邊個。",
+    "tl": "Klinika ni Lam. Apelyido ang tanda ng taga-City kung kaninong pinto pupunta.",
     "source": "story; Mei is fictional"
    },
    {
@@ -908,9 +908,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Tai Wo Café. A cha chaan teng does milk tea, egg sandwiches and rice plates, all day long. It is where you sit when home is too hot and too small.",
-    "yue": "「泰和茶餐廳」。奶茶、蛋治、碟頭飯，成日都有。屋企又焗又細，就嚟呢度坐。",
-    "tl": "Tai Wo Café. Milk tea, sandwich na itlog at ulam sa kanin buong araw sa cha chaan teng. Dito umuupo pag mainit at masikip sa bahay.",
+    "en": "Tai Wo Café. It is where you sit when home is too hot and too small.",
+    "yue": "「泰和茶餐廳」。屋企又焗又細，就嚟呢度坐。",
+    "tl": "Tai Wo Café. Dito umuupo pag mainit at masikip sa bahay.",
     "source": "story; Mei is fictional"
    },
    {
@@ -986,9 +986,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Cheong Kee Hardware. Ng gam means five metals. It's where you get nails, pipes, locks and wire. Half of what holds the City together comes from shops like this.",
-    "yue": "「昌記五金」。釘、水喉、鎖、鐵線，全部喺五金舖搵。成個城寨撐得住，一半靠呢啲舖頭。",
-    "tl": "Cheong Kee Hardware. Limang metal ang ibig sabihin ng ng gam. Dito ang pako, tubo, kandado at alambre. Kalahati ng nagpapatatag sa City ay galing sa ganitong tindahan.",
+    "en": "Cheong Kee Hardware. Half of what holds the City together comes from shops like this.",
+    "yue": "「昌記五金」。成個城寨撐得住，一半靠呢啲舖頭。",
+    "tl": "Cheong Kee Hardware. Kalahati ng nagpapatatag sa City ay galing sa ganitong tindahan.",
     "source": "story; Mei is fictional"
    },
    {
@@ -4294,9 +4294,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This is our stair. Only two buildings in the whole city have a lift, so we climb. Water, gas and factory goods all travel on these steps with us.",
-    "yue": "呢條就係我哋條樓梯。成個城寨得兩座樓有𨋢，所以要行。水、石油氣、工場啲貨都同我哋行呢條梯。",
-    "tl": "Ito ang hagdan namin. Dalawang gusali lang sa buong lungsod ang may elevator, kaya umaakyat kami. Kasama namin sa hagdan ang tubig, gas at paninda.",
+    "en": "This is our stair. Water, gas and factory goods all travel on these steps with us.",
+    "yue": "呢條就係我哋條樓梯。水、石油氣、工場啲貨都同我哋行呢條梯。",
+    "tl": "Ito ang hagdan namin. Kasama namin sa hagdan ang tubig, gas at paninda.",
     "source": "City of Darkness (Girard and Lambot, 1993), p. 47"
    },
    {
@@ -4406,9 +4406,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The sign says 2/F. In Hong Kong the ground floor comes first, then one, then two. The City's numbers can jump between buildings, so people read carefully.",
-    "yue": "寫住 2/F。香港係地下先，跟住一樓、二樓。城寨啲號碼跨樓會亂，要睇清楚。",
-    "tl": "2/F ang nakasulat. Sa Hong Kong, ground floor muna, saka una, saka ikalawa. Nagkakaiba ang numero sa bawat gusali kaya maingat magbasa.",
+    "en": "The sign says 2/F. The City's numbers can jump between buildings, so people read carefully.",
+    "yue": "寫住 2/F。城寨啲號碼跨樓會亂，要睇清楚。",
+    "tl": "2/F ang nakasulat. Nagkakaiba ang numero sa bawat gusali kaya maingat magbasa.",
     "source": "view"
    },
    {
@@ -4763,9 +4763,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This is a neighbour's place. Bunks, a shelf, a little desk, and you know it's somebody's whole life. Homes here open on to the same passage, so we live nearly together.",
-    "yue": "呢間係鄰居屋企。碌架床、層架、細書枱，人哋成頭家就喺晒度。呢度屋屋開向同一條走廊，差唔多一齊住。",
-    "tl": "Bahay ito ng kapitbahay. Double deck, istante, maliit na mesa: buong buhay ng isang tao. Iisang pasilyo ang labasan ng mga bahay, kaya halos magkakasama kami.",
+    "en": "This is a neighbour's place. Homes here open on to the same passage, so we live nearly together.",
+    "yue": "呢間係鄰居屋企。呢度屋屋開向同一條走廊，差唔多一齊住。",
+    "tl": "Bahay ito ng kapitbahay. Iisang pasilyo ang labasan ng mga bahay, kaya halos magkakasama kami.",
     "source": "view"
    },
    {
@@ -4791,9 +4791,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "More neighbours, one floor up. Every bed has its own curtain or its own shelf. A flat like this can be home to a whole family from somewhere else.",
-    "yue": "上一層又係鄰居。張張床都有自己嘅布簾同架。呢種屋可能住住成家由外地嚟嘅人。",
-    "tl": "Mga kapitbahay pa, isang palapag sa itaas. May sariling kurtina o istante ang bawat higaan. Baka buong pamilyang dayo ang nakatira sa ganitong unit.",
+    "en": "More neighbours, one floor up. A flat like this can be home to a whole family from somewhere else.",
+    "yue": "上一層又係鄰居。呢種屋可能住住成家由外地嚟嘅人。",
+    "tl": "Mga kapitbahay pa, isang palapag sa itaas. Baka buong pamilyang dayo ang nakatira sa ganitong unit.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
