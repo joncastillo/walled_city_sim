@@ -1,6 +1,7 @@
 import { T, box, rod, plaster, tube, place, label, glassCase, random, canvasMap, light, glow, wire, type Shop } from './kit'
 import { wares, tinStack, cartons, jar, bottle, board, snackStrip } from './wares'
 import { art, artMaterial } from './art'
+import { grimy } from './flour-wear'
 import { glossy } from '../../../../materials/shop-reflection'
 import { concreteFloor } from '../../../../materials/concrete'
 
@@ -41,7 +42,7 @@ function wear(w: number, h: number) {
 }
 
 export function redSign(): Shop {
-  const g = new T.Group(), r = random(77), dark = plaster('#4d4a42', 11, 1.3), pale = plaster('#8f9a96', 12, 1.2)
+  const g = new T.Group(), r = random(77), dark = grimy('#45423a', 11, { dirt: 1.2, flour: 0, smooth: true }), pale = grimy('#87928e', 12, { dirt: 1, flour: 0, smooth: true })
   const floor = concreteFloor()
   floor.color.set('#5e574c')
   box(g, [.15, -.04, -.7], [4.9, .08, 1.4], floor)
@@ -112,6 +113,10 @@ export function redSign(): Shop {
     if (i % 2) cartons(g, stock[(row + i) % stock.length], x - .02, y, back + .18, 1, 1 + (i % 3 === 0 ? 1 : 0), [.04, .035, .05], row * 40 + i)
   }
   for (const x of [x0 + .02, 1.92, x1 - .02]) box(g, [x, 1.02, back + .2], [.022, 2.04, .016], '#dfe2d2')
+  for (const [row, y] of [.16, .46, .76, 1.06, 1.34, 1.6, 1.86].entries()) for (let i = 0; i < 40; i++) {
+    const x = x0 + .03 + r() * (x1 - x0 - .08), h = .025 + r() * .06
+    box(g, [x, y + h / 2, back + .19 + r() * .035], [.018 + r() * .03, h, .012], ['#e4e0d0', '#b9402e', '#d0a02c', '#2e6a4a', '#2c5590', '#d8d2bc', '#c46a7a'][(row * 3 + i) % 7])
+  }
   // Glass counter at the front right.
   box(g, [2.13, .09, -.2], [.82, .18, .36], '#2a241c')
   place(g, glassCase(.82, .62, .36, '#d2d4c8'), 2.13, .18, -.2)
