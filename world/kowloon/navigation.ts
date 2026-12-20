@@ -1,31 +1,43 @@
-import { hasSharedToilet, corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
 import { inWing, lot } from './kwong-ming/wing-on/plan'
-import { wingPlace } from './kwong-ming/wing-on/walk'
-import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
+import { wingPlace, wingRoute, wingElevation, wingCeiling } from './kwong-ming/wing-on/walk'
+import { stair as wingStair } from './kwong-ming/wing-on/plan'
+import { inLot } from './mei-building/plan'
+import { buildingRoute, buildingElevation, buildingCeiling, buildingPlace, onFlights } from './mei-building/walk'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley, workshop, toiletFront, toiletZ } from './kwong-ming/workshop/plan'
-import { insideSalon } from './kwong-ming/workshop/salon'
-import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
-import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
 import { passage, porkShop, outsideAt, street } from './south/walk/plan'
 import { laneShopAt } from './south/walk/lane-shops'
 
-export { ceilingAt, isClimbing }
-
-export function elevation(x: number, z: number, y?: number) {
-  return laneHeight(x,z) || stairHeight(x,z,y)
+export function ceilingAt(x: number, z: number, y = 0) {
+  if (inWing(x,z)) return wingCeiling(x,z,y)
+  return inLot(x,z) ? buildingCeiling(x,z,y) : Infinity
 }
 
-export function atHome(x: number, z: number, y = homeY) {
-  return x > -12.54 && x < (y>homeY+.52 ? -10.72 : -7.8) && y >= homeY-.1 && y <= loftY+.1 && z < hall[0]-partition && z > -5.72
+export function isClimbing(x: number, z: number) {
+  if (inWing(x,z)) return x > wingStair.landing && x < wingStair.turn && z > wingStair.inner
+  return onFlights(x,z)
 }
 
-const routes = [inAlley,  insideSalon, outsideAt, northAt]
+export function elevation(x: number, z: number, y = 0) {
+  if (laneHeight(x,z)) return laneHeight(x,z)
+  if (inWing(x,z)) return wingElevation(x,z,y)
+  return inLot(x,z) ? buildingElevation(x,z,y) : 0
+}
 
-export function openAt(x: number, z: number, radius = 0.21, y?: number) {
-  return inStair(x,z,radius,y) || routes.some((contains) => contains(x, z, radius))
+// Mei has no home while her building stands empty.
+export function atHome(_x: number, _z: number, _y?: number) {
+  return false
+}
+
+const routes = [inAlley, outsideAt, northAt]
+
+export function openAt(x: number, z: number, radius = 0.21, y = 0) {
+  if (inWing(x,z) && wingRoute(x,z,radius,y)) return true
+  if (inLot(x,z) && buildingRoute(x,z,radius,y)) return true
+  // Upstairs there is only the building to stand in.
+  return y < .5 && routes.some((contains) => contains(x, z, radius))
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
@@ -42,29 +54,9 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
-  if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Workshop'
-  if (residentialRoute(x,z,0,y)) {
-    const level = householdFloor(y)
-    if (z<hall[0]) return level ? 'Rear flat '+(level+1)+'/F' : 'Storeroom'
-    if (z>corridorEdge && level===0) return x < -10.11 ? 'Metal workshop' : 'Stockroom'
-    if (z>corridorEdge && level===1) return 'Workshop'
-    if (z > corridorEdge) return 'Neighbouring flat ' + (level+1) + '/F'
-    if (level > 0) return (level+1) + ' / F'
-  }
-  if (atHome(x,z,y)) return y>loftY-.1 ? 'Sleeping loft 4/F' : "Mei's home 3/F"
+  if (inLot(x,z) && x < -1.45) return buildingPlace(x,z,y)
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
-  if (x>=-7.42 && hasSharedToilet(y) && Math.abs(z+1.1)<.91) return 'Common toilet'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
-  if (insideSalon(x, z, 0) && x < -.97) return 'Hair salon'
-  if (inStair(x, z, 0, y)) {
-    if (isClimbing(x, z)) return 'Stairwell'
-    if (x < roof.east && onRoof(y)) return 'Rooftop'
-    if (x <= nextFlight.start && x >= nextFlight.end && z < hall[0]) return 'Half-landing'
-    if (x <= nextFlight.start && x >= nextFlight.end)
-      return (1 + Math.round((y-firstY)/(nextFlight.steps*nextFlight.rise))) + ' / F'
-    if (x <= nextFlight.end) return z > hall[1] ? 'Laundry' : 'Second floor'
-    if (elevation(x, z) > 0) return 'First floor'
-  }
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'
   if (x > 1.7 && z < 0 && z > -7.1) return z < workshop.partition ? 'Repair stall' : 'Noodle workshop'
   return 'Kwong Ming Street'

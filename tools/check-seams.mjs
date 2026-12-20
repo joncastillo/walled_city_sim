@@ -47,10 +47,8 @@ try {
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
     walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
     walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')
-    walk(-18, -1.1, -18, 2, 'Laundry')
-    const { elevation, ceilingAt, atHome } = await import('/world/kowloon/navigation.ts')
-    if (atHome(0,10) || atHome(-9.35,-3,2.88) || !atHome(-9.35,-3,8.32)) throw Error('Incorrect delivery address')
-    let y = 0, x = 0, z = -1.1
+    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
+    let y = 0, x = 0, z = -3.6
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
       for (let i=0;i<100;i++) {
@@ -62,91 +60,34 @@ try {
         y=h
       }
     }
-    // One stair from the street: along the passage, then up the first turn to 1 / F.
-    for (const point of [[-2.8,-1.1],[-2.8,-4.7],[-4.6,-4.7],[-4.6,-1.1]]) traverse(...point)
-    if (Math.abs(y-2.88)>.01) throw Error('Stair misses 1 / F: '+y)
-    const {rearRooms} = await import('/world/kowloon/kwong-ming/workshop/upper/rear-plan.ts')
-    const {household,pitch,sharedLevels} = await import('/world/kowloon/kwong-ming/workshop/upper/households.ts')
-    for (let level=0;level<5;level++) {
-      y=2.88+level*pitch
-      for (const bay of level<2 ? [0,1] : level===2 ? [0,2] : [0,1,2]) {
-        const {door,privatePan}=household(level,bay)
-        traverse(door,-1.1)
-        traverse(door,2)
-        if(privatePan) traverse(door,3.81)
-        if (Math.abs(y-2.88-level*pitch)>.01) throw Error('Wrong household elevation')
-        traverse(door,-1.1)
-      }
-      for (const {door} of rearRooms[level]) {
-        traverse(door,-1.1)
-        traverse(door,-3)
-        traverse(door,-1.1)
-      }
-      if (level===1) {
-        traverse(household(1,1).door,1.51)
-        traverse(household(1,0).door,1.51)
-        traverse(household(1,0).door,1.51)
-        traverse(household(1,0).door,-1.1)
-      }
-      if (sharedLevels.includes(level)) {
-        traverse(-6.55,-1.1)
-        traverse(-6.55,-2.45)
-        traverse(-6.55,-1.1)
-        traverse(-9.35,-1.1)
-      }
-      if (level===2) {
-        traverse(-9.35,-1.1)
-        traverse(-9.35,-2.74)
-        traverse(-8.74,-2.74)
-        traverse(-8.74,-5.41)
-        traverse(-9.32,-5.41)
-        traverse(-8.74,-5.41)
-        traverse(-8.74,-2.74)
-        traverse(-9.35,-2.74)
-        traverse(-11.5,-2.74)
-        traverse(-11.5,-5.04)
-        traverse(-11.5,-3.95)
-        traverse(-12.12,-3.95)
-        traverse(-12.12,-2.59)
-        traverse(-11.43,-2.59)
-        traverse(-11.43,-4.22)
-        if (Math.abs(y-11.04)>.01) throw Error('Loft height')
-        traverse(-11.43,-2.59)
-        traverse(-12.12,-2.59)
-        traverse(-12.12,-3.95)
-        traverse(-11.5,-3.95)
-        traverse(-11.5,-2.74)
-        traverse(-9.35,-2.74)
-        traverse(-9.35,-1.1)
-      }
-      traverse(-4.6,-1.1)
+    // Mei's building: in at the door, up the switchback to every empty floor and the roof, and back down.
+    const home = await import('/world/kowloon/mei-building/plan.ts')
+    traverse(-2.2,-3.6)
+    for (let n=0;n<home.top;n++) {
+      traverse(-5.4,-3.6); traverse(-5.4,-2.7); traverse(-2.2,-2.7)
+      if (Math.abs(y-home.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)
+      traverse(-2.2,-.9); traverse(-7.5,-.9); traverse(-7.5,2.4); traverse(-2.2,2.4); traverse(-2.2,-.9); traverse(-2.2,-2.7)
+      traverse(-2.2,-3.6)
     }
-    y=2.88
-    const waypoints = [[-4.6,-1.1]]
-    const { flights, homes } = await import('/world/kowloon/kwong-ming/workshop/upper/ascent.ts')
-    for (let floor=1;floor<=flights;floor++) {
-      waypoints.push([-2.8,-1.1],[-2.8,-4.7],[-4.6,-4.7],[-4.6,-1.1])
-      if (floor===1) waypoints.push([-18,-1.1],[-4.6,-1.1])
+    if (placeAt(x,z,y)!=='Rooftop') throw Error('Roof: '+placeAt(x,z,y))
+    for (let n=home.top-1;n>=0;n--) { traverse(-2.2,-2.7); traverse(-5.4,-2.7); traverse(-5.4,-3.6); traverse(-2.2,-3.6) }
+    traverse(0,-3.6)
+    if (Math.abs(y)>.02) throw Error('Return to the lane: '+y)
+    for (const room of home.rooms) {
+      x=0; y=0; z=(room.north+room.south)/2
+      traverse(room.west+.4,z)
+      if (placeAt(x,z,y)!==room.name) throw Error('Not inside '+room.name+': '+placeAt(x,z,y))
     }
-    waypoints.push([-12,-1.1])
-    y=2.88; x=-4.6; z=-1.1
-    // Landings without rooms behind them have shut doors.
-    for (let level=5;level<flights;level++)
-      if (openAt(-1.9,-1.1,.21,2.88+level*pitch)) throw Error('Walked through a shut landing door at level '+level)
-    for (const point of waypoints) traverse(...point)
-    if (placeAt(x,z,y)!=='Rooftop' || openAt(-15.5,z,.21,y)) throw Error('Roof access')
-    for (const point of waypoints.reverse()) traverse(...point)
-    if (Math.abs(y-2.88)>.01) throw Error('Return to first floor')
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
     y=0; x=0; z=-6.85
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
     for (let n=1;n<wing.top;n++) {
       for (const [bay,kind] of wing.floors[n].entries()) {
-        const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.3
-        traverse(-8.62,-7.9); traverse(-8.62,door); traverse(-6.3,door); traverse(-6.3,open); traverse(-5,open)
+        const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.15
+        traverse(-8.4,-7.9); traverse(-8.4,door); traverse(-5.9,door); traverse(-5.9,open); traverse(-5,open)
         if (!placeAt(x,z,y).startsWith(wing.names[kind])) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
-        traverse(-6.3,open); traverse(-6.3,door); traverse(-8.62,door); traverse(-8.62,-7.9)
+        traverse(-5.9,open); traverse(-5.9,door); traverse(-8.4,door); traverse(-8.4,-7.9)
       }
       traverse(-7.8,-8); traverse(-4.6,-8); traverse(-4.6,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
       if (Math.abs(y-wing.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)
@@ -164,19 +105,6 @@ try {
     // The north passage is shut at its mouth for now.
     for (const x of [-.9, -.5, 0, .5, .9])
       if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
-    const { salon, barberSpot } = await import('/world/kowloon/kwong-ming/workshop/salon.ts')
-    const { layout } = await import('/world/kowloon/studies/hairdresser/layout.ts')
-    for (const radius of [0.21, 0.3]) {
-      const aisle = -1.97
-      for (let i = 0; i <= 100; i++) {
-        if (!openAt(aisle * i / 100, 3, radius) || !openAt(aisle, 3 + (barberSpot.z - 3) * i / 100, radius))
-          throw Error('Blocked salon approach for radius ' + radius)
-      }
-      for (const z of layout.waiting) {
-        if (openAt(salon.x + layout.waitingX, salon.z + z, radius))
-          throw Error('Walkable salon waiting chair at ' + z)
-      }
-    }
   })
   // Phones merge geometry differently, so start the game as a phone too.
   const phone = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })

@@ -29,3 +29,6 @@ export const southEdge = laneStart - halfWidth
 export const northEdge = laneEnd + halfWidth
 export const northExit = laneEnd - halfWidth
 export const wallDepth = 0.2
+
+// Lot 3A-4A, cleared for the new bare building.
+export const cleared = { west: -30, east: -.75, north: -4.3, south: 3.2 }

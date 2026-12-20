@@ -19,7 +19,6 @@ import { pavingSteps } from './paving-steps'
 import { noodleFront } from './noodle-front'
 import { overhangs } from './overhangs'
 import { massing } from './massing'
-import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
 import { tangles } from './tangles'
@@ -36,7 +35,8 @@ import { shopShadows } from './lighting'
 import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
-import { stair } from './stair'
+import { demolish } from './demolish'
+import { meiBuilding } from '../../mei-building/build'
 import * as T from 'three'
 import { batch, box, light, random, rod } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
@@ -120,7 +120,6 @@ export function street(scene: T.Scene, low: boolean) {
   about(shell, 'lane-steps', () => pavingSteps(shell))
   noodleShop(shell, scene, low)
   repairStall(shell, scene, { shift: repairShift, signX: .82 })
-  stair(shell, scene)
   frontages(shell, scene, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
   if (salon.enabled) {
@@ -175,7 +174,6 @@ export function street(scene: T.Scene, low: boolean) {
   northServices(shell, scene, low)
   wallAdverts(shell)
   barriers(shell)
-  roomServices(shell)
 
   servicePassage(shell)
   directions(shell,salon.enabled)
@@ -244,13 +242,15 @@ export function street(scene: T.Scene, low: boolean) {
   road.position.set(gate.x, 0, gate.z)
   for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
   shell.add(road)
-  const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   weatherWalls(shell)
   laneStudies(shell, scene)
   laneSurfaces(shell)
   laneFloor(shell)
   wetLane(shell, floor)
   groundPieces(shell)
+  demolish(shell)
+  meiBuilding(shell)
+  const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {

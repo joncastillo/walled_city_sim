@@ -39,7 +39,7 @@ export function powerCut(scene: T.Scene) {
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08
   fault.model.add(narrated(tag, 'shop-meter-tag'))
-  scene.add(narrated(fault.model, 'meter'))
+  // The failed meter stood on the demolished front, so it is not placed.
   return (time: number) => {
     for (const one of candles) one.flicker(time)
     return fault.update(time)

@@ -6,7 +6,8 @@ export const salon = {
   advance: .53,
   z: 2,
   closed: new URLSearchParams(location.search).get('gate') === 'closed',
-  enabled: new URLSearchParams(location.search).get('salon') !== 'off',
+  // The salon is demolished with the old building.
+  enabled: false as boolean,
 }
 
 export const barberSpot = {x:-2.63,z:2.018,radius:.185}

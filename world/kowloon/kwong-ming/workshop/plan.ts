@@ -1,4 +1,4 @@
-import { crossings, halfWidth, laneStart, laneEnd, seal } from './map'
+import { cleared, crossings, halfWidth, laneStart, laneEnd, seal } from './map'
 export const projections = [
   {side:-1,z:5.39,width:2.42,depth:.62,height:2.38},
   {side:1,z:-5.66,width:2.34,depth:.65,height:2.1},
@@ -57,8 +57,6 @@ export const fixtures = [
   [-.81,-.51,3.66,3.9],
   [-1.7,-.85,-2.1,-1.67],
   [-1.7,-.85,-.53,-.1],
-  [-1.5,-.79,-3.99,-2.1],
-  [-1.5,-.89,0,2.43],
   [-1.5,-.89,3.54,4],
   [.85,1.2,-4.49,-3.02],
   [.85,1.2,-2.12,-.6],
@@ -100,6 +98,8 @@ export function inCommonToilet(dx:number,dz:number,r:number) {
 }
 
 export function inAlley(x: number, z: number, r: number) {
+  // The lot's front stands where the old facade did.
+  if (x < -1.2 + r && z > cleared.north && z < cleared.south) return false
   const westEdge = Math.abs(z-toiletZ)<1+r ? toiletFront : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(

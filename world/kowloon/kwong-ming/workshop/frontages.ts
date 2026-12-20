@@ -31,8 +31,6 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     study.add(shutterFrame)
     study.position.set(salon.x, 0, salon.z)
     g.add(study)
-  } else {
-    box(g, [-1.6, 1.7, 2], [0.2, 3.4, 4], wall)
   }
   washstand(g,scene)
   const [, , start, end] = westCrate

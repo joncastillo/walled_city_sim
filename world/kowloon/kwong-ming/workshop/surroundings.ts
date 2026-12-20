@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { notices } from './notices'
 import { salon } from './salon'
+import { cleared } from './map'
 import { bikeShop, passage } from '../../south/walk/plan'
 
 const V = T.Vector3
@@ -82,8 +83,10 @@ export function surroundings(scene:T.Scene) {
   add('tv','Tune the test set',tv.getWorldPosition(new V()),new V(.55,.42,.45),
     {room,touch:()=>{tv.material.map=tv.material.map===snowy ? pattern : snowy},view:new V(-.43,.14,.45)})
   add('clock','Check the clocks',new V(3.41,2,-5.3),new V(2.42,1.02,.16),{room})
+  // Nothing is left to read or touch on the cleared lot.
+  const standing = items.filter(({ at }) => !(at.x < cleared.east && at.z > cleared.north && at.z < cleared.south))
   return {
-    items,
+    items: standing,
     update(dt:number) {
       tap.userData.update(dt)
       sink.userData.update(dt)

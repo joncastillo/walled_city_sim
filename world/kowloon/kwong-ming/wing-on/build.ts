@@ -251,7 +251,7 @@ export function wingOn(parent: T.Group) {
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
     if (kind === 'washer') {
       washer(n, lot.east - .42, south - .32, y)
-      bed(n, -5.75, -3.85, south - .82, south, y, 1, seed)
+      bed(n, -5.62, -3.72, south - .82, south, y, 1, seed)
       put(n, foldingTable(), 'thing-folding-table', -5.3, y, north + .5, .1, true)
       stool(n, -5.7, north + .45, y); stool(n, -4.65, north + .55, y)
       put(n, plasticDrawers(3, 1), 'home-plastic-drawers', -4.0, y, north + .22, 0, true)
@@ -261,7 +261,7 @@ export function wingOn(parent: T.Group) {
       washing(-3.2, -1.9, y + 2.12, south - .3, seed + 1)
       put(n, hungBags(3, seed), 'thing-hung-bags', -5.9, y + 1.8, north + .1)
     } else if (kind === 'bath') {
-      bed(n, -5.9, -3.95, south - .82, south, y, 2, seed)
+      bed(n, -5.62, -3.7, south - .82, south, y, 2, seed)
       // Washing lines right across the room.
       for (const [at, offset] of [[north + .55, 0], [north + .95, 5], [south - .4, 9]])
         washing(-5.9, -3.7, y + 2.16, at, seed + offset)

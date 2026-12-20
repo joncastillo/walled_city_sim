@@ -9,7 +9,6 @@ import { loadVermin } from '../components/animals/vermin'
 import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
 import { loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
-import { readingMum } from '../world/kowloon/kwong-ming/workshop/upper/mum'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
@@ -17,10 +16,6 @@ import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
 import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
-import { lips } from '../world/kowloon/kwong-ming/workshop/upper/lips'
-import { ladder } from '../world/kowloon/kwong-ming/workshop/upper/loft-plan'
-import { roofPlay } from '../world/kowloon/kwong-ming/workshop/upper/roof-play'
-import { roof } from '../world/kowloon/kwong-ming/workshop/upper/ascent'
 import { frontage } from '../world/kowloon/south/frontage'
 import { hangTowels } from '../world/kowloon/kwong-ming/workshop/towels'
 import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
@@ -51,7 +46,6 @@ export async function explore(
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
-  const animateSign = new URLSearchParams(location.search).get('neon')==='off' ? null : lips(scene)
   const drive = traffic(scene, low)
   const swayTowels = hangTowels(scene)
   if (salon.enabled) await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
@@ -86,7 +80,6 @@ export async function explore(
     c.fillRect(0, 0, 128, 128)
   })
   const { update: attend } = staff(scene,shade)
-  const mum = readingMum(scene)
   clocks(scene)
   const blackout = powerCut(scene)
   const smoulder = coils(scene)
@@ -99,7 +92,6 @@ export async function explore(
   })
   const scurry = vermin(scene, low)
 
-  const play = roofPlay(scene, roof.y, shade, pos)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(0.97, 0.64),
     new T.MeshBasicMaterial({
@@ -121,17 +113,14 @@ export async function explore(
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
     if (photos.open) return
-    play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
     for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
     work(time, dt, pos)
-    mum.update(time, dt, pos, atHome(pos.x, pos.z, pos.y))
     scurry(time,dt,pos)
     blackout(time)
     smoulder(time)
     stutter(time, pos)
     drive.update(dt,pos)
-    animateSign?.(time)
     swayTowels(time,dt)
     if (orbit(dt)) {
       objects.stop()
@@ -144,7 +133,7 @@ export async function explore(
     if (objects.busy) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
-    const pace = pos.y < roof.y-3 && ladder(pos.x,pos.z) ? .32 : climbing ? 1.04 : 1.82
+    const pace = climbing ? 1.04 : 1.82
     const step = direction.multiplyScalar(dt * pace * (running ? 1.85 : 1))
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
@@ -170,8 +159,7 @@ export async function explore(
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
-    const edge = pos.y>roof.y-.1 ? T.MathUtils.smoothstep(roof.north+1.6-pos.z,0,1.1) *
-      T.MathUtils.smoothstep(Math.cos(yaw),.52,.96) : 0
+    const edge = 0
     const reach = T.MathUtils.lerp(2.65, .68, lookingUp)*(1-.77*edge)
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
