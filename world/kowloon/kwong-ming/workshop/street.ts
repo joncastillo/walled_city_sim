@@ -201,7 +201,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   shopShadows(scene, low)
   junctions(shell, scene, wall)
-  approach(shell, scene)
+  approach(shell)
   const road = new T.Group()
   roadside(road, scene)
   road.position.set(gate.x, 0, gate.z)

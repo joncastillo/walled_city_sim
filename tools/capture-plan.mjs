@@ -7,8 +7,6 @@ const rules = [
   [/^components\/retail\/.*\.(ts|glb)$/, ['provisions','keeper','stock','fresh']],
   [/^engine\/(lens|occlusion)\./, ['alley','barber','salon','night','nightWindow']],
   [/^engine\/lighting\/day-sources\.ts$/, ['nightWindow']],
-  [/\/approach\/stall\.ts$/, ['plumbing','tea']],
-  [/\/approach\/treatment\.ts$/, ['treatment']],
   [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
   [/^apps\/weather\.ts$/, ['night','moon']],
   [/^components\/weather\/clouds\//, ['line']],

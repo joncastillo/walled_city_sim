@@ -7,15 +7,14 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { notice } from '../../../../components/signs/notice'
 import { gateHalfWidth as half } from '../shops/plan'
-import { stall } from './stall'
-import { noticeAt, points, northStalls } from './plan'
+import { noticeAt, points } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
 import { surfaceSpots } from '../../kwong-ming/workshop/lane-surfaces'
 import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
 
-export function approach(shell: T.Group, scene: T.Scene) {
+export function approach(shell: T.Group) {
   const r = random(432)
   const plaster = wallFinish('cement', 207, '#978b7b',1.2)
   const tiles = wallFinish('cement', 60, '#817c6d',1.34)
@@ -104,11 +103,6 @@ export function approach(shell: T.Group, scene: T.Scene) {
       const span = length / count
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
-        const shop = i===1 && northStalls.find(s=>s.side===side && s.bay===j)
-        if (shop) {
-          stall(g,scene,shop,span,z,plaster)
-          continue
-        }
         const x = side * half
         box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
         const door = 0.72 + 0.42 * r()
