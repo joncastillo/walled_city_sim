@@ -42,7 +42,8 @@ while the Christmas 2026 offer is available. Check availability before use.
 
 Ignore lighting in every visual check for this run. Both the maker and
 the separate scorer must exclude lighting from scores, pass decisions
-and requests for another attempt.
+and requests for another attempt. If the screenshot is dark and the
+reference is bright, apply no penalty for that difference under any criterion.
 
 - Keep four cutout workers on depth or colour studies while eligible work
   remains. Reserve all four slots for them during production. When a separate
