@@ -7959,5 +7959,18 @@
     "source": "view"
    }
   ]
+ },
+ {
+  "id": "shop-noodle-child",
+  "title": "The child in the workshop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little one in a red and yellow jacket, waiting by the table. Grown ups work, so you stay where they can see you.",
+    "yue": "一個細路著住紅黃色嘅外套，喺枱邊等緊。大人要做嘢，所以要企喺佢哋睇到嘅地方。",
+    "tl": "May batang naka-pula at dilaw na dyaket, naghihintay sa tabi ng mesa. Nagtatrabaho ang matatanda, kaya doon ka kung saan ka nila nakikita.",
+    "source": "view"
+   }
+  ]
  }
 ]

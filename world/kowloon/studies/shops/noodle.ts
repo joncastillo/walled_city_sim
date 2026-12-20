@@ -29,14 +29,14 @@ const flour = () => floured(71)
 function sackStack(levels: number, seed: number, w: number, d: number) {
   const g = new T.Group(), r = random(seed * 31 + 7), cloth = grimy('#dcd8cc', seed + 40, { grain: true, flour: .25, dirt: .25 })
   for (let i = 0; i < levels; i++) {
-    const h = .15, shape = new RoundedBoxGeometry(w * (.92 + r() * .12), h + .02, d, 5, .065), at = shape.attributes.position
+    const h = .15, shape = new RoundedBoxGeometry(w * (.86 + r() * .24), h + .02, d * (.9 + r() * .2), 5, .06), at = shape.attributes.position
     for (let k = 0; k < at.count; k++) {
       const x = at.getX(k), y = at.getY(k), z = at.getZ(k), belly = 1 - .5 * Math.abs(2 * x / w) ** 3
-      at.setY(k, y * (.62 + .45 * belly) + .012 * Math.sin(x * 17 + i * 2) * Math.sin(z * 23 + i) + .004 * Math.sin(x * 61 + z * 47))
+      at.setY(k, y * (.55 + .55 * belly) + .022 * Math.sin(x * 13 + i * 2) * Math.sin(z * 17 + i) + .007 * Math.sin(x * 47 + z * 37 + i) - .03 * (2 * x / w) ** 2 * (i % 2))
       at.setZ(k, z * (1 + .08 * belly) + .006 * Math.sin(y * 90 + x * 19))
     }
     shape.computeVertexNormals()
-    const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .08, h * (i + .5), (r() - .5) * .04, (r() - .5) * .16)
+    const sack = place(g, new T.Mesh(shape, cloth), (r() - .5) * .16, h * (i + .5), (r() - .5) * .1, (r() - .5) * .42)
     // The sewn and twisted mouth at one end.
     const neck = place(sack, new T.Mesh(new T.ConeGeometry(.038, .09, 9), cloth), (i % 2 ? -.5 : .5) * w * .98, .01, .03)
     neck.rotation.z = (i % 2 ? -1 : 1) * Math.PI / 2
@@ -210,6 +210,58 @@ function cast(g: T.Group) {
   tag(helper.model, 'shop-noodle-helper').userData.live = true
   helper.model.scale.setScalar(.9)
   pose(helper, -.98, -3.55, 1.75, -.34, -.2, [[-1.38, .9, -3.45], [-1.38, .9, -3.7]])
+  // The child standing at the corner of the table, the photograph's foreground.
+  const child = person('mei', { top: '#b0261c', bottom: '#7c2b3e' })
+  tag(child.model, 'shop-noodle-child').userData.live = true
+  child.model.scale.setScalar(.84)
+  child.bones.head.scale.setScalar(1.08)
+  const jacket = canvasMap(128, 128, c => {
+    c.fillStyle = '#ad2a1e'
+    c.fillRect(0, 0, 128, 128)
+    c.fillStyle = '#c99a22'
+    c.fillRect(0, 56, 128, 44)
+    c.fillStyle = '#d9d2c2'
+    c.fillRect(0, 52, 128, 3)
+  })
+  jacket.wrapS = jacket.wrapT = T.RepeatWrapping
+  jacket.repeat.set(2, 2)
+  child.model.traverse(part => {
+    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.color.getHexString() !== 'b0261c') return
+    part.material = part.material.clone()
+    part.material.map = jacket
+    part.material.color.set('#ffffff')
+  })
+  // A bobbed cut, set on while the figure stands upright so that it then travels with the head.
+  child.model.position.set(.02, 0, -1.66)
+  child.model.rotation.y = 2.85
+  g.add(child.model)
+  child.model.updateMatrixWorld(true)
+  const scalp = g.worldToLocal(child.bones.head.getWorldPosition(new T.Vector3()))
+  const black = new T.MeshStandardMaterial({ roughness: .92, map: canvasMap(128, 128, c => {
+    const s = random(19)
+    c.fillStyle = '#0d0a09'
+    c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = s() < .8 ? '#1b1411' : '#33261d'
+      c.fillRect(s() * 128, s() * 128, 1, 8 + s() * 30)
+    }
+  }) })
+  const bob = place(g, new T.Group(), scalp.x, scalp.y + .066, scalp.z, 2.85)
+  // Straight side locks to the jaw and a full back; the figure's own fringe covers the brow.
+  const lock = new T.SphereGeometry(1, 16, 12)
+  for (const [x, y, z, w, h, d] of [[-.05, .006, .02, .014, .07, .042], [.05, .006, .02, .014, .07, .042], [0, .008, .036, .056, .078, .034], [0, .056, .012, .062, .036, .066]] as const)
+    place(bob, new T.Mesh(lock, black), x, y, z).scale.set(w, h, d)
+  bob.updateMatrixWorld(true)
+  child.bones.head.attach(bob)
+  pose(child, .02, -1.66, 2.85, -.04, .18, [[.34, .6, -1.6], [-.16, .46, -1.62]])
+  // Long sleeves over the shared figure's bare arms, laid from joint to joint once posed.
+  const sleeve = new T.MeshStandardMaterial({ color: '#a82a1e', roughness: .85 })
+  for (const side of ['L', 'R'] as const) {
+    const [shoulder, elbow, hand] = [child.bones[`arm${side}`], child.bones[`elbow${side}`], child.bones[`grip${side}`]].map(bone => g.worldToLocal(bone.getWorldPosition(new T.Vector3())))
+    tag(rod(g, shoulder.toArray(), elbow.toArray(), .034, sleeve, 10), 'shop-noodle-child')
+    tag(place(g, new T.Mesh(new T.SphereGeometry(.034, 14, 10), sleeve), elbow.x, elbow.y, elbow.z), 'shop-noodle-child')
+    tag(rod(g, elbow.toArray(), elbow.clone().lerp(hand, .82).toArray(), .03, sleeve, 10), 'shop-noodle-child')
+  }
 }
 
 export function noodleWorks(): Shop {
@@ -465,8 +517,8 @@ export function noodleWorks(): Shop {
   lamp(1.62, 2.45, -2.6, Math.PI / 2 - .2)
   said('shop-tube-light')
   light(g, [-1.4, 1.85, -2.3], '#cfeecc', 2.8, 3.6)
-  light(g, [.9, 1.75, -1.5], '#ffcf88', 2.3, 2.8)
-  light(g, [.2, 1.6, -.4], '#ffb878', 1.1, 2.6)
+  light(g, [.55, 1.72, -1.2], '#ffd39a', 2.9, 3)
+  light(g, [-.35, 1.5, -.55], '#ffc590', 2, 2.8)
   light(g, [-.3, 2.0, -4.0], '#d8e0c8', .8, 3)
-  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28]] }
+  return { group: g, footprint: { width: 4.24, depth: 5.32 }, solids: [[-2, -.65, -2.1, -1.0], [.5, 2, -3.55, -1.55], [-2, -1.3, -4.0, -3.1], [-2, 2, -5.2, -4.0], [1.35, 2, -1.18, -.28], [-.14, .2, -1.82, -1.5]] }
 }
