@@ -7,8 +7,8 @@ export type LatticeLeaf = { width?: number, height?: number, rise?: number, pair
 
 export function latticeLeaf(o: T.Object3D, { width = 1, height = 1.5, rise = 0, pairs = 7, frame = true, seed = 5 }: LatticeLeaf = {}) {
   const r = random(seed)
-  const metal = (color: string, rough = .45) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .55 })
-  const iron = [metal('#34332f'), metal('#55534c'), metal('#77736a', .38)], tie = metal('#75726a', .35), dark = metal('#201f1c', .6)
+  const metal = (color: string, rough = .45) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: .15 })
+  const iron = [metal('#4a4944'), metal('#6a685f'), metal('#8a867c', .38)], tie = metal('#8a867b', .35), dark = metal('#35332f', .6)
   const bar = (a: [number, number, number], b: [number, number, number], thick: number, finish: T.Material, deep = thick) => {
     const d = new T.Vector3(...b).sub(new T.Vector3(...a))
     const m = new T.Mesh(new T.BoxGeometry(thick, d.length(), deep), finish)

@@ -42,10 +42,10 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   }, seed + 1)
   const left = compact ? -.66 : -.98, right = compact ? .2 : .48, low = .76, high = 1.74, x = (left + right) / 2, w = right - left
   slab(x, (low + high) / 2, -.018, w, high - low, .008, room)
-  // lamps inside, and the shadow of the reveal
+  // the room inside, and the shadow of the reveal
   const lit = roomGlow(o, w, high - low, { x, y: (low + high) / 2, z: -.012, seed, tone: [176, 150, 96], lampAt: [.3, .3] })
-  ;(lit.material as T.MeshBasicMaterial).transparent = true
-  ;(lit.material as T.MeshBasicMaterial).opacity = .7
+  ;(lit.material as T.MeshStandardMaterial).transparent = true
+  ;(lit.material as T.MeshStandardMaterial).opacity = .7
   wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0195, strength: .5 })
   const bars = flat('#8c7a66')
   for (let at = left + .03; at < right; at += .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }

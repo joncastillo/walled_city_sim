@@ -210,34 +210,15 @@ function balconyGrilles(o: T.Group) {
 
 // The studied components are built to their own size. This stands one on the spot a relief had: centred, on the floor,
 // shrunk only if it is wider or taller than the spot, and pressed back to `proud` of the wall.
-function fitted(o: T.Group, w: number, h: number, proud: number, build: (g: T.Group) => void, glow?: number) {
+function fitted(o: T.Group, w: number, h: number, proud: number, build: (g: T.Group) => void) {
   const g = new T.Group()
   build(g)
   const b = new T.Box3().setFromObject(g), size = b.getSize(new T.Vector3())
   const k = Math.min(1, w / size.x, h / size.y), deep = Math.min(k, proud / size.z)
   g.scale.set(k, k, deep)
   g.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, .002 - b.min.z * deep)
-  lift(g, glow)
   o.add(g)
   return g
-}
-
-// The lane is dim and these parts were painted for a lit stage, so each gives back a little of its own colour.
-const lifted = new Map<string, T.Material>()
-export function lift(o: T.Object3D, strength = .06, keep?: T.Material) {
-  o.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial
-    if (!mesh.isMesh || m === keep || !m.isMeshStandardMaterial || m.emissiveMap || m.emissive.getHex()) return
-    const key = m.uuid + strength
-    let lit = lifted.get(key) as T.MeshStandardMaterial | undefined
-    if (!lit) {
-      lit = m.clone()
-      if (m.map) { lit.emissive.set('#ffffff'); lit.emissiveMap = m.map } else lit.emissive.copy(m.color)
-      lit.emissiveIntensity = strength
-      lifted.set(key, lit)
-    }
-    mesh.material = lit
-  })
 }
 
 // Names the parts a component calls 'sign' or 'board' for tap narration.
@@ -260,15 +241,15 @@ function lattice(o: T.Group) {
   // Split bamboo tied up the right side.
   const r = random(422)
   for (let i = 0; i < 6; i++) rod(o, [.3 + i * .022, .5 + r() * .2, .2], [.27 + i * .028 + r() * .03, 1.6 + r() * .06, .19], .0065, i % 2 ? '#9a9678' : '#c0ba98')
-  // Thin dark iron is lost against its own backing in this light, so it is given a grey of its own.
+  // Thin dark iron is lost against its own backing, so it is painted a worn grey.
   o.traverse(part => {
     const m = (part as T.Mesh).material as T.MeshStandardMaterial | undefined
-    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.emissive.set('#34332f'); lit.emissiveIntensity = .2; (part as T.Mesh).material = lit }
+    if (m?.isMeshStandardMaterial && !m.map) { const lit = m.clone(); lit.color.set('#6e6b64'); lit.metalness = .1; (part as T.Mesh).material = lit }
   })
 }
 
 function shutter(o: T.Group) {
-  named(fitted(o, 1.24, 2.5, .12, g => rollerShutter(g, { width: .66, height: 1.86, gate: .2, compact: true }), .015), { sign: 'lane-sign-world-dental', board: 'lane-sign-chan-dentist' })
+  named(fitted(o, 1.24, 2.5, .12, g => rollerShutter(g, { width: .66, height: 1.86, gate: .2, compact: true })), { sign: 'lane-sign-world-dental', board: 'lane-sign-chan-dentist' })
 }
 
 // The folding gate and the post with its drain pipe, side by side as in the photo.
@@ -283,7 +264,7 @@ function metalGate(o: T.Group) {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
     if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
     const lit = m.clone()
-    lit.color.set('#5a5460'); lit.emissive.set('#2b2830')
+    lit.color.set('#6c6672')
     mesh.material = lit
   })
 }
@@ -343,30 +324,5 @@ export function laneSurfaces(g: T.Group) {
     o.rotation.y = out * Math.PI / 2 + s.wall.yaw
     g.add(tag(o, surfaceIds[name as keyof typeof surfaceSpots]))
   }
-  liftWalls(g)
 }
 
-// The lane's own walls fall to black under its few lamps, so they give back a little of their sheet. The window
-// surrounds share these materials and follow.
-function liftWalls(g: T.Group) {
-  const walls = new Map<T.Material, T.MeshStandardMaterial | null>()
-  g.traverse(part => {
-    const mesh = part as T.Mesh
-    let id: string | undefined
-    for (let p: T.Object3D | null = part; p && !id; p = p.parent) id = p.userData.doc
-    if (mesh.isMesh && /^(lane-wall|lane-side-wall|road-passage-walls)/.test(id ?? '') && !Array.isArray(mesh.material)) walls.set(mesh.material, null)
-  })
-  g.traverse(part => {
-    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial
-    if (!mesh.isMesh || !walls.has(m) || !m.isMeshStandardMaterial || !m.map || m.emissiveMap || m.emissive.getHex()) return
-    let lit = walls.get(m)
-    if (!lit) {
-      lit = m.clone()
-      lit.emissive.set('#c9d0d4')
-      lit.emissiveMap = m.map
-      lit.emissiveIntensity = .07
-      walls.set(m, lit)
-    }
-    mesh.material = lit
-  })
-}
