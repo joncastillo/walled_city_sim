@@ -1,3 +1,4 @@
+import { about } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, glow, rod } from '../../../../engine/objects'
 import { gateHalfWidth as half } from '../shops/plan'
@@ -9,24 +10,24 @@ export function upperFaces(g: T.Group, length: number, run: number, wall: T.Mate
   for (const s of [-1, 1]) {
     const x = s * half
     const height = 14 + ((run + s) % 3) * 2.7
-    box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
+    about(g, 'road-passage-upper-walls', () => { box(g, [x+s*.08, 2.6+height/2, -length/2], [.16, height, length], wall)
     // Rooms behind this wall show above the lower shops when seen from the road.
-    box(g, [x+s*1.83, 3.2+height/2, -length/2], [3.34, height-1.24, length-.03], wall)
+    box(g, [x+s*1.83, 3.2+height/2, -length/2], [3.34, height-1.24, length-.03], wall) })
     for (let i=0; i<count; i++) {
       const z = -(i+.5)*width
-      const lip = .23 + ((run+i+s)%3)*.11
-      box(g, [x-s*lip/2, 2.69, z], [lip, .18, width], wall)
+      about(g, 'road-passage-ledge', () => { const lip = .23 + ((run+i+s)%3)*.11
+      box(g, [x-s*lip/2, 2.69, z], [lip, .18, width], wall) })
       for (let floor=0; floor<4; floor++) {
         const y = 3.45+floor*2.7
         const finish = (floor*3+run+i+s)%9 === 0 ? lit : '#1b2828'
-        box(g, [x-s*.029,y+.61,z], [.058,1.22,1.32], finish)
+        about(g, 'road-passage-windows', () => { box(g, [x-s*.029,y+.61,z], [.058,1.22,1.32], finish)
         box(g, [x-s*.097,y-.048,z], [.194,.096,1.44], wall)
         box(g, [x-s*.076,y+.86,z], [.036,.037,1.32], iron)
-        box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron)
+        box(g, [x-s*.076,y+.61,z], [.035,1.22,.04], iron) })
       }
-      rod(g,[x-s*.06,2.78,z-.84],[x-s*.06,height+2.6,z-.84],.043,iron,6)
+      about(g, 'road-passage-riser', () => { rod(g,[x-s*.06,2.78,z-.84],[x-s*.06,height+2.6,z-.84],.043,iron,6) })
     }
   }
   for (let z=-1.1; z>-length; z-=3.45)
-    box(g,[0,2.524,z],[half*2,.056,.058],iron)
+    about(g, 'road-passage-crossbar', () => { box(g,[0,2.524,z],[half*2,.056,.058],iron) })
 }

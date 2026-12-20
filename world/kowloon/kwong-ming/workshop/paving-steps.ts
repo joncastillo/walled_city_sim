@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { patchConcrete } from '../../../../materials/patches'
 import * as T from 'three'
 import { random, box } from '../../../../engine/objects'
@@ -47,6 +48,8 @@ export function pavingSteps(g: T.Group) {
   mat.roughness = .79
   g.add(new T.Mesh(geo,mat))
   const z = firstRiser+.22
+  const grate = g.children.length
   box(g,[.88,.008,z],[.43,.014,.24],'#262a25')
   for (let i=0;i<10;i++) box(g,[.69+i*.042,.02,z],[.018,.016,.22],'#585448')
+  for (const part of g.children.slice(grate)) tag(part, 'lane-drain-grate')
 }

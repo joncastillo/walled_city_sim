@@ -1,3 +1,4 @@
+import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { fromSky } from '../../../../../engine/lighting/day-sources'
 import { casements } from './casement'
@@ -53,12 +54,12 @@ export function glazing(g: T.Group, x: number, y: number, z: number, width: numb
       for(let j=0;j<uv.count;j++)
         uv.setXY(j,(i+uv.getX(j))/5,full?uv.getY(j):.5+.5*uv.getY(j))
       pane.position.set(x+(i-2)*width/5,y+(full?0:height/4),z)
-      g.add(pane)
+      g.add(tag(pane, 'home-window-laundry'))
     }
     casements(scene,glass,x,y,z,width,height)
     return
   }
   const panes = new T.Mesh(new T.PlaneGeometry(width, height), glass)
   panes.position.set(x, y, z)
-  g.add(panes)
+  g.add(tag(panes, 'home-window-flat'))
 }

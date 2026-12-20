@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { rod } from '../../../../engine/objects'
 
@@ -11,8 +12,8 @@ export function windowMesh(g: T.Group) {
       const high = Math.min(width / 2, height - intercept)
       if (high <= low) continue
       const x = 1.349 + slope * .002
-      rod(g, [x, .87 + intercept + low, 1.765 + slope * low],
-        [x, .87 + intercept + high, 1.765 + slope * high], .0024, galvanized, 5)
+      tag(rod(g, [x, .87 + intercept + low, 1.765 + slope * low],
+        [x, .87 + intercept + high, 1.765 + slope * high], .0024, galvanized, 5), 'lane-window-mesh')
     }
   }
 }

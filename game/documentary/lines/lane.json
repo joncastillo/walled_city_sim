@@ -1,0 +1,4558 @@
+[
+ {
+  "id": "lane-pavement",
+  "title": "The lane floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is the floor of my street. It is old concrete, patched and patched again, and it is nearly always wet. You get used to looking down while you walk.",
+    "yue": "呢度就係我條街嘅地下。啲舊石屎補完又補，成日都濕立立。行行下你就識望住地下㗎喇。",
+    "tl": "Ito ang sahig ng kalye namin. Lumang semento, tinagpian nang paulit-ulit, at halos laging basa. Masasanay ka ring tumingin sa baba habang naglalakad.",
+    "source": "view; City of Darkness (1993), p. 88"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Before the big sewage pipe went in, in the nineteen seventies, dirty water ran in open drains along the sides of the little streets. I am glad I do not have to jump over that.",
+    "yue": "七十年代鋪大污水渠之前，啲污糟水就喺窄街兩邊嘅明渠度流。好彩我唔使跳過去。",
+    "tl": "Bago inilagay ang malaking tubo ng imburnal noong dekada sitenta, umaagos ang maruming tubig sa mga bukas na kanal sa gilid ng makikitid na kalye. Buti at hindi ko na kailangang tumalon doon.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Careful, it's slippery here. Walk flat, not fast.",
+    "yue": "小心呀，呢度好跣。踏實啲行，唔好快。",
+    "tl": "Ingat, madulas dito. Dahan-dahan at patag ang hakbang.",
+    "source": "view; City of Darkness (1993), p. 88"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I can tell where I am just by the bumps under my shoes.",
+    "yue": "我淨係靠腳底下嘅凹凸，就知自己行到邊。",
+    "tl": "Sa mga umbok pa lang sa ilalim ng sapatos ko, alam ko na kung nasaan ako.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Wet again. It hasn't even rained where we can see.",
+    "yue": "又濕咗。明明睇唔到有落雨。",
+    "tl": "Basa na naman. Wala naman tayong nakikitang ulan.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "keeper",
+    "en": "Don't run! The floor's like soap today.",
+    "yue": "唔好跑呀！今日地下跣過番梘。",
+    "tl": "Huwag tumakbo! Parang sabon ang sahig ngayon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-ground",
+  "title": "Under the slabs",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Under the slabs there is just dirt and rubble. The man from the electric company said when they dug down to lay cables, they kept hitting rock.",
+    "yue": "啲石屎底下得泥同石仔。電燈公司嘅人話，佢哋掘地鋪電纜嗰陣，掘掘下就撞到石頭。",
+    "tl": "Sa ilalim ng semento, lupa at bato lang. Sabi ng taga-kompanya ng kuryente, noong naghukay sila para sa kable, laging bato ang tinatamaan nila.",
+    "source": "City of Darkness (1993), p. 46"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Sometimes they could not dig at all, so they made the pavement higher and laid the cable on top. In here even the ground gets built up.",
+    "yue": "有時真係掘唔落，佢哋就索性墊高條路，將電纜鋪喺面度。呢度連地下都會加高㗎。",
+    "tl": "Kung minsan hindi talaga sila makahukay, kaya tinaasan na lang nila ang daan at ipinatong ang kable. Dito, pati lupa tinataasan.",
+    "source": "City of Darkness (1993), p. 46"
+   }
+  ]
+ },
+ {
+  "id": "lane-steps",
+  "title": "Uneven steps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The lane goes up in little steps here. The whole City sits on a slope, and from one side to the other it drops about four floors.",
+    "yue": "呢度有幾級矮矮地嘅梯級。成個城寨起喺斜坡上面，由一邊到另一邊，足足差成四層樓咁高。",
+    "tl": "May maliliit na baitang dito. Nakatayo sa dalisdis ang buong City, at mula sa isang panig hanggang sa kabila, halos apat na palapag ang baba.",
+    "source": "City of Darkness (1993), p. 18"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The edges are chipped because everybody steps on the same spot. Delivery people carry heavy loads over these all day.",
+    "yue": "啲級邊崩晒，因為個個都踩同一個位。送貨嘅人成日揹住好重嘅嘢上上落落。",
+    "tl": "Bungi-bungi ang gilid dahil iisang lugar ang tinatapakan ng lahat. Maghapong dumaraan dito ang mga naghahatid na may mabibigat na dala.",
+    "source": "view; City of Darkness (1993), p. 88"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Three steps. I always count them, even when I'm not trying to.",
+    "yue": "三級。我唔係特登數，但次次都會數。",
+    "tl": "Tatlong baitang. Lagi kong binibilang, kahit hindi ko sinasadya.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Mind the step, love, the middle one's broken.",
+    "yue": "小心級樓梯呀，中間嗰級崩咗。",
+    "tl": "Ingat sa baitang, anak, sira ang nasa gitna.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-drain-grate",
+  "title": "Drain grate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "That little grate is where the water is meant to go. Some of it does.",
+    "yue": "嗰個細細嘅渠蓋，啲水應該喺嗰度走。有啲真係會走嘅。",
+    "tl": "Diyan dapat pumunta ang tubig, sa maliit na rehas na iyan. May ilan namang napupunta talaga.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Bits of noodle and paper get stuck between the bars. Then someone has to poke it with a chopstick.",
+    "yue": "啲麵碎同紙碎成日卡住喺條鐵枝中間。咁就要有人攞支筷子嚟撩。",
+    "tl": "Sumasabit sa mga rehas ang pira-pirasong pansit at papel. Tapos may kailangang sumundot gamit ang chopstick.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "keeper",
+    "en": "Don't drop your key down there. You'll never see it again.",
+    "yue": "唔好跌條鎖匙落去呀，跌咗就冇得搵返㗎喇。",
+    "tl": "Huwag mong ihuhulog diyan ang susi mo. Hindi mo na makikita ulit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-threshold",
+  "title": "Worn doorstep",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The floor is paler here, where feet go in and out all day. White dust from the noodle flour and hair from the barber get carried along on people's shoes.",
+    "yue": "呢度個地下淺色啲，因為成日有人出出入入。麵粉廠啲粉同理髮舖啲頭髮，都跟住啲鞋周圍去。",
+    "tl": "Mas maputla ang sahig dito dahil maghapong labas-pasok ang mga tao. Dumidikit sa sapatos ang harina mula sa pagawaan ng pansit at buhok mula sa barbero.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A doorway tells you how busy a place is. This one is busy.",
+    "yue": "睇個門口就知嗰度忙唔忙。呢個好忙。",
+    "tl": "Sa pintuan mo malalaman kung gaano kaabala ang isang lugar. Abalang-abala ito.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Footprints in the flour. Somebody's in a hurry this morning.",
+    "yue": "麵粉度有腳印。今朝有人趕住呀。",
+    "tl": "May mga bakas sa harina. May nagmamadali ngayong umaga.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-tiles",
+  "title": "Tiled wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This wall has little tiles. Tiles are easy to wipe, so shops like them, but in here they still turn brown.",
+    "yue": "呢幅牆鋪咗細瓷磚。瓷磚易抹，所以舖頭鍾意用，不過喺呢度一樣會變黃變啡。",
+    "tl": "May maliliit na tisa ang pader na ito. Madaling punasan ang tisa kaya gusto ng mga tindahan, pero naninilaw at nangingitim din dito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "If you put your hand on it, it feels cold and damp, even in summer. The air never really moves down here.",
+    "yue": "你摸下佢，就算夏天都係又凍又濕。下面啲風根本唔郁。",
+    "tl": "Kapag hinawakan mo, malamig at basa-basa, kahit tag-init. Halos hindi gumagalaw ang hangin dito sa baba.",
+    "source": "view; City of Darkness (1993), p. 45"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The tiles are sweating again.",
+    "yue": "啲瓷磚又出汗喇。",
+    "tl": "Pinagpapawisan na naman ang mga tisa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-cement",
+  "title": "Cement wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Plain cement. Somebody mended it in a hurry, and you can see where the new grey does not match the old.",
+    "yue": "就咁一幅英泥牆。有人趕住補過，新嗰截灰色同舊嗰截唔襯，一眼就睇到。",
+    "tl": "Simpleng semento. May nagmadaling magtagpi, kaya kita mong hindi magkapareho ang bagong abo sa luma.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The buildings here went up very fast, some of them without any proper plans. That is why the walls have so many cracks and patches.",
+    "yue": "呢度啲樓起得好快，有啲連正式圖則都冇。所以啲牆咁多裂痕同補丁。",
+    "tl": "Mabilis itinayo ang mga gusali rito, ang ilan walang maayos na plano. Kaya punô ng bitak at tagpi ang mga pader.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-washed-tiles",
+  "title": "Washed tiles",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These tiles are cleaner than the rest. Someone here still throws a bucket of water over them.",
+    "yue": "呢排瓷磚乾淨過其他，因為仲有人會攞桶水潑落去沖。",
+    "tl": "Mas malinis ang mga tisang ito kaysa sa iba. May nagbubuhos pa kasi rito ng isang timbang tubig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Well water is no good to drink, but it is fine for washing floors and walls. We would not waste the good water on this.",
+    "yue": "井水飲唔得，但用嚟洗地洗牆就啱晒。好水梗係唔捨得攞嚟做呢啲。",
+    "tl": "Hindi puwedeng inumin ang tubig sa balon, pero puwede sa paghuhugas ng sahig at dingding. Hindi namin sasayangin dito ang malinis na tubig.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Someone's been washing down. It smells of soap for once.",
+    "yue": "有人啱啱洗過地。難得聞到番梘味。",
+    "tl": "May naghugas dito. Minsan lang, amoy sabon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-stained",
+  "title": "Stained wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Look at all the brown streaks. Water comes down from the pipes and the windows above, and it takes the rust with it.",
+    "yue": "你睇啲一條條啡色嘅印。上面啲水喉同窗口滴水落嚟，連啲鐵鏽一齊沖落嚟。",
+    "tl": "Tingnan mo ang mga guhit na kulay-kalawang. Tumutulo ang tubig mula sa mga tubo at bintana sa itaas, dala ang kalawang.",
+    "source": "view; City of Darkness (1993), p. 88"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When I was little I thought the stains made pictures. That one is nearly a dog, if you tilt your head.",
+    "yue": "我細個嗰陣以為啲水漬係畫嚟。嗰個，你側一側個頭，似隻狗㗎。",
+    "tl": "Noong maliit pa ako, akala ko drawing ang mga mantsa. Iyang isa, parang aso kapag itinagilid mo ang ulo mo.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "That stain has got bigger since last week.",
+    "yue": "嗰忽水漬大咗喎，上個禮拜冇咁大。",
+    "tl": "Lumaki ang mantsang iyon mula noong isang linggo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-plaster",
+  "title": "Plaster wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Old plaster. Underneath is brick or concrete, and on top is years of grease, smoke and damp.",
+    "yue": "舊批盪。底下係磚或者石屎，上面係好多年嘅油煙同濕氣。",
+    "tl": "Lumang palitada. Sa ilalim ay ladrilyo o kongkreto, at sa ibabaw ay ilang taong mantika, usok at halumigmig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Cooking smells stick to the walls here. Some mornings you can smell three different breakfasts before you reach the corner.",
+    "yue": "啲煮嘢嘅味會黐住幅牆。有啲朝早，未行到轉角已經聞到三家人嘅早餐。",
+    "tl": "Kumakapit sa pader ang amoy ng luto. May umagang tatlong magkaibang almusal na ang maaamoy mo bago ka makarating sa kanto.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-patched",
+  "title": "Patched wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This bit has been mended so many times that I cannot tell which part is the real wall.",
+    "yue": "呢截補過太多次，我都分唔清邊忽先係原本嗰幅牆。",
+    "tl": "Ilang ulit nang tinagpian ang bahaging ito, hindi ko na alam kung alin ang totoong pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Buildings here lean on each other. When one is pulled down and built again, the neighbours' walls get bumped and patched.",
+    "yue": "呢度啲樓係挨住挨住咁。一棟拆咗重起，隔籬嗰啲牆就會撞爛，跟住又要補。",
+    "tl": "Nakasandal sa isa't isa ang mga gusali rito. Kapag may giniba at itinayo ulit, natatamaan ang pader ng kapitbahay at kailangang tagpian.",
+    "source": "City of Darkness (1993), p. 46"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-return",
+  "title": "Side wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The wall steps in and out here. Every owner built right up to wherever they were allowed, or wherever nobody stopped them.",
+    "yue": "呢度啲牆凸出又縮入。個個業主都起到盡，起到冇人阻佢為止。",
+    "tl": "Pasok-labas ang pader dito. Bawat may-ari ay nagtayo hanggang sa hangganan, o hanggang walang pumigil sa kanila.",
+    "source": "City of Darkness (1993), p. 13"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The corners are good places to stand when a man comes through carrying something big.",
+    "yue": "有人托住大件嘢行過嗰陣，呢啲角位最好匿。",
+    "tl": "Magandang tumayo sa mga sulok na ito kapag may dumaraang may buhat na malaki.",
+    "source": "view; City of Darkness (1993), p. 88"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Stand in here a second, there's a load coming through!",
+    "yue": "入嚟企一企先，有貨過呀！",
+    "tl": "Sumiksik ka muna rito, may dadaang karga!",
+    "source": "view; City of Darkness (1993), p. 88"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-painted",
+  "title": "Painted wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This wall has no door and no window, so somebody painted the building's name and the way to the shops on it. A blank wall never stays blank for long.",
+    "yue": "呢幅牆冇門又冇窗，所以有人喺上面寫咗棟樓個名，同去舖頭嘅方向。空白嘅牆唔會空得好耐。",
+    "tl": "Walang pinto o bintana ang pader na ito, kaya may nagpinta ng pangalan ng gusali at daan papunta sa mga tindahan. Hindi nagtatagal na blangko ang isang pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Painted directions really help. Many lanes look the same, and a stranger can walk in circles for ages.",
+    "yue": "寫喺牆嘅指示好有用。好多巷都一個樣，生面口嘅人可以兜極都兜唔出。",
+    "tl": "Malaking tulong ang nakapintang direksiyon. Magkakamukha ang maraming eskinita, at ang dayuhan ay puwedeng magpaikot-ikot nang matagal.",
+    "source": "City of Darkness (1993), p. 108"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "customer",
+    "en": "Excuse me, which way is the barber?",
+    "yue": "請問理髮舖點行呀？",
+    "tl": "Paano po pumunta sa barbero?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-pier",
+  "title": "Wall pier",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "That thick upright is where one building ends and the next one begins. They stand so close there is no gap between them.",
+    "yue": "嗰條粗粗嘅柱位，即係一棟樓完、下一棟開始。佢哋貼得好埋，中間冇罅。",
+    "tl": "Iyang makapal na haligi ang hangganan ng isang gusali at ng susunod. Dikit na dikit sila, walang pagitan.",
+    "source": "City of Darkness (1993), p. 13"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Grown-ups say a cat could go all round the City on the roofs without any trouble. I believe it.",
+    "yue": "大人話，一隻貓喺天台可以行匀成個城寨都冇問題。我信呀。",
+    "tl": "Sabi ng matatanda, kayang ikutin ng pusa ang buong City sa mga bubong nang walang hirap. Naniniwala ako.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ]
+ },
+ {
+  "id": "lane-arrival-floor",
+  "title": "Passage floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This passage takes you from my street out toward the open street. The floor is dirtiest here, because everything comes in and goes out this way.",
+    "yue": "呢條通道由我條街帶你出去大街。呢度個地下最污糟，因為乜嘢出入都經呢度。",
+    "tl": "Dinadala ka ng daanang ito mula sa kalye namin palabas sa maluwang na daan. Pinakamarumi ang sahig dito dahil dito dumaraan ang lahat ng pumapasok at lumalabas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Carts cannot really get through, so things are carried by hand or on a pole. Flour comes in, noodles go out.",
+    "yue": "手推車好難入嚟，所以啲嘢多數靠手托或者擔挑。麵粉運入嚟，啲麵送出去。",
+    "tl": "Halos hindi makapasok ang kariton, kaya binubuhat ang mga gamit sa kamay o pingga. Harina ang pumapasok, pansit ang lumalabas.",
+    "source": "view; City of Darkness (1993), p. 21"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Smell that? We're nearly outside.",
+    "yue": "聞唔聞到？就快出到去喇。",
+    "tl": "Naaamoy mo? Malapit na tayo sa labas.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Lighter already. My eyes have to get used to it.",
+    "yue": "光咗好多，對眼要慢慢適應下。",
+    "tl": "Lumiliwanag na. Kailangang masanay ng mga mata ko.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-arrival-ceiling",
+  "title": "Passage ceiling",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Over your head is somebody's floor. They built right across the passage, so you walk through underneath their home.",
+    "yue": "你頭頂就係人哋嘅地板。佢哋橫跨住條通道起屋，所以你係喺人家屋底下行過。",
+    "tl": "Sahig ng iba ang nasa ulunan mo. Itinayo nila ang bahay sa ibabaw ng daanan, kaya sa ilalim ng tahanan nila ka naglalakad.",
+    "source": "City of Darkness (1993), p. 13"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Sometimes you hear a chair scrape or a radio up there. I wonder if they hear us too.",
+    "yue": "有時會聽到上面有人拖凳，或者開緊收音機。唔知佢哋聽唔聽到我哋呢。",
+    "tl": "Kung minsan may maririnig kang hinihilang silya o radyo sa itaas. Naririnig din kaya nila tayo?",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody upstairs has the radio on.",
+    "yue": "樓上有人開緊收音機。",
+    "tl": "May nakabukas na radyo sa itaas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-arrival-wall",
+  "title": "Passage walls",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The walls of this passage are covered in stains and old paper. People paste things here because everyone walks past.",
+    "yue": "呢條通道啲牆又有污漬又有舊紙。因為人人都經過，啲人就鍾意喺度貼嘢。",
+    "tl": "Punô ng mantsa at lumang papel ang pader ng daanang ito. Dito nagdidikit ang mga tao dahil dito dumaraan ang lahat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The paint used to be cream. Now it is every colour except cream.",
+    "yue": "以前啲油應該係米黃色嘅。而家乜色都有，就係冇米黃。",
+    "tl": "Krema raw dati ang pintura. Ngayon, lahat ng kulay na maliban sa krema.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-side-floor",
+  "title": "Side lane floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is a little side lane. You can see into it, but you cannot go far.",
+    "yue": "呢條係橫巷仔。望就望到入去，行就行唔到好遠。",
+    "tl": "Isa itong maliit na eskinita sa gilid. Natatanaw mo, pero hindi ka makakalayo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are lots of lanes like this. Some are only wide enough for one person, and you have to take turns.",
+    "yue": "好似呢啲巷有好多。有啲窄到得一個人過，要輪住行。",
+    "tl": "Maraming ganitong eskinita. Ang ilan, isang tao lang ang kasya kaya nagsasalitan.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ]
+ },
+ {
+  "id": "lane-side-wall",
+  "title": "Side lane wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The walls down the side lanes get even less light than ours. The moss likes it.",
+    "yue": "橫巷啲牆比我哋條街更加冇光。啲青苔最鍾意。",
+    "tl": "Mas kaunti pa ang liwanag sa mga pader ng eskinita kaysa sa amin. Gustong-gusto ito ng lumot.",
+    "source": "City of Darkness (1993), p. 45"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I do not go down there by myself. Mum says stay where the shops can see you.",
+    "yue": "我唔會自己一個行入去。阿媽話，要喺啲舖頭睇到你嘅地方行。",
+    "tl": "Hindi ako pumupunta roon nang mag-isa. Sabi ni Nanay, manatili ka kung saan kita ng mga tindahan.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Not that way, Mei. Stay where I can see you.",
+    "yue": "阿美，唔好行嗰邊。喺我睇到嘅地方玩。",
+    "tl": "Huwag diyan, Mei. Dito ka lang sa nakikita kita.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "pipe",
+  "title": "Drain pipes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Put your ear close to the pipe. When somebody upstairs pours out their washing water, you can hear it rush past.",
+    "yue": "你隻耳仔貼近條喉。樓上有人倒洗衫水，就會聽到佢嘩嘩聲沖落嚟。",
+    "tl": "Ilapit mo ang tainga mo sa tubo. Kapag may nagbuhos ng pinaglabhan sa itaas, maririnig mong rumaragasa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "These came long after the buildings. There was no room inside the walls, so the pipes climb up outside, one for almost everybody.",
+    "yue": "啲喉係起好樓好耐之後先裝嘅。牆入面冇位，所以一條條貼住外牆爬上去。",
+    "tl": "Matagal matapos itayo ang mga gusali bago dumating ang mga ito. Walang puwang sa loob ng pader, kaya sa labas gumagapang pataas ang mga tubo.",
+    "source": "City of Darkness (1993), p. 41"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some of them are rusty right through, and then they are mended with cloth and wire. It works until it doesn't.",
+    "yue": "有啲鏽到穿窿，就用布同鐵線紮住。撐得幾耐就幾耐。",
+    "tl": "Butas na sa kalawang ang ilan, kaya binabalot ng tela at alambre. Gumagana hanggang sa hindi na.",
+    "source": "City of Darkness (1993), p. 41"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I can hear somebody's bath going down the pipe.",
+    "yue": "聽到喇，有人倒緊沖涼水。",
+    "tl": "Naririnig ko ang pinagpaliguan ng kung sino, dumadaloy sa tubo.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "That one gurgles like an empty stomach.",
+    "yue": "嗰條喉咕咕聲，好似個肚餓咁。",
+    "tl": "Kumukulo ang isang iyon na parang gutom na tiyan.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Don't lean on the drain, it's filthy.",
+    "yue": "唔好挨住條坑渠喉呀，好污糟。",
+    "tl": "Huwag kang sumandal sa tubo ng imburnal, marumi.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "That's been leaking since Monday. I'll get round to it.",
+    "yue": "由禮拜一漏到而家。遲啲整啦。",
+    "tl": "Lunes pa tumutulo iyan. Aayusin ko rin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-waste-stack",
+  "title": "Waste pipe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This fat iron pipe carries dirty water down from all the floors. At the bottom it goes into a gully in the floor.",
+    "yue": "呢條粗鐵喉，將樓上層層嘅污水帶落嚟。去到底就入地下嗰個渠口。",
+    "tl": "Ang matabang tubong bakal na ito ang nagdadala ng maruming tubig mula sa lahat ng palapag. Sa ibaba, lumalabas ito sa kanal.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Before there was a proper sewer, people had buckets, and the city workers came for them. I am happy about pipes.",
+    "yue": "以前未有正式污水渠，啲人用桶，要清潔工人嚟收。有喉管真係好。",
+    "tl": "Noong wala pang maayos na imburnal, timba ang gamit ng mga tao at kinukuha ng mga manggagawa ng pamahalaan. Masaya akong may tubo na.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Hold your nose past this one.",
+    "yue": "行過呢條喉要揞住個鼻。",
+    "tl": "Takpan mo ang ilong mo pagdaan dito.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-water-main",
+  "title": "Water pipes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These pipes above our heads carry well water. Pumps push it up to tanks on the roof, and then it runs down again to the homes that pay for it.",
+    "yue": "頭頂呢啲喉係輸井水嘅。啲泵將水打上天台水缸，再由上面分落去有俾錢嘅人家。",
+    "tl": "Tubig mula sa balon ang dala ng mga tubong ito sa itaas. Binobomba ito paakyat sa mga tangke sa bubong, saka bumababa sa mga bahay na nagbabayad.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The well water is not for drinking. It can be smelly and cloudy, so it is for washing and mopping.",
+    "yue": "井水唔飲得㗎。有時又臭又濁，只係攞嚟洗嘢同拖地。",
+    "tl": "Hindi iniinom ang tubig sa balon. Minsan mabaho at malabo, kaya panlaba at panlampaso lang.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Many pumps only run at certain times, often noon and midnight. That is why people keep water in buckets and tubs.",
+    "yue": "好多水泵淨係定時開，通常係中午同半夜。所以啲人屋企會用桶同盆儲水。",
+    "tl": "Maraming bomba ang bukas lang sa takdang oras, madalas tanghali at hatinggabi. Kaya nag-iipon ang mga tao ng tubig sa timba at palanggana.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Pipes humming. The pumps must be on, so go and fill the tub!",
+    "yue": "啲喉嗚嗚聲，開泵喇，快啲儲水！",
+    "tl": "Humuhuni ang mga tubo. Bukas na ang bomba, punuin na ang palanggana!",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "So many pipes. Somebody must know which one is ours.",
+    "yue": "咁多條喉，實有人知邊條係我哋嘅。",
+    "tl": "Ang daming tubo. May nakakaalam siguro kung alin ang sa amin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-pipe-hanger",
+  "title": "Pipe straps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Those little straps hold the pipes up to the ceiling. Some are wire, some are whatever was lying around.",
+    "yue": "嗰啲細鐵箍吊住啲水喉。有啲用鐵線，有啲有乜就用乜。",
+    "tl": "Maliliit na panali ang nagsasabit sa mga tubo. May alambre, may kung ano lang ang nakakalat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "If one breaks, the pipe sags and starts to drip on whoever walks under it. Usually me.",
+    "yue": "一斷咗，條喉就會沉落嚟，滴水滴落下面行過嘅人度。通常係我。",
+    "tl": "Kapag naputol ang isa, lalaylay ang tubo at tutulo sa sinumang dumaraan. Madalas, sa akin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-lift-line",
+  "title": "Water riser",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This pipe goes straight up the wall, past window after window. It is taking water up to a tank I cannot see from here.",
+    "yue": "呢條喉沿住幅牆直上，過晒一個又一個窗。佢將水送上去我喺度睇唔到嘅水缸。",
+    "tl": "Diretso paakyat ang tubong ito, lampas sa bintana-bintana. Dinadala nito ang tubig sa tangkeng hindi ko makita mula rito.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some wells under the City go down about a hundred metres. That is a long way to pump a bucket of washing water.",
+    "yue": "城寨底下有啲井深到成百米。為咗桶洗衫水，要抽成咁遠上嚟。",
+    "tl": "May mga balon sa ilalim ng City na halos sandaang metro ang lalim. Ang layo niyan para sa isang timbang panlaba.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ]
+ },
+ {
+  "id": "lane-supply-pipes",
+  "title": "Thin water pipes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These thinner pipes branch off into people's homes. Each one belongs to somebody who paid to be connected.",
+    "yue": "呢啲幼啲嘅喉分入去各家各戶。每一條都係人哋俾咗錢先駁到嘅。",
+    "tl": "Sumasanga papunta sa mga bahay ang mas maninipis na tubong ito. Bawat isa ay binayaran ng may-ari para maikabit.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Getting connected could cost thousands of dollars, depending on how high you live. We count ourselves lucky to have a tap at all.",
+    "yue": "駁水有時要幾千蚊，睇你住幾高。屋企有個水龍頭已經好好彩。",
+    "tl": "Libo-libong dolyar ang puwedeng gastos sa pagkabit, depende kung gaano ka kataas nakatira. Suwerte nang may gripo kami.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ]
+ },
+ {
+  "id": "lane-conduit",
+  "title": "Conduit",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Wires hide inside this thin metal tube. It goes round the corner, up a bit, and into somebody's room.",
+    "yue": "啲電線匿喺呢條幼鐵管入面。佢轉個彎，爬高少少，就入咗人哋間房。",
+    "tl": "Nakatago ang mga kawad sa manipis na tubong bakal na ito. Liliko, aakyat nang kaunti, at papasok sa kuwarto ng kung sino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some are tidy like this one. Most are not.",
+    "yue": "有啲好似呢條咁整齊。大部分就唔係喇。",
+    "tl": "May ilang maayos na ganito. Karamihan, hindi.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "wires",
+  "title": "Electric wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Follow one with your eyes. I bet you lose it before the corner.",
+    "yue": "你用對眼跟住其中一條睇下。我賭你未到轉角就跟甩。",
+    "tl": "Sundan mo ng tingin ang isa. Pustahan, mawawala ka bago ang kanto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The electric company started putting in proper supplies all through the City after the big fire in nineteen seventy seven. Before that, only a few places at the edge had it officially.",
+    "yue": "七七年嗰場大火之後，電燈公司先開始正式喺城寨裝電。之前淨係邊位嗰幾處有正式電。",
+    "tl": "Pagkatapos ng malaking sunog noong 1977, saka sinimulan ng kompanya ng kuryente na kabitan nang maayos ang City. Dati, ilang lugar lang sa gilid ang may opisyal na kuryente.",
+    "source": "City of Darkness (1993), p. 46"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The wires go from the meters downstairs up to each flat, tacked to the outside walls. They are mostly under a good coat of grime.",
+    "yue": "啲線由樓下電錶分上去每個單位，就咁釘喺外牆度。多數包住厚厚一層污垢。",
+    "tl": "Mula sa mga metro sa ibaba, umaakyat ang kawad sa bawat tirahan, nakapako sa labas ng pader. Karamihan balot ng makapal na dumi.",
+    "source": "City of Darkness (1993), p. 47"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some people still take electricity without paying. Grown-ups lower their voices when they talk about that.",
+    "yue": "仲有人偷電㗎。大人講起呢啲嘢會細聲咗。",
+    "tl": "May kumukuha pa rin ng kuryente nang hindi nagbabayad. Humihina ang boses ng matatanda kapag iyon ang usapan.",
+    "source": "City of Darkness (1993), p. 47"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "keeper",
+    "en": "Don't touch any wire that hangs down. Not even the dead-looking ones.",
+    "yue": "吊低嘅電線唔好掂呀，睇落冇電嗰啲都唔好。",
+    "tl": "Huwag mong hahawakan ang nakalaylay na kawad, kahit mukhang patay.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "There are more wires than sky.",
+    "yue": "啲電線多過個天。",
+    "tl": "Mas marami pang kawad kaysa langit.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I saw one spark once when it was raining.",
+    "yue": "落雨嗰陣我見過一條爆火花。",
+    "tl": "Minsan nakita kong kumislap ang isa habang umuulan.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody added a new one. It's still clean.",
+    "yue": "有人又拉多條新線，仲好乾淨。",
+    "tl": "May nagdagdag ng bago. Malinis pa.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The whole lane buzzes before it rains.",
+    "yue": "落雨之前，成條巷都滋滋聲。",
+    "tl": "Umuugong ang buong eskinita bago umulan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wire-knots",
+  "title": "Knotted wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is where lots of wires meet and get into a great big knot. Corners are the worst.",
+    "yue": "呢度好多線撞埋一齊，打晒大結。轉角位最犀利。",
+    "tl": "Dito nagtatagpo ang maraming kawad at nagkakabuhol-buhol. Pinakamalala sa mga kanto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Every year the neighbourhood association organises people to clean up the lanes, the roofs and even the pipes and cables. It never stays tidy for long.",
+    "yue": "街坊會每年都會組織大家清理啲巷、天台，連水喉電線都執埋。不過整齊唔到幾耐。",
+    "tl": "Taon-taon, nag-oorganisa ang samahan ng magkakapitbahay ng paglilinis sa mga eskinita, bubong, at pati mga tubo at kable. Hindi nagtatagal na maayos.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "That's not a knot, that's a bird's nest.",
+    "yue": "嗰個唔係結嚟，係雀巢嚟。",
+    "tl": "Hindi buhol iyan, pugad na iyan ng ibon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wire-drops",
+  "title": "Hanging wires",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These loops hang down beside the meters and drains. Tall visitors have to duck.",
+    "yue": "呢啲線一圈圈咁喺電錶同渠喉隔籬吊落嚟。高個子嘅客要耷低頭。",
+    "tl": "Nakalawit ang mga ikid na ito sa tabi ng mga metro at kanal. Kailangang yumuko ng matatangkad na bisita.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When they are wet they shine a bit. That is when I walk on the other side.",
+    "yue": "濕咗嗰陣會有少少反光。嗰時我就行另一邊。",
+    "tl": "Kapag basa, kumikinang nang kaunti. Saka ako lumilipat sa kabilang panig.",
+    "source": "view; City of Darkness (1993), p. 88"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Duck! Well, you duck. I fit under it.",
+    "yue": "低頭呀！即係你要低，我就唔使。",
+    "tl": "Yuko! Ikaw ang yuyuko. Kasya ako sa ilalim.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wires-ground",
+  "title": "Wires on the floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Some wires and hoses run along the foot of the wall. You learn to step over them without looking.",
+    "yue": "有啲線同膠喉貼住牆腳行。行慣咗，唔使望都識跨過去。",
+    "tl": "May mga kawad at hose na gumagapang sa paanan ng pader. Matututo kang hakbangan nang hindi tumitingin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A man who had a cake shop complained there were hoses and electric wires everywhere in the inner lanes. He was not wrong.",
+    "yue": "有個開餅店嘅伯伯投訴話，入面啲巷周圍都係膠喉同電線。佢冇講錯。",
+    "tl": "May may-ari ng tindahan ng kakanin na nagreklamong kung saan-saan ang hose at kawad sa mga loobang eskinita. Hindi siya nagkamali.",
+    "source": "City of Darkness (1993), p. 153"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Step over it, don't kick it.",
+    "yue": "跨過去，唔好踢佢。",
+    "tl": "Hakbangan mo, huwag sipain.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-cable-shelf",
+  "title": "Cable shelf",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "That is an old piece of roofing sheet, hung up to hold the cables. Somebody's idea of a shelf.",
+    "yue": "嗰塊係舊鐵皮瓦，吊起嚟托住啲電線。有人當佢係層架。",
+    "tl": "Lumang yero iyan, isinabit para saluhin ang mga kable. Estante, ayon sa kung sino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It catches the drips and the rubbish from upstairs too. I would not want to clean it.",
+    "yue": "佢順便接住樓上滴落嚟嘅水同掟落嚟嘅垃圾。我唔想負責清理囉。",
+    "tl": "Sinasalo rin nito ang tulo at basura mula sa itaas. Ayaw kong ako ang maglinis.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-junction-box",
+  "title": "Junction box",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This box is where wires join and split. It hums a little if you stand very quiet.",
+    "yue": "呢個箱係啲電線接埋同分開嘅地方。你企定定唔出聲，會聽到佢細細聲嗡嗡響。",
+    "tl": "Dito sa kahong ito nagdurugtong at naghihiwalay ang mga kawad. Medyo humuhuni kung tahimik kang titigil.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I am not allowed to open it. I would not want to anyway.",
+    "yue": "我唔准開佢。其實我都唔想開。",
+    "tl": "Bawal ko itong buksan. Ayaw ko rin naman.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "meter",
+  "title": "Electric meters",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These are the electric meters. Each has its own little window with numbers, and a tag so nobody pays for the neighbour.",
+    "yue": "呢啲係電錶。個個有個細窗仔睇度數，仲有牌仔，費事幫隔籬俾錢。",
+    "tl": "Ito ang mga metro ng kuryente. Bawat isa may maliit na bintana ng numero at tatak para walang magbayad para sa kapitbahay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The meter readers come with torches, and dog spray too. A good one can cover hundreds of metres of lanes in a day.",
+    "yue": "抄錶嘅叔叔帶住電筒，仲帶埋趕狗噴劑。叻嗰啲一日可以行幾百米巷。",
+    "tl": "May dalang flashlight at pantaboy ng aso ang mga nagbabasa ng metro. Ang magaling, daan-daang metro ng eskinita ang nalilibot sa isang araw.",
+    "source": "City of Darkness (1993), p. 46"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It looks like a mess, but there is an order to it. The company keeps notes of which meter is whose.",
+    "yue": "睇落亂七八糟，其實有規矩。電燈公司記低晒邊個錶係邊個嘅。",
+    "tl": "Mukhang magulo, pero may ayos. Nakatala sa kompanya kung kanino ang bawat metro.",
+    "source": "City of Darkness (1993), p. 46"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Is that one spinning fast? Somebody's got the iron on.",
+    "yue": "嗰個錶轉得好快喎，有人開緊熨斗呀。",
+    "tl": "Ang bilis ng ikot ng isang iyon. May nagpaplantsa.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody switched on a fan. You can tell by the clicking.",
+    "yue": "有人開咗風扇，聽啲滴答聲就知。",
+    "tl": "May nagbukas ng bentilador. Rinig sa tik-tik.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "tap",
+  "title": "Standpipe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is where we fetch water for drinking and cooking. You fill your can and then you carry it home, all the way up the stairs.",
+    "yue": "我哋飲同煮嘢食嘅水就喺度攞。裝滿個罐，就要一路擔返上樓。",
+    "tl": "Dito kami umiigib ng inumin at panluto. Pupunuin ang lata, tapos bubuhatin pauwi, hanggang sa taas ng hagdan.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "By nineteen eighty seven there were only eight public standpipes for the whole City, and just one of them was inside it. So there is often a queue.",
+    "yue": "到八七年，成個城寨得八個公共水喉，入面嗰度得一個。所以成日要排隊。",
+    "tl": "Noong 1987, walo lang ang pampublikong gripo para sa buong City, at isa lang ang nasa loob. Kaya madalas may pila.",
+    "source": "City of Darkness (1993), p. 36"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Old people remember paying carriers to bring six kerosene tins of water each day. The first standpipe came in nineteen sixty three.",
+    "yue": "老人家記得以前要俾錢請人擔水，一日六個火水罐。第一個公共水喉係六三年先裝。",
+    "tl": "Natatandaan ng matatanda na nagbabayad sila sa mga tagaigib ng anim na lata ng gaas na tubig araw-araw. 1963 dumating ang unang pampublikong gripo.",
+    "source": "City of Darkness (1993), p. 36"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Queue's short today. Lucky.",
+    "yue": "今日唔使排好耐，好彩。",
+    "tl": "Maikli ang pila ngayon. Suwerte.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Turn it off properly, child. Water is money.",
+    "yue": "熄實佢呀細路，水就係錢。",
+    "tl": "Isara mong mabuti, anak. Pera ang tubig.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody left it running. That never happens.",
+    "yue": "有人唔記得熄水喉喎，好少見。",
+    "tl": "May nakaiwang bukas. Bihira iyon.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Fill it to the top, then walk slowly.",
+    "yue": "裝滿佢，然後慢慢行。",
+    "tl": "Punuin mo, tapos dahan-dahang maglakad.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-basin-tap",
+  "title": "Basin tap",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tap over a basin. If it runs, someone paid to have it, and somebody will shout if you waste it.",
+    "yue": "面盆上面有個水龍頭。有水嚟就係有人俾咗錢，你嘥水實有人鬧。",
+    "tl": "Gripo sa ibabaw ng palanggana. Kung may tubig, may nagbayad, at may sisigaw kapag sinayang mo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "First the dirty vegetables, then your hands, then the floor. Water gets used more than once around here.",
+    "yue": "先洗菜，再洗手，最後沖地。呢度啲水唔會淨係用一次。",
+    "tl": "Una ang gulay, tapos kamay, tapos sahig. Higit sa isang beses ginagamit ang tubig dito.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "can",
+  "title": "Water cans",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These are water cans, each with a letter on a bit of tape, so you take the right one home.",
+    "yue": "呢啲係裝水嘅罐，貼住膠紙寫個英文字母，免得攞錯人哋嗰個。",
+    "tl": "Mga lata ng tubig ito, bawat isa may letra sa tape para tama ang maiuwi mo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Knock on one and listen. A full one says thud, an empty one rings.",
+    "yue": "敲一敲聽下。滿嘅係「篤」，空嘅會「噹噹」聲。",
+    "tl": "Kumatok ka at makinig. Kalabog ang punô, kumakalansing ang walang laman.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Carrying two full ones up many flights of stairs is real work. Some people do it for a living.",
+    "yue": "挽住兩罐滿水爬好多層樓好辛苦㗎。有人係靠呢樣搵食。",
+    "tl": "Mabigat magbuhat ng dalawang punong lata paakyat ng maraming hagdan. May ilang ito ang hanapbuhay.",
+    "source": "City of Darkness (1993), p. 36"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "That red one's ours. No, wait, the red one with the dent.",
+    "yue": "紅色嗰個係我哋嘅。唔係，係凹咗嗰個紅色。",
+    "tl": "Sa amin ang pula. Hindi, iyong pulang may yupi.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Don't kick the cans, they're full.",
+    "yue": "唔好踢啲罐呀，裝滿水㗎。",
+    "tl": "Huwag mong sipain, punô iyan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-standpipe-wall",
+  "title": "Water corner",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This little nook is the water corner. The walls stay wet the whole day long.",
+    "yue": "呢個凹位就係攞水嘅地方。啲牆成日都濕晒。",
+    "tl": "Ang maliit na sulok na ito ang igiban. Maghapong basa ang mga pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You hear all the news while you wait here. Who is sick, who is moving, what the price of rice is.",
+    "yue": "喺度排隊，乜消息都聽到。邊個病咗，邊個搬屋，米幾多錢一斤。",
+    "tl": "Habang nakapila, maririnig mo ang lahat ng balita. Sino ang may sakit, sino ang lilipat, magkano ang bigas.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Did you hear? Rice went up again.",
+    "yue": "聽講未呀？啲米又加價喇。",
+    "tl": "Narinig mo na? Tumaas na naman ang bigas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-standpipe-gate",
+  "title": "Slatted gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A gate made of narrow slats, shut behind the taps. You can peek through but not get through.",
+    "yue": "水喉後面度閘係一條條窄板砌成，閂住咗。可以偷望，過就過唔到。",
+    "tl": "Gawa sa makikitid na tabla ang tarangkahan sa likod ng mga gripo. Masisilip mo pero hindi ka makakalusot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It rattles when somebody upstairs slams a door.",
+    "yue": "樓上有人大力閂門，佢會「嗒嗒」聲震。",
+    "tl": "Kumakalampag ito kapag may nagbalibag ng pinto sa itaas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-standpipe-post",
+  "title": "Stone post",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The round post holds up the tap rail. Its top is smooth because people rest their cans on it.",
+    "yue": "呢個圓墩托住條水喉架。頂面磨到滑捋捋，因為啲人成日擱個罐上去。",
+    "tl": "Ang bilog na poste ang sumusuporta sa mga gripo. Makinis ang tuktok dahil doon ipinapatong ang mga lata.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is also a good seat, if you are small and nobody is looking.",
+    "yue": "你細粒又冇人睇住嘅話，都係張好凳嚟。",
+    "tl": "Magandang upuan din, kung maliit ka at walang nakatingin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-hoses",
+  "title": "Hoses",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "All these hoses go from the taps up to someone's flat. It saves carrying, if you have a pump and a lot of nerve.",
+    "yue": "啲膠喉由水龍頭一路拉上人哋屋企。如果有個泵兼夠膽，就唔使擔水。",
+    "tl": "Mula sa gripo hanggang sa bahay ng kung sino ang mga hose na ito. Iwas-buhat, kung may bomba ka at lakas ng loob.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They are every colour. When two look the same, there is a quarrel.",
+    "yue": "咩色都有。兩條一個樣嘅時候，就實有得嗌。",
+    "tl": "Iba-iba ang kulay. Kapag may dalawang magkamukha, may away.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Is that green one yours? It was on my tap.",
+    "yue": "綠色嗰條係你嘅？佢駁住我個喉喎。",
+    "tl": "Sa iyo ba ang berde? Nasa gripo ko kanina.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "So many hoses, like snakes going up the wall.",
+    "yue": "咁多條喉，好似啲蛇爬上牆。",
+    "tl": "Ang daming hose, parang mga ahas na umaakyat sa pader.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-hose-sleeve",
+  "title": "Hose sleeve",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The hoses squeeze up through this one fat ring so they do not get tangled with the other pipes.",
+    "yue": "啲膠喉迫住喺呢個大圈度穿上去，費事同其他水喉纏埋一舊。",
+    "tl": "Sa isang malaking singsing na ito dumaraan paakyat ang mga hose para hindi mabuhol sa ibang tubo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It mostly works.",
+    "yue": "大部分時間都得嘅。",
+    "tl": "Kadalasan, gumagana.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-stones",
+  "title": "Loose stones",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bits of broken concrete in the corner. People use them to hold a hose down or to stand a can level.",
+    "yue": "角落有幾嚿爛石屎。啲人用嚟壓住條喉，或者墊平個罐。",
+    "tl": "Pira-pirasong semento sa sulok. Pandagan sa hose o pampantay sa lata.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I used to think one of them was a special stone. It is just a stone.",
+    "yue": "我以前以為其中一嚿係寶石。其實就係嚿石。",
+    "tl": "Akala ko dati, espesyal na bato ang isa. Bato lang pala.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-bulb",
+  "title": "Bulb over the taps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One small bulb over the taps. It is on in the daytime too, because down here daytime is dark.",
+    "yue": "水喉上面得一個細燈膽。日頭都開住，因為下面日頭都係黑媽媽。",
+    "tl": "Isang maliit na bombilya sa ibabaw ng mga gripo. Bukas kahit araw, dahil madilim dito sa baba kahit araw.",
+    "source": "City of Darkness (1993), p. 45"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When it blows, everyone waits for someone else to change it.",
+    "yue": "燈膽燒咗，個個都等第個換。",
+    "tl": "Kapag napundi, naghihintayan kung sino ang magpapalit.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The bulb's still on. Somebody changed it at last.",
+    "yue": "個燈膽着返喇，終於有人換咗。",
+    "tl": "Ilaw na ulit ang bombilya. Sa wakas may nagpalit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-drip",
+  "title": "Dripping water",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Drip. That one has been dripping as long as I can remember.",
+    "yue": "滴。嗰度由我識記事開始就喺度滴。",
+    "tl": "Patak. Mula pa noong naaalala ko, tumutulo na iyon.",
+    "source": "view; City of Darkness (1993), p. 88"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The postman wears a hat because of drips like this. I think that is very sensible.",
+    "yue": "郵差叔叔戴帽，就係因為呢啲水滴。我覺得好醒目。",
+    "tl": "Nakasombrero ang kartero dahil sa mga tulong ganito. Sa tingin ko, matalino iyon.",
+    "source": "City of Darkness (1993), p. 108"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Got me! Right down my neck.",
+    "yue": "中招！成滴落咗我條頸度。",
+    "tl": "Tinamaan ako! Sa batok pa talaga.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Bring an umbrella next time, even indoors. Well, nearly indoors.",
+    "yue": "下次帶遮呀，就算喺屋入面都要。其實差唔多係屋入面啦。",
+    "tl": "Magpayong ka sa susunod, kahit nasa loob. Halos loob na nga ito.",
+    "source": "City of Darkness (1993), p. 88"
+   }
+  ]
+ },
+ {
+  "id": "lane-damp-patch",
+  "title": "Wet patch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Where the drip lands there is always a dark wet patch. It never gets a chance to dry.",
+    "yue": "水滴落嘅地方永遠有忽深色嘅濕印，從來冇機會乾。",
+    "tl": "Laging may maitim na basang bahagi kung saan bumabagsak ang tulo. Hindi na ito natutuyo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "On rainy days it grows. The rain gets in even where you cannot see the sky.",
+    "yue": "落雨天忽嘢仲大。就算望唔到個天，啲雨水一樣入到嚟。",
+    "tl": "Lumalaki ito kapag umuulan. Nakakapasok ang ulan kahit hindi mo makita ang langit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-seep",
+  "title": "Seeping wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Water is coming through the wall itself here. Somewhere behind, a pipe is crying.",
+    "yue": "呢度啲水係由幅牆入面滲出嚟。後面某處有條喉漏緊。",
+    "tl": "Dito mismo sa pader lumalabas ang tubig. May tumatagas na tubo sa likod.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The neighbours argue about whose pipe it is. It will probably go on dripping while they do.",
+    "yue": "街坊爭緊係邊個條喉。佢哋爭嘅時候，佢就繼續漏。",
+    "tl": "Pinagtatalunan ng magkakapitbahay kung kaninong tubo. Habang nagtatalo, tuloy ang tulo.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Is that your pipe or mine? Don't look at me like that.",
+    "yue": "嗰條喉你嘅定我嘅？唔好咁望住我。",
+    "tl": "Tubo mo ba iyan o akin? Huwag mo akong tingnan nang ganyan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-mesh",
+  "title": "Wire window mesh",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The wire mesh over this window lets the air in and keeps hands and rubbish out.",
+    "yue": "個窗加咗鐵絲網，通到風，又擋住人手同垃圾。",
+    "tl": "Pinapapasok ng alambreng screen ang hangin pero hindi ang kamay at basura.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You can see the shop things through it, all crossed into little diamonds.",
+    "yue": "隔住個網睇入去，舖入面啲嘢分成一格格菱形。",
+    "tl": "Sa likod nito, nahahati sa maliliit na diyamante ang mga paninda.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rat",
+  "title": "Rat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A rat! Stay still and it will run along the wall and be gone.",
+    "yue": "老鼠呀！企定定，佢會沿住牆腳走甩。",
+    "tl": "Daga! Huwag kang gumalaw, tatakbo iyan sa gilid ng pader at mawawala.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The city workers clear tons of rubbish from here every day, partly to keep the rats down. There are still plenty of rats.",
+    "yue": "清潔工人每日清走成噸垃圾，其中一個原因就係防老鼠。不過老鼠仲係好多。",
+    "tl": "Tone-toneladang basura ang hinahakot dito araw-araw, para na rin mabawasan ang daga. Marami pa rin.",
+    "source": "City of Darkness (1993), p. 42"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The noodle maker says there are more of them now that people are moving away.",
+    "yue": "整麵師傅話，人搬走得多，啲老鼠反而多咗。",
+    "tl": "Sabi ng gumagawa ng pansit, mas dumami ang daga mula nang lumipat ang mga tao.",
+    "source": "City of Darkness (1993), p. 21"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "It went under the crates. I'm not looking.",
+    "yue": "佢鑽咗入木箱底喇。我唔睇。",
+    "tl": "Pumailalim sa mga kahon. Ayaw kong tingnan.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Aiya! Fat one. He's eating better than me.",
+    "yue": "哎呀！隻咁肥嘅，食得好過我。",
+    "tl": "Naku! Ang taba. Mas masarap pa ang kain niyan kaysa sa akin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-cockroach",
+  "title": "Cockroach",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cockroach. They like the wet corners and the crumbs, and they are not afraid of anybody.",
+    "yue": "曱甴。佢哋最鍾意濕角位同食物碎，邊個都唔怕。",
+    "tl": "Ipis. Gusto nila ang basang sulok at mga mumo, at wala silang kinatatakutan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "If you walk near, they rush into a crack and wait for you to go.",
+    "yue": "你行埋去，佢哋就鑽入罅度，等你走咗先出。",
+    "tl": "Kapag lumapit ka, susuksok sila sa siwang at hihintaying umalis ka.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Don't step on it, then it's on your shoe.",
+    "yue": "唔好踩呀，踩咗就黐住你鞋底。",
+    "tl": "Huwag mong apakan, didikit sa sapatos mo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-fly",
+  "title": "Flies",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The flies like the food stalls and the rubbish. They go round and round in the warm air.",
+    "yue": "啲烏蠅最鍾意食檔同垃圾，喺暖風度兜嚟兜去。",
+    "tl": "Gusto ng mga langaw ang mga tindahan ng pagkain at basura. Paikot-ikot sila sa mainit na hangin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Shopkeepers wave them off with a paper fan all day. The flies always win.",
+    "yue": "舖頭老闆成日攞紙扇撥佢哋。最後都係烏蠅贏。",
+    "tl": "Maghapong binubugaw ng mga tindero gamit ang pamaypay. Langaw pa rin ang nananalo.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "keeper",
+    "en": "Shoo! Not on the sweets.",
+    "yue": "走開呀！唔准停喺啲糖度。",
+    "tl": "Alis! Huwag sa kendi.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rubbish",
+  "title": "Rubbish heap",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A heap of rubbish against the wall. Someone will clear it, and by evening there will be another.",
+    "yue": "牆邊堆住垃圾。一陣有人清走，到夜晚又有一堆。",
+    "tl": "Tumpok ng basura sa gilid ng pader. May maglilinis, pero pagdating ng gabi may bago na.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are orange bins and collection points, and ten sweepers for the whole City. That is not many for two tons of rubbish a day.",
+    "yue": "有橙色垃圾桶同垃圾收集站，成個城寨得十個清潔工。一日兩噸垃圾，人手唔多。",
+    "tl": "May mga kahel na timba at tipunan ng basura, at sampung tagawalis para sa buong City. Kaunti iyon para sa dalawang toneladang basura araw-araw.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Who threw that out the window? Honestly.",
+    "yue": "邊個喺窗口掟落嚟㗎？真係。",
+    "tl": "Sino ang naghagis niyan mula sa bintana? Talaga naman.",
+    "source": "City of Darkness (1993), p. 12"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I can see a slipper in there. Only one.",
+    "yue": "入面有隻拖鞋。得一隻。",
+    "tl": "May tsinelas doon. Isang piraso lang.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rubbish-household",
+  "title": "Household rubbish",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is house rubbish: peelings, tins, a broken bowl, old rags. You can guess what people had for dinner.",
+    "yue": "呢堆係屋企垃圾：果皮、罐頭、爛碗、舊布。可以估到人哋今晚食咩。",
+    "tl": "Basura sa bahay ito: balat ng gulay, lata, basag na mangkok, basahan. Mahuhulaan mo ang hapunan ng mga tao.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Small things get thrown down here. Big things, like old televisions, go up to the roof instead.",
+    "yue": "細件嘢就掟喺度。大件嘢，好似舊電視，就抬上天台。",
+    "tl": "Dito itinatapon ang maliliit. Ang malalaki, gaya ng lumang telebisyon, sa bubong dinadala.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "That bowl was nice before someone dropped it.",
+    "yue": "嗰隻碗未打爛之前幾靚㗎。",
+    "tl": "Maganda sana ang mangkok na iyon bago nabasag.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rubbish-market",
+  "title": "Market scraps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Vegetable leaves and fish paper from the market sellers. It smells the strongest of all the piles.",
+    "yue": "街市檔嘅菜葉同包魚紙。幾堆入面呢堆最臭。",
+    "tl": "Dahon ng gulay at pambalot ng isda mula sa mga tindera. Ito ang pinakamabaho sa lahat ng tumpok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Anything still good was picked out long ago. My aunties do not waste.",
+    "yue": "仲食得嘅一早俾人執走咗。啲阿嬸唔會嘥嘢。",
+    "tl": "Matagal nang pinili ang puwede pa. Hindi nagsasayang ang mga tiyahin ko.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Phew. Fish. Walk faster.",
+    "yue": "嘩，魚腥味，行快啲。",
+    "tl": "Naku, amoy isda. Bilisan mo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rubbish-paper",
+  "title": "Waste paper",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Old newspapers and torn boxes. A collector will come for these, because paper can be sold by weight.",
+    "yue": "舊報紙同爛紙皮。收買佬會嚟執，因為紙可以秤斤賣。",
+    "tl": "Lumang diyaryo at punit na karton. Kukunin ito ng mangongolekta dahil naibebenta ang papel nang kiluhan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Paper and wires and damp do not mix well. Fire is what everyone here worries about most.",
+    "yue": "紙、電線同濕氣，撞埋就唔好喇。呢度大家最怕就係火燭。",
+    "tl": "Hindi magandang magsama ang papel, kawad at halumigmig. Sunog ang pinakakinatatakutan dito.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Those cartons are for the collecting man. Leave them.",
+    "yue": "啲紙皮係留俾收買佬㗎，唔好郁。",
+    "tl": "Para sa mangongolekta ang mga karton na iyan. Pabayaan mo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-rubbish-builder",
+  "title": "Builder rubble",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Broken brick and bits of wood. Somebody is changing their room again.",
+    "yue": "爛磚同木碎。又有人改裝緊間屋。",
+    "tl": "Sirang ladrilyo at putol na kahoy. May nag-aayos na naman ng kuwarto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There is nearly always hammering somewhere. When a place gets crowded, people build upward or cut a room in two.",
+    "yue": "成日都聽到有人敲敲打打。人多地方少，啲人就加高，或者一間分兩間。",
+    "tl": "Halos laging may pumupukpok. Kapag siksikan, nagtatayo pataas ang mga tao o hinahati ang kuwarto.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Watch for nails in that pile.",
+    "yue": "嗰堆嘢有釘，小心啲。",
+    "tl": "Ingat sa pako sa tumpok na iyan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-crates",
+  "title": "Stacked crates",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two wooden crates, one green and one red, stacked up. They probably came with goods and never went back.",
+    "yue": "兩個木箱疊住，一個綠色一個紅色。多數係裝貨嚟，之後冇人收返。",
+    "tl": "Dalawang kahong kahoy, berde at pula, magkapatong. Malamang may lamang paninda dati at hindi na isinauli.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Nothing gets thrown away while it can still be a shelf, a stool or a table.",
+    "yue": "仲可以做架、做凳、做枱嘅嘢，冇人會掉。",
+    "tl": "Walang itinatapon hangga't puwede pang gawing estante, bangko o mesa.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Good for sitting on. Bad for splinters.",
+    "yue": "攞嚟坐幾好，就係有木刺。",
+    "tl": "Masarap upuan. Delikado lang sa salubsob.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-litter",
+  "title": "Litter",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Little scraps all along the floor: a bus ticket, a sweet wrapper, a strip of red paper.",
+    "yue": "成地都係啲碎嘢：車飛、糖紙、一條紅紙。",
+    "tl": "Maliliit na kalat sa sahig: tiket ng bus, balat ng kendi, piraso ng pulang papel.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I pick up the shiny ones. Mum says do not.",
+    "yue": "我見到閃閃地嘅會執起。阿媽話唔好。",
+    "tl": "Pinupulot ko ang makikintab. Sabi ni Nanay, huwag.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Put it down. You don't know where it's been.",
+    "yue": "放低佢，你唔知佢喺邊度滾過㗎。",
+    "tl": "Bitawan mo iyan. Hindi mo alam kung saan galing.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "A sweet wrapper. Strawberry. Somebody was lucky.",
+    "yue": "士多啤梨糖紙。有人好嘢喇。",
+    "tl": "Balat ng kendi, strawberry. May sinuwerte.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "stairs",
+  "title": "Painted stair sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The big red characters say Wing On Building. It means something like everlasting peace, which is a hopeful name for a place this noisy.",
+    "yue": "紅色大字寫住「永安樓」。即係永遠平安，喺咁嘈嘅地方嚟講，算係好有希望嘅名。",
+    "tl": "Ang malalaking pulang titik ay nagsasabing Wing On Building, parang walang-hanggang kapayapaan. Mapag-asang pangalan para sa ganito kaingay na lugar.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Under it: bar on the second floor, metal goods on the first, and laundry on the second. The red arrows show you which way to the stairs.",
+    "yue": "下面寫住二樓酒吧、一樓五金、洗衣二樓。啲紅箭嘴指住樓梯喺邊。",
+    "tl": "Sa ilalim: bar sa ikalawang palapag, mga gamit na bakal sa una, at labahan sa ikalawa. Itinuturo ng pulang palaso ang hagdan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Brushed names and arrows are common at the foot of stairs in the City. Without them nobody would find anything.",
+    "yue": "樓梯口用毛筆寫名同畫箭嘴，喺城寨好常見。冇咗佢哋真係乜都搵唔到。",
+    "tl": "Karaniwan sa City ang mga pangalan at palasong ipininta sa paanan ng hagdan. Kung wala, walang makakahanap ng kahit ano.",
+    "source": "City of Darkness (1993), p. 108"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Red paint, second floor. That's the bar. I'm not allowed.",
+    "yue": "紅字寫二樓。係酒吧嚟，我唔准上去。",
+    "tl": "Pulang pintura, ikalawang palapag. Bar iyon. Bawal ako.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Excuse me, is the metal shop up these stairs?",
+    "yue": "唔該，五金舖係咪喺上面？",
+    "tl": "Paumanhin, sa itaas ba ang tindahan ng bakal?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "entry",
+  "title": "Painted directions",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Down the side it says Wing On Building, and across the top it says Kwong Ming Street. Kwong Ming means bright, which is a joke on us, because it is so dark.",
+    "yue": "直寫嗰行係「永安樓」，上面係「光明街」。光明即係好光，不過呢度黑到咁，好似講笑。",
+    "tl": "Sa gilid nakasulat ang Wing On Building, at sa itaas, Kwong Ming Street. Maliwanag ang kahulugan ng Kwong Ming, parang biro dahil napakadilim dito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It also points to the hairdresser and provisions, the bar upstairs, and a metal workshop on the first floor. The arrow tells you to keep going that way.",
+    "yue": "仲寫住美髮、雜貨、二樓酒吧、一樓五金工場。箭嘴叫你向嗰邊行。",
+    "tl": "Itinuturo rin ang barbero at grocery, ang bar sa itaas, at pagawaan ng bakal sa unang palapag. Sinasabi ng palaso na doon ka dumiretso.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Old people say there was once an important well on Kwong Ming Street, one of the eyes of the City's guardian dragon. When it was filled in, they say the luck moved to the other side.",
+    "yue": "老人家話光明街以前有個好緊要嘅井，係城寨條護龍其中一隻眼。填咗之後，啲好運就搬去另一邊喇。",
+    "tl": "Sabi ng matatanda, may mahalagang balon noon sa Kwong Ming Street, isa sa mga mata ng dragong tagabantay ng City. Nang tabunan, lumipat daw ang suwerte sa kabilang panig.",
+    "source": "City of Darkness (1993), p. 72"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "customer",
+    "en": "Bright Street. Who thought of that?",
+    "yue": "光明街。邊個改㗎？",
+    "tl": "Kalye Maliwanag. Sino ang nakaisip niyan?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-sang-kee",
+  "title": "Noodle factory sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The board says Sang Kee Noodle Factory. Sang Kee means something like the thriving shop, and factory is a big word for one busy room.",
+    "yue": "招牌寫住「生記製麵廠」。「生記」即係生意興隆咁解，一間房就叫廠，幾威水。",
+    "tl": "Nakasulat ang Sang Kee Noodle Factory. Parang umuunlad na negosyo ang ibig sabihin ng Sang Kee, at malaking salita ang pabrika para sa iisang abalang kuwarto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Food makers like the City because the rent is low and nobody asks for a licence. Lots of the noodles and fish balls people eat outside are made in here.",
+    "yue": "整嘢食嘅人鍾意城寨，因為租平又唔使牌。出面好多麵同魚蛋都係喺呢度整。",
+    "tl": "Gusto ng mga gumagawa ng pagkain ang City dahil mura ang upa at walang hinihinging lisensiya. Maraming pansit at fish ball na kinakain sa labas ay dito gawa.",
+    "source": "City of Darkness (1993), p. 21"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A real noodle maker on this street said he once made about a thousand round bundles a day with five workers. Imagine counting them.",
+    "yue": "呢條街真係有位整麵師傅講過，生意最好嗰陣五個人一日整成千個麵餅。你諗下點數。",
+    "tl": "May totoong gumagawa ng pansit sa kalyeng ito na nagsabing noong kasagsagan, limang tao ang gumagawa ng halos sanlibong rolyo araw-araw. Isipin mo kung bibilangin.",
+    "source": "City of Darkness (1993), p. 21"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Flour on your sleeve again. Did you go past Sang Kee?",
+    "yue": "衫袖又有麵粉，你又行過生記呀？",
+    "tl": "May harina na naman sa manggas mo. Dumaan ka sa Sang Kee?",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The noodle machine's going. Ka-chunk, ka-chunk.",
+    "yue": "整麵機開緊，嘞嘞聲。",
+    "tl": "Umaandar ang makina ng pansit. Kalog-kalog.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-noodle-arrow",
+  "title": "Noodle arrow",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two characters, noodle factory, and an arrow. Simple enough for anybody.",
+    "yue": "兩個字「麵廠」加支箭嘴。邊個都睇得明。",
+    "tl": "Dalawang titik, pagawaan ng pansit, at isang palaso. Maiintindihan ng kahit sino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Delivery boys follow signs like this. So does your nose.",
+    "yue": "送貨嘅細路跟住呢啲指示行。你個鼻都會帶你去。",
+    "tl": "Sinusundan ito ng mga batang naghahatid. Pati ilong mo, susunod.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-haircut",
+  "title": "Hair cutting notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "It says hair cutting, with an arrow to show the door. No need for a fancy sign when everybody has hair.",
+    "yue": "寫住「理髮」，加支箭指住個門口。人人都有頭髮，唔使靚招牌。",
+    "tl": "Gupit ng buhok ang nakasulat, may palasong turo sa pinto. Hindi kailangan ng magarang karatula kung lahat may buhok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The paper is torn at the bottom where the damp got it. The barber will paste up a new one one day.",
+    "yue": "張紙下面俾濕氣整爛咗。理髮師傅話遲啲會貼張新嘅。",
+    "tl": "Punit na ang ibaba ng papel dahil sa halumigmig. Magdidikit daw ng bago ang barbero balang araw.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Your fringe is in your eyes. In you go.",
+    "yue": "你啲頭髮遮住隻眼喇，入去剪啦。",
+    "tl": "Natatakpan na ng buhok ang mata mo. Pasok na.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-wing-on-barber",
+  "title": "Wing On Hair Salon sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This one says Wing On Kee, and underneath, hair cutting. It is the same Wing On as the building, painted on both sides so you can read it coming or going.",
+    "yue": "呢塊寫住「永安記」，下面「理髮」。同棟樓一樣叫永安，兩面都寫，行過去行過嚟都睇到。",
+    "tl": "Nakasulat dito ang Wing On Kee, at sa ilalim, gupit ng buhok. Kapareho ng pangalan ng gusali, at pinintahan sa magkabilang panig para mabasa papunta at pabalik.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Kee at the end of a shop name is very common. It is a bit like saying so-and-so's place.",
+    "yue": "舖頭名尾加個「記」字好普遍，即係「邊個嘅舖」咁解。",
+    "tl": "Karaniwan sa pangalan ng tindahan ang Kee sa dulo. Parang sinasabing puwesto ni ganito.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "barber",
+    "en": "Short back and sides, young lady? Only joking.",
+    "yue": "小姐，剪短佢好唔好呀？講笑咋。",
+    "tl": "Maikli sa likod at gilid, binibini? Biro lang.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-groceries",
+  "title": "Groceries notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two characters for sundry goods, and an arrow. Rice, oil, soap, matches, sweets. Whatever you forgot.",
+    "yue": "「雜貨」兩個字同支箭嘴。米、油、番梘、火柴、糖，你漏咗買嘅都有。",
+    "tl": "Dalawang titik para sa sari-saring paninda at isang palaso. Bigas, mantika, sabon, posporo, kendi. Kahit anong nakalimutan mo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The shopkeeper knows what everyone owes. He does not need to write it down, though he does.",
+    "yue": "雜貨舖老闆記得晒邊個爭幾多。佢唔使寫低都記得，不過佢照寫。",
+    "tl": "Alam ng tindero kung sino ang may utang. Hindi na niya kailangang isulat, pero isinusulat pa rin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-first-floor",
+  "title": "First floor sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One slash F. That means the first floor, which is the floor above the ground one here.",
+    "yue": "寫住「1/F」，即係一樓，喺地下上面嗰層。",
+    "tl": "Nakasulat ang 1/F. Unang palapag ito, na nasa itaas ng ground floor.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Climb the stairs and you find another whole world up there, with homes and workshops stacked on each other.",
+    "yue": "行上樓梯，上面又係另一個世界，屋企同工場一層疊一層。",
+    "tl": "Umakyat ka at may isa pang mundo sa itaas, magkakapatong na bahay at pagawaan.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ]
+ },
+ {
+  "id": "poster-door-private",
+  "title": "No trespassing notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The paper says, in Chinese, do not enter, private place, no entry without permission. Then in English, no trespassing, private property.",
+    "yue": "張紙用中文寫住「不得進入，私人地方，未經許可，禁止進入」，下面英文寫 No Trespassing。",
+    "tl": "Sabi sa Chinese: bawal pumasok, pribadong lugar, walang papasok nang walang pahintulot. Sa English naman: no trespassing, private property.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It says the same thing three times in two languages. Somebody really means it.",
+    "yue": "兩種文字講足三次。睇嚟真係好認真。",
+    "tl": "Tatlong beses sinabi sa dalawang wika. Seryoso talaga.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Private. Fine. I wasn't going to anyway.",
+    "yue": "私人地方。好啦，我都冇打算入去。",
+    "tl": "Pribado. Sige. Wala naman akong balak.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-door-ratbait",
+  "title": "Rat poison warning",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This is a warning from the Urban Services Department. In both languages it says poisonous rat bait has been laid near here.",
+    "yue": "呢張係市政總署嘅警告。中英文都講，附近放咗有毒鼠餌。",
+    "tl": "Babala ito mula sa Urban Services Department. Sa dalawang wika, sinasabing may nakalatag na lason sa daga sa paligid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "So do not touch the pink bits or the little dishes on the floor. They are not sweets.",
+    "yue": "所以地下啲粉紅色嘢同細碟仔唔好掂。唔係糖嚟㗎。",
+    "tl": "Kaya huwag hawakan ang mga kulay-rosas o maliliit na pinggan sa sahig. Hindi iyon kendi.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Urban Services was the government office for cleaning and rubbish. They did come into the City, even when other offices stayed away.",
+    "yue": "市政總署係政府負責清潔同垃圾嘅部門。其他部門唔入嚟，佢哋都照入。",
+    "tl": "Ang Urban Services ang tanggapang pampamahalaan sa kalinisan at basura. Pumapasok sila sa City kahit umiiwas ang ibang tanggapan.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Don't touch anything down there, there's poison.",
+    "yue": "下面啲嘢唔好亂掂，有毒餌呀。",
+    "tl": "Huwag kang gumalaw ng anuman diyan, may lason.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-cabinet-ratbait",
+  "title": "Rat warning on the cabinet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The same rat bait warning, pasted on the electrical cabinet. They put them wherever people will look.",
+    "yue": "同一款鼠餌警告，貼咗喺電箱度。邊度有人望就貼邊度。",
+    "tl": "Parehong babala sa lason sa daga, nakadikit sa kabinet ng kuryente. Kung saan titingin ang tao, doon nila idinidikit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The big red word on it means warning. I learned that one early.",
+    "yue": "上面嗰兩個紅色大字係「警告」。呢兩個字我好早就識。",
+    "tl": "Ang malaking pulang salita ay babala. Maaga kong natutunan iyon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-cabinet-private",
+  "title": "Private notice on the cabinet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Another private property notice, pasted a bit crooked. Do not enter without permission, it says.",
+    "yue": "又一張私人地方告示，貼到歪歪地。話未經許可唔准入。",
+    "tl": "Isa pang paunawa ng pribadong ari-arian, medyo tabingi ang dikit. Bawal pumasok nang walang pahintulot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is pasted on a metal cabinet, so I suppose it means do not go inside the cabinet. Nobody would fit.",
+    "yue": "貼喺個鐵箱上面，即係唔好入個箱？冇人入得落啦。",
+    "tl": "Nakadikit sa kabinet na bakal, kaya siguro bawal pumasok sa kabinet. Wala namang kakasya.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-ratbait",
+  "title": "Old rat poison notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A blue Urban Services notice: warning, poisonous rat bait is being laid in this vicinity. In Chinese it says the same, that rat poison has been put near this place.",
+    "yue": "藍色嗰張市政總署告示：警告，此地附近已放置有毒鼠餌。英文講緊同一樣嘢。",
+    "tl": "Asul na paunawa ng Urban Services: babala, may nakalatag na lason sa daga sa paligid. Ganoon din ang sabi sa Chinese.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The paper is old and speckled, but the red word warning still stands out. It is the one word everybody must read.",
+    "yue": "張紙又舊又有啡點，不過「警告」兩個紅字仲好搶眼。呢兩個字人人都要睇到。",
+    "tl": "Luma at may mga batik ang papel, pero kitang-kita pa ang pulang babala. Iyon ang salitang dapat mabasa ng lahat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are rats everywhere, so there are notices everywhere. I have seen a rat sit right under one.",
+    "yue": "周圍都有老鼠，所以周圍都有告示。我見過隻老鼠就坐喺告示下面。",
+    "tl": "May daga kahit saan, kaya may paunawa kahit saan. May nakita akong dagang nakaupo mismo sa ilalim ng isa.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The rats can't read, can they?",
+    "yue": "啲老鼠唔識字㗎啫？",
+    "tl": "Hindi naman marunong magbasa ang daga, di ba?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-no-trespassing",
+  "title": "Managed premises notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The big red-brown line says you may not enter without leave. Below that it says the building is run by a Special Duties Office, and people with no business here will be pursued.",
+    "yue": "大字寫「不得擅進」。下面話本廈宇由專責事務處管理，閒雜人等違者必究。",
+    "tl": "Sinasabi ng malalaking titik: huwag pumasok nang walang pahintulot. Sa ibaba, pinamamahalaan daw ang gusali ng Special Duties Office at pananagutin ang pakialamero.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In English it says No Trespassing, premises under management of Special Duties Office, Block twelve, Lok Fu. Lok Fu is a housing estate not far from here.",
+    "yue": "英文寫 No Trespassing，仲有樂富第十二座嘅專責事務處。樂富即係附近個屋邨。",
+    "tl": "Sa English: No Trespassing, pinamamahalaan ng Special Duties Office, Block 12, Lok Fu. Ang Lok Fu ay pabahay na hindi kalayuan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Since the government said the City will be pulled down, some empty places get notices like this. It makes the grown-ups quiet.",
+    "yue": "政府話要清拆之後，有啲丟空嘅地方會貼呢類告示。大人睇到就靜晒。",
+    "tl": "Mula nang ihayag ng gobyerno na gigibain ang City, may mga bakanteng lugar na nilalagyan nito. Tumatahimik ang matatanda.",
+    "source": "view; clearance announced in January 1987 (City of Darkness)"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Another one of those. Mum reads them twice.",
+    "yue": "又係呢啲告示。阿媽每次都睇兩次。",
+    "tl": "Isa na naman sa mga iyan. Dalawang beses binabasa ni Nanay.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-bill-movers",
+  "title": "Removal handbills",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These handbills all say moving. The small line says we come to your door and move your home at a fair price.",
+    "yue": "呢啲街招都係寫「搬運」。細字寫上門搬屋，平價。",
+    "tl": "Lipat-bahay ang sabi ng mga polyetong ito. Sa maliit na titik: pupunta sa inyo at maglilipat sa murang halaga.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The telephone number starts with three, which is for Kowloon. The number itself is made up for this wall, but real movers paste up papers just like these.",
+    "yue": "電話號碼係三字頭，即係九龍區。個號碼係作出嚟嘅，不過真係有搬屋公司貼呢類街招。",
+    "tl": "Nagsisimula sa tres ang numero, pang-Kowloon. Imbento ang numerong ito, pero may totoong naglilipat na ganitong papel ang idinidikit.",
+    "source": "City of Darkness (1993), p. 59"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "One removal company in the City advertised a hundred dollars for a small room and three hundred for a big family. With these stairs, I would ask for more.",
+    "yue": "城寨有間搬屋公司寫明細房一百蚊，大家庭三百蚊。啲樓梯咁樣，我就要收多啲。",
+    "tl": "May kompanyang naglilipat sa City na sandaang dolyar ang singil sa maliit na kuwarto at tatlong daan sa malaking pamilya. Sa ganitong hagdan, mas mahal ang sisingilin ko.",
+    "source": "City of Darkness (1993), p. 59"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "So many moving papers. Who's leaving now?",
+    "yue": "咁多搬屋紙。今次又邊個走呀？",
+    "tl": "Ang daming papel ng lipat-bahay. Sino naman ang aalis?",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Keep that number. We might need it one day.",
+    "yue": "記低個電話啦，遲早用得着。",
+    "tl": "Itago mo ang numero. Baka kailanganin natin balang araw.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-bill-tailor",
+  "title": "Tailor handbills",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two big characters for tailoring. Underneath it says clothes altered and zips changed.",
+    "yue": "大大個「裁衣」。下面寫住改衫、換拉鏈。",
+    "tl": "Dalawang malaking titik para sa pananahi. Sa ilalim: pagbabago ng damit at pagpapalit ng siper.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Nobody throws a jacket away for a broken zip. You take it to someone who sews at home for a few dollars.",
+    "yue": "拉鏈壞咗冇人會掉件褸。搵個喺屋企車衫嘅人，幾蚊就搞掂。",
+    "tl": "Walang nagtatapon ng diyaket dahil sa sirang siper. Dadalhin sa nananahi sa bahay, ilang dolyar lang.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Lots of women here sew or finish things at home, so they can watch the children too.",
+    "yue": "好多阿姨喺屋企車衣或者做手作，順便睇住啲細路。",
+    "tl": "Maraming babae rito ang nananahi o gumagawa sa bahay para mabantayan ang mga bata.",
+    "source": "City of Darkness (1993), p. 21"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "My school skirt needs letting down again.",
+    "yue": "我條校裙又要放長喇。",
+    "tl": "Kailangan na namang pahabain ang palda kong pang-eskuwela.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "That tailor did my trousers. One leg longer than the other.",
+    "yue": "嗰個裁縫幫我改褲，一邊長一邊短。",
+    "tl": "Siya ang nag-ayos ng pantalon ko. Mas mahaba ang isang binti.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-bill-buyer",
+  "title": "Buyer handbills",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These say buying. Old electrical goods and furniture, it says underneath, with a telephone number.",
+    "yue": "寫住「收買」，下面係舊電器、傢俬，同電話號碼。",
+    "tl": "Bumibili, sabi rito. Lumang de-kuryente at muwebles, may numero ng telepono.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The man who buys things goes round with a cart outside and a shout inside. Even a broken fan is worth something to him.",
+    "yue": "收買佬喺出面推車，入到嚟就靠把聲嗌。壞風扇佢都收。",
+    "tl": "May kariton sa labas at sigaw sa loob ang bumibili ng luma. May halaga sa kaniya kahit sirang bentilador.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Sell the old fan? It still turns if you kick it.",
+    "yue": "賣咗把舊風扇？踢兩腳佢仲轉得㗎。",
+    "tl": "Ibebenta ang lumang bentilador? Umiikot pa iyan kapag sinipa.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I wonder what he'd give for my broken umbrella.",
+    "yue": "唔知我把爛遮佢肯俾幾多錢呢。",
+    "tl": "Magkano kaya ang ibibigay niya sa sira kong payong?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-new-year",
+  "title": "New Year print",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Red paper with gold characters: Gong Ho San Hei. Happy New Year.",
+    "yue": "紅紙金字：「恭賀新禧」。即係新年快樂。",
+    "tl": "Pulang papel na may gintong titik: Gong Ho San Hei. Manigong Bagong Taon.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People paste these up before New Year so the house will be safe and everyone gets along. They often stay all year, getting paler.",
+    "yue": "新年前貼呢啲，想成家平安和睦。好多貼成年都唔撕，慢慢褪色。",
+    "tl": "Idinidikit ito bago mag-Bagong Taon para ligtas at magkakasundo ang sambahayan. Madalas buong taon nang nakadikit, kumukupas.",
+    "source": "City of Darkness (1993), p. 111"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Red is the lucky colour. In a lane this dim it is the brightest thing on the wall.",
+    "yue": "紅色好意頭。喺咁暗嘅巷入面，佢係幅牆上面最搶眼嘅嘢。",
+    "tl": "Suwerte ang pula. Sa ganito kadilim na eskinita, ito ang pinakamatingkad sa pader.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "It's still up from New Year. Did anyone notice?",
+    "yue": "過年嗰張仲喺度。有冇人發覺呀？",
+    "tl": "Nandiyan pa ang pang-Bagong Taon. May nakapansin kaya?",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "customer",
+    "en": "Kung Hei Fat Choi! Too early? Never too early.",
+    "yue": "恭喜發財！太早？點會早呀。",
+    "tl": "Kung Hei Fat Choi! Masyadong maaga? Hindi kailanman.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "poster-well-water",
+  "title": "Well water warning",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Red painted characters, read from the right: the water from this well is not fit to drink. Signed, the Urban Services Department.",
+    "yue": "紅漆字，由右讀起：「此井水不適宜飲用」，落款「市政總署」。",
+    "tl": "Pulang pintang titik, binabasa mula kanan: hindi mainam inumin ang tubig ng balong ito. Lagda: Urban Services Department.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Signs like this went up in the nineteen seventies, by an old ground well near the government standpipe.",
+    "yue": "七十年代，政府水喉附近嗰口舊井就豎過呢類告示。",
+    "tl": "Naglagay ng ganitong babala noong dekada sitenta sa lumang balon malapit sa pampublikong gripo.",
+    "source": "City of Darkness (1993), p. 37"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Well water is for washing clothes and mopping. For tea we go to the standpipe, even if it means waiting.",
+    "yue": "井水用嚟洗衫拖地。沖茶就要去公共水喉，幾耐都要等。",
+    "tl": "Panlaba at panlampaso ang tubig sa balon. Para sa tsaa, sa pampublikong gripo, kahit maghintay.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Don't you dare drink that. Not even a little.",
+    "yue": "唔准飲呀，一啖都唔得。",
+    "tl": "Huwag na huwag mong iinumin iyan. Kahit kaunti.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ]
+ },
+ {
+  "id": "poster-calendar",
+  "title": "Wall calendar",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tear-off calendar from a rice and grocery wholesaler. The top says San Hing Yip, at number thirteen Kwong Ming Street, with a telephone number.",
+    "yue": "一本撕日曆，係米糧雜貨批發「新興業」送嘅，寫住光明街十三號地下同電話。",
+    "tl": "Kalendaryong pinipilas mula sa mamamakyaw ng bigas at grocery, ang San Hing Yip, sa numero trese Kwong Ming Street, may telepono.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Today's page says March, nineteen eighty nine, the tenth, Friday. In the lunar calendar it is the third day of the second month.",
+    "yue": "今日嗰頁寫住一九八九年三月十日，星期五。農曆係二月初三。",
+    "tl": "Ang pahina ngayon: Marso 1989, ika-10, Biyernes. Sa kalendaryong lunar, ikatlong araw ng ikalawang buwan.",
+    "source": "view; 1989-03-10 was a Friday"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Under the gold characters it wishes you Gong Hei Faat Coi, may you get rich. Every shop calendar wishes you that.",
+    "yue": "金字寫住「恭喜發財」。每間舖送嘅日曆都咁祝你。",
+    "tl": "Sa ilalim ng gintong titik, pagbati ng Kung Hei Fat Choi, yumaman ka sana. Iyan ang bati ng bawat kalendaryo ng tindahan.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "The tenth already? Rent's due.",
+    "yue": "今日初十喇？要交租喇喎。",
+    "tl": "Ikasampu na? Bayaran na ng upa.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I'm allowed to tear off yesterday's page. It's an important job.",
+    "yue": "我負責撕昨日嗰頁。好重要嘅工作嚟。",
+    "tl": "Ako ang pumipilas ng pahina ng kahapon. Mahalagang trabaho iyon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-door-13",
+  "title": "Door column writing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Big black brush writing: Kwong Ming Street, number thirteen. The small columns say go in along the corridor and turn left.",
+    "yue": "黑色大字：「光明街13號」。細字寫「內進走廊轉左」。",
+    "tl": "Malalaking itim na titik: Kwong Ming Street, numero 13. Sa maliliit na hanay: pumasok sa pasilyo at kumaliwa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It also says bill collectors please ring the bell, and the Li family on the third floor, this way up. Everything a visitor needs is on one post.",
+    "yue": "仲寫住「收數請按鐘」，同「三樓李宅由此上」。一條柱寫晒客人要知嘅嘢。",
+    "tl": "Sabi pa: mga naniningil, pindutin ang timbre; pamilyang Li sa ikatlong palapag, dito umakyat. Nasa iisang poste ang lahat ng kailangan ng bisita.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Numbers here can be muddled, so postmen learned their own marks and painted them on doors.",
+    "yue": "呢度啲門牌好亂，所以郵差有自己一套記號，直接寫上人哋度門。",
+    "tl": "Magulo ang mga numero rito, kaya may sariling marka ang mga kartero na ipinipinta sa mga pinto.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Ring the bell if you want money. Smart. Or don't ring it.",
+    "yue": "收數請按鐘。幾醒喎。唔按都得啦。",
+    "tl": "Pindutin ang timbre kung maniningil. Matalino. O huwag na lang.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "customer",
+    "en": "Third floor, Li. That's a lot of stairs.",
+    "yue": "三樓李生。爬好多級樓梯喎。",
+    "tl": "Ikatlong palapag, Li. Ang daming hagdan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-bonesetter",
+  "title": "Painted advertisements",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Three adverts brushed on one wall. The first is for a bone-setter called Kwan Hung, up on the second floor, flat A, at the back.",
+    "yue": "一幅牆寫咗幾個廣告。第一個係「群雄跌打」，喺二樓A後座。",
+    "tl": "Ilang patalastas na ipininta sa iisang pader. Una, manggagamot ng buto na Kwan Hung, sa ikalawang palapag, yunit A sa likod.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Dit da is the Chinese way of treating knocks and sprains, with strong-smelling ointment and a firm hand. Many healers practise inside the City.",
+    "yue": "跌打即係醫撞傷扭傷，用氣味好濃嘅藥膏，手勢又大力。城寨好多師傅。",
+    "tl": "Ang dit da ay paraang Tsino sa pasa at pilay, gamit ang mabahong pamahid at mariing kamay. Maraming ganitong manggagamot sa City.",
+    "source": "City of Darkness (1993), p. 33"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The second says Tai Cheong repairs televisions and installs aerials, with a number, three, two three three three nine seven. There is a forest of aerials on the roof.",
+    "yue": "第二個寫「大昌修理電視、安裝天線」，電話3-233397。天台啲天線密過樹林。",
+    "tl": "Ikalawa: Tai Cheong, nag-aayos ng telebisyon at nagkakabit ng antena, may numerong 3-233397. Parang gubat ang mga antena sa bubong.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Sprained your ankle? Second floor, at the back.",
+    "yue": "扭親腳呀？上二樓後座啦。",
+    "tl": "Napilayan ka? Ikalawang palapag, sa likod.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Uncle says the bone-setter's plaster smells like a hundred herbs.",
+    "yue": "阿叔話跌打膏藥有成百種草藥味。",
+    "tl": "Sabi ni Tito, amoy sandaang halaman ang pamahid ng manggagamot.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-lo-heung-chai",
+  "title": "Shop board and boxes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The tall board says Lo Heung Chai store. Si do is how we say the English word store.",
+    "yue": "長招牌寫「老香齋士多」。「士多」即係英文 store。",
+    "tl": "Nakasulat sa mahabang karatula ang Lo Heung Chai na tindahan. Ang si do ay ang salitang English na store sa bigkas namin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Next column: cigarettes, soft drinks, beer, and mahjong sets for hire. You can rent the tiles for an evening.",
+    "yue": "另一行寫住「香煙、汽水、啤酒、麻雀租賃」。想打牌可以租副麻雀一晚。",
+    "tl": "Sa isa pang hanay: sigarilyo, softdrink, serbesa, at paupahang set ng mahjong. Puwedeng umupa ng piyesa para sa isang gabi.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Mahjong tiles click in the lanes every afternoon. It is the sound of grown-ups not wanting to be disturbed.",
+    "yue": "下晝啲巷成日聽到麻雀聲。即係大人唔想俾人煩。",
+    "tl": "Tuwing hapon, maririnig sa mga eskinita ang lagitik ng mahjong. Ibig sabihin, ayaw paistorbo ng matatanda.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "keeper",
+    "en": "Four of you? Then take the good set, not the sticky one.",
+    "yue": "夠四個人呀？攞好嗰副啦，唔好攞黐笠笠嗰副。",
+    "tl": "Apat kayo? Kunin ninyo ang maayos na set, hindi ang malagkit.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Listen. Mahjong. Somebody's winning.",
+    "yue": "聽下，打緊麻雀。有人食糊喇。",
+    "tl": "Pakinggan mo. Mahjong. May nananalo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-black-box",
+  "title": "Black box and cables",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small black box with a couple of cables, fixed beside the shop board. It probably switches the sign or takes a telephone line.",
+    "yue": "招牌隔籬有個黑色細盒同幾條線。多數係開燈掣或者電話線盒。",
+    "tl": "Maliit na itim na kahon na may mga kable sa tabi ng karatula. Malamang switch ng ilaw o linya ng telepono.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I have never seen anyone touch it. That is usually how you know something still works.",
+    "yue": "我未見過有人掂佢。通常即係仲用得。",
+    "tl": "Wala pa akong nakitang gumalaw nito. Kadalasan, ibig sabihin gumagana pa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-letter-boxes",
+  "title": "Letter boxes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two steel letter boxes. The top one says letter box, and the lower one says number seventeen. Somebody has put a padlock on it.",
+    "yue": "兩個鐵信箱。上面寫「信箱」，下面寫「17號」，仲鎖咗把鎖。",
+    "tl": "Dalawang bakal na buzon. Sa itaas nakasulat ang buzon, sa ibaba numero 17, at may kandado.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are not enough boxes for everybody, so letters often get pushed into any gap. The postman has a hard job.",
+    "yue": "信箱唔夠分，啲信成日就咁塞落罅度。郵差好辛苦。",
+    "tl": "Kulang ang buzon sa dami ng tao, kaya isinisiksik ang sulat sa kahit anong siwang. Mahirap ang trabaho ng kartero.",
+    "source": "City of Darkness (1993), p. 59"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A postman said it took up to three months to learn his way round in here. A normal round outside takes about a week.",
+    "yue": "有位郵差話，喺城寨要成三個月先行熟。出面啲街一個禮拜就得。",
+    "tl": "Sabi ng isang kartero, umaabot ng tatlong buwan bago masanay rito. Sa labas, isang linggo lang.",
+    "source": "City of Darkness (1993), p. 108"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Any letters for us today? No. Never mind.",
+    "yue": "今日有冇我哋嘅信呀？冇。算喇。",
+    "tl": "May sulat ba para sa amin? Wala. Di bale.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "There's an envelope poking out. It's not ours. Don't.",
+    "yue": "有封信凸咗出嚟。唔係我哋嘅。唔好掂。",
+    "tl": "May nakalabas na sobre. Hindi sa amin. Huwag.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-chalk-number",
+  "title": "Chalk number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Letters and numbers chalked on a blue plate: it looks like B twenty two and more. I do not know who wrote it.",
+    "yue": "藍色牌度用粉筆寫住啲字母同數字，好似係「B22」咁。我唔知邊個寫。",
+    "tl": "May titik at numerong isinulat sa tisa sa asul na plaka, parang B22 at iba pa. Hindi ko alam kung sino.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It could be a postman's own marking, because they paint numbers on doors to find their way.",
+    "yue": "可能係郵差自己做嘅記號，佢哋會寫低號碼認路。",
+    "tl": "Baka marka ng kartero, dahil nagpipinta sila ng numero sa mga pinto para hindi maligaw.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody's counting doors. Why would anybody count doors?",
+    "yue": "有人數緊啲門。數門嚟做咩呢？",
+    "tl": "May nagbibilang ng pinto. Bakit kaya?",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-shrine",
+  "title": "Doorway shrine",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This little red shrine is for the earth god of the doorway. The characters say the god of wealth and earth at the door, and the five directions and five soils.",
+    "yue": "呢個紅色細神位係拜門口土地嘅。寫住「門口土地財神」同「五方五土」。",
+    "tl": "Para sa diyos ng lupa sa pintuan ang maliit na pulang dambanang ito. Nakasulat ang diyos ng yaman at lupa sa pinto, at ang limang direksiyon at limang lupa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are red flowers, little cups, joss sticks and a tiny red lamp. Somebody looks after it every day.",
+    "yue": "有紅花、細茶杯、香，仲有盞紅色小燈。日日都有人打理。",
+    "tl": "May pulang bulaklak, maliliit na tasa, insenso at munting pulang ilaw. May nag-aalaga araw-araw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People offer food and incense so the household has good luck and bad spirits stay away. You smell the incense all down the lane.",
+    "yue": "啲人供奉食物同香，求屋企好運、邪嘢唔好入。成條巷都聞到香味。",
+    "tl": "Nag-aalay ng pagkain at insenso para suwertehin ang bahay at lumayo ang masasamang espiritu. Amoy sa buong eskinita.",
+    "source": "City of Darkness (1993), p. 111"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Don't touch the god's cups.",
+    "yue": "唔好掂神位啲杯呀。",
+    "tl": "Huwag mong galawin ang mga tasa ng diyos.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Fresh incense. Somebody's asking for something today.",
+    "yue": "啱啱裝咗香。今日有人求緊嘢。",
+    "tl": "Bagong sindi ang insenso. May humihiling ngayon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-casement",
+  "title": "Old window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wooden-framed window with cloudy panes. Some are propped open a little, to catch whatever air there is.",
+    "yue": "個木框舊窗啲玻璃矇查查。有幾塊撐開少少，等啲風入嚟。",
+    "tl": "Lumang bintanang kahoy na malabo ang salamin. Bahagyang nakabukas ang ilan para sa kaunting hangin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A window here looks straight at somebody else's wall or window. You learn to mind your own business politely.",
+    "yue": "呢度開窗，一係見到人哋幅牆，一係見到人哋個窗。大家要識扮睇唔到。",
+    "tl": "Ang bintana rito ay tanaw agad ang pader o bintana ng iba. Matututo kang magalang na huwag mamakialam.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Curtain twitched. Hello, whoever you are.",
+    "yue": "窗簾郁咗下喎。你好呀，唔知邊位。",
+    "tl": "Gumalaw ang kurtina. Kumusta, kung sino ka man.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-barred",
+  "title": "Barred window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Iron bars across the window. Even windows that look out on a wall get bars.",
+    "yue": "窗口加晒鐵枝。就算望住幅牆嘅窗都一樣要裝。",
+    "tl": "May rehas na bakal ang bintana. Kahit nakaharap lang sa pader, may rehas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Behind it is somebody's room, maybe with a bunk, a fan and a radio. A whole family can live in not much space.",
+    "yue": "入面係人哋間房，可能有碌架床、風扇同收音機。一家人住喺好細嘅地方。",
+    "tl": "Sa likod ay kuwarto ng kung sino, baka may higaang dalawang palapag, bentilador at radyo. Isang buong pamilya sa maliit na espasyo.",
+    "source": "City of Darkness (1993), p. 21"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Smells like fried eggs behind those bars.",
+    "yue": "鐵窗後面聞到煎蛋味。",
+    "tl": "Amoy pritong itlog sa likod ng rehas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-grille",
+  "title": "Window grille",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This window has a fancy grille with a pattern in it. Somebody wanted it to look nice as well as safe.",
+    "yue": "呢個窗花有花紋。屋主想安全之餘又靚。",
+    "tl": "May disenyong rehas ang bintanang ito. Gusto ng may-ari na ligtas at maganda rin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When the light is on behind it, the pattern shows on the floor of the lane.",
+    "yue": "入面開燈，啲花紋會映落條巷地下。",
+    "tl": "Kapag may ilaw sa loob, lumalabas sa sahig ng eskinita ang disenyo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-timber",
+  "title": "Timber window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wooden window frame, swollen with damp. It probably sticks when you try to shut it.",
+    "yue": "木窗框俾濕氣焗到脹晒，閂嗰陣多數會卡住。",
+    "tl": "Kahoy na hamba na namaga sa halumigmig. Malamang sumasabit kapag isasara.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Wood goes soft here quickly. People paint it again and again to hold it together.",
+    "yue": "啲木喺度好快霉。啲人油完又油，撐住佢。",
+    "tl": "Mabilis lumambot ang kahoy rito. Paulit-ulit na pinipinturahan para tumagal.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Bang it shut! It never goes the first time.",
+    "yue": "大力啲閂！次次都唔得一下。",
+    "tl": "Ibalibag mo! Hindi iyan sumasara sa unang beses.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-louvre",
+  "title": "Louvred window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Slatted shutters, so air can get in while nobody can see in.",
+    "yue": "百葉窗，通風之餘出面望唔入。",
+    "tl": "Mga persiyanang tabla, pasok ang hangin pero hindi makasilip.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Behind slats like these you can sometimes hear a television, or somebody telling a child to eat.",
+    "yue": "喺呢啲百葉後面，有時聽到電視聲，或者大人催細路食飯。",
+    "tl": "Sa likod nito, maririnig minsan ang telebisyon o may nagpapakain ng bata.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Eat your rice. No, all of it.",
+    "yue": "食晒啲飯。唔係，全部。",
+    "tl": "Ubusin mo ang kanin. Hindi, lahat.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-flaked-wall",
+  "title": "Peeling wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The old pale paint is coming off in flakes and showing the grey underneath. Damp does that from the inside.",
+    "yue": "舊油漆一片片甩出嚟，露出下面啲灰色。係濕氣由入面焗出嚟。",
+    "tl": "Nagbabakbak ang lumang pintura at lumalabas ang abo sa ilalim. Halumigmig mula sa loob ang gumagawa niyan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I can read this wall like a map. There is a paint island, and there is a big black sea.",
+    "yue": "我可以當幅牆係地圖咁睇。呢度係油漆島，嗰度係一大片黑海。",
+    "tl": "Parang mapa sa akin ang pader na ito. May isla ng pintura at may malaking itim na dagat.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Peeling a bit off would be very satisfying. I won't.",
+    "yue": "撕一片一定好爽。我忍住。",
+    "tl": "Ang sarap sanang balatan. Pipigilan ko.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-fuse-boxes",
+  "title": "Fuse boxes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Little fuse boxes with wires going up and down. When the lights go out, somebody comes here with a torch.",
+    "yue": "幾個細保險絲盒，啲線上上落落。熄燈嗰陣，就有人攞住電筒嚟呢度。",
+    "tl": "Maliliit na kahon ng piyus na may kawad pataas at pababa. Kapag namatay ang ilaw, may darating dito na may flashlight.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Too many things plugged in upstairs and the fuse gives up. That happens a lot when it is hot and everyone wants a fan.",
+    "yue": "樓上插得太多電器就燒保險絲。熱天個個開風扇，成日都咁。",
+    "tl": "Kapag sobra ang nakasaksak sa itaas, napuputol ang piyus. Madalas ito kapag mainit at lahat gustong magbentilador.",
+    "source": "City of Darkness (1993), p. 47"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Not again. Everyone switch something off!",
+    "yue": "又跳掣！個個熄返樣嘢啦！",
+    "tl": "Naputol na naman! Magpatay kayo ng isa!",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wall-vent",
+  "title": "Barred vent",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small barred vent high on the wall. It lets the heat and the cooking smoke out into the lane.",
+    "yue": "牆上高處有個裝鐵枝嘅氣窗。啲熱氣同油煙由嗰度走出嚟。",
+    "tl": "Maliit na bentilasyong may rehas sa itaas ng pader. Dito lumalabas ang init at usok ng luto papunta sa eskinita.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some people say the air was better before everyone got electric things that blow out more heat.",
+    "yue": "有人話以前冇咁多電器噴熱氣，啲空氣好啲。",
+    "tl": "Sabi ng iba, mas maayos daw ang hangin bago nagkaroon ng mga gamit na bumubuga ng init.",
+    "source": "City of Darkness (1993), p. 186"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-world-dental",
+  "title": "World Dental sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The red characters say World Dental. It is a very big name for a very small clinic.",
+    "yue": "紅字寫「世界牙科」。間診所好細，個名好大。",
+    "tl": "World Dental ang sabi ng pulang titik. Napakalaking pangalan para sa maliit na klinika.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Many dentists and doctors in the City trained in China but are not allowed to practise in the rest of Hong Kong. Here they set up neat little clinics and charge much less.",
+    "yue": "城寨好多醫生牙醫喺內地學師，但香港唔認可。佢哋喺度開整潔嘅細診所，收費平好多。",
+    "tl": "Maraming dentista at doktor sa City ang nag-aral sa China pero hindi kinikilala sa Hong Kong. Dito sila nagtatayo ng malinis na klinika at mas mura ang singil.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Are those real teeth in the window? Don't stare.",
+    "yue": "窗口啲牙係咪真㗎？唔好望咁耐啦。",
+    "tl": "Totoong ngipin ba ang nasa bintana? Huwag mong titigan.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "No sweets before your check-up.",
+    "yue": "睇牙之前唔准食糖。",
+    "tl": "Walang kendi bago magpatingin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-chan-dentist",
+  "title": "Dentist Chan sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Read it downward: Chan Fat, dentist. Fat is a lucky word here, it means to prosper, not fat like a fat cat.",
+    "yue": "由上讀落：「陳發牙醫」。「發」係發達個發，好意頭。",
+    "tl": "Basahin pababa: dentistang Chan Fat. Pag-asenso ang ibig sabihin ng Fat dito, hindi taba.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The name is made up for this door, but a dentist's name brushed down the door frame is how you find one.",
+    "yue": "個名係作出嚟嘅，不過牙醫名直寫喺門框，就係咁搵佢哋。",
+    "tl": "Imbento ang pangalan sa pintong ito, pero sa pangalang nakasulat sa hamba mo talaga hahanapin ang dentista.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Open wide, he says. He always says.",
+    "yue": "「擘大口」，佢次次都係咁講。",
+    "tl": "Ibuka mong maigi, sabi niya. Lagi niyang sinasabi.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-dentist-shutter",
+  "title": "Clinic shutter and gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A roller shutter and a folding iron gate pushed to one side. At night they close up and the clinic goes to sleep.",
+    "yue": "捲閘加一道拉開咗嘅鐵閘。夜晚拉埋，間診所就收工。",
+    "tl": "Roller shutter at natitiklop na rehas na nakatabi. Sa gabi isinasara at natutulog ang klinika.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The gate squeals when it slides. You can hear who is closing from two lanes away.",
+    "yue": "鐵閘拉起嚟「吱吱」聲，隔兩條巷都知邊個收舖。",
+    "tl": "Umiingit ang rehas kapag hinihila. Rinig mula dalawang eskinita kung sino ang nagsasara.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Closing time. Mind your fingers.",
+    "yue": "收舖喇，小心隻手指。",
+    "tl": "Sarado na. Ingat sa daliri.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-lee-man",
+  "title": "Lee Man sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The sign says Lee Man Ying Yi Se. Lee Man means something like good for the people. I think it is a small clothing or costume business.",
+    "yue": "招牌寫「利民影衣社」。「利民」即係對大家有益。應該係間同衣服有關嘅小舖。",
+    "tl": "Nakasulat ang Lee Man Ying Yi Se. Parang pakinabang ng bayan ang Lee Man. Sa tingin ko maliit na negosyong may kinalaman sa damit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I am not sure what kind of shop it really is. Some names here are older than the things they sell.",
+    "yue": "其實我唔肯定佢做咩生意。呢度有啲舖名老過佢賣嘅嘢。",
+    "tl": "Hindi ako sigurado kung anong klaseng tindahan. May mga pangalang mas matanda pa sa paninda.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-no-littering",
+  "title": "No littering notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The yellow notice asks all residents please not to throw things away here. It is written down many times over, so nobody can say they missed it.",
+    "yue": "黃色告示寫「各住戶請勿拋棄」，寫咗好多行，冇人可以話睇唔到。",
+    "tl": "Sa dilaw na paunawa, pakiusap sa lahat ng residente na huwag magtapon dito. Paulit-ulit nakasulat para walang makapagsabing hindi nakita.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Things still come flying out of windows. The temple even has a wire net over its yard to catch them.",
+    "yue": "啲嘢照樣由窗口飛落嚟。天后廟個天井都要裝鐵絲網接住。",
+    "tl": "May lumilipad pa ring basura mula sa bintana. Pati patyo ng templo may lambat na alambre para sumalo.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Please don't throw. Someone threw anyway.",
+    "yue": "請勿拋棄。照有人拋。",
+    "tl": "Huwag daw magtapon. May nagtapon pa rin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-keep-clear",
+  "title": "Keep clear sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The metal plate says TC two one eight eight, and then please do not block. Somebody needs this gate to open.",
+    "yue": "鐵牌寫「TC2188」同「請勿阻塞」。即係有人要開呢道閘。",
+    "tl": "Nakasulat sa bakal ang TC2188, saka huwag harangan. May kailangang magbukas ng tarangkahang ito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In a lane this narrow, one stool in the wrong place blocks everyone.",
+    "yue": "條巷咁窄，一張凳放錯位就全部人塞住。",
+    "tl": "Sa ganito kakitid, isang bangkong mali ang puwesto, barado na ang lahat.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Move your bucket, somebody can't get out.",
+    "yue": "挪開個桶啦，人哋出唔到嚟。",
+    "tl": "Ilipat mo ang timba mo, may hindi makalabas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-neighbours-door",
+  "title": "Neighbours door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "On the little door, the characters say neighbourhood folk. It seems to be calling out to the people who live round here.",
+    "yue": "細門上面寫「街坊人士」。好似同附近嘅街坊打招呼。",
+    "tl": "Sa maliit na pinto, nakasulat ang mga kapitbahay. Parang tinatawag ang mga nakatira sa paligid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Gaai fong means neighbours. The neighbourhood association uses the same words, and it helps with clean-ups and quarrels.",
+    "yue": "「街坊」即係鄰居。街坊會都係呢兩個字，搞清潔同調解糾紛。",
+    "tl": "Kapitbahay ang gaai fong. Iyon din ang tawag sa samahan na tumutulong sa paglilinis at away.",
+    "source": "City of Darkness (1993), p. 42"
+   }
+  ]
+ },
+ {
+  "id": "lane-window-scraps",
+  "title": "Barred window and old papers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A barred window, with brushed red characters that read like a street name, and bits of torn paper underneath. The paper has lost nearly all its words.",
+    "yue": "鐵枝窗上面用紅色寫住啲似街名嘅字，下面啲爛紙，字都冇晒。",
+    "tl": "May rehas na bintana, pulang titik na parang pangalan ng kalye, at punit na papel sa ibaba. Halos wala nang mabasa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Old notices never get taken down, only covered or torn. You can see how long a wall has been talking.",
+    "yue": "舊告示冇人撕乾淨，一係蓋住一係扯爛。睇得出幅牆講咗好耐嘢。",
+    "tl": "Hindi inaalis ang lumang paunawa, tinatakpan lang o pinupunit. Makikita mo kung gaano na katagal nagsasalita ang pader.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-door-sheet",
+  "title": "Ribbed metal door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A dark door with a strip of ribbed metal down one side. The paint is rubbed where hands push it.",
+    "yue": "深色門，旁邊有條坑紋鐵皮。手推嗰位啲油磨甩晒。",
+    "tl": "Madilim na pinto na may guhit-guhit na bakal sa gilid. Kupas ang pintura kung saan itinutulak.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A closed door here does not mean nobody is home. Usually it means the opposite.",
+    "yue": "閂住門唔代表屋企冇人，通常啱啱相反。",
+    "tl": "Hindi porke sarado ay walang tao. Kadalasan, baligtad pa.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Knock twice and wait. That's polite.",
+    "yue": "敲兩下，等一等。咁先有禮貌。",
+    "tl": "Kumatok nang dalawang beses at maghintay. Magalang iyon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-door-panel",
+  "title": "Doorway with iron gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A door with a glass panel, a tiled frame, and an iron gate folded back against the wall.",
+    "yue": "一道有玻璃嘅門，瓷磚門框，仲有道鐵閘拉開咗貼住牆。",
+    "tl": "Pintong may salamin, hambang may tisa, at rehas na nakatupi sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Most homes have two doors, one of iron and one of wood. In summer you leave the wooden one open for air.",
+    "yue": "好多屋企有兩道門，鐵閘同木門。夏天開住木門透氣。",
+    "tl": "Dalawa ang pinto ng maraming bahay, bakal at kahoy. Sa tag-init, bukas ang kahoy para pumasok ang hangin.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Gate's open. Somebody's expecting a visitor.",
+    "yue": "鐵閘開住，有人等緊客呀。",
+    "tl": "Bukas ang rehas. May hinihintay na bisita.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-stair-window",
+  "title": "Stair window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A window with green bars and wire squares, beside the stairs. The pale light behind comes from somebody's room.",
+    "yue": "樓梯隔籬有個綠色鐵框窗。後面啲淡黃光係人哋房透出嚟。",
+    "tl": "Bintanang may berdeng rehas sa tabi ng hagdan. Galing sa kuwarto ng iba ang maputlang liwanag.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The white cable running down is for the television. There are cables like it over the whole outside of the City.",
+    "yue": "拉落嚟嗰條白線係電視天線線。城寨成個外牆都係。",
+    "tl": "Pang-telebisyon ang puting kableng pababa. Balot ng ganito ang buong labas ng City.",
+    "source": "City of Darkness (1993), p. 34"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody's still up. The window's yellow.",
+    "yue": "仲有人未瞓，個窗黃黃地。",
+    "tl": "May gising pa. Dilaw ang bintana.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-hung-cloth",
+  "title": "Cloth on a nail",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A rough cloth hanging on a nail. It is probably for wiping, or for tying up loads.",
+    "yue": "釘上掛住塊粗布。多數攞嚟抹嘢或者紮貨。",
+    "tl": "Magaspang na tela sa pako. Malamang pamunas o pantali ng karga.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Every nail in this lane has a job. Some have three.",
+    "yue": "呢條巷每粒釘都有用。有啲一釘三用。",
+    "tl": "May silbi ang bawat pako rito. May tatlo pa ang trabaho.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "That's my cloth, put it back.",
+    "yue": "嗰塊布係我嘅，掛返佢。",
+    "tl": "Akin iyang tela, ibalik mo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-stair-threshold",
+  "title": "Dark stairway",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Worn stairs climbing into the dark between two walls. The middle of each step is hollow from feet.",
+    "yue": "兩幅牆中間有條舊樓梯向黑處爬上去。每級中間都踩到凹咗。",
+    "tl": "Gasgas na hagdang paakyat sa dilim sa pagitan ng dalawang pader. Lubog na sa gitna ang bawat baitang.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Only two buildings in the City have lifts, so everyone climbs. Old people rest on the landings.",
+    "yue": "成個城寨得兩棟樓有升降機，所以人人都要行樓梯。老人家喺轉角位抖。",
+    "tl": "Dalawang gusali lang sa City ang may elevator, kaya lahat umaakyat. Nagpapahinga sa pahingahan ang matatanda.",
+    "source": "City of Darkness (1993), p. 48"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some people go from block to block by the stairs and roofs without ever coming down to the street.",
+    "yue": "有啲人由樓梯行上天台，一棟過一棟，唔使落街。",
+    "tl": "May nakalilipat ng gusali sa hagdan at bubong nang hindi bumababa sa kalye.",
+    "source": "City of Darkness (1993), p. 48"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Feel for the step before you trust it.",
+    "yue": "用腳探下級樓梯先踏。",
+    "tl": "Kapain mo muna ang baitang bago apakan.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "It smells of wet stairs and somebody's soup.",
+    "yue": "聞到濕樓梯味，同人哋煲緊嘅湯。",
+    "tl": "Amoy basang hagdan at sabaw ng kung sino.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-gate-metal",
+  "title": "Metal gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A grey steel door with a red brush mark beside it, a rusty post and thick black cables running down to the floor.",
+    "yue": "灰色鐵門，旁邊有筆紅漆，一條生鏽柱，幾條粗黑電纜落到地。",
+    "tl": "Abong bakal na pinto na may pulang hagod sa tabi, kalawanging poste at makakapal na itim na kable hanggang sahig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Rubble and grit pile up at the foot, because no broom reaches that far.",
+    "yue": "門腳積晒沙石，因為掃把掃唔到咁入。",
+    "tl": "May naipong durog at buhangin sa paanan dahil hindi abot ng walis.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Those black cables are as fat as my wrist.",
+    "yue": "嗰啲黑電纜粗過我手腕。",
+    "tl": "Kasintaba ng pulso ko ang mga itim na kableng iyon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-lattice",
+  "title": "Iron lattice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A screen of close iron bars, twisted together with wire, and split bamboo tied up one side.",
+    "yue": "一排密密嘅鐵枝，用鐵線扭實，一邊紮住幾條竹篾。",
+    "tl": "Dikit-dikit na rehas na pinagbuhol ng alambre, may biyak na kawayang nakatali sa gilid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Somebody made this by hand, one twist at a time. It must have taken all afternoon.",
+    "yue": "有人一下一下用手扭出嚟。實做咗成個下晝。",
+    "tl": "Kamay ang gumawa nito, isa-isang pilipit. Malamang buong hapon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-iron-frames",
+  "title": "Iron frames",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Blue iron frames, louvres and a rusty plate. It looks like pieces from several places joined into one door.",
+    "yue": "藍色鐵架、百葉同生鏽鐵板。好似幾個地方啲嘢拼埋做一道門。",
+    "tl": "Asul na bakal na balangkas, persiyana at kalawanging plantsa. Parang pinagdugtong-dugtong na galing sa iba-ibang lugar para maging pinto.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There are metal workshops in the City, so a new gate does not have to come from far away.",
+    "yue": "城寨入面有五金工場，整道新閘唔使去好遠。",
+    "tl": "May mga pagawaan ng bakal sa City, kaya hindi na kailangang lumayo para sa bagong tarangkahan.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ]
+ },
+ {
+  "id": "lane-balcony-grille",
+  "title": "Caged balcony",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A caged balcony, painted blue-green, with curly iron shapes. People add them on to get a bit more room.",
+    "yue": "藍綠色嘅鐵籠露台，仲有捲捲花。啲人加出嚟爭多少少地方。",
+    "tl": "Nakakulong na balkonaheng bughaw-luntian na may kulot na bakal. Idinadagdag ito para lumawak nang kaunti.",
+    "source": "City of Darkness (1993), p. 34"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Officially you are not supposed to build them. Lots of old buildings all over Hong Kong have them anyway.",
+    "yue": "其實唔准僭建。不過香港好多舊樓照有。",
+    "tl": "Bawal dapat ang mga ito. Pero marami pa ring lumang gusali sa Hong Kong ang mayroon.",
+    "source": "City of Darkness (1993), p. 34"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "If I had a balcony, I'd keep a cricket on it.",
+    "yue": "如果我有露台，我就養隻蟋蟀。",
+    "tl": "Kung may balkonahe ako, mag-aalaga ako ng kuliglig.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-balcony-washing",
+  "title": "Washing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Shirts and towels hung up to dry. In here they take a very long time.",
+    "yue": "掛住啲衫同毛巾。喺呢度要好耐先乾。",
+    "tl": "Mga damit at tuwalyang nakasampay. Matagal matuyo rito.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Washing goes wherever there is a bit of air, on a balcony or up on the roof among the aerials.",
+    "yue": "邊度有少少風就晾喺邊，露台或者天台天線中間。",
+    "tl": "Saanman may kaunting hangin, doon isinasampay, sa balkonahe o sa bubong sa gitna ng mga antena.",
+    "source": "City of Darkness (1993), p. 45"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody's shirt is dripping on us.",
+    "yue": "有件衫滴緊水落我哋度。",
+    "tl": "May damit na tumutulo sa atin.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Rain's coming, get the washing in!",
+    "yue": "就落雨喇，收衫呀！",
+    "tl": "Uulan na, hanguin ang sampay!",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-balcony-shelf",
+  "title": "Crowded shelf",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A shelf full of tins, boxes and a red basin. Everything has to go somewhere.",
+    "yue": "層架塞滿罐頭、盒仔同個紅膠盆。乜嘢都要有地方放。",
+    "tl": "Estanteng punô ng lata, kahon at pulang palanggana. Lahat kailangang may lagayan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Old biscuit tins are the best for keeping things dry.",
+    "yue": "舊餅乾罐裝嘢最好，唔怕潮。",
+    "tl": "Pinakamainam ang lumang lata ng biskuwit para hindi mabasa ang gamit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-balcony-pots",
+  "title": "Flower pots",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Little pots with green leaves. They get almost no sun, and still they try.",
+    "yue": "幾個細花盆有啲綠葉。差唔多冇陽光，佢哋都照生。",
+    "tl": "Maliliit na pasong may berdeng dahon. Halos walang araw, pero pinipilit pa rin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Somebody waters these every morning. I think that is a kind thing to do in a dark place.",
+    "yue": "有人朝朝淋水。喺咁黑嘅地方種嘢，好有心。",
+    "tl": "May nagdidilig nito tuwing umaga. Mabuting gawain iyon sa madilim na lugar.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "The leaves are leaning toward the light.",
+    "yue": "啲葉向住光嗰邊斜。",
+    "tl": "Nakahilig sa liwanag ang mga dahon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-balcony-hood",
+  "title": "Tin hood",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wavy tin hood over the balcony keeps off the drips and the things people drop.",
+    "yue": "露台上面塊坑紋鐵皮，擋住滴水同跌落嚟嘅嘢。",
+    "tl": "Yerong alon-alon sa itaas ng balkonahe na sumasangga sa tulo at mga nahuhulog.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When it rains hard you can hear it drumming.",
+    "yue": "落大雨嗰陣，啲雨打落去好似打鼓。",
+    "tl": "Kapag malakas ang ulan, parang tambol.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-house-wall",
+  "title": "House front",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These are homes with their own front doors on the lane. The people inside hear everyone go past.",
+    "yue": "呢啲係喺巷邊開門嘅屋。入面嘅人聽晒邊個行過。",
+    "tl": "Mga bahay ito na may sariling pinto sa eskinita. Naririnig ng nakatira ang bawat dumaraan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Homes near the edge of the City get more light and air, so they are the ones people wish for.",
+    "yue": "近城寨邊嘅單位光猛通風啲，個個都想住。",
+    "tl": "Mas maliwanag at mahangin ang mga tirahan sa gilid ng City, kaya iyon ang hinahangad.",
+    "source": "City of Darkness (1993), p. 111"
+   }
+  ]
+ },
+ {
+  "id": "lane-house-door",
+  "title": "Front door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wooden door with two raised panels. Behind it there may be one room that is bedroom, kitchen and homework table all at once.",
+    "yue": "兩格凸板嘅木門。入面可能得一間房，瞓覺、煮飯、做功課都喺度。",
+    "tl": "Pintong kahoy na may dalawang panel. Sa likod, baka iisang kuwarto na tulugan, kusina at mesang pang-takdang-aralin.",
+    "source": "City of Darkness (1993), p. 21"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some workshops turn into homes at night. The work bench is where the children do their sums.",
+    "yue": "有啲工場夜晚變屋企，啲細路就喺工作枱度做數。",
+    "tl": "May pagawaang nagiging bahay sa gabi. Sa mesang pantrabaho nagkukuwenta ang mga bata.",
+    "source": "City of Darkness (1993), p. 20"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Home already? Wipe your feet.",
+    "yue": "返嚟喇？抹乾淨腳先。",
+    "tl": "Nakauwi ka na? Punasan mo ang paa mo.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody's frying garlic behind that door.",
+    "yue": "嗰道門後面有人爆緊蒜頭。",
+    "tl": "May naggigisa ng bawang sa likod ng pintong iyon.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-transom",
+  "title": "Barred fanlight",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small barred window above the door lets the hot air out even when the door is locked.",
+    "yue": "門頂有個裝鐵枝嘅氣窗，鎖咗門都散到熱。",
+    "tl": "May rehas na maliit na bintana sa itaas ng pinto, para lumabas ang init kahit nakakandado.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At night the light from it tells you who is still awake.",
+    "yue": "夜晚睇住呢道光，就知邊個仲未瞓。",
+    "tl": "Sa gabi, sa ilaw nito mo malalaman kung sino ang gising pa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-door-knob",
+  "title": "Door knob",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A brass knob, shiny in the middle from all the hands.",
+    "yue": "個銅門柄俾人摸到中間閃晒。",
+    "tl": "Tansong hawakan, makintab sa gitna dahil sa dami ng humawak.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I can reach this one without standing on my toes now.",
+    "yue": "我而家唔使踮腳都掂到喇。",
+    "tl": "Abot ko na ito nang hindi tumitingkayad.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-doorstep",
+  "title": "Doorstep",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A raised step under the door keeps the lane water from running into the house.",
+    "yue": "門口個門檻高少少，唔俾巷啲水流入屋。",
+    "tl": "Ang nakaangat na baitang sa pinto ang pumipigil sa tubig ng eskinita na pumasok sa bahay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You step over it, never on it. My auntie says stepping on it is bad luck.",
+    "yue": "要跨過去，唔好踩上去。姑媽話踩門檻唔好彩。",
+    "tl": "Hinahakbangan ito, hindi inaapakan. Sabi ng tiya ko, malas daw ang apakan.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Over it, not on it.",
+    "yue": "跨過去呀，唔好踩。",
+    "tl": "Hakbang, huwag apak.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-tube-light",
+  "title": "Tube light",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A long tube light under the ceiling. Down here it is on day and night.",
+    "yue": "天花底下一支長光管。下面呢度日夜都開住。",
+    "tl": "Mahabang fluorescent sa ilalim ng kisame. Bukas ito araw at gabi.",
+    "source": "City of Darkness (1993), p. 45"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It blinks before it dies. Then we walk that bit by feel.",
+    "yue": "佢壞之前會閃閃下。壞咗嗰截就要摸住行。",
+    "tl": "Kumukurap muna bago mapundi. Saka kami nangangapa sa bahaging iyon.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Blink, blink. That tube is nearly finished.",
+    "yue": "閃下閃下，支光管就嚟壽終正寢喇。",
+    "tl": "Kurap, kurap. Malapit nang mapundi.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-fold-gate",
+  "title": "Folding gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A folding iron gate that slides shut like an accordion. It lets you look without letting you in.",
+    "yue": "拉閘好似手風琴咁摺埋。望到入面，但入唔到。",
+    "tl": "Natitiklop na rehas na parang akordiyon. Makakasilip ka pero hindi makakapasok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Most shops have one. The rattle of them closing is how I know it is late.",
+    "yue": "好多舖都有。聽到啲鐵閘聲，就知夜喇。",
+    "tl": "Mayroon nito ang karamihan ng tindahan. Sa kalampag nito ko nalalamang gabi na.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Gate's half shut. Quick, before he goes for dinner.",
+    "yue": "閘拉咗一半喇，快啲，佢就去食飯。",
+    "tl": "Kalahating sarado na. Bilis, bago siya maghapunan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-barred-door",
+  "title": "Barred door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A painted door with bars at the top and a sheet of metal below. Air goes through, people do not.",
+    "yue": "上面鐵枝、下面鐵皮嘅油漆門。通風，但唔通人。",
+    "tl": "Pinturang pinto na may rehas sa taas at bakal sa baba. Dumaraan ang hangin, hindi ang tao.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The lock is high up so little hands cannot reach it from inside. Or from outside.",
+    "yue": "把鎖裝得高，細路喺入面掂唔到，出面都掂唔到。",
+    "tl": "Mataas ang kandado para hindi abot ng maliliit na kamay, sa loob man o sa labas.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody's behind it, sorting keys.",
+    "yue": "後面有人攪緊啲鎖匙。",
+    "tl": "May nag-aayos ng susi sa likod.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-west-gate",
+  "title": "Locked lane gate",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The side lane is shut with a folding gate. You can see through, but that is as far as we go.",
+    "yue": "橫巷拉咗閘。望得過去，但我哋行到呢度為止。",
+    "tl": "Sarado ng rehas ang eskinita sa gilid. Matatanaw mo, pero hanggang dito lang tayo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some neighbours lock their end at night to keep strangers out. That is what grown-ups tell me.",
+    "yue": "大人話，有啲街坊夜晚會鎖住佢哋嗰頭，防生面人。",
+    "tl": "Sabi ng matatanda, ikinakandado ng ilang kapitbahay ang dulo nila sa gabi laban sa estranghero.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Locked. We go round.",
+    "yue": "鎖咗喎，兜路啦。",
+    "tl": "Kandado. Iikot tayo.",
+    "source": "view"
+   },
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "No short cut tonight, girl.",
+    "yue": "妹妹，今晚冇捷徑行喇。",
+    "tl": "Walang shortcut ngayong gabi, ineng.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-junk-heap",
+  "title": "Junk blocking the lane",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Somebody has piled up rubbish and old things across this lane, higher than my head. Nobody is getting through that.",
+    "yue": "有人喺條巷疊滿垃圾同舊嘢，高過我個頭。冇人過得到。",
+    "tl": "May nagtambak ng basura at lumang gamit sa eskinita, mas mataas pa sa ulo ko. Walang makalulusot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People who move away leave things behind. Somehow it all ends up in somebody else's way.",
+    "yue": "啲人搬走會留低嘢，最後通通都阻住第啲人。",
+    "tl": "Iniiwan ng mga lumilipat ang gamit, at kahit paano, humaharang iyon sa iba.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Someone should really clear that. Someone.",
+    "yue": "真係要有人清走佢。邊個都好。",
+    "tl": "Dapat talagang may maglinis niyan. Kahit sino.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-junk-crates",
+  "title": "Stacked crates and boxes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Old crates stacked every which way. It looks like it could fall if you sneeze.",
+    "yue": "舊木箱亂咁疊。打個乞嗤都好似會冧。",
+    "tl": "Lumang kahong magulong magkapatong. Parang guguho kapag bumahin ka.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some of them still have strips of wood nailed round the edges, from carrying goods.",
+    "yue": "有啲仲有釘住嘅木條，以前運貨用。",
+    "tl": "May nakapako pang mga tabla sa gilid ng ilan, mula sa paghahatid ng paninda.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Don't climb it. I know that face.",
+    "yue": "唔准爬上去呀。我知你諗乜。",
+    "tl": "Huwag kang aakyat. Alam ko ang mukhang iyan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-junk-drums",
+  "title": "Old drums",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Tall metal drums, the kind that hold oil or flour paste or anything else.",
+    "yue": "高身鐵桶，裝油、裝漿、裝乜都得嗰種。",
+    "tl": "Matataas na bakal na dram, lalagyan ng langis o kahit ano.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Factories here go through lots of drums. When empty, they become tables, bins or walls.",
+    "yue": "呢度啲工場用好多桶。空咗就變枱、變垃圾桶、變圍板。",
+    "tl": "Maraming dram ang nauubos ng mga pagawaan dito. Kapag wala nang laman, nagiging mesa, basurahan o harang.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-junk-poles",
+  "title": "Poles and planks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bamboo and wooden poles leaning across the heap, like someone started tidying and gave up.",
+    "yue": "幾條竹同木枝斜斜擱喺上面，好似有人執到一半唔執喇。",
+    "tl": "Mga kawayan at tablang nakahilig sa tambak, parang may nagsimulang magligpit at sumuko.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A good long pole is useful. Somebody will take one for a washing line.",
+    "yue": "一條好嘅長竹好有用。遲早有人攞去晾衫。",
+    "tl": "Kapaki-pakinabang ang mahabang patpat. May kukuha niyan para sampayan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sack",
+  "title": "Sack",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A full sack, tied at the neck. I do not know what is in it and I am not going to find out.",
+    "yue": "一袋脹卜卜嘅麻包，紮住口。入面係乜我唔知，亦唔想知。",
+    "tl": "Punong sakong nakatali ang bibig. Hindi ko alam ang laman at wala akong balak alamin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Flour, rice, rags, anything can come in a sack.",
+    "yue": "麵粉、米、碎布，乜都可以裝麻包。",
+    "tl": "Harina, bigas, basahan, kahit ano puwede sa sako.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Something in the sack moved. No. Maybe.",
+    "yue": "個袋郁咗下。唔係啩。可能係。",
+    "tl": "Gumalaw yata ang sako. Hindi. Siguro.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-service-rack",
+  "title": "Overhead rails",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Iron rails go across the lane up there. They carry pipes and cables from one side to the other.",
+    "yue": "上面有啲鐵枝橫跨條巷，托住啲喉同線由一邊過另一邊。",
+    "tl": "May mga bakal na riles sa itaas na tumatawid sa eskinita, sumasalo sa tubo at kable.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is like a second ceiling made of everything. The sky is somewhere behind it.",
+    "yue": "成個好似第二層天花。個天喺後面某處。",
+    "tl": "Parang ikalawang kisame na gawa sa lahat. Nasa likod nito ang langit.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Look up. No sky. Just more things.",
+    "yue": "望上面。冇天，淨係好多嘢。",
+    "tl": "Tumingala ka. Walang langit. Puro gamit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-overhang",
+  "title": "Upper floor overhang",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The floors above stick out further than the ground floor. Each one takes a little more of the air.",
+    "yue": "樓上啲樓層凸出過地下。一層比一層攞多啲空間。",
+    "tl": "Mas nakausli ang mga palapag sa itaas kaysa ground floor. Bawat isa kumukuha pa ng hangin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Up high, neighbours on two sides are so close they could pass a bowl of soup across.",
+    "yue": "喺高層，兩邊屋近到可以遞碗湯過去。",
+    "tl": "Sa itaas, sobrang lapit ng magkapitbahay, kayang iabot ang isang mangkok ng sabaw.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Those two up there are sharing a clothes pole.",
+    "yue": "上面嗰兩家共用緊一支晾衫竹。",
+    "tl": "Iisa ang sampayan ng dalawang bahay sa itaas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-wall",
+  "title": "Upper walls",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The walls go up and up. Around here most buildings are ten to fourteen floors.",
+    "yue": "幅牆一路向上。呢度啲樓多數十至十四層。",
+    "tl": "Pataas nang pataas ang mga pader. Sampu hanggang labing-apat na palapag ang karamihan dito.",
+    "source": "City of Darkness (1993), p. 9"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They cannot go any higher, because aeroplanes going into Kai Tak airport fly very low over us.",
+    "yue": "唔可以再起高，因為去啟德機場嘅飛機喺我哋頭頂飛得好低。",
+    "tl": "Hindi na puwedeng taasan dahil napakababa ng lipad ng mga eroplanong papunta sa Kai Tak.",
+    "source": "view; City of Darkness (1993), p. 13; the height limit under the flight path is widely recorded"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "About thirty three thousand people live here, on a piece of land you can walk round in a few minutes.",
+    "yue": "大約三萬三千人住喺呢度，塊地行一個圈都係幾分鐘。",
+    "tl": "Mga tatlumpu't tatlong libong tao ang nakatira rito, sa lupang malilibot mo sa ilang minuto.",
+    "source": "City of Darkness (1993), p. 9"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Plane! Everyone stops talking until it's gone.",
+    "yue": "飛機呀！個個停口，等佢飛咗先講。",
+    "tl": "Eroplano! Titigil muna sa pagsasalita ang lahat hanggang makalampas.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-drain",
+  "title": "Downpipes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Downpipes run the whole height of the wall, bringing water from floors far above.",
+    "yue": "啲水渠喉由上到落，將高層嘅水帶落嚟。",
+    "tl": "Mga tubong mula taas hanggang baba na nagdadala ng tubig mula sa malalayong palapag.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When one is blocked, the water finds its own way down, usually on top of somebody.",
+    "yue": "一塞住，啲水就自己搵路落，通常落喺人哋頭上。",
+    "tl": "Kapag barado, maghahanap ng daan ang tubig pababa, kadalasan sa ulo ng kung sino.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-window",
+  "title": "Upper windows",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Windows stacked floor on floor. Some have a light on even at midday.",
+    "yue": "窗一層疊一層。有啲正午都開住燈。",
+    "tl": "Patong-patong ang mga bintana. May ilaw ang ilan kahit tanghaling-tapat.",
+    "source": "City of Darkness (1993), p. 45"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I try to guess who lives behind each one. That one makes toys, I think, and that one sleeps all day.",
+    "yue": "我會估每個窗後面住緊邊個。嗰個應該整玩具，嗰個日日瞓到黑。",
+    "tl": "Hinuhulaan ko kung sino ang nasa bawat isa. Gumagawa yata ng laruan iyon, at tulog maghapon ang isa.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Somebody waved. I waved back.",
+    "yue": "有人揮手，我又揮返。",
+    "tl": "May kumaway. Kumaway din ako.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-sill",
+  "title": "Window ledges",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Narrow ledges under each window. People rest things there that they probably should not.",
+    "yue": "窗下面窄窄嘅窗台。啲人成日擺啲唔應該擺嘅嘢。",
+    "tl": "Makikitid na pasamano sa ilalim ng bintana. Nilalagyan ng mga tao ng bagay na hindi dapat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "That is one reason you do not stand still right under a window for too long.",
+    "yue": "所以唔好喺窗口正下面企太耐。",
+    "tl": "Kaya huwag kang tatayo nang matagal sa ilalim mismo ng bintana.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-grating",
+  "title": "Window gratings",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Iron gratings over the windows, one floor after another, like rows of little cages.",
+    "yue": "一層又一層窗花鐵枝，好似一排排細籠。",
+    "tl": "Rehas sa bintana, palapag-palapag, parang hanay ng maliliit na kulungan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They hold up plants, mops and washing as well as keeping burglars out.",
+    "yue": "除咗防賊，仲用嚟掛花、掛地拖、晾衫。",
+    "tl": "Bukod sa panlaban sa magnanakaw, sinasabitan din ng halaman, mop at sampay.",
+    "source": "City of Darkness (1993), p. 34"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-block",
+  "title": "Buildings behind",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Behind the lane walls are whole buildings, pressed against each other. From outside the City looks like one enormous block.",
+    "yue": "巷牆後面係一棟棟樓，你壓我我壓你。喺出面睇，成個城寨好似一舊大積木。",
+    "tl": "Sa likod ng mga pader ay buong mga gusaling magkakadikit. Mula sa labas, parang iisang dambuhalang bloke ang City.",
+    "source": "City of Darkness (1993), p. 13"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They were built at different times, in different heights and materials. No two are quite the same.",
+    "yue": "啲樓唔同年代起，高度同材料都唔同。冇兩棟係一模一樣。",
+    "tl": "Iba-iba ang panahon, taas at materyales ng pagtatayo. Walang dalawang magkapareho.",
+    "source": "City of Darkness (1993), p. 13"
+   }
+  ]
+ },
+ {
+  "id": "lane-upper-block-window",
+  "title": "Barred upper windows",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Rows and rows of small barred windows going up out of sight.",
+    "yue": "一行行裝鐵枝嘅細窗，一直上到睇唔到。",
+    "tl": "Hanay-hanay na maliliit na bintanang may rehas, paakyat hanggang di na matanaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Behind them there are homes, factories, schools and clinics, all mixed together.",
+    "yue": "後面有住家、工場、學校同診所，撈埋一齊。",
+    "tl": "Sa likod ng mga ito ay bahay, pagawaan, paaralan at klinika, halo-halo.",
+    "source": "City of Darkness (1993), p. 12"
+   }
+  ]
+ },
+ {
+  "id": "lane-lit-window",
+  "title": "Lit window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One window is lit while its neighbours are dark. Somebody is working late.",
+    "yue": "隔籬啲窗黑晒，得佢一個着住燈。有人做緊夜工。",
+    "tl": "Isang bintana ang may ilaw habang madilim ang katabi. May nagpupuyat sa trabaho.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some factories work through the night. If you listen you can hear a machine going.",
+    "yue": "有啲工場通宵開工。聽真啲會聽到部機仲響緊。",
+    "tl": "May mga pagawaang magdamag. Kapag nakinig ka, maririnig mo ang makina.",
+    "source": "City of Darkness (1993), p. 20"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Still up? Some people never sleep.",
+    "yue": "仲未瞓呀？有啲人真係唔使瞓。",
+    "tl": "Gising pa? May mga taong hindi natutulog.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-recess-wall",
+  "title": "Alley recess",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The wall steps back here into a little recess with a door. The sheltered bits are always the dirtiest.",
+    "yue": "幅牆喺度縮入去，有道門。啲遮住嘅角落永遠最污糟。",
+    "tl": "Umuurong dito ang pader sa isang siwang na may pinto. Laging pinakamarumi ang mga sulok na nakasilong.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A good place to let the man with the heavy basket go by.",
+    "yue": "有人揹住重籮行過，呢度啱晒讓路。",
+    "tl": "Magandang pagbigyan dito ang may dalang mabigat na basket.",
+    "source": "City of Darkness (1993), p. 88"
+   }
+  ]
+ },
+ {
+  "id": "lane-steel-door",
+  "title": "Steel door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A heavy steel door, bolted and set deep in the wall. Lots of doors in the City are metal now.",
+    "yue": "道厚鐵門，縮喺牆入面，閂得實實。城寨而家好多鐵門。",
+    "tl": "Mabigat na pintong bakal na nakalubog sa pader at nakakandado. Maraming pinto sa City ang bakal na.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Sometimes you walk a whole lane and every door is locked. You would think nobody lived here, and you would be wrong.",
+    "yue": "有時行晒成條巷，道道門都鎖住。你以為冇人住，就錯晒喇。",
+    "tl": "Kung minsan, lahat ng pinto sa isang eskinita ay sarado. Aakalain mong walang nakatira, pero mali ka.",
+    "source": "City of Darkness (1993), p. 96"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Who lives behind the grey one? I've never seen it open.",
+    "yue": "灰色門後面住邊個呢？我從來未見過佢開。",
+    "tl": "Sino ang nasa likod ng abong pinto? Hindi ko pa nakitang bukas.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-bare-block",
+  "title": "Bare blocks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bare building blocks, never plastered. Somebody filled a gap and did not bother to finish.",
+    "yue": "冇批盪嘅磚。有人封咗個窿就算，唔理靚唔靚。",
+    "tl": "Hubad na hollow block na hindi pinalitadahan. May nagtakip ng butas at hindi na tinapos.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You can count the rows. I have, when I was waiting.",
+    "yue": "可以數下有幾多行。我等人嗰陣數過。",
+    "tl": "Mabibilang mo ang mga hanay. Binilang ko na habang naghihintay.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-cabinet",
+  "title": "Distribution cabinet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A big rusty cabinet on legs that sticks out into the lane. It feeds electricity to the flats around.",
+    "yue": "個大鐵箱有腳，凸出條巷。佢分電俾附近啲單位。",
+    "tl": "Malaking kalawanging kabinet na may paa at nakausli sa eskinita. Namamahagi ito ng kuryente sa paligid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The electric company had to find room in the City for its own equipment, and room is the hardest thing to find here.",
+    "yue": "電燈公司要喺城寨搵位放自己啲設備。呢度最難搵就係位。",
+    "tl": "Kinailangang humanap ng puwesto sa City ang kompanya ng kuryente para sa gamit nila, at puwesto ang pinakamahirap hanapin dito.",
+    "source": "City of Darkness (1993), p. 47"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "It buzzes. Hands in your pockets.",
+    "yue": "佢嗡嗡響，對手插袋。",
+    "tl": "Umuugong. Ipasok ang kamay sa bulsa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-pipe-bundle",
+  "title": "Pipe bundle",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Five or six pipes running side by side overhead on little brackets, with loose wires draped over them.",
+    "yue": "頭頂五六條喉並排擱喺支架上，上面仲搭住啲電線。",
+    "tl": "Lima o anim na tubong magkakatabi sa mga braket sa itaas, may mga kawad na nakasampay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Each belongs to a different water seller or house. Only they know which is which.",
+    "yue": "條條屬於唔同水商或者住戶。邊條打邊條，得佢哋自己知。",
+    "tl": "Iba-ibang nagtitinda ng tubig o bahay ang may-ari ng bawat isa. Sila lang ang nakakaalam.",
+    "source": "City of Darkness (1993), p. 37"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "man",
+    "en": "Which pipe is leaking? All of them, a bit.",
+    "yue": "邊條喉漏水？條條都漏少少。",
+    "tl": "Aling tubo ang tumutulo? Lahat, kaunti-kaunti.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-gutter",
+  "title": "Gutter",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A shallow channel cut down the floor, a bit to one side. Water finds it and runs along.",
+    "yue": "地下偏一邊有條淺坑，啲水跟住佢流。",
+    "tl": "Mababaw na kanal sa sahig, bahagyang nasa gilid. Doon umaagos ang tubig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It never runs quite straight. I used to race bits of paper down it.",
+    "yue": "條坑彎彎曲曲。我以前喺度放紙仔鬥快。",
+    "tl": "Hindi ito diretso. Dati, nagkakarera ako ng pirasong papel dito.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "My paper boat would have won.",
+    "yue": "我隻紙船實贏。",
+    "tl": "Nanalo sana ang bangkang papel ko.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-gutter-pipe",
+  "title": "Grey gutter pipe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A thin grey pipe lying in the gutter. It is somebody's drain or somebody's hose, and it goes on a long way.",
+    "yue": "坑渠度有條幼灰喉。唔知係人哋排水定係水喉，拉得好遠。",
+    "tl": "Manipis na abong tubo sa kanal. Paagusan o hose ng kung sino, at ang haba.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Everyone steps over it. Nobody moves it.",
+    "yue": "個個跨過去，冇人郁佢。",
+    "tl": "Hinahakbangan ng lahat. Walang gumagalaw.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-drain-cover",
+  "title": "Round drain cover",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A round iron cover with rings of little bumps. The middle is shiny because people stand on it.",
+    "yue": "個圓形鐵渠蓋有一圈圈凸點，中間踩到發亮。",
+    "tl": "Bilog na takip na bakal na may mga umbok. Makintab ang gitna dahil tinatapakan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It clanks when you step on it at night. Everyone in the rooms nearby knows.",
+    "yue": "夜晚踩落去「噹」一聲，附近啲房個個都聽到。",
+    "tl": "Kumakalansing kapag tinapakan sa gabi. Rinig ng lahat ng kalapit na kuwarto.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Clank. Sorry!",
+    "yue": "噹！唔好意思！",
+    "tl": "Klang! Pasensiya!",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I jump over it on the way to school.",
+    "yue": "我返學行過會跳過佢。",
+    "tl": "Tinatalon ko ito papuntang eskuwela.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-stair-mosaic",
+  "title": "Mosaic landing",
+  "lines": [
+   {
+    "en": "Little mosaic tiles at the foot of the stair. Somebody wanted coming home to look nice, even here.",
+    "yue": "樓梯口鋪咗細細粒嘅馬賽克。就算喺呢度，都有人想返屋企嗰陣睇落靚啲。",
+    "tl": "Maliliit na mosaic sa paanan ng hagdan. Kahit dito, may gustong maging maganda ang pag-uwi.",
+    "expression": "warm and curious",
+    "source": "view"
+   },
+   {
+    "en": "The ridged edge is for your shoes, so wet feet have something to hold before the first step.",
+    "yue": "有坑紋嗰邊係防滑嘅，對鞋濕咗，上第一級之前都踩得穩啲。",
+    "tl": "Ang may guhit na gilid ay para sa sapatos, para may kapit ang basang paa bago ang unang baitang.",
+    "expression": "warm and curious",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "en": "Careful, the tiles by the stair get slippery when the pipes drip.",
+    "yue": "小心呀，水喉一滴水，樓梯口啲磚就好跣。",
+    "tl": "Ingat, madulas ang tiles sa may hagdan kapag tumutulo ang mga tubo.",
+    "expression": "warm and curious",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-broken-slab",
+  "title": "Broken concrete",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The concrete has cracked and lifted at the edges. Heavy feet and dripping water break it up slowly.",
+    "yue": "啲石屎裂開，邊位翹起。日日咁踩又咁滴水，慢慢就爛。",
+    "tl": "Basag at nakaangat ang gilid ng semento. Unti-unting sinisira ng mabibigat na hakbang at tulo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The lanes are like an obstacle course, with broken bits, trolleys and wet rubbish.",
+    "yue": "啲巷好似闖關，又有爛石屎、又有手推車、又有濕垃圾。",
+    "tl": "Parang obstacle course ang mga eskinita: basag na semento, kariton at basang basura.",
+    "source": "City of Darkness (1993), p. 88"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Watch your toes there.",
+    "yue": "嗰度小心隻腳趾。",
+    "tl": "Ingat sa daliri ng paa diyan.",
+    "source": "view"
+   },
+   {
+    "expression": "thoughtful, to herself",
+    "en": "I tripped there once. The ground hasn't said sorry.",
+    "yue": "我喺度仆過一次，個地下冇道歉。",
+    "tl": "Nadapa ako rito minsan. Hindi pa humihingi ng paumanhin ang sahig.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-wet-grit",
+  "title": "Wet grit",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A skin of grit and crumbs over the floor, all shiny with water.",
+    "yue": "地下面頭有層濕沙碎，水光水光咁。",
+    "tl": "Manipis na balot ng buhangin at mumo sa sahig, makintab sa tubig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It gets in between your toes if you wear plastic slippers. I speak from experience.",
+    "yue": "着膠拖鞋嘅話，啲沙會入晒腳趾罅。我有經驗。",
+    "tl": "Sumisingit sa daliri kung tsinelas na plastik ang suot mo. Alam ko mula sa karanasan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-ribbed-sheet",
+  "title": "Ribbed metal sheet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A dark ribbed sheet nailed along the bottom of the wall. It keeps the splashes off the brick.",
+    "yue": "牆腳釘住塊深色坑紋鐵皮，唔俾啲水濺落啲磚度。",
+    "tl": "Maitim na yerong may guhit sa paanan ng pader, pananggalang sa talsik.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Run a stick along it and it goes rat-a-tat. I have been told not to.",
+    "yue": "攞條棍掃過去會「嗒嗒嗒」。大人叫我唔好。",
+    "tl": "Kapag kinaskas ng patpat, taratatat. Sabi nila huwag.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "woman",
+    "en": "Don't you dare with that stick. People are sleeping.",
+    "yue": "唔好掃呀，人哋瞓緊。",
+    "tl": "Huwag mong kakaskasin, may natutulog.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-pipe-stub",
+  "title": "Pipe ends",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Stubs of pipe sticking out of the broken edge. They led somewhere once.",
+    "yue": "爛邊度凸出兩截喉頭。以前通去某處。",
+    "tl": "Mga putol na tubong nakausli sa basag na gilid. May pinupuntahan dati.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Nobody pulls out an old pipe. You never know what it is holding up.",
+    "yue": "舊喉冇人拔。你唔知佢托住啲乜。",
+    "tl": "Walang bumubunot ng lumang tubo. Hindi mo alam kung ano ang sinusuportahan nito.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-plastic-bag",
+  "title": "Plastic bag",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A thin plastic bag with something red in it, squashed flat on the floor.",
+    "yue": "個薄膠袋入面有啲紅色嘢，踩到扁晒。",
+    "tl": "Manipis na plastik na may pulang laman, pipit sa sahig.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Bags get caught up above too, and block the little bit of light we have.",
+    "yue": "上面啲罅都成日塞住膠袋，連僅有嗰啲光都擋埋。",
+    "tl": "Sumasabit din sa itaas ang mga plastik at hinaharangan ang kaunting liwanag.",
+    "source": "City of Darkness (1993), p. 45"
+   }
+  ],
+  "near": [
+   {
+    "expression": "thoughtful, to herself",
+    "en": "Red bag. Maybe lai see? No. Just a bag.",
+    "yue": "紅色喎，係咪利是？唔係。得個膠袋。",
+    "tl": "Pula. Lai see kaya? Hindi. Plastik lang.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-patch-block",
+  "title": "Exposed blockwork",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The plaster has fallen off here and you can see the hollow blocks underneath.",
+    "yue": "呢度批盪甩晒，見到入面啲空心磚。",
+    "tl": "Nalaglag ang palitada rito at kita ang hollow block sa ilalim.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is like seeing the bones of the wall. I do not think anyone is coming to cover them.",
+    "yue": "好似見到幅牆啲骨。睇嚟冇人會嚟補返。",
+    "tl": "Parang nakikita ang buto ng pader. Sa tingin ko walang darating para takpan.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-patch-rust",
+  "title": "Rust patch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A big rusty patch, like a sheet of old iron that has been there for ever.",
+    "yue": "一大忽鏽，好似塊舊鐵皮喺度幾百年咁。",
+    "tl": "Malaking kalawangin na bahagi, parang lumang yero na matagal nang nandiyan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Damp air turns anything iron brown. Even a new nail only stays shiny for a little while.",
+    "yue": "啲濕氣令鐵嘢好快變啡。新釘都閃唔得幾耐。",
+    "tl": "Ginagawang kayumanggi ng halumigmig ang anumang bakal. Kahit bagong pako, sandali lang makintab.",
+    "source": "view"
+   }
+  ],
+  "near": [
+   {
+    "expression": "natural, in passing",
+    "by": "mum",
+    "en": "Don't lean there, it'll come off on your shirt.",
+    "yue": "唔好挨落去呀，啲鏽會黐住你件衫。",
+    "tl": "Huwag kang sumandal diyan, didikit sa damit mo.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-patch-plaster",
+  "title": "Old plaster patch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An older layer of plaster showing through, a different colour from the rest.",
+    "yue": "底下舊嗰層批盪露咗出嚟，顏色唔同。",
+    "tl": "Lumilitaw ang mas lumang palitada, iba ang kulay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Walls here have layers, like a thousand layer cake, only not for eating.",
+    "yue": "呢度啲牆一層層，好似千層糕，不過唔食得。",
+    "tl": "May patong-patong ang pader dito, parang sapin-sapin, pero hindi nakakain.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-passage-pipes",
+  "title": "Passage pipes",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Fat pipes and thin pipes run up the passage wall, each held on with its own clamp.",
+    "yue": "粗喉幼喉沿住通道幅牆上去，各有各個碼。",
+    "tl": "Matataba at maninipis na tubo sa pader ng daanan, bawat isa may sariling pang-ipit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "This is the way in, so you can tell straight away that everything here runs outside the walls.",
+    "yue": "一入嚟就見到，呢度乜嘢喉都係行牆外面。",
+    "tl": "Pagpasok mo pa lang, makikita mong nasa labas ng pader ang lahat ng tubo rito.",
+    "source": "City of Darkness (1993), p. 41"
+   }
+  ]
+ }
+]

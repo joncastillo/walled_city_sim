@@ -1,3 +1,4 @@
+import { about, tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -15,7 +16,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
   const cab = taxi()
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
-  g.add(cab)
+  g.add(tag(cab, 'road-taxi-parked'))
   const shade = canvasMap(128, 64, (c) => {
     c.scale(2, 1)
     const fade = c.createRadialGradient(32, 32, 9, 32, 32, 32)
@@ -34,22 +35,22 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     const lamp = lampPost(1.6)
     lamp.position.set(lx, 0, curb + .28)
     lamp.rotation.y = Math.PI
-    g.add(lamp)
+    g.add(tag(lamp, 'road-lamp-post'))
   }
   const slabs = paintedPaving()
   const metal = aged('#686558')
   const run = 58
-  box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt())
-  box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
-  box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs)
-  for (const z of [curb + 0.078, farCurb - 0.078]) {
+  about(g, 'road-asphalt', () => { box(g, [0, -0.07, (curb + farCurb) / 2], [run, 0.14, curb - farCurb], paintedAsphalt()) })
+  about(g, 'road-pavement', () => { box(g, [0, -0.065, curb / 2], [run, 0.13, -curb], slabs)
+  box(g, [0, -0.062, (farCurb + farWalk) / 2], [run, 0.124, farCurb - farWalk], slabs) })
+  about(g, 'road-kerb', () => { for (const z of [curb + 0.078, farCurb - 0.078]) {
     for (let x = -28.6; x < 29; x += 0.64)
       box(g, [x, 0.012, z], [0.631, 0.024, 0.15], x % 2 < 0.5 ? '#807d6b' : '#8b8574')
-  }
-  for (let x = -27; x < 29; x += 4.35)
-    box(g, [x, 0.0015, -7.05], [2.0, 0.003, 0.075], '#b7af96')
-  for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16)
-  for (const fence of railings) {
+  } })
+  about(g, 'road-lane-markings', () => { for (let x = -27; x < 29; x += 4.35)
+    box(g, [x, 0.0015, -7.05], [2.0, 0.003, 0.075], '#b7af96') })
+  about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
+  about(g, 'road-railing', () => { for (const fence of railings) {
     const z = (fence.north + fence.south) / 2
     const length = fence.east - fence.west
     const segments = Math.ceil(length / 1.75)
@@ -59,7 +60,7 @@ export function roadside(g: T.Group, _scene: T.Scene) {
     }
     for (const y of [0.40, 0.86])
       rod(g, [fence.west, y, z], [fence.east, y, z], 0.023, metal)
-  }
+  } })
   frontage(g)
   streetStalls(g, metal)
   estate(g)
@@ -78,6 +79,7 @@ function streetStalls(g: T.Group, metal: T.Material) {
     const w = stall.east - stall.west
     const d = stall.south - stall.north
     const wood = ['#7f5e42', '#8e7956', '#786b43', '#9c664e'][i]
+    const from = g.children.length
     for (const xx of [stall.west + 0.09, stall.east - 0.09]) {
       for (const zz of [stall.north + 0.065, stall.south - 0.065]) {
         rod(g, [xx, 0.035, zz], [xx, 0.83, zz], 0.032, metal)
@@ -91,6 +93,8 @@ function streetStalls(g: T.Group, metal: T.Material) {
       cover.rotation.x = -0.17
       box(g, [x, 2.045, stall.north - 0.12], [w + 0.17, 0.115, 0.035], i === 0 ? '#a18b66' : '#7d8972')
     }
+    for (const part of g.children.slice(from)) tag(part, 'road-stall-' + (i + 1))
+    const goods = g.children.length
     const r = random(682 + i * 31)
     for (let j = 0; j < 4; j++) {
       const xx = x + (j - 1.5) * w * 0.22
@@ -114,14 +118,15 @@ function streetStalls(g: T.Group, metal: T.Material) {
         }
       }
     }
-    box(g, [x - 0.31, 0.14, z + 0.065], [0.41, 0.28, 0.43], i % 2 ? '#675944' : '#5e6854')
+    for (const part of g.children.slice(goods)) tag(part, i % 2 ? 'road-stall-bottles' : 'road-stall-produce')
+    tag(box(g, [x - 0.31, 0.14, z + 0.065], [0.41, 0.28, 0.43], i % 2 ? '#675944' : '#5e6854'), 'road-stall-crate')
   }
 }
 
 function estate(g: T.Group) {
-  box(g, [0, -0.09, -19.1], [58, 0.18, 11.8], '#777965')
-  box(g, [0, 0.43, -14.7], [58, 0.86, 0.34], '#858373')
-  for (const [x, z, w, levels] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]]) {
+  about(g, 'road-estate-ground', () => { box(g, [0, -0.09, -19.1], [58, 0.18, 11.8], '#777965') })
+  about(g, 'road-estate-wall', () => { box(g, [0, 0.43, -14.7], [58, 0.86, 0.34], '#858373') })
+  about(g, 'road-estate', () => { for (const [x, z, w, levels] of [[-20.3, -24, 14, 6], [-3.1, -28.0, 16, 7], [16.3, -25.5, 17.6, 6]]) {
     const height = levels * 2.65
     box(g, [x, height / 2, z], [w, height, 4.2], '#a6a392')
     box(g, [x, height + 0.18, z + 0.22], [w + 0.26, 0.36, 4.10], '#828679')
@@ -133,5 +138,5 @@ function estate(g: T.Group) {
         box(g, [xx, y + 1.02, z + 2.14], [w / 13, 0.95, 0.082], j % 3 ? '#626b63' : '#797c6b')
       }
     }
-  }
+  } })
 }

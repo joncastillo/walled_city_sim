@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
+import { tag } from '../../../../engine/tag'
 
 // Street goods for cutouts goods-5 (fish-ball basket), 6 (gas cylinders), 7 (telephones, kettle, abacus),
 // 8 (stools and wrapper cartons), 9 (piecework table) and 12 (radio cassette). All shapes and maps are made here.
@@ -420,11 +421,12 @@ function radio() {
 export function laneStudyGoods() {
   const root = new T.Group()
   // [maker, x, z, turn]: turn 0 faces south from the north wall, PI faces north from the south wall.
-  for (const [make, x, z, turn] of [
-    [fishBalls, 18.05, 11.45, Math.PI], [cylinders, 10.1, 11.42, Math.PI], [deskPhones, 21.95, 5.37, 0],
-    [stoolSet, 22.55, 11.5, Math.PI], [pieceTable, 21.3, 11.56, Math.PI], [radio, 23.33, 11.6, Math.PI],
+  for (const [make, x, z, turn, id] of [
+    [fishBalls, 18.05, 11.45, Math.PI, 'shop-fishball-basket'], [cylinders, 10.1, 11.42, Math.PI, 'shop-meat-drum'],
+    [deskPhones, 21.95, 5.37, 0, 'shop-phone-desk'], [stoolSet, 22.55, 11.5, Math.PI, 'shop-wrapping-stools'],
+    [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.33, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
-    const g = make()
+    const g = tag(make(), id)
     g.position.set(x, 0, z)
     g.rotation.y = turn
     root.add(g)

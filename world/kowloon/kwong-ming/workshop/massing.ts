@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
@@ -24,12 +25,13 @@ export function massing(g: T.Group, wall: T.Material) {
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
   for (const [i, [west, east, from, to, floors, bottom = base]] of blocks.entries()) {
     const height = floors * storey, low = bottom === base ? base + (i % 3) * .004 : bottom
-    box(g, [(west + east) / 2, low + height / 2, (from + to) / 2], [east - west, height, to - from], wall)
+    tag(box(g, [(west + east) / 2, low + height / 2, (from + to) / 2], [east - west, height, to - from], wall), 'lane-upper-block')
     // Barred windows on the face turned to the lane.
     if (Math.abs(west - 1.66) > .01 && Math.abs(east + 1.66) > .01) continue
     const face = west > 0 ? west - .012 : east + .012
     for (let level = 1; level < floors; level++)
       for (let z = from + .9, k = 0; z < to - .6; z += 1.9, k++)
-        box(g, [face, low + level * storey + 1.2, z], [.02, 1.15, .95], (level * 5 + k * 3 + i) % 13 ? glass : lit)
+        tag(box(g, [face, low + level * storey + 1.2, z], [.02, 1.15, .95], (level * 5 + k * 3 + i) % 13 ? glass : lit),
+          (level * 5 + k * 3 + i) % 13 ? 'lane-upper-block-window' : 'lane-lit-window')
   }
 }

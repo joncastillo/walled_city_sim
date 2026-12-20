@@ -22,5 +22,35 @@
     "name": "Lane reshaped to the resident plan, windows moved off shutters",
     "state": "Provisional",
     "date": "2026-12-20 16:52"
+  },
+  {
+    "key": "L-ROAD",
+    "name": "Road front raised to 10 to 14 storeys, signs clear of balconies",
+    "state": "Provisional",
+    "date": "2026-12-20 17:12"
+  },
+  {
+    "key": "L-TRACE",
+    "name": "Whole street traced from the resident plan as plain blocks, awaiting your check",
+    "state": "Provisional",
+    "date": "2026-12-20 17:30"
+  },
+  {
+    "key": "L-BARS",
+    "name": "Sign moved to the junction wall; west lanes shut by a gate and a junk stack",
+    "state": "Provisional",
+    "date": "2026-12-20 17:25"
+  },
+  {
+    "key": "L-SHELL",
+    "name": "1:1 street dressed with walls, doors and windows; shops and fittings to follow",
+    "state": "Provisional",
+    "date": "2026-12-20 17:46"
+  },
+  {
+    "key": "L-DOC",
+    "name": "Story removed; Mei narrates, with walk-up thoughts. Writing for every object is in progress",
+    "state": "Provisional",
+    "date": "2026-12-20 17:46"
   }
 ]

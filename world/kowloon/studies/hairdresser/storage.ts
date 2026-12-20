@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
@@ -50,13 +51,16 @@ export function storage(room:T.Group, wood:T.Material) {
   for (const y of [1.262,1.55,1.93])
     box(g,[0,y,0],[width-.044,.023,.292],wood)
   box(g,[0,1.74,0],[.018,.357,.29],wood)
+  const said=sections(g)
   foldedTowels(g)
+  said('shop-folded-towels')
   for (const x of [-.31,0,.31]){
     box(g,[x,1.341,-.005],[.286,.132,.25],wood)
     box(g,[x,1.344,-.139],[.304,.139,.016],wood)
     wire(g,[[x-.051,1.35,-.147],[x-.044,1.333,-.172],[x+.044,1.333,-.172],
       [x+.051,1.35,-.147]],.006,nickel)
   }
+  said('shop-salon-cupboard')
   for(const x of [-.32,.32])
     rod(g,[x,1.25,.115],[x,1.133,-.066],.009,nickel)
   rod(g,[-.36,1.133,-.066],[.36,1.133,-.066],.011,nickel)
@@ -67,4 +71,5 @@ export function storage(room:T.Group, wood:T.Material) {
     rod(g,[x,.961,-.088],[x,.934,-.088],.029,nickel)
     rod(g,[x,.939,-.088],[x,.866,-.088],.034,'#28201d')
   }
+  said('shop-brushes')
 }

@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -74,17 +75,19 @@ export function servicePassage(g:T.Group) {
   for(const [side,depth,a,b,door] of [[-1,.63,-10.65,-7.08,-8.65],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
     for(const [l,h] of [[a,door-.46],[door+.46,b]])
-      box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark)
-    box(g,[x,2.77,door],[depth,.95,.92],wall)
+      tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
+    tag(box(g,[x,2.77,door],[depth,.95,.92],wall), 'lane-recess-wall')
     const gate=steelDoor(.806,2.06,side<0?'teal':'gate',side<0?'#ffffff':'#c9c2b0')
     gate.position.set(side*1.16,.22,door)
     gate.rotation.y=-side*Math.PI/2
-    g.add(gate)
+    g.add(tag(gate, 'lane-steel-door'))
+    const frame = g.children.length
     for (const offset of [-.43,.43])
       box(g,[side*1.08,1.27,door+offset],[.25,2.08,.054],rust)
     box(g,[side*1.055,.212,door],[.71,.419,.908],dark)
     // Solid lining behind the door keeps the recess closed.
     box(g,[side*1.21,1.26,door],[.05,2.11,.91],dark)
+    for (const part of g.children.slice(frame)) tag(part, 'lane-steel-door')
   }
   // A New Year print pasted beside the door, as on the photographed alley doors.
   const print=new T.Mesh(new T.PlaneGeometry(.36,.62),new T.MeshLambertMaterial({map:canvasMap(288,496,c=>{
@@ -104,11 +107,12 @@ export function servicePassage(g:T.Group) {
   })}))
   print.position.set(-.866,1.5,-7.86)
   print.rotation.set(0,Math.PI/2,.02)
-  g.add(print)
+  g.add(tag(print, 'poster-new-year'))
   const bare=bareBlock(1.05,.66,5)
   bare.position.set(-.867,.72,-9.72)
   bare.rotation.y=Math.PI/2
-  g.add(bare)
+  g.add(tag(bare, 'lane-bare-block'))
+  const cabinet = g.children.length
   // A distribution cabinet on legs projects past the return wall.
   box(g,[.764,1.38,-7.63],[.42,1.46,.71],cabinetFinish(.71,1.46,42))
   for(const x of [.61,.91]) {
@@ -116,13 +120,15 @@ export function servicePassage(g:T.Group) {
     wire(g,[[x,2.05,-7.6],[x,2.28,-7.61],[1.24,2.68,-7.69]],.023)
   }
   box(g,[.767,1.39,-7.259],[.39,1.41,.024],cabinetFinish(.39,1.41,19))
+  for (const part of g.children.slice(cabinet)) tag(part, 'lane-cabinet')
   for (const warning of [true,false]) {
     const sheet=paper(warning)
     sheet.position.set(.764,warning?1.78:1.27,-7.243)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.76:.89)
-    g.add(sheet)
+    g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
+  const bundle = g.children.length
   for (const z of [-7.18,-8.05,-9.34,-10.53]) {
     box(g,[-.66,2.285,z],[.47,.038,.052],rust)
     rod(g,[-.88,2.1,z],[-.45,2.285,z],.018,rust)
@@ -135,9 +141,12 @@ export function servicePassage(g:T.Group) {
     for(const z of [-10.69,-6.98])
       rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel)
   }
+  for (const part of g.children.slice(bundle)) tag(part, 'lane-pipe-bundle')
+  const flex = g.children.length
   for(let i=0;i<9;i++){
     const y=2.47+r()*.097, x=-.8+r()*.36
     wire(g,[[-.79,2.70,-6.95],[x,y,-7.29],[x+.08,y-r()*.27,-8.51],
       [x,y,-9.34],[x+.04,y-r()*.12,-10.1],[-.79,2.70,-10.86]],.009+r()*.01)
   }
+  for (const part of g.children.slice(flex)) tag(part, 'wires')
 }

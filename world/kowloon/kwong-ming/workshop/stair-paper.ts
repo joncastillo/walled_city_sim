@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -40,5 +41,5 @@ export function stairPaper(g: T.Group, wallX: number, y: number, z: number) {
     new T.MeshLambertMaterial({map, alphaTest: .48}))
   paper.position.set(wallX + .004, y + 1.44, z)
   paper.rotation.y = Math.PI / 2
-  g.add(paper)
+  g.add(tag(paper, 'home-stair-flyers'))
 }
