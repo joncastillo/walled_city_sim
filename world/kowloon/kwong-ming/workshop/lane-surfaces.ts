@@ -7,6 +7,8 @@ import { gateHalfWidth } from '../../tung-tau-tsuen/shops/plan'
 import { centerAt, points } from '../../tung-tau-tsuen/approach/plan'
 import { northExit } from './map'
 import { foldingGate } from '../../../../components/architecture/folding-gate'
+import { barredFrontage } from '../../../../components/architecture/barred-frontage'
+import { roomGlow } from '../../../../components/architecture/opening-light'
 import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
@@ -73,35 +75,8 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 
 function barredWindow(o: T.Group) {
-  plate(o, 1.2, 2.3, 0, 1.15, .004, (c, w, h, r) => {
-    grime('#cdc7b5', 441, 'rgba(90,70,40,.16)')(c, w, h, r)
-    c.strokeStyle = 'rgba(110,98,76,.4)'; c.lineWidth = 1.5
-    for (let y = 0; y < h; y += 27) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke() }
-    for (let x = 0; x < w; x += 27) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke() }
-    words(c, '\u{5927}\u{4eba}\u{8857}', w * .45, h * .13, h * .085, '#6d2018', w * .23, false)
-    for (let i = 0; i < 9; i++) {
-      const x = w * (.05 + r() * .6), y = h * (.66 + r() * .12)
-      c.fillStyle = 'rgba(232,226,208,.9)'; c.fillRect(x, y, 30 + r() * 30, 34 + r() * 30)
-      c.fillStyle = 'rgba(80,40,30,.6)'; for (let k = 0; k < 7; k++) c.fillRect(x + 4, y + 5 + k * 5, 14 + r() * 24, 2)
-    }
-  })
-  slab(o, .76, .66, .012, -.17, 1.5, .012, '#38362e', (c, w, h, r) => {
-    c.fillStyle = '#35342c'; c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(' + (150 + r() * 90 | 0) + ',' + (140 + r() * 80 | 0) + ',120,.25)'; c.fillRect(r() * w, r() * h * .8, 20 + r() * 50, 12 + r() * 50) }
-  })
-  for (let i = 0; i < 15; i++) rod(o, [-.53 + i * .051, 1.16, .055], [-.53 + i * .051, 1.84, .055], .0075, i % 4 ? '#8d7b66' : '#a3947f')
-  for (const y of [1.16, 1.57, 1.84]) box(o, [-.17, y, .05], [.8, .028, .03], '#9c8d77')
-  box(o, [-.17, 1.135, .04], [.83, .032, .07], '#8a8270')
-  // The door at the right edge.
-  about(o, 'lane-sign-neighbours-door', () => slab(o, .27, 1.86, .022, .43, .93, .016, '#77705c', (c, w, h, r) => {
-    grime('#a39c83', 442)(c, w, h, r)
-    c.strokeStyle = 'rgba(50,45,30,.6)'; c.lineWidth = 3; c.strokeRect(10, 14, w - 20, h * .42); c.strokeRect(10, h * .52, w - 20, h * .42)
-    words(c, '\u{8857}\u{574a}\u{4eba}\u{58eb}', w / 2, h * .2, w * .26, '#3a231c')
-  }))
-  for (const x of [.28, .58]) box(o, [x, .95, .03], [.035, 1.9, .045], '#8d8571')
+  named(fitted(o, 1.4, 2.2, .1, g => barredFrontage(g, { compact: true })), { door: 'lane-sign-neighbours-door' })
 }
-
-
 
 function threshold(o: T.Group) {
   // Painted, since the relief is only a few centimetres deep: worn treads climbing into the dark between two walls (P09).
@@ -279,7 +254,8 @@ function panelDoor(o: T.Group) {
 }
 
 function lattice(o: T.Group) {
-  plate(o, .96, 1.4, 0, .7, .002, grime('#2a2a26', 421, 'rgba(0,0,0,.4)', 'rgba(150,145,128,.16)'))
+  // the dim passage behind the gate, lit along its floor, so the bars stand against it
+  roomGlow(o, .96, 1.4, { y: .7, z: .002, seed: 421, tone: [196, 190, 172], lampAt: [.8, .62], floor: 1 })
   const leaf = fitted(o, 1, 1.75, .1, g => latticeLeaf(g, { width: .93, height: 1.38, rise: .26, pairs: 8 }))
   // Split bamboo tied up the right side.
   const r = random(422)
@@ -331,7 +307,7 @@ export const surfaceSpots = {
   sheetDoor: { side: -1, z: -10.4, wall: flat(-.87), build: sheetDoor, fitted: true },
   panelDoor: { side: -1, z: northExit - 4, wall: passage(-1, northExit - 4), build: panelDoor, fitted: true },
   shutter: { side: -1, z: -12, wall: flat(-1.5), build: shutter, fitted: true },
-  barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow },
+  barredWindow: { side: 1, z: -12, wall: flat(1.5), build: barredWindow, fitted: true },
   stairWindow: { side: -1, z: northExit - .75, wall: passage(-1, northExit - .75), build: stairWindow },
   threshold: { side: 1, z: northExit - .8, wall: passage(1, northExit - .8), build: threshold },
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
