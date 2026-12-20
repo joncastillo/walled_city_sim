@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, rod } from '../../../engine/objects'
+import { box, rod, paint } from '../../../engine/objects'
 
 // A small round folding table on crossed steel legs, with bowls, chopsticks and a teapot.
 export function foldingTable(color = '#8a3524', laid = true) {
@@ -13,8 +13,7 @@ export function foldingTable(color = '#8a3524', laid = true) {
   for (const [x, y] of [[-.21, .012], [.21, .012], [0, .29]]) rod(g, [x, y, -.15], [x, y, .15], .009, steel, 6)
   if (!laid) return g
   for (const [x, z] of [[-.15, .08], [.13, .13], [.09, -.15]]) {
-    const bowl = new T.Mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.055, .03], [.062, .052], [.055, .05], [.028, .012], [0, .012]].map(([r, y]) => new T.Vector2(r, y)), 18),
-      new T.MeshStandardMaterial({ color: '#d5d8cc', roughness: .3 }))
+    const bowl = new T.Mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.055, .03], [.062, .052], [.055, .05], [.028, .012], [0, .012]].map(([r, y]) => new T.Vector2(r, y)), 18), paint('#d5d8cc'))
     bowl.position.set(x, top, z)
     g.add(bowl)
     for (const d of [0, .012]) rod(g, [x + .075 + d, top + .004, z - .09], [x + .06 + d, top + .004, z + .09], .003, '#8a5a30', 5)

@@ -5,6 +5,7 @@ import { tiffin, figures } from './tiffin'
 import { loadArt } from './art'
 import { noodleWorks, noodleFigures } from './noodle'
 import { metalShop, metalFigures } from './metalshop'
+import { packing, packingFigures } from './packing'
 import type { Shop } from './kit'
 
 export type { Shop }
@@ -17,4 +18,5 @@ export const studies: Record<string, ReturnType<typeof study>> = {
   tiffin: study('P35', tiffin, figures),
   noodle: study('study-8', noodleWorks, noodleFigures),
   metal: study('P65', metalShop, metalFigures),
+  packing: study('P36', packing, packingFigures),
 }

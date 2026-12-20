@@ -99,12 +99,18 @@ function passage(g: T.Group, back: number) {
   light(g, [-.35, 1.7, back - .75], '#e4ead8', 1.8, 2.2)
   const sheen = canvasMap(128, 512, c => {
     const s = random(61)
-    for (let i = 0; i < 260; i++) {
-      const x = 64 + (s() - .5) * s() * 120, y = s() * 512, w = 2 + s() * 16
-      c.fillStyle = `rgba(214,224,214,${.04 + s() ** 3 * .4})`
-      c.beginPath()
-      c.ellipse(x, y, w * .5, 1 + s() * 7, 0, 0, Math.PI * 2)
-      c.fill()
+    // Long soft smears running away from the eye, as a wet floor draws out a lamp.
+    for (let i = 0; i < 70; i++) {
+      const x = 64 + (s() - .5) * s() * 110, y = s() * 512, w = 2 + s() * 9, long = 24 + s() * 90
+      const smear = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      smear.addColorStop(0, `rgba(214,224,214,${.06 + s() ** 2 * .22})`)
+      smear.addColorStop(1, 'rgba(214,224,214,0)')
+      c.save()
+      c.translate(x, y)
+      c.scale(w, long)
+      c.fillStyle = smear
+      c.fillRect(-1, -1, 2, 2)
+      c.restore()
     }
   })
   const wet = place(g, new T.Mesh(new T.PlaneGeometry(.82, back - end + .1), new T.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })), -.5, .006, (back + end) / 2)
@@ -174,25 +180,26 @@ export function riceStore(): Shop {
   const g = new T.Group(), wood = reclaimed(3), r = random(915), back = -2.15
   room(g, back)
   passage(g, back)
-  // Drooping pipes above the passage.
-  for (let i = 0; i < 7; i++) rod(g, [-.85 + i * .11, 2.55, back + .18 + (i % 3) * .08], [-.5 + i * .12, 1.62 + r() * .3, back + .12], .006 + r() * .01, '#38322a', 6)
-
-  // A stair soffit and pipe run close off the top of the passage.
-  const soffit = box(g, [-.5, 2.3, back + .38], [1.0, .12, .8], '#211e18')
-  soffit.rotation.x = -.45
-  for (let i = 0; i < 9; i++) rod(g, [-1.0, 2.5 - i * .045, back + .5 + (i % 3) * .07], [.0, 2.05 - i * .05, back + .14], .009 + (i % 3) * .006, ['#1c1a15', '#3b362c', '#2a2620'][i % 3], 7)
-
+  // The stair over the passage, seen from underneath: it climbs from the store post up to the left, with its
+  // two strings, the backs of the steps and the pipes that follow it up.
+  const foot = [.02, 1.66] as const, head = [-1.5, 2.72] as const
+  const up = (t: number, drop = 0): [number, number] => [foot[0] + (head[0] - foot[0]) * t, foot[1] + (head[1] - foot[1]) * t - drop]
+  for (let i = 0; i < 9; i++) {
+    const [x, y] = up((i + .5) / 9)
+    box(g, [x, y + .05, back + .36], [.2, .035, .6], plaster('#4a453a', 40 + i % 4, 2.4))
+    box(g, [x + .09, y, back + .36], [.025, .1, .6], '#2a2620')
+  }
+  for (const z of [back + .08, back + .64]) rod(g, [...up(0, .03), z], [...up(1, .03), z], .035, '#2e2a22', 8)
+  for (const [i, drop] of [.11, .17, .25, .36, .41].entries()) rod(g, [...up(0, drop), back + .1 + i * .07], [...up(1, drop), back + .14 + i * .09], .011 + (i % 3) * .007, ['#1c1a15', '#4c463a', '#2a2620'][i % 3], 8)
+  for (const y of [1.56, 1.66]) rod(g, [-1.0, y + .12, back + .1], [.0, y, back + .2], .014, '#3b362c', 7)
+  for (let i = 0; i < 7; i++) {
+    const [x, y] = up(.1 + r() * .7, .12)
+    wire(g, [[x, y, back + .3 + r() * .3], [x + (r() - .5) * .16, y - .28 - r() * .2, back + .2], [x + .1 + r() * .2, y - .1, back + .14]], .005, '#15130f')
+  }
   // A small barred window high on the left wall.
   box(g, [-1.642, 2.02, -1.12], [.016, .62, .44], '#14130f')
   for (const [y, z, h, w] of [[2.34, -1.12, .04, .5], [1.7, -1.12, .04, .5], [2.02, -.88, .68, .035], [2.02, -1.36, .68, .035], [2.02, -1.12, .62, .022]] as const) box(g, [-1.63, y, z], [.024, h, w], '#6a675a')
   for (let i = 0; i < 5; i++) wire(g, [[-1.6, 1.54, -.45 - i * .21], [-1.585, 1.45, -.45 - i * .21], [-1.57, 1.49, -.44 - i * .21]], .003, '#3a352c')
-  for (let i = 0; i < 16; i++) rod(g, [-.98 + r() * .5, 2.6, back + .2 + r() * .9], [-.6 + r() * .6, 1.55 + r() * .6, back + .05 + r() * .5], .006 + r() * .016, ['#3b362c', '#57503f', '#24211b', '#6a5a40'][i % 4], 6)
-  for (const y of [2.02, 2.2]) rod(g, [-1.6, y + .12, back + .1], [.0, y - .14, back + .22], .022, '#4c463a', 8)
-  for (let i = 0; i < 6; i++) box(g, [-.55, 2.56 - i * .1, back + 1.02 - i * .17], [.92, .035, .2], plaster('#4a453a', 40 + i, 2.4))
-  for (let i = 0; i < 34; i++) {
-    const x = -.98 + r() * .8, y = 1.95 + r() * .65, z = back + .06 + r() * .7
-    rod(g, [x, y, z], [x + (r() - .3) * .5, y - .1 - r() * .5, z + (r() - .5) * .3], .003 + r() * .007, ['#15130f', '#2a2620', '#4a4438'][i % 3], 4)
-  }
   // Left wall: hanging packs of paper rolls on a cord, a narrow glass cabinet and low display cases.
   const left = -1.65
   rod(g, [left + .05, 1.56, -.3], [left + .05, 1.5, -1.6], .004, '#3a352c', 4)
@@ -292,16 +299,21 @@ export function riceStore(): Shop {
   }) })
   for (let i = 0; i < 6; i++) {
     const x = .27 + (i % 3) * .34, row = Math.floor(i / 3), z = -1.05 - row * .22, y = .68 + row * .09
-    box(g, [x, y + .02, z], [.31, .04, .21], '#4a3a26')
-    for (const e of [-1, 1]) box(g, [x + e * .155, y + .055, z], [.012, .04, .21], '#4a3a26')
+    // A plank tray tipped towards the buyer, filled nearly level, the heap piled at its back.
+    const tray = place(g, new T.Group(), x, y + .045, z)
+    tray.rotation.x = .3
+    box(tray, [0, -.02, 0], [.32, .03, .23], '#4a3a26')
+    for (const e of [-1, 1]) box(tray, [e * .155, .012, 0], [.014, .05, .23], '#57432c')
+    for (const e of [-1, 1]) box(tray, [0, .012, e * .11], [.32, .05, .014], '#57432c')
+    place(tray, new T.Mesh(new T.PlaneGeometry(.3, .21), grain), 0, .02, 0).rotation.x = -Math.PI / 2
     const heap = new T.SphereGeometry(.125, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = heap.attributes.position
     for (let j = 0; j < at.count; j++) {
       const px = at.getX(j), pz = at.getZ(j)
       at.setY(j, at.getY(j) * (1 + .3 * Math.sin(px * 48 + i * 2) * Math.sin(pz * 57 + i) + .14 * Math.sin(px * 140 + i) * Math.sin(pz * 170)))
     }
     heap.computeVertexNormals()
-    heap.scale(1.24, .46, .86)
-    place(g, new T.Mesh(heap, grain), x, y + .04, z, r())
+    heap.scale(1.2, .46, .84)
+    place(tray, new T.Mesh(heap, grain), 0, .016, -.012, r())
     if (i < 4) {
       const slat = place(g, new T.Group(), x + .09, y + .2, z - .03, -.1)
       slat.rotation.z = (r() - .5) * .14

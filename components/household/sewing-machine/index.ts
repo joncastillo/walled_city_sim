@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, rod, wire } from '../../../engine/objects'
+import { box, rod, wire, paint } from '../../../engine/objects'
 
 // A treadle sewing machine on its iron stand, base at the origin, its worker sitting on the +Z side.
 export function sewingMachine(wood: T.Material | string = '#6e4527') {
@@ -16,7 +16,7 @@ export function sewingMachine(wood: T.Material | string = '#6e4527') {
   }
   rod(g, [-.33, .14, 0], [.33, .14, 0], .012, iron, 6)
   box(g, [-.04, .1, .02], [.34, .016, .24], iron).rotation.x = .14
-  const wheel = new T.Mesh(new T.TorusGeometry(.13, .012, 8, 28), new T.MeshStandardMaterial({ color: iron, roughness: .5, metalness: .7 }))
+  const wheel = new T.Mesh(new T.TorusGeometry(.13, .012, 8, 28), paint(iron))
   wheel.position.set(.27, .31, 0)
   wheel.rotation.y = Math.PI / 2
   g.add(wheel)
@@ -43,7 +43,7 @@ export function sewingMachine(wood: T.Material | string = '#6e4527') {
     at.setXYZ(i, x + .012 * Math.sin(y * 30), .797 - over * 1.6 + .008 * Math.sin(x * 55 + y * 20), .1 - y - over * 1.05)
   }
   cloth.computeVertexNormals()
-  const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#5f7488', roughness: .85, side: T.DoubleSide }))
+  const sheet = new T.Mesh(cloth, paint('#5f7488'))
   sheet.position.set(-.2, 0, -.06)
   g.add(sheet)
   return g

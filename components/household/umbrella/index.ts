@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { rod, wire } from '../../../engine/objects'
+import { rod, wire, paint } from '../../../engine/objects'
 
 // A furled umbrella hung by its crook. The origin is the nail it hangs on.
 export function umbrella(color = '#23252b', length = .78) {
@@ -12,7 +12,7 @@ export function umbrella(color = '#23252b', length = .78) {
     at.setXYZ(i, x * fold, y, z * fold)
   }
   furl.computeVertexNormals()
-  const cloth = new T.Mesh(furl, new T.MeshStandardMaterial({ color, roughness: .65, side: T.DoubleSide }))
+  const cloth = new T.Mesh(furl, paint(color))
   cloth.position.y = -.14 - length * .35
   g.add(cloth)
   rod(g, [0, -.14, 0], [0, -.1, 0], .006, steel, 6)

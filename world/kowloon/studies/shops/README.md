@@ -1,14 +1,16 @@
 # Shop studies
 
-Five self-contained shop builders. None is placed in a map yet. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
+Seven self-contained builders. The noodle works is also placed in the lane; these files place nothing. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
 
-| Study | Footprint (width x depth) | Stands proud of the front line | Photo | Self score |
-| --- | --- | --- | --- | --- |
-| tobacco | 2.85 x 1.9 | 0 | P15 | 89 |
-| rice | 3.55 x 3.97 | 0 | P39 | 87 |
-| redSign | 5.0 x 1.75 | 0.36 (overhang, above 2 m) | P28 | 89 |
-| tiffin | 4.1 x 2.3 | 0.3 at floor level | P35 | 85 |
-| noodle | 4.24 x 5.32 | 0 | study-8 (also P29), desk from study-7 | 88 |
+| Study | Footprint (width x depth) | Photo | Self score |
+| --- | --- | --- | --- |
+| tobacco | 2.6 x 1.8 | P15 | 79 |
+| rice | 3.3 x 3.97 | P39 | 77 |
+| redSign | 5.4 x 2.4 | P28 | 81 |
+| tiffin | 5.18 x 5.32 | P35 | 77 |
+| noodle | 4.24 x 5.32 | study-8 (also P29), desk from study-7 | 74 |
+| metal | 4.04 x 2.52 | P65 (a drawing) | 76 |
+| packing | 2.4 x 5.0 | P36 | 74 |
 
 Widths include the outer walls. The plan's Kwong Ming Street between the two junctions is about 2.8 to 3 m clear, with shop-side frontages of about 12.3, 11.7, 7.3, 6.5, 4.1 and 3.8 m (measured from `trace.json` on `realism-lane-pass`). Each study fits at least one of them; redSign needs a run of 5 m or more.
 
