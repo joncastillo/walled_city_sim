@@ -16,8 +16,9 @@ export function local([x, y]: Pixel) {
 
 export const crossings = [
   // Both junctions have a west lane on the plan. How far each is walkable here is inferred.
-  { at: local(south), west: -6, east: local([788, 451]).x },
-  { at: local(north), west: -5.5, east: 1.5 },
+  // Past `stop` a gate or a junk stack shuts the west lane. It is seen, not walked.
+  { at: local(south), west: -6, stop: -1.72, east: local([788, 451]).x },
+  { at: local(north), west: -5.5, stop: -1.55, east: 1.5 },
 ]
 // East limit of walking: past South Street's far wall, so the passage, the street and its shops are all open.
 export const seal = 24.5

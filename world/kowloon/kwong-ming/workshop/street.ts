@@ -1,6 +1,7 @@
 import { notice } from './notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
+import { barriers } from './barriers'
 import { laneStudies } from './lane-studies'
 import { laneSurfaces } from './lane-surfaces'
 import { laneFloor } from './lane-floor'
@@ -140,6 +141,7 @@ export function street(scene: T.Scene, low: boolean) {
   wiring(shell, r)
   tangles(shell)
   wallAdverts(shell)
+  barriers(shell)
   roomServices(shell)
 
   servicePassage(shell)

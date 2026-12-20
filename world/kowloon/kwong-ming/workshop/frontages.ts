@@ -11,7 +11,7 @@ import { hairdresser } from '../../studies/hairdresser'
 import { salon } from './salon'
 import { northEdge, southEdge, wallDepth } from './map'
 import * as T from 'three'
-import { box, glow, rod } from '../../../../engine/objects'
+import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
@@ -90,7 +90,11 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     const lamp=hungTube(Math.min(1.2,width-.3),i===0?.3:0)
     lamp.position.set(side*.5,height-.1,z)
     g.add(lamp)
-    if(i===1) foldGate(bay,side,z,height,width,0)
+    // The tube over the painted sign also lights it.
+    if(i===0) light(scene,[-.3,2.12,z],'#e4edff',1.3,2.6)
+    // The bay just north of the south junction is a blank wall that carries the building's painted sign.
+    if(i===0) box(bay,[side*1.45,height/2,z],[.1,height,width],returnWall)
+    else if(i===1) foldGate(bay,side,z,height,width,0)
     else if(i<2) rollerShutter(bay,side,z,height,width,shutter)
     else barredDoor(bay,side,z,width,i-2)
   })

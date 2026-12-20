@@ -2,7 +2,7 @@ import { notice } from './notices'
 import * as T from 'three'
 import { wallWriting } from '../../../../components/signs/wall-writing'
 import { start, near } from './stair-plan'
-import { crossings } from './map'
+import { projections } from './plan'
 
 // City of Darkness shows building names and red arrows brushed on the walls at stair foots.
 // These names are fictional and point to the rooms in this study.
@@ -19,7 +19,6 @@ export function wallAdverts(g: T.Group) {
   notice(g,stair,'stairs','Wing On Building. Metalworks on 1/F. Bar and laundry on 2/F.',2,1.5)
   g.add(stair)
 
-  const west = crossings[0]
   const entry = wallWriting(2, 2, [
     { text: '\u{6c38}\u{5b89}\u{6a13}', size: 124, x: 78, y: 220, vertical: true, color: red },
     { text: '\u{5149}\u{660e}\u{8857}', size: 62, x: 280, y: 60, color: red },
@@ -28,7 +27,11 @@ export function wallAdverts(g: T.Group) {
     { text: '\u{4e00}\u{6a13}\u{4e94}\u{91d1}\u{5de5}\u{5834}', size: 38, x: 285, y: 356, color: black },
   ], [{ x: 285, y: 140, length: 190, angle: 0 }], 57)
   entry.rotation.y = Math.PI / 2
-  entry.position.set(west.west + .006, 1.75, west.at.z)
+  // Painted on the blank wall beside the junction, read on the way into Kwong Ming Street.
+  const bay = projections[0]
+  entry.rotation.y = Math.PI / 2
+  entry.scale.setScalar(.9)
+  entry.position.set(bay.side * (1.4 - bay.depth) + .004, 1.36, bay.z)
   notice(g,entry,'entry','Wing On Building / Kwong Ming Street. Barber and provisions this way.',2,2)
   g.add(entry)
 }

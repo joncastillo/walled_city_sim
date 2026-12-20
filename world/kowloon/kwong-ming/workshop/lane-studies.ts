@@ -545,7 +545,7 @@ export const studySpots = {
   window3: { side: 1, face: 1.47, y: 1.52, z: -14.2, build: alleyWindow(grille, 13) },
   window4: { side: 1, face: 1.47, y: 1.5, z: -16.4, build: alleyWindow(timber, 14) },
   window5: { side: -1, face: 1.47, y: 1.55, z: -15.6, build: alleyWindow(louvre, 15) },  notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
-  chalk: { side: -1, face: .83, y: 1.42, z: 5.75, build: chalkNumber },
+  chalk: { side: -1, face: .76, y: 1.42, z: 6.47, build: chalkNumber },
   calendar: { side: -1, face: .87, y: 1.62, z: -7.34, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: shrine },
