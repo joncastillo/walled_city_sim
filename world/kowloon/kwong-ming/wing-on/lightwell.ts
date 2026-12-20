@@ -30,6 +30,12 @@ export function lightwell(g: T.Group) {
     box(g, [middle, -.06, (north + south) / 2], [depth, .12, south - north], wall)
     // Over the toilet the neighbouring lot closes the well.
     box(g, [east + .05, (2.5 + height) / 2, (north + south) / 2], [.1, height - 2.5, south - north], wall)
+    // A scrap of old roofing across the head of the well leaves only a small patch of sky (P31).
+    const z0 = Math.min(north, south), z1 = Math.max(north, south), cz = (z0 + z1) / 2
+    const [h0, h1, k0, k1] = [west + .55, west + 1.2, cz - .7, cz + .35]
+    const roof = wallFinish('cement', 36, '#26231d', .6)
+    for (const [a, b, c, d] of [[west, h0, z0, z1], [h1, east, z0, z1], [h0, h1, z0, k0], [h0, h1, k1, z1]])
+      box(g, [(a + b) / 2, height - .7, (c + d) / 2], [b - a, .05, d - c], roof)
     // Its ledges and two drain pipes, seen by looking straight up.
     for (let y = floorY(2); y < height; y += floorY(2) - floorY(1))
       box(g, [east - .09, y, (north + south) / 2], [.18, .09, south - north - .04], wall)
