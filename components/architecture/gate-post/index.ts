@@ -42,8 +42,8 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53 }:
   slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#a8908a', c => {
     const q = random(seed + 9)
     c.strokeStyle = 'rgba(146,24,36,.8)'; c.lineWidth = 17; c.lineCap = 'round'
-    c.beginPath(); c.moveTo(66, 580); c.quadraticCurveTo(100, 530, 140, 560); c.quadraticCurveTo(130, 610, 96, 630); c.quadraticCurveTo(70, 660, 90, 700); c.stroke()
-    for (let i = 0; i < 260; i++) { c.fillStyle = q() < .5 ? 'rgba(168,144,138,.7)' : 'rgba(146,24,36,.45)'; c.fillRect(55 + q() * 100, 535 + q() * 170, 2 + q() * 4, 2 + q() * 4) }
+    c.fillStyle = 'rgba(150,22,36,.85)'; c.beginPath(); c.moveTo(52, 590); c.bezierCurveTo(90, 545, 170, 540, 158, 585); c.bezierCurveTo(150, 640, 112, 700, 84, 690); c.bezierCurveTo(70, 660, 118, 612, 96, 600); c.closePath(); c.fill()
+    for (let i = 0; i < 420; i++) { c.fillStyle = q() < .55 ? 'rgba(168,144,138,.65)' : 'rgba(146,24,36,.5)'; c.fillRect(45 + q() * 125, 535 + q() * 175, 2 + q() * 5, 2 + q() * 5) }
   }))
   // Drain pipe with its clip and the wider socket near the floor.
   const pipe = new T.MeshStandardMaterial({ color: '#5a5c66', roughness: .4, metalness: .5 })
@@ -53,15 +53,52 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53 }:
     o.add(m)
   }
   run(.3, height, .022); run(.2, .52, .045); run(.5, .55, .056); run(1.21, 1.235, .034)
-  for (const [k, radius] of [.05, .04, .032].entries()) wire(o, [[.72 - k * .045, height, .02], [.71 - k * .05, 1.5, .03 + k * .02], [.62 - k * .07, .75, .05], [.44 - k * .05, .28, .08], [.34 - k * .02, .02, .12 + k * .05]], radius, '#4a3440')
-  rod(o, [.22, .46, .02], [.4, .36, .03], .016, '#5a3a2c')
-  // Silt and rubble banked against the foot.
-  const silt = new T.MeshStandardMaterial({ color: '#241c1c', roughness: .7 })
-  for (let i = 0; i < 260; i++) {
-    const a = r() * r(), x = .24 + (r() - .5) * .62, z = .06 + a * .34
-    const m = new T.Mesh(new T.IcosahedronGeometry(.012 + r() * .034 * (1 - a), 0), silt)
-    m.position.set(x, Math.max(.006, (1 - a * 1.6) * .11 * (1 - Math.abs(x - .24) * 2.4) * r()), z)
-    m.rotation.set(r() * 3, r() * 3, 0); m.scale.y = .6
-    o.add(m)
+  // Cables as glossy rubber hose, so each one carries its own line of light.
+  const rubber = new T.MeshPhysicalMaterial({ color: '#2a2026', roughness: .5, clearcoat: .8, clearcoatRoughness: .25 })
+  for (const [k, radius] of [.05, .04, .032].entries()) {
+    const path = new T.CatmullRomCurve3([[.72 - k * .045, height, .02], [.71 - k * .05, 1.5, .03 + k * .03], [.62 - k * .08, .75, .06 + k * .02], [.44 - k * .06, .28, .1], [.34 - k * .02, .03, .14 + k * .06]].map(p => new T.Vector3(...p)))
+    o.add(new T.Mesh(new T.TubeGeometry(path, 60, radius, 10), rubber))
   }
+  rod(o, [.22, .46, .02], [.4, .36, .03], .016, '#5a3a2c')
+  // Water stains run down from the head of the wall and the post.
+  const stain = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(512, 1024, c => {
+    const q = random(seed + 31)
+    for (let i = 0; i < 90; i++) {
+      const x = q() * 512, top = q() * q() * 500, len = 80 + q() * 460, w = 2 + q() * q() * 26, f = c.createLinearGradient(0, top, 0, top + len)
+      f.addColorStop(0, 'rgba(20,10,14,' + (.15 + q() * .4) + ')'); f.addColorStop(1, 'rgba(20,10,14,0)'); c.fillStyle = f; c.fillRect(x, top, w, len)
+    }
+    const head = c.createLinearGradient(0, 0, 0, 420); head.addColorStop(0, 'rgba(12,6,10,.8)'); head.addColorStop(1, 'rgba(12,6,10,0)'); c.fillStyle = head; c.fillRect(0, 0, 512, 420)
+  }) })
+  for (const [x, w, z] of [[0, .2, .0715], [.13 + wall / 2, wall, -.029]]) { const m = new T.Mesh(new T.PlaneGeometry(w, height), stain); m.position.set(x, height / 2, z); o.add(m) }
+  // A torn yellow label near the head and the white clip on the pipe.
+  const label = new T.MeshStandardMaterial({ color: '#d8b830', roughness: .8 })
+  for (const [x, y, w, h, turn] of [[.235, 2.25, .06, .085, .15], [.19, 2.2, .035, .04, -.4]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), label); m.position.set(x, y, .046); m.rotation.z = turn; o.add(m) }
+  rod(o, [.165, 1.22, .05], [.235, 1.22, .05], .008, new T.MeshStandardMaterial({ color: '#d8d8de', roughness: .5 }), 6)
+  // Silt banked against the foot as one lumpy heap, then grit over it.
+  const silt = new T.MeshStandardMaterial({ color: '#3a302c', roughness: .75 })
+  const heap = new T.PlaneGeometry(.72, .46, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), lump = Math.sin(x * 47 + z * 31) * Math.sin(x * 19 - z * 53)
+    const h = Math.max(0, 1 - Math.hypot(x / .36, (z + .23) / .44))
+    p.setY(i, h * .2 + (h > 0 ? lump * .018 + (r() - .5) * .012 : 0))
+  }
+  heap.computeVertexNormals()
+  const bank = new T.Mesh(heap, silt); bank.position.set(.24, .004, .29); o.add(bank)
+  const grit = new T.MeshStandardMaterial({ color: '#6a5a4a', roughness: .6 })
+  for (let i = 0; i < 180; i++) {
+    const x = .24 + (r() - .5) * .66, z = .08 + r() * .44, h = Math.max(0, 1 - Math.hypot((x - .24) / .36, (z - .06) / .44))
+    const m = new T.Mesh(new T.IcosahedronGeometry(.004 + r() * r() * .016, 0), i % 7 ? silt : grit)
+    m.position.set(x, h * .2 + .006, z); m.rotation.set(r() * 3, r() * 3, 0); o.add(m)
+  }
+  // Wet paving: a roughness map leaves pools that mirror the lamps.
+  const pools = canvasMap(256, 256, c => {
+    const q = random(seed + 41); c.fillStyle = '#8c8c8c'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 90; i++) { const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 46, f = c.createRadialGradient(x, y, 0, x, y, R); f.addColorStop(0, 'rgba(16,16,16,.9)'); f.addColorStop(1, 'rgba(16,16,16,0)'); c.fillStyle = f; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  })
+  pools.colorSpace = T.NoColorSpace
+  const paving = new T.PlaneGeometry(1.9, .9, 90, 44).rotateX(-Math.PI / 2), v = paving.attributes.position
+  for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setY(i, Math.sin(x * 23 + z * 17) * Math.sin(x * 9 - z * 29) * .006 + (r() - .5) * .004) }
+  paving.computeVertexNormals()
+  const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#343038', roughness: .75, roughnessMap: pools, metalness: .25 }))
+  wet.position.set(-.2, .008, .44); o.add(wet)
 }
