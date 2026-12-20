@@ -2,17 +2,128 @@ import { T, box, rod, plaster, tube, place, label, bag, basket, random, light, g
 import { art } from './art'
 import { wares, cartons, bottle, board, print } from './wares'
 import { concreteFloor } from '../../../../materials/concrete'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 
-// A food packer's bench along a wall beside a stepped doorway, after P35. The people in the photograph are left out.
+// A wet floor: clear water lying in irregular pools.
+function water(w: number, d: number) {
+  const map = canvasMap(512, 512, c => {
+    const r = random(91)
+    c.clearRect(0, 0, 512, 512)
+    for (let i = 0; i < 70; i++) {
+      const x = 40 + r() * 432, y = 40 + r() * 432, reach = 8 + r() ** 2 * 60
+      const pool = c.createRadialGradient(x, y, reach * .5, x, y, reach)
+      pool.addColorStop(0, '#0b0a09b0')
+      pool.addColorStop(1, '#0b0a0900')
+      c.fillStyle = pool
+      c.save()
+      c.translate(x, y)
+      c.scale(1, .4 + r())
+      c.translate(-x, -y)
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+      c.restore()
+    }
+  })
+  const sheen = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshPhysicalMaterial({ map, transparent: true, depthWrite: false, roughness: .07, specularIntensity: 1, envMapIntensity: 4 }))
+  sheen.rotation.x = -Math.PI / 2
+  return sheen
+}
+
+// Old paint flaking off the timber between the bench and the door.
+function flaking(w: number, h: number) {
+  const map = canvasMap(128, 1024, c => {
+    const r = random(46)
+    c.clearRect(0, 0, 128, 1024)
+    for (let i = 0; i < 260; i++) {
+      let x = r() * 128, y = r() * 1024
+      c.fillStyle = ['#b9b2a0cc', '#8c8676bb', '#6a3a22bb', '#241a12aa'][i % 4]
+      for (let j = 0; j < 14; j++) {
+        c.fillRect(x, y, 1 + r() * 7, 3 + r() * 22)
+        x += (r() - .5) * 7
+        y += r() * 14
+      }
+    }
+  })
+  return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .8 }))
+}
+
+// The woman at the bench and the man carrying wrapped dishes down the step.
+export async function figures() {
+  await loadPeople()
+  await loadCrowd()
+}
+
+function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: number) => void) {
+  const hand = new T.Vector3()
+  const carrier = person('porter', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
+  carrier.model.position.set(.68, .2, -.36)
+  carrier.model.rotation.y = Math.PI - .15
+  g.add(carrier.model)
+  const { bones } = carrier
+  bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.7; bones.ankleL.rotation.x = .2
+  bones.hipR.rotation.x = -.12
+  bones.torso.rotation.x = -.08
+  bones.head.rotation.set(-.3, .15, 0)
+  carrier.model.updateMatrixWorld(true)
+  for (const [side, x] of [['R', .4], ['L', .98]] as const) {
+    carrier.reach(side, carrier.model.localToWorld(carrier.model.worldToLocal(g.localToWorld(hand.set(x, .84, -.28)))))
+    carrier.close(side, .9)
+  }
+  carrier.update(0, .5)
+  carrier.model.updateMatrixWorld(true)
+  // Hang each load from where the fist really ended up.
+  for (const side of ['L', 'R'] as const) {
+    const at = g.worldToLocal(bones[`grip${side}`].getWorldPosition(new T.Vector3()))
+    wrapped(g, at.x, at.y, at.z)
+  }
+  // A thin chain and medal, and the drawstring of the shorts.
+  const chest = g.worldToLocal(bones.neck.getWorldPosition(new T.Vector3()))
+  wire(g, [[chest.x - .055, chest.y - .02, chest.z + .085], [chest.x, chest.y - .17, chest.z + .135], [chest.x + .055, chest.y - .02, chest.z + .085]], .0022, '#8d8a80')
+  place(g, new T.Mesh(new T.CircleGeometry(.012, 12), new T.MeshStandardMaterial({ color: '#b4b0a0', metalness: .8, roughness: .3 })), chest.x, chest.y - .18, chest.z + .138)
+  const waist = g.worldToLocal(bones.hips.getWorldPosition(new T.Vector3()))
+  for (const s of [-1, 1]) wire(g, [[waist.x + s * .012, waist.y, waist.z + .13], [waist.x + s * .02, waist.y - .12, waist.z + .135]], .003, '#cfccc0')
+  // A striped towel over one shoulder, hanging front and back.
+  const shoulder = g.worldToLocal(bones.armR.getWorldPosition(new T.Vector3()))
+  const stripes = canvasMap(64, 128, c => {
+    c.fillStyle = '#d8c4bc'
+    c.fillRect(0, 0, 64, 128)
+    c.fillStyle = '#a8605c'
+    for (let y = 6; y < 128; y += 14) c.fillRect(0, y, 64, 3)
+  })
+  const cloth = new T.MeshStandardMaterial({ map: stripes, roughness: 1, side: T.DoubleSide })
+  const drape = new T.PlaneGeometry(.15, .48, 6, 24), at = drape.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), s = at.getY(i) / .48 * 2, fold = .007 * Math.sin(x * 130 + s * 3)
+    at.setXYZ(i, x + s * .012, .035 - .24 * Math.abs(s) ** 1.6, Math.sin(Math.max(-1, Math.min(1, s * 2.6)) * Math.PI / 2) * .115 + fold)
+  }
+  drape.computeVertexNormals()
+  place(g, new T.Mesh(drape, cloth), shoulder.x + .065, shoulder.y + .045, shoulder.z, -.15)
+
+  const cook = person('clerk', { top: '#b59a3c', bottom: '#8a6a24' })
+  cook.model.position.set(-1.12, 0, -.95)
+  cook.model.rotation.y = -1.95
+  g.add(cook.model)
+  cook.bones.torso.rotation.x = -.42
+  cook.bones.head.rotation.x = -.15
+  cook.model.updateMatrixWorld(true)
+  for (const side of ['L', 'R'] as const) {
+    cook.reach(side, cook.model.localToWorld(hand.set(side === 'L' ? -.14 : .14, .84, -.42)))
+    cook.close(side, .4)
+  }
+  cook.update(0, .5)
+}
+
+// A food packer's bench along a wall beside a stepped doorway, after P35. The cook and the carrier use the shared cast, so call loadPeople and loadCrowd first (see figures).
 export function tiffin(): Shop {
   const g = new T.Group(), r = random(355), wall = plaster('#565044', 15, 2), wood = reclaimed(1)
   const floor = concreteFloor()
   floor.color.set('#3d3831')
   floor.roughness = .35
   box(g, [-.24, -.04, -1.1], [3.32, .08, 2.2], floor)
+  place(g, water(2.4, 2.1), -1.0, .004, -1.0)
   // One back wall, two side walls and a ceiling close the whole footprint.
   box(g, [-.06, 1.3, -2.26], [3.92, 2.6, .12], wall)
   box(g, [-1.96, 1.3, -1.1], [.12, 2.6, 2.2], wall)
@@ -20,6 +131,8 @@ export function tiffin(): Shop {
 
   // Timber posts and boards between the bench and the doorway.
   for (const [x, w, z] of [[-.18, .09, -.03], [-.07, .11, -.06], [.06, .1, -.04]]) box(g, [x, 1.25, z], [w, 2.5, .08], wood)
+  place(g, flaking(.11, 2.5), -.07, 1.25, -.018)
+  place(g, flaking(.1, 2.5), .06, 1.25, .001)
   box(g, [-.03, 1.25, -.6], [.14, 2.5, 1.04], wall)
 
   // Partition behind the bench, running back and to the left.
@@ -43,7 +156,7 @@ export function tiffin(): Shop {
   rod(run, [0, 2.3, .06], [1.8, 2.3, .06], .012, '#3a2a1c')
 
   // Steel bench with two rice cookers and a tin box.
-  const steel = aged('#7d807a'), bright = glossy({ color: '#b6b8b0' }, .45), cream = new T.MeshStandardMaterial({ color: '#c3bfa4', roughness: .4 })
+  const steel = aged('#7d807a'), bright = glossy({ color: '#b6b8b0' }, .45), cream = plaster('#b3ad8c', 61, 1.8)
   const bench = place(run, new T.Group(), .48, 0, .2)
   box(bench, [0, .72, 0], [.66, .035, .34], steel)
   for (const x of [-.31, .31]) for (const z of [-.15, .15]) rod(bench, [x, 0, z], [x, .72, z], .016, steel, 8)
@@ -75,7 +188,7 @@ export function tiffin(): Shop {
   stack(run, 1.55, .9, .1, 4, .09)
   box(run, [1.55, .45, .1], [.3, .9, .2], wood)
   // Wrapped containers, banded with string.
-  const wrap = new T.MeshStandardMaterial({ color: '#d4d2c6', roughness: .5 })
+  const wrap = plaster('#cfccbc', 62, .5)
   for (const [x, z, n] of [[1.42, .34, 3], [1.62, .3, 2]] as const) for (let i = 0; i < n; i++) {
     drum(run, x, i * .14, z, .09, .13, wrap, wrap)
     place(run, new T.Mesh(new T.TorusGeometry(.091, .003, 4, 24), new T.MeshBasicMaterial({ color: '#8d897a' })), x, i * .14 + .065, z).rotation.x = Math.PI / 2
@@ -111,6 +224,13 @@ export function tiffin(): Shop {
     const cloth = box(g, [-1.82 + i * .16, 1.66 - r() * .08, -1.75], [.12, .3 + r() * .14, .012], ['#3b4356', '#5a4a42', '#8a8678', '#2c2c30'][i % 4])
     cloth.rotation.z = (r() - .5) * .2
   }
+  // Washing and plastic bags strung across the far corner.
+  for (let i = 0; i < 6; i++) {
+    const hung = box(g, [-1.86 + i * .15, 1.98 - r() * .06, -1.2 - i * .02], [.11, .24 + r() * .18, .012], ['#1f2530', '#8d8678', '#3a2e2a', '#565c66'][i % 4])
+    hung.rotation.z = (r() - .5) * .25
+  }
+  wire(g, [[-1.9, 2.14, -1.18], [-1.4, 2.08, -1.24], [-.92, 2.14, -1.32]], .004, '#2a2620')
+  for (const [x, y, z, c] of [[-1.55, 1.7, -1.05, '#7d2a26'], [-1.3, 2.05, -.9, '#b9b6a8']] as const) bag(g, x, y, z, .1, .24, c, Math.round(x * -40))
   stack(g, -.98, 0, -.55, 9, .1)
   stack(g, -.86, 0, -.3, 4, .085)
   stack(g, -1.16, 0, -.75, 7, .09)
@@ -119,22 +239,25 @@ export function tiffin(): Shop {
   box(g, [.76, .07, -.22], [1.28, .14, .44], plaster('#4a463c', 16, 2))
   box(g, [.76, .14, -.66], [1.28, .28, .44], plaster('#3f3b33', 17, 2))
   box(g, [.12 + .02, 1.3, -1.35], [.04, 2.6, .94], wall)
-  box(g, [.64, 1.3, -.98], [.4, 2.6, .08], plaster('#2a271f', 18, 2))
+  box(g, [.7, 1.3, -.98], [1.1, 2.6, .08], plaster('#24211a', 18, 2))
   box(g, [1.36, 1.25, -.06], [.13, 2.5, .12], '#1c1a15')
   for (let i = 0; i < 6; i++) rod(g, [1.13 + i * .035, .14, -.05], [1.13 + i * .035, 2.2, -.05], .006, '#24221c', 5)
   box(g, [.76, 2.55, -.05], [1.34, .14, .12], '#1c1a15')
-  box(g, [1.14, 1.3, -1.86], [1.3, 2.6, .08], plaster('#7c7d72', 19, 1.6))
+  box(g, [1.14, 1.3, -1.86], [1.3, 2.6, .08], plaster('#6a6b60', 19, 2.4))
+  for (const [x, y, w, h] of [[1.3, 1.95, .07, 1.3], [1.77, 1.95, .07, 1.3]] as const) box(g, [x, y, -.95], [w, h, .06], '#1c1a15')
+  for (let i = 0; i < 4; i++) bottle(g, 1.42 + i * .09, 1.12, -1.55, .24, '#140c06', wares.sauce, '#5a1a14')
+  box(g, [1.54, 1.09, -1.55], [.46, .05, .22], wood)
   box(g, [1.84, 1.3, -1.1], [.12, 2.6, 2.2], wall)
   box(g, [1.38, .42, -1.62], [.6, .56, .32], '#2a241c')
   for (let i = 0; i < 4; i++) drum(g, 1.18 + i * .13, .7, -1.62, .05, .1 + (i % 2) * .08, alloy, alloy)
-  box(g, [1.35, 2.02, -1.79], [.62, .04, .05], glow('#eef2e4', 2))
-  light(g, [1.3, 1.9, -1.55], '#e8f0e0', 2.0, 3)
-  // Wrapped containers waiting on the step, carried in pairs.
-  for (const [x, z] of [[.34, -.6], [.62, -.56]]) {
-    for (let i = 0; i < 2; i++) drum(g, x, .28 + i * .15, z, .11, .14, wrap, wrap)
-    for (const h of [.35, .5]) place(g, new T.Mesh(new T.TorusGeometry(.112, .004, 4, 28), new T.MeshBasicMaterial({ color: '#6d6a5e' })), x, h, z).rotation.x = Math.PI / 2
-    wire(g, [[x - .1, .57, z], [x, .7, z], [x + .1, .57, z]], .004, '#8a8678')
-  }
+  box(g, [1.56, 2.02, -1.15], [.38, .045, .05], glow('#eef2e4', 2.4))
+  light(g, [1.55, 1.9, -1.55], '#e8f0e0', 1.3, 2.2)
+  // Wrapped containers hang in pairs from the carrier's hands.
+  cast(g, (p, x, y, z) => {
+    for (let i = 0; i < 2; i++) drum(p, x, y - .4 + i * .14, z, .11, .13, wrap, wrap)
+    for (const h of [.34, .2]) place(p, new T.Mesh(new T.TorusGeometry(.112, .004, 4, 28), new T.MeshBasicMaterial({ color: '#6d6a5e' })), x, y - h, z).rotation.x = Math.PI / 2
+    wire(p, [[x - .1, y - .13, z], [x, y, z], [x + .1, y - .13, z]], .004, '#8a8678')
+  })
   // Pans hung on the post and a red bag above.
   const iron = aged('#3b3830')
   for (let i = 0; i < 3; i++) {
@@ -142,14 +265,8 @@ export function tiffin(): Shop {
     place(g, new T.Mesh(new T.SphereGeometry(.085 - i * .008, 20, 10, 0, 6.3, 0, 1.1), iron), -.36, y, -.02).rotation.x = -Math.PI / 2
     rod(g, [-.36, y + .06, .02], [-.36, y + .14, .02], .008, iron, 6)
   }
-  // A bundle of pipes and flex dropping beside the door, and wet patches on the floor.
+  // A bundle of pipes and flex dropping beside the door.
   for (let i = 0; i < 5; i++) wire(g, [[.16 + i * .025, 2.6, -.05], [.2 + i * .03, 1.6 - i * .1, -.02 - i * .01], [.15 + i * .012, .14, .0]], .006 + (i % 2) * .005, '#1a1813')
-  const wet = new T.MeshStandardMaterial({ color: '#15130f', roughness: .08, metalness: .3, transparent: true, opacity: .55, depthWrite: false })
-  for (let i = 0; i < 9; i++) {
-    const pool = place(g, new T.Mesh(new T.CircleGeometry(.08 + r() * .16, 20), wet), -1.5 + r() * 1.3, .003 + i * .0002, -1.6 + r() * 1.8)
-    pool.rotation.x = -Math.PI / 2
-    pool.scale.y = .5 + r() * .5
-  }
   bag(g, -.3, 1.95, .06, .09, .26, '#7d2a26', 15)
 
   tube(g, -.9, 2.3, -.7, .7, 1.1, '#f4ecd8')
