@@ -42,7 +42,9 @@ needs the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality).
 
 Use the queue to check ownership and dependencies within each slice.
 Older requests for review-only locations do not expand the scope.
-Update the ledger as work changes. Follow the
+Record every new or refined object or scene in the [ledger](textures/pending.md)
+in the same commit as the change. List its files, evidence, limits and status.
+Follow the
 [push and deployment steps](#push-and-deploy) unless the user limits publication.
 
 ## Reference research
