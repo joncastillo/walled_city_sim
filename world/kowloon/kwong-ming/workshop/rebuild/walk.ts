@@ -5,7 +5,8 @@ import { foldGate } from '../fold-gate'
 import { ground, shell } from './shell'
 
 // The area being worked up to full detail: the 26 m from the start to the north junction. A shut gate ends it.
-const limit = -18
+// ?full opens the whole traced street to the road end.
+const limit = new URLSearchParams(location.search).has('full') ? -200 : -18
 
 // Walk the dressed 1:1 street. Open with ?preview=street. WASD to walk, drag to look.
 export function rebuilt(scene:T.Scene, camera:T.PerspectiveCamera, canvas:HTMLElement) {
@@ -24,7 +25,7 @@ export function rebuilt(scene:T.Scene, camera:T.PerspectiveCamera, canvas:HTMLEl
   gate.rotation.y = Math.PI / 2
   gate.position.z = limit - 1.43
   foldGate(gate, -1, (west + east) / 2, 2.4, east - west + .1, 0)
-  scene.add(gate)
+  if (limit > -100) scene.add(gate)
   const spot = at(trace.start), ahead = at(trace.end)
   let x = spot.x, z = spot.z, yaw = Math.atan2(spot.x - ahead.x, spot.z - ahead.z), pitch = 0
   // A few tubes that follow the walker, hung every seven metres along the way.
