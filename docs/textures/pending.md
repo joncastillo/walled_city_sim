@@ -239,5 +239,5 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 - Added: builders for a wet slab, gutter, cast iron road cover, mosaic stair landing, stamped drain mat, broken slab, ledge, kerb, earth floor, puddle, droplets, lumps, wads, scraps, litter drifts, wire shelf, an overhead rubbish grille and a 3 m wide street paving module (`streetPaving`, 4 m lengths). Indoors: tiled stair, wet concrete and floured floors, mosaic wash floor with a floor drain, wet standing mat. Invented wrappers, procedural textures only.
 - Refined: the P22 mosaic is a stair landing, not a drain plate. The P32 grating is a grille over a temple courtyard, not a floor.
 - Status: Provisional. Not placed in the map; waiting for the 1:1 layout.
-- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23, P24, P26, P27, P29, P32, P35 and P38, self graded 78 to 86).
+- Evidence: `.local/reviews/lane-20261220/studies-ground.json` (studio renders against P22, P23, P24, P26, P27, P29, P32, P35 and P38, self graded 80 to 86).
 - Limits: not seen in game, under game lighting or on the Low tier; no collision; the 26 m street module counts about 51k triangles and 9 draw calls in the studio and takes about 0.2 s to build; other pieces not measured; the game's mesh batching has not been tried on the instanced pieces.
