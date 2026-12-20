@@ -88,6 +88,33 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     points.push([x + (r() - .5) * .2, -drop + .02, bar])
     wire(g, points, .0012 + r() * .0024, jackets[n % jackets.length])
   }
+  // A thin pale veil of torn plastic sags from the underside, tied at both top corners.
+  {
+    const veil = new T.PlaneGeometry(.2, .42, 16, 24), v = veil.attributes.position
+    for (let i = 0; i < v.count; i++) {
+      const down = .5 - v.getY(i) / .42, u = v.getX(i)
+      v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
+    }
+    veil.computeVertexNormals()
+    const drape = new T.Mesh(veil, new T.MeshLambertMaterial({ color: '#b7a9ac', transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }))
+    const x = -width * .02, z = -length * .17
+    drape.position.set(x, -drop - .17, z)
+    g.add(drape)
+    for (const side of [-.1, .1]) wire(g, [[x + side, -drop - .17, z], [x + side * .6, -drop + .025, barAt(z)]], .0015, '#4b4234')
+  }
+  // A broad stained board leans out of the right side, hung from the second bar.
+  {
+    const z = barAt(-length * .2), lean = new T.BoxGeometry(.34, .012, .8)
+    const panel = new T.Mesh(lean, aged('#6b665a'))
+    panel.position.set(width * .25, -drop - .32, z)
+    panel.rotation.set(.7, -.35, .55)
+    g.add(panel)
+    panel.updateMatrix()
+    for (const side of [-1, 1]) {
+      const at = new T.Vector3(side * .15, 0, -.36).applyMatrix4(panel.matrix)
+      wire(g, [at.toArray(), [at.x, -drop + .02, z]], .003, '#8a7a5c')
+    }
+  }
   // Torn plastic and cloth caught under the trunks.
   for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#37313a'], [.3, -length * .5, .4, '#5c584e']] as const) {
     const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
