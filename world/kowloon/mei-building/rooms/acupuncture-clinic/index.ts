@@ -10,5 +10,9 @@ export const acupunctureClinic: Fitting = {
     ['chair', 2.95, 2.65, 'n', 0.34, 0.34],
     ['stool', 2.3, 1.3, 'n', 0.3, 0.3],
     ['chart', 3.33, 0.45, 'e', 0, 0],
+    ['shelves', 2.75, 0, 'n', 0, 0],
+    ['cupboard', 0, 0.75, 'w', 0, 0],
+    ['washstand', 0, 1.7, 'w', 0, 0],
+    ['wallbits', 3.35, 3.05, 'e', 0, 0],
   ],
 }

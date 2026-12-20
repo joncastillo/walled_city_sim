@@ -10,6 +10,7 @@ import { standFan } from '../../../components/household/stand-fan'
 import { shrine } from '../../../components/household/shrine'
 import { radio } from '../../../components/household/radio'
 import { birdCage } from '../../../components/household/bird-cage'
+import { roomProps } from '../../../components/household/room-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 
@@ -29,9 +30,8 @@ const kinds: Record<string, () => T.Object3D> = {
   wardrobe: () => wardrobe(), drawers: () => drawers(), tv: () => tvSet(1), cooker: () => riceCooker(),
   stove: () => stoveCounter(), sink: () => sink(), desk: () => desk(), chair: () => chair(), cartons: () => cartons(2),
   sacks: () => sacks(2), machine: () => sewingMachine(), mahjong: () => mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]),
-  table: () => foldingTable(), fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
+  fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
   steamers: () => group(g => { slab(g, 0, .3, 0, .46, .6, .46, wood); set(g, steamer(5), .6) }),
-  stool: () => group(g => { slab(g, 0, .43, 0, .28, .035, .28, wood); legs(g, .22, .22, .42, wood) }),
   couch: () => group(g => {
     legs(g, 1.66, .6, .66, steel)
     slab(g, 0, .7, 0, 1.78, .1, .7, linen)
@@ -108,6 +108,8 @@ const kinds: Record<string, () => T.Object3D> = {
     }
   }),
 }
+// Props modelled from the section drawing; 'table' and 'stool' are its cross-legged ones.
+const modelled: Record<string, string> = { table: 'xtable', stool: 'xstool' }
 // How far a piece turns to stand with its back to each wall.
 const turn = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
 
@@ -117,8 +119,9 @@ const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [kind, x, z, wall, , , up = 0] of items) {
-    if (!kinds[kind]) throw Error('No furniture called ' + kind)
-    if (!made.has(kind)) made.set(kind, kinds[kind]())
+    const prop = roomProps.get(modelled[kind] ?? kind)
+    if (!prop && !kinds[kind]) throw Error('No furniture called ' + kind)
+    if (!made.has(kind)) made.set(kind, prop ?? kinds[kind]())
     const piece = made.get(kind)!.clone()
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     piece.traverse(o => { if (o instanceof T.Mesh) o.geometry = o.geometry.clone() })

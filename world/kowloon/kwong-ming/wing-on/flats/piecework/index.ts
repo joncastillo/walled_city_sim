@@ -15,5 +15,10 @@ export const piecework: Flat = {
     ['loft', 3.2, 0.14, 'n', 0, 0],
     ['boxes', 1.45, 2.79, 's', 0.45, 0.45],
     ['washing', 2.7, 1.7, 'n', 0, 0],
+    ['wallclothes', 0.9, 3.03, 's', 0, 0],
+    ['bags', 4, 3.03, 's', 0, 0],
+    ['tools', 2.3, 0, 'n', 0, 0],
+    ['kettlestand', 3, 3.03, 's', 0, 0],
+    ['shelves', 3.4, 0, 'n', 0, 0],
   ],
 }

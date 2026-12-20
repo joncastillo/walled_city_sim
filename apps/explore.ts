@@ -1,3 +1,4 @@
+import { loadRoomProps } from '../components/household/room-props'
 import { exploreObjects } from './surroundings'
 import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
 import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
@@ -48,7 +49,7 @@ export async function explore(
   camera.layers.enable(1)
   const drive = traffic(scene, low)
   const swayTowels = hangTowels(scene)
-  await Promise.all([loadCushions(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
+  await Promise.all([loadCushions(), loadRoomProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
   await loadCrowd()
   const conflicts = street(scene, low)
