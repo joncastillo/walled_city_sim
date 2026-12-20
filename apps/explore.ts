@@ -30,6 +30,7 @@ import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
+import { laneRooms } from '../world/kowloon/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { locationPhotos } from './location-photos'
 import { mei } from '../components/characters/mei'
@@ -62,6 +63,7 @@ export async function explore(
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
+  const southShops = await laneRooms(scene, low)
   const shutters = scene.getObjectByName('laundry-window')!
   let open = true, inLaundry = false
   const updateWeather = weather(scene, low)
@@ -140,6 +142,7 @@ export async function explore(
     if (photos.open) return
     play(time, pos.y > roof.y - 2 || canvas.hasAttribute('data-orbit'))
     attend(time,dt,pos)
+    for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
     work(time, dt, pos)
     mum.update(time, dt, pos, atHome(pos.x, pos.z, pos.y))
     scurry(time,dt,pos)

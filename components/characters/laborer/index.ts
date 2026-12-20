@@ -97,6 +97,7 @@ export function hire(parent: T.Object3D, name: PersonName, trade: keyof typeof t
   worker.model.position.set(at[0], 0, at[1])
   worker.model.rotation.y = yaw
   parent.add(worker.model)
+  worker.model.userData.live = true
   crew.push(worker)
   return worker
 }

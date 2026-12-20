@@ -11,6 +11,7 @@ import { stall } from './stall'
 import { noticeAt, points, northStalls } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
+import { surfaceSpots } from '../../kwong-ming/workshop/lane-surfaces'
 import { northBox } from '../../kwong-ming/workshop/end-runs'
 import { debris } from './debris'
 
@@ -111,20 +112,25 @@ export function approach(shell: T.Group, scene: T.Scene) {
         const x = side * half
         box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles)
         const door = 0.72 + 0.42 * r()
+        // A studied door or window takes this bay: the plain one is still drawn, but left out.
+        const covered = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + z - s.z) < door / 2 + .6)
+        const into = covered ? new T.Group() : g
         if (r() < 0.76) {
-          box(g, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)
+          box(into, [x - side * 0.025, 1, z], [0.05, 2, door], r() > 0.55 ? shutter : steel)
           for (const edge of [-1, 1])
-            box(g, [x - side * 0.05, 1.025, z + edge * door / 2], [0.08, 2.05, 0.06], rust)
-          rod(g, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
+            box(into, [x - side * 0.05, 1.025, z + edge * door / 2], [0.08, 2.05, 0.06], rust)
+          rod(into, [x, 0.96, z + 0.26], [x - side * 0.114, 0.96, z + 0.26], 0.032, steel)
         } else {
-          box(g, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
+          box(into, [x - side * 0.01, 1.43, z], [0.03, 0.85, 1.54], glass)
           for (let k = -4; k <= 4; k++)
-            rod(g, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel)
+            rod(into, [x - side * 0.07, 0.99, z + k * 0.168], [x - side * 0.07, 1.88, z + k * 0.168], 0.019, steel)
         }
         const p = z + span * 0.4
         if (side>0 && j%3!==2) continue
-        rod(g, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
-        wire(g, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013)
+        const clear = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + p - s.z) < .55)
+        const post = clear ? new T.Group() : g
+        rod(post, [x * 0.95, 0, p], [x * 0.95, 2.54, p], 0.045, rust)
+        wire(post, [[x, 2.41, p], [x * .67, 2.255 + r() * .16, p - .1], [-.794, 2.35, p - .24]], 0.013)
       }
     }
     if (i === 1) {

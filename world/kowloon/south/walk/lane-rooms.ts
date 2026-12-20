@@ -1,0 +1,72 @@
+import * as T from 'three'
+import { hungTube } from '../../../../components/household/hung-tube'
+import { originalShop } from '../../north-block/original-shops'
+import { laneClinic } from './lane-clinic'
+import { laneGoods } from './lane-goods'
+import { laneStore } from './lane-store'
+import { laneStudyGoods } from './lane-studies-goods'
+import { laneShops, wahSing } from './lane-shops'
+
+// Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
+// keeper's ticker is left on the returned group.
+export async function laneRooms(scene: T.Scene, low: boolean) {
+  const root = new T.Group(), fitted: Promise<void>[] = []
+  scene.add(root)
+  for (const s of laneShops) {
+    const room = new T.Group()
+    room.position.set(s.x, 0, s.z)
+    room.rotation.y = Math.atan2(s.nx, s.nz)
+    root.add(room)
+    fitted.push(originalShop(room, s.kind as 'store' | 'dentist', low))
+    const front = new T.Group()
+    front.position.copy(room.position)
+    front.rotation.y = room.rotation.y
+    const lamp = hungTube(Math.min(1.2, s.width - .6), .7)
+    lamp.position.set(0, 2.6, -.12)
+    lamp.rotation.y = Math.PI / 2
+    front.add(lamp)
+    root.add(front)
+  }
+  await Promise.all(fitted)
+  root.children.find(o => o.position.x === wahSing.x)!.add(laneStore())
+  // Low has no lamps inside the clinic, so its printed and painted surfaces carry more of their own colour there.
+  if (low) root.children[0].traverse(o => {
+    const mat = (o as T.Mesh).material as T.MeshStandardMaterial | undefined
+    if (!mat?.isMeshStandardMaterial || mat.transparent || mat.name === 'shop_glow') return
+    mat.emissive = mat.color.clone()
+    mat.emissiveMap = mat.map
+    mat.emissiveIntensity = mat.map ? .3 : .07
+    mat.needsUpdate = true
+  })
+  // One weak caged bulb at the closed east end of South Street; its short range stays clear of the lane.
+  const bulb = new T.Group()
+  bulb.position.set(23.95, 2.75, 8.9)
+  bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
+  const glow = new T.PointLight('#ffd7a0', 5, 7, 1.6)
+  glow.position.set(-.45, -.05, 0)
+  bulb.add(glow)
+  root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods())
+  if (import.meta.env.DEV) lookCamera(scene)
+  return root
+}
+
+// Capture only: ?look=x,y,z,tx,ty,tz[,fov[,light]] fixes the camera for reference studies.
+function lookCamera(scene: T.Scene) {
+  const v = new URLSearchParams(location.search).get('look')?.split(',').map(Number)
+  if (!v) return
+  const [x, y, z, tx, ty, tz, fov = 45, light = 0] = v
+  if (light) {
+    const fill = new T.PointLight('#ffe6c6', light, 6)
+    fill.position.set(x * .6 + tx * .4, Math.max(y, ty) + .5, z * .6 + tz * .4)
+    scene.add(fill)
+  }
+  scene.onBeforeRender = (_r, _s, camera) => {
+    const k = camera as T.PerspectiveCamera
+    k.position.set(x, y, z)
+    k.near = .1
+    k.fov = fov
+    k.lookAt(tx, ty, tz)
+    k.updateProjectionMatrix()
+    k.updateMatrixWorld()
+  }
+}

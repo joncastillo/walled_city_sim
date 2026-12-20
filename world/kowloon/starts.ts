@@ -1,7 +1,7 @@
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { firstY,homeY,loftY,secondY,flatDoor, hall, laundryDoor } from './kwong-ming/workshop/upper/plan'
-import { laneStart, seal } from './kwong-ming/workshop/map'
+import { laneStart } from './kwong-ming/workshop/map'
 import { bikeShop, passage, shop, street } from './south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
@@ -9,8 +9,8 @@ const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
   // The opening looks down the plain covered passage. Kwong Ming Street appears on the first right turn.
-  // The passage is walled off at the seal, so the opening is just inside it, looking back toward the lane.
-  arrival: { x: seal - .7, z: laneStart, yaw: Math.PI / 2 },
+  // The opening is in the passage past the cycle shop, looking back toward the lane.
+  arrival: { x: 6.7, z: laneStart, yaw: Math.PI / 2 },
   renter: { x:-10.395,z:2.82,y:loftY,yaw:-.29,pitch:.05 },
   fourth: { x:-9.12,z:-2.86,y:loftY,yaw:.22,pitch:.26 },
   fifth: { x:-11.54,z:-2.99,y:roof.y-(secondY-firstY),yaw:.11 },
@@ -100,6 +100,13 @@ export const starts = {
   tip: { x: -.35, z: 8.25, yaw: -.12 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   delivery: { x: 13.38, z: 9.13, yaw: -2.93 },
+  southShops: { x: 9.7, z: 10.5, yaw: -.98, pitch: -.12 },
+  dentist: { x: 14.32, z: 9.5, yaw: 0, pitch: -.1 },
+  dentistInside: { x: 14.32, z: 4.7, yaw: -.55, pitch: .08 },
+  wahSing: { x: 20.55, z: 8.4, yaw: .08, pitch: -.04 },
+  wahSingInside: { x: 20.55, z: 4.75, yaw: .22, pitch: .08 },
+  cycleFront: { x: bikeShop.x - 2.1, z: passage.south - .5, yaw: -1.05, pitch: -.04 },
+  cycleInside: { x: bikeShop.x, z: passage.north - .5, yaw: .12, pitch: .08 },
   outside: { x: street.west + 2, z: laneStart, yaw: -Math.PI / 2 },
   shop: { x: doorway, z: street.south + 0.6, yaw: -Math.PI + 0.28 },
   conversion: { y:homeY, x: -10.14, z: -2.71, yaw: Math.PI / 2 },

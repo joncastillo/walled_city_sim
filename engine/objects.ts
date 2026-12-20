@@ -82,6 +82,10 @@ export function batch(group: T.Group, spatial = false) {
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
+  // Hired workers move, and their geometry is shared with the rest of the cast, so keep them out of the bake.
+  const live: T.Object3D[] = []
+  group.traverse(o => { if (o.userData.live) live.push(o) })
+  for (const o of live) { group.attach(o); group.remove(o) }
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
     const geo = obj.geometry.applyMatrix4(obj.matrixWorld)
@@ -115,4 +119,5 @@ export function batch(group: T.Group, spatial = false) {
     if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())
   }
+  if (live.length) group.add(...live)
 }

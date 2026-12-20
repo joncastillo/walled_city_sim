@@ -6,23 +6,14 @@ import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
 import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, seal, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
+import { passage, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
 import { charSiu } from './char-siu'
 import { stallSurfaces } from './indirect'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
+import { laneShops } from './lane-shops'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-// Hollow block laid across the passage past the cycle shop with a plank and a patch of tin, so the lane ends here.
-function sealPassage(g: T.Group, iron: T.Material) {
-  const cement = wallFinish('bare', 61, undefined, 1)
-  const mid = (passage.north + passage.south) / 2, span = passage.south - passage.north
-  box(g, [seal + .1, 1.635, mid], [.2, 3.27, span + .1], cement)
-  box(g, [seal - .02, 1.1, mid - .3], [.04, 1.4, .9], iron)
-  for (const dz of [-.6, -.2, .2]) box(g, [seal - .03, 1.0, mid + dz + .05], [.025, 1.7, .17], '#6b5a44')
-  box(g, [seal - .03, 2.0, mid + .45], [.03, .5, .7], '#7a7468')
-}
 
 export function outdoor(g: T.Group, scene: T.Scene) {
   const { west, east, north, south } = street
@@ -33,7 +24,6 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   paving.color.set('#a9a49c')
   paving.roughness = 0.66
   exitElevation(g)
-  sealPassage(g, aged('#636859'))
   const skyline = block()
   skyline.position.set(anchor.x, 0, anchor.z)
   skyline.rotation.y = anchor.yaw
@@ -55,21 +45,25 @@ export function outdoor(g: T.Group, scene: T.Scene) {
     const step = length / 5
     for (let i = 0; i < 5; i++) {
       const x = west + (i + 0.5) * step
-      if (facing === 1) groundBay(g, x, step, z, facing, i, i % 2 ? tile : lime, shutter)
-      if (facing === -1) {
-        // Both shop openings are cut out of the plain bays.
+      // Every shop opening is cut out of the plain bays.
+      const holes = facing === -1 ? [porkShop, shop]
+        : laneShops.map(s => ({ west: s.x - s.width / 2, east: s.x + s.width / 2 }))
+      const plain = facing === -1 ? lime : i % 2 ? tile : lime
+      {
         let spans = [[west + i * step, west + (i + 1) * step]]
-        for (const hole of [porkShop, shop]) spans = spans.flatMap(([a, b]) =>
+        for (const hole of holes) spans = spans.flatMap(([a, b]) =>
           [[a, Math.min(b, hole.west)], [Math.max(a, hole.east), b]].filter(([from, to]) => to - from > .01))
         for (const [a, b] of spans) {
-          if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, a >= shop.east ? i + 1 : i, lime, shutter)
-          else box(g, [(a + b) / 2, 1.55, z + 0.115], [b - a, 3.1, 0.23], tile)
+          if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, facing === -1 && a >= shop.east ? i + 1 : i, plain, shutter)
+          else box(g, [(a + b) / 2, 1.55, z - facing * 0.115], [b - a, 3.1, 0.23], tile)
         }
       }
       const storeys = (facing === 1 ? [2, 2, 1, 2, 1] : [1, 2, 1, 1, 2])[i]
       for (let level = 0; level < storeys; level++) {
         const room = new T.Group()
-        room.position.set(x, 3.1 + level * 2.9, z - facing * 0.045)
+        // The tall clinic fills two storeys of the bays it takes.
+        const base = facing === 1 && i > 0 && i < 3 ? 5.27 : 3.1
+        room.position.set(x, base + level * 2.9, z - facing * 0.045)
         room.scale.x = step / 3.4
         room.rotation.y = facing === 1 ? 0 : Math.PI
         g.add(room)
@@ -90,7 +84,8 @@ export function outdoor(g: T.Group, scene: T.Scene) {
         }
       }
       const doorway = facing === -1 && x + step * 0.41 > porkShop.west && x + step * 0.41 < porkShop.east
-      if (i % 2 === 0 && !doorway) {
+      const inShop = facing === 1 && laneShops.some(s => Math.abs(x + step * 0.41 - s.x) < s.width / 2 + .1)
+      if (i % 2 === 0 && !doorway && !inShop) {
         const drainZ = z + facing * 0.06
         const pipeX = x + step * 0.41
         rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
@@ -123,9 +118,9 @@ function shutterCovers(g: T.Group, west: number, bay: number, north: number, iro
   const r = random(352)
   // Improvised sheet-metal covers based on the south frontage photographs.
   for (const cover of [
-    { bay: 1.5, widths: [0.91, 0.83, 1.01], depths: [1.38, 1.46, 1.30], drop: 0.27,
+    { bay: 0.5, widths: [0.91, 0.83, 1.01], depths: [1.38, 1.46, 1.30], drop: 0.27,
       finishes: ['#4b645b', '#73756d', '#5d5345'] },
-    { bay: 2.5, widths: [1.04, 1.13], depths: [0.98, 0.87], drop: 0.17,
+    { bay: 4.5, widths: [1.04, 1.13], depths: [0.98, 0.87], drop: 0.17,
       finishes: ['#656761', '#746347'] },
   ]) {
     const center = west + cover.bay * bay - 0.1

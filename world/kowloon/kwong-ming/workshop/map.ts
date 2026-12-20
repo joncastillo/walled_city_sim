@@ -18,8 +18,8 @@ export const crossings = [
   { at: local(south), west: -2.07, east: local([788, 451]).x },
   { at: local(north), west: -1.5, east: 1.5 },
 ]
-// The south passage is walled off here (see south/walk/index.ts), so nothing east of it can be reached on foot.
-export const seal = 7.4
+// East limit of walking: past South Street's far wall, so the passage, the street and its shops are all open.
+export const seal = 24.5
 export const laneStart = crossings[0].at.z
 export const laneEnd = crossings[1].at.z
 export const halfWidth = 1.13

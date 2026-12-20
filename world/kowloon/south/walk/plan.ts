@@ -1,5 +1,6 @@
 import { crossings, halfWidth, laneStart, seal } from '../../kwong-ming/workshop/map'
 import { shopEntry } from '../../tung-tau-tsuen/shops/plan'
+import { laneShopAt, onShopFitting } from './lane-shops'
 
 export const street = { west: 9, east: 24.3, north: 5.1, south: 11.9 }
 export const exitFront = { x: street.west, z: laneStart, yaw: Math.PI / 2 }
@@ -15,13 +16,20 @@ export const passageTips = [
   { side: 1, x: 4.55, length: .8, depth: .55, refuse: 'paper' },
   { side: 1, x: 3.65, length: .5, depth: .42, refuse: 'builder' },
 ] as const
-export const bikeShop = { x: 5.5, west: 4.135, east: 6.865 }
+export const bikeShop = { x: 5.5, west: 3.8, east: 7.2 }
 export const porkShop = { x: 12.3, west: 10.7, east: 13.9 }
 export const streetFurniture = [
-  { west: 11.2, east: 12.45, north: 5.14, south: 5.66 },
+  { west: 9.5, east: 10.75, north: 5.14, south: 5.66 },
   { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
-  { west: 21.4, east: 22.24, north: 5.17, south: 5.83 },
+  { west: 22.3, east: 23.14, north: 5.17, south: 5.83 },
   { west: 13.96, east: 14.87, north: 11.05, south: 11.87 },
+  { west: 23.5, east: 24.3, north: 9.55, south: 11.4 }, // sacks and jerry can
+  // Basket, gas cylinders, desk, piecework and radio (lane-studies-goods.ts).
+  { west: 17.55, east: 18.55, north: 11.05, south: 11.9 },
+  { west: 9.6, east: 10.6, north: 11.0, south: 11.9 },
+  { west: 21.5, east: 22.35, north: 5.1, south: 5.65 },
+  { west: 20.75, east: 23.0, north: 11.1, south: 11.9 },
+  { west: 23.05, east: 23.65, north: 11.4, south: 11.9 },
 ]
 
 type Bounds = typeof shopCounter
@@ -49,6 +57,7 @@ export function outsideAt(x: number, z: number, r: number): boolean {
     west: at - length / 2, east: at + length / 2,
     north: side < 0 ? passage.north : passage.south - depth * .8, south: side < 0 ? passage.north + depth * .8 : passage.south,
   }, -r))
-  return tunnel && !tipped || entrance || interior || cycles || pork ||
+  if (onShopFitting(x, z, r)) return false
+  return tunnel && !tipped || entrance || interior || cycles || pork || !!laneShopAt(x, z, r) ||
     (contains(x, z, street, r) && !streetFurniture.some(bounds => contains(x, z, bounds, -r)))
 }

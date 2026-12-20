@@ -1,6 +1,9 @@
 import { notice } from './notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
+import { laneStudies } from './lane-studies'
+import { laneSurfaces } from './lane-surfaces'
+import { laneFloor } from './lane-floor'
 import { tips } from './plan'
 import { lightFromShops } from './probes'
 import { pavementLight } from './indirect'
@@ -8,6 +11,7 @@ import { salonKey } from '../../studies/hairdresser/indirect'
 import { riser } from '../../../../components/plumbing/pipe/riser'
 import { wasteStack } from '../../../../components/plumbing/pipe/stack'
 import { laneHeight } from './grade'
+import { weatherGround, weatherWalls } from './lane-grime'
 import { pavingSteps } from './paving-steps'
 import { noodleFront } from './noodle-front'
 import { overhangs } from './overhangs'
@@ -77,6 +81,7 @@ export function street(scene: T.Scene, low: boolean) {
     shutter = worn('shutter', 48)
   const floor = paving(scene, low, northEdge, southEdge)
   pavementLight(floor)
+  weatherGround(floor)
   floor.name='kwong-ming-pavement'
   pavingSteps(shell)
   factory(shell, scene)
@@ -199,6 +204,10 @@ export function street(scene: T.Scene, low: boolean) {
   for (const child of [...road.children]) if (child instanceof T.Light) scene.attach(child)
   shell.add(road)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
+  weatherWalls(shell)
+  laneStudies(shell, scene)
+  laneSurfaces(shell)
+  laneFloor(shell)
   batch(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {

@@ -8,6 +8,7 @@ import { insideSalon } from './kwong-ming/workshop/salon'
 import { ceilingAt, elevation as stairHeight, inStair, isClimbing } from './kwong-ming/workshop/stair-plan'
 import { secondY, homeY, loftY, hall, firstY, nextFlight, inUpperRoom, partition } from './kwong-ming/workshop/upper/plan'
 import { passage, porkShop, outsideAt, street } from './south/walk/plan'
+import { laneShopAt } from './south/walk/lane-shops'
 
 export { ceilingAt, isClimbing }
 
@@ -32,6 +33,8 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     return z < gate.z + 3.8 && shop ? shop.name : 'North passage'
   }
   if (outsideAt(x, z, 0)) {
+    const room = z < street.north && laneShopAt(x, z, 0)
+    if (room) return room.kind === 'dentist' ? 'Dentist' : 'Wah Sing'
     if (x < street.west) return z < passage.north ? 'Bicycle repair' : 'South passage'
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
