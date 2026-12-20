@@ -415,23 +415,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "So many boxes. I wonder if he knows where every single one is.",
-    "yue": "咁多盒，唔知佢係咪個個都記得放喺邊呢。",
-    "tl": "Ang daming kahon. Alam kaya niya kung nasaan ang bawat isa?",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Looking for something, little one? Just ask, I know these shelves with my eyes shut.",
-    "yue": "搵緊嘢呀細路？問啦，呢啲架我閉埋眼都識。",
-    "tl": "May hinahanap ka, bata? Magtanong ka lang, kabisado ko ang mga istanteng ito kahit nakapikit.",
-    "source": "view",
-    "by": "keeper"
-   }
   ]
  },
  {
@@ -519,6 +502,14 @@
     "tl": "Dapat tuyo ang pagkakatago kung hindi tutubo sa supot.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Sweet mung bean soup takes the heat out of you. Summer food is medicine too.",
+    "yue": "綠豆沙清熱。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -641,23 +632,6 @@
     "tl": "Sa maalinsangang araw, inilalapit ito sa ilaw.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Mmm, sea smell. My nose knows where we are.",
-    "yue": "嗯，海味味。聞到就知去到邊。",
-    "tl": "Amoy-dagat. Alam ng ilong ko kung nasaan na tayo.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Fresh stock of shrimp today. Take a smell, no charge for that!",
-    "yue": "今日啲蝦米啱返貨。聞下啦，聞唔使錢！",
-    "tl": "Bagong dating ang hibe ngayon. Amuyin mo, libre iyan!",
-    "source": "view",
-    "by": "keeper"
    }
   ]
  },
@@ -958,6 +932,14 @@
     "expression": "warm and curious",
     "source": "view"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "White flower oil cures headaches, stomach aches, bites and boredom. That's what grandmothers say.",
+    "yue": "白花油，乜都搽。",
+    "source": "Hong Kong household remedy"
+   }
   ]
  },
  {
@@ -1022,27 +1004,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "I can just see over the top now. Last year I could not.",
-    "yue": "我而家望到上面啦，舊年仲唔得。",
-    "tl": "Abot na ng tingin ko ang ibabaw. Noong isang taon hindi pa.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Ah, there you are. Have you eaten rice yet?",
-    "yue": "喂，嚟咗呀。食咗飯未呀？",
-    "tl": "O, nandiyan ka pala. Kumain ka na ba?",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "friendly",
-    "en": "Careful with your elbows on the glass, little one.",
-    "yue": "細路，手肘唔好撐喺塊玻璃度。",
-    "tl": "Ingat ang siko mo sa salamin, bata.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "Ask the price and the shopkeeper may say, for you, cheap and pretty. Cheap and pretty means a bargain.",
+    "yue": "平靚正。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -1185,31 +1150,6 @@
     "tl": "Sa paggiba, ibebenta o bubuhatin ang buong dingding.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Luncheon meat. With an egg on rice, that is the best.",
-    "yue": "午餐肉，加隻蛋撈飯就一流。",
-    "tl": "Luncheon meat. Kapag may itlog sa kanin, iyan ang pinakamasarap.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Fish in black beans tonight? My mother used to say one tin feeds four.",
-    "yue": "今晚食豆豉鯪魚呀？以前我阿媽話一罐夠四個人食。",
-    "tl": "Isda sa tausi ba mamaya? Sabi ng nanay ko noon, sapat ang isang lata sa apat.",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "friendly",
-    "en": "Needle and thread, matches, flour. If you cannot find it, you have not looked up.",
-    "yue": "針線、火柴、麵粉。搵唔到即係你冇望上面。",
-    "tl": "Karayom at sinulid, posporo, harina. Kung hindi mo makita, hindi ka pa tumingala.",
-    "source": "view",
-    "by": "keeper"
    }
   ]
  },
@@ -1414,23 +1354,6 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "The red one. If I save my coins, the red one.",
-    "yue": "紅色嗰個。儲夠錢就要紅色嗰個。",
-    "tl": "Iyong pula. Kapag nakaipon ako, iyong pula.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Not in the lane, please. Last week one went into my soup!",
-    "yue": "唔好喺條巷度玩呀。上次個波飛咗入我碗湯度！",
-    "tl": "Huwag sa eskinita, ha. Noong isang linggo may tumalsik sa sabaw ko!",
-    "source": "view",
-    "by": "woman"
-   }
   ]
  },
  {
@@ -1457,6 +1380,14 @@
     "tl": "Parang may malakas na hangin sa eroplano, pero ingay lang karamihan.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "At New Year people buy pinwheels at Che Kung's temple and spin them to turn their luck.",
+    "yue": "車公廟買風車轉運。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -1492,6 +1423,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Don't open a lucky packet in front of the person who gave it. That's rude.",
+    "yue": "利是唔好當面拆。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -1525,23 +1464,6 @@
     "tl": "Bawal pagkatapos magdentista, sabi ni Nanay, at dalawang pinto lang ang dentista.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Just looking. Looking is free.",
-    "yue": "睇下啫，睇唔使錢。",
-    "tl": "Tingin lang. Libre ang tumingin.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Ten cents and it is yours. No licking before you pay!",
-    "yue": "一毫子就歸你。未俾錢唔好舔呀！",
-    "tl": "Sampung sentimo, iyo na. Bawal dilaan bago magbayad!",
-    "source": "view",
-    "by": "keeper"
    }
   ]
  },
@@ -1580,18 +1502,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "I want to know if the Flying Hero got out. Do not spoil it.",
-    "yue": "我想知飛俠有冇逃到出嚟，唔好講俾我聽。",
-    "tl": "Gusto kong malaman kung nakatakas ang Lumilipad na Bayani. Huwag mong ikuwento.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "A new detective one! He always knows from the shoes.",
-    "yue": "有本新嘅神探！佢次次睇對鞋就知。",
-    "tl": "May bagong detektib! Sa sapatos pa lang alam na niya.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Old Master Q is in every barber's pile. He has three hairs and everything goes wrong for him.",
+    "yue": "飛髮舖實有老夫子。",
+    "source": "Hong Kong comic by Alfonso Wong"
    }
   ]
  },
@@ -1626,6 +1540,14 @@
     "tl": "Laban ang pagpapanatiling tuyo nito sa tumutulong tubo sa paligid.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Losing your job is breaking your rice bowl. So you never snatch another family's trade.",
+    "yue": "唔好打爛人哋飯碗。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -1715,6 +1637,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "For a sore throat, lemonade with a salted lemon mashed in it. The older the salt lemon, the better.",
+    "yue": "喉嚨痛就飲鹹檸七。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -1745,19 +1675,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "If I knock one, they all fall. I am walking very carefully.",
-    "yue": "撞跌一支就成堆冧。我行得好小心。",
-    "tl": "Kapag natabig ko ang isa, babagsak lahat. Dahan-dahan akong dumaraan.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Take a grass one home to your mother. It sweeps clean and sheds nothing.",
-    "yue": "攞支草掃返去俾你阿媽啦，掃得乾淨又唔甩毛。",
-    "tl": "Iuwi mo sa nanay mo ang malambot. Malinis magwalis at hindi nalalagas.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "Call someone a broom star and you mean they bring bad luck.",
+    "yue": "話人係掃把星，即係話佢帶衰人。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -1935,30 +1856,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "The glass is all foggy. I want to draw on it.",
-    "yue": "塊玻璃起晒霧，好想喺度畫公仔。",
-    "tl": "Umambon ang salamin. Gusto kong mag-drowing dito.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Shut that door quick, you are letting the cold out!",
-    "yue": "快啲閂返個門，啲凍氣走晒呀！",
-    "tl": "Isara mo agad, lumalabas ang lamig!",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "curious",
-    "en": "On a day like this I would sit inside the fridge if I fitted.",
-    "yue": "咁熱嘅天，我塞得入嘅話就坐喺雪櫃入面。",
-    "tl": "Sa ganitong init, uupo ako sa loob ng ref kung kasya ako.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2054,6 +1951,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "We don't say hello much. We ask, have you eaten rice yet? Yes is the polite answer.",
+    "yue": "見面唔講你好，講食咗飯未。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -2080,31 +1985,6 @@
     "tl": "Mura nang ibinibigay ang di nabentang gulay bago malanta.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "That apple is bigger than my fist.",
-    "yue": "嗰個蘋果大過我個拳頭。",
-    "tl": "Mas malaki sa kamao ko ang mansanas na iyon.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Look with your eyes, not your thumbs. My fruit bruises!",
-    "yue": "用眼睇唔好用手撳呀，啲生果會瘀㗎！",
-    "tl": "Mata ang gamitin, huwag hinlalaki. Nagkakapasa ang prutas ko!",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "friendly",
-    "en": "The greens came in early today. Still wet, see?",
-    "yue": "今朝啲菜早到，仲濕緊，見唔見？",
-    "tl": "Maaga dumating ang gulay ngayon. Basa pa, nakikita mo?",
-    "source": "view",
-    "by": "keeper"
    }
   ]
  },
@@ -2160,6 +2040,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "If a house smells of ginger and black vinegar, there's a new baby. The neighbours all get a bowl.",
+    "yue": "聞到薑醋味，即係有人添丁。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -2186,6 +2074,14 @@
     "tl": "Bumibili si Nanay pauwi mula sa pagdadala ng piraso.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Greens are choi, and choi sounds like money. At New Year a lion eats one hanging over the shop door.",
+    "yue": "菜同財差唔多音，新年醒獅要採青。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -2214,6 +2110,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Take apples to someone who is ill. The word sounds a little like peace.",
+    "yue": "探病送蘋果，取個平安。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -2241,6 +2145,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "We don't cut a pear to share it. Sharing a pear sounds like parting.",
+    "yue": "梨唔好分嚟食，分梨即係分離。",
+    "source": "Cantonese folk belief"
+   }
   ]
  },
  {
@@ -2267,6 +2179,14 @@
     "tl": "Sa supot ang balat, huwag sa bintana, malalaman ni Tita sa ibaba.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "One lychee, three torches. Eat too many and Mum says I'm on fire inside.",
+    "yue": "一啖荔枝三把火。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -2321,22 +2241,6 @@
     "tl": "Mula nang maayos na pumasok ang kompanya, mas maaasahan ang ref.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Those wires are warm. I keep my hands to myself.",
-    "yue": "啲線暖暖哋，我唔掂。",
-    "tl": "Mainit-init ang mga kawad. Hindi ko hahawakan.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Which wire goes to which light? I bet even the electrician guesses.",
-    "yue": "邊條線去邊盞燈呀？我估電工師傅都係靠估。",
-    "tl": "Aling kawad ang para sa aling ilaw? Siguro pati elektrisyan nanghuhula.",
-    "source": "view"
    }
   ]
  },
@@ -2426,6 +2330,14 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Married people give lucky red packets. Single people only get them. I like single people very much.",
+    "yue": "結咗婚先派利是。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -2480,6 +2392,14 @@
     "expression": "warm and curious",
     "source": "view"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Half a catty, eight taels. Both sides the same, so neither is better.",
+    "yue": "半斤八兩。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -2510,19 +2430,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Click, click, click. I want a go.",
-    "yue": "嗒嗒嗒，俾我玩下啦。",
-    "tl": "Lagitik, lagitik. Gusto kong subukan.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Do not shake it, child! That is today’s total on there.",
-    "yue": "細路唔好搖呀！上面係今日條數。",
-    "tl": "Huwag mong alugin, bata! Kuwenta iyan ng araw na ito.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "A plan that only counts your own gains is a wish-come-true abacus.",
+    "yue": "打如意算盤。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -2554,19 +2465,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "I put my hands together for a second. Just in case.",
-    "yue": "我合埋對手拜一拜，有拜有保佑。",
-    "tl": "Saglit kong pinagdikit ang mga palad ko. Baka sakali.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "New joss sticks this morning. Every morning, before the first customer.",
-    "yue": "今朝換咗新香。日日開舖前都要上。",
-    "tl": "Bagong insenso kaninang umaga. Araw-araw, bago ang unang suki.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "Shops keep Kwan Tai with his red face. He stands for keeping your word, so both police and gangs pray to him.",
+    "yue": "關帝講義氣，差人同黑社會都拜。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -2595,6 +2497,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Wind rising, water stirring. That's a business doing very well.",
+    "yue": "風生水起，即係好景。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -2621,6 +2531,14 @@
     "tl": "May bumibili ng dalawa lang dahil walang ref.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Eggs dyed red go round when a baby is one month old.",
+    "yue": "BB滿月就派紅雞蛋。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -2652,19 +2570,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "I can tell the flavours by colour. The red ones go first.",
-    "yue": "我睇顏色就知咩味，紅色最快賣晒。",
-    "tl": "Kilala ko ang lasa sa kulay. Pula ang unang nauubos.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "One for you, because you carried my message yesterday.",
-    "yue": "呢粒俾你，多謝你尋日幫我傳話。",
-    "tl": "Isa para sa iyo, dahil naihatid mo ang bilin ko kahapon.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "At New Year the sweets go in a round box called the box of togetherness.",
+    "yue": "新年擺全盒。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -2774,23 +2683,6 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Look at all the strands. Like a curtain you could eat.",
-    "yue": "你睇啲麵，好似一塊食得嘅簾。",
-    "tl": "Tingnan ang mga hibla. Parang kurtinang nakakain.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Stand back from the machine, girl. You can watch from there.",
-    "yue": "妹妹企開啲部機，喺嗰度睇就得喇。",
-    "tl": "Lumayo ka sa makina, ineng. Diyan ka na lang manood.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -2844,23 +2736,6 @@
     "tl": "Humihigop ang taga-labas nang di alam kung gaano kakitid ang eskinita.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Each nest is exactly one bowl. I checked with my eyes.",
-    "yue": "一個餅啱啱一碗，我用眼量過。",
-    "tl": "Isang mangkok bawat pugad. Sinukat ko na sa mata.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Count them for me, will you? My eyes are tired.",
-    "yue": "幫我數下得唔得？我對眼矇喇。",
-    "tl": "Bilangin mo nga para sa akin. Pagod na ang mata ko.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -2997,23 +2872,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Ring, please ring. I like answering.",
-    "yue": "響啦響啦，我鍾意聽電話。",
-    "tl": "Tumunog ka, sige na. Gusto kong sumagot.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "If it rings, do not touch. It might be the flour man.",
-    "yue": "響咗唔好掂呀，可能係麵粉佬。",
-    "tl": "Kapag tumunog, huwag mong galawin. Baka ang maghaharina iyan.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -3040,6 +2898,14 @@
     "tl": "Pag may nagreklamo sa ingay, tsaa muna ang iaabot.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "When someone pours your tea, tap two fingers on the table. It means thank you without stopping the talk.",
+    "yue": "人哋斟茶，用兩隻手指敲枱道謝。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -3129,6 +2995,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "One pot and two pieces means morning tea: a pot of tea and two baskets.",
+    "yue": "一盅兩件，即係飲早茶。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -3186,19 +3060,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Do not breathe on them. I am holding my breath.",
-    "yue": "唔好對住啲麵呼氣，我閂住氣行。",
-    "tl": "Huwag hingahan. Pinipigil ko ang hininga ko.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Duck under, not through! Those took me all morning.",
-    "yue": "喺下面鑽過去，唔好撞呀！我整咗成朝㗎。",
-    "tl": "Sa ilalim ka dumaan, huwag sa gitna! Buong umaga ko iyang ginawa.",
-    "source": "view",
-    "by": "man"
+    "expression": "warm and curious",
+    "en": "Don't cut birthday noodles short. Long noodles, long life.",
+    "yue": "長壽麵唔好剪斷。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -3335,23 +3200,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Do not bump the table. Small screws run away.",
-    "yue": "唔好撞張枱，啲螺絲仔會走佬。",
-    "tl": "Huwag banggain ang mesa. Tumatakas ang maliliit na turnilyo.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Hold this a second... no, only joking, hands off.",
-    "yue": "幫我揸住先……講笑啫，唔好掂。",
-    "tl": "Hawakan mo sandali... biro lang, huwag mong galawin.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -3382,27 +3230,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Somewhere in there is a song stuck. I hope he gets it out.",
-    "yue": "入面實有首歌卡住咗，希望師傅攞到佢出嚟。",
-    "tl": "May kantang naipit sa loob. Sana mailabas niya.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "That one only speaks if you hit it on the left side.",
-    "yue": "嗰部要拍左邊先肯講嘢。",
-    "tl": "Ang isang iyan, sasalita lang kapag tinapik sa kaliwa.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "friendly",
-    "en": "Cassette tape all tangled again. A pencil, a little patience.",
-    "yue": "啲帶又纏住晒。攞支鉛筆慢慢捲返就得。",
-    "tl": "Buhol na naman ang tape. Lapis lang at kaunting tiyaga.",
-    "source": "view",
-    "by": "man"
+    "expression": "warm and curious",
+    "en": "On race days every radio has the horses, and the uncles go quiet.",
+    "yue": "跑馬日，個個收音機都講馬。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -3566,23 +3397,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "All those blank screens. I can see little me in every one.",
-    "yue": "咁多黑熒幕，個個入面都有個細細嘅我。",
-    "tl": "Ang daming madilim na iskrin. Kita ko ang maliit kong sarili sa bawat isa.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "No, you cannot watch cartoons on the customers’ sets.",
-    "yue": "唔得呀，客人部電視唔可以俾你睇卡通。",
-    "tl": "Hindi puwede, hindi ka manonood ng cartoon sa set ng kostumer.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -3640,25 +3454,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Tick. Is it that late already?",
-    "yue": "嘀嗒。咁快就咁夜喇？",
-    "tl": "Tik. Ganoon na ba kagabi?",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "I can read the big hand properly now. The little one too.",
-    "yue": "我而家識睇長針喇，短針都識。",
-    "tl": "Marunong na akong bumasa ng mahabang kamay. Pati maikli.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "If I stand very still, the clock is the only thing I hear.",
-    "yue": "我企定定，淨係聽到個鐘。",
-    "tl": "Kapag hindi ako gumagalaw, orasan lang ang naririnig ko.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "If you hear a crow before going out, say something lucky to cancel it.",
+    "yue": "聽到烏鴉叫，要講返句好說話。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -3686,30 +3485,6 @@
     "tl": "Sa kitid ng eskinita, tatlong bahay ang nauusukan ng isa.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "That smell. The mosquitoes hate it and I do not mind it.",
-    "yue": "又係蚊香味。啲蚊憎，我唔憎。",
-    "tl": "Iyang amoy. Ayaw ng lamok, ayos lang sa akin.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Do not kick it over, the floor is full of paper.",
-    "yue": "唔好踢跌呀，地下好多紙。",
-    "tl": "Huwag masipa, maraming papel sa sahig.",
-    "source": "view",
-    "by": "woman"
-   },
-   {
-    "expression": "curious",
-    "en": "Three bites already. This coil is not working very hard.",
-    "yue": "已經俾蚊咬咗三啖，盤蚊香冇乜做嘢。",
-    "tl": "Tatlong kagat na. Tamad yata ang katol na ito.",
-    "source": "view"
    }
   ]
  },
@@ -3768,19 +3543,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Half a bucket left. I will be careful with it.",
-    "yue": "淨返半桶水，要慳住用。",
-    "tl": "Kalahating balde na lang. Magtitipid ako.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Fill it before the water stops, not after!",
-    "yue": "趁仲有水就裝，唔好等停咗先裝！",
-    "tl": "Punuin mo habang may tubig pa, hindi pagkatapos!",
-    "source": "view",
-    "by": "mum"
+    "expression": "warm and curious",
+    "en": "After a funeral you wash with pomelo leaves, so nothing follows you home.",
+    "yue": "碌柚葉水沖身，去晦氣。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -3951,6 +3717,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "A stubborn person is a stone from the toilet pit: smelly and hard.",
+    "yue": "屎坑石頭，又臭又硬。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -4035,19 +3809,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "There I am. My hair is doing its own thing again.",
-    "yue": "我喺度。啲頭髮又自己有自己諗法。",
-    "tl": "Ayan ako. Sariling isip na naman ang buhok ko.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Come here, let me look at that fringe of yours.",
-    "yue": "過嚟，等我睇下你個陰。",
-    "tl": "Halika, tingnan ko iyang bangs mo.",
-    "source": "view",
-    "by": "barber"
+    "expression": "warm and curious",
+    "en": "Don't face a mirror at your bed. It can frighten your spirit at night.",
+    "yue": "鏡唔好對住張床。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -4184,6 +3949,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Gossip is called eight trigrams, after the old fortune diagram. So a nosy auntie is very eight.",
+    "yue": "講是非叫八卦。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -4319,6 +4092,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "The night before a wedding, someone lucky combs the bride's hair and says, one comb to the very end.",
+    "yue": "上頭：一梳梳到尾。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -4345,31 +4126,6 @@
     "tl": "Malakas sa kuryente, kaya matapang ang sabay na dalawa.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "It is roaring. I would pretend to fly to the moon.",
-    "yue": "轟轟聲。我會扮飛上月球。",
-    "tl": "Umuugong. Kunwari lilipad ako sa buwan.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "WHAT? I cannot hear you under here!",
-    "yue": "咩話？喺呢度我聽唔到呀！",
-    "tl": "ANO? Hindi kita marinig dito!",
-    "source": "view",
-    "by": "customer"
-   },
-   {
-    "expression": "friendly",
-    "en": "Ten more minutes. Or is it twenty? My ears are cooking.",
-    "yue": "仲有十分鐘，定廿分鐘呀？我隻耳就熟喇。",
-    "tl": "Sampung minuto pa. O dalawampu? Naluluto na ang tainga ko.",
-    "source": "view",
-    "by": "customer"
    }
   ]
  },
@@ -4536,19 +4292,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Empty. Just one spin, nobody would know.",
-    "yue": "冇人坐。轉一個圈冇人知。",
-    "tl": "Bakante. Isang ikot lang, walang makakaalam.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Sit still. An ear does not grow back.",
-    "yue": "坐定定呀，剪親隻耳唔會生返㗎。",
-    "tl": "Huwag gumalaw. Hindi tumutubo ulit ang tainga.",
-    "source": "view",
-    "by": "barber"
+    "expression": "warm and curious",
+    "en": "We say flying the hair for a haircut. Nobody here says cutting.",
+    "yue": "剪頭髮叫飛髮。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -4631,6 +4378,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "At a teahouse, leave the lid of the pot tipped open and they'll bring more water.",
+    "yue": "茶樓想加水，就揭高個壺蓋。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -4712,6 +4467,14 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Never give scissors or knives as a present. They cut the friendship.",
+    "yue": "唔好送較剪俾人，會剪斷情誼。",
+    "source": "Cantonese folk belief"
+   }
   ]
  },
  {
@@ -4738,6 +4501,14 @@
     "tl": "Gusto ng kuto ang siksikang bahay kaya abala ito bago pasukan.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "No haircuts in the first month of the new year. People say your mother's brother will die.",
+    "yue": "正月剃頭死舅父。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -5097,30 +4868,6 @@
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Somebody’s shirt is waving at me.",
-    "yue": "邊個件衫同我揮手呀。",
-    "tl": "May damit na kumakaway sa akin.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Mind the drips, I have just hung the washing!",
-    "yue": "因住滴水呀，我啱啱晾咗衫！",
-    "tl": "Ingat sa tulo, kasasampay ko lang!",
-    "source": "view",
-    "by": "woman"
-   },
-   {
-    "expression": "curious",
-    "en": "Whoever has the fern up there is doing very well with it.",
-    "yue": "樓上盆蕨種得好靚，唔知邊個嘅。",
-    "tl": "Ang galing ng may alaga ng pako sa itaas.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5290,22 +5037,6 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Mixed goods. I can read that all by myself.",
-    "yue": "「雜貨」，我自己識讀。",
-    "tl": "Halo-halong paninda. Nababasa ko iyan nang mag-isa.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Zaap fo... my teacher would be pleased I noticed.",
-    "yue": "雜貨……老師知我認得實好開心。",
-    "tl": "Zaap fo... matutuwa ang guro ko na napansin ko.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5417,19 +5148,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "If it rings, I could run and fetch whoever it is. I am fast.",
-    "yue": "響嘅話我可以跑去叫人，我好快㗎。",
-    "tl": "Kapag tumunog, ako ang susundo. Mabilis ako.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Quick calls only, somebody else is waiting for the line.",
-    "yue": "長話短說呀，仲有人等緊打。",
-    "tl": "Maikling tawag lang, may naghihintay sa linya.",
-    "source": "view",
-    "by": "man"
+    "expression": "warm and curious",
+    "en": "A long chat on the telephone is cooking telephone congee.",
+    "yue": "煲電話粥。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -5457,22 +5179,6 @@
     "tl": "Minsan ginagamit ng batang tagalabas, na parang nasa gubat kung tumingin.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Please be green. Please be green.",
-    "yue": "出綠色啦，出綠色啦。",
-    "tl": "Sana berde. Sana berde.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "So many colours. I count the yellow ones every time.",
-    "yue": "咁多色。我次次都數黃色嗰啲。",
-    "tl": "Ang daming kulay. Lagi kong binibilang ang dilaw.",
-    "source": "view"
    }
   ]
  },
@@ -5562,22 +5268,6 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Kam Kee. My tummy knows that sign.",
-    "yue": "金記。我個肚認得呢個招牌。",
-    "tl": "Kam Kee. Kilala ng tiyan ko ang karatulang iyan.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Kam means gold. Golden pork, that is about right.",
-    "yue": "「金」即係黃金。啲燒肉金黃色，啱晒。",
-    "tl": "\"Kam\" ay ginto. Gintong lechon, tama nga.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5604,23 +5294,6 @@
     "tl": "Binubuhat ang baboy sa eskinitang halos di kasya ang dalawa.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Oh! Big pigs. I will look at the floor for a bit.",
-    "yue": "嘩，好大隻豬。我望住地下先。",
-    "tl": "Ay! Malalaking baboy. Sa sahig muna ako titingin.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Coming through, little one, this one is heavy.",
-    "yue": "讓開呀細路，呢隻好重。",
-    "tl": "Padaan, bata, mabigat ito.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -5675,23 +5348,6 @@
     "tl": "Lumang drum at maagang gising ang puhunan ng mga kusinero rito.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "I can feel that heat from here.",
-    "yue": "喺度都覺得熱。",
-    "tl": "Ramdam ko ang init mula rito.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Stand well clear, that drum will take the skin off you.",
-    "yue": "企開啲，個爐熱到甩皮呀。",
-    "tl": "Lumayo ka, mapapaso ka sa dram na iyan.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -5801,6 +5457,14 @@
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Buying roast meat for an extra dish is called chopping the goods. Guests mean chopping.",
+    "yue": "有客到就去斬料。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -5885,26 +5549,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "I am not drooling. It is the heat.",
-    "yue": "我唔係流口水，係天熱。",
-    "tl": "Hindi ako naglalaway. Mainit lang.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Crispy skin today, very good. Tell your mother.",
-    "yue": "今日啲皮好脆，返去同你阿媽講。",
-    "tl": "Malutong ang balat ngayon. Sabihin mo sa nanay mo.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "curious",
-    "en": "That crackle when the knife goes in. Best sound on the street.",
-    "yue": "刀切落去咔嚓一聲，全條街最好聽。",
-    "tl": "Ang lagutok pagpasok ng kutsilyo. Pinakamagandang tunog sa kalye.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "A bride goes home on the third day with a whole roast pig, so both families can be proud.",
+    "yue": "三朝回門要帶燒豬。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -5990,27 +5638,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "He is so fast. I cannot even see the knife.",
-    "yue": "佢手好快，把刀都睇唔清。",
-    "tl": "Ang bilis niya. Hindi ko makita ang kutsilyo.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Morning, little miss. Mind the floor, it is slippery.",
-    "yue": "早晨呀靚女，地下滑，行慢啲。",
-    "tl": "Magandang umaga, ineng. Madulas ang sahig.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "friendly",
-    "en": "Four in the morning I started. Ask me how my back is.",
-    "yue": "我四點開工，你問下我條腰。",
-    "tl": "Alas-kuwatro ako nagsimula. Tanungin mo ang likod ko.",
-    "source": "view; early starts for roast meat makers are described in City of Darkness",
-    "by": "man"
+    "expression": "warm and curious",
+    "en": "A pig's tongue is called lei, for profit. The real word for tongue sounds like losing money.",
+    "yue": "豬舌叫豬脷，因為舌同蝕同音。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -6042,19 +5673,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "He is tying the meat up like a present.",
-    "yue": "佢紮啲肉好似紮禮物。",
-    "tl": "Tinatali niya ang karne na parang regalo.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Honey first, then the fire. Never the other way round.",
-    "yue": "先搽蜜後上火，唔好掉轉。",
-    "tl": "Pulot muna bago apoy. Huwag baligtad.",
-    "source": "view",
-    "by": "man"
+    "expression": "warm and curious",
+    "en": "Liver is called moist, not liver. Liver sounds like dry, and nobody wants an empty purse.",
+    "yue": "豬肝叫豬潤，因為肝同乾同音。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -6082,23 +5704,6 @@
     "tl": "Saan uupo ang lahat pag parke na? Sa bangko ng parke siguro.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "My legs vote for sitting down.",
-    "yue": "我對腳話要坐低。",
-    "tl": "Boto ng mga binti ko, umupo.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Sit, sit. You walk like you are being chased.",
-    "yue": "坐低啦，行到咁急做乜。",
-    "tl": "Upo muna. Ang bilis mong maglakad, parang may humahabol.",
-    "source": "view",
-    "by": "woman"
    }
   ]
  },
@@ -6208,23 +5813,6 @@
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Phew. Walking faster now.",
-    "yue": "好臭。行快啲先。",
-    "tl": "Ay. Bibilisan ko ang lakad.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Lid on, please! You are feeding the rats.",
-    "yue": "冚返個蓋呀！你想餵老鼠咩。",
-    "tl": "Takpan mo! Pinakakain mo ang daga.",
-    "source": "view",
-    "by": "woman"
-   }
   ]
  },
  {
@@ -6278,30 +5866,6 @@
     "tl": "Araw-araw may tagalinis, pagtanghali nalimutan na ng eskinita.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "A sweet wrapper. Somebody had a good afternoon.",
-    "yue": "有張糖紙，邊個今日咁好命。",
-    "tl": "Balot ng kendi. May masarap na hapon.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "I will pick that one up. Just one. It counts.",
-    "yue": "我執返一張，一張都係。",
-    "tl": "Pupulutin ko ang isa. Kahit isa, may bilang.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "I only swept here this morning. Look at it!",
-    "yue": "我今朝先掃完，你睇下！",
-    "tl": "Kawawalis ko lang kaninang umaga. Tingnan mo!",
-    "source": "view",
-    "by": "woman"
    }
   ]
  },
@@ -6410,23 +5974,6 @@
     "tl": "Maliit ang akin, at madalas ako pa rin ang talo.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "I can lift it when it is empty. That counts.",
-    "yue": "吉嘅時候我抽得起，都算得喇。",
-    "tl": "Kaya kong buhatin kapag walang laman. Puwede na iyon.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Sixth floor, and I have two more trips to make.",
-    "yue": "六樓呀，仲要行兩轉。",
-    "tl": "Ikaanim na palapag, at dalawang balik pa.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -6577,22 +6124,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Hop Kee. I can read the first one, it means together.",
-    "yue": "「合記」。個「合」字我識，即係一齊。",
-    "tl": "Hop Kee. Alam ko ang unang titik, ibig sabihin ay magkasama.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "That sign has seen a lot of flat tyres go by.",
-    "yue": "呢個招牌見過好多爆胎。",
-    "tl": "Marami nang flat na gulong ang nakita ng karatulang iyan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -6687,6 +6218,14 @@
     "tl": "Ginugupit ang lumang gulong para sa tubo at panlaban sa dulas.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "When someone lets you down, we say their wheel fell off.",
+    "yue": "甩底甩轆。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -7066,31 +6605,6 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "He did not even look up. He knows it is me by my steps.",
-    "yue": "佢都冇抬頭，聽腳步就知係我。",
-    "tl": "Hindi man lang tumingin. Kilala ako sa yabag.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Spin that wheel for me and tell me if it wobbles.",
-    "yue": "幫我轉下個轆，睇下佢歪唔歪。",
-    "tl": "Paikutin mo ang gulong at sabihin kung umuuga.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "friendly",
-    "en": "Bring it early and you get it back early.",
-    "yue": "早啲攞嚟，早啲有得攞返。",
-    "tl": "Dalhin nang maaga, maaga mong makukuha.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -7128,18 +6642,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Doctor Lau. I brushed this morning, I promise.",
-    "yue": "劉醫生。我今朝刷咗牙㗎，真係。",
-    "tl": "Doktor Lau. Nagsipilyo ako kaninang umaga, pramis.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "My wobbly tooth and I are walking past very quietly.",
-    "yue": "我同隻鬆咗嘅牙靜靜雞行過。",
-    "tl": "Tahimik kaming dumaraan ng umuuga kong ngipin.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "A lost bottom tooth goes on the roof, a top one under the bed, so the new one grows the right way.",
+    "yue": "下牙掉上屋頂，上牙掉落床底。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -7413,22 +6919,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Rows of teeth with no faces. They are smiling anyway.",
-    "yue": "一排排牙冇面口，都仲喺度笑。",
-    "tl": "Hanay ng ngiping walang mukha. Nakangiti pa rin.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "I am keeping all of mine, thank you.",
-    "yue": "我啲牙我自己留住，唔該。",
-    "tl": "Akin na lang ang mga ngipin ko, salamat.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -7459,18 +6949,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "So many mouths. All of them saying nothing.",
-    "yue": "咁多個口，個個唔出聲。",
-    "tl": "Ang daming bibig. Walang nagsasalita.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "That one has a gap just where mine is.",
-    "yue": "嗰副崩牙位同我一樣。",
-    "tl": "May puwang ang isang iyon gaya ng sa akin.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "If your teeth are as good as gold, people can trust whatever you say.",
+    "yue": "牙齒當金使。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -7935,25 +7417,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Wah Sing. Cold drinks inside, I know.",
-    "yue": "華星。入面有凍嘢飲，我知。",
-    "tl": "Wah Sing. May malamig sa loob, alam ko.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "The star shop. I am pretending it is named after me.",
-    "yue": "星星舖。我當佢係用我個名。",
-    "tl": "Tindahang bituin. Kunwari ipinangalan sa akin.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "That sign needs a wash. So do my shoes.",
-    "yue": "個招牌要抹下喇。我對鞋都係。",
-    "tl": "Kailangan nang hugasan ang karatulang iyan. Pati sapatos ko.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Si do means a little shop. It's the English word store, said our way.",
+    "yue": "士多即係英文 store。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -8063,23 +7530,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Orange. No, the other one. Orange.",
-    "yue": "橙汽水。唔係，嗰隻。都係橙啦。",
-    "tl": "Orange. Hindi, iyong isa. Orange talaga.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Slide it shut after you, the motor works hard enough.",
-    "yue": "攞完趟返埋呀，部機好辛苦㗎喇。",
-    "tl": "Isara mo pagkakuha, hirap na ang motor.",
-    "source": "view",
-    "by": "keeper"
-   }
   ]
  },
  {
@@ -8187,31 +7637,6 @@
     "tl": "Kahit walang lisensya, dapat daw may asal ang tindahan.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "He looked up! Say good morning.",
-    "yue": "佢抬頭喇！快啲叫早晨。",
-    "tl": "Tumingin siya! Bumati ka.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Come in, come in. Looking is free, breaking is not.",
-    "yue": "入嚟啦。睇唔使錢，整爛就要賠。",
-    "tl": "Tuloy, tuloy. Libre ang tumingin, hindi ang makabasag.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "friendly",
-    "en": "Hot today, eh? The cold ones are on the left.",
-    "yue": "今日好熱呀呵？凍嘢喺左邊。",
-    "tl": "Ang init, ano? Nasa kaliwa ang malalamig.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -8485,6 +7910,14 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "At New Year people crowd to plant the very first stick of incense.",
+    "yue": "年初一爭住上頭炷香。",
+    "source": "Hong Kong custom"
+   }
   ]
  },
  {
@@ -8552,6 +7985,14 @@
     "tl": "Sinasabi ng amoy sa pusa sa bubong kung aling bintana.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Never turn a fish over at the table. Fishing families say it's like a boat capsizing.",
+    "yue": "食魚唔好反轉，好似反船。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -8858,6 +8299,14 @@
     "tl": "Habang naglalaro ng baraha, sa silid na dating sugalan.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "If your boss gives you fried squid, you've lost your job. Squid curls up like a rolled bedding.",
+    "yue": "炒魷魚即係俾人辭退，魷魚捲起好似執鋪蓋。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -9314,23 +8763,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "My mouth just went all sour thinking about it.",
-    "yue": "一諗起就口水長流。",
-    "tl": "Naglaway ako maisip ko lang.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Two for ten cents. Same as yesterday.",
-    "yue": "一毫子兩粒，同尋日一樣。",
-    "tl": "Dalawa sa sampung sentimo. Gaya kahapon.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -9365,6 +8797,14 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Old tangerine peel gets dearer every year. One tael of peel, one tael of gold.",
+    "yue": "一兩陳皮一兩金。",
+    "source": "Cantonese saying"
+   }
   ]
  },
  {
@@ -9398,6 +8838,14 @@
     "tl": "Maingat itong binibilang ng bata sa likod ng salamin.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
+   }
+  ],
+  "near": [
+   {
+    "expression": "warm and curious",
+    "en": "Hawthorn flakes are for after bitter herbal tea, so you don't cry about it.",
+    "yue": "飲完苦茶食山楂餅。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -9460,22 +8908,6 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "The little cage keeps the bulb safe from brooms and balls.",
-    "yue": "個籠保住個燈膽，唔怕掃把同波。",
-    "tl": "Iniingatan ng hawla ang bumbilya sa walis at bola.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Moths again. They never learn.",
-    "yue": "又有飛蛾，學唔精。",
-    "tl": "May gamu-gamo na naman. Hindi natututo.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -9502,31 +8934,6 @@
     "tl": "Sa pabahay may sariling gripo siya, pero mami-miss ang kuwentuhan.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Good morning, auntie. Her hands are all red from the cold water.",
-    "yue": "阿姨早晨。佢對手凍到紅晒。",
-    "tl": "Magandang umaga po, tita. Namumula ang kamay niya sa lamig.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Out so early? Tell your mother the water is running well today.",
-    "yue": "咁早出嚟呀？話俾你阿媽知今日水好大。",
-    "tl": "Ang aga mo ah? Sabihin mo sa nanay mo, malakas ang tubig ngayon.",
-    "source": "view",
-    "by": "woman"
-   },
-   {
-    "expression": "friendly",
-    "en": "Do not step in my suds, child.",
-    "yue": "細路唔好踩落啲番梘水呀。",
-    "tl": "Huwag mong tapakan ang bula ko, bata.",
-    "source": "view",
-    "by": "woman"
    }
   ]
  },
@@ -9785,30 +9192,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Bouncy ones. A good fish ball jumps back when you bite.",
-    "yue": "好彈牙嗰啲。好魚蛋咬落會彈。",
-    "tl": "Iyong makunat. Tumatalbog ang masarap na fish ball kapag kinagat.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Three hundred catties a day, some makers do. My arms ache thinking of it.",
-    "yue": "有啲檔一日做三百斤，諗起都手軟。",
-    "tl": "May gumagawa ng tatlong daang catty sa isang araw. Nangangalay ako maisip pa lang.",
-    "source": "City of Darkness (Girard and Lambot), p. 103"
-   },
-   {
-    "expression": "friendly",
-    "en": "Not for eating like that. They still want a good boil.",
-    "yue": "未食得㗎，要落滾水煮先。",
-    "tl": "Hindi pa puwedeng kainin. Kailangan pang pakuluan.",
-    "source": "view",
-    "by": "woman"
-   }
   ]
  },
  {
@@ -9889,23 +9272,6 @@
     "tl": "Kumikita ng ilang dolyar si Lola habang nag-aalaga.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Twist, twist. I can do one while you say my name.",
-    "yue": "扭一扭。你叫一聲我個名，我就包好一粒。",
-    "tl": "Pilipit, pilipit. Isa habang binibigkas mo ang pangalan ko.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Sit and wrap a few. Small fingers are fast.",
-    "yue": "坐低幫手包幾粒啦，手仔細快啲。",
-    "tl": "Umupo ka at magbalot ng ilan. Mabilis ang maliliit na daliri.",
-    "source": "view",
-    "by": "woman"
    }
   ]
  },
@@ -9988,39 +9354,6 @@
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "friendly",
-    "en": "Ah Mei, have you done your homework?",
-    "yue": "阿美，做咗功課未呀？",
-    "tl": "Mei, tapos na ba ang takdang-aralin mo?",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "curious",
-    "en": "Uncle Keung is counting. Best not to talk just now.",
-    "yue": "強叔數緊嘢，唔好嘈佢住。",
-    "tl": "Nagbibilang si Tiyo Keung. Huwag munang magsalita.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Careful on the step, it is wet again.",
-    "yue": "因住級樓梯，又濕喇。",
-    "tl": "Ingat sa baitang, basa na naman.",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "friendly",
-    "en": "Tell your mother the rice has come in.",
-    "yue": "返去話你阿媽知啲米返咗嚟喇。",
-    "tl": "Sabihin mo sa nanay mo, dumating na ang bigas.",
-    "source": "view",
-    "by": "keeper"
-   }
   ]
  },
  {
@@ -10047,31 +9380,6 @@
     "tl": "Nauuna siyang makaalam ng plano ng paglipat ng bawat pamilya.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "friendly",
-    "en": "Your hair grows faster than my prices. Sit down soon.",
-    "yue": "你啲頭髮生得快過我加價，得閒過嚟坐。",
-    "tl": "Mas mabilis humaba ang buhok mo kaysa magtaas ang presyo ko. Umupo ka na.",
-    "source": "view",
-    "by": "barber"
-   },
-   {
-    "expression": "curious",
-    "en": "Snip, snip. The barber never seems to look and never makes a mistake.",
-    "yue": "咔嚓咔嚓，佢好似唔使望都唔會錯。",
-    "tl": "Gupit, gupit. Parang hindi tumitingin pero walang mali.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "We open in the morning and close when there is nobody left to cut.",
-    "yue": "我哋朝早開，冇客先收。",
-    "tl": "Umaga kami nagbubukas at nagsasara kapag wala nang gugupitan.",
-    "source": "City of Darkness (Girard and Lambot), p. 181",
-    "by": "barber"
    }
   ]
  },
@@ -10103,27 +9411,10 @@
   ],
   "near": [
    {
-    "expression": "friendly",
-    "en": "Do I look like a film star yet? Do not answer.",
-    "yue": "我似唔似明星呀？唔好答。",
-    "tl": "Mukha na ba akong artista? Huwag kang sumagot.",
-    "source": "view",
-    "by": "customer"
-   },
-   {
-    "expression": "friendly",
-    "en": "Have you heard the pipe on the third floor burst again?",
-    "yue": "你知唔知三樓條水喉又爆咗？",
-    "tl": "Nabalitaan mo bang pumutok na naman ang tubo sa ikatlong palapag?",
-    "source": "view",
-    "by": "customer"
-   },
-   {
-    "expression": "curious",
-    "en": "She has a whole head of little tubes. Like a sweet shop.",
-    "yue": "佢成頭細筒，好似糖果舖。",
-    "tl": "Puno ng maliliit na tubo ang ulo niya. Parang tindahan ng kendi.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Once you've wet your hair, you have to wash it. That means you've started and can't back out.",
+    "yue": "洗濕咗個頭，就要洗落去。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -10186,29 +9477,6 @@
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "It flickers. One, two, there.",
-    "yue": "閃緊。一、二，著返喇。",
-    "tl": "Kumukurap. Isa, dalawa, ayan.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "It buzzes like a fly in a tin.",
-    "yue": "嗞嗞聲，好似罐入面有隻烏蠅。",
-    "tl": "Umuugong na parang langaw sa lata.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Bright enough to find a dropped coin. Nearly.",
-    "yue": "夠光搵到跌咗嘅銀仔，差少少。",
-    "tl": "Sapat ang liwanag para hanapin ang nahulog na barya. Halos.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -10239,26 +9507,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Still running. Somebody forgot.",
-    "yue": "仲開住，邊個唔記得閂。",
-    "tl": "Umaagos pa. May nakalimot.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Cold water on my wrists. That is better.",
-    "yue": "沖下手腕，舒服晒。",
-    "tl": "Malamig na tubig sa pulso. Ayos na.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Turn that off properly, water costs money.",
-    "yue": "閂實佢呀，水要錢㗎。",
-    "tl": "Isara mo nang maayos, may bayad ang tubig.",
-    "source": "view",
-    "by": "woman"
+    "expression": "warm and curious",
+    "en": "Water is money here. A dripping tap means your money is running away.",
+    "yue": "水為財，水喉漏水即係漏財。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -10293,22 +9545,6 @@
     "tl": "Pag brownout, nawawala ang pulang letra at naghahanap ng kandila.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "The sign hums. Red light all over my hands.",
-    "yue": "個招牌嗡嗡聲，我對手都紅晒。",
-    "tl": "Umuugong ang karatula. Namumula sa ilaw ang kamay ko.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Wing On. I learned that one from this very sign.",
-    "yue": "永安。呢兩個字我就係睇住個招牌學識。",
-    "tl": "Wing On. Sa karatulang ito ko natutunan iyan.",
-    "source": "view"
    }
   ]
  },
@@ -10398,22 +9634,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "If my clock ever stops, I know where to take it.",
-    "yue": "我個鐘停咗就知攞去邊。",
-    "tl": "Kapag tumigil ang orasan ko, alam ko na kung saan dadalhin.",
-    "source": "view"
-   },
-   {
-    "expression": "curious",
-    "en": "Clocks, radios, televisions. He is a doctor for boxes.",
-    "yue": "鐘、收音機、電視。佢係啲盒嘅醫生。",
-    "tl": "Orasan, radyo, telebisyon. Doktor siya ng mga kahon.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -10451,27 +9671,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Everything looks soft in candlelight. Even the fly strip.",
-    "yue": "蠟燭光下面乜都靚啲，連黐蠅紙都係。",
-    "tl": "Lumalambot ang lahat sa liwanag ng kandila. Pati panghuli ng langaw.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Walk slowly past my candles, please.",
-    "yue": "行過我啲蠟燭慢慢行呀唔該。",
-    "tl": "Dahan-dahan sa tabi ng kandila ko, ha.",
-    "source": "view",
-    "by": "keeper"
-   },
-   {
-    "expression": "friendly",
-    "en": "The meter again. Every time somebody plugs in one thing too many.",
-    "yue": "又跳掣。一定有人插多咗嘢。",
-    "tl": "Ang metro na naman. May nagsaksak na naman ng sobra.",
-    "source": "view",
-    "by": "keeper"
+    "expression": "warm and curious",
+    "en": "Red candles are for happy days. White ones are only for funerals.",
+    "yue": "喜事點紅燭，白事先點白燭。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -10503,19 +9706,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Still damp. Nothing dries in here.",
-    "yue": "仲濕緊，喺度乜都晾唔乾。",
-    "tl": "Basa pa. Walang natutuyo rito.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Hang it flat, or it will smell by tonight.",
-    "yue": "掛開佢呀，唔係今晚就臭。",
-    "tl": "Isampay nang nakabuka, kung hindi ay babaho mamayang gabi.",
-    "source": "view",
-    "by": "mum"
+    "expression": "warm and curious",
+    "en": "Don't give a towel as a present. Families hand them out at funerals.",
+    "yue": "唔好送毛巾，喪事先派。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -10544,30 +9738,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Ahhh. I am standing here for a while.",
-    "yue": "啊——我企喺度吹陣先。",
-    "tl": "Haaay. Dito muna ako.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "You are standing in my breeze, little one.",
-    "yue": "細路你擋住晒啲風。",
-    "tl": "Nakaharang ka sa hangin ko, bata.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "curious",
-    "en": "The ribbon on the front is flying like a tiny flag.",
-    "yue": "前面條絲帶飛起，好似支細旗。",
-    "tl": "Lumilipad ang laso sa harap na parang munting bandila.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -10595,23 +9765,6 @@
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "The bulb is hot. I can feel it on my cheek.",
-    "yue": "個燈膽好熱，塊面都感覺到。",
-    "tl": "Mainit ang bumbilya. Ramdam ko sa pisngi.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Out of my light, please. This screw is the size of a flea.",
-    "yue": "唔好阻住啲光，粒螺絲細過隻蝨。",
-    "tl": "Huwag sa ilaw ko. Kasinliit ng pulgas ang turnilyong ito.",
-    "source": "view",
-    "by": "man"
-   }
   ]
  },
  {
@@ -10638,23 +9791,6 @@
     "tl": "Siksikan sa pinto ang walang TV pag malaking laban.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "It works! He fixed that one.",
-    "yue": "著喇！佢整返好喇。",
-    "tl": "Gumana! Naayos niya.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Left a bit... no, back... there! Hold it there.",
-    "yue": "左少少……唔係，返嚟……得喇！咪郁！",
-    "tl": "Kaliwa pa... hindi, balik... ayan! Huwag gagalaw.",
-    "source": "view",
-    "by": "man"
    }
   ]
  },
@@ -10686,26 +9822,10 @@
   ],
   "near": [
    {
-    "expression": "curious",
-    "en": "Eight clocks and they all say something different.",
-    "yue": "八個鐘，八個講法。",
-    "tl": "Walong orasan, iba-iba ang sinasabi.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "That one is mine to deliver tomorrow. Do not touch.",
-    "yue": "嗰個聽日要送返俾人，唔好掂。",
-    "tl": "Ihahatid iyon bukas. Huwag galawin.",
-    "source": "view",
-    "by": "man"
-   },
-   {
-    "expression": "curious",
-    "en": "Tick, tock, tick. It sounds like a lot of people walking.",
-    "yue": "嘀嗒嘀嗒，好似好多人行緊路。",
-    "tl": "Tik, tak, tik. Parang maraming naglalakad.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Never give anyone a clock. In Cantonese, giving a clock sounds just like seeing someone off at their deathbed.",
+    "yue": "唔好送鐘俾人。送鐘同送終一樣音。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -10733,23 +9853,6 @@
     "tl": "Tumutulo sa eskinita at may magsasalita.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "curious",
-    "en": "Socks without partners. Every time.",
-    "yue": "啲襪又唔成對。",
-    "tl": "Mga medyas na walang kapares. Palagi.",
-    "source": "view"
-   },
-   {
-    "expression": "friendly",
-    "en": "Bring it in if it drips, the pipe above is leaking again.",
-    "yue": "滴水就收返入嚟，上面條喉又漏。",
-    "tl": "Ipasok mo kapag may tulo, tumatagas na naman ang tubo sa itaas.",
-    "source": "view",
-    "by": "mum"
    }
   ]
  },

@@ -33,7 +33,10 @@ async function load() {
 
 // A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
 const STALL = 5
-const closed = study => study.state === 'done' || study.state === 'stalled'
+const closed = study => !!verdict(study)
+// Why a study is finished with, or nothing while it is still in hand or queued.
+const verdict = study => study.working ? '' : study.approved ? 'Owner force approved' : study.score >= target ? 'Reached threshold'
+  : study.state === 'stalled' ? 'Stalled: best version kept' : study.state === 'done' ? 'Done' : ''
 
 function picture(src, label, enlarge) {
   const figure = node('figure', 'min-w-0')
@@ -77,8 +80,7 @@ function card(study, n, enlarge) {
   const top = node('div', 'flex items-baseline gap-2')
   top.append(node('strong', 'text-3xl ' + (graded && study.score >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(study.score) : '--'),
     node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + (study.grader === 'independent' ? ', separate checker' : ', self-graded') : 'not graded yet'))
-  const state = study.approved ? 'Approved by owner' : study.state === 'done' ? 'Done' : study.state === 'stalled' ? 'Stalled: best kept'
-    : study.state === 'queued' ? 'Queued for retest' : 'Still working'
+  const state = verdict(study) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
   side.append(top)
   if (Number.isFinite(study.checked)) side.append(node('div', 'text-sm text-rose-300', 'Separate checker: ' + study.checked + ' / 100'))
   side.append(meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
@@ -90,7 +92,7 @@ function card(study, n, enlarge) {
   return item
 }
 
-function photoGroup(studies, enlarge) {
+function photoGroup(studies, enlarge, shown) {
   const done = studies.filter(closed).length, part = Math.round(done / studies.length * 100)
   const section = node('article', 'mb-6 rounded-lg border border-line bg-panel p-4')
   const head = node('div', 'flex flex-wrap items-baseline gap-x-3')
@@ -118,7 +120,7 @@ function photoGroup(studies, enlarge) {
   })
   main.append(frame, node('div', 'mt-1 text-xs text-muted', 'Main photo. Green boxes are finished, amber still open.'))
   const cards = node('div', '')
-  studies.forEach((study, i) => cards.append(card(study, i + 1, enlarge)))
+  studies.forEach((study, i) => { if (shown(study)) cards.append(card(study, i + 1, enlarge)) })
   body.append(main, cards)
   section.append(body)
   return section
@@ -130,6 +132,9 @@ export async function renderStudies(box, enlarge) {
   if (!studies?.length) {
     return box.append(node('p', 'text-sm text-muted', 'No cutout scores available for this edition.'))
   }
+  // Current work at the top; everything finished with sits under Done at the bottom.
+  const open = studies.filter(s => !closed(s)), done = studies.filter(closed)
+  box.append(node('h3', 'mt-2 mb-2 text-lg font-medium', 'In progress (' + open.length + ')'))
   // What the agents have in hand right now goes first (a study carries working: true while it is being worked on).
   const now = studies.filter(s => s.working)
   const current = node('section', 'mb-6 rounded-lg border border-amber bg-panel p-4')
@@ -140,5 +145,7 @@ export async function renderStudies(box, enlarge) {
   box.append(current)
   const groups = new Map()
   for (const study of studies) groups.set(study.photoName, [...(groups.get(study.photoName) || []), study])
-  for (const group of groups.values()) box.append(photoGroup(group, enlarge))
+  const list = shown => [...groups.values()].filter(group => group.some(shown)).map(group => photoGroup(group, enlarge, shown))
+  box.append(...list(s => !closed(s)))
+  box.append(node('h3', 'mt-8 mb-2 text-lg font-medium', 'Done (' + done.length + ')'), ...list(closed))
 }

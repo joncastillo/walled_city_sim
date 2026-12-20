@@ -2,11 +2,12 @@ import { fetchVoice, silence, speak } from '../../engine/voice'
 import { language, subtitles } from '../dialogue/language'
 
 type Line = { en:string, yue?:string, tl?:string, expression?:string, source?:string, by?:string }
-// lines answer a tap. near are thoughts and remarks that start as Mei comes close, each heard only once.
+// lines answer a tap. near is the only speech that starts by itself, as Mei comes close: a saying, belief or
+// custom of Hong Kong about the thing in front of her, heard only once.
 // read is a sign or poster read out in English. It comes first, then takes its turn with the others.
 export type Entry = { id:string, title:string, place?:string, read?:Line, lines:Line[], near?:Line[] }
 const names:Record<string,string> = { keeper:'Uncle Keung', barber:'Barber', customer:'Customer', mum:'Mum', woman:'Neighbour', man:'Neighbour' }
-const memory = 'narration-heard'
+const memory = 'culture-heard'
 const files = import.meta.glob<Entry[]>('./lines/*.json', { eager:true, import:'default' })
 const entries = new Map(Object.values(files).flat().map(entry => [entry.id, entry]))
 const places = new Map([...entries.values()].filter(e => e.place).map(e => [e.place!, e.id]))

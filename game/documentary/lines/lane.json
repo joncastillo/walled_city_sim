@@ -24,38 +24,6 @@
     "tl": "Dinaraanan ito ng pansit, semento at bag buong araw. Isa o dalawang metro lang ang lapad, kaya lahat dito dumaraan.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Careful, it's slippery here. Walk flat, not fast.",
-    "yue": "小心呀，呢度好跣。踏實啲行，唔好快。",
-    "tl": "Ingat, madulas dito. Dahan-dahan at patag ang hakbang.",
-    "source": "view; City of Darkness (1993), p. 88"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I can tell where I am just by the bumps under my shoes.",
-    "yue": "我淨係靠腳底下嘅凹凸，就知自己行到邊。",
-    "tl": "Sa mga umbok pa lang sa ilalim ng sapatos ko, alam ko na kung nasaan ako.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Wet again. It hasn't even rained where we can see.",
-    "yue": "又濕咗。明明睇唔到有落雨。",
-    "tl": "Basa na naman. Wala naman tayong nakikitang ulan.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "keeper",
-    "en": "Don't run! The floor's like soap today.",
-    "yue": "唔好跑呀！今日地下跣過番梘。",
-    "tl": "Huwag tumakbo! Parang sabon ang sahig ngayon.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -110,23 +78,6 @@
     "tl": "Sa itaas may mga daanang tumatawid sa mga gusali. Makakalibot ka nang hindi man lang tumatapak dito.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Three steps. I always count them, even when I'm not trying to.",
-    "yue": "三級。我唔係特登數，但次次都會數。",
-    "tl": "Tatlong baitang. Lagi kong binibilang, kahit hindi ko sinasadya.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Mind the step, love, the middle one's broken.",
-    "yue": "小心級樓梯呀，中間嗰級崩咗。",
-    "tl": "Ingat sa baitang, anak, sira ang nasa gitna.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -153,16 +104,6 @@
     "yue": "落大雨地下會水浸。到時成個城寨嘅遮水都要佢吞。",
     "tl": "Kapag umulan, binabaha ang silong. Lahat ng tubig-payong ng siyudad, lulunukin ng rehas na ito.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "keeper",
-    "en": "Don't drop your key down there. You'll never see it again.",
-    "yue": "唔好跌條鎖匙落去呀，跌咗就冇得搵返㗎喇。",
-    "tl": "Huwag mong ihuhulog diyan ang susi mo. Hindi mo na makikita ulit.",
-    "source": "view"
    }
   ]
  },
@@ -194,11 +135,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "Footprints in the flour. Somebody's in a hurry this morning.",
-    "yue": "麵粉度有腳印。今朝有人趕住呀。",
-    "tl": "May mga bakas sa harina. May nagmamadali ngayong umaga.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Step over a doorsill, never on it. It keeps the house's luck in.",
+    "yue": "門檻要跨過去，唔好踩。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -226,15 +166,6 @@
     "yue": "呢度好多房冇天然光。白瓷磚已經係條巷最似窗嘅嘢。",
     "tl": "Walang araw ang karamihan ng silid dito. Ang puting tile na ang pinakamalapit sa bintana.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "The tiles are sweating again.",
-    "yue": "啲瓷磚又出汗喇。",
-    "tl": "Pinagpapawisan na naman ang mga tisa.",
-    "source": "view"
    }
   ]
  },
@@ -290,15 +221,6 @@
     "tl": "May bumibili ng tubig-balon buwan-buwan para panghugas. Galing ito sa tangke sa bubong.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Someone's been washing down. It smells of soap for once.",
-    "yue": "有人啱啱洗過地。難得聞到番梘味。",
-    "tl": "May naghugas dito. Minsan lang, amoy sabon.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -325,15 +247,6 @@
     "yue": "我成日攞嗰條水漬嚟度高。佢冇郁，即係我高咗。",
     "tl": "Sinusukat ko ang sarili ko sa mantsang iyon. Hindi ito gumagalaw, kaya ako ang tumatangkad.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "That stain has got bigger since last week.",
-    "yue": "嗰忽水漬大咗喎，上個禮拜冇咁大。",
-    "tl": "Lumaki ang mantsang iyon mula noong isang linggo.",
-    "source": "view"
    }
   ]
  },
@@ -416,16 +329,6 @@
     "tl": "Pinunan na ang mga puwang ng gusali, kaya walang daan ang hangin. Lumiliko na lang itong kasama natin.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Stand in here a second, there's a load coming through!",
-    "yue": "入嚟企一企先，有貨過呀！",
-    "tl": "Sumiksik ka muna rito, may dadaang karga!",
-    "source": "view; City of Darkness (1993), p. 88"
-   }
   ]
  },
  {
@@ -452,16 +355,6 @@
     "yue": "郵差同我都睇牆認路。喺呢度佢都要搵齊每個人。",
     "tl": "Pareho kaming nagbabasa ng dingding ng kartero. Kailangan niyang mahanap ang lahat, kahit dito.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "customer",
-    "en": "Excuse me, which way is the barber?",
-    "yue": "請問理髮舖點行呀？",
-    "tl": "Paano po pumunta sa barbero?",
-    "source": "view"
    }
   ]
  },
@@ -517,22 +410,6 @@
     "tl": "Takot daw pumasok ang mga tagalabas. Ako, kahit nakapikit kaya ko ang pasilyong ito.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Smell that? We're nearly outside.",
-    "yue": "聞唔聞到？就快出到去喇。",
-    "tl": "Naaamoy mo? Malapit na tayo sa labas.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Lighter already. My eyes have to get used to it.",
-    "yue": "光咗好多，對眼要慢慢適應下。",
-    "tl": "Lumiliwanag na. Kailangang masanay ng mga mata ko.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -559,15 +436,6 @@
     "yue": "呢度最高大約十四層。即係頭頂可以有好多人嘅腳。",
     "tl": "Mga labing-apat na palapag ang pinakamataas dito. Maraming paa ng iba sa ibabaw ng ulo mo.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody upstairs has the radio on.",
-    "yue": "樓上有人開緊收音機。",
-    "tl": "May nakabukas na radyo sa itaas.",
-    "source": "view"
    }
   ]
  },
@@ -650,16 +518,6 @@
     "tl": "Noon, pulutong kung pumasok ang pulis. Ngayon may nagpapatrolyang mukhang naliligaw.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Not that way, Mei. Stay where I can see you.",
-    "yue": "阿美，唔好行嗰邊。喺我睇到嘅地方玩。",
-    "tl": "Huwag diyan, Mei. Dito ka lang sa nakikita kita.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -686,38 +544,6 @@
     "yue": "有啲鏽到穿窿，就用布同鐵線紮住。撐得幾耐就幾耐。",
     "tl": "Butas na sa kalawang ang ilan, kaya binabalot ng tela at alambre. Gumagana hanggang sa hindi na.",
     "source": "City of Darkness (1993), p. 41"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I can hear somebody's bath going down the pipe.",
-    "yue": "聽到喇，有人倒緊沖涼水。",
-    "tl": "Naririnig ko ang pinagpaliguan ng kung sino, dumadaloy sa tubo.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "That one gurgles like an empty stomach.",
-    "yue": "嗰條喉咕咕聲，好似個肚餓咁。",
-    "tl": "Kumukulo ang isang iyon na parang gutom na tiyan.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Don't lean on the drain, it's filthy.",
-    "yue": "唔好挨住條坑渠喉呀，好污糟。",
-    "tl": "Huwag kang sumandal sa tubo ng imburnal, marumi.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "That's been leaking since Monday. I'll get round to it.",
-    "yue": "由禮拜一漏到而家。遲啲整啦。",
-    "tl": "Lunes pa tumutulo iyan. Aayusin ko rin.",
-    "source": "view"
    }
   ]
  },
@@ -746,15 +572,6 @@
     "tl": "Hinahawakan ko ito kapag naliligo ang nasa ikalima. Umiinit, kaya alam ko.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Hold your nose past this one.",
-    "yue": "行過呢條喉要揞住個鼻。",
-    "tl": "Takpan mo ang ilong mo pagdaan dito.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -781,23 +598,6 @@
     "yue": "好多水泵淨係定時開，通常係中午同半夜。所以啲人屋企會用桶同盆儲水。",
     "tl": "Maraming bomba ang bukas lang sa takdang oras, madalas tanghali at hatinggabi. Kaya nag-iipon ang mga tao ng tubig sa timba at palanggana.",
     "source": "City of Darkness (1993), p. 37"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Pipes humming. The pumps must be on, so go and fill the tub!",
-    "yue": "啲喉嗚嗚聲，開泵喇，快啲儲水！",
-    "tl": "Humuhuni ang mga tubo. Bukas na ang bomba, punuin na ang palanggana!",
-    "source": "City of Darkness (1993), p. 37"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "So many pipes. Somebody must know which one is ours.",
-    "yue": "咁多條喉，實有人知邊條係我哋嘅。",
-    "tl": "Ang daming tubo. May nakakaalam siguro kung alin ang sa amin.",
-    "source": "view"
    }
   ]
  },
@@ -955,44 +755,6 @@
     "tl": "Sa labas ng pader inilalagay ang mga kawad, para hindi madaling magkasunog sa loob.",
     "source": "South China Morning Post cutaway, City of anarchy"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "keeper",
-    "en": "Don't touch any wire that hangs down. Not even the dead-looking ones.",
-    "yue": "吊低嘅電線唔好掂呀，睇落冇電嗰啲都唔好。",
-    "tl": "Huwag mong hahawakan ang nakalaylay na kawad, kahit mukhang patay.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "There are more wires than sky.",
-    "yue": "啲電線多過個天。",
-    "tl": "Mas marami pang kawad kaysa langit.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I saw one spark once when it was raining.",
-    "yue": "落雨嗰陣我見過一條爆火花。",
-    "tl": "Minsan nakita kong kumislap ang isa habang umuulan.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody added a new one. It's still clean.",
-    "yue": "有人又拉多條新線，仲好乾淨。",
-    "tl": "May nagdagdag ng bago. Malinis pa.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "The whole lane buzzes before it rains.",
-    "yue": "落雨之前，成條巷都滋滋聲。",
-    "tl": "Umuugong ang buong eskinita bago umulan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1019,15 +781,6 @@
     "yue": "停電嗰陣師傅唔使搵圖紙，因為根本冇。佢周圍問就得。",
     "tl": "Pag nawalan ng kuryente, walang planong titingnan ang elektrisyan. Magtatanong-tanong na lang siya.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "That's not a knot, that's a bird's nest.",
-    "yue": "嗰個唔係結嚟，係雀巢嚟。",
-    "tl": "Hindi buhol iyan, pugad na iyan ng ibon.",
-    "source": "view"
    }
   ]
  },
@@ -1056,15 +809,6 @@
     "tl": "May may-ari ang bawat kawad. Maling putol, at agad mo siyang makikilala.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Duck! Well, you duck. I fit under it.",
-    "yue": "低頭呀！即係你要低，我就唔使。",
-    "tl": "Yuko! Ikaw ang yuyuko. Kasya ako sa ilalim.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1091,16 +835,6 @@
     "yue": "落雨地下會水浸少少。嗰啲日子我行過呢度好似隻鷺鷥咁。",
     "tl": "Pag umuulan, bumabaha sa silong. Parang tagak akong humakbang dito.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Step over it, don't kick it.",
-    "yue": "跨過去，唔好踢佢。",
-    "tl": "Hakbangan mo, huwag sipain.",
-    "source": "view"
    }
   ]
  },
@@ -1183,22 +917,6 @@
     "tl": "Mukhang magulo, pero may ayos. Nakatala sa kompanya kung kanino ang bawat metro.",
     "source": "City of Darkness (1993), p. 46"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Is that one spinning fast? Somebody's got the iron on.",
-    "yue": "嗰個錶轉得好快喎，有人開緊熨斗呀。",
-    "tl": "Ang bilis ng ikot ng isang iyon. May nagpaplantsa.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody switched on a fan. You can tell by the clicking.",
-    "yue": "有人開咗風扇，聽啲滴答聲就知。",
-    "tl": "May nagbukas ng bentilador. Rinig sa tik-tik.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1225,39 +943,6 @@
     "yue": "老人家記得以前要俾錢請人擔水，一日六個火水罐。第一個公共水喉係六三年先裝。",
     "tl": "Natatandaan ng matatanda na nagbabayad sila sa mga tagaigib ng anim na lata ng gaas na tubig araw-araw. 1963 dumating ang unang pampublikong gripo.",
     "source": "City of Darkness (1993), p. 36"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Queue's short today. Lucky.",
-    "yue": "今日唔使排好耐，好彩。",
-    "tl": "Maikli ang pila ngayon. Suwerte.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Turn it off properly, child. Water is money.",
-    "yue": "熄實佢呀細路，水就係錢。",
-    "tl": "Isara mong mabuti, anak. Pera ang tubig.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody left it running. That never happens.",
-    "yue": "有人唔記得熄水喉喎，好少見。",
-    "tl": "May nakaiwang bukas. Bihira iyon.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Fill it to the top, then walk slowly.",
-    "yue": "裝滿佢，然後慢慢行。",
-    "tl": "Punuin mo, tapos dahan-dahang maglakad.",
-    "source": "view"
    }
   ]
  },
@@ -1313,23 +998,6 @@
     "tl": "Mabigat magbuhat ng dalawang punong lata paakyat ng maraming hagdan. May ilang ito ang hanapbuhay.",
     "source": "City of Darkness (1993), p. 36"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "That red one's ours. No, wait, the red one with the dent.",
-    "yue": "紅色嗰個係我哋嘅。唔係，係凹咗嗰個紅色。",
-    "tl": "Sa amin ang pula. Hindi, iyong pulang may yupi.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Don't kick the cans, they're full.",
-    "yue": "唔好踢啲罐呀，裝滿水㗎。",
-    "tl": "Huwag mong sipain, punô iyan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1356,16 +1024,6 @@
     "yue": "公家水喉多數裝喺外圍，所以住得入嘅人要擔得最遠。",
     "tl": "Nasa palibot ang mga tubo ng gobyerno, kaya pinakamalayo ang buhat ng nasa loob.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Did you hear? Rice went up again.",
-    "yue": "聽講未呀？啲米又加價喇。",
-    "tl": "Narinig mo na? Tumaas na naman ang bigas.",
-    "source": "view"
    }
   ]
  },
@@ -1503,23 +1161,6 @@
     "tl": "Sa araw ng laba, sabay-sabay ang hose, at mas mabilis maubos ang tangke kaysa kumalat ang tsismis.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Is that green one yours? It was on my tap.",
-    "yue": "綠色嗰條係你嘅？佢駁住我個喉喎。",
-    "tl": "Sa iyo ba ang berde? Nasa gripo ko kanina.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "So many hoses, like snakes going up the wall.",
-    "yue": "咁多條喉，好似啲蛇爬上牆。",
-    "tl": "Ang daming hose, parang mga ahas na umaakyat sa pader.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1604,11 +1245,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "The bulb's still on. Somebody changed it at last.",
-    "yue": "個燈膽着返喇，終於有人換咗。",
-    "tl": "Ilaw na ulit ang bombilya. Sa wakas may nagpalit.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "At the spring festival a family with a new son hangs a lantern. Lantern sounds like male child.",
+    "yue": "添丁掛燈，燈同丁差唔多音。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -1636,23 +1276,6 @@
     "yue": "差唔多條條巷頭頂都有喉，滴落嚟可能係水，可能係啲我唔想講嘅嘢。",
     "tl": "May tubo sa ibabaw ng halos bawat eskinita. Ang tulo ay maaaring tubig, o ayaw ko nang banggitin.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Got me! Right down my neck.",
-    "yue": "中招！成滴落咗我條頸度。",
-    "tl": "Tinamaan ako! Sa batok pa talaga.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Bring an umbrella next time, even indoors. Well, nearly indoors.",
-    "yue": "下次帶遮呀，就算喺屋入面都要。其實差唔多係屋入面啦。",
-    "tl": "Magpayong ka sa susunod, kahit nasa loob. Halos loob na nga ito.",
-    "source": "City of Darkness (1993), p. 88"
    }
   ]
  },
@@ -1708,16 +1331,6 @@
     "tl": "Paisa-isang pamilya ang nagdagdag ng tubo. Isang linggong imbestigasyon ang hanapin ang tumatagas.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Is that your pipe or mine? Don't look at me like that.",
-    "yue": "嗰條喉你嘅定我嘅？唔好咁望住我。",
-    "tl": "Tubo mo ba iyan o akin? Huwag mo akong tingnan nang ganyan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1772,23 +1385,6 @@
     "tl": "Sabi ng gumagawa ng pansit, mas dumami ang daga mula nang lumipat ang mga tao.",
     "source": "City of Darkness (1993), p. 21"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "It went under the crates. I'm not looking.",
-    "yue": "佢鑽咗入木箱底喇。我唔睇。",
-    "tl": "Pumailalim sa mga kahon. Ayaw kong tingnan.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Aiya! Fat one. He's eating better than me.",
-    "yue": "哎呀！隻咁肥嘅，食得好過我。",
-    "tl": "Naku! Ang taba. Mas masarap pa ang kain niyan kaysa sa akin.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1819,11 +1415,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "Don't step on it, then it's on your shoe.",
-    "yue": "唔好踩呀，踩咗就黐住你鞋底。",
-    "tl": "Huwag mong apakan, didikit sa sapatos mo.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Cockroaches get their own two words, gaat zaat. You won't find them in a school book.",
+    "yue": "曱甴兩個字，書度好少見。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -1851,16 +1446,6 @@
     "yue": "嫲嫲用個籮冚住啲餸。成條巷得呢個上蓋唔漏水。",
     "tl": "Tinatakpan ni Lola ng baliktad na bilao ang ulam. Iyon lang ang bubong dito na walang tulo.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "keeper",
-    "en": "Shoo! Not on the sweets.",
-    "yue": "走開呀！唔准停喺啲糖度。",
-    "tl": "Alis! Huwag sa kendi.",
-    "source": "view"
    }
   ]
  },
@@ -1896,23 +1481,6 @@
     "tl": "Walang kumukuha ng malalaking basura. Ang lumang TV at sirang muwebles ay iniaakyat sa bubong at iniiwan.",
     "source": "South China Morning Post cutaway, City of anarchy"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Who threw that out the window? Honestly.",
-    "yue": "邊個喺窗口掟落嚟㗎？真係。",
-    "tl": "Sino ang naghagis niyan mula sa bintana? Talaga naman.",
-    "source": "City of Darkness (1993), p. 12"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I can see a slipper in there. Only one.",
-    "yue": "入面有隻拖鞋。得一隻。",
-    "tl": "May tsinelas doon. Isang piraso lang.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -1939,15 +1507,6 @@
     "yue": "天台上面仲有第二個垃圾世界：舊床仔、舊電視，同冇人認嘅遮。",
     "tl": "May ikalawang mundo ng basura sa bubong: lumang kuna, TV at payong na walang may-ari.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "That bowl was nice before someone dropped it.",
-    "yue": "嗰隻碗未打爛之前幾靚㗎。",
-    "tl": "Maganda sana ang mangkok na iyon bago nabasag.",
-    "source": "view"
    }
   ]
  },
@@ -1976,15 +1535,6 @@
     "tl": "Napupunta sa mga restawran sa buong Hong Kong ang gawang pagkain dito. Sa amin naiiwan ang balat.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Phew. Fish. Walk faster.",
-    "yue": "嘩，魚腥味，行快啲。",
-    "tl": "Naku, amoy isda. Bilisan mo.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2012,16 +1562,6 @@
     "tl": "May diyaryong tungkol sa amin, sa bayad sa paggiba. Dalawang beses binabasa bago itapon.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Those cartons are for the collecting man. Leave them.",
-    "yue": "啲紙皮係留俾收買佬㗎，唔好郁。",
-    "tl": "Para sa mangongolekta ang mga karton na iyan. Pabayaan mo.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2048,16 +1588,6 @@
     "yue": "因為飛機，啲樓最多起到十四層左右。淨係可以向入面加。",
     "tl": "Dahil sa eroplano, hanggang mga labing-apat na palapag lang. Paloob na lang ang dagdag.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Watch for nails in that pile.",
-    "yue": "嗰堆嘢有釘，小心啲。",
-    "tl": "Ingat sa pako sa tumpok na iyan.",
-    "source": "view"
    }
   ]
  },
@@ -2093,15 +1623,6 @@
     "tl": "Tumuntong ako sa dalawa para sumilip sa counter. May ibang balak ang nasa itaas.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Good for sitting on. Bad for splinters.",
-    "yue": "攞嚟坐幾好，就係有木刺。",
-    "tl": "Masarap upuan. Delikado lang sa salubsob.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2132,19 +1653,10 @@
   ],
   "near": [
    {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Put it down. You don't know where it's been.",
-    "yue": "放低佢，你唔知佢喺邊度滾過㗎。",
-    "tl": "Bitawan mo iyan. Hindi mo alam kung saan galing.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "A sweet wrapper. Strawberry. Somebody was lucky.",
-    "yue": "士多啤梨糖紙。有人好嘢喇。",
-    "tl": "Balat ng kendi, strawberry. May sinuwerte.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "On the twenty-eighth of the last month we wash out the dirt, so last year's bad luck goes too.",
+    "yue": "年廿八，洗邋遢。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -2190,19 +1702,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "Red paint, second floor. That's the bar. I'm not allowed.",
-    "yue": "紅字寫二樓。係酒吧嚟，我唔准上去。",
-    "tl": "Pulang pintura, ikalawang palapag. Bar iyon. Bawal ako.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Excuse me, is the acupuncturist up these stairs?",
-    "yue": "唔該，針灸師傅係咪喺上面？",
-    "tl": "Paumanhin, sa itaas ba ang akupunturista?",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Lots of buildings here skip floor four. Four sounds like death, and fourteen sounds worse.",
+    "yue": "四同死同音，十四仲衰。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -2238,16 +1741,6 @@
     "tl": "Sabi ng matatanda, may mahalagang balon noon sa Kwong Ming Street, isa sa mga mata ng dragong tagabantay ng City. Nang tabunan, lumipat daw ang suwerte sa kabilang panig.",
     "source": "City of Darkness (1993), p. 72"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "customer",
-    "en": "Bright Street. Who thought of that?",
-    "yue": "光明街。邊個改㗎？",
-    "tl": "Kalye Maliwanag. Sino ang nakaisip niyan?",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2281,23 +1774,6 @@
     "yue": "呢條街真係有位整麵師傅講過，生意最好嗰陣五個人一日整成千個麵餅。你諗下點數。",
     "tl": "May totoong gumagawa ng pansit sa kalyeng ito na nagsabing noong kasagsagan, limang tao ang gumagawa ng halos sanlibong rolyo araw-araw. Isipin mo kung bibilangin.",
     "source": "City of Darkness (1993), p. 21"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Flour on your sleeve again. Did you go past Sang Kee?",
-    "yue": "衫袖又有麵粉，你又行過生記呀？",
-    "tl": "May harina na naman sa manggas mo. Dumaan ka sa Sang Kee?",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "The noodle machine's going. Ka-chunk, ka-chunk.",
-    "yue": "整麵機開緊，嘞嘞聲。",
-    "tl": "Umaandar ang makina ng pansit. Kalog-kalog.",
-    "source": "view"
    }
   ]
  },
@@ -2367,16 +1843,6 @@
     "tl": "Karaniwang tindahan sa mataong eskinita ang barbero, kaya maayos kang uuwi nang di lumalabas.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Your fringe is in your eyes. In you go.",
-    "yue": "你啲頭髮遮住隻眼喇，入去剪啦。",
-    "tl": "Natatakpan na ng buhok ang mata mo. Pasok na.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2409,16 +1875,6 @@
     "en": "The word kee on a shop means somebody's family stands behind it. In here that name is the only guarantee.",
     "yue": "舖名有個記字，即係有家人頂住。喺呢度，個名就係保證。",
     "tl": "Ang kee sa pangalan ay may pamilyang nasa likod. Dito, pangalan lang ang garantiya.",
-    "source": "view"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "barber",
-    "en": "Short back and sides, young lady? Only joking.",
-    "yue": "小姐，剪短佢好唔好呀？講笑咋。",
-    "tl": "Maikli sa likod at gilid, binibini? Biro lang.",
     "source": "view"
    }
   ]
@@ -2523,15 +1979,6 @@
     "tl": "Sabi ng batang taga-itaas, may kayamanan kapag pribado. Ekstrang kama lang pala.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Private. Fine. I wasn't going to anyway.",
-    "yue": "私人地方。好啦，我都冇打算入去。",
-    "tl": "Pribado. Sige. Wala naman akong balak.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2565,16 +2012,6 @@
     "yue": "市政總署係政府負責清潔同垃圾嘅部門。其他部門唔入嚟，佢哋都照入。",
     "tl": "Ang Urban Services ang tanggapang pampamahalaan sa kalinisan at basura. Pumapasok sila sa City kahit umiiwas ang ibang tanggapan.",
     "source": "City of Darkness (1993), p. 42"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Don't touch anything down there, there's poison.",
-    "yue": "下面啲嘢唔好亂掂，有毒餌呀。",
-    "tl": "Huwag kang gumalaw ng anuman diyan, may lason.",
-    "source": "view"
    }
   ]
  },
@@ -2678,15 +2115,6 @@
     "tl": "May daga kahit saan, kaya may paunawa kahit saan. May nakita akong dagang nakaupo mismo sa ilalim ng isa.",
     "source": "City of Darkness (1993), p. 42"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "The rats can't read, can they?",
-    "yue": "啲老鼠唔識字㗎啫？",
-    "tl": "Hindi naman marunong magbasa ang daga, di ba?",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2720,15 +2148,6 @@
     "yue": "政府話要清拆之後，有啲丟空嘅地方會貼呢類告示。大人睇到就靜晒。",
     "tl": "Mula nang ihayag ng gobyerno na gigibain ang City, may mga bakanteng lugar na nilalagyan nito. Tumatahimik ang matatanda.",
     "source": "view; clearance announced in January 1987 (City of Darkness)"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Another one of those. Mum reads them twice.",
-    "yue": "又係呢啲告示。阿媽每次都睇兩次。",
-    "tl": "Isa na naman sa mga iyan. Dalawang beses binabasa ni Nanay.",
-    "source": "view"
    }
   ]
  },
@@ -2764,23 +2183,6 @@
     "tl": "May kompanyang naglilipat sa City na sandaang dolyar ang singil sa maliit na kuwarto at tatlong daan sa malaking pamilya. Sa ganitong hagdan, mas mahal ang sisingilin ko.",
     "source": "City of Darkness (1993), p. 59"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "So many moving papers. Who's leaving now?",
-    "yue": "咁多搬屋紙。今次又邊個走呀？",
-    "tl": "Ang daming papel ng lipat-bahay. Sino naman ang aalis?",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Keep that number. We might need it one day.",
-    "yue": "記低個電話啦，遲早用得着。",
-    "tl": "Itago mo ang numero. Baka kailanganin natin balang araw.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2815,23 +2217,6 @@
     "tl": "Maraming babae rito ang nananahi o gumagawa sa bahay para mabantayan ang mga bata.",
     "source": "City of Darkness (1993), p. 21"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "My school skirt needs letting down again.",
-    "yue": "我條校裙又要放長喇。",
-    "tl": "Kailangan na namang pahabain ang palda kong pang-eskuwela.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "That tailor did my trousers. One leg longer than the other.",
-    "yue": "嗰個裁縫幫我改褲，一邊長一邊短。",
-    "tl": "Siya ang nag-ayos ng pantalon ko. Mas mahaba ang isang binti.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -2865,23 +2250,6 @@
     "yue": "壞風扇壞收音機喺度有第二生命，樓上總有個師傅乜都整得返。",
     "tl": "May ikalawang buhay ang sirang bentilador at radyo, dahil may manggagawa sa itaas na kayang ayusin ang lahat.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Sell the old fan? It still turns if you kick it.",
-    "yue": "賣咗把舊風扇？踢兩腳佢仲轉得㗎。",
-    "tl": "Ibebenta ang lumang bentilador? Umiikot pa iyan kapag sinipa.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I wonder what he'd give for my broken umbrella.",
-    "yue": "唔知我把爛遮佢肯俾幾多錢呢。",
-    "tl": "Magkano kaya ang ibibigay niya sa sira kong payong?",
-    "source": "view"
    }
   ]
  },
@@ -2927,19 +2295,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "It's still up from New Year. Did anyone notice?",
-    "yue": "過年嗰張仲喺度。有冇人發覺呀？",
-    "tl": "Nandiyan pa ang pang-Bagong Taon. May nakapansin kaya?",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "customer",
-    "en": "Kung Hei Fat Choi! Too early? Never too early.",
-    "yue": "恭喜發財！太早？點會早呀。",
-    "tl": "Kung Hei Fat Choi! Masyadong maaga? Hindi kailanman.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "The word for fortune is often hung upside down. Upside down sounds like it has arrived.",
+    "yue": "福字倒貼，即係福到。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -2973,16 +2332,6 @@
     "en": "Well water is for washing clothes and mopping. For tea we go to the standpipe, even if it means waiting.",
     "yue": "井水用嚟洗衫拖地。沖茶就要去公共水喉，幾耐都要等。",
     "tl": "Panlaba at panlampaso ang tubig sa balon. Para sa tsaa, sa pampublikong gripo, kahit maghintay.",
-    "source": "City of Darkness (1993), p. 37"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Don't you dare drink that. Not even a little.",
-    "yue": "唔准飲呀，一啖都唔得。",
-    "tl": "Huwag na huwag mong iinumin iyan. Kahit kaunti.",
     "source": "City of Darkness (1993), p. 37"
    }
   ]
@@ -3022,19 +2371,10 @@
   ],
   "near": [
    {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "The tenth already? Rent's due.",
-    "yue": "今日初十喇？要交租喇喎。",
-    "tl": "Ikasampu na? Bayaran na ng upa.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I'm allowed to tear off yesterday's page. It's an important job.",
-    "yue": "我負責撕昨日嗰頁。好重要嘅工作嚟。",
-    "tl": "Ako ang pumipilas ng pahina ng kahapon. Mahalagang trabaho iyon.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Grandma picks days from the almanac. We call it the winning book, because plain book sounds like losing.",
+    "yue": "通書叫通勝，因為書同輸同音。",
+    "source": "Cantonese saying"
    }
   ]
  },
@@ -3070,23 +2410,6 @@
     "tl": "Magulo ang mga numero rito, kaya may sariling marka ang mga kartero na ipinipinta sa mga pinto.",
     "source": "City of Darkness (1993), p. 12"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Ring the bell if you want money. Smart. Or don't ring it.",
-    "yue": "收數請按鐘。幾醒喎。唔按都得啦。",
-    "tl": "Pindutin ang timbre kung maniningil. Matalino. O huwag na lang.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "customer",
-    "en": "Third floor, Li. That's a lot of stairs.",
-    "yue": "三樓李生。爬好多級樓梯喎。",
-    "tl": "Ikatlong palapag, Li. Ang daming hagdan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3121,23 +2444,6 @@
     "tl": "Ikalawa: Tai Cheong, nag-aayos ng telebisyon at nagkakabit ng antena, may numerong 3-233397. Parang gubat ang mga antena sa bubong.",
     "source": "City of Darkness (1993), p. 13"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Sprained your ankle? Second floor, at the back.",
-    "yue": "扭親腳呀？上二樓後座啦。",
-    "tl": "Napilayan ka? Ikalawang palapag, sa likod.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Uncle says the bone-setter's plaster smells like a hundred herbs.",
-    "yue": "阿叔話跌打膏藥有成百種草藥味。",
-    "tl": "Sabi ni Tito, amoy sandaang halaman ang pamahid ng manggagamot.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3171,23 +2477,6 @@
     "yue": "下晝啲巷成日聽到麻雀聲。即係大人唔想俾人煩。",
     "tl": "Tuwing hapon, maririnig sa mga eskinita ang lagitik ng mahjong. Ibig sabihin, ayaw paistorbo ng matatanda.",
     "source": "City of Darkness (1993), p. 12"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "keeper",
-    "en": "Four of you? Then take the good set, not the sticky one.",
-    "yue": "夠四個人呀？攞好嗰副啦，唔好攞黐笠笠嗰副。",
-    "tl": "Apat kayo? Kunin ninyo ang maayos na set, hindi ang malagkit.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Listen. Mahjong. Somebody's winning.",
-    "yue": "聽下，打緊麻雀。有人食糊喇。",
-    "tl": "Pakinggan mo. Mahjong. May nananalo.",
-    "source": "view"
    }
   ]
  },
@@ -3257,23 +2546,6 @@
     "tl": "Nasa ibaba ng bawat gusali ang mga buzon, para hindi na akyatin ng kartero ang bawat hagdan.",
     "source": "Grand Panorama section of Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Any letters for us today? No. Never mind.",
-    "yue": "今日有冇我哋嘅信呀？冇。算喇。",
-    "tl": "May sulat ba para sa amin? Wala. Di bale.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "There's an envelope poking out. It's not ours. Don't.",
-    "yue": "有封信凸咗出嚟。唔係我哋嘅。唔好掂。",
-    "tl": "May nakalabas na sobre. Hindi sa amin. Huwag.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3311,11 +2583,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody's counting doors. Why would anybody count doors?",
-    "yue": "有人數緊啲門。數門嚟做咩呢？",
-    "tl": "May nagbibilang ng pinto. Bakit kaya?",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Everyone wants an eight. It sounds like getting rich. One six eight means rich all the way.",
+    "yue": "八同發同音，一六八即係一路發。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -3354,19 +2625,10 @@
   ],
   "near": [
    {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Don't touch the god's cups.",
-    "yue": "唔好掂神位啲杯呀。",
-    "tl": "Huwag mong galawin ang mga tasa ng diyos.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Fresh incense. Somebody's asking for something today.",
-    "yue": "啱啱裝咗香。今日有人求緊嘢。",
-    "tl": "Bagong sindi ang insenso. May humihiling ngayon.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "That's the earth god of the doorway. He gets incense morning and night and watches who comes in.",
+    "yue": "門口土地財神，朝晚上香。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -3395,15 +2657,6 @@
     "tl": "Umuugong ang salamin pag lumalapag ang eroplano sa Kai Tak. Tigil muna, tapos tuloy sa gitna ng salita.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Curtain twitched. Hello, whoever you are.",
-    "yue": "窗簾郁咗下喎。你好呀，唔知邊位。",
-    "tl": "Gumalaw ang kurtina. Kumusta, kung sino ka man.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3430,15 +2683,6 @@
     "yue": "啲人為清拆搬走，窗花留低，守住間空房。",
     "tl": "Pag lumipat ang mga tao dahil sa paggiba, maiiwan ang rehas, bantay ng bakanteng silid.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Smells like fried eggs behind those bars.",
-    "yue": "鐵窗後面聞到煎蛋味。",
-    "tl": "Amoy pritong itlog sa likod ng rehas.",
-    "source": "view"
    }
   ]
  },
@@ -3494,16 +2738,6 @@
     "tl": "Wala nang gagastos sa bagong hamba, dahil gigibain na ang lahat.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Bang it shut! It never goes the first time.",
-    "yue": "大力啲閂！次次都唔得一下。",
-    "tl": "Ibalibag mo! Hindi iyan sumasara sa unang beses.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3530,16 +2764,6 @@
     "yue": "阿姨返夜班，成日閂住百葉瞓覺。我哋經過都靜靜雞。",
     "tl": "Panggabi si Tita kaya tulog sa likod ng louvre maghapon. Dahan-dahan kaming dumaraan.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Eat your rice. No, all of it.",
-    "yue": "食晒啲飯。唔係，全部。",
-    "tl": "Ubusin mo ang kanin. Hindi, lahat.",
-    "source": "view"
    }
   ]
  },
@@ -3568,15 +2792,6 @@
     "tl": "Pag may malaking eroplano, may natutuklap. Kunwari bahing ko ang dahilan.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Peeling a bit off would be very satisfying. I won't.",
-    "yue": "撕一片一定好爽。我忍住。",
-    "tl": "Ang sarap sanang balatan. Pipigilan ko.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3603,16 +2818,6 @@
     "yue": "短路好嚇人，呢度一起火就有幾百個鄰居。",
     "tl": "Nakakatakot ang short circuit, dahil daan-daang kapitbahay ang damay sa isang sunog.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Not again. Everyone switch something off!",
-    "yue": "又跳掣！個個熄返樣嘢啦！",
-    "tl": "Naputol na naman! Magpatay kayo ng isa!",
-    "source": "view"
    }
   ]
  },
@@ -3675,23 +2880,6 @@
     "tl": "May tagalabas na nagpapabunot dito, saka tahimik na nagbu-bus pauwi.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Are those real teeth in the window? Don't stare.",
-    "yue": "窗口啲牙係咪真㗎？唔好望咁耐啦。",
-    "tl": "Totoong ngipin ba ang nasa bintana? Huwag mong titigan.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "No sweets before your check-up.",
-    "yue": "睇牙之前唔准食糖。",
-    "tl": "Walang kendi bago magpatingin.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3726,15 +2914,6 @@
     "tl": "Umuuga ang ngipin ko pag dumaraan. Marunong yata itong bumasa.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Open wide, he says. He always says.",
-    "yue": "「擘大口」，佢次次都係咁講。",
-    "tl": "Ibuka mong maigi, sabi niya. Lagi niyang sinasabi.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3761,16 +2940,6 @@
     "yue": "有啲出面人專登入嚟整牙，因為平啲。",
     "tl": "May tagalabas na dumadayo para magpagawa ng ngipin dito dahil mas mura.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Closing time. Mind your fingers.",
-    "yue": "收舖喇，小心隻手指。",
-    "tl": "Sarado na. Ingat sa daliri.",
-    "source": "view"
    }
   ]
  },
@@ -3840,15 +3009,6 @@
     "tl": "Sa ilang sulok, sa taas ng tambak ay di na magamit ang lugar.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Please don't throw. Someone threw anyway.",
-    "yue": "請勿拋棄。照有人拋。",
-    "tl": "Huwag daw magtapon. May nagtapon pa rin.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -3882,16 +3042,6 @@
     "yue": "火燭嗰陣阻路好大件事。大人明知，照放啲箱。",
     "tl": "Delikado ang harang pag may sunog. Alam ng matatanda, naglalagay pa rin ng kahon.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Move your bucket, somebody can't get out.",
-    "yue": "挪開個桶啦，人哋出唔到嚟。",
-    "tl": "Ilipat mo ang timba mo, may hindi makalabas.",
-    "source": "view"
    }
   ]
  },
@@ -3988,16 +3138,6 @@
     "tl": "Alam ko kung kanino sa amoy na lumalabas sa ilalim. Luya ang isang ito.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Knock twice and wait. That's polite.",
-    "yue": "敲兩下，等一等。咁先有禮貌。",
-    "tl": "Kumatok nang dalawang beses at maghintay. Magalang iyon.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4024,15 +3164,6 @@
     "yue": "開住道鐵閘，食飯時間乜都聽到：收音機、鬧仔、剁肉。",
     "tl": "Sa bukas na gate, rinig ang hapunan ng buong City: radyo, sermon at tadtad.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Gate's open. Somebody's expecting a visitor.",
-    "yue": "鐵閘開住，有人等緊客呀。",
-    "tl": "Bukas ang rehas. May hinihintay na bisita.",
-    "source": "view"
    }
   ]
  },
@@ -4061,15 +3192,6 @@
     "tl": "Bentilador, sampayan at daan ng sigaw sa kuya ang bintana sa hagdan.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody's still up. The window's yellow.",
-    "yue": "仲有人未瞓，個窗黃黃地。",
-    "tl": "May gising pa. Dilaw ang bintana.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4096,16 +3218,6 @@
     "yue": "擔水佬孭擔挑之前，會攞塊咁嘅布墊住膊頭。",
     "tl": "Ipinapatong ng tagabuhat ang ganitong tela sa balikat bago pasanin ang pingga.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "That's my cloth, put it back.",
-    "yue": "嗰塊布係我嘅，掛返佢。",
-    "tl": "Akin iyang tela, ibalik mo.",
-    "source": "view"
    }
   ]
  },
@@ -4134,23 +3246,6 @@
     "tl": "May nakalilipat ng gusali sa hagdan at bubong nang hindi bumababa sa kalye.",
     "source": "City of Darkness (1993), p. 48"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Feel for the step before you trust it.",
-    "yue": "用腳探下級樓梯先踏。",
-    "tl": "Kapain mo muna ang baitang bago apakan.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "It smells of wet stairs and somebody's soup.",
-    "yue": "聞到濕樓梯味，同人哋煲緊嘅湯。",
-    "tl": "Amoy basang hagdan at sabaw ng kung sino.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4177,15 +3272,6 @@
     "yue": "嗰撇紅色可能係畀識嘅人睇。我唔識，就行開。",
     "tl": "Baka senyas sa nakaaalam ang pulang marka. Di ko alam, kaya lumalakad na lang ako.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Those black cables are as fat as my wrist.",
-    "yue": "嗰啲黑電纜粗過我手腕。",
-    "tl": "Kasintaba ng pulso ko ang mga itim na kableng iyon.",
-    "source": "view"
    }
   ]
  },
@@ -4268,15 +3354,6 @@
     "tl": "Mula sa balkonahe sa gilid, tanaw ang eroplanong dumadausdos sa Kai Tak.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "If I had a balcony, I'd keep a cricket on it.",
-    "yue": "如果我有露台，我就養隻蟋蟀。",
-    "tl": "Kung may balkonahe ako, mag-aalaga ako ng kuliglig.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4307,19 +3384,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody's shirt is dripping on us.",
-    "yue": "有件衫滴緊水落我哋度。",
-    "tl": "May damit na tumutulo sa atin.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Rain's coming, get the washing in!",
-    "yue": "就落雨喇，收衫呀！",
-    "tl": "Uulan na, hanguin ang sampay!",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Don't walk under hanging trousers. The old people say you'll never grow tall, or lucky.",
+    "yue": "唔好喺褲襠下面行過。",
+    "source": "Cantonese folk belief"
    }
   ]
  },
@@ -4378,11 +3446,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "The leaves are leaning toward the light.",
-    "yue": "啲葉向住光嗰邊斜。",
-    "tl": "Nakahilig sa liwanag ang mga dahon.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "Kumquat bushes come out at New Year. Their name sounds like good luck.",
+    "yue": "新年擺年桔，桔同吉同音。",
+    "source": "Hong Kong custom"
    }
   ]
  },
@@ -4465,23 +3532,6 @@
     "tl": "Nakabukas ang pintong kahoy at nagpapahiraman ng toyo sa siwang ng bakal.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Home already? Wipe your feet.",
-    "yue": "返嚟喇？抹乾淨腳先。",
-    "tl": "Nakauwi ka na? Punasan mo ang paa mo.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody's frying garlic behind that door.",
-    "yue": "嗰道門後面有人爆緊蒜頭。",
-    "tl": "May naggigisa ng bawang sa likod ng pintong iyon.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4563,16 +3613,6 @@
     "tl": "Sariling gawa ang mga pintuan, kaya walang magkasintaas na baitang.",
     "source": "view"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Over it, not on it.",
-    "yue": "跨過去呀，唔好踩。",
-    "tl": "Hakbang, huwag apak.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4599,15 +3639,6 @@
     "yue": "啲光管令啲婆婆唔會撞到水喉。閃嗰陣唔好同佢哋講。",
     "tl": "Ang ilaw na tubo ang nag-iiwas sa mga lola sa mga tubo. Huwag sabihin kapag kumukurap.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Blink, blink. That tube is nearly finished.",
-    "yue": "閃下閃下，支光管就嚟壽終正寢喇。",
-    "tl": "Kurap, kurap. Malapit nang mapundi.",
-    "source": "view"
    }
   ]
  },
@@ -4636,15 +3667,6 @@
     "tl": "Makatatawad ka pa sa siwang kahit sarado na. Kunwari tulog ang may-ari, saka magbebenta ng isang itlog.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Gate's half shut. Quick, before he goes for dinner.",
-    "yue": "閘拉咗一半喇，快啲，佢就去食飯。",
-    "tl": "Kalahating sarado na. Bilis, bago siya maghapunan.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4671,15 +3693,6 @@
     "yue": "有啲咁嘅門，一家人攞咗賠償搬走之後就冇再開過。",
     "tl": "May ganitong pintong di na binuksan mula nang umalis ang pamilyang nabayaran.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody's behind it, sorting keys.",
-    "yue": "後面有人攪緊啲鎖匙。",
-    "tl": "May nag-aayos ng susi sa likod.",
-    "source": "view"
    }
   ]
  },
@@ -4708,23 +3721,6 @@
     "tl": "May bantay raw na triad sa ilang kanto noon. Ngayon, kandado at tsismosang tiya na lang.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Locked. We go round.",
-    "yue": "鎖咗喎，兜路啦。",
-    "tl": "Kandado. Iikot tayo.",
-    "source": "view"
-   },
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "No short cut tonight, girl.",
-    "yue": "妹妹，今晚冇捷徑行喇。",
-    "tl": "Walang shortcut ngayong gabi, ineng.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4752,16 +3748,6 @@
     "tl": "Kung may sunog, ganito ang haharang. Alam iyon ng matatanda.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Someone should really clear that. Someone.",
-    "yue": "真係要有人清走佢。邊個都好。",
-    "tl": "Dapat talagang may maglinis niyan. Kahit sino.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4788,16 +3774,6 @@
     "yue": "我攞啲箱砌過間舖。得一個客，係隻甴曱。",
     "tl": "Gumawa ako ng tindahan sa ganitong kahon. Ipis ang tanging parokyano.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Don't climb it. I know that face.",
-    "yue": "唔准爬上去呀。我知你諗乜。",
-    "tl": "Huwag kang aakyat. Alam ko ang mukhang iyan.",
-    "source": "view"
    }
   ]
  },
@@ -4880,15 +3856,6 @@
     "tl": "Magandang pantakip sa ulo ang basyong sako sa ilalim ng tumutulong tubo.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Something in the sack moved. No. Maybe.",
-    "yue": "個袋郁咗下。唔係啩。可能係。",
-    "tl": "Gumalaw yata ang sako. Hindi. Siguro.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4916,15 +3883,6 @@
     "tl": "Tumutulo sa pagitan ng bakal, kaya binibilisan ng marurunong.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Look up. No sky. Just more things.",
-    "yue": "望上面。冇天，淨係好多嘢。",
-    "tl": "Tumingala ka. Walang langit. Puro gamit.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -4950,15 +3908,6 @@
     "en": "Those sticking-out bits are how a small flat gets bigger without asking anyone for more land.",
     "yue": "伸出嚟嗰忽，就係細屋唔使買地都大咗嘅方法。",
     "tl": "Sa mga nakausli, lumalaki ang maliit na bahay nang walang hinihinging dagdag na lupa.",
-    "source": "view"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Those two up there are sharing a clothes pole.",
-    "yue": "上面嗰兩家共用緊一支晾衫竹。",
-    "tl": "Iisa ang sampayan ng dalawang bahay sa itaas.",
     "source": "view"
    }
   ]
@@ -4994,15 +3943,6 @@
     "yue": "呢度差唔多冇則師批過，啲樓你撐我、我撐你。",
     "tl": "Halos walang arkitektong pumayag dito, at nagsasandalan ang mga gusali.",
     "source": "view"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Plane! Everyone stops talking until it's gone.",
-    "yue": "飛機呀！個個停口，等佢飛咗先講。",
-    "tl": "Eroplano! Titigil muna sa pagsasalita ang lahat hanggang makalampas.",
-    "source": "City of Darkness (1993), p. 13"
    }
   ]
  },
@@ -5057,15 +3997,6 @@
     "yue": "正午有啲窗都要開燈，隔籬棟樓近過太陽好多。",
     "tl": "May bintanang kailangan ng ilaw sa tanghali, dahil mas malapit ang katabing gusali kaysa araw.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Somebody waved. I waved back.",
-    "yue": "有人揮手，我又揮返。",
-    "tl": "May kumaway. Kumaway din ako.",
-    "source": "view"
    }
   ]
  },
@@ -5202,15 +4133,6 @@
     "tl": "Baka may pamilyang nagpipiraso ng gawa sa ilaw na iyon, ilang sentimo bawat plastik na bulaklak.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Still up? Some people never sleep.",
-    "yue": "仲未瞓呀？有啲人真係唔使瞓。",
-    "tl": "Gising pa? May mga taong hindi natutulog.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5264,15 +4186,6 @@
     "yue": "而家有啲門鎖咗，係因為一家人搬咗去公屋。",
     "tl": "May pintong sarado na dahil lumipat na sa pabahay ang pamilya.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Who lives behind the grey one? I've never seen it open.",
-    "yue": "灰色門後面住邊個呢？我從來未見過佢開。",
-    "tl": "Sino ang nasa likod ng abong pinto? Hindi ko pa nakitang bukas.",
-    "source": "view"
    }
   ]
  },
@@ -5328,16 +4241,6 @@
     "tl": "Pag nasunog ito, problema ng buong eskinita, sabi ng matatanda.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "It buzzes. Hands in your pockets.",
-    "yue": "佢嗡嗡響，對手插袋。",
-    "tl": "Umuugong. Ipasok ang kamay sa bulsa.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5364,16 +4267,6 @@
     "yue": "八支公喉點夠咁多人用，私家喉就好似麵咁越嚟越多。",
     "tl": "Di kasya ang walong pampublikong tubo, kaya dumami na parang pansit ang pribado.",
     "source": "Wikipedia, Kowloon Walled City"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "man",
-    "en": "Which pipe is leaking? All of them, a bit.",
-    "yue": "邊條喉漏水？條條都漏少少。",
-    "tl": "Aling tubo ang tumutulo? Lahat, kaunti-kaunti.",
-    "source": "view"
    }
   ]
  },
@@ -5405,11 +4298,10 @@
   ],
   "near": [
    {
-    "expression": "thoughtful, to herself",
-    "en": "My paper boat would have won.",
-    "yue": "我隻紙船實贏。",
-    "tl": "Nanalo sana ang bangkang papel ko.",
-    "source": "view"
+    "expression": "warm and curious",
+    "en": "When it pours, we sing: the rain falls big, the water floods the street.",
+    "yue": "落雨大，水浸街。",
+    "source": "Cantonese nursery rhyme"
    }
   ]
  },
@@ -5465,22 +4357,6 @@
     "tl": "Tumatalon ako mula takip hanggang takip nang di tumatapak sa bitak. Mahabang laro sa maikling daan.",
     "source": "story; Mei is fictional"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Clank. Sorry!",
-    "yue": "噹！唔好意思！",
-    "tl": "Klang! Pasensiya!",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I jump over it on the way to school.",
-    "yue": "我返學行過會跳過佢。",
-    "tl": "Tinatalon ko ito papuntang eskuwela.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5508,15 +4384,6 @@
     "tl": "Mawawala ang ganitong tiles pag giniba ang lahat. Tinititigan ko na nang mabuti.",
     "source": "Wikipedia, Kowloon Walled City"
    }
-  ],
-  "near": [
-   {
-    "en": "Careful, the tiles by the stair get slippery when the pipes drip.",
-    "yue": "小心呀，水喉一滴水，樓梯口啲磚就好跣。",
-    "tl": "Ingat, madulas ang tiles sa may hagdan kapag tumutulo ang mga tubo.",
-    "expression": "warm and curious",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5542,22 +4409,6 @@
     "en": "Nobody's office repairs this lane, so the crack waits until a neighbour has cement left over.",
     "yue": "冇部門整呢條巷，條裂罅等到有街坊剩低英泥先算。",
     "tl": "Walang opisinang nag-aayos dito, kaya naghihintay ang bitak sa sobrang semento ng kapitbahay.",
-    "source": "view"
-   }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Watch your toes there.",
-    "yue": "嗰度小心隻腳趾。",
-    "tl": "Ingat sa daliri ng paa diyan.",
-    "source": "view"
-   },
-   {
-    "expression": "thoughtful, to herself",
-    "en": "I tripped there once. The ground hasn't said sorry.",
-    "yue": "我喺度仆過一次，個地下冇道歉。",
-    "tl": "Nadapa ako rito minsan. Hindi pa humihingi ng paumanhin ang sahig.",
     "source": "view"
    }
   ]
@@ -5614,16 +4465,6 @@
     "tl": "Kapag nawala ito, tatagos ang tubig sa ladrilyo, hanggang sa kapitbahay.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "woman",
-    "en": "Don't you dare with that stick. People are sleeping.",
-    "yue": "唔好掃呀，人哋瞓緊。",
-    "tl": "Huwag mong kakaskasin, may natutulog.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5678,15 +4519,6 @@
     "tl": "May nagtatapon ng isang supot mula sa bintana. Suwerte kung pipi na lang.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
-  ],
-  "near": [
-   {
-    "expression": "thoughtful, to herself",
-    "en": "Red bag. Maybe lai see? No. Just a bag.",
-    "yue": "紅色喎，係咪利是？唔係。得個膠袋。",
-    "tl": "Pula. Lai see kaya? Hindi. Plastik lang.",
-    "source": "view"
-   }
   ]
  },
  {
@@ -5740,16 +4572,6 @@
     "yue": "啲鐵鏽色會黐落衫袖。阿媽一睇就知我挨過邊。",
     "tl": "Kumakapit sa manggas ang kalawang. Alam ni Nanay kung saan ako sumandal.",
     "source": "story; Mei is fictional"
-   }
-  ],
-  "near": [
-   {
-    "expression": "natural, in passing",
-    "by": "mum",
-    "en": "Don't lean there, it'll come off on your shirt.",
-    "yue": "唔好挨落去呀，啲鏽會黐住你件衫。",
-    "tl": "Huwag kang sumandal diyan, didikit sa damit mo.",
-    "source": "view"
    }
   ]
  },

@@ -170,7 +170,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     world.update(dt)
     room = place
     blocked = disabled
-    narration.enter(place)
     if (blocked) {
       close()
       near = undefined
