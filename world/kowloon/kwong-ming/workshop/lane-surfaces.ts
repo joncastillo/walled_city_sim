@@ -2,6 +2,7 @@ import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { weather } from '../../../../materials/weathering'
 import { gateHalfWidth } from '../../tung-tau-tsuen/shops/plan'
 import { centerAt, points } from '../../tung-tau-tsuen/approach/plan'
 import { northExit } from './map'
@@ -278,10 +279,8 @@ function panelDoor(o: T.Group) {
 }
 
 function lattice(o: T.Group) {
-  plate(o, .96, 1.72, 0, .86, .002, grime('#2a2a26', 421, 'rgba(0,0,0,.4)', 'rgba(150,145,128,.16)'))
+  plate(o, .96, 1.4, 0, .7, .002, grime('#2a2a26', 421, 'rgba(0,0,0,.4)', 'rgba(150,145,128,.16)'))
   const leaf = fitted(o, 1, 1.75, .1, g => latticeLeaf(g, { width: .93, height: 1.38, rise: .26, pairs: 8 }))
-  // The passage face stands a few centimetres proud of the spot, more toward the far end.
-  leaf.position.z += .12
   // Split bamboo tied up the right side.
   const r = random(422)
   for (let i = 0; i < 6; i++) rod(o, [.3 + i * .022, .5 + r() * .2, .2], [.27 + i * .028 + r() * .03, 1.6 + r() * .06, .19], .0065, i % 2 ? '#9a9678' : '#c0ba98')
@@ -303,7 +302,14 @@ function metalGate(o: T.Group) {
     foldingGate(leaves, { width: .38, height: 2.14, leaves: 4, seed: 19, band: true })
     gatePost(g, { height: 2.2, wall: .24, ground: false })
   })
-  post.position.z += .09
+  // The hose cables are too dark to read against this wall.
+  post.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
+    if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
+    const lit = m.clone()
+    lit.color.set('#5a5460'); lit.emissive.set('#2b2830')
+    mesh.material = lit
+  })
 }
 
 function ironFrames(o: T.Group) {
@@ -354,10 +360,37 @@ export function laneSurfaces(g: T.Group) {
     s.build(relief)
     // The fitted components set their own depth.
     if (!('fitted' in s)) flush(relief)
+    weather(relief, { grime: .8, wet: .4 })
     o.add(relief)
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)
     o.rotation.y = out * Math.PI / 2 + s.wall.yaw
     g.add(tag(o, surfaceIds[name as keyof typeof surfaceSpots]))
   }
+  liftWalls(g)
+}
+
+// The lane's own walls fall to black under its few lamps, so they give back a little of their sheet. The window
+// surrounds share these materials and follow.
+function liftWalls(g: T.Group) {
+  const walls = new Map<T.Material, T.MeshStandardMaterial | null>()
+  g.traverse(part => {
+    const mesh = part as T.Mesh
+    let id: string | undefined
+    for (let p: T.Object3D | null = part; p && !id; p = p.parent) id = p.userData.doc
+    if (mesh.isMesh && /^(lane-wall|lane-side-wall|road-passage-walls)/.test(id ?? '') && !Array.isArray(mesh.material)) walls.set(mesh.material, null)
+  })
+  g.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial
+    if (!mesh.isMesh || !walls.has(m) || !m.isMeshStandardMaterial || !m.map || m.emissiveMap || m.emissive.getHex()) return
+    let lit = walls.get(m)
+    if (!lit) {
+      lit = m.clone()
+      lit.emissive.set('#c9d0d4')
+      lit.emissiveMap = m.map
+      lit.emissiveIntensity = .07
+      walls.set(m, lit)
+    }
+    mesh.material = lit
+  })
 }

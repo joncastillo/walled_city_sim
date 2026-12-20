@@ -51,7 +51,7 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     for (const y of [-.22, .18]) bar([-w / 2, y * h + .03, .056], [w / 2, y * h - .03, .056], .014, wood)
     for (const s of [-1, 1]) at(0, s * (h / 2 - .02), .05, w, .04, .05, wood)
   } else {
-    const slat = worn('#46383f'), frame = worn('#2c242c')
+    const slat = worn('#77626e'), frame = worn('#54475a')
     for (let y = -h / 2 + .045; y < h / 2 - .03; y += .042) at(0, y, .03, w - .04, .028, .01, slat).rotation.x = -.6
     for (const x of [-w / 2 + .012, 0, w / 2 - .012]) at(x, 0, .05, .024, h, .03, frame)
     for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .05, w, .026, .032, frame)

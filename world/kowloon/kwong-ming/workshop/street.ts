@@ -88,7 +88,12 @@ function batchNamed(shell: T.Group, low: boolean) {
   for (const [mesh, id] of named) {
     let part = parts.get(id)
     if (!part) parts.set(id, part = tag(new T.Group(), id))
-    part.attach(mesh)
+    // attach() would rebuild position, turn and scale, which drops the shear of the approach runs
+    // and leaves their walls in steps. Carry the whole matrix across instead.
+    mesh.matrix.copy(mesh.matrixWorld)
+    mesh.matrixAutoUpdate = false
+    mesh.removeFromParent()
+    part.add(mesh)
   }
   batch(shell, low)
   for (const part of parts.values()) {
