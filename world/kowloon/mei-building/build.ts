@@ -7,8 +7,8 @@ import { enamel } from '../../../components/signs/enamel'
 import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
-import { floorY, inner, lot, stair, stairDoor, top } from './plan'
-import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, stack, street, toiletRect, toiletWalls, windowsOn, type Placed } from './layout'
+import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
+import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, street, toiletWalls, windowsOn, type Placed } from './layout'
 import { doorHead } from './rooms/module'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -45,7 +45,7 @@ export function meiBuilding(parent: T.Group) {
   // The walls all round, then bars across every window.
   function shell(low: number, high: number, floor: number, rooms: Placed[], stairWindow: Hole[] = []) {
     span(west, inner.west, inner.north, inner.south, low, high, outer)
-    const holes = { north: windowsOn('north', rooms), south: windowsOn('south', rooms), east: [...stairWindow, ...windowsOn('east', rooms)] }
+    const holes = { north: windowsOn('north', rooms), south: [...windowsOn('south', rooms), ...(rooms.length ? toilets.map(t => ({ ...t.vent, sill: 1.7, head: 2.05 })) : [])].sort((a, b) => a.from - b.from), east: [...stairWindow, ...windowsOn('east', rooms)] }
     for (const side of ['north', 'south', 'east'] as const) {
       face(side, low, high, floor, holes[side])
       about(g, 'home-window-flat', () => { for (const { from, to, sill, head } of holes[side])
@@ -74,16 +74,15 @@ export function meiBuilding(parent: T.Group) {
     }
   }
 
-  // Each toilet: its cubicle, a squat pan by the stack, the cistern on the wall with its chain, and the drain out.
-  function toilets(floor: number, high: number, rooms: Placed[]) {
-    for (const placed of rooms) {
-      if (!placed.room.toilet) continue
-      const t = toiletRect(placed), x = (t.west + t.east) / 2, door = placed.room.toilet.door
-      about(g, 'home-walls', () => {
-        for (const [a, b, c, d] of toiletWalls(placed)) span(a, b, c, d, floor, high, inside)
-        span(t.west + door.from, t.west + door.to, t.north, t.north + .07, floor + doorHead, high, inside)
-      })
-      about(g, 'shop-squat-pan', () => {
+  // Both toilets on a floor: the cubicle, a squat pan, the cistern on the wall with its chain, and the drain out.
+  function lavatories(floor: number, high: number) {
+    about(g, 'home-walls', () => {
+      for (const [a, b, c, d] of toiletWalls()) span(a, b, c, d, floor, high, inside)
+      for (const t of toilets) span(t.door.from, t.door.to, t.north, t.north + .07, floor + doorHead, high, inside)
+    })
+    about(g, 'shop-squat-pan', () => {
+      for (const t of toilets) {
+        const x = (t.west + t.east) / 2
         span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
         span(x - .09, x + .09, t.south - .52, t.south - .2, floor + .061, floor + .064, iron)
         span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
@@ -91,8 +90,8 @@ export function meiBuilding(parent: T.Group) {
         rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
         // Through the wall and along to the stack.
         rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
-      })
-    }
+      }
+    })
   }
 
   function ladderUp(n: number) {
@@ -193,7 +192,7 @@ export function meiBuilding(parent: T.Group) {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
       partitions(y, high, y, rooms)
-      toilets(y, high, rooms)
+      lavatories(y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
     const label = enamel(n + ' / F', .4, .19, '#d2c4a2', '#34413d', .54)

@@ -1,4 +1,4 @@
-import { inner, lot, stair } from './plan'
+import { inner, stair, toilets } from './plan'
 import type { Room, Side, Window } from './rooms/module'
 import { alcove } from './rooms/alcove'
 import { frontHome } from './rooms/front-home'
@@ -69,31 +69,13 @@ export function doorway(placed: Placed) {
     : { west, east, north: placed.z + from, south: placed.z + to, along: 'z' as const }
 }
 
-export function toiletRect({ room, x, z }: Placed) {
-  const t = room.toilet!
-  return { west: x + t.x, east: x + t.x + t.width, north: z + t.z, south: z + t.z + t.depth }
+// A toilet's walls as [west, east, north, south]: both sides, and the front either side of its door.
+export function toiletWalls() {
+  return toilets.flatMap(({ west, east, north, south, door }) => [
+    [west, west + .07, north, south], [east - .07, east, north, south],
+    [west, door.from, north, north + .07], [door.to, east, north, north + .07],
+  ])
 }
-
-// The walls of a room's toilet cubicle as [west, east, north, south]: those not already walls of the room,
-// with the doorway left out.
-export function toiletWalls(placed: Placed) {
-  if (!placed.room.toilet) return []
-  const t = toiletRect(placed), a = rect(placed), { side, from, to } = placed.room.toilet.door, d = .07
-  const sides: Record<Side, number[]> = {
-    north: [t.west, t.east, t.north, t.north + d], south: [t.west, t.east, t.south - d, t.south],
-    west: [t.west, t.west + d, t.north, t.south], east: [t.east - d, t.east, t.north, t.south],
-  }
-  return (Object.keys(sides) as Side[]).filter(s => Math.abs(t[s] - a[s]) > .01).flatMap(s => {
-    const [w, e, n, so] = sides[s]
-    if (s !== side) return [sides[s]]
-    return s === 'north' || s === 'south'
-      ? [[w, t.west + from, n, so], [t.west + to, e, n, so]]
-      : [[w, e, n, t.north + from], [w, e, t.north + to, so]]
-  }).filter(([w, e, n, s]) => e - w > .001 && s - n > .001)
-}
-
-// The one drain stack, outside the south wall where the two homes meet. Every toilet backs on to it.
-export const stack = { x: -5, z: lot.south + .07 }
 
 // A room's windows in the outer wall on one side, in building coordinates along that wall.
 export function windowsOn(side: Side, rooms: Placed[]) {

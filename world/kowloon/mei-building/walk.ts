@@ -1,4 +1,4 @@
-import { floorY, inLot, inner, roofBlocks, stair, stairDoor, top } from './plan'
+import { floorY, inLot, inner, roofBlocks, stair, stairDoor, toilets, top } from './plan'
 import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, street, toiletWalls } from './layout'
 
 export function levelAt(y: number) {
@@ -55,7 +55,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
     return landing || stairway || deck
   }
   const rooms = floorPlan(n)
-  if (rooms.flatMap(toiletWalls).some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
+  if (toiletWalls().some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
   return landing || stairway || rooms.some(p => {
     const a = rect(p)
     if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) {
@@ -90,6 +90,7 @@ export function buildingPlace(x: number, z: number, y: number) {
   if (onFlights(x, z) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
   const inside = (n ? floorPlan(n) : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
+  if (n && n < top && toilets.some(t => x > t.west && x < t.east && z > t.north && z < t.south)) return 'Toilet, ' + n + ' / F'
   if (n) return inside ? inside.name + ', ' + n + ' / F' : n + ' / F'
   return z < stair.south ? 'Stairwell' : inside?.name ?? 'Ground floor'
 }

@@ -7,8 +7,5 @@ export const frontHome: Room = {
   windows: [
     { side: 'east', from: .9, to: 2.6, sill: .9, head: 2.15 },
     { side: 'south', from: 1.2, to: 2.4, sill: .9, head: 2.15 },
-    { side: 'south', from: .3, to: .65, sill: 1.7, head: 2.05 },
   ],
-  // In the south-west corner, against the drain stack.
-  toilet: { x: 0, z: 2.43, width: .95, depth: 1.05, door: { side: 'north', from: .1, to: .85 } },
 }

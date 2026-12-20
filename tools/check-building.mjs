@@ -45,18 +45,21 @@ try {
       const named = p => p.name + ', ' + (n + 1) + ' / F'
       const inside = p => { if (at() !== named(p)) throw Error('Not inside ' + named(p) + ': ' + at()) }
       const middle = p => { const a = layout.rect(p); return [(a.west + a.east) / 2, (a.north + a.south) / 2] }
-      // Into a toilet through its door, from the middle of its room. Every toilet must back on to the drain stack.
-      const toilet = p => {
-        const t = layout.toiletRect(p), d = p.room.toilet.door, tx = t.west + (d.from + d.to) / 2
-        if (Math.abs(t.south - plan.inner.south) > .01 || Math.min(Math.abs(t.west - layout.stack.x), Math.abs(t.east - layout.stack.x)) > .1)
-          throw Error('Toilet off the drain stack: ' + p.name)
-        go(tx, t.north - .4); go(tx, t.north + .55); inside(p); go(tx, t.north - .4)
+      // Into a toilet through its door, from the middle of its room. The toilets are the building's: same place on
+      // every floor, against the drain stack.
+      const toilet = i => {
+        const t = plan.toilets[i], tx = (t.door.from + t.door.to) / 2
+        if (Math.abs(t.south - plan.inner.south) > .01 || Math.min(Math.abs(t.west - plan.stack.x), Math.abs(t.east - plan.stack.x)) > .1)
+          throw Error('Toilet off the drain stack: ' + i)
+        go(tx, t.north - .4); go(tx, t.north + .55)
+        if (at() !== 'Toilet, ' + (n + 1) + ' / F') throw Error('Not in the toilet: ' + at())
+        go(tx, t.north - .4)
       }
       const line = middle(landing)[1], door = layout.doorway(front), dx = (door.west + door.east) / 2
       go(-2.2, -2.7); go(-2.2, line)
-      go(dx, line); go(dx, middle(front)[1]); inside(front); toilet(front); go(dx, middle(front)[1]); go(dx, line)
+      go(dx, line); go(dx, middle(front)[1]); inside(front); toilet(1); go(dx, middle(front)[1]); go(dx, line)
       const way = layout.doorway(side), dz = (way.north + way.south) / 2, mx = middle(side)[0]
-      go(-3, line); go(-3, dz); go(mx, dz); inside(side); toilet(side); go(mx, dz)
+      go(-3, line); go(-3, dz); go(mx, dz); inside(side); toilet(0); go(mx, dz)
       if (alcove.wall !== 'closed') {
         const up = layout.doorway(alcove), ux = (up.west + up.east) / 2
         go(ux, dz); go(ux, -2.7); go(ux, -3.4)
