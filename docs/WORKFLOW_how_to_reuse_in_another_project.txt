@@ -1,8 +1,10 @@
 HOW TO REUSE THE SCENE WORKFLOW
 
-Copy only ai_automation/ into the new project. Keep its subfolders intact.
+Copy AGENTS.md and ai_automation/ into the new project. If it already has
+an AGENTS.md, merge the common instructions with its existing rules.
 
     new-project/
+      AGENTS.md                  Shared working instructions
       ai_automation/             Shared instructions
         SETUP.md                 Define a new scene
         WORKFLOW.md              Build or resume a scene
@@ -10,7 +12,7 @@ Copy only ai_automation/ into the new project. Keep its subfolders intact.
       docs/
         scene-workflow.md        Optional settings for this project
 
-Leave Kowloon's docs/scene-workflow.md, AGENTS.md, assets, credentials,
+Leave the source project's docs/, assets, credentials,
 local files and schedules behind. Keep the destination's own instructions.
 Copying these guides does not install tools or start a worker.
 
@@ -70,7 +72,7 @@ may have the code but lack the local evidence.
 
 UPDATING LATER
 
-Compare the new ai_automation/ folder with the installed one. Merge shared
+Compare the shared AGENTS.md and ai_automation/ folder with the installed one. Merge shared
 improvements and review obsolete guides before removing them. Leave
 docs/scene-workflow.md in place. Omit subtasks/kowloon.md from older copies.
 

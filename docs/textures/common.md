@@ -27,7 +27,7 @@ guide for checks and [review.md](review.md) for blind reviews.
 ## Coordinated passes (only when explicitly requested)
 
 Follow the [parallel workflow](../../ai_automation/WORKFLOW.md#parallel-work)
-and [Kowloon handoff](../scene-workflow.md#parallel-handoff). Work on
+and [Kowloon handoff](../kowloon/scene-workflow.md#parallel-handoff). Work on
 existing materials while geometry changes elsewhere. Wait for stable UVs
 before a final wrap. Use the review rules for the requested mode.
 
@@ -110,7 +110,7 @@ Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each mas
 ## Run the judge
 
 This section covers formal independent review. For [autonomous realism](../../ai_automation/WORKFLOW.md#autonomous-realism-mode),
-inspect the matched views yourself and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
+inspect the matched views yourself and follow the [Kowloon review instructions](../kowloon/scene-workflow.md#asset-review).
 Keep the technical checks below. Only an independent pass can move a row to done.
 
 Capture matching before/ and candidate/ PNGs under the attempt folder. Use every name on the guide's Frames line. Match camera, resolution, exposure, time, weather and pose. Confirm the target appears in the shot. Include matched motion.mp4 clips for faces, lighting and moving objects.

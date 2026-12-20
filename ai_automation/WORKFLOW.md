@@ -44,7 +44,8 @@ the affected view. A motion verdict requires seeing the action.
 
 ## Project settings
 
-When bringing this workflow to another project, copy `ai_automation/` to its root. Keep shared
+When bringing this workflow to another project, copy `AGENTS.md` and `ai_automation/` to its root.
+Merge existing host instructions when present. Keep shared
 methods here. Keep names, maps, asset paths, commands, review formats
 and permissions in the host project. Never require the source repository.
 
