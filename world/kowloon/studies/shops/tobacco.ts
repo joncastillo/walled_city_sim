@@ -21,10 +21,11 @@ function sitter(g: T.Group) {
   child.model.rotation.y = Math.PI + .55
   bobbed(g, child)
   const { bones } = child
-  bones.hipL.rotation.x = 1.55; bones.kneeL.rotation.x = -.5
-  bones.hipR.rotation.x = 2.15; bones.kneeR.rotation.x = -2.0
-  bones.torso.rotation.x = -.3
-  bones.head.rotation.x = -.42
+  // Bent over what is in the child's hands, the near leg folded under.
+  bones.hipL.rotation.x = 1.5; bones.kneeL.rotation.x = -1.5
+  bones.hipR.rotation.x = 2.25; bones.kneeR.rotation.x = -2.25
+  bones.torso.rotation.x = -.55
+  bones.head.rotation.x = -.5
   child.model.updateMatrixWorld(true)
   for (const side of ['L', 'R'] as const) {
     child.reach(side, child.bones[`knee${'R'}`].getWorldPosition(new T.Vector3()))
@@ -42,7 +43,7 @@ function sitter(g: T.Group) {
   const at = (name: string) => g.worldToLocal(bones[name as 'head'].getWorldPosition(new T.Vector3()))
   for (const side of ['L', 'R']) {
     const hip = at(`hip${side}`), knee = at(`knee${side}`)
-    rod(g, hip.toArray(), hip.clone().lerp(knee, .62).toArray(), .056, cloth, 14)
+    rod(g, hip.toArray(), hip.clone().lerp(knee, .92).toArray(), .06, cloth, 14)
     const shoulder = at(`arm${side}`), elbow = at(`elbow${side}`)
     rod(g, shoulder.clone().lerp(elbow, .55).toArray(), shoulder.clone().lerp(elbow, .61).toArray(), .033, '#d8a81e', 12)
   }
@@ -88,7 +89,7 @@ function cigarettes(g: T.Group) {
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.
 export function tobacco(): Shop {
-  const g = new T.Group(), wood = reclaimed(2), back = -1.7, wall = plaster('#bfae9a', 4, 2.6)
+  const g = new T.Group(), wood = reclaimed(2), back = -1.7, wall = plaster('#8e7f6a', 4, 4)
   shell(g, 2.6, 1.8, 2.45, wall)
 
   // The back corner is curved: both ends of the shelving come forward.
@@ -206,9 +207,9 @@ export function tobacco(): Shop {
   amber.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     for (const m of [part.material].flat()) if (m instanceof T.MeshPhongMaterial && m.transparent) {
-      m.color.set('#6a3a12')
-      m.specular.set('#4a3a28')
-      m.opacity = .52
+      m.color.set('#4a2a0c')
+      m.specular.set('#3a2c1c')
+      m.opacity = .7
     }
   })
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
@@ -259,6 +260,20 @@ export function tobacco(): Shop {
     }
   })
   place(g, fan, .89, .81, -1.08, -.12)
+  // Its round black guard stands out of the casing, wires ringed and spoked.
+  const guard = place(g, new T.Group(), .89, 1.02, -.985, -.12), black = aged('#14130f')
+  // The front chest's sloped glass lid, steel framed, running out towards the viewer.
+  const lid = place(g, new T.Group(), -.3, .585, -.36, .22)
+  lid.rotation.x = .2
+  box(lid, [0, 0, 0], [.95, .02, .3], new T.MeshStandardMaterial({ color: '#161a19', roughness: .45, metalness: .2 }))
+  for (const x of [-.47, 0, .47]) box(lid, [x, .014, 0], [.022, .016, .36], '#8f9290')
+  for (const z of [-.15, .15]) box(lid, [0, .014, z], [.97, .018, .022], '#8a8d89')
+  // Frosted packets showing under the glass, and a long glint.
+  for (let i = 0; i < 16; i++) box(lid, [-.42 + i * .056, .012, (i % 3 - 1) * .07], [.04, .002, .05], ['#4a5654', '#6a6a5c', '#3a4446'][i % 3]).rotation.y = i
+  box(lid, [.06, .016, .1], [.6, .001, .012], '#c4c8c2')
+  for (const radius of [.04, .085, .13, .165, .182]) guard.add(new T.Mesh(new T.TorusGeometry(radius, radius > .17 ? .009 : .0028, 6, 40), black))
+  for (let i = 0; i < 24; i++) rod(guard, [0, 0, .004], [Math.cos(i * Math.PI / 12) * .182, Math.sin(i * Math.PI / 12) * .182, -.004], .0022, black, 4)
+  rod(guard, [0, 0, -.02], [0, 0, .014], .032, black, 16)
   place(g, new T.Mesh(new T.CircleGeometry(.185, 32), new T.MeshBasicMaterial({ color: '#0b0a08' })), .89, 1.02, -1.1, -.12)
   // Stains and chips down the two chest fronts.
   const scuff = canvasMap(512, 256, c => {
@@ -319,6 +334,18 @@ export function tobacco(): Shop {
   for (let i = 0; i < 6; i++) box(g, [.66, .86 + i * .022, -1.12 + (i % 2) * .02], [.2 - i * .01, .02, .14], ['#c4beb0', '#5a6a8a', '#d0cabc', '#8a5a50'][i % 4]).rotation.z = (i % 3 - 1) * .08
   for (let i = 0; i < 4; i++) wire(g, [[.6 + i * .03, 1.1, -1.05], [.72, .98 - i * .02, -.96], [.64 + i * .04, .8, -.98]], .0045, '#14110d')
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
+  // What ends up on top of a shop's shelves: dark boxes, rags and coils.
+  for (let i = 0; i < 46; i++) {
+    const q = random(i + 1301), x = -.55 + q() * 1.15, y = 1.86 + (x > .66 ? .04 : 0) + q() * .03
+    const thing = box(g, [x, y + .02 + q() * .04, -1.5 - q() * .12], [.04 + q() * .1, .025 + q() * .09, .06 + q() * .08], ['#2c241c', '#4a3a2a', '#1c1a18', '#6a5a44', '#54331f'][i % 5])
+    thing.rotation.set((q() - .5) * .2, q() * 1.5, (q() - .5) * .25)
+  }
+  // Small goods crowding the counter's back edge and the freezer's far side.
+  for (let i = 0; i < 34; i++) {
+    const q = random(i + 1501), x = -.14 + q() * .5, z = -.82 - q() * .1
+    if (i % 3) rod(g, [x, .77, z], [x, .8 + q() * .07, z], .012 + q() * .018, ['#5a3218', '#8a8a80', '#2f4a3a', '#7a2a1c'][i % 4], 10)
+    else box(g, [x, .79, z], [.05 + q() * .05, .03 + q() * .05, .04], ['#b8a878', '#8a3426', '#d8d0bc'][i % 3]).rotation.y = q()
+  }
   // Loose flex.
   wire(g, [[.62, 1.07, -1.3], [.5, .9, -1.28], [.68, .78, -1.2]], .004, '#c8c2ae')
   wire(g, [[-.64, 2.3, -1.5], [-.5, 2.0, -1.4], [-.66, 1.8, -1.4]], .004, '#1d1a15')

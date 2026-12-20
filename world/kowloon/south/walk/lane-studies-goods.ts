@@ -423,7 +423,7 @@ export function laneStudyGoods() {
   // [maker, x, z, turn]: turn 0 faces south from the north wall, PI faces north from the south wall.
   for (const [make, x, z, turn, id] of [
     [fishBalls, 18.05, 11.45, Math.PI, 'shop-fishball-basket'], [cylinders, 10.1, 11.42, Math.PI, 'shop-meat-drum'],
-    [deskPhones, 21.95, 5.37, 0, 'shop-phone-desk'], [stoolSet, 22.55, 11.5, Math.PI, 'shop-wrapping-stools'],
+    [deskPhones, 10.2, 5.37, 0, 'shop-phone-desk'], [stoolSet, 22.55, 11.5, Math.PI, 'shop-wrapping-stools'],
     [pieceTable, 21.3, 11.56, Math.PI, 'shop-piecework-table'], [radio, 23.33, 11.6, Math.PI, 'shop-radio-cassette'],
   ] as const) {
     const g = tag(make(), id)

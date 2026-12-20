@@ -15,6 +15,7 @@ import { block } from '../frontage/block'
 import { upperFloors } from '../../../../components/architecture/upper-floors'
 import { tier } from '../../../../engine/quality'
 import { laneShops } from './lane-shops'
+import { studyBays } from './study-bays'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wallFinish } from '../../../../materials/wall-finish'
 
@@ -54,8 +55,8 @@ export function outdoor(g: T.Group, scene: T.Scene) {
     for (let i = 0; i < 5; i++) {
       const x = west + (i + 0.5) * step
       // Every shop opening is cut out of the plain bays.
-      const holes = facing === -1 ? [porkShop, shop]
-        : laneShops.map(s => ({ west: s.x - s.width / 2, east: s.x + s.width / 2 }))
+      const holes = facing === -1 ? [porkShop, shop, ...studyBays.south]
+        : [...laneShops.map(s => ({ west: s.x - s.width / 2, east: s.x + s.width / 2 })), ...studyBays.north]
       const plain = facing === -1 ? lime : i % 2 ? tile : lime
       {
         let spans = [[west + i * step, west + (i + 1) * step]]
@@ -114,11 +115,17 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       }
     }
   }
+  // Wall over the shop studies, up to the balconies.
+  for (const [bays, z, facing] of [[studyBays.north, north, 1], [studyBays.south, south, -1]] as const)
+    for (const { west: a, east: b, head } of bays)
+      box(g, [(a + b) / 2, (head + 3.16) / 2, z - facing * 0.115], [b - a, 3.16 - head, 0.23], lime)
+  said('shop-south-walls')
   shutterCovers(g, west, length / 5, north, iron)
   said('shop-tin-awnings')
-  box(g, [east + 0.10, 1.58, (north + south) / 2], [0.2, 3.16, width], lime)
-  box(g, [east - 0.026, 1.25, 8.9], [0.052, 2.5, 2.75], shutter)
-  for (const z of [7.5, 10.3]) box(g, [east - 0.055, 1.24, z], [0.11, 2.48, 0.06], iron)
+  // The end of the street stands open round the painted sign wall (study-shops.ts).
+  for (const [a, b] of [[north, studyBays.east.north], [studyBays.east.south, south]])
+    box(g, [east + 0.10, 1.58, (a + b) / 2], [0.2, 3.16, b - a], lime)
+  box(g, [east + 0.10, 3.09, (studyBays.east.north + studyBays.east.south) / 2], [0.2, 0.14, studyBays.east.south - studyBays.east.north], lime)
   said('shop-end-shutter')
   sundries(g, scene, tile, insideFloor)
   said('shop-sundries')

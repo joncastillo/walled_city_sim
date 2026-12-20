@@ -7,13 +7,19 @@ import { noodleWorks, noodleFigures } from './noodle'
 import { metalShop, metalFigures } from './metalshop'
 import { packing, packingFigures } from './packing'
 import type { Shop } from './kit'
+import { age } from './age'
 
 export type { Shop }
-const study = (photo: string, build: () => Shop, load?: () => Promise<void>) => ({ photo, build: async () => { await Promise.all([loadArt(), load?.()]); return build() } })
-// Self-contained shop studies, not yet placed in any map. photo is the reference each one follows.
+const study = (photo: string, build: () => Shop, load?: () => Promise<void>, grime = 0) => ({ photo, build: async () => {
+  await Promise.all([loadArt(), load?.()])
+  const shop = build()
+  if (grime) age(shop.group, grime)
+  return shop
+} })
+// Self-contained shop studies; south/walk/study-shops.ts places them. photo is the reference each one follows.
 export const studies: Record<string, ReturnType<typeof study>> = {
-  tobacco: study('P15', tobacco, tobaccoFigures),
-  rice: study('P39', riceStore, riceFigures),
+  tobacco: study('P15', tobacco, tobaccoFigures, .75),
+  rice: study('P39', riceStore, riceFigures, .6),
   redSign: study('P28', redSign),
   tiffin: study('P35', tiffin, figures),
   noodle: study('study-8', noodleWorks, noodleFigures),

@@ -27,7 +27,7 @@ export const streetFurniture = [
   // Basket, gas cylinders, desk, piecework and radio (lane-studies-goods.ts).
   { west: 17.55, east: 18.55, north: 11.05, south: 11.9 },
   { west: 9.6, east: 10.6, north: 11.0, south: 11.9 },
-  { west: 21.5, east: 22.35, north: 5.1, south: 5.65 },
+  { west: 9.75, east: 10.65, north: 5.1, south: 5.65 },
   { west: 20.75, east: 23.0, north: 11.1, south: 11.9 },
   { west: 23.05, east: 23.65, north: 11.4, south: 11.9 },
 ]

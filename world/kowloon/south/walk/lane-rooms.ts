@@ -2,6 +2,7 @@ import * as T from 'three'
 import { hungTube } from '../../../../components/household/hung-tube'
 import { originalShop } from '../../north-block/original-shops'
 import { laneClinic } from './lane-clinic'
+import { studyShops } from './study-shops'
 import { laneGoods } from './lane-goods'
 import { laneStore } from './lane-store'
 import { nameDentist, nameWahSing } from './lane-docs'
@@ -82,7 +83,7 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   glow.position.set(-.45, -.05, 0)
   bulb.add(glow)
   tag(bulb, 'shop-caged-bulb')
-  root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods())
+  root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods(), await studyShops(low))
   if (import.meta.env.DEV) lookCamera(scene)
   return root
 }
