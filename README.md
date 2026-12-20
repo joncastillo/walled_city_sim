@@ -3,14 +3,13 @@
 [Play](https://kowloon.joncastillo.dev/) | [Progress and references](https://kowloon.joncastillo.dev/progress/)
 
 Explore a fictional version of Kowloon Walled City in 1989.
-Start with Mei on Tung Tau Tsuen Road and turn into Alley B. Seven shop interiors
-open onto the north block, including a barber, a dentist and a noodle
-factory. The ground outlines follow a resident plan. Shop assignments,
-interiors and building heights are partly inferred. [Map notes](docs/map-block.md)
+The game opens on Kwong Ming Street, where Mei fetches soy sauce for Mum's
+birthday supper. You can also
+[walk the lane without the errand](https://kowloon.joncastillo.dev/?story=off).
 
-The original Kwong Ming Street scene has a separate story. Choose **Original
-version** in Controls to help Mei get soy sauce for Mum's birthday supper,
-or [walk the original lane without the errand](https://kowloon.joncastillo.dev/?area=lane&story=off).
+An experimental north block, traced from a resident plan, opens with **Experimental
+version** in Controls. Shop assignments, interiors and building heights there are
+partly inferred. [Map notes](docs/map-block.md)
 
 ## Controls
 
