@@ -4,6 +4,7 @@ import { layout } from '../../studies/hairdresser/layout'
 import { worker } from '../../../../components/characters/worker'
 import { salon, barberSpot } from './salon'
 import { lightFromShops } from './probes'
+import { tag } from '../../../../engine/tag'
 
 // The stool already blocks movement behind the counter.
 export function staff(scene:T.Scene,shade:T.Texture){
@@ -14,7 +15,7 @@ export function staff(scene:T.Scene,shade:T.Texture){
     client.model.position.set(salon.x+layout.chairX,0,salon.z+layout.seats[0])
     client.model.rotation.y=Math.PI/2
     lightFromShops(client.model)
-    scene.add(client.model)
+    scene.add(tag(client.model,'shop-customer'))
   }
   const cast=people.map(({x,z,yaw,seated})=>{
     // The customer's crown, seen from where the barber stands.
@@ -30,7 +31,7 @@ export function staff(scene:T.Scene,shade:T.Texture){
     shadow.rotation.x=-Math.PI/2
     shadow.position.set(0,.006,seated ? -.24 : 0)
     person.model.add(shadow)
-    scene.add(person.model)
+    scene.add(tag(person.model, seated ? 'shop-keeper' : 'shop-barber'))
     return person
   })
   function update(time:number,dt:number,pos:T.Vector3){

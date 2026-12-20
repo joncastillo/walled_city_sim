@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { tier } from './quality'
+import { docOf } from './tag'
 
 export type XYZ = [number, number, number]
 const paints = new Map<string, T.Material>()
@@ -78,7 +79,7 @@ export function random(seed: number) {
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
 export function batch(group: T.Group, spatial = false) {
-  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[]}>()
+  const buckets = new Map<string, {mat:T.Material, doc?:string, list:T.BufferGeometry[]}>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
@@ -105,17 +106,21 @@ export function batch(group: T.Group, spatial = false) {
         mat = vertexPaint
       }
     }
-    const key = mat.uuid + cell
-    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[]}
+    // Keep each narrated thing apart, or a tap could not tell what it hit.
+    const doc = docOf(obj)
+    const key = mat.uuid + cell + (doc ?? '')
+    const bucket = buckets.get(key) ?? {mat, doc, list:[] as T.BufferGeometry[]}
     bucket.list.push(geo)
     buckets.set(key, bucket)
   })
   group.clear()
-  for (const {mat, list} of buckets.values()) {
+  for (const {mat, doc, list} of buckets.values()) {
     // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
     const mixed = list.some(g => !!g.index !== !!list[0].index)
     const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list
-    group.add(new T.Mesh(mergeGeometries(inputs), mat))
+    const merged = new T.Mesh(mergeGeometries(inputs), mat)
+    if (doc) merged.userData.doc = doc
+    group.add(merged)
     if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())
   }

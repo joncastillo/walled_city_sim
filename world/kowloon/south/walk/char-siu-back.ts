@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { carcass } from '../../../../components/props/pork'
 import { box, glow, light, rod } from '../../../../engine/objects'
@@ -6,6 +7,7 @@ import { hire } from '../../../../components/characters/laborer'
 
 // The deep end of Kam Kee: a brick range with big pots, roast pork on a rail, a steel prep table and two workers.
 export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number, back: number, staff = true) {
+  const said = sections(g)
   const brick = '#5b4a3e', soot = aged('#2e2b27'), steel = aged('#9a9d96')
   const range = back - .8
   box(g, [x - .45, .45, range], [1.9, .9, .9], brick)
@@ -22,13 +24,16 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     g.add(lid)
     box(g, [x + px, .35, range - .46], [.3, .22, .02], glow('#ff8a3a', 2.2))
   }
+  said('shop-range')
   // Hood and flue over the range.
   box(g, [x - .45, 2.0, range], [2.1, .5, 1.05], soot)
   rod(g, [x - .45, 2.25, range], [x - .45, 2.56, range], .2, soot, 14)
+  said('shop-range-hood')
   light(scene, [x - .45, .6, range - .7], '#ff8a3a', 2.4, 3.2)
   light(scene, [x, 2.15, face + 5.3], '#ffd9a6', 1.4, 3.6)
   box(g, [x, 2.45, face + 5.3], [1.1, .05, .1], '#4a463c')
   box(g, [x, 2.42, face + 5.3], [1.06, .02, .07], glow('#fff0d6', .8))
+  said('shop-tube-light')
   // Roast pork across the room on a rail.
   rod(g, [x - 1.3, 2.18, face + 4.4], [x + .3, 2.18, face + 4.4], .02, steel, 8)
   for (const [i, dx] of [-1, -.55, -.1, .25].entries()) {
@@ -38,6 +43,7 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     pig.scale.setScalar(.82 + (i % 3) * .06)
     g.add(pig)
   }
+  said('shop-roast-pork')
   // Prep table with cut pieces, a cleaver and a pail.
   const table: [number, number] = [x - .5, face + 5.15]
   box(g, [table[0], .72, table[1]], [.75, .06, 1.35], steel)
@@ -46,13 +52,16 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
     box(g, [table[0] - .1 + (i % 2) * .22, .79, table[1] - .5 + i * .22], [.2 + i % 2 * .05, .07, .15], c).rotation.y = i * 1.3
   box(g, [table[0] + .15, .76, table[1] + .2], [.16, .008, .05], steel).rotation.y = .6
   rod(g, [x - 1.05, 0, face + 5.1], [x - 1.05, .38, face + 5.1], .22, '#2f4f78', 20)
+  said('shop-prep-table')
   // After Girard's barbecued meat factory: black drum ovens, gas cylinders, hanging buckets and ducks.
   const black = aged('#1d1d1b')
   for (const dx of [.8, 1.25]) rod(g, [x + dx, 0, back - .5], [x + dx, 1.75, back - .5], .34, black, 22)
+  said('shop-drum-oven')
   for (const [i, dz] of [-.2, .05, .3].entries()) {
     rod(g, [x - 1.3, 0, back - 1.2 + dz], [x - 1.3, .6 + i * .02, back - 1.2 + dz], .15, '#8a8f92', 16)
     rod(g, [x - 1.3, .6, back - 1.2 + dz], [x - 1.3, .66, back - 1.2 + dz], .05, '#4a463e', 8)
   }
+  said('shop-gas-cylinders')
   for (const dz of [.9, 1.3, 1.7]) {
     const duck = carcass('hanging', 'roast')
     duck.position.set(x - 1.38, 2.02, face + 2.6 + dz)
@@ -62,7 +71,10 @@ export function roastKitchen(g: T.Group, scene: T.Scene, x: number, face: number
   }
   rod(g, [x - 1.4, 2.12, face + 3.3], [x - 1.4, 2.12, face + 4.7], .015, steel, 6)
   // Two workers. One chops at the block by the door, one trims at the table.
+  said('shop-roast-duck')
   if (!staff) return
   hire(g, 'clerk', 'butcher', { vest: 'trousers', bare: true, boots: true, top: '#d9d4c4', bottom: '#a89f88' }, [x + .5, face + 1.45], -Math.PI / 2)
+  said('shop-butcher-chopper')
   hire(g, 'porter', 'butcher', { vest: 'shorts', boots: true, top: '#8e948f', bottom: '#7d7a6c' }, [x + .13, table[1]], Math.PI / 2)
+  said('shop-butcher-trimmer')
 }

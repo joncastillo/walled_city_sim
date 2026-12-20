@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { person } from '../../../../components/characters/people'
 import { random } from '../../../../engine/objects'
+import { tag } from '../../../../engine/tag'
 
 // Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and more jaw casts in the left window
 // (clinic-3). Positions are in street metres.
@@ -51,6 +52,6 @@ function washer() {
 
 export function laneClinic() {
   const g = new T.Group()
-  g.add(casts(), washer())
+  g.add(tag(casts(), 'shop-dentist-casts'), tag(washer(), 'shop-washer-woman'))
   return g
 }

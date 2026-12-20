@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -7,6 +8,7 @@ export function supplies(g: T.Group, x: number) {
   const group = new T.Group()
   group.position.set(x, .891, 0)
   g.add(group)
+  const said = sections(group)
   const shadow = canvasMap(165, 1620, c => {
     c.translate(82.5,810)
     c.scale(500,500)
@@ -36,6 +38,7 @@ export function supplies(g: T.Group, x: number) {
     p.add(new T.Mesh(new T.LatheGeometry(path, 24), finish))
   }
 
+  said('shop-salon-counter')
   const spray = new T.Group()
   group.add(spray)
   spray.position.set(.062, 0, .34)
@@ -50,6 +53,7 @@ export function supplies(g: T.Group, x: number) {
   rod(spray,[0,.222,.056],[0,.222,.079],.014,black,12)
   wire(spray,[[0,.214,.044],[0,.194,.052],[0,.173,.069],[0,.162,.084]],.006,black)
 
+  said('shop-spray-bottle')
   const can = new T.Group()
   can.position.set(-.051,0,-.395)
   group.add(can)
@@ -81,6 +85,7 @@ export function supplies(g: T.Group, x: number) {
     [.035,.223],[.026,.231],[.018,.232],[.018,.236],[0,.236]])
   rod(can,[0,.236,0],[0,.248,0],.011,'#ebe4ce',14)
 
+  said('shop-hair-spray')
   const cup = new T.Group()
   group.add(cup)
   cup.position.set(.05,0,-.18)
@@ -89,6 +94,7 @@ export function supplies(g: T.Group, x: number) {
     [.052,.094],[.051,.096],[.048,.096],[.047,.093],[.038,.014],[.034,.008],[0,.008]])
   wire(cup,[[0,.078,-.047],[0,.08,-.079],[0,.054,-.088],
     [0,.031,-.074],[0,.021,-.041]],.008,yellow)
+  said('shop-yellow-cup')
   const jar = new T.Group()
   jar.position.set(-.02,0,-.292)
   group.add(jar)
@@ -96,10 +102,12 @@ export function supplies(g: T.Group, x: number) {
   turn(jar,plastic('#43594a'),[[.054,.013],[.054,.038]])
   turn(jar,yellow,[[.054,.038],[.054,.069],[.052,.076]])
   turn(jar,plastic('#eee9d7'),[[.052,.076],[.056,.078],[.056,.096],[.053,.099],[0,.099]])
+  said('shop-cream-jar')
   box(group,[.061,.004,.112],[.043,.008,.193],yellow)
   for(let i=0;i<18;i++)
     box(group,[.034,.004,.024+i*.01],[.034,.006,.003],yellow)
   box(group,[.017,.006,-.574],[.023,.012,.186],'#963833').rotation.y=.19
+  said('shop-combs')
 }
 
 export function magazines(g: T.Group, x: number) {
@@ -166,7 +174,9 @@ export function magazines(g: T.Group, x: number) {
       y += thick
     }
   })
+  const said = sections(g)
   foldedTowels(g,x)
+  said('shop-folded-towels')
 }
 
 function foldedTowels(g:T.Group,x:number) {

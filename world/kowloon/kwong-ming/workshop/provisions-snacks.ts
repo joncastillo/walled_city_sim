@@ -1,3 +1,4 @@
+import { sections } from './said'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, rod, wire } from '../../../../engine/objects'
@@ -27,6 +28,7 @@ export function scatter(parent: T.Object3D, geometry: T.BufferGeometry, material
 
 // Small things people buy by the piece: eggs, boiled sweets, and snack packets clipped on a hooked rail.
 export function snacks(room: T.Group, top: number) {
+  const said = sections(room)
   const pulp = new T.MeshStandardMaterial({ color: '#b6a07a', roughness: .95 })
   const tones = ['#e8dcc0', '#e2d3b2', '#c99a6a', '#d6b78a']
   const eggMaterial = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .55 })
@@ -52,6 +54,7 @@ export function snacks(room: T.Group, top: number) {
     scatter(room, new T.SphereGeometry(.024, 8, 6), eggMaterial, frame, local)
   }
 
+  said('shop-eggs')
   // A lidded glass jar of boiled sweets in red, yellow, green and white.
   const colours = ['#c8281e', '#e0b020', '#3a9a48', '#e9e4d6']
   const jar = new T.Object3D()
@@ -67,6 +70,7 @@ export function snacks(room: T.Group, top: number) {
   rod(room, [3.33, top, 1.6], [3.33, top + .17, 1.6], .075, glass, 20)
   rod(room, [3.33, top + .17, 1.6], [3.33, top + .195, 1.6], .07, new T.MeshStandardMaterial({ color: '#b3261f', roughness: .45 }), 20)
 
+  said('shop-sweet-jar')
   // Snack packets clipped to a rail on S hooks, hung high on the north wall.
   const rail = new T.Group()
   rod(rail, [-.4, 0, 0], [.4, 0, 0], .006, '#6a6a64', 8)
@@ -82,4 +86,5 @@ export function snacks(room: T.Group, top: number) {
   })
   rail.position.set(3.0, 1.95, .05)
   room.add(rail)
+  said('shop-snack-packets')
 }

@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
 import { box, glow, light, random, rod } from '../../../../engine/objects'
@@ -47,6 +48,7 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   const center = (shop.west + shop.east) / 2
   const depth = shop.back - face
   const width = shop.east - shop.west
+  const said = sections(g)
   const frame = '#574036'
   const wood = reclaimed(3)
   const front = (a: number, b: number, base: number, height: number) =>
@@ -63,16 +65,19 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   box(g, [center, -0.04, face + depth / 2], [width, 0.08, depth], floor)
   box(g, [center, 3.16, face + depth / 2], [width, 0.12, depth], wall)
 
+  said('shop-sundries')
   const sign = enamel('\u96dc\u8ca8', 1.67, 0.4, '#d4c398', '#773923')
   sign.position.set(center, 2.68, face - 0.024)
   sign.rotation.y = Math.PI
   g.add(sign)
+  said('shop-zahuo-sign')
   for (let i = 0; i < 12; i++) {
     const hood = box(g, [center - 1.04 + i * 0.189, 2.48, face - 0.35], [0.187, 0.045, 0.75],
       i % 3 ? '#526758' : '#475e50')
     hood.rotation.x = 0.15
   }
 
+  said('shop-sundries-awning')
   const counterX = (shopCounter.west + shopCounter.east) / 2
   const counterZ = (shopCounter.north + shopCounter.south) / 2
   const counterWidth = shopCounter.east - shopCounter.west
@@ -80,14 +85,18 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   box(g, [counterX, 0.055, counterZ], [counterWidth - 0.19, 0.11, counterDepth - 0.18], '#41372b')
   box(g, [counterX, 0.5025, counterZ], [counterWidth - 0.06, 0.785, counterDepth - 0.06], counterFinish())
   box(g, [counterX, 0.9325, counterZ], [counterWidth, 0.075, counterDepth], '#a58760')
+  said('shop-sundries-counter')
   box(g, [counterX - 0.03, 1.03, counterZ + 0.35], [0.25, 0.12, 0.31], '#4c554e')
   rod(g, [counterX - 0.03, 1.09, counterZ + 0.35], [counterX - 0.03, 1.23, counterZ + 0.35],
     0.031, '#4c554e')
   rod(g, [counterX - 0.03, 1.23, counterZ + 0.35], [counterX - 0.03, 1.256, counterZ + 0.35],
     0.13, '#a8a189', 16)
 
+  said('shop-sundries-scale')
   telephone(g, counterX - .146, .97, counterZ - .09)
+  said('shop-telephone')
   dispenser(g, counterX + .055, .97, counterZ - .59)
+  said('shop-gumball')
   const r = random(73)
   for (const y of [0.76, 1.12, 1.56, 2.01]) {
     box(g, [center, y, shop.back - 0.13], [2.9, 0.045, 0.26], wood)
@@ -105,6 +114,8 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
       }
     }
   }
+  said('shop-sundries-shelves')
   box(g, [center, 2.72, face + 1.31], [1.24, 0.04, 0.1], glow('#f4e5bb', 2.2))
+  said('shop-tube-light')
   light(scene, [center, 2.36, face + 1.31], '#ffe0aa', 4, 3.8)
 }

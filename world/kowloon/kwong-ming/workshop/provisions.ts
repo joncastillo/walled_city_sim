@@ -1,3 +1,4 @@
+import { sections } from './said'
 import { pulseBag } from '../../../../components/props/pulse-bag'
 import { sundries, storyTin } from './sundries'
 import { keeperCounter } from './counter-stock'
@@ -19,6 +20,9 @@ import { broomRack } from './broom-rack'
 import { provisionsWear } from './provisions-wear'
 import { provisionsKit } from './provisions-kit'
 
+// Narration ids in the order of stockLabels.
+const goodsIds = ['shop-tea','shop-biscuits','shop-mung-beans','shop-potato-chips','shop-peanuts','shop-milk']
+
 export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const wood = reclaimed(2)
   const printed = stockLabels()
@@ -32,6 +36,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   const mung=pulseBag(printed[2],['#89953f','#798332','#acaa52','#767527'])
   const packages=['carton','packet','mung','packet','jar','can'] as const
   const frame = aged('#526758')
+  const said = sections(g)
   box(g,[3.31,-.06,1.22],[3.62,.12,2.44],tile)
   box(g,[3.41,2.7,1.22],[3.42,.14,2.44],wall)
   for(const z of [-.05,2.49]) box(g,[3.41,1.315,z],[3.42,2.63,.1],wall)
@@ -41,10 +46,13 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(g,[6.79,1.313,.92],[.1,2.626,1.68],wall)
   box(g,[5.17,1.313,2.1],[.1,2.626,.68],wall)
   box(g,[5.17,1.313,.04],[.1,2.626,.08],wall)
+  said('shop-provisions-walls')
   freshStock(g,wood)
+  said('shop-vegetable-crates')
   const front=new T.Group()
   front.position.x=-.53
   g.add(front)
+  const pane = sections(front)
   box(g,[1.229,.003,1.22],[.542,.018,2.434],tile)
   box(g,[1.435,2.7,1.22],[.53,.14,2.44],wall)
   box(g,[1.435,1.313,-.05],[.53,2.626,.1],wall)
@@ -56,19 +64,24 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(front,[1.6,1.17,.045],[.2,2.34,.09],frame)
   for(const z of [.103,1.144,2.394]) box(front,[1.49,1.16,z],[.14,2.32,.062],frame)
   for(const y of [.828,2.319]) box(front,[1.456,y,1.765],[.21,.04,1.24],frame)
+  pane('shop-provisions-walls')
   for(let j=0;j<7;j++) rod(front,[1.391,.837,1.194+j*.19],[1.391,2.316,1.194+j*.19],.011,frame)
   windowMesh(front)
+  pane('shop-provisions-window')
   broomRack(g)
+  said('shop-brooms')
   // Sheeting over the grille keeps rain off the stock.
   const { model: sheeting } = plasticSheet(1.14, 1.5, 19)
   sheeting.position.set(1.306, 2.34, 1.685)
   sheeting.rotation.y = -Math.PI / 2
   front.add(sheeting)
+  pane('shop-rain-sheet')
   box(front,[1.51,1.574,1.765],[.009,1.445,1.158],
     new T.MeshPhongMaterial({color:'#c5ddd2',transparent:true,opacity:.13,depthWrite:false}))
   box(front,[1.585,2.224,.625],[.224,.21,1],frame)
   for(const z of [.15,1.094])
     box(front,[1.448,1.06,z],[.07,2.12,.046],frame)
+  pane('shop-provisions-window')
   for(let i=0;i<5;i++){
     const y=2.11-i*.054
     box(front,[1.452,y,.622],[.033,.053,.91],frame)
@@ -77,9 +90,14 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
   box(front,[1.445,1.838,.622],[.057,.052,.916],'#554f46')
   for(const z of [.55,.69]) rod(front,[1.44,1.84,z],[1.37,1.84,z],.01,frame)
   rod(front,[1.37,1.84,.55],[1.37,1.84,.69],.01,frame)
+  pane('shop-provisions-shutter')
+  said('shop-provisions-walls')
   rod(g,[3.22,2.45,.61],[3.22,2.45,1.99],.023,'#8f9088')
+  said('shop-hanging-rail')
   keeperCounter(g,wood)
+  said('shop-counter')
   storyTin(g)
+  said('shop-story-tin')
   const rng=random(63)
   const parent=g
   function cabinet(x:number,z:number,yaw:number,base:number,rows:number,seed:number) {
@@ -90,20 +108,24 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     if(yaw>0) g.scale.x=.79
     g.position.set(x,base,z)
     parent.add(g)
+    const stocked = sections(g)
     const height=rows*.39+.09
     for(const end of [-.43,.43]) box(g,[0,height/2,end],[.42,height,.05],wood)
     box(g,[.196,height/2,0],[.026,height,.81],wood)
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
+    stocked('shop-shelves')
     for(let row=0;row<rows;row++) {
       const y=.102+.39*row
       box(g,[0,y,0],[.36,.039,.80],wood)
+      stocked('shop-shelves')
       if(seed===2 && row===3){
         sundries(g,y+.0195)
         continue
       }
       if(rows>2 && row===2 && seed!==1){
         dryGoods(g,y+.039/2,seed)
+        stocked('shop-dried-shrimp')
         continue
       }
       // Plain candles sell well when the power fails.
@@ -114,16 +136,19 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
           tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
           g.add(tin)
         }
+        stocked('shop-coil-boxes')
         for(let i=0;i<10;i++) {
           const pack=candlePack()
           pack.position.set(i<5 ? -.12 : -.03,y+.02,-.33+(i%5)*.082)
           pack.rotation.y=-Math.PI/2+.16*(rng()-.5)
           g.add(pack)
         }
+        stocked('shop-candle-packs')
         continue
       }
       if(row===rows-1 && (seed%2 || yaw<0)){
         bottleRow(g,y+.02,seed)
+        stocked('shop-sauce-bottles')
         continue
       }
       for(let i=0;i<4;i++) {
@@ -136,6 +161,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         const face={Print:printed[kind]}
         if(rng()>.14) good(g,'carton',[.092,y+.02,z],-Math.PI/2+.15*(shift()-.5),{Print:printed[(kind+seed)%6]},
           [1.02,(.14+rng()*.146)/.2,.78])
+        stocked(goodsIds[(kind+seed)%6])
         if(pack==='mung') mung(g,y+.02,z)
         else if(pack==='packet') good(g,'packet',[front,y+.02,z],turn,face,[1,.87+.27*rng(),1])
         else if(pack==='jar') good(g,'tin',[front,y+.02,z],scuff()*Math.PI*2,{Print:label(kind),Trim:lids[i%2]},[.88,h/.2,.88])
@@ -145,6 +171,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
           good(g,'can',[front,y+.02,z],yaw,{Print:canLabel(kind,variant),Metal:canMetal(variant)},[1.3,h/.14,1.3])
         }
         else good(g,'carton',[front,y+.02,z],turn,face,[1,h/.2,.82])
+        stocked(pack==='mung' ? 'shop-mung-beans' : goodsIds[kind])
       }
     }
   }

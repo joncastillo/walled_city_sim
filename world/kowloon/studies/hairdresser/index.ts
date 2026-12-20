@@ -1,3 +1,5 @@
+import { tag } from '../../../../engine/tag'
+import { sections } from '../../kwong-ming/workshop/said'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow } from '../../../../engine/objects'
@@ -18,6 +20,7 @@ import { curlerStand } from './stand'
 
 export function hairdresser(advance=0) {
   const g = new T.Group()
+  const said = sections(g)
   const { depth, width, ceiling, entryStart, entryEnd } = layout
   const wall = wallFinish('paint', 41, '#b9a46a', .34),
     tile = tiles(depth + advance, .91),
@@ -36,8 +39,9 @@ export function hairdresser(advance=0) {
   const facade=new T.Group()
   facade.position.x=advance
   facade.userData.liveLight = true
-  g.add(facade)
+  g.add(tag(facade,'shop-salon-front'))
   if(advance) box(g,[advance/2+.006,.003,0],[advance+.012,.018,width-.012],mosaic(advance,width))
+  said('shop-salon-walls')
   const half = width / 2
   const frontWidth = half + entryStart
   const front = box(facade, [-0.045, 0.45, (entryStart - half) / 2], [0.09, 0.9, frontWidth], tiles(frontWidth, .9))
@@ -53,20 +57,27 @@ export function hairdresser(advance=0) {
   box(facade,[-.075,(ceiling+2.3)/2,pier],[.149,ceiling-2.3,half-entryEnd],wall)
   for (const z of [entryStart, entryEnd]) box(facade, [0, 1.12, z], [0.12, 2.24, 0.055], steel)
   box(facade, [0, 2.27, 0], [0.159, 0.06, width], steel)
+  said('shop-salon-front')
   box(g, [-depth + 0.025, 1.43, 0], [0.05, 1.046, 3.22], steel)
   box(g, [-depth + 0.055, 1.43, 0], [0.01, 0.986, 3.16], '#68726c')
   // The mirror is two panes with a chrome strip between them (study-9).
   box(g, [-depth + .072, 1.43, .12], [.014, .99, .03], nickel).userData.excludeFromBake = true
+  said('shop-salon-mirror')
   box(g, [-1.84, 2.365, .335], [.085, .055, 2.19], steel)
   for (const z of [-.69, 1.36])
     rod(g, [-1.84, 2.385, z], [-1.84, ceiling, z], .009, steel)
   rod(g, [-1.84, 2.31, -0.73], [-1.84, 2.31, 1.4], 0.024, glow('#fff2c4', 2))
+  said('shop-tube-light')
   station(g)
+  said('shop-salon-counter')
   for (const z of layout.seats) dryer(g, z)
+  said('shop-hood-dryer')
   styling(g)
+  said('shop-barber-cape')
   sweep(g)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
+  said('shop-barber-chair')
   // Waiting chairs stand against the front wall, under the plastic sheet, facing into the shop.
   for (const [i,z] of layout.waiting.entries()){
     const seat=plasticChair(i ? '#517d75' : '#a94a32')
@@ -74,10 +85,14 @@ export function hairdresser(advance=0) {
     seat.rotation.y=-Math.PI/2+(i ? -.12 : .1)
     g.add(seat)
   }
+  said('shop-waiting-chairs')
   grime(g, advance)
+  said('shop-damp')
   mess(g, advance)
   hangingTowels(g, advance)
+  said('shop-drying-towels')
   curlerStand(g)
+  said('shop-curlers')
   salonFinishes(g, leather, nickel)
   salonSurfaces(g)
   return g

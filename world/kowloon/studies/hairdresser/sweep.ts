@@ -1,3 +1,4 @@
+import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
 import { layout } from './layout'
 import { clippings } from '../../../../components/props/hair-clippings'
@@ -6,10 +7,12 @@ import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 export function sweep(room:T.Group) {
+  const said=sections(room)
   const brush=broom()
   brush.position.set(-1.49,0,-1.585)
   brush.rotation.x=-.129
   room.add(brush)
+  said('shop-salon-broom')
   const r=random(625)
   const map=canvasMap(384,256,c=>{
     for(let i=0;i<2200;i++){
@@ -43,4 +46,5 @@ export function sweep(room:T.Group) {
   })
   loose.position.set(-depth/2,.002,0)
   room.add(loose)
+  said('shop-hair-clippings')
 }

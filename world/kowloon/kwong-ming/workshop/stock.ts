@@ -4,6 +4,7 @@ import { box, paint, random, rod } from '../../../../engine/objects'
 import { good } from '../../../../components/retail/goods'
 import { packLabel, paperLabel } from '../../../../components/retail/goods/labels'
 import { scan } from '../../../../materials/scans'
+import { tag } from '../../../../engine/tag'
 
 export const stockLabels = () => [
   ['\u9999\u8336', 'CHINESE TEA', '#943526', '#d9a441', 'tea'],
@@ -98,7 +99,7 @@ export function dryGoods(g:T.Group,y:number,seed:number) {
     card.rotation.set(0,-Math.PI/2,0)
     card.rotateX(-.41)
     card.rotateZ(.115*Math.sin(i+seed))
-    g.add(card)
+    g.add(tag(card, ['shop-card-haamai','shop-card-gamngau','shop-card-hagon'][i]))
   }
 }
 

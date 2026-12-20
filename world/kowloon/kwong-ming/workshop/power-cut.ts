@@ -2,6 +2,7 @@ import * as T from 'three'
 import { candle } from '../../../../components/household/candle'
 import { sparks } from '../../../../components/electrical/sparks'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { tag as narrated } from '../../../../engine/tag'
 
 // Story: Uncle Keung's meter in the bank by the stairs has failed, so he trades by candlelight.
 const meter = { x: -.728, y: 1.7, z: -3.396 }
@@ -11,7 +12,7 @@ export function powerCut(scene: T.Scene) {
   const candles = stands.map(([x, y, z, height], i) => {
     const one = candle(height, i + 1, [.82, .56, .38][i])
     one.model.position.set(x, y, z)
-    scene.add(one.model)
+    scene.add(narrated(one.model, 'candle'))
     return one
   })
   const fault = sparks()
@@ -37,8 +38,8 @@ export function powerCut(scene: T.Scene) {
   }) }))
   tag.position.set(.02, -.17, .004)
   tag.rotation.z = -.08
-  fault.model.add(tag)
-  scene.add(fault.model)
+  fault.model.add(narrated(tag, 'shop-meter-tag'))
+  scene.add(narrated(fault.model, 'meter'))
   return (time: number) => {
     for (const one of candles) one.flicker(time)
     return fault.update(time)
