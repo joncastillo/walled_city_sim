@@ -1,0 +1,11 @@
+Pilot modular buildings with the existing noodle shop
+
+Keep the lane playable and migrate one shop at a time.
+1. Keep the shop footprint on the existing map. Give the building one
+   position and orientation, with a shared doorway for rendering and collision.
+2. Place the room relative to that doorway. Keep the roller, tables and
+   click targets in room coordinates so they move with the shop.
+3. Compare the same street view before and after. Walk Mei through the
+   doorway and click the roller to check its narration.
+4. Use the pattern for the next shop that needs work. Later, test whether
+   hiding or loading rooms improves performance on the same walk with ?stats.
