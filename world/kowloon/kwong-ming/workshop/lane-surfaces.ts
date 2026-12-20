@@ -259,17 +259,29 @@ function shutter(o: T.Group) {
 
 // The folding gate and the post with its drain pipe, side by side as in the photo.
 function metalGate(o: T.Group) {
-  const post = fitted(o, .9, 2.25, .14, g => {
-    const leaves = new T.Group(); leaves.position.x = -.34; leaves.scale.z = .35; g.add(leaves)
-    foldingGate(leaves, { width: .38, height: 2.14, leaves: 4, seed: 19, band: true })
-    gatePost(g, { height: 2.2, wall: .24, ground: false })
+  const post = new T.Group()
+  const leaves = new T.Group(); leaves.position.x = -.34; leaves.scale.z = .5; post.add(leaves)
+  foldingGate(leaves, { width: .4, height: 2.24, leaves: 4, seed: 19, band: true })
+  gatePost(post, { height: 2.3, wall: .48 })
+  // The steel of the leaves is painted pale, and whiter where it has been rubbed.
+  leaves.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial || !m.map) return
+    const pale = m.clone(); pale.color.setRGB(1.9, 1.95, 2.15); pale.metalness = .1
+    mesh.material = pale
   })
+  const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
+  for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
+  // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
+  post.scale.z = .5
+  post.position.set(-.08, 0, .07)
+  o.add(post)
   // The hose cables are too dark to read against this wall.
   post.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshPhysicalMaterial
     if (!mesh.isMesh || !m.isMeshPhysicalMaterial) return
     const lit = m.clone()
-    lit.color.set('#6c6672')
+    lit.color.set('#16121a')
     mesh.material = lit
   })
 }

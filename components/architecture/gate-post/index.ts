@@ -37,14 +37,21 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
     const q = random(seed + 7)
     for (let i = 0; i < 16; i++) { const x = 40 + q() * 170, y = 260 + q() * 190; c.beginPath(); c.moveTo(x, y); c.lineTo(x + q() * 60 - 20, y + q() * 40 - 10); c.stroke() }
   }))
-  slab(-.115, .03, .15, 0, dark)
-  slab(.115, .035, .12, -.02, dark)
+  slab(-.12, .045, .15, 0, dark)
+  slab(.122, .055, .12, -.02, dark)
   slab(.13 + wall / 2, wall, .1, -.08, render(seed + 2, '#a8908a', c => {
     const q = random(seed + 9)
     c.strokeStyle = 'rgba(146,24,36,.8)'; c.lineWidth = 17; c.lineCap = 'round'
     c.fillStyle = 'rgba(150,22,36,.85)'; c.beginPath(); c.moveTo(52, 590); c.bezierCurveTo(90, 545, 170, 540, 158, 585); c.bezierCurveTo(150, 640, 112, 700, 84, 690); c.bezierCurveTo(70, 660, 118, 612, 96, 600); c.closePath(); c.fill()
     for (let i = 0; i < 420; i++) { c.fillStyle = q() < .55 ? 'rgba(168,144,138,.65)' : 'rgba(146,24,36,.5)'; c.fillRect(45 + q() * 125, 535 + q() * 175, 2 + q() * 5, 2 + q() * 5) }
   }))
+  // Mould and old splashes mottle the wall past the post.
+  const mould = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .9, map: canvasMap(256, 1024, c => {
+    const q = random(seed + 57)
+    for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(30,18,18,' + (.2 + q() * .55) + ')'; c.beginPath(); c.arc(q() * 256, q() * 1024, q() * q() * q() * 9, 0, 7); c.fill() }
+    for (let i = 0; i < 46; i++) { const x = q() * 256, y = q() * 1024, R = 10 + q() * 46, f = c.createRadialGradient(x, y, 0, x, y, R); f.addColorStop(0, i % 2 ? 'rgba(52,30,30,.4)' : 'rgba(225,215,205,.34)'); f.addColorStop(1, 'rgba(100,90,90,0)'); c.fillStyle = f; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  }) })
+  const marks = new T.Mesh(new T.PlaneGeometry(wall - .02, height), mould); marks.position.set(.13 + wall / 2, height / 2, -.027); o.add(marks)
   // Drain pipe with its clip and the wider socket near the floor.
   const pipe = new T.MeshStandardMaterial({ color: '#5a5c66', roughness: .4, metalness: .5 })
   const run = (from: number, to: number, radius: number) => {
@@ -54,9 +61,9 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   }
   run(.3, height, .022); run(.2, .52, .045); run(.5, .55, .056); run(1.21, 1.235, .034)
   // Cables as glossy rubber hose, so each one carries its own line of light.
-  const rubber = new T.MeshPhysicalMaterial({ color: '#2a2026', roughness: .5, clearcoat: .8, clearcoatRoughness: .25 })
-  for (const [k, radius] of [.05, .04, .032].entries()) {
-    const path = new T.CatmullRomCurve3([[.72 - k * .045, height, .02], [.71 - k * .05, 1.5, .03 + k * .03], [.62 - k * .08, .75, .06 + k * .02], [.44 - k * .06, .28, .1], [.34 - k * .02, .03, .14 + k * .06]].map(p => new T.Vector3(...p)))
+  const rubber = new T.MeshPhysicalMaterial({ color: '#2a2026', roughness: .3, clearcoat: .8, clearcoatRoughness: .25 })
+  for (const [k, radius] of [.05, .044, .036].entries()) {
+    const path = new T.CatmullRomCurve3([[.74 - k * .095, height, .02], [.73 - k * .1, 1.5, .03 + k * .05], [.62 - k * .13, .78, .06 + k * .05], [.42 - k * .1, .3, .1 + k * .02], [.26 - k * .05, .05, .14 + k * .08]].map(p => new T.Vector3(...p)))
     o.add(new T.Mesh(new T.TubeGeometry(path, 60, radius, 10), rubber))
   }
   rod(o, [.22, .46, .02], [.4, .36, .03], .016, '#5a3a2c')
@@ -100,6 +107,9 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   const paving = new T.PlaneGeometry(1.9, .9, 90, 44).rotateX(-Math.PI / 2), v = paving.attributes.position
   for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setY(i, Math.sin(x * 23 + z * 17) * Math.sin(x * 9 - z * 29) * .006 + (r() - .5) * .004) }
   paving.computeVertexNormals()
-  const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#343038', roughness: .75, roughnessMap: pools, metalness: .25 }))
+  const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#3a3836', roughness: .75, roughnessMap: pools, metalness: .25, transparent: true, opacity: .55, depthWrite: false }))
   wet.position.set(-.2, .008, .44); o.add(wet)
+  // A worn stone step stands against the wall past the hoses.
+  const stone = new T.MeshStandardMaterial({ color: '#4a4448', roughness: .8 })
+  for (const [x, y, z, w, h, d, turn] of [[.68, .09, .14, .3, .18, .3, .05], [.5, .035, .42, .36, .07, .16, -.09]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, d, 6, 2, 4), stone), v = m.geometry.attributes.position; for (let i = 0; i < v.count; i++) v.setXYZ(i, v.getX(i) + (r() - .5) * .014, v.getY(i) + (r() - .5) * .016, v.getZ(i) + (r() - .5) * .016); m.geometry.computeVertexNormals(); m.position.set(x, y, z); m.rotation.y = turn; o.add(m) }
 }
