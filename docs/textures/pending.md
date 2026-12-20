@@ -232,3 +232,4 @@ Follow [common instructions](common.md) and the [object checks](objects.md). The
 - Limits: not graded yet; positions are inferred; walking past the changes was not checked in play.
 | 2026-12-20 | L-MASS | Upper floors behind the lane walls are now solid buildings, so sky shows only through the lane slot | `workshop/massing.ts` | Upward captures; seam check passes. Storey counts are inferred from the 10 to 14 range | Provisional |
 | 2026-12-20 | L-MAP | Lane stretched to 26 m on the resident plan, with a west lane at both junctions; four windows moved off shutters | `workshop/map.ts`, `crossings.ts`, `lane-studies.ts` | Walk and seam checks pass. Scale is not surveyed; the new stretch is bare and the windows look flat | Provisional |
+| 2026-12-20 | L-WIN2 | Removed the lilac window and its awning jammed against the stair entrance | `workshop/lane-studies.ts` | Recaptured from the lane at the stairs; typecheck passes. Not hand walked | Provisional |
