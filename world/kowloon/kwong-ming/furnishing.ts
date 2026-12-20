@@ -16,6 +16,8 @@ import { homeProps } from '../../../components/household/home-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
+import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
+import { resident } from '../../../components/household/crowded-wall/residents'
 
 const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
 type Point = [number, number, number]
@@ -34,6 +36,13 @@ const kinds: Record<string, () => T.Object3D> = {
   stove: () => stoveCounter(), sink: () => sink(), desk: () => desk(), chair: () => chair(), cartons: () => cartons(2),
   sacks: () => sacks(2), machine: () => sewingMachine(), mahjong: () => mahjongTable([[0, -.5], [0, .5], [-.5, 0], [.5, 0]]),
   fan: () => standFan(), radio: () => radio(), bench: () => metalBench(),
+  // Panels of the drawings' crowded wall, named by their width in tenths of a metre.
+  crowd8: () => crowdedWall(.8, 11), crowd10: () => crowdedWall(1, 23), crowd14: () => crowdedWall(1.4, 37),
+  crowd18: () => crowdedWall(1.8, 41), crowd22: () => crowdedWall(2.2, 53), crowd26: () => crowdedWall(2.6, 67),
+  tvchest: () => tvChest(),
+  sitter: () => resident('keeper', { top: '#d8d0bd', bottom: '#4a4650' }, true),
+  sitter2: () => resident('barber', { top: '#b06a44', bottom: '#33332f' }, true),
+  cook: () => resident('barber', { top: '#d9a05a', bottom: '#3f4047' }, false),
   steamers: () => group(g => { slab(g, 0, .3, 0, .46, .6, .46, wood); set(g, steamer(5), .6) }),
   couch: () => group(g => {
     legs(g, 1.66, .6, .66, steel)
