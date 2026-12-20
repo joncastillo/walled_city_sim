@@ -147,7 +147,7 @@ export function tobacco(): Shop {
     for (const e of [-.15, .15]) box(g, [x + e, .842, -.91], [.014, .012, .52], bright)
   }
   box(g, [-.57, .842, -.63], [.66, .016, .02], bright)
-  place(g, art('pepsi', .12, .17), -.72, .6, -.618)
+  place(g, art('pepsi', .19, .27), -.74, .56, -.618)
   telephone(g, -.62, .86, -1.08)
 
   // Front counter: an ice cream chest with sweets and gum on a shelf board.
@@ -178,6 +178,21 @@ export function tobacco(): Shop {
     const q = random(i + 71), y = [.55, .9, 1.02, 1.18, 1.33, 1.48, 1.64][i % 7]
     const bit = box(g, [.72 + q() * .36, y + .02 + q() * .03, caseZ + q() * .06], [.02 + q() * .07, .012 + q() * .05, .03], ['#6a6254', '#8a3a28', '#b4a888', '#2e3c4a', '#7a5a30'][i % 5])
     bit.rotation.z = (q() - .5) * .7
+  }
+  // Pale slotted uprights, a red charm, papers stuck up, striped cloth and jar labels.
+  for (const x of [-.12, .16]) for (let y = .72; y < 1.72; y += .045) box(g, [x, y, back + .024], [.014, .022, .004], '#cfcabc')
+  rod(g, [.02, 2.45, -1.45], [.02, 2.24, -1.45], .002, '#8a1c14', 3)
+  place(g, new T.Mesh(new T.ConeGeometry(.035, .09, 10), glossy({ color: '#b86a1c' }, .25)), .02, 2.2, -1.45).rotation.z = Math.PI
+  for (let i = 0; i < 9; i++) {
+    const q = random(i + 205), slip = box(g, [-.34 + q() * .42, .9 + q() * .12, back + .03], [.07 + q() * .05, .09 + q() * .06, .002], ['#d9d0b4', '#c4b896', '#e4dcc4'][i % 3])
+    slip.rotation.z = (q() - .5) * .4
+    for (let k = 0; k < 4; k++) box(g, [slip.position.x, slip.position.y + .025 - k * .016, back + .033], [.04 + q() * .02, .003, .001], '#4a3a2a')
+  }
+  for (let i = 0; i < 7; i++) box(g, [.66, .8 + i * .022, -.95 - (i % 2) * .012], [.22 - (i % 3) * .02, .02, .18], ['#c9c4b4', '#8a94a8', '#d8d2c2', '#a86a60'][i % 4])
+  for (const [x, y, z] of [[.33, .9, -.627], [.57, .89, -.594]] as const) {
+    box(g, [x, y, z + .004], [.07, .08, .002], '#d8ca98')
+    box(g, [x, y + .018, z + .006], [.052, .014, .001], '#a0281c')
+    for (let k = 0; k < 3; k++) box(g, [x, y - .004 - k * .012, z + .006], [.045, .003, .001], '#3a2a1c')
   }
   // Box fan on a crate at the right.
   box(g, [.93, .4, -1.12], [.34, .8, .3], wood)
