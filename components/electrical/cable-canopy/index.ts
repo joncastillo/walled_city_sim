@@ -114,7 +114,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
     }
     veil.computeVertexNormals()
-    const drape = new T.Mesh(veil, sheeting('#b4a0a6', .36))
+    const drape = new T.Mesh(veil, sheeting('#6e6466', .3))
     const x = -width * .02, z = -length * .17
     drape.position.set(x, -drop - .17, z)
     g.add(drape)
@@ -166,11 +166,11 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       [width * .2 + dx, low * .9, -length * (end * .75)], [width * (r() - .4) * .6, -drop + .03, barAt(-length * end)]], .012 + r() * .012, jackets[n % 5])
   }
   // Torn plastic and cloth caught under the trunks.
-  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#37313a'], [.3, -length * .5, .4, '#5c584e']] as const) {
+  for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#2a2628'], [.3, -length * .5, .4, '#5c584e']] as const) {
     const cloth = new T.PlaneGeometry(.16, long, 6, 12), v = cloth.attributes.position
     for (let k = 0; k < v.count; k++) {
       const down = .5 - v.getY(k) / long
-      v.setX(k, v.getX(k) * (.15 + down * .8 + Math.sin(down * 23) * .12) + Math.sin(down * 9) * .025)
+      v.setX(k, v.getX(k) * (.15 + down * .8 + Math.sin(down * 7) * .08) + Math.sin(down * 9) * .025)
       v.setZ(k, Math.sin(v.getX(k) * 130 + down * 7) * .035 + Math.sin(down * 31) * .015)
     }
     cloth.computeVertexNormals()
