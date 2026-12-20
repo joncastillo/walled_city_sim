@@ -66,10 +66,10 @@ export function puddle(wide: number, long: number, seed: number) {
 
 // Poured concrete worn lumpy and wet. Pale humps stand out of dark water-logged hollows.
 // hole(x, z) returns 0 where a gutter or cover needs the slab cut away.
-export type SlabLook = { dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
+export type SlabLook = { res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
 export function wetSlab(wide: number, long: number, seed: number, hole: (x: number, z: number) => number = () => 1, look: SlabLook = {}) {
   const g = new T.Group()
-  const geo = new T.PlaneGeometry(wide, long, Math.round(wide * 80), Math.round(long * 80))
+  const res = look.res ?? 80, geo = new T.PlaneGeometry(wide, long, Math.round(wide * res), Math.round(long * res))
   geo.rotateX(-Math.PI / 2)
   const p = geo.attributes.position, colour: number[] = []
   const dark = new T.Color(look.dark ?? '#1d1e1f'), mid = new T.Color(look.mid ?? '#403f3c'), pale = new T.Color(look.pale ?? '#6b6860'), c = new T.Color()
@@ -130,12 +130,12 @@ export function lump(w: number, h: number, d: number, seed: number, material: T.
 // A shallow channel with a worn lip each side and a grey pipe lying in it. Cut the slab under it
 // with gutterHole.
 export const gutterHole = (at: (z: number) => number) => (x: number, z: number) => smooth(Math.abs(x - at(z)), .05, .085)
-export function gutter(long: number, seed: number) {
+export function gutter(long: number, seed: number, sway = .012) {
   const g = new T.Group()
   const bed = new T.MeshStandardMaterial({ color: '#0a0b0a', roughness: .04, metalness: .3 })
   const lip = stone('#807b70', .22, seed)
   const run = (off: number, y: number, radius: number, flat: number, material: T.Material) => {
-    const points = Array.from({ length: 13 }, (_, i) => new T.Vector3(off + .012 * Math.sin(i * 1.9 + off * 40 + seed), 0, long / 2 - i * long / 12))
+    const points = Array.from({ length: 13 }, (_, i) => new T.Vector3(off + sway * Math.sin(i * Math.PI / 3 + off * 40), 0, long / 2 - i * long / 12))
     const geo = new T.TubeGeometry(new T.CatmullRomCurve3(points), 80, radius, 9)
     geo.scale(1, flat, 1)
     const m = new T.Mesh(geo, material)
@@ -560,5 +560,24 @@ export function litterDrift(wide: number, long: number, count: number, seed: num
     thing.rotation.y = r() * 6.3
     g.add(thing)
   }
+  return g
+}
+
+// One length of the wet street, about 3 m wide: slab, off-centre gutter, broken kerbs at both walls, an
+// optional iron cover, standing water and litter banked at the edges. Everything is low enough to walk on
+// and the litter stays out of the middle 1.1 m. Repeat along Z with a different seed for each length.
+export function streetPaving(long = 4, wide = 3, seed = 1, cover = false) {
+  const g = new T.Group(), r = random(seed), side = seed % 2 ? 1 : -1
+  // The gutter keeps one line so that lengths join.
+  const channel = .66, bend = 0
+  const add = (o: T.Object3D, x: number, z: number, turn = 0, y = 0) => { o.position.x += x; o.position.z += z; o.position.y += y; o.rotation.y += turn; g.add(o) }
+  const hole = gutterHole(z => channel + z * bend)
+  add(wetSlab(wide, long, seed, hole, { res: 32, dark: '#1c1a16', mid: '#47412f', pale: '#7d7660', gloss: [.14, .6] }), 0, 0)
+  add(gutter(long, seed, .008), channel, 0, Math.atan(bend))
+  for (const s of [-1, 1]) add(kerb(long, .16, .08, seed * 3 + s), s * (wide / 2 - .09), 0)
+  if (cover) add(ironCover(.27), -side * .2, (r() - .5) * long * .5, 0, .016)
+  for (let i = 0; i < Math.round(long * .9); i++) add(puddle(.3 + r() * .5, .4 + r() * .9, seed * 11 + i), (r() - .5) * (wide - 1), (r() - .5) * (long - 1.4), r() - .5, .022)
+  add(droplets(wide - .4, long, Math.round(long * 260), seed), 0, 0)
+  for (const s of [-1, 1]) add(litterDrift(.34, long * .9, Math.round(long * 7), seed * 5 + s), s * (wide / 2 - .36), 0, s < 0 ? 0 : Math.PI)
   return g
 }
