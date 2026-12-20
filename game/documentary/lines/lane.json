@@ -2085,10 +2085,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The big red characters say Wing On Building. It means something like everlasting peace, which is a hopeful name for a place this noisy.",
-    "yue": "紅色大字寫住「永安樓」。即係永遠平安，喺咁嘈嘅地方嚟講，算係好有希望嘅名。",
-    "tl": "Ang malalaking pulang titik ay nagsasabing Wing On Building, parang walang-hanggang kapayapaan. Mapag-asang pangalan para sa ganito kaingay na lugar.",
-    "source": "view"
+    "en": "Wing On means lasting peace, a hopeful name to paint in a City that is waiting to be pulled down.",
+    "yue": "永安即係長久平安。喺個等緊清拆嘅城寨寫呢兩個字，好有盼望。",
+    "tl": "Pangmatagalang kapayapaan ang Wing On, umaasang pangalan sa City na naghihintay gibain.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2238,17 +2238,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Two characters, noodle factory, and an arrow. Simple enough for anybody.",
-    "yue": "兩個字「麵廠」加支箭嘴。邊個都睇得明。",
-    "tl": "Dalawang titik, pagawaan ng pansit, at isang palaso. Maiintindihan ng kahit sino.",
-    "source": "view"
+    "en": "The arrow leads to where noodles are made, a few steps from where people sleep. Factory and home share the lane.",
+    "yue": "個箭嘴指去製麵嗰度，離人哋瞓覺幾步咋。工場同屋企共用條巷。",
+    "tl": "Itinuturo ng palaso ang gawaan ng pansit, ilang hakbang mula sa tulugan. Iisa ang daan nila.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
-    "expression": "warm and curious",
-    "en": "Delivery boys follow signs like this. So does your nose.",
-    "yue": "送貨嘅細路跟住呢啲指示行。你個鼻都會帶你去。",
-    "tl": "Sinusundan ito ng mga batang naghahatid. Pati ilong mo, susunod.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "Restaurant men from outside follow arrows like this to collect their noodles early.",
+    "yue": "出面酒樓嘅伙記一早跟住啲箭嘴入嚟攞麵。",
+    "tl": "Sinusundan ng taga-restawran sa labas ang ganitong palaso para kunin ang pansit nang maaga.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I once followed every arrow I saw. I ended up at a dentist, and ran.",
+    "yue": "有次我見箭嘴就跟，最後去到牙醫度，即刻走。",
+    "tl": "Minsan sinundan ko ang lahat ng palaso. Napunta ako sa dentista, kaya tumakbo ako.",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -2265,17 +2272,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "It says hair cutting, with an arrow to show the door. No need for a fancy sign when everybody has hair.",
-    "yue": "寫住「理髮」，加支箭指住個門口。人人都有頭髮，唔使靚招牌。",
-    "tl": "Gupit ng buhok ang nakasulat, may palasong turo sa pinto. Hindi kailangan ng magarang karatula kung lahat may buhok.",
+    "en": "No licence inspector decides who may cut hair in here. If the neighbours keep coming, you are a barber.",
+    "yue": "喺度邊個剪得頭髮冇人查牌。街坊肯返嚟，你就係理髮師傅。",
+    "tl": "Walang inspektor kung sino ang puwedeng maggupit. Kung bumabalik ang kapitbahay, barbero ka.",
     "source": "view"
    },
    {
+    "expression": "fond and playful",
+    "en": "Every new sign gets soft in weeks. The damp down here eats paper before the customers can.",
+    "yue": "新招紙幾個禮拜就腍晒。下面啲濕氣食紙快過客。",
+    "tl": "Lumalambot ang bagong karatula sa ilang linggo. Mas mabilis kumain ang halumigmig kaysa dating ng parokyano.",
+    "source": "story; Mei is fictional"
+   },
+   {
     "expression": "warm and curious",
-    "en": "The paper is torn at the bottom where the damp got it. The barber will paste up a new one one day.",
-    "yue": "張紙下面俾濕氣整爛咗。理髮師傅話遲啲會貼張新嘅。",
-    "tl": "Punit na ang ibaba ng papel dahil sa halumigmig. Magdidikit daw ng bago ang barbero balang araw.",
-    "source": "view"
+    "en": "Barbers are among the main shops on the busier lanes, so you can come home tidy without ever going outside.",
+    "yue": "旺少少嘅巷好多理髮舖，唔使出城寨都可以企企理理返屋企。",
+    "tl": "Karaniwang tindahan sa mataong eskinita ang barbero, kaya maayos kang uuwi nang di lumalabas.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
   ],
   "near": [
@@ -2302,16 +2316,23 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This one says Wing On Kee, and underneath, hair cutting. It is the same Wing On as the building, painted on both sides so you can read it coming or going.",
-    "yue": "呢塊寫住「永安記」，下面「理髮」。同棟樓一樣叫永安，兩面都寫，行過去行過嚟都睇到。",
-    "tl": "Nakasulat dito ang Wing On Kee, at sa ilalim, gupit ng buhok. Kapareho ng pangalan ng gusali, at pinintahan sa magkabilang panig para mabasa papunta at pabalik.",
+    "en": "The salon hangs its name out into the lane, where it has to share the air with pipes and drips.",
+    "yue": "理髮舖個招牌伸出巷，要同啲水喉水滴爭位。",
+    "tl": "Nakausli ang pangalan ng salon sa eskinita, kahati ng mga tubo at tulo.",
     "source": "view"
    },
    {
+    "expression": "fond and playful",
+    "en": "When the power fails, the sign goes dark and the barber carries on by candle. Short on one side, I expect.",
+    "yue": "停電嗰陣招牌熄晒，師傅點蠟燭照剪。我估一邊會短啲。",
+    "tl": "Pag nawalan ng kuryente, dilim ang karatula at kandila ang gamit. Siguro mas maikli ang isang gilid.",
+    "source": "story; Mei is fictional"
+   },
+   {
     "expression": "warm and curious",
-    "en": "Kee at the end of a shop name is very common. It is a bit like saying so-and-so's place.",
-    "yue": "舖頭名尾加個「記」字好普遍，即係「邊個嘅舖」咁解。",
-    "tl": "Karaniwan sa pangalan ng tindahan ang Kee sa dulo. Parang sinasabing puwesto ni ganito.",
+    "en": "The word kee on a shop means somebody's family stands behind it. In here that name is the only guarantee.",
+    "yue": "舖名有個記字，即係有家人頂住。喺呢度，個名就係保證。",
+    "tl": "Ang kee sa pangalan ay may pamilyang nasa likod. Dito, pangalan lang ang garantiya.",
     "source": "view"
    }
   ],
@@ -2338,18 +2359,25 @@
   },
   "lines": [
    {
-    "expression": "warm and curious",
-    "en": "Two characters for sundry goods, and an arrow. Rice, oil, soap, matches, sweets. Whatever you forgot.",
-    "yue": "「雜貨」兩個字同支箭嘴。米、油、番梘、火柴、糖，你漏咗買嘅都有。",
-    "tl": "Dalawang titik para sa sari-saring paninda at isang palaso. Bigas, mantika, sabon, posporo, kendi. Kahit anong nakalimutan mo.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "With so many stairs, people buy a little at a time. The sundry shop is the family cupboard downstairs.",
+    "yue": "樓梯咁多，啲人買嘢少少地買。雜貨舖就係樓下嘅碗櫃。",
+    "tl": "Sa dami ng hagdan, paunti-unti ang bili. Ang sari-sari sa ibaba ang aparador ng pamilya.",
+    "source": "story; Mei is fictional"
    },
    {
     "expression": "warm and curious",
-    "en": "The shopkeeper knows what everyone owes. He does not need to write it down, though he does.",
-    "yue": "雜貨舖老闆記得晒邊個爭幾多。佢唔使寫低都記得，不過佢照寫。",
-    "tl": "Alam ng tindero kung sino ang may utang. Hindi na niya kailangang isulat, pero isinusulat pa rin.",
-    "source": "view"
+    "en": "Shopkeepers here often sleep among the stock at night, so you can sometimes buy matches very late.",
+    "yue": "啲舖頭老闆夜晚好多時就瞓喺貨堆度，好夜都買到火柴。",
+    "tl": "Madalas matulog ang may-ari sa gitna ng paninda, kaya makabibili ng posporo kahit hatinggabi.",
+    "source": "khnjn.wordpress.com, Life in the Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the power goes, this shop sells every candle it has before you reach the door.",
+    "yue": "一停電，你未行到門口啲蠟燭已經賣晒。",
+    "tl": "Pag brownout, ubos ang kandila bago ka pa makarating.",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -2366,10 +2394,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "One slash F. That means the first floor, which is the floor above the ground one here.",
-    "yue": "寫住「1/F」，即係一樓，喺地下上面嗰層。",
-    "tl": "Nakasulat ang 1/F. Unang palapag ito, na nasa itaas ng ground floor.",
-    "source": "view"
+    "en": "First floors here hold dentists, workshops and families. A number on the wall is how visitors find which door.",
+    "yue": "呢度二樓有牙醫、有工場、有住家。牆上個數字幫人搵啱門。",
+    "tl": "Nasa unang palapag ang dentista, pagawaan at pamilya. Numero sa dingding ang gabay ng bisita.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2377,6 +2405,13 @@
     "yue": "行上樓梯，上面又係另一個世界，屋企同工場一層疊一層。",
     "tl": "Umakyat ka at may isa pang mundo sa itaas, magkakapatong na bahay at pagawaan.",
     "source": "City of Darkness (1993), p. 13"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The City's stairs climb to passages, so a first floor can lead you into another building entirely.",
+    "yue": "城寨啲樓梯通去走廊，上一層樓可能行咗入另一棟。",
+    "tl": "May daanan ang mga hagdan, kaya ang unang palapag ay maaaring maghatid sa ibang gusali.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ]
  },
@@ -2393,17 +2428,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The paper says, in Chinese, do not enter, private place, no entry without permission. Then in English, no trespassing, private property.",
-    "yue": "張紙用中文寫住「不得進入，私人地方，未經許可，禁止進入」，下面英文寫 No Trespassing。",
-    "tl": "Sabi sa Chinese: bawal pumasok, pribadong lugar, walang papasok nang walang pahintulot. Sa English naman: no trespassing, private property.",
+    "en": "With so little room, people walk through whatever is open. A private notice is how you keep your one corner.",
+    "yue": "地方咁少，有門開就有人行。貼張私人地方，先保得住自己嗰角。",
+    "tl": "Sa sikip, dinadaanan ang anumang bukas. Abiso ang paraan para mapanatili ang sulok mo.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
-    "en": "It says the same thing three times in two languages. Somebody really means it.",
-    "yue": "兩種文字講足三次。睇嚟真係好認真。",
-    "tl": "Tatlong beses sinabi sa dalawang wika. Seryoso talaga.",
-    "source": "view"
+    "en": "Some shut doors have notices because the family took their compensation and moved away.",
+    "yue": "有啲閂咗嘅門貼住告示，係因為嗰家人攞咗賠償搬走咗。",
+    "tl": "May abiso ang ilang sarado dahil lumipat na ang pamilyang nabayaran.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The boy upstairs says private means there is treasure. It means a family's spare beds.",
+    "yue": "樓上個男仔話私人地方即係有寶藏。其實係人哋啲床板。",
+    "tl": "Sabi ng batang taga-itaas, may kayamanan kapag pribado. Ekstrang kama lang pala.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
@@ -2429,17 +2471,17 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This is a warning from the Urban Services Department. In both languages it says poisonous rat bait has been laid near here.",
-    "yue": "呢張係市政總署嘅警告。中英文都講，附近放咗有毒鼠餌。",
-    "tl": "Babala ito mula sa Urban Services Department. Sa dalawang wika, sinasabing may nakalatag na lason sa daga sa paligid.",
-    "source": "view"
+    "en": "Rats follow the food factories and the rubbish, and the bait follows the rats.",
+    "yue": "老鼠跟住啲食品工場同垃圾走，毒餌就跟住老鼠走。",
+    "tl": "Sinusundan ng daga ang pagawaan ng pagkain at basura, at sinusundan sila ng lason.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
-    "expression": "warm and curious",
-    "en": "So do not touch the pink bits or the little dishes on the floor. They are not sweets.",
-    "yue": "所以地下啲粉紅色嘢同細碟仔唔好掂。唔係糖嚟㗎。",
-    "tl": "Kaya huwag hawakan ang mga kulay-rosas o maliliit na pinggan sa sahig. Hindi iyon kendi.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "Mum says hold her hand past this paper. The government came to poison rats, not daughters.",
+    "yue": "阿媽話行過呢張紙要拖住佢。政府嚟毒老鼠，唔係毒女。",
+    "tl": "Hawakan daw ang kamay ni Nanay rito. Daga ang lalasunin ng gobyerno, hindi anak.",
+    "source": "story; Mei is fictional"
    },
    {
     "expression": "warm and curious",
@@ -2472,18 +2514,25 @@
   },
   "lines": [
    {
+    "expression": "fond and playful",
+    "en": "A warning on the electricity cabinet: two dangers for the price of one.",
+    "yue": "電箱上面貼警告，一次過兩樣危險。",
+    "tl": "Babala sa kabinet ng kuryente: dalawang panganib sa iisang lugar.",
+    "source": "story; Mei is fictional"
+   },
+   {
     "expression": "warm and curious",
-    "en": "The same rat bait warning, pasted on the electrical cabinet. They put them wherever people will look.",
-    "yue": "同一款鼠餌警告，貼咗喺電箱度。邊度有人望就貼邊度。",
-    "tl": "Parehong babala sa lason sa daga, nakadikit sa kabinet ng kuryente. Kung saan titingin ang tao, doon nila idinidikit.",
+    "en": "Rats chew cables, and here the cables hang everywhere, so somebody takes them seriously.",
+    "yue": "老鼠會咬電線，呢度啲線周圍掛住，所以要認真。",
+    "tl": "Nginangatngat ng daga ang kawad, at nagkalat ang kawad dito, kaya sineseryoso.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
-    "en": "The big red word on it means warning. I learned that one early.",
-    "yue": "上面嗰兩個紅色大字係「警告」。呢兩個字我好早就識。",
-    "tl": "Ang malaking pulang salita ay babala. Maaga kong natutunan iyon.",
-    "source": "view"
+    "en": "A City office putting up paper in here shows some government does walk these lanes.",
+    "yue": "政府部門入嚟貼紙，即係都有官方行過啲巷。",
+    "tl": "Patunay ang papel na may taga-gobyerno ring naglalakad sa mga eskinitang ito.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ]
  },
@@ -2500,17 +2549,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Another private property notice, pasted a bit crooked. Do not enter without permission, it says.",
-    "yue": "又一張私人地方告示，貼到歪歪地。話未經許可唔准入。",
-    "tl": "Isa pang paunawa ng pribadong ari-arian, medyo tabingi ang dikit. Bawal pumasok nang walang pahintulot.",
+    "en": "Paper sticks wherever there is flat space, and in this City a metal door is rare flat space.",
+    "yue": "有平面就貼得紙，喺城寨一道鐵門都算難得。",
+    "tl": "Dumidikit ang papel saanmang patag, at bihira ang patag dito.",
     "source": "view"
    },
    {
+    "expression": "fond and playful",
+    "en": "I read it to my little neighbour and made my voice very deep. He went home.",
+    "yue": "我扮把聲好沉讀俾隔籬個細佬聽，佢即刻返屋企。",
+    "tl": "Binasa ko sa maliit na kapitbahay sa malalim na boses. Umuwi siya.",
+    "source": "story; Mei is fictional"
+   },
+   {
     "expression": "warm and curious",
-    "en": "It is pasted on a metal cabinet, so I suppose it means do not go inside the cabinet. Nobody would fit.",
-    "yue": "貼喺個鐵箱上面，即係唔好入個箱？冇人入得落啦。",
-    "tl": "Nakadikit sa kabinet na bakal, kaya siguro bawal pumasok sa kabinet. Wala namang kakasya.",
-    "source": "view"
+    "en": "Someday the whole City will be private in a new way: fenced off, waiting for the machines.",
+    "yue": "有一日成個城寨都會圍起，等拆樓機嚟。",
+    "tl": "Darating ang araw na babakuran ang buong City, naghihintay sa mga makina.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ]
  },
@@ -2527,17 +2583,17 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "A blue Urban Services notice: warning, poisonous rat bait is being laid in this vicinity. In Chinese it says the same, that rat poison has been put near this place.",
-    "yue": "藍色嗰張市政總署告示：警告，此地附近已放置有毒鼠餌。英文講緊同一樣嘢。",
-    "tl": "Asul na paunawa ng Urban Services: babala, may nakalatag na lason sa daga sa paligid. Ganoon din ang sabi sa Chinese.",
+    "en": "The Chinese and the English say the same, because officials write both, even to our rats.",
+    "yue": "中英文寫住同一樣嘢，官方講嘢要兩樣，對住老鼠都一樣。",
+    "tl": "Pareho ang Tsino at Ingles dahil dalawa ang wika ng opisyal, kahit sa daga.",
     "source": "view"
    },
    {
-    "expression": "warm and curious",
-    "en": "The paper is old and speckled, but the red word warning still stands out. It is the one word everybody must read.",
-    "yue": "張紙又舊又有啡點，不過「警告」兩個紅字仲好搶眼。呢兩個字人人都要睇到。",
-    "tl": "Luma at may mga batik ang papel, pero kitang-kita pa ang pulang babala. Iyon ang salitang dapat mabasa ng lahat.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "This notice is older than the last rat I saw. Probably older than its grandmother.",
+    "yue": "呢張告示老過我上次見嗰隻老鼠，可能老過佢嫲嫲。",
+    "tl": "Mas matanda ang abisong ito sa huling daga na nakita ko, baka pati sa lola niya.",
+    "source": "story; Mei is fictional"
    },
    {
     "expression": "warm and curious",
@@ -2570,16 +2626,16 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The big red-brown line says you may not enter without leave. Below that it says the building is run by a Special Duties Office, and people with no business here will be pursued.",
-    "yue": "大字寫「不得擅進」。下面話本廈宇由專責事務處管理，閒雜人等違者必究。",
-    "tl": "Sinasabi ng malalaking titik: huwag pumasok nang walang pahintulot. Sa ibaba, pinamamahalaan daw ang gusali ng Special Duties Office at pananagutin ang pakialamero.",
-    "source": "view"
+    "en": "After the government announced clearance in January 1987, emptied homes began to need notices like this.",
+    "yue": "政府一九八七年一月宣布清拆之後，啲空屋就開始貼呢類告示。",
+    "tl": "Matapos ianunsyo ang paggiba noong Enero 1987, kinailangan ng ganitong abiso ang mga bakanteng bahay.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
-    "en": "In English it says No Trespassing, premises under management of Special Duties Office, Block twelve, Lok Fu. Lok Fu is a housing estate not far from here.",
-    "yue": "英文寫 No Trespassing，仲有樂富第十二座嘅專責事務處。樂富即係附近個屋邨。",
-    "tl": "Sa English: No Trespassing, pinamamahalaan ng Special Duties Office, Block 12, Lok Fu. Ang Lok Fu ay pabahay na hindi kalayuan.",
+    "en": "Lok Fu is nearby, and an office there now has a say over some doors in here.",
+    "yue": "樂富就喺附近，而嗰邊個辦公室而家管到呢度啲門。",
+    "tl": "Malapit ang Lok Fu, at may opisina roong may hawak na sa ilang pinto rito.",
     "source": "view"
    },
    {
@@ -2613,10 +2669,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "These handbills all say moving. The small line says we come to your door and move your home at a fair price.",
-    "yue": "呢啲街招都係寫「搬運」。細字寫上門搬屋，平價。",
-    "tl": "Lipat-bahay ang sabi ng mga polyetong ito. Sa maliit na titik: pupunta sa inyo at maglilipat sa murang halaga.",
-    "source": "view"
+    "en": "Movers are busy now that families are being paid to leave. Uncle's friend has carried three wardrobes this week.",
+    "yue": "好多家攞錢搬走，搬屋佬好忙。阿叔個朋友呢個禮拜孭咗三個衣櫃。",
+    "tl": "Abala ang tagalipat dahil binabayaran ang mga pamilya para umalis. Tatlong aparador na ang binuhat ng kaibigan ni Tito.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2664,10 +2720,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Two big characters for tailoring. Underneath it says clothes altered and zips changed.",
-    "yue": "大大個「裁衣」。下面寫住改衫、換拉鏈。",
-    "tl": "Dalawang malaking titik para sa pananahi. Sa ilalim: pagbabago ng damit at pagpapalit ng siper.",
-    "source": "view"
+    "en": "Sewing is one of the City's home trades: a machine by the bed and a bag of cut cloth.",
+    "yue": "車衫係城寨嘅家庭手作：床邊一部衣車，一袋裁好嘅布。",
+    "tl": "Gawaing-bahay dito ang pananahi: makina sa tabi ng kama at supot ng tabas.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2715,17 +2771,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "These say buying. Old electrical goods and furniture, it says underneath, with a telephone number.",
-    "yue": "寫住「收買」，下面係舊電器、傢俬，同電話號碼。",
-    "tl": "Bumibili, sabi rito. Lumang de-kuryente at muwebles, may numero ng telepono.",
-    "source": "view"
+    "en": "Families leaving for the estates cannot take everything, so the buying man has never been so popular.",
+    "yue": "搬去屋邨嘅人帶唔晒啲嘢，收買佬從來未咁受歡迎。",
+    "tl": "Di madadala lahat sa pabahay, kaya sikat ngayon ang mamimili ng luma.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
-    "en": "The man who buys things goes round with a cart outside and a shout inside. Even a broken fan is worth something to him.",
-    "yue": "收買佬喺出面推車，入到嚟就靠把聲嗌。壞風扇佢都收。",
-    "tl": "May kariton sa labas at sigaw sa loob ang bumibili ng luma. May halaga sa kaniya kahit sirang bentilador.",
-    "source": "view"
+    "en": "Old sets that nobody buys end up on the roof, keeping the aerials company.",
+    "yue": "冇人要嘅舊電視最後上咗天台，陪住啲魚骨天線。",
+    "tl": "Ang di mabentang lumang TV ay napupunta sa bubong, kasama ng mga antena.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Dead fans and radios have a second life here, because somewhere upstairs a man can mend anything.",
+    "yue": "壞風扇壞收音機喺度有第二生命，樓上總有個師傅乜都整得返。",
+    "tl": "May ikalawang buhay ang sirang bentilador at radyo, dahil may manggagawa sa itaas na kayang ayusin ang lahat.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
@@ -2758,18 +2821,18 @@
   },
   "lines": [
    {
-    "expression": "warm and curious",
-    "en": "Red paper with gold characters: Gong Ho San Hei. Happy New Year.",
-    "yue": "紅紙金字：「恭賀新禧」。即係新年快樂。",
-    "tl": "Pulang papel na may gintong titik: Gong Ho San Hei. Manigong Bagong Taon.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "The print stays up all year, fading, because nobody here throws away good luck.",
+    "yue": "張年畫貼成年，褪晒色都唔撕，冇人會掉走好運。",
+    "tl": "Nakadikit buong taon at kumukupas, dahil walang nagtatapon ng suwerte.",
+    "source": "story; Mei is fictional"
    },
    {
-    "expression": "warm and curious",
-    "en": "People paste these up before New Year so the house will be safe and everyone gets along. They often stay all year, getting paler.",
-    "yue": "新年前貼呢啲，想成家平安和睦。好多貼成年都唔撕，慢慢褪色。",
-    "tl": "Idinidikit ito bago mag-Bagong Taon para ligtas at magkakasundo ang sambahayan. Madalas buong taon nang nakadikit, kumukupas.",
-    "source": "City of Darkness (1993), p. 111"
+    "expression": "fond and playful",
+    "en": "At New Year the whole stair smells of turnip cake, even the floor with the factory.",
+    "yue": "過年成條樓梯都係蘿蔔糕味，連有工場嗰層都係。",
+    "tl": "Pag Bagong Taon, amoy turnip cake ang buong hagdan, pati palapag ng pagawaan.",
+    "source": "story; Mei is fictional"
    },
    {
     "expression": "warm and curious",
@@ -2777,6 +2840,13 @@
     "yue": "紅色好意頭。喺咁暗嘅巷入面，佢係幅牆上面最搶眼嘅嘢。",
     "tl": "Suwerte ang pula. Sa ganito kadilim na eskinita, ito ang pinakamatingkad sa pader.",
     "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It might be the last New Year print on this door, with the clearance coming.",
+    "yue": "就嚟清拆，可能係呢道門最後一張年畫。",
+    "tl": "Baka ito na ang huling larawang pam-Bagong Taon sa pintong ito.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ],
   "near": [
@@ -2810,10 +2880,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Red painted characters, read from the right: the water from this well is not fit to drink. Signed, the Urban Services Department.",
-    "yue": "紅漆字，由右讀起：「此井水不適宜飲用」，落款「市政總署」。",
-    "tl": "Pulang pintang titik, binabasa mula kanan: hindi mainam inumin ang tubig ng balong ito. Lagda: Urban Services Department.",
-    "source": "view"
+    "en": "Some wells were fouled by open drains before sewers came. Hence the paint: do not drink.",
+    "yue": "未有污水渠之前，明渠污染咗啲井。所以要寫明唔飲得。",
+    "tl": "Nadumhan ng bukas na kanal ang ilang balon bago nagkaimburnal. Kaya bawal inumin.",
+    "source": "khnjn.wordpress.com, Life in the Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2854,9 +2924,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "A tear-off calendar from a rice and grocery wholesaler. The top says San Hing Yip, at number thirteen Kwong Ming Street, with a telephone number.",
-    "yue": "一本撕日曆，係米糧雜貨批發「新興業」送嘅，寫住光明街十三號地下同電話。",
-    "tl": "Kalendaryong pinipilas mula sa mamamakyaw ng bigas at grocery, ang San Hing Yip, sa numero trese Kwong Ming Street, may telepono.",
+    "en": "A rice wholesaler inside the City gives these out, so half the doors count the days in the same style.",
+    "yue": "城寨入面嘅米舖派月曆，好多家用同一款數日子。",
+    "tl": "Ipinamimigay ito ng nagbebenta ng bigas sa loob, kaya iisang estilo ang bilang ng araw ng maraming bahay.",
     "source": "view"
    },
    {
@@ -2868,10 +2938,10 @@
    },
    {
     "expression": "warm and curious",
-    "en": "Under the gold characters it wishes you Gong Hei Faat Coi, may you get rich. Every shop calendar wishes you that.",
-    "yue": "金字寫住「恭喜發財」。每間舖送嘅日曆都咁祝你。",
-    "tl": "Sa ilalim ng gintong titik, pagbati ng Kung Hei Fat Choi, yumaman ka sana. Iyan ang bati ng bawat kalendaryo ng tindahan.",
-    "source": "view"
+    "en": "Grown-ups look at this date and then talk about compensation, how much and when.",
+    "yue": "大人望住個日期就傾賠償：幾多錢、幾時俾。",
+    "tl": "Titingin sa petsa ang matatanda, saka pag-uusapan ang bayad: magkano at kailan.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ],
   "near": [
@@ -2905,17 +2975,17 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Big black brush writing: Kwong Ming Street, number thirteen. The small columns say go in along the corridor and turn left.",
-    "yue": "黑色大字：「光明街13號」。細字寫「內進走廊轉左」。",
-    "tl": "Malalaking itim na titik: Kwong Ming Street, numero 13. Sa maliliit na hanay: pumasok sa pasilyo at kumaliwa.",
+    "en": "One doorway can lead to a corridor, a stair and several homes, so the directions go on the post.",
+    "yue": "一個門口入面有走廊、樓梯同幾戶人，所以要寫喺門柱度。",
+    "tl": "May pasilyo, hagdan at ilang bahay sa isang pinto, kaya nasa poste ang direksyon.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
-    "en": "It also says bill collectors please ring the bell, and the Li family on the third floor, this way up. Everything a visitor needs is on one post.",
-    "yue": "仲寫住「收數請按鐘」，同「三樓李宅由此上」。一條柱寫晒客人要知嘅嘢。",
-    "tl": "Sabi pa: mga naniningil, pindutin ang timbre; pamilyang Li sa ikatlong palapag, dito umakyat. Nasa iisang poste ang lahat ng kailangan ng bisita.",
-    "source": "view"
+    "en": "The City has its own addresses, lane names and numbers that outsiders rarely know.",
+    "yue": "城寨有自己嘅街名門牌，出面人好少識。",
+    "tl": "May sariling pangalan at numero ang City na bihirang alam ng tagalabas.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -2956,9 +3026,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Three adverts brushed on one wall. The first is for a bone-setter called Kwan Hung, up on the second floor, flat A, at the back.",
-    "yue": "一幅牆寫咗幾個廣告。第一個係「群雄跌打」，喺二樓A後座。",
-    "tl": "Ilang patalastas na ipininta sa iisang pader. Una, manggagamot ng buto na Kwan Hung, sa ikalawang palapag, yunit A sa likod.",
+    "en": "A bone-setter and a television man share one wall. In here the doctor and the aerial fitter are both just neighbours.",
+    "yue": "跌打佬同裝天線師傅共用一幅牆。喺呢度大家都係街坊。",
+    "tl": "Iisang dingding ang manghihilot at taga-antena. Kapitbahay lang silang pareho rito.",
     "source": "view"
    },
    {
@@ -3006,18 +3076,18 @@
   },
   "lines": [
    {
-    "expression": "warm and curious",
-    "en": "The tall board says Lo Heung Chai store. Si do is how we say the English word store.",
-    "yue": "長招牌寫「老香齋士多」。「士多」即係英文 store。",
-    "tl": "Nakasulat sa mahabang karatula ang Lo Heung Chai na tindahan. Ang si do ay ang salitang English na store sa bigkas namin.",
-    "source": "view"
+    "expression": "fond and playful",
+    "en": "A store like this sells a drink, rents a mahjong set and takes a telephone message, all from one counter.",
+    "yue": "呢種士多賣汽水、租麻雀、幫人聽電話，一個櫃枱搞掂。",
+    "tl": "Nagbebenta ng inumin, nagpapaupa ng mahjong at tumatanggap ng tawag ang iisang counter.",
+    "source": "story; Mei is fictional"
    },
    {
     "expression": "warm and curious",
-    "en": "Next column: cigarettes, soft drinks, beer, and mahjong sets for hire. You can rent the tiles for an evening.",
-    "yue": "另一行寫住「香煙、汽水、啤酒、麻雀租賃」。想打牌可以租副麻雀一晚。",
-    "tl": "Sa isa pang hanay: sigarilyo, softdrink, serbesa, at paupahang set ng mahjong. Puwedeng umupa ng piyesa para sa isang gabi.",
-    "source": "view"
+    "en": "Gambling parlours used to be triad business here. Renting mahjong to aunties is much gentler.",
+    "yue": "以前賭檔係三合會生意。租麻雀俾啲師奶就斯文好多。",
+    "tl": "Negosyo ng triad ang sugalan noon. Mas maamo ang pagpapaupa ng mahjong sa mga tiya.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -3503,10 +3573,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The red characters say World Dental. It is a very big name for a very small clinic.",
-    "yue": "紅字寫「世界牙科」。間診所好細，個名好大。",
-    "tl": "World Dental ang sabi ng pulang titik. Napakalaking pangalan para sa maliit na klinika.",
-    "source": "view"
+    "en": "World Dental is one of many clinics here that would not be allowed to open a street away.",
+    "yue": "世界牙科呢啲診所，過條街就唔准開。",
+    "tl": "Isa ito sa mga klinikang hindi papayagang magbukas sa kabilang kalye.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
@@ -3514,6 +3584,13 @@
     "yue": "城寨好多醫生牙醫喺內地學師，但香港唔認可。佢哋喺度開整潔嘅細診所，收費平好多。",
     "tl": "Maraming dentista at doktor sa City ang nag-aral sa China pero hindi kinikilala sa Hong Kong. Dito sila nagtatayo ng malinis na klinika at mas mura ang singil.",
     "source": "City of Darkness (1993), p. 12"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "People from outside come to have teeth pulled in here, then go home on the bus, very quiet.",
+    "yue": "出面人入嚟脫牙，之後搭巴士返屋企，好靜。",
+    "tl": "May tagalabas na nagpapabunot dito, saka tahimik na nagbu-bus pauwi.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
@@ -3547,10 +3624,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Read it downward: Chan Fat, dentist. Fat is a lucky word here, it means to prosper, not fat like a fat cat.",
-    "yue": "由上讀落：「陳發牙醫」。「發」係發達個發，好意頭。",
-    "tl": "Basahin pababa: dentistang Chan Fat. Pag-asenso ang ibig sabihin ng Fat dito, hindi taba.",
-    "source": "view"
+    "en": "Outside, a dentist needs Hong Kong's licence. In the City a painted name and a good reputation do the work.",
+    "yue": "出面做牙醫要香港牌照。喺城寨寫個名、有口碑就開得。",
+    "tl": "Sa labas kailangan ng lisensya ng Hong Kong. Dito, pangalan at magandang balita lang.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
@@ -3558,6 +3635,13 @@
     "yue": "個名係作出嚟嘅，不過牙醫名直寫喺門框，就係咁搵佢哋。",
     "tl": "Imbento ang pangalan sa pintong ito, pero sa pangalang nakasulat sa hamba mo talaga hahanapin ang dentista.",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "My tooth wobbles every time we pass. I think it can read.",
+    "yue": "每次行過我隻牙就郁，我諗佢識字。",
+    "tl": "Umuuga ang ngipin ko pag dumaraan. Marunong yata itong bumasa.",
+    "source": "story; Mei is fictional"
    }
   ],
   "near": [
@@ -3620,17 +3704,24 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The sign says Lee Man Ying Yi Se. Lee Man means something like good for the people. I think it is a small clothing or costume business.",
-    "yue": "招牌寫「利民影衣社」。「利民」即係對大家有益。應該係間同衣服有關嘅小舖。",
-    "tl": "Nakasulat ang Lee Man Ying Yi Se. Parang pakinabang ng bayan ang Lee Man. Sa tingin ko maliit na negosyong may kinalaman sa damit.",
-    "source": "view"
+    "en": "Small trades here make clothes and more in ordinary rooms, with a name over the door and no questions asked.",
+    "yue": "呢度啲細生意喺普通房仔整衫整嘢，門口掛個名，冇人查。",
+    "tl": "Sa karaniwang silid gumagawa ang maliliit na negosyo ng damit, pangalan lang sa pinto at walang tanong.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "expression": "warm and curious",
-    "en": "I am not sure what kind of shop it really is. Some names here are older than the things they sell.",
-    "yue": "其實我唔肯定佢做咩生意。呢度有啲舖名老過佢賣嘅嘢。",
-    "tl": "Hindi ako sigurado kung anong klaseng tindahan. May mga pangalang mas matanda pa sa paninda.",
-    "source": "view"
+    "en": "Plenty of garment rooms hide behind doors like this. You hear the machines before you see them.",
+    "yue": "好多製衣房收喺呢啲門後面，未見人先聽到衣車聲。",
+    "tl": "Maraming tahian sa likod ng ganitong pinto. Maririnig mo bago makita.",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When the clearance comes, a name board cannot take its customers along to the new estate.",
+    "yue": "清拆之後，個招牌帶唔走啲熟客去屋邨。",
+    "tl": "Sa paggiba, hindi madadala ng karatula ang mga suki sa bagong pabahay.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ]
  },
@@ -3647,9 +3738,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The yellow notice asks all residents please not to throw things away here. It is written down many times over, so nobody can say they missed it.",
-    "yue": "黃色告示寫「各住戶請勿拋棄」，寫咗好多行，冇人可以話睇唔到。",
-    "tl": "Sa dilaw na paunawa, pakiusap sa lahat ng residente na huwag magtapon dito. Paulit-ulit nakasulat para walang makapagsabing hindi nakita.",
+    "en": "No office fines anybody here, so residents write the rule themselves and hope.",
+    "yue": "呢度冇部門罰款，街坊自己寫條規矩，寄望大家跟。",
+    "tl": "Walang magmumulta rito, kaya ang mga residente mismo ang sumusulat ng tuntunin at umaasa.",
     "source": "view"
    },
    {
@@ -3658,6 +3749,13 @@
     "yue": "啲嘢照樣由窗口飛落嚟。天后廟個天井都要裝鐵絲網接住。",
     "tl": "May lumilipad pa ring basura mula sa bintana. Pati patyo ng templo may lambat na alambre para sumalo.",
     "source": "City of Darkness (1993), p. 12"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Rubbish has piled so high in some corners that nobody can use the space at all.",
+    "yue": "有啲角落垃圾堆到咁高，成個位都廢晒。",
+    "tl": "Sa ilang sulok, sa taas ng tambak ay di na magamit ang lugar.",
+    "source": "khnjn.wordpress.com, Life in the Walled City"
    }
   ],
   "near": [
@@ -3683,10 +3781,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The metal plate says TC two one eight eight, and then please do not block. Somebody needs this gate to open.",
-    "yue": "鐵牌寫「TC2188」同「請勿阻塞」。即係有人要開呢道閘。",
-    "tl": "Nakasulat sa bakal ang TC2188, saka huwag harangan. May kailangang magbukas ng tarangkahang ito.",
-    "source": "view"
+    "en": "With alleys a metre or two wide, keep clear means the whole street, not just the doorway.",
+    "yue": "啲巷得一兩米闊，請勿阻塞即係講緊成條路。",
+    "tl": "Isa o dalawang metro lang ang lapad, kaya buong daan ang tinutukoy.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -3694,6 +3792,13 @@
     "yue": "條巷咁窄，一張凳放錯位就全部人塞住。",
     "tl": "Sa ganito kakitid, isang bangkong mali ang puwesto, barado na ang lahat.",
     "source": "City of Darkness (1993), p. 12"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A blocked way matters if there is a fire. Grown-ups know this and still park their crates there.",
+    "yue": "火燭嗰陣阻路好大件事。大人明知，照放啲箱。",
+    "tl": "Delikado ang harang pag may sunog. Alam ng matatanda, naglalagay pa rin ng kahon.",
+    "source": "Wikipedia, Kowloon Walled City"
    }
   ],
   "near": [
@@ -3720,10 +3825,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "On the little door, the characters say neighbourhood folk. It seems to be calling out to the people who live round here.",
-    "yue": "細門上面寫「街坊人士」。好似同附近嘅街坊打招呼。",
-    "tl": "Sa maliit na pinto, nakasulat ang mga kapitbahay. Parang tinatawag ang mga nakatira sa paligid.",
-    "source": "view"
+    "en": "The kaifong association grew out of people joining up to stop a clearance long ago, in 1963.",
+    "yue": "街坊福利會係一九六三年大家聯手反清拆搞起嘅。",
+    "tl": "Nabuo ang samahang kaifong nang magkaisa ang mga tao laban sa paggiba noong 1963.",
+    "source": "Wikipedia, Kowloon Walled City"
    },
    {
     "expression": "warm and curious",
@@ -3731,6 +3836,13 @@
     "yue": "「街坊」即係鄰居。街坊會都係呢兩個字，搞清潔同調解糾紛。",
     "tl": "Kapitbahay ang gaai fong. Iyon din ang tawag sa samahan na tumutulong sa paglilinis at away.",
     "source": "City of Darkness (1993), p. 42"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Here gaai fong means who lends you rice, who watches your children and who hears your every quarrel.",
+    "yue": "喺度，街坊即係借米俾你、幫你睇細路、聽晒你嗌交嘅人。",
+    "tl": "Dito, ang kapitbahay ang nagpapahiram ng bigas, nagbabantay ng anak at nakaririnig ng away.",
+    "source": "story; Mei is fictional"
    }
   ]
  },
