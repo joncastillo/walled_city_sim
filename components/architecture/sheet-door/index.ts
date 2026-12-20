@@ -4,7 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // A door faced in pressed ribbed sheet, hung beside a grimy textured panel and a dark jamb (P34).
 // It faces +z and stands on y = 0; the whole set is centred on x = 0.
-export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41 }: { height?: number, seed?: number } = {}) {
+export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }: { height?: number, seed?: number, gap?: boolean } = {}) {
   const r = random(seed)
   const finish = (s: number, base: string, w: number, h: number, mark: (c: CanvasRenderingContext2D, q: () => number) => void) => {
     const map = canvasMap(w, h, c => {
@@ -26,7 +26,7 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41 }: { height?:
     o.add(part)
   }
   // Left to right: black gap, dark jamb, the woven textured panel and the ribbed sheet.
-  slab(-.34, .26, .02, -.06, new T.MeshStandardMaterial({ color: '#050505', roughness: 1 }))
+  if (gap) slab(-.34, .26, .02, -.06, new T.MeshStandardMaterial({ color: '#050505', roughness: 1 }))
   slab(-.16, .11, .09, 0, finish(seed + 1, '#2b2b2a', 64, 1024, () => {}))
   slab(-.015, .18, .05, -.01, finish(seed + 2, '#474744', 256, 1600, (c, q) => {
     c.lineWidth = 2

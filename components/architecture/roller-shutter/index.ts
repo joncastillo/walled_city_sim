@@ -5,7 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A corrugated roller shutter with an expanding scissor gate drawn part way across it, and the shop's painted
 // boards above and beside it (P04). It faces +z, stands on y = 0 and is centred on x = 0.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
-export type RollerShutter = { width?: number, height?: number, gate?: number, sign?: string, board?: string, neighbour?: string, seed?: number }
+export type RollerShutter = { width?: number, height?: number, gate?: number, sign?: string, board?: string, neighbour?: string, seed?: number, compact?: boolean }
 
 function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
   return canvasMap(w, h, c => {
@@ -25,7 +25,7 @@ function grime(seed: number, base: string, w: number, h: number, heavy = 1) {
 }
 
 // A painted board: characters spread along its long side, then weathered.
-function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0) {
+function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y: number, z: number, color: string, seed: number, tilt = 0, name = '') {
   const down = h > w, px = 420
   const map = grime(seed, '#f4f1e6', Math.round(w * px), Math.round(h * px), .5)
   const c = (map.image as HTMLCanvasElement).getContext('2d')!, cw = c.canvas.width, ch = c.canvas.height
@@ -33,7 +33,7 @@ function painted(o: T.Object3D, text: string, w: number, h: number, x: number, y
   c.fillStyle = c.strokeStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + size + 'px ' + han; c.lineWidth = size * .04
   ;[...text].forEach((t, i) => { const at = step * (i + .5); const u = down ? cw / 2 : at, v = down ? at : ch / 2; c.fillText(t, u, v); c.strokeText(t, u, v) })
   map.needsUpdate = true
-  const part = new T.Group(); part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
+  const part = new T.Group(); part.name = name; part.position.set(x, y, z); part.rotation.z = tilt; o.add(part)
   box(part, [0, 0, 0], [w, h, .03], '#b0a995')
   const face = new T.Mesh(new T.PlaneGeometry(w - .012, h - .012), new T.MeshStandardMaterial({ map, roughness: .8 }))
   face.position.z = .017
@@ -48,7 +48,7 @@ function slab(o: T.Object3D, at: [number, number, number], size: [number, number
   return m
 }
 
-export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate = .74, sign = '科牙界世', board = '陳發牙醫', neighbour = '療所', seed = 17 }: RollerShutter = {}) {
+export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate = .74, sign = '科牙界世', board = '陳發牙醫', neighbour = '療所', seed = 17, compact = false }: RollerShutter = {}) {
   const r = random(seed)
   // Slats: one tube of a profile per course, sharing a weathered sheet down the whole curtain.
   const sheet = grime(seed + 1, '#cfcfc8', 1024, 1024)
@@ -73,7 +73,8 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   // The shop's interior, dark behind the drawn gate.
   slab(o, [left + span / 2, top / 2, -.06], [span, top, .02], '#2a241e')
   const paint = (tone: string) => new T.MeshStandardMaterial({ color: tone, roughness: .45, metalness: .25, emissive: tone, emissiveIntensity: .12 })
-  const bar = paint('#f2efe6'), flat = paint('#cfccc0')
+  // In the lane the white of the sunlit photo would shine out, so the compact gate is old grey paint.
+  const bar = paint(compact ? '#8a877d' : '#f2efe6'), flat = paint(compact ? '#6f6c63' : '#cfccc0')
   for (let i = 0; i <= bays; i++) {
     const x = left + i / bays * span + (r() - .5) * .006
     rod(o, [x, .04, .085], [x, top, .085], .012, i % 3 ? bar : flat)
@@ -86,6 +87,12 @@ export function rollerShutter(o: T.Object3D, { width = 1.27, height = 2.35, gate
   }
   for (const y of [.05, top]) box(o, [left + span / 2, y, .085], [span, .022, .02], '#77746a')
   box(o, [left + span + .012, height * .45, .09], [.022, .09, .03], '#3c3a34')
+  // Against a lane wall there is only room for the name board over the door and the tall one on the jamb.
+  if (compact) {
+    painted(o, sign, .92, .38, .06, height + .28, .12, '#c0201a', seed + 3, 0, 'sign')
+    painted(o, board, .14, 1.36, width / 2 + .15, 1.2, .08, '#181614', seed + 4, 0, 'board')
+    return
+  }
   // Boards: the name over the door, a neighbour's at the left, a striped one between and a tall one on the jamb.
   painted(o, sign, width * 1.26, .84, .24, height + .62, .15, '#c0201a', seed + 3, -.07)
   painted(o, neighbour, .68, .58, left + .2, height + .75, .13, '#161514', seed + 6, .03)

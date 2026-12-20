@@ -4,7 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // Two hooded steel letter boxes on a wall beside a gate post, the lower one padlocked (P10, left edge).
 // It faces +z with the wall face at z = 0; y = 0 is midway between the boxes and x = 0 their centre.
-export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱' }: { seed?: number, label?: string } = {}) {
+export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post = true, upper = '' }: { seed?: number, label?: string, post?: boolean, upper?: string } = {}) {
   const r = random(seed)
   const paint = (s: number, base: string, mark?: (c: CanvasRenderingContext2D) => void) => {
     const map = canvasMap(256, 384, c => {
@@ -45,7 +45,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱' }: { se
     slab(0, y - h / 2 + .003, .095, .166, .006, .004, bright)
     for (const [x, up] of [[-.06, .38], [.06, .38], [-.06, -.4], [.06, -.4]]) { const screw = new T.Mesh(new T.SphereGeometry(.007, 8, 6), bright); screw.position.set(x, y + up * h, .096); o.add(screw) }
   }
-  box(.245, .31, paint(seed + 1, '#777a86'))
+  box(.245, .31, paint(seed + 1, '#777a86', upper ? c => { c.fillStyle = 'rgba(30,28,70,.8)'; c.textAlign = 'center'; c.font = 'bold 62px "KaiTi", "DFKai-SB", serif'; c.fillText(upper, 130, 230) } : undefined))
   box(-.215, .34, paint(seed + 2, '#6e717e', c => {
     // Four pierced squares and the faded characters.
     c.fillStyle = '#0d0c14'
@@ -69,6 +69,7 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱' }: { se
   // Bracket between the boxes and the drip of paint beneath.
   slab(0, .02, .03, .07, .13, .03, steel)
   slab(-.11, .25, .02, .025, .3, .04, dark)
+  if (!post) return
   // The post and lock rail of the gate to the right.
   slab(.15, 0, -.005, .07, 1.7, .03, dark)
   slab(.185, 0, .01, .022, 1.7, .04, bright)

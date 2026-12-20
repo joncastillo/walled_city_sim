@@ -5,7 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // The jamb beside a folding gate and the stretch of wall past it: a rendered post scratched with numbers, a drain
 // pipe, a red daub, thick cables and the silt banked at the foot (P24, right). It faces +z, stands on y = 0 and
 // the post is centred on x = 0; the wall runs to the right.
-export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53 }: { height?: number, wall?: number, seed?: number } = {}) {
+export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, ground = true }: { height?: number, wall?: number, seed?: number, ground?: boolean } = {}) {
   const r = random(seed)
   const render = (s: number, base: string, mark?: (c: CanvasRenderingContext2D) => void) => {
     const map = canvasMap(256, 1024, c => {
@@ -74,6 +74,7 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53 }:
   const label = new T.MeshStandardMaterial({ color: '#d8b830', roughness: .8 })
   for (const [x, y, w, h, turn] of [[.235, 2.25, .06, .085, .15], [.19, 2.2, .035, .04, -.4]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), label); m.position.set(x, y, .046); m.rotation.z = turn; o.add(m) }
   rod(o, [.165, 1.22, .05], [.235, 1.22, .05], .008, new T.MeshStandardMaterial({ color: '#d8d8de', roughness: .5 }), 6)
+  if (!ground) return
   // Silt banked against the foot as one lumpy heap, then grit over it.
   const silt = new T.MeshStandardMaterial({ color: '#3a302c', roughness: .75 })
   const heap = new T.PlaneGeometry(.72, .46, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position

@@ -5,7 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // A narrow clinic front: half glazed, half tiled door, a painted couplet on the far jamb,
 // a folded scissor gate on the near side and a painted board above. The door is centred
 // near x = 0, the wall face is z = 0 and the floor is y = 0.
-export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '全年無休診症時間', seed = 4 } = {}) {
+export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '全年無休診症時間', seed = 4, compact = false, trade = '芳華齒藝' } = {}) {
   const r = random(seed)
   const flat = (color: string, roughness = .9, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
   const speckle = (c: CanvasRenderingContext2D, w: number, h: number, base: string, n: number) => {
@@ -21,9 +21,9 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   }
   const frame = flat('#343434', .6, .4), lintel = flat('#8e8e8e')
   // Far jamb with its couplet strip, and the near wall.
-  box(o, [-.63, 1.19, -.02], [.3, 2.38, .1], painted(128, 1024, '#767676', c => down(c, '芳華齒藝', 38, 200, 105, 62)))
+  box(o, [-.63, 1.19, -.02], [.3, 2.38, .1], painted(128, 1024, '#767676', c => down(c, trade, 38, 200, 105, 62)))
   box(o, [-.56, 1.3, .036], [.13, 1.7, .008], painted(64, 832, '#8e8e8e', c => down(c, couplet, 32, 60, 92, 46)))
-  box(o, [.86, 1.55, .0], [.66, 3.1, .18], painted(256, 1024, '#6e6e6e', c => down(c, '鑲牙補牙', 92, 180, 120, 76)))
+  if (!compact) box(o, [.86, 1.55, .0], [.66, 3.1, .18], painted(256, 1024, '#6e6e6e', c => down(c, '鑲牙補牙', 92, 180, 120, 76)))
   // Door leaf: glazing over a small square tile dado, with a tube seen through the glass.
   box(o, [-.13, 1.19, -.2], [.7, 2.38, .02], flat('#2a2a2a'))
   box(o, [-.13, 1.64, -.09], [.52, 1.32, .01], new T.MeshStandardMaterial({ map: canvasMap(256, 640, c => {
@@ -31,8 +31,8 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     for (let i = 0; i < 46; i++) { const y = 330 + r() * 300; c.fillStyle = 'rgba(30,30,30,' + (.12 + r() * .25) + ')'; c.fillRect(r() * 230, y, 6 + r() * 40, 8 + r() * 46) }
     c.fillStyle = 'rgba(30,30,30,.55)'; c.fillRect(0, 420, 256, 8); c.fillRect(0, 530, 256, 8)
     c.save(); c.translate(130, 110); c.rotate(-.5); c.shadowColor = '#fff'; c.shadowBlur = 30; c.fillStyle = '#f6f6f6'; c.fillRect(-130, -16, 260, 32); c.restore()
-  }), emissive: '#ffffff', emissiveIntensity: .12, roughness: .2 }))
-  box(o, [-.13, 2.1, -.082], [.44, .07, .006], new T.MeshBasicMaterial({ color: '#e8e8e8' })).rotation.z = .5
+  }), emissive: '#ffffff', emissiveIntensity: compact ? .025 : .12, roughness: .2, color: compact ? '#9aa096' : '#ffffff' }))
+  box(o, [-.13, 2.1, -.082], [.44, .07, .006], new T.MeshBasicMaterial({ color: compact ? '#8f948a' : '#e8e8e8' })).rotation.z = .5
   box(o, [-.13, .5, -.085], [.52, .94, .02], painted(256, 448, '#a2a2a2', c => {
     c.strokeStyle = 'rgba(50,50,50,.55)'; c.lineWidth = 2
     for (let x = 0; x <= 256; x += 21) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 448); c.stroke() }
@@ -50,17 +50,19 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   }
   box(o, [.51, 1.2, .06], [.04, 2.42, .08], bar)
   // Lintel, signboard and the old tube fitting over it.
-  box(o, [-.12, 2.45, .06], [1.34, .12, .24], lintel)
-  box(o, [-.12, 2.82, .14], [1.34, .62, .08], painted(1024, 480, '#b4b4b4', c => {
+  const wide = compact ? 1.02 : 1.34, mid = compact ? .02 : -.12, from = o.children.length
+  box(o, [mid, 2.45, .06], [wide, .12, .24], lintel)
+  box(o, [mid, 2.82, .14], [wide, .62, .08], painted(1024, 480, '#b4b4b4', c => {
     c.fillStyle = 'rgba(22,22,22,.9)'; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = 'bold 200px "KaiTi", "DFKai-SB", serif'
-    for (const [i, ch] of [...sign].entries()) c.fillText(ch, 270 + i * 200, 220)
+    for (const [i, ch] of [...sign].entries()) c.fillText(ch, 270 + i * Math.min(200, 700 / sign.length), 220)
     c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(40, 130, 110, 260)
     down(c, '註冊牙醫', 95, 165, 62, 46)
     c.font = 'bold 38px sans-serif'; c.fillStyle = 'rgba(30,30,30,.7)'; c.fillText('DENTAL', 330, 395)
   }))
-  rod(o, [-.8, 3.17, .2], [.3, 3.17, .2], .028, flat('#cfcfcf', .5), 8)
-  for (let i = 0; i < 9; i++) rod(o, [-.8 - r() * .1, 2.1 + r() * 1.1, .05 + r() * .2], [-1.2 - r() * .2, 2.0 + r() * 1.2, .02], .006, flat('#b0b0b0'), 5)
+  for (const part of o.children.slice(from)) part.name = 'sign'
+  if (!compact) rod(o, [-.8, 3.17, .2], [.3, 3.17, .2], .028, flat('#cfcfcf', .5), 8)
+  for (let i = 0; i < (compact ? 0 : 9); i++) rod(o, [-.8 - r() * .1, 2.1 + r() * 1.1, .05 + r() * .2], [-1.2 - r() * .2, 2.0 + r() * 1.2, .02], .006, flat('#b0b0b0'), 5)
   // Sill and wet step.
   box(o, [-.13, .02, .05], [.66, .04, .18], flat('#4a4a4a', .5))
 }

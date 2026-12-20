@@ -35,6 +35,12 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     for (const s of [-1, 1]) { at(s * (w / 2 - .016), 0, .075, .032, h, .022, frame); at(0, s * (h / 2 - .016), .075, w, .032, .022, frame) }
     for (let x = -w / 2 + .05; x < w / 2 - .03; x += .03) bar([x, -h / 2, .068], [x + (r() - .5) * .008, h / 2, .068], .0014, wire)
     for (let y = -h / 2 + .05; y < h / 2 - .03; y += .046) bar([-w / 2, y, .071], [w / 2, y + (r() - .5) * .01, .071], .0016, wire)
+    // A diamond pattern over the mesh, so the grille reads as the ornamental one the narration describes.
+    const iron = worn('#4c4a44')
+    for (let y = -h / 2 + .02; y < h / 2 - .2; y += .2) for (const [x0, x1] of [[-w / 2 + .03, 0], [0, w / 2 - .03]]) {
+      bar([x0, y + .1, .08], [(x0 + x1) / 2, y + .2, .08], .005, iron); bar([(x0 + x1) / 2, y + .2, .08], [x1, y + .1, .08], .005, iron)
+      bar([x1, y + .1, .08], [(x0 + x1) / 2, y, .08], .005, iron); bar([(x0 + x1) / 2, y, .08], [x0, y + .1, .08], .005, iron)
+    }
     at(0, h / 2 + .008, .1, w + .03, .03, .05, stone); at(.02, -h / 2 - .014, .11, w + .07, .045, .06, stone)
     at(w * .28, -h * .28, .03, .07, h * .3, .004, worn('#cfcdc6'))
   } else if (kind === 'timber') {

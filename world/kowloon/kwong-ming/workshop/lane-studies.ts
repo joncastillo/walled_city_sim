@@ -2,9 +2,9 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { windowMaterials, type WindowMaterials } from '../../north-block/lane-window-maps'
-import { flush } from './lane-surfaces'
-import { windowTypes, type Kit, type WindowType } from '../../north-block/lane-window-types'
+import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
+import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
+import { flush, lift } from './lane-surfaces'
 
 // Objects studied from reference cutouts (studies-windows, -boards and -posters.json).
 // Names and dates are invented. Positions are inferred.
@@ -275,30 +275,20 @@ function chalkNumber(o: T.Group) {
   sheet(o, canvasMap(64, 24, c => { c.fillStyle = '#d5d8d0'; c.fillRect(0, 0, 64, 24) }), .234, .06, .063, -.117, .008)
 }
 
-// The five head-height windows of the lane studies, set into this lane's walls (windows-1 to 5).
-let glass: WindowMaterials | undefined
-function alleyWindow(type: WindowType, seed: number) {
-  return (o: T.Group) => {
-    const m = glass ??= windowMaterials(), r = random(seed), base = o.position.y
-    const add = (g: T.BufferGeometry, name: keyof WindowMaterials) => o.add(new T.Mesh(g, m[name]))
-    const k: Kit = {
-      r, yaw: 0, at: (u, out) => [u, out + .02],
-      soup: { box(color, x, y, z, sx, sy, sz, yaw = 0) { box(o, [x, y, z], [sx, sy, sz], color).rotation.y = yaw } },
-      pane(name, u, y, out, w, h, tile, turn = 0, roll = 0) {
-        const g = new T.PlaneGeometry(w, h)
-        if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile) }
-        add(g.rotateZ(roll).rotateY(turn).translate(u, y, out + .02), name)
-      },
-      drum(u, radius, h) {
-        const half = (g: T.BufferGeometry, name: keyof WindowMaterials, high: number) => add(g.scale(1, 1, .8).translate(u, high - base, .06), name)
-        half(new T.CylinderGeometry(radius, radius, h, 16, 1, false, -Math.PI / 2, Math.PI), 'ribbed', h / 2)
-        for (const v of [.06, .5, .96]) half(new T.CylinderGeometry(radius + .008, radius + .008, .025, 16, 1, false, -Math.PI / 2, Math.PI), 'rust', h * v)
-      },
-    }
-    type.draw(k, 0)
+// The finish of the wall a study sits on, found by looking, so a window takes its colour wherever it is put.
+function wallBehind(g: T.Group, side: number, y: number, z: number) {
+  g.updateMatrixWorld(true)
+  const ray = new T.Raycaster(new T.Vector3(0, y, z), new T.Vector3(side, 0, 0))
+  for (const { object } of ray.intersectObjects(g.children)) {
+    const m = object as T.Mesh<T.BoxGeometry, T.Material>
+    if (m.geometry.parameters?.height > 2) return m.material
   }
 }
-const [barred, steelWin, grille, timber, louvre] = windowTypes
+
+// The head-height windows of the lane studies (windows-1, 3, 4 and 5), in the wall's own finish.
+function alleyWindow(kind: LaneWindow, seed: number) {
+  return (o: T.Group, wall?: T.Material) => laneWindow(o, kind, { wall: wall!, seed })
+}
 
 // Painted signs, notices, the board and the letter boxes (posters-1 to 3, 5, 9 to 15 and boards-1).
 // A glyph pushed about strip by strip, so it reads as brushed by hand rather than set in type.
@@ -435,37 +425,9 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
   for (let i = 0; i < 2200; i++) c.fillRect(r() * W, r() * H, 1 + r() * 3, 2 + r() * 8)
 }, .002, '#3a362c')
 
-// A column of crooked letter boxes and a slotted meter cupboard on a board.
+// Two hooded steel letter boxes beside a gate post (P10).
 function letterBoxes(o: T.Group) {
-  const r = random(251)
-  box(o, [0, 0, .006], [.34, .94, .012], '#22242a')
-  // Two hooded steel letter boxes, one above the other (P10).
-  const skin = (label: string, seed: number) => canvasMap(256, 384, c => {
-    const q = random(seed)
-    c.fillStyle = '#4c515c'; c.fillRect(0, 0, 256, 384)
-    for (let i = 0; i < 60; i++) { c.fillStyle = i % 3 ? 'rgba(25,26,34,.2)' : 'rgba(160,166,180,.16)'; c.beginPath(); c.ellipse(q() * 256, q() * 384, 4 + q() * 30, 6 + q() * 50, 0, 0, 7); c.fill() }
-    c.strokeStyle = 'rgba(18,18,24,.75)'; c.lineWidth = 7; c.strokeRect(10, 12, 236, 360); c.strokeRect(26, 30, 204, 324)
-    c.fillStyle = '#0e0f13'; c.fillRect(56, 76, 144, 16)
-    c.fillStyle = 'rgba(215,218,228,.55)'; c.fillRect(56, 94, 144, 5)
-    ;[...label].forEach((t, i) => ink(c, t, 68 + i * 44, 226, 46, q, '#b4b7c0', 1, .06))
-    c.fillStyle = '#131319'
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) { c.beginPath(); c.arc(84 + i * 30, 292 + k * 28, 8, 0, 7); c.fill() }
-    age(c, 256, 384, q, 500, 'rgba(20,14,10,.2)')
-  })
-  for (const [y, label, seed] of [[.215, '\u{4fe1}\u{7bb1}', 252], [-.215, '17\u{865f}', 253]] as const) {
-    box(o, [0, y, .032], [.27, .37, .05], '#4b505b')
-    sheet(o, skin(label, seed), .26, .36, 0, y, .059)
-    // Sloped hood with a lit lip and the shadow it throws.
-    box(o, [0, y + .2, .055], [.31, .036, .09], '#646a76').rotation.x = .5
-    box(o, [0, y + .172, .075], [.3, .014, .035], '#191a20')
-    for (const x of [-.11, .11]) box(o, [x, y - .15, .062], [.016, .016, .008], '#2a2b30')
-  }
-  // Hasp, staple and padlock on the lower box.
-  box(o, [.09, -.2, .07], [.085, .032, .014], '#2c2b2c')
-  box(o, [.125, -.222, .074], [.02, .05, .016], '#8d8a80')
-  box(o, [.125, -.285, .078], [.05, .062, .026], '#5d5748')
-  wire(o, [[.11, -.255, .078], [.112, -.228, .08], [.138, -.228, .08], [.14, -.255, .078]], .005, '#b4b0a4')
-  for (const x of [-.163, .165]) rod(o, [x, -.47, .03], [x + (r() - .5) * .01, .47, .03], .01, '#3b3d44')
+  letterBoxParts(o, { post: false, upper: '\u{4fe1}\u{7bb1}', label: '17\u{865f}' })
 }
 
 // Old pale paint flaking off a damp wall, between a door post and a drain pipe (P34). The paint thins
@@ -549,12 +511,13 @@ export const studySpots = {
   notice1: { side: 1, face: .97, y: 1.6, z: -.3, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   shopPanel: { side: 1, face: .77, y: 1.7, z: 1.7, build: shopAndBox },
-  boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes },
+  boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
-  window1: { side: -1, face: 1.47, y: 1.55, z: -13.4, build: alleyWindow(barred, 11) },
-  window3: { side: 1, face: 1.47, y: 1.52, z: -14.2, build: alleyWindow(grille, 13) },
-  window4: { side: 1, face: 1.47, y: 1.5, z: -16.4, build: alleyWindow(timber, 14) },
-  window5: { side: -1, face: 1.47, y: 1.55, z: -15.6, build: alleyWindow(louvre, 15) },  notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
+  window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true },
+  window3: { side: 1, face: 1.5, y: 1.52, z: -14.2, build: alleyWindow('grille', 13), wall: true },
+  window4: { side: 1, face: 1.5, y: 1.5, z: -16.4, build: alleyWindow('timber', 14), wall: true },
+  window5: { side: -1, face: 1.5, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), wall: true },
+  notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
   chalk: { side: -1, face: .76, y: 1.42, z: 6.47, build: chalkNumber },
   calendar: { side: -1, face: .87, y: 1.62, z: -7.34, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
@@ -572,8 +535,17 @@ const studyIds: Record<keyof typeof studySpots, string> = {
 export function laneStudies(g: T.Group, scene: T.Scene) {
   for (const [name, s] of Object.entries(studySpots)) {
     const relief = new T.Group()
-    s.build(relief)
-    flush(relief)
+    if ('wall' in s) {
+      // A window stands its own sill off the wall (14 cm, above head-clear of the walking line), so it is not flattened.
+      const wall = wallBehind(g, s.side, s.y, s.z)
+      if (!wall || Array.isArray(wall)) continue
+      s.build(relief, wall)
+      lift(relief, .08, wall)
+    } else {
+      s.build(relief)
+      flush(relief, 'proud' in s ? s.proud : undefined)
+      if (name === 'boxes') lift(relief)
+    }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }
   if (import.meta.env.DEV) studyCamera(scene)
