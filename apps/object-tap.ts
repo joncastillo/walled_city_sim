@@ -19,8 +19,12 @@ export function objectTap(canvas: HTMLCanvasElement, camera: T.Camera,
   })
   const moved = (e: PointerEvent) => !down || down.pointerId !== e.pointerId ||
     Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 7
+  let hovered = 0
   canvas.addEventListener('pointermove', e => {
     if (moved(e)) down = undefined
+    // Picking walks the whole scene, so hovering asks only now and then.
+    if (e.timeStamp - hovered < 150) return
+    hovered = e.timeStamp
     canvas.style.cursor = !e.buttons && target(e) ? 'pointer' : ''
   })
   canvas.addEventListener('pointercancel', () => { down = undefined })

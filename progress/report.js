@@ -25,7 +25,7 @@ if (import.meta.env.DEV && edition) {
     } catch { return [] }
   }
   const poll = async () => {
-    const rows = await Promise.all(['main', 'pipes', 'walls', 'ground', 'shops']
+    const rows = await Promise.all(['main', 'pipes', 'walls', 'ground', 'shops', 'doc-lane', 'doc-shops', 'doc-road']
       .map(who => read('/.local/reviews/' + edition.id + '/status-' + who + '.json')))
     const text = JSON.stringify(rows.flat())
     if (text === (sessionStorage.getItem(liveKey) || '[]')) return

@@ -2,14 +2,14 @@ import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
 import { knock } from '../engine/voice'
-import { thoughts } from '../game/stories/observations'
+import { documentary } from '../game/documentary'
+import { docOf } from '../engine/tag'
 import './surroundings.css'
 
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {
   const world = surroundings(scene)
-  let onUse: ((id:string)=>boolean) | undefined
   const main = document.querySelector('main')!
-  const narration = thoughts(main)
+  const narration = documentary(main)
   const fill = new T.AmbientLight(0xfff1da,0)
   scene.add(fill)
   const button = document.createElement('button')
@@ -39,6 +39,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function interact() {
     if (active?.read) close()
     else if (near) use(near)
+    else if (ahead) narration.inspect(ahead)
     button.blur()
   }
   button.onclick = interact
@@ -66,7 +67,31 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       if (d < distance) { distance=d; hit=item }
     }
     if (hit) return ()=>use(hit!)
+    const id = seen(ray)
+    if (id) return ()=>narration.inspect(id)
   }
+  // What the ray meets first, if it is a tagged thing. Anything solid and untagged hides what is behind it.
+  let meshes:T.Object3D[] = [], listed = 0
+  function seen(ray:T.Raycaster) {
+    if (performance.now()-listed > 4000) {
+      listed = performance.now()
+      meshes = []
+      scene.traverse(o=>{ if ((o as T.Mesh).isMesh) meshes.push(o) })
+    }
+    ray.layers.enableAll()
+    for (const {object,distance} of ray.intersectObjects(meshes,false)) {
+      if (distance > 16) return
+      const material = [(object as T.Mesh).material].flat()[0]
+      if (material.transparent && !material.depthWrite) continue
+      let shown = true, self = false
+      for (let o:T.Object3D|null = object; o; o = o.parent) { shown &&= o.visible; self ||= o === mei }
+      if (!shown || self) continue
+      const id = docOf(object)
+      return id && narration.title(id) ? id : undefined
+    }
+  }
+  const sight = new T.Raycaster(), middle = new T.Vector2()
+  let ahead:string | undefined, looked = 0
   function frame(item:Interest,dt:number) {
     const view = item.view!
     mei.visible = false
@@ -79,7 +104,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       item.touch()
       const can = item.id.startsWith('can-')
       if (can) knock([215,290,385][item.id.charCodeAt(4)-65])
-      if (!onUse?.(item.id)) narration.inspect(item)
+      narration.inspect(item)
     }
     const ease = T.MathUtils.smootherstep
     const reach = ease(elapsed,0,.42)-ease(elapsed,.72,1.15)
@@ -98,6 +123,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     world.update(dt)
     room = place
     blocked = disabled
+    narration.enter(place)
     if (blocked) {
       close()
       near = undefined
@@ -119,11 +145,17 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     }
     dwell = choice===near ? dwell+dt : 0
     near = choice
-    if (near?.automatic && dwell>.42) narration.inspect(near,true)
-    const label = active?.read ? active.read+'  /  Close' : near && (typeof near.label==='string'?near.label:near.label())
+    // With nothing to use nearby, offer the story of whatever is in the middle of the view.
+    if ((looked -= dt) <= 0) {
+      looked = .4
+      sight.setFromCamera(middle.set(0,-.1),camera)
+      ahead = near || active ? undefined : seen(sight)
+    }
+    const label = active?.read ? active.read+'  /  Close' : near ? (typeof near.label==='string'?near.label:near.label()) :
+      ahead && 'About: '+narration.title(ahead)
     if (button.hidden === !!label) button.hidden = !label
     if (label && button.textContent!==label) button.textContent = label
   }
-  return {update,pick, say:narration.say, register:narration.register, listen(fn:typeof onUse){onUse=fn},get busy(){return !!active?.touch},get reading(){return !!active?.read},
-    laundry:()=>narration.say('laundry')}
+  return {update,pick, stop:narration.stop, get busy(){return !!active?.touch},
+    laundry:()=>narration.inspect('laundry')}
 }

@@ -34,7 +34,7 @@ before a final wrap. Use the review rules for the requested mode.
 ## Create and place an object
 
 - Put the model, local behaviour, index.ts and a short README in components/<category>/<slug>/. Use metres. Document the pivot, size and preview command.
-- Place it in the relevant world/kowloon/ module. Check support, clearance and collisions. Keep story logic in game/stories and object dialogue in game/stories/observations/objects/<id>.json.
+- Place it in the relevant world/kowloon/ module. Check support, clearance and collisions. Give new objects a narration tag and lines in game/documentary/objects/<id>.json.
 - Add every new object to pending.md in the same commit, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
 
 ## Choose the tool
