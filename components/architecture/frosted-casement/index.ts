@@ -45,7 +45,7 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   box(inner, [-.012, (height + .46) / 2, .016], [.012, height - .46, .02], new T.MeshStandardMaterial({ color: '#6c6c4a', roughness: .8 }))
   // The dark opening behind the leaf and the stay wire across the glass.
   box(o, [-.34, height / 2 - .02, -.14], [.38, height, .02], new T.MeshStandardMaterial({ color: '#060606', roughness: 1 }))
-  const tan = new T.MeshStandardMaterial({ color: '#8a7444', roughness: .9 })
+  const tan = new T.MeshStandardMaterial({ color: '#57482c', roughness: .9 })
   rod(o, [-.145, .97, .03], [.02, .68, .06], .005, tan, 6)
   rod(o, [.02, .68, .06], [.2, .4, .04], .008, tan, 6)
   rod(o, [-.14, .78, .03], [.13, .68, .03], .004, steel, 6)

@@ -3,6 +3,7 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
+import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
 import { weather } from '../../../../materials/weathering'
@@ -155,36 +156,31 @@ function shrine(o: T.Group) {
 }
 
 function casement(o: T.Group) {
-  const pane = (seed: number, base: string) => canvasMap(160, 160, c => {
-    c.fillStyle = base; c.fillRect(0, 0, 160, 160)
-    speckle(c, 160, 160, 2600, seed, 'rgba(214,214,204,.42)')
-    speckle(c, 160, 160, 2200, seed + 1, 'rgba(56,58,54,.4)')
-    const stain = random(seed + 3)
-    for (let i = 0; i < 22; i++) { c.fillStyle = 'rgba(62,52,36,.1)'; c.beginPath(); c.ellipse(stain() * 160, stain() * 160, 3 + stain() * 14, 8 + stain() * 40, 0, 0, 7); c.fill() }
-    speckle(c, 160, 160, 60, seed + 2, 'rgba(20,18,14,.8)')
-    const g = c.createLinearGradient(0, 0, 0, 160)
-    g.addColorStop(0, 'rgba(30,28,22,.3)'); g.addColorStop(.3, 'rgba(30,28,22,0)'); g.addColorStop(1, 'rgba(30,28,22,.28)')
-    c.fillStyle = g; c.fillRect(0, 0, 160, 160)
+  const grimed = canvasMap(128, 128, c => {
+    const r = random(91)
+    c.fillStyle = '#383a31'; c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128, R = 6 + r() * 34, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(10,10,6,.5)' : 'rgba(132,130,108,.3)'); g.addColorStop(1, 'rgba(40,40,30,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(8,8,6,' + r() * .35 + ')'; c.fillRect(r() * 128, r() * 90, 1 + r() * 3, 12 + r() * 60) }
+    for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.45)' : 'rgba(190,190,170,.25)'; c.fillRect(r() * 128, r() * 128, 1.5, 1.5) }
   })
-  const frame = '#1d211c', w = .56, h = 1.24
-  const rows = [.28, .28, .28, .4]
-  box(o, [0, 0, .005], [w, h, .008], '#1a1a16')
-  let top = h / 2
-  rows.forEach((tall, i) => {
-    sheet(o, pane(100 + i * 7, '#77796f'), w / 2 - .02, tall - .02, w / 4, top - tall / 2, .012, .14)
-    if (i < 3) sheet(o, pane(200 + i * 7, '#3a3a35'), w / 2 - .02, tall - .02, -w / 4, top - tall / 2, .012, .04)
-    box(o, [w / 4, top, .024], [w / 2, .026, .03], frame)
-    if (i < 3) box(o, [-w / 4, top - .045, .036], [w / 2 + .03, .036, .034], frame).rotation.z = -.19
-    top -= tall
+  // The studied steel casement (P13): the lowest light runs wide under a leaf swung out into the lane.
+  const set = new T.Group()
+  frostedCasement(set, { height: 1.42 })
+  // In the lane the glass takes little light: the open leaf is dim and the steel nearly black.
+  set.traverse(part => {
+    const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
+    const dim = m.clone()
+    if (m.emissiveMap) { const leaf = m.emissiveIntensity < .2; dim.color.multiplyScalar(.46); dim.emissiveIntensity *= .24
+      // The open leaf is seen from its grimed side, smooth and muddy.
+      if (leaf) { dim.map = grimed; dim.emissiveMap = null; dim.color.set('#ffffff'); dim.emissive.set('#000000') }
+    } else if (m.metalness > .2) dim.color.set('#151a14')
+    else dim.color.multiplyScalar(.45)
+    mesh.material = dim
   })
-  // The lower left light is boarded dark where the other leaf overlaps.
-  box(o, [-w / 4, -h / 2 + .2, .014], [w / 2, .4, .012], '#100f0c')
-  box(o, [w / 4, -h / 2, .03], [w / 2 + .03, .04, .05], frame)
-  box(o, [-w / 4, -h / 2 + .4, .036], [w / 2, .034, .04], frame)
-  for (const x of [-w / 2, 0, w / 2]) box(o, [x, 0, .03], [x ? .032 : .04, h + .03, .046], frame)
-  box(o, [0, -h / 2 - .035, .042], [w + .07, .03, .075], '#4b4a42')
-  rod(o, [w * .02, .2, .06], [w * .48, -.14, .05], .004, '#8a744c')
-  rod(o, [w * .02, .1, .058], [w * .42, -.16, .05], .0025, '#6d5c3e')
+  set.position.set(.14, -.68, .024)
+  set.scale.z = .6
+  o.add(set)
 }
 
 // Brushed red characters in four columns, read from the right.
@@ -458,7 +454,7 @@ export const studySpots = {
   calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },
   shrine: { side: 1, face: .96, y: 1.93, z: -8.4, build: shrine },
-  casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement },
+  casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement, proud: .2 },
 }
 
 const studyIds: Record<keyof typeof studySpots, string> = {
