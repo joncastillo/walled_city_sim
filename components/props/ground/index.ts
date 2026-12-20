@@ -66,7 +66,7 @@ export function puddle(wide: number, long: number, seed: number) {
 
 // Poured concrete worn lumpy and wet. Pale humps stand out of dark water-logged hollows.
 // hole(x, z) returns 0 where a gutter or cover needs the slab cut away.
-export type SlabLook = { glare?: number, joints?: number[], res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
+export type SlabLook = { metal?: number, grain?: number, glare?: number, joints?: number[], res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
 export function wetSlab(wide: number, long: number, seed: number, hole: (x: number, z: number) => number = () => 1, look: SlabLook = {}) {
   const g = new T.Group()
   const res = look.res ?? 80, geo = new T.PlaneGeometry(wide, long, Math.round(wide * res), Math.round(long * res))
@@ -109,7 +109,7 @@ export function wetSlab(wide: number, long: number, seed: number, hole: (x: numb
   gloss.colorSpace = T.NoColorSpace
   const bump = grit(seed + 40, 1)
   bump.repeat.set(wide * 2.5, long * 2.5)
-  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: .22, bumpMap: bump, bumpScale: .6 }))
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, roughnessMap: gloss, metalness: look.metal ?? .22, bumpMap: bump, bumpScale: look.grain ?? .6 }))
   m.receiveShadow = true
   g.add(m)
   return g
@@ -157,7 +157,7 @@ export function gutter(long: number, seed: number, sway = .012) {
 // Round cast iron cover: two raised rims and rings of studs rubbed bright on top.
 export function ironCover(radius = .24) {
   const g = new T.Group()
-  const iron = new T.MeshStandardMaterial({ color: '#2b2b28', roughness: .36, metalness: .8, bumpMap: grit(7, 3), bumpScale: 1 })
+  const iron = new T.MeshStandardMaterial({ color: '#4a4a45', roughness: .3, metalness: .75, bumpMap: grit(7, 3), bumpScale: 2 })
   const worn = new T.MeshStandardMaterial({ color: '#76756e', roughness: .3, metalness: .85 })
   const k = radius / .235
   const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
@@ -194,6 +194,7 @@ export function stairLanding(wide = 1.05, deep = .34, rise = .09) {
         c.fillStyle = '#98958a'; c.fillRect(0, 0, nosing, h)
         for (const x of [8, 24, 40]) { c.fillStyle = '#2a2924'; c.fillRect(x, 0, 6, h); c.fillStyle = '#c6c3b6'; c.fillRect(x + 6, 0, 2, h) }
       }
+      for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, far = 14 + r() * 46, soft = c.createRadialGradient(x, y, 0, x, y, far); soft.addColorStop(0, 'rgba(22,18,10,.55)'); soft.addColorStop(1, 'rgba(22,18,10,0)'); c.fillStyle = soft; c.fillRect(x - far, y - far, far * 2, far * 2) }
       for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(30,24,12,${.1 + r() * .35})`; c.beginPath(); c.arc(r() * w, r() * h, .5 + r() * r() * 9, 0, 7); c.fill() }
     })
   }
