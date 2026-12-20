@@ -12,6 +12,8 @@ import { charSiu } from './char-siu'
 import { stallSurfaces } from './indirect'
 import { sundries } from './shop'
 import { block } from '../frontage/block'
+import { upperFloors } from '../../../../components/architecture/upper-floors'
+import { tier } from '../../../../engine/quality'
 import { laneShops } from './lane-shops'
 import { concreteFloor } from '../../../../materials/concrete'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -91,6 +93,15 @@ export function outdoor(g: T.Group, scene: T.Scene) {
         }
         said('shop-south-balconies')
       }
+      // Ten to fourteen floors in all, as in the cross section, with neighbours at different heights.
+      const total = (facing === 1 ? [12, 10, 13, 11, 14] : [11, 13, 10, 14, 12])[i]
+      const tall = facing === 1 && i > 0 && i < 3
+      const above = new T.Group()
+      above.position.set(x, (tall ? 5.27 : 3.1) + storeys * 2.9, z - facing * .045)
+      above.rotation.y = facing === 1 ? 0 : Math.PI
+      g.add(above)
+      upperFloors(above, { width: step, floors: total - (tall ? 2 : 1) - storeys, seed: 601 + i * 29 + facing * 7, low: tier === 'low' })
+      said('shop-south-facade')
       const doorway = facing === -1 && x + step * 0.41 > porkShop.west && x + step * 0.41 < porkShop.east
       const inShop = facing === 1 && laneShops.some(s => Math.abs(x + step * 0.41 - s.x) < s.width / 2 + .1)
       if (i % 2 === 0 && !doorway && !inShop) {

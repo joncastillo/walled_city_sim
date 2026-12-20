@@ -34,7 +34,7 @@ export function block() {
   const finishes = ['#8c8576','#77776f','#968d7b','#6b6a62','#857a6c']
     .map((tint,i)=>wallFinish('exterior',25+i,tint,.65+i*.09))
   for (let col = 0; col < 7; col++) {
-    const height = [9, 11, 12, 10, 13, 13, 10][col],
+    const height = [10, 11, 12, 10, 13, 13, 10][col],
       x = (col - 3) * 3.4
     const depth = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
     for (let floor = 0; floor < height; floor++) {
@@ -122,7 +122,7 @@ export function block() {
   }
   for (let col = 0; col < 7; col++) {
     const x0 = (col - 3) * 3.4, z0 = [-.85, -.28, -.28, .29, -.63, -.62, -1.09][col]
-    for (let floor = 0; floor < [9, 11, 12, 10, 13, 13, 10][col] - 2; floor++) {
+    for (let floor = 0; floor < [10, 11, 12, 10, 13, 13, 10][col] - 2; floor++) {
       if (plant() > .3) continue
       const x = x0 + (plant() - .5) * 2.4, y = floor * 2.9 + .95, z = z0 + .58 + plant() * .15
       add(.3, .2, .22, x, y, z, clay)
