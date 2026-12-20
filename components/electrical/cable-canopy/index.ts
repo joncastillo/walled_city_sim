@@ -77,7 +77,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     const scrap = new T.PlaneGeometry(.02 + r() * .08, .015 + r() * .05, 2, 2), sv = scrap.attributes.position
     for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.6 + r() * .8), sv.getY(k) * (.6 + r() * .8), (r() - .5) * .02)
     scrap.computeVertexNormals()
-    const piece = new T.Mesh(scrap, sheeting(['#8e897c', '#6d675a', '#a59c84', '#5b4f4f'][i % 4]))
+    const piece = new T.Mesh(scrap, sheeting(['#6f6a60', '#544f45', '#827a66', '#473e3e'][i % 4]))
     const z = -r() * length * .7, x = (r() - .3) * width * .7
     piece.position.set(x, -drop - r() * r() * .16 + .03, z)
     piece.rotation.set(r() * 3, r() * 3, r() * 3)
@@ -116,7 +116,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       v.setXYZ(i, u * (.35 + down * .9 - down * down * .5 + Math.sin(down * 17) * .12) + down * down * .06, -down * .42 - Math.abs(u) * down * .5, Math.sin(u * 110 + down * 9) * .04 * (.3 + down))
     }
     veil.computeVertexNormals()
-    const drape = new T.Mesh(veil, sheeting('#a3959a', .34))
+    const drape = new T.Mesh(veil, sheeting('#b4a0a6', .36))
     const x = -width * .02, z = -length * .17
     drape.position.set(x, -drop - .17, z)
     g.add(drape)
@@ -173,7 +173,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       .0008 + r() * .0018, i % 4 ? jackets[i % 5] : '#8b877a')
   }
   // Long, nearly straight runs stream from the upper left, side by side, onto the trunk.
-  for (let n = 0; n < count * .7; n++) {
+  for (let n = 0; n < count * .9; n++) {
     const across = r(), lift = r()
     const x0 = -width * (.68 - across * .45), x1 = -width * (.12 - across * .32)
     wire(g, [[x0, -.02, .12], [x0 * .95, -drop * .5 - lift * .3, -.02], [(x0 + x1) / 2, -drop * .85 - lift * .22, -length * .09], [x1, -drop - .06 + lift * .08, -length * .2],
@@ -204,7 +204,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
       bv.setX(k, bv.getX(k) * (1 + Math.sin(z * 31) * .025 + Math.sin(z * 11) * .02))
     }
     board.computeVertexNormals()
-    sheet.add(new T.Mesh(board, aged(['#7e786a', '#5c5446', '#565650'][i % 3])))
+    sheet.add(new T.Mesh(board, aged(['#6c675c', '#4c463a', '#474741'][i % 3])))
     const x = i ? (r() - .5) * width * .5 : -width * .02
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)

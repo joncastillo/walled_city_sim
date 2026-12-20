@@ -279,7 +279,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .016 + r() * .025, z = .08 + r() * .3
+    const t = i / (count - 1), radius = .018 + r() * .028, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.48 + t * .2 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
@@ -295,18 +295,19 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   // Thin risers and runs bunch in the lower left, with a scrap of white cloth tied among them.
   for (let i = 0; i < 3; i++) {
     const x = -half * (.86 - i * .2), y = -drop * (.82 + i * .09)
-    run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, tones[i % 4 * 1])
+    run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, '#20211f')
   }
-  const scrap = new T.PlaneGeometry(.05, .13, 3, 6), sv = scrap.attributes.position
+  const scrap = new T.PlaneGeometry(.07, .2, 3, 8), sv = scrap.attributes.position
   for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
   scrap.computeVertexNormals()
   const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#57554f', side: T.DoubleSide }))
   cloth.position.set(-half * .04, -drop * 1.31, .29)
   g.add(cloth)
+  rod(g, [-half * .04, -drop * 1.21, .29], [-half * .04, -drop * .88, .2], .002, steel, 4)
   // Thin pale tubes slide down from the upper left to a common header.
   for (let i = 0; i < 7; i++) {
-    const x = -half * (.86 - i * .1), y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .34 + i * .012
-    run(g, [[x, 0, z], [x + width * (.16 + r() * .06), y, z], [half, y - .02, z]], .0075 + r() * .004, tones[i % 2 ? 5 : 2])
+    const x = -half * (.86 - i * .1) + (r() - .5) * .06, y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .34 + i * .012
+    run(g, [[x, 0, z], [x + width * (.16 + r() * .06), y, z], [half, y - .02 + (r() - .5) * .16, z]], .0075 + r() * .004, tones[i % 2 ? 5 : 2])
     clip(g, mix([x, 0, z], [x + width * .19, y, z], .08), [.19 * width, y, 0], .01, [x + .05, 0, z])
   }
   // Two stout level mains cross low, sagging a little between the walls.
@@ -328,6 +329,9 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     run(g, [[x, 0, z - .1], [x + width * .02, -.05, z], [x + width * .3, low, z], [half, low, z]], .012 + r() * .014, tones[i % tones.length])
     clip(g, [x + width * .02, -.05, z], [0, 1, 0], .02, [x + width * .02, 0, z])
   }
+  // Two dark heavy bars slant across the upper right.
+  for (const x of [half * .2, half * .55])
+    run(g, [[x, 0, .4], [x + half * .3, -drop * .62, .4], [half, -drop * .62, .4]], .026, '#20211f')
   // Straight drops on the left, level runs below.
   for (let i = 0; i < 6; i++) {
     const x = -half * (.92 - i * .09) + r() * .04, lean = (r() - .4) * .22, z = .2 + r() * .2
@@ -338,7 +342,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   for (let i = 0; i < 6; i++) {
     const y = i < 3 ? -drop * (.08 + i * .11) : -drop * [.74, .8, 1.04, 1.1, 1.36][i - 3] - r() * .02, z = -r() * .3
     const mid = (r() - .5) * width * .7
-    run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .006 + r() ** 2 * .034, ['#3e423f', '#4c4a46', '#544032', '#69665e'][i % 4])
+    run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .006 + r() ** 2 * .034, ['#20211f', '#4c4a46', '#2c2621', '#3e423f'][i % 4])
   }
   for (let i = 0; i < 10; i++) {
     const x = (r() - .5) * width * .8, z = .2 + r() * .15
