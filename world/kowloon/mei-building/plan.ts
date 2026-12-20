@@ -10,12 +10,6 @@ export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
 export const stair = { entry: -2.75, turn: -4.85, west: -5.95, mid: -3.15, south: -2.15, tread: .2625 }
 export const stairDoor = { from: -2.65, to: -1.75 }
 
-// Street level: an open stall and the room where the salon was. Neither has a door.
-export const rooms = [
-  { name: 'Empty stall', west: -3.4, north: -1.9, south: -.2 },
-  { name: 'Empty room', west: -5.2, north: .05, south: 2.95 },
-]
-
 // The pigeon loft and the foot of the lashed mast: [west, east, north, south].
 export const roofBlocks = [[-8.35, -6.15, -4.15, -2.9], [-6.55, -3.85, .65, 1.95]]
 

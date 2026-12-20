@@ -1,4 +1,5 @@
-import { floorY, inLot, inner, roofBlocks, rooms, stair, stairDoor, top } from './plan'
+import { floorY, inLot, inner, roofBlocks, stair, stairDoor, top } from './plan'
+import { rect, street, upper, doorway } from './layout'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -31,17 +32,23 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   if (n === 0) {
     // In from the lane to the foot of the stair, or into one of the open rooms.
     if (z < stair.south) return x >= stair.entry && z > inner.north + r && z < stair.south - r
-    return rooms.some(room => x > room.west + r && z > room.north + r && z < room.south - r)
+    return street.some(p => { const a = rect(p); return x > a.west + r && z > a.north + r && z < a.south - r })
   }
-  if (z <= stair.south + .12 + r && z >= stair.south - r) return x > stairDoor.from + r && x < stairDoor.to - r
-  if (n === top && roofBlocks.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
-  if (z < stair.south) {
-    if (x >= stair.entry) return x < inner.east - r && z > inner.north + r
-    // The dead space behind the half landing is part of the empty floor, reached from the south.
-    if (n === top) return x < stair.west - .12 - r && x > inner.west + r && z > inner.north + r
-    return x < stair.west - .12 - r && x > inner.west + r && z > inner.north + r
+  const landing = x >= stair.entry && x < inner.east - r && z > inner.north + r && z < stair.south - r
+  const stairway = x > stairDoor.from + r && x < stairDoor.to - r && z >= stair.south - r && z <= stair.south + .12 + r
+  if (n === top) {
+    if (roofBlocks.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
+    const deck = x > inner.west + r && x < inner.east - r && z < inner.south - r && z > inner.north + r &&
+      !(x > stair.west - .12 - r && z < stair.south + .12 + r)
+    return landing || stairway || deck
   }
-  return x > inner.west + r && x < inner.east - r && z < inner.south - r && z > stair.south + .12 + r
+  return landing || stairway || upper.some(p => {
+    const a = rect(p)
+    if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) return true
+    if (!p.room.door) return false
+    const door = doorway(p)
+    return x > door.west + r && x < door.east - r && z >= door.north - r && z <= door.south + r
+  })
 }
 
 export function buildingElevation(x: number, z: number, y: number) {
@@ -61,6 +68,7 @@ export function buildingPlace(x: number, z: number, y: number) {
   const n = levelAt(y)
   if (onFlights(x, z) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
-  if (n) return n + ' / F'
-  return z < stair.south ? 'Stairwell' : rooms.find(room => z > room.north && z < room.south)?.name ?? 'Ground floor'
+  const inside = (n ? upper : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
+  if (n) return inside ? inside.room.name + ' ' + n + ' / F' : n + ' / F'
+  return z < stair.south ? 'Stairwell' : inside?.room.name ?? 'Ground floor'
 }
