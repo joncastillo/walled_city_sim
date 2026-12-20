@@ -48,7 +48,7 @@ export function groundPieces(shell: T.Group) {
     if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial) { o.material = o.material.clone(); o.material.color.multiply(new T.Color(tone)) }
   }), piece)
   put(toned(ground.drainMat(.72, .44), '#a49c8c'), 'lane-arrival-floor', -.74, .002, far - .66, .04)
-  put(toned(ground.wetMat(.8, .42), '#4c4a50'), 'lane-arrival-floor', .5, .001, far - 1.14, -.06)
+  put(toned(ground.wetMat(.8, .42), '#343650'), 'lane-arrival-floor', .5, .001, far - 1.14, -.06)
   // Instanced pieces are marked live, so that batching leaves their instances alone.
   const drops = ground.droplets(1.7, .7, 180, 4)
   drops.userData.live = true
@@ -60,11 +60,11 @@ export function groundPieces(shell: T.Group) {
   const dim = (piece: T.Object3D) => (piece.traverse(o => {
     if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return
     let made = grimed.get(o.material)
-    if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#6f6757')); made.roughness = Math.max(made.roughness, .55) }
+    if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#85807a')); made.roughness = Math.max(made.roughness, .55) }
     o.material = made
   }), piece)
   for (const [i, [side, x, z]] of [[-1, .68, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -6.3], ].entries())
-    put(dim(ground.litterDrift(.3, 1.1, 24, 11 + i)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    put(dim(ground.litterDrift(.3, 1.1, 34, 11 + i)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
@@ -75,7 +75,7 @@ export function groundPieces(shell: T.Group) {
   // Standing water and a broken corner of slab along the walls (P24).
   // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
   for (const [i, [x, z, wide, long]] of [[-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8]].entries())
-    put(ground.puddle(wide, long, 21 + i, 1.7), 'lane-pavement', x, laneHeight(x, z) + .004, z)
+    put(ground.puddle(wide, long, 21 + i, 1.3), 'lane-pavement', x, laneHeight(x, z) + .004, z)
   put(ground.brokenSlab(.3, .5, .04, 9), 'lane-broken-slab', -.7, 0, 1.9, .2)
 
   // Broken mortar and a raised slab under the bench at the noodle works (P29).
