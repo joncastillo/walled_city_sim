@@ -50,10 +50,30 @@ const stone = (colour: string, roughness: number, seed: number) => {
 
 const water = () => new T.MeshStandardMaterial({ color: '#0b0d0d', roughness: .025, metalness: .35, transparent: true, depthWrite: false, opacity: .82 })
 
-// Standing water with a ragged edge that fades into the wet ground round it.
-export function puddle(wide: number, long: number, seed: number) {
+// What standing water mirrors in a dim alley: the sky slot overhead and smears of lamps and lit doorways.
+// MeshStandardMaterial turns this into its own environment map.
+let lamps: T.Texture | undefined
+function lampSmears() {
+  if (lamps) return lamps
+  lamps = canvasMap(512, 256, c => {
+    const r = random(91)
+    c.fillStyle = '#0d1416'; c.fillRect(0, 0, 512, 256)
+    c.fillStyle = '#9fc0c8'; c.fillRect(0, 0, 512, 34)
+    for (let i = 0; i < 46; i++) {
+      c.fillStyle = i % 3 ? 'rgba(150,190,196,.75)' : 'rgba(255,196,128,.85)'
+      c.fillRect(r() * 512, 42 + r() * 78, 5 + r() * 22, 4 + r() * 26)
+    }
+  })
+  lamps.mapping = T.EquirectangularReflectionMapping
+  return lamps
+}
+
+// Standing water with a ragged edge that fades into the wet ground round it. Where the scene has no
+// reflections of its own, `glint` above 0 makes the water mirror lamp smears at that strength.
+export function puddle(wide: number, long: number, seed: number, glint = 0) {
   const g = new T.Group()
   const sheet = water()
+  if (glint) { sheet.envMap = lampSmears(); sheet.envMapIntensity = glint }
   sheet.alphaMap = canvasMap(256, 256, c => {
     const img = c.createImageData(256, 256)
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
