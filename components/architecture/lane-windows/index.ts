@@ -47,21 +47,16 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
   if (kind === 'barred') {
     // The broken plaster is stained dark brown where the hole was knocked through.
     ragged(o, w, h, lip, r)
-  }
-  else if (kind === 'shutter') {
-    for (const s of [-1, 1]) at(s * (w / 2 + j / 2), 0, .06, j, h + j * 2, .12, wall)
-    for (const s of [-1, 1]) at(0, s * (h / 2 + j / 2), .06, w, j, .12, wall)
-    at(0, -h / 2 - j * .7, .07, w + j * 2.8, .045, .14, wall)
   } else if (kind === 'timber') {
     const paint = worn('#93858e')
     at(0, h / 2 + j / 2, .06, w, j, .12, paint); at(0, -h / 2 - j / 2, .06, w, j, .12, paint)
     at(0, -h / 2 - j * .7, .07, w + j * 2.8, .03, .135, paint)
   }
-  wallShade(o, w + j * 2, h + j * 2)
+  if (kind !== 'shutter') wallShade(o, w + j * 2, h + j * 2)
   at(0, 0, .006, w, h, .008, dark)
   if (kind !== 'shutter') roomGlow(o, w, h, { z: .012, seed, ...kind === 'timber' ? { tone: [112, 92, 128], lampAt: [.4, .2] } : kind === 'grille' ? { tone: [128, 120, 104], lampAt: [.7, .62] } : {} })
   // The sides of the reveal, in shadow.
-  if (kind !== 'barred') for (const s of [-1, 1]) { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
+  if (kind !== 'barred') for (const s of [-1, 1]) if (kind !== 'shutter') { at(s * (w / 2 - .007), 0, .06, .012, h, .1, dark); at(0, s * (h / 2 - .007), .06, w - .026, .012, .1, dark) }
     if (kind === 'barred') {
     const wood = worn('#2e2318'), iron = worn('#453428'), lit = worn('#6e5f42'), paper = worn('#827c6c')
     // The left half stands open and black; close-set timber slats, some broken, fill the right.
@@ -185,9 +180,36 @@ export function laneWindow(o: T.Object3D, kind: LaneWindow, { wall, seed = 7 }: 
     const loop = new T.Mesh(new T.TorusGeometry(.045, .008, 6, 18), worn('#1c1a1e')); loop.position.set(-w / 2 - .06, h * .47, .14); o.add(loop)
     wire(o, [[-w / 2 - .06, h / 2 + .14, .13], [-w / 2 - .09, h * .3, .14], [-w / 2 - .05, h * .12, .135]], .006, '#1c1a1e')
   } else {
-    const slat = worn('#77626e'), frame = worn('#54475a')
-    for (let y = -h / 2 + .045; y < h / 2 - .03; y += .042) at(0, y, .03, w - .04, .028, .01, slat).rotation.x = -.6
-    for (const x of [-w / 2 + .012, 0, w / 2 - .012]) at(x, 0, .05, .024, h, .03, frame)
-    for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .05, w, .026, .032, frame)
+    // U14: a closed dark louvre set flush in plaster, a conduit bent over it and leads slung across its foot.
+    const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .95 })
+    const slat = flat('#1f191e'), frame = flat('#1b1519'), lead = worn('#2a2428')
+    const skin = new T.Shape()
+    skin.moveTo(-w / 2 - .27, -h / 2 - .25); skin.lineTo(w / 2 + .1, -h / 2 - .23); skin.lineTo(w / 2 + .1, h / 2 + .28); skin.lineTo(-w / 2 - .25, h / 2 + .26)
+    const hole = new T.Path(); hole.setFromPoints([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => new T.Vector2(x * w / 2, y * h / 2))); skin.holes.push(hole)
+    const field = canvasMap(256, 256, c => {
+      c.fillStyle = '#6b606a'; c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 420; i++) { const x = r() * 256, y = r() * 256, R = 3 + r() * r() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(40,32,40,.16)' : 'rgba(170,158,176,.12)'); g.addColorStop(1, 'rgba(100,90,100,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+    })
+    field.repeat.set(1.1, .8); field.offset.set(.5, .5)
+    const plate = new T.Mesh(new T.ExtrudeGeometry(skin, { depth: .045, bevelEnabled: false }), new T.MeshStandardMaterial({ map: field, roughness: .95 }))
+    o.add(plate)
+    at(0, 0, .02, w, h, .01, flat('#181216'))
+    for (let y = -h / 2 + .03; y < h / 2 - .02; y += .034) at(0, y, .034, w - .04, .022, .006, slat).rotation.x = -.2
+    for (const x of [-w / 2 + .01, 0, w / 2 - .01]) at(x, 0, .052, .018, h, .012, x ? frame : slat)
+    for (const y of [-h / 2 + .012, -h * .2, h / 2 - .012]) at(0, y, .054, w, .016, .012, slat)
+    // The pier that stands out to the right.
+    at(w / 2 + .17, -.02, .07, .2, h + .5, .12, new T.MeshStandardMaterial({ map: field, color: '#c9c3e6', roughness: .95 }))
+    wire(o, [[-w / 2 - .09, h * .28, .13], [-w / 2 - .06, h / 2 + .1, .14], [-w / 2 + .02, h / 2 + .15, .14], [w * .2, h / 2 + .16, .13]], .012, '#1d181c')
+    wire(o, [[-w / 2 - .26, h * .34, .02], [-w / 2 - .2, -h * .05, .09], [-w / 2 - .08, -h * .46, .12]], .005, '#17131a')
+    for (let i = 0; i < 6; i++) {
+      const y = -h * .48 - i * .022 + r() * .03
+      wire(o, [[-w / 2 - .3, y + r() * .04, .09], [-w / 2, y - r() * .03, .14 + r() * .02], [w * .05, y - .02 + r() * .03, .15], [w / 2 + .05, y + i * .018, .16], [w / 2 + .3, y + .14 - i * .02, .15]], .005 + r() * .007, i % 2 ? '#201b1f' : '#4a4048')
+    }
+    at(-w * .12, -h * .52, .13, .05, .09, .05, lead)
+    bar([-w * .12, -h * .6, .175], [w / 2 + .3, -h * .28, .175], .009, lead)
+    for (let i = 0; i < 7; i++) {
+      const x = -w / 2 - .25 + r() * .2, y = -h * .5 - r() * .08
+      wire(o, [[x, y, .12], [x + .05 + r() * .06, y + (r() - .5) * .1, .17], [x + .12 + r() * .08, y - r() * .07, .13]], .003 + r() * .005, '#1d181d')
+    }
   }
 }
