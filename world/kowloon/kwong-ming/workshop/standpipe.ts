@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { runningWater } from './running-water'
 import { waterCan } from '../../../../components/household/water-can'
@@ -16,6 +17,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for(const side of [-1,1])
     box(g,[side*2.008,1.59,.46],[.126,3.175,.884],wall)
   box(g,[0,3.088,.445],[3.89,.18,.89],wall)
+  for (const part of g.children) tag(part, 'lane-standpipe-wall')
+  const gateFrom = g.children.length
   const gate=aged('#544c38')
   box(g,[.12,1.176,.836],[2.47,2.352,.09],'#292820')
   for(let i=0;i<23;i++){
@@ -24,12 +27,14 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   }
   for(const y of [.167,2.32]) box(g,[.123,y,.689],[2.54,.053,.065],gate)
   box(g,[.13,.04,.53],[2.59,.08,.325],wall)
+  for (const part of g.children.slice(gateFrom)) tag(part, 'lane-standpipe-gate')
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   const post = new T.Mesh(new T.CapsuleGeometry(.214,.58,5,20),cement)
   post.position.set(0,.342,-.257)
-  g.add(post)
-  box(g,[0,.052,-.25],[.49,.104,.486],cement)
+  g.add(tag(post, 'lane-standpipe-post'))
+  tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
+  const taps = g.children.length
   rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
   for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
   const rng = random(33)
@@ -39,12 +44,16 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
     if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
     else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
-    if (i !== 1) wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
-      [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840')
+    if (i !== 1) tag(wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
+      [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840'), 'lane-hoses')
   }
+  for (const part of g.children.slice(taps)) tag(part, 'tap')
+  const sleeve = g.children.length
   // Hoses pass through their own sleeve, separate from the overhead pipes.
   rod(g,[-1.27,2.85,-1.13],[-1.27,3.22,-1.13],.071,'#37443b',14)
   rod(g,[-1.27,3.116,-1.13],[-1.27,3.184,-1.13],.104,iron,14)
+  for (const part of g.children.slice(sleeve)) tag(part, 'lane-hose-sleeve')
+  const loops = g.children.length
   const colors = ['#374b46','#925042','#a59872','#405c64','#343432']
   for (let i=0;i<15;i++) {
     const x = -.87 - rng()*.73
@@ -54,6 +63,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
       [x-.34,bottom+.2,depth],[x-.23,2.18+rng()*.52,depth],
       [x*.4,2.57+rng()*.38,-.75],[-1.27,2.85,-1.13]],.009+.008*rng(),colors[i%5])
   }
+  for (const part of g.children.slice(loops)) tag(part, 'lane-hoses')
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id
@@ -84,16 +94,17 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
         c.fillRect(wear()*256,wear()*212,wear()*5,1)
       }
     })
-    const tag = new T.Mesh(new T.PlaneGeometry(.146,.121),
+    const label = new T.Mesh(new T.PlaneGeometry(.146,.121),
       new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.92,emissiveMap:map,emissive:0x383123}))
     const bounds = new T.Box3().setFromObject(can)
-    tag.position.set(0,.24,bounds.min.z-can.position.z-.002)
-    tag.rotation.y = Math.PI
-    tag.rotation.z = [.073,-.046,.105][i]
-    tag.position.y += [.006,-.009,.021][i]
-    can.add(tag)
-    scene.add(can)
+    label.position.set(0,.24,bounds.min.z-can.position.z-.002)
+    label.rotation.y = Math.PI
+    label.rotation.z = [.073,-.046,.105][i]
+    label.position.y += [.006,-.009,.021][i]
+    can.add(label)
+    scene.add(tag(can, 'can'))
   }
+  const stones = g.children.length
   for(let i=0;i<8;i++){
     const x=-1.72+rng()*.61
     const stone=new T.Mesh(new T.DodecahedronGeometry(.052+.08*rng()),cement)
@@ -101,9 +112,12 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     stone.rotation.set(rng(),rng(),rng())
     g.add(stone)
   }
+  for (const part of g.children.slice(stones)) tag(part, 'lane-stones')
+  const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
     wire(g,[[-2.03,v,.517],[-1.5,v-.237,.38],[-.88,v-.123,.23],
       [.69,v+.12,.18],[1.88,v+.35,.19],[1.89,3.04,.24]],.011,colors[i])
   }
+  for (const part of g.children.slice(high)) tag(part, 'wires')
 }

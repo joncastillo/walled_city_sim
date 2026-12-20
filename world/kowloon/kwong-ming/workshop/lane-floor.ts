@@ -1,3 +1,4 @@
+import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../../engine/objects'
@@ -135,11 +136,14 @@ export function laneFloor(g: T.Group) {
     const m = new T.Mesh(geo, material)
     g.add(m)
   }
+  const gutter = g.children.length
   run(0, -.014, .031, channel, 0)
   run(-.05, -.004, .03, edge, 1)
   run(.05, -.006, .027, edge, 4)
-  rod(g, [-.19, .012, -1.8], [-.17, .006, -2.6], .017, new T.MeshStandardMaterial({ color: '#545a58', roughness: .3 }))
+  for (const part of g.children.slice(gutter)) tag(part, 'lane-gutter')
+  tag(rod(g, [-.19, .012, -1.8], [-.17, .006, -2.6], .017, new T.MeshStandardMaterial({ color: '#545a58', roughness: .3 })), 'lane-gutter-pipe')
 
+  const cover = g.children.length
   // Round cover with rings of raised studs, rubbed bright on top.
   const worn = new T.MeshStandardMaterial({ color: '#7c7b72', roughness: .26, metalness: .8 })
   const cx = .27, cz = -2.75
@@ -157,12 +161,16 @@ export function laneFloor(g: T.Group) {
     stud.scale.y = .55; g.add(stud)
   }
 
+  for (const part of g.children.slice(cover)) tag(part, 'lane-drain-cover')
+  const tiled = g.children.length
   // Tiled plate over a drain at the right wall, with a ridged concrete edge.
   const plate = new T.Mesh(new T.PlaneGeometry(.3, 1.02), new T.MeshStandardMaterial({ map: mosaic(), color: '#8d8a7e', roughness: .24 }))
   plate.rotation.set(-Math.PI / 2, 0, .05); plate.position.set(.66, .012, -2.2); g.add(plate)
   for (const x of [.495, .83]) rod(g, [x + .026, .006, -1.69], [x - .026, .006, -2.71], .013, lip, 6)
   rod(g, [.52, .008, -1.69], [.855, .008, -1.71], .016, lip, 6)
 
+  for (const part of g.children.slice(tiled)) tag(part, 'lane-drain-plate')
+  const broken = g.children.length
   const r = random(73)
   const ledge = new T.MeshStandardMaterial({ color: '#6c675a', roughness: .24, metalness: .08, bumpMap: grit(29), bumpScale: 2.5,
     map: speckle('#6a655a', ['#47433a', '#857f70', '#35322b'], 67, 2600) })
@@ -183,12 +191,16 @@ export function laneFloor(g: T.Group) {
   // The thick wet ledge the near slab ends in, and the raised shoulder outside the plate.
   for (let i = 0; i < 8; i++) lump(g, ledge, -.1 + i * .15 + r() * .03, -1.6 + r() * .04, .13, .06 + r() * .015, .09, i * 3.1)
   for (let i = 0; i < 6; i++) lump(g, ledge, .93 + r() * .03, -1.8 - i * .2, .09, .1 + r() * .03, .15, i * 1.3)
-  wetCrust(g)
-  ribbed(g)
+  for (const part of g.children.slice(broken)) tag(part, 'lane-broken-slab')
+  about(g, 'lane-wet-grit', () => wetCrust(g))
+  about(g, 'lane-ribbed-sheet', () => ribbed(g))
+  const stubs = g.children.length
 
   // A grey pipe end poking out of the broken edge, and a crumpled clear bag.
   rod(g, [-.12, .006, -1.72], [.07, .035, -1.4], .03, lip)
   rod(g, [-.62, .045, -1.3], [-.2, .022, -1.12], .022, new T.MeshStandardMaterial({ color: '#8b8368', roughness: .45 }))
+  for (const part of g.children.slice(stubs)) tag(part, 'lane-pipe-stub')
+  const litter = g.children.length
   const bag = new T.IcosahedronGeometry(.065, 1)
   const p = bag.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -199,4 +211,5 @@ export function laneFloor(g: T.Group) {
   const film = new T.Mesh(bag, new T.MeshStandardMaterial({ color: '#b09a98', roughness: .16, transparent: true, opacity: .38 }))
   film.position.set(.2, .012, -1.55); g.add(film)
   box(g, [.21, .024, -1.54], [.04, .002, .025], '#8a2a2a')
+  for (const part of g.children.slice(litter)) tag(part, 'lane-plastic-bag')
 }
