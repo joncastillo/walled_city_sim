@@ -860,7 +860,10 @@ export function tiledStair(wide = 1, steps = 4, rise = .17, run = .28, seed = 3,
       x += long
     }
     for (let k = 0; k < 5; k++) { const grit_ = lump(.008 + r() * .016, .008, .012, i * 7 + k, body); grit_.position.set((r() - .5) * wide, top, front - r() * run); g.add(grit_) }
-    // Broken corner where the tread meets the cheek.
+    // Grit banked into the back corner, dry leaf scraps, and the broken corner where the tread meets the cheek.
+    for (let k = 0; k < 40; k++) { const s2 = .003 + r() * r() * .012, dust = lump(s2, s2 * .5, s2, i * 41 + k, stone('#565040', .8, seed + 4)); dust.position.set(k < 26 ? (r() - .5) * wide : wide / 2 - r() * r() * .16, top, front - (k < 26 ? run - r() * r() * .06 : r() * run)); g.add(dust) }
+    if (i % 2 === 0) { const leaf = scrap('paper', seed * 7 + i); leaf.scale.setScalar(.3); leaf.position.set((r() - .5) * wide * .7, top + .004, front - r() * run * .7); g.add(leaf) }
+    if (cheek) for (let k = 0; k < 6; k++) { const s2 = .022 + r() * .03, tile = box(g, [wide / 2 - .015 - r() * .08, top + .006, front - r() * run * .8], [s2, .012, s2 * (.6 + r())], stone('#6c6552', .6, seed + 5)); tile.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5) }
     if (cheek) { const chip = lump(.05 + r() * .04, .06, .08, seed + i * 3, stone('#6a665a', .7, seed + 8)); chip.position.set(wide / 2 - .02, top - .03, front - .03); g.add(chip) }
   }
   if (cheek) {
@@ -913,6 +916,7 @@ export function shopFloor(wide = 2.4, long = 2.4, seed = 4, tone = '#4a4032', du
 // The noodle works floor (P29): floured concrete with a broken raised slab, crumbled mortar and scraps.
 export function flouredFloor(wide = 1.6, long = 1.6, seed = 6) {
   const g = shopFloor(wide, long, seed, '#4a4a42', .55, .45), r = random(seed)
+  const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
   // The raised slab, two pours thick, its edges broken back unevenly.
   const skin = new T.MeshStandardMaterial({ map: indoorSkin(1, 1, seed + 3, '#5e5a50', .2, 0).map, bumpMap: grit(seed + 3, 1), bumpScale: 2, roughness: .82 })
   const slab = (w: number, d: number, y: number, high: number) => {
@@ -932,7 +936,13 @@ export function flouredFloor(wide = 1.6, long = 1.6, seed = 6) {
   }
   slab(wide * .5, long * .31, 0, .03)
   slab(wide * .56, long * .34, .05, .04)
-  const mortar = stone('#8a867a', .85, seed + 1), dark = stone('#575242', .75, seed + 2)
+  // Crumbs broken off all round the edge of the slab.
+  for (let i = 0; i < 260; i++) {
+    const side = r() < .5, t = r() - .5, ax = (side ? t : Math.sign(t) * .49) * wide * .54, az = (side ? Math.sign(r() - .4) * .49 : t) * long * .33
+    const s = .005 + r() * r() * .028, bit = lump(s, s * .7, s * .9, i + 500, r() < .75 ? mortar : dark)
+    bit.position.set(ax * Math.cos(.35) - az * Math.sin(.35) + (r() - .5) * .04, r() < .6 ? -.003 : .03, -long * .24 + ax * Math.sin(.35) + az * Math.cos(.35) + (r() - .5) * .04)
+    g.add(bit)
+  }
   for (let i = 0; i < 320; i++) {
     const near = i < 170, s = .006 + r() * r() * (near ? .06 : .024)
     const bit = lump(s, s * .7, s, i, r() < .7 ? mortar : dark)
