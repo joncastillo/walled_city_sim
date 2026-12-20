@@ -40,6 +40,15 @@ try {
     go(-5.4, -3.6); go(-5.4, -2.7); go(-2.2, -2.7)
     if (Math.abs(y - plan.floorY(n + 1)) > .02) throw Error('Stair misses floor ' + (n + 1) + ': ' + y)
     if (n + 1 < plan.top) {
+      // Plain: across the empty floor, and into both toilets.
+      layout.fitted.rooms = false
+      go(-2.2, -2.7); go(-2.2, -1); go(-7.8, -1); go(-7.8, 2.6); go(-6.5, 2.6); go(-6.5, 0)
+      for (const t of plan.toilets) {
+        const tx = (t.door.from + t.door.to) / 2
+        go(tx, 0); go(tx, t.north + .55); go(tx, 0)
+      }
+      go(-2.2, 0); go(-2.2, -2.7)
+      layout.fitted.rooms = true
       // From the landing into both homes, the corner behind the stair, and any ladder up to an attic.
       const rooms = layout.floorPlan(n + 1), [landing, front, side, alcove] = rooms
       const named = p => p.name + ', ' + (n + 1) + ' / F'
@@ -87,6 +96,11 @@ try {
     x = -1.2; y = 0; z = (room.north + room.south) / 2
     go(room.west + .4, z)
     if (at() !== placed.room.name) throw Error('Not inside ' + placed.room.name + ': ' + at())
+    if (placed.room.name === 'Empty room') {
+      const t = plan.toilets[1], tx = (t.door.from + t.door.to) / 2
+      go(tx, z); go(tx, t.north + .55)
+      if (at() !== 'Shop toilet') throw Error('Not in the shop toilet: ' + at())
+    }
   }
   console.log('Building walk passed: street, ' + (plan.top - 1) + ' floors, roof and ' + '2 homes a floor, ' + layout.atticFrom.length + ' attics, ' + layout.street.length + ' at street level.')
 } finally {

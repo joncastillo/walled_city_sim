@@ -11,6 +11,9 @@ import { stall } from './rooms/stall'
 // is solid ('closed') or is left out ('none').
 export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string }
 
+// The building shows plain: no room walls, ladders or attics. Add &rooms to the address to fit the rooms.
+export const fitted = { rooms: typeof location !== 'undefined' && new URLSearchParams(location.search).has('rooms') }
+
 // The homes on these floors have dug up through the ceiling: a ladder behind the stair, an attic above.
 export const atticFrom = [4, 7]
 
@@ -70,10 +73,10 @@ export function doorway(placed: Placed) {
 }
 
 // A toilet's walls as [west, east, north, south]: both sides, and the front either side of its door.
-export function toiletWalls() {
-  return toilets.flatMap(({ west, east, north, south, door }) => [
+export function toiletWalls(fittings = toilets) {
+  return fittings.flatMap(({ west, east, north, south, door }) => [
     [west, west + .07, north, south], [east - .07, east, north, south],
-    [west, door.from, north, north + .07], [door.to, east, north, north + .07],
+    [west + .07, door.from, north, north + .07], [door.to, east - .07, north, north + .07],
   ])
 }
 

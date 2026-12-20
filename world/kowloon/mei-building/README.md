@@ -4,6 +4,8 @@ A bare building on lot 3A-4A of the resident map: a switchback stair from the st
 
 The rest of the game imports `building` from `index.ts` and nothing else.
 
+The building shows plain: stair, floors, windows, toilets and roof. Add `&rooms` to the address to fit the rooms.
+
 | File | Holds |
 |---|---|
 | `plan.ts` | Sizes and positions, including the toilets and drain stack |

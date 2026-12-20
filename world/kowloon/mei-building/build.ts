@@ -8,7 +8,7 @@ import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { floorY, inner, lot, stack, stair, stairDoor, toilets, top } from './plan'
-import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, street, toiletWalls, windowsOn, type Placed } from './layout'
+import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, rect, street, toiletWalls, windowsOn, type Placed } from './layout'
 import { doorHead } from './rooms/module'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -58,7 +58,7 @@ export function meiBuilding(parent: T.Group) {
 
   // Each room's wall on its door side.
   function partitions(low: number, high: number, floor: number, rooms: Placed[]) {
-    for (const placed of rooms) {
+    for (const placed of fitted.rooms ? rooms : []) {
       if (placed.wall === 'none') continue
       const [a, b, c, d] = doorWall(placed)
       if (placed.wall === 'closed') { span(a, b, c, d, low, high, inside); continue }
@@ -75,13 +75,13 @@ export function meiBuilding(parent: T.Group) {
   }
 
   // Both toilets on a floor: the cubicle, a squat pan, the cistern on the wall with its chain, and the drain out.
-  function lavatories(floor: number, high: number) {
+  function lavatories(floor: number, high: number, fittings = toilets) {
     about(g, 'home-walls', () => {
-      for (const [a, b, c, d] of toiletWalls()) span(a, b, c, d, floor, high, inside)
-      for (const t of toilets) span(t.door.from, t.door.to, t.north, t.north + .07, floor + doorHead, high, inside)
+      for (const [a, b, c, d] of toiletWalls(fittings)) span(a, b, c, d, floor, high, inside)
+      for (const t of fittings) span(t.door.from, t.door.to, t.north, t.north + .07, floor + doorHead, high, inside)
     })
     about(g, 'shop-squat-pan', () => {
-      for (const t of toilets) {
+      for (const t of fittings) {
         const x = (t.west + t.east) / 2
         span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
         span(x - .09, x + .09, t.south - .52, t.south - .2, floor + .061, floor + .064, iron)
@@ -146,10 +146,13 @@ export function meiBuilding(parent: T.Group) {
     for (const p of street) {
       const a = rect(p)
       span(a.west - .12, a.west, a.north, a.south, .004, high, inside)
-      for (const [from, to] of [[a.north - .1, a.north], [a.south, a.south + .1]])
+      // A room that reaches the lane wall needs no wall of its own there.
+      for (const [from, to] of [[a.north - .1, a.north], [a.south, a.south + .1]]) if (from < inner.south - .01)
         span(a.west - .12, inner.east, from, to, .004, high, inside)
     }
   })
+  // The shop's toilet, on the same stack.
+  lavatories(.004, floorY(1) - .2, [toilets[1]])
   about(g, 'home-core-steps', () => flights(0))
 
   for (let n = 1; n <= top; n++) {
@@ -158,7 +161,7 @@ export function meiBuilding(parent: T.Group) {
     about(g, roof ? 'home-roof-floor' : 'home-walls', () => {
       span(inner.west, inner.east, stair.south, inner.south, y - .2, y, concrete)
       // Above a ladder the floor is cut open.
-      if (atticFrom.includes(n - 1)) {
+      if (fitted.rooms && atticFrom.includes(n - 1)) {
         span(inner.west, stair.west, inner.north, ladder.top, y - .2, y, concrete)
         span(inner.west, stair.west, ladder.bottom, stair.south, y - .2, y, concrete)
         span(ladder.east, stair.west, ladder.top, ladder.bottom, y - .2, y, concrete)
@@ -187,7 +190,7 @@ export function meiBuilding(parent: T.Group) {
       break
     }
     const high = floorY(n + 1) - .2, rooms = floorPlan(n)
-    if (atticFrom.includes(n)) ladderUp(n)
+    if (fitted.rooms && atticFrom.includes(n)) ladderUp(n)
     about(g, 'home-walls', () => {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)

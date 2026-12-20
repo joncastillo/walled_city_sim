@@ -1,5 +1,5 @@
 import { floorY, inLot, inner, roofBlocks, stair, stairDoor, toilets, top } from './plan'
-import { atticFrom, doorWall, doorway, floorPlan, ladder, rect, street, toiletWalls } from './layout'
+import { atticFrom, doorWall, doorway, fitted, floorPlan, ladder, rect, street, toiletWalls } from './layout'
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -20,7 +20,7 @@ function climb(x: number, z: number, y: number) {
   }
 }
 
-const onLadder = (x: number, z: number) => x < ladder.east && z >= ladder.top && z <= ladder.bottom && x > ladder.west
+const onLadder = (x: number, z: number) => fitted.rooms && x < ladder.east && z >= ladder.top && z <= ladder.bottom && x > ladder.west
 
 // The height on a ladder under a point, if there is one near the last height.
 function climbLadder(z: number, y: number) {
@@ -44,6 +44,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   if (n === 0) {
     // In from the lane to the foot of the stair, or into one of the open rooms.
     if (z < stair.south) return x >= stair.entry && z > inner.north + r && z < stair.south - r
+    if (toiletWalls([toilets[1]]).some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
     return street.some(p => { const a = rect(p); return x > a.west + r && z > a.north + r && z < a.south - r })
   }
   const landing = x >= stair.entry && x < inner.east - r && z > inner.north + r && z < stair.south - r
@@ -56,6 +57,9 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   }
   const rooms = floorPlan(n)
   if (toiletWalls().some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)) return false
+  // The plain floor: anywhere inside the outer walls, clear of the stair's walls.
+  if (!fitted.rooms) return landing || stairway || (x > inner.west + r && x < inner.east - r && z < inner.south - r &&
+    z > inner.north + r && !(x > stair.west - .12 - r && z < stair.south + .12 + r))
   return landing || stairway || rooms.some(p => {
     const a = rect(p)
     if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) {
@@ -90,7 +94,8 @@ export function buildingPlace(x: number, z: number, y: number) {
   if (onFlights(x, z) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
   const inside = (n ? floorPlan(n) : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
-  if (n && n < top && toilets.some(t => x > t.west && x < t.east && z > t.north && z < t.south)) return 'Toilet, ' + n + ' / F'
+  if (n < top && (n ? toilets : [toilets[1]]).some(t => x > t.west && x < t.east && z > t.north && z < t.south)) return n ? 'Toilet, ' + n + ' / F' : 'Shop toilet'
+  if (n && n < top && !fitted.rooms) return n + ' / F'
   if (n) return inside ? inside.name + ', ' + n + ' / F' : n + ' / F'
   return z < stair.south ? 'Stairwell' : inside?.name ?? 'Ground floor'
 }

@@ -55,8 +55,6 @@ export async function explore(
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
   const southShops = await laneRooms(scene, low)
-  const shutters = scene.getObjectByName('laundry-window')!
-  let open = true, inLaundry = false
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const start = startAt(new URLSearchParams(location.search).get('start'))
@@ -85,8 +83,6 @@ export async function explore(
   const smoulder = coils(scene)
   const stutter = stairTubes(scene)
   objectTap(canvas, camera, ray => {
-    if (inLaundry && ray.intersectObjects(shutters.children.filter(child => child.visible)).length)
-      return () => { objects.laundry(); open = !open }
     if (objects.busy) return
     return objects.pick(ray)
   })
@@ -147,8 +143,6 @@ export async function explore(
     girl.animate(time, dt, speed)
     const place = placeAt(pos.x, pos.z, pos.y)
     photos.update(place)
-    inLaundry = place === 'Laundry'
-    shutters.userData.slide(open, dt)
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)
     if (route.textContent !== hint) {
