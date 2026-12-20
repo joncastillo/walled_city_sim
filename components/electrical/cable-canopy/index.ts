@@ -59,7 +59,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     fv.setZ(k, Math.sin(fv.getX(k) * 90 + down * 9) * .025)
   }
   film.computeVertexNormals()
-  const plastic = new T.Mesh(film, new T.MeshStandardMaterial({ color: '#b79aa6', transparent: true, opacity: .55, roughness: .35, side: T.DoubleSide, depthWrite: false }))
+  const plastic = new T.Mesh(film, new T.MeshStandardMaterial({ color: '#b79aa6', transparent: true, opacity: .34, roughness: .8, side: T.DoubleSide, depthWrite: false }))
   plastic.position.set(-width * .05, -drop - .26, -length * .22)
   g.add(plastic)
   wire(g, [[-width * .25, -drop, barAt(-length * .22)], [-width * .05, -drop - .05, -length * .22], [width * .2, -drop, barAt(-length * .22)]], .0035, '#4b4234')
@@ -108,10 +108,10 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     }
     board.computeVertexNormals()
     sheet.add(new T.Mesh(board, aged(['#d8ccaa', '#8f846c', '#8a8a80'][i % 3])))
-    const x = i ? (r() - .5) * width * .5 : width * .2
+    const x = i ? (r() - .5) * width * .5 : -width * .02
     const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - (i ? .1 : .22) - r() * .06
     sheet.position.set(x, y, z)
-    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .6), (r() - .5) * .5 + (i ? 0 : .7), (i ? .3 : .18) + (r() - .5) * .25)
+    sheet.rotation.set((r() - .5) * .25 - (i ? 0 : .55), (r() - .5) * .5 - (i ? 0 : .95), (i ? .3 : -.2) + (r() - .5) * .25)
     sheet.updateMatrix()
     g.add(sheet)
     for (const side of [-1, 1]) for (const end of [-1, 1]) {

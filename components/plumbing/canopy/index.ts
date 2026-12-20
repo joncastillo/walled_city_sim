@@ -111,7 +111,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   // Steep leads of small bore cross the whole rack.
   for (let i = 0; i < 2; i++) {
     const z = .1 + i * .5, x = reach + .08
-    run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .013, tones[5])
+    run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .011, tones[1])
     for (const t of [.35, .7]) {
       const at = mix([x, rows * gap + .1, z - .35], [x, -.12, z + .1], t)
       clip(g, at, [0, -rows * gap - .22, .45], .013, [0, at[1], at[2]])
@@ -209,13 +209,27 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   for (const [y, z, radius] of [[-.3, .34, .028], [-.62, .3, .019], [-depth * .9, .12, .024]]) {
     rod(g, [-width / 2, y - .05, z], [width / 2, y + .04, z], radius, aged(tones[Math.floor(r() * 4)]), 10)
   }
-  const bar = -depth * .82
+  const bar = -depth * .99
   box(g, [width * .2, bar, .4], [width * .6, .055, .05], aged('#46282b'))
   for (const x of [-width * .07, width * .44]) rod(g, [x, bar, .4], [x, 0, .4], .009, steel, 6)
   // A long pale pipe slants down the right side, and a level tube runs along the left.
   run(g, [[width * .42, 0, .42], [width * .36, -depth * .55, .42], [width * .27, -depth * .95, .4], [width * .27, -depth - .3, -.4], [width * .27, 0, -.4]], .045, tones[5], .12)
   clip(g, [width * .39, -depth * .3, .42], [-.06, -.55, 0], .045, [width * .39, 0, .42])
   run(g, [[-width / 2, -depth * .52, .46], [-width * .02, -depth * .46, .46], [width / 2, -depth * .44, .3]], .024, tones[2])
+  // A rag stuffed behind the left runs and a white fitting screwed to one of them.
+  const wad = new T.SphereGeometry(1, 30, 22), wv = wad.attributes.position, v = new T.Vector3()
+  for (let i = 0; i < wv.count; i++) {
+    v.fromBufferAttribute(wv, i)
+    const fold = 1 + .25 * Math.sin(v.y * 8 + v.z * 6) + .2 * Math.sin(v.x * 11 - v.y * 7)
+    wv.setXYZ(i, v.x * .13 * fold, v.y * .075 * fold, v.z * .06 * fold)
+  }
+  wad.computeVertexNormals()
+  const rag = new T.Mesh(wad, new T.MeshStandardMaterial({ color: '#232a66', roughness: 1, flatShading: true }))
+  rag.position.set(-width * .24, -depth * .99, .46)
+  g.add(rag)
+  wire(g, [[-width * .3, -depth * .9, .49], [-width * .24, -depth * .93, .52], [-width * .17, -depth * .9, .49]], .004, '#77705f')
+  rod(g, [-width * .37, -depth * .93, .53], [-width * .37, -depth * .83, .53], .042, aged('#b9b6aa'), 16)
+  rod(g, [-width * .37, -depth * .83, .53], [-width * .37, 0, .53], .006, steel, 6)
   // A stack of level runs crosses the left side.
   for (let i = 0; i < 5; i++) {
     const y = -depth * (.56 + i * .085), z = .5 - i * .015
@@ -312,7 +326,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     clip(g, [x + lean * .5, foot * .5, z], [lean, foot, 0], .018, [-half, foot * .5, z])
   }
   for (let i = 0; i < 8; i++) {
-    const y = i < 3 ? -drop * (.08 + i * .11) : -drop * (.72 + (i - 3) * .12) - r() * .05, z = -r() * .3
+    const y = i < 3 ? -drop * (.08 + i * .11) : -drop * [.74, .8, 1.04, 1.1, 1.36][i - 3] - r() * .02, z = -r() * .3
     const mid = (r() - .5) * width * .7
     run(g, [[-half, y + (r() - .5) * .1, z], [mid, y - r() * .07, z + (r() - .5) * .1], [half, y + (r() - .5) * .2, z]], .007 + r() ** 2 * .03, tones[(i + 2) % tones.length])
   }
