@@ -2152,9 +2152,9 @@
   "id": "stairs",
   "title": "Painted stair sign",
   "read": {
-   "en": "Wing On Building, meaning lasting peace. Metalwork on the first floor. A bar and a laundry on the second.",
-   "yue": "永安樓。一樓五金，二樓酒吧，洗衣都喺二樓。",
-   "tl": "Gusaling Wing On, ibig sabihin ay pangmatagalang kapayapaan. Bakal sa unang palapag. Bar at labahan sa ikalawa.",
+   "en": "Wing On Building, meaning lasting peace. Acupuncture on the first floor. A bar on the second.",
+   "yue": "永安樓。一樓針灸，二樓酒吧。",
+   "tl": "Gusaling Wing On, ibig sabihin ay pangmatagalang kapayapaan. Akupuntura sa unang palapag. Bar sa ikalawa.",
    "expression": "reading aloud",
    "source": "view; translated from the lettering drawn on it"
   },
@@ -2168,9 +2168,9 @@
    },
    {
     "expression": "warm and curious",
-    "en": "Upstairs is a bar, downstairs is metalwork. In the City they can be neighbours with nobody drawing a line between.",
-    "yue": "樓上酒吧，樓下五金。喺城寨做鄰居冇人劃分。",
-    "tl": "Bar sa itaas, bakalan sa ibaba. Dito, magkapitbahay sila at walang naghihiwalay.",
+    "en": "Upstairs is a bar, downstairs is a needle doctor. In the City they can be neighbours with nobody drawing a line between.",
+    "yue": "樓上酒吧，樓下針灸。喺城寨做鄰居冇人劃分。",
+    "tl": "Bar sa itaas, akupunturista sa ibaba. Dito, magkapitbahay sila at walang naghihiwalay.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -2199,9 +2199,9 @@
    {
     "expression": "natural, in passing",
     "by": "man",
-    "en": "Excuse me, is the metal shop up these stairs?",
-    "yue": "唔該，五金舖係咪喺上面？",
-    "tl": "Paumanhin, sa itaas ba ang tindahan ng bakal?",
+    "en": "Excuse me, is the acupuncturist up these stairs?",
+    "yue": "唔該，針灸師傅係咪喺上面？",
+    "tl": "Paumanhin, sa itaas ba ang akupunturista?",
     "source": "view"
    }
   ]
@@ -2210,9 +2210,9 @@
   "id": "entry",
   "title": "Painted directions",
   "read": {
-   "en": "Wing On Building, Kwong Ming Street. Hairdressing and groceries this way. Bar on the second floor, metal workshop on the first.",
-   "yue": "永安樓，光明街。美髮、雜貨向呢邊行。二樓酒吧，一樓五金工場。",
-   "tl": "Gusaling Wing On, Kalye Kwong Ming. Gupitan at grocery sa gawing ito. Bar sa ikalawang palapag, talyer ng bakal sa una.",
+   "en": "Wing On Building, Kwong Ming Street. Hairdressing and groceries this way. Bar on the second floor, acupuncture on the first.",
+   "yue": "永安樓，光明街。美髮、雜貨向呢邊行。二樓酒吧，一樓針灸。",
+   "tl": "Gusaling Wing On, Kalye Kwong Ming. Gupitan at grocery sa gawing ito. Bar sa ikalawang palapag, akupuntura sa una.",
    "expression": "reading aloud",
    "source": "view; translated from the lettering drawn on it"
   },
@@ -2226,9 +2226,9 @@
    },
    {
     "expression": "warm and curious",
-    "en": "Hair, groceries, a bar and a metal workshop on one wall. Inside the City you need not go out for much.",
-    "yue": "理髮、雜貨、酒吧、五金，一幅牆寫晒。喺城寨好多嘢唔使出街。",
-    "tl": "Gupitan, grocery, bar at bakalan sa isang dingding. Halos di mo kailangang lumabas.",
+    "en": "Hair, groceries, a bar and a needle doctor on one wall. Inside the City you need not go out for much.",
+    "yue": "理髮、雜貨、酒吧、針灸，一幅牆寫晒。喺城寨好多嘢唔使出街。",
+    "tl": "Gupitan, grocery, bar at akupuntura sa isang dingding. Halos di mo kailangang lumabas.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
