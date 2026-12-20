@@ -14,6 +14,7 @@ import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
+import { flakedWall } from '../../../../components/architecture/flaked-wall'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -327,6 +328,21 @@ function ironFrames(o: T.Group) {
   }))
 }
 
+// Pale paint and torn bills flaking off a damp stretch between a door post and the fuse boxes (P34).
+function flakedBay(o: T.Group) {
+  const set = new T.Group()
+  flakedWall(set)
+  set.scale.set(1.35, 1.35, .8)
+  set.position.y = .99
+  o.add(set)
+  // Name the vent, fuse boxes and pipes for the narration.
+  for (const part of set.children) {
+    const { x, y } = part.position
+    const id = x < -.15 && y > .4 ? 'lane-wall-vent' : x > .26 && x < .42 && y > -.45 && y < .2 ? 'lane-fuse-boxes' : x > .2 && x <= .3 ? 'pipe' : ''
+    if (id) tag(part, id)
+  }
+}
+
 // Where the approach wall stands: it leans as the passage turns toward the road.
 const lean = Math.atan((points[0].x - points[1].x) / (points[0].z - points[1].z))
 const passage = (side: number, z: number) => ({ x: centerAt(z) + side * gateHalfWidth, yaw: lean })
@@ -342,13 +358,14 @@ export const surfaceSpots = {
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
   ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },
+  flaked: { side: -1, z: northExit - 8.5, wall: passage(-1, northExit - 8.5), build: flakedBay, fitted: true },
   balcony: { side: 1, z: northExit - 9.45, wall: passage(1, northExit - 9.45), build: balconyGrilles, fitted: true },
 }
 
 const surfaceIds: Record<keyof typeof surfaceSpots, string> = {
   sheetDoor: 'lane-door-sheet', panelDoor: 'lane-door-panel', shutter: 'lane-dentist-shutter', barredWindow: 'lane-window-scraps',
   stairWindow: 'lane-stair-window', threshold: 'lane-stair-threshold', metalGate: 'lane-gate-metal', lattice: 'lane-lattice',
-  ironFrames: 'lane-iron-frames', balcony: 'lane-balcony-grille',
+  ironFrames: 'lane-iron-frames', flaked: 'lane-flaked-wall', balcony: 'lane-balcony-grille',
 }
 
 // Squashes a relief so nothing stands more than a few centimetres off its wall.

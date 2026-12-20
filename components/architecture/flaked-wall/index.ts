@@ -47,7 +47,11 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       if (i % 3 === 0) continue
       // columns of faded print
       c.fillStyle = v > 150 ? 'rgba(30,28,26,.6)' : 'rgba(225,222,214,.45)'
-      for (let col = x + 8; col < x + w - 8; col += 10) for (let row = y + 8; row < y + h - 10; row += 8) if (q() < .7) c.fillRect(col, row, 4 + q() * 3, 3 + q() * 3)
+      // Brush characters in loose columns, rubbed away in places.
+      for (let col = x + 12; col < x + w - 8; col += 15) for (let row = y + 12; row < y + h - 12; row += 14) {
+        if (q() < .35) continue
+        for (let k = 0; k < 5; k++) { c.save(); c.translate(col + (q() - .5) * 8, row + (q() - .5) * 9); c.rotate((q() - .5) * (k % 2 ? .5 : 2.6)); c.fillRect(-4, -1, 3 + q() * 6, 1.2 + q() * 1.4); c.restore() }
+      }
     }
     // Torn bills and the dark holes where fittings came away.
     const scrap = (x: number, y: number, w: number, h: number, tone: string) => {
@@ -61,6 +65,16 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     }
     scrap(180, 196, 92, 26, '#d8d6cf'); scrap(272, 184, 46, 42, '#2b2a28'); scrap(246, 228, 40, 22, '#3a3936'); scrap(196, 320, 46, 70, '#31302d')
     scrap(236, 352, 30, 30, '#1f1e1c'); scrap(128, 500, 16, 96, '#2c2b29'); scrap(150, 560, 26, 50, '#d2d0c8'); scrap(330, 420, 34, 52, '#c9c7bf')
+    // Old painted writing still shows faintly high up and down the left.
+    c.fillStyle = 'rgba(40,38,34,.55)'
+    for (const [x0, y0, cols, rows] of [[250, 34, 5, 6], [120, 150, 3, 9]] as const) for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
+      if (q() < .25) continue
+      for (let k = 0; k < 6; k++) { c.save(); c.translate(x0 + cx * 22 + (q() - .5) * 12, y0 + cy * 20 + (q() - .5) * 13); c.rotate((q() - .5) * (k % 2 ? .4 : 2.7)); c.fillRect(-5, -1, 4 + q() * 9, 1.5 + q() * 2); c.restore() }
+    }
+    // Where the bills were ripped hardest the dark render shows in a broken cluster.
+    for (let i = 0; i < 46; i++) { const a = q() * 7, d = q() * q(), x = 250 + Math.cos(a) * d * 130, y = 290 + Math.sin(a) * d * 120; scrap(x, y, 8 + q() * q() * 46, 8 + q() * q() * 34, q() < .75 ? 'rgba(30,29,27,.92)' : 'rgba(96,94,88,.9)') }
+    // Splashes and rubbing have blackened the foot and the margins.
+    for (let i = 0; i < 260; i++) { const x = q() * W, y = H - q() * q() * H * .42, R = 3 + q() * q() * 30, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(30,28,24,' + (.35 + q() * .45) + ')'); g.addColorStop(1, 'rgba(30,28,24,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     for (let i = 0; i < 700; i++) { c.fillStyle = q() < .7 ? 'rgba(24,22,20,.6)' : 'rgba(238,236,228,.6)'; c.fillRect(q() * W, q() * H, 1 + q() * 5, 1 + q() * 4) }
   })
   const wall = new T.Mesh(new T.PlaneGeometry(1, 1.45), new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: .92 }))
@@ -90,9 +104,21 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
     bar(x, .004, .06, y - h / 2 - .1 - r() * .16, y - h / 2, dark)
   }
   slab(.47, 0, .016, .08, 1.5, .032, mat('#8c8a82'))
-  for (let y = -.1; y < .55; y += .045) slab(.47, y, .034, .035, .024, .006, dark)
+  // A second window at the head of the right-hand side, and rivets down the panel below.
+  slab(.43, .55, .036, .13, .28, .008, dark)
+  for (const x of [.368, .43, .494]) slab(x, .55, .044, .014, .29, .014, post)
+  for (const y of [.405, .53, .695]) slab(.43, y, .046, .145, .016, .016, post)
+  for (let y = -.55; y < .34; y += .085) slab(.47 + (r() - .5) * .012, y, .034, .008 + r() * .016, .008 + r() * .016, .006, dark)
+  // Cloth and tins hang from nails beside the boxes, in two dark bunches.
+  for (const [cx, cy, n] of [[.4, .28, 9], [.37, -.24, 12]] as const) {
+    { for (let i = 0; i < 3; i++) bar(cx - .05 + i * .05, .004, .08, cy - .02, cy + .13, dark) }
+    for (let i = 0; i < n; i++) slab(cx + (r() - .5) * .13, cy - r() * r() * .2, .075 + r() * .02, .025 + r() * .045, .04 + r() * .11, .02, i % 4 ? dark : post)
+  }
   // The vent high in the wall.
   slab(-.3, .57, .004, .26, .24, .008, dark)
-  for (let x = -.4; x < -.18; x += .035) bar(x, .004, .016, .45, .69, post)
-  for (let i = 0; i < 26; i++) slab(.19 + (r() - .5) * .03, -.7 + r() * 1.3, .012, .012 + r() * .02, .006, .02, dark)
+  for (let x = -.4; x < -.18; x += .07) bar(x, .004, .016, .45, .69, post)
+  // Its timber frame, a middle rail and a paler pane behind.
+  for (const x of [-.44, -.3, -.165]) slab(x, .57, .022, .018, .27, .022, post)
+  for (const y of [.442, .58, .7]) slab(-.3, y, .024, .295, .018, .024, post)
+  slab(-.37, .64, .01, .115, .09, .004, mat('#4a4a46', .3))
 }

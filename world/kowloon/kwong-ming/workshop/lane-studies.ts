@@ -442,84 +442,7 @@ function letterBoxes(o: T.Group) {
   })
 }
 
-// Old pale paint flaking off a damp wall, between a door post and a drain pipe (P34). The paint thins
-// into the wall finish around it, so it never reads as a sheet stuck on.
-function flaked(o: T.Group) {
-  const W = 384, H = 896
-  const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
-  const noise = (x: number, y: number) => {
-    const i = Math.floor(x), k = Math.floor(y), u = x - i, v = y - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-    return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
-  }
-  const fbm = (x: number, y: number) => noise(x, y) * .5 + noise(x * 2.1 + 5, y * 2.1) * .27 + noise(x * 4.7, y * 4.7 + 2) * .15 + noise(x * 11, y * 11) * .08
-  const relief = document.createElement('canvas'); relief.width = W; relief.height = H
-  const rc = relief.getContext('2d')!, heights = rc.createImageData(W, H)
-  const map = canvasMap(W, H, c => {
-    const img = c.createImageData(W, H)
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, t = y / H
-      const paint = fbm(x / 46 + 3, y / 58), bare = fbm(x / 62 + 11, y / 80 + 4), dark = fbm(x / 34 + 23, y / 30), fine = noise(x / 2.6, y / 2.6)
-      // Pale paint, grey undercoat where it has lifted, and dark holes gathered in the upper third.
-      let tone = [170, 172, 168], level = 190
-      const mix = (to: number[], l: number, k: number) => { tone = tone.map((v, n) => v + (to[n] - v) * k); level += (l - level) * k }
-      const ragged = (noise(x / 5, y / 6) - .5) * .09 + (fine - .5) * .05
-      mix([124, 125, 120], 130, 1 - T.MathUtils.smoothstep(paint + ragged, .43, .5))
-      mix([86, 87, 82], 90, 1 - T.MathUtils.smoothstep(bare + ragged, .35, .43))
-      const upper = Math.exp(-(((t - .24) / .13) ** 2))
-      mix([40, 41, 38], 40, T.MathUtils.smoothstep(dark + upper * .2 + ragged, .69, .77) * .9)
-      // Soot and mould mottled over everything, in broad clouds and in small spots.
-      mix([72, 74, 68], level, T.MathUtils.smoothstep(fbm(x / 21 + 41, y / 26), .45, .72) * .55)
-      mix([34, 35, 30], level, T.MathUtils.smoothstep(noise(x / 4.5 + 7, y / 4.5) * .6 + fbm(x / 70, y / 90 + 9) * .5, .66, .8) * .7)
-      const damp = T.MathUtils.smoothstep(t + (paint - .5) * .5, .62, .98)
-      const run = noise(x / 9, y / 190) > .66 ? .84 : 1
-      const shade = (.78 + .44 * fbm(x / 15, y / 19) + (fine - .5) * .28) * run * (1 - .38 * damp)
-      img.data[i] = tone[0] * shade; img.data[i + 1] = tone[1] * shade; img.data[i + 2] = tone[2] * shade * (1 - .04 * damp)
-      const edge = Math.min(x / W, 1 - x / W) * 4.5 + Math.min(t, 1 - t) * 0
-      img.data[i + 3] = 255 * T.MathUtils.smoothstep(edge + (paint - .5) * 1.9 + (fine - .5) * .3, .1, .75) * T.MathUtils.smoothstep(t + (bare - .5) * .2, 0, .08)
-      heights.data[i] = heights.data[i + 1] = heights.data[i + 2] = level + fine * 34; heights.data[i + 3] = 255
-    }
-    c.putImageData(img, 0, 0)
-  })
-  rc.putImageData(heights, 0, 0)
-  const bump = new T.CanvasTexture(relief)
-  const wall = new T.Mesh(new T.PlaneGeometry(.92, 2.2), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3, roughness: .88, transparent: true, alphaTest: .05 }))
-  wall.position.set(0, -.08, .007); o.add(wall)
-  // The fittings that frame it: a dark door post, a drain pipe, fuse boxes with their wires, a barred vent.
-  box(o, [-.47, -.1, .025], [.075, 2.2, .05], '#2b2a26')
-  box(o, [-.4, -.1, .012], [.022, 2.2, .024], '#55534a')
-  for (const y of [-.8, -.1, .55]) box(o, [-.43, y, .055], [.02, .09, .012], '#6e6a5c')
-  const drain = o.children.length
-  rod(o, [.42, -1.2, .06], [.41, 1.05, .06], .032, '#45463f')
-  rod(o, [.34, -1.2, .03], [.345, 1.05, .03], .011, '#2c2d29')
-  for (const y of [-.85, -.2, .45, .9]) box(o, [.415, y, .045], [.11, .028, .07], '#33332d')
-  for (const part of o.children.slice(drain)) tag(part, 'pipe')
-  const fuses = o.children.length
-  for (const [x, y, w, h] of [[.27, .26, .1, .17], [.29, .07, .09, .14], [.22, -.06, .07, .09]]) {
-    box(o, [x, y, .035], [w, h, .06], '#4a473d'); box(o, [x, y + h / 2 + .008, .04], [w + .016, .016, .075], '#23221e')
-    box(o, [x, y - .01, .07], [w * .4, h * .35, .014], '#8b8572')
-    rod(o, [x, y + h / 2, .05], [x + .05, .9, .03], .005, '#1d1c18')
-    rod(o, [x, y - h / 2, .05], [x - .02, y - .38, .02], .005, '#1d1c18')
-  }
-  for (const part of o.children.slice(fuses)) tag(part, 'lane-fuse-boxes')
-  // Torn paper and a ragged patch of fallen plaster, off centre as in the photo.
-  for (const [x, y, w, h, tone] of [[-.14, .34, .17, .13, '#2d2e2a'], [-.07, .27, .08, .09, '#24251f'], [-.2, .2, .07, .15, '#3c3d37'], [.03, .55, .11, .15, '#b9bab2'], [-.25, -.42, .09, .13, '#a9a99f']] as const) {
-    const s = new T.Shape(), n = 11
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, k = .55 + Math.abs(Math.sin(i * 7.3 + x * 40)) * .5
-      s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w / 2 * k, Math.sin(a) * h / 2 * k)
-    }
-    const patch = new T.Mesh(new T.ShapeGeometry(s), new T.MeshStandardMaterial({ color: tone, roughness: .95 }))
-    patch.position.set(x, y, .009); o.add(patch)
-  }
-  const vent = o.children.length
-  box(o, [.2, .8, .012], [.24, .34, .024], '#1b1a16')
-  for (const x of [.11, .17, .23, .29]) rod(o, [x, .63, .04], [x, .97, .04], .007, '#66665c')
-  for (const y of [.63, .8, .97]) box(o, [.2, y, .04], [.27, .02, .02], '#5d5c52')
-  for (const part of o.children.slice(vent)) tag(part, 'lane-wall-vent')
-}
-
 export const studySpots = {
-  flaked: { side: 1, face: .96, y: 1.22, z: -5.02, build: flaked },
   notice1: { side: -1, face: .87, y: 1.62, z: -7.34, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   shopPanel: { side: 1, face: .97, y: 1.7, z: -.3, build: shopPanel },
@@ -539,7 +462,7 @@ export const studySpots = {
 }
 
 const studyIds: Record<keyof typeof studySpots, string> = {
-  flaked: 'lane-flaked-wall', notice1: 'poster-ratbait', notice2: 'poster-no-trespassing', shopPanel: 'lane-sign-lo-heung-chai',
+  notice1: 'poster-ratbait', notice2: 'poster-no-trespassing', shopPanel: 'lane-sign-lo-heung-chai',
   boxes: 'lane-letter-boxes', advert: 'lane-sign-bonesetter', window1: 'lane-window-barred', window3: 'lane-window-grille',
   window4: 'lane-window-timber', window5: 'lane-window-louvre', notice7: 'poster-well-water', chalk: 'lane-chalk-number',
   calendar: 'poster-calendar', column: 'lane-sign-door-13', shrine: 'lane-shrine', casement: 'lane-casement',
