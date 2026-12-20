@@ -62,26 +62,43 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       at('front', '#1c2122', 0, sill + h / 2, .012, w, h, .012)
       const panes = Math.round(w / (low ? .48 : .27))
       // Each light is divided into three rows of small panes, mostly old glass with a few papered or boarded.
-      const glass = pick(['#2f4352', '#3a4a50', '#43525c'])
+      const glass = pick(['#48586a', '#566670', '#647078'])
       for (let i = 0; i < panes; i++) {
         const dx = -w / 2 + (i + .5) * w / panes, pw = w / panes - .03
         for (let k = 0; k < 3; k++) {
           const fill = r()
-          at('front', fill < .1 ? pick(['#d9d6c8', '#c9c2ae', '#8a6c48']) : fill < .16 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
+          at('front', fill < .2 ? pick(['#d9d6c8', '#c9c2ae', '#d4cfbc', '#8a6c48']) : fill < .23 ? '#1c2122' : new T.Color(glass).offsetHSL(0, 0, (r() - .5) * .14).getStyle(), dx, sill + (k + .5) * h / 3, .022, pw, h / 3 - .012, .008)
+          // Sky caught in the old glass, in broken slanting patches, and a glazing bar across the light.
+          if (!low && fill >= .23) for (let j = 0, n = Math.floor(r() * 3); j < n; j++) at('front', pick(['#6d8296', '#7b8fa2', '#5f7488']), dx + (r() - .5) * pw * .3, sill + (k + .3 + r() * .4) * h / 3, .027, pw * (.5 + r() * .45), .012 + r() * .03, .002, .5 + r() * .4)
+          if (!low) at('front', frame, dx, sill + (k + .5) * h / 3, .029, pw, .011, .006)
         }
         if (!low && r() < .12) put('front', frame, x + dx - pw / 2, y + sill + h * .34, wall - .15, .022, h * .66, pw, 0, (r() - .5) * .9)
       }
-      for (let i = 0; i <= panes; i++) at('front', frame, -w / 2 + i * w / panes, sill + h / 2, .036, i % 2 ? .03 : .055, h, .02)
-      for (const py of [0, h / 3, h * 2 / 3, h]) at('front', frame, 0, sill + py, .04, w + .05, .048, .026)
-      const panel = pick(['#7fa79c', '#7fa79c', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
+      for (let i = 0; i <= panes; i++) at('front', frame, -w / 2 + i * w / panes, sill + h / 2, .036, i % 2 ? .02 : .038, h, .02)
+      for (const py of [0, h / 3, h * 2 / 3, h]) at('front', frame, 0, sill + py, .04, w + .05, .03, .026)
+      if (!low) {
+        // Rust on the frame, and one light swung open on a dim room with things hung inside.
+        for (let i = 0; i < 40; i++) at('front', pick(['#7a4c2c', '#5c3a24', '#3c2e24']), -w / 2 + Math.floor(r() * (panes + 1)) * w / panes, sill + r() * h, .048, .022, .02 + r() * r() * .16, .002)
+        const ox = -w / 2 + (1.5 + Math.floor(r() * Math.max(1, panes - 3))) * w / panes, ow = w / panes - .03
+        at('front', '#15130f', ox, sill + h / 3, .046, ow, h * .62, .004)
+        for (let i = 0; i < 12; i++) at('front', pick(['#b9b6a6', '#8a3a30', '#3f6a78', '#6b5a44', '#c9a24a']), ox + (r() - .5) * ow * .8, sill + .06 + r() * h * .55, .05, .02 + r() * .06, .03 + r() * .14, .003, (r() - .5) * .3)
+        // The corrugated hood above has rusted and sags in a ragged dark line.
+        for (let dx = -w / 2 - .08; dx < w / 2 + .08; dx += .055) { const len = .07 + r() * .09; at('front', pick(['#2a241f', '#3a3029', '#4a3626']), dx, sill + h + .12 - len / 2, .2, .045, len, .03) }
+        at('front', '#1a1714', 0, sill + h + .03, .019, w + .1, .1, .006)
+      }
+      const panel = pick(['#93bdae', '#93bdae', '#93bdae', '#93bdae', '#a8603c', '#c2b7a0', '#8f9a92', '#b6a06a'])
       at('front', panel, 0, sill - .34, .05, w + .1, .56, .1)
       if (!low) {
+        // Rust bleeds up from the foot of the sheet and down from its seams.
+        for (let i = 0; i < 70; i++) { const rh = .012 + r() * r() * .1; at('front', pick(['#8a4a22', '#6b3c20', '#a8662c']), (r() - .5) * (w + .02), sill - .62 + rh / 2 + r() * r() * .06, .106, .015 + r() * .07, rh, .002, (r() - .5) * .5) }
+        for (let i = 0; i < 22; i++) { const rh = .08 + r() * r() * .4; at('front', pick(['#7a5434', '#4f6a60', '#6a4a34']), (r() - .5) * (w - .05), sill - .08 - rh / 2, .107, .006 + r() * .018, rh, .002) }
+        for (let i = 1; i < 4; i++) at('front', '#4a4a44', -w / 2 + i * w / 4, sill - .34, .108, .012, .56, .002)
         for (let i = 0; i < 9; i++) at('front', pick(['#8a7868', '#98938a', '#a39a86']), (r() - .5) * (w - .2), sill - .56 + r() * .4, .103, .02 + r() * .07, .08 + r() * .2, .004)
         for (let i = 0; i < 14; i++) { const rh = .02 + r() * r() * .22; at('front', pick(['#86552f', '#6e4a32']), (r() - .5) * (w - .1), sill - .62 + rh / 2, .105, .03 + r() * .16, rh, .004) }
         at('front', '#8d877a', 0, sill - .06, .075, w + .16, .05, .15)
       }
       at('front', '#8d877a', 0, sill + h + .12, .11, w + .2, .06, .22)
-      if (r() < .65) {
+      if (r() < .22) {
         at('front', '#a89466', 0, sill - .1, .34, w * .9, .022, .022)
         for (const s of [-.42, .42]) at('front', '#4a3a2c', s * w, sill - .1, .22, .025, .025, .26)
         for (let i = 0, n = 3 + Math.floor(r() * 5); i < n; i++) { const ch = .3 + r() * .45; put('cloth', pick(cloths), x + (r() - .5) * (w * .84), y + sill - .11 - ch / 2, wall - .35, .15 + r() * .2, ch, 1, 0, (r() - .5) * .4) }
