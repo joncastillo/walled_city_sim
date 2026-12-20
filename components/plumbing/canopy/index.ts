@@ -102,9 +102,10 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   }
   // A rag snagged behind the drops.
   for (let i = 0; i < 26; i++)
-    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#34386a', '#454a82', '#262a52'][i % 3])
+    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#262a4e', '#323660', '#1c1f3c'][i % 3])
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
-  rod(g, [reach, y - gap * 1.4, -.12], [reach + .13, y - gap * 1.25, -.12], .042, aged('#b4b0a0'), 18)
+  rod(g, [reach + .11, y - gap * 1.3, -.13], [reach + .12, y - gap * .7, -.14], .045, aged('#b4b0a0'), 18)
+  rod(g, [reach, y - gap * 1.3, -.13], [reach + .11, y - gap * 1.3, -.13], .012, steel, 6)
   // Thin leads lie over the tiers, tied at the brackets.
   for (let i = 0; i < 13; i++) {
     const level = r() * rows * gap, points: XYZ[] = []
@@ -118,7 +119,12 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   const knot: XYZ[] = [[0, h, -.46], [reach + .14, h -= .1, -.46]]
   while (h > -.1) knot.push([reach + .14 + r() * .03, h -= .05 + r() * .09, -.4 - r() * .2])
   knot.push([0, h, -.55])
-  wire(g, knot, .006, '#9b927a')
+  wire(g, knot, .0045, '#6f6857')
+  // Thin pale leads laid along the tiers, tied off at the wall each end.
+  for (let i = 0; i < 6; i++) {
+    const h = (i + .4) * rows * gap / 6, x = reach + .1
+    wire(g, [[0, h, -length / 2], [x, h - r() * .03, -length / 4], [x, h - .03 - r() * .05, r() * .3], [x, h + r() * .04, length / 3], [0, h, length / 2]], .0028, '#7b745f')
+  }
   // Tie wires hold the leads to the bracket line.
   for (const z of arms) for (let row = 0; row < rows; row += 2) rod(g, [0, row * gap + .05, z], [reach + .05, row * gap + .05, z], .002, '#77705f', 5)
   return g

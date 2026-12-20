@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 
-const jackets = ['#242320', '#302e28', '#3a322b', '#222b2b', '#1c1b1a', '#69645a']
+const jackets = ['#201f1c', '#2a2823', '#332c26', '#1e2626', '#191817', '#625d53']
 
 // A mass of cable lying on hanger bars. The ceiling is y = 0 and the run goes from z = 0 to -length.
 export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sheets = 3, seed = 4 } = {}) {
