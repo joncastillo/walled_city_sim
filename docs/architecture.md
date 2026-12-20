@@ -15,6 +15,12 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/stories/` defines fictional events separately from rendering, character models and animation.
 
+## Measure performance
+
+Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine/perf.ts`.
+
+Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
+
 ## Location data
 
 A place's `plan.ts` defines dimensions, doors and fixtures. Rendering and collision use the same measurements. `world/kowloon/navigation.ts` connects routes between places.

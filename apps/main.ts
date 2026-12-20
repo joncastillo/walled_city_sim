@@ -4,6 +4,7 @@ import { fitViewport } from './viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
+import { mark, stats } from '../engine/perf'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
@@ -16,6 +17,7 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile)
 
 export async function start() {
+  mark('code')
   const query = new URLSearchParams(location.search)
   // The traced north block is the default. ?area=lane or any ?start= opens the old lane.
   const mode = query.get('preview') ?? (query.get('area') === 'lane' || query.has('start') ? null : 'block')
@@ -44,25 +46,31 @@ export async function start() {
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)
+  mark('scene')
   const relight = mobile || mode === 'block' ? mobileLights(scene, mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
-  let previous = 0
+  let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
     relight?.(camera)
     draw(scene)
     cleanTextures?.(ms)
+    measure?.()
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024)
+  mark('resize')
   await warm(scene)
+  mark('shaders')
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
       try {
         frame(ms)
+        mark('first frame')
+        measure = stats(renderer, scene)
         renderer.setAnimationLoop(frame)
         ready()
         if (mobile) crashLog(renderer, camera, tier)
