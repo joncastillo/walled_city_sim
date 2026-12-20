@@ -85,8 +85,6 @@ export const fixtures = [
   [3.2,3.52,-2.65,-2.37],
   [4.95,5.45,-3.85,-3.45],
   [.9,1.1,-3.15,-3.0],
-  // The standpipe out on the ground of the south crossing, with its cans.
-  [-1.02,1.3,laneStart+halfWidth-1.66,laneStart+halfWidth-.74],
   // Repair bench, stool, televisions and fan.
   ...modelFittings.slice(5).map(([a,b,c,d])=>[a,b,c+repairShift,d+repairShift]),
   ...tips.map(({ side, z, length, depth }) => side > 0

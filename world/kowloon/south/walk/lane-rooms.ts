@@ -7,7 +7,7 @@ import { laneStore } from './lane-store'
 import { nameDentist, nameWahSing } from './lane-docs'
 import { tag } from '../../../../engine/tag'
 import { laneStudyGoods } from './lane-studies-goods'
-import { laneShops, wahSing } from './lane-shops'
+import { laneShops, washOut, wahSing } from './lane-shops'
 
 // Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
 // keeper's ticker is left on the returned group.
@@ -32,6 +32,8 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
     root.add(front)
   }
   await Promise.all(fitted)
+  root.updateMatrixWorld(true)
+  moveTrough(root)
   // The clinic's model also hangs a striped curtain over Wah Sing's front. In the photo it hides something out of frame,
   // so it has no place in this layout.
   root.updateMatrixWorld(true)
@@ -83,6 +85,58 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods())
   if (import.meta.env.DEV) lookCamera(scene)
   return root
+}
+
+// The clinic's model is merged by material, so it is taken apart into its separate pieces. Its own pavement,
+// notched round the trough, is dropped (lane-clinic.ts lays a new one). What stands out in the trough's space, the
+// post, buckets and cloths, goes south by washOut. The window displays stay.
+function moveTrough(root: T.Group) {
+  const p = new T.Vector3()
+  root.traverse(o => {
+    const mesh = o as T.Mesh
+    if (!mesh.isMesh || /paving|frontwall|inwall/.test((mesh.material as T.Material).name)) return
+    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+    const at = geometry.attributes.position, world: T.Vector3[] = [], parent: number[] = [], seen = new Map<string, number>()
+    const find = (i: number): number => parent[i] === i ? i : (parent[i] = find(parent[i]))
+    for (let i = 0; i < at.count; i++) {
+      world.push(p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).clone())
+      const key = world[i].toArray().map(v => Math.round(v * 500)).join()
+      parent.push(seen.get(key) ?? i)
+      if (!seen.has(key)) seen.set(key, i)
+    }
+    for (let i = 0; i < at.count; i += 3) for (const k of [1, 2]) parent[find(i + k)] = find(i)
+    const pieces = new Map<number, { box: T.Box3, faces: number[] }>()
+    for (let i = 0; i < at.count; i += 3) {
+      const root = find(i), piece = pieces.get(root) ?? { box: new T.Box3(), faces: [] }
+      pieces.set(root, piece)
+      piece.faces.push(i)
+      for (let k = 0; k < 3; k++) piece.box.expandByPoint(world[i + k])
+    }
+    const inverse = mesh.matrixWorld.clone().invert(), keep: number[] = []
+    let changed = false
+    for (const { box, faces } of pieces.values()) {
+      const middle = box.getCenter(p).z
+      const pavement = box.min.x > 11.8 && box.max.x < 18.5 && box.max.y < .23 && box.min.y > -.05 &&
+        (middle > 5.75 || box.min.x > 14.6 && box.max.x < 17.4 && box.min.z > 5.18)
+      if (pavement) { changed = true; continue }
+      const trough = box.min.x > 14.75 && box.max.x < 17.25 && box.max.y < 1.6 && middle > 5.75 && box.max.z < 6.7
+      for (const i of faces) {
+        keep.push(i, i + 1, i + 2)
+        if (!trough) continue
+        for (let k = 0; k < 3; k++) {
+          p.copy(world[i + k]).z += washOut
+          p.applyMatrix4(inverse)
+          at.setXYZ(i + k, p.x, p.y, p.z)
+        }
+        changed = true
+      }
+    }
+    if (!changed) return
+    geometry.setIndex(keep)
+    geometry.computeBoundingBox()
+    geometry.computeBoundingSphere()
+    mesh.geometry = geometry
+  })
 }
 
 // Capture only: ?look=x,y,z,tx,ty,tz[,fov[,light]] fixes the camera for reference studies.

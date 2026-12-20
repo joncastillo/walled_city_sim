@@ -27,9 +27,6 @@ function warning() {
   return texture
 }
 
-// How far the taps stand out from the gate, towards the middle of the ground (study-14).
-const out = .62
-
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const g = new T.Group()
   g.position.z = z
@@ -60,20 +57,20 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
   const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),cement)
-  post.position.set(0,.47,-.257-out)
+  post.position.set(0,.47,-.257)
   g.add(tag(post, 'lane-standpipe-post'))
-  tag(box(g,[0,.052,-.25-out],[.49,.104,.486],cement), 'lane-standpipe-post')
+  tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
   const taps = g.children.length
-  rod(g,[-.98,.765,-.26-out],[.99,.765,-.26-out],.028,iron,16)
-  for (const x of [-.96,.98]) rod(g,[x,0,-.26-out],[x,.765,-.26-out],.024,iron)
+  rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
+  for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
   const rng = random(33)
   for (const [i,x] of [-.84,-.52,.35,.66,.89].entries()) {
-    rod(g,[x,.765,-.26-out],[x,.765,-.43-out],.022,iron)
-    rod(g,[x,.77,-.43-out],[x,.68,-.43-out],.019,iron)
-    rod(g,[x,.765,-.36-out],[x,.855,-.36-out],.009,iron)
-    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36-out),new T.Vector3(x,.68,z-.43-out),0,true)
-    else rod(g,[x-.047,.854,-.36-out],[x+.047,.854,-.36-out],.011,iron)
-    if (i !== 1) tag(wire(g,[[x,.69,-.43-out],[x,.105,-.423-out],[x+.12,.036,-.31-out],
+    rod(g,[x,.765,-.26],[x,.765,-.43],.022,iron)
+    rod(g,[x,.77,-.43],[x,.68,-.43],.019,iron)
+    rod(g,[x,.765,-.36],[x,.855,-.36],.009,iron)
+    if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),0,true)
+    else rod(g,[x-.047,.854,-.36],[x+.047,.854,-.36],.011,iron)
+    if (i !== 1) tag(wire(g,[[x,.69,-.43],[x,.105,-.423],[x+.12,.036,-.31],
       [-1.06-i*.08,.06,-.19],[-1.22-i*.08,1.8,-.133],[-1.27,2.85,-1.13]],.015,'#384840'), 'lane-hoses')
   }
   for (const part of g.children.slice(taps)) tag(part, 'tap')
@@ -96,7 +93,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id
-    can.position.set(1.14-i*.48,0,z-.65-out)
+    can.position.set(1.14-i*.48,0,z-.65)
     scene.add(tag(can, 'can'))
   }
   const stones = g.children.length

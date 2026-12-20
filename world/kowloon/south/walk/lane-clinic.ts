@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { person } from '../../../../components/characters/people'
 import { random } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
+import { washOut } from './lane-shops'
+import { wallFinish } from '../../../../materials/wall-finish'
 
 // Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and more jaw casts in the left window
 // (clinic-3). Positions are in street metres.
@@ -45,13 +47,40 @@ function washer() {
     bones[`elbow${side}`].rotation.x = .7
   }
   bones.head.rotation.x = -.2
-  model.position.set(16.28, 0, 5.5)
+  model.position.set(16.28, 0, 5.5 + washOut)
   model.rotation.y = Math.PI
   return model
 }
 
+// The pavement and the sunk washing trough, after P05: cracked raised concrete running out from the clinic's step,
+// the trough set into it with a kerb round a rusty wet floor.
+function pavement() {
+  const g = new T.Group()
+  const concrete = wallFinish('cement', 47, '#e4ddcc', 1.1), kerb = wallFinish('cement', 91, '#c4bdab', 1.4)
+  const rust = wallFinish('cement', 12, '#c98a52', .8)
+  const slab = (x0: number, x1: number, z0: number, z1: number, top: number, finish: T.Material) => {
+    const m = new T.Mesh(new T.BoxGeometry(x1 - x0, top + .02, z1 - z0), finish)
+    m.position.set((x0 + x1) / 2, (top - .02) / 2, (z0 + z1) / 2)
+    m.receiveShadow = true
+    g.add(m)
+  }
+  const west = 14.82, east = 17.18, north = 5.28 + washOut, south = 6.62 + washOut, end = south + .55
+  slab(12.1, west, 5.16, end, .1, concrete)
+  slab(east, 18.2, 5.16, end, .1, concrete)
+  slab(west, east, 5.16, north, .1, concrete)
+  slab(west, east, south, end, .1, concrete)
+  slab(12.1, 18.2, end, end + .22, .05, concrete)
+  slab(west, east, north, north + .16, .17, kerb)
+  slab(west, east, south - .16, south, .17, kerb)
+  slab(west, west + .16, north + .16, south - .16, .17, kerb)
+  slab(east - .16, east, north + .16, south - .16, .17, kerb)
+  slab(west + .16, east - .16, north + .16, south - .16, .006, rust)
+  return g
+}
+
 export function laneClinic() {
   const g = new T.Group()
+  g.add(tag(pavement(), 'shop-dentist-doorstep'))
   g.add(tag(casts(), 'shop-dentist-casts'), tag(washer(), 'shop-washer-woman'))
   return g
 }

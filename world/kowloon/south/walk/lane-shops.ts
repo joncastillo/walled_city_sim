@@ -12,11 +12,18 @@ export const laneShops = [clinic, wahSing]
 
 const local = (s: Shop, x: number, z: number) => [s.x - x, s.z - z] as const
 
+// How far the clinic's washing trough stands out from its front, towards the middle of the square.
+export const washOut = 2.2
+
 // Counters, furniture and the clinic's standpipe basin, which stands out on the pavement.
 export function onShopFitting(x: number, z: number, r: number) {
   return laneShops.some(s => {
     const [along, into] = local(s, x, z)
-    return furniture[s.kind]!.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)
+    return furniture[s.kind]!.some(([a0, a1, i0, i1]) => {
+      // The one box wholly out on the pavement is the clinic's trough.
+      const out = s === clinic && i1 < 0 ? washOut : 0
+      return along > a0 - r && along < a1 + r && into > i0 - out - r && into < i1 - out + r
+    })
   })
 }
 
