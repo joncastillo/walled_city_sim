@@ -1,7 +1,7 @@
 // The cutout board on the Scoring tab: each reference photograph, the pieces cut from it, our render of each piece,
 // its score and how much of the photograph is used up. The photographs are private (see tools/private-gate.js).
 const target = 90
-const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic']
+const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic', 'surfaces', 'goods', 'posters']
 
 function node(tag, classes, text) {
   const el = document.createElement(tag)
@@ -109,6 +109,14 @@ export async function renderStudies(box, enlarge) {
     box.append(link)
     return
   }
+  // What the agents have in hand right now goes first (a study carries working: true while it is being worked on).
+  const now = studies.filter(s => s.working)
+  const current = node('section', 'mb-6 rounded-lg border border-amber bg-panel p-4')
+  current.append(node('h3', 'text-base font-medium', now.length ? 'Being worked on now (' + now.length + ')' : 'Nothing is being worked on right now'))
+  now.forEach((study, i) => {
+    current.append(node('div', 'mt-3 text-sm text-muted', (study.photoName || 'Reference') + ': ' + study.object), card(study, i + 1, enlarge))
+  })
+  box.append(current)
   const groups = new Map()
   for (const study of studies) groups.set(study.photoName, [...(groups.get(study.photoName) || []), study])
   for (const group of groups.values()) box.append(photoGroup(group, enlarge))

@@ -6,6 +6,7 @@ import { surfaceDetail, floorFill } from './surface-detail'
 import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../engine/objects'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { shed } from './shed'
 import { batch, glow, grime, random } from '../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
 import { rubbishPile } from '../../../components/props/rubbish'
@@ -89,6 +90,7 @@ class Soup {
   }
   mesh() {
     const clear = this.parts.filter(g => !(g.userData.gives && claimed(g.boundingBox!)))
+    this.parts = [] // The unmerged pieces are some 200 MB, and later closures still hold this object.
     return paintedCells(clear, new T.MeshLambertMaterial({ vertexColors: true, map: grime }))
   }
 }
@@ -103,7 +105,9 @@ class Plain {
     this.parts.push(g)
   }
   mesh(material: T.Material) {
-    return new T.Mesh(mergeGeometries(this.parts)!, material)
+    const mesh = new T.Mesh(mergeGeometries(this.parts)!, material)
+    this.parts = []
+    return mesh
   }
 }
 
@@ -250,7 +254,7 @@ export function northBlock(fittings: Promise<void>[]) {
       // No window above the roof: the shortest towers are eight storeys.
       const lit = Math.min(street ? 11 : 8, height / storey)
       // A face with a shop in it keeps its ground floor for the shop.
-      const shopHere = mine.some(s => s.edge === i)
+      const shopHere = mine.some(s => s.edge === i || s.kind === 'dentist') // the clinic takes its lot's whole west side
       wallPapers(decals, { at, yaw, L, seed: li * 31 + i, opening: shopHere ? L : street ? Math.min(L - .8, 3.4) : undefined })
       // Ground floor: gated openings on the road, doors and shutters on the alley. Shop faces are left to the shop.
       // Lot 1's road face is a blank wall: its shops have moved into the lanes.
@@ -757,7 +761,7 @@ export function northBlock(fittings: Promise<void>[]) {
     // The cycle shop and noodle factory share one rolled shutter, sized to each opening. The hairdresser's front is closed.
     // Coil, box and tracks sit in the wall's thickness, not out past it.
     if (s.kind === 'cycle' || s.kind === 'noodle') {
-      const shutter = rollShutter(s.kind === 'cycle' ? s.width - .06 : 2.56, 2.5)
+      const shutter = rollShutter(s.kind === 'cycle' ? s.width - .06 : s.width - .64, 2.5)
       shutter.position.z = .1
       front.add(shutter)
     }
@@ -891,5 +895,6 @@ export function northBlock(fittings: Promise<void>[]) {
   box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
   if (!low) surfaceDetail(root)
   if (!low) grot(root)
+  shed(root)
   return root
 }
