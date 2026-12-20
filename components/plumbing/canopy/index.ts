@@ -6,6 +6,16 @@ import { aged } from '../../../materials/oxidation'
 const tones = ['#5d5a52', '#47453f', '#6a6558', '#3c3f3a', '#503a2c', '#726b5d']
 const iron = () => aged('#4a3a30')
 
+// A visible fixing: a band round the pipe and a stem back to the wall, ceiling or bar that carries it.
+export function clip(g: T.Object3D, at: XYZ, along: XYZ, radius: number, anchor: XYZ) {
+  const p = new T.Vector3(...at), d = new T.Vector3(...along).normalize().multiplyScalar(.016), steel = iron()
+  rod(g, p.clone().sub(d).toArray(), p.clone().add(d).toArray(), radius * 1.3, steel, 10)
+  rod(g, at, anchor, .007, steel, 6)
+  const out = new T.Vector3(...anchor).sub(p).normalize().multiplyScalar(-.012)
+  rod(g, anchor, new T.Vector3(...anchor).add(out).toArray(), .022, steel, 8)
+}
+const mix = (a: XYZ, b: XYZ, t: number): XYZ => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+
 // A run through its corners, with a tight elbow at each turn and a collar either side of it.
 export function run(g: T.Object3D, points: XYZ[], radius: number, color: string, bend = radius * 2.6) {
   const finish = aged(color), collar = aged('#5a4a3c')
@@ -49,16 +59,38 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   for (let i = 0; i < 3; i++) {
     const z = (r() - .5) * length * .6, x = reach + .04, low = -.1 - r() * .2, high = rows * gap + r() * .2
     const lean = (i % 2 ? 1 : -1) * (.2 + r() * .45)
-    run(g, [[0, low, z], [x, low, z], [x, high, z + lean], [0, high, z + lean]], .018 + r() * .01, tones[i * 2])
+    const radius = .024 + r() * .014
+    run(g, [[0, low, z], [x, low, z], [x, high, z + lean], [0, high, z + lean]], radius, tones[i * 2])
+    for (const t of [.3, .72]) {
+      const at = mix([x, low, z], [x, high, z + lean], t)
+      clip(g, at, [0, high - low, lean], radius, [0, at[1], at[2]])
+    }
   }
   // Steep leads of small bore cross the whole rack.
   for (let i = 0; i < 2; i++) {
     const z = .1 + i * .5, x = reach + .08
     run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .013, tones[5])
+    for (const t of [.35, .7]) {
+      const at = mix([x, rows * gap + .1, z - .35], [x, -.12, z + .1], t)
+      clip(g, at, [0, -rows * gap - .22, .45], .013, [0, at[1], at[2]])
+    }
   }
   // A short bend ending in a plugged drop, a junction block and its cap.
   const y = gap * (rows - 2.5)
   run(g, [[reach, y, .55], [reach + .06, y, .06], [reach + .06, y - gap * 2, .06]], .036, tones[2])
+  clip(g, [reach + .06, y, .3], [0, 0, 1], .036, [0, y + .05, .3])
+  // A second heavy bend over the tiers, and drops crowding the far end.
+  run(g, [[0, rows * gap, .1], [reach + .12, rows * gap - .02, .1], [reach + .12, rows * gap - .04, -.34], [reach + .12, gap * 2, -.36], [0, gap * 2, -.36]], .034, tones[0], .09)
+  clip(g, [reach + .12, rows * gap - .03, -.12], [0, 0, 1], .034, [0, rows * gap, -.12])
+  clip(g, [reach + .12, gap * 3.5, -.355], [0, 1, 0], .034, [0, gap * 3.5, -.355])
+  for (let i = 0; i < 5; i++) {
+    const z = -length * .24 - i * .085 - r() * .03, x = .06 + r() * .16, radius = .016 + r() * .02
+    run(g, [[0, rows * gap + .2, z], [x, rows * gap + .18, z], [x, -.2 - r() * .1, z + (r() - .5) * .1], [0, -.3, z]], radius, tones[i % tones.length])
+    clip(g, [x, gap * 2.5, z], [0, 1, 0], radius, [0, gap * 2.5, z])
+  }
+  // A rag snagged behind the drops.
+  for (let i = 0; i < 9; i++)
+    wire(g, [[0, gap * 5, -.6], [.1 + r() * .1, gap * (3.6 + r() * 1.8), -.58 - r() * .12], [.16, gap * (3 + r()), -.62 - r() * .1], [0, gap * 3, -.7]], .012 + r() * .014, '#26264f')
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
   rod(g, [reach, y - gap * 1.4, -.12], [reach + .12, y - gap * 1.4, -.12], .05, aged('#b4b0a0'), 14)
   // Thin leads lie over the tiers, tied at the brackets.
@@ -68,6 +100,8 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     points[0][0] = points[4][0] = 0
     wire(g, points, .003 + r() * .004, ['#1e1c19', '#77705f', '#4a3f33'][i % 3])
   }
+  // Tie wires hold the leads to the bracket line.
+  for (const z of arms) for (let row = 0; row < rows; row += 2) rod(g, [0, row * gap + .05, z], [reach + .05, row * gap + .05, z], .002, '#77705f', 5)
   return g
 }
 
@@ -80,16 +114,21 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     const radius = i < 2 ? .072 : .032 + r() * .02
     run(g, [[x, 0, z], [x, y, z], [x2, y - r() * .06, z], [x2 + (r() - .5) * .2, -depth - r() * .2, z - r() * .2],
       [x2, -depth - .3, -.6], [x2, 0, -.6]], radius, tones[(i * 2 + 1) % tones.length], radius * 2.4)
+    clip(g, [x, y * .55, z], [0, 1, 0], radius, [x + .13, 0, z])
   }
   for (let i = 0; i < 9; i++) {
     const x = at(), z = .02 + r() * .3
     run(g, [[x, 0, z], [x + (r() - .5) * .35, -depth * (.5 + r() * .6), z], [x + (r() - .5) * .3, -depth * (.8 + r() * .5), -.5],
       [x, 0, -.6]], .012 + r() * .018, tones[Math.floor(r() * tones.length)])
+    clip(g, [x, -.04, z], [0, 1, 0], .02, [x + .05, 0, z])
   }
   // The front bend crosses over and drops.
   run(g, [[width * .3, 0, .36], [width * .3, -.2, .36], [-width * .14, -.27, .36], [-width * .12, -depth * .75, .28],
     [-width * .12, -depth - .2, -.6], [-width * .12, 0, -.6]], .066, tones[2], .2)
   for (const x of [width * .08, width * .13]) run(g, [[x, 0, .33], [x, -depth - .1, .3], [x, -depth - .1, -.6], [x, 0, -.6]], .032, tones[5])
+  clip(g, [width * .08, -depth * .3, .32], [0, 1, 0], .032, [width * .105, 0, .32])
+  clip(g, [-width * .05, -.25, .36], [1, .17, 0], .066, [-width * .05, 0, .36])
+  clip(g, [width * .22, -.208, .36], [1, .17, 0], .066, [width * .22, 0, .36])
   // Level runs from wall to wall tie the knot together.
   for (const [y, z, radius] of [[-.3, .34, .028], [-.62, .3, .019], [-depth * .9, .12, .024]]) {
     rod(g, [-width / 2, y - .05, z], [width / 2, y + .04, z], radius, aged(tones[Math.floor(r() * 4)]), 10)
@@ -97,10 +136,16 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   const bar = -depth * .82
   box(g, [0, bar, .4], [width, .06, .05], aged('#5b3429'))
   for (const x of [-width * .42, width * .4]) rod(g, [x, bar, .4], [x, 0, .4], .009, steel, 6)
-  for (let i = 0; i < 34; i++) {
-    const x = at(), z = .1 + r() * .38
-    wire(g, [[x, 0, z], [x + (r() - .5) * .4, -depth * r(), z + .05], [x + (r() - .5) * .5, -depth * (.5 + r() * .7), z],
-      [x + (r() - .5) * .7, 0, z - .5]], .002 + r() * .0045, ['#1e1c19', '#77705f', '#3b332b'][i % 3])
+  for (let i = 0; i < 28; i++) {
+    const x = at(), z = .1 + r() * .38, x2 = x + (r() - .5) * .8, low = -depth * (.45 + r() * .75)
+    // Slack leads that curl on the way down and hook back up.
+    const points: XYZ[] = [[x, 0, z]]
+    for (let k = 1; k < 6; k++) {
+      const t = k / 6
+      points.push([x + (x2 - x) * t + (r() - .5) * .14, low * Math.sin(Math.PI * t * .85), z + (r() - .5) * .08])
+    }
+    points.push([x2, 0, z - .5])
+    wire(g, points, .002 + r() * .0045, ['#1e1c19', '#8a826d', '#3b332b'][i % 3])
   }
   box(g, [width * .06, -depth * .55, .43], [.17, .12, .05], aged('#a8a08a'))
   rod(g, [width * .06, -depth * .49, .43], [width * .06, 0, .43], .014, steel, 8)
@@ -116,16 +161,25 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     const x = -half * .85 + t * width * .62, low = -drop * (.42 + t * .25 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.27 + r() * .08), low, z],
       [x + width * .3, low, -length * .5], [half, low, -length * .5]], radius, tones[Math.floor(r() * tones.length)])
+    clip(g, [x + width * .015, -.04, z - .025], [.1, -1, 0], radius, [x, 0, z])
+  }
+  // Two angle irons under the slants, each hung from the ceiling.
+  for (const [y, x0, x1] of [[-drop * .3, -half * .8, half * .3], [-drop * .56, -half * .45, half * .7]]) {
+    box(g, [(x0 + x1) / 2, y, .33], [x1 - x0, .022, .03], steel)
+    for (const x of [x0 + .02, x1 - .02]) rod(g, [x, y, .33], [x, 0, .33], .007, steel, 6)
   }
   // A second, deeper bank of slants fills the gaps.
   for (let i = 0; i < 8; i++) {
     const x = -half * .7 + i * width * .08, low = -drop * (.3 + i * .05 + r() * .15), z = -.2 - r() * .3
     run(g, [[x, 0, z - .1], [x + width * .02, -.05, z], [x + width * .3, low, z], [half, low, z]], .012 + r() * .014, tones[i % tones.length])
+    clip(g, [x + width * .02, -.05, z], [0, 1, 0], .02, [x + width * .02, 0, z])
   }
   // Straight drops on the left, level runs below.
   for (let i = 0; i < 6; i++) {
     const x = -half * (.92 - i * .09) + r() * .04, lean = (r() - .4) * .22, z = .2 + r() * .2
-    run(g, [[x, 0, z], [x + lean, -drop * 1.3 - r() * .2, z], [-half, -drop * 1.3 - r() * .2, z]], .01 + r() * .014, tones[i])
+    const foot = -drop * 1.3 - r() * .2
+    run(g, [[x, 0, z], [x + lean, foot, z], [-half, foot, z]], .01 + r() * .014, tones[i])
+    clip(g, [x + lean * .5, foot * .5, z], [lean, foot, 0], .018, [-half, foot * .5, z])
   }
   for (let i = 0; i < 8; i++) {
     const y = i < 3 ? -drop * (.08 + i * .11) : -drop * (.72 + (i - 3) * .12) - r() * .05, z = -r() * .3

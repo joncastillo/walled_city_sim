@@ -13,54 +13,56 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     box(g, [0, -drop, z], [width, .022, .03], steel)
     for (const side of [-1, 1]) rod(g, [side * width * .47, -drop, z], [side * width * .47, 0, z], .008, steel, 6)
   }
+  const barAt = (z: number) => -Math.round(Math.min(length, Math.max(0, -z)) / step) * step
   for (let n = 0; n < count; n++) {
-    // Each cable rests on every bar and sags, or hangs in a loop, between them.
-    const x = (r() - .5) * width * .86, lift = r() * r() * drop * .55, loose = r() < .16
-    const points: XYZ[] = [[x, 0, .06]]
-    for (let i = 0; i < bars; i++) {
+    // Each cable drops in from the ceiling, rests on the bars and sags, or loops, between them.
+    const x = (r() - .5) * width * .86, lift = r() * r() * drop * .55, loose = r() < .18
+    const first = Math.floor(r() * r() * (bars - 1))
+    const points: XYZ[] = [[x * 1.2, 0, -first * step + .1 - r() * .5]]
+    for (let i = first; i < bars; i++) {
       const z = -i * step, rest = -drop + .025 + lift
-      points.push([x + (r() - .5) * .06, rest, z])
-      if (i < bars - 1) points.push([x + (r() - .5) * .28, rest - (loose ? .14 + r() * .3 : r() * .09), z - step * (.35 + r() * .3)])
+      points.push([x + (r() - .5) * .08, rest, z])
+      if (i < bars - 1) points.push([x + (r() - .5) * .3, rest - (loose ? .12 + r() * .28 : r() * .09), z - step * (.35 + r() * .3)])
     }
     points.push([x, 0, -length - .06])
-    wire(g, points, .004 + r() ** 2 * .012, jackets[Math.floor(r() * jackets.length)])
+    wire(g, points, .003 + r() ** 2 * .011, jackets[Math.floor(r() * jackets.length)])
   }
-  // Stray leads run slantwise from the ceiling into the bundle.
-  for (let n = 0; n < count / 3; n++) {
-    const z = -r() * length, x = (r() - .5) * width, bar = -Math.round(-z / step) * step
-    wire(g, [[x * 1.5, 0, z + (r() - .5)], [x, -drop * (.4 + r() * .8), (z + bar) / 2], [(r() - .5) * width * .8, -drop + .03, bar]],
-      .003 + r() * .006, jackets[n % jackets.length])
+  // Two taut trunks cross from high on the left down to the bars on the right, bound at intervals.
+  for (const [from, to, size, many] of [[-.56, .34, .1, count * .5], [-.34, .46, .06, count * .25]]) {
+    const path: XYZ[] = [[width * from, -.02, .25], [width * (from * .45), -drop * .38, -length * .13],
+      [width * (to * .5), -drop * .72, -length * .27], [width * to, -drop + .05, -length * .46], [width * .1, -drop + .04, -length - .06]]
+    for (let n = 0; n < many; n++) {
+      const dx = (r() - .5) * size, dy = (r() - .5) * size
+      wire(g, path.map(([x, y, z], i): XYZ => [x + dx + (r() - .5) * .03, y + (i ? dy : dy * .2) + (r() - .5) * .03, z]), .006 + r() * .009, jackets[n % 5])
+    }
+    for (const [x, y, z] of path.slice(1, 4)) {
+      rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
+      box(g, [x, y, z], [size * 1.15, size * 1.1, .03], steel)
+    }
   }
-  // A taut trunk slants down one side, lashed to the bars.
-  for (let n = 0; n < count * .7; n++) {
-    const x = width * (.1 + r() * .2), y = -r() * .14
-    wire(g, [[x, y - .02, .06], [x * .7, -drop * (.75 + r() * .2), -length * .35], [x * .2 + (r() - .5) * .1, -drop + .04 + r() * .08, -length * .7],
-      [(r() - .5) * width * .4, -drop + .04, -length - .06]], .006 + r() * .008, jackets[n % jackets.length])
+  // Fine tangle snarled round the bars.
+  for (let n = 0; n < count * 3; n++) {
+    const bar = barAt(-r() * length), x = (r() - .5) * width * .9, y = -drop + .02 + r() * r() * .3
+    const points: XYZ[] = [[x, -drop + .02, bar]]
+    for (let k = 0; k < 3; k++) points.push([x + (r() - .5) * .34, y + (r() - .6) * .22, bar + (r() - .5) * .7])
+    points.push([x + (r() - .5) * .2, -drop + .02, bar])
+    wire(g, points, .0018 + r() * .0028, jackets[n % jackets.length])
   }
-  // A lashed trunk drops across the near end.
-  for (let n = 0; n < count * .45; n++) {
-    const dx = (r() - .5) * .14, dy = (r() - .5) * .12
-    wire(g, [[-width * .5 + dx, -.02 + dy * .3, .1], [-width * .25 + dx, -drop * .4 + dy, -length * .1],
-      [width * .12 + dx, -drop * .95 + dy, -length * .28], [width * .2 + dx, -drop - .05 + dy * .4, -length * .5], [width * .1 + dx, -drop, -length - .06]],
-      .007 + r() * .009, jackets[n % 5])
-  }
-  // Scrap sheets wired up under the bundle.
+  // Scrap sheets wired up to the nearest bar. The first is a long board hanging askew.
   for (let i = 0; i < sheets; i++) {
-    const long = .55 + r() * .5, wide = width * (.45 + r() * .3)
-    // Flat offcuts of board and tin, stained and askew.
+    const long = i ? .5 + r() * .45 : 1.3, wide = width * (i ? .34 + r() * .26 : .5)
     const sheet = new T.Group()
-    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#a39a80', '#8f846c', '#77776c'][i % 3]))
-    const x = (r() - .5) * width * .5, z = -length * (.2 + .7 * (i + r() * .5) / sheets), y = -drop - .09 - r() * .06
+    box(sheet, [0, 0, 0], [wide, .012, long], aged(['#a89c7c', '#8f846c', '#77776c'][i % 3]))
+    const x = i ? (r() - .5) * width * .5 : width * .2
+    const z = i ? -length * (.3 + .65 * (i + r() * .5) / sheets) : -length * .3, y = -drop - .1 - r() * .06
     sheet.position.set(x, y, z)
-    sheet.rotation.set((r() - .5) * .35, (r() - .5) * .6, .25 + (r() - .5) * .5)
+    sheet.rotation.set((r() - .5) * .25, (r() - .5) * .5, .3 + (r() - .5) * .35)
+    sheet.updateMatrix()
     g.add(sheet)
-    for (const side of [-1, 1]) wire(g, [[x + side * wide * .35, y, z], [x + side * wide * .4, -drop, z]], .004, '#4b4234')
-  }
-  // Knotted short ends hang out of the mass.
-  for (let n = 0; n < count; n++) {
-    const z = -r() * length, x = (r() - .5) * width, y = -drop + r() * .18
-    wire(g, [[x, y, z], [x + (r() - .5) * .16, y - r() * .16, z + (r() - .5) * .2], [x + (r() - .5) * .26, y - r() * .1, z + (r() - .5) * .3],
-      [x + (r() - .5) * .2, -drop + .02, z + (r() - .5) * .2]], .0025 + r() * .004, jackets[n % jackets.length])
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const corner = new T.Vector3(side * wide * .42, 0, end * long * .42).applyMatrix4(sheet.matrix)
+      wire(g, [corner.toArray(), [corner.x * .96, -drop + .02, barAt(corner.z)]], .0035, '#8a7a5c')
+    }
   }
   return g
 }
