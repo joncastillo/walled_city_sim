@@ -162,7 +162,7 @@ export function ironCover(radius = .24) {
   const r = random(17)
   for (const [at, n] of [[.158, 20], [.114, 14], [.07, 8], [.022, 3]]) for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + at * 9
-    add(new T.SphereGeometry(.0155 * k, 9, 6), r() < .75 ? worn : iron, Math.cos(a) * at * k, .008, Math.sin(a) * at * k).scale.y = .6
+    add(new T.SphereGeometry(.018 * k, 9, 6), r() < .75 ? worn : iron, Math.cos(a) * at * k, .008, Math.sin(a) * at * k).scale.y = .6
   }
   // Water lies between the studs.
   const film = water(); film.opacity = .4
@@ -174,7 +174,7 @@ export function ironCover(radius = .24) {
 export function drainPlate(wide = .36, long = 1.05) {
   const g = new T.Group()
   const face = canvasMap(256, 768, c => {
-    const r = random(211), tones = ['#c2bda9', '#a9ab9d', '#cbc3ac', '#8f9c99', '#76889a', '#a58c6c', '#4a2622', '#2f3638']
+    const r = random(211), tones = ['#aba692', '#96988a', '#b4ac94', '#7f8a86', '#98836a', '#66788a', '#4a2622', '#2f3638']
     c.fillStyle = '#4b473c'; c.fillRect(0, 0, 256, 768)
     for (let y = 0; y < 27; y++) for (let x = 0; x < 7; x++) {
       c.fillStyle = tones[Math.floor(r() * (r() < .84 ? 5 : 8))]
@@ -185,7 +185,7 @@ export function drainPlate(wide = .36, long = 1.05) {
     c.fillStyle = '#8d8a7d'; c.fillRect(0, 0, 256, 9); c.fillRect(0, 759, 256, 9)
     for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(28,22,12,${.12 + r() * .35})`; c.beginPath(); c.arc(r() * 256, r() * 768, .5 + r() * r() * 9, 0, 7); c.fill() }
   })
-  const top = new T.MeshStandardMaterial({ map: face, color: '#e6e3d6', roughness: .24, metalness: .08, bumpMap: face, bumpScale: 1.5 })
+  const top = new T.MeshStandardMaterial({ map: face, color: '#cfccbc', roughness: .24, metalness: .08, bumpMap: face, bumpScale: 1.5 })
   const m = new T.Mesh(new T.PlaneGeometry(wide, long), top)
   m.rotation.x = -Math.PI / 2; m.position.y = .022
   g.add(m)
@@ -215,7 +215,8 @@ export function ledge(long: number, high: number, deep: number, seed: number) {
     const top = y / high + .5, lean = z / deep * 2
     // Knobs on the face and top, and a soft shoulder at the front edge.
     const knob = (fbm(x * 6 + seed, z * 6 + y * 10) - .5) * .7
-    p.setXYZ(i, x + knob * .03, top * (high + knob * high * 1.1) - (lean > .5 ? (lean - .5) * high * top : 0) - .015, z + (fbm(x * 7, y * 20 + seed) - .5) * .09 * (z > 0 ? 1 : .3))
+    const ends = Math.sqrt(Math.max(.04, 1 - Math.abs(2 * x / long) ** 6)), edge = Math.sqrt(Math.max(.1, 1 - Math.abs(lean) ** 4))
+    p.setXYZ(i, x + knob * .03, top * (high + knob * high * 1.1) * ends * edge - .015, z * (.45 + .55 * ends) + (fbm(x * 7, y * 20 + seed) - .5) * .09 * (z > 0 ? 1 : .3))
     c.copy(tones[0]).lerp(tones[1], smooth(fbm(x * 6 + seed, z * 8), .38, .66) * top)
     const chip = noise(x * 80, z * 80 + y * 80)
     c.multiplyScalar(chip > .77 ? 1.5 : chip < .22 ? .6 : 1)
@@ -225,6 +226,23 @@ export function ledge(long: number, high: number, deep: number, seed: number) {
   geo.computeVertexNormals()
   const g = new T.Group()
   g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .06, bumpMap: grit(seed, 3), bumpScale: .8 })))
+  return g
+}
+
+// A broken concrete kerb: angular chunks bedded end to end along Z.
+export function kerb(long: number, wide: number, high: number, seed: number) {
+  const g = new T.Group(), r = random(seed)
+  const mat = stone('#55534b', .34, seed), dim = stone('#34332d', .45, seed + 2)
+  for (let z = -long / 2; z < long / 2;) {
+    const d = .12 + r() * .22
+    const geo = new T.BoxGeometry(wide * (.8 + r() * .35), high * (.7 + r() * .5), d, 8, 6, 8)
+    ragged(geo, seed + z * 9, .022, .022)
+    const m = new T.Mesh(geo, r() < .65 ? mat : dim)
+    m.position.set((r() - .5) * wide * .2, high * .32, z + d / 2)
+    m.rotation.set((r() - .5) * .12, (r() - .5) * .18, (r() - .5) * .14)
+    g.add(m)
+    z += d + .006
+  }
   return g
 }
 
@@ -285,6 +303,37 @@ export function brokenSlab(wide: number, long: number, high: number, seed: numbe
   const pool = puddle(wide * .7, long * .62, seed)
   pool.position.set((r() - .5) * wide * .2, high + .002, (r() - .5) * long * .2)
   g.add(pool)
+  return g
+}
+
+// Bright beads of water and grit that catch the light on a wet floor.
+export function droplets(wide: number, long: number, count: number, seed: number) {
+  const r = random(seed), mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ color: '#c9ccc8', roughness: .06, metalness: .85 }), count)
+  const at = new T.Object3D()
+  for (let i = 0; i < count; i++) {
+    // Clustered where the water lies.
+    let x = 0, z = 0
+    for (let k = 0; k < 6; k++) { x = (r() - .5) * wide; z = (r() - .5) * long; if (fbm(x * 3 + seed, z * 2) > .54) break }
+    const s = .0028 + r() * r() * .007
+    at.position.set(x, .024 + r() * .006, z); at.scale.set(s, s * .4, s); at.rotation.y = r() * 6; at.updateMatrix()
+    mesh.setMatrixAt(i, at.matrix)
+  }
+  const g = new T.Group(); g.add(mesh)
+  return g
+}
+
+// A crumpled carrier bag or wad of paper, standing proud of the floor.
+export function wad(size: number, tint: string, seed: number, clear = false) {
+  const geo = mergeVertices(new T.IcosahedronGeometry(size, 10).deleteAttribute('normal').deleteAttribute('uv')), p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / size, y = p.getY(i) / size, z = p.getZ(i) / size
+    const k = .55 + .8 * fbm(x * 2.4 + seed, z * 2.4 + y * 1.7) + .25 * noise(x * 6 + y * 5, z * 6 + seed)
+    p.setXYZ(i, x * k * size * 1.25, Math.max(-.12, y * .42) * k * size + size * .12, z * k * size)
+  }
+  geo.computeVertexNormals()
+  const g = new T.Group()
+  g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: tint, roughness: clear ? .14 : .7, metalness: clear ? .1 : 0, transparent: clear, opacity: clear ? .62 : 1, flatShading: !clear })))
   return g
 }
 
