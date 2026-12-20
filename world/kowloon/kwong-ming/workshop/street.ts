@@ -6,7 +6,7 @@ import { barriers } from './barriers'
 import { laneStudies } from './lane-studies'
 import { laneSurfaces } from './lane-surfaces'
 import { laneFloor } from './lane-floor'
-import { groundPieces } from './ground-pieces'
+import { groundPieces, wetLane } from './ground-pieces'
 import { tips } from './plan'
 import { lightFromShops } from './probes'
 import { pavementLight } from './indirect'
@@ -249,6 +249,7 @@ export function street(scene: T.Scene, low: boolean) {
   laneStudies(shell, scene)
   laneSurfaces(shell)
   laneFloor(shell)
+  wetLane(shell, floor)
   groundPieces(shell)
   batchNamed(shell, low)
   if (!low) lightFromShops(shell)
