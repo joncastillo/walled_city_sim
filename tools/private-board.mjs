@@ -1,5 +1,4 @@
-// Copies the private scoring studies (.local, never committed) into dist/private/ for the password gated part of the
-// site (tools/private-gate.js). Only the images the studies name are copied.
+// Publish the references, cutouts and renders named by the scoring studies.
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
@@ -7,7 +6,7 @@ import { extname, resolve, sep } from 'node:path'
 const setting = '.local/private-board-source.txt'
 const source = existsSync(setting) ? readFileSync(setting, 'utf8').trim() : '.local'
 const local = resolve(source)
-const from = resolve(local, 'reviews/north-block'), to = 'dist/private'
+const from = resolve(local, 'reviews/north-block'), to = 'dist/progress/studies'
 if (existsSync(setting) && !existsSync(from)) throw Error('Private board source folder is missing')
 const studies = []
 const copy = (path, base = local) => {
@@ -21,7 +20,7 @@ const copy = (path, base = local) => {
   if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
   const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind
   copyFileSync(file, to + '/img/' + name)
-  return '/private/img/' + name
+  return '/progress/studies/img/' + name
 }
 if (existsSync(from)) {
   mkdirSync(to + '/img', { recursive: true })

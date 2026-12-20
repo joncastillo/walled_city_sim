@@ -1,5 +1,5 @@
 // The cutout board on the Scoring tab: each reference photograph, the pieces cut from it, our render of each piece,
-// its score and how much of the photograph is used up. The photographs are private (see tools/private-gate.js).
+// its score and how much of the photograph is used up.
 import { edition } from './editions'
 
 const target = 90
@@ -23,7 +23,7 @@ async function json(url) {
 async function load() {
   const folder = edition?.id || 'north-block', names = edition?.studies || lists
   if (!['127.0.0.1', 'localhost'].includes(location.hostname))
-    return json('/private/studies' + (edition ? '-' + edition.id : '') + '.json')
+    return json('/progress/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
   const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
   // A separate checker's scores, shown beside each agent's own.
   const checks = new Map((await json('/.local/reviews/' + folder + '/independent-scores.json') || []).map(row => [row.key, row]))
@@ -127,12 +127,7 @@ export async function renderStudies(box, enlarge) {
   const studies = await load()
   box.replaceChildren(node('h2', 'mt-2 mb-2 text-lg font-medium', 'Reference cutouts'))
   if (!studies?.length) {
-    if (edition && ['127.0.0.1', 'localhost'].includes(location.hostname))
-      return box.append(node('p', 'text-sm text-muted', 'No cutouts scored in this edition yet.'))
-    const link = node('a', 'text-sm text-amber underline', 'Show the private reference photos (password)')
-    link.href = '/private/unlock'
-    box.append(link)
-    return
+    return box.append(node('p', 'text-sm text-muted', 'No cutout scores available for this edition.'))
   }
   // What the agents have in hand right now goes first (a study carries working: true while it is being worked on).
   const now = studies.filter(s => s.working)

@@ -2,7 +2,6 @@
   "name": "joncastillo-kowloon",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  "main": "./tools/private-gate.js",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./dist" },
   "routes": [{ "pattern": "kowloon.joncastillo.dev", "custom_domain": true }]
 }
