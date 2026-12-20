@@ -40,15 +40,21 @@ function glints(w: number, d: number) {
   const map = canvasMap(256, 512, c => {
     const r = random(17)
     c.clearRect(0, 0, 256, 512)
-    for (let i = 0; i < 340; i++) {
-      const x = 128 + (r() - .5) * 250, y = r() * 512
-      c.fillStyle = i % 5 ? '#8c968e12' : '#c8d0c22a'
-      c.beginPath()
-      c.ellipse(x, y, .5 + r() * 1.2, 18 + r() * 60, 0, 0, Math.PI * 2)
-      c.fill()
+    for (let i = 0; i < 90; i++) {
+      const x = 128 + (r() - .5) * 220, y = r() * 512, reach = 3 + r() ** 2 * 26
+      const smear = c.createRadialGradient(x, y, 0, x, y, reach)
+      smear.addColorStop(0, i % 6 ? '#8c968e2c' : '#d8e0d250')
+      smear.addColorStop(1, '#8c968e00')
+      c.save()
+      c.translate(x, y)
+      c.scale(1, 2.2)
+      c.translate(-x, -y)
+      c.fillStyle = smear
+      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+      c.restore()
     }
   })
-  const sheen = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .35 }))
+  const sheen = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .12 }))
   sheen.rotation.x = -Math.PI / 2
   return sheen
 }
@@ -71,6 +77,63 @@ function flaking(w: number, h: number) {
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .8 }))
 }
 
+// A full white carrier bag: gathered in pleats up to a knot with two loose ears.
+function carrierBag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, seed: number) {
+  const r = random(seed * 53 + 9)
+  const profile = [[.02, 0], [.78, .03], [1, .2], [.98, .45], [.8, .66], [.46, .8], [.16, .87], [.09, .93]].map(([w, h]) => new T.Vector2(w * radius, h * height))
+  const shape = new T.LatheGeometry(profile, 36), at = shape.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), a = Math.atan2(pz, px), up = py / height
+    const fold = 1 + (.06 + .22 * up) * Math.sin(a * 9 + seed + Math.sin(up * 7)) * Math.sin(Math.min(1, up * 1.15) * Math.PI) + .05 * Math.sin(a * 4 + up * 19 + seed)
+    at.setXYZ(i, px * fold, py + (up > .04 ? .008 * Math.sin(a * 6 + up * 23) : 0), pz * fold)
+  }
+  shape.computeVertexNormals()
+  const film = new T.MeshStandardMaterial({ color: '#d7d8d2', roughness: .24, envMapIntensity: 2, side: T.DoubleSide })
+  const body = place(g, new T.Mesh(shape, film), x, y, z, r() * 6)
+  for (const s of [-1, 1]) {
+    const ear = place(body, new T.Mesh(new T.ConeGeometry(radius * .17, height * .24, 6, 1, true), film), s * radius * .13, height * .98, 0)
+    ear.rotation.z = -s * (.5 + r() * .4)
+    ear.scale.z = .35
+  }
+  place(body, new T.Mesh(new T.TorusKnotGeometry(radius * .08, radius * .045, 32, 6), film), 0, height * .91, 0)
+  return body
+}
+
+// The wet lane carrying on behind the bench: stacked stock, strung washing and a far lamp over a shut door.
+function lane(g: T.Group, wall: T.Material, floor: T.Material) {
+  const r = random(611), far = -5.2
+  box(g, [-1.6, -.04, -3.7], [3.12, .08, 3.0], floor)
+  box(g, [-2.55, -.04, -1.85], [1.3, .08, .7], floor)
+  place(g, water(3, 3), -1.6, .004, -3.7)
+  place(g, glints(1.6, 4), -1.9, .007, -3.0)
+  box(g, [-3.22, 1.3, -3.35], [.12, 2.6, 3.7], wall)
+  box(g, [-2.55, 1.3, -1.45], [1.3, 2.6, .12], wall)
+  box(g, [.0, 1.3, -3.7], [.12, 2.6, 3.0], wall)
+  box(g, [-1.6, 1.3, far - .06], [3.36, 2.6, .12], wall)
+  box(g, [-1.6, 2.66, -3.76], [3.36, .12, 3.0], plaster('#24221c', 20, 2))
+  box(g, [-2.62, 2.66, -1.85], [1.32, .12, .84], plaster('#24221c', 20, 2))
+  box(g, [-2.25, 1.0, far + .02], [.7, 2.0, .04], grimy('#2c2a22', 71, { dirt: 1.3, rust: true }))
+  for (let i = 0; i < 5; i++) rod(g, [-2.55 + i * .15, .1, far + .06], [-2.55 + i * .15, 1.9, far + .06], .008, '#141310', 5)
+  const card = [grimy('#7a5c38', 72, { carton: true }), grimy('#a39c8a', 73, { dirt: 1 }), grimy('#45504e', 74, { dirt: 1.2, rust: true })]
+  for (const side of [-3.0, -.24]) for (let z = -2.5; z > -4.8; z -= .34 + r() * .2) {
+    let y = 0
+    for (let n = 1 + Math.floor(r() * 3); n > 0; n--) {
+      const h = .16 + r() * .24, w = .22 + r() * .14
+      box(g, [side, y + h / 2, z], [w, h, .26 + r() * .1], card[Math.floor(r() * 3)]).rotation.y = (r() - .5) * .3
+      y += h
+    }
+    if (r() < .6) carrierBag(g, side + (side < -1 ? .16 : -.16), y * r(), z + .16, .08 + r() * .05, .16 + r() * .1, Math.round(-z * 17))
+    // Hanging things crowd the upper half.
+    bag(g, side + (side < -1 ? -.02 : .02), 1.5 + r() * .6, z, .08 + r() * .08, .18 + r() * .24, ['#b9b4a2', '#7d2a26', '#3a4a5a', '#8a7a5a'][Math.floor(r() * 4)], Math.round(-z * 29))
+  }
+  for (let z = -2.6; z > -4.9; z -= .42) {
+    rod(g, [-3.14, 2.3, z], [-.06, 2.26, z + (r() - .5) * .3], .007, '#1d1a14', 4)
+    for (let i = 0; i < 4; i++) box(g, [-2.9 + i * .8 + r() * .1, 2.12 - r() * .06, z], [.14 + r() * .1, .24 + r() * .2, .012], ['#3b4356', '#5a4a42', '#8a8678', '#1c1c22'][Math.floor(r() * 4)]).rotation.z = (r() - .5) * .3
+  }
+  box(g, [-1.9, 2.34, -4.3], [.66, .04, .06], glow('#eef4e6', 2.4))
+  light(g, [-1.9, 2.15, -4.2], '#e4eee0', 3.4, 5)
+}
+
 // The woman at the bench and the man carrying wrapped dishes down the step.
 export async function figures() {
   await loadPeople()
@@ -80,16 +143,16 @@ export async function figures() {
 
 function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: number) => void) {
   const hand = new T.Vector3()
-  const carrier = person('porter', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
+  const carrier = person('elder', { bare: true, vest: 'shorts', top: '#111113', bottom: '#111113' })
   carrier.model.position.set(.68, .2, -.36)
   carrier.model.rotation.y = Math.PI - .15
   g.add(carrier.model)
   const { bones } = carrier
   bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.7; bones.ankleL.rotation.x = .2
   bones.hipR.rotation.x = -.12
-  bones.torso.rotation.x = -.2
-  bones.torso.rotation.z = .06
-  bones.head.rotation.set(-.36, .15, -.05)
+  bones.torso.rotation.x = -.34
+  bones.torso.rotation.z = .08
+  bones.head.rotation.set(-.34, .24, -.08)
   carrier.model.updateMatrixWorld(true)
   for (const [side, x] of [['R', .4], ['L', .98]] as const) {
     carrier.reach(side, carrier.model.localToWorld(carrier.model.worldToLocal(g.localToWorld(hand.set(x, .84, -.28)))))
@@ -145,11 +208,11 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
   place(g, new T.Mesh(drape, cloth), shoulder.x + .065, shoulder.y + .045, shoulder.z, -.15)
 
   const cook = person('clerk', { top: '#b59a3c', bottom: '#8a6a24' })
-  cook.model.position.set(-1.12, 0, -.95)
+  cook.model.position.set(-1.62, 0, -1.75)
   cook.model.rotation.y = -1.95
   g.add(cook.model)
-  cook.bones.torso.rotation.x = -.42
-  cook.bones.head.rotation.x = -.15
+  cook.bones.torso.rotation.x = -.6
+  cook.bones.head.rotation.x = -.2
   cook.model.updateMatrixWorld(true)
   for (const side of ['L', 'R'] as const) {
     cook.reach(side, cook.model.localToWorld(hand.set(side === 'L' ? -.14 : .14, .84, -.42)))
@@ -189,8 +252,9 @@ export function tiffin(): Shop {
   place(g, water(2.4, 2.1), -1.0, .004, -1.0)
   place(g, glints(1.5, 2.0), -1.15, .007, -.8)
   // One back wall, two side walls and a ceiling close the whole footprint.
-  box(g, [-.06, 1.3, -2.26], [3.92, 2.6, .12], wall)
-  box(g, [-1.96, 1.3, -1.1], [.12, 2.6, 2.2], wall)
+  box(g, [.98, 1.3, -2.26], [1.84, 2.6, .12], wall)
+  lane(g, wall, floor)
+  box(g, [-1.96, 1.3, -.75], [.12, 2.6, 1.5], wall)
   box(g, [-.06, 2.66, -1.16], [3.92, .12, 2.32], plaster('#34302a', 20, 2))
 
   // Timber posts and boards between the bench and the doorway.
@@ -268,51 +332,26 @@ export function tiffin(): Shop {
   place(g, oil, -.34, 0, .1, .15)
   box(oil, [0, .15, 0], [.2, .3, .2], glossy({ color: '#b9bbb0' }, .35))
   place(oil, art('oil', .13, .28), 0, .15, .102)
-  bag(g, -.34, .3, .1, .13, .27, '#d8d6cc', 2)
-  bag(g, -.13, .0, .16, .16, .24, '#cfcdc2', 5)
-  bag(g, -.13, .2, .1, .13, .24, '#c4c2b6', 9)
-  g.traverse(part => {
-    if (!(part instanceof T.Mesh) || part.position.x < -.45 || part.position.x > -.05 || part.position.y > .5 || part.geometry.type !== 'BufferGeometry' || !(part.material instanceof T.MeshStandardMaterial)) return
-    part.material = part.material.clone()
-    part.material.normalMap = null
-    part.material.map = null
-    part.material.color.set('#dcdad0')
-    part.material.roughness = .42
-  })
+  carrierBag(g, -.34, .3, .1, .12, .3, 2)
+  carrierBag(g, -.11, .0, .18, .15, .3, 5)
+  carrierBag(g, -.15, .24, .09, .12, .28, 9)
   // Lidded pots and a second basket deep in the kitchen, and a rail of dark clothes.
   for (let i = 0; i < 14; i++) {
-    const x = -1.86 + r() * .5, z = -2.05 + r() * .5, rad = .07 + r() * .07
+    const x = -3.05 + r() * .5, z = -2.2 + r() * .5, rad = .07 + r() * .07
     drum(g, x, 0, z, rad, .09 + r() * .14, steel, bright)
   }
-  for (let i = 0; i < 12; i++) {
-    const coat = box(g, [-1.87, 1.62 - r() * .1, -1.7 + i * .11], [.05, .5 + r() * .3, .1], ['#171a22', '#2a2622', '#3a3f48', '#4a2a26'][i % 4])
-    coat.rotation.x = (r() - .5) * .16
-  }
-  rod(g, [-1.86, 1.98, -1.75], [-1.86, 1.98, -.4], .01, '#2a2620', 5)
   const low = basket(.24, .4)
-  place(g, low, -1.3, 0, -.32)
+  place(g, low, -1.68, 0, .12)
 
   // The far end of the bench run: pot shelves, hung washing and stacked dishes.
   for (const y of [.55, .92, 1.3]) {
-    board(g, -1.9, -1.0, y, -2.04, .28)
+    board(g, -3.1, -2.1, y, -5.06, .22)
     for (let i = 0; i < 6; i++) {
       const rad = .045 + r() * .03, h = .08 + r() * .12
-      drum(g, -1.82 + i * .15, y, -2.04, rad, h, alloy, alloy)
-      drum(g, -1.82 + i * .15, y + h, -2.04, rad * 1.05, .012, bright, bright)
+      drum(g, -3.02 + i * .15, y, -5.06, rad, h, alloy, alloy)
+      drum(g, -3.02 + i * .15, y + h, -5.06, rad * 1.05, .012, bright, bright)
     }
   }
-  rod(g, [-1.9, 1.86, -1.75], [-.6, 1.86, -1.75], .006, '#2a2620', 4)
-  for (let i = 0; i < 8; i++) {
-    const cloth = box(g, [-1.82 + i * .16, 1.66 - r() * .08, -1.75], [.12, .3 + r() * .14, .012], ['#3b4356', '#5a4a42', '#8a8678', '#2c2c30'][i % 4])
-    cloth.rotation.z = (r() - .5) * .2
-  }
-  // Washing and plastic bags strung across the far corner.
-  for (let i = 0; i < 6; i++) {
-    const hung = box(g, [-1.86 + i * .15, 1.98 - r() * .06, -1.2 - i * .02], [.11, .24 + r() * .18, .012], ['#1f2530', '#8d8678', '#3a2e2a', '#565c66'][i % 4])
-    hung.rotation.z = (r() - .5) * .25
-  }
-  wire(g, [[-1.9, 2.14, -1.18], [-1.4, 2.08, -1.24], [-.92, 2.14, -1.32]], .004, '#2a2620')
-  for (const [x, y, z, c] of [[-1.55, 1.7, -1.05, '#7d2a26'], [-1.3, 2.05, -.9, '#b9b6a8']] as const) bag(g, x, y, z, .1, .24, c, Math.round(x * -40))
   stack(g, -.98, 0, -.55, 9, .1)
   stack(g, -.86, 0, -.3, 4, .085)
   stack(g, -1.16, 0, -.75, 7, .09)
@@ -377,5 +416,5 @@ export function tiffin(): Shop {
   tube(g, -.9, 2.3, -.7, .7, 1.1, '#f4ecd8')
   light(g, [.3, 2.0, .9], '#ffe6c4', 1.1, 4)
   light(g, [-.5, 1.9, -.2], '#f0ead8', 1.4, 3.5)
-  return { group: g, footprint: { width: 4.1, depth: 2.3 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05]] }
+  return { group: g, footprint: { width: 5.18, depth: 5.32 }, solids: [[-1.9, -.1, -2.2, .25], [.1, 1.9, -2.2, -.05], [-3.16, -2.8, -4.9, -2.3], [-.45, -.06, -4.9, -2.3]] }
 }
