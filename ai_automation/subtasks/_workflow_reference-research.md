@@ -19,6 +19,11 @@ more stairs." Take blocked routes and missing views before small details.
    For text and maps, send the relevant fact, source and limits directly
    to the owner. Flag conflicts before anyone builds on them.
 
+If the project has a cutout index, search by object name or current render.
+Check linked components for reuse. Inspect the full photo for placement,
+then record the study ID, crop and camera in the checklist. Keep that
+target through refinements and reserve the independent photo for review.
+
 During an active run, pick up new questions at handoffs. After two
 different searches add nothing useful, record what you tried and move
 on. Resume that question only with a new lead. Stop when the queue is

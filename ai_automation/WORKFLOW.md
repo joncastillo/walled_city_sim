@@ -435,7 +435,9 @@ above. For a standard run, use the following limits.
 
 Use [When to check](#when-to-check) for the combined change. Reuse the
 last matching view or clip. Include adjacent areas, saves or replay only
-when affected. Document every object and its current stage in the checklist.
+when affected. Keep a stable ID for each object or scene in the project checklist.
+When creating or refining one, commit its entry with the change. Record
+files, evidence, limits and status.
 List queued artifacts, active work, blockers and completed results.
 Update [Scoring](subtasks/_setup_base-project.md#progress-page) with the
 latest result and public generation images. Publish only authorised major
