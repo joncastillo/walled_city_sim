@@ -32,6 +32,24 @@ function water(w: number, d: number) {
   return sheen
 }
 
+// Lamp light smeared along the wet floor, drawn over the dark water.
+function glints(w: number, d: number) {
+  const map = canvasMap(256, 512, c => {
+    const r = random(17)
+    c.clearRect(0, 0, 256, 512)
+    for (let i = 0; i < 340; i++) {
+      const x = 128 + (r() - .5) * 250, y = r() * 512
+      c.fillStyle = i % 5 ? '#8c968e12' : '#c8d0c22a'
+      c.beginPath()
+      c.ellipse(x, y, .5 + r() * 1.2, 18 + r() * 60, 0, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  const sheen = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .35 }))
+  sheen.rotation.x = -Math.PI / 2
+  return sheen
+}
+
 // Old paint flaking off the timber between the bench and the door.
 function flaking(w: number, h: number) {
   const map = canvasMap(128, 1024, c => {
@@ -79,6 +97,22 @@ function cast(g: T.Group, wrapped: (p: T.Object3D, x: number, y: number, z: numb
     const at = g.worldToLocal(bones[`grip${side}`].getWorldPosition(new T.Vector3()))
     wrapped(g, at.x, at.y, at.z)
   }
+  // Sweat on bare skin, the shadow under the chest, white shoes and a cigarette.
+  const shoe = new T.MeshStandardMaterial({ color: '#c9c8c0', roughness: .6 })
+  carrier.model.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    if (part.material instanceof T.MeshStandardMaterial && part.material.color.getHexString() === '283e49') part.material = shoe
+    if (part instanceof T.SkinnedMesh && part.material instanceof T.MeshPhysicalMaterial) part.material.roughness = Math.min(part.material.roughness, .52)
+  })
+  const sternum = g.worldToLocal(bones.neck.getWorldPosition(new T.Vector3()))
+  const shade = new T.MeshStandardMaterial({ color: '#6e4230', roughness: .7, transparent: true, opacity: .55 })
+  for (const s of [-1, 1]) {
+    wire(g, [[sternum.x + s * .012, sternum.y - .2, sternum.z + .128], [sternum.x + s * .07, sternum.y - .225, sternum.z + .128], [sternum.x + s * .12, sternum.y - .19, sternum.z + .105]], .0016, '#b4785a')
+    place(g, new T.Mesh(new T.CircleGeometry(.008, 10), shade), sternum.x + s * .078, sternum.y - .19, sternum.z + .134)
+  }
+  place(g, new T.Mesh(new T.CircleGeometry(.006, 10), shade), sternum.x, sternum.y - .42, sternum.z + .112)
+  const mouth = g.worldToLocal(bones.chin.getWorldPosition(new T.Vector3()))
+  rod(g, [mouth.x - .012, mouth.y + .012, mouth.z + .07], [mouth.x - .05, mouth.y - .012, mouth.z + .11], .0036, '#e8e4d8', 6)
   // A thin chain and medal, and the drawstring of the shorts.
   const chest = g.worldToLocal(bones.neck.getWorldPosition(new T.Vector3()))
   wire(g, [[chest.x - .055, chest.y - .02, chest.z + .085], [chest.x, chest.y - .17, chest.z + .135], [chest.x + .055, chest.y - .02, chest.z + .085]], .0022, '#8d8a80')
@@ -124,6 +158,7 @@ export function tiffin(): Shop {
   floor.roughness = .35
   box(g, [-.24, -.04, -1.1], [3.32, .08, 2.2], floor)
   place(g, water(2.4, 2.1), -1.0, .004, -1.0)
+  place(g, glints(1.5, 2.0), -1.15, .007, -.8)
   // One back wall, two side walls and a ceiling close the whole footprint.
   box(g, [-.06, 1.3, -2.26], [3.92, 2.6, .12], wall)
   box(g, [-1.96, 1.3, -1.1], [.12, 2.6, 2.2], wall)
@@ -207,6 +242,16 @@ export function tiffin(): Shop {
   bag(g, -.34, .3, .1, .1, .27, '#a9a79c', 2)
   bag(g, -.13, .0, .16, .13, .24, '#b4b2a8', 5)
   bag(g, -.15, .2, .1, .11, .26, '#9d9b90', 9)
+  // Lidded pots and a second basket deep in the kitchen, and a rail of dark clothes.
+  for (let i = 0; i < 14; i++) {
+    const x = -1.86 + r() * .5, z = -2.05 + r() * .5, rad = .07 + r() * .07
+    drum(g, x, 0, z, rad, .09 + r() * .14, steel, bright)
+  }
+  for (let i = 0; i < 12; i++) {
+    const coat = box(g, [-1.87, 1.62 - r() * .1, -1.7 + i * .11], [.05, .5 + r() * .3, .1], ['#171a22', '#2a2622', '#3a3f48', '#4a2a26'][i % 4])
+    coat.rotation.x = (r() - .5) * .16
+  }
+  rod(g, [-1.86, 1.98, -1.75], [-1.86, 1.98, -.4], .01, '#2a2620', 5)
   const low = basket(.24, .4)
   place(g, low, -1.3, 0, .0)
 
