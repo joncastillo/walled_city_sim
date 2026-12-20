@@ -6,14 +6,17 @@ import { windowTypes, type Kit } from '../../north-block/lane-window-types'
 // Reusable windows and walls with openings. A window is built facing +z around its own centre and knows nothing
 // about the map. Set it on a solid wall (recess 0 and pass the wall's material: the reveal is a surround of it standing off the face) or
 // inside an opening cut by openWall (recess is how far the glass sits behind the face).
-export const windowKinds = ['barred', 'steel', 'grille', 'timber', 'shutter'] as const
+export const windowKinds = ['barred', 'grille', 'timber', 'shutter'] as const
 export type WindowKind = typeof windowKinds[number]
 
 // Width of the render surround round each kind.
-const trim: Record<WindowKind, number> = { barred: .075, steel: .06, grille: .11, timber: .15, shutter: .11 }
+const trim: Record<WindowKind, number> = { barred: .075, grille: .11, timber: .15, shutter: .11 }
+
+// The north block's list also holds a steel window. That one was a misread of a stair grille (stair-grille.ts).
+const types = { barred: windowTypes[0], grille: windowTypes[2], timber: windowTypes[3], shutter: windowTypes[4] }
 
 export function openingOf(kind: WindowKind) {
-  const { w, h } = windowTypes[windowKinds.indexOf(kind)]
+  const { w, h } = types[kind]
   return { w, h }
 }
 
@@ -59,15 +62,12 @@ function materials() {
     const s = m[name] as T.MeshLambertMaterial
     s.color.set(color); s.emissiveIntensity = 0
   }
-  // P24's glass is grey-teal, not lilac.
-  ;(m.steelSheet as T.MeshLambertMaterial).emissive.set('#8fa6ac')
   return m
 }
 
-export type WindowOptions = { seed: number, wall?: T.Material, y?: number, recess?: number }
+export type WindowOptions = { seed: number, wall?: T.Material, recess?: number }
 
-// y is the height of the window centre above the floor, so things that stand on the floor can reach it.
-export function windowUnit(o: T.Object3D, kind: WindowKind, { seed, wall, y = 1.55, recess = 0 }: WindowOptions) {
+export function windowUnit(o: T.Object3D, kind: WindowKind, { seed, wall, recess = 0 }: WindowOptions) {
   const m = shared ??= materials(), r = random(seed), { w, h } = openingOf(kind)
   // Parts within the opening move back with the glass; pipes and ledges outside it stay on the face.
   const setBack = (u: number, v: number, out: number) =>
@@ -95,19 +95,15 @@ export function windowUnit(o: T.Object3D, kind: WindowKind, { seed, wall, y = 1.
       if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * pw / tile, uv.getY(i) * ph / tile) }
       add(g.rotateZ(roll).rotateY(turn).translate(u, v, out - setBack(u, v, out)), name)
     },
-    drum(u, radius, high) {
-      const half = (g: T.BufferGeometry, name: keyof WindowMaterials, at: number) =>
-        add(g.scale(1, 1, .55).translate(u, at - y, recess ? .02 : .09), name)
-      half(new T.CylinderGeometry(radius, radius, high, 16, 1, false, -Math.PI / 2, Math.PI), 'ribbed', high / 2)
-      for (const v of [.06, .5, .96]) half(new T.CylinderGeometry(radius + .008, radius + .008, .025, 16, 1, false, -Math.PI / 2, Math.PI), 'rust', high * v)
-      add(new T.CircleGeometry(radius, 16, 0, Math.PI).rotateX(-Math.PI / 2).scale(1, 1, .55).translate(u, high - y, recess ? .02 : .09), 'rust')
-    },
+    // Only the north block's steel window draws a drum.
+    drum() {},
   }
-  windowTypes[windowKinds.indexOf(kind)].draw(k, 0)
+  types[kind].draw(k, 0)
   if (!recess && wall) surround(o, kind, seed, wall)
 }
 
-export type Opening = { u: number, y: number, w: number, h: number }
+// open leaves off the dark board, for something that closes the opening itself.
+export type Opening = { u: number, y: number, w: number, h: number, open?: boolean }
 
 // A wall in one piece with openings cut through it. Its face is z = 0, its foot y = 0, u runs from the middle.
 // Every opening is closed behind by a dark board, so no sky or gap shows through. Openings must not overlap
@@ -120,6 +116,6 @@ export function openWall(o: T.Object3D, width: number, height: number, thickness
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3)
   const wall = new T.Mesh(g.translate(0, 0, -thickness), material)
   o.add(wall)
-  for (const { u, y, w, h } of openings) box(o, [u, y, -thickness - .006], [w + .04, h + .04, .012], '#0c0b0a')
+  for (const { u, y, w, h, open } of openings) if (!open) box(o, [u, y, -thickness - .006], [w + .04, h + .04, .012], '#0c0b0a')
   return wall
 }

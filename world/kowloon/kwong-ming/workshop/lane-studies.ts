@@ -272,9 +272,9 @@ function chalkNumber(o: T.Group) {
   sheet(o, canvasMap(64, 24, c => { c.fillStyle = '#d5d8d0'; c.fillRect(0, 0, 64, 24) }), .234, .06, .063, -.117, .008)
 }
 
-// The five head-height windows of the lane studies (windows-1 to 5), built by window-builder.ts.
+// The five head-height windows of the lane studies (windows-1 and 3 to 5), built by window-builder.ts.
 function alleyWindow(kind: WindowKind, seed: number) {
-  return (o: T.Group) => windowUnit(o, kind, { seed, y: o.userData.y, wall: o.userData.wall })
+  return (o: T.Group) => windowUnit(o, kind, { seed, wall: o.userData.wall })
 }
 
 // Painted signs, notices, the board and the letter boxes (posters-1 to 3, 5, 9 to 15 and boards-1).
@@ -545,7 +545,6 @@ function wallBehind(g: T.Group, side: number, y: number, z: number) {
 export function laneStudies(g: T.Group, scene: T.Scene) {
   for (const s of Object.values(studySpots)) {
     const relief = new T.Group()
-    relief.userData.y = s.y
     if ('deep' in s) relief.userData.wall = wallBehind(g, s.side, s.y, s.z)
     s.build(relief)
     // Windows keep their depth; the flat studies are pressed close to the wall.
