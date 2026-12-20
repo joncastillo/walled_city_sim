@@ -10,6 +10,9 @@ const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
 const recovering = new URLSearchParams(location.search).has('graphics-retry')
 const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering })
+// Reading back each shader's log stalls the first frame, so only development checks it.
+// ?stats skips it as well, so measured loads match the live site.
+renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
