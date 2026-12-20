@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
@@ -28,6 +29,7 @@ export function pipeReturns(g:T.Group,i:number) {
   }
 
   if(i!==1) return
+  const lift = g.children.length
   // A separate lift line climbs beside the blank strip between windows.
   const at=-10.48
   rod(g,[x,y,at-.06],[x,y,at+.06],.078,collar,14)
@@ -38,6 +40,7 @@ export function pipeReturns(g:T.Group,i:number) {
     rod(g,[-.768,height-.042,at],[-.768,height+.042,at],.047,collar,12)
     rod(g,[-.875,height,at],[-.904,height,at],.051,collar,12)
   }
+  for (const part of g.children.slice(lift)) tag(part, 'lane-lift-line')
 }
 
 export const trunkX=.79
@@ -53,17 +56,21 @@ export function cableEnds(g:T.Group) {
     rod(g,[x,trunkY,z-.024],[x,trunkY,z+.024],.042,steel)
     rod(g,[x,trunkY,z],[x,3.32,z],.009,steel,6)
   }
+  const boxes = g.children.length
   for(const z of [northBox,southBox]){
     box(g,[-.568,2.644,z],[.554,.167,.174],steel)
     box(g,[-.568,2.555,z],[.53,.015,.155],jacket)
     for(const dx of [-.786,-.352])
       rod(g,[dx,2.548,z],[dx,2.564,z],.013,steel,8)
   }
+  for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
+  const hangers = g.children.length
   rod(g,[-1.53,3.13,laneEnd+.24],[-.34,3.13,laneEnd+.24],.024,steel)
   for(const run of waterRuns)
     rod(g,[run.x,run.y,laneEnd+.24],[run.x,3.13,laneEnd+.24],.011,steel)
+  for (const part of g.children.slice(hangers)) tag(part, 'lane-pipe-hanger')
   rod(g,[-1.54,2.66,northBox],[-.83,2.66,northBox],.043,jacket)
-  box(g,[-1.464,2.66,northBox],[.105,.263,.253],steel)
+  tag(box(g,[-1.464,2.66,northBox],[.105,.263,.253],steel), 'lane-junction-box')
   wire(g,[[x,2.72,southBox],[x,2.848,southBox],[x,3.23,southBox]],.037,jacket)
   rod(g,[x,3.136,southBox],[x,3.2,southBox],.064,steel,12)
 }

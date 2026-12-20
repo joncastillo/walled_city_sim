@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import { notice } from './notices'
 import * as T from 'three'
 import { wallWriting } from '../../../../components/signs/wall-writing'
@@ -17,7 +18,7 @@ export function wallAdverts(g: T.Group) {
   stair.rotation.y = Math.PI
   stair.position.set(-start - 1.42, 2.05, near - .006)
   notice(g,stair,'stairs','Wing On Building. Metalworks on 1/F. Bar and laundry on 2/F.',2,1.5)
-  g.add(stair)
+  g.add(tag(stair, 'stairs'))
 
   const entry = wallWriting(2, 2, [
     { text: '\u{6c38}\u{5b89}\u{6a13}', size: 124, x: 78, y: 220, vertical: true, color: red },
@@ -33,5 +34,5 @@ export function wallAdverts(g: T.Group) {
   entry.scale.setScalar(.9)
   entry.position.set(bay.side * (1.4 - bay.depth) + .004, 1.36, bay.z)
   notice(g,entry,'entry','Wing On Building / Kwong Ming Street. Barber and provisions this way.',2,2)
-  g.add(entry)
+  g.add(tag(entry, 'entry'))
 }

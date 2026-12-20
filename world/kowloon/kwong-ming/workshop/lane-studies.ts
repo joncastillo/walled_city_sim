@@ -1,3 +1,4 @@
+import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -215,7 +216,8 @@ function redNotice(o: T.Group) {
   // Old ochre limewash fading into the wall, then the lettering.
   const under = new T.Mesh(new T.PlaneGeometry(.78, .88), new T.MeshStandardMaterial({ map: wash, transparent: true, depthWrite: false, roughness: .95 }))
   under.position.z = .002
-  const paint = new T.Mesh(new T.PlaneGeometry(.6, .68), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .9 }))
+  // Writes depth where there is paint, so a tap finds the lettering.
+  const paint = new T.Mesh(new T.PlaneGeometry(.6, .68), new T.MeshStandardMaterial({ map, transparent: true, alphaTest: .05, roughness: .9 }))
   paint.position.z = .005
   o.add(under, paint)
   o.scale.set(.76, .76, 1) // fits the pier beside the toilet doorway
@@ -404,10 +406,12 @@ const shopPanel = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => 
 
 function shopAndBox(o: T.Group) {
   shopPanel(o)
+  const fitting = o.children.length
   box(o, [-.02, .37, .085], [.11, .2, .07], '#12110f')
   box(o, [-.02, .33, .123], [.06, .02, .006], '#77756c')
   rod(o, [.07, .53, .08], [.075, -.52, .08], .012, '#171310')
   rod(o, [-.02, .47, .085], [.07, .5, .08], .007, '#12110f')
+  for (const part of o.children.slice(fitting)) tag(part, 'lane-black-box')
 }
 
 // Stencil-thin brush writing on a grimy wall, set out in the cutout's 615 by 655 pixels.
@@ -504,21 +508,25 @@ function flaked(o: T.Group) {
   })
   rc.putImageData(heights, 0, 0)
   const bump = new T.CanvasTexture(relief)
-  const wall = new T.Mesh(new T.PlaneGeometry(.92, 2.2), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3, roughness: .88, transparent: true, depthWrite: false }))
+  const wall = new T.Mesh(new T.PlaneGeometry(.92, 2.2), new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3, roughness: .88, transparent: true, alphaTest: .05 }))
   wall.position.set(0, -.08, .007); o.add(wall)
   // The fittings that frame it: a dark door post, a drain pipe, fuse boxes with their wires, a barred vent.
   box(o, [-.47, -.1, .025], [.075, 2.2, .05], '#2b2a26')
   box(o, [-.4, -.1, .012], [.022, 2.2, .024], '#55534a')
   for (const y of [-.8, -.1, .55]) box(o, [-.43, y, .055], [.02, .09, .012], '#6e6a5c')
+  const drain = o.children.length
   rod(o, [.42, -1.2, .06], [.41, 1.05, .06], .032, '#45463f')
   rod(o, [.34, -1.2, .03], [.345, 1.05, .03], .011, '#2c2d29')
   for (const y of [-.85, -.2, .45, .9]) box(o, [.415, y, .045], [.11, .028, .07], '#33332d')
+  for (const part of o.children.slice(drain)) tag(part, 'pipe')
+  const fuses = o.children.length
   for (const [x, y, w, h] of [[.27, .26, .1, .17], [.29, .07, .09, .14], [.22, -.06, .07, .09]]) {
     box(o, [x, y, .035], [w, h, .06], '#4a473d'); box(o, [x, y + h / 2 + .008, .04], [w + .016, .016, .075], '#23221e')
     box(o, [x, y - .01, .07], [w * .4, h * .35, .014], '#8b8572')
     rod(o, [x, y + h / 2, .05], [x + .05, .9, .03], .005, '#1d1c18')
     rod(o, [x, y - h / 2, .05], [x - .02, y - .38, .02], .005, '#1d1c18')
   }
+  for (const part of o.children.slice(fuses)) tag(part, 'lane-fuse-boxes')
   // Torn paper and a ragged patch of fallen plaster, off centre as in the photo.
   for (const [x, y, w, h, tone] of [[-.14, .34, .17, .13, '#2d2e2a'], [-.07, .27, .08, .09, '#24251f'], [-.2, .2, .07, .15, '#3c3d37'], [.03, .55, .11, .15, '#b9bab2'], [-.25, -.42, .09, .13, '#a9a99f']] as const) {
     const s = new T.Shape(), n = 11
@@ -529,9 +537,11 @@ function flaked(o: T.Group) {
     const patch = new T.Mesh(new T.ShapeGeometry(s), new T.MeshStandardMaterial({ color: tone, roughness: .95 }))
     patch.position.set(x, y, .009); o.add(patch)
   }
+  const vent = o.children.length
   box(o, [.2, .8, .012], [.24, .34, .024], '#1b1a16')
   for (const x of [.11, .17, .23, .29]) rod(o, [x, .63, .04], [x, .97, .04], .007, '#66665c')
   for (const y of [.63, .8, .97]) box(o, [.2, y, .04], [.27, .02, .02], '#5d5c52')
+  for (const part of o.children.slice(vent)) tag(part, 'lane-wall-vent')
 }
 
 export const studySpots = {
@@ -552,12 +562,19 @@ export const studySpots = {
   casement: { side: 1, face: .96, y: 2.05, z: -9.05, build: casement },
 }
 
+const studyIds: Record<keyof typeof studySpots, string> = {
+  flaked: 'lane-flaked-wall', notice1: 'poster-ratbait', notice2: 'poster-no-trespassing', shopPanel: 'lane-sign-lo-heung-chai',
+  boxes: 'lane-letter-boxes', advert: 'lane-sign-bonesetter', window1: 'lane-window-barred', window3: 'lane-window-grille',
+  window4: 'lane-window-timber', window5: 'lane-window-louvre', notice7: 'poster-well-water', chalk: 'lane-chalk-number',
+  calendar: 'poster-calendar', column: 'lane-sign-door-13', shrine: 'lane-shrine', casement: 'lane-casement',
+}
+
 export function laneStudies(g: T.Group, scene: T.Scene) {
-  for (const s of Object.values(studySpots)) {
+  for (const [name, s] of Object.entries(studySpots)) {
     const relief = new T.Group()
     s.build(relief)
     flush(relief)
-    hang(g, s.side, s.face, s.y, s.z).add(relief)
+    hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }
   if (import.meta.env.DEV) studyCamera(scene)
 }

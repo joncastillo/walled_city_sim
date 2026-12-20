@@ -1,3 +1,4 @@
+import { tag, about } from '../../../../engine/tag'
 import { notice } from './notices'
 import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
@@ -20,7 +21,7 @@ import { foldGate } from './fold-gate'
 import { hungTube } from '../../../../components/household/hung-tube'
 
 export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.Material, shutter: T.Material) {
-  thresholdWear(g,salon.enabled && !salon.closed)
+  about(g, 'lane-threshold', () => thresholdWear(g,salon.enabled && !salon.closed))
   if (salon.enabled) {
     const study = hairdresser(salon.advance)
     const shutterFrame=new T.Group()
@@ -39,43 +40,47 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const washed = wallFinish('tile', 94, '#a8b4ad', .48)
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
   const patched = wallFinish('cement', 14, '#aca597', .91)
-  for (const [side, a, b, finish] of [
-    [-1, 4, southEdge - wallDepth, tiles],
-    [-1, northEdge + wallDepth, -6, crateWall],
-    [1, 2.54, 4.4, washed],
-    [1,4.4,southEdge-wallDepth,stained],
-    [1, -7, -5.485, wall],
-    [1, northEdge + wallDepth, -7, patched],
+  for (const [side, a, b, finish, id] of [
+    [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
+    [-1, northEdge + wallDepth, -6, crateWall, 'lane-wall-cement'],
+    [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
+    [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
+    [1, -7, -5.485, wall, 'lane-wall-plaster'],
+    [1, northEdge + wallDepth, -7, patched, 'lane-wall-patched'],
   ] as const)
-    box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish)
+    about(g, id, () => box(g, [side * 1.6, 1.7, (a + b) / 2], [0.2, 3.4, b - a], finish))
 
   // Return each changed building line to the next facade, leaving the alley open.
-  box(g,[-1.04,1.665,-.05],[.14,3.33,.1],wall)
-  box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
+  about(g, 'lane-wall-return', () => {
+    box(g,[-1.04,1.665,-.05],[.14,3.33,.1],wall)
+    box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
+  })
   const wc=new T.Group()
   wc.rotation.y=Math.PI
   wc.position.set(-toiletFront,.016,toiletZ)
   sharedToilet(wc,washed,0,0,0,'#695143')
   g.add(wc)
-  box(g,[-1.04,2.983,-5],[.14,.834,2],stained)
-  box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
+  about(g, 'lane-wall-return', () => {
+    box(g,[-1.04,2.983,-5],[.14,.834,2],stained)
+    box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
+  })
   const meters=new T.Group()
   meters.position.x=.53
   meterBank(meters)
-  g.add(meters)
+  g.add(tag(meters, 'meter'))
   const poster = paper(false)
   poster.position.set(-1.491,1.37,-6.51)
   poster.rotation.y = Math.PI/2
   poster.rotateZ(-.055)
-  notice(g,poster,'poster','Private property. No trespassing.',.29,.346)
-  g.add(poster)
+  notice(g,poster,'poster-door-private','Private property. No trespassing.',.29,.346)
+  g.add(tag(poster, 'poster-door-private'))
   const warning = paper(true)
   // Keep clear of the toilet wall at z = -5.95.
   warning.position.set(-1.49,1.93,-6.47)
   warning.rotation.y = Math.PI/2
   warning.rotateZ(.035)
-  notice(g,warning,'poster','Warning. Poisonous rat bait has been laid nearby.',.46,.28)
-  g.add(warning)
+  notice(g,warning,'poster-door-ratbait','Warning. Poisonous rat bait has been laid nearby.',.46,.28)
+  g.add(tag(warning, 'poster-door-ratbait'))
 
   const returnWall=wallFinish('exterior',38,'#928b79',.86)
   projections.forEach(({side,z,width,depth,height},i)=>{
@@ -83,24 +88,26 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     bay.position.x=-side*depth
     g.add(bay)
     const x=side*(1.5-depth/2)
+    const first = g.children.length
     for(const end of [-1,1])
       box(g,[x-side*.004,1.57,z+end*(width/2+.031)],[depth-.008,3.14,.062],returnWall)
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
+    for (const part of g.children.slice(first)) tag(part, 'lane-wall-return')
     const lamp=hungTube(Math.min(1.2,width-.3),i===0?.3:0)
     lamp.position.set(side*.5,height-.1,z)
-    g.add(lamp)
+    g.add(tag(lamp, 'lane-tube-light'))
     // The tube over the painted sign also lights it.
     if(i===0) light(scene,[-.3,2.12,z],'#e4edff',1.3,2.6)
     // The bay just north of the south junction is a blank wall that carries the building's painted sign.
-    if(i===0) box(bay,[side*1.45,height/2,z],[.1,height,width],returnWall)
-    else if(i===1) foldGate(bay,side,z,height,width,0)
-    else if(i<2) rollerShutter(bay,side,z,height,width,shutter)
-    else barredDoor(bay,side,z,width,i-2)
+    if(i===0) about(bay, 'lane-wall-painted', () => box(bay,[side*1.45,height/2,z],[.1,height,width],returnWall))
+    else if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,z,height,width,0))
+    else if(i<2) about(bay, 'lane-shutter', () => rollerShutter(bay,side,z,height,width,shutter))
+    else about(bay, 'lane-barred-door', () => barredDoor(bay,side,z,width,i-2))
   })
   provisions(g,washed,patched)
   const number = enamel('1 / F', 0.74, 0.22, '#e0d6ae', '#2b3432', 0.6)
   number.position.set(-1.46, 2.83, -1.1)
   number.rotation.y = Math.PI / 2
-  g.add(number)
+  g.add(tag(number, 'lane-sign-first-floor'))
 }

@@ -1,3 +1,4 @@
+import { tag, about, docOf } from '../../../../engine/tag'
 import { notice } from './notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
@@ -71,10 +72,32 @@ function crateSlat(
   return slat
 }
 
+// Batching merges by material, so bake each narrated thing on its own to keep its name.
+function batchNamed(shell: T.Group, low: boolean) {
+  const parts = new Map<string, T.Group>()
+  const named: [T.Mesh, string][] = []
+  shell.updateMatrixWorld(true)
+  shell.traverse(o => {
+    for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
+    const id = docOf(o)
+    if (o instanceof T.Mesh && id) named.push([o, id])
+  })
+  for (const [mesh, id] of named) {
+    let part = parts.get(id)
+    if (!part) parts.set(id, part = tag(new T.Group(), id))
+    part.attach(mesh)
+  }
+  batch(shell, low)
+  for (const part of parts.values()) {
+    batch(part, true)
+    shell.add(part)
+  }
+}
+
 export function street(scene: T.Scene, low: boolean) {
   const shell = new T.Group()
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
-  box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410')
+  about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410'))
   const r = random(44),
     iron = '#353b35',
     rust = '#6a3f2b'
@@ -85,7 +108,8 @@ export function street(scene: T.Scene, low: boolean) {
   pavementLight(floor)
   weatherGround(floor)
   floor.name='kwong-ming-pavement'
-  pavingSteps(shell)
+  tag(floor, 'lane-pavement')
+  about(shell, 'lane-steps', () => pavingSteps(shell))
   factory(shell, scene)
   repairStall(shell, scene)
   stair(shell, scene)
@@ -100,25 +124,25 @@ export function street(scene: T.Scene, low: boolean) {
     const runs = side === 1 ? [4.72, 2.34, -4.38, -7.42] : [4.02, 0.15, -6.08, -9.95]
     for (const z of runs) {
       const shift = [2.34,-4.38,0.15,4.02].includes(z) ? .53 : 0
-      box(shell, [side * (1.41-shift), 1.63, z], [0.16, 3.26, 0.18], wall)
+      about(shell, 'lane-wall-pier', () => box(shell, [side * (1.41-shift), 1.63, z], [0.16, 3.26, 0.18], wall))
       const drain = riser(3.345, z > 2 ? '#875031' : '#645b49', z)
       drain.position.set(side * (1.33-shift), -.015, z)
       if (side === 1) drain.rotation.y = Math.PI
-      shell.add(drain)
+      shell.add(tag(drain, 'pipe'))
       if (z === -6.08 || z === 4.72 || z === -4.38) {
         const at = z === 4.72 ? 4.38 : z === -6.08 ? -6.31 : z === -4.38 ? -4.155 : z
-        const meter = electrical(shell, side, at)
+        const meter = tag(electrical(shell, side, at), 'meter')
         if (side > 0) meter.position.x = z === 4.72 ? 1.405 : .87
         else meter.position.x=-1.405
-        feeds(shell, side, at, meter.position.x)
+        about(shell, 'wires', () => feeds(shell, side, at, meter.position.x))
       }
     }
     if (side<0) for(const [i,{x,y,radius,finish}] of waterRuns.entries()){
       const p = pipe(20, radius, finish)
       p.position.set(x,y,-12)
       hangPipe(p, radius, 3.31)
-      pipeReturns(shell,i)
-      shell.add(p)
+      about(shell, 'lane-water-main', () => pipeReturns(shell,i))
+      shell.add(tag(p, 'lane-water-main'))
     }
   }
   // Photographs in City of Darkness show iron waste stacks entering broken gullies and tipped rubbish.
@@ -127,18 +151,18 @@ export function street(scene: T.Scene, low: boolean) {
     const drop = wasteStack(3.36, radius, side * sweep)
     drop.position.set(side * 1.49, 0, z)
     if (side > 0) drop.rotation.y = Math.PI
-    shell.add(drop)
+    shell.add(tag(drop, 'lane-waste-stack'))
   }
   for (const { side, z, length, depth } of tips) {
     const pile = rubbishPile(length, depth, r)
     pile.position.set(side * 1.48, 0, z)
     if (side > 0) pile.rotation.y = Math.PI
-    shell.add(pile)
+    shell.add(tag(pile, 'lane-rubbish'))
   }
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
   massing(shell, wall)
-  wiring(shell, r)
+  about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
   wallAdverts(shell)
   barriers(shell)
@@ -149,9 +173,9 @@ export function street(scene: T.Scene, low: boolean) {
   const header = enamel('\u751f\u8a18\u88fd\u9eb5\u5ee0', .8, 0.26, '#d6cdb5', '#251e18', 0)
   header.position.set(.882, 2.32, -2.47)
   header.rotation.y = -Math.PI / 2
-  for (const z of [-2.47, -3.53]) box(shell,[.928,2.33,z],[.059,.3,.84],rust)
-  notice(shell,header,'noodles','Sang Kee Noodle Factory',.8,.26)
-  shell.add(header)
+  for (const z of [-2.47, -3.53]) about(shell, 'lane-sign-sang-kee', () => box(shell,[.928,2.33,z],[.059,.3,.84],rust))
+  notice(shell,header,'lane-sign-sang-kee','Sang Kee Noodle Factory',.8,.26)
+  shell.add(tag(header, 'lane-sign-sang-kee'))
   const [a, b, c, d] = fixtures[3]
   const crateWidth = b - a
   const crateLength = d - c
@@ -160,6 +184,7 @@ export function street(scene: T.Scene, low: boolean) {
   const boardThickness = 0.018
   const wear = random(73)
   const wood = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })
+  const firstCrate = shell.children.length
   for (const [level, palette] of [
     ['#3f6254', '#506956', '#415e52', '#597361'],
     ['#86422d', '#aa593d', '#93482f', '#b16a4b'],
@@ -187,6 +212,8 @@ export function street(scene: T.Scene, low: boolean) {
       }
     }
   }
+  for (const part of shell.children.slice(firstCrate)) tag(part, 'lane-crates')
+  const firstScrap = shell.children.length
   for (let i = 0; i < 88; i++) {
     const x = (r() > 0.5 ? 1 : -1) * (0.48 + r() * 0.85)
     const z = r() * 19 - 11
@@ -199,6 +226,7 @@ export function street(scene: T.Scene, low: boolean) {
     scrap.rotation.y = r() * 6
     scrap.rotation.z = r() * 0.27
   }
+  for (const part of shell.children.slice(firstScrap)) tag(part, 'lane-litter')
   shopShadows(scene, low)
   junctions(shell, scene, wall)
   approach(shell)
@@ -212,14 +240,14 @@ export function street(scene: T.Scene, low: boolean) {
   laneStudies(shell, scene)
   laneSurfaces(shell)
   laneFloor(shell)
-  batch(shell, low)
+  batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {
     floor.receiveShadow = true
-    for (const mesh of shell.children) {
+    shell.traverse(mesh => {
       mesh.castShadow = true
       mesh.receiveShadow = true
-    }
+    })
   }
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
