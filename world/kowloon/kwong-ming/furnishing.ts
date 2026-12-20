@@ -16,6 +16,7 @@ import { homeProps } from '../../../components/household/home-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
+import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { resident } from '../../../components/household/crowded-wall/residents'
 
@@ -132,12 +133,14 @@ const made = new Map<string, T.Object3D>()
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [kind, x, z, wall, , , up = 0] of items) {
     const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    if (!prop && !kinds[kind] && !oldHome[kind]) throw Error('No furniture called ' + kind)
-    if (!prop && !oldHome[kind] && !made.has(kind)) made.set(kind, kinds[kind]())
-    // Mei's old things are built afresh each time: a clone would lose what turns and moves them.
-    const piece = prop ? prop.clone() : oldHome[kind]?.() ?? made.get(kind)!.clone()
+    const fresh = oldHome[kind] ?? roomPeople[kind]
+    if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
+    if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
+    // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
+    const piece = prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone()
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
-    piece.traverse(o => { if (o instanceof T.Mesh) o.geometry = o.geometry.clone() })
+    // People stay out of the bake and keep sharing the cast's geometry.
+    piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)

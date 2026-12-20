@@ -34,5 +34,9 @@ export const dumplingMaker: Fitting = {
     ['ceilfan', 2.6, 2.3, 'n', 0, 0],
     ['tubelight', 3.2, 1.1, 'n', 0, 0],
     ['tubelight', 5.3, 3.2, 'n', 0, 0],
+    ['pincher1', 3.05, 0.95, 'w', 0.34, 0.34],
+    ['pincher2', 4.35, 0.95, 'e', 0.34, 0.34],
+    ['pincher3', 3.7, 0.4, 'n', 0.34, 0.34],
+    ['pincher2', 5.05, 2.65, 'n', 0.34, 0.34],
   ],
 }

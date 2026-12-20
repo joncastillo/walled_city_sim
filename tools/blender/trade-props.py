@@ -180,7 +180,8 @@ box(0, .1, .86, .66, 1.05, .05, 'green', .02)
 for x in (-.335, .335): box(x, .1, .72, .012, 1.0, .26, 'green', 0)
 box(0, -.66, .87, .36, .28, .07, 'white', .03)
 ball(.34, .55, .5, .045, 'iron'); strut((.1, .55, .66), (.34, .55, .5))
-ball(0, -.6, .97, .1, 'skin'); ball(0, -.12, .9, .19, 'green', .75); ball(0, .25, .9, .15, 'green', .7); ball(0, .55, .9, .1, 'green', .7)
+# The sheet drawn over the patient, who is posed in the game.
+rod((0, -.24, .9), (0, .82, .9), .21, 'green', 14, .13); box(0, .34, .9, .5, .8, .06, 'green', .02)
 done('optable')
 
 # A drip stand with its bottle and tube.
@@ -590,8 +591,8 @@ done('counter')
 # The small padded table where the doctor gives a child an injection.
 legs(.6, .36, .6, colour='iron', s=.035)
 box(0, 0, .28, .6, .36, .02, 'iron', 0); box(0, 0, .63, .68, .44, .07, 'white', .025)
-rod((-.14, 0, .72), (.12, 0, .73), .07, 'cream', 8, .08); ball(.21, 0, .75, .068, 'skin'); ball(.22, 0, .775, .062, 'black', .7)
-for d in (-.05, .05): strut((-.14, d, .71), (-.31, d, .7), .026, 'blue'); strut((.08, d * 2, .73), (-.06, d * 2.4, .69), .018, 'skin')
+# The child lying on it is posed in the game.
+box(.24, 0, .7, .14, .24, .05, 'cream', .015)
 done('examtable')
 
 # A high shelf right across the wall, piled with folded work.

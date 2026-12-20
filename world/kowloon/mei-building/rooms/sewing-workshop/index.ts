@@ -35,5 +35,7 @@ export const sewingWorkshop: Fitting = {
     ['cartons', 5.0, 0.25, 'n', 0, 0],
     ['tubelight', 2.8, 1.2, 'n', 0, 0],
     ['tubelight', 5.3, 1.2, 'n', 0, 0],
+    ['seamstress', 5.14, 0.5, 'e', 0.34, 0.34],
+    ['stool', 5.14, 0.5, 'n', 0.3, 0.3],
   ],
 }
