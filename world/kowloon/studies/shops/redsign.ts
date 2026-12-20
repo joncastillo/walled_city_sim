@@ -75,14 +75,42 @@ export function redSign(): Shop {
   })
   place(g, new T.Mesh(new T.PlaneGeometry(1.22, 1.72), new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false })), .23, 1.2, -.004)
   // Lamp light from the lane falls in a broken stripe up the stair treads.
-  for (let i = 0; i < 6; i++) place(g, new T.Mesh(new T.PlaneGeometry(.17, .22), new T.MeshBasicMaterial({ color: '#4a1e04', opacity: .55 - i * .05, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), -1.18 + i * .012, i * .22 + .13, -.087 - i * .22)
+  const patch = canvasMap(128, 128, c => {
+    const s = random(417)
+    for (let i = 0; i < 420; i++) {
+      c.fillStyle = `rgba(255,${110 + s() * 60},20,${.03 + s() * .09})`
+      const x = 64 + (s() - .5) * 62, y = 6 + s() * 116
+      c.fillRect(x, y, 8 + s() * 30, 5 + s() * 16)
+    }
+  })
+  const stripe = (w: number, h: number, x: number, y: number, z: number, strength: number) => {
+    place(g, new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: patch, opacity: strength, transparent: true, depthWrite: false, blending: T.AdditiveBlending })), x, y, z)
+  }
+  for (let i = 0; i < 6; i++) stripe(.34, .2, -1.05 + i * .01, i * .22 + .12, -.087 - i * .22, .6 - i * .05)
+  stripe(.36, .3, -.98, 1.45, -1.617, .45)
+  // The bent conduit and hood of the stair lamp.
+  wire(g, [[-1.66, 2.75, -1.5], [-1.68, 2.5, -1.46], [-1.55, 2.47, -1.5], [-1.45, 2.57, -1.53]], .045, '#0d0c0b')
+  // Grime run down the stair wall.
+  const grime = canvasMap(256, 256, c => {
+    const s = random(418)
+    for (let i = 0; i < 60; i++) {
+      c.fillStyle = '#0a10122a'
+      c.fillRect(s() * 256, s() * 90, 2 + s() * 8, 50 + s() * 190)
+    }
+    const foot = c.createLinearGradient(0, 130, 0, 256)
+    foot.addColorStop(0, '#080a0a00')
+    foot.addColorStop(1, '#080a0ad0')
+    c.fillStyle = foot
+    c.fillRect(0, 130, 256, 126)
+  })
+  place(g, new T.Mesh(new T.PlaneGeometry(1.5, 1.34), new T.MeshStandardMaterial({ map: grime, transparent: true, depthWrite: false })), -1.48, 1.99, -1.612)
 
   box(g, [-.07, 1.75, .03], [.2, .38, .07], '#1c1a16')
   place(g, label('3128', .13, .08, '#cfc6a8', '#201a12', 322), -.07, 1.66, .067)
   box(g, [.56, 1.86, .005], [.15, .42, .03], '#2b241a')
   rod(g, [.27, .0, .05], [.27, 2.1, .05], .014, '#3a372e')
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
-  light(g, [-.7, 1.45, .65], '#ff6a0c', 4.2, 2.4)
+  light(g, [-.7, 1.45, .65], '#ff6a0c', 5.4, 2.4)
 
   // Door post with the shop name cut into black lacquer.
   box(g, [1.15, 1.08, -.1], [.3, 2.16, .2], '#1e2224')
@@ -144,7 +172,7 @@ export function redSign(): Shop {
   // Stock stacked along the far end of the counter.
   for (const [i, y] of [.18, .46, .74, 1.0].entries()) for (let k = 0; k < 3; k++) cartons(g, stock[(k + i * 3) % stock.length], 2.6 + k * .12, y, -.24 - (i % 2) * .08, 1, 2, [.105, .13 + (k % 2) * .05, .16], 380 + i * 4 + k)
   for (let i = 0; i < 9; i++) snackStrip(g, 1.62 + i * .062, 1.47, -.18 + (i % 2) * .03, 2 + (i % 3 === 0 ? 1 : 0), [wares.snack, wares.gum, wares.candy, wares.sardine][i % 4], 310 + i)
-  tube(g, 1.92, 2.08, -.3, 1.0, 2.6)
+  tube(g, 1.92, 2.08, -.3, 1.0, 3.4, '#dcf6ee')
   // A striped plastic tarp slung over the front.
   const tarp = new T.PlaneGeometry(2.7, 1.0, 60, 8), at = tarp.attributes.position
   for (let i = 0; i < at.count; i++) {
