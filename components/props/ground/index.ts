@@ -158,7 +158,7 @@ export function gutter(long: number, seed: number, sway = .012) {
 export function ironCover(radius = .24) {
   const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ color: '#2b2b28', roughness: .36, metalness: .8, bumpMap: grit(7, 3), bumpScale: 1 })
-  const worn = new T.MeshStandardMaterial({ color: '#8d8c84', roughness: .2, metalness: .9 })
+  const worn = new T.MeshStandardMaterial({ color: '#76756e', roughness: .3, metalness: .85 })
   const k = radius / .235
   const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const m = new T.Mesh(geo, material); m.position.set(x, y, z); g.add(m); return m
@@ -454,7 +454,7 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
       at.position.set(x, yAt(x, z) + .012 + r() * r() * .2 * heap * rise, z)
       at.scale.setScalar(s)
       at.rotation.set((r() - .5) * .9, r() * 6.3, (r() - .5) * .9)
-      m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]))
+      m.setColorAt(i, new T.Color(tints[Math.floor(r() * tints.length)]).multiplyScalar(.72))
     })
   }
   // Rags and torn film caught in the wires and hanging below.
@@ -526,7 +526,7 @@ function litterSkins() {
   }) })
   const plain = (color: string, roughness: number, opacity = 1) => new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 })
   return skins = {
-    paper: [plain('#cbbf9e', .78), plain('#a18c65', .82), plain('#d4ceba', .68), plain('#7c6c50', .86)].map((m, i) => {
+    paper: [plain('#beb292', .78), plain('#94805c', .82), plain('#c8c2ae', .68), plain('#6f6048', .86)].map((m, i) => {
       m.map = dots('#e8e4da', ['rgba(120,104,70,.3)', 'rgba(60,48,30,.25)', 'rgba(255,255,255,.4)'], 40 + i, 260, 14)
       return m
     }),
