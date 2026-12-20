@@ -66,7 +66,7 @@ export function puddle(wide: number, long: number, seed: number) {
 
 // Poured concrete worn lumpy and wet. Pale humps stand out of dark water-logged hollows.
 // hole(x, z) returns 0 where a gutter or cover needs the slab cut away.
-export type SlabLook = { res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
+export type SlabLook = { glare?: number, joints?: number[], res?: number, dark?: string, mid?: string, pale?: string, gloss?: [number, number], dry?: (x: number, z: number) => number }
 export function wetSlab(wide: number, long: number, seed: number, hole: (x: number, z: number) => number = () => 1, look: SlabLook = {}) {
   const g = new T.Group()
   const res = look.res ?? 80, geo = new T.PlaneGeometry(wide, long, Math.round(wide * res), Math.round(long * res))
@@ -74,18 +74,21 @@ export function wetSlab(wide: number, long: number, seed: number, hole: (x: numb
   const p = geo.attributes.position, colour: number[] = []
   const dark = new T.Color(look.dark ?? '#1d1e1f'), mid = new T.Color(look.mid ?? '#403f3c'), pale = new T.Color(look.pale ?? '#6b6860'), c = new T.Color()
   const [shine, matte] = look.gloss ?? [.1, .55], dry = look.dry ?? (() => 0)
+  // Cracked joints where one pour meets the next: a wandering dark groove across the slab.
+  const jointAt = (x: number, z: number) => (look.joints ?? []).reduce((most, at) =>
+    Math.max(most, (1 - smooth(Math.abs(z - at - (fbm(x * 4 + at, at) - .5) * .26 - (noise(x * 17, at) - .5) * .05), .004, .018)) * smooth(noise(x * 3.1 + at * 5, at), .34, .52)), 0)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i)
     const rough = Math.max(smooth(Math.abs(x), wide * .28, wide * .48), smooth(z, long / 2 - .75, long / 2 - .4))
     const body = smooth(fbm(x * 2.3 + seed, z * 1.5) + rough * .12, .4, .56)
     const crumbs = noise(x * 41 + 3, z * 41), bumps = noise(x * 15, z * 15 + seed), open = hole(x, z)
     const stain = smooth(fbm(x * 5.5 + 11, z * 4.2 + seed), .5, .62)
-    p.setY(i, open * (.004 + body * (.008 + bumps * bumps * .016 * (.35 + rough) + crumbs * .004 * (.4 + rough))) - (1 - open) * .03)
+    p.setY(i, -jointAt(x, z) * .012 + open * (.004 + body * (.008 + bumps * bumps * .016 * (.35 + rough) + crumbs * .004 * (.4 + rough))) - (1 - open) * .03)
     c.copy(dark).lerp(mid, body).lerp(pale, smooth(fbm(x * 3.7, z * 2.4 + seed) * .85 + crumbs * .15, .55, .72) * body)
     c.multiplyScalar(1 - .45 * stain * (1 - dry(x, z))).lerp(pale, dry(x, z) * (.6 + .4 * crumbs))
     // Fine aggregate: pale chips and dark pores.
     const chip = noise(x * 90 + seed, z * 90)
-    c.multiplyScalar(chip > .78 ? 1.55 : chip < .2 ? .6 : 1)
+    c.multiplyScalar(chip > .78 ? 1.55 : chip < .2 ? .6 : 1).multiplyScalar(1 - .6 * jointAt(x, z))
     colour.push(c.r, c.g, c.b)
   }
   geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
@@ -96,7 +99,9 @@ export function wetSlab(wide: number, long: number, seed: number, hole: (x: numb
     for (let y = 0; y < 1024; y++) for (let x = 0; x < 256; x++) {
       const wx = (x / 256 - .5) * wide, wz = (y / 1024 - .5) * long
       const wet = 1 - smooth(fbm(wx * 1.6 + seed * 2, wz * 1.1) + (noise(wx * 23, wz * 23) - .5) * .25, .44, .6)
-      const v = 255 * T.MathUtils.lerp(T.MathUtils.lerp(matte, shine, wet), .85, dry(wx, wz))
+      // Water sheets down the middle and glares where the far light strikes it.
+      const sheet = (look.glare ?? 0) * (1 - smooth(Math.abs(wx) / wide, .16, .36)) * smooth(fbm(wx * 3 + 9, wz * .9 + seed) + (noise(wx * 30, wz * 30) - .5) * .3, .38, .55)
+      const v = 255 * T.MathUtils.lerp(T.MathUtils.lerp(T.MathUtils.lerp(matte, shine, wet), .03, sheet), .85, dry(wx, wz))
       img.data.set([v, v, v, 255], (y * 256 + x) * 4)
     }
     ctx.putImageData(img, 0, 0)
@@ -294,7 +299,7 @@ export function earthFloor(wide: number, long: number, seed: number, tone = '#5a
 }
 
 // A cast slab broken loose and sitting proud of the floor, ragged all round, wet on top.
-export function brokenSlab(wide: number, long: number, high: number, seed: number) {
+export function brokenSlab(wide: number, long: number, high: number, seed: number, tone = '#77746b', skin = .2) {
   const g = new T.Group(), r = random(seed)
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
   const outline: T.Vector2[] = []
@@ -310,9 +315,18 @@ export function brokenSlab(wide: number, long: number, high: number, seed: numbe
   ragged(geo, seed, .02, .007)
   const uv = geo.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.4, uv.getY(i) * 1.4)
-  const m = new T.Mesh(geo, [stone('#77746b', .2, seed + 3), stone('#45423c', .5, seed + 5)])
+  const m = new T.Mesh(geo, [stone(tone, skin, seed + 3), stone('#45423c', .5, seed + 5)])
   m.position.y = -.01
   g.add(m)
+  // Grit and black wet silt packed into the joint round the slab.
+  const silt = gatherer(), pebble = new T.TetrahedronGeometry(1)
+  for (let i = 0; i < Math.round((wide + long) * 130); i++) {
+    const side = Math.floor(r() * 4), t = r() - .5, out = 1 + (r() - .5) * .14
+    const s = .008 + r() * r() * .03
+    silt.add(pebble, new T.Vector3(side < 2 ? (side ? .5 : -.5) * wide * out : t * wide, .004 + r() * high * .35, side < 2 ? t * long : (side === 2 ? .5 : -.5) * long * out),
+      new T.Euler(r(), r() * 6, r()), new T.Vector3(s, s * .45, s), r() < .7 ? '#14141a' : '#4a4852')
+  }
+  g.add(silt.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .14, metalness: .25 })))
   const pool = puddle(wide * .7, long * .62, seed)
   pool.position.set((r() - .5) * wide * .2, high + .002, (r() - .5) * long * .2)
   g.add(pool)
