@@ -10752,5 +10752,109 @@
     "by": "mum"
    }
   ]
+ },
+ {
+  "id": "shop-noodle-workroom",
+  "title": "Workroom walls and floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The walls are stained and the floor is gritty with flour. Pipes run along the wall at about my middle.",
+    "yue": "幅牆污糟晒，地下有好多麵粉。水喉喺牆邊，去到我腰咁高。",
+    "tl": "Puno ng mantsa ang dingding at magaspang sa harina ang sahig. May mga tubo sa dingding, kasingtaas ng baywang ko.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-heap",
+  "title": "Fresh noodles on the table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A big yellow heap of fresh noodles, still loose on the table, waiting to be weighed and wrapped.",
+    "yue": "一大堆黃色嘅新鮮麵，喺枱上面，等緊磅同包。",
+    "tl": "Isang malaking tumpok ng dilaw na sariwang noodles sa mesa, naghihintay na timbangin at balutin.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-packets",
+  "title": "Wrapped noodle parcels",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Parcels in brown paper, tied with straw string. Each one is going to somebody's kitchen.",
+    "yue": "牛皮紙包好，用草繩綁住。每一包都會去到人哋個廚房。",
+    "tl": "Mga balot na kayumangging papel, tinalian ng pising dayami. Bawat isa ay papunta sa kusina ng iba.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-dough-trough",
+  "title": "Dusting trough",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A shallow floury trough on a bench. The strands get tossed here so they do not stick together.",
+    "yue": "櫈上面有個淺淺嘅麵粉盤。啲麵喺度撈一撈，就唔會黐埋一齊。",
+    "tl": "Isang mababaw na labangan ng harina sa bangko. Dito hinahalo ang noodles para hindi magdikit.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-cartons",
+  "title": "Cartons and odds and ends",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cartons on every shelf and under every table, floury at the corners. Nothing gets thrown out while it can hold something.",
+    "yue": "層架上面、枱底下面全部都係紙箱，角位黐晒麵粉。裝得嘢就唔會掉。",
+    "tl": "May karton sa bawat estante at ilalim ng mesa, puno ng harina ang mga kanto. Walang itinatapon hangga't may paglalagyan pa.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-maker",
+  "title": "The noodle maker",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "He wraps without looking. His hands already know how much goes in each parcel.",
+    "yue": "佢唔使睇都包得好。對手自己知道每包要幾多。",
+    "tl": "Nagbabalot siya nang hindi tumitingin. Alam na ng mga kamay niya kung gaano karami ang bawat balot.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-helper",
+  "title": "The helper",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The helper bends over the trough all day. I would have a sore back before lunch.",
+    "yue": "個幫手成日彎住腰做嘢。換咗係我，未到晏晝就腰骨痛。",
+    "tl": "Maghapong nakayuko sa labangan ang katulong. Ako, sasakit na ang likod bago pa mananghali.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "shop-noodle-child",
+  "title": "The child in the workshop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little one in a red and yellow jacket, waiting by the table. Grown ups work, so you stay where they can see you.",
+    "yue": "一個細路著住紅黃色嘅外套，喺枱邊等緊。大人要做嘢，所以要企喺佢哋睇到嘅地方。",
+    "tl": "May batang naka-pula at dilaw na dyaket, naghihintay sa tabi ng mesa. Nagtatrabaho ang matatanda, kaya doon ka kung saan ka nila nakikita.",
+    "source": "view"
+   }
+  ]
  }
 ]

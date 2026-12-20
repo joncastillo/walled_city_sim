@@ -1,0 +1,14 @@
+import { T } from './kit'
+import { bag as film } from '../../../../components/props/rubbish'
+
+// A crumpled carrier bag from the shared rubbish pieces, sized like the kit's: radius, height, base at y.
+// Call loadRubbish first.
+export function bag(g: T.Object3D, x: number, y: number, z: number, radius: number, height: number, color: string, seed: number) {
+  const made = film(g, seed % 3 === 0 ? 'bag-2' : 'bag-0', color)
+  made.geometry.computeBoundingBox()
+  const bounds = made.geometry.boundingBox!, size = bounds.getSize(new T.Vector3())
+  made.scale.set(radius * 2.2 / size.x, height / size.y, radius * 2.2 / size.z)
+  made.position.set(x, y - bounds.min.y * made.scale.y, z)
+  made.rotation.y = seed * 2.3
+  return made
+}
