@@ -1,15 +1,13 @@
 import * as T from 'three'
-import { box, random, rod, wire as fullWire, type XYZ } from '../../../engine/objects'
+import { box, paint, random, rod, type XYZ } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 
 // Thin cable is only a few pixels wide, so it gets fewer segments and sides than the engine default.
 function wire(g: T.Object3D, points: XYZ[], radius: number, color: string) {
-  const m = fullWire(g, points, radius, color)
-  if (radius < .009) {
-    const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-    m.geometry.dispose()
-    m.geometry = new T.TubeGeometry(path, points.length * 3, radius, radius < .0045 ? 3 : 4)
-  }
+  const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
+  const geometry = new T.TubeGeometry(path, points.length * (radius < .012 ? 3 : 4), radius, radius < .0045 ? 3 : radius < .012 ? 4 : 5)
+  const m = new T.Mesh(geometry, paint(color))
+  g.add(m)
   return m
 }
 
@@ -31,7 +29,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let i = 0; i < bars; i++) {
     const z = -i * step
     // The first bar sits up inside the mass so it does not cut across the view.
-    box(g, [0, -drop + (i ? 0 : .02), z], [width, .01, .014], steel)
+    box(g, [0, -drop + (i ? 0 : .3), z], [width, .01, .014], steel)
     for (const side of [-1, 1]) rod(g, [side * width * .47, -drop, z], [side * width * .47, 0, z], .008, steel, 6)
   }
   const barAt = (z: number) => -Math.round(Math.min(length, Math.max(0, -z)) / step) * step
@@ -73,11 +71,11 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     wire(g, [[x, -drop + .02, bar], [(x + x2) / 2, -drop - r() * .2, (bar + next) / 2], [x2, -drop + .02, next]], .0014 + r() * .002, '#a7a498')
   }
   // Scraps of paper and sheeting snagged in the underside, each on a tie.
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < count * .65; i++) {
     const scrap = new T.PlaneGeometry(.02 + r() * .08, .015 + r() * .05, 2, 2), sv = scrap.attributes.position
     for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.6 + r() * .8), sv.getY(k) * (.6 + r() * .8), (r() - .5) * .02)
     scrap.computeVertexNormals()
-    const piece = new T.Mesh(scrap, sheeting(['#6f6a60', '#544f45', '#827a66', '#473e3e'][i % 4]))
+    const piece = new T.Mesh(scrap, sheeting(['#6f6a60', '#4a4640'][i % 2]))
     const z = -r() * length * .7, x = (r() - .3) * width * .7
     piece.position.set(x, -drop - r() * r() * .16 + .03, z)
     piece.rotation.set(r() * 3, r() * 3, r() * 3)
@@ -88,7 +86,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   rod(g, [wall, -drop - .2, -length * .2], [-width * .12, -drop - .2, -length * .2], .018, steel, 10)
   rod(g, [-width * .12, -drop - .2, -length * .2], [-width * .12, 0, -length * .2], .008, steel, 6)
   // Loose tails and scraps dangle further along, each caught on a bar.
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < count * 1.6; i++) {
     const z = -length * (.35 + r() * .6), bar = barAt(z), x = (r() - .5) * width * .5, low = -drop - .15 - r() * r() * .75
     wire(g, [[x, -drop + .02, bar], [x + (r() - .5) * .2, (low - drop) / 2, z], [x + (r() - .5) * .28, low, z + (r() - .5) * .2], [x + (r() - .5) * .3, low + r() * .2, z]],
       .0025 + r() * .006, i % 6 ? jackets[i % 5] : '#8b877a')
@@ -101,7 +99,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   for (const [x, y, z] of [[-width * .28, -drop * .5, -length * .08], [width * .36, -drop - .09, -length * .26]]) rod(g, [x, y, z], [x, 0, z], .006, steel, 6)
   // Fine tangle snarled round the bars.
-  for (let n = 0; n < count * 5; n++) {
+  for (let n = 0; n < count * 2.6; n++) {
     const bar = barAt(-r() * length), x = (r() - .5) * width * .9, y = -drop + .02 + r() * r() * .3
     const points: XYZ[] = [[x, -drop + .02, bar]]
     for (let k = 0; k < 3; k++) points.push([x + (r() - .5) * .34, y + (r() - .6) * .22, bar + (r() - .5) * .7])
@@ -136,24 +134,36 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     }
   }
   // Heavy old cables and sodden cloth drape through the middle of the mass.
-  for (let n = 0; n < 16; n++) {
+  for (let n = 0; n < count * .15; n++) {
     const z = -length * r() * .7, x0 = -width * (.55 - r() * .3), x1 = width * (r() * .5 - .1), low = -drop - .02 - r() * .22
-    fullWire(g, [[x0, -.02, z + .15], [x0 * .6, low * .8, z], [(x0 + x1) / 2, low, z - .25], [x1, -drop + .02, barAt(z - .5)]], .011 + r() * .012, jackets[n % 5])
+    wire(g, [[x0, -.02, z + .15], [x0 * .6, low * .8, z], [(x0 + x1) / 2, low, z - .25], [x1, -drop + .02, barAt(z - .5)]], .011 + r() * .012, jackets[n % 5])
   }
-  for (let i = 0; i < 14; i++) {
-    const z = -length * (.05 + r() * .7), x = (r() - .45) * width * .8, wide = .1 + r() * .2, long = .1 + r() ** 2 * .42
-    const sag = new T.PlaneGeometry(wide, long, 14, 20), v = sag.attributes.position
+  // Wads of rotted cloth and lagging packed into the mass, each with a short ragged tail.
+  for (let i = 0; i < 16; i++) {
+    const z = -length * (.05 + r() * .6), x = (r() - .45) * width * .7, size = .06 + r() * .08
+    const lump = new T.SphereGeometry(size, 10, 7), v = lump.attributes.position
     for (let k = 0; k < v.count; k++) {
-      const u = v.getX(k) / wide, down = .5 - v.getY(k) / long
-      v.setXYZ(k, u * wide * (1.1 - down * .8 + Math.sin(down * 11 + i) * .2), -down * long * (1 + .25 * Math.sin(u * 9 + i) * down),
-        Math.sin(u * 19 + i + Math.sin(down * 5) * 2) * wide * .17 + (r() - .5) * .008)
+      const px = v.getX(k), py = v.getY(k), pz = v.getZ(k)
+      // Creases run down the wad like folds in wet cloth.
+      const s = 1 + .2 * Math.sin(px * 61 + i) * Math.sin(py * 47) + .2 * Math.sin(Math.atan2(pz, px) * 9 + py * 40)
+      v.setXYZ(k, px * s * 1.2, py * s * (py < 0 ? 1.7 : .6), pz * s * .8)
     }
-    sag.computeVertexNormals()
-    const rag = new T.Mesh(sag, sheeting(['#1d1b18', '#2b2823', '#3a352c', '#4a4640', '#241a18'][i % 5]))
-    rag.position.set(x, -drop + .03, z)
-    rag.rotation.y = (r() - .5) * 1.4
-    g.add(rag)
-    wire(g, [[x - wide / 2, -drop + .03, z], [x, -drop + .06, z], [x + wide / 2, -drop + .02, barAt(z)]], .004, '#2a2620')
+    lump.computeVertexNormals()
+    const color = ['#1d1b18', '#3a352c', '#4a4640'][i % 3]
+    const wad = new T.Mesh(lump, sheeting(color))
+    wad.position.set(x, -drop - r() * .09 + .02, z)
+    wad.rotation.y = r() * 3
+    g.add(wad)
+    for (let n = 0; n < 5; n++) {
+      const tx = x + (r() - .5) * size * 1.6, low = wad.position.y - size - r() * r() * .28
+      wire(g, [[tx, wad.position.y - size * .4, z], [tx + (r() - .5) * .06, (low + wad.position.y - size) / 2, z], [tx + (r() - .5) * .09, low, z]], .0025 + r() * .007, color)
+    }
+  }
+  // Thick old cables hang in deep loops, lashed together, from high on the left.
+  for (let n = 0; n < count * .2; n++) {
+    const dx = (r() - .5) * .16, dy = (r() - .5) * .14, end = .2 + r() * .3, low = -drop - .05 - r() * .2
+    wire(g, [[-width * .6 + dx, -.02, .1 - r() * .3], [-width * .4 + dx, -drop * .7 + dy, -length * .07], [-width * .05 + dx, low + dy, -length * (.12 + r() * .06)],
+      [width * .2 + dx, low * .9, -length * (end * .75)], [width * (r() - .4) * .6, -drop + .03, barAt(-length * end)]], .012 + r() * .012, jackets[n % 5])
   }
   // Torn plastic and cloth caught under the trunks.
   for (const [x, z, long, color] of [[.02, -length * .16, .34, '#2e1a1f'], [.12, -length * .3, .55, '#37313a'], [.3, -length * .5, .4, '#5c584e']] as const) {
@@ -187,7 +197,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   }
   rod(g, [width * .34, -drop - .28, -length * .24], [width * .34, 0, -length * .24], .006, steel, 6)
   // A torn pale veil and a loose fringe of thin ends hang low in the middle.
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < count * 1.45; i++) {
     const z = -length * (.12 + r() * .8), bar = barAt(z), x = (r() - .4) * width * .42, low = -drop - .05 - r() * r() * .45
     wire(g, [[x, -drop + .02, bar], [x + (r() - .5) * .14, (low - drop) / 2, z], [x + (r() - .5) * .2, low, z + (r() - .5) * .12]],
       .0008 + r() * .0018, i % 4 ? jackets[i % 5] : '#8b877a')

@@ -10,7 +10,9 @@ import { run } from '../canopy'
 // Wet, patched plaster or cement. The same picture drives the shine, so streaks glisten.
 function damp(base: string, seed: number, across: number, up: number) {
   const r = random(seed)
+  let c0!: CanvasRenderingContext2D
   const map = canvasMap(512, 1024, c => {
+    c0 = c
     c.fillStyle = base
     c.fillRect(0, 0, 512, 1024)
     for (let i = 0; i < 70; i++) {
@@ -46,6 +48,14 @@ function damp(base: string, seed: number, across: number, up: number) {
       c.stroke()
     }
   })
+  // Soot gathers in the corners.
+  if (across === 1) for (const [x, to] of [[0, 130], [512, 382]]) {
+    const corner = c0.createLinearGradient(x, 0, to, 0)
+    corner.addColorStop(0, '#050403e8')
+    corner.addColorStop(1, '#05040300')
+    c0.fillStyle = corner
+    c0.fillRect(Math.min(x, to), 0, 130, 1024)
+  }
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(across, up)
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .62, metalness: .05 })
@@ -176,14 +186,14 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   rod(g, [-hw, rail, rz], [hw, rail + .06, rz], .016, steel, 8)
   const wash = ['#27366b', '#8f7c2c', '#706a5d', '#1e2450', '#8f897c', '#3f2a44', '#2b407e', '#93802f']
   for (let i = 0; i < 8; i++) {
-    const piece = drape(.12 + r() * .08, .4 + r() * .55, i * 7 + 1, cloth(wash[i]))
-    piece.position.set(-.36 + i * .1, rail + .02, rz + i * .006)
+    const piece = drape(.1 + r() * .06, .35 + r() * .55, i * 7 + 1, cloth(wash[i]))
+    piece.position.set(-.06 + i * .055, rail + .02 - (i % 3) * .05, rz + (i % 2) * .03)
     piece.rotation.y = (r() - .5) * .9
     g.add(piece)
   }
   // A long sack of old plastic hangs down the left side under a knot of bright cloth.
-  const plastic = new T.MeshStandardMaterial({ color: '#6a5a43', roughness: .6, side: T.DoubleSide })
-  for (const [dx, dz, wide, long] of [[0, 0, .22, 1.7], [.07, .08, .12, 1.3], [-.06, -.07, .14, 1.95]] as const) {
+  const plastic = new T.MeshStandardMaterial({ color: '#54493a', roughness: .72, side: T.DoubleSide })
+  for (const [dx, dz, wide, long] of [[0, 0, .17, 1.5], [.05, .06, .1, 1.1], [-.04, -.05, .11, 1.75]] as const) {
     const sack = drape(wide, long, 3 + Math.round(dx * 90), plastic)
     sack.position.set(-hw * .55 + dx, 2.2, .1 + dz)
     sack.rotation.y = .8 + dx * 4
@@ -209,6 +219,23 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     rag.rotation.y = (r() - .5) * .8
     g.add(rag)
   }
+  // Deep window openings step up the left wall, and a white tank sits by the washing.
+  if (walls) for (let y = 2.6, n = 0; y < height; y += .95, n++) {
+    const z = .02 + (n % 3) * .2
+    box(g, [-hw + .012, y, z], [.02, .52, .3], dark)
+    box(g, [-hw + .06, y - .29, z], [.12, .05, .36], rust[1])
+    box(g, [-hw + .05, y + .29, z], [.1, .035, .34], rust[3])
+    for (let k = -1; k <= 1; k++) rod(g, [-hw + .05, y - .26, z + k * .08], [-hw + .05, y + .26, z + k * .08], .007, steel, 5)
+  }
+  rod(g, [-.16, 2.45, -hd + .2], [-.16, 2.85, -hd + .2], .12, cloth('#a9a69c'), 20)
+  box(g, [-.16, 2.43, -hd + .17], [.32, .03, .34], steel)
+  // A pale sheet of old plastic propped at the foot, beside a barred gate.
+  const sheetAt = drape(.17, .42, 91, cloth('#77736a'))
+  sheetAt.position.set(.2, .98, -hd + .36)
+  g.add(sheetAt)
+  wire(g, [[-hw, 1.16, -hd + .36], [.2, .98, -hd + .36], [hw, 1.2, -hd + .36]], .005, '#242119')
+  for (let x = -hw * .75; x < -hw * .15; x += .055) rod(g, [x, .1, -hd + .3], [x, 1.05, -hd + .3], .007, steel, 5)
+  for (const y of [.2, .62, 1.02]) box(g, [-hw * .45, y, -hd + .3], [hw * .66, .022, .022], steel)
   // Rags caught over lines.
   for (let i = 0; i < 16; i++) {
     const x = (r() - .5) * width * .7, y = 1 + r() ** 1.4 * height * .7, z = (r() - .5) * depth * .7

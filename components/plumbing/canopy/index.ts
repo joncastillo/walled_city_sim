@@ -62,19 +62,21 @@ const mix = (a: XYZ, b: XYZ, t: number): XYZ => [a[0] + (b[0] - a[0]) * t, a[1] 
 export function run(g: T.Object3D, points: XYZ[], radius: number, color: string, bend = radius * 2.6) {
   const finish = coat(color), collar = aged('#4b443c')
   const p = points.map(v => new T.Vector3(...v))
+  // Small bore needs fewer sides than the mains.
+  const sides = radius < .02 ? 7 : radius < .04 ? 9 : 12, steps = radius < .02 ? 6 : 9
   let from = p[0]
   for (let i = 1; i < p.length; i++) {
     const at = p[i], next = p[i + 1]
-    if (!next) { rod(g, from.toArray(), at.toArray(), radius, finish, 12); break }
+    if (!next) { rod(g, from.toArray(), at.toArray(), radius, finish, sides); break }
     const before = at.clone().sub(from), after = next.clone().sub(at)
     const cut = Math.min(bend, before.length() * .45, after.length() * .45)
     const a = at.clone().addScaledVector(before.normalize(), -cut)
     const b = at.clone().addScaledVector(after.normalize(), cut)
-    rod(g, from.toArray(), a.toArray(), radius, finish, 12)
-    const elbow = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, at, b), 10, radius * 1.03, 10), finish)
+    rod(g, from.toArray(), a.toArray(), radius, finish, sides)
+    const elbow = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, at, b), steps, radius * 1.03, sides), finish)
     g.add(elbow)
-    rod(g, a.clone().addScaledVector(before, -.035).toArray(), a.toArray(), radius * 1.22, collar, 12)
-    rod(g, b.toArray(), b.clone().addScaledVector(after, .035).toArray(), radius * 1.22, collar, 12)
+    rod(g, a.clone().addScaledVector(before, -.035).toArray(), a.toArray(), radius * 1.22, collar, sides)
+    rod(g, b.toArray(), b.clone().addScaledVector(after, .035).toArray(), radius * 1.22, collar, sides)
     from = b
   }
 }
@@ -120,10 +122,10 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   // Steep leads of small bore cross the whole rack.
   for (let i = 0; i < 1; i++) {
     const z = .1 + i * .5, x = reach + .08
-    run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .013, tones[5])
+    run(g, [[0, rows * gap + .12, z - .35], [x, rows * gap + .1, z - .35], [x, -.12, z + .1], [0, -.14, z + .1]], .009, tones[0])
     for (const t of [.35, .7]) {
       const at = mix([x, rows * gap + .1, z - .35], [x, -.12, z + .1], t)
-      clip(g, at, [0, -rows * gap - .22, .45], .013, [0, at[1], at[2]])
+      clip(g, at, [0, -rows * gap - .22, .45], .009, [0, at[1], at[2]])
     }
   }
   // A short bend ending in a plugged drop, a junction block and its cap.
@@ -140,7 +142,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
     clip(g, [x, gap * 2.5, z], [0, 1, 0], radius, [0, gap * 2.5, z])
   }
   // Two more heavy bends low on the rack.
-  for (const [at, high, low, radius] of [[.5, gap * 3, -gap * .3, .032], [-.55, gap * 4.6, gap * 1.2, .028]]) {
+  for (const [at, high, low, radius] of [[.5, gap * 3, -gap * .3, .032]]) {
     const x = reach + .09
     run(g, [[0, high, at], [x, high, at], [x, high, at - .3], [x, low, at - .34], [0, low, at - .34]], radius, tones[1], .08)
     clip(g, [x, high, at - .12], [0, 0, 1], radius, [0, high, at - .12])
@@ -156,7 +158,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   for (let i = 0; i < cv.count; i++) {
     v.fromBufferAttribute(cv, i)
     // Slumped over the run: narrow at the knot, falling in uneven folds.
-    const fold = 1 + .11 * Math.sin(v.z * 9 + v.y * 2) + .05 * Math.sin(v.z * 19 - v.x * 6), hang = Math.max(0, -v.y)
+    const fold = 1 + .11 * Math.sin(v.z * 9 + v.y * 2) + .05 * Math.sin(v.z * 19 - v.x * 6) + .28 * Math.sin(v.y * 8 + v.z * 5) * Math.sin(v.z * 13 - v.y * 4), hang = Math.max(0, -v.y)
     cv.setXYZ(i, v.x * .035 * fold, v.y * .11 - hang * hang * .09 * Math.sin(v.z * 5 + 1), v.z * (.045 + hang * .05) * fold)
   }
   cloth.computeVertexNormals()
@@ -210,13 +212,13 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
   }
   // The front bend crosses over and drops.
   run(g, [[width * .3, 0, .36], [width * .3, -.2, .36], [-width * .14, -.27, .36], [-width * .12, -depth * .75, .28],
-    [-width * .12, -depth - .2, -.6], [-width * .12, 0, -.6]], .066, tones[2], .2)
+    [-width * .12, -depth - .2, -.6], [-width * .12, 0, -.6]], .074, '#857b69', .2)
   for (const x of [width * .08, width * .13]) run(g, [[x, 0, .33], [x, -depth - .1, .3], [x, -depth - .1, -.6], [x, 0, -.6]], .032, tones[5])
   clip(g, [width * .08, -depth * .3, .32], [0, 1, 0], .032, [width * .105, 0, .32])
   clip(g, [-width * .05, -.25, .36], [1, .17, 0], .066, [-width * .05, 0, .36])
   clip(g, [width * .22, -.208, .36], [1, .17, 0], .066, [width * .22, 0, .36])
   // Level runs from wall to wall tie the knot together.
-  for (const [y, z, radius] of [[-.3, .34, .032], [-.62, .3, .019], [-depth * .9, .12, .024]]) {
+  for (const [y, z, radius] of [[-.46, .3, .032], [-.66, .3, .019], [-depth * .9, .12, .024]]) {
     rod(g, [-width / 2, y - .05, z], [width / 2, y + .04, z], radius, aged(tones[Math.floor(r() * 4)]), 10)
   }
   const bar = -depth * .99
@@ -267,7 +269,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     points.push([x2, 0, z - .5])
     wire(g, points, .002 + r() * .0045, i % 7 ? ['#1e1c19', '#3b332b'][i % 2] : '#5c564a')
   }
-  box(g, [width * .17, -depth * .93, .46], [.17, .12, .05], aged('#a8a08a'))
+  box(g, [width * .17, -depth * .93, .46], [.17, .12, .05], aged('#77705f'))
   rod(g, [width * .17, -depth * .87, .46], [width * .17, 0, .46], .014, steel, 8)
   for (let i = 0; i < 3; i++) {
     const x = -width * (.2 + i * .07), foot: XYZ = [x - width * .1, -depth - .28, .5]
@@ -276,11 +278,11 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     clip(g, mix([x + width * .06, -depth * (.34 + i * .07), .5], foot, .3), [-.16, -depth * .6, 0], .012, [-width / 2, foot[1] * .7, .5])
   }
   // Pale roots and old cord loop down across the front and climb back to the ceiling behind.
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     const x = (r() - .5) * width * .8, z = .5 + r() * .05, x2 = x - .12 - r() * .26, low = -depth * (.62 + r() * .25)
     wire(g, [[x, 0, z - .1], [x - r() * .05, -depth * .3, z], [(x + x2) / 2 + (r() - .5) * .16, -depth * (.45 + r() * .2), z + .03],
-      [x2, low, z], [x2 - .04 + r() * .08, low + .1, z - .15], [x2 - .02, 0, -.3]], .0035 + r() * .004, '#857a62')
-    wire(g, [[x2, low, z], [x2 + .06, low - .05, z + .02], [x2 - .02, low - .09, z - .02], [x2 + .08, low - .12, z], [x2 + .03, low - .02, z - .04], [x2, low, z]], .003, '#857a62')
+      [x2, low, z], [x2 - .04 + r() * .08, low + .1, z - .15], [x2 - .02, 0, -.3]], .0035 + r() * .004, '#6c6250')
+    wire(g, [[x2, low, z], [x2 + .06, low - .05, z + .02], [x2 - .02, low - .09, z - .02], [x2 + .08, low - .12, z], [x2 + .03, low - .02, z - .04], [x2, low, z]], .003, '#6c6250')
   }
   return g
 }
@@ -289,7 +291,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .013 + r() * .022, z = .08 + r() * .3
+    const t = i / (count - 1), radius = .011 + r() * .015, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.48 + t * .2 + r() * .2)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
@@ -307,8 +309,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
     const x = -half * (.86 - i * .2), y = -drop * (.82 + i * .09)
     run(g, [[x, 0, .3 - i * .03], [x + .05, y, .3 - i * .03], [half, y - .03, .3 - i * .03]], .007 + r() * .006, '#20211f')
   }
-  const scrap = new T.PlaneGeometry(.04, .09, 3, 8), sv = scrap.attributes.position
-  for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
+  const scrap = new T.PlaneGeometry(.03, .06, 6, 10), sv = scrap.attributes.position
+  for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.8 + .5 * Math.sin(sv.getY(k) * 90)) + Math.sin(sv.getY(k) * 55) * .006, sv.getY(k) + Math.sin(sv.getX(k) * 160) * .006, Math.sin(sv.getY(k) * 90) * .012)
   scrap.computeVertexNormals()
   const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#57554f', side: T.DoubleSide }))
   cloth.position.set(-half * .04, -drop * 1.31, .29)
@@ -316,8 +318,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   rod(g, [-half * .04, -drop * 1.21, .29], [-half * .04, -drop * .88, .2], .002, steel, 4)
   // Thin pale tubes slide down from the upper left to a common header.
   for (let i = 0; i < 7; i++) {
-    const x = -half * (.86 - i * .1) + (r() - .5) * .06, y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .34 + i * .012
-    run(g, [[x, 0, z], [x + width * (.16 + r() * .06), y, z], [half, y - .02 + (r() - .5) * .16, z]], .0075 + r() * .004, tones[i % 2 ? 5 : 2])
+    const x = -half * (.98 - i * .11) + (r() - .5) * .06, y = -drop * (.6 + i * .09 + (i % 2) * .05), z = .42 + i * .012
+    run(g, [[x, 0, z], [x + width * (.2 + r() * .08), y, z], [half, y - .02 + (r() - .5) * .16, z]], .0095 + r() * .005, tones[i % 2 ? 5 : 2])
     clip(g, mix([x, 0, z], [x + width * .19, y, z], .08), [.19 * width, y, 0], .01, [x + .05, 0, z])
   }
   // Two stout level mains cross low, sagging a little between the walls.
