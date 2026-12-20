@@ -121,7 +121,11 @@ export function batch(group: T.Group, spatial = false) {
     // Merging loses the parts, so keep which run of triangles is which, for narration taps.
     if (docs.some(Boolean)) {
       let end = 0
-      merged.userData.docs = list.map((g, i) => [end += (g.index ?? g.attributes.position).count / 3, docs[i]])
+      // The third value is the part's centre, so a walk-up remark can tell how near that part is.
+      merged.userData.docs = list.map((g, i) => {
+        g.computeBoundingBox()
+        return [end += (g.index ?? g.attributes.position).count / 3, docs[i], g.boundingBox!.getCenter(new T.Vector3())]
+      })
     }
     group.add(merged)
     if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
