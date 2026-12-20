@@ -9,7 +9,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6 }
   const tones = ['#6d695d', '#4b4a44', '#5a4332', '#7a7466']
   // Risers climb the side and back walls, clamped at every storey or so.
   for (let i = 0; i < 16; i++) {
-    const side = i % 3, radius = .014 + r() ** 2 * .04
+    const side = i % 3, radius = .012 + r() ** 2 * .03
     const along = (r() - .5) * .85
     const wall: [number, number] = side === 0 ? [-hw, along * depth] : side === 1 ? [hw, along * depth] : [along * width, -hd]
     const out: [number, number] = side === 0 ? [1, 0] : side === 1 ? [-1, 0] : [0, 1]
@@ -56,11 +56,11 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6 }
     tv.setZ(k, Math.sin(u * 19 + v * 4) * .05 + Math.sin(v * 9) * .03)
   }
   tarp.computeVertexNormals()
-  const sheet = new T.Mesh(tarp, new T.MeshLambertMaterial({ color: '#8a7454', side: T.DoubleSide }))
-  sheet.position.set(-hw * .62, 3, -.1)
+  const sheet = new T.Mesh(tarp, new T.MeshLambertMaterial({ color: '#77674c', side: T.DoubleSide }))
+  sheet.position.set(-hw * .7, 1.9, -.05)
   sheet.rotation.set(0, 1, -.08)
   g.add(sheet)
-  for (const z of [-.3, .1]) wire(g, [[-hw * .62, 3.95, -.1], [-hw * .8, 4.3, z], [-hw, 4.5, z]], .006, '#c2b694')
+  for (const z of [-.3, .1]) wire(g, [[-hw * .7, 2.85, -.05], [-hw * .85, 3.2, z], [-hw, 3.4, z]], .006, '#c2b694')
   // An iron grating fixed to the other wall.
   for (let y = 1.6; y < 5.6; y += .42) box(g, [hw - .03, y, 0], [.04, .035, depth * .9], steel)
   for (let z = -hd * .9; z <= hd * .9; z += .25) rod(g, [hw - .05, 1.6, z], [hw - .05, 5.3, z], .008, steel, 5)

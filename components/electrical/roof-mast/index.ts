@@ -57,6 +57,21 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     points.push(at((n + 1) % 6, .2 + r() * .6))
     wire(g, points, .003 + r() * .004, n % 4 ? '#1c1b19' : '#8f8a7c')
   }
+  // Two long aerials droop low across the front, lashed to the poles.
+  for (const [i, t, dx, dy] of [[0, .58, -1.15, .32], [3, .5, -.9, .42]]) {
+    const p = at(i, t), end: XYZ = [p[0] + dx, p[1] + dy, p[2] + .16]
+    rod(g, p, end, .014, iron, 6)
+    for (let k = .08; k < 1; k += .075) {
+      const c = p.map((v, n) => v + (end[n] - v) * k) as XYZ
+      rod(g, [c[0] - .025, c[1] - .07, c[2]], [c[0] + .025, c[1] + .07, c[2]], .008, k % .15 < .075 ? bright : iron, 5)
+    }
+    box(g, p, [.06, .08, .06], wood)
+  }
+  for (let k = 0; k < 5; k++) {
+    const points: XYZ[] = []
+    for (let a = 0; a <= 10; a++) points.push([-.55 + Math.cos(a * .628) * (.14 + r() * .03), .95 + Math.sin(a * .628) * .15, .3 + k * .008])
+    wire(g, points, .006, '#c9c5b8')
+  }
   // Guy wires run from the heads to pegs on the roof.
   for (let i = 0; i < 16; i++) {
     const p = at(i % 6, .65 + r() * .35), foot: XYZ = [(r() - .5) * 2.6, 0, (r() - .25) * 1.3]

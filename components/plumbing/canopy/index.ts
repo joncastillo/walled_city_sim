@@ -102,7 +102,7 @@ export function wallPipeRack({ length = 2.4, rows = 8, gap = .125, reach = .3, s
   }
   // A rag snagged behind the drops.
   for (let i = 0; i < 26; i++)
-    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#1d1f3d', '#272a4c', '#16182c'][i % 3])
+    wire(g, [[0, gap * 5.6, -.2], [reach + .05 + r() * .06, gap * (3.8 + r() * 1.8), -.2 - r() * .2], [reach + .08, gap * (3 + r()), -.24 - r() * .16], [0, gap * 3, -.36]], .005 + r() * .009, ['#34386a', '#454a82', '#262a52'][i % 3])
   box(g, [reach + .03, y - gap * 2.6, -.02], [.09, .13, .2], aged('#8d8877'))
   rod(g, [reach, y - gap * 1.4, -.12], [reach + .13, y - gap * 1.25, -.12], .042, aged('#b4b0a0'), 18)
   // Thin leads lie over the tiers, tied at the brackets.
@@ -186,8 +186,13 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
     points.push([x2, 0, z - .5])
     wire(g, points, .002 + r() * .0045, i % 7 ? ['#1e1c19', '#3b332b'][i % 2] : '#5c564a')
   }
-  box(g, [width * .06, -depth * .55, .43], [.17, .12, .05], aged('#a8a08a'))
-  rod(g, [width * .06, -depth * .49, .43], [width * .06, 0, .43], .014, steel, 8)
+  box(g, [width * .17, -depth * .93, .46], [.17, .12, .05], aged('#a8a08a'))
+  rod(g, [width * .17, -depth * .87, .46], [width * .17, 0, .46], .014, steel, 8)
+  for (let i = 0; i < 3; i++) {
+    const x = -width * (.2 + i * .07), foot: XYZ = [x - width * .1, -depth - .28, .5]
+    rod(g, [x + width * .06, 0, .5], foot, .012 - i * .002, aged(tones[5]), 8)
+    clip(g, mix([x + width * .06, 0, .5], foot, .1), [-.16, -depth - .28, 0], .012, [x + width * .1, 0, .5])
+  }
   return g
 }
 
@@ -195,7 +200,7 @@ export function riserKnot({ width = 1.8, depth = 1.1, seed = 2 } = {}) {
 export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed = 3 } = {}) {
   const g = new T.Group(), r = random(seed), half = width / 2, steel = iron()
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1), radius = .014 + r() * .016, z = .02 + r() * .3
+    const t = i / (count - 1), radius = .019 + r() * .017, z = .08 + r() * .3
     // Parallel slants: in from the ceiling, down to the right, then back to the far wall of the slot.
     const x = -half * .9 + t ** 1.5 * width * .66 + (r() - .5) * .14, low = -drop * (.36 + t * .25 + r() * .36)
     run(g, [[x, 0, z - .05], [x + width * .03, -.04 - r() * .08, z], [x + width * (.18 + r() * .2), low, z],
@@ -204,8 +209,8 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   }
   // Pipes lying across the others, clipped to the ceiling at the top and the side wall below.
   for (let i = 0; i < 3; i++) {
-    const x = -half * (.1 - i * .35), z = .36 + i * .02, foot: XYZ = [x - width * (.14 + i * .04), -drop * (1 - i * .12), z]
-    run(g, [[x, 0, z], foot, [-half, foot[1] - .05, z]], .018 + r() * .006, tones[5 - i])
+    const x = -half * (.1 - i * .35), z = -.06 + i * .02, foot: XYZ = [x - width * (.14 + i * .04), -drop * (1 - i * .12), z]
+    run(g, [[x, 0, z], foot, [-half, foot[1] - .05, z]], .013 + r() * .005, tones[5 - i])
     clip(g, mix([x, 0, z], foot, .12), [foot[0] - x, foot[1], 0], .022, [x + .06, 0, z])
   }
   // Thin risers and runs bunch in the lower left, with a scrap of white cloth tied among them.
@@ -216,7 +221,7 @@ export function pipeFan({ width = 1.8, length = 1.6, drop = .9, count = 11, seed
   const scrap = new T.PlaneGeometry(.07, .2, 3, 6), sv = scrap.attributes.position
   for (let k = 0; k < sv.count; k++) sv.setXYZ(k, sv.getX(k) * (.5 + r()), sv.getY(k), Math.sin(sv.getY(k) * 40) * .02)
   scrap.computeVertexNormals()
-  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#8d8a82', side: T.DoubleSide }))
+  const cloth = new T.Mesh(scrap, new T.MeshLambertMaterial({ color: '#77746c', side: T.DoubleSide }))
   cloth.position.set(-half * .04, -drop * 1.31, .29)
   g.add(cloth)
   // One heavy bent pipe drops down the right side.
