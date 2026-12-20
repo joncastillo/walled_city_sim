@@ -44,6 +44,11 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         if (s > 0) residentialFront(shell, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
         rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433')
       }
+      // The west lanes need their outer wall too. The east ends have house fronts there.
+      if (s < 0) {
+        const near = south ? -2.1 : -1.5
+        box(shell, [(end + near) / 2, 1.6, at.z + sign * (halfWidth + wallDepth / 2)], [near - end, 3.2, wallDepth], skin)
+      }
       if (!south || s < 0)
         box(shell, [end + s * 0.07, 1.6, at.z], [0.14, 3.2, 2 * halfWidth], skin)
     }

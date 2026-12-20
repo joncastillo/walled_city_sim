@@ -2,7 +2,9 @@
 
 A map-informed study, not a survey. Metres, Y up, negative Z towards Tung Tau Tsuen Road.
 
-[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. The compact game map omits the blind west turns at both junctions. The street interval is an inferred 20 m.
+[Resident plan reproduced by Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404), 1980s, exact date and author unknown. Reference only. In the 850 x 672 image the street east of Lo Yan runs from the southern junction near 5B (746,454) towards the junction near 12A (725,361). Coordinates are approximate. See map.ts for the local transform. The north approach continues to Tung Tau Tsuen Road. The compact game map opens a short west lane at both junctions; how far each is walkable is inferred. The street interval is an inferred 26 m.
+
+Upper floors are solid blocks (`massing.ts`) of 11 to 14 storeys. No survey or plan in the project gives heights per building, so each value is inferred.
 
 | Source | Evidence | Limits |
 | --- | --- | --- |

@@ -10,5 +10,17 @@
     "name": "Seven road-front signs removed from the alley",
     "state": "Provisional",
     "date": "2026-12-20 16:35"
+  },
+  {
+    "key": "L-MASS",
+    "name": "Solid upper floors, sky only through the lane slot",
+    "state": "Provisional",
+    "date": "2026-12-20 16:52"
+  },
+  {
+    "key": "L-MAP",
+    "name": "Lane reshaped to the resident plan, windows moved off shutters",
+    "state": "Provisional",
+    "date": "2026-12-20 16:52"
   }
 ]

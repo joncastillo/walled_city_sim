@@ -15,6 +15,7 @@ import { weatherGround, weatherWalls } from './lane-grime'
 import { pavingSteps } from './paving-steps'
 import { noodleFront } from './noodle-front'
 import { overhangs } from './overhangs'
+import { massing } from './massing'
 import { roomServices } from './services'
 import { waterRuns, pipeReturns } from './end-runs'
 import { feeds, hangPipe, wiring } from './wiring'
@@ -135,6 +136,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
+  massing(shell, wall)
   wiring(shell, r)
   tangles(shell)
   wallAdverts(shell)

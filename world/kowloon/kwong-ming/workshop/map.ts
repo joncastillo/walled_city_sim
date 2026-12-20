@@ -6,17 +6,18 @@ const dx = north[0] - south[0],
   dy = north[1] - south[1]
 const length = Math.hypot(dx, dy)
 
-// Fit the interval to the existing 20 m study. This is not a surveyed scale.
+// About 95 px of the resident plan at the north block's fitted 0.27 m a pixel. This is not a surveyed scale.
 export function local([x, y]: Pixel) {
   const u = x - south[0],
     v = y - south[1]
-  const factor = 20 / (length * length)
+  const factor = 26 / (length * length)
   return { x: (-dy * u + dx * v) * factor, z: 8 - (dx * u + dy * v) * factor }
 }
 
 export const crossings = [
-  { at: local(south), west: -2.07, east: local([788, 451]).x },
-  { at: local(north), west: -1.5, east: 1.5 },
+  // Both junctions have a west lane on the plan. How far each is walkable here is inferred.
+  { at: local(south), west: -6, east: local([788, 451]).x },
+  { at: local(north), west: -5.5, east: 1.5 },
 ]
 // East limit of walking: past South Street's far wall, so the passage, the street and its shops are all open.
 export const seal = 24.5
