@@ -157,7 +157,7 @@ function cast(g: T.Group) {
     who.model.updateMatrixWorld(true)
   }
   // The maker ties a paper packet at the table, a cigarette in the corner of the mouth.
-  const maker = person('porter', { top: '#c9bcab', bottom: '#a79c8a' })
+  const maker = person('porter', { top: '#b3a08a', bottom: '#98907c' })
   // The cap goes on while the man still stands upright, then travels with the head.
   maker.model.position.set(.26, 0, -2.14)
   maker.model.rotation.y = -1.95
@@ -172,13 +172,34 @@ function cast(g: T.Group) {
   hat.updateMatrixWorld(true)
   maker.bones.head.attach(hat)
   pose(maker, .26, -2.14, -1.95, -.2, -.3, [[.72, .98, -2.24], [.74, .98, -1.97]])
-  soil(maker.model, 'c9bcab', 91)
-  soil(maker.model, 'a79c8a', 92)
+  soil(maker.model, 'b3a08a', 91)
+  soil(maker.model, '98907c', 92)
+  const waist = g.worldToLocal(maker.bones.hips.getWorldPosition(new T.Vector3()))
+  const apron = new T.PlaneGeometry(.34, .56, 10, 12), folds = apron.attributes.position
+  for (let i = 0; i < folds.count; i++) folds.setZ(i, .02 * Math.sin(folds.getX(i) * 52) * (.5 - folds.getY(i) / .56) - (folds.getX(i) / .17) ** 2 * .07)
+  apron.computeVertexNormals()
+  const linen = grimy('#c4bba4', 94, { flour: .5, dirt: .9, grain: true })
+  linen.side = T.DoubleSide
+  place(g, new T.Mesh(apron, linen), waist.x + .145, waist.y - .24, waist.z, Math.PI / 2 - .12)
   const mouth = g.worldToLocal(maker.bones.chin.getWorldPosition(new T.Vector3()))
   rod(g, [mouth.x + .004, mouth.y + .014, mouth.z + .002], [mouth.x + .068, mouth.y - .014, mouth.z + .026], .0042, '#e8e4d8', 6)
   // A second worker at the back bench.
   const helper = person('clerk', { top: '#c2a25c', bottom: '#2c2c34' })
   soil(helper.model, 'c2a25c', 93)
+  const stripes = canvasMap(64, 64, c => {
+    c.fillStyle = '#22222c'
+    c.fillRect(0, 0, 64, 64)
+    c.fillStyle = '#8d8a84'
+    for (let y = 0; y < 64; y += 16) c.fillRect(0, y, 64, 4)
+  })
+  stripes.wrapS = stripes.wrapT = T.RepeatWrapping
+  stripes.repeat.set(5, 5)
+  helper.model.traverse(part => {
+    if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material.color.getHexString() !== '2c2c34') return
+    part.material = part.material.clone()
+    part.material.map = stripes
+    part.material.color.set('#ffffff')
+  })
   helper.model.scale.setScalar(.9)
   pose(helper, -.98, -3.55, 1.75, -.34, -.2, [[-1.38, .9, -3.45], [-1.38, .9, -3.7]])
 }
