@@ -28,11 +28,22 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱' }: { se
   }
   const steel = paint(seed, '#6b6e7a'), dark = new T.MeshStandardMaterial({ color: '#15131c', roughness: .7 }), bright = new T.MeshStandardMaterial({ color: '#c2c4d0', roughness: .35, metalness: .6 })
   const box = (y: number, h: number, face: T.Material) => {
-    slab(0, y, .045, .19, h, .09, steel)
-    slab(0, y, .092, .185, h - .008, .004, face)
-    // The sloped hood and its rolled lip.
-    slab(-.004, y + h / 2 + .022, .065, .235, .016, .14, steel).rotation.set(.42, 0, -.1)
-    slab(-.004, y + h / 2 - .006, .128, .235, .012, .012, bright).rotation.z = -.1
+    slab(0, y, .045, .166, h, .09, steel)
+    slab(0, y, .092, .161, h - .008, .004, face)
+    // A hood folded from one sheet: pitched top, a turned-down lip and two closing cheeks.
+    const profile = new T.Shape([[0, .052], [.15, .012], [.15, -.014], [.142, -.014], [.142, .004], [0, .04]].map(([d, up]) => new T.Vector2(d, up)))
+    const hood = new T.Group(); hood.position.set(-.004, y + h / 2 - .004, .004); hood.rotation.z = -.13; o.add(hood)
+    const fold = new T.Mesh(new T.ExtrudeGeometry(profile, { depth: .24, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }), steel)
+    fold.rotation.y = -Math.PI / 2; fold.position.x = .12; hood.add(fold)
+    for (const x of [-.12, .12]) {
+      const cheek = new T.Mesh(new T.ShapeGeometry(new T.Shape([[0, .046], [.15, .006], [.15, -.012], [0, -.02]].map(([d, up]) => new T.Vector2(d, up)))), steel)
+      cheek.rotation.y = -Math.PI / 2; cheek.position.x = x; steel.side = T.DoubleSide; hood.add(cheek)
+    }
+    slab(-.004, y + h / 2 - .014, .158, .246, .007, .007, bright).rotation.z = -.13
+    // Rubbed pale edges round the face, and four screws.
+    for (const x of [-.081, .081]) slab(x, y, .095, .006, h, .004, bright)
+    slab(0, y - h / 2 + .003, .095, .166, .006, .004, bright)
+    for (const [x, up] of [[-.06, .38], [.06, .38], [-.06, -.4], [.06, -.4]]) { const screw = new T.Mesh(new T.SphereGeometry(.007, 8, 6), bright); screw.position.set(x, y + up * h, .096); o.add(screw) }
   }
   box(.245, .31, paint(seed + 1, '#777a86'))
   box(-.215, .34, paint(seed + 2, '#6e717e', c => {
@@ -44,12 +55,17 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱' }: { se
   // Hasp, chain and padlock.
   slab(-.004, -.07, .1, .05, .03, .012, dark)
   for (let i = 0; i < 9; i++) {
-    const link = new T.Mesh(new T.TorusGeometry(.011, .0035, 6, 12), dark)
+    const link = new T.Mesh(new T.TorusGeometry(.008, .0028, 6, 12), bright)
     link.position.set(-.006 + (r() - .5) * .008, -.085 - i * .016, .108)
     link.rotation.y = i % 2 ? 1.3 : 0
     o.add(link)
   }
   slab(-.012, -.245, .11, .036, .05, .026, dark)
+  // The padlock body with its shackle, and a chalked figure on the wall above.
+  slab(-.01, -.222, .112, .042, .034, .02, steel)
+  const shackle = new T.Mesh(new T.TorusGeometry(.015, .004, 6, 14, Math.PI), bright); shackle.position.set(-.01, -.205, .112); o.add(shackle)
+  const chalked = new T.Mesh(new T.PlaneGeometry(.08, .12), new T.MeshStandardMaterial({ transparent: true, map: canvasMap(64, 96, c => { c.font = '80px "Segoe Print", cursive'; c.fillStyle = 'rgba(206,208,224,.8)'; c.fillText('9', 14, 74) }) }))
+  chalked.position.set(-.07, .52, .004); o.add(chalked)
   // Bracket between the boxes and the drip of paint beneath.
   slab(0, .02, .03, .07, .13, .03, steel)
   slab(-.11, .25, .02, .025, .3, .04, dark)
