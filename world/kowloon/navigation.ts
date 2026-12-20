@@ -1,5 +1,6 @@
 import { hasSharedToilet, corridorEdge, householdFloor, residentialRoute } from './kwong-ming/workshop/upper/households'
-import { tradeRoute, tradeAt } from './kwong-ming/workshop/upper/trades'
+import { inWing, lot } from './kwong-ming/wing-on/plan'
+import { wingPlace } from './kwong-ming/wing-on/walk'
 import { roof, onRoof } from './kwong-ming/workshop/upper/ascent'
 import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
@@ -28,6 +29,7 @@ export function openAt(x: number, z: number, radius = 0.21, y?: number) {
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
+  if (inWing(x,z) && x < lot.east) return wingPlace(x,z,y)
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {
     const shop = businesses.find(b => Math.abs(x - gate.x - b.x) < 1.4)
@@ -41,7 +43,6 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
   if(x>=nextFlight.end && x<=nextFlight.start && z>.04 && Math.abs(y-secondY)<.1) return 'Workshop'
-  if (tradeRoute(x,z,0,y)) return tradeAt(y)!.place
   if (residentialRoute(x,z,0,y)) {
     const level = householdFloor(y)
     if (z<hall[0]) return level ? 'Rear flat '+(level+1)+'/F' : 'Storeroom'

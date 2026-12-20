@@ -4497,10 +4497,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Fifth floor. Whoever lives up here has very strong legs. Buildings stop around here or a bit higher, because of the planes.",
-    "yue": "五樓。住呢層嘅人腳力實好好。因為啲飛機，樓起到呢度上下就要停。",
-    "tl": "Ikalima. Malalakas ang binti ng nakatira rito. Dito banda tumitigil ang gusali dahil sa eroplano.",
-    "source": "Wikipedia, Kowloon Walled City"
+    "en": "Fifth floor. Whoever lives up here has very strong legs, and some buildings go on to fourteen.",
+    "yue": "五樓。住得上嚟嘅腳骨一定好好，有啲樓仲高到十四層。",
+    "tl": "Ikalimang palapag. Matibay ang tuhod ng nakatira rito, at may gusali pang umaabot sa labing-apat.",
+    "source": "story; Mei is fictional"
    },
    {
     "en": "Water may trickle weakest at the top, so the neighbours up here are patient.",
@@ -10248,9 +10248,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "A hairdresser up eight flights. Anyone who comes must really like the way they cut.",
-    "yue": "八樓有間飛髮舖。肯行上嚟嘅，一定好鍾意佢啲手勢。",
-    "tl": "Gupitan sa ikawalong palapag. Gustong-gusto siguro ng suki ang gupit para umakyat.",
+    "en": "A hairdresser up three flights. Anyone who comes must really like the way they cut.",
+    "yue": "三樓有間飛髮舖。肯行上嚟嘅，一定好鍾意佢啲手勢。",
+    "tl": "Gupitan sa ikatlong palapag. Gustong-gusto siguro ng suki ang gupit para umakyat.",
     "source": "story; Mei is fictional"
    },
    {
@@ -10300,6 +10300,495 @@
     "yue": "起碼盡頭個廁所有道門。朝早人人都等緊。",
     "tl": "May pinto man lang ang kubeta sa dulo. Lahat ay nakapila rito tuwing umaga.",
     "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-0",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Ground floor. The heavy machines live down here: spinning on one side, sheet metal on the other. Nobody wants to carry those up the stairs.",
+    "yue": "地下。重機器都喺呢度：一邊紡紗，一邊打鐵皮。冇人想抬上樓。",
+    "tl": "Ground floor. Nandito ang mabibigat na makina: pang-sinulid sa isang panig, yero sa kabila. Walang gustong mag-akyat ng mga iyon.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-1",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "First floor. Stores, yarn and sewing. Cloth goes round this floor before it ever leaves the building.",
+    "yue": "一樓。貨倉、紗線同車衣。啲布喺呢層轉一轉先至出門口。",
+    "tl": "Unang palapag. Bodega, sinulid at tahian. Umiikot muna rito ang tela bago lumabas ng gusali.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-2",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Second floor. The whole floor is one room of desks. It is the biggest room I know that is not a temple.",
+    "yue": "二樓。成層打通擺書枱。除咗廟，我未見過咁大間房。",
+    "tl": "Ikalawang palapag. Buong palapag ay isang silid ng mga mesa. Pinakamalaking silid na alam ko bukod sa templo.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-3",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Third floor. The hairdresser, and next door somebody's flat. You can smell perm lotion through the wall.",
+    "yue": "三樓。飛髮舖，隔籬係人哋屋企。隔住牆都聞到電髮水。",
+    "tl": "Ikatlong palapag. Ang gupitan, at katabi ang tirahan ng iba. Amoy ang pangkulot kahit may dingding.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-4",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Fourth floor. Two homes and a store. Four is an unlucky number, so some people just call it the floor above three.",
+    "yue": "四樓。兩户人同一間貨倉。四字唔吉利，有啲人淨係叫佢三樓上面嗰層。",
+    "tl": "Ikaapat na palapag. Dalawang tahanan at isang bodega. Malas daw ang apat, kaya tawag ng iba ay palapag sa itaas ng tatlo.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-5",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Fifth floor. One unit stands empty, waiting. The packers next to it have already spread into the doorway.",
+    "yue": "五樓。有個單位空住等人租。隔籬包裝工場啲嘢就嚟堆到過去。",
+    "tl": "Ikalimang palapag. May bakanteng yunit na naghihintay. Umaabot na roon ang mga kahon ng nagbabalot.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-6",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Sixth floor. A sitting room, a little office and a flat. Up here people start to get some air.",
+    "yue": "六樓。一個客廳、一間細寫字樓同一户人。上到呢度開始透到氣。",
+    "tl": "Ikaanim na palapag. Sala, maliit na opisina at tirahan. Dito nagsisimulang may hangin.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-7",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Seventh floor. One flat is cut into sleeping boxes, and people take turns in the beds.",
+    "yue": "七樓。有個單位間晒做床位，啲人輪住瞓。",
+    "tl": "Ikapitong palapag. Ang isang yunit ay hinati sa mga tulugan, at naghahalinhinan sa kama.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-8",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Eighth floor. Homes mostly. By now you know everyone by their slippers on the stairs.",
+    "yue": "八樓。多數係住家。行到咁高，聽拖鞋聲都知邊個。",
+    "tl": "Ikawalong palapag. Karamihan ay tirahan. Kilala mo na ang lahat sa tunog ng tsinelas sa hagdan.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-9",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Ninth floor. The water has to be pumped a long way to get up here, and sometimes it gives up.",
+    "yue": "九樓。啲水要泵好高先上到嚟，有時根本上唔到。",
+    "tl": "Ikasiyam na palapag. Malayo ang binobomba ng tubig papunta rito, at minsan hindi umaabot.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-10",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Tenth floor. From these windows you start to see over the neighbours.",
+    "yue": "十樓。呢度啲窗開始望得過隔籬棟樓。",
+    "tl": "Ikasampung palapag. Mula sa mga bintanang ito, nakikita mo na ang lampas sa kapitbahay.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-floor-11",
+  "title": "Floor number",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Eleventh floor, the last one before the roof. Cheap rent for good legs, because there is no lift.",
+    "yue": "十一樓，上面就係天台。冇電梯，腳骨好就平租。",
+    "tl": "Ikalabing-isang palapag, bubong na ang kasunod. Mura ang upa sa matibay ang tuhod, kasi walang elevator.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The stair stays in the same corner all the way up, so you never get lost in this building.",
+    "yue": "條樓梯由下至上都喺同一個角落，喺呢棟樓唔會蕩失路。",
+    "tl": "Nasa iisang sulok ang hagdan hanggang itaas, kaya hindi ka maliligaw sa gusaling ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-stair",
+  "title": "The stair",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One stair for everybody, from the street door to the roof. Water, rice and babies all go up this way.",
+    "yue": "成棟樓得一條樓梯，由街門上到天台。水、米同BB都係咁上。",
+    "tl": "Iisang hagdan para sa lahat, mula pinto hanggang bubong. Dito dumaraan ang tubig, bigas at sanggol.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-walls",
+  "title": "Walls and floors",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Every floor here is the same shape. What people put inside is completely different.",
+    "yue": "每層個形狀都一樣，入面擺乜就完全唔同。",
+    "tl": "Magkakahugis ang bawat palapag. Ang inilalagay sa loob ang magkakaiba.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The walls between flats are thin. You know what your neighbour is having for dinner.",
+    "yue": "單位之間幅牆好薄，隔籬食乜餸都知。",
+    "tl": "Manipis ang pagitan ng mga tirahan. Alam mo ang ulam ng kapitbahay.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-street-door",
+  "title": "Street door",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Kwong Wing building. Just a narrow door in the wall, with twelve floors of life behind it.",
+    "yue": "光榮樓。牆上一道窄門，後面十二層都住晒人。",
+    "tl": "Gusaling Kwong Wing. Makitid na pinto sa pader, pero labindalawang palapag ng buhay ang nasa likod.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-metal",
+  "title": "Sheet metal shop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Sheets of tin and a grinding wheel. Half the letter boxes and trunks around here start like this.",
+    "yue": "鐵皮同磨輪。附近好多信箱同鐵箱都係咁整出嚟。",
+    "tl": "Mga yero at gilingan. Ganito nagsisimula ang marami sa mga buzon at baul dito.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A drawing of the City puts a metal shop right next to the spinning room.",
+    "yue": "有張城寨圖畫住，打鐵舖就喺紡紗房隔籬。",
+    "tl": "Sa isang guhit ng City, katabi ng pagawaan ng sinulid ang talyer ng bakal.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   }
+  ]
+ },
+ {
+  "id": "wing-store",
+  "title": "Stores",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cartons to the ceiling. Somebody's whole business is sitting in these boxes.",
+    "yue": "紙箱疊到上天花。有人成盤生意就喺呢啲箱入面。",
+    "tl": "Mga karton hanggang kisame. Buong negosyo ng isang tao ang nasa mga kahong ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-hanging",
+  "title": "Yarn workshop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Hanks of yarn hung to dry, like a forest you have to duck through.",
+    "yue": "一紮紮紗線掛住晾乾，好似要低頭鑽過嘅樹林。",
+    "tl": "Nakasabit na mga sinulid para matuyo, parang gubat na kailangang yukuan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-sewing",
+  "title": "Sewing room",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Sewing machines in rows. Many mothers sew at home or close by, paid by the piece.",
+    "yue": "一排排衣車。好多媽媽喺屋企或者附近車衣，計件收錢。",
+    "tl": "Hile-hilerang makina. Maraming nanay ang nananahi sa bahay o malapit, bayad kada piraso.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-flat",
+  "title": "A flat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One room to sleep, eat and watch television, and a little kitchen and toilet at the back.",
+    "yue": "瞓覺、食飯、睇電視都係呢間，後面有個細廚房同廁所。",
+    "tl": "Iisang silid para matulog, kumain at manood, at may maliit na kusina at kubeta sa likod.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Everything has its hook or its shelf. If you put one thing down, something else has to move.",
+    "yue": "樣樣嘢都有個鈎或者層架。放低一樣，就要搬開第二樣。",
+    "tl": "May sabitan o estante ang lahat. Kapag may inilapag ka, may kailangang iurong.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-family",
+  "title": "A family flat",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two sets of bunks and one table. A whole family fits if nobody stretches.",
+    "yue": "兩張碌架床一張枱。冇人伸懶腰就住得落成家人。",
+    "tl": "Dalawang patong na kama at isang mesa. Kasya ang pamilya kung walang mag-iinat.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-lounge",
+  "title": "Sitting room",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A sofa and a television. This family has made one room only for sitting, which is very grand.",
+    "yue": "有梳化有電視。呢户人有間房淨係用嚟坐，好架勢。",
+    "tl": "May sopa at telebisyon. May silid ang pamilyang ito para lang umupo, bonggang-bongga.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-office",
+  "title": "Small office",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A desk, a ledger and tall cupboards. Somebody here keeps other people's accounts.",
+    "yue": "一張枱、一本簿、幾個高櫃。有人喺度幫人數簿。",
+    "tl": "Mesa, libro ng kuwenta at matataas na aparador. May nag-aasikaso rito ng kuwenta ng iba.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-empty",
+  "title": "Empty unit",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Nobody lives here just now. Sacks and a ladder mean somebody is about to knock it into a new shape.",
+    "yue": "暫時冇人住。有沙包有梯，即係就嚟有人大裝修。",
+    "tl": "Walang nakatira ngayon. Ang mga sako at hagdan ay ibig sabihing babaguhin na ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-packing",
+  "title": "Packing workshop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Things are packed here and carried down by hand. There is no lift for anything.",
+    "yue": "貨喺度入箱，再靠人手搬落樓。乜都冇電梯搭。",
+    "tl": "Dito binabalot ang mga bagay at binubuhat pababa. Walang elevator para sa kahit ano.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-kitchen",
+  "title": "Kitchen corner",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A two burner stove and a gas bottle, right beside the toilet. Space decides, not manners.",
+    "yue": "雙頭爐同石油氣罐，就喺廁所隔籬。地方話事，唔到你揀。",
+    "tl": "Dalawang burner at tangke ng gas, katabi ng kubeta. Ang espasyo ang nasusunod.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-toilet",
+  "title": "Squat toilet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A squat pan, a tank up high and a bucket. It has its own door, thank goodness.",
+    "yue": "蹲廁、高水箱同水桶。好彩有道門。",
+    "tl": "Kubetang tingkayad, tangke sa itaas at timba. Mabuti at may sariling pinto.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-lamp",
+  "title": "Tube light",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "With one window each, the tubes do most of the work indoors.",
+    "yue": "每間得一個窗，入面多數靠光管。",
+    "tl": "Iisa ang bintana kaya ang fluorescent ang madalas na ilaw sa loob.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "wing-roof",
+  "title": "Rooftop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "From up here the stair comes out into the open. Washing, aerials and the only wide sky we have.",
+    "yue": "條樓梯喺呢度見天。晾衫、天線，同我哋唯一一大片天。",
+    "tl": "Dito lumalabas ang hagdan sa labas. Labada, antena at ang tanging malawak na langit namin.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "No building here goes above fourteen floors. That is the height cap for planes coming in to Kai Tak airport.",
+    "yue": "呢度冇樓高過十四層。啟德機場要落機，所以有高度限制。",
+    "tl": "Walang gusali rito na lampas labing-apat na palapag dahil sa mga eroplano sa Kai Tak.",
+    "source": "South China Morning Post cutaway, City of anarchy"
    }
   ]
  }

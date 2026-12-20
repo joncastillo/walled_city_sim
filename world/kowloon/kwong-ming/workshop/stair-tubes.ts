@@ -5,7 +5,7 @@ import { firstY, nextFlight } from './upper/plan'
 import { near, center, rear, bend, landing } from './stair-plan'
 import { hall } from './upper/plan'
 import { flights } from './upper/ascent'
-import { trades, tradeY } from './upper/trades'
+import { bays, floorY, inWing, middle, top } from '../wing-on/plan'
 
 // One tired fluorescent tube to each flight. Placements are inferred.
 export function stairTubes(scene: T.Scene) {
@@ -39,8 +39,9 @@ export function stairTubes(scene: T.Scene) {
     scene.add(tag(tube, 'home-stair-night-tube'))
   }
   const shared = light(scene, turns[0], '#bcd8cc', .4, 3.6)
-  // One lamp serves the three upstairs rooms, kept on the floor nearest the viewer.
-  const room = light(scene, [-10, tradeY(trades[0].level) + 2.1, -.6], '#e6eee4', 3.2, 6.5)
+  // Kwong Wing has two lamps that follow the viewer: the corridor's and the nearest room's.
+  const room = light(scene, [-4.8, 2.3, middle(0)], '#e6eee4', 3, 6)
+  const corridorLamp = light(scene, [-2.3, 2.3, -10], '#d6e2d6', 1.8, 6)
   const at = new T.Vector3(), best = new T.Vector3()
   const chance = (n: number) => random(n)()
   return (time: number, pos: T.Vector3) => {
@@ -50,8 +51,13 @@ export function stairTubes(scene: T.Scene) {
       if (gap < nearest) { nearest = gap; best.copy(at) }
     }
     shared.position.set(best.x, best.y - .15, best.z + .2)
-    const nearest3 = trades.reduce((a, b) => Math.abs(tradeY(b.level) - pos.y) < Math.abs(tradeY(a.level) - pos.y) ? b : a)
-    room.position.y = tradeY(nearest3.level) + 2.1
+    if (inWing(pos.x, pos.z)) {
+      let n = 0
+      while (n < top - 1 && pos.y > floorY(n + 1) - .9) n++
+      const bay = bays.findIndex(([, south]) => pos.z < south)
+      room.position.set(-4.8, floorY(n) + 2.15, middle(bay < 0 ? 2 : bay))
+      corridorLamp.position.set(-2.3, floorY(n) + 2.2, Math.max(-15, Math.min(-7.2, pos.z)))
+    }
     for (const { glass, lamp, seed } of tubes) {
       // Long steady spells, broken by bursts of stuttering.
       const failing = chance(seed + Math.floor(time / 2.3)) < .35

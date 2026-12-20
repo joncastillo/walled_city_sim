@@ -45,7 +45,7 @@ export function surroundings(scene:T.Scene) {
   if (salon.enabled && !salon.closed)
   for (const z of [7.1,1.5,-6.6,-11.2])
     add('wires','Follow the wires',new V(0,2.72,z),new V(2.4,.8,3.4))
-  for (const [x,z] of [[1.31,4.2],[-1.31,-6.5],[.78,-4.6],[-.78,.36],[1.31,-7.64]])
+  for (const [x,z] of [[1.31,4.2],[-1.31,-12],[.78,-4.6],[-.78,.36],[1.31,-7.64]])
     add('wires','Follow the wires',new V(x,1.65,z),new V(.32,2.15,.32))
   for (const [x,z] of [[1.33,4.72],[.8,2.34],[.8,-4.38],[1.33,-7.42],[-.8,4.02],[-.8,.15],[-1.33,-6.08],[-1.33,-9.95]])
     add('pipe','Listen to pipe',new V(x,1.02,z),new V(.19,2.1,.19))

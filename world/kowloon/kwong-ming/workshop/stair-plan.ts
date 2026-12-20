@@ -12,7 +12,8 @@ import {
 } from './upper/plan'
 
 import { upperRoute, ascentY, onRoof } from './upper/ascent'
-import { tradeRoute, tradeAt, tradeY } from './upper/trades'
+import { inWing, stair as wing } from '../wing-on/plan'
+import { wingRoute, wingElevation, wingCeiling } from '../wing-on/walk'
 import { hall, secondY } from './upper/plan'
 
 export const steps = 16
@@ -41,10 +42,11 @@ export function firstStair(x: number, z: number, r: number) {
 export const center = -1.1
 export const near = hall[1] - inset
 
-export function inStair(x: number, z: number, r: number, y = x < nextFlight.end ? secondY : firstY) {
+export function inStair(x: number, z: number, r: number, at?: number) {
+  if (inWing(x,z)) return wingRoute(x,z,r,at ?? 0)
+  const y = at ?? (x < nextFlight.end ? secondY : firstY)
   if(x>nextFlight.start && x<nextFlight.start+r && z<hall[0]+r)return false
   if (x <= nextFlight.start) return upperRoute(x,z,r,y)
-  if (tradeRoute(x,z,r,y)) return true
   if (x < rowEnd && residentialRoute(x,z,r,y)) return true
   if (inAnnex(x,z) && (ladder(x,z) || y>homeY+.52)) return loftOpen(x,z,r,y)
   if (hasSharedToilet(y) && x>=rowEnd-r)
@@ -57,9 +59,10 @@ export function inStair(x: number, z: number, r: number, y = x < nextFlight.end 
   return z<corridorEdge-r && inUpperHall(x, z, r)
 }
 
-export function elevation(x: number, z: number, y = x < nextFlight.end ? secondY : firstY) {
+export function elevation(x: number, z: number, at?: number) {
+  if (inWing(x,z)) return wingElevation(x,z,at ?? 0)
+  const y = at ?? (x < nextFlight.end ? secondY : firstY)
   if (x <= nextFlight.start) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
-  if (tradeRoute(x,z,0,y)) return tradeY(tradeAt(y)!.level)
   if (x < rowEnd && residentialRoute(x,z,0,y)) return firstY + householdFloor(y)*pitch
   if (gateStrip(x,z,0,y)) return loftY
   if (inAnnex(x,z) && y>=homeY-.1) return loftHeight(x,z,y)
@@ -78,13 +81,14 @@ function slopeRise(treads: number, count: number, height: number) {
 }
 
 export function isClimbing(x: number, z: number) {
+  if (inWing(x,z)) return x < wing.landing && x > wing.turn && z > wing.inner
   if (x <= nextFlight.start) return x >= nextFlight.end && z < hall[0] && z > hall[0] - nextFlight.tread * nextFlight.steps / 2
   if (x > -landing) return firstStair(x, z, 0) && x < -start && x > -divider && z > secondTop
   return false
 }
 
 export function ceilingAt(x: number, z: number, y = firstY) {
-  if (tradeRoute(x,z,0,y)) return tradeY(tradeAt(y)!.level) + 2.4
+  if (inWing(x,z)) return wingCeiling(x,z,y)
   if (x < rowEnd && y>loftCeiling && residentialRoute(x,z,0,y)) return firstCeiling + householdFloor(y)*pitch
   if (inAnnex(x,z)) {
     if (ladder(x,z) || y>homeY+.6) return loftCeiling

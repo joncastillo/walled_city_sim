@@ -3,7 +3,7 @@ import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
 import { roof } from './upper/ascent'
-import { tradeY, tradesTop } from './upper/trades'
+import { wingOn } from '../wing-on/build'
 import { firstY, nextFlight } from './upper/plan'
 
 const rise = nextFlight.steps * nextFlight.rise
@@ -20,17 +20,19 @@ export function massing(g: T.Group, wall: T.Material) {
     // East of the lane, lot by lot up to South Street.
     [1.66, 8.9, ns, -13.2, 12], [1.66, 8.9, -13.2, -7.4, 14], [1.66, 8.9, -7.4, -1.3, 11], [1.66, 8.9, -1.3, 4.6, 13], [1.66, 8.9, 4.6, sn, 12],
     // West of the lane, clear of the stair, the flats and the roof (z -6 to 3.6).
-    [north.west - .2, -1.66, ne, -12.4, 13], [north.west - .2, -1.66, -12.4, -6.2, 11], [south.west - .2, -1.66, 3.7, laneStart - halfWidth, 12],
+    // Lot 9-11, north of the Wing On flats, is built by wing-on.
+    [south.west - .2, -1.66, 3.7, laneStart - halfWidth, 12],
     [-2.3, -1.66, -6.2, 3.7, 12],
     // Built over both side lanes and behind their far ends.
     [north.west - .206, -1.654, ns - .006, ne + .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
     // Over the Wing On flats, which stop at the fifth floor up.
-    [-12.8, -7.4, -6.2, 3.7, 4, tradeY(tradesTop) - .22], [-7.4, -2.294, -6.196, 3.696, 6, firstY + 5 * rise],
+    [-7.4, -2.294, -6.196, 3.696, 6, firstY + 5 * rise],
     // Under the Wing On roof.
     [roof.west, roof.east, roof.north, roof.south, (roof.y - .23 - firstY - 5 * rise) / storey, firstY + 5 * rise],
     // Behind the standpipe.
     [south.west - .2, 1.66, sn + .24, sn + 4, 13],
   ]
+  wingOn(g)
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
   for (const [i, [west, east, from, to, floors, bottom = base]] of blocks.entries()) {
     const height = floors * storey, low = bottom === base ? base + (i % 3) * .004 : bottom
