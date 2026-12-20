@@ -2,29 +2,29 @@
 
 ## Current scope
 
-Freeze expansion. Judge the 10 m around Kwong Ming Street shops from the alley, barber, fresh and noodles cameras. Compare close and walking views. Reject improvements visible only in a diagnostic mode. Keep phone materials lightweight.
+Refine the original 26 m of Kwong Ming Street between the two junctions.
+Start in the playable lane with `?area=lane`. Keep the north passage shut.
+Use the [original lane brief](original-lane-run.md) for the boundary,
+photo targets and review rules.
 
-## Visual benchmark
+1. Walk the existing lane and enter the affected shop or room. Compare
+   the route with the resident plan and the view with a period photo.
+   Check entrances, stairs and sightlines before adding detail.
+2. Choose one visible mismatch. [Find the reference crop and check for
+   a reusable component](../tools/reference-search/README.md). Compare the
+   revised object from the same camera. For this edition, exclude lighting
+   and exposure differences from all review scores and pass decisions.
+3. Test the scene in use. Can Mei reach the object? Does the close-up show
+   what she describes? Check requested character actions against the placed
+   props, and listen to the [documentary narration](../game/documentary/README.md)
+   in context. Keep phone materials lightweight and record the tier tested.
 
-[Afterlight](https://learn.chatgpt.com/blog/building-afterlight-with-astra) uses baked multi-bounce lightmaps and live reflections. Test the barber threshold first. Compare the same wet and dry views with bounce on and off. Keep daylight separate from shop light and rebuild when geometry changes.
+Use the [scene workflow](scene-workflow.md) for the next pass and the
+[ledger](textures/pending.md) for object status.
 
-[Sutro Baths](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md) sets the target for historical reconstruction. Use period plans and photographs. Compare the same camera before and after lighting changes. Test baked indirect light on a single room before extending it.
+## Visual references
 
-[Koenji lighting](https://github.com/norio/tokyo-platform/blob/main/scripts/bake.ts) precomputes light transport. Our home field only approximates contact shade. [Port Solana](https://github.com/RezAIT00/port-solana/blob/main/src/materials/runoff.js) ties runoff to sills. [Eclipse Tokyo](https://github.com/shim0114/eclipse-tokyo/blob/main/src/world/district_probe.js) stores nearby architecture for reflections.
-
-[Character target](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/xikhar-960467.md) is a preview with unknown asset provenance. Test foot contact and mobile detail levels on Mei. Never use generated imagery as historical evidence.
-
-Aim for the environmental realism of [Koenji Station](https://github.com/norio/tokyo-platform), while using Kowloon records for historical details. Prove one alley at walking height before expanding. Compare fixed views in motion. Use [shared procedural finishes or matching CC0 scans](textures/common.md#choose-the-tool) at real scale. Check roughness, contact shadows and bounced light. Judge Mei's anatomy and gait separately.
-
-[Catwalk study](https://x.com/teddyaisi/article/2132481408660623437) is a rendering benchmark only. Review six passes on one view. Check edge highlights, reflected sign color, surface wear, contact shadows and movement. Keep historical claims tied to archival sources.
-
-1. Verify sources, prototype the alley and workshop, then check scale and camera clearance.
-2. Refine materials, weather, movement, sound and interactions. Benchmark on an actual phone.
-3. Expand resident routines and memory. Local AI is opt-in. Keep clues and saves compatible without models.
-4. Extend the routes and story in later childhood chapters.
-
-## Detail goals
-
-- Give each section its own plan, sightlines and household changes. Reuse parts. Avoid repeating whole facades or prop clusters.
-- Review Mei's proportions on the playable rig. Check weight shifts, turning, stride, foot contact on stairs, hand contact and facial movement in close-up.
-- Confine direct rain to outdoor areas or mapped openings. Keep pipe leaks and wall seepage tied to physical sources.
+Use Kowloon plans and photographs for historical details. Use the
+[Sutro Baths reconstruction](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md)
+and [Tokyo Platform](https://norio.github.io/tokyo-platform/) as examples
+of how a reconstructed place reads at walking height.
