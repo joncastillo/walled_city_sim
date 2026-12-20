@@ -13,6 +13,7 @@ import { wornSteps } from '../../../../components/architecture/worn-steps'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
+import { balconyGrille } from '../../../../components/architecture/balcony-grille'
 import { latticeLeaf } from '../../../../components/architecture/lattice-gate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
@@ -157,60 +158,23 @@ function stairWindow(o: T.Group) {
 }
 
 function balconyGrilles(o: T.Group) {
-  const teal = '#4c7a70', r = random(511), w = 1.5, low = .9, high = 1.82
-  plate(o, w, high - low, 0, (low + high) / 2, .004, (c, W, H, q) => {
-    c.fillStyle = '#3b342a'; c.fillRect(0, 0, W, H)
-    for (let i = 0; i < 16; i++) { c.fillStyle = ['#a9835c', '#c8bb9c', '#8a5c40', '#d8cfb6', '#5e6a68'][i % 5]; c.fillRect(q() * W, q() * H * .6, 30 + q() * 90, 50 + q() * H * .6) }
-    grime('rgba(0,0,0,0)', 512)(c, W, H, q)
-  })
-  // Washing hung inside, and pots on the ledge.
-  const washing = o.children.length
-  for (let i = 0; i < 10; i++) {
-    const x = -.66 + i * .146 + (r() - .5) * .06, tall = .2 + r() * .24, wide = .09 + r() * .08
-    const tone = ['#d9d6cc', '#c8a93a', '#3d4658', '#8a7a62', '#e6e2d8', '#3a2f28'][i % 6]
-    // Shirts have shoulders and sleeves; the rest are towels and cloths that sag.
-    const s = new T.Shape(), a = wide / 2, shirt = i % 2 === 0
-    s.moveTo(-a * .5, 0); s.lineTo(a * .5, 0)
-    if (shirt) { s.lineTo(a * 1.3, -tall * .3); s.lineTo(a * .95, -tall * .38); s.lineTo(a * .65, -tall * .28); s.lineTo(a * .8, -tall); s.lineTo(-a * .8, -tall * .95); s.lineTo(-a * .65, -tall * .28); s.lineTo(-a * .95, -tall * .38); s.lineTo(-a * 1.3, -tall * .3) }
-    else { s.lineTo(a, -tall * .8); s.quadraticCurveTo(a * .2, -tall * 1.1, -a * .3, -tall * .85); s.lineTo(-a * 1.1, -tall * .95) }
-    const cloth = new T.Mesh(new T.ShapeGeometry(s), new T.MeshStandardMaterial({ color: tone, roughness: .95 }))
-    cloth.position.set(x, high - .09, .022 + r() * .014); cloth.rotation.z = (r() - .5) * .16; o.add(cloth)
+  // The studied cage (P41), drawn down to the lane wall with its depth pressed nearly flat.
+  const cage = new T.Group()
+  balconyGrille(cage)
+  cage.scale.set(.27, .27, .16)
+  cage.position.set(0, .82, .156)
+  o.add(cage)
+  // Name the washing, pots, rack and hood for the narration.
+  for (const part of cage.children) {
+    const mesh = part as T.Mesh
+    if (!mesh.isMesh) continue
+    const { x, y, z } = mesh.position, kind = mesh.geometry.type
+    const id = kind === 'PlaneGeometry' ? 'lane-balcony-washing'
+      : y > 3.7 && y < 4.1 && z > -.4 ? 'lane-balcony-hood'
+        : z > .1 && y > 1.4 && y < 2 && x < .4 ? 'lane-balcony-pots'
+          : z > .1 && y > 1.1 && y <= 1.4 && x < .4 ? 'lane-balcony-shelf' : ''
+    if (id) tag(mesh, id)
   }
-  for (const part of o.children.slice(washing)) tag(part, 'lane-balcony-washing')
-  const shelf = o.children.length
-  // A shelf crowded with tins, boxes and a red basin.
-  box(o, [0, low + .215, .045], [w - .04, .016, .04], '#4a3d2c')
-  for (let i = 0; i < 16; i++) {
-    const bw = .035 + r() * .07, bh = .03 + r() * .08, x = -.68 + i * .091 + (r() - .5) * .03
-    box(o, [x, low + .02 + bh / 2 + (i % 3 ? 0 : .205), .035 + r() * .012], [bw, bh, .028], ['#6d5a40', '#9a9a90', '#7c3428', '#c4b48c', '#3f4a48'][i % 5]).rotation.z = (r() - .5) * .25
-  }
-  for (const part of o.children.slice(shelf)) tag(part, 'lane-balcony-shelf')
-  rod(o, [-.7, high - .08, .035], [.7, high - .1, .035], .005, '#2b2a26')
-  const pots = o.children.length
-  for (let i = 0; i < 6; i++) {
-    const x = -.45 + i * .17 + r() * .04
-    const pot = new T.Mesh(new T.CylinderGeometry(.035, .026, .065, 10), new T.MeshStandardMaterial({ color: i % 3 ? '#a3553f' : '#b9b6a8', roughness: .85 }))
-    pot.position.set(x, low + .26, .04); o.add(pot)
-    for (let k = 0; k < 6; k++) box(o, [x + (r() - .5) * .08, low + .31 + r() * .06, .04], [.022, .03, .012], '#3f5a2e').rotation.z = r() * 3
-  }
-  for (const part of o.children.slice(pots)) tag(part, 'lane-balcony-pots')
-  for (let i = 0; i <= 16; i++) rod(o, [-w / 2 + i * w / 16, low, .065], [-w / 2 + i * w / 16, high, .065], i % 4 ? .0055 : .012, teal)
-  for (const y of [low, low + .22, high - .22, high]) box(o, [0, y, .068], [w + .02, .022, .016], teal)
-  // Curled ornament along the upper and lower panels.
-  for (let i = 0; i < 16; i++) for (const y of [low + .11, high - .11]) {
-    const x = -w / 2 + (i + .5) * w / 16
-    // Two curls meeting at a point make the heart-shaped scroll of the photo.
-    const up = y > (low + high) / 2 ? 1 : -1
-    for (const s of [-1, 1]) wire(o, [[x, y - up * .06, .072], [x + s * .036, y - up * .005, .072], [x + s * .028, y + up * .035, .072], [x + s * .006, y + up * .03, .072], [x + s * .009, y + up * .008, .072]], .0036, '#8a7a62')
-  }
-  slab(o, w + .08, .05, .09, 0, low - .03, .045, '#35403a', grime('#4f5a50', 513))
-  // Corrugated hood.
-  const hood = o.children.length
-  for (let i = 0; i < 40; i++) {
-    const x = -w / 2 - .03 + i * (w + .06) / 39
-    rod(o, [x, high + .11, .012], [x, high + .03, .11], .016, i % 2 ? '#6f665a' : '#8d8474')
-  }
-  for (const part of o.children.slice(hood)) tag(part, 'lane-balcony-hood')
 }
 
 // The studied components are built to their own size. This stands one on the spot a relief had: centred, on the floor,
@@ -378,7 +342,7 @@ export const surfaceSpots = {
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
   ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },
-  balcony: { side: 1, z: northExit - 9, wall: passage(1, northExit - 9), build: balconyGrilles },
+  balcony: { side: 1, z: northExit - 9.45, wall: passage(1, northExit - 9.45), build: balconyGrilles, fitted: true },
 }
 
 const surfaceIds: Record<keyof typeof surfaceSpots, string> = {

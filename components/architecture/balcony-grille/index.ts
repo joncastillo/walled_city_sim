@@ -57,8 +57,16 @@ export function balconyGrille(o: T.Object3D, { seed = 8 } = {}) {
     c.fillStyle = '#b4a890'; c.fillRect(0, 0, 1024, 128)
     for (let i = 0; i < 700; i++) { c.fillStyle = i % 3 ? 'rgba(52,40,28,.28)' : 'rgba(224,216,196,.3)'; c.beginPath(); c.arc(r() * 1024, r() * 128, 1 + r() * r() * 16, 0, 7); c.fill() }
   }) })
-  at(40, 18, 760, 42, slab, -.1, .6); at(40, 462, 760, 500, dark, -.2, .6); at(0, 460, 84, 500, slab, -.2, .5)
+  at(40, 18, 760, 42, slab, -.1, .6); at(40, 462, 760, 500, flat('#3a352e'), -.2, .6); for (let i = 0; i < 60; i++) { const px = 48 + r() * 690, py = 468 + r() * 24; at(px, py, px + 4 + r() * 24, py + 2 + r() * 6, flat(['#5a5246', '#24211d', '#6a6254'][i % 3]), .102, .005) }; at(0, 460, 84, 500, slab, -.2, .5)
   for (let px = 110; px < 760; px += 118) at(px, 40, px + 16, 60, dark, -.05, .5)
+  // White enamel pots on the left of the rack and a dark rag knotted above them.
+  for (const [px, w] of [[108, 24], [140, 36], [172, 22]]) { const pot = new T.Mesh(new T.CylinderGeometry(w / 200, w / 260, w / 115, 14), flat('#d6d4cc', .4, .2)); pot.position.set(X(px + w / 2), Y(318) + w / 230, .2); o.add(pot) }
+  cloth(188, 182, 58, 80, '#35322f', .06, -.1); cloth(196, 176, 40, 34, '#4a463f', .075, .2)
+  // The awning cloth at the upper right is striped.
+  for (let i = 0; i < 9; i++) rod(o, [X(532 + i * 17), Y(96 + i * 5), -.14], [X(520 + i * 17), Y(146 + i * 6), -.12], .011, '#4a4c54', 4)
+  // Fine wire mesh closes the lower band.
+  for (let px = 96; px < 750; px += 7) rod(o, [X(px), Y(456), -.03], [X(px), Y(345), -.03], .0022, '#77736a', 3)
+  for (let py = 348; py < 456; py += 9) rod(o, [X(92), Y(py), -.03], [X(750), Y(py), -.03], .0022, '#77736a', 3)
   // A second cage floor shows along the top.
   for (let px = 105; px <= 750; px += 15) rod(o, [X(px), Y(18), .05], [X(px), Y(-20), .05], .01, green, 6)
   for (const [px, tone] of [[130, '#8a5a3c'], [300, '#d8d4c4'], [690, '#c0302a'], [520, '#4a6a58']] as [number, string][]) at(px, -6, px + 46, 16, flat(tone), -.15, .2)
