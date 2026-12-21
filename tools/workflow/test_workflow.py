@@ -133,7 +133,9 @@ class Workflow(unittest.TestCase):
                     status="verified",
                 )
             if w in ("audio", "lighting"):
-                self.put(w, id=w, scene="demo", asset=self.asset(w + ".bin"), status="stale")
+                self.put(
+                    w, id=w, scene="demo", asset=self.asset(w + ".bin"), status="stale"
+                )
                 with self.assertRaises(ValueError):
                     run("stop", w, "goal", "next")
                 run("patch", w, w, '{"status":"verified"}')
@@ -232,6 +234,10 @@ class Workflow(unittest.TestCase):
                     reviewer="two",
                     status="accepted",
                 )
+            if w in ("research", "cutouts"):
+                with self.assertRaisesRegex(ValueError, "Index missing"):
+                    run("stop", w, "goal", "next")
+                self.build_index()
             run("stop", w, "goal", "next")
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 1)
         run("set", "workflow", "refine", "quality_target", "97")
@@ -259,6 +265,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(run("brief", "demo")["language"]["answer"], ["en", "zh"])
         self.assertEqual(run("brief", "demo")["scope"]["answer"], "lane")
         self.assertEqual(len(run("export")["setup_answers"]), 6)
+        self.assertEqual(run("brief", "demo", "history")[0]["answer"], "street")
         self.assertNotIn("rain", json.dumps(run("report", "demo")))
         with self.assertRaises(ValueError):
             run("answer", "s", "user", '{"scope":"old"}')
@@ -339,11 +346,6 @@ class Workflow(unittest.TestCase):
         )
 
     def test_vectors(self):
-        import numpy as np
-
-        sys.path.insert(0, str(storage.ROOT / "tools/reference-search"))
-        import scene_index as idx
-
         self.put(
             "photos",
             id="p",
@@ -354,6 +356,14 @@ class Workflow(unittest.TestCase):
             description="door",
         )
 
+        self.build_index(check_updates=True)
+
+    def build_index(self, check_updates=False):
+        import numpy as np
+
+        sys.path.insert(0, str(storage.ROOT / "tools/reference-search"))
+        import scene_index as idx
+
         def mock(items):
             return np.array([[0, 1]] * len(items), dtype=np.float32)
 
@@ -363,6 +373,8 @@ class Workflow(unittest.TestCase):
             patch.object(idx.captions, "embed", side_effect=mock),
         ):
             encoder.return_value.encode.side_effect = mock
+            if not check_updates:
+                return run("index", "demo", "build")
             self.assertEqual(run("index", "demo", "build"), {"text": 1, "image": 1})
             self.assertEqual(run("index", "demo", "build"), {"text": 0, "image": 0})
             run("patch", "photos", "p", '{"description":"open door"}')

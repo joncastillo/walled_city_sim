@@ -1,7 +1,8 @@
 """Private setup history and the evidence required to close a run."""
 
 import json
-from jobs import one, rows
+from hashlib import sha256
+from jobs import config, one, rows
 
 CHECKS = {
     "setup": "agreement",
@@ -17,7 +18,9 @@ CHECKS = {
 }
 
 
-def brief(db, scene):
+def brief(db, scene, mode="current"):
+    if mode not in ("current", "history"):
+        raise ValueError("Use current or history")
     history = rows(
         db,
         """select a.* from setup_answers a join runs r on r.id=a.run
@@ -28,7 +31,7 @@ def brief(db, scene):
     for entry in history:
         entry["answer"] = json.loads(entry["answer"])
         current[entry["topic"]] = entry
-    return current
+    return history if mode == "history" else current
 
 
 def answer(db, run, kind, data):
@@ -77,6 +80,29 @@ def verify(db, run, data):
     return fields
 
 
+def check_index(db, scene, stage):
+    source = (
+        "photos p" if stage == "research" else "cutouts c join photos p on c.photo=p.id"
+    )
+    item = "p" if stage == "research" else "c"
+    settings = config(db, scene)
+    for key, description, image in db.execute(
+        f"""select {item}.id,{item}.description,a.hash from {source}
+        join assets a on a.id={item}.asset where p.scene=? and p.origin='research'""",
+        (scene,),
+    ):
+        for kind, digest in (
+            ("text", sha256(description.encode()).hexdigest()),
+            ("image", image),
+        ):
+            if not db.execute(
+                """select 1 from embeddings where kind=? and digest=? and model=?
+                and length(version)>0 and length(vector)>0""",
+                (kind, digest, settings[kind + "_model"]),
+            ).fetchone():
+                raise ValueError(f"Index missing {kind} for {key}")
+
+
 def check(db, run, scene, w, counts):
     if not db.execute("select 1 from verification where run=?", (run,)).fetchone():
         raise ValueError("Verify " + CHECKS[w])
@@ -115,6 +141,8 @@ def check(db, run, scene, w, counts):
             raise ValueError("Missing crop, box or object link")
     if w == "cutouts" and counts["saturated"] != counts["photos"]:
         raise ValueError("Unsaturated photos")
+    if w in ("research", "cutouts"):
+        check_index(db, scene, w)
     if w == "refine" and (
         counts["processed"] != counts["cutouts"]
         or counts["objects"] != counts["refined"]
