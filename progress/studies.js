@@ -74,6 +74,8 @@ function card(study, n, enlarge) {
     node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + ', checker' : 'Checker pending'))
   const state = verdict(study) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
   side.append(top)
+  if (!graded && study.candidate && Number.isFinite(study.best))
+    side.append(node('div', 'text-xs text-muted', 'Best retained checker score ' + study.best))
   side.append(meter(graded ? grade : 0, graded && grade >= target ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
     node('div', 'mt-1 text-xs ' + (study.dry >= STALL ? 'text-rose-300' : 'text-muted'),

@@ -52,6 +52,8 @@ def validate_field(topic, value):
             isinstance(item, dict)
             and text(item.get("name"))
             and item.get("basis") in ("historical", "fictional")
+            and ("workflow" not in item or item["workflow"] in tuple(CHECKS)[1:])
+            and ("id" not in item or text(item["id"]))
             for item in value
         ):
             raise ValueError(
@@ -116,7 +118,8 @@ def verify(db, run, data):
     return fields
 
 
-def check_index(db, scene, stage):
+def index_gaps(db, scene, stage):
+    gaps = {}
     source = (
         "photos p" if stage == "research" else "cutouts c join photos p on c.photo=p.id"
     )
@@ -135,14 +138,15 @@ def check_index(db, scene, stage):
         if (row["id"], row["asset"]) not in required:
             continue
         if settings["vision_model"] and not row["caption"]:
-            raise ValueError("Index missing vision for " + row["id"])
+            gaps[row["id"]] = "vision"
         for kind in ("text", "image"):
             if not db.execute(
                 """select 1 from embeddings where kind=? and digest=? and model=?
                 and version=? and length(vector)>0""",
                 (kind, row[kind], settings[kind + "_model"], current.get(kind)),
             ).fetchone():
-                raise ValueError(f"Index missing {kind} for {row['id']}")
+                gaps.setdefault(row["id"], kind)
+    return gaps
 
 
 def check(db, run, scene, w, counts):
@@ -194,29 +198,36 @@ def check(db, run, scene, w, counts):
     if w == "cutouts" and counts["saturated"] != counts["photos"]:
         raise ValueError("Unsaturated photos")
     if w in ("research", "cutouts"):
-        check_index(db, scene, w)
+        gaps = index_gaps(db, scene, w)
+        if gaps:
+            key = next(iter(gaps))
+            raise ValueError(f"Index missing {gaps[key]} for {key}")
     if w == "refine" and (
         counts["processed"] != counts["cutouts"]
         or counts["objects"] != counts["refined"]
     ):
         raise ValueError("Outstanding refinement")
     if w in ("characters", "motion", "audio", "lighting"):
-        source = (
-            "motions t join characters c on c.id=t.character"
-            if w == "motion"
-            else w + " t"
-        )
-        outputs = rows(
-            db,
-            f"""select t.*,a.status file_status from {source}
-            left join assets a on a.id=t.asset where scene=?""",
-            (scene,),
-        )
-        if not outputs or any(
-            t["status"] != "verified"
-            or t["file_status"] != "ready"
-            or w == "characters"
-            and not t["rig"]
-            for t in outputs
-        ):
+        records = outputs(db, scene, w)
+        if not records or not all(verified(t, w) for t in records):
             raise ValueError("Missing or unverified " + w + " output")
+
+
+def outputs(db, scene, w):
+    source = (
+        "motions t join characters c on c.id=t.character" if w == "motion" else w + " t"
+    )
+    return rows(
+        db,
+        f"""select t.*,a.status file_status,a.version from {source}
+        left join assets a on a.id=t.asset where scene=?""",
+        (scene,),
+    )
+
+
+def verified(t, w):
+    return (
+        t["status"] == "verified"
+        and t["file_status"] == "ready"
+        and (w != "characters" or bool(t["rig"]))
+    )

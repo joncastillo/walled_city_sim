@@ -32,6 +32,24 @@ def record(db, table, data):
         ).fetchone()
     ):
         raise ValueError("Task is claimed")
+    if (
+        table == "tasks"
+        and db.execute(
+            "select 1 from discovered_tasks where task=?", (data.get("id"),)
+        ).fetchone()
+    ):
+        prior = jobs.one(db, "select * from tasks where id=?", (data["id"],))
+        if (
+            any(
+                value != prior[k]
+                for k, value in data.items()
+                if k not in ("status", "blocker")
+            )
+            or data.get("status") != "open"
+        ):
+            raise ValueError(
+                "Only reopen a discovered task. Update evidence to resolve it"
+            )
     if table == "cutouts":
         old = db.execute("select * from cutouts where id=?", (data["id"],)).fetchone()
         for key in (
@@ -173,6 +191,17 @@ def execute(db, cmd, *args, lease=None):
         return jobs.config(db, *args)
     if cmd == "start":
         return jobs.start(db, *args)
+    if cmd == "scan":
+        import discovery
+
+        discovery.reconcile(db, args[0], bootstrap=True)
+        return jobs.rows(
+            db,
+            """select t.id,t.status,d.kind,d.target,d.phase,t.blocker from tasks t
+            join runs r on t.scene=r.scene and t.workflow=r.workflow
+            left join discovered_tasks d on t.id=d.task where r.id=? and t.status!='done'""",
+            (args[0],),
+        )
     if cmd == "stop":
         return report.stop(db, *args)
     if cmd == "recover":

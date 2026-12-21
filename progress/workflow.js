@@ -24,7 +24,23 @@ function totals(c) {
 function record(row) {
   const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
   line.append(el('strong', row.id || row.cutout), el('span', '  ' + [row.description, row.status, row.reason,
-    row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.score, row.detail].filter(v => v != null).join(' / ')))
+    row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.kind === 'objects' ? null : row.score, row.detail].filter(v => v != null).join(' / ')))
+  if (row.kind === 'objects') {
+    const metrics = el('div', null, 'mt-2 flex flex-wrap gap-2 text-xs')
+    for (const text of [
+      'Checker ' + (row.score ?? '--') + ' / 100',
+      row.processed + ' / ' + row.views + ' cutouts processed',
+      row.tries + ' checks',
+      row.views === 1 ? row.dry + ' without improvement' : null,
+    ]) if (text) metrics.append(el('span', text, 'rounded bg-panel px-2 py-1 text-amber'))
+    line.append(metrics)
+    if (row.views > 1) {
+      const counts = el('details')
+      counts.append(el('summary', 'Checks without improvement by cutout'))
+      for (const [cutout, n] of Object.entries(row.dry_by_cutout)) counts.append(el('div', cutout + ' / ' + n))
+      line.append(counts)
+    }
+  }
   if (row.vision_description) line.append(el('div', 'Vision / ' + row.vision_description, 'text-muted'))
   if (row.url) {
     const link = el('a', row.url, 'block text-amber')
@@ -60,7 +76,7 @@ export function workflowPanel(panel, data, json, display) {
   const categories = { agents:'Agents', tasks:'Tasks and blockers', runs:'Runs', photos:'Research and refinement evidence',
     objects:'Objects', pending_checks:'Awaiting checker', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
     audio:'Audio', lighting:'Lighting', progress:'Activity', cutouts:'Cutouts' }
-  const stages = { photos:'research', objects:'cutouts', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
+  const stages = { photos:'research', objects:'cutouts|refine', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
     pending_checks:'refine', scores:'refine', cutouts:'cutouts|refine' }
   const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
     workflow:kind === 'photos' ? r.origin : stages[kind], ...r, kind, source:r.kind,
