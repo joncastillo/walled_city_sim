@@ -26,7 +26,7 @@ export function kitchenCounter(parent: T.Group, scene: T.Object3D, floor: number
   about(g, 'home-kitchen-shelves', () => { for (const end of [c+.02,d-.02]) box(g,[x,.42,end],[b-a,.84,.034],wood)
   for (const h of [.065,.83,1.61,1.98]) box(g,[x,h,z],[b-a-.009,.035,d-c-.079],wood)
   // Uprights against the wall carry the two high shelves.
-  for (const end of [c+.06,d-.06]) box(g,[b-.02,1.42,end],[.028,1.155,.04],wood) })
+  for (const end of [c+.06,d-.06]) box(g,[b-.02,1.405,end],[.028,1.15,.04],wood) })
   about(g, 'home-kitchen-jars', () => { for (let i=0;i<3;i++) {
     const p = c+.09+i*.126
     const h = .14 + i%3*.042
