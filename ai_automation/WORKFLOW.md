@@ -11,9 +11,9 @@ alone when its inputs exist. Use one session unless parallel work is requested.
 
 1. [Research](RESEARCH.md) finds maps and elevation references first,
    then gathers floor plans, room photos and other scene evidence.
-2. [Structure](STRUCTURE.md) selects the area and verifies the ground,
+2. [Layout](LAYOUT.md) selects the area and verifies the ground,
    empty building shells, corridors and furnished room drafts at 1:1.
-3. [Layout](LAYOUT.md) extracts cutouts after structure verification,
+3. [Cutouts](CUTOUTS.md) extracts cutouts after layout verification,
    replaces draft objects and rechecks access.
 4. [Refine](REFINE.md) handles every existing and new cutout, including
    each view of a shared component. Keep supporting evidence out of scope.

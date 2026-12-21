@@ -1,26 +1,21 @@
-# Build the walkable draft
+# Build the ground, buildings and rooms
 
 [Run guide](../docs/LAYOUT_how_to_run.txt)
 
-/goal Saturate every initial scene photo and verify a walkable draft.
+/goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 
-Start with research photos and a verified [structure](STRUCTURE.md).
-If the ground, shells, rooms or routes lack evidence, complete the affected
-structure tasks first. Reuse a verified existing scene. Run the
-[detail passes](subtasks/_workflow_visual-extraction.md) and track
-[region coverage](subtasks/_workflow_reference-coverage.md).
-Save descriptions, normalized boxes, crops and embeddings. Link sightings
-through object_references. Search for [components](subtasks/_workflow_reusable-components.md).
-Replace proxies with supported draft objects and place characters.
-[Resolve obstructions](subtasks/_workflow_structure.md#5-resolve-conflicts-and-verify-the-assembled-route)
-before accepting a placement. Keep the same measurements for collision.
+Start with the brief, maps, elevation evidence, floor plans, room photos
+and any existing cutouts. Request missing evidence from [research](RESEARCH.md).
+Use the [layout procedure](subtasks/_workflow_layout.md) in order.
+For an existing scene, verify and reuse sound modules. Fix only the gaps.
 
-Check [routes](subtasks/_workflow_room-layout.md), entrances, sightlines
-and collision. Leave final appearance to refinement. Repeat extraction
-until every applicable pass is inspected and a fresh pass finds nothing
-useful. Save that finding and saturation per photo. Complete only with
-all research photos saturated and a tested route.
+Save source IDs, measurements, estimates, module paths, dependencies and
+route results in SQLite. Finish when the ground reserves each footprint,
+every required building and room fits its parent, and all intended routes
+work with draft objects in place. Resolve obstructions before handoff to
+[cutout extraction](CUTOUTS.md). Leave unsupported areas explicitly unresolved.
 
 Start or resume the layout run with the [run procedure](subtasks/_workflow_run.md).
-Claim SQLite tasks, record evidence and check the shared time and spending
-limits. Apply the stop rules there and save the next action.
+Check time, spending and stop requests at each module. Resume at the first
+unfinished or invalidated dependency. Log blockers and continue independent
+modules. Record the stop reason and next action.

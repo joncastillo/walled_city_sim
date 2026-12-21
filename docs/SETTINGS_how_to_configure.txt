@@ -17,8 +17,10 @@ For the main server, include all four ports above in reserved_ports.
 Preserve any other host reservations when updating the list. Keep the heartbeat
 interval shorter than the stale timeout.
 
-Run init to add structure before layout in the default workflow list.
-If you use a custom workflows list, include structure before layout.
+Run python tools/workflow/scene.py init to migrate existing workflow IDs.
+Use layout for terrain, buildings and rooms, then cutouts for extraction
+and photo saturation. Migration 007 updates saved selections, assignments,
+workflow overrides and run snapshots while preserving IDs and scores.
 
 Time is seconds per run. Spending is cumulative per project in one agreed
 currency. A project cap still applies across agents. Zero means no configured

@@ -6,7 +6,7 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 
 ## Before cutouts
 
-Use [Structure](../ai_automation/STRUCTURE.md) within the assigned area.
+Use [Layout](../ai_automation/LAYOUT.md) within the assigned area.
 For the original lane, retain the agreed route and closed north passage.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.

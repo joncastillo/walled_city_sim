@@ -6,7 +6,7 @@
 
 Start with the brief and period. Find maps, elevation references and
 sections first. Identify candidate boundaries when the area is open.
-Gather building plans, room diagrams and photos for [structure](STRUCTURE.md).
+Gather building plans, room diagrams and photos for [layout](LAYOUT.md).
 Keep maps and diagrams as supporting assets. Only initial scene photos
 require saturation. Defer new cutouts until the structure is verified. Follow
 [reference research](subtasks/_workflow_reference-research.md).

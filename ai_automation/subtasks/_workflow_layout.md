@@ -50,7 +50,7 @@ Give every room its own file or folder. Attach it to the building using
 the shared boundary and anchors. The room owns its interior fittings and
 object placements. Reuse existing objects or place simple full-size
 proxies based on diagrams, photos and existing cutouts. Keep common walls
-and door openings under a single owner. Defer new cutouts to LAYOUT.
+and door openings under a single owner. Defer new cutouts to CUTOUTS.
 
 ## 5. Resolve conflicts and verify the assembled route
 

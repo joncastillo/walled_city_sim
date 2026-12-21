@@ -13,8 +13,8 @@ For one stage, open its run guide in docs/ and follow the linked goal.
 
   SETUP_how_to_run.txt       Agree on the brief
   RESEARCH_how_to_run.txt    Gather and index sources
-  STRUCTURE_how_to_run.txt   Build ground, shells and rooms at 1:1
-  LAYOUT_how_to_run.txt      Extract cutouts and check placements
+  LAYOUT_how_to_run.txt      Build ground, shells and rooms at 1:1
+  CUTOUTS_how_to_run.txt     Extract cutouts and check placements
   REFINE_how_to_run.txt      Improve supported objects
   MOTION_how_to_run.txt      Check actions and transitions
   AUDIO_how_to_run.txt       Check speech, ambience and effects

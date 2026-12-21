@@ -9,7 +9,7 @@ Gather floor plans, diagrams and room photos. Check the shared library
 before collecting more photos. Compare hashes, crops and mirrored copies.
 Record one original with source URL, dates, description and confidence.
 Only aligned research photos enter the saturation count. Hand off to
-STRUCTURE before extracting new cutouts.
+LAYOUT before extracting new cutouts.
 
 Register files with asset and records with put photos. Use origin research.
 Run python tools/workflow/scene.py index SCENE build after each batch.

@@ -9,7 +9,7 @@ locations, runtime details and performance checks.
 
 ## Modular layout
 
-[Build from the map inward](../ai_automation/subtasks/_workflow_structure.md).
+[Build from the map inward](../ai_automation/subtasks/_workflow_layout.md).
 Ground owns the terrain and reserved footprints. Each building owns its
 shell and common routes. Each room owns its fittings and placements.
 Use one file or folder per module and shared anchors for connections.

@@ -4,7 +4,7 @@
 
 /goal Agree on a scene brief, intended scope and first test.
 
-Keep any agreed boundary. Otherwise select the exact area in STRUCTURE
+Keep any agreed boundary. Otherwise select the exact area in LAYOUT
 after reviewing maps and elevation evidence.
 
 Use the [run procedure](subtasks/_workflow_run.md) for setup. Resume

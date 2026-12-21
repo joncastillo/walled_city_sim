@@ -1,25 +1,28 @@
-Extract details and test a draft
+Build the scene before cutouts
 
-Open ai_automation/LAYOUT.md and use this goal.
+Open ai_automation/LAYOUT.md after research and before CUTOUTS.
 
-/goal Saturate every initial scene photo and verify a walkable draft.
+/goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 
-Start with research photos and a verified modular draft. If needed,
-follow STRUCTURE_how_to_run.txt first. Run the five detail passes in
-ai_automation/subtasks/_workflow_visual-extraction.md. Save normalized
-boxes and descriptions. Link repeated sightings to a common object.
-Index crops and search before building. Replace proxies and place people.
-Move any object blocking a required door or corridor and retest access.
+Run from the repository root. Apply migrations once. Resume an active run
+by ID or replace RUN and SCENE below to start a new one.
 
-Walk the route. Check scale, doors, collision and sightlines. Repeat
-extraction until all applicable passes are covered and a fresh pass
-finds no useful detail. Record the finding and saturation per photo.
-Leave final materials and checker scoring to refinement.
-
-Resume an active run from SQLite. To start a new run, replace RUN and
-SCENE with your IDs and use the following command.
-
+  python tools/workflow/scene.py init
+  python tools/workflow/scene.py report SCENE
   python tools/workflow/scene.py start RUN SCENE layout
 
-See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
-and stop rules in WORKFLOW_how_to_run.txt.
+1. Find maps and elevation references. Choose the area within the brief.
+   Calibrate metres and levels. Mark estimates and check the plan overlay.
+2. Build the ground in its own file or folder. Reserve each structure's
+   full 1:1 footprint and record its entrance heights.
+3. Plug in each building separately. Start with empty floors, walls,
+   stairs, toilets and services. Trace corridors before sizing rooms.
+4. Fit each room as a separate module. Use plans, room photos and existing
+   cutouts for dimensions and draft objects. Move furniture that blocks
+   doors or paths. Record the adjustment and retest access.
+5. Walk the assembled route. Save module paths, sources, dependencies,
+   results and blockers in SQLite. Hand off to CUTOUTS after verification.
+
+Use one layout task per module and a final route test. Reuse verified
+work on resume. See DATABASE_how_to_manage.txt for claims and handoff.
+Apply the budgets and stop rules in WORKFLOW_how_to_run.txt.

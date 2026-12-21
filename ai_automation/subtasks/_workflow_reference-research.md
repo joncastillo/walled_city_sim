@@ -15,7 +15,7 @@ more stairs." Take blocked routes and missing views before small details.
 4. Keep one record per original. Link better scans, crops and reposts to
    it. Seek a different angle or independent record for disputed details.
    A photo of a similar object can guide shape without proving placement.
-5. Send the evidence to [structure](../STRUCTURE.md) first. Queue
+5. Send the evidence to [layout](../LAYOUT.md) first. Queue
    [visual extraction](_workflow_visual-extraction.md) after route checks.
    For text and maps, send the relevant fact, source and limits directly
    to the owner. Flag conflicts before anyone builds on them.

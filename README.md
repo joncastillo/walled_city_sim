@@ -61,8 +61,8 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | --- | --- | --- |
 | Agree on scope | [SETUP](docs/SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
 | Gather evidence | [RESEARCH](docs/RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
-| Build ground, shells and rooms | [STRUCTURE](docs/STRUCTURE_how_to_run.txt) | [STRUCTURE.md](ai_automation/STRUCTURE.md) |
-| Extract cutouts and check access | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
+| Build ground, shells and rooms | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
+| Extract cutouts and check access | [CUTOUTS](docs/CUTOUTS_how_to_run.txt) | [CUTOUTS.md](ai_automation/CUTOUTS.md) |
 | Improve objects | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
 | Animate characters | [MOTION](docs/MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
 | Add speech and sound | [AUDIO](docs/AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
