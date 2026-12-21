@@ -336,7 +336,7 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
   for (const [a, b] of [[-w / 2, from], [to, w / 2]]) sheet([(a + b) / 2, high / 2, d / 2 - .006], b - a, high, Math.PI, paper())
   const skirt = timber('shadow', '#401714')
   block(g, [0, .045, -d / 2 + .018], [w, .09, .018], skirt)
-  for (const s of [-1, 1]) block(g, [s * (w / 2 - .018), .045, 0], [.018, .09, d], skirt)
+  for (const s of [-1, 1]) block(g, [s * (w / 2 - .018), .045, .015], [.018, .09, d - .06], skirt)
   // A woven mat before the bed, the slippers on it, and a thermos in the corner.
   const mat = finish('mat', () => picture(53, (c, r) => {
     c.fillStyle = '#9c4a52'
@@ -385,10 +385,10 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
     add(g, new T.PlaneGeometry(1.6, .98), pane, [-.14, 1.62, -d / 2 + .014])
     const frame = timber('shadow', '#401714')
     for (let i = 0; i <= 7; i++) block(g, [-.94 + i * 1.6 / 7, 1.62, -d / 2 + .026], [i % 7 && i !== 4 ? .018 : .045, 1.02, .022], frame)
-    for (let j = 0; j <= 4; j++) block(g, [-.14, 1.13 + j * .245, -d / 2 + .026], [1.64, j % 4 ? .018 : .045, .022], frame)
+    for (let j = 0; j <= 4; j++) block(g, [-.14, 1.13 + j * .245, -d / 2 + .026], [1.64, j % 4 ? .018 : .045, .018], frame)
     add(g, new T.PlaneGeometry(.72, .98), pane, [w / 2 - .014, 1.62, -.34]).rotation.y = -Math.PI / 2
     for (let i = 0; i <= 3; i++) block(g, [w / 2 - .026, 1.62, -.7 + i * .24], [.022, 1.02, i % 3 ? .018 : .045], frame)
-    for (let j = 0; j <= 4; j++) block(g, [w / 2 - .026, 1.13 + j * .245, -.34], [.022, j % 4 ? .018 : .045, .76], frame)
+    for (let j = 0; j <= 4; j++) block(g, [w / 2 - .026, 1.13 + j * .245, -.34], [.018, j % 4 ? .018 : .045, .76], frame)
   } else {
     const spare = new T.Group()
     bedEnd(spare, 0, 1.45, .62, plain('#c79a98', .2))
