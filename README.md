@@ -72,7 +72,8 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | Animate characters | [MOTION](docs/07_MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
 | Add speech and sound | [AUDIO](docs/08_AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
 | Light the scene | [LIGHTING](docs/09_LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
-| Test the combined game | [PLAYTEST](docs/10_PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
+| Measure and improve frame times | [OPTIMIZE](docs/10_OPTIMIZE_how_to_run.txt) | [OPTIMIZE.md](ai_automation/OPTIMIZE.md) |
+| Test the combined game | [PLAYTEST](docs/11_PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
 
 [Daily Progress](docs/PROGRESS_how_to_report.txt) shows each day's tasks,
 blockers and reference images. [Port the template](docs/PORTING_guide_for_creating_similar_projects.txt)

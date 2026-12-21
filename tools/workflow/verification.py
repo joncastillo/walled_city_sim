@@ -14,6 +14,7 @@ CHECKS = {
     "motion": "contacts transitions",
     "audio": "playback subtitles interruption",
     "lighting": "exposure shadows performance",
+    "optimize": "comparison visuals controls",
     "playtest": "navigation interactions integration desktop mobile",
 }
 
@@ -155,6 +156,10 @@ def check(db, run, scene, w, counts):
     ).fetchone()
     if not review or set(json.loads(review[0])) != set(CHECKS[w].split()):
         raise ValueError("Verify " + CHECKS[w])
+    if w == "optimize":
+        import benchmark
+
+        benchmark.check(db, run)
     if w == "setup":
         current = brief(db, scene)
         required = (*SCENE_FIELDS, "scope", "first_test")

@@ -25,6 +25,11 @@ function record(row) {
   const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
   line.append(el('strong', row.id || row.cutout), el('span', '  ' + [row.description, row.status, row.reason,
     row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.kind === 'objects' ? null : row.score, row.detail].filter(v => v != null).join(' / ')))
+  if (row.kind === 'benchmarks') {
+    line.append(el('div', [row.platform, row.build, row.route, row.device, row.created].join(' / ')))
+    line.append(el('strong', row.fps + ' FPS / p50 ' + row.p50 + ' ms / p95 ' + row.p95 +
+      ' ms / worst ' + row.worst + ' ms', row.status === 'passed' ? 'text-emerald-300' : 'text-amber'))
+  }
   if (row.kind === 'color_findings')
     line.append(el('div', row.cutout + ' / previous best ' + row.best.toFixed(1) + ' / ' + row.created, 'text-amber'))
   if (row.kind === 'escalations') {
@@ -82,11 +87,11 @@ export function workflowPanel(panel, data, json, display) {
   settings.append(el('summary', 'Scene settings'), el('pre', JSON.stringify({ ...data.settings, refine:data.refine_settings }, null, 2), 'overflow-auto text-xs'))
   panel.append(settings)
   const categories = { agents:'Agents', tasks:'Tasks and blockers', runs:'Runs', photos:'Research and refinement evidence',
-    objects:'Objects', pending_checks:'Awaiting checker', color_findings:'Scene color history', escalations:'Refinement trials', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
+    objects:'Objects', pending_checks:'Awaiting checker', benchmarks:'Route performance', color_findings:'Scene color history', escalations:'Refinement trials', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
     audio:'Audio', lighting:'Lighting', progress:'Activity', cutouts:'Cutouts' }
   const stages = { photos:'research', objects:'cutouts|refine', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
-    pending_checks:'refine', color_findings:'refine', escalations:'refine', scores:'refine', cutouts:'cutouts|refine' }
-  const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
+    pending_checks:'refine', benchmarks:'optimize', color_findings:'refine', escalations:'refine', scores:'refine', cutouts:'cutouts|refine' }
+  const rows = Object.keys(categories).flatMap(kind => (data[kind] || []).map(r => ({
     workflow:kind === 'photos' ? r.origin : stages[kind], ...r, kind, source:r.kind,
     status:kind === 'photos' ? r.saturated ? 'saturated' : r.inspected ? 'inspected' : 'pending' : r.status,
     agent:kind === 'agents' ? r.id : r.agent || r.maker, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,

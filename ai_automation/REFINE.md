@@ -35,6 +35,11 @@ finish that cutout, even if the target was reached earlier. Keep the
 best version. Track quality and acceptance separately. A blocker or
 retry cap leaves work unfinished. Continue with other items.
 
+After each refinement, check [performance](subtasks/_workflow_checks.md#measure-performance)
+on affected routes. Log regressions for [Optimize](OPTIMIZE.md).
+Stay within the requested area. Discovery lists the entire scene.
+Do not claim unrelated work or close the whole scene for a partial pass.
+
 For new or changed evidence, [caption and index](subtasks/_workflow_indexing.md) each batch.
 
 Start or resume the refine run with the [run procedure](subtasks/_workflow_run.md).

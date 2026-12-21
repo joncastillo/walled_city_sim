@@ -85,3 +85,15 @@ For playable milestones, run `npm run check:seams` and `npm run build`.
 For visual milestones, inspect the output of `npm run capture`. Run `npm run report`
 for the [progress page](progress/README.md#update-the-progress-page).
 Check the [usage meter](usage.md) and follow the [release guide](releases.md).
+
+## Route performance
+
+Use [OPTIMIZE](../docs/10_OPTIMIZE_how_to_run.txt). Add ?stats to a
+playable URL. For the noodle shop use ?start=noodles&stats. Keep the
+tab visible. Warm up for five seconds, then repeat a ten-second walk
+and turn three times. Use the same path and interactions each time.
+Reload for another test. Check the actual tier and drawing buffer size.
+
+Read the overlay or copy JSON.stringify(window.kowloonStats.samples)
+after route 3/3. Record three samples per real device. Use the build
+revision and a stable route name. Keep emulation separate.

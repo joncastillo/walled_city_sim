@@ -42,3 +42,9 @@ against retry_limit and retains the best result and total attempts.
 Changing the limit takes effect in a new run. Prior trials still count.
 
 Keep the pinned image encoder. Use an installed Ollama text model.
+
+OPTIMIZE defaults to desktop_fps 60 and mobile_fps 30. The p95 limits
+are desktop_p95_ms 20 and mobile_p95_ms 40. worst_frame_ms is 100.
+Use positive integers. Compare rounded median FPS, median p95 and the
+worst frame across all three samples. Set targets before starting.
+Add optimize before playtest in custom workflow lists.

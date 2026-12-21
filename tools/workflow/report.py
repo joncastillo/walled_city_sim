@@ -145,6 +145,8 @@ def report(db, scene):
         "color_findings": """select f.*,f.reviewer agent,f.sample baseline,f.evidence preview,
         (select group_concat(v.object,'|') from refinement_views v where v.cutout=f.cutout) objects
         from color_findings f join runs r on f.run=r.id where r.scene=? order by f.id desc""",
+        "benchmarks": """select b.* from benchmarks b join runs r on r.id=b.run
+        where r.scene=? order by b.id desc""",
         "reviews": "select * from reviews where scene=?",
         "tasks": "select t.*,d.kind subject,d.target,d.phase from tasks t left join discovered_tasks d on d.task=t.id where scene=? order by workflow='legacy', updated desc",
         "agents": "select a.id,a.port,a.url,a.test,a.heartbeat,r.workflow from agents a join runs r on a.run=r.id where a.lease is not null and r.scene=?",

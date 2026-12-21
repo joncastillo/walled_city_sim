@@ -118,6 +118,7 @@ paths for every field below. Explain any inapplicable check. Example
   motion      contacts transitions
   audio       playback subtitles interruption
   lighting    exposure shadows performance
+  optimize    comparison visuals controls
   playtest    navigation interactions integration desktop mobile
 
 Set verified on passing characters, motions, audio and lighting records.

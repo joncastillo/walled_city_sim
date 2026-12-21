@@ -37,6 +37,8 @@ def configure(db, scope, owner, name, value):
         raise ValueError("Use * for global")
     if name in ("agent_heartbeat_seconds", "stale_agent_timeout_seconds") and not value:
         raise ValueError(name)
+    if name.endswith(("_fps", "_ms")) and not value:
+        raise ValueError("Performance targets must be positive")
     if name == "escalation_limit" and value > len(realism.STRATEGIES):
         raise ValueError("At most one trial per strategy")
     if name == "quality_criteria" and (

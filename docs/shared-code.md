@@ -79,3 +79,6 @@ for (const { id, node, references } of window.sceneEntities('person')) {
   console.log(id, node.position, references)
 }
 ```
+
+For frame budgets use [OPTIMIZE](10_OPTIMIZE_how_to_run.txt) and
+[frame samples](../engine/frame-samples.ts).

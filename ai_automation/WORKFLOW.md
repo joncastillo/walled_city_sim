@@ -22,7 +22,9 @@ alone when its inputs exist. Use one session unless parallel work is requested.
    Start alongside refinement once placement and scale are stable.
 6. With stable placement, schedule requested [motion](MOTION.md),
    [audio](AUDIO.md) and [lighting](LIGHTING.md) independently.
-7. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
+7. [Optimize](OPTIMIZE.md) measures the route and fixes slow frames.
+   Repeat after performance regressions.
+8. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
    to their owners. Keep behaviour in motion and integration tests until
    a separate behaviour controller needs its own work queue.
 
