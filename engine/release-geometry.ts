@@ -1,0 +1,48 @@
+import * as T from 'three'
+
+// Meshes are most of the memory a phone holds. On lower tiers, store normals, colours and texture positions
+// in smaller numbers, then drop the page's copy of them once the graphics card has its own. Positions, the
+// triangle list and skin weights stay, since taps and collisions read them. This must run before the first
+// drawn frame. Set geometry.userData.live on a mesh whose attributes are rewritten while the game runs.
+type Attribute = T.BufferAttribute
+
+function drop(this: Attribute) {
+  this.array = new (this.array.constructor as Float32ArrayConstructor)(0)
+}
+
+function within(values: ArrayLike<number>, low: number, high: number) {
+  for (let i = 0; i < values.length; i++) if (!(values[i] >= low && values[i] <= high)) return false
+  return true
+}
+
+function smaller(name: string, from: Attribute): Attribute {
+  const values = from.array
+  if (!(values instanceof Float32Array)) return from
+  if (name === 'normal' && within(values, -1.001, 1.001))
+    return new T.BufferAttribute(Int16Array.from(values, v => Math.round(T.MathUtils.clamp(v, -1, 1) * 32767)), from.itemSize, true)
+  if (name === 'color' && within(values, 0, 1))
+    return new T.BufferAttribute(Uint16Array.from(values, v => Math.round(v * 65535)), from.itemSize, true)
+  // Half floats lose too much once a texture repeats many times across one mesh.
+  if (name.startsWith('uv') && within(values, -2, 2))
+    return new T.Float16BufferAttribute(Uint16Array.from(values, T.DataUtils.toHalfFloat), from.itemSize)
+  return from
+}
+
+export function releaseGeometry(scene: T.Scene) {
+  const made = new Map<Attribute, Attribute>()
+  scene.traverse(object => {
+    const mesh = object as T.Mesh
+    if (!mesh.isMesh || mesh.geometry.userData.live) return
+    for (const [name, from] of Object.entries(mesh.geometry.attributes)) {
+      if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute)) continue
+      let to = made.get(from)
+      if (!to) {
+        to = smaller(name, from)
+        to.onUpload(drop)
+        made.set(from, to)
+        made.set(to, to)
+      }
+      if (to !== from) mesh.geometry.setAttribute(name, to)
+    }
+  })
+}

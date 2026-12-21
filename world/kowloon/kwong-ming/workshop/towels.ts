@@ -33,6 +33,7 @@ export function hangTowels(scene: T.Scene) {
       const fold = .017 * Math.sin(u * 46 + i) + .012 * Math.sin(u * 20 + drop * 3)
       p.setXYZ(n, u, -drop + drop * .012 * Math.sin(u * 23), fold * Math.min(1, drop * 12))
     }
+    geometry.userData.live = true
     const material = new T.MeshStandardMaterial({
       map, color: ['#b77657','#e8dcb9','#7395a8'][i], side: T.DoubleSide, roughness: .95,
     })

@@ -20,6 +20,11 @@ export function detect(gl:WebGL2RenderingContext):Tier {
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
   if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'
+  // Discrete cards and Apple silicon. Anything else that is integrated, a phone part or a small laptop
+  // card starts on Low. Browsers report at most 8 GB, so memory only counts against an unknown card.
+  const strong = /GeForce RTX|GeForce GTX 1\d{3}|Radeon RX \d{3,4}|Radeon Pro|Arc(\(TM\))? [AB]\d|Apple M\d/i.test(gpu)
+  if (!strong && (/Intel|UHD|Iris|Mali|Adreno|PowerVR|GeForce MX|GeForce (GTX? )?\d{3}M|Radeon(\(TM\))? (Graphics|R\d |Vega|\d{3}M)/i.test(gpu) ||
+      (memory && memory <= 8))) return 'low'
   // Browsers do not expose free VRAM. Reserve high for a known capable GPU.
   if (threads >= 8 && max >= 16384 && /GeForce RTX|Radeon RX [6-9]\d{3}|Apple M[2-9] (Pro|Max|Ultra)/i.test(gpu)) return 'high'
   return 'mid'
@@ -35,13 +40,25 @@ function save(key:string, value?:string) {
   } catch { /* Storage can be blocked. */ }
 }
 
+function chosenTextures() {
+  const asked = new URL(location.href).searchParams.get('textures')
+  if (asked) return asked
+  try { return localStorage.getItem('textures') } catch { return null /* Use Auto. */ }
+}
+// Edge smoothing is fixed when the renderer is built, so ask ahead of configureTextures with a spare context.
+export function startsLow() {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  if (!gl) return false
+  const preference = chosenTextures(), cap = read('texture-limit'), stopped = read('loading-textures')
+  const requested = valid(preference) ? preference : detect(gl)
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return requested === 'low' || cap === 'low' || stopped === 'low' || stopped === 'mid'
+}
+
 export function configureTextures(gl: WebGL2RenderingContext) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
-  let preference = url.searchParams.get('textures')
-  if (!preference) {
-    try { preference = localStorage.getItem('textures') } catch { /* Use Auto. */ }
-  }
+  const preference = chosenTextures()
   const auto = detect(gl)
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
@@ -50,14 +67,15 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   tier = order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
-  select.value = valid(preference) && requested === tier ? preference : 'auto'
+  const chosen = valid(preference) && requested === tier ? preference : 'auto'
+  select.value = chosen
   select.options[0].textContent = requested !== tier
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {
-      select.value = valid(preference) && requested === tier ? preference : 'auto'
+      select.value = chosen
       return
     }
     url.searchParams.delete('graphics-retry')

@@ -1,4 +1,5 @@
-import { configureTextures, tier } from '../engine/quality'
+import { configureTextures, startsLow, tier } from '../engine/quality'
+import { releaseGeometry } from '../engine/release-geometry'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
@@ -9,7 +10,7 @@ import { mark, stats } from '../engine/perf'
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
 const recovering = new URLSearchParams(location.search).has('graphics-retry')
-const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering })
+const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !startsLow() })
 // Reading back each shader's log stalls the first frame, so only development checks it.
 // ?stats skips it as well, so measured loads match the live site.
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
@@ -17,7 +18,7 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-fitViewport(renderer,camera,mobile)
+fitViewport(renderer,camera,mobile,undefined,tier === 'low' ? .75 : undefined)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -67,7 +68,7 @@ export async function start() {
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile)
   mark('scene')
-  const relight = mobile || mode === 'block' ? mobileLights(scene, mobile ? 9 : 16) : null
+  const relight = mobile || mode === 'block' ? mobileLights(scene, tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
@@ -85,6 +86,7 @@ export async function start() {
   relight?.(camera)
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024)
   mark('resize')
+  if (tier !== 'high') releaseGeometry(scene)
   await warm(scene)
   mark('shaders')
   await new Promise<void>((resolve, reject) => {
