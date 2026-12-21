@@ -46,6 +46,7 @@ const kinds: Record<string, () => T.Object3D> = {
   bottles: () => hungBottles(), oven: () => oven(), purpledress: () => hungDress(),
   sitter: () => resident('keeper', { top: '#d8d0bd', bottom: '#4a4650' }, true),
   sitter2: () => resident('barber', { top: '#b06a44', bottom: '#33332f' }, true),
+  mumstand: () => resident('mum', { top: '#c9b6a0', bottom: '#4a4650' }, false),
   cook: () => resident('barber', { top: '#d9a05a', bottom: '#3f4047' }, false),
   steamers: () => group(g => { slab(g, 0, .3, 0, .46, .6, .46, wood); set(g, steamer(5), .6) }),
   couch: () => group(g => {
