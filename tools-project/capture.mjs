@@ -47,14 +47,12 @@ try {
     await page.screenshot({ path: dir + '/' + name + '.jpg', type: 'jpeg', quality: 91 })
   }
   const url = server.resolvedUrls.local[0]
-  // Each capture waits for the game's frame callback after navigation.
-  const visit = target => page.goto(target, { waitUntil: 'commit', timeout: 150000 })
   const only = process.argv[2]
   const selected = process.env.KOWLOON_VIEWS?.split(',')
   const wants = name => only ? only === name : !selected || selected.includes(name)
   async function interaction(name, start, frames, keys) {
     if (!wants(name)) return
-    await visit(url+'?start='+start)
+    await page.goto(url+'?start='+start)
     await page.waitForFunction(() => window.frame !== undefined, null, { polling: 50, timeout: 150000 })
     await page.selectOption('#tongue','off')
     await page.evaluate(() => window.move('',4))
@@ -66,48 +64,48 @@ try {
   await interaction('mother','salon',11,['t','t'])
   await interaction('handoff','keeper',31,['t','t','t','t','t'])
   if(wants('moon')){
-    await visit(url+'?start=moon&time=night')
+    await page.goto(url+'?start=moon&time=night')
     await capture('moon',['',6])
   }
   if(wants('night')){
-    await visit(url+'?start=road&time=night')
+    await page.goto(url+'?start=road&time=night')
     await capture('night',['',6])
   }
   if(wants('nightWindow')){
-    await visit(url+'?start=drying&time=night')
+    await page.goto(url+'?start=drying&time=night')
     await capture('nightWindow',['',6])
   }
   for (const name of ['repair', 'alley', 'stock', 'noodles', 'provisions', 'meters', 'fresh','bounce', 'accounts', 'keeper', 'partition', 'slider', 'vent', 'kitchenette', 'joined', 'panFlat', 'firstHall', 'booths', 'streetWC', 'barWC', 'bar', 'metal', 'kitchen', 'sealedInside', 'sealedHall', 'loft', 'ladder', 'trades', 'shared', 'delivery', 'water', 'flats', 'sweep', 'storage', 'salon', 'steps', 'skyline', 'northFeed', 'southFeed', 'northSky', 'traffic', 'road', 'lips', 'transom', 'bicycles', 'grocer', 'clinic', 'herbs', 'roadUp', 'roadEdge', 'flat', 'home', 'threshold', 'bedside', 'conversion', 'sinkCorner', 'sink', 'grit', 'plumbing', 'tea', 'treatment', 'postman', 'shutter', 'boards', 'passage', 'outside', 'drying', 'line', 'laundry', 'shop', 'neighbours', 'washroom', 'renter', 'fourth', 'fifth', 'overlook', 'rooftop', 'lowerSteps', 'climb']) {
     if (!wants(name) && !(only === 'noodles' && name === 'bounce')
         && !(only === 'fresh' && name === 'provisions') && !(only === 'bedside' && name === 'home')
         && !(only === 'barber' && name === 'salon')) continue
-    await visit(url + '?time=day&start=' + name + (name === 'transom' ? '&gate=closed' : ''))
+    await page.goto(url + '?time=day&start=' + name + (name === 'transom' ? '&gate=closed' : ''))
     await capture(name, ['', 6])
 
   }
   if (only === 'crates') {
-    await visit(url + '?time=day&start=alley')
+    await page.goto(url + '?time=day&start=alley')
     const steps = ['KeyW', 102]
     await capture(only, ['', 6], steps, ['KeyQ', 14])
   }
   if (wants('barber') || wants('stair')) {
-    await visit(url + '?time=day&start=alley')
+    await page.goto(url + '?time=day&start=alley')
     if (wants('barber')) await capture('barber', ['', 6], ['KeyW', 23], ['KeyQ', 14])
     if (wants('stair')) {
-      await visit(url + '?time=day&start=alley')
+      await page.goto(url + '?time=day&start=alley')
       await capture('stair', ['', 6], ['KeyW', 23], ['KeyQ', 17], ['KeyD', 35], ['KeyW', 16])
     }
   }
   if (wants('workshop')) {
-    await visit(url + '?area=lane')
+    await page.goto(url + '?area=lane')
     await capture('workshop', ['KeyW', 79], ['KeyE', 17], ['KeyW', 37], ['KeyQ', 12])
   }
   if (wants('rubber')) {
-    await visit(url + '?preview=rubber')
+    await page.goto(url + '?preview=rubber')
     await capture('rubber', ['', 5])
   }
   if (wants('flight')) {
-    await visit(url + '?preview=facade')
+    await page.goto(url + '?preview=facade')
     await capture('flight', ['', 48])
   }
   console.log('Screenshots saved in ' + dir)

@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { capturePlan } from './capture-plan.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
 function git(...args) {
@@ -30,12 +29,6 @@ function checkTree() {
 }
 checkTree()
 run('npm run check:seams')
-const views = capturePlan(last, head)
-if (views.length) {
-  process.env.KOWLOON_CAPTURE = '.local/releases/' + head
-  process.env.KOWLOON_VIEWS = views.join(',')
-  run('npm run capture')
-}
 run('npm run report')
 run('npm run build')
 run('node tools-project/private-board.mjs')
