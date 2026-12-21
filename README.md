@@ -6,7 +6,7 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 [Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
 
-![In-game view of Keung's candlelit shop off the lane](public/progress/textures/dec19-lane-shops.webp)
+![Mei in Kwong Ming Street at night, with overhead cables and light reflecting off the wet alley floor](docs-project/kwong-ming-night.webp)
 
 ## How the scene takes shape
 
