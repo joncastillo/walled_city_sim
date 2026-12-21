@@ -1,3 +1,4 @@
+import { checkWing } from '../../../../tools-project/check-wing'
 import { applyWingLight } from '../wing-on/lighting'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
@@ -26,7 +27,8 @@ export function massing(g: T.Group, wall: T.Material) {
     // Behind the standpipe.
     [south.west - .2, 1.66, sn + .24, sn + 4, 13],
   ]
-  applyWingLight(wingOn(g))
+  const wing = wingOn(g)
+  applyWingLight(wing)
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
   for (const [i, [west, east, from, to, floors, bottom = base]] of blocks.entries()) {
     const height = floors * storey, low = bottom === base ? base + (i % 3) * .004 : bottom
@@ -38,5 +40,13 @@ export function massing(g: T.Group, wall: T.Material) {
       for (let z = from + .9, k = 0; z < to - .6; z += 1.9, k++)
         tag(box(g, [face, low + level * storey + 1.2, z], [.02, 1.15, .95], (level * 5 + k * 3 + i) % 13 ? glass : lit),
           (level * 5 + k * 3 + i) % 13 ? 'lane-upper-block-window' : 'lane-lit-window')
+  }
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('checkWing')) {
+    try {
+      checkWing(wing, g)
+      document.documentElement.dataset.wingChecked = 'true'
+    } catch (error) {
+      document.documentElement.dataset.wingChecked = String(error)
+    }
   }
 }

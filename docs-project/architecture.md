@@ -20,6 +20,13 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
+## One plan per playable building
+
+Use the building plan for the footprint, floor heights, stairs and roof.
+A window or doorway is one opening shared by both faces of the wall.
+Use the same dimensions for movement. Keep scenery outside playable lots.
+Run `npm run check:seams` to check Kwong Wing slabs, windows and access.
+
 ## Repeated objects
 
 Keep one entry point per object family in `components/<category>/<slug>/index.ts`.

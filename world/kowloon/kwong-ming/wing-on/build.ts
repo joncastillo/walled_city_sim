@@ -27,7 +27,7 @@ import { cat } from '../../../../components/animals/cat'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { streetWindow, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../condition'
@@ -89,24 +89,24 @@ export function wingOn(parent: T.Group) {
     const base = n === 1 ? 3.4 : y
     let at = lot.north
     for (const bay of bays.keys()) {
-      const mid = middle(bay), half = .72
+      const {mid, width, sill, head} = streetWindow(n,bay), half = width/2
       span(a, b, at, mid - half, base, y + h, outer)
-      span(a, b, mid - half, mid + half, base, y + .9, outer)
-      span(a, b, mid - half, mid + half, y + 2.15, y + h, outer)
+      span(a, b, mid - half, mid + half, base, sill, outer)
+      span(a, b, mid - half, mid + half, head, y + h, outer)
       if (n === 1) {
-        const frame = windowFrame(half * 2, 1.25, 30 + bay)
-        frame.position.set(a, y + .9, mid)
+        const frame = windowFrame(width, head - sill, 30 + bay)
+        frame.position.set(a, sill, mid)
         g.add(frame)
-      } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, y + .9, z], [x, y + 2.15, z], .011, iron, 6)
-      span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, y + .84, y + .9, concrete)
+      } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, sill, z], [x, head, z], .011, iron, 6)
+      span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, sill - .06, sill, concrete)
       const r = random(n * 31 + Math.round(mid * 7))
       if (r() < .7) {
         const out = lot.east + shell + .22
         for (const z of [mid - half, mid + half])
-          rod(g, [x + shell / 2 + .07, y + .86, z], [out, y + .86, z], .012, rail, 6)
-        rod(g, [out, y + .86, mid - half], [out, y + .86, mid + half], .012, rail, 6)
+          rod(g, [x + shell / 2 + .07, sill - .04, z], [out, sill - .04, z], .012, rail, 6)
+        rod(g, [out, sill - .04, mid - half], [out, sill - .04, mid + half], .012, rail, 6)
         for (let z = mid - half + .2; z < mid + half - .2; z += .4)
-          drape(out, y + .86, z, Math.PI / 2, .3, .3 + r() * .25, cloth[Math.floor(r() * cloth.length)])
+          drape(out, sill - .04, z, Math.PI / 2, .3, .3 + r() * .25, cloth[Math.floor(r() * cloth.length)])
       }
       at = mid + half
     }

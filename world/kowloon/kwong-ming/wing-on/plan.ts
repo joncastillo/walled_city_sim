@@ -23,6 +23,15 @@ export const kitchen = -3.45
 const span = (stair.inner - lot.north) / 3
 export const bays: [number, number][] = [0, 1, 2].map(i => [lot.north + i * span, lot.north + (i + 1) * span])
 export const middle = (bay: number) => (bays[bay][0] + bays[bay][1]) / 2
+// Heights are measured from the finished floor, above the 20 cm slab.
+export function streetWindow(n: number, bay: number) {
+  const y = floorY(n)
+  if (n === top - 1) return {
+    mid: middle(bay) + [.05, -.16, .08][bay], width: [.93, 1.12, .8][bay],
+    sill: y + [1.16, 1.01, 1.24][bay], head: y + [2.09, 2.15, 2.01][bay],
+  }
+  return { mid: middle(bay), width: 1.44, sill: y + .7, head: y + 1.95 }
+}
 export const doorZ = (bay: number) => bays[bay][1] - .68
 export const toiletSide = (bay: number) => bays[bay][0] + 1.65
 

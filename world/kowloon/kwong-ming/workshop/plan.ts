@@ -58,8 +58,6 @@ export const fixtures = [
   [3.02,3.5,1.79,2.32],
   [1.69,4.51,0,.34],
   [-.81,-.51,3.66,3.9],
-  [-1.7,-.85,-2.1,-1.67],
-  [-1.7,-.85,-.53,-.1],
   [-1.5,-.89,3.54,4],
   [.85,1.2,-4.49,-3.02],
   [.85,1.2,-2.12,-.6],
@@ -105,9 +103,10 @@ export function inCommonToilet(dx:number,dz:number,r:number) {
 }
 
 export function inAlley(x: number, z: number, r: number) {
-  // The lot's front stands where the old facade did.
-  if (x < -1.2 + r && z > cleared.north && z < cleared.south) return false
-  const westEdge = Math.abs(z-toiletZ)<toiletSpan+r ? toiletFront : 1.31
+  // The current shop owns its doorway and jambs. Keep the lane open up to its wall.
+  const shopFront = z > cleared.north && z < cleared.south
+  if (shopFront && x <= cleared.front + r) return false
+  const westEdge = Math.abs(z-toiletZ)<toiletSpan+r ? toiletFront : shopFront ? -cleared.front : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
     ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&

@@ -6,7 +6,7 @@ import { about } from '../../../../engine/tag'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { aged } from '../../../../materials/oxidation'
 import { stand, type Piece } from '../furnishing'
-import { bays, corridor, doorZ, lot, middle, stair, type Kind } from './plan'
+import { streetWindow, top, bays, corridor, doorZ, lot, middle, stair, type Kind } from './plan'
 import { solids } from './walk'
 import { finishFurniture } from './flats/finish'
 import { windowFrame } from './window'
@@ -20,8 +20,7 @@ export function patchedFront(g: T.Group, low: number, high: number, cement: T.Ma
   let at = lot.north
   for (const i of bays.keys()) {
     // The patched parapet retains three salvaged frames of different sizes.
-    const width = [.93, 1.12, .8][i], mid = middle(i) + [.05, -.16, .08][i]
-    const sill = low + [1.36, 1.21, 1.44][i], head = low + [2.29, 2.35, 2.21][i]
+    const {mid, width, sill, head} = streetWindow(top-1,i)
     const a = mid - width / 2, b = mid + width / 2
     panel(at, a, low, high)
     panel(a, b, low, sill)

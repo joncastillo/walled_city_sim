@@ -12,8 +12,10 @@ try {
   page.on('console', (msg) => {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
-  await page.goto(server.resolvedUrls.local[0] + '?area=lane', { waitUntil: 'commit', timeout: 150000 })
+  await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing', { waitUntil: 'commit', timeout: 150000 })
   await page.waitForSelector('canvas[data-seams]', { timeout: 150000 })
+  const alignment = await page.getAttribute('html','data-wing-checked')
+  if (alignment !== 'true') throw Error(alignment || 'Missing building alignment check')
   if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
   await page.evaluate(async () => {
     const { openAt, placeAt } = await import('/world/kowloon/navigation.ts')
@@ -24,6 +26,17 @@ try {
       }
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination + ' got ' + placeAt(toX, toZ))
     }
+    // Walk parallel to the salon, cross its threshold, and check both jambs.
+    const {building} = await import('/world/kowloon/mei-building/index.ts')
+    const front = building.lot.east, centre = building.shop.z + .88
+    for (const offset of [.25,.5,.75]) {
+      for (let i=0;i<=160;i++) {
+        const z = centre - 1.2 + i * .02
+        if (!openAt(front+offset,z)) throw Error('Invisible salon obstruction at '+[front+offset,z])
+      }
+    }
+    for (let i=0;i<=100;i++) if (!openAt(-2.03*i/100,centre)) throw Error('Salon door blocked')
+    for (const dz of [-.5,.5]) if (openAt(front,centre+dz)) throw Error('Walked through salon jamb')
     walk(0,.64,3.2,.64,'Provisions shop')
     if(openAt(2,-4.74,.21,0) || openAt(1.1,-3.54,.21,0) || openAt(1.1,-1.3,.21,0) || openAt(3.1,-3.8,.21,0))
       throw Error('Noodle workshop partition, windows or roller')
