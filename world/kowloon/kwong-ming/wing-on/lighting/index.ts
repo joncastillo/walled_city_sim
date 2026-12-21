@@ -22,6 +22,6 @@ export async function loadWingLight() {
 export function applyWingLight(building: T.Group) {
   for (const [floor, map] of maps) {
     const atlas = info['./' + floor + '/surface-light.json']
-    if (atlas) applySurfaceBake(surfaces(building, floor), map, atlas, 11)
+    if (atlas) applySurfaceBake(surfaces(building, floor), map, atlas, floor === 1 ? 19 : 11)
   }
 }
