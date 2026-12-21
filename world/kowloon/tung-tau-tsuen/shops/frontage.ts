@@ -115,25 +115,11 @@ export function frontage(g: T.Group) {
   cages(g, fronts, cells, low)
   stock(g)
   roadPieces(g, cells)
-  about(g, 'road-gateway', () => { box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime) })
+  // Leave the passage open to the sky between the shop rows.
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
     about(g, 'road-shop-floor', () => { box(g, [side * 11, -.09, 2.3], [20, .16, 4.6], cement) })
   }
-  about(g, 'road-gate-tower', () => { box(g, [0, 6.39, 0.50], [gateHalfWidth * 2, 5.76, 0.64], cement)
-  box(g, [0, 6.37, .94], [2.31, 5.77, .84], cement)
-  for (const side of [-1, 1]) {
-    const h = side === 1 ? 30.2 : 35.6
-    box(g, [side * 1.94, (h + 8) / 2, 2.18], [1.31, h - 8, 3.16], cement)
-    for (let y = 14.7; y < h; y += 2.72) {
-      box(g, [side * 1.94, y, .576], [.82, 1.19, .058], '#404641')
-      box(g, [side * 1.94, y - .63, .53], [.94, .08, .17], cement)
-    }
-  } })
-  about(g, 'road-gate-windows', () => { for (const x of [-0.48, 0.48]) {
-    box(g, [x, 5.13, 0.15], [0.65, 1.31, 0.07], '#3e4037')
-    box(g, [x, 5.14, 0.098], [0.052, 1.23, 0.048], metal)
-  } })
 }
 
 function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
@@ -265,7 +251,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     const top = own[own.length - 1]
     fronts.roof(x, top.y + 2.72, top.z, bayWidth - .06, i * 61 + 13)
   }
-  // Washing strung across the narrow gap above the gate, and on poles from its side walls.
+  // Washing strung across the narrow gap over the passage, and on poles from its side walls.
   for (const c of cells) {
     if (c.level < 4 || (c.bay !== 0 && c.bay !== 5)) continue
     const way = c.bay === 0 ? 1 : -1, edge = way * -(gateHalfWidth + .006), seed = c.level * 89 + c.bay
