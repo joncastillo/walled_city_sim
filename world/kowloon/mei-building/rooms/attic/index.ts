@@ -29,9 +29,10 @@ export const meisAttic: Fitting = {
   name: 'Mei\'s attic',
   items: [
     ['mat', 1.87, 1, 'e', 0.75, 1.7],
-    ['mei-drawers', 1, 0.23, 'n', 0, 0],
-    ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],
-    ['bags', 0.35, 0, 'n', 0, 0],
-    ['crowd14', 2.28, 1.2, 'e', 0, 0],
+    // The drawers stand clear of the window, and the slung bed clear of the things hung on the east wall.
+    ['mei-drawers', 0.75, 0.23, 'n', 0, 0],
+    ['mei-hungbed', 1.6, 1.05, 'n', 0, 0],
+    ['bags', 0.35, 0, 'n', 0, 0, 0, 'mei-attic-bags'],
+    ['crowd14', 2.28, 1.2, 'e', 0, 0, 0, 'mei-attic-hung'],
   ],
 }
