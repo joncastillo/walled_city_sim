@@ -13,6 +13,7 @@ import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 import { siuBoard, uprightBoard } from '../../studies/shops/signboards'
 import { goodsSpill } from '../../studies/shops/spill'
+import { roadPieces, takenCells } from '../../kwong-ming/workshop/walls-pieces'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
 const awningSheet = new T.MeshStandardMaterial({
@@ -111,6 +112,7 @@ export function frontage(g: T.Group) {
   }
   cages(g, fronts, cells, low)
   stock(g)
+  roadPieces(g, cells)
   about(g, 'road-gateway', () => { box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime) })
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
@@ -230,6 +232,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
   g.updateMatrixWorld(true)
   const signs = g.children.filter(o => String(o.userData.doc ?? '').startsWith('road-sign')).map(o => new T.Box3().setFromObject(o))
   for (const { x, y, z, bay, level } of cells) {
+    if (takenCells.has(bay + ':' + level)) continue
     const seed = bay * 977 + level * 131 + 5, pick = random(seed)
     for (let i = 0; i < 3; i++) pick()
     // The widest stretch of this floor that no sign or bracket reaches into.
