@@ -1,3 +1,4 @@
+import { loadMeiFloors } from '../world/kowloon/mei-building'
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { viewSweep } from '../engine/view-sweep'
 import { lightGraphics } from '../engine/quality'
@@ -68,7 +69,7 @@ export async function explore(
   }
   await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadWingLight, loadMeiLight, loadPainted, loadVermin, loadArt])
+  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadWingLight, loadMeiFloors, loadMeiLight, loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()
