@@ -27,7 +27,10 @@ export const railings = [
   { west: -13.7, east: -4.25, north: -10.95, south: -10.85 },
   { west: 4.6, east: 13.65, north: -10.95, south: -10.85 },
 ]
-const obstacles = [...stalls, ...railings]
+// Stock set out in front of the bay west of the gate. It leaves over 2.5 m of pavement to the kerb.
+export const goodsFront = { x: -(gateHalfWidth + bayWidth / 2) + .08, z: .09 }
+const goods = { west: goodsFront.x - 1.75, east: goodsFront.x + 1.6, north: goodsFront.z - .76, south: goodsFront.z }
+const obstacles = [...stalls, ...railings, goods]
 
 export function roadsideAt(x: number, z: number, r: number): boolean {
   const { halfWidth, counterStart, aisle, back } = shopEntry

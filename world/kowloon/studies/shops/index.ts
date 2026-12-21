@@ -8,6 +8,8 @@ import { noodleWorks, noodleFigures } from './noodle'
 import { metalShop, metalFigures } from './metalshop'
 import { packing, packingFigures } from './packing'
 import type { Shop } from './kit'
+import { dentureStudy, uprightStudy, jambStudy } from './signboards'
+import { spillStudy, spillFigures } from './spill'
 import { age } from './age'
 
 export type { Shop }
@@ -27,4 +29,8 @@ export const studies: Record<string, ReturnType<typeof study>> = {
   noodle: study('study-8', noodleWorks, noodleFigures),
   metal: study('P65', metalShop, metalFigures),
   packing: study('P36', packing, packingFigures),
+  denture: study('P47', dentureStudy),
+  spill: study('P07', spillStudy, spillFigures),
+  jamb: study('P14', jambStudy),
+  upright: study('P47', uprightStudy),
 }

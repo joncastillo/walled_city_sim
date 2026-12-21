@@ -9474,5 +9474,64 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "road-sign-siu",
+  "title": "Siu Bing Sing Dentist",
+  "read": {
+   "en": "Siu Bing Sing, dentist. Fine work in porcelain, gold and steel teeth from every country.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering on the board"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "They painted the false teeth right on the board, so you know what is for sale even if you cannot read.",
+    "source": "view; wording follows a 1987 photograph of a board on this road"
+   }
+  ]
+ },
+ {
+  "id": "road-sign-tse",
+  "title": "Tse Hon Keung Dentist",
+  "read": {
+   "en": "Tse Hon Keung, dentist.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering on the board"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Another dentist. On this road the boards stack up one behind another, all pointing at sore teeth.",
+    "source": "view; wording follows a 1987 photograph of a board on this road"
+   }
+  ]
+ },
+ {
+  "id": "road-shop-goods",
+  "title": "Stock on the pavement",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Drums, baskets, crocks of salt. The shop is small, so half of it lives out here until closing.",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "lane-sign-ng",
+  "title": "Ng Siu Ming Dentist",
+  "read": {
+   "en": "Ng Siu Ming, dentist.",
+   "expression": "reading aloud",
+   "source": "view; translated from the lettering on the board"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The name runs down the door post and again on the lamp box, so you find it even in the rain.",
+    "source": "view; wording follows a photograph of an inner lane"
+   }
+  ]
  }
 ]

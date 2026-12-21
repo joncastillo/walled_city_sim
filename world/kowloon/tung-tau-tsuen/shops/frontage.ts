@@ -8,9 +8,11 @@ import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { worn } from '../../../../materials/surfaces'
 import { openShop } from './open-shop'
-import { bayWidth, businesses, gateHalfWidth, road } from './plan'
+import { bayWidth, businesses, gateHalfWidth, goodsFront, road } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
+import { siuBoard, uprightBoard } from '../../studies/shops/signboards'
+import { goodsSpill } from '../../studies/shops/spill'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
 const awningSheet = new T.MeshStandardMaterial({
@@ -50,12 +52,19 @@ export function frontage(g: T.Group) {
       // The cycle shop's board left with it for South Street.
       // The shop's own board hangs out past the balcony brackets and above the folding shade, as in the road photos.
       const out = face - (i % 4 ? .84 + (i % 3) * .29 : .9) - .14, hang = Math.max(2.83, beam - .12)
-      sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, hang, out, 0.87 + r() * 0.34, false)
+      const size = 0.87 + r() * 0.34
+      // The dentist's board over the dental window (P47) takes this place; its draw of the run is kept.
+      if (i === 5) hung(g, siuBoard(), 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
+      else sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       // Signs and their brackets start above the highest balcony cage in the bay, so none cuts through one.
       const clear = beam + ((i + 1) % 3 !== 1 ? 5.44 : 2.72) + .3
-      sign(i % 6, x + 0.74 - r() * 1.46, clear + 1.3 + r() * .8, -0.85 - r() * 0.54,
-        0.92 + r() * 0.29, true)
+      const sx = x + 0.74 - r() * 1.46, sy = clear + 1.3 + r() * .8, sz = -0.85 - r() * 0.54, scale = 0.92 + r() * 0.29
+      if (i === 5 || i === 6) {
+        const kind = i === 5 ? 'siu' : 'tse'
+        hung(g, uprightBoard(kind, .56, 1.9), 'road-sign-' + kind, sx, sy, sz, Math.PI / 2)
+        for (const dy of [-.7, .7]) about(g, 'road-sign-' + kind, () => { box(g, [sx, sy + dy, (.65 + sz + .28) / 2], [.045, .045, .65 - sz - .28], metal) })
+      } else sign(i % 6, sx, sy, sz, scale, true)
       if (i % 3 !== 1)
         sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, clear + 4.4 + r() * .5,
           -0.82 - r() * 0.21, 0.93, true)
@@ -101,6 +110,7 @@ export function frontage(g: T.Group) {
     }
   }
   cages(g, fronts, cells, low)
+  stock(g)
   about(g, 'road-gateway', () => { box(g, [0, 3.26, 0.29], [gateHalfWidth * 2, 0.48, 0.58], lime) })
   for (const side of [-1, 1]) {
     about(g, 'road-walled-city-block', () => { box(g, [side * (road.east + .06), 17.3, 3.2], [.24, 34.64, 6.3], cement) })
@@ -199,6 +209,20 @@ function canopy(g: T.Group, x: number, y: number, z: number, w: number, i: numbe
   awning.add(new T.Mesh(sheet, awningSheet))
   for (const dx of [-w * 0.43, w * 0.43])
     rod(g, [x + dx, y + 0.14, z + 0.01], [x + dx, y - 0.24, z - depth * 0.92], 0.022, '#665a49')
+}
+
+function hung(g: T.Group, board: T.Group, id: string, x: number, y: number, z: number, yaw: number) {
+  board.position.set(x, y, z)
+  board.rotation.y = yaw
+  g.add(tag(board, id))
+}
+
+// P07: the provisions shop's stock, out on the pavement in front of the bay west of the gate.
+function stock(g: T.Group) {
+  const goods = goodsSpill()
+  goods.position.set(goodsFront.x, 0, goodsFront.z)
+  goods.rotation.y = Math.PI
+  g.add(tag(goods, 'road-shop-goods'))
 }
 
 // The flat front goes up first, then the cages households hung on it, kept clear of the signs and their irons.

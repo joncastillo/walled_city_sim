@@ -1,6 +1,6 @@
 # Shop studies
 
-Seven self-contained builders. The noodle works is also placed in the lane; these files place nothing. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
+Eleven self-contained builders. The noodle works is also placed in the lane; these files place nothing. The last four are sign boards and goods, scored ignoring lighting; the road front and South Street place them. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
 
 | Study | Footprint (width x depth) | Photo | Self score |
 | --- | --- | --- | --- |
@@ -11,6 +11,10 @@ Seven self-contained builders. The noodle works is also placed in the lane; thes
 | noodle | 4.24 x 5.32 | study-8 (also P29), desk from study-7 | 74 |
 | metal | 4.04 x 2.52 | P65 (a drawing) | 76 |
 | packing | 2.4 x 5.0 | P36 | 74 |
+| denture | 2.2 wide, board 1.5 x 0.8 | P47 | 90 |
+| spill | 4.6 x 1.0 | P07 | 87 |
+| jamb | 1.8 wide | P14 | 89 |
+| upright | 2.4 wide, boards 1.45 high | P47 | 90 |
 
 Widths include the outer walls. The plan's Kwong Ming Street between the two junctions is about 2.8 to 3 m clear, with shop-side frontages of about 12.3, 11.7, 7.3, 6.5, 4.1 and 3.8 m (measured from `trace.json` on `realism-lane-pass`). Each study fits at least one of them; redSign needs a run of 5 m or more.
 

@@ -5,10 +5,12 @@ import { laneClinic } from './lane-clinic'
 import { studyShops } from './study-shops'
 import { laneGoods } from './lane-goods'
 import { laneStore } from './lane-store'
+import { street } from './plan'
 import { nameDentist, nameWahSing } from './lane-docs'
 import { tag } from '../../../../engine/tag'
 import { laneStudyGoods } from './lane-studies-goods'
 import { laneShops, washOut, wahSing } from './lane-shops'
+import { jambSign } from '../../studies/shops/signboards'
 
 // Fits the two South Street shops with the north block's models and keeper. They stay outside the merged shell, and the
 // keeper's ticker is left on the returned group.
@@ -83,7 +85,13 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   glow.position.set(-.45, -.05, 0)
   bulb.add(glow)
   tag(bulb, 'shop-caged-bulb')
-  root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods(), await studyShops(low))
+  // P14's dentist jamb and lamp box, on the plain west end wall beside the arrival passage.
+  const jamb = tag(jambSign(), 'lane-sign-ng')
+  jamb.position.set(street.west, 0, 6.2)
+  jamb.rotation.y = Math.PI / 2
+  // A little under the study's size, so the tin awning above does not cut off the lamp box.
+  jamb.scale.setScalar(.92)
+  root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods(), jamb, await studyShops(low))
   if (import.meta.env.DEV) lookCamera(scene)
   return root
 }
