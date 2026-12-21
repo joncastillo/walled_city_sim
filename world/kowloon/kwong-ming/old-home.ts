@@ -79,7 +79,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
       chair.rotation.y = 2.07
       chair.scale.setScalar(.86)
       g.add(tag(chair, 'home-chairs'))
-      const mum = readingMum(g as unknown as T.Scene), mei = new T.Vector3()
+      const mum = readingMum(g as unknown as T.Scene), mei = new T.Vector3(), self = new T.Vector3()
       mum.update(0, 1, mum.model.position, true)
       // Posed every frame as she is drawn; the batch leaves live things as they are.
       let drawn = false, last = 0
@@ -91,7 +91,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
         o.onBeforeRender = (_renderer, _scene, camera) => {
           const time = performance.now() / 1000
           if (time - last < .015) return
-          mum.update(time, Math.min(.1, time - last), mei.copy(camera.position).setY(mum.model.getWorldPosition(mei).y), true)
+          mum.update(time, Math.min(.1, time - last), mei.copy(camera.position).setY(mum.model.getWorldPosition(self).y), true)
           last = time
         }
       })
