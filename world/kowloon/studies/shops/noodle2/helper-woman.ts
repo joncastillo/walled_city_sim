@@ -1,5 +1,6 @@
 // The helper at the back bench: a child of about 1.2 m from helper-woman.glb, rigged like the shared people.
 import * as T from 'three'
+import { textureURL } from '../../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './helper-woman.glb?url'
 import { describe } from '../../../../../engine/entities'
@@ -8,7 +9,7 @@ import { reach, straighten, type Side } from '../../../../../components/characte
 
 let source: T.Group | undefined
 export async function loadHelperWoman() {
-  source ??= (await new GLTFLoader().loadAsync(url)).scene
+  source ??= (await new GLTFLoader().loadAsync(textureURL('helper-woman.glb', url))).scene
 }
 
 function dress(material: T.MeshStandardMaterial) {

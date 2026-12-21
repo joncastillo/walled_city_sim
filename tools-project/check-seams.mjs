@@ -5,7 +5,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: f
 let browser
 try {
   await server.listen()
-  browser = await chromium.launch({ channel: 'chrome' })
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
   const errors = new Set()
   page.on('pageerror', (error) => errors.add(error.message))
@@ -92,6 +92,7 @@ try {
     for (const x of [-.9, -.5, 0, .5, .9])
       if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
   })
+  await page.close()
   // Phones merge geometry differently, so start the game as a phone too.
   const phone = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })
   const small = await phone.newPage()

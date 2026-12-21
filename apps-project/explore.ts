@@ -1,4 +1,5 @@
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
+import { viewSweep } from '../engine/view-sweep'
 import { lightGraphics } from '../engine/quality'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
@@ -18,6 +19,7 @@ import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
 import { loadArt } from '../world/kowloon/studies/shops/art'
+import { loadToddler } from '../world/kowloon/studies/shops/noodle2-child'
 import { loadMaker } from '../world/kowloon/studies/shops/noodle2/man'
 import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-woman'
 import { loadPork } from '../components/props/pork'
@@ -58,13 +60,20 @@ export async function explore(
   camera.layers.enable(1)
   const drive = traffic(scene, low)
   const swayTowels = hangTowels(scene)
-  await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
+  // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
+  async function loadGroup(loaders: (() => Promise<unknown>)[]) {
+    const width = low || lightGraphics ? 2 : loaders.length
+    for (let i = 0; i < loaders.length; i += width)
+      await Promise.all(loaders.slice(i, i + width).map(load => load()))
+  }
+  await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadWingLight(), loadMeiLight(), loadPainted(), loadVermin(), loadArt(), loadHelperWoman(), loadMaker()]
-  if (lightGraphics) {
-    await Promise.all(shops)
+  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadWingLight, loadMeiLight, loadPainted, loadVermin, loadArt])
+  progress(38, 'Loading workshop characters...')
+  if (low || lightGraphics) {
+    for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()
     await loadPeople(true)
-  } else await Promise.all([...shops, loadPeople(true)])
+  } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')
@@ -75,6 +84,9 @@ export async function explore(
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
   const start = startAt(new URLSearchParams(location.search).get('start'))
+  const params = new URLSearchParams(location.search)
+  const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
+  if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
@@ -142,7 +154,10 @@ export async function explore(
       fog.density *= .34
       return
     }
-    const { direction, yaw, pitch, running } = input(dt)
+    const { direction, yaw: heading, pitch, running } = input(dt)
+    const sample = time > 0 ? sweep?.(performance.now(), document.hidden) : undefined
+    if (sample) Object.assign(window, { kowloonSweep: sample.results })
+    const yaw = heading + (sample?.offset ?? 0)
     if (objects.busy) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)

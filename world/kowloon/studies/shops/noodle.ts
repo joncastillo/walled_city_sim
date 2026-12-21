@@ -14,7 +14,7 @@ import { loadRubbish } from '../../../../components/props/rubbish'
 import { bag } from './crumple'
 import { bobbed } from './child'
 import { loadMaker, marks, wear } from './noodle2/man'
-import { toddler, type Toddler } from './noodle2-child'
+import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
 import { wallFan } from '../../../../components/household/wall-fan'
 import { telephone } from '../../../../components/props/telephone'
@@ -29,6 +29,7 @@ export async function noodleFigures() {
   await loadRubbish()
   await loadHelperWoman()
   await loadMaker()
+  await loadToddler()
 }
 
 let dusted: T.MeshStandardMaterial | undefined
@@ -302,6 +303,18 @@ function cast(g: T.Group) {
   child.bones.elbowL.rotation.set(.45, 0, 0)
   child.bones.armR.rotation.set(.06, 0, .14)
   child.bones.elbowR.rotation.set(.25, 0, 0)
+
+  // These three figures stay at the bench. One generous envelope per figure
+  // covers their reach and facial poses, including in reflection cameras.
+  for (const { model } of [maker, helper, child]) {
+    model.updateWorldMatrix(true, true)
+    const bounds = new T.Sphere(new T.Vector3(0, .9, 0), 1.65).applyMatrix4(model.matrixWorld)
+    model.traverse(part => {
+      if (!(part instanceof T.SkinnedMesh)) return
+      part.boundingSphere = bounds.clone().applyMatrix4(part.matrixWorld.clone().invert())
+      part.frustumCulled = true
+    })
+  }
 }
 
 // A sleeve or trouser leg that bends smoothly through its joints and narrows towards the end.

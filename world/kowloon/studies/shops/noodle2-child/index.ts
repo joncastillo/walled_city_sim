@@ -1,7 +1,6 @@
-// The toddler at the table corner. child.glb is built by build.py and read here without waiting, so the shop can
-// be built in one pass like the other figures.
+import { textureURL } from '../../../../../engine/quality'
 import * as T from 'three'
-import data from './child.glb?inline'
+import childURL from './child.glb?url'
 import { glance } from '../../../../../components/characters/people/eyes'
 import { reach, straighten, type Side } from '../../../../../components/characters/people/skeleton'
 import { describe } from '../../../../../engine/entities'
@@ -12,9 +11,7 @@ type Accessor = {
   sparse?: { count: number, indices: { bufferView: number, byteOffset?: number, componentType: number }, values: { bufferView: number, byteOffset?: number } },
 }
 
-function read() {
-  const raw = atob(data.slice(data.indexOf(',') + 1)), bytes = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+function read(bytes: Uint8Array<ArrayBuffer>) {
   const head = new DataView(bytes.buffer), length = head.getUint32(12, true)
   const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)))
   const bin = bytes.subarray(28 + length)
@@ -40,7 +37,9 @@ function read() {
     let map = textures.get(source)
     if (!map) {
       const image = json.images[source]
-      map = new T.TextureLoader().load(URL.createObjectURL(new Blob([view(image.bufferView)], { type: image.mimeType })))
+      const url = URL.createObjectURL(new Blob([view(image.bufferView)], { type: image.mimeType }))
+      const release = () => URL.revokeObjectURL(url)
+      map = new T.TextureLoader().load(url, release, undefined, release)
       map.flipY = false
       map.wrapS = map.wrapT = T.RepeatWrapping
       map.anisotropy = 4
@@ -54,8 +53,16 @@ function read() {
 
 let parsed: ReturnType<typeof read> | undefined
 
+export async function loadToddler() {
+  if (parsed) return
+  const response = await fetch(textureURL('child.glb', childURL))
+  if (!response.ok) throw Error('Child model HTTP ' + response.status)
+  parsed = read(new Uint8Array(await response.arrayBuffer()))
+}
+
 export function toddler() {
-  const { json, attribute, texture } = parsed ??= read()
+  if (!parsed) throw Error('Load the child before building the workshop')
+  const { json, attribute, texture } = parsed
   const nodes = json.nodes.map((n: { name: string, translation?: number[], rotation?: number[] }) => {
     const bone = new T.Bone()
     bone.name = n.name

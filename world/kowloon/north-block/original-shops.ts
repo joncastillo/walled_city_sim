@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { textureURL } from '../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { settle, shareMaterials } from './settle'
 import { worker } from '../../../components/characters/worker'
@@ -25,7 +26,7 @@ function shopkeeper(room: T.Group) {
 }
 
 export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean) {
-  const url = files[kind]
+  const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => g.scene))
   const fitted = cache.get(url)!.then(source => {
     const model = source.clone(true)
