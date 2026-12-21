@@ -385,24 +385,28 @@ function radio() {
   const shell = worn('#1b1a1c', 81, .28, .25, '#000000', '#8a8478'), chrome = worn('#b9b7ae', 82, .2, .9), dark = flat('#09090a', .6)
   const set = new T.Group()
   set.position.set(0, .04, 0)
-  set.rotation.set(-.42, -.22, -.1)
+  set.rotation.set(-.3, .62, -.05)
   g.add(set)
-  rbox(set, .34, .2, .09, shell, 0, .1, 0, .016)
+  rbox(set, .34, .2, .15, shell, 0, .1, -.03, .016)
   // Speaker grille of chrome slats in a bright frame.
   rbox(set, .23, .11, .006, chrome, -.035, .075, .047, .006)
   rbox(set, .212, .094, .006, dark, -.035, .075, .05, .003)
   for (let i = 0; i < 9; i++) rbox(set, .205, .0038, .004, chrome, -.035, .036 + i * .0098, .054, .001)
   rbox(set, .006, .09, .005, chrome, -.035, .075, .056, .001)
+  // P32: a deep moulded cabinet, a carrying slot cut under the top and one round knob over the speaker slats.
+  rbox(set, .25, .036, .006, dark, -.03, .172, .046, .01)
+  rbox(set, .27, .012, .012, shell, -.03, .147, .05, .004)
   const scale = printed(256, 40, c => { c.fillStyle = '#20201c'; c.fillRect(0, 0, 256, 40); c.fillStyle = '#d8d0b0'; c.font = '12px sans-serif'; ['88', '92', '96', '100', '104', '108'].forEach((n, i) => c.fillText(n, 12 + i * 42, 14)); for (let i = 0; i < 60; i++) c.fillRect(8 + i * 4, 24, 1, i % 5 ? 5 : 10); c.fillStyle = '#d03020'; c.fillRect(150, 4, 2, 34) }, 83, .2)
-  mesh(set, new T.PlaneGeometry(.23, .034), scale, -.035, .161, .0465)
-  mesh(set, new T.TorusGeometry(.013, .003, 6, 20), chrome, .026, .139, .048)
-  mesh(set, new T.CircleGeometry(.008, 16), flat('#7a1a14', .3), .026, .139, .048)
-  for (const y of [.045, .095, .145]) mesh(set, new T.CylinderGeometry(.016, .018, .018, 20), chrome, .128, y, .05).rotation.x = Math.PI / 2
+  mesh(set, new T.PlaneGeometry(.09, .014), scale, .1, .128, .0465)
+  mesh(set, new T.CylinderGeometry(.019, .021, .022, 24), chrome, .005, .128, .054).rotation.x = Math.PI / 2
+  mesh(set, new T.CylinderGeometry(.009, .009, .024, 16), dark, .005, .128, .056).rotation.x = Math.PI / 2
+  for (const y of [.05, .085]) mesh(set, new T.CylinderGeometry(.011, .012, .014, 16), shell, .128, y, .048).rotation.x = Math.PI / 2
   for (let i = 0; i < 5; i++) rbox(set, .03, .012, .04, chrome, -.11 + i * .037, .204, .01, .003)
   tube(set, [[-.155, .19, 0], [-.14, .25, 0], [-.09, .262, 0], [.09, .262, 0], [.14, .25, 0], [.155, .19, 0]], .013, shell)
-  const rim = mesh(g, new T.TorusGeometry(.085, .022, 10, 36), worn('#8e1c14', 84, .4), -.23, .06, -.05)
+  const rim = mesh(g, new T.TorusGeometry(.1, .024, 10, 36), worn('#8e1c14', 84, .4), -.25, .08, -.08)
   rim.rotation.set(-1.15, .3, 0)
-  mesh(g, new T.CylinderGeometry(.13, .13, .03, 32), worn('#8a5c26', 85, .55), .17, .07, -.14).rotation.set(.75, 0, -.3)
+  mesh(g, new T.CylinderGeometry(.155, .15, .035, 40), worn('#96652a', 85, .55), .08, .17, -.17).rotation.set(1.0, 0, -.25)
+  for (const k of [.06, .1, .13]) mesh(g, new T.TorusGeometry(k, .003, 5, 40), worn('#6e4718', 86, .6), .08, .185, -.15).rotation.set(1.0 - Math.PI / 2, 0, -.25)
   // Crumpled litter heaped round and under it.
   const litter = new T.PlaneGeometry(.085, .065, 4, 3), p = litter.attributes.position
   for (let i = 0; i < p.count; i++) p.setZ(i, (r() - .5) * .024)
@@ -413,8 +417,8 @@ function radio() {
     const x = (r() - .5) * .62, z = -.2 + r() * .42, front = z > -.02 && Math.abs(x) < .2
     at.position.set(x, .006 + r() * (front ? .03 : .075), z)
     at.rotation.set(-Math.PI / 2 + (r() - .5) * 1.1, (r() - .5) * 1.1, r() * 6)
-    at.scale.setScalar(.45 + r() * .75)
-  }, ['#8f8a7e', '#6e6a62', '#45423c', '#5c452e', '#a29e94', '#34323c', '#6e2a20', '#384656'], r)
+    at.scale.setScalar(.35 + r() * .6)
+  }, ['#a39dab', '#6c6674', '#4a453c', '#6b533a', '#b9b4bd', '#2f2c33', '#7a3c34', '#8a7a46'], r)
   return g
 }
 

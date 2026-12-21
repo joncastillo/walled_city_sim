@@ -57,7 +57,9 @@ export function outsideAt(x: number, z: number, r: number): boolean {
     west: at - length / 2, east: at + length / 2,
     north: side < 0 ? passage.north : passage.south - depth * .8, south: side < 0 ? passage.north + depth * .8 : passage.south,
   }, -r))
+  // Sacks and boards stacked against the north wall of the passage.
+  const stacked = contains(x, z, { west: 1.95, east: 3.3, north: passage.north, south: passage.north + .62 }, -r)
   if (onShopFitting(x, z, r)) return false
-  return tunnel && !tipped || entrance || interior || cycles || pork || !!laneShopAt(x, z, r) ||
+  return tunnel && !tipped && !stacked || entrance || interior || cycles || pork || !!laneShopAt(x, z, r) ||
     (contains(x, z, street, r) && !streetFurniture.some(bounds => contains(x, z, bounds, -r)))
 }

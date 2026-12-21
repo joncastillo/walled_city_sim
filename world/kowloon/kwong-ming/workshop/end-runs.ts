@@ -5,9 +5,9 @@ import { aged } from '../../../../materials/oxidation'
 import { laneEnd, laneStart } from './map'
 
 export const waterRuns = [
-  {x:-.814,y:2.85,radius:.04,finish:'#6a3f2b'},
-  {x:-.617,y:3.01,radius:.052,finish:'#353b35'},
-  {x:-.42,y:2.85,radius:.064,finish:'#78776a'},
+  {x:-1.3,y:2.85,radius:.04,finish:'#6a3f2b'},
+  {x:-1.14,y:3.01,radius:.052,finish:'#353b35'},
+  {x:-.96,y:2.85,radius:.064,finish:'#78776a'},
 ]
 
 export function pipeReturns(g:T.Group,i:number) {
