@@ -88,12 +88,13 @@ const plaid = () => cloth('plaid', 256, 256, (c, r) => {
   worn(c, r, 256, 256)
 }, .4)
 const checked = () => cloth('checked', 512, 512, (c, r) => {
-  c.fillStyle = '#d9d6c6'; c.fillRect(0, 0, 512, 512)
-  for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
-    const blue = (x + y) % 2 === 0, cx = x * 64 + 32, cy = y * 64 + 32
-    if (blue) { c.fillStyle = '#2b4f8f'; c.fillRect(x * 64, y * 64, 64, 64) }
-    flower(c, cx, cy, 11, blue ? '#7f9ac4' : '#4a6aa4', blue ? '#2b4f8f' : '#d9d6c6')
-    for (const [dx, dy] of [[-21, -21], [21, -21], [-21, 21], [21, 21]]) flower(c, cx + dx, cy + dy, 3, blue ? '#d9d6c6' : '#4a6aa4', '#8aa0c0')
+  c.fillStyle = '#e0dccb'; c.fillRect(0, 0, 512, 512)
+  for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
+    const blue = (x + y) % 2 === 0, cx = x * 128 + 64, cy = y * 128 + 64, leaf = blue ? '#8aa3cc' : '#4f6ea8', ground = blue ? '#2b4f8f' : '#e0dccb'
+    if (blue) { c.fillStyle = ground; c.fillRect(x * 128, y * 128, 128, 128) }
+    c.fillStyle = leaf
+    for (let k = 0; k < 8; k++) { const t = Math.PI * k / 4, far = k % 2 ? 44 : 34; c.beginPath(); c.ellipse(cx + Math.cos(t) * far, cy + Math.sin(t) * far, 19, 8, t, 0, Math.PI * 2); c.fill() }
+    flower(c, cx, cy, 15, leaf, ground)
   }
   worn(c, r, 512, 512)
 }, .7)
@@ -191,7 +192,7 @@ function bottle(g: T.Group, x: number, z: number, turn: number) {
 }
 function underBed(g: T.Group, length: number, depth: number) {
   about(g, 'home-steel-tins', () => {
-    const r = random(9), front = depth / 2 - .12
+    const r = random(9), front = depth / 2 - .045
     for (let i = 0; i < 3; i++) tin(g, -.55 + i * .085, 0, front - r() * .03, .037, .105, campbell(), r() * 6)
     tin(g, -.51, .105, front - .02, .037, .105, campbell(), 1.3)
     for (let i = 0; i < 3; i++) bottle(g, -.24 + i * .085, front - r() * .08, r() * 6)
@@ -212,7 +213,7 @@ function frame(g: T.Group, length: number, depth: number, tiers: number[], top: 
   const iron = redIron(), x = length / 2, z = depth / 2
   about(g, 'home-bunk-frame', () => {
     for (const end of [-x, x]) {
-      tube(g, [[end, 0, -z], [end, top - .06, -z], [end, top, -z + .07], [end, top, z - .07], [end, top - .06, z], [end, 0, z]], .019, iron, .05)
+      tube(g, [[end, 0, -z], [end, top * .55, -z], [end, top - .09, -z], [end, top - .012, -z + .07], [end, top + .03, 0], [end, top - .012, z - .07], [end, top - .09, z], [end, top * .55, z], [end, 0, z]], .021, iron, .25)
       for (const lift of tiers) {
         stick(g, [end, lift + .24, -z], [end, lift + .24, z], .011, iron)
         for (let k = 1; k < 5; k++) stick(g, [end, lift, -z + depth * k / 5], [end, lift + .24, -z + depth * k / 5], .0075, iron, 6)
@@ -239,11 +240,21 @@ function ladder(g: T.Group, x: number, z: number, top: number) {
 function bedding(g: T.Group, length: number, depth: number, lift: number, throwOn: T.Material, seed: number) {
   const top = lift + .11
   about(g, 'home-pillow', () => {
-    add(g, cushion(.34, .11, depth - .2, seed), plain('#c2984f', .4), [length / 2 - .23, top + .05, 0]).rotation.y = .09
-    add(g, cover(.25, depth * .46, .035, seed + 3), plaid(), [length / 2 - .23, top + .1, .02]).rotation.y = .12
+    add(g, cushion(.36, .19, depth - .22, seed), plain('#c2984f', .4), [length / 2 - .23, top + .08, 0]).rotation.set(0, .09, .1)
+    add(g, cover(.24, depth * .44, .05, seed + 3), plaid(), [length / 2 - .24, top + .172, .03]).rotation.set(0, .14, .1)
+    for (let i = 0; i < 22; i++) stick(g, [length / 2 - .34 + i * .0095, top + .12, depth * .25 + i * .0013], [length / 2 - .345 + i * .0095, top + .075, depth * .29 + i * .0013], .0018, plain('#7c2f22', .4), 3)
   })
   about(g, 'home-blanket', () => {
-    add(g, heap(length * .5, depth * .72, .15, seed), throwOn, [-length * .2, top, -.07]).rotation.y = -.05
+    add(g, heap(length * .5, depth * .6, .07, seed), throwOn, [-length * .2, top, -.04]).rotation.y = -.05
+    // The rest rolled along the wall side, creased round as it was twisted up.
+    for (const [radius, long, z, y, turn] of [[.085, length * .56, -depth * .24, .075, .07], [.06, length * .34, -depth * .06, .08, -.2]]) {
+      const roll = reshape(new T.CylinderGeometry(radius, radius * .85, long, 18, 26).rotateZ(Math.PI / 2), p => {
+        const t = p.x / long, around = Math.atan2(p.z, p.y)
+        const pinch = (1 - .5 * Math.abs(t * 2) ** 4) * (1 + .16 * Math.sin(t * 34 + around * 2 + seed) + .09 * Math.sin(around * 5 + t * 11))
+        p.y *= pinch * .85; p.z *= pinch; p.z += .03 * Math.sin(t * 7)
+      })
+      add(g, roll, throwOn, [-length * .19, top + y, z]).rotation.y = turn
+    }
     add(g, cover(length * .22, depth - .05, .1, seed + 7), throwOn, [-length * .02, top + .008, 0])
   })
 }
@@ -251,6 +262,7 @@ function bedding(g: T.Group, length: number, depth: number, lift: number, throwO
 function meiBed() {
   const g = new T.Group(), length = 1.72, depth = .8
   frame(g, length, depth, [.34], .98)
+  about(g, 'home-bunk-frame', () => { slab(g, [length - .06, .26, .022], [0, .6, -depth / 2 - .004], plain('#8a6236', 1.2), .006) })
   bedding(g, length, depth, .34, blanket(), 4)
   underBed(g, length, depth)
   about(g, 'home-folded-clothes', () => {
@@ -280,16 +292,17 @@ function meiShelf() {
     slab(g, [.5, .2, .38], [.55, 1.74, .25], plain('#94713f', .8), .008).rotation.y = .08
   })
   about(g, 'home-stored-quilt', () => {
-    // Folded in three under its cover: soft square layers, the top one falling over the edge of the rack.
-    for (const [i, [wide, deep]] of [[1.08, .48], [1.03, .46], [.96, .44]].entries()) {
-      const layer = reshape(new RoundedBoxGeometry(wide, .11, deep, 3, .052), p => {
-        p.y += .016 * Math.sin(p.x * 13 + i * 2) * Math.sin(p.z * 11 + i) - .02 * (p.x / wide) ** 2
-        p.z += .012 * Math.sin(p.x * 9 + i * 3)
-      })
-      add(g, layer, checked(), [-.3 + (i - 1) * .02, 1.685 + i * .105, .27]).rotation.y = (i - 1) * .035
-    }
-    add(g, cover(.6, .46, .2, 41), checked(), [-.42, 1.965, .28]).rotation.y = .04
-    add(g, heap(.42, .34, .1, 8), plain('#d8d5ca'), [-.1, 1.97, .24])
+    // One bulky quilt on its side, with its cover pulled over it and hanging past the front of the rack.
+    add(g, cushion(1.02, .3, .46, 2), checked(), [-.3, 1.77, .27]).rotation.y = -.03
+    const drape = reshape(new T.PlaneGeometry(1.14, .92, 48, 36).rotateX(-Math.PI / 2), p => {
+      const front = Math.max(0, p.z - .24), back = Math.max(0, -.23 - p.z), side = Math.max(0, Math.abs(p.x) - .48)
+      const bulge = .15 * Math.max(0, 1 - (p.x / .57) ** 4) * Math.max(0, 1 - (p.z / .27) ** 4)
+      const fold = .022 * Math.sin(p.x * 23 + p.z * 6) + .014 * Math.sin(p.z * 29 - p.x * 11)
+      p.set(p.x - Math.sign(p.x) * side * .6, bulge + fold - front * 1.25 - back * 1.3 - side * 1.6 * (1 + .3 * Math.sin(p.z * 25)),
+        Math.min(.265, Math.max(-.25, p.z)) + Math.sign(p.z) * Math.min(.05, front + back) + fold * (front > 0 ? 1.4 : .3))
+    })
+    add(g, drape, checked(), [-.3, 1.83, .27]).rotation.y = .035
+    add(g, cushion(.46, .15, .3, 8), plain('#d8d5ca'), [-.05, 2.02, .24]).rotation.set(.05, .3, .09)
   })
   return g
 }
@@ -363,17 +376,26 @@ function meiCurtain() {
 
 // Plastic bags on nails, one from the Wellcome supermarket, with a winnowing basket and a red basin beside them.
 function bag(g: T.Group, x: number, neck: number, wide: number, drop: number, deep: number, material: T.Material, seed: number) {
-  const sack = reshape(new T.SphereGeometry(1, 22, 16), p => {
-    const full = .16 + .84 * Math.sqrt(Math.min(1, Math.max(0, (1 - p.y) * .72)))
+  const sack = reshape(new T.SphereGeometry(1, 26, 20), p => {
+    const full = .12 + .88 * Math.sqrt(Math.min(1, Math.max(0, (1 - p.y) * .7)))
     const a = Math.atan2(p.z, p.x), side = 1 - p.y * p.y
-    const crease = 1 + .05 * Math.sin(a * 5 + seed + p.y * 3) * side + .025 * Math.sin(p.y * 9 + a * 2 + seed)
-    p.set(p.x * full * crease * wide / 2, Math.max(p.y, -.78 - .06 * p.x) * drop / 2, p.z * full * crease * deep / 2)
+    // Sharp creases running down from the neck, and dents where the things inside do not reach.
+    const gathered = .16 * (Math.abs(Math.sin(a * 6 + seed + p.y * 2.5)) - .6) * (.4 + .6 * Math.max(0, p.y))
+    const dent = .12 * Math.sin(p.x * 7 + seed) * Math.sin(p.y * 9 + seed * 2) + .07 * Math.sin(p.z * 17 + p.y * 13 + seed)
+    const k = 1 + (gathered + dent) * side
+    p.set(p.x * full * k * wide / 2, Math.max(p.y, -.72 - .1 * Math.sin(a * 2 + seed)) * drop / 2, p.z * full * k * deep / 2)
   })
-  add(g, sack, material, [x, neck - drop / 2, deep / 2 + .01])
-  for (const s of [-1, 1]) tube(g, [[x + s * .02, neck - .02, deep / 2], [x + s * wide * .24, neck + .045, deep / 4], [x, neck + .09, .02]], .006, material)
+  add(g, sack, material, [x, neck - drop / 2, deep / 2 + .012])
+  add(g, new T.SphereGeometry(.022, 7, 5), material, [x, neck + .006, deep / 2])
+  for (const s of [-1, 1]) {
+    const ear = add(g, new T.ConeGeometry(.022, .09, 5), material, [x + s * .03, neck + .035, deep / 2])
+    ear.rotation.z = -s * .9
+    ear.scale.z = .35
+  }
+  tube(g, [[x, neck + .02, deep / 2], [x, neck + .07, deep / 4], [x, 1.86, .025]], .0035, material)
 }
 function meiShopping() {
-  const g = new T.Group(), film = (color: string) => memo('film' + color, () => new T.MeshStandardMaterial({ color, roughness: .16, metalness: .08 }))
+  const g = new T.Group(), film = (color: string) => memo('film' + color, () => new T.MeshStandardMaterial({ color, roughness: .11, metalness: .12, flatShading: true }))
   const wellcome = printed('wellcome', 512, 256, (c, r) => {
     c.fillStyle = '#dcc052'; c.fillRect(0, 0, 512, 256)
     c.textAlign = 'center'
@@ -381,14 +403,17 @@ function meiShopping() {
       c.fillStyle = '#b8251d'; c.font = 'bold 27px Arial'; c.fillText('WELLCOME', x, 158, 112)
       c.font = 'bold 19px "Microsoft JhengHei", serif'; c.fillText('惠康超級市場', x, 186, 120)
       c.fillRect(x - 52, 98, 104, 16)
+      c.strokeStyle = '#b8251d'; c.lineWidth = 3; c.strokeRect(x - 62, 130, 124, 64)
     }
     worn(c, r, 512, 256, .6)
   }, .3)
   about(g, 'home-shopping-bags', () => {
     stick(g, [-.45, 1.86, .012], [.45, 1.86, .012], .014, solid('#5c4026', .8))
-    bag(g, -.25, 1.77, .34, .48, .19, wellcome, 2)
-    bag(g, .08, 1.81, .31, .45, .18, film('#97404e'), 5)
-    bag(g, -.08, 1.58, .2, .27, .12, film('#d6d2c4'), 9)
+    bag(g, -.2, 1.74, .34, .47, .2, wellcome, 2)
+    bag(g, .06, 1.8, .32, .46, .19, film('#a3454f'), 5)
+    bag(g, -.29, 1.8, .22, .26, .14, film('#d8c25c'), 7)
+    add(g, cushion(.13, .3, .11, 3), plain('#3b3d44', .12), [-.04, 1.66, .17]).rotation.z = .3
+    bag(g, -.08, 1.55, .2, .25, .13, film('#d6d2c4'), 9)
     bag(g, .33, 1.74, .17, .3, .11, film('#54708e'), 12)
     for (const x of [-.27, .04, -.08, .33, .17]) stick(g, [x, 1.86, 0], [x, 1.855, .07], .004, solid('#55524a', .4, .7), 6)
     const rattan = printed('rattan', 256, 256, (c, r) => {
@@ -443,17 +468,21 @@ function weathered(width: number, seed: number) {
 // The family's folding table: red flecked laminate, a ribbed aluminium edge and crossed tube legs.
 export function meisTableTop(g: T.Group, x: number, z: number, w: number, d: number) {
   const laminate = printed('laminate', 256, 256, (c, r) => {
-    c.fillStyle = '#a8301f'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? 'rgba(226,120,80,.45)' : 'rgba(96,18,10,.5)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 2) }
+    c.fillStyle = '#c23c1c'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? 'rgba(244,140,70,.55)' : 'rgba(120,20,8,.5)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 2) }
     worn(c, r, 256, 256, .6)
     c.strokeStyle = 'rgba(240,210,190,.16)'
     for (let i = 0; i < 30; i++) { const a = r() * 256, b = r() * 256; c.beginPath(); c.moveTo(a, b); c.lineTo(a + r() * 40 - 20, b + r() * 16 - 8); c.stroke() }
-  }, .24)
-  const alloy = solid('#b7b6aa', .32, .75), leg = solid('#3f3d39', .42, .6)
+  }, .16)
+  const alloy = solid('#dcdbd2', .24, .7), leg = solid('#3f3d39', .42, .6)
   slab(g, [w, .03, d], [x, .745, z], laminate, .006)
   for (const s of [-1, 1]) {
-    slab(g, [w + .014, .038, .014], [x, .744, z + s * d / 2], alloy, .006)
-    slab(g, [.014, .038, d + .014], [x + s * w / 2, .744, z], alloy, .006)
+    slab(g, [w + .03, .05, .022], [x, .742, z + s * d / 2], alloy, .009)
+    slab(g, [.022, .05, d + .03], [x + s * w / 2, .742, z], alloy, .009)
+    for (let i = -2; i <= 2; i++) {
+      add(g, new T.SphereGeometry(.0045, 8, 6), solid('#6d6c66', .3, .8), [x + i * w / 4.6, .742, z + s * (d / 2 + .012)])
+      add(g, new T.SphereGeometry(.0045, 8, 6), solid('#6d6c66', .3, .8), [x + s * (w / 2 + .012), .742, z + i * d / 4.6])
+    }
   }
   for (const s of [-1, 1]) {
     const at = z + s * (d / 2 - .08), l = x - w / 2 + .05, r = x + w / 2 - .05
@@ -464,47 +493,119 @@ export function meisTableTop(g: T.Group, x: number, z: number, w: number, d: num
   for (const s of [-1, 1]) stick(g, [x + s * (w / 2 - .05), .02, z - d / 2 + .08], [x + s * (w / 2 - .05), .02, z + d / 2 - .08], .009, leg)
 }
 
-// What crowds the top of the low cabinet in the photo: red lidded boxes, bottles and jars, a stack of bowls.
-export function meisShelfThings(g: T.Group, x: number, y: number, z: number) {
-  const red = solid('#a3271d', .32), white = solid('#d9d5c6', .25), lid = solid('#cfc9b8', .4)
-  about(g, 'home-steel-tins', () => {
-    for (let i = 0; i < 3; i++) {
-      slab(g, [.2, .065, .15], [x, y + .035 + i * .082, z], red, .022)
-      slab(g, [.21, .018, .16], [x, y + .074 + i * .082, z], lid, .008)
-    }
-    bottle(g, 0, 0, 1); bottle(g, 0, 0, 3)
-    const two = g.children.splice(g.children.length - 8)
-    two.forEach((part, i) => { part.position.x += x - .04; part.position.y += y; part.position.z += z + (i < 4 ? .14 : .22); g.add(part) })
-    for (let i = 0; i < 5; i++) add(g, new T.LatheGeometry([[0, 0], [.03, 0], [.062, .045], [.056, .045], [.028, .008], [0, .008]].map(([a, b]) => new T.Vector2(a, b)), 24), white, [x - .17, y + i * .016, z])
-  })
-}
-
-// The dark board of the photo's kitchen corner: stacked red boxes, sauce bottles, jars and bowls.
+// The dark sideboard of the photo's kitchen corner: a patterned front rail, open shelves of stacked bowls and
+// plates, and bottles, tins, a pot and red boxes crowded on top.
 export function meisPantry(x: number, y: number, z: number) {
-  const g = new T.Group(), wood = plain('#3b2016', .9)
+  const g = new T.Group(), wood = plain('#3b2016', .9), white = solid('#d9d5c6', .22), blue = solid('#4a6590', .22), red = solid('#a3271d', .3)
+  const rail = printed('sideboard-rail', 512, 64, (c, r) => {
+    c.fillStyle = '#5a2b1c'; c.fillRect(0, 0, 512, 64); c.strokeStyle = '#b4845a'; c.lineWidth = 3
+    for (let i = 0; i < 8; i++) { const at = i * 64 + 32; c.beginPath(); c.moveTo(at - 20, 50); c.lineTo(at, 14); c.lineTo(at + 20, 50); c.stroke(); c.beginPath(); c.arc(at, 40, 7, 0, Math.PI * 2); c.stroke() }
+    worn(c, r, 512, 64)
+  }, .35)
+  const dish = (profile: number[][]) => new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 18)
+  const bowl = dish([[0, 0], [.025, 0], [.05, .036], [.046, .036], [.022, .007], [0, .007]])
+  const plate = dish([[0, 0], [.05, 0], [.072, .012], [.068, .012], [.046, .004], [0, .004]])
   about(g, 'home-steel-tins', () => {
-    slab(g, [.62, .025, .2], [x, y, z], wood, .004)
-    slab(g, [.62, .07, .012], [x, y - .045, z + .095], wood, .004)
+    for (const lift of [0, -.15, -.29]) slab(g, [.64, .022, .22], [x, y + lift, z], wood, .004)
+    slab(g, [.64, .065, .014], [x, y - .04, z + .106], rail, .003)
+    for (const side of [-.315, .315]) slab(g, [.022, .31, .22], [x + side, y - .145, z], wood, .004)
+    for (const [dx, count, shape, color] of [[-.22, 4, bowl, white], [-.1, 5, plate, white], [.05, 3, bowl, blue], [.18, 4, bowl, white]] as const)
+      for (const lift of [-.138, -.278]) for (let i = 0; i < count - (lift < -.2 ? 1 : 0); i++) add(g, shape, color, [x + dx + (lift < -.2 ? .04 : 0), y + lift + i * .014, z + .03])
     for (let i = 0; i < 2; i++) {
-      slab(g, [.2, .07, .15], [x - .18, y + .05 + i * .092, z], solid('#a3271d', .3), .024)
-      slab(g, [.21, .018, .16], [x - .18, y + .091 + i * .092, z], solid('#b9382a', .3), .008)
+      slab(g, [.19, .07, .15], [x - .21, y + .048 + i * .092, z], red, .024)
+      slab(g, [.2, .018, .16], [x - .21, y + .089 + i * .092, z], solid('#b9382a', .3), .008)
     }
-    for (const [dx, turn] of [[0, 1], [.078, 2.6]]) {
+    for (const [dx, dz, turn] of [[-.07, -.02, 1], [-.005, .05, 2.6], [.055, -.05, 4]]) {
       const bottled = new T.Group()
       bottle(bottled, 0, 0, turn)
-      bottled.position.set(x + dx, y + .012, z - .02)
+      bottled.position.set(x + dx, y + .011, z + dz)
       g.add(bottled)
     }
-    for (const [dx, high, color] of [[.16, .12, '#c9c4ae'], [.235, .09, '#8c7a44']] as const) tin(g, x + dx, y + .012, z + .01, .033, high, solid(color, .25, .2), 0)
-    for (let i = 0; i < 4; i++) add(g, new T.LatheGeometry([[0, 0], [.028, 0], [.055, .042], [.05, .042], [.025, .008], [0, .008]].map(([a, b]) => new T.Vector2(a, b)), 24), solid('#d9d5c6', .22), [x - .02, y - .11 + i * .015, z + .02])
-    slab(g, [.62, .02, .2], [x, y - .125, z], wood, .004)
-    for (const side of [-.3, .3]) slab(g, [.018, .14, .2], [x + side, y - .062, z], wood, .004)
+    for (const [dx, dz, radius, high, color] of [[.11, .04, .03, .1, '#c9c4ae'], [.12, -.05, .037, .16, '#8c7a44'], [.04, .07, .024, .07, '#7a8a70'], [-.11, .07, .022, .055, '#d5cfbd']] as const)
+      tin(g, x + dx, y + .011, z + dz, radius, high, solid(color, .25, .2), 0)
+    add(g, dish([[0, 0], [.062, 0], [.07, .09], [.062, .1], [.02, .12], [.018, .135], [0, .137]]), solid('#b9bab2', .25, .6), [x + .23, y + .011, z])
+  })
+  return g
+}
+
+// The silver television of the photo on its cream cabinet, a red tray on top and the aerial lead looped down
+// the front, with the steel tins on a low stool beside it.
+function meiTvStand() {
+  const g = new T.Group(), cream = printed('cream', 256, 256, (c, r) => { c.fillStyle = '#cfc6a6'; c.fillRect(0, 0, 256, 256); worn(c, r, 256, 256, 1.8) }, .3)
+  const silver = solid('#a7a89f', .3, .55), dark = solid('#1b1c1b', .5), chrome = solid('#dddcd4', .2, .85)
+  about(g, 'home-tv', () => {
+    slab(g, [.54, .74, .4], [-.2, .39, 0], cream, .03)
+    slab(g, [.55, .025, .41], [-.2, .77, 0], solid('#3a2c22', .5), .006)
+    slab(g, [.52, .008, .004], [-.2, .57, .2], dark, .001)
+    tube(g, [[-.4, .5, .2], [-.4, .48, .228], [-.4, .24, .228], [-.4, .22, .2]], .009, chrome, .1)
+    for (const x of [-.43, .03]) add(g, new T.CylinderGeometry(.022, .026, .025, 10), dark, [x, .012, .14])
+    slab(g, [.48, .34, .3], [-.2, .955, -.01], silver, .03)
+    slab(g, [.34, .28, .02], [-.245, .958, .138], dark, .03)
+    const glass = reshape(new T.PlaneGeometry(.3, .245, 16, 12), p => {
+      const u = p.x / .15, v = p.y / .1225
+      p.z = .018 * (1 - u * u * u * u * .6) * (1 - v * v * v * v * .6)
+      p.x *= 1 - .05 * v * v
+    })
+    add(g, glass, memo('screen', () => new T.MeshStandardMaterial({ color: '#3d4947', roughness: .07, metalness: .5 })), [-.245, .958, .149])
+    for (const y of [1.06, .99]) add(g, new T.CylinderGeometry(.022, .024, .024, 16).rotateX(Math.PI / 2), chrome, [-.015, y, .148])
+    for (let i = 0; i < 7; i++) slab(g, [.06, .006, .006], [-.015, .93 - i * .016, .142], dark, .001)
+    tube(g, [[-.33, 1.13, .1], [-.36, 1.12, .165], [-.37, .93, .175], [-.33, .82, .215], [-.28, .9, .18], [-.27, 1.12, .17], [-.24, 1.13, .1]], .0055, solid('#6a4a34', .6))
+    slab(g, [.4, .025, .26], [-.19, 1.138, -.01], solid('#a3271d', .3), .01)
+    slab(g, [.2, .05, .13], [-.22, 1.175, 0], solid('#d8d2c0', .5), .008)
+  })
+  about(g, 'home-steel-tins', () => {
+    const steel = solid('#9a9a8e', .32, .7)
+    slab(g, [.34, .035, .34], [.33, .46, 0], plain('#5a3824', .8), .006)
+    for (const x of [.2, .46]) for (const z of [-.13, .13]) stick(g, [x, 0, z], [x, .45, z], .014, plain('#4a2e1e', .8), 8)
+    for (const [y, radius, high] of [[.48, .11, .11], [.592, .1, .09], [.686, .085, .07]]) {
+      add(g, new T.CylinderGeometry(radius, radius * .96, high, 24), steel, [.33, y + high / 2, 0])
+      add(g, new T.TorusGeometry(radius, .006, 6, 24).rotateX(Math.PI / 2), steel, [.33, y + high, 0])
+    }
+    add(g, new T.SphereGeometry(.022, 10, 8), dark, [.33, .775, 0])
+  })
+  return g
+}
+
+// The wall fan: a fine chrome cage in two layers round pale translucent blades, with a slotted badge in front.
+function meiFan() {
+  const g = new T.Group(), chrome = solid('#d5d8d6', .2, .85), ivory = solid('#cfc7ad', .45), dark = solid('#26292a', .35, .4)
+  const blade = memo('blade', () => new T.MeshStandardMaterial({ color: '#8fb4d2', roughness: .15, metalness: .15, transparent: true, opacity: .72, side: T.DoubleSide }))
+  about(g, 'home-wall-fan', () => {
+    slab(g, [.11, .26, .075], [0, 1.89, .04], ivory, .012)
+    slab(g, [.065, .12, .012], [0, 1.85, .082], dark, .003)
+    for (const y of [1.875, 1.835]) add(g, new T.CylinderGeometry(.009, .009, .018, 8).rotateX(Math.PI / 2), ivory, [0, y, .09])
+    stick(g, [0, 1.97, .06], [0, 2.1, .2], .022, chrome)
+    const head = new T.Group()
+    head.position.set(0, 2.1, .28)
+    head.rotation.x = .3
+    g.add(head)
+    add(head, new T.CylinderGeometry(.062, .075, .15, 20).rotateX(Math.PI / 2), ivory, [0, 0, -.09])
+    for (const [radius, z, gauge] of [[.23, 0, .007], [.23, .035, .004], [.175, .065, .0022], [.11, .082, .0022], [.2, -.04, .0022], [.11, -.06, .0022]])
+      add(head, new T.TorusGeometry(radius, gauge, 5, 56), chrome, [0, 0, z])
+    for (let i = 0; i < 64; i++) {
+      const a = Math.PI * 2 * i / 64, x = Math.cos(a), y = Math.sin(a)
+      tube(head, [[x * .05, y * .05, .09], [x * .15, y * .15, .074], [x * .215, y * .215, .048], [x * .23, y * .23, .018]], .0013, chrome)
+      if (i % 2 === 0) tube(head, [[x * .08, y * .08, -.065], [x * .2, y * .2, -.04], [x * .23, y * .23, 0]], .0013, chrome)
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3, petal = reshape(new T.CircleGeometry(.095, 24), p => {
+        p.set(p.x * 1.12 + .105, p.y * .9 + .018 * Math.sin(p.x * 14), .2 * p.y)
+      })
+      add(head, petal, blade).rotation.z = a
+    }
+    add(head, new T.CylinderGeometry(.068, .068, .014, 32).rotateX(Math.PI / 2), chrome, [0, 0, .092])
+    add(head, new T.CylinderGeometry(.052, .052, .008, 32).rotateX(Math.PI / 2), dark, [0, 0, .101])
+    for (let i = 0; i < 20; i++) {
+      const a = Math.PI * i / 10
+      slab(head, [.018, .0035, .003], [Math.cos(a) * .038, Math.sin(a) * .038, .106], chrome, .001).rotation.z = a
+    }
+    add(head, new T.SphereGeometry(.018, 14, 8), solid('#7a2a22', .2, .4), [0, 0, .104]).scale.z = .5
   })
   return g
 }
 
 export const meisThings: Record<string, () => T.Object3D> = {
-  'mei-bed': meiBed, 'mei-bunk': meiBunk, 'mei-shelf': meiShelf, 'mei-washer': meiWasher,
+  'mei-bed': meiBed, 'mei-tvstand': meiTvStand, 'mei-fan': meiFan, 'mei-bunk': meiBunk, 'mei-shelf': meiShelf, 'mei-washer': meiWasher,
   'mei-washing': meiWashing, 'mei-bedcurtain': meiCurtain, 'mei-shopping': meiShopping,
   'mei-crowd8': () => weathered(.8, 11), 'mei-crowd18': () => weathered(1.8, 41),
   'mei-crowd22': () => weathered(2.2, 53), 'mei-crowd26': () => weathered(2.6, 67),

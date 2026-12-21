@@ -8,15 +8,14 @@ import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
 import { umbrella } from '../../../components/household/umbrella'
-import { wallFan } from '../../../components/household/wall-fan'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { plasticChair } from '../../../components/household/plastic-chair'
 import { plasticDrawers } from '../../../components/household/plastic-drawers'
 import { familyWardrobe } from './workshop/upper/family'
 import { flatDetails } from './workshop/upper/flat-details'
 import { storage } from './workshop/upper/storage'
-import { meisThings, meisTableTop, meisShelfThings, meisPantry } from './meis-things'
-import { television, steelTins, tableSetting } from './workshop/upper/dining'
+import { meisThings, meisTableTop, meisPantry } from './meis-things'
+import { tableSetting } from './workshop/upper/dining'
 import { kitchenCounter } from './workshop/upper/kitchen'
 import { phoneStand, posters } from './workshop/upper/joined-home'
 import { homeCage } from './workshop/upper/home-cage'
@@ -61,13 +60,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
     about(g, 'home-table', () => meisTableTop(g, x, z, w, d))
     tableSetting(g, 0)
   }, .8),
-  // The low cabinet with the television and the steel tins.
-  'mei-tvstand': () => cut(-7.93, 0, -4.15, quarter, g => {
-    about(g, 'home-tv', () => { box(g, [-8.19, .41, -4.15], [.52, .82, 1.33], reclaimed(1)); television(g, .82) })
-    steelTins(g, 0)
-    meisShelfThings(g, -8.14, .82, -3.6)
-  }, .82),
-  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)).add(meisPantry(-.5, 1.14, -.08)),
+  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)).add(meisPantry(-.4, 1.32, -.07)),
   'mei-phone': () => cut(-9.33, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),
@@ -103,7 +96,6 @@ export const oldHome: Record<string, () => T.Object3D> = {
       })
     })
   },
-  'mei-fan': loose(wallFan, 'home-wall-fan', 1.97),
   'mei-ceilingfan': loose(() => ceilingFan(.14, 2.6, 1.8), 'thing-ceiling-fan', 2.4),
   'mei-umbrella': loose(() => umbrella(), 'thing-umbrella', 1.72),
   'mei-hungbags': loose(() => hungBags(4, 11), 'thing-hung-bags', 1.72),
