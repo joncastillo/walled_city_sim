@@ -22,3 +22,11 @@ Record stalls and continue eligible work. Respect .local/STOP, pauses,
 budgets and usage limits. If everything remaining is blocked, leave the
 goal incomplete. Save the reason, saturated and processed counts with
 totals, outstanding items and next action in SQLite.
+
+Main server
+
+Run npm run prepare:main then npm run serve:main. The same static game
+and Scoring snapshot listen on 8800, 8801, 5173 and 5174. To use just
+one port run npm run serve:main -- 8800. Refresh the prepared build after
+changes. These ports bind all interfaces. Use trusted networks or an
+authenticated proxy. Keep the private worker servers on loopback.

@@ -24,8 +24,15 @@ def reserve(db, lease, port):
 
 
 def start_server(db, lease, cfg):
+    reserved = set(cfg["reserved_ports"])
+    if os.path.exists("/run/codex"):
+        reserved.update(
+            [22, 8000, 8001, 8080, 8081, 8082, 8083, 8085, 9222, 31460, 50002]
+        )
+    if not (ROOT / "node_modules/vite/bin/vite.js").exists():
+        raise ValueError("Run npm ci in the worker checkout")
     for port in range(cfg["dev_server_base_port"], cfg["dev_server_max_port"] + 1):
-        if port in cfg["reserved_ports"] or not reserve(db, lease, port):
+        if port in reserved or not reserve(db, lease, port):
             continue
         url = f"http://127.0.0.1:{port}"
         proc = subprocess.Popen(
@@ -43,7 +50,7 @@ def start_server(db, lease, cfg):
         try:
             for i in range(1200):
                 time.sleep(0.25)
-                if proc.poll() != None:
+                if proc.poll() is not None:
                     break
                 if i % 20 == 0:
                     with db:
@@ -56,7 +63,7 @@ def start_server(db, lease, cfg):
                 except OSError:
                     continue
                 time.sleep(0.2)
-                if proc.poll() == None:
+                if proc.poll() is None:
                     with db:
                         db.execute(
                             "update agents set url=? where lease=?", (url, lease)

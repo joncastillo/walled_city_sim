@@ -10,7 +10,9 @@
     "capture": "node tools-project/capture.mjs",
     "usage": "python tools/usage.py",
     "report": "python tools/usage.py && python tools-project/public_report.py",
-    "release": "node tools-project/publish.mjs --now"
+    "release": "node tools-project/publish.mjs --now",
+    "prepare:main": "tsc && vite build --outDir .local/main --emptyOutDir && python tools-project/main-report.py",
+    "serve:main": "node tools-project/main-server.mjs"
   },
   "repository": {
     "type": "git",
