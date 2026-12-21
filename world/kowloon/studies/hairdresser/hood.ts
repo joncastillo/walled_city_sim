@@ -40,7 +40,7 @@ export function dryer(g: T.Group, at: number) {
     metalness: .05, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .6,
   })
   const smoked = new T.MeshPhongMaterial({
-    color: '#574338', transparent: true, opacity: .63, depthWrite: false,
+    color: '#2f2118', transparent: true, opacity: .93, depthWrite: false,
     side: T.DoubleSide, specular: 0x999184, shininess: 78,
   })
   shell([[0,-.196],[.09,-.18],[.154,-.14],[.198,-.08],[.219,0],[.221,.08],[.217,.101],[.195,.101],[.193,.055],[0,.055]], enamel)
@@ -51,6 +51,9 @@ export function dryer(g: T.Group, at: number) {
     trim.position.y = y
     head.add(trim)
   }
+  // The chrome rail slung under the hood and the strut along each side (P16).
+  wire(head, [[.2,-.05,0],[.265,-.01,0],[.285,.08,0],[.285,.24,0],[.228,.29,0]], .011, nickel)
+  for (const s of [-1,1]) rod(head,[-.04,0,s*.245],[-.075,.29,s*.232],.011,nickel,8)
   rod(head,[0,.055,0],[0,.062,0],.193,'#271f1a',36)
   for (let i = -6; i <= 6; i++) {
     const z = i * .027
