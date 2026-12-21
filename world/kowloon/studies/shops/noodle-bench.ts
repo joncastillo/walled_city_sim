@@ -307,7 +307,7 @@ function roller(g: T.Object3D) {
 
 // The wrapping table: an L of worn steel plate so the desk has its corner, with a raised rim and a deep side rail.
 function table(g: T.Object3D) {
-  const corners = [[.32, -.735], [1.18, -.632], [1.18, -1.39], [1.72, -1.39], [1.72, -1.76], [.445, -1.76]] as const
+  const corners = [[.32, -.735], [1.18, -.632], [1.18, -1.39], [1.72, -1.39], [1.72, -1.76], [.72, -1.76], [.42, -1.48]] as const
   const shape = new T.Shape(corners.map(([x, z]) => new T.Vector2(x, -z)))
   const top = new T.ExtrudeGeometry(shape, { depth: .03, bevelEnabled: false })
   top.rotateX(-Math.PI / 2)
@@ -326,7 +326,7 @@ function table(g: T.Object3D) {
     box(edge, [0, .755, out * -.012], [length, .175, .022], side)
     box(edge, [0, .665, out * -.006], [length, .022, .03], wood)
   })
-  for (const [x, z] of [[.36, -.775], [1.14, -.68], [1.68, -1.43], [1.68, -1.72], [.485, -1.72], [1.14, -1.43]]) {
+  for (const [x, z] of [[.36, -.775], [1.14, -.68], [1.68, -1.43], [1.68, -1.72], [.74, -1.72], [1.14, -1.43]]) {
     box(g, [x, .43, z], [.06, .86, .06], side)
   }
   // Bolt heads and the brace at the near left leg, and a flattened carton tucked underneath.
