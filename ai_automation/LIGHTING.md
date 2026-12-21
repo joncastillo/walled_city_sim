@@ -1,6 +1,6 @@
 # Light the scene
 
-[Run guide](../docs/LIGHTING_how_to_run.txt)
+[Run guide](../docs/09_LIGHTING_how_to_run.txt)
 
 /goal Complete and verify scene lighting with current bake inputs.
 

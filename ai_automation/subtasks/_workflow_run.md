@@ -1,6 +1,6 @@
 # Run one workflow
 
-1. Read the brief, project instructions and [database commands](../../docs/DATABASE_how_to_manage.txt).
+1. Read `brief SCENE`, project instructions and [database commands](../../docs/DATABASE_how_to_manage.txt).
    Check .local/STOP, platform limits and [settings](../../docs/SETTINGS_how_to_configure.txt).
    Inspect the scene report, unfinished tasks, stale assets, evidence and last
    next action. Resume a live run by ID. After a recorded stop, start a new
@@ -15,8 +15,11 @@
 4. On a stall restore the best version, finish the claim as stalled,
    explain what would unblock it and continue elsewhere. Reconcile
    tasks against all required inputs and outputs even after an empty claim.
+   Check pending_checks and stale outputs. Assign reviews to a different
+   worker. Resolve disagreements against the same camera and revision.
+   Record both observations and request another review if unresolved.
 5. Stop only for goal met, configured budget, explicit pause or .local/STOP,
    project or platform limit, or every remaining item genuinely blocked.
    Record reviews, completion counts, outstanding IDs and next action
-   with the stop command. Blocked and stalled remain incomplete.
+   with the stop command. Run verify before claiming goal completion. Blocked and stalled remain incomplete.
    Commit finished changes. Keep credentials and private evidence local.

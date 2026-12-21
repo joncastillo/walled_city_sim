@@ -1,6 +1,6 @@
 # Extract cutouts and verify placements
 
-[Run guide](../docs/CUTOUTS_how_to_run.txt)
+[Run guide](../docs/04_CUTOUTS_how_to_run.txt)
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 

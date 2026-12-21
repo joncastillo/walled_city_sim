@@ -18,6 +18,8 @@ version. Reusing a cached grade does not count as a new attempt.
 
 Here the retained render scored 81. The cutout is finished. A target of
 90 remains unmet. Treat a separate retry cap or blocker as incomplete.
+A new filename for identical bytes cannot advance the counter.
+Every linked research cutout must meet the target for object refinement.
 Only a separate acceptance decision can mark the object accepted.
 Never infer photo saturation from cutout scores.
 

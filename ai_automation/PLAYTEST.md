@@ -1,6 +1,6 @@
 # Verify the integrated scene
 
-[Run guide](../docs/PLAYTEST_how_to_run.txt)
+[Run guide](../docs/10_PLAYTEST_how_to_run.txt)
 
 /goal Verify the combined scene as a playable experience.
 

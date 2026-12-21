@@ -260,8 +260,8 @@ instruction. They should never have to edit a data file.
 
 ### Use human feedback
 
-Link each review to its scene, version and private comparison key in the
-checklist. Check the queue on resume, between passes and before publishing.
+Link each review to its scene, version and private comparison key in
+SQLite. Check the queue on resume, between passes and before publishing.
 If nothing is pending, keep working. The agent needs an active session
 or a scheduled run to read feedback.
 

@@ -38,6 +38,7 @@ Use one batch for all needed views. A new batch loads each scene, time,
 tier and size combination once and draws each missing camera once.
 It skips walking, HUD, animation playback and full release galleries.
 
+Default to one pair per changed cutout. Skip full frames and logs.
 Give the checker just the pair file. The reference is on the left and
 the game crop on the right. Each side fits within 512 x 512. Use --edge
 1024 for small details. Use the returned render ID for submission.

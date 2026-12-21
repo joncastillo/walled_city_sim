@@ -1,6 +1,6 @@
 # Check speech and sound
 
-[Run guide](../docs/AUDIO_how_to_run.txt)
+[Run guide](../docs/08_AUDIO_how_to_run.txt)
 
 /goal Complete and verify required dialogue, narration and scene audio.
 

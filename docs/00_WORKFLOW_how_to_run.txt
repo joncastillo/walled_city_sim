@@ -11,15 +11,16 @@ Paste the goal into Claude Code. In Codex omit the /goal prefix.
 
 For one stage, open its run guide in docs/ and follow the linked goal.
 
-  SETUP_how_to_run.txt       Agree on the brief
-  RESEARCH_how_to_run.txt    Gather and index sources
-  LAYOUT_how_to_run.txt      Build ground, shells and rooms at 1:1
-  CUTOUTS_how_to_run.txt     Extract cutouts and check placements
-  REFINE_how_to_run.txt      Refine objects and faces
-  MOTION_how_to_run.txt      Check actions and transitions
-  AUDIO_how_to_run.txt       Check speech, ambience and effects
-  LIGHTING_how_to_run.txt    Verify lights and bakes
-  PLAYTEST_how_to_run.txt    Test the integrated game
+  01_SETUP_how_to_run.txt       Agree on the brief
+  02_RESEARCH_how_to_run.txt    Gather and index sources
+  03_LAYOUT_how_to_run.txt      Build ground, shells and rooms at 1:1
+  04_CUTOUTS_how_to_run.txt     Extract cutouts and check placements
+  05_REFINE_how_to_run.txt      Refine objects
+  06_CHARACTERS_how_to_run.txt  Build and verify the cast and rigs
+  07_MOTION_how_to_run.txt      Check actions and transitions
+  08_AUDIO_how_to_run.txt       Check speech, ambience and effects
+  09_LIGHTING_how_to_run.txt    Verify lights and bakes
+  10_PLAYTEST_how_to_run.txt    Test the integrated game
 
 Use CAPTURE_how_to_run.txt for matched crops and SCORING_how_to_review.txt
 for checker grades. Reserve full gameplay tests for behaviour, movement,

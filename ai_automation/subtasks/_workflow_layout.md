@@ -68,6 +68,8 @@ a required route, disable collision or shrink the player to force a fit.
 [Walk the joins](_workflow_room-layout.md#check-passage-and-boundaries)
 from ground through each shell into its rooms and back. Test both sides
 of thresholds, stairs, corridor turns, toilets and closed boundaries.
+Compare measured spans, levels and clear widths to the source plan.
+Record discrepancies in metres, source uncertainty and any corrections.
 Save the plan overlay and route results. Register dependencies from plan
 to ground, building, room and affected outputs. Recheck changed modules
 and their connections on resume.

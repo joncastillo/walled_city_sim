@@ -17,6 +17,8 @@ Use one file or folder per module and shared anchors for connections.
 ## Scene automation
 
 [WORKFLOW.md](../ai_automation/WORKFLOW.md) coordinates independent runs.
+[SETUP](01_SETUP_how_to_run.txt) saves user answers and decisions by scene.
+[CHARACTERS](06_CHARACTERS_how_to_run.txt) supplies verified rigs to MOTION.
 The [SQLite tools](DATABASE_how_to_manage.txt) store settings, tasks,
 evidence and scores. Assets stay in ordinary folders. Each worker has
 a separate checkout and local server. Remote workers use the API.

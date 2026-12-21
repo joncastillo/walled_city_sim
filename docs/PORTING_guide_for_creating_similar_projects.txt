@@ -37,7 +37,7 @@ AGENTS.md points new coding sessions to this guide.
    props to the objects group in index.html so the check includes them.
 
 3. Open the new project in Claude Code or Codex. Paste the start prompt
-   from docs/WORKFLOW_how_to_run.txt as written.
+   from docs/00_WORKFLOW_how_to_run.txt as written.
 
 4. Optional: find objects in your photos.
 

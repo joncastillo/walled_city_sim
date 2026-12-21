@@ -46,7 +46,7 @@ parts of the workflow you want to run locally.
 
 ## Run or resume a scene
 
-Start with the [run instructions](docs/WORKFLOW_how_to_run.txt) and the
+Start with the [run instructions](docs/00_WORKFLOW_how_to_run.txt) and the
 [Kowloon brief](docs-project/plan.md). Use Python 3.11+, SQLite 3.38+
 and Node.js with npm. From the repository root, prepare this checkout once.
 
@@ -57,21 +57,22 @@ python tools/workflow/scene.py import
 python tools/workflow/scene.py snapshot lane-20261220
 ```
 
-Run init again after a schema update. SQLite holds work and evidence
+Run init again after a schema update. SQLite holds setup answers, work and evidence
 across local worktrees. See [database and recovery](docs/DATABASE_how_to_manage.txt)
 and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 
 | Stage | Run guide | Agent instructions |
 | --- | --- | --- |
-| Agree on scope | [SETUP](docs/SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
-| Gather evidence | [RESEARCH](docs/RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
-| Build ground, shells and rooms | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
-| Extract cutouts and check access | [CUTOUTS](docs/CUTOUTS_how_to_run.txt) | [CUTOUTS.md](ai_automation/CUTOUTS.md) |
-| Refine objects and faces | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
-| Animate characters | [MOTION](docs/MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
-| Add speech and sound | [AUDIO](docs/AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
-| Light the scene | [LIGHTING](docs/LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
-| Test the combined game | [PLAYTEST](docs/PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
+| Agree on scope | [SETUP](docs/01_SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
+| Gather evidence | [RESEARCH](docs/02_RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
+| Build ground, shells and rooms | [LAYOUT](docs/03_LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
+| Extract cutouts and check access | [CUTOUTS](docs/04_CUTOUTS_how_to_run.txt) | [CUTOUTS.md](ai_automation/CUTOUTS.md) |
+| Refine objects | [REFINE](docs/05_REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
+| Build faces, bodies and rigs | [CHARACTERS](docs/06_CHARACTERS_how_to_run.txt) | [CHARACTERS.md](ai_automation/CHARACTERS.md) |
+| Animate characters | [MOTION](docs/07_MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
+| Add speech and sound | [AUDIO](docs/08_AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
+| Light the scene | [LIGHTING](docs/09_LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
+| Test the combined game | [PLAYTEST](docs/10_PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
 
 Use [batch capture](docs/CAPTURE_how_to_run.txt) for static studies.
 Save a camera once and send the checker just the reference and game crop.

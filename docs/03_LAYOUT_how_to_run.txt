@@ -20,9 +20,11 @@ by ID or replace RUN and SCENE below to start a new one.
 4. Fit each room as a separate module. Use plans, room photos and existing
    cutouts for dimensions and draft objects. Move furniture that blocks
    doors or paths. Record the adjustment and retest access.
-5. Walk the assembled route. Save module paths, sources, dependencies,
+5. Compare measured spans, levels and clear widths to sources. Record
+   differences. Resolve conflicts before accepting the affected module.
+6. Walk the assembled route. Save module paths, sources, dependencies,
    results and blockers in SQLite. Hand off to CUTOUTS after verification.
 
 Use one layout task per module and a final route test. Reuse verified
 work on resume. See DATABASE_how_to_manage.txt for claims and handoff.
-Apply the budgets and stop rules in WORKFLOW_how_to_run.txt.
+Apply the budgets and stop rules in 00_WORKFLOW_how_to_run.txt.

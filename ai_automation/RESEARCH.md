@@ -1,6 +1,6 @@
 # Establish visual and historical evidence
 
-[Run guide](../docs/RESEARCH_how_to_run.txt)
+[Run guide](../docs/02_RESEARCH_how_to_run.txt)
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 

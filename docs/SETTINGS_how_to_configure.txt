@@ -22,6 +22,10 @@ Use layout for terrain, buildings and rooms, then cutouts for extraction
 and photo saturation. Migration 007 updates saved selections, assignments,
 workflow overrides and run snapshots while preserving IDs and scores.
 
+Migration 008 adds characters between refine and motion in the default
+list. To enable it in a custom selection, include characters in workflows
+at the same scope. Existing run snapshots stay unchanged.
+
 Time is seconds per run. Spending is cumulative per project in one agreed
 currency. A project cap still applies across agents. Zero means no configured
 limit for time, spend or retry count. Check usage separately. The stall_limit setting defaults to

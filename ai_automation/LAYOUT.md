@@ -1,6 +1,6 @@
 # Build the ground, buildings and rooms
 
-[Run guide](../docs/LAYOUT_how_to_run.txt)
+[Run guide](../docs/03_LAYOUT_how_to_run.txt)
 
 /goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 

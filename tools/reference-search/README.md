@@ -1,10 +1,13 @@
 # Find a reference for an object
 
+Use the SQLite index below for new work. The following commands are
+for legacy manifests only.
+
 Run these commands from the repo root. Build reads the study manifests from
 the checkout in `.local/private-board-source.txt`, or this checkout if unset.
 Use `build --source PATH` to choose another checkout.
 
-For a new scene, save its crop list in `.local/reviews/<scene>/studies-objects.json`.
+For an old manifest, save its crop list in `.local/reviews/<scene>/studies-objects.json`.
 Replace `<scene>` with the scene name. Each entry names an object and gives the
 paths to the original photo and its crop, relative to the project root:
 

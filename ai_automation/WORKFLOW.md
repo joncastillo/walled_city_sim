@@ -1,10 +1,10 @@
 # Coordinate the scene
 
-[Run guide](../docs/WORKFLOW_how_to_run.txt)
+[Run guide](../docs/00_WORKFLOW_how_to_run.txt)
 
 /goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 
-Read the project plan, brief and docs-project/scene-workflow.md. Resume
+Read the SQLite brief (scene.py brief SCENE), project plan and docs-project/scene-workflow.md. Resume
 from SQLite using the [run procedure](subtasks/_workflow_run.md).
 For a new scene, agree on the route in [SETUP](SETUP.md). Run any stage
 alone when its inputs exist. Use one session unless parallel work is requested.
@@ -15,12 +15,14 @@ alone when its inputs exist. Use one session unless parallel work is requested.
    empty building shells, corridors and furnished room drafts at 1:1.
 3. [Cutouts](CUTOUTS.md) extracts cutouts after layout verification,
    replaces draft objects and rechecks access.
-4. [Refine](REFINE.md) covers objects and faces. Check every cutout,
+4. [Refine](REFINE.md) covers objects. Check every cutout,
    including each view of a shared component. Extra references stay
    outside the scene scope.
-5. With stable placement, schedule requested [motion](MOTION.md),
+5. [Characters](CHARACTERS.md) builds bodies, faces, clothes and rigs.
+   Start alongside refinement once placement and scale are stable.
+6. With stable placement, schedule requested [motion](MOTION.md),
    [audio](AUDIO.md) and [lighting](LIGHTING.md) independently.
-6. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
+7. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
    to their owners. Keep behaviour in motion and integration tests until
    a separate behaviour controller needs its own work queue.
 

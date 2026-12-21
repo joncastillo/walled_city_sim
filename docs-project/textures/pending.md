@@ -1,17 +1,6 @@
 # Object and scene ledger
 
-Record every object or scene you create or refine here, in the same commit as the change. Give each distinct object, scene or check a stable ID. Append a row for each stage using the same ID. Do not edit old rows to hide a failure: add a new row. Keep private evidence in `.local/` and name its path.
-
-Columns:
-
-- Date: YYYY-MM-DD.
-- ID: use a unique G number or a short task ID. The latest dated row wins, with the last entry breaking ties.
-- What: the object or scene, and whether it was created or refined. Name the artifact and action in plain English. Date, ID, What and Status are public. Keep private paths in Files or Evidence only.
-- Files: where the change lives.
-- Evidence and limits: the view or check, the photo it follows, and what was not checked (hand walk, Low, phone, independent review).
-- Status: Queued, Working, Blocked, Defective, Provisional, Self-reviewed, Verified, Done or Superseded. Give a reason for blocks. Reserve Verified for independent review and Done for completed non-visual checks. Record the next stage at handoff. See the [Checklist instructions](../progress/README.md#update-the-progress-page).
-
-Follow [common instructions](common.md) and the [object checks](objects.md). The earlier queue (rows 1 to 28, O1 to O6, G1 to G24) was cleared on 2026-12-19. Recover it from git history or `.local/archive/pending-2026-12-19.md`.
+Historical entries only. Record new tasks and evidence in SQLite.
 
 | Date | ID | What | Files | Evidence and limits | Status |
 | --- | --- | --- | --- | --- | --- |

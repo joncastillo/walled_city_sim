@@ -1,15 +1,18 @@
 # Set up a new scene
 
-[Run guide](../docs/SETUP_how_to_run.txt)
+[Run guide](../docs/01_SETUP_how_to_run.txt)
 
 /goal Agree on a scene brief, intended scope and first test.
 
 Keep any agreed boundary. Otherwise select the exact area in LAYOUT
 after reviewing maps and elevation evidence.
 
-Use the [run procedure](subtasks/_workflow_run.md) for setup. Resume
-from SQLite decisions, record the brief path and unresolved tasks there,
-and apply the shared budget and stop rules. Finish with an agreed brief.
+Use the [run procedure](subtasks/_workflow_run.md) for setup. Register
+the scene and start or resume setup before asking questions. Read
+`brief SCENE`. Save all user input from the initial request and each
+reply immediately with `answer RUN user`. Keep credentials out. Record
+delegated choices and open questions separately. Apply shared budgets
+and stop rules. Finish with an agreed SQLite brief.
 
 Run this once when starting from scratch. Use [WORKFLOW.md](WORKFLOW.md)
 to build or resume a scene. Run setup again only when the user asks to

@@ -18,4 +18,4 @@ SCENE with your IDs and use the following command.
   python tools/workflow/scene.py start RUN SCENE motion
 
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
-and stop rules in WORKFLOW_how_to_run.txt.
+and stop rules in 00_WORKFLOW_how_to_run.txt.

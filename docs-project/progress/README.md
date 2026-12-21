@@ -104,85 +104,25 @@ Use the same ID across the Checklist, Scoring and milestone notes.
 
 The root `progress/` folder holds the website and its data. This
 `docs-project/progress/` folder holds the guide and historical captures.
-For an edition, write milestone notes in `progress/editions/<id>/updates/`
-and checklist rows in `progress/editions/<id>/checklist.json`. During a local
-run, the page also reads status and study files in `.local/reviews/<id>/`.
-Use the [scene scoring command](../scene-workflow.md#asset-review) to record a try.
+For active work use [SQLite](../../docs/DATABASE_how_to_manage.txt).
+Record claims, blockers, evidence, checker grades and acceptance there.
+Older Markdown ledgers, edition checklists and study JSON are historical.
+Keep stable IDs across imports and public milestones.
 
-### Checklist
-
-Record every new or refined object and scene in the [ledger](../textures/pending.md).
-Use one stable ID per artifact. Append a dated row when queued, when work
-starts and when it changes status. In the public What field, name the
-artifact and current action. Record blockers and the next check at handoff.
-The Checklist shows the latest report per ID at build time. It includes archived scores from `history.md` and accepted reviews from `done.md`. Keep logs,
-private inputs and evidence paths out of public fields.
-
-### Reference coverage
-
-Use the [coverage counts](../../ai_automation/subtasks/_workflow_reference-coverage.md)
-in the Checklist. Give each photo a stable task ID. In the public What
-field, show a safe subject label, counts, percentages and the next gap.
-For example, "Gate P04. Inspected 15/20 (75%). Documented 8/10 (80%).
-Built 3/6 (50%). Need a side view." Keep source details, private crops
-and the counting record local. Update the same ID when counts change.
-
-If adding a Reference Coverage tab, read these same rows. Keep coverage
-separate from realism scores.
+Open Scoring on the private loopback server with SCENE_PRIVATE=1.
+Refresh after changes. Check the scene, workflow and status filters.
+Use [the release guide](../releases.md#scoring-photos) for approved
+public images. Keep private paths, setup replies and review notes local.
+Run `npm run report` for timeline and usage data.
 
 ### Milestones
 
-Only publish changes a player can see, hear or use, and important test
-results. Combine related changes in one note. Keep routine edits, retries
-and task handoffs in the ledger or local log. Move superseded notes to
-`progress/updates/archive/`.
-
-Use a `YYYY-MM-DD-topic.md` filename. For the earlier record, write it in
-`progress/updates/`. End the note with a `Time: YYYY-MM-DD HH:MM (UTC+offset)` line in local time. Use a short heading, one
-clear visual and at most 40 words. State the result and the most important
-remaining limitation. Use a matched comparison, gameplay capture, labelled
-diagram or score breakdown. Example from the current lane:
-
-    # A clear path through Alley B
-    ![Concrete walls and overhead cables along Alley B](/progress/textures/dec19-alley.webp)
-    The unsupported stair and gallery are gone. A scripted walk passed in both directions. A phone walkthrough is still open.
-    Score: WALK
-
-Use a public WebP in `public/progress/textures/` with a lowercase name
-and hyphens. Stage that file explicitly with `git add -f` after checking
-rights and privacy. Never stage a whole capture folder.
-
-### Scores
-
-Use the ledger ID after `Score:`. In [scores.json](../../progress/scores.json),
-record the criterion, scorer, actual score and maximum. Include individual
-criteria where available. Use `null` for unscored work. Keep the evidence
-in the ledger. Distinguish test counts, plan checks, image statistics,
-preferences and independent visual scores. Refresh or remove stale scores
-when the artifact changes. Never turn a vote into a realism score.
-
-### Scoring and generations
-
-1. Record the current result in [scores.json](../../progress/scores.json).
-   Use `kind: "check"` for technical checks. Keep the scale explicit.
-   A missing score stays null. A higher score never grants acceptance.
-2. For a single image, add a public WebP to the milestone and use
-   `Score: G75` with the correct ID. Separate shared IDs with commas.
-3. For a sequence, follow G75 in [scoring.json](../../progress/scoring.json).
-   Append each public image, short note and optional score to
-   `generations` in order. This list replaces the milestone thumbnail.
-   Label work that has not shipped. Keep review packets and photos local.
-4. For older texture logs in `progress/objects/`, set `key` to the ledger
-   ID as a string. This joins the passes to one record. Historical
-   similarity scores do not count as current visual scores.
-5. Only an accepted review in [done.md](../textures/done.md) marks a
-   component Accepted. Keep completed technical checks separate. Use a
-   new ID for a later revision of an accepted component.
-
-Open `/progress/#scoring` locally with `npm run dev`. Search by ID and
-open a thumbnail. Select the image again to toggle original resolution.
-Check `/progress/` and `/progress/#checklist` when changing linked records.
-Run `npm run report` for timeline and usage data. Keep generated files local.
+For an approved milestone, write `YYYY-MM-DD-topic.md` in
+`progress/editions/<id>/updates/` or the original `progress/updates/`.
+Use a short heading, one approved visual and up to 40 words on the result
+and remaining limitation. End with `Time: YYYY-MM-DD HH:MM (UTC+offset)`.
+Use a public WebP in `public/progress/textures/`. Stage only reviewed files.
+Use `Score: ID` for an approved score. Keep private evidence in SQLite.
 
 ## Add a progress view
 

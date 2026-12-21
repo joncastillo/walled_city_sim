@@ -1,8 +1,8 @@
-# Refine objects and faces
+# Refine objects
 
-[Run guide](../docs/REFINE_how_to_run.txt)
+[Run guide](../docs/05_REFINE_how_to_run.txt)
 
-/goal Process every required cutout and meet the quality target for each supported object and character face.
+/goal Process every required cutout and meet the quality target for each supported object.
 
 Start with placed drafts, cutouts and fixed cameras. Search the index
 by image and description. Check reusable components and seek additional
@@ -12,11 +12,8 @@ It cannot establish new placement or require scene saturation.
 1. For [objects](subtasks/_workflow_object-and-material-pass.md),
    [match the camera](subtasks/_workflow_photo-matching.md) and
    [batch the affected views](../docs/CAPTURE_how_to_run.txt).
-2. For [faces](subtasks/_workflow_people-and-animals.md#face-and-likeness),
-   match photos in Blender. Use Krea only for missing skin detail.
-   Preserve the rig for [motion](MOTION.md).
-3. Save each revision with its commit. Give the independent checker
-   matched crops for objects or matched angles and a short clip for faces.
+2. Save each revision with its commit. Give the independent checker
+   matched crops. Hand character work to [CHARACTERS](CHARACTERS.md).
    Reuse current grades. Skip self-grading and duplicate submissions.
 
 Follow the [checker rules](../docs/SCORING_how_to_review.txt).

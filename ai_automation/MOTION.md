@@ -1,10 +1,10 @@
 # Check actions in the scene
 
-[Run guide](../docs/MOTION_how_to_run.txt)
+[Run guide](../docs/07_MOTION_how_to_run.txt)
 
 /goal Complete and verify every required character action and transition.
 
-Use the action list, placed props and character rigs. Reuse compatible
+Use the action list, placed props and [verified rigs](CHARACTERS.md). Reuse compatible
 clips. For gaps use NVIDIA MotionBricks and [retarget](subtasks/_workflow_character-motion-generation.md).
 Check skeleton mapping, scale, root motion, foot placement, hand contacts
 and interruptions against real props. [Review playback](subtasks/_workflow_character-motion-review.md)
