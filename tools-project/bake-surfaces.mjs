@@ -9,7 +9,8 @@ import { execFileSync } from 'node:child_process'
 
 const args = process.argv.slice(2)
 const refresh = args.includes('--refresh')
-const [target, binary] = args.filter(arg => arg !== '--refresh')
+const plan = args.includes('--plan')
+const [target, binary] = args.filter(arg => !['--refresh', '--plan'].includes(arg))
 if (refresh && (!target || !existsSync(join(target, 'bake-scene.ts')))) {
   throw Error('--refresh requires one room folder containing bake-scene.ts')
 }
@@ -101,10 +102,10 @@ async function exportRoom(folder, page, deps) {
         uv: chosen.has(o) ? Array.from(geo.attributes.uv1.array) : null,
         lamp: m.isMeshBasicMaterial ? lamp : 0, metal: m.shininess > 65 || m.metalness > .6 })
     })
-    return { objects, size, sky, samples, lampColor, key }
+    return JSON.stringify({ objects, size, sky, samples, lampColor, key })
   }, folder)
   if (errors.length) throw Error('Missing scene inputs: ' + errors.join(', '))
-  return data
+  return JSON.parse(data)
 }
 
 function render(folder, data, source) {
@@ -137,11 +138,13 @@ function render(folder, data, source) {
 
 let server, browser
 try {
-  for (const folder of rooms) {
+  let pending = 0
+  for (const [index, folder] of rooms.entries()) {
+    console.log('[' + (index + 1) + '/' + rooms.length + ']', folder)
     const state = cache+'/'+hash(folder).slice(0,16)+'.json'
     const old = read(state)
     const outputs = ['surface-light.json','surface-light.webp'].map(name => folder+'/'+name)
-    if (!refresh && old.files?.every(existsSync) && old.digest === fingerprint(old.files)) {
+    if (!plan && !refresh && old.files?.every(existsSync) && old.digest === fingerprint(old.files)) {
       console.log('Unchanged lightmap',folder)
       continue
     }
@@ -164,14 +167,27 @@ try {
     const page = await browser.newPage()
     const data = await exportRoom(folder,page,deps)
     await page.close()
+    const receivers = data.objects.filter(o => o.uv)
+    if (!receivers.length || receivers.some(o => o.uv.some(v => !Number.isFinite(v) || v < 0 || v > 1))) {
+      throw Error('Missing or invalid lightmap UVs for ' + folder)
+    }
+    if (plan) console.log(receivers.length, 'receivers,', data.size, 'px,', data.samples ?? 2048, 'samples')
     const source = hash(fingerprint(recipe)+JSON.stringify(data))
     const info = read(outputs[0])
     if (refresh || info.key !== data.key || info.size !== data.size || source !== info.source || !existsSync(outputs[1]) || info.image !== hash(readFileSync(outputs[1]))) {
+      if (plan) {
+        pending++
+        console.log('Pending', folder)
+        continue
+      }
       render(folder,data,source)
     } else console.log('Reused lightmap',folder)
+    if (plan) continue
     const files = [...deps].sort()
     writeFileSync(state,JSON.stringify({files,digest:fingerprint(files)}))
   }
+  if (plan) console.log(rooms.length, 'targets,', pending, 'pending,', rooms.length - pending, 'reusable')
+  else console.log('Checked', rooms.length, 'lightmaps')
 } finally {
   await browser?.close()
   await server?.close()

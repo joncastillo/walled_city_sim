@@ -24,3 +24,27 @@ npm.cmd run dev
 Open the local address printed by Vite with /?preview=block&walk=1&start=alley appended. Compare shadows and noise. Stop Vite with Ctrl+C. For Kwong Wing 1/F use world/kowloon/kwong-ming/wing-on/lighting/1 and /?area=lane&start=wing1A instead. The first-floor noise filter runs automatically.
 
 Keep surface-light.json and surface-light.webp together. Review git status and push the pair on the lighting branch for review if you want to share the result. No Cloudflare credentials are needed.
+
+## Bake the full queue on the 4090
+
+Use a clean lighting branch off the latest main. Check that the device command reports OPTIX. Run one queue at a time. Keep the PC awake.
+
+```powershell
+npm.cmd run bake:plan
+npm.cmd run bake:all
+npm.cmd run bake:plan
+npm.cmd run check:building
+npm.cmd run --ignore-scripts build
+```
+
+The plan exports every scene, checks the lightmap coordinates and reports which maps need rendering. It does not launch Blender or replace maps. A complete run should report 32 targets and zero pending on the final plan. The queue covers these areas.
+
+- Kwong Wing has 13 levels from the street through the roof on level 12.
+- Mei's building has 12 levels from the street through the roof on level 11.
+- Seven other scenes cover Mei's day and night lighting, the barber, the south walk, the alley, Keung's shop and the noodle shop.
+
+Each building level includes fixed surfaces such as stair flights, walls, landings and slabs. Mei's building uses approximate ceiling lights and neighboring floors to model shadows. Cycles traces diffuse light with up to eight bounces. Moving objects, reflections and surfaces outside the selected geometry still use the game renderer.
+
+The queue checks for matching scene inputs and output files. To resume after an interruption, run bake:all again. Work already saved to valid map pairs is reused. If a job fails, record the last folder and error. Avoid running a second copy. Each successful job writes surface-light.webp and surface-light.json in the same folder as bake-scene.ts.
+
+Compare the local game with and without &bake=off on the same route. Check both roof decks, stairs at street level and upstairs, the ninth-floor crossing and Mei's home by day and night. Look for black patches, seams, excessive brightness and console warnings about map keys. Review and commit only the matching map pairs. Keep the work on a separate branch until the images have been checked.

@@ -1,4 +1,5 @@
 // Walks Mei's building on its own, without the game or a browser: in at the door, up every floor and back.
+import { posix } from 'node:path'
 import { createServer } from 'vite'
 import { readdirSync, readFileSync } from 'node:fs'
 
@@ -13,7 +14,8 @@ for (const folder of ['apps', 'apps-project', 'world', 'engine', 'engine-project
       if (!own && /mei-building\/.+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
       // A room knows only the shared room type.
       if (file.includes('/mei-building/rooms/') && !file.endsWith('/module.ts') && from !== '../module') throw Error(file + ' is not isolated: ' + from)
-      if (own && !from.startsWith('./') && from !== '../module' && !/^(\.\.\/)+(engine|components|materials)\//.test(from)) throw Error(file + ' leaves the module: ' + from)
+      const dependency = posix.join(posix.dirname(file), from)
+      if (own && !dependency.startsWith('world/kowloon/mei-building/') && !/^(engine|components|materials)\//.test(dependency)) throw Error(file + ' leaves the module: ' + from)
     }
   }
 
