@@ -87,7 +87,12 @@ const plaid = () => cloth('plaid', 256, 256, (c, r) => {
   }
   worn(c, r, 256, 256)
 }, .4)
-const checked = () => cloth('checked', 512, 512, (c, r) => {
+// The same print laid several times across a cloth.
+function repeated(material: T.MeshStandardMaterial, times: number) {
+  material.map!.repeat.set(times, times)
+  return material
+}
+const checked = () => repeated(cloth('checked', 512, 512, (c, r) => {
   c.fillStyle = '#e0dccb'; c.fillRect(0, 0, 512, 512)
   for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
     const blue = (x + y) % 2 === 0, cx = x * 128 + 64, cy = y * 128 + 64, leaf = blue ? '#8aa3cc' : '#4f6ea8', ground = blue ? '#2b4f8f' : '#e0dccb'
@@ -97,7 +102,7 @@ const checked = () => cloth('checked', 512, 512, (c, r) => {
     flower(c, cx, cy, 15, leaf, ground)
   }
   worn(c, r, 512, 512)
-}, .7)
+}, .35), 2)
 
 function add(g: T.Group, geometry: T.BufferGeometry, material: T.Material, [x, y, z]: XYZ = [0, 0, 0]) {
   const mesh = new T.Mesh(geometry, material)
@@ -293,10 +298,10 @@ function meiShelf() {
   })
   about(g, 'home-stored-quilt', () => {
     // One bulky quilt on its side, with its cover pulled over it and hanging past the front of the rack.
-    add(g, cushion(1.02, .3, .46, 2), checked(), [-.3, 1.77, .27]).rotation.y = -.03
+    add(g, cushion(1.06, .38, .5, 2), checked(), [-.3, 1.77, .27]).rotation.y = -.03
     const drape = reshape(new T.PlaneGeometry(1.14, .92, 48, 36).rotateX(-Math.PI / 2), p => {
       const front = Math.max(0, p.z - .24), back = Math.max(0, -.23 - p.z), side = Math.max(0, Math.abs(p.x) - .48)
-      const bulge = .15 * Math.max(0, 1 - (p.x / .57) ** 4) * Math.max(0, 1 - (p.z / .27) ** 4)
+      const bulge = .21 * Math.max(0, 1 - (p.x / .57) ** 4) * Math.max(0, 1 - (p.z / .27) ** 4)
       const fold = .022 * Math.sin(p.x * 23 + p.z * 6) + .014 * Math.sin(p.z * 29 - p.x * 11)
       p.set(p.x - Math.sign(p.x) * side * .6, bulge + fold - front * 1.25 - back * 1.3 - side * 1.6 * (1 + .3 * Math.sin(p.z * 25)),
         Math.min(.265, Math.max(-.25, p.z)) + Math.sign(p.z) * Math.min(.05, front + back) + fold * (front > 0 ? 1.4 : .3))
@@ -394,8 +399,20 @@ function bag(g: T.Group, x: number, neck: number, wide: number, drop: number, de
   }
   tube(g, [[x, neck + .02, deep / 2], [x, neck + .07, deep / 4], [x, 1.86, .025]], .0035, material)
 }
+// Thin plastic catches the light in short sharp ridges, each with a dark side.
+function creased(c: CanvasRenderingContext2D, r: () => number, w: number, h: number) {
+  for (let i = 0; i < w / 3; i++) {
+    const x = r() * w, y = r() * h, dx = (r() - .5) * 26, dy = 14 + r() * 40
+    for (const [shift, style, wide] of [[0, 'rgba(255,255,255,' + (.12 + r() * .42) + ')', .7 + r() * 1.8], [3, 'rgba(30,8,12,.22)', 2 + r() * 3]] as const) {
+      c.strokeStyle = style; c.lineWidth = wide; c.beginPath(); c.moveTo(x + shift, y); c.lineTo(x + dx + shift, y + dy); c.stroke()
+    }
+  }
+}
 function meiShopping() {
-  const g = new T.Group(), film = (color: string) => memo('film' + color, () => new T.MeshStandardMaterial({ color, roughness: .11, metalness: .12, flatShading: true }))
+  const g = new T.Group(), film = (color: string) => printed('film' + color, 256, 256, (c, r) => {
+    c.fillStyle = color; c.fillRect(0, 0, 256, 256)
+    creased(c, r, 256, 256)
+  }, .14)
   const wellcome = printed('wellcome', 512, 256, (c, r) => {
     c.fillStyle = '#dcc052'; c.fillRect(0, 0, 512, 256)
     c.textAlign = 'center'
@@ -405,8 +422,8 @@ function meiShopping() {
       c.fillRect(x - 52, 98, 104, 16)
       c.strokeStyle = '#b8251d'; c.lineWidth = 3; c.strokeRect(x - 62, 130, 124, 64)
     }
-    worn(c, r, 512, 256, .6)
-  }, .3)
+    creased(c, r, 512, 256)
+  }, .14)
   about(g, 'home-shopping-bags', () => {
     stick(g, [-.45, 1.86, .012], [.45, 1.86, .012], .014, solid('#5c4026', .8))
     bag(g, -.2, 1.74, .34, .47, .2, wellcome, 2)
@@ -426,7 +443,7 @@ function meiShopping() {
     const bowl = [[0, 0], [.1, .012], [.17, .05], [.2, .11], [.21, .115], [.195, .125]].map(([a, b]) => new T.Vector2(a, b))
     add(g, new T.LatheGeometry(bowl, 32).rotateX(Math.PI / 2), rattan, [.62, 1.68, .012])
     add(g, new T.TorusGeometry(.202, .012, 8, 32), rattan, [.62, 1.68, .128])
-    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), solid('#96291f', .3), [.19, 1.36, .012])
+    add(g, new T.LatheGeometry(bowl, 28).rotateX(Math.PI / 2).scale(.62, .62, .7), memo('red-basin', () => new T.MeshStandardMaterial({ color: '#96291f', roughness: .25, side: T.DoubleSide })), [.55, 1.4, .012])
   })
   return g
 }
@@ -546,7 +563,11 @@ function meiTvStand() {
       p.z = .018 * (1 - u * u * u * u * .6) * (1 - v * v * v * v * .6)
       p.x *= 1 - .05 * v * v
     })
-    add(g, glass, memo('screen', () => new T.MeshStandardMaterial({ color: '#3d4947', roughness: .07, metalness: .5 })), [-.245, .958, .149])
+    add(g, glass, printed('screen', 128, 128, c => {
+      const shine = c.createLinearGradient(0, 0, 128, 128)
+      for (const [at, color] of [[0, '#2b3533'], [.28, '#8fa3a4'], [.42, '#46534f'], [.75, '#232c2b'], [1, '#3a4745']] as const) shine.addColorStop(at, color)
+      c.fillStyle = shine; c.fillRect(0, 0, 128, 128)
+    }, .07), [-.245, .958, .149])
     for (const y of [1.06, .99]) add(g, new T.CylinderGeometry(.022, .024, .024, 16).rotateX(Math.PI / 2), chrome, [-.015, y, .148])
     for (let i = 0; i < 7; i++) slab(g, [.06, .006, .006], [-.015, .93 - i * .016, .142], dark, .001)
     tube(g, [[-.33, 1.13, .1], [-.36, 1.12, .165], [-.37, .93, .175], [-.33, .82, .215], [-.28, .9, .18], [-.27, 1.12, .17], [-.24, 1.13, .1]], .0055, solid('#6a4a34', .6))
@@ -594,12 +615,13 @@ function meiFan() {
       add(head, petal, blade).rotation.z = a
     }
     add(head, new T.CylinderGeometry(.068, .068, .014, 32).rotateX(Math.PI / 2), chrome, [0, 0, .092])
-    add(head, new T.CylinderGeometry(.052, .052, .008, 32).rotateX(Math.PI / 2), dark, [0, 0, .101])
+    add(head, new T.CylinderGeometry(.052, .052, .008, 32).rotateX(Math.PI / 2), solid('#8d8a7c', .28, .8), [0, 0, .101])
+    for (const radius of [.026, .048, .062]) add(head, new T.TorusGeometry(radius, .0035, 6, 32), chrome, [0, 0, .106])
     for (let i = 0; i < 20; i++) {
       const a = Math.PI * i / 10
       slab(head, [.018, .0035, .003], [Math.cos(a) * .038, Math.sin(a) * .038, .106], chrome, .001).rotation.z = a
     }
-    add(head, new T.SphereGeometry(.018, 14, 8), solid('#7a2a22', .2, .4), [0, 0, .104]).scale.z = .5
+    add(head, new T.SphereGeometry(.02, 14, 8), chrome, [0, 0, .104]).scale.z = .5
   })
   return g
 }
