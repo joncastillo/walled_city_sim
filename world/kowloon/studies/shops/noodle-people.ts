@@ -238,7 +238,7 @@ function hairMap(seed: number, sheen = '#3a2b21') {
     c.fillStyle = '#0c0908'
     c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 1500; i++) {
-      c.strokeStyle = s() < .85 ? '#1d1512' : sheen
+      c.strokeStyle = s() < (sheen === '#3a2b21' ? .9 : .85) ? '#1d1512' : sheen
       const x = s() * 256, y = s() * 256
       c.beginPath()
       c.moveTo(x, y)
@@ -310,18 +310,12 @@ function makerFigure(g: T.Group) {
       }
       skin.customProgramCacheKey = () => key() + 'painted'
     }
-    // The bare shoulders under the head would poke out behind the loose collar.
-    const from = shape.index!.array, kept: number[] = []
-    for (let i = 0; i < from.length; i += 3)
-      if (![0, 1, 2].some(k => p.getY(from[i + k]) < 1.5 && p.getZ(from[i + k]) > -.035)) kept.push(from[i], from[i + 1], from[i + 2])
-    shape.setIndex(kept)
     part.geometry = shape
   })
   who.model.scale.setScalar(1.05)
   who.model.rotation.y = -1.74
   who.bones.torso.rotation.x = -.3
   who.bones.head.rotation.set(-.24, -.16, 0)
-  mood(who, { blink: .45, frown: .25 })
   tan(who, '#dcae90', .2)
   group.updateMatrixWorld(true)
   who.bones.head.scale.set(1.14, 1.02, 1.07)
@@ -334,22 +328,8 @@ function makerFigure(g: T.Group) {
   for (const side of ['L', 'R'] as const) who.close(side, .55)
 
   const sew = sewing(), ahead = V(.99, 0, .14)
-  const knit = jerseyMap('#a89078', 5, .5, 0)
-  // A few broad smears where floury hands have wiped.
-  const sheet = knit.image as HTMLCanvasElement, chalk = sheet.getContext('2d')!, spot = random(61)
-  for (let i = 0; i < 18; i++) {
-    chalk.save()
-    chalk.translate(spot() * 512, spot() * 512)
-    chalk.rotate(spot() * 3)
-    chalk.scale(1, .35 + spot() * .3)
-    const r = 34 + spot() * 60, smear = chalk.createRadialGradient(0, 0, 0, 0, 0, r)
-    smear.addColorStop(0, '#ece4d478')
-    smear.addColorStop(1, '#e9e0d000')
-    chalk.fillStyle = smear
-    chalk.fillRect(-r, -r, r * 2, r * 2)
-    chalk.restore()
-  }
-  const jersey = stuff(knit, '#f2eee8', 1), rib = stuff(knit, '#d8d0c8', 1)
+  const knit = jerseyMap('#a58d79', 5, 2.6)
+  const jersey = stuff(knit), rib = stuff(knit, '#d8d0c8')
   const body = loft([
     span([561, 414], [670, 420], -1.43, .168),
     span([564, 385], [678, 388], -1.43, .164),
@@ -357,15 +337,15 @@ function makerFigure(g: T.Group) {
     span([553, 282], [698, 276], -1.43, .2),
     span([559, 232], [697, 236], -1.43, .22),
     span([578, 199], [682, 207], -1.43, .175),
-    span([601, 173], [666, 186], -1.43, .068),
+    span([606, 177], [665, 187], -1.43, .066),
   ], ahead, [
     [.14, 1.6, .03, .04, 1.4, .012], [.23, -1.8, -.05, .035, 1.2, .011], [.2, 0, .02, .03, 2.4, .008],
     [.3, 2.2, .09, .04, 1.3, .012], [.4, 1.4, .11, .035, .9, .01], [.55, 1.9, .14, .045, .8, .012],
     [.6, -2.4, -.06, .04, 1, .01], [.45, -1.3, -.1, .03, .9, .008], [.08, 3, 0, .03, 3, .007], [.72, -1.7, .16, .035, .9, .012], [.36, -2.6, -.1, .03, .9, .012],
-  ].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f * 1.6] as Crease), 64, 48, .86, .0022)
+  ].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f * 1.9] as Crease), 64, 48, .86, .006)
   sew.add(jersey, body.shape)
-  // A thick neck, run from inside the collar up behind the ear so no gap shows from any side.
-  sew.add(stuff(null, '#8d5c44', .8), loft([round(at(622, 200, -1.43), .074), round(at(630, 174, -1.43), .066), round(at(642, 152, -1.43), .056), round(at(652, 140, -1.43), .035)], ahead, [], 12, 24, 1).shape)
+  // A thick neck fills the loose collar.
+  sew.add(stuff(null, '#9a6245', .7), loft([round(at(632, 192, -1.43), .056), round(at(645, 165, -1.43), .05)], ahead, [], 6, 18, 1).shape)
   sew.add(rib, cord(body.ring(.015), .006, true), cord(body.ring(1), .011, true))
   for (const [arm, side] of [[right, 1], [left, -1]] as const) {
     const [s, e, w] = arm
@@ -379,7 +359,7 @@ function makerFigure(g: T.Group) {
     ], V(0, 1, 0), [
       [.6, Math.PI, .02, .035, 1.3, .013], [.67, 0, .03, .025, 1.6, .012], [.55, .4, -.04, .03, 1.2, .01],
       [.74, -.8, .05, .025, 1.4, .008], [.82, .9, -.04, .022, 1.6, .006], [.3, 1.6 * side, .08, .04, 1, .009], [.42, -1, -.07, .03, 1.2, .008],
-    ].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f * 1.7] as Crease), 56, 28, 1, .0022)
+    ].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f * 2] as Crease), 56, 28, 1, .0045)
     sew.add(jersey, sleeve.shape)
     sew.add(rib, cord(sleeve.ring(1), .006, true))
   }
@@ -490,8 +470,8 @@ function makerFigure(g: T.Group) {
   // Cigarette and a thin moustache.
   const paper = stuff(null, '#eae6da'), tip = stuff(null, '#8a7a6a')
   const smoke = (from: T.Vector3, to: T.Vector3, radius: number) => cord([from, from.clone().lerp(to, .5), to], radius)
-  sewn.add(paper, smoke(V(.014, 1.52, -.116), V(.022, 1.522, -.168), .0046))
-  sewn.add(tip, smoke(V(.022, 1.522, -.168), V(.0232, 1.5222, -.176), .0046))
+  sewn.add(paper, smoke(V(.014, 1.512, -.116), V(.02, 1.505, -.162), .0046))
+  sewn.add(tip, smoke(V(.02, 1.505, -.162), V(.021, 1.504, -.17), .0046))
   sewn.done(cap)
   cap.position.set(0, -.007, .006)
   cap.scale.setScalar(.99)
