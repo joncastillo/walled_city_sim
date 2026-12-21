@@ -14,7 +14,13 @@ export const meisHome: Fitting = {
     ['highshelf', 0, 0.85, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
     ['mei-phone', 2.02, 0.18, 'n', 1.05, 0.34],
-    ['mei-posters', 2.12, 0.006, 'n', 0, 0],
+    // The north side is open to the corner, so the posters and the hung shelf go on the corner's own walls
+    // (negative z is in the corner, whose east wall is 2.27 along).
+    ['mei-posters', 2.265, -1.12, 'e', 0, 0],
+    // Stored under the ladder, at its high end.
+    ['cartons', 0.36, -1.82, 'w', 0, 0],
+    ['sacks', 0.36, -1.28, 'w', 0, 0],
+    ['mei-shopping', 0.3, -0.98, 'w', 0, 0],
     ['mei-washer', 1.82, 4.3, 'e', 0.56, 0.54],
     ['mei-table', 1.16, 2.2, 'n', 0.52, 0.86],
     ['mei-mum', 1.15, 3.35, 'n', 0.5, 0.5],
@@ -40,7 +46,7 @@ export const meisHome: Fitting = {
     ['wallbits', 2, 5.08, 's', 0, 0],
     ['mei-crowd26', 0, 1.5, 'w', 0, 0],
     ['mei-crowd22', 0, 3.95, 'w', 0, 0],
-    ['mei-crowd18', 2.4, 0, 'n', 0, 0],
+    ['mei-crowd18', 2.38, -2.12, 'n', 0, 0],
     ['mei-crowd8', 0.42, 5.08, 's', 0, 0],
   ],
 }
