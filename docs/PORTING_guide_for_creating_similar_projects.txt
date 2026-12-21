@@ -32,15 +32,18 @@ Start a new scene project
 3. Open the new project in Claude Code or Codex. Paste the start prompt
    from docs/WORKFLOW_how_to_run.txt as written.
 
-Optional: search your reference photos
+4. Optional: find objects in your photos.
 
-When you have reference cutouts to search, copy tools/reference-search/
-to the same path in your project. Follow its README.md to install the
-Python dependencies. To index the cutouts,
-save a study list in .local/reviews/<scene>/studies-objects.json.
-For example, a list with one object looks like this:
+   Step 2 copies the seam checker. Photo search is a separate tool.
+   To use it, copy the whole reference-search folder from this
+   repository's tools/ folder into your new project's tools/ folder.
+   Create tools/ first if you skipped step 2.
 
-    [{"id":"chair-1","object":"wooden chair","photo":"photos/room.jpg","cutout":"photos/chair.jpg"}]
+   Put your photos in a folder called photos/ in the new project. For
+   example, a room photo might show a chair you want to build later.
+   Paste this into Claude Code or Codex:
 
-Use paths to your own images, relative to the new project folder. Run
-python tools/reference-search/search.py build from that folder.
+       Set up photo search using tools/reference-search/README.md.
+       Look through photos/ and crop the objects that belong in the scene.
+       Give each crop a name and link it to its original photo. Build the
+       search index and show me one object you found.

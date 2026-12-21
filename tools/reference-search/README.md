@@ -4,6 +4,14 @@ Run these commands from the repo root. Build reads the study manifests from
 the checkout in `.local/private-board-source.txt`, or this checkout if unset.
 Use `build --source PATH` to choose another checkout.
 
+For a new scene, save its crop list in `.local/reviews/<scene>/studies-objects.json`.
+Replace `<scene>` with the scene name. Each entry names an object and gives the
+paths to the original photo and its crop, relative to the project root:
+
+    [{"id":"chair-1","object":"wooden chair","photo":"photos/room.jpg","cutout":"photos/chair.jpg"}]
+
+With the crop list and images in place, build and search the index:
+
     python tools/reference-search/search.py build
     python tools/reference-search/search.py search --text "pipe rack"
     python tools/reference-search/search.py search --image .local/roller.jpg --text "noodle roller"
