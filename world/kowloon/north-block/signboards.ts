@@ -1,3 +1,4 @@
+import { textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
@@ -161,7 +162,7 @@ export function painted(map: T.CanvasTexture, name: string) {
     canvas.getContext('2d')!.drawImage(art, 0, 0, canvas.width, canvas.height)
     map.needsUpdate = true
   }
-  art.src = '/signs/' + name + '.webp'
+  art.src = textureURL(name + '.webp', '/signs/' + name + '.webp')
 }
 
 // One road face. at(u, out) puts a point u along the face and out from it. `from` is the lowest sign height, raised where

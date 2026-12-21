@@ -1,3 +1,4 @@
+import { textureURL } from '../../../../engine/quality'
 import * as T from 'three'
 
 // Finished shop graphics: Krea img2img redraws of crops from the reference photos.
@@ -9,7 +10,7 @@ const finishes = new Map<string, T.MeshStandardMaterial>()
 export async function loadArt() {
   const loader = new T.TextureLoader()
   await Promise.all(Object.entries(sources).map(async ([path, url]) => {
-    const map = await loader.loadAsync(url)
+    const map = await loader.loadAsync(textureURL(path.slice('./art/'.length), url))
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
     map.wrapS = T.RepeatWrapping

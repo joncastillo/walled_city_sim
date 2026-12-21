@@ -18,7 +18,7 @@ const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-fitViewport(renderer,camera,mobile,undefined,tier === 'low' ? .75 : undefined)
+fitViewport(renderer,camera,mobile,undefined,tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -36,13 +36,20 @@ function setupControlsPanel() {
 setupControlsPanel()
 
 export async function start() {
+  const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
+  const label = document.querySelector<HTMLElement>('#startup span')!
+  function progress(value: number, message: string) {
+    bar.value = value
+    label.textContent = message
+  }
+  progress(5, 'Loading street assets...')
   mark('code')
   const query = new URLSearchParams(location.search)
   // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
-  const cinematic = (!mode || mode === 'facade' || blockLit) && !mobile && renderer.extensions.has('EXT_color_buffer_float')
+  const cinematic = (!mode || mode === 'facade' || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
   renderer.shadowMap.enabled = cinematic
   renderer.shadowMap.type = T.PCFShadowMap
   const { draw, warm } = cinematic
@@ -66,7 +73,9 @@ export async function start() {
     : mode === 'plan' ? (await import('../world/kowloon/kwong-ming/workshop/graybox/preview')).preview(scene, camera, canvas)
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
-            : await (await import('./explore')).explore(scene, camera, canvas, mobile)
+            : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
+  progress(80, 'Preparing street graphics...')
+  await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
   const relight = mobile || mode === 'block' ? mobileLights(scene, tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
@@ -88,6 +97,7 @@ export async function start() {
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene)
   await warm(scene)
+  progress(95, 'Drawing the street...')
   mark('shaders')
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
@@ -96,6 +106,7 @@ export async function start() {
         mark('first frame')
         measure = stats(renderer, scene)
         renderer.setAnimationLoop(frame)
+        bar.value = 100
         ready()
         if (mobile) crashLog(renderer, camera, tier)
         resolve()

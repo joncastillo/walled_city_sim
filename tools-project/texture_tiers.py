@@ -13,7 +13,8 @@ cache.mkdir(parents=True, exist_ok=True)
 recipe = Path(__file__).read_bytes() + __version__.encode()
 patterns = [
     'materials/painted/*.webp', 'materials/street/*.webp', 'materials/facades/*.webp',
-    'components/*/*/textures/prop-*.webp',
+    'components/*/*/textures/prop-*.webp', 'world/kowloon/studies/shops/art/*.webp',
+    'components/retail/goods/art/*.webp', 'public/signs/*.webp',
     'components/vehicles/*/paint/*.webp', 'public/surfaces/**/*.jpg',
     'world/kowloon/studies/hairdresser/surface-light.webp',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
@@ -83,6 +84,11 @@ def generate():
                     raw = path.with_name('people-phone.glb').read_bytes()
                 if path.parent.name == 'painted':
                     limit = limit * 3 // 4
+                # Keep printed lettering sharper than repeating surface detail.
+                if path.parent.name not in ('art', 'signs') and path.suffix != '.glb':
+                    limit = min(limit, 768 if tier == 'mid' else 256)
+                    if path.stem.endswith(('-rough', '-normal')):
+                        limit //= 2
                 digest = sha256(recipe + str(limit).encode() + raw).hexdigest()[:20]
                 if path.suffix != '.glb':
                     with Image.open(BytesIO(raw)) as image:

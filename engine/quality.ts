@@ -11,11 +11,16 @@ export function textureURL(key:string, original:string, level:Tier = tier) {
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
 }
 
+function smallTouchDevice() {
+  return matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 600)
+}
+
 export function detect(gl:WebGL2RenderingContext):Tier {
   const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
   const threads = navigator.hardwareConcurrency
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
-  if (matchMedia('(pointer:coarse)').matches || max <= 4096 ||
+  if (smallTouchDevice() || max <= 4096 ||
       (memory && memory <= 4) || (threads && threads <= 4)) return 'low'
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
@@ -47,6 +52,7 @@ function chosenTextures() {
 }
 // Edge smoothing is fixed when the renderer is built, so ask ahead of configureTextures with a spare context.
 export function startsLow() {
+  if (smallTouchDevice() || chosenTextures() === 'low') return true
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) return false
   const preference = chosenTextures(), cap = read('texture-limit'), stopped = read('loading-textures')

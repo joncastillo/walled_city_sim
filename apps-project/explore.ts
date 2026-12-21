@@ -46,14 +46,18 @@ export async function explore(
   camera: T.PerspectiveCamera,
   canvas: HTMLCanvasElement,
   low: boolean,
+  progress: (value: number, label: string) => void = () => {},
 ) {
   document.querySelector('main')!.hidden = false
   camera.layers.enable(1)
   const drive = traffic(scene, low)
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
+  progress(25, 'Loading shops and residents...')
   await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
+  progress(50, 'Loading the crowd...')
   await loadCrowd()
+  progress(65, 'Building the street...')
   const conflicts = street(scene, low)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 

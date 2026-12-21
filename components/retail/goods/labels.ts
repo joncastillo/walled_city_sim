@@ -1,4 +1,4 @@
-import { tier as textureTier } from '../../../engine/quality'
+import { textureURL, tier as textureTier } from '../../../engine/quality'
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../engine/objects'
@@ -9,7 +9,7 @@ const art = new Map<string, HTMLImageElement>()
 export async function loadArt() {
   await Promise.all(Object.entries(sources).map(async ([path, url]) => {
     const image = new Image()
-    image.src = url
+    image.src = textureURL(path.slice('./art/'.length), url)
     await image.decode()
     art.set(path.replace(/^.*art-|\.webp$/g, ''), image)
   }))
