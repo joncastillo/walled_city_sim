@@ -49,6 +49,10 @@ function frame(g: T.Object3D) {
   for (const x of [-.9, .9]) {
     for (const z of [-.38, .38]) {
       rod(g, [x, 0, z], [x, 1.74, z], .019, enamel, 12)
+      // Slip coupling over the open end of the bent section. Its few
+      // millimetres of relief sit below the lightmap resolution.
+      const collar = rod(g, [x, 1.721, z], [x, 1.754, z], .024, enamel, 16)
+      collar.userData.excludeFromBake = true
       rod(g, [x, 0, z], [x, .048, z], .022, '#362d28')
       for (const y of [.3, 1.28]) {
         rod(g, [x, y - .034, z], [x, y + .034, z], .022, enamel)
