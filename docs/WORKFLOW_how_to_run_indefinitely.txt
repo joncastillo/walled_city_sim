@@ -1,7 +1,7 @@
 HOW TO RUN THE WORKFLOW FOR MANY HOURS
 
 Choose one method. For another project, first read
-docs/WORKFLOW_how_to_reuse_in_another_project.txt.
+docs/PORTING_guide_for_creating_similar_projects.txt.
 
 BEFORE YOU START
 
