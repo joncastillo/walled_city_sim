@@ -4,15 +4,28 @@ Start a new scene project
    ai_automation/ into it. Create an empty docs-project/ folder for your
    project's brief and settings.
 
-2. For a new browser game, copy both files from port/web/ into the new
-   project folder: package.json and index.html. Install Node.js with npm,
-   open a terminal in the new folder and run:
+2. For a new browser game, copy the contents of port/web/ into your new
+   project folder, including its tools/ folder. Create an engine/ folder
+   in the new project and copy engine/check-seams.ts into it.
+   Your new folder should now contain:
+
+       package.json
+       index.html
+       tools/check-seams.mjs
+       engine/check-seams.ts
+
+   Install Node.js with npm and Google Chrome. Open a terminal in the new
+   project folder and run:
 
        npm install
+       npm run check:seams
        npm run dev
 
    Open the local address printed in the terminal. A coloured cube means
-   the starter works. Press Ctrl+C to stop it. Keep the package-lock.json
+   the starter works. The seam check looks for overlapping box faces.
+   As you build, add your walls and props to the objects group in
+   index.html so the check includes them. Press Ctrl+C to stop the server.
+   Keep the package-lock.json
    that npm creates. If you already have a working app, skip this step.
 
 3. Open the new project in Claude Code or Codex. Paste the start prompt
