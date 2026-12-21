@@ -1,6 +1,8 @@
 """All state transitions run under BEGIN IMMEDIATE."""
 
 import json
+import discovery
+import realism
 import storage
 import time
 import secrets
@@ -35,6 +37,13 @@ def configure(db, scope, owner, name, value):
         raise ValueError("Use * for global")
     if name in ("agent_heartbeat_seconds", "stale_agent_timeout_seconds") and not value:
         raise ValueError(name)
+    if name == "escalation_limit" and value > len(realism.STRATEGIES):
+        raise ValueError("At most one trial per strategy")
+    if name == "quality_criteria" and (
+        not all(isinstance(k, str) and k.strip() for k in value)
+        or len(set(value)) != len(value)
+    ):
+        raise ValueError("Use distinct criterion names")
     if name == "voice" and any(
         k not in ("id", "language", "speed", "temperature", "pitch", "volume")
         for k in value
@@ -78,6 +87,7 @@ def start(db, run, scene, workflow):
         "insert into runs(id,scene,workflow) values(?,?,?)", (run, scene, workflow)
     )
     db.execute("insert into run_settings values(?,?,?)", (run, "", json.dumps(cfg)))
+    discovery.reconcile(db, run)
     return cfg
 
 
@@ -191,12 +201,26 @@ def work(db, token, op, *args):
     if op == "heartbeat":
         return cfg["agent_heartbeat_seconds"]
     if op == "claim":
-        return rows(
-            db,
-            """update tasks set status='working',agent=?,run=?,updated=CURRENT_TIMESTAMP
-  where id=(select id from tasks where scene=? and workflow=? and status='open' order by rowid limit 1) returning *""",
-            (agent, run, r["scene"], r["workflow"]),
+        discovery.reconcile(db, run, bootstrap=True)
+        item = discovery.available(db, r["scene"], r["workflow"], agent)
+        if not item:
+            return []
+        db.execute(
+            "update tasks set status='working',agent=?,run=?,updated=CURRENT_TIMESTAMP where id=?",
+            (agent, run, item[0]),
         )
+        claimed = rows(
+            db,
+            """select t.*,d.kind,d.target,d.phase,c.candidate,
+            case when d.phase in ('render','diagnose') then c.best end best,
+            case when d.phase in ('render','diagnose') then c.tries end tries,
+            case when d.phase in ('render','diagnose') then c.dry end dry
+            from tasks t left join discovered_tasks d on t.id=d.task
+            left join cutouts c on d.kind='cutout' and c.id=d.target where t.id=?""",
+            (item[0],),
+        )
+        realism.context(db, claimed[0], snapshot(db, run))
+        return claimed
     if op == "acquire":
         (resource,) = args
         if resource not in ("gpu", "blender"):
@@ -227,6 +251,13 @@ def work(db, token, op, *args):
     task = None
     if op == "finish":
         task, status, detail = args
+        if (
+            status == "done"
+            and db.execute(
+                "select 1 from discovered_tasks where task=? and kind='cutout'", (task,)
+            ).fetchone()
+        ):
+            raise ValueError("Use submit or score for a refinement task")
         if status not in ("done", "blocked", "stalled", "open"):
             raise ValueError(status)
         if not db.execute(
@@ -240,6 +271,21 @@ def work(db, token, op, *args):
             ),
         ).rowcount:
             raise ValueError("Not claimed")
+        if (
+            status == "done"
+            and db.execute(
+                "select 1 from discovered_tasks where task=? and kind not in ('element','verification')",
+                (task,),
+            ).fetchone()
+        ):
+            discovery.reconcile(db, run)
+            if (
+                one(db, "select status from tasks where id=?", (task,))["status"]
+                != "done"
+            ):
+                raise ValueError(
+                    "Update the underlying evidence before finishing this task"
+                )
     elif op == "charge":
         cost, detail = args
         status = op
@@ -260,10 +306,11 @@ def submit(db, token, key, render, note):
     guard(db, r, cfg)
     if r["workflow"] != "refine":
         raise ValueError("Use a refinement run")
+    discovery.reconcile(db, r["id"])
     row = one(
         db,
         """select a.hash,a.path from assets a,cutouts c join photos p on p.id=c.photo
-     where c.id=? and p.scene=? and c.status='open' and c.candidate is null
+     where c.id=? and p.scene=? and p.origin='research' and c.status='open' and c.candidate is null
      and a.id=? and a.status='ready'""",
         (key, r["scene"], render),
     )
@@ -281,6 +328,7 @@ def submit(db, token, key, render, note):
         "update cutouts set candidate=?,checked=null,status='pending' where id=?",
         (render, key),
     )
+    discovery.handoff(db, r, maker, key, note)
 
 
 def score(db, token, key, value, render, detail):
@@ -297,9 +345,10 @@ def score(db, token, key, value, render, detail):
         raise ValueError("Separate refinement checker required")
     if storage.digest(storage.locate(c["path"])) != c["hash"]:
         raise ValueError("Render changed")
-    value = float(value)
-    if not 0 <= value <= 100:
-        raise ValueError("Invalid score")
+    cfg = snapshot(db, r["id"])
+    value, grades = realism.grade(value, cfg)
+    if not detail.strip():
+        raise ValueError("Record the visible difference")
     best = c["best"]
     improved = best is None or value > best
     dry = 0 if improved else c["dry"] + 1
@@ -326,9 +375,16 @@ def score(db, token, key, value, render, detail):
             key,
         ),
     )
+    score_id = secrets.token_hex(12)
     db.execute(
         """insert into scores(id,cutout,score,render,detail,agent,kind,run)
        values(?,?,?,?,?,?,'checker',?)""",
-        (secrets.token_hex(12), key, value, render, detail, agent, r["id"]),
+        (score_id, key, value, render, detail, agent, r["id"]),
     )
+    if grades:
+        db.execute(
+            "insert into checker_grades values(?,?,?)",
+            (score_id, json.dumps(grades), min(grades.values())),
+        )
+    discovery.handoff(db, r, agent, key, detail)
     return status

@@ -9,6 +9,8 @@ Paste the goal into Claude Code. In Codex omit the /goal prefix.
 
 /goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 
+Start a workflow without preparing a checklist. Use scan RUN to see
+discovered work. See DATABASE_how_to_manage.txt for automatic discovery.
 Use PROGRESS_how_to_report.txt to log tasks and reference photos.
 The daily view is generated from SQLite. Reuse the template.
 

@@ -5,13 +5,15 @@
    Inspect the scene report, unfinished tasks, stale assets, evidence and last
    next action. Resume a live run by ID. After a recorded stop, start a new
    run on the same scene. Preserve prior scores, attempts and task IDs.
-2. Read the requested elements. Give each a task in its owning workflow
-   or link it to existing work. Respect its historical or fictional basis.
+2. Run `scan RUN` before adding tasks. Start and claim discover registered
+   work. A claim returns the target ID and phase for generated work.
+   Check requested elements against the results. Add only missing work. Respect its historical or fictional basis.
    Use short task titles. Link references with task_photos as described
    in [daily progress](../../docs/PROGRESS_how_to_report.txt).
    Add missing tasks with clear pass tests. Claim one at a time. Record
-   changes, evidence paths, versions and test results before finishing
-   each claim. Use [checks](_workflow_checks.md) for comparisons.
+   changes, evidence paths, versions and test results. Update the source
+   record before finishing a discovered task. REFINE submit and score
+   release cutout claims automatically. Use [checks](_workflow_checks.md) for comparisons.
    Keep each browser, server and worktree private to its worker.
 3. Check time, spend, STOP and usage before each batch or generation.
    Reserve cost before spending. Request GPU or Blender capacity only

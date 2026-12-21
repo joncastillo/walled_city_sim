@@ -96,6 +96,7 @@ class Workflow(unittest.TestCase):
         run("finish", "layout", "done", "verified", lease=token)
 
     def test_stages(self):
+        run("set", "scene", "demo", "quality_criteria", "[]")
         run("set", "scene", "demo", "vision_model", '""')
         for w in storage.DEFAULTS["workflows"]:
             self.task(w)

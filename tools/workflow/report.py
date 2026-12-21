@@ -1,4 +1,5 @@
 from jobs import rows, one, spent, config, release, snapshot
+import discovery
 import verification
 import vectors
 import json
@@ -14,18 +15,15 @@ def refinement(db, scene, run=None):
     return snapshot(db, run) if run else config(db, scene, "refine")
 
 
-QUALITY = """ and exists(select 1 from object_references l join photos p on l.photo=p.id
- where l.object=o.id and p.scene=o.scene and p.origin='research' and l.cutout is not null)
- and not exists(select 1 from object_references l join photos p on l.photo=p.id
- join cutouts c on l.cutout=c.id left join assets a on a.id=c.sample
- where l.object=o.id and p.origin='research' and
- (c.status is not 'processed' or coalesce(c.checked,-1)<? or a.status is not 'ready'))"""
+QUALITY = (
+    " and views>0 and processed=views and score>=? and coalesce(weakest_grade,4)>=4"
+)
 
 
 def require_quality(db, scene, obj):
     target = refinement(db, scene)["quality_target"]
     if not db.execute(
-        f"select 1 from objects o where o.id=? and o.scene=? {QUALITY}",
+        f"select 1 from object_refinement o where o.id=? and o.scene=? {QUALITY}",
         (obj, scene, target),
     ).fetchone():
         raise ValueError("Complete linked cutouts and meet the checker target first")
@@ -55,7 +53,7 @@ def counts(db, scene, run=None):
             f"""select count(*) objects,count(*) filter(where status='refined'
  {QUALITY}) refined,
  count(*) filter(where exists(select 1 from reviews r where r.object=o.id and r.status='accepted'
- and r.reviewer<>o.agent)) accepted from objects o where scene=?""",
+ and r.reviewer<>o.agent)) accepted from object_refinement o where scene=?""",
             (target, scene),
         )
     )
@@ -68,6 +66,7 @@ def stop(db, run, reason, action):
     workflow = r["workflow"]
     if reason not in ("goal", "budget", "pause", "limit", "blocked") or not action:
         raise ValueError("Supply reason and next action")
+    discovery.reconcile(db, run)
     summary = counts(db, scene, run if workflow == "refine" else None)
     pending = rows(
         db,
@@ -75,9 +74,9 @@ def stop(db, run, reason, action):
         (scene, workflow),
     )
     if reason == "goal":
+        verification.check(db, run, scene, workflow, summary)
         if pending:
             raise ValueError("Outstanding tasks")
-        verification.check(db, run, scene, workflow, summary)
         if not db.execute(
             "select 1 from progress where run=? and task is not null and status='done' and length(trim(detail))",
             (run,),
@@ -128,16 +127,23 @@ def report(db, scene):
     data["indexing"] = vectors.state(db, data["settings"])[0]
     queries = {
         "photos": "select * from photos where scene=?",
-        "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,
+        "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,g.grades,
+ (select t.status from discovered_tasks d join tasks t on d.task=t.id where d.kind='cutout' and d.target=c.id and d.phase='diagnose') diagnosis,
+ (select count(*) from escalations where cutout=c.id) escalations,
  (select group_concat(object,'|') from object_references where cutout=c.id) objects,
  (select agent from scores where cutout=c.id order by rowid desc limit 1) agent
- from cutouts c join photos p on p.id=c.photo where p.scene=?""",
+ from cutouts c join photos p on p.id=c.photo left join retained_grades g on g.cutout=c.id where p.scene=?""",
         "pending_checks": """select s.* from submissions s join cutouts c on s.cutout=c.id and s.render=c.candidate
         join photos p on p.id=c.photo where p.scene=?""",
-        "objects": "select * from objects where scene=?",
-        "scores": "select s.* from scores s join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
+        "objects": "select * from object_refinement where scene=?",
+        "escalations": """select e.*,s.note,s.maker,s.run,r.score result,
+        (select group_concat(object,'|') from refinement_views where cutout=e.cutout) objects from escalations e
+        join submissions s using(cutout,render) join cutouts c on c.id=e.cutout join photos p on p.id=c.photo
+        left join scores r on r.cutout=e.cutout and r.render=e.render and r.kind='checker'
+        where p.scene=? order by e.id desc""",
+        "scores": "select s.*,g.grades from scores s left join checker_grades g on g.score_id=s.id join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
         "reviews": "select * from reviews where scene=?",
-        "tasks": "select * from tasks where scene=? order by workflow='legacy', updated desc",
+        "tasks": "select t.*,d.kind subject,d.target,d.phase from tasks t left join discovered_tasks d on d.task=t.id where scene=? order by workflow='legacy', updated desc",
         "agents": "select a.id,a.port,a.url,a.test,a.heartbeat,r.workflow from agents a join runs r on a.run=r.id where a.lease is not null and r.scene=?",
         "runs": "select id,workflow,reason,next_action from runs where scene=? order by rowid desc",
         "characters": "select id,description,status,asset from characters where scene=?",
@@ -148,6 +154,8 @@ def report(db, scene):
     }
     for name, query in queries.items():
         data[name] = rows(db, query, (scene,))
+    for obj in data["objects"]:
+        obj["dry_by_cutout"] = json.loads(obj["dry_by_cutout"])
     captions = {
         row["asset"]: row["caption"]
         for row in vectors.catalog(db, data["settings"])

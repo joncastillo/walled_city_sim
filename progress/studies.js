@@ -26,8 +26,8 @@ function load() {
 
 let STALL = 3
 const closed = s => !s.working && (s.state === 'processed')
-const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed' + (s.finish_reason ? ' / ' + s.finish_reason : '')
-  : s.approved ? 'Owner approval recorded' : s.checked >= target ? 'Target reached / processing open' : ''
+const verdict = (s, passes) => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed' + (s.finish_reason ? ' / ' + s.finish_reason : '')
+  : s.approved ? 'Owner approval recorded' : passes ? 'Target reached / processing open' : ''
 
 function picture(src, label, enlarge) {
   const figure = node('figure', 'min-w-0')
@@ -68,16 +68,30 @@ function card(study, n, enlarge) {
   item.append(picture(study.cutout, n + '. Cutout', enlarge), picture(study.sample, 'Ours', enlarge))
   const side = node('div', 'col-span-2 sm:col-span-1')
   const grade = study.stale ? null : study.checked ?? (study.grader === 'independent' ? study.score : null)
+  const grades = Object.entries(JSON.parse(study.grades || '{}'))
   const graded = Number.isFinite(grade)
+  const passes = graded && grade >= target && grades.every(([,value]) => value >= 4)
   const top = node('div', 'flex items-baseline gap-2')
-  top.append(node('strong', 'text-3xl ' + (graded && grade >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(grade) : '--'),
+  top.append(node('strong', 'text-3xl ' + (passes ? 'text-emerald-300' : 'text-amber'), graded ? String(Number(grade.toFixed(2))) : '--'),
     node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + ', checker' : 'Checker pending'))
-  const state = verdict(study) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
+  const state = verdict(study, passes) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
   side.append(top)
-  side.append(meter(graded ? grade : 0, graded && grade >= target ? 'bg-emerald-500' : 'bg-amber'),
+  if (study.diagnosis || study.escalations)
+    side.append(node('div','text-xs text-amber', (study.diagnosis ? 'Diagnosis ' + study.diagnosis + ' / ' : '') +
+      study.escalations + ' follow-up attempts'))
+  if (grades.length) {
+    const rubric = node('details','my-1 text-xs text-muted')
+    rubric.append(node('summary','','Retained checker grades'))
+    for (const [name,value] of grades)
+      rubric.append(node('div',value < 4 ? 'text-rose-300' : '',name + ' ' + value + '/5'))
+    side.append(rubric)
+  }
+  if (!graded && study.candidate && Number.isFinite(study.best))
+    side.append(node('div', 'text-xs text-muted', 'Best retained checker score ' + study.best))
+  side.append(meter(graded ? grade : 0, passes ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
     node('div', 'mt-1 text-xs ' + (study.dry >= STALL ? 'text-rose-300' : 'text-muted'),
-      'Checks without improvement: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),
+      'Checks without improvement: ' + (Number.isInteger(study.dry) ? study.dry + ' (limit ' + STALL + ')' : 'not recorded')),
     node('p', 'mt-1 text-sm', study.comment || ''), pills(study))
   item.append(side)
   if (study.vision_description) {
