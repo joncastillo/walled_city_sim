@@ -981,5 +981,7 @@
   ],
   "strength": 0.3,
   "prompt": "flat front-on dirty cream painted wall covered in small handwritten black marker notes, telephone numbers and names, grime, even light"
- }
+ },
+ "name-board": {"photo": "P18-brian-small-dentist", "size": [1536, 354], "strength": 0, "ink": {"box": [48, 16, 414, 100], "blur": 1.6, "cut": 0.68, "least": 900, "ground": "#b0949a", "paint": "#17110f", "clear": [[0, 0, 1536, 52], [0, 262, 1536, 354], [0, 0, 130, 354], [1490, 0, 1536, 354]]}},
+ "tooth-bill": {"photo": "P18-brian-small-dentist", "box": [368, 222, 414, 332], "size": [448, 1056], "strength": 0.5, "prompt": "flat front-on 1980s Hong Kong toothpaste advertising poster, big red Chinese characters on white at the top, a deep blue panel below with three small red square labels, two square cartoon pictures of a child brushing teeth and a tube of toothpaste, worn printed paper, even light", "seeds": [3, 4, 5], "stamp": [["patch", [150, 305, 447, 456]], ["強", 190, 388, 118, "#b32a22"], ["齒", 305, 388, 118, "#b32a22"], ["固", 420, 388, 118, "#b32a22"], ["patch", [128, 524, 200, 592]], ["patch", [236, 524, 308, 592]], ["patch", [344, 524, 416, 592]], ["藥", 164, 558, 66, "#b32a22"], ["牙", 272, 558, 66, "#b32a22"], ["膏", 380, 558, 66, "#b32a22"]]}
 }

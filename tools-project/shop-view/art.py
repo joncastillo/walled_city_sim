@@ -114,7 +114,26 @@ def outline(refs, job):
     return image
 
 
+def ink(refs, job):
+    """Black brush lettering on a pale board: keep the stroke shapes only and repaint them and the board."""
+    how = job['ink']
+    photo = Image.open(Path(refs) / job['photo'] / 'original.jpg').convert('L')
+    size = tuple(job['size'])
+    flat = photo.crop(how['box']).resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(how['blur']))
+    wall = flat.filter(ImageFilter.MaxFilter(61)).filter(ImageFilter.GaussianBlur(30))
+    mask = Image.frombytes('L', size, bytes(255 if p < how['cut'] * w else 0 for p, w in zip(flat.tobytes(), wall.tobytes())))
+    mask = specks(mask.filter(ImageFilter.MedianFilter(5)), how.get('least', 400))
+    draw = ImageDraw.Draw(mask)
+    for box in how.get('clear', []):
+        draw.rectangle(box, fill=0)
+    image = Image.new('RGB', size, how['ground'])
+    image.paste(Image.new('RGB', size, how['paint']), mask=mask.filter(ImageFilter.GaussianBlur(1)))
+    return image
+
+
 def crop(refs, job):
+    if 'ink' in job:
+        return ink(refs, job)
     if 'outline' in job:
         return outline(refs, job)
     if 'lift' in job:
@@ -186,6 +205,9 @@ def main():
         job = JOBS[name]
         image = crop(refs, job)
         image.save(WORK / f'{name}-source.png')
+        if not job['strength']:
+            image.save(WORK / f'{name}-0.png')
+            continue
         source = upload(image, 'shops-' + name)
         for seed in job.get('seeds', [3]):
             (WORK / f'{name}-{seed}.png').write_bytes(fetch(queue(job, name, source, seed)))

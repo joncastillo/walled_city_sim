@@ -1,6 +1,6 @@
 # Shop studies
 
-Eleven self-contained builders. The noodle works is also placed in the lane; these files place nothing. The last four are sign boards and goods, scored ignoring lighting; the road front and South Street place them. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
+Self-contained builders. The noodle works is also placed in the lane; these files place nothing. The last four rows of this table are sign boards and goods, scored ignoring lighting; the road front and South Street place them. Each export returns the footprint in metres, walk blockers and a group. The origin is the middle of the front line on the floor; the front faces +Z.
 
 | Study | Footprint (width x depth) | Photo | Self score |
 | --- | --- | --- | --- |
@@ -15,6 +15,19 @@ Eleven self-contained builders. The noodle works is also placed in the lane; the
 | spill | 4.6 x 1.0 | P07 | 87 |
 | jamb | 1.8 wide | P14 | 89 |
 | upright | 2.4 wide, boards 1.45 high | P47 | 90 |
+
+The studies below are cutouts seen only in the preview page; the game does not place them yet. Scores are self scores, ignoring lighting.
+
+| Study | What it is | Photo | Self score |
+| --- | --- | --- | --- |
+| cola | Coca-Cola corner boards and fruit store board | P03 | 88 |
+| shutter | Rolled shutter, lattice gate and a passer-by | P04 | 89 |
+| dentalFront | Dentist front with a washing trough | P05 | 86 |
+| kent | Kent light box | P06 | 92 |
+| nameBoard, toothBill | Painted dentist board and toothpaste bill | P18 | 89, 90 |
+| casts | Window of jaw casts and tooth cards | P19 | 90 |
+| roofSign | Rooftop dentist sign | P60 | 89 |
+| nightFront | Lit ground floor fronts | P61 | 83 |
 
 Widths include the outer walls. The plan's Kwong Ming Street between the two junctions is about 2.8 to 3 m clear, with shop-side frontages of about 12.3, 11.7, 7.3, 6.5, 4.1 and 3.8 m (measured from `trace.json` on `realism-lane-pass`). Each study fits at least one of them; redSign needs a run of 5 m or more.
 
