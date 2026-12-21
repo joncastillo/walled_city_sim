@@ -1,3 +1,4 @@
+import { conditionFor } from '../../../condition'
 import { about, tag } from '../../../../../engine/tag'
 import { crt } from '../../../../../components/household/crt'
 import { reclaimed } from '../../../../../materials/reclaimed'
@@ -33,7 +34,7 @@ export function kitchenCounter(parent: T.Group, scene: T.Object3D, floor: number
     rod(g,[x,1.63,p],[x,1.63+h,p],.056,['#8f4430','#bbaa77','#597052'][i%3],18)
     rod(g,[x,1.63+h,p],[x,1.65+h,p],.057,'#b99557',16)
   } })
-  const tv = crt(2)
+  const tv = crt(2, conditionFor(85, 'kitchen'))
   tv.name = 'kitchen-set'
   tv.scale.setScalar(.66)
   tv.position.set(x, floor+1.628, d-.22)

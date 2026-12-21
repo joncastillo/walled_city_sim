@@ -1,3 +1,4 @@
+import { conditionFor } from '../condition'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
@@ -162,7 +163,10 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.userData.furnishing = kind
-    if (kind === 'tvcabinet') styleCabinet(piece, Math.abs(Math.round(y * 37 + x * 11 + z * 19)))
+    if (kind === 'tvcabinet') {
+      const seed = Math.abs(Math.round(y * 37 + x * 11 + z * 19))
+      styleCabinet(piece, seed, conditionFor(seed, 'home'))
+    }
     piece.position.set(x, y + up, z)
     piece.rotation.y = turn[wall]
     parent.add(piece)

@@ -1,3 +1,4 @@
+import { conditionFor } from '../../../condition'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../engine/objects'
@@ -32,7 +33,7 @@ export function vinyl(id:number){
 }
 
 function set(g:T.Group,x:number,y:number,z:number,side:number){
-  const tv=crt(0)
+  const tv=crt(0, conditionFor(83, 'home'))
   tv.position.set(x,y,z)
   tv.rotation.y=-side*1.49
   g.add(tv)

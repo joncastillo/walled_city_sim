@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random, rod } from '../../../engine/objects'
+import { paint, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { markCondition, type Condition } from '../../../materials/condition'
 
@@ -108,13 +108,23 @@ export function conditionDetails(g: T.Object3D, condition: Condition, cabinet = 
   const tape = '#d8bb81'
   const y = cabinet ? .99 : .419, z = cabinet ? .4 : .155
   for (const x of [-.19, -.103]) {
-    const front = new T.Mesh(new T.PlaneGeometry(.04, .034), new T.MeshLambertMaterial({ color: tape }))
+    const front = new T.Mesh(new T.PlaneGeometry(.04, .034), paint(tape))
     front.position.set(x, y - .017, z + .0006)
     g.add(front)
-    const lid = new T.Mesh(new T.PlaneGeometry(.04, .145), front.material)
+    const length = cabinet ? .145 : .06
+    const lid = new T.Mesh(new T.PlaneGeometry(.04, length), front.material)
     lid.rotation.x = -Math.PI / 2
-    lid.position.set(x, y + .0003, z - .072)
+    lid.position.set(x, y + .0003, z - length / 2)
     g.add(lid)
+    if (!cabinet) {
+      const fold = new T.Mesh(new T.PlaneGeometry(.04, .011), front.material)
+      fold.rotation.y = Math.PI
+      fold.position.set(x, y - .0055, z - length - .0003)
+      const back = new T.Mesh(new T.PlaneGeometry(.04, .085), front.material)
+      back.rotation.x = -Math.PI / 2
+      back.position.set(x, y - .0107, z - length - .0425)
+      g.add(fold, back)
+    }
   }
   if (cabinet) rod(g, [.17, .9, .429], [.17, .9, .438], .023, '#f5deb0', 16)
 }

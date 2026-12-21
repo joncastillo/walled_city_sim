@@ -1,3 +1,5 @@
+import { markCondition } from '../../../../../materials/condition'
+import { conditionFor } from '../../../condition'
 import * as T from 'three'
 import { glossy } from '../../../../../materials/shop-reflection'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -31,15 +33,24 @@ export function cabinet(g: T.Object3D, seed: number) {
     for (const y of [.12, .51]) panel(g, [side * .313, y, .446], [.013, .036, .01], .004, brass)
     wire(g, [[side * .047, .31, .45], [side * .047, .32, .464],
       [side * .047, .382, .464], [side * .047, .392, .45]], .005, brass)
-    for (const z of [.135, .34]) panel(g, [side * .176, .649, z], [.05, .018, .051], .006, black)
-    rod(g, [side * .02, .989, .19], [side * .22, 1.34, .16], .0033, silver)
-    rod(g, [side * .02, .989, .19], [side * .13, 1.181, .1735], .005, black)
   }
-  // The feet meet the shelf, and the aerial sits on the case at .99 m.
-  const set = crt(seed)
+  const condition = conditionFor(seed, 'home')
+  const set = crt(seed, condition)
+  markCondition(g, condition, set.userData.intentionalDamage)
   set.scale.set(.505 / .52, .332 / .419, .398 / .387)
   set.position.set(0, .658, .245)
   g.add(set)
+  // Keep the spacers under the narrower portable cases, which have their own aerials.
+  // The walnut trim stands proud of the cabinet lid behind it.
+  const portable = seed % 4 >= 2
+  for (const side of [-1, 1]) {
+    for (const z of [.18, .31]) panel(g, [side * (portable ? .102 : .166), .649, z], [.05, .018, .051], .006, black)
+    if (portable) continue
+    const top = set.position.y + (seed % 4 === 0 ? .408 : .36) * set.scale.y
+    panel(g, [side * .02, top + .004, .19], [.039, .008, .035], .003, black)
+    rod(g, [side * .02, top + .008, .19], [side * .22, top + .35, .16], .0033, silver)
+    rod(g, [side * .02, top + .008, .19], [side * .13, top + .196, .1735], .005, black)
+  }
   for (const [i, color] of ['#8d3727', '#ded5bd', '#617552'].entries()) {
     const z = .16 + i * .078
     rod(g, [.29, .64, z], [.29, .718, z], .026, color, 14)
