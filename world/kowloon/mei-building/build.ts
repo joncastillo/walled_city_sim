@@ -13,6 +13,8 @@ import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
+import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
+import { meiLamps } from './lamps'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -157,8 +159,11 @@ export function meiBuilding(parent: T.Group) {
         const mid = (t.west + t.east) / 2
         span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
         // The door stands open inside, hung on the west jamb.
-        openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor)
-        wallBasin(g, t.east - .05, floor, t.north + .36, -1)
+        if (fitted.rooms && n === meiFloor && i === meiToilet) meiDoor(g, floor)
+        else openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor)
+        // Mei's has its own tiles, sink and ledge, from the photograph.
+        if (fitted.rooms && n === meiFloor && i === meiToilet) meiWashroom(g, floor, high)
+        else wallBasin(g, t.east - .05, floor, t.north + .36, -1)
         shower(g, t.east - .05, floor, t.south - .42, -1)
         // Lower floors have running water, and only some keep a bucket.
         if (n >= rationedFrom || (n + i) % 3) bucketAndScoop(g, t.west + .2, floor, t.south - .38)
@@ -168,6 +173,7 @@ export function meiBuilding(parent: T.Group) {
 
   function ladderUp(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low
+    if (n === meiFloor) return about(g, 'home-core-rail', () => meiLadder(g, low, h))
     about(g, 'home-core-rail', () => {
       for (const x of [ladder.west + .12, ladder.east - .12])
         rod(g, [x, low, ladder.bottom], [x, low + h + .5, ladder.top - .26], .028, rail, 8)
@@ -335,6 +341,8 @@ export function meiBuilding(parent: T.Group) {
       })
     })
   }
+  if (fitted.rooms) meiUpstairs(g)
+  if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.

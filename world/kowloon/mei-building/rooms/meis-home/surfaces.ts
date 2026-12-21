@@ -242,7 +242,9 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
     ground.quad([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], [[a, -d], [b, -d], [b, -c], [a, -c]])
     top.quad([[a, z, c], [b, z, c], [b, z, d], [a, z, d]], [[a / 2.4, c / 2.4], [b / 2.4, c / 2.4], [b / 2.4, d / 2.4], [a / 2.4, d / 2.4]])
   }
-  parent.add(walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling))
+  const baked = [walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling)]
+  for (const mesh of baked) mesh.userData.bakeQuads = 'loop'
+  parent.add(...baked)
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number, skin: T.Material, cast = true) => {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), skin)

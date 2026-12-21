@@ -142,12 +142,14 @@ const modelled: Record<string, string> = { table: 'xtable', stool: 'xstool' }
 // How far a piece turns to stand with its back to each wall.
 const turn = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
 
-export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?]
+// The last entry draws another kind in its place, for one room, under the same name.
+export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?]
 
 const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
 export function stand(parent: T.Object3D, y: number, items: Piece[]) {
-  for (const [kind, x, z, wall, , , up = 0] of items) {
+  for (const [name, x, z, wall, , , up = 0, look] of items) {
+    const kind = look ?? name
     const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
     const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? drawnProps[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)

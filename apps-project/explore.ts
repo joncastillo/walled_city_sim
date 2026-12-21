@@ -44,6 +44,7 @@ import { canvasMap } from '../materials/surfaces'
 
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadStallLight } from '../world/kowloon/south/walk/indirect'
+import { loadMeiLight } from '../world/kowloon/mei-light'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 
@@ -66,7 +67,7 @@ export async function explore(
   }
   await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadPainted, loadVermin, loadArt])
+  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadMeiLight, loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()

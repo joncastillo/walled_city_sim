@@ -3,6 +3,7 @@ import * as T from 'three'
 import { person } from '../../../../../components/characters/people'
 import { box } from '../../../../../engine/objects'
 import { homeY, tvSeats } from './plan'
+import { mumIdle } from './mum-idle'
 
 export function readingMum(scene: T.Scene) {
   const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047' })
@@ -30,21 +31,36 @@ export function readingMum(scene: T.Scene) {
       box(page, [sign*(.019+.011*i),.0143,-.074+length/2], [.004,.0005,length], '#796752')
     }
   }
-  const local = new T.Vector3(), hand = new T.Vector3()
+  // The leaf that lifts from the right-hand page and falls on the left.
+  const leaf = new T.Group()
+  leaf.position.y = .016
+  box(leaf, [.067, 0, 0], [.132, .001, .19], '#f2e6c4')
+  leaf.visible = false
+  book.add(leaf)
+  const local = new T.Vector3(), hand = new T.Vector3(), moved = new T.Vector3()
   let attention = 0
   function update(time: number, dt: number, mei: T.Vector3, home: boolean) {
     model.visible = model.getWorldPosition(hand).distanceToSquared(mei) < 24
     if (!model.visible) return
     model.worldToLocal(local.copy(mei))
-    attention = T.MathUtils.damp(attention, home && Math.abs(local.y) < .5 ? 1 : 0, 4, dt)
+    // She looks up when someone comes close, and goes back to her book when they step away.
+    const near = Math.hypot(local.x, local.z) < (attention > .5 ? 1.7 : 1.4)
+    attention = T.MathUtils.damp(attention, home && near && Math.abs(local.y) < .5 ? 1 : 0, 4, dt)
     const turn = T.MathUtils.clamp(Math.atan2(-local.x,-local.z), -1.45, 1.45) * attention
-    bones.torso.rotation.set(-.12 + .09*attention + .009*Math.sin(time*2), turn*.32, 0)
-    bones.head.rotation.set(-.51 + .62*attention, turn*.68 + .065*Math.sin(time*1.8)*(1-attention), 0)
+    // Her own small moves stop while she attends to Mei.
+    const idle = mumIdle(time, 1 - attention)
+    bones.torso.rotation.set(-.12 + .09*attention + .009*Math.sin(time*2) - idle.lean, turn*.32 + idle.turn, 0)
+    bones.head.rotation.set(-.51 + .62*attention - idle.nod, turn*.68 + .065*Math.sin(time*1.8)*(1-attention) + idle.look, 0)
+    leaf.visible = idle.page !== null && idle.page > 0 && idle.page < 1
+    leaf.rotation.z = .2 + (idle.page ?? 0) * (Math.PI - .4)
     book.position.set(0, .735 - .11*attention + .004*Math.sin(time*2), -.345)
     book.rotation.x = .82 - .58*attention
     for (const sign of [-1,1]) {
       hand.set(sign*.139,.008,.048)
-      mum.reach(sign < 0 ? 'L' : 'R', book.localToWorld(hand))
+      // The move is an offset from the book, given along her own axes.
+      model.worldToLocal(book.localToWorld(hand))
+      hand.add(moved.fromArray(sign < 0 ? idle.left : idle.right))
+      mum.reach(sign < 0 ? 'L' : 'R', model.localToWorld(hand))
     }
     mum.update(time, dt, .48*attention)
   }
