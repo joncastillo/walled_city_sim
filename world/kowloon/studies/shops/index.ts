@@ -11,6 +11,11 @@ import type { Shop } from './kit'
 import { dentureStudy, uprightStudy, jambStudy } from './signboards'
 import { spillStudy, spillFigures } from './spill'
 import { age } from './age'
+import { castsStudy } from './casts'
+import { dentalFrontStudy } from './dentalfront'
+import { roofSignStudy, nightFrontStudy } from './farfronts'
+import { loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { colaStudy, kentStudy, nameBoardStudy, toothBillStudy, shutterStudy } from './roadfronts'
 
 export type { Shop }
 const study = (photo: string, build: () => Shop, load?: () => Promise<void>, grime = 0) => ({ photo, build: async () => {
@@ -33,4 +38,13 @@ export const studies: Record<string, ReturnType<typeof study>> = {
   spill: study('P07', spillStudy, spillFigures),
   jamb: study('P14', jambStudy),
   upright: study('P47', uprightStudy),
+  casts: study('P19', castsStudy),
+  dentalFront: study('P05', dentalFrontStudy, () => loadPeople(true).then(loadCrowd)),
+  roofSign: study('P60', roofSignStudy),
+  nightFront: study('P61', nightFrontStudy),
+  cola: study('P03', colaStudy),
+  kent: study('P06', kentStudy),
+  nameBoard: study('P18', nameBoardStudy),
+  toothBill: study('P18', toothBillStudy),
+  shutter: study('P04', shutterStudy, () => loadPeople().then(loadCrowd)),
 }

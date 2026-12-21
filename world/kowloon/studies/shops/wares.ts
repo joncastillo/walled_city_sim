@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, random, canvasMap, drum, place } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
 import { artMaterial } from './art'
@@ -108,6 +109,78 @@ export function jar(g: T.Object3D, x: number, y: number, z: number, radius: numb
   place(g, new T.Mesh(new T.PlaneGeometry(radius * 1.1, height * .26), print(wares.candy)), x + radius * .1, y + height * .34, z + radius + .002)
   const cap = new T.MeshStandardMaterial({ color: lid, roughness: .45 })
   drum(g, x, y + height, z, radius * .74, .045, cap, cap)
+}
+
+// A square-shouldered plastic preserve jar with a red screw lid, after P15: dried fruit packed to the shoulder
+// and a narrow paper label down one front corner.
+export function preserveJar(g: T.Object3D, x: number, y: number, z: number, width: number, height: number, name: string, seed: number, yaw = 0) {
+  const r = random(seed * 53 + 9), holder = place(g, new T.Group(), x, y, z, yaw), body = height * .86, half = width / 2
+  const mix = new T.InstancedMesh(new T.DodecahedronGeometry(width * .1, 0), new T.MeshStandardMaterial({ roughness: .6 }), 300)
+  const bit = new T.Object3D(), tone = new T.Color()
+  for (let i = 0; i < 300; i++) {
+    bit.position.set((r() - .5) * width * .82, .008 + r() ** 1.15 * body * .74, (r() - .5) * width * .82)
+    bit.rotation.set(r() * 3, r() * 3, r() * 3)
+    bit.scale.set(.6 + r() * .7, .18 + r() * .3, .5 + r() * .8)
+    bit.updateMatrix()
+    mix.setMatrixAt(i, bit.matrix)
+    mix.setColorAt(i, tone.set(['#080402', '#100803', '#1c0e05', '#2e1a0c', '#0a0604', '#46301a'][Math.floor(r() * 6)]))
+  }
+  holder.add(mix)
+  // Old PET: brown-tinted, scuffed and filmed with dust.
+  const film = canvasMap(256, 256, c => {
+    const s = random(seed + 61)
+    c.fillStyle = '#5c4434'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 3 ? '#e8dcc41c' : '#1c100840'
+      c.fillRect(s() * 256, s() * 256, 1 + s() * 3, 1 + s() * s() * 26)
+    }
+  })
+  const skin = new T.MeshPhongMaterial({ map: film, transparent: true, opacity: .62, depthWrite: false, shininess: 90, specular: 0x6a5a48 })
+  // The second jar's plastic is clouded and brown with age.
+  if (seed % 2) { skin.opacity = .76; skin.color.set('#8a6a52') }
+  film.wrapS = T.RepeatWrapping
+  place(holder, new T.Mesh(new RoundedBoxGeometry(width, body, width, 4, width * .17), skin), 0, body / 2, 0)
+  // Glints down the two near corners.
+  const glint = new T.MeshBasicMaterial({ color: '#fff2da', transparent: true, opacity: .13, depthWrite: false })
+  for (const [gx, w] of [[-.34, .035], [.38, .018]]) place(holder, new T.Mesh(new T.PlaneGeometry(width * w, body * .7), glint), width * gx, body * .48, half + .001)
+  // The shoulder catches a line of light.
+  place(holder, new T.Mesh(new T.PlaneGeometry(width * .7, .006), glint), 0, body * .93, half - .004)
+  // Sticky dust spotted over the plastic, thickest round the foot.
+  const dust = canvasMap(256, 256, c => {
+    const s = random(seed + 131)
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = i % 4 ? 'rgba(24,14,6,.35)' : 'rgba(196,170,120,.12)'
+      const v = s() ** .5
+      c.fillRect(s() * 256, v * 256, 1 + s() * s() * 9, 1 + s() * 4)
+    }
+  })
+  place(holder, new T.Mesh(new T.PlaneGeometry(width * .82, body * .82), new T.MeshStandardMaterial({ map: dust, transparent: true, depthWrite: false, roughness: .5 })), 0, body * .48, half + .0013)
+  drum(holder, 0, body - .004, 0, half * .74, height * .05, skin, skin)
+  const lid = new T.MeshStandardMaterial({ color: '#8e140e', roughness: .34 })
+  drum(holder, 0, height * .89, 0, half * .84, height * .11, lid, lid)
+  place(holder, new T.Mesh(new T.TorusGeometry(half * .84, .004, 6, 32), lid), 0, height * .895, 0).rotation.x = Math.PI / 2
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * Math.PI * 2
+    box(holder, [Math.sin(a) * half * .845, height * .95, Math.cos(a) * half * .845], [.0025, height * .08, .0025], lid).rotation.y = a
+  }
+  const slip = canvasMap(96, 256, c => {
+    const s = random(seed + 97)
+    c.fillStyle = '#c9a050'
+    c.fillRect(0, 0, 96, 256)
+    c.fillStyle = '#8c1c10'
+    c.fillRect(8, 8, 80, 240)
+    c.fillStyle = '#e8d49a'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = 'bold 54px "KaiTi","Microsoft JhengHei",serif'
+    for (const [i, ch] of [...name].entries()) c.fillText(ch, 48, 62 + i * 66)
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = i % 3 ? '#3a241440' : '#f4e8c430'
+      c.fillRect(s() * 96, s() * 256, 1 + s() * 7, 1 + s() * 3)
+    }
+  })
+  place(holder, new T.Mesh(new T.PlaneGeometry(width * .27, height * .48), new T.MeshStandardMaterial({ map: slip, roughness: .7 })), width * .3, body * .52, half + .0015)
 }
 
 // A bottle standing on its base.

@@ -40,7 +40,7 @@ function overhead(g: T.Group) {
   }
   const film = new T.MeshPhysicalMaterial({ color: '#e4e6dc', transparent: true, opacity: .34, roughness: .12, depthWrite: false })
   for (let i = 0; i < 18; i++) {
-    const x = .66 + r() * .96, z = -.3 - r() * .9, y = 1.52 + r() * .48, size = .035 + r() * .055
+    const x = .9 + r() * .72, z = -.75 - r() * .85, y = 1.5 + r() * .48, size = .03 + r() * .045
     const geo = new T.IcosahedronGeometry(size, 3), at = geo.attributes.position
     for (let j = 0; j < at.count; j++) {
       const px = at.getX(j), py = at.getY(j), pz = at.getZ(j), fold = 1 + .2 * Math.sin(px * 130 + i) * Math.sin(py * 90) + .12 * Math.sin(pz * 160 + i)
@@ -364,7 +364,7 @@ export function riceStore(): Shop {
     const x = .72 + r() * .86, z = -.75 - (i % 3) * .2, drop = .06 + r() * .3
     rod(g, [x, 2.02, z], [x, 2.02 - drop, z], .002, iron, 3)
     if (i % 3 === 0) for (let j = 0; j < 4; j++) box(g, [x + (j % 2) * .016, 2.0 - drop - j * .07, z], [.075, .085, .014], print([wares.soap, wares.soda, wares.milk, wares.snack][i % 4])).rotation.z = (r() - .5) * .5
-    else for (let j = 0; j < 2; j++) bag(g, x + (r() - .5) * .04, 1.9 - drop - j * .09, z, .04 + r() * .025, .09 + r() * .06, ['#8f897a', '#a5a294', '#7d7258', '#6a4a30'][i % 4], i * 3 + j + 20)
+    else for (let j = 0; j < 2; j++) bag(g, x + (r() - .5) * .04, 1.9 - drop - j * .09, z, .04 + r() * .025, .09 + r() * .06, ['#d8d4c4', '#c6c1ae', '#a89c7c', '#8a6a48'][i % 4], i * 3 + j + 20).scale.multiplyScalar(.8)
   }
   const clear = new T.MeshPhysicalMaterial({ color: '#dfe4dc', transparent: true, opacity: .22, roughness: .2, depthWrite: false })
   for (const [i, [x, y, z]] of ([[.82, 1.36, -.7], [1.02, 1.28, -.78], [1.5, 1.45, -.55], [1.38, 1.5, -.98]] as const).entries()) {
@@ -392,9 +392,13 @@ export function riceStore(): Shop {
     bag(g, x, y, z, .11, .36, ['#8f897a', '#a9a596', '#6e6658'][i], 260 + i)
     rod(g, [x, y + .34, z], [x, 2.6, z], .003, '#3a352c', 3)
   }
-  box(g, [.56, 1.462, -1.6], [.26, .2, .18], '#2a2824')
-  box(g, [.54, 1.472, -1.508], [.15, .13, .006], glow('#5a6a66', .5))
-  for (const x of [.63, .66]) box(g, [x, 1.432, -1.508], [.012, .012, .008], '#b8b4a4')
+  box(g, [.56, 1.462, -1.6], [.26, .2, .18], '#a8a494')
+  for (let i = 0; i < 4; i++) box(g, [.56, 1.405 + i * .038, -1.507], [.22, .008, .004], '#4a4a42')
+  // A dark lantern box with a pale label hangs low in the middle of the goods.
+  box(g, [.78, 1.62, -.46], [.14, .18, .1], '#5a5446')
+  box(g, [.78, 1.63, -.408], [.11, .12, .004], '#2a261e')
+  box(g, [.78, 1.56, -.405], [.09, .03, .002], '#b8b098')
+  rod(g, [.78, 1.71, -.46], [.82, 2.02, -.75], .002, iron, 3)
   drum(g, 1.12, .93, -1.3, .07, .03, glossy({ color: '#d8d6cc' }, .2), glossy({ color: '#d8d6cc' }, .2))
   place(g, new T.Mesh(new T.CircleGeometry(.075, 24), glossy({ color: '#e8e4d4' }, .2)), 1.12, 1.03, -1.28)
   place(g, new T.Mesh(new T.TorusGeometry(.077, .008, 6, 28), aged('#55514a')), 1.12, 1.03, -1.278)
@@ -406,6 +410,26 @@ export function riceStore(): Shop {
   }
   // Loose cartons and tins crowding the back of the counter.
   for (let i = 0; i < 6; i++) cartons(g, [wares.soap, wares.milk, wares.candy, wares.sardine][i % 4], .7 + (i % 3) * .31, .86 + Math.floor(i / 3) * .14, -1.66, 2, 2, [.12, .065, .1], 120 + i)
+  // A framed calendar card hung in front of the goods, and the rail it hangs from.
+  const card = place(g, new T.Group(), 1.02, 1.9, -.8, -.08)
+  box(card, [0, 0, 0], [.2, .26, .014], '#1d1a14')
+  place(card, new T.Mesh(new T.PlaneGeometry(.17, .23), print(wares.sardine)), 0, 0, .008).material = new T.MeshStandardMaterial({ roughness: .6, map: canvasMap(128, 176, c => {
+    const s = random(2231)
+    c.fillStyle = '#4a4438'
+    c.fillRect(0, 0, 128, 176)
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = ['#d8d0b8', '#1c1812', '#8a3a28', '#6a7478'][i % 4] + '66'
+      c.fillRect(s() * 128, 24 + s() * 130, 2 + s() * 9, 2 + s() * 7)
+    }
+    c.fillStyle = '#e4dcc4'
+    c.fillRect(8, 6, 112, 24)
+    c.fillStyle = '#8a1c14'
+    c.font = 'bold 20px "KaiTi",serif'
+    c.textAlign = 'center'
+    c.fillText('合家平安', 64, 25)
+  }) })
+  rod(g, [.6, 2.06, -.8], [1.6, 2.04, -.8], .006, iron, 5)
+  rod(g, [1.02, 2.03, -.8], [1.02, 2.06, -.8], .002, iron, 3)
   // A hanging pan lamp.
   const shade = new T.Mesh(new T.ConeGeometry(.12, .09, 20, 1, true), new T.MeshStandardMaterial({ color: '#3f4440', side: T.DoubleSide }))
   place(g, shade, .66, 2.06, -.9)
@@ -427,10 +451,22 @@ export function riceStore(): Shop {
     else box(g, [x, y + .045, z], [.05 + q() * .06, .06 + q() * .1, .06], ['#c9c4b0', '#8a3a28', '#5a6a72', '#b09a68', '#e0dac6'][i % 5]).rotation.y = (q() - .5) * .5
   }
   // Big carrier bags of dry goods hang at the right edge and over the counter.
-  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [.55, 1.72, -.62], [.9, 1.66, -.55]] as const).entries()) {
-    bag(g, x, y, z, .085 + (i % 2) * .03, .3 + (i % 3) * .06, ['#cfcabb', '#8f897a', '#b9b4a2'][i % 3], 420 + i)
+  for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.2, 1.7, -.5], [1.04, 1.72, -.62], [.9, 1.4, -.55]] as const).entries()) {
+    const carrier = bag(g, x, y, z, .06 + (i % 2) * .018, .26 + (i % 3) * .05, ['#cfcabb', '#8f897a', '#b9b4a2'][i % 3], 420 + i)
+    carrier.traverse(o => { if (o instanceof T.Mesh) o.material = new T.MeshStandardMaterial({ color: ['#e2dfd2', '#cbc6b4', '#d8d3c2'][i % 3], roughness: .7, transparent: true, opacity: .88 }) })
     rod(g, [x, y + .3, z], [x, 2.6, z], .0025, '#3a352c', 3)
   }
+  // A printed carrier by the shelving and a fat white sack of goods under the hanging box.
+  const printed = new T.MeshStandardMaterial({ roughness: .5, map: canvasMap(128, 192, c => {
+    c.fillStyle = '#e4e2da'; c.fillRect(0, 0, 128, 192)
+    c.fillStyle = '#1c2a6a'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.save(); c.translate(64, 96); c.rotate(-.12); c.font = 'bold 26px Arial'; c.fillText('SANYO', 0, 0); c.restore()
+    c.fillStyle = '#a8281c'; c.fillRect(24, 120, 80, 10)
+  }) })
+  const carrierBag = place(g, new T.Mesh(new T.CylinderGeometry(.04, .064, .2, 12, 3), printed), .02, .86, -.48, -.2)
+  carrierBag.scale.z = .5
+  carrierBag.position.set(.3, 1.56, -.46)
+  rod(g, [.3, 1.68, -.46], [.32, 2.02, -.7], .002, iron, 3)
+  bag(g, .66, 1.3, -.45, .11, .3, '#dcd8c8', 640)
   // Wet litter and seepage down the passage floor, and a drain hose along the left case.
   for (let i = 0; i < 46; i++) {
     const q = random(i + 2400)
