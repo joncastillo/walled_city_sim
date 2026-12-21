@@ -5,6 +5,10 @@ export const dumplingMaker: Fitting = {
   name: 'Dumpling maker',
   items: [
     ['roller', 0.35, 2.3, 'w', 0.6, 1.35],
+    // The packing corner drawn below the pink rooms on the cutaway.
+    ['packtable', 3.35, 2.9, 'w', 0.72, 1.2],
+    ['floursacks', 2.1, 2.75, 'e', 0.4, 0.8],
+    ['buncrates', 4.5, 2.72, 'e', 0.45, 0.9],
     ['stove', 0.27, 3.4, 'w', 0.52, 0.68],
     ['stove', 0.27, 4.15, 'w', 0.52, 0.68],
     ['hood', 0, 3.75, 'w', 0, 0],
