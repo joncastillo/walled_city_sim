@@ -38,7 +38,9 @@ retry cap leaves work unfinished. Continue with other items.
 After each refinement, check [performance](subtasks/_workflow_checks.md#measure-performance)
 on affected routes. Log regressions for [Optimize](OPTIMIZE.md).
 Stay within the requested area. Discovery lists the entire scene.
-Do not claim unrelated work or close the whole scene for a partial pass.
+Use scan RUN and claim TASK_ID for confirmed matches only. Check shared
+components for effects outside the area. Pause with the completed subset
+and next action when the requested area is done.
 
 For new or changed evidence, [caption and index](subtasks/_workflow_indexing.md) each batch.
 

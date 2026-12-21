@@ -39,6 +39,10 @@ See PROGRESS_how_to_report.txt for daily views and public exports.
 Automatic discovery
 
 Start scans the scene. Use scan RUN to inspect remaining work. Each
+For a limited area, scan RUN and match targets to the requested objects.
+Use claim TASK_ID to request only that task. An empty result leaves
+other tasks untouched. Omit the ID for the whole queue.
+
 claim rescans atomically. Existing manual tasks stay in the queue.
 Use the returned target ID to update the underlying record. Keep any
 new manual task for work that the records do not describe.
