@@ -3,7 +3,7 @@ import { rainfall, rainLight } from '../../../components/weather/rain'
 import { tier } from '../../../engine/quality'
 import { alleyBMetres } from './plan'
 
-// The Time, Weather and Intensity controls for the north block. The old lane has its own in apps/weather.ts.
+// The Time, Weather and Intensity controls for the north block. The old lane has its own in apps-project/weather.ts.
 // Without a choice the block shows its usual look: a clear day.
 export function weather(scene: T.Scene, sky: T.HemisphereLight, sun: T.DirectionalLight, enclosure: (x: number, z: number) => number) {
   const low = tier === 'low'

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scene starter</title>
+    <style>
+      body { margin: 0; }
+      canvas { display: block; width: 100vw; height: 100dvh; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three'
+      import { fitViewport } from './apps/viewport.ts'
+      import { checkSeams } from './engine/check-seams.ts'
+
+      const scene = new THREE.Scene()
+      scene.background = new THREE.Color(0x172226)
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial())
+      const objects = new THREE.Group()
+      objects.add(cube)
+      cube.position.y = 0.5
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(6, 0.1, 6),
+        new THREE.MeshBasicMaterial({ color: 0x293439 }))
+      floor.position.y = -0.05
+      scene.add(objects, floor)
+
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
+      camera.position.set(2, 1.5, 3)
+      camera.lookAt(cube.position)
+      const renderer = new THREE.WebGLRenderer({ antialias: true })
+      document.body.append(renderer.domElement)
+      if (import.meta.env.DEV && new URLSearchParams(location.search).has('checkSeams')) {
+        scene.updateMatrixWorld(true)
+        renderer.domElement.dataset.seams = String(checkSeams(objects, floor))
+      }
+
+      fitViewport(renderer, camera, matchMedia('(pointer: coarse)').matches,
+        () => renderer.render(scene, camera))
+    </script>
+  </body>
+</html>

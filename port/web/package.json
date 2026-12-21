@@ -1,0 +1,17 @@
+{
+  "name": "scene-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check:seams": "node tools/check-scene-seams.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6",
+    "playwright": "^1.56.1"
+  }
+}

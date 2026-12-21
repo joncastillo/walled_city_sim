@@ -1,6 +1,6 @@
 import { configureTextures, tier } from '../engine/quality'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
-import { fitViewport } from './viewport'
+import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
@@ -18,6 +18,21 @@ const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile)
+
+function setupControlsPanel() {
+  const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
+  // On a desktop the panel starts open, on a phone it starts closed. Either can be hidden.
+  if(!matchMedia('(pointer: coarse), (max-width: 600px)').matches){
+    toggle.setAttribute('aria-expanded','true')
+    toggle.textContent='Hide panel'
+  }
+  toggle.onclick=()=>{
+    const open=toggle.getAttribute('aria-expanded')!=='true'
+    toggle.setAttribute('aria-expanded',String(open))
+    toggle.textContent=open?(matchMedia('(pointer: coarse), (max-width: 600px)').matches?'Close':'Hide panel'):'Controls'
+  }
+}
+setupControlsPanel()
 
 export async function start() {
   mark('code')

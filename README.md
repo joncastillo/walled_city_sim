@@ -6,7 +6,7 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 [Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
 
-![In-game view of Keung's candlelit shop off the lane](public/progress/textures/dec19-lane-shops.webp)
+![Mei in Kwong Ming Street at night, with overhead cables and light reflecting off the wet alley floor](docs-project/kwong-ming-night.webp)
 
 ## How the scene takes shape
 
@@ -19,15 +19,7 @@ such as tiles and grout. These are called procedural textures. When the code
 cannot capture a distinctive detail, such as the artwork on a carton, the
 agent uses Krea to paint it.
 
-```mermaid
-flowchart TD
-    A[Choose an area and gather photo cutouts] --> B[Build a layout you can walk through]
-    B --> C[Reuse or build each object]
-    C --> D[Compare the in-game view with the photo]
-    D -->|Needs work| E[Fix the biggest difference]
-    E --> D
-    D -->|Scene is ready| F[Add character movement and voices, then test in game]
-```
+![Scene workflow: collect photo cutouts, lay out the scene, reuse or build objects, and refine them against the photo. Then add motion and voices and test in game.](docs-project/scene-workflow.png)
 
 ## Tools for building scenes
 
