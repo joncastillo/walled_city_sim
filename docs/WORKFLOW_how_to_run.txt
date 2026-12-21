@@ -9,7 +9,8 @@ the requested character actions and voices and test them in the game.
 
 Resume a scene (Claude Code or Codex)
 
-Resume [scene] from its checklist. Follow ai_automation/WORKFLOW.md in
+Resume the current scene in docs-project/plan.md from its existing
+checklist. Follow ai_automation/WORKFLOW.md in
 Autonomous Realism Mode and apply docs-project/scene-workflow.md. Work
 through the open items until .local/STOP exists, the usage limit is
 reached or no eligible work remains. Save the next action in the
