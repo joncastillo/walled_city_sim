@@ -2,6 +2,7 @@
 // the photo of a crowded family room (public/references/study-6.jpg). Each has its back to -Z and its origin on the
 // floor, like the other kinds in furnishing.ts.
 import * as T from 'three'
+import { crt } from '../../../components/household/crt'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
@@ -546,35 +547,39 @@ export function meisPantry(x: number, y: number, z: number) {
   return g
 }
 
-// The silver television of the photo on its cream cabinet, a red tray on top and the aerial lead looped down
-// the front, with the steel tins on a low stool beside it.
+// A small period fridge with the family's television on it, and the steel tins on a low stool beside it. The
+// door is a live part hinged at its far side, so Mei's mother can open it.
 function meiTvStand() {
   const g = new T.Group(), cream = printed('cream', 256, 256, (c, r) => { c.fillStyle = '#cfc6a6'; c.fillRect(0, 0, 256, 256); worn(c, r, 256, 256, 1.8) }, .3)
-  const silver = solid('#a7a89f', .3, .55), dark = solid('#1b1c1b', .5), chrome = solid('#dddcd4', .2, .85)
-  about(g, 'home-tv', () => {
-    slab(g, [.54, .74, .4], [-.2, .39, 0], cream, .03)
-    slab(g, [.55, .025, .41], [-.2, .77, 0], solid('#3a2c22', .5), .006)
-    slab(g, [.52, .008, .004], [-.2, .57, .2], dark, .001)
-    tube(g, [[-.4, .5, .2], [-.4, .48, .228], [-.4, .24, .228], [-.4, .22, .2]], .009, chrome, .1)
-    for (const x of [-.43, .03]) add(g, new T.CylinderGeometry(.022, .026, .025, 10), dark, [x, .012, .14])
-    slab(g, [.48, .34, .3], [-.2, .955, -.01], silver, .03)
-    slab(g, [.34, .28, .02], [-.245, .958, .138], dark, .03)
-    const glass = reshape(new T.PlaneGeometry(.3, .245, 16, 12), p => {
-      const u = p.x / .15, v = p.y / .1225
-      p.z = .018 * (1 - u * u * u * u * .6) * (1 - v * v * v * v * .6)
-      p.x *= 1 - .05 * v * v
-    })
-    add(g, glass, printed('screen', 128, 128, c => {
-      const shine = c.createLinearGradient(0, 0, 128, 128)
-      for (const [at, color] of [[0, '#2b3533'], [.28, '#8fa3a4'], [.42, '#46534f'], [.75, '#232c2b'], [1, '#3a4745']] as const) shine.addColorStop(at, color)
-      c.fillStyle = shine; c.fillRect(0, 0, 128, 128)
-    }, .07), [-.245, .958, .149])
-    for (const y of [1.06, .99]) add(g, new T.CylinderGeometry(.022, .024, .024, 16).rotateX(Math.PI / 2), chrome, [-.015, y, .148])
-    for (let i = 0; i < 7; i++) slab(g, [.06, .006, .006], [-.015, .93 - i * .016, .142], dark, .001)
-    tube(g, [[-.33, 1.13, .1], [-.36, 1.12, .165], [-.37, .93, .175], [-.33, .82, .215], [-.28, .9, .18], [-.27, 1.12, .17], [-.24, 1.13, .1]], .0055, solid('#6a4a34', .6))
-    slab(g, [.4, .025, .26], [-.19, 1.138, -.01], solid('#a3271d', .3), .01)
-    slab(g, [.2, .05, .13], [-.22, 1.175, 0], solid('#d8d2c0', .5), .008)
+  const dark = solid('#1b1c1b', .5), chrome = solid('#dddcd4', .2, .85), white = solid('#d8ddd6', .35), wire = solid('#b9beb8', .3, .7)
+  about(g, 'home-fridge', () => {
+    // An open case: back, sides, top and foot, lined white inside.
+    slab(g, [.54, 1.08, .05], [-.2, .58, -.175], cream, .016)
+    for (const x of [-.452, .052]) slab(g, [.036, 1.08, .35], [x, .58, .005], cream, .012)
+    slab(g, [.54, .05, .4], [-.2, 1.11, 0], cream, .016)
+    slab(g, [.54, .1, .38], [-.2, .09, -.01], cream, .016)
+    slab(g, [.468, .94, .008], [-.2, .61, -.146], white, .002)
+    for (const y of [.38, .63, .86]) slab(g, [.468, .01, .31], [-.2, y, .02], wire, .003)
+    slab(g, [.468, .14, .26], [-.2, 1.005, -.01], white, .012)
+    for (const [dx, y, high, radius, color] of [[-.15, .385, .2, .035, '#6f8f5a'], [-.06, .385, .17, .032, '#8a4a24'], [.09, .385, .09, .06, '#c9c4ae'], [-.12, .635, .07, .055, '#b9bab2'], [.06, .635, .13, .04, '#a3271d'], [.14, .635, .11, .028, '#d8d2c0'], [.02, .145, .1, .075, '#5e7d4a']] as const) {
+      add(g, new T.CylinderGeometry(radius, radius, high, 16), solid(color, .3, .15), [-.2 + dx, y + high / 2, .02])
+      add(g, new T.CylinderGeometry(radius * .45, radius * .55, .025, 12), chrome, [-.2 + dx, y + high + .012, .02])
+    }
+    for (const x of [-.43, .03]) add(g, new T.CylinderGeometry(.022, .026, .042, 10), dark, [x, .02, .14])
   })
+  const door = new T.Group()
+  door.name = 'mei-fridge-door'
+  door.userData.live = true
+  door.position.set(-.47, 0, .185)
+  g.add(tag(door, 'home-fridge'))
+  slab(door, [.54, 1.09, .05], [.27, .585, .025], cream, .022)
+  slab(door, [.48, 1.01, .006], [.27, .585, -.002], white, .002)
+  tube(door, [[.485, .9, .05], [.485, .88, .085], [.485, .68, .085], [.485, .66, .05]], .011, chrome, .1)
+  slab(door, [.11, .03, .006], [.27, 1.03, .052], chrome, .003)
+  const tv = crt()
+  tv.scale.setScalar(.86)
+  tv.position.set(-.2, 1.135, 0)
+  g.add(tag(tv, 'home-tv'))
   about(g, 'home-steel-tins', () => {
     const steel = solid('#9a9a8e', .32, .7)
     slab(g, [.34, .035, .34], [.33, .46, 0], plain('#5a3824', .8), .006)
