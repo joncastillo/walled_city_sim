@@ -5,6 +5,7 @@ import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
 import { weather } from '../../../../materials/weathering'
 import { about, tag } from '../../../../engine/tag'
+import { fanCage } from './walls-fan-cage'
 
 // Walls, doors and balcony pieces built from P25, P46 and P43. Each faces +z with its back on a wall.
 // Positions are inferred; the chalk number is copied from the photo's door as a plain tally.
@@ -328,7 +329,7 @@ export function archedCage() {
 }
 
 // Front cells given over to these pieces, so the usual cage is left off them: bay index and floor.
-export const takenCells = new Set(['1:0', '1:1', '7:1'])
+export const takenCells = new Set(['1:0', '1:1', '7:0', '7:1', '8:0'])
 
 export function roadPieces(g: T.Group, cells: { x: number, y: number, z: number, bay: number, level: number }[]) {
   // Capture only: ?wallsfill=n lights the road front, which is too dark to compare.
@@ -344,6 +345,14 @@ export function roadPieces(g: T.Group, cells: { x: number, y: number, z: number,
     hung.add(piece)
     about(g, 'road-walled-city-block', () => { g.add(hung) })
   }
+  // The fan cage spans two ground-floor bays, standing on the further out of their two walls.
+  const [a, b] = ['7:0', '8:0'].map(key => cells.find(c => c.bay + ':' + c.level === key)!)
+  const cage = fanCage()
+  weather(cage, { grime: .6, wet: .2 })
+  cage.position.set((a.x + b.x) / 2, Math.max(a.y, b.y) + .3, Math.min(a.z, b.z))
+  cage.rotation.y = Math.PI
+  about(g, 'road-walled-city-block', () => { g.add(cage) })
+  if (import.meta.env.DEV) { g.updateMatrixWorld(true); console.debug('fancage ' + JSON.stringify(cage.getWorldPosition(new T.Vector3()))) }
 }
 
 // The lane door goes on the bare run of the west wall.
