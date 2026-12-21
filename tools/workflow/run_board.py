@@ -118,7 +118,9 @@ def records(db, run, match=()):
         (select p.detail from progress p where p.task=t.id order by p.id desc limit 1),
         t.id,
         (select a.path from cutouts c join assets a on a.id=c.asset
-         where c.id=replace(d.target,'/character/','/')) reference
+         where c.id=replace(d.target,'/character/','/')) reference,
+        (select v.detail from reviews v where v.status='scored'
+         and v.object=replace(d.target,'/character/','/object/') order by v.rowid desc limit 1) score
         from tasks t join discovered_tasks d on d.task=t.id
         join runs r on r.id=? and r.scene=t.scene and r.workflow=t.workflow
         order by t.status='open',t.description""",
@@ -173,12 +175,12 @@ def listing(run, items, folder=None):
     out = [f"<h3>{e(run)} ({len(items)})</h3>"]
     if not items:
         return out[0] + "<p><small>Nothing yet.</small>"
-    out.append("<table><tr><th>Item<th>Reference<th>Latest pictures<th>State<th>By<th>Last note")
-    for key, description, status, agent, note, _, reference in items:
+    out.append("<table><tr><th>Item<th>Reference<th>Latest pictures<th>Score<th>State<th>By<th>Last note")
+    for key, description, status, agent, note, _, reference, score in items:
         out.append(
             f"<tr><td>{e(description.split(' / ', 1)[-1])}<br><small>{e(key.split('/')[-1])}</small>"
             f"<td>{thumb(reference)}<td>{shots(folder, key) if folder else ''}"
-            f"<td>{e(status)}<td><small>{e(agent or '')}</small><td><small>{e(note or '')}</small>"
+            f"<td><small>{e(score or 'not scored yet')}</small><td>{e(status)}<td><small>{e(agent or '')}</small><td><small>{e(note or '')}</small>"
         )
     out.append("</table>")
     return "".join(out)
