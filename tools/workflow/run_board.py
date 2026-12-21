@@ -146,16 +146,19 @@ def events(db, run):
 def shots(folder, key, limit=4):
     """The newest review pictures of one item, from a folder named after it."""
     name = key.split("/")[-1]
-    for sub in (name, name.split("-", 1)[-1]):
+    short = name.split("-", 1)[-1]
+    # Until there is new work, show the "before" pictures kept beside the folder.
+    before = folder.parent / "_before"
+    for base, sub, label in ((folder, name, ""), (folder, short, ""), (before, name, "before "), (before, short, "before ")):
         found = [
             file
-            for file in (folder / sub).rglob("*")
+            for file in (base / sub).rglob("*")
             if file.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
         ]
         if found:
             found.sort(key=lambda file: file.stat().st_mtime, reverse=True)
             return "".join(thumb(str(file.resolve())) for file in found[:limit]) + "".join(
-                f"<br><small>{html.escape(file.name)}</small>" for file in found[:limit]
+                f"<br><small>{label}{html.escape(file.name)}</small>" for file in found[:limit]
             )
     return "<small>none yet</small>"
 
