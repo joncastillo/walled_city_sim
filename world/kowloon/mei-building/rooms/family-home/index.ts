@@ -39,6 +39,7 @@ export const familyHome: Fitting = {
     ['wallart', 0, 4.85, 'w', 0, 0],
     ['bottles', 0.02, 4.5, 'w', 0, 0],
     ['tubelight', 1.5, 2.0, 'n', 0, 0],
+    ['crowd14', 2.7, 3.85, 's', 0, 0],
     ['mei-hungbags', 1.3, 2.4, 'n', 0, 0],
     ['basins', 1.3, 4.4, 'n', 0, 0],
     ['bottles', 0.02, 2.9, 'w', 0, 0],
