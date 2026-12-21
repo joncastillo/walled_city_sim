@@ -22,6 +22,8 @@ const scene = new T.Scene()
 // Inspect the current world on demand, including actors added after startup.
 const sceneEntities = (kind?: Parameters<typeof entities>[1]) => entities(scene, kind)
 Object.assign(window, { sceneEntities })
+// Lets the hierarchy harvest note which module adds each object.
+if (import.meta.env.DEV) (window as any).__watch?.(T.Object3D.prototype)
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile,undefined,safe ? .5 : tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
 

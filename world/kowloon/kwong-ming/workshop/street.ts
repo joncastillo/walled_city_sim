@@ -265,7 +265,7 @@ export function street(scene: T.Scene, low: boolean) {
   bank.scale.setScalar(.68)
   shell.add(tag(meters, 'meter'))
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
-  batchNamed(shell, low)
+  if (!(import.meta.env.DEV && (window as any).__noBake)) batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {
     floor.receiveShadow = true

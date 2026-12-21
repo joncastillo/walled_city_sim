@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { describe } from '../../../../engine/entities'
 import { balcony, type Household } from '../../../../components/architecture/balcony'
 import { box, random, rod } from '../../../../engine/objects'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -40,6 +41,7 @@ export function block() {
     for (let floor = 0; floor < height; floor++) {
       const bay = new T.Group()
       bay.position.set(x, floor * 2.9, depth)
+      describe(bay, 'object', `South block column ${col + 1}, ${floor || 'G'}/F flat`)
       const profile = {
         seed: Math.floor(r() * 129300),
         transom: [1.9, 2.06, 2.06, 1.82, 1.82, 2, 1.92][col],
@@ -76,11 +78,13 @@ export function block() {
     if (col % 2 === 0 || r() > .4) {
       const tank = waterTank(col * 13 + 5)
       tank.scale.setScalar(1.25)
+      describe(tank, 'object', `South block column ${col + 1} water tank`)
       tank.position.set(x + (col % 2 ? -.8 : .7), roof + .14, depth - .5 - r() * .4)
       facade.add(tank)
     }
     for (let s = 0; s < 1 + (col % 3 === 0 ? 1 : 0); s++) {
       const hut = shanty(col * 31 + s * 7 + 3, 1.6 + r() * 1.1, 1.4 + r() * .7)
+      describe(hut, 'object', `South block column ${col + 1} rooftop hut ${s + 1}`)
       hut.position.set(x + (s ? -.9 : -.5), roof + .14, depth - 1.9 - s * 1.5)
       hut.rotation.y = (r() - .5) * .5
       facade.add(hut)

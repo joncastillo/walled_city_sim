@@ -17,21 +17,33 @@ def tree(db, node):
 
 
 def load(db, scene, nodes):
-    """Replace the scene's tree. Object links survive for IDs that remain."""
+    """Replace the scene's tree. Object links survive for IDs that remain.
+
+    The global, project and scene nodes above it are kept up to date too.
+    """
     ids = [n["id"] for n in nodes]
     if not nodes or len(ids) != len(set(ids)):
         raise ValueError("Nodes need unique IDs")
     known = set(ids)
     if any(n.get("parent") and n["parent"] not in known for n in nodes):
         raise ValueError("Unknown parent")
+    project = jobs.one(db, "select project from scenes where id=?", (scene,))["project"]
+    above = [("global", None, "global", "Everything"), (project, "global", "project", project)]
+    for key, parent, kind, name in above + [(scene, project, "scene", scene)]:
+        db.execute(
+            "insert or ignore into nodes(id,parent,kind,name) values(?,?,?,?)",
+            (key, parent, kind, name),
+        )
     for n in nodes:
         db.execute(
             """insert into nodes(id,scene,parent,kind,name,level,module) values(?,?,?,?,?,?,?)
  on conflict(id) do update set parent=excluded.parent,kind=excluded.kind,
  name=excluded.name,level=excluded.level,module=excluded.module""",
-            (n["id"], scene, *(n.get(k) for k in FIELDS[1:])),
+            (n["id"], scene, n.get("parent") or scene, *(n.get(k) for k in FIELDS[2:])),
         )
-    for (old,) in db.execute("select id from nodes where scene=?", (scene,)).fetchall():
+    for (old,) in db.execute(
+        "select id from nodes where scene=? and id!=?", (scene, scene)
+    ).fetchall():
         if old not in known:
             db.execute("delete from nodes where id=?", (old,))
     return len(nodes)
