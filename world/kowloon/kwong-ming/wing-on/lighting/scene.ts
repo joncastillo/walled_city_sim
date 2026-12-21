@@ -38,6 +38,7 @@ export async function wingScene(n: number) {
             : new T.MeshStandardMaterial({ color: m.color ?? 0x888888, metalness: m.metalness ?? 0 }))
           copy.applyMatrix4(o.matrixWorld)
           copy.userData.liveLight = !targets.has(o)
+          if (targets.has(o) && o.userData.bakeQuads) copy.userData.bakeQuads = o.userData.bakeQuads
           room.add(copy)
         }
       }
