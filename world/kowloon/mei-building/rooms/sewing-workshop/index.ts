@@ -20,6 +20,7 @@ export const sewingWorkshop: Fitting = {
     ['machine', 3.72, 0.35, 'n', 0.85, 0.45],
     ['stool', 3.72, 0.85, 'n', 0.3, 0.3],
     ['awning', 4.2, 0, 'n', 0, 0],
+    ['hatchwin', 5.0, 0.02, 'n', 0, 0],
     ['tvshelf', 3.9, 0, 'n', 0, 0],
     ['stackshelf', 5.5, 0, 'n', 0.85, 0.7],
     ['sewbench', 4.58, 0.35, 'n', 1.0, 0.56],

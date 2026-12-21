@@ -50,5 +50,7 @@ export const dumplingMaker: Fitting = {
     ['pincher3', 4.5, 0.42, 'n', 0.34, 0.34],
     ['tubelight', 5.3, 3.2, 'n', 0, 0],
     ['pincher2', 5.05, 2.65, 'n', 0.34, 0.34],
+    ['hatchwin', 5.45, 0.02, 'n', 0, 0],
+    ['ceilfan', 4.6, 0.9, 'n', 0, 0],
   ],
 }

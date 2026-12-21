@@ -28,5 +28,7 @@ export const altarRoom: Fitting = {
     ['banners', 3.0, 0, 'n', 0, 0],
     ['scrolls', 0, 2.5, 'w', 0, 0],
     ['banners', 0, 1.85, 'w', 0, 0],
+    ['banners', 3.35, 1.35, 'e', 0, 0],
+    ['banners', 3.35, 2.15, 'e', 0, 0],
   ],
 }
