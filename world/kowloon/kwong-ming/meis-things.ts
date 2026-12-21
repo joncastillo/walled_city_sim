@@ -35,11 +35,21 @@ const printed = (key: string, w: number, h: number, draw: Draw, rough = .95) => 
   const map = canvasMap(w, h, c => draw(c, r))
   return new T.MeshStandardMaterial({ map, roughness: rough, side: T.DoubleSide })
 })
-const cloth = (key: string, w: number, h: number, draw: Draw, metres = .6) => memo(key, () => {
-  const material = printed(key + ':print', w, h, draw).clone()
-  return weave(material, metres, metres)
+// One pair of weave maps for each size of cloth, shared by every colour.
+const weaves = new Map<number, T.MeshStandardMaterial>()
+function woven(material: T.MeshStandardMaterial, metres: number) {
+  if (!weaves.has(metres)) weaves.set(metres, weave(new T.MeshStandardMaterial(), metres, metres))
+  const { normalMap, roughnessMap, normalScale } = weaves.get(metres)!
+  Object.assign(material, { normalMap, roughnessMap, roughness: 1 })
+  material.normalScale.copy(normalScale)
+  return material
+}
+const cloth = (key: string, w: number, h: number, draw: Draw, metres = .6) => memo(key, () => woven(printed(key + ':print', w, h, draw).clone(), metres))
+let soiled: T.Texture | undefined
+const plain = (color: string, metres = .6) => memo('plain' + color + metres, () => {
+  soiled ??= canvasMap(128, 128, c => { c.fillStyle = '#f1ede4'; c.fillRect(0, 0, 128, 128); worn(c, random(5), 128, 128) })
+  return woven(new T.MeshStandardMaterial({ color, map: soiled, side: T.DoubleSide }), metres)
 })
-const plain = (color: string, metres = .6) => cloth('plain' + color, 128, 128, (c, r) => { c.fillStyle = color; c.fillRect(0, 0, 128, 128); worn(c, r, 128, 128) }, metres)
 const solid = (color: string, roughness: number, metalness = 0) => memo('solid' + color + roughness + metalness, () => new T.MeshStandardMaterial({ color, roughness, metalness }))
 
 const redIron = () => printed('redIron', 64, 256, (c, r) => {
@@ -96,7 +106,7 @@ function add(g: T.Group, geometry: T.BufferGeometry, material: T.Material, [x, y
 }
 function tube(g: T.Group, points: XYZ[], radius: number, material: T.Material, tension = .5) {
   const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', tension)
-  return add(g, new T.TubeGeometry(path, Math.max(2, points.length * 8), radius, 8), material)
+  return add(g, new T.TubeGeometry(path, Math.max(2, points.length * 5), radius, 6), material)
 }
 const stick = (g: T.Group, a: XYZ, b: XYZ, radius: number, material: T.Material, sides = 10) => {
   const from = new T.Vector3(...a), to = new T.Vector3(...b)
@@ -112,7 +122,7 @@ function reshape(geometry: T.BufferGeometry, move: (p: T.Vector3) => void) {
 }
 // A stuffed cushion: full in the middle, thin at the seams, creased where a head has been.
 function cushion(w: number, h: number, d: number, seed: number) {
-  return reshape(new T.SphereGeometry(1, 40, 28), p => {
+  return reshape(new T.SphereGeometry(1, 24, 18), p => {
     const square = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e
     const x = square(p.x, .42), z = square(p.z, .42)
     const full = (1 - .72 * Math.max(Math.abs(x), Math.abs(z)) ** 4)
@@ -123,7 +133,7 @@ function cushion(w: number, h: number, d: number, seed: number) {
 // A cloth over a mattress top: flat with soft creases, falling over the long sides.
 function cover(w: number, d: number, drop: number, seed: number) {
   const r = random(seed), a = r() * 6, b = r() * 6
-  const sheet = new T.PlaneGeometry(w + .02, d + drop * 2, 40, 36).rotateX(-Math.PI / 2)
+  const sheet = new T.PlaneGeometry(w + .02, d + drop * 2, 24, 22).rotateX(-Math.PI / 2)
   return reshape(sheet, p => {
     const over = Math.max(0, Math.abs(p.z) - d / 2), side = Math.sign(p.z)
     const crease = .007 * Math.sin(p.x * 17 + p.z * 9 + a) + .005 * Math.sin(p.z * 31 - p.x * 7 + b) + .004 * Math.sin(p.x * 43 + b)
@@ -134,7 +144,7 @@ function cover(w: number, d: number, drop: number, seed: number) {
 // A blanket pushed back into a heap: deep folds that die out at the hem.
 function heap(w: number, d: number, high: number, seed: number) {
   const r = random(seed), a = r() * 6, b = r() * 6
-  const top = new T.PlaneGeometry(w, d, 48, 36).rotateX(-Math.PI / 2)
+  const top = new T.PlaneGeometry(w, d, 30, 22).rotateX(-Math.PI / 2)
   return reshape(top, p => {
     const u = p.x / w * 2, v = p.z / d * 2
     const body = Math.max(0, (1 - u ** 4) * (1 - v ** 4))
@@ -144,7 +154,7 @@ function heap(w: number, d: number, high: number, seed: number) {
     p.z += .03 * Math.sin(u * 6 + b) * Math.abs(v)
   })
 }
-const slab = (g: T.Group, size: XYZ, at: XYZ, material: T.Material, round = .015) => add(g, new RoundedBoxGeometry(...size, 3, Math.min(round, ...size.map(s => s * .45))), material, at)
+const slab = (g: T.Group, size: XYZ, at: XYZ, material: T.Material, round = .015) => add(g, new RoundedBoxGeometry(...size, 2, Math.min(round, ...size.map(s => s * .45))), material, at)
 
 // A tin with its printed label, standing on y.
 const label = (key: string, draw: Draw) => printed('tin-' + key, 256, 128, draw, .4)
@@ -272,7 +282,7 @@ function meiShelf() {
   about(g, 'home-stored-quilt', () => {
     // Folded in three under its cover: soft square layers, the top one falling over the edge of the rack.
     for (const [i, [wide, deep]] of [[1.08, .48], [1.03, .46], [.96, .44]].entries()) {
-      const layer = reshape(new RoundedBoxGeometry(wide, .11, deep, 6, .052), p => {
+      const layer = reshape(new RoundedBoxGeometry(wide, .11, deep, 3, .052), p => {
         p.y += .016 * Math.sin(p.x * 13 + i * 2) * Math.sin(p.z * 11 + i) - .02 * (p.x / wide) ** 2
         p.z += .012 * Math.sin(p.x * 9 + i * 3)
       })
@@ -286,7 +296,7 @@ function meiShelf() {
 
 // Washing on a bamboo pole: shirts, trousers and towels with a front, a back and hanging folds.
 function limb(top: number, bottom: number, high: number, flat: number, seed: number) {
-  return reshape(new T.CylinderGeometry(top, bottom, high, 24, 16, true), p => {
+  return reshape(new T.CylinderGeometry(top, bottom, high, 16, 10, true), p => {
     const down = .5 - p.y / high, a = Math.atan2(p.z, p.x)
     const fold = 1 + .13 * down * Math.sin(a * 5 + seed + down * 3) + .07 * Math.sin(down * 14 + a * 2 + seed)
     p.x *= fold
@@ -306,7 +316,7 @@ function meiWashing() {
       piece.rotation.y = (r() - .5) * .7
       g.add(piece)
       if (kind === 2) {
-        const towel = reshape(new T.PlaneGeometry(.27, .78, 20, 28), p => {
+        const towel = reshape(new T.PlaneGeometry(.27, .78, 12, 20), p => {
           const t = .5 - p.y / .78, leg = t < .5 ? -1 : 1, down = Math.abs(t - .5) * 2
           p.set(p.x * (1 - .06 * down) + .008 * Math.sin(down * 9), -down * .39 + .012 * (1 - Math.min(1, down * 8)), leg * (.018 + .012 * down) + .022 * down * Math.sin(p.x * 34 + leg))
         })
@@ -340,7 +350,7 @@ function meiCurtain() {
   }, .5)
   about(g, 'home-window-shade', () => {
     stick(g, [-.57, 1.96, 0], [.57, 1.96, 0], .008, steel)
-    const fall = reshape(new T.PlaneGeometry(1.08, 1.62, 110, 30), p => {
+    const fall = reshape(new T.PlaneGeometry(1.08, 1.62, 76, 12), p => {
       const t = .5 - p.y / 1.62, u = p.x / 1.08
       const pleat = Math.sin(u * 58 + 1.4 * Math.sin(u * 13)) * (.022 + .022 * t) + .012 * Math.sin(u * 23 + t * 5)
       p.set(p.x * (1 - .1 * Math.sin(t * 2.4)) - .03 * t * t, p.y + .008 * Math.sin(u * 30) * t, pleat)
@@ -353,7 +363,7 @@ function meiCurtain() {
 
 // Plastic bags on nails, one from the Wellcome supermarket, with a winnowing basket and a red basin beside them.
 function bag(g: T.Group, x: number, neck: number, wide: number, drop: number, deep: number, material: T.Material, seed: number) {
-  const sack = reshape(new T.SphereGeometry(1, 32, 24), p => {
+  const sack = reshape(new T.SphereGeometry(1, 22, 16), p => {
     const full = .16 + .84 * Math.sqrt(Math.min(1, Math.max(0, (1 - p.y) * .72)))
     const a = Math.atan2(p.z, p.x), side = 1 - p.y * p.y
     const crease = 1 + .05 * Math.sin(a * 5 + seed + p.y * 3) * side + .025 * Math.sin(p.y * 9 + a * 2 + seed)
