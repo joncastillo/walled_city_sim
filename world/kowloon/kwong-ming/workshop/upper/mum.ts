@@ -40,8 +40,9 @@ export function readingMum(scene: T.Scene) {
   const local = new T.Vector3(), hand = new T.Vector3(), moved = new T.Vector3()
   let attention = 0
   function update(time: number, dt: number, mei: T.Vector3, home: boolean) {
-    model.visible = model.getWorldPosition(hand).distanceToSquared(mei) < 24
-    if (!model.visible) return
+    // Too far off to matter: hold the pose. Never hide her here: a hidden mesh is not drawn, so this would not
+    // run again and she would stay gone.
+    if (model.getWorldPosition(hand).distanceToSquared(mei) >= 24) return
     model.worldToLocal(local.copy(mei))
     // She looks up when someone comes close, and goes back to her book when they step away.
     const near = Math.hypot(local.x, local.z) < (attention > .5 ? 1.7 : 1.4)
