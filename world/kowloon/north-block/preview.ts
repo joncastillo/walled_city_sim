@@ -9,6 +9,8 @@ import { loadPainted } from '../../../materials/painted'
 import { loadCrowd, loadPeople } from '../../../components/characters/people'
 import { shops } from './shops'
 import { pointAt, stair, storeyRise } from './elevation'
+import { loadShopLights } from './shop-light'
+import { lightAlley, loadAlleyLight } from './alley-light'
 import { loadCushions } from '../studies/hairdresser/cushions'
 import { loadSalonLight, loadSurfaceLight } from '../studies/hairdresser/indirect'
 import { abreast } from './shops'
@@ -87,12 +89,14 @@ function daylight(scene: T.Scene, sun: T.DirectionalLight) {
 
 export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   await Promise.all([loadRubbish(), loadPainted(), loadPeople().then(loadCrowd), loadGoods(), loadProduce(), loadSignFont()])
-  await Promise.all([loadCushions(), loadSurfaceLight(), loadSalonLight()])
+  const [alleyLight] = await Promise.all([loadAlleyLight(), loadShopLights(), loadCushions(), loadSurfaceLight(), loadSalonLight()])
   scene.background = new T.Color('#8f9aa3')
   scene.fog = new T.Fog('#8f9aa3', 30, 140)
   const sky = new T.HemisphereLight('#a9b6c4', '#3b3832', 1.5)
   const fittings: Promise<void>[] = []
-  scene.add(northBlock(fittings), yard(), sky)
+  const block = northBlock(fittings)
+  lightAlley(block, alleyLight)
+  scene.add(block, yard(), sky)
   const shopsReady = Promise.allSettled(fittings)
   const sun = new T.DirectionalLight('#ffe8c4', 1.1)
   sun.position.set(-30, 60, 20)
