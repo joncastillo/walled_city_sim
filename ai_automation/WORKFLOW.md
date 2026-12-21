@@ -47,6 +47,7 @@ with the run. Reuse checks only while their inputs match.
 
 ## Finish and update progress
 
-Save results in SQLite. Commit each finished code or asset change with
+Follow the [daily report guide](../docs/PROGRESS_how_to_report.txt).
+Use the existing template. Save results in SQLite. Commit each finished code or asset change with
 its metadata. Keep private evidence local. Follow project release and
 usage instructions. Publish only with authorization.

@@ -14,6 +14,12 @@ def read(db, scene):
             from task_events where scene=? order by created,id""",
             (scene,),
         ),
+        "results": rows(
+            db,
+            """select task, status, detail, date(created) day from progress
+            where scene=? and task is not null and status='done' order by id""",
+            (scene,),
+        ),
         "photos": rows(
             db,
             """select p.id,p.description,p.origin,date(p.acquired) day,

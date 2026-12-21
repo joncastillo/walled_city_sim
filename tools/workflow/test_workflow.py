@@ -346,6 +346,7 @@ class Workflow(unittest.TestCase):
             [e["status"] for e in data["events"]],
             ["open", "working", "blocked", "open", "working", "done"],
         )
+        self.assertEqual(data["results"][0]["detail"], "door opens")
         self.assertEqual(len(data["links"]), 1)
         self.assertEqual(data["photos"][0]["day"], "2026-01-01")
         run("scene", "other")
@@ -360,7 +361,7 @@ class Workflow(unittest.TestCase):
         )
         exported = run("daily-public", "demo", str(path))
         self.assertEqual(len(exported["events"]), 6)
-        self.assertNotRegex(json.dumps(exported), "private|secret|__scene|Check route")
+        self.assertNotRegex(json.dumps(exported), "private|secret|__scene|Check route|door opens")
         path.write_text(
             '{"tasks":{},"photos":{"secret-photo":["Street","/.local/private.jpg"]}}'
         )

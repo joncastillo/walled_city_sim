@@ -5,7 +5,11 @@
    Inspect the scene report, unfinished tasks, stale assets, evidence and last
    next action. Resume a live run by ID. After a recorded stop, start a new
    run on the same scene. Preserve prior scores, attempts and task IDs.
-2. Add missing tasks with clear pass tests. Claim one at a time. Record
+2. Read the requested elements. Give each a task in its owning workflow
+   or link it to existing work. Respect its historical or fictional basis.
+   Use short task titles. Link references with task_photos as described
+   in [daily progress](../../docs/PROGRESS_how_to_report.txt).
+   Add missing tasks with clear pass tests. Claim one at a time. Record
    changes, evidence paths, versions and test results before finishing
    each claim. Use [checks](_workflow_checks.md) for comparisons.
    Keep each browser, server and worktree private to its worker.

@@ -109,6 +109,10 @@ Record claims, blockers, evidence, checker grades and acceptance there.
 Older Markdown ledgers, edition checklists and study JSON are historical.
 Keep stable IDs across imports and public milestones.
 
+Use the [daily template](../../docs/PROGRESS_how_to_report.txt) in
+Progress. Link each task to its photos. The chart and columns update
+from SQLite on refresh. Keep milestone prose for selected releases.
+
 Open Scoring on the private loopback server with SCENE_PRIVATE=1.
 Refresh after changes. Check the scene, workflow and status filters.
 Use [the release guide](../releases.md#scoring-photos) for approved
