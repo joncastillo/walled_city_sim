@@ -638,6 +638,20 @@ box(0, -.29, .62, .94, .02, .2, 'wood', 0)
 for x in (-.3, 0, .3): box(x, -.3, .62, .02, .015, .2, 'iron', 0)
 done('sewbench')
 
+# A tall coiled spring standing against the wall, as drawn at the edge of the clinic.
+for i in range(26):
+  a = i * .9
+  strut((math.cos(a) * .05, .06 + math.sin(a) * .05, .25 + i * .06), (math.cos(a + .9) * .05, .06 + math.sin(a + .9) * .05, .25 + (i + 1) * .06), .012, 'iron')
+box(0, .06, .1, .16, .16, .2, 'darkwood', .01)
+done('coil')
+
+# A dark film frame with two pale figures, lit from behind.
+box(0, .03, 1.6, .7, .05, .5, 'black', .008); box(0, .06, 1.6, .64, .01, .44, 'cream', 0)
+for x in (-.15, .15):
+  ball(x, .07, 1.72, .045, 'iron', 1.2); box(x, .07, 1.55, .09, .008, .24, 'iron', 0)
+  strut((x - .1, .07, 1.62), (x + .1, .07, 1.62), .008, 'iron')
+done('xray')
+
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 for o in bpy.context.scene.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, use_selection=True, export_yup=True)
