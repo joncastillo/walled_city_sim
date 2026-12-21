@@ -135,9 +135,10 @@ def events(db, run):
         join runs r on r.id=? and r.scene=e.scene and r.workflow=e.workflow
         where e.status!='open' and e.created>=datetime(r.started,'unixepoch')
         union all
-        select datetime(p.created,'localtime'),coalesce(d.target,p.workflow),p.agent,p.status,p.detail
+        select datetime(p.created,'localtime'),coalesce(d.target,p.workflow),p.agent,
+        case p.status when 'test' then 'note' else p.status end,p.detail
         from progress p left join discovered_tasks d on d.task=p.task
-        where p.run=? and p.status not in ('claim','claimed')
+        where p.run=? and p.status not in ('claim','claimed','open')
         union all
         select datetime(v.created,'localtime'),coalesce(v.object,v.workflow),v.reviewer,'review '||v.status,v.detail
         from reviews v join runs r on r.id=? and r.scene=v.scene and r.workflow=v.workflow
@@ -211,7 +212,8 @@ def actions(db, run, match=(), limit=20):
             created, key, agent, text, detail = found[index]
             found[index] = (created, key, agent, text + ", finished", detail)
     found += events(db, run)
-    if match:
+    # A characters or motion run is already about its own items; its notes name no cutout.
+    if match and workflow_of(db, run) == "refine":
         found = [item for item in found if any(text in item[1] for text in match)]
     return sorted(found, key=lambda item: item[0], reverse=True)[:limit]
 
