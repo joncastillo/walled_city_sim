@@ -118,9 +118,9 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   childpatient: () => figure({ who: 'mei', top: '#c8b28a', bottom: '#3f5c78', y: .76, lie: true, scale: .46 }),
   waiting: () => figure({ who: 'elder', top: '#b98a5a', sit: true, lean: .08, hands: [[-.1, .66, .3], [.1, .66, .3]] }),
   // Worshippers sit with palms together.
-  worshipper1: () => figure({ who: 'elder', top: '#b8774c', kneel: true, lean: .06, nod: .15, hands: [[-.02, .8, .24], [.02, .8, .24]] }),
-  worshipper2: () => figure({ who: 'clerk', top: '#8a6a52', kneel: true, lean: .16, nod: .28, hands: [[-.02, .76, .26], [.02, .76, .26]] }),
-  worshipper3: () => figure({ who: 'porter', top: '#c49a6a', kneel: true, nod: .1, hands: [[-.02, .72, .24], [.02, .72, .24]] }),
+  worshipper1: () => figure({ who: 'elder', top: '#b8774c', kneel: true, scale: .88, lean: .06, nod: .15, hands: [[-.02, .8, .24], [.02, .8, .24]] }),
+  worshipper2: () => figure({ who: 'clerk', top: '#8a6a52', kneel: true, scale: .88, lean: .16, nod: .28, hands: [[-.02, .76, .26], [.02, .76, .26]] }),
+  worshipper3: () => figure({ who: 'porter', top: '#c49a6a', kneel: true, scale: .88, nod: .1, hands: [[-.02, .72, .24], [.02, .72, .24]] }),
   attendant: () => figure({ who: 'porter', top: '#a86a48', nod: .1, hands: [[-.03, 1.18, .26], [.03, 1.18, .26]] }),
   // Sits up on the bench, as drawn, with cloth in her lap.
   seamstress: worker('clerk', '#c4885a', { y: .32, lean: .22, nod: .25, hands: [[-.13, 1.12, .3], [.1, 1.1, .3]] }),
