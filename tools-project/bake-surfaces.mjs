@@ -50,9 +50,13 @@ const rooms = target ? [target.replaceAll('\\','/')] : readdirSync('world', { re
   .map(file => 'world/' + file.slice(0, -'/bake-scene.ts'.length))
 const recipe = ['engine/lighting/surface_bake.py','tools/pack_surfaces.py']
 const hash = data => createHash('sha256').update(data).digest('hex')
-const fingerprint = files => hash(JSON.stringify(files.map(path => {
+const fingerprint = (files, panels = true) => hash(JSON.stringify(files.map(path => {
   const bytes = readFileSync(path)
-  return [path,hash(path.endsWith('.py') ? bytes.toString().replaceAll('\r\n','\n') : bytes)]
+  if (!path.endsWith('.py')) return [path, hash(bytes)]
+  let code = bytes.toString().replaceAll('\r\n','\n')
+  // Keep the source digest for scenes that do not use the optional lighting block.
+  if (!panels && path === recipe[0]) code = code.replace(/# Optional rectangular emitters[^]*?\n\n(?=image = bpy)/, '')
+  return [path, hash(code)]
 })))
 const read = path => existsSync(path) ? JSON.parse(readFileSync(path,'utf8')) : {}
 const cache = '.local/lightmaps'
@@ -77,7 +81,7 @@ async function exportRoom(folder, page, deps) {
   const data = await page.evaluate(async folder => {
     const { bakeScene } = await import('/' + folder + '/bake-scene.ts')
     const { unwrapBoxes } = await import('/engine/lighting/surface-bake.ts')
-    const { room, size, lamp, lampColor, sky, samples } = await bakeScene()
+    const { room, size, lamp, lampColor, sky, samples, areaLights } = await bakeScene()
     await (await import('/materials/scans.ts')).scansReady()
     await (await import('/materials/painted.ts')).loadPainted()
     // Dynamic objects must neither receive nor cast a permanent shadow.
@@ -102,7 +106,7 @@ async function exportRoom(folder, page, deps) {
         uv: chosen.has(o) ? Array.from(geo.attributes.uv1.array) : null,
         lamp: m.isMeshBasicMaterial ? lamp : 0, metal: m.shininess > 65 || m.metalness > .6 })
     })
-    return JSON.stringify({ objects, size, sky, samples, lampColor, key })
+    return JSON.stringify({ objects, size, sky, samples, lampColor, key, areaLights })
   }, folder)
   if (errors.length) throw Error('Missing scene inputs: ' + errors.join(', '))
   return JSON.parse(data)
@@ -172,7 +176,7 @@ try {
       throw Error('Missing or invalid lightmap UVs for ' + folder)
     }
     if (plan) console.log(receivers.length, 'receivers,', data.size, 'px,', data.samples ?? 2048, 'samples')
-    const source = hash(fingerprint(recipe)+JSON.stringify(data))
+    const source = hash(fingerprint(recipe, !!data.areaLights)+JSON.stringify(data))
     const info = read(outputs[0])
     if (refresh || info.key !== data.key || info.size !== data.size || source !== info.source || !existsSync(outputs[1]) || info.image !== hash(readFileSync(outputs[1]))) {
       if (plan) {

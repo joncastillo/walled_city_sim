@@ -5,7 +5,7 @@ import { loadHomeProps } from '../../../../../components/household/home-props'
 import { loadTradeProps } from '../../../../../components/household/trade-props'
 import { loadWaterCan } from '../../../../../components/household/water-can'
 import { wingOn } from '../build'
-import { floorY } from '../plan'
+import { floorY, middle } from '../plan'
 import { surfaces } from './receivers'
 
 export async function wingScene(n: number) {
@@ -47,5 +47,18 @@ export async function wingScene(n: number) {
     visit(part)
   }
   if (!targets.size) throw Error('Missing light receivers')
-  return { room, size: n === 1 ? 1536 : 1024, samples: n === 1 ? 128 : 96, lamp: 24, lampColor: [.92, 1, .91], sky: [.65, .73, .85] }
+  if (n === 1) {
+    // Match the window, flat and corridor sources in the offline 1/F study.
+    // Disable emission from the modeled tubes to avoid lighting each fixture twice.
+    const areaLights = [0, 1, 2].flatMap(bay => {
+      const z = middle(bay)
+      return [
+        { position: [-1.1, 4.32, z], target: [-5.6, 3.65, z], power: 190, color: [.74, .86, 1], size: [1.35, 1.6] },
+        { position: [-5.8, 5.31, z], target: [-5.8, 3, z], power: 68, color: [1, .91, .75], size: [.74, .11] },
+        { position: [-8.56, 5.3, z], target: [-8.5, 3, z], power: 10, color: [1, .91, .76], size: [.7, .14] },
+      ]
+    })
+    return { room, size: 1536, samples: 128, lamp: 0, lampColor: [1, .91, .75], sky: [1.134, 1.404, 1.8], areaLights }
+  }
+  return { room, size: 1024, samples: 96, lamp: 24, lampColor: [.92, 1, .91], sky: [.65, .73, .85] }
 }

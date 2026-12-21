@@ -30,6 +30,6 @@ export function applyWingLight(building: T.Group) {
     // Nested props can share geometry. Each baked instance needs its own UVs.
     for (const mesh of room.children) if (mesh.parent !== building && mesh instanceof T.Mesh) mesh.geometry = mesh.geometry.clone()
     // The exposed deck receives direct skylight across its whole surface.
-    applySurfaceBake(room, map, atlas, floor === top ? 2.75 : floor === 1 ? 19 : 11)
+    applySurfaceBake(room, map, atlas, floor === top ? 2.75 : floor === 1 ? 3.6 : 11)
   }
 }

@@ -30,6 +30,22 @@ scene.world = bpy.data.worlds.new('Outside')
 scene.world.use_nodes = True
 scene.world.node_tree.nodes['Background'].inputs[0].default_value = (*room['sky'], 1)
 
+# Optional rectangular emitters, expressed in the same Y-up coordinates as the meshes.
+for panel in room.get('areaLights', []):
+    from mathutils import Vector
+    def point(x, y, z):
+        return Vector((x, -z, y))
+
+    lamp = bpy.data.lights.new('Panel', 'AREA')
+    lamp.shape = 'RECTANGLE'
+    lamp.size, lamp.size_y = panel['size']
+    lamp.energy, lamp.color = panel['power'], panel['color']
+    source_light = bpy.data.objects.new('Panel', lamp)
+    scene.collection.objects.link(source_light)
+    source_light.location = point(*panel['position'])
+    direction = point(*panel['target']) - source_light.location
+    source_light.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+
 image = bpy.data.images.new('Light', room['size'], room['size'], float_buffer=True, is_data=True)
 materials, baked = {}, []
 for item in room['objects']:
