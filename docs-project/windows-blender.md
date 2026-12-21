@@ -27,7 +27,7 @@ Keep surface-light.json and surface-light.webp together. Review git status and p
 
 ## Bake the full queue on the 4090
 
-Use a clean lighting branch off the latest main. Check that the device command reports OPTIX. Run one queue at a time. Keep the PC awake.
+Create a local lighting branch from the revision containing the queue. If another checkout prepared the queue on a feature branch, fetch that branch and use it as the starting point. Check that the device command lists the RTX 4090 and reports OPTIX. Run one queue at a time. Keep the PC awake.
 
 ```powershell
 npm.cmd run bake:plan
