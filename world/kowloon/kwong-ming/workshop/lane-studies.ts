@@ -468,7 +468,7 @@ export const studySpots = {
   window4: { side: 1, face: 1.5, y: 1.5, z: -16.4, build: alleyWindow('timber', 14), wall: true },
   window5: { side: -1, face: 1.5, y: 1.55, z: -15.6, build: alleyWindow('shutter', 15), wall: true },
   notice7: { side: -1, face: .97, y: 1.6, z: -4.26, build: redNotice },
-  chalk: { side: -1, face: .76, y: 1.42, z: 6.47, build: chalkNumber },
+  chalk: { side: -1, face: 1.396, y: .5, z: 5.0, build: chalkNumber },
   // Indoors, on the noodle workshop's back wall: a grocer's gift to a customer.
   calendar: { side: 1, face: 6.88, y: 1.92, z: -2.3, build: calendar },
   column: { side: -1, face: .87, y: 1.45, z: -9.6, build: doorColumn },

@@ -158,7 +158,7 @@ export function street(scene: T.Scene, low: boolean) {
   }
   // Photographs in City of Darkness show iron waste stacks entering broken gullies and tipped rubbish.
   // Their positions here are inferred.
-  for (const [side, z, radius, sweep] of [[1, 2.8, .068, 0], [1, 6.74, .074, 0], [-1, 6.9, .074, .6], [-1, 7.16, .05, .5]]) {
+  for (const [side, z, radius, sweep] of [[1, 2.8, .068, 0], [1, 6.74, .074, 0], [-1, 6.68, .074, .6]]) {
     const drop = wasteStack(3.36, radius, side * sweep)
     drop.position.set(side * 1.49, 0, z)
     if (side > 0) drop.rotation.y = Math.PI

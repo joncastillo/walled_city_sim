@@ -495,7 +495,8 @@ export function meisTableTop(g: T.Group, x: number, z: number, w: number, d: num
   slab(g, [w, .03, d], [x, .745, z], laminate, .006)
   for (const s of [-1, 1]) {
     slab(g, [w + .03, .05, .022], [x, .742, z + s * d / 2], alloy, .009)
-    slab(g, [.022, .05, d + .03], [x + s * w / 2, .742, z], alloy, .009)
+    // A hair shallower than the end rails, so the corners do not lie in one plane.
+    slab(g, [.022, .048, d + .03], [x + s * w / 2, .742, z], alloy, .009)
     for (let i = -2; i <= 2; i++) {
       add(g, new T.SphereGeometry(.0045, 8, 6), solid('#6d6c66', .3, .8), [x + i * w / 4.6, .742, z + s * (d / 2 + .012)])
       add(g, new T.SphereGeometry(.0045, 8, 6), solid('#6d6c66', .3, .8), [x + s * (w / 2 + .012), .742, z + i * d / 4.6])

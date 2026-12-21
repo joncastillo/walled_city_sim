@@ -90,6 +90,11 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
 
   const returnWall=wallFinish('exterior',38,'#928b79',.86)
   projections.forEach(({side,z,width,depth,height},i)=>{
+    // The bay just north of the south junction is flush: a blank stretch of lane wall that carries the painted sign.
+    if(i===0) {
+      about(g, 'lane-wall-painted', () => box(g,[side*1.45,1.57,z],[.1,3.14,width+.124],returnWall))
+      return
+    }
     const bay = new T.Group()
     bay.position.x=-side*depth
     g.add(bay)
@@ -100,15 +105,11 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[x,(3.14+height)/2,z],[depth,3.14-height,width],returnWall)
     box(g,[x-side*.004,.039,z],[depth-.008,.078,width-.009],patched)
     for (const part of g.children.slice(first)) tag(part, 'lane-wall-return')
-    const lamp=hungTube(Math.min(1.2,width-.3),i===0?.3:0)
+    const lamp=hungTube(Math.min(1.2,width-.3),0)
     lamp.position.set(side*.5,height-.1,z)
     g.add(tag(lamp, 'lane-tube-light'))
-    // The tube over the painted sign also lights it.
-    if(i===0) light(scene,[-.3,2.12,z],'#e4edff',1.3,2.6)
-    // The bay just north of the south junction is a blank wall that carries the building's painted sign.
-    if(i===0) about(bay, 'lane-wall-painted', () => box(bay,[side*1.45,height/2,z],[.1,height,width],returnWall))
     // The gate closes only the south part of this bay; the rest is the repair stall's way in.
-    else if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,(repairDoor[1]+z+width/2)/2-.03,height,z+width/2+.06-repairDoor[1],0))
+    if(i===1) about(bay, 'lane-fold-gate', () => foldGate(bay,side,(repairDoor[1]+z+width/2)/2-.03,height,z+width/2+.06-repairDoor[1],0))
     else if(i<2) about(bay, 'lane-shutter', () => rollerShutter(bay,side,z,height,width,shutter))
     else about(bay, 'lane-barred-door', () => barredDoor(bay,side,z,width,i-2))
   })

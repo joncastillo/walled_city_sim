@@ -68,25 +68,27 @@ export const fixtures = [
   // The bay north of the workshop is open in its north part, so only its gate and side walls block.
   ...projections.flatMap(({side,z,width,depth},i)=>{
     const edge = side*(1.28-depth), x = [Math.min(side*1.5,edge),Math.max(side*1.5,edge)]
-    return i===1 ? [[...x,repairDoor[1],z+width/2+.06],[...x,z-width/2-.06,repairDoor[0]]]
+    // The first is flush with the wall and blocks nothing.
+    return i===0 ? [] : i===1 ? [[...x,repairDoor[1],z+width/2+.06],[...x,z-width/2-.06,repairDoor[0]]]
       : [[...x,z-width/2-.06,z+width/2+.06]]
   }),
   [1.72,2.47,1.97,2.44],
   [3.97,4.49,2.02,2.41],
   [3.91,4.37,1.47,1.8],
   [1.27,1.59,2.04,2.4],
-  // The workshop's partition and south wall, its roller, table, sacks, desk and two workers.
+  // The workshop's partition and south wall, its roller, table, sacks, boxes and three people.
   [1.17,6.9,workshop.partition,workshop.north],
   [1.17,6.9,workshop.south,-.515],
-  [2.7,3.8,-4.675,-3.32],
-  [3.25,5.25,-2.18,-.675],
-  [4.7,5.7,-4.675,-3.6],
+  [2.7,3.8,-4.675,-3.275],
+  [3.25,5.25,-2.175,-.675],
+  [2.53,3.3,-2.375,-.675],
+  [4.8,5.7,-4.675,-3.975],
+  [4.25,4.8,-4.675,-3.875],
+  [4.1,4.5,-3.395,-2.475],
+  [4.8,5.25,-3.225,-2.425],
   [5.7,6.9,-4.675,-.675],
-  [1.98,2.88,-1.33,-.675],
-  [3.65,4.05,-2.62,-2.18],
-  [3.2,3.52,-2.65,-2.37],
-  [4.95,5.45,-3.85,-3.45],
-  [.9,1.1,-3.15,-3.0],
+  [1.7,2.6,-1.325,-.675],
+  [3.2,3.52,-2.655,-2.375],
   // Basket, sacks and tin along the stall's side of the partition.
   [2.02, 4.1, -5.14, -4.8],
   // Repair bench, stool, televisions and fan.

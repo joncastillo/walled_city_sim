@@ -264,7 +264,7 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
 
   // The window: a green steel frame in the reveal, two casements, one standing a little open, and flat bars.
   const w = win.to - win.from, h = win.head - win.sill, cx = (win.from + win.to) / 2, cy = floor + (win.sill + win.head) / 2
-  for (const y of [win.sill + .02, win.head - .02]) part(cx, floor + y, south - .004, w + .05, .055, .05, finish.iron)
+  for (const y of [win.sill + .02, win.head - .02]) part(cx, floor + y, south - .004, w + .02, .055, .062, finish.iron)
   for (const x of [win.from - .004, cx, win.to + .004]) part(x, cy, south - .004, .048, h, .046, finish.iron)
   for (const [i, from, to, swing] of [[0, win.from + .025, cx - .025, 0], [1, win.to - .025, cx + .025, .38]] as const) {
     const sash = new T.Group(), wide = Math.abs(to - from), turn = i ? -1 : 1
@@ -276,7 +276,7 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
       sash.add(mesh)
     }
     for (const x of [.014, wide - .014]) bar(x, 0, .028, h - .07, finish.iron)
-    for (const y of [-h / 2 + .05, h * .13, h / 2 - .05]) bar(wide / 2, y, wide, .026, finish.iron)
+    for (const y of [-h / 2 + .05, h * .13, h / 2 - .05]) bar(wide / 2, y, wide - .006, .026, finish.iron, .018)
     bar(wide / 2, 0, wide - .03, h - .11, finish.glass, .003)
     bar(wide - .045, -.08, .012, .09, finish.black, .045)
     parent.add(sash)
@@ -287,11 +287,12 @@ export function meisRoomSurfaces(parent: T.Object3D, room: RoomShell) {
 
   // Door casings: two jambs and a head, proud of the plaster, and a worn threshold.
   const jamb = .065, proud = .026
-  for (const z of [door.from - jamb / 2 + .008, door.to + jamb / 2 - .008]) part(east - proud / 2, floor + door.head / 2, z, proud, door.head, jamb, finish.wood)
-  part(east - proud / 2, floor + door.head + jamb / 2 - .008, (door.from + door.to) / 2, proud, jamb, door.to - door.from + jamb * 2, finish.wood)
+  for (const z of [door.from - jamb / 2 + .008, door.to + jamb / 2 - .008]) part(east - proud / 2 + .003, floor + door.head / 2, z, proud + .006, door.head, jamb, finish.wood)
+  // The heads stand a little proud of their jambs, so no two faces lie in one plane.
+  part(east - proud / 2 - .0025, floor + door.head + jamb / 2 - .008, (door.from + door.to) / 2, proud + .011, jamb, door.to - door.from + jamb * 2, finish.wood)
   part(east + .045, floor + .009, (door.from + door.to) / 2, .12, .014, door.to - door.from, finish.wood, false)
   for (const x of [wc.doorFrom - .025, wc.doorTo + .025]) part(x, floor + door.head / 2, wc.north - proud / 2, jamb, door.head, proud, finish.wood)
-  part((wc.doorFrom + wc.doorTo) / 2, floor + door.head + .026, wc.north - proud / 2, wc.doorTo - wc.doorFrom + jamb * 2, jamb, proud, finish.wood)
+  part((wc.doorFrom + wc.doorTo) / 2, floor + door.head + .026, wc.north - proud / 2 - .002, wc.doorTo - wc.doorFrom + jamb * 2, jamb, proud + .012, finish.wood)
 
   // Surface wiring: a round-pin socket and a switch by the door, and their black flex sagging up to the ceiling.
   const sz = door.to + .2
