@@ -4,6 +4,12 @@ Start with the row for the feature you need. Paths are relative to the
 project root. The browser starter uses viewport sizing and the seam check
 immediately. Add other features when the scene needs them.
 
+## Daily progress
+
+Reuse [the task board](../tools/workflow/board/board.js) and the
+[starter page](../port/web/progress/index.html). Follow the
+[porting guide](PORTING_guide_for_creating_similar_projects.txt).
+
 ## Browser input and display
 
 | To do this | Use |

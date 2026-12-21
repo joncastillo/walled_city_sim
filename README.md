@@ -74,6 +74,10 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | Light the scene | [LIGHTING](docs/09_LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
 | Test the combined game | [PLAYTEST](docs/10_PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
 
+[Daily Progress](docs/PROGRESS_how_to_report.txt) shows each day's tasks,
+blockers and reference images. [Port the template](docs/PORTING_guide_for_creating_similar_projects.txt)
+to reuse it in another scene.
+
 Use [batch capture](docs/CAPTURE_how_to_run.txt) for static studies.
 Save a camera once and send the checker just the reference and game crop.
 Unchanged frames can be reused without opening Chrome. See
