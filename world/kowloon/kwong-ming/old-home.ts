@@ -12,6 +12,7 @@ import { wallFan } from '../../../components/household/wall-fan'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { plasticChair } from '../../../components/household/plastic-chair'
 import { plasticDrawers } from '../../../components/household/plastic-drawers'
+import { atticBags } from '../../../components/household/attic-bags'
 import { familyBunk, familyWardrobe } from './workshop/upper/family'
 import { bedding, flatDetails } from './workshop/upper/flat-details'
 import { storage } from './workshop/upper/storage'
@@ -117,5 +118,6 @@ export const oldHome: Record<string, () => T.Object3D> = {
   'mei-hungbags': loose(() => hungBags(4, 11), 'thing-hung-bags', 1.72),
   'mei-hungbed': loose(() => hungBed(reclaimed(1), .66, 1.7, .8), 'thing-hung-bed', 1.65),
   'mei-drawers': loose(() => plasticDrawers(5, 3), 'home-plastic-drawers'),
+  'mei-attic-bags': loose(atticBags, 'thing-hung-bags'),
   'mei-drawers2': loose(() => plasticDrawers(4, 1), 'home-plastic-drawers'),
 }
