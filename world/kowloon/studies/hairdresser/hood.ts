@@ -43,7 +43,7 @@ export function dryer(g: T.Group, at: number) {
     color: '#2f2118', transparent: true, opacity: .93, depthWrite: false,
     side: T.DoubleSide, specular: 0x999184, shininess: 78,
   })
-  shell([[0,-.196],[.09,-.18],[.154,-.14],[.198,-.08],[.219,0],[.221,.08],[.217,.101],[.195,.101],[.193,.055],[0,.055]], enamel)
+  shell([[0,-.265],[.11,-.257],[.176,-.228],[.206,-.17],[.219,-.07],[.219,0],[.221,.08],[.217,.101],[.195,.101],[.193,.055],[0,.055]], enamel)
   shell([[.211,.1],[.216,.142],[.231,.25],[.235,.292],[.232,.306],[.224,.306]], smoked)
   for (const [y,r] of [[.094,.218],[.303,.23],[.013,.221]]) {
     const trim = new T.Mesh(new T.TorusGeometry(r,.005,6,36), nickel)
