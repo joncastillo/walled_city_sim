@@ -25,7 +25,7 @@ export function aged(base: string) {
       c.putImageData(pixels, 0, 0)
       map.needsUpdate = true
     })
-  })
+  }, true)
   map.wrapS = map.wrapT = T.RepeatWrapping
   const made = new T.MeshStandardMaterial({
     map, normalMap: paintedMap('gate', 'normal'), normalScale: new T.Vector2(.6, .6),

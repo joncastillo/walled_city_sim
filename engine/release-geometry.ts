@@ -40,18 +40,17 @@ function smaller(name: string, from: Attribute): Attribute {
 }
 
 export function releaseGeometry(scene: T.Object3D) {
-  const made = new WeakMap<Attribute, Attribute>()
+  const made = new Map<Attribute, Attribute>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
     if (!mesh.isMesh || mesh.geometry.userData.live) return
     for (const [name, from] of Object.entries(mesh.geometry.attributes)) {
-      if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute)) continue
+      if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
       let to = made.get(from)
       if (!to) {
         to = smaller(name, from)
         to.onUpload(drop)
-        made.set(from, to)
-        made.set(to, to)
+        if (from !== to) made.set(from, to)
       }
       if (to !== from) mesh.geometry.setAttribute(name, to)
     }
