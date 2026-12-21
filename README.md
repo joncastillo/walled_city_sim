@@ -6,7 +6,7 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 [Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
 
-![Mei in Kwong Ming Street at night, with overhead cables and light reflecting off the wet alley floor](docs-project/kwong-ming-night.webp)
+![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
 
 ## How the scene takes shape
 

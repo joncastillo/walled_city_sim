@@ -1,4 +1,4 @@
-import { floorY, inLot, inner, roofBlocks, stair, stairDoor, toilets, toiletWalls, top } from './plan'
+import { firstEntry, floorY, inLot, inner, roofBlocks, stair, stairDoor, toilets, toiletWalls, top } from './plan'
 import { atticFrom, doorWall, doorway, fitted, floorPlan, furniture, ladder, rect, street } from './layout'
 
 export function levelAt(y: number) {
@@ -7,14 +7,16 @@ export function levelAt(y: number) {
 }
 
 const steps = (t: number) => Math.max(0, Math.min(8, 2 * t, t + .5))
-export const onFlights = (x: number, z: number) => x < stair.entry && x > stair.west && z < stair.south && z > inner.north
+// Above the street every flight starts at the same place. The first one reaches further toward the street.
+export const onFlights = (x: number, z: number, y = floorY(1)) =>
+  x < (y < floorY(1) / 2 && z < stair.mid ? firstEntry : stair.entry) && x > stair.west && z < stair.south && z > inner.north
 
 // The height of the stair under a point, choosing the turn nearest the last height.
 function climb(x: number, z: number, y: number) {
   const south = z > stair.mid
   for (let n = 0; n < top; n++) {
     const h = floorY(n + 1) - floorY(n)
-    const t = (south ? x - stair.turn : stair.entry - x) / stair.tread
+    const t = (south ? x - stair.turn : (n ? stair.entry : firstEntry) - x) / stair.tread
     const at = floorY(n) + (x <= stair.turn ? h / 2 : (south ? h / 2 : 0) + steps(t) * h / 16)
     if (Math.abs(at - y) < .52) return at
   }
@@ -35,7 +37,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   const n = levelAt(y)
   if (onLadder(x, z) && climbLadder(z, y) !== undefined)
     return x > ladder.west + r - .1 && x < ladder.east - r + .1
-  if (onFlights(x, z)) {
+  if (onFlights(x, z, y)) {
     if (x < stair.west + r || z < inner.north + r || z > stair.south - r) return false
     if (x > stair.turn - r && Math.abs(z - stair.mid) < .05 + r) return false
     return climb(x, z, y) !== undefined
@@ -80,21 +82,21 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
 
 export function buildingElevation(x: number, z: number, y: number) {
   if (onLadder(x, z)) { const at = climbLadder(z, y); if (at !== undefined) return at }
-  if (onFlights(x, z)) return climb(x, z, y) ?? y
+  if (onFlights(x, z, y)) return climb(x, z, y) ?? y
   const n = levelAt(y)
   return n < 0 ? y : floorY(n)
 }
 
 export function buildingCeiling(x: number, z: number, y: number) {
   if (x > inner.east) return Infinity
-  if (onFlights(x, z) || (onLadder(x, z) && climbLadder(z, y) !== undefined)) return buildingElevation(x, z, y) + 2.35
+  if (onFlights(x, z, y) || (onLadder(x, z) && climbLadder(z, y) !== undefined)) return buildingElevation(x, z, y) + 2.35
   const n = levelAt(y)
   return n === top ? Infinity : floorY(n + 1) - .2
 }
 
 export function buildingPlace(x: number, z: number, y: number) {
   const n = levelAt(y)
-  if (onFlights(x, z) || n < 0) return 'Stairwell'
+  if (onFlights(x, z, y) || n < 0) return 'Stairwell'
   if (n === top) return 'Rooftop'
   const inside = (n ? floorPlan(n) : street).find(p => { const a = rect(p); return x > a.west && x < a.east && z > a.north && z < a.south })
   if (n && n < top && !fitted.rooms) return n + ' / F'

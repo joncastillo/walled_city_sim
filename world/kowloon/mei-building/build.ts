@@ -6,7 +6,7 @@ import { aged } from '../../../materials/oxidation'
 import { aerials } from './aerials'
 import { roofMast } from '../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
-import { floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
+import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../components/plumbing/wet-kit'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { doorHead, wallThickness } from './rooms/module'
@@ -134,13 +134,16 @@ export function meiBuilding(parent: T.Group) {
   // Two flights and the half landing between floor n and the one above.
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
+    const entry = n ? stair.entry : firstEntry, head = entry - 8 * stair.tread
     for (let i = 0; i < 8; i++) {
-      const up = stair.entry - i * stair.tread
+      const up = entry - i * stair.tread
       span(up - stair.tread, up, inner.north + .004, stair.mid - .05, Math.max(0, low + (i + 1) * rise - .2), low + (i + 1) * rise, concrete)
       const back = stair.turn + i * stair.tread, at = low + h / 2 + (i + 1) * rise
       span(back, back + stair.tread, stair.mid + .05, stair.south - .004, at - .2, at, concrete)
     }
     span(stair.west, stair.turn, inner.north + .002, stair.south - .002, low + h / 2 - .18, low + h / 2, concrete)
+    // The longer half landing above the first flight.
+    if (head > stair.turn) span(stair.turn, head, inner.north + .004, stair.mid, low + h / 2 - .18, low + h / 2, concrete)
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
     about(g, 'home-stair-steps', () => {
@@ -152,22 +155,17 @@ export function meiBuilding(parent: T.Group) {
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
       for (let i = 0; i < 8; i++) {
-        step(stair.entry - i * stair.tread + .006, low + (i + 1) * rise + .001, inner.north + .004 + up / 2, up, Math.PI / 2, i)
+        step(entry - i * stair.tread + .006, low + (i + 1) * rise + .001, inner.north + .004 + up / 2, up, Math.PI / 2, i)
         step(stair.turn + i * stair.tread - .006, low + h / 2 + (i + 1) * rise + .001, stair.mid + .05 + back / 2, back, -Math.PI / 2, i + 1)
       }
       if (n) return
-      const landing = stairLanding(up, .68, .01, false)
-      landing.position.set(stair.entry + .7, 0, inner.north + .004 + up / 2)
+      // The mosaic runs wall to wall across the entrance.
+      const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false)
+      landing.position.set(entry + .7, 0, inner.north + .004 + hall / 2)
       landing.rotation.y = Math.PI
       g.add(landing)
-      // The worn dark sill behind the mosaic and the slanted stone cheek beside it (P22).
-      const stoneDark = wallFinish('cement', 91, '#5a574a', .3), side = inner.north + .004 + up
-      span(stair.entry, stair.entry + .05, inner.north + .004, side, 0, .045, stoneDark)
-      span(stair.entry - .02, stair.entry + .7, side, side + .1, 0, .105, stoneDark)
-      // The nosing turns the corner: a grooved stone strip along the cheek side as well.
-      for (let k = 0; k < 3; k++) box(g, [stair.entry + .34, .012, side - .02 - k * .022], [.66, .006, .012], wallFinish('cement', 94, k % 2 ? '#3c3a32' : '#a5a294', .2))
-      for (let k = 0; k < 5; k++) box(g, [stair.entry + .08 + k * .135, .115, side + .05], [.12, .025, .11], wallFinish('cement', 93, '#77715f', .2)).rotation.z = (k % 3 - 1) * .09
-      rod(g, [stair.entry + .68, .09, side + .045], [stair.entry, .14, side + .045], .03, iron, 8)
+      // The worn dark sill behind the mosaic.
+      span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
@@ -176,17 +174,18 @@ export function meiBuilding(parent: T.Group) {
       const litter = wallFinish('cement', 95, '#8d7a4e', .2)
       for (let i = 0; i < 26; i++) {
         const s = i % 8, at = ((i * 37) % 100) / 100
-        box(g, [stair.entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
+        box(g, [entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
       }
       for (let i = 0; i < 8; i++) {
-        const front = stair.entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
+        const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)
         for (let k = 0; k < 3; k++) box(g, [front - .05 - k * .075, y + .074, z + (k % 2) * .014], [.062 - (i + k) % 3 * .008, .012, .09], render).rotation.y = (k - 1) * .14
         box(g, [front - .02 - (i % 3) * .012, y + .012, z - .06 - (i % 2) * .02], [.05 + (i % 3) * .015, .025, .045], render).rotation.y = i * .7
       }
     })
     about(g, 'home-core-rail', () => {
-      rod(g, [stair.entry, low + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
+      rod(g, [entry, low + .9, stair.mid - .09], [n ? stair.turn : head, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
+      if (!n) rod(g, [head, low + h / 2 + .9, stair.mid - .09], [stair.turn, low + h / 2 + .9, stair.mid - .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.mid + .09], [stair.entry, low + h + .9, stair.mid + .09], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2, stair.mid], [stair.turn, low + h / 2 + .95, stair.mid], .03, rail, 8)
     })

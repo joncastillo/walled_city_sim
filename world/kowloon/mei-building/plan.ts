@@ -8,6 +8,9 @@ export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
 
 // The switchback stair inside the street door: up the north half, turn, back up the south half.
 export const stair = { entry: -2.75, turn: -4.85, west: -5.95, mid: -3.15, south: -2.15, tread: .2625 }
+// The first flight up from the street starts nearer the street than the others, so its mosaic meets the street
+// face of the lot and its half landing is longer.
+export const firstEntry = lot.east - .71
 export const stairDoor = { from: -2.65, to: -1.75 }
 
 // The pigeon loft and the foot of the lashed mast: [west, east, north, south].

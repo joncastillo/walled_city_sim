@@ -3,7 +3,7 @@ import { notice } from './notices'
 import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
-import { westCrate, projections, repairDoor, toiletFront, toiletZ, workshop } from './plan'
+import { westCrate, projections, repairDoor, toiletFront, toiletZ, toiletSpan, workshop } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from './provisions'
 import { gate } from '../../studies/hairdresser/gate'
@@ -69,10 +69,11 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const wc=new T.Group()
   wc.rotation.y=Math.PI
   wc.position.set(-toiletFront,.016,toiletZ)
+  wc.scale.z=toiletSpan
   sharedToilet(wc,washed,0,0,0,'#695143')
   g.add(wc)
   about(g, 'lane-wall-return', () => {
-    box(g,[-1.04,2.983,-5],[.14,.834,2],stained)
+    box(g,[-1.04,2.983,toiletZ],[.14,.834,2*toiletSpan],stained)
     box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
   })
   const poster = paper(false)

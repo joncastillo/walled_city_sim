@@ -18,7 +18,9 @@ export const noodleBay = {
 export const stallWall = -3
 
 export const toiletFront = .97
-export const toiletZ = -5
+export const toiletZ = -5.15
+// The toilet is narrower than it was first built, so that it stops at the north edge of Mei's lot.
+export const toiletSpan = .85
 
 // The noodle workshop fills the lane front from the provisions shop north to its own partition. The repair stall
 // moved north of it: repairShift is how far from its model position (noodleBay, stallWall) it now stands, and it
@@ -35,7 +37,7 @@ export const modelFittings = [
 ]
 
 // How far a wall-hugging hose or rat may stray from the middle, outside the toilet.
-export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < 1.1 ? toiletFront - .08 : 1.25
+export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < .95 ? toiletFront - .08 : 1.25
 
 // Rubbish tipped against the walls.
 export const tips = [
@@ -103,7 +105,7 @@ export function inCommonToilet(dx:number,dz:number,r:number) {
 export function inAlley(x: number, z: number, r: number) {
   // The lot's front stands where the old facade did.
   if (x < -1.2 + r && z > cleared.north && z < cleared.south) return false
-  const westEdge = Math.abs(z-toiletZ)<1+r ? toiletFront : 1.31
+  const westEdge = Math.abs(z-toiletZ)<toiletSpan+r ? toiletFront : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
     ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&
@@ -118,7 +120,7 @@ export function inAlley(x: number, z: number, r: number) {
   const shop = z > workshop.north+r && z < workshop.south-r && x > 1.17+r && x < workshop.rear-r
     || z > noodleBay.north+repairShift+r && z < workshop.partition-r && x > noodleBay.inner+r && x < noodleBay.rear-r
   return (
-    (inCommonToilet(-x-toiletFront,z-toiletZ,r) || junction || lane || doorway || provisions || shop) &&
+    (inCommonToilet(-x-toiletFront,(z-toiletZ)/toiletSpan,r) || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
   )
 }

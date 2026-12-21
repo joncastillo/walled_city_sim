@@ -34,8 +34,8 @@ try {
     walk(2,-6,2.6,-5.55,'Repair stall')
     walk(2.6,-5.55,4,-5.55,'Repair stall')
     walk(3.2,.64,5.61,.92,'Provisions shop')
-    walk(0,-5,-1.52,-5,'Common toilet')
-    for (const z of [-5.7,-4.3]) for (const x of [-.91,-1.12])
+    walk(0,-5.15,-1.52,-5.15,'Common toilet')
+    for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through ground toilet wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     // The south passage is open through to the south street.

@@ -185,7 +185,8 @@ export function gutter(long: number, seed: number, sway = .012) {
 export function ironCover(radius = .24) {
   const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ color: '#35363a', roughness: .24, metalness: .75, bumpMap: grit(7, 3), bumpScale: 2 })
-  const worn = new T.MeshStandardMaterial({ color: '#b0b2b0', roughness: .16, metalness: .9 })
+  // The rubbed lugs take the cover's own iron: a paler finish read as white eggs, not as reflections.
+  const worn = iron
   const k = radius / .235
   const add = (geo: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const m = new T.Mesh(geo, material); m.position.set(x, y, z); g.add(m); return m
