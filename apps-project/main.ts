@@ -103,6 +103,21 @@ export async function start() {
   await warm(scene)
   progress(95, 'Drawing the street...')
   mark('shaders')
+  // A study uses the same scene and lens but never enters the animation loop.
+  if (import.meta.env.DEV && query.has('studyCapture')) {
+    await (await import('../materials/scans')).scansReady()
+    Object.assign(window, {
+      renderStudy() {
+        if (renderer.getContext().isContextLost()) throw Error('Lost study context')
+        ;(window as any).__shot(camera, scene)
+        relight?.(camera)
+        draw(scene)
+        ready()
+        return canvas.toDataURL('image/png')
+      },
+    })
+    return
+  }
   await new Promise<void>((resolve, reject) => {
     renderer.setAnimationLoop((ms) => {
       try {
