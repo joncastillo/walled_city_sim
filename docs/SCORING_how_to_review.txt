@@ -44,6 +44,14 @@ score is the lowest retained best and stays blank until all are graded.
 Tries are summed. Each cutout keeps its own streak in dry_by_cutout.
 Only link confirmed sightings of the same physical object.
 
+For one run only, build a short board of what is in progress, processed
+and pending with current and final scores. Run the command below and open
+/.local/run-board.html on the private development server.
+
+  python tools/workflow/run_board.py RUN --watch 10
+
+Add characters or motion run IDs after RUN to list their items and notes.
+
 Open Scoring at /progress/#scoring on the private development server.
 Use Refresh and filter by scene, workflow, agent, origin, status or object.
 See DATABASE_how_to_manage.txt for private access and public snapshots.
