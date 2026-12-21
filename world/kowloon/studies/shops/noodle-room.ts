@@ -305,7 +305,7 @@ export function room(g: T.Group, W: number, D: number) {
       c.fillStyle = stain
       c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
     }
-    for (let i = 0; i < 700; i++) {
+    for (let i = 0; i < 300; i++) {
       const x = s() * 256, y = s() * 256, size = 1.5 + s() * s() * 4
       c.fillStyle = '#15120c90'
       c.beginPath()
@@ -557,7 +557,7 @@ export function room(g: T.Group, W: number, D: number) {
     tp.setXYZ(i, Math.cos(a + y * 14) * wide, y + (y > .02 ? .012 * Math.sin(a * 4) : 0), Math.sin(a + y * 14) * wide)
   }
   twist.computeVertexNormals()
-  place(g, new T.Mesh(twist, pink), neck[0], neck[1] + .022, neck[2]).rotation.z = .25
+  place(g, new T.Mesh(twist, pink), neck[0] + .01, neck[1] - .004, neck[2]).rotation.z = -.7
   const tape = new T.MeshLambertMaterial({ map: canvasMap(16, 16, c => { c.fillStyle = '#8a6a34'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#f0dca050'; c.fillRect(0, 5, 16, 2) }) })
   box(g, [-.245, .65, -2.195], [.052, .35, .004], tape)
   box(g, [-.205, .815, -2.194], [.6, .045, .004], tape)
