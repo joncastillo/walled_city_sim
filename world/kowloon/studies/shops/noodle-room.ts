@@ -307,7 +307,8 @@ export function room(g: T.Group, W: number, D: number) {
     return [eye.position.x + (far[0] - eye.position.x) * k, y, eye.position.z + (far[2] - eye.position.z) * k]
   }
   const rubble = concrete
-  broken(g, [on(264, 534, .085), on(322, 517, .085), on(394, 540, .085), on(336, 567, .08)], .045, 11, concrete)
+  // The upper step is a square-cornered block, chipped only along its edges.
+  slab(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(336, 572, .11)], [0, -.06, 0], concrete, .4)
   broken(g, [on(250, 548, .045), on(296, 528, .045), on(386, 553, .045), on(332, 588, .04)], .045, 12, rubble)
   broken(g, [on(226, 566, .016), on(262, 547, .02), on(318, 590, .016), on(276, 612, .012)], .016, 13, rubble)
   broken(g, [on(330, 580, .058), on(372, 554, .06), on(394, 562, .055), on(354, 594, .05)], .05, 14, concrete)
@@ -328,6 +329,12 @@ export function room(g: T.Group, W: number, D: number) {
   }
   // The thick second step under the front of the slab.
   broken(g, [on(272, 568, .056), on(340, 562, .058), on(384, 558, .05), on(350, 590, .05), on(296, 586, .05)], .052, 15, concrete)
+  litter(g, new T.IcosahedronGeometry(1, 1), concrete, 200, 66, ['#ffffff', '#d0c8b4', '#a8a090'], (r2, o) => {
+    const q = on(232 + r2() * 165, 545 + r2() * 85, .01), size = .004 + r2() ** 3 * .016
+    o.position.set(q[0], size * .7, q[2])
+    o.scale.set(size, size * .75, size * (.8 + r2() * .5))
+    o.rotation.set(r2() * 6, r2() * 6, r2() * 6)
+  })
   // Crushed wrappers: small crumpled skins of paper and film.
   const wraps = ['#8a7040', '#8a8676', '#5a2c22', '#4c6068'].map(tone => new T.MeshLambertMaterial({ color: tone, side: T.DoubleSide, map: canvasMap(32, 32, c => {
     const k = random(17)
