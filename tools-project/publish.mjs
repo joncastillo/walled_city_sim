@@ -29,8 +29,10 @@ function checkTree() {
 }
 checkTree()
 run('npm run check:seams')
-run('npm run report')
+const keepReport = manual && process.argv.includes('--keep-public-report')
+if (!keepReport) run('npm run report')
 run('npm run build')
+if (keepReport) run('python tools-project/keep_public_report.py')
 run('node tools-project/public-board.mjs')
 
 const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
