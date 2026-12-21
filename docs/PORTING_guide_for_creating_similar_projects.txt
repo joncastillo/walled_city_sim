@@ -4,15 +4,15 @@ Start a new scene project
    into it. Create an empty docs-project/ folder for your brief and settings.
 
 2. For an existing app, continue at step 3. For a new browser game,
-   copy the shared apps/ folder and these four files. Create tools/ and
-   engine/ in the new project. Keep your own scene code in apps-project/.
+   copy the shared apps/ and engine/ folders, including their contents.
+   Create tools/ for the seam checker. Keep your scene code in apps-project/.
 
        From this repository           Where it goes in the new project
        apps/                          apps/
+       engine/                        engine/
        port/web/package.json          package.json
        port/web/index.html            index.html
        tools/check-scene-seams.mjs    tools/check-scene-seams.mjs
-       engine/check-seams.ts          engine/check-seams.ts
 
    Install Node.js with npm and Google Chrome. Open a terminal in the new
    project folder and run:
@@ -22,10 +22,9 @@ Start a new scene project
        npm run dev
 
    npm install brings in Three.js, which draws the 3D scene in the
-   browser. The repository's engine/ folder contains extra game features.
-   The starter uses only its seam detector. When you add a feature, copy
-   the helper it uses and any files that helper imports. For example,
-   engine/boom.ts helps keep a following camera clear of walls.
+   browser. The engine/ folder adds camera, geometry, lighting, texture
+   and audio helpers. The cube uses only engine/check-seams.ts. If you
+   only want to try the cube, that single engine file is enough.
 
    Open the local address printed in the terminal. A coloured cube means
    the starter works. Press Ctrl+C to stop the server. Keep the
