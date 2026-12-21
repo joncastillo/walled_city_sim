@@ -1,4 +1,8 @@
-import hashlib, json, os, sqlite3, subprocess
+import hashlib
+import json
+import os
+import sqlite3
+import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

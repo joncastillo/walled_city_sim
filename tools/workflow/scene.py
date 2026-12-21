@@ -1,0 +1,156 @@
+"""Scene administration and worker commands. See docs/DATABASE_how_to_manage.txt."""
+
+import json
+import os
+import sys
+import sqlite3
+from pathlib import Path
+from contextlib import closing
+import jobs
+import storage
+import importer
+import report
+from storage import ROOT, DB
+
+
+def record(db, table, data):
+    if (
+        table
+        not in "photos cutouts objects object_references characters motions audio lighting dependencies reviews tasks".split()
+    ):
+        raise ValueError(table)
+    fields = {r["name"] for r in db.execute("pragma table_info(" + table + ")")}
+    if not data or not fields.issuperset(data):
+        raise ValueError(sorted(fields))
+    if (
+        table == "tasks"
+        and "id" in data
+        and db.execute(
+            "select 1 from tasks where id=? and status='working'", (data["id"],)
+        ).fetchone()
+    ):
+        raise ValueError("Task is claimed")
+    if table == "reviews" and data.get("status") == "accepted":
+        obj = jobs.one(db, "select * from objects where id=?", (data["object"],))
+        if (
+            not obj["agent"]
+            or not data.get("reviewer")
+            or obj["agent"] == data["reviewer"]
+        ):
+            raise ValueError("Independent reviewer required")
+    if table == "photos" and "origin" in data:
+        existing = db.execute(
+            "select origin from photos where id=?", (data["id"],)
+        ).fetchone()
+        if existing and existing[0] != data["origin"]:
+            raise ValueError("Origin is immutable")
+    names = ",".join(data)
+    values = ",".join("?" for _ in data)
+    update = ",".join(f"{k}=excluded.{k}" for k in data if k != "id")
+    action = "do update set " + update if "id" in data and update else "do nothing"
+    conflict = "(id)" if "id" in data else ""
+    args = [json.dumps(v) if isinstance(v, (dict, list)) else v for v in data.values()]
+    db.execute(
+        f"insert into {table}({names}) values({values}) on conflict{conflict} {action}",
+        args,
+    )
+    return data.get("id")
+
+
+def execute(db, cmd, *args, lease=None):
+    if cmd == "init":
+        return storage.init(db)
+    if cmd == "export":
+        return storage.export(db)
+    if cmd == "worker":
+        import worker
+
+        return worker.launch(db, *args)
+    if cmd == "api":
+        from api import serve
+
+        return serve(int(args[0]))
+    if cmd == "index":
+        sys.path.insert(0, str(ROOT / "tools/reference-search"))
+        import scene_index
+
+        scene, mode, *rest = args
+        return scene_index.index(db, jobs.config(db, scene), mode, *rest)
+    if cmd == "backup":
+        return storage.copy(DB, Path(args[0]).resolve())
+    if cmd == "snapshot":
+        db.execute("begin")
+        return {scene: report.counts(db, scene) for scene in args}
+    if cmd == "report":
+        db.execute("begin")
+        return report.report(db, *args)
+    if cmd == "media":
+        row = jobs.one(
+            db, "select path from assets where id=? and status='ready'", args
+        )
+        path = storage.locate(row["path"]).resolve()
+        if not any(path.is_relative_to(base) for base in [storage.MAIN, storage.HOME]):
+            raise ValueError("Invalid path")
+        return str(path)
+    db.execute("begin immediate")
+    if cmd == "scene":
+        return importer.scene(db, *args)
+    if cmd == "import":
+        return importer.load(db)
+    if cmd == "set":
+        return jobs.configure(db, *args[:-1], json.loads(args[-1]))
+    if cmd == "settings":
+        return jobs.config(db, *args)
+    if cmd == "start":
+        return jobs.start(db, *args)
+    if cmd == "stop":
+        return report.stop(db, *args)
+    if cmd == "recover":
+        return jobs.recover(db)
+    if cmd == "asset":
+        return storage.asset(db, args[0])
+    if cmd == "put":
+        return record(db, args[0], json.loads(args[1]))
+    if cmd == "patch":
+        table, key, raw = args
+        if table not in (
+            "photos",
+            "objects",
+            "cutouts",
+            "tasks",
+            "lighting",
+            "motions",
+            "audio",
+            "characters",
+        ):
+            raise ValueError(table)
+        row = jobs.one(db, "select * from " + table + " where id=?", (key,))
+        changes = json.loads(raw)
+        if "id" in changes:
+            raise ValueError("Stable ID required")
+        return record(db, table, {**row, **changes})
+    if cmd == "join":
+        return jobs.register(db, *args)
+    token = lease or os.environ.get("SCENE_LEASE")
+    if cmd == "score":
+        return jobs.score(db, token, *args)
+    return jobs.work(db, token, cmd, *args)
+
+
+def run(cmd, *args, lease=None):
+    if cmd == "restore":
+        return storage.copy(Path(args[0]).resolve(), DB)
+    if cmd != "init" and not DB.exists():
+        raise ValueError("Run init first")
+    with closing(storage.connect()) as db, db:
+        return execute(db, cmd, *args, lease=lease)
+
+
+if __name__ == "__main__":
+    try:
+        result = run(*sys.argv[1:])
+        if sys.argv[1] == "worker":
+            sys.exit(result)
+        print(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True))
+    except (ValueError, sqlite3.Error, OSError) as e:
+        sys.exit(str(e))
