@@ -227,6 +227,8 @@ function chalkNumber(o: T.Group) {
     c.fillStyle = '#54617f'; c.fillRect(0, 0, 580, 360)
     for (let i = 0; i < 80; i++) { const x = r() * 580, y = r() * 360, R = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(40,52,84,.2)' : 'rgba(118,132,158,.16)'); g.addColorStop(1, 'rgba(84,97,127,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
     speckle(c, 580, 360, 1100, 96, 'rgba(150,164,186,.1)')
+    // Scrapes and old brush marks in the paint.
+    for (let i = 0; i < 260; i++) { const x = r() * 580, y = r() * 360, up = r() < .8; c.strokeStyle = r() < .6 ? 'rgba(160,176,200,.22)' : 'rgba(22,28,46,.3)'; c.lineWidth = .5 + r() * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (up ? (r() - .5) * 4 : 6 + r() * 26), y + (up ? 6 + r() * 34 : (r() - .5) * 8)); c.stroke() }
     // Thin faded runs: soft, broken and each its own length.
     c.filter = 'blur(1.8px)'
     for (const [x, end, w, a] of [[8, 360, 7, .28], [163, 345, 5, .36], [303, 180, 6, .34], [344, 58, 4, .28], [404, 44, 6, .2], [548, 52, 7, .26], [236, 70, 2, .14], [462, 130, 2, .12]]) {
@@ -237,7 +239,7 @@ function chalkNumber(o: T.Group) {
         c.beginPath(); c.moveTo(px, y); c.lineTo(nx, Math.min(end, y + 9)); c.stroke(); px = nx
       }
     }
-    c.filter = 'blur(.6px)'
+    c.filter = 'blur(.5px)'
     c.lineCap = 'round'
     // Chalk strokes traced as points on the cutout three times its size; the line swells and breaks with pressure.
     const stroke = (p: number[], w = 7) => {
@@ -247,9 +249,14 @@ function chalkNumber(o: T.Group) {
       for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 8; k++) {
         const spot = (t: number) => [0, 1].map(d => { const a = at(i - 1)[d], b = at(i)[d], e = at(i + 1)[d], f = at(i + 2)[d]; return .5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - f) * t * t + (3 * b - a - 3 * e + f) * t * t * t) })
         const u = (i + k / 8) / (P.length - 1), from = spot(k / 8), to = spot((k + 1) / 8)
-        c.lineWidth = w * (.45 + .75 * Math.sin(Math.PI * (.12 + u * .76))) * (.8 + r() * .4)
-        c.strokeStyle = 'rgba(208,208,196,' + (.62 + r() * .36) + ')'
-        c.beginPath(); c.moveTo(from[0], from[1]); c.lineTo(to[0], to[1]); c.stroke()
+        const wide = w * (.55 + .8 * Math.sin(Math.PI * (.12 + u * .76))) * (.8 + r() * .4)
+        const dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy) || 1
+        // Chalk catches on the ridges of the paint: grains, heaviest along the two edges of the stroke.
+        for (let n = 0; n < wide * len * .85; n++) {
+          const t = r(), side = r() < .75 ? (r() < .5 ? -1 : 1) * (.28 + r() * .28) : (r() - .5) * .6
+          c.fillStyle = 'rgba(214,214,200,' + (.3 + r() * .65) + ')'
+          c.fillRect(from[0] + dx * t - dy / len * side * wide, from[1] + dy * t + dx / len * side * wide, .8 + r() * 1.4, .8 + r() * 1.4)
+        }
       }
     }
     stroke([182, 142, 125, 212, 80, 274], 10)
@@ -265,7 +272,7 @@ function chalkNumber(o: T.Group) {
     stroke([1425, 462, 1365, 495, 1350, 542], 9)
     stroke([1495, 478, 1535, 500, 1546, 555], 4)
     c.filter = 'none'
-    speckle(c, 580, 360, 2000, 97, 'rgba(78,90,118,.7)')
+    speckle(c, 580, 360, 500, 97, 'rgba(78,90,118,.6)')
     speckle(c, 580, 360, 60, 98, 'rgba(214,212,200,.25)')
   })
   sheet(o, map, .36, .225, 0, 0, .006)
@@ -330,7 +337,7 @@ function backing(o: T.Group, w: number, h: number, x: number, y: number, seed: n
     speckle(c, 256, 256, 1500, seed, 'rgba(30,36,52,.3)')
     speckle(c, 256, 256, 500, seed + 1, 'rgba(170,178,196,.25)')
   })
-  sheet(o, map, w, h, x, y, .0015)
+  sheet(o, map, w, h, x, y, .0052, .2) // the hang sits 4 mm inside the wall face
 }
 
 // A bare pasted notice: no frame, nails or thickness, only a slight lean.
@@ -340,16 +347,20 @@ function paper(o: T.Group, w: number, h: number, px: number, seed: number, paint
 }
 
 const ratBait = (o: T.Group) => { backing(o, .58, .42, 0, 0, 203); paper(o, .48, .31, 640, 201, (c, W, H, r) => {
-  c.fillStyle = '#d0dfe4'; c.fillRect(0, 0, W, H); c.filter = 'blur(1.4px)'
+  c.fillStyle = '#dbe5e2'; c.fillRect(0, 0, W, H)
+  // Uneven paste behind the sheet: a few broad, pale damp patches.
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, R = 30 + r() * 110, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(150,170,168,.13)' : 'rgba(250,250,238,.3)'); g.addColorStop(1, 'rgba(200,210,205,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  c.filter = 'blur(1px)'
   c.save(); c.translate(W / 2, H / 2); c.rotate(-.03); c.translate(-W / 2, -H / 2 - 8)
   const sans = 'px Arial, Helvetica, sans-serif'
-  print(c, 'URBAN SERVICES DEPARTMENT', 368, 46, 'bold 32' + sans, '#2b3044', 468)
-  print(c, 'WARNING', 366, 98, 'bold 58' + sans, '#b84030', 282)
-  print(c, 'POISONOUS RAT-BAIT', 364, 137, 'bold 28' + sans, '#2b3044', 316)
-  print(c, 'IS BEING LAID IN THIS VICINITY', 367, 171, 'bold 27' + sans, '#2b3044', 452)
+  const head = (t: string, x: number, y: number, size: number, color: string, width: number, heavy: number) => { print(c, t, x, y, 'bold ' + size + sans, color, width); c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(t, x, y, width) }
+  head('URBAN SERVICES DEPARTMENT', 368, 46, 32, '#1f2230', 468, 1.2)
+  head('WARNING', 366, 99, 60, '#b23527', 286, 2.4)
+  head('POISONOUS RAT-BAIT', 364, 138, 28, '#1f2230', 318, 1)
+  head('IS BEING LAID IN THIS VICINITY', 367, 172, 27, '#1f2230', 454, 1)
   const row = (t: string, y: number, size: number, step: number, color: string, heavy = 1) => [...t].forEach((g, i) => { const x = 356 + (i - (t.length - 1) / 2) * step; print(c, g, x, y, 'bold ' + size + 'px ' + han, color, size); c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(g, x, y, size) })
   c.restore()
-  c.filter = 'none'; for (let i = 0; i < 12000; i++) { c.fillStyle = i % 2 ? 'rgba(70,96,100,.2)' : 'rgba(255,255,240,.3)'; c.fillRect(r() * W, r() * H, 2.5, 2.5) }
+  c.filter = 'none'; for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(90,110,106,.13)' : 'rgba(255,255,244,.35)'; c.fillRect(r() * W, r() * H, 2, 2) }
   // The Chinese goes over the grain so it stays as dark as the English.
   c.filter = 'blur(.8px)'; c.translate(W / 2, H / 2); c.rotate(-.03); c.translate(-W / 2, -H / 2 - 8)
   row('\u{5e02}\u{653f}\u{7e3d}\u{7f72}', 234, 31, 56, '#161720', 1.3)
@@ -360,25 +371,32 @@ const ratBait = (o: T.Group) => { backing(o, .58, .42, 0, 0, 203); paper(o, .48,
 }, .015, .22); o.scale.set(.9, .9, 1) }
 
 const noTrespass = (o: T.Group) => { backing(o, .5, .52, 0, 0, 209); paper(o, .36, .41, 560, 207, (c, W, H, r) => {
-  c.fillStyle = '#d0dee2'; c.fillRect(0, 0, W, H); c.filter = 'blur(1.1px)'
+  c.fillStyle = '#dae4e1'; c.fillRect(0, 0, W, H)
+  for (let i = 0; i < 20; i++) { const x = r() * W, y = r() * H, R = 40 + r() * 120, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(150,170,168,.12)' : 'rgba(250,250,238,.32)'); g.addColorStop(1, 'rgba(200,210,205,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
+  c.filter = 'blur(1px)'
   const serif = 'px "Times New Roman", serif'
   const line = (t: string, x: number, y: number, size: number, color: string, width: number, heavy: number) => { print(c, t, x, y, 'bold ' + size + 'px ' + han, color, width); if (heavy) { c.strokeStyle = color; c.lineWidth = heavy; c.strokeText(t, x, y, width) } }
   c.save(); c.translate(284, 140); c.rotate(.035)
   line('\u{4e0d}\u{5f97}\u{64c5}\u{9032}', 0, 0, 74, '#a2473d', 308, 0); c.restore()
-  c.save(); c.translate(280, 244); c.rotate(.02)
-  line('\u{672c}\u{5ec8}\u{5b87}\u{7531}\u{5c08}\u{8cac}\u{4e8b}\u{52d9}\u{8655}\u{7ba1}\u{7406}', -4, -18, 26, '#2c333f', 342, .3)
-  line('\u{9592}\u{96dc}\u{4eba}\u{7b49}\u{ff0c}\u{9055}\u{8005}\u{5fc5}\u{7a76}', 6, 20, 26, '#2c333f', 334, .3); c.restore()
+  c.save(); c.translate(278, 272); c.rotate(.02)
+  line('\u{672c}\u{5ec8}\u{5b87}\u{7531}\u{5c08}\u{8cac}\u{4e8b}\u{52d9}\u{8655}\u{7ba1}\u{7406}', -2, -13, 22, '#252b38', 324, .8)
+  line('\u{9592}\u{96dc}\u{4eba}\u{7b49}\u{ff0c}\u{9055}\u{8005}\u{5fc5}\u{7a76}', 2, 17, 22, '#252b38', 320, .8); c.restore()
   c.save(); c.translate(272, 384); c.rotate(.05)
   print(c, 'NO TRESPASSING', 0, 0, 'italic bold 52' + serif, '#8f2219', 404); c.restore()
   c.save(); c.translate(246, 468); c.rotate(.045)
   print(c, 'Premises Under Management of', 0, 0, 'italic 28' + serif, '#59606b', 374)
   print(c, 'SPECIAL DUTIES OFFICE', 8, 42, '28' + serif, '#4b515c', 330)
   print(c, 'BLOCK 12, LOK FU', 4, 78, '28' + serif, '#4b515c', 260); c.restore()
-  for (let i = 0; i < 420; i++) { c.fillStyle = 'rgba(130,70,30,' + (.25 + r() * .55) + ')'; c.beginPath(); c.arc(60 + r() * 440, 30 + r() * (H - 70), .8 + r() * r() * 4.5, 0, 7); c.fill() }
-  for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(62,70,86,.13)'; c.beginPath(); c.ellipse(455 + (r() - .5) * 70, 560 + (r() - .5) * 90, 3 + r() * 14, 5 + r() * 18, r() * 3, 0, 7); c.fill() }
-  age(c, W, H, r, 120, 'rgba(70,80,90,.07)')
-  c.filter = 'none'; for (let i = 0; i < 11000; i++) { c.fillStyle = i % 2 ? 'rgba(70,96,100,.18)' : 'rgba(255,255,240,.32)'; c.fillRect(r() * W, r() * H, 2.5, 2.5) }
-}, -.068, .2) }
+  // Fine foxing, thick over the middle of the sheet and thin towards the edges.
+  c.filter = 'blur(.5px)'
+  for (let i = 0; i < 520; i++) { const x = W / 2 + (r() + r() - 1) * W * .5, y = H * .36 + (r() + r() + r() - 1.5) * H * .42; c.fillStyle = 'rgba(150,86,34,' + (.45 + r() * .55) + ')'; c.beginPath(); c.arc(x, y, .8 + r() * r() * r() * 3.8, 0, 7); c.fill() }
+  // A faint crest stamp at the foot, where a string is tied.
+  c.filter = 'blur(1.6px)'; c.fillStyle = 'rgba(62,70,86,.55)'
+  c.beginPath(); c.moveTo(478, 520); c.lineTo(496, 568); c.lineTo(510, 578); c.lineTo(504, 596); c.lineTo(456, 594); c.lineTo(462, 574); c.closePath(); c.fill()
+  for (let i = 0; i < 110; i++) { c.fillStyle = i % 3 ? 'rgba(52,58,74,.3)' : 'rgba(230,236,232,.55)'; c.fillRect(456 + r() * 52, 530 + r() * 64, 2 + r() * 5, 2 + r() * 4) }
+  c.filter = 'none'; for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(90,110,106,.12)' : 'rgba(255,255,244,.35)'; c.fillRect(r() * W, r() * H, 2, 2) }
+}, -.068, .2)
+  wire(o, [[.118, -.168, .011], [.142, -.19, .013], [.152, -.212, .012], [.166, -.217, .011], [.157, -.196, .013], [.13, -.178, .012]], .0026, new T.MeshStandardMaterial({ color: '#e4e6de', emissive: '#8a8c84', roughness: .9 })) }
 
 const shopPanel = (o: T.Group) => board(o, .44, 1.02, 400, 211, (c, W, H, r) => {
   const g = c.createRadialGradient(60, 300, 20, 150, 420, 560)
