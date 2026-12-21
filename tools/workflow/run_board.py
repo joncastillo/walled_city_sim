@@ -158,16 +158,16 @@ def cast(db, run, match=()):
     words = {key: re.escape(key.split("/")[-1]) for key, *_ in found}
     words.update({key: words[key] + r"|\bman\b" for key in words if key.endswith("/maker")})
     words.update({key: words[key] + r"|\bwoman\b" for key in words if key.endswith("/helper")})
-    notes = db.execute(
-        "select detail from progress where run=? and detail is not null order by id desc", (run,)
-    )
-    # Agents hold no claim while they model, so the last note naming one character says which.
-    current_key = None
-    for (detail,) in notes:
+    # Agents hold no claim while they model, so recent notes naming one character say which.
+    modelled = set()
+    for (detail,) in db.execute(
+        """select detail from progress where run=? and detail is not null
+        and created>datetime('now','-15 minutes')""",
+        (run,),
+    ):
         named = [key for key, pattern in words.items() if re.search(pattern, detail, re.I)]
         if len(named) == 1:
-            current_key = named[0]
-            break
+            modelled.add(named[0])
     ended = db.execute("select ended from runs where id=?", (run,)).fetchone()[0]
     out = []
     for key, description, task, reference in found:
@@ -180,7 +180,7 @@ def cast(db, run, match=()):
         final = None
         if rounds and rounds[-1][2] == "pending":
             section, state = SECTIONS[0], "waiting for the judge"
-        elif ended is None and task != "done" and key == (current_key or (found[0][0] if found else None)):
+        elif ended is None and task != "done" and key in modelled:
             section, state = SECTIONS[0], "being modelled"
         elif task in ("done", "blocked") or (ended is not None and graded):
             section, state, final = SECTIONS[1], "", max(graded, default=None)
