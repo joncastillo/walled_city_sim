@@ -10,6 +10,13 @@ Set scene exposure and atmosphere. Retain moving lights and dynamic
 shadows where needed. Register input dependencies before baking static
 surfaces. Refresh hashes and rebuild only affected outputs.
 
+For a queued bake, check the device and compare the planned targets with
+the requested areas. After an interruption, identify the failed target,
+fix the cause and resume the queue with its valid outputs in place.
+Run the plan again after the last target. Verify the expected total and
+zero pending, then build the game and check the maps in the running scene.
+Record any stale-map warnings alongside the affected views.
+
 Save before and after views, lighting assets and reviews. Check shadows,
 exposure, atmosphere, transitions and performance on target tiers.
 Finish when all required views pass and no required bake is stale.
