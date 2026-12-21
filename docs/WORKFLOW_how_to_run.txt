@@ -1,18 +1,31 @@
-Start a new project (Claude Code or Codex)
+Run a scene (Claude Code or Codex)
 
-Use ai_automation/SETUP.md to agree on a scene brief with me. Check the
-project plan first. If anything is unclear, ask what scene to build or
-where the player should be able to go. Then follow ai_automation/WORKFLOW.md and
-docs-project/scene-workflow.md. Gather reference cutouts, index them and
-build a walkable draft. Search for reusable objects before building new
-ones. Refine each against its reference. Once the layout is stable, add
-the requested character actions and voices and test them in the game.
+In Claude Code, paste the entire block below as one /goal command for
+a new or resumed scene. In Codex, paste the same prompt without /goal.
 
-Resume a scene (Claude Code or Codex)
+/goal Follow ai_automation/WORKFLOW.md and docs-project/scene-workflow.md. Continue until every reference photo in the scene is saturated with cutouts and every cutout is processed, or until a time or spending budget I set is reached. Honor .local/STOP and project usage limits throughout.
 
-Resume the current scene in docs-project/plan.md from its existing
-checklist. Follow ai_automation/WORKFLOW.md in
-Autonomous Realism Mode and apply docs-project/scene-workflow.md. Work
-through the open items until .local/STOP exists, the usage limit is
-reached or no eligible work remains. Save the next action in the
-checklist and summarize the run when you stop.
+Read docs-project/plan.md first. For a new scene, use ai_automation/SETUP.md
+to agree on the brief and playable route with me. For an existing scene,
+resume the checklist in Autonomous Realism Mode.
+
+Review every reference photo against its indexed cutouts. Crop and index
+each missing identifiable detail in scope. Mark a photo saturated in the
+checklist only when another pass finds no new details to crop.
+
+Build a walkable draft. Process every cutout, including existing ones.
+Search for a reusable object, reuse or build it, then compare it in the
+scene with the cutout and refine it. Record the result for each cutout.
+For multiple views of one object, link each cutout to the same component
+and check each view.
+Once the layout is stable, add the requested actions and voices and test
+them in play.
+
+Before declaring completion, check all photos and cutout results again.
+If the checklist is empty but coverage has gaps, add the work and continue.
+If one item stalls, record why and continue with the others. If all
+remaining work is blocked, report the blockers and leave the run incomplete.
+
+When you stop, summarize the reason, photos saturated out of total photos
+and cutouts processed out of total cutouts. Save any unfinished work and
+the next action in the checklist.
