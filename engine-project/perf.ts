@@ -17,7 +17,8 @@ export function textureMegabytes(scene: T.Scene) {
         if (!(value instanceof T.Texture) || seen.has(value)) continue
         seen.add(value)
         const image = value.image as { width?: number, height?: number } | undefined
-        if (image?.width && image.height) bytes += image.width * image.height * 4 * (value.generateMipmaps ? 4 / 3 : 1)
+        const pixels = image?.width && image.height ? image.width * image.height : value.userData.uploadedPixels
+        if (pixels) bytes += pixels * 4 * (value.generateMipmaps ? 4 / 3 : 1)
       }
   })
   return bytes / 2 ** 20

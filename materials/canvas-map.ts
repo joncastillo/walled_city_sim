@@ -19,6 +19,7 @@ export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingConte
   }
   const map = new T.CanvasTexture(image)
   if (repaint) map.userData.repaint = true
+  else map.userData.staticCanvas = true
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   map.wrapS = map.wrapT = T.RepeatWrapping
