@@ -1,18 +1,18 @@
 Start a new scene project
 
-1. Create an empty folder for your project. Copy AGENTS.md, docs/ and
-   ai_automation/ into it. Create an empty docs-project/ folder for your
-   project's brief and settings.
+1. Create an empty project folder. Copy AGENTS.md and the four complete
+   folders below from this repository into it. Keep their names:
 
-2. For a new browser game, copy the contents of port/web/ into your new
-   project folder, including its tools/ folder. Create an engine/ folder
-   in the new project and copy engine/check-seams.ts into it.
-   Your new folder should now contain:
+       docs/
+       ai_automation/
+       engine/
+       tools/
 
-       package.json
-       index.html
-       tools/check-seams.mjs
-       engine/check-seams.ts
+   Create an empty docs-project/ folder for your own brief and settings.
+
+2. For a new browser game, copy package.json and index.html from port/web/
+   into the project root, next to AGENTS.md. For an existing app, keep
+   its entry point and package.json and continue at step 3.
 
    Install Node.js with npm and Google Chrome. Open a terminal in the new
    project folder and run:
@@ -22,19 +22,22 @@ Start a new scene project
        npm run dev
 
    Open the local address printed in the terminal. A coloured cube means
-   the starter works. The seam check looks for overlapping box faces.
-   As you build, add your walls and props to the objects group in
-   index.html so the check includes them. Press Ctrl+C to stop the server.
-   Keep the package-lock.json
-   that npm creates. If you already have a working app, skip this step.
+   the starter works. Press Ctrl+C to stop the server. Keep the
+   package-lock.json that npm creates.
+
+   The starter runs tools/check-scene-seams.mjs. It uses the detector in
+   engine/check-seams.ts to find overlapping box faces. Add new walls and
+   props to the objects group in index.html so the check includes them.
+   Other tools can depend on the original game's assets, routes or release
+   settings. Adapt those inputs before running them in your project.
 
 3. Open the new project in Claude Code or Codex. Paste the start prompt
    from docs/WORKFLOW_how_to_run.txt and fill in the scene and boundary.
 
 Optional: search your reference photos
 
-Copy tools/reference-search/ to the same location in the new project.
-Follow its README.md to install the Python tools. Once you have cutouts,
+Reference search is included in tools/. Follow tools/reference-search/README.md
+to install its Python dependencies. Once you have cutouts,
 save a study list in .local/reviews/<scene>/studies-objects.json.
 For example, a list with one object looks like this:
 

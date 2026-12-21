@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check:seams": "node tools/check-seams.mjs"
+    "check:seams": "node tools/check-scene-seams.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"
