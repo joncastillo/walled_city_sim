@@ -18,7 +18,9 @@ by ID or replace RUN and SCENE below to start a new one.
 3. Plug in each building separately. Start with empty floors, walls,
    stairs, toilets and services. Trace corridors before sizing rooms.
 4. Fit each room as a separate module. Use plans, room photos and existing
-   cutouts for dimensions and draft objects. Move furniture that blocks
+   cutouts for dimensions and draft objects. Give each interior wall an
+   object ID under its room. For shared walls keep a single structure
+   and assign each finish to its room. Move furniture that blocks
    doors or paths. Record the adjustment and retest access.
 5. Compare measured spans, levels and clear widths to sources. Record
    differences. Resolve conflicts before accepting the affected module.

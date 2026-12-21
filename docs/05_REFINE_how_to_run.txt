@@ -13,8 +13,10 @@ Start the run below without preparing tasks. Use claim in the worker.
 Render tasks identify a cutout. Check tasks identify a pending render
 from another maker. Use submit or score to release it. Claim again.
 Run scan RUN to see remaining items, including blockers.
-For one area use claim TASK_ID for confirmed matches only. Pause the
-run when that area is done if the rest of the scene is unfinished.
+For a room, include its walls and nested objects. Check individual
+finishes and mounted items against the assembled room. Use claim TASK_ID
+only for confirmed matches. Pause the run when that area is done if the
+rest of the scene is unfinished.
 
 After three checks without improvement, a below-target cutout gets a
 diagnose task. Follow ai_automation/subtasks/_workflow_refine_escalation.md.

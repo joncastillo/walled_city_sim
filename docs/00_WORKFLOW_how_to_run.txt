@@ -14,6 +14,10 @@ discovered work. See DATABASE_how_to_manage.txt for automatic discovery.
 Use PROGRESS_how_to_report.txt to log tasks and reference photos.
 The daily view is generated from SQLite. Reuse the template.
 
+To limit every stage, say "Run workflow on pasta room". The agent
+follows the room hierarchy and claims only matching tasks by ID.
+See ai_automation/subtasks/_workflow_shared_run.md for scope rules.
+
 For one stage, open its run guide in docs/ and follow the linked goal.
 
   01_SETUP_how_to_run.txt       Agree on the brief

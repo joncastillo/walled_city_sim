@@ -16,6 +16,24 @@ Stop only for completion, a configured budget, a user pause or
 .local/STOP, a usage limit or all remaining work blocked. Run verify
 before claiming completion. Stalled and blocked work stays unfinished.
 
+## Named scope
+
+"Run workflow on pasta room" selects one room and all its descendants.
+Run applicable stages there. A named stage narrows the work further.
+
+1. Resolve the name using project aliases and the [ownership hierarchy](_workflow_shared_layout.md#4-attach-one-module-per-room).
+   Ask if the match is ambiguous. List the root ID, owned IDs and module
+   paths in the handoff. Recheck them on resume and after adding objects.
+2. Apply this boundary to every worker, checker and rescan. Filter scan
+   results by target before using claim TASK_ID. Never fall back to an
+   unrestricted claim. Split mixed tasks or report the blocked portion.
+3. Inspect shared dependencies and adjacent rooms for context. Change
+   only owned instances. Keep shared assets, routes and neighboring rooms
+   unchanged. Flag any required cross-boundary edit for separate work.
+4. Review the assembled room and check its entrances from both sides.
+   Report scoped counts and remaining work. Pause the wider run if it
+   remains unfinished. Never certify a whole scene from a room review.
+
 ## Parallel work
 
 Use one session unless parallel work is requested. Give each worker

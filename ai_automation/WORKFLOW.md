@@ -4,6 +4,7 @@
 
 /goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 
+For a named room, [limit every stage to its contents](subtasks/_workflow_shared_run.md#named-scope).
 Start new scenes with Setup. Otherwise choose any stage with ready inputs.
 
 - [Setup](01_WORKFLOW_SETUP.md) / [Research](02_WORKFLOW_RESEARCH.md) / [Layout](03_WORKFLOW_LAYOUT.md) / [Cutouts](04_WORKFLOW_CUTOUTS.md)

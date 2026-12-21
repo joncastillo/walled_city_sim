@@ -46,11 +46,21 @@ and matched room photos. Check that rooms, wall thicknesses and corridors
 fit within the measured footprint. Record the source and uncertainty of
 each inferred dimension. Never silently stretch a room to fit a photo.
 
-Give every room its own file or folder. Attach it to the building using
-the shared boundary and anchors. The room owns its interior fittings and
-object placements. Reuse existing objects or place simple full-size
-proxies based on diagrams, photos and existing cutouts. Keep common walls
-and door openings under a single owner. Defer new cutouts to CUTOUTS.
+Give every room its own file or folder. Attach it at the agreed anchors.
+Use the module hierarchy to assign one parent per instance. Keep stable
+IDs across views, moves and revisions. Follow the parent chain to scope work.
+
+    Scene > Building > Floor > Room > Interior wall > Mounted lamp
+    Scene > Building > Floor > Room > Workbench > Tray
+
+Each interior wall is a separate room object. The building owns structural
+and shared walls, openings and collision once. Each room owns the finish
+on its side as a distinct object. Reuse the surface without stacking faces.
+Keep room partitions, floor and ceiling finishes, fittings, local lights
+and furniture under the room. Shared assets are dependencies.
+
+Use diagrams, photos and existing cutouts for full-size drafts. Defer new
+cutouts to CUTOUTS.
 
 ## 5. Resolve conflicts and verify the assembled route
 

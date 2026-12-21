@@ -7,8 +7,9 @@
 Start with classified drafts and locked views. Save cameras before the
 baseline. Read the latest checker finding and grades before each edit.
 Use scan RUN.
-For a limited area, claim TASK_ID only for confirmed matches. Check
-shared components for unintended changes outside the area.
+Follow the [named scope](subtasks/_workflow_shared_run.md#named-scope) for room work.
+Review each supported wall and its fittings individually, then together
+in the room. Check shared components for unintended changes elsewhere.
 
 - **Render.** Search by image and description. Reuse components.
   [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine

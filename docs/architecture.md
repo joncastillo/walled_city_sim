@@ -11,7 +11,8 @@ locations, runtime details and performance checks.
 
 [Build from the map inward](../ai_automation/subtasks/_workflow_shared_layout.md).
 Ground owns the terrain and reserved footprints. Each building owns its
-shell and common routes. Each room owns its fittings and placements.
+shell and common routes. Follow the [ownership hierarchy](../ai_automation/subtasks/_workflow_shared_layout.md#4-attach-one-module-per-room).
+Each room owns its interior walls, finishes, fittings and placements.
 Use one file or folder per module and shared anchors for connections.
 
 ## Scene automation

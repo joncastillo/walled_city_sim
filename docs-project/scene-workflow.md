@@ -100,6 +100,12 @@ revision and a stable route name. Keep emulation separate.
 
 ## Noodle workshop regressions
 
+"Pasta room" and "noodle shop" refer to the Kwong Ming noodle workshop.
+Start at noodleWorks() in world/kowloon/studies/shops/noodle.ts.
+Trace room, bench, cast and shop-only placements in noodle-shop.ts.
+Include the left wall finish and rear partition in noodle-room.ts.
+Exclude the repair stall, lane and shared component definitions.
+
 Compare the study and placed shop. Check the maker against the wrapping
 table throughout the lean and the helper upright beside the maker.
 Verify lamp order and world positions after rotation, including the
