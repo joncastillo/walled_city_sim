@@ -4,8 +4,6 @@ import { workflowPanel } from './workflow'
 import { edition } from './editions'
 
 let target = 90
-const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic', 'surfaces', 'goods', 'posters']
-
 function node(tag, classes, text) {
   const el = document.createElement(tag)
   el.className = classes
@@ -20,21 +18,12 @@ async function json(url) {
   } catch { return null }
 }
 
-// The published site holds one gathered list; on this computer the lists are read where the work writes them.
-async function load() {
-  const folder = edition?.id || 'north-block', names = edition?.studies || lists
-  if (!import.meta.env.DEV)
-    return json('/progress/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
-  const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
-  // Only a separate checker supplies the displayed grade.
-  const checks = new Map((await json('/.local/reviews/' + folder + '/independent-scores.json') || []).map(row => [row.key, row]))
-  const rows = found.flatMap(list => Array.isArray(list) ? list : []).map(study =>
-    ({ ...study, checked: checks.get(study.key || study.id)?.independent_score ?? study.checked }))
-  // A fresh checkout has no work folder, so show the checked-in copy of the published studies.
-  return rows.length ? rows : json('/progress/data/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
+// Live work is available only through the private SQLite backend.
+function load() {
+  const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
+  return json(base + 'studies' + (edition ? '-' + edition.id : '') + '.json')
 }
 
-// A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
 let STALL = 3
 const closed = s => !s.working && (s.state === 'processed')
 const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed' + (s.finish_reason ? ' / ' + s.finish_reason : '')
@@ -136,8 +125,8 @@ export async function renderStudies(box, enlarge) {
   const data = import.meta.env.DEV && await json('/__scene/report?scene=' + encodeURIComponent(scene))
   if (data?.counts && data.scenes.length) {
     return workflowPanel(panel, data, json, rows => {
-      target = rows.settings.quality_target
-      STALL = rows.settings.stall_limit
+      target = rows.refine_settings.quality_target
+      STALL = rows.refine_settings.stall_limit
       draw(cards, rows.studies, enlarge)
     })
   }

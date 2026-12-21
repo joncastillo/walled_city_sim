@@ -31,7 +31,7 @@ checkTree()
 run('npm run check:seams')
 run('npm run report')
 run('npm run build')
-run('node tools-project/private-board.mjs')
+run('node tools-project/public-board.mjs')
 
 const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
   .filter(name => /^public\/progress\/compare\/(?:[1-9]|10)\/[a-z0-9-]+\.webp$/.test(name) ||
