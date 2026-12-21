@@ -65,7 +65,11 @@ class Discovery(unittest.TestCase):
             (obj["status"], obj["tries"], obj["score"]), ("refined", 10, 90)
         )
         self.assertEqual(run("scan", "refine"), [])
-        run("verify", "refine", '{"comparisons":"Both views match"}')
+        run(
+            "verify",
+            "refine",
+            '{"comparisons":"Both views match","scene_color":"consistent finish"}',
+        )
         run("stop", "refine", "goal", "next")
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 0)
 

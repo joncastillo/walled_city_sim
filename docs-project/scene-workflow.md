@@ -67,6 +67,7 @@ Claim SQLite tasks in separate worktrees. Follow the shared
 ## Asset review
 
 For static cutouts, [batch the saved cameras](../docs/CAPTURE_how_to_run.txt).
+Share a wide lane or room capture across each group.
 Use one compact pair per [checker review](../docs/SCORING_how_to_review.txt).
 Reuse cached captures when the inputs match.
 

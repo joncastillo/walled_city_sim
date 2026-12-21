@@ -33,6 +33,8 @@ limit for time, spend or retry count. Check usage separately. The stall_limit se
 three consecutive checker scores at or below the best. This finishes the
 cutout. Any improvement resets the count. retry_limit is a separate cap.
 Choose applicable quality_criteria before a run. Keep the rubric fixed.
+New runs include color and consistency by default. Migration 013 preserves
+custom lists and active run settings. Add both keys to custom rubrics.
 An empty list enables legacy numeric scoring without criterion checks.
 Escalation permits two distinct follow-up trials per cutout by default.
 Set escalation_limit from 0 to 6. Zero disables trials. A trial counts

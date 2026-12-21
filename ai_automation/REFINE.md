@@ -21,6 +21,10 @@ score hand the task back automatically. Claim again for the next item.
    matched crops. Hand character work to [CHARACTERS](CHARACTERS.md).
    Reuse current grades. Skip self-grading and duplicate submissions.
 
+Run the [scene color pass](subtasks/_workflow_scene-color.md) across
+all materials during refinement and before closing the run. Recheck
+previously refined objects in context, including legacy work.
+
 For diagnose tasks follow the [escalation procedure](subtasks/_workflow_refinement-escalation.md).
 The checker grades every requested criterion. Leave missing evidence
 unscored. Use the same camera and rubric throughout the comparison.

@@ -20,6 +20,14 @@ Keep working on other eligible items.
 Fix one issue. Batch the affected views using CAPTURE_how_to_run.txt.
 Send the checker one matched pair per cutout.
 
+Check every material in context, including earlier work. Follow
+ai_automation/subtasks/_workflow_scene-color.md. Compare nearby objects
+under common light. Correct photo casts and preserve real differences.
+Have the checker flag affected views with color-defect. After all edits
+record the matched views and the wider scene review. For example
+
+  python tools/workflow/scene.py verify RUN '{"comparisons":"door pair A","scene_color":"checker B, lane C, faded paint confirmed"}'
+
 For faces and rigs see 06_CHARACTERS_how_to_run.txt.
 
 Use SCORING_how_to_review.txt. Keep the best commit. Record blockers

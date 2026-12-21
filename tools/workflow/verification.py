@@ -9,7 +9,7 @@ CHECKS = {
     "research": "sources index gaps",
     "layout": "scale elevation fit access",
     "cutouts": "passes walkability",
-    "refine": "comparisons",
+    "refine": "comparisons scene_color",
     "characters": "likeness rig review",
     "motion": "contacts transitions",
     "audio": "playback subtitles interruption",
@@ -150,7 +150,10 @@ def index_gaps(db, scene, stage):
 
 
 def check(db, run, scene, w, counts):
-    if not db.execute("select 1 from verification where run=?", (run,)).fetchone():
+    review = db.execute(
+        "select evidence from verification where run=?", (run,)
+    ).fetchone()
+    if not review or set(json.loads(review[0])) != set(CHECKS[w].split()):
         raise ValueError("Verify " + CHECKS[w])
     if w == "setup":
         current = brief(db, scene)

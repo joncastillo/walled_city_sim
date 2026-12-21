@@ -33,6 +33,8 @@ DEFAULTS = dict(
         "wear",
         "reflections",
         "likeness",
+        "color",
+        "consistency",
     ],
     escalation_limit=2,
     stall_limit=3,

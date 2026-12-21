@@ -247,6 +247,10 @@ def execute(db, cmd, *args, lease=None):
     token = lease or os.environ.get("SCENE_LEASE")
     if cmd == "submit":
         return jobs.submit(db, token, *args)
+    if cmd == "color-defect":
+        import realism
+
+        return realism.color_defect(db, token, *args)
     if cmd == "escalate":
         import realism
 

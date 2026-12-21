@@ -42,6 +42,14 @@ def context(db, task, cfg):
     if task.get("kind") != "cutout":
         return
     task["quality_criteria"] = cfg.get("quality_criteria", [])
+    if task["phase"] == "render":
+        finding = db.execute(
+            """select evidence,detail,sample from color_findings
+            where cutout=? order by id desc limit 1""",
+            (task["target"],),
+        ).fetchone()
+        if finding:
+            task["color_finding"] = dict(finding)
     if task["phase"] != "diagnose":
         return
     key = task["target"]
@@ -60,6 +68,8 @@ def context(db, task, cfg):
         "scale": ("geometry", "viewpoint"),
         "construction": ("geometry", "blender"),
         "materials": ("materials", "rendering"),
+        "color": ("reference", "materials"),
+        "consistency": ("materials", "rendering"),
         "wear": ("materials", "reference"),
         "reflections": ("rendering", "viewpoint"),
         "likeness": ("reference", "viewpoint"),
@@ -149,3 +159,64 @@ def escalate(db, token, key, strategy, evidence, render, note):
             c["dry"],
         ),
     )
+
+
+def color_defect(db, token, key, evidence, detail):
+    """Invalidate an isolated comparison when scene evidence contradicts it."""
+    import discovery
+    import jobs
+
+    agent, r, cfg = jobs.session(db, token)
+    jobs.guard(db, r, cfg)
+    if r["workflow"] != "refine" or not detail.strip():
+        raise ValueError("Record a scene color defect in REFINE")
+    c = jobs.one(
+        db,
+        """select c.*,s.maker,a.hash,a.path from cutouts c join photos p on p.id=c.photo
+        left join submissions s on s.cutout=c.id and s.render=c.sample
+        join assets a on a.id=? and a.status='ready'
+        where c.id=? and c.status='processed' and c.best is not null
+        and p.scene=? and p.origin='research'
+        and not exists (select 1 from refinement_views v join objects o on o.id=v.object
+            where v.cutout=c.id and o.agent=?)
+        and not exists (
+          select 1 from assets x where x.id in (c.sample,c.asset,p.asset) and x.hash=a.hash)
+        and not exists (
+          select 1 from refinement_views v join refinement_views other on v.object=other.object
+          join discovered_tasks d on d.target=other.cutout and d.kind='cutout'
+          join tasks t on t.id=d.task where v.cutout=c.id
+          and (t.status='working' or other.candidate is not null))""",
+        (evidence, key, r["scene"], agent),
+    )
+    if agent == c["maker"] or storage.digest(storage.locate(c["path"])) != c["hash"]:
+        raise ValueError("Independent reviewer and current scene capture required")
+    cap = jobs.snapshot(db, r["id"])["retry_limit"]
+    status = "stalled" if cap and c["tries"] >= cap else "open"
+    db.execute(
+        """insert into color_findings(cutout,run,reviewer,evidence,digest,sample,best,tries,dry,detail)
+        values(?,?,?,?,?,?,?,?,?,?)""",
+        (
+            key,
+            r["id"],
+            agent,
+            evidence,
+            c["hash"],
+            c["sample"],
+            c["best"],
+            c["tries"],
+            c["dry"],
+            detail,
+        ),
+    )
+    db.execute(
+        """update cutouts set status=?,sample=null,best=null,checked=null,checker=null,
+        dry=0,finish_reason=? where id=?""",
+        (status, "Retry limit reached" if status == "stalled" else None, key),
+    )
+    db.execute(
+        """update objects set status='draft' where id in
+        (select object from refinement_views where cutout=?)""",
+        (key,),
+    )
+    discovery.reconcile(db, r["id"])
+    return status

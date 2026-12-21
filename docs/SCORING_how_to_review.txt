@@ -9,7 +9,11 @@ largest visible defect. Leave missing evidence pending.
 Use the quality_criteria returned by claim. Grade each from 0 to 5.
 The default command is
 
-  python tools/workflow/scene.py score CUTOUT '{"scale":5,"construction":4,"materials":5,"wear":4,"reflections":4,"likeness":5}' RENDER_ID "model and defect"
+  python tools/workflow/scene.py score CUTOUT '{"scale":5,"construction":4,"materials":5,"wear":4,"reflections":4,"likeness":5,"color":5,"consistency":4}' RENDER_ID "model and defect"
+
+Grade color against the likely base finish across photos. Grade
+consistency in a shared wide view under common lighting. Preserve real
+variation. A crop alone cannot establish consistency.
 
 SQLite uses the mean times 20 before rounding. The default target is
 90 and every criterion must reach 4. Keep older numeric grades as history.

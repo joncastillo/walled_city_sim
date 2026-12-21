@@ -237,6 +237,12 @@ class Workflow(unittest.TestCase):
                     reviewer="two",
                     status="accepted",
                 )
+            if w == "refine":
+                with self.assertRaisesRegex(
+                    ValueError, "Verify comparisons scene_color"
+                ):
+                    run("stop", w, "goal", "next")
+                run("verify", w, '{"comparisons":"door","scene_color":"lane matches"}')
             if w in ("research", "cutouts"):
                 with self.assertRaisesRegex(ValueError, "Index missing"):
                     run("stop", w, "goal", "next")
@@ -249,7 +255,11 @@ class Workflow(unittest.TestCase):
         data = run("report", "demo")
         self.assertEqual(data["refine_settings"]["quality_target"], 97)
         self.assertEqual(data["counts"]["refined"], 0)
-        run("verify", "r2", '{"comparisons":"door sample"}')
+        run(
+            "verify",
+            "r2",
+            '{"comparisons":"door sample","scene_color":"paint matches wall"}',
+        )
         with self.assertRaisesRegex(ValueError, "Outstanding refinement"):
             run("stop", "r2", "goal", "next")
 
