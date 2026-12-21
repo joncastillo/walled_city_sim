@@ -6,7 +6,14 @@ with the submitted render before looking at previous scores. Use the
 project rubric and exclusions. Record the actual checker model and the
 largest visible defect. Leave missing evidence pending.
 
-  python tools/workflow/scene.py score CUTOUT 81 RENDER_ID "model and defect"
+Use the quality_criteria returned by claim. Grade each from 0 to 5.
+The default command is
+
+  python tools/workflow/scene.py score CUTOUT '{"scale":5,"construction":4,"materials":5,"wear":4,"reflections":4,"likeness":5}' RENDER_ID "model and defect"
+
+SQLite uses the mean times 20 before rounding. The default target is
+90 and every criterion must reach 4. Keep older numeric grades as history.
+Runs with no configured criteria still take a numeric score out of 100.
 
 The first checker score establishes the best. Every strictly higher score
 sets a new best and resets the counter to zero. Ties and lower scores each
@@ -17,7 +24,10 @@ version. Reusing a cached grade does not count as a new attempt.
   Without gain      0   1   2   0   1   2   3
 
 Here the retained render scored 81. The cutout is finished. A target of
-90 remains unmet. Treat a separate retry cap or blocker as incomplete.
+90 remains unmet. Claim diagnose to test a different approach. Only a
+strictly higher trial score restarts ordinary iteration. A failed trial
+adds to the streak. Stop escalating at the configured limit.
+Treat a separate retry cap or blocker as incomplete.
 A new filename for identical bytes cannot advance the counter.
 Every linked research cutout must meet the target for object refinement.
 Only a separate acceptance decision can mark the object accepted.

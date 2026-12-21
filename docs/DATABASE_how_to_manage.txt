@@ -133,17 +133,22 @@ In a refine run, register each immutable render with asset. The maker runs
 
 A different worker inspects that render and the reference before running
 
-  score CUTOUT_ID 86 RENDER_ID "checker model and visible difference"
+  score CUTOUT_ID GRADES_JSON RENDER_ID "checker model and visible difference"
 
-Submit and score release generated cutout claims. Skip finish for these.
+Use SCORING_how_to_review.txt for the grade format. On a diagnose claim
+register the evidence and trial render separately, then use
+
+  escalate CUTOUT_ID geometry EVIDENCE_ID RENDER_ID "commit, camera and fix"
+
+Submit, escalate and score release cutout claims. Skip finish for these.
 One agent at a time works on a linked object. A maker cannot claim their
-own check. Processed work below target stays blocked for new evidence.
+own check. Unmet targets queue diagnosis within the remaining limits.
 Only the checker scores. Any new best resets the counter to zero.
 Three consecutive ties or declines finish the cutout automatically.
 Restore the kept sample. A duplicate render cannot count under a new name.
-Set objects to refined only when all linked research cutouts are processed
-and their retained checker grades meet the run target. If below target,
-record a blocker. Reopen a cutout only for a new revision with evidence.
+Objects become refined when all linked research cutouts are processed
+and pass both the overall and individual checker thresholds. SQLite
+keeps checker_grades and escalations for review across runs.
 Legacy maker grades and counters stay in history. Record acceptance
 separately in reviews with a reviewer distinct from the object owner.
 Historical estimates remain in score history. Previously published grades
@@ -155,7 +160,7 @@ Keep SQLite on one machine. Set SCENE_API_TOKEN privately and run api 8790.
 Forward loopback through SSH. POST JSON to / with Authorization Bearer
 and the token. Send {"command":"join","args":["run1","agent","host/tree"]}.
 Use the returned lease in {"command":"claim","lease":"...","args":[]}.
-Send heartbeat on schedule. Use finish, test, acquire, free, charge, score,
+Send heartbeat on schedule. Use finish, test, acquire, free, charge, submit, escalate, score,
 report and leave similarly. Remote hosts manage their own private test
 servers and transfer versioned files separately. Never share WAL over NFS.
 

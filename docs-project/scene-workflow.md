@@ -71,7 +71,7 @@ Use one compact pair per [checker review](../docs/SCORING_how_to_review.txt).
 Reuse cached captures when the inputs match.
 
 Apply the lane brief's lighting exclusions. Have a separate checker grade submitted renders with
-`python tools/workflow/scene.py score ID SCORE RENDER_ID NOTE`.
+`python tools/workflow/scene.py score ID GRADES_JSON RENDER_ID NOTE`.
 Only the coordinator closes an [independently verified review](textures/review.md).
 
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.

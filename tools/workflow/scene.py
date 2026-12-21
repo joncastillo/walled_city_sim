@@ -52,6 +52,14 @@ def record(db, table, data):
             )
     if table == "cutouts":
         old = db.execute("select * from cutouts where id=?", (data["id"],)).fetchone()
+        if (
+            old
+            and old["best"] is not None
+            and data.get("sample", old["sample"]) != old["sample"]
+        ):
+            raise ValueError(
+                "Only a better checker result can replace the retained render"
+            )
         for key in (
             "checked",
             "best",
@@ -63,6 +71,12 @@ def record(db, table, data):
         ):
             if key in data and (not old or data[key] != old[key]):
                 raise ValueError("Use submit and score to change grades")
+        if (
+            old
+            and old["status"] in ("pending", "processed")
+            and data.get("status", old["status"]) != old["status"]
+        ):
+            raise ValueError("Use score or escalate to change the cutout state")
         if data.get("status") == "processed" and (
             not old or old["status"] != "processed"
         ):
@@ -233,6 +247,10 @@ def execute(db, cmd, *args, lease=None):
     token = lease or os.environ.get("SCENE_LEASE")
     if cmd == "submit":
         return jobs.submit(db, token, *args)
+    if cmd == "escalate":
+        import realism
+
+        return realism.escalate(db, token, *args)
     if cmd == "score":
         return jobs.score(db, token, *args)
     return jobs.work(db, token, cmd, *args)

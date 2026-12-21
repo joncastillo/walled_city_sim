@@ -1,6 +1,7 @@
 """Reconcile registered work under the caller's BEGIN IMMEDIATE transaction."""
 
 import json
+import realism
 from hashlib import sha256
 
 
@@ -72,12 +73,14 @@ class Scan:
                 (key, photo),
             )
 
-    def refine(self, target):
+    def refine(self, cfg):
+        target = cfg["quality_target"]
         for c in self.db.execute(
-            """select c.*,s.maker,a.status crop_status,a.version,pfile.version source_version,
+            """select c.*,s.maker,g.minimum,
+            (select count(*) from escalations where cutout=c.id) escalations,a.status crop_status,a.version,pfile.version source_version,
             pfile.status original_status,exists(select 1 from refinement_views v where v.cutout=c.id) linked
             from cutouts c join photos p on c.photo=p.id left join assets a on a.id=c.asset
-            join assets pfile on pfile.id=p.asset left join submissions s on s.cutout=c.id and s.render=c.candidate
+            join assets pfile on pfile.id=p.asset left join retained_grades g on g.cutout=c.id left join submissions s on s.cutout=c.id and s.render=c.candidate
             where p.scene=? and p.origin='research' order by c.id""",
             (self.scene,),
         ):
@@ -94,7 +97,14 @@ class Scan:
                     "Repair source, crop, box or object link in CUTOUTS",
                 )
             elif c["status"] == "processed":
-                state = "done"
+                issue = realism.issue(c["best"], c["minimum"], target)
+                if issue:
+                    phase = "diagnose"
+                    cap = realism.limit(c, cfg)
+                    if cap:
+                        state, reason = "blocked", issue + ". " + cap
+                else:
+                    state = "done"
             elif c["status"] in ("stalled", "blocked"):
                 state, reason = (
                     c["status"],
@@ -121,7 +131,9 @@ class Scan:
             "select * from object_refinement where scene=?", (self.scene,)
         ).fetchall():
             complete = obj["views"] and obj["processed"] == obj["views"]
-            passed = complete and obj["score"] is not None and obj["score"] >= target
+            passed = complete and not realism.issue(
+                obj["score"], obj["weakest_grade"], target
+            )
             if passed and obj["status"] != "refined":
                 self.db.execute(
                     """update objects set status='refined',agent=coalesce(agent,(
@@ -137,8 +149,7 @@ class Scan:
             reason = None
             if not obj["views"]:
                 reason = "Link a research cutout in CUTOUTS"
-            elif complete and not passed:
-                reason = f"Best retained score {obj['score']} below {target}. New evidence needed"
+
             self.item(
                 "quality",
                 obj["id"],
@@ -256,7 +267,7 @@ def reconcile(db, run, bootstrap=False):
                     revision=item,
                 )
     if w == "refine":
-        scan.refine(json.loads(r["config"])["quality_target"])
+        scan.refine(json.loads(r["config"]))
     elif w in ("research", "cutouts"):
         scan.references()
     elif w in ("characters", "motion", "audio", "lighting"):
@@ -300,7 +311,7 @@ def available(db, scene, workflow, agent):
             select 1 from refinement_views v join refinement_views other on v.object=other.object
             join discovered_tasks lock on lock.kind='cutout' and lock.target=other.cutout
             join tasks busy on busy.id=lock.task where v.cutout=d.target and busy.status='working'))
-        order by coalesce(d.phase='check',0) desc,t.rowid limit 1""",
+        order by coalesce(d.phase='check',0) desc,coalesce(d.phase='diagnose',0),t.rowid limit 1""",
         (scene, workflow, agent),
     ).fetchone()
 

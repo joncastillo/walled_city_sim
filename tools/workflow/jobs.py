@@ -2,6 +2,7 @@
 
 import json
 import discovery
+import realism
 import storage
 import time
 import secrets
@@ -36,6 +37,13 @@ def configure(db, scope, owner, name, value):
         raise ValueError("Use * for global")
     if name in ("agent_heartbeat_seconds", "stale_agent_timeout_seconds") and not value:
         raise ValueError(name)
+    if name == "escalation_limit" and value > len(realism.STRATEGIES):
+        raise ValueError("At most one trial per strategy")
+    if name == "quality_criteria" and (
+        not all(isinstance(k, str) and k.strip() for k in value)
+        or len(set(value)) != len(value)
+    ):
+        raise ValueError("Use distinct criterion names")
     if name == "voice" and any(
         k not in ("id", "language", "speed", "temperature", "pitch", "volume")
         for k in value
@@ -201,16 +209,18 @@ def work(db, token, op, *args):
             "update tasks set status='working',agent=?,run=?,updated=CURRENT_TIMESTAMP where id=?",
             (agent, run, item[0]),
         )
-        return rows(
+        claimed = rows(
             db,
             """select t.*,d.kind,d.target,d.phase,c.candidate,
-            case when d.phase='render' then c.best end best,
-            case when d.phase='render' then c.tries end tries,
-            case when d.phase='render' then c.dry end dry
+            case when d.phase in ('render','diagnose') then c.best end best,
+            case when d.phase in ('render','diagnose') then c.tries end tries,
+            case when d.phase in ('render','diagnose') then c.dry end dry
             from tasks t left join discovered_tasks d on t.id=d.task
             left join cutouts c on d.kind='cutout' and c.id=d.target where t.id=?""",
             (item[0],),
         )
+        realism.context(db, claimed[0], snapshot(db, run))
+        return claimed
     if op == "acquire":
         (resource,) = args
         if resource not in ("gpu", "blender"):
@@ -335,9 +345,10 @@ def score(db, token, key, value, render, detail):
         raise ValueError("Separate refinement checker required")
     if storage.digest(storage.locate(c["path"])) != c["hash"]:
         raise ValueError("Render changed")
-    value = float(value)
-    if not 0 <= value <= 100:
-        raise ValueError("Invalid score")
+    cfg = snapshot(db, r["id"])
+    value, grades = realism.grade(value, cfg)
+    if not detail.strip():
+        raise ValueError("Record the visible difference")
     best = c["best"]
     improved = best is None or value > best
     dry = 0 if improved else c["dry"] + 1
@@ -364,10 +375,16 @@ def score(db, token, key, value, render, detail):
             key,
         ),
     )
+    score_id = secrets.token_hex(12)
     db.execute(
         """insert into scores(id,cutout,score,render,detail,agent,kind,run)
        values(?,?,?,?,?,?,'checker',?)""",
-        (secrets.token_hex(12), key, value, render, detail, agent, r["id"]),
+        (score_id, key, value, render, detail, agent, r["id"]),
     )
+    if grades:
+        db.execute(
+            "insert into checker_grades values(?,?,?)",
+            (score_id, json.dumps(grades), min(grades.values())),
+        )
     discovery.handoff(db, r, agent, key, detail)
     return status

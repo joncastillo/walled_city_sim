@@ -12,6 +12,7 @@ class Discovery(unittest.TestCase):
     asset = test_workflow.Workflow.asset
 
     def start(self, w="refine"):
+        run("set", "scene", "demo", "quality_criteria", "[]")
         run("start", w, "demo", w)
         return run("join", w, "maker", "tree"), run("join", w, "checker", "other")
 
@@ -69,12 +70,13 @@ class Discovery(unittest.TestCase):
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 0)
 
     def test_low_score_and_changes(self):
+        run("set", "scene", "demo", "escalation_limit", "0")
         self.crop()
         maker, checker = self.start()
         for value in [80, 79, 80, 79]:
             self.iterate(maker, checker, value)
         row = run("scan", "refine")[0]
-        self.assertEqual((row["kind"], row["status"]), ("quality", "blocked"))
+        self.assertEqual((row["kind"], row["status"]), ("cutout", "blocked"))
         self.assertFalse(run("claim", lease=maker))
         obj = run("report", "demo")["objects"][0]
         self.assertEqual((obj["score"], obj["tries"], obj["dry"]), (80, 4, 3))

@@ -15,7 +15,9 @@ def refinement(db, scene, run=None):
     return snapshot(db, run) if run else config(db, scene, "refine")
 
 
-QUALITY = " and views>0 and processed=views and score>=?"
+QUALITY = (
+    " and views>0 and processed=views and score>=? and coalesce(weakest_grade,4)>=4"
+)
 
 
 def require_quality(db, scene, obj):
@@ -125,14 +127,21 @@ def report(db, scene):
     data["indexing"] = vectors.state(db, data["settings"])[0]
     queries = {
         "photos": "select * from photos where scene=?",
-        "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,
+        "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,g.grades,
+ (select t.status from discovered_tasks d join tasks t on d.task=t.id where d.kind='cutout' and d.target=c.id and d.phase='diagnose') diagnosis,
+ (select count(*) from escalations where cutout=c.id) escalations,
  (select group_concat(object,'|') from object_references where cutout=c.id) objects,
  (select agent from scores where cutout=c.id order by rowid desc limit 1) agent
- from cutouts c join photos p on p.id=c.photo where p.scene=?""",
+ from cutouts c join photos p on p.id=c.photo left join retained_grades g on g.cutout=c.id where p.scene=?""",
         "pending_checks": """select s.* from submissions s join cutouts c on s.cutout=c.id and s.render=c.candidate
         join photos p on p.id=c.photo where p.scene=?""",
         "objects": "select * from object_refinement where scene=?",
-        "scores": "select s.* from scores s join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
+        "escalations": """select e.*,s.note,s.maker,s.run,r.score result,
+        (select group_concat(object,'|') from refinement_views where cutout=e.cutout) objects from escalations e
+        join submissions s using(cutout,render) join cutouts c on c.id=e.cutout join photos p on p.id=c.photo
+        left join scores r on r.cutout=e.cutout and r.render=e.render and r.kind='checker'
+        where p.scene=? order by e.id desc""",
+        "scores": "select s.*,g.grades from scores s left join checker_grades g on g.score_id=s.id join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
         "reviews": "select * from reviews where scene=?",
         "tasks": "select t.*,d.kind subject,d.target,d.phase from tasks t left join discovered_tasks d on d.task=t.id where scene=? order by workflow='legacy', updated desc",
         "agents": "select a.id,a.port,a.url,a.test,a.heartbeat,r.workflow from agents a join runs r on a.run=r.id where a.lease is not null and r.scene=?",

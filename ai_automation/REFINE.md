@@ -9,7 +9,7 @@ by image and description. Check reusable components and seek additional
 web evidence when needed. Register it as refine with a target object.
 It cannot establish new placement or require scene saturation.
 
-Start without a prepared checklist. Claim a render or checker task.
+Start without a prepared checklist. Claim a render, check or diagnose task.
 Use the returned cutout ID. For check, inspect the candidate and score
 it independently. For render, follow the steps below. Both submit and
 score hand the task back automatically. Claim again for the next item.
@@ -20,6 +20,10 @@ score hand the task back automatically. Claim again for the next item.
 2. Save each revision with its commit. Give the independent checker
    matched crops. Hand character work to [CHARACTERS](CHARACTERS.md).
    Reuse current grades. Skip self-grading and duplicate submissions.
+
+For diagnose tasks follow the [escalation procedure](subtasks/_workflow_refinement-escalation.md).
+The checker grades every requested criterion. Leave missing evidence
+unscored. Use the same camera and rubric throughout the comparison.
 
 Follow the [checker rules](../docs/SCORING_how_to_review.txt).
 Any new best resets the counter. Three consecutive ties or declines

@@ -34,6 +34,7 @@ class Handler(BaseHTTPRequestHandler):
                 "test",
                 "submit",
                 "score",
+                "escalate",
             ):
                 raise ValueError("Unsupported command")
             result = run(command, *body.get("args", []), lease=body.get("lease"))
