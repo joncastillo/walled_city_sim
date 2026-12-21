@@ -235,45 +235,71 @@ def work(db, token, op, *args):
     ).lastrowid
 
 
+def submit(db, token, key, render, note):
+    maker, r, cfg = session(db, token)
+    guard(db, r, cfg)
+    if r["workflow"] != "refine":
+        raise ValueError("Use a refinement run")
+    row = one(
+        db,
+        """select a.hash from assets a,cutouts c join photos p on p.id=c.photo
+     where c.id=? and p.scene=? and c.status!='stalled' and c.candidate is null
+     and a.id=? and a.status='ready'""",
+        (key, r["scene"], render),
+    )
+    db.execute(
+        "insert into submissions(cutout,render,hash,maker,run,note) values(?,?,?,?,?,?)",
+        (key, render, row["hash"], maker, r["id"], note),
+    )
+    db.execute(
+        "update cutouts set candidate=?,checked=null,status='pending' where id=?",
+        (render, key),
+    )
+
+
 def score(db, token, key, value, render, detail):
     agent, r, cfg = session(db, token)
     guard(db, r, cfg)
     c = one(
         db,
-        "select c.* from cutouts c join photos p on p.id=c.photo where c.id=? and p.scene=?",
-        (key, r["scene"]),
+        """select c.*,s.maker from cutouts c join submissions s on s.cutout=c.id and s.render=c.candidate
+        join assets a on a.id=s.render join photos p on p.id=c.photo
+        where c.id=? and c.candidate=? and p.scene=? and a.hash=s.hash and a.status='ready'""",
+        (key, render, r["scene"]),
     )
+    if agent == c["maker"] or r["workflow"] != "refine":
+        raise ValueError("Separate refinement checker required")
     value = float(value)
-    if c["status"] == "stalled" or not 0 <= value <= 100:
-        raise ValueError("Stalled or invalid score")
+    if not 0 <= value <= 100:
+        raise ValueError("Invalid score")
     best = c["best"]
     improved = best is None or value > best
     dry = 0 if best is None or value >= best + cfg["gain"] else c["dry"] + 1
     tries = c["tries"] + 1
     status = "open"
     if value >= cfg["quality_target"]:
-        status = "processed"
+        status = "reviewed"
     elif (cfg["stall_limit"] and dry >= cfg["stall_limit"]) or (
         cfg["retry_limit"] and tries >= cfg["retry_limit"]
     ):
         status = "stalled"
     db.execute(
-        "update cutouts set tries=?,dry=?,best=?,sample=?,status=? where id=?",
+        """update cutouts set tries=?,dry=?,best=?,sample=?,status=?,candidate=null,
+       checked=?,checker=? where id=?""",
         (
             tries,
             dry,
             value if improved else best,
             render if improved else c["sample"],
             status,
+            value if improved else best,
+            agent if improved else c["checker"],
             key,
         ),
     )
     db.execute(
-        "insert into scores(id,cutout,score,render,detail,agent) values(?,?,?,?,?,?)",
-        (secrets.token_hex(12), key, value, render, detail, agent),
-    )
-    db.execute(
-        """update reviews set status='stale' where object in (select object from object_references where cutout=?) and status in ('accepted','graded')""",
-        (key,),
+        """insert into scores(id,cutout,score,render,detail,agent,kind,run)
+       values(?,?,?,?,?,?,'checker',?)""",
+        (secrets.token_hex(12), key, value, render, detail, agent, r["id"]),
     )
     return status

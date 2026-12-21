@@ -140,6 +140,8 @@ def execute(db, cmd, *args, lease=None):
     if cmd == "join":
         return jobs.register(db, *args)
     token = lease or os.environ.get("SCENE_LEASE")
+    if cmd == "submit":
+        return jobs.submit(db, token, *args)
     if cmd == "score":
         return jobs.score(db, token, *args)
     return jobs.work(db, token, cmd, *args)

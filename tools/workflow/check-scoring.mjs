@@ -12,6 +12,8 @@ try {
     await page.goto(process.env.SCENE_URL + '/progress/#scoring')
     const board = page.locator('#study-board')
     await board.getByText('Photos saturated').waitFor({ timeout: 8000 })
+    assert.match(await board.innerText(), /57.5 \/ 100/)
+    assert.doesNotMatch(await board.innerText(), /Self score|self-graded/)
     await board.locator('img').first().evaluate(img => img.decode())
     await board.getByLabel('status').selectOption('stalled')
     assert.match(await board.innerText(), /Done \(0\)/)

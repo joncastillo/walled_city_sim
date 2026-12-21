@@ -100,7 +100,7 @@ def load(db):
             )
             sample = link("sample")
             db.execute(
-                "insert into cutouts values(?,?,?,?,?,?,?,?,?,?,?)",
+                "insert into cutouts(id,photo,asset,description,box,status,sample,tries,dry,best,legacy) values(?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     key,
                     pid,
@@ -111,7 +111,7 @@ def load(db):
                     sample,
                     row.get("tries", 0),
                     row.get("dry", 0),
-                    row.get("best", row.get("score")),
+                    None,
                     json.dumps(row),
                 ),
             )
@@ -126,6 +126,11 @@ def load(db):
                 (key, key, obj, row.get("score"), sample, row.get("comment")),
             )
             grade = grades.get(row.get("key") or row.get("id"), row.get("checked"))
+            if grade is not None and not row.get("stale"):
+                db.execute(
+                    "update cutouts set best=?,checked=? where id=?",
+                    (grade, grade, key),
+                )
             if grade is not None:
                 db.execute(
                     "insert into reviews(id,scene,object,workflow,status,detail) values(?,?,?,'refine',?,?)",

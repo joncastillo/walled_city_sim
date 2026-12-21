@@ -32,6 +32,7 @@ class Handler(BaseHTTPRequestHandler):
                 "acquire",
                 "free",
                 "test",
+                "submit",
                 "score",
             ):
                 raise ValueError("Unsupported command")

@@ -26,10 +26,10 @@ async function load() {
   if (!import.meta.env.DEV)
     return json('/progress/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
   const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
-  // A separate checker's scores, shown beside each agent's own.
+  // Only a separate checker supplies the displayed grade.
   const checks = new Map((await json('/.local/reviews/' + folder + '/independent-scores.json') || []).map(row => [row.key, row]))
   const rows = found.flatMap(list => Array.isArray(list) ? list : []).map(study =>
-    ({ ...study, checked: checks.get(study.key || study.id)?.independent_score }))
+    ({ ...study, checked: checks.get(study.key || study.id)?.independent_score ?? study.checked }))
   // A fresh checkout has no work folder, so show the checked-in copy of the published studies.
   return rows.length ? rows : json('/progress/data/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
 }
@@ -38,7 +38,7 @@ async function load() {
 let STALL = 3
 const closed = s => !s.working && (s.state === 'processed' || s.state === 'done')
 const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed'
-  : s.approved ? 'Owner approval recorded' : s.score >= target ? 'Target reached / processing open' : ''
+  : s.approved ? 'Owner approval recorded' : s.checked >= target ? 'Target reached / processing open' : ''
 
 function picture(src, label, enlarge) {
   const figure = node('figure', 'min-w-0')
@@ -68,8 +68,8 @@ function meter(part, tone) {
 function pills(study) {
   const models = edition?.models, row = node('div', 'mt-2 flex flex-wrap gap-1')
   const image = study.imageModel || models?.image?.[study.id]
-  for (const [label, name] of [['Made by', study.maker || models?.maker], ['Self score', models?.self],
-    ['Checker', Number.isFinite(study.checked) && models?.checker], ['Image model', image]])
+  for (const [label, name] of [['Made by', study.maker || models?.maker],
+    ['Checker', Number.isFinite(study.checked) && (study.checker || models?.checker)], ['Image model', image]])
     if (name) row.append(node('span', 'rounded-full border border-line px-2 py-0.5 text-xs text-muted', label + ': ' + name))
   return row
 }
@@ -78,14 +78,14 @@ function card(study, n, enlarge) {
   const item = node('div', 'grid grid-cols-2 gap-3 border-t border-line py-3 sm:grid-cols-[1fr_1fr_1.4fr]')
   item.append(picture(study.cutout, n + '. Cutout', enlarge), picture(study.sample, 'Ours', enlarge))
   const side = node('div', 'col-span-2 sm:col-span-1')
-  const graded = Number.isFinite(study.score)
+  const grade = study.stale ? null : study.checked ?? (study.grader === 'independent' ? study.score : null)
+  const graded = Number.isFinite(grade)
   const top = node('div', 'flex items-baseline gap-2')
-  top.append(node('strong', 'text-3xl ' + (graded && study.score >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(study.score) : '--'),
-    node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + (study.grader === 'independent' ? ', separate checker' : ', self-graded') : 'not graded yet'))
+  top.append(node('strong', 'text-3xl ' + (graded && grade >= target ? 'text-emerald-300' : 'text-amber'), graded ? String(grade) : '--'),
+    node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + ', checker' : 'Checker pending'))
   const state = verdict(study) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
   side.append(top)
-  if (Number.isFinite(study.checked)) side.append(node('div', 'text-sm text-rose-300', 'Separate checker: ' + study.checked + ' / 100'))
-  side.append(meter(graded ? study.score : 0, graded && study.score >= target ? 'bg-emerald-500' : 'bg-amber'),
+  side.append(meter(graded ? grade : 0, graded && grade >= target ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
     node('div', 'mt-1 text-xs ' + (study.dry >= STALL ? 'text-rose-300' : 'text-muted'),
       'Run without gain: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),

@@ -51,7 +51,7 @@ reference is bright, apply no penalty for that difference under any criterion.
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
   checks through the [shared workflow](../ai_automation/WORKFLOW.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
-  its score beside the maker's self score. Record the actual scoring model
+  only that grade or Checker pending. Record the actual scoring model
   even when it matches the maker's. When the render changes, mark the
   previous grade stale until the new render is scored.
 - Label each card with the maker and scoring model. Show the image model

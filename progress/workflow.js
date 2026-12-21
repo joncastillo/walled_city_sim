@@ -12,7 +12,7 @@ function totals(c) {
   for (const [label, n, total] of [
     ['Inspection passes', c.inspected, c.applicable], ['Photos saturated', c.saturated, c.photos],
     ['Cutouts processed', c.processed, c.cutouts], ['Objects refined', c.refined, c.objects],
-    ['Mean best score', c.quality, 100], ['Independent acceptance', c.accepted, c.objects],
+    ['Mean checker score ('+ c.graded +' graded)', c.quality, 100], ['Independent acceptance', c.accepted, c.objects],
   ]) {
     const tile = el('div', null, 'rounded border border-line bg-panel p-3')
     tile.append(el('div', label, 'text-xs text-muted'), el('strong', total && n != null ? n + ' / ' + total : 'N/A', 'text-xl'))
@@ -24,7 +24,7 @@ function totals(c) {
 function record(row) {
   const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
   line.append(el('strong', row.id), el('span', '  ' + [row.description, row.status, row.reason,
-    row.next_action, row.agent, row.blocker, row.test, row.origin, row.score, row.detail].filter(v => v != null).join(' / ')))
+    row.next_action, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.score, row.detail].filter(v => v != null).join(' / ')))
   if (row.url) {
     const link = el('a', row.url, 'block text-amber')
     link.href = row.url
@@ -62,7 +62,7 @@ export function workflowPanel(panel, data, json, display) {
   const stages = { photos:'research', objects:'layout', characters:'layout', motions:'motion', audio:'audio', lighting:'lighting',
     scores:'refine', cutouts:'refine' }
   const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
-    kind, workflow:r.origin || stages[kind], ...r,
+    workflow:r.origin || stages[kind], ...r, kind, source:r.kind,
     status:kind === 'photos' ? r.saturated ? 'saturated' : r.inspected ? 'inspected' : 'pending' : r.status,
     agent:kind === 'agents' ? r.id : r.agent, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,
   })))
@@ -101,7 +101,7 @@ export function workflowPanel(panel, data, json, display) {
     }
     const studies = visible.filter(r => r.kind === 'cutouts').map(c => ({
       ...JSON.parse(c.legacy || '{}'), ...c, box:JSON.parse(c.box), object:c.description, state:c.status,
-      photo:media(c.reference), sample:media(c.sample), cutout:media(c.asset), score:c.best,
+      photo:media(c.reference), sample:media(c.candidate || c.sample), cutout:media(c.asset), stale:false, grader:null, score:null,
       saturated:data.photos.find(p => p.id === c.photo)?.saturated, working:c.status === 'working',
     }))
     display({ studies, settings:data.settings })

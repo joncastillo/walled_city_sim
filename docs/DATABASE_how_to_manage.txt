@@ -47,7 +47,6 @@ CHROMIUM_PATH for a local Chromium executable if Chrome is unavailable.
   acquire gpu
   free gpu
   charge 0.25 "approved generation"
-  score CUTOUT_ID 86 RENDER_ID "commit, camera and visible difference"
   test "Door clears the player on Low"
   finish door done "Walked both directions"
 
@@ -61,6 +60,22 @@ The coordinator records the stop after workers exit.
 
 Other reasons are goal, budget, limit and blocked. Use a fresh run ID on
 resume. Record at least one verification task for every workflow.
+
+Scoring
+
+In a refine run, register each immutable render with asset. The maker runs
+
+  submit CUTOUT_ID RENDER_ID "commit and matched camera"
+
+A different worker inspects that render and the reference before running
+
+  score CUTOUT_ID 86 RENDER_ID "checker model and visible difference"
+
+Only the checker scores. On a lower grade restore the kept sample. Check
+all required work before patching status to processed. Record acceptance
+separately in reviews with a reviewer distinct from the object owner.
+Historical estimates remain in score history. Previously published grades
+lack a render fingerprint and should be checked again before acceptance.
 
 Remote workers
 

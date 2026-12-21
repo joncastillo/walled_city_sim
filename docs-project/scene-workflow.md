@@ -48,7 +48,7 @@ Claim SQLite tasks in separate worktrees. Follow the shared
 
 ## Asset review
 
-Apply the lane brief's lighting exclusions. Record scores with
+Apply the lane brief's lighting exclusions. Have a separate checker grade submitted renders with
 `python tools/workflow/scene.py score ID SCORE RENDER_ID NOTE`.
 Only the coordinator closes an [independently verified review](textures/review.md).
 

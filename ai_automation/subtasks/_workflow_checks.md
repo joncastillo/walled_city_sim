@@ -60,7 +60,7 @@ Give unanswered questions to [research](_workflow_reference-research.md).
 Use existing findings first. Continue ready work while evidence is missing.
 Add supported work even if nobody named the object. An empty queue
 does not establish that the scene is complete.
-Keep independent approval separate from self scores. Fixed benchmarks and explicitly requested blind
+Keep acceptance separate from grades. Fixed benchmarks and explicitly requested blind
 reviews keep their original rules.
 
 For reconstructions, [match the target photograph](_workflow_photo-matching.md)
@@ -109,7 +109,7 @@ only where authorised and after the project's release checks pass.
 
 ### Count the tries
 
-- A gain is a score at least 3 points above the best so far. It resets the run
+- A gain is a checker score at least the configured margin above the best so far. It resets the run
   without gain to 0. Any other scored try adds 1.
 - At the configured stall limit, mark the item stalled, restore the best version
   and move on. Being told to keep agents busy does not reopen it.
@@ -117,7 +117,7 @@ only where authorised and after the project's release checks pass.
 - Show the run without gain beside the total tries on each score card, and
   check it when reviewing an agent's report. A card with no run recorded has
   not been checked.
-- Where a separate scorer is available, count a gain only when it confirms it.
+- Count only a separate checker grading the submitted render.
 
 ### Quality target
 
@@ -143,10 +143,10 @@ on their own rules.
    defect. If the target is already met, move on. If progress stalls,
    save the best version and name the evidence needed to resume.
 
-Use the author's score to guide edits. For a playable asset, score the
-placed asset from the matched game camera. Keep isolated studies provisional.
-If the brief calls for a separate judge, use that judge's score for the
-target and record both scores. Carry the attempt count across handoffs.
+The maker describes remaining defects and submits the placed render
+from the matched camera. A separate checker scores it without seeing
+prior scores. Keep isolated studies provisional. If no checker is
+available, leave it pending. Carry attempt counts across handoffs.
 The coordinator checks the combined result before release. Research
 owners report source quality, uncertainty and coverage separately.
 
@@ -306,4 +306,3 @@ Match device, renderer, output resolution, quality settings and lighting. Use no
 - For loading changes, compare cold downloads separately. For rendering
   changes, check draw calls, triangles and texture use where available.
   Record missing measurements. Label phone emulation separately.
-

@@ -1,0 +1,203 @@
+import json
+import tempfile
+import unittest
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+import storage
+import scene
+from scene import run
+
+
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        context = patch.multiple(
+            storage, HOME=self.home, DB=self.home / "project.sqlite"
+        )
+        context.start()
+        self.addCleanup(context.stop)
+        run("init")
+        run("scene", "demo")
+
+    def put(self, table, **row):
+        return run("put", table, json.dumps(row))
+
+    def asset(self, name):
+        path = self.home / name
+        path.write_text(name)
+        return run("asset", str(path))
+
+    def task(self, w):
+        self.put("tasks", scene="demo", workflow=w, id=w, description="Check route")
+
+    def test_stages(self):
+        for w in storage.DEFAULTS["workflows"]:
+            self.task(w)
+            run("start", w, "demo", w)
+            lease = run("join", w, "one", "tree")
+            self.assertEqual(run("claim", lease=lease)[0]["id"], w)
+            run("finish", w, "done", "evidence", lease=lease)
+            if w == "research":
+                self.put(
+                    "photos",
+                    id="p",
+                    asset=self.asset("photo"),
+                    scene="demo",
+                    origin="research",
+                    purpose="route",
+                    description="door",
+                )
+            if w == "layout":
+                run(
+                    "patch",
+                    "photos",
+                    "p",
+                    '{"applicable":5,"inspected":5,"saturated":1,"notes":"clear"}',
+                )
+                self.put("cutouts", id="crop", photo="p", description="door")
+                with self.assertRaises(ValueError):
+                    run("stop", w, "goal", "next")
+                run("patch", "photos", "p", '{"saturated":1}')
+                self.put(
+                    "objects", id="o", description="door", scene="demo", agent="one"
+                )
+                self.put("object_references", object="o", photo="p", cutout="crop")
+            if w == "refine":
+                self.put(
+                    "photos",
+                    id="extra",
+                    asset=self.asset("other"),
+                    scene="demo",
+                    origin="refine",
+                    target="o",
+                    purpose="hinge",
+                    description="other door",
+                )
+                check = run("join", w, "two", "other-tree")
+                render = self.asset("view")
+                run("submit", "crop", render, "camera", lease=lease)
+                with self.assertRaises(ValueError):
+                    run("score", "crop", "99", render, "good", lease=lease)
+                run("score", "crop", "91", render, "matches", lease=check)
+                counts = run("snapshot", "demo")["demo"]
+                self.assertEqual(
+                    (
+                        counts["photos"],
+                        counts["quality"],
+                        counts["processed"],
+                        counts["accepted"],
+                    ),
+                    (1, 91, 0, 0),
+                )
+                run("patch", "cutouts", "crop", '{"status":"processed"}')
+                run("patch", "objects", "o", '{"status":"refined"}')
+                self.put(
+                    "reviews",
+                    id="v",
+                    object="o",
+                    scene="demo",
+                    reviewer="two",
+                    status="accepted",
+                )
+            run("stop", w, "goal", "next")
+        self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 1)
+
+    def test_agents(self):
+        self.task("audio")
+        run("set", "project", "walled_city_sim", "spending_limit", "1")
+        run("start", "r", "demo", "audio")
+        a, b = [run("join", "r", name, name) for name in ["a", "b"]]
+
+        def claim(token):
+            return run("claim", lease=token)
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sum(map(len, pool.map(claim, [a, b]))), 1)
+        self.assertTrue(run("acquire", "gpu", lease=a))
+        self.assertFalse(run("acquire", "gpu", lease=b))
+        self.assertTrue(run("acquire", "blender", lease=b))
+        run("charge", "0.6", "cue", lease=a)
+        with self.assertRaises(ValueError):
+            run("charge", "0.5", "cue", lease=b)
+        with storage.connect() as db:
+            db.execute("update agents set heartbeat=0")
+        run("recover")
+        with self.assertRaises(ValueError):
+            claim(a)
+        new = run("join", "r", "a", "a")
+        self.assertTrue(claim(new))
+        self.assertTrue(run("acquire", "gpu", lease=new))
+        run("set", "global", "*", "max_agents", "1")
+        with self.assertRaises(ValueError):
+            run("join", "r", "b", "b")
+        run("stop", "r", "pause", "continue")
+
+    def test_import_restore(self):
+        run("init")
+        counts = run("import")
+        self.assertEqual(counts, run("import"))
+        self.assertGreaterEqual(counts["cutouts"], 132)
+        self.assertEqual(run("export"), run("export"))
+        copy = self.home / "backup"
+        run("backup", str(copy))
+        restore = self.home / "restored"
+        with patch.multiple(storage, DB=restore), patch.object(scene, "DB", restore):
+            run("restore", str(copy))
+            run("init")
+            self.assertGreaterEqual(
+                run("snapshot", "lane-20261220")["lane-20261220"]["graded"], 42
+            )
+            with self.assertRaises(ValueError):
+                run("restore", str(copy))
+
+    def test_invalidate(self):
+        src, mid, out, other = [self.asset(k) for k in ("src", "mid", "out", "other")]
+        self.put("dependencies", input=src, output=mid)
+        self.put("dependencies", input=mid, output=out)
+        (self.home / "src").write_text("updated")
+        run("asset", str(self.home / "src"))
+        self.assertEqual(
+            {r["id"] for r in run("export")["assets"] if r["status"] == "stale"},
+            {mid, out},
+        )
+
+    def test_vectors(self):
+        import numpy as np
+
+        sys.path.insert(0, str(storage.ROOT / "tools/reference-search"))
+        import scene_index as idx
+
+        self.put(
+            "photos",
+            id="p",
+            scene="demo",
+            asset=self.asset("photo"),
+            origin="research",
+            purpose="route",
+            description="door",
+        )
+
+        def mock(items):
+            return np.array([[0, 1]] * len(items), dtype=np.float32)
+
+        with (
+            patch.object(idx.encoder, "Encoder") as encoder,
+            patch.object(idx.captions, "version", return_value="test"),
+            patch.object(idx.captions, "embed", side_effect=mock),
+        ):
+            encoder.return_value.encode.side_effect = mock
+            self.assertEqual(run("index", "demo", "build"), {"text": 1, "image": 1})
+            self.assertEqual(run("index", "demo", "build"), {"text": 0, "image": 0})
+            run("patch", "photos", "p", '{"description":"open door"}')
+            self.assertEqual(run("index", "demo", "build"), {"text": 1, "image": 0})
+            self.assertEqual(
+                run("index", "demo", "search", "door", "test")[0]["id"], "p"
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

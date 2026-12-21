@@ -9,7 +9,9 @@ It cannot establish new placement or require scene saturation.
 
 Improve [geometry, materials and detail](subtasks/_workflow_object-and-material-pass.md).
 Compare [matched views](subtasks/_workflow_photo-matching.md). Save each
-render separately with its commit and record each score. Restore the best
+render separately with its commit. Submit it to a different checker.
+Use the [scoring commands](../docs/DATABASE_how_to_manage.txt). The maker
+records defects without a numeric grade. Restore the best
 version at the retry or stall limit, log the blocker and move on. Reopen
 only with new evidence. Verify each sighting before marking its cutout
 processed. Finish when all required views and objects meet the brief.

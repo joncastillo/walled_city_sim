@@ -14,7 +14,7 @@ def counts(db, scene):
         one(
             db,
             """select count(*) cutouts,count(*) filter(where status='processed') processed,
- count(*) filter(where status='stalled') stalled,round(avg(best),1) quality
+ count(*) filter(where status='stalled') stalled,round(avg(checked),1) quality,count(checked) graded
  from cutouts join photos p on photo=p.id where p.scene=? and p.origin='research'""",
             (scene,),
         )
