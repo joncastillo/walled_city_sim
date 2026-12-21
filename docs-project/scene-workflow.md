@@ -14,7 +14,7 @@ Use the [north-block brief](../docs/overhaul.md) only for an explicit north-bloc
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
   Krea, use the [material guide](../docs/textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
-- Use the [room guide](../docs/create-scenes.md), [cast notes](../components/characters/people/README.md),
+- Use the [room layout guide](../ai_automation/subtasks/_workflow_room-layout.md), [cast notes](../components/characters/people/README.md),
   [face checks](../docs/textures/faces.md), [narration guide](../game/documentary/README.md)
   or [bake notes](../engine/lighting/README.md) for the asset you are changing.
 

@@ -15,3 +15,8 @@ Run `npm run usage` at milestones and before finishing. Report the weekly meter 
 ## Order the per-model lines
 
 `python tools/usage.py --sort name` (default), `--sort cost` or `--sort tokens`. Name sorts A to Z. Cost and tokens sort highest first. Add `--desc` to reverse name order or `--asc` to put cost and tokens lowest first. For `npm run report`, set `USAGE_SORT=cost` (or `cost-asc`, `name-desc`).
+
+When changing the collector, check that repeated runs preserve earlier totals
+and separate cache counts. Check the model breakdown on desktop and phone.
+Report missing records and usage without a known price. Preserve local usage
+and release history; keep credentials and session logs private.

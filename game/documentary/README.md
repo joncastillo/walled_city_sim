@@ -11,3 +11,8 @@ Mei shows you around and talks about the place in her own voice. There is no sto
 - Write new words. Do not copy sentences from books or captions.
 - Record with `python tools/voices/documentary.py`. Clips are `public/narration/<id>-<line>-<language>.mp3`, loaded only when played. `--en` records English only.
 - `node tools/check-narration.mjs` checks the lines. Add `--coverage` to list what is still untagged.
+
+For recording a take, follow the [voice guide](../../tools/voices/README.md#record-documentary-lines).
+For an impact sound, call `wake()` from a user gesture and `knock(pitch, delay)`
+at impact; see [voice.ts](../../engine/voice.ts). For a continuous sound, follow
+the [airliner](../../components/aircraft/airliner/pass.ts) and stop playback when the scene closes.

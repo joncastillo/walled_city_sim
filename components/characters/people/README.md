@@ -12,7 +12,7 @@ To rebuild, put each avatar's facial FBX and textures in one folder per avatar, 
 
 Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after loadPeople(). Build it with --crowd. Keep the High master intact and let Vite make the smaller tiers.
 
-Build Mum separately with --mum after the avatar folder. See [how to create a face](../../../docs/create-faces.md).
+Build Mum separately with --mum after the avatar folder.
 
 Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
 
@@ -39,3 +39,19 @@ These details are procedural. Krea supplied colour. Keung's
 dialogue camera frames his head more closely. Click him to check the
 result in the shop. Use ?start=keeper&textures=high and compare with
 Low. Add &wrinkles=off to disable the skin shader including its fill light.
+
+## Build a face
+
+From the project root, export a fictional front view and preview the portrait tool:
+
+    blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
+    python tools/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run
+
+Remove `--dry-run` to paint. Follow the [painting review](../../../docs/textures/common.md#check-a-krea-painting).
+Check the mouth, chin and eyelid alignment before projecting the front onto the head.
+Keep UVs consistent with the existing rig. Run `node tools/capture-cast.mjs` and
+compare blinks and speech in the game after rebuilding.
+
+To rebuild the three upper-body speech gestures, run
+`python tools/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
+NumPy, SciPy and ONNX Runtime.
