@@ -36,3 +36,10 @@ export function sackShape(w: number, h: number, d: number, seed: number, distant
   geometry.computeVertexNormals()
   return geometry
 }
+
+// Used by Vite for the close meshes and by the scene for distant ones.
+export const stockShapes = {
+  basket: (far: boolean) => far ? new T.IcosahedronGeometry(.0175, 0) : new T.SphereGeometry(.0175, 10, 8),
+  drum: (far: boolean) => sackShape(.11, .03, .04, 29, far),
+  sweets: (far: boolean) => sackShape(.045, .018, .03, 49, far),
+}

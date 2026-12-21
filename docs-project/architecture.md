@@ -30,6 +30,9 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 
 Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine-project/perf.ts`.
 
+CPU time includes game updates and draw submission. GPU time uses delayed
+WebGL queries. An unavailable timer shows n/a. The two times can overlap.
+
 Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
 
 ## Directional performance
@@ -41,6 +44,23 @@ and road. Use a separate run without sweep for route measurements.
 After building, run `node tools-project/check-shop-turn.mjs --safe` to
 check a complete phone turn. Omit `--safe` to check normal Low. Set
 WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
+Use --desktop for High. These checks detect crashes and incomplete turns.
+Measure frame budgets separately on the target hardware.
+
+## Street rendering
+
+Static batches keep their world transforms and a spatial index for picking.
+Keep animated parts live. The main street uses up to 16 desktop point
+lights. Check doorways and reflections after a lighting or wall change.
+
+Vite compiles the South Street basket, drum and sweets into separate
+geometry files. Simple meshes remain in view while nearby detail loads.
+Move away to release it. Edit stockShapes in lane-goods-kit.ts and
+restart Vite to regenerate the files. Run npm run check:seams to test.
+
+On High, both apartment buildings start with smaller lighting maps.
+Original maps load one at a time within 6 m of the floor center height.
+Beyond 10 m the smaller maps take over. Low keeps the 512 pixel maps.
 
 ## Phone recovery
 

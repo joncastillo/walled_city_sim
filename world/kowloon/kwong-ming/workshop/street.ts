@@ -104,7 +104,7 @@ function batchNamed(shell: T.Group, low: boolean) {
   }
   // The groups now own these meshes. Let each batch release its inputs.
   named.length = 0
-  batch(shell, low)
+  batch(shell, true)
   for (const part of parts.values()) {
     batch(part, true)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics)
@@ -272,7 +272,7 @@ export function street(scene: T.Scene, low: boolean) {
   bank.rotation.y = building.meterWall.facing
   bank.scale.setScalar(.68)
   shell.add(tag(meters, 'meter'))
-  if (tier === 'low') rememberWalls(scene, shell)
+  rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   if (!(import.meta.env.DEV && (window as any).__noBake)) batchNamed(shell, low)
   if (!low) lightFromShops(shell)
@@ -283,6 +283,14 @@ export function street(scene: T.Scene, low: boolean) {
       mesh.receiveShadow = true
     })
   }
+  // Only the final baked leaves have fixed world transforms. Live children
+  // such as workers and fans still update normally.
+  shell.updateMatrixWorld(true)
+  shell.traverse(o => {
+    if (!(o instanceof T.Mesh) || o.userData.partsOwner !== o.uuid || o.children.length) return
+    for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
+    o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false
+  })
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
   scene.fog = new T.FogExp2('#334d4d', 0.083)

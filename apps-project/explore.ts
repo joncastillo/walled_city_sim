@@ -1,3 +1,4 @@
+import { updateFloors } from '../world/kowloon/floor-light'
 import { loadMeiFloors } from '../world/kowloon/mei-building'
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { viewSweep } from '../engine/view-sweep'
@@ -139,6 +140,7 @@ export async function explore(
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
     if (photos.open) return
+    updateFloors(pos.y)
     attend(time,dt,pos)
     for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
     work(time, dt, pos)

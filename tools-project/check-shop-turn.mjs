@@ -9,7 +9,8 @@ try {
   browser = process.env.WEBKIT_PATH
     ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH })
     : await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
-  const page = await browser.newPage({ ...devices['iPhone 13'], defaultBrowserType: undefined })
+  const desktop = process.argv.includes('--desktop')
+  const page = await browser.newPage(desktop ? { viewport: {width:1280,height:720} } : { ...devices['iPhone 13'], defaultBrowserType: undefined })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('crash', () => errors.push('Browser process crashed'))
@@ -18,19 +19,22 @@ try {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++
   })
   const safe = process.argv.includes('--safe')
-  const url = server.resolvedUrls.local[0] + '?stats&sweep' + (safe ? '&safe=1' : '')
+  assert.ok(!desktop || !safe, 'Choose desktop or phone recovery')
+  const url = server.resolvedUrls.local[0] + '?stats&sweep' + (desktop ? '&textures=high' : safe ? '&safe=1' : '')
   await page.goto(url, { waitUntil: 'commit' })
   await page.waitForFunction(() => window.kowloonSweep?.length === 8 || document.querySelector('#startup a'),
     null, { timeout: 360000 })
   const result = await page.evaluate(() => ({
-    pixels: [document.querySelector("canvas").width, document.querySelector("canvas").height],
+    tier: document.querySelector('#textures').dataset.active,
+    pixels: [document.querySelector('canvas').width, document.querySelector('canvas').height],
     headings: window.kowloonSweep?.length,
     lost: document.querySelector('canvas').getContext('webgl2').isContextLost(),
     ready: document.querySelector('#startup').hidden,
     stats: window.kowloonStats,
   }))
   console.log(result)
-  assert.ok(result.pixels[0] >= 390 && result.pixels[0] * result.pixels[1] <= 560000)
+  assert.equal(result.tier, desktop ? 'high' : 'low')
+  if (!desktop) assert.ok(result.pixels[0] >= 390 && result.pixels[0] * result.pixels[1] <= 560000)
   assert.deepEqual(errors, [])
   assert.equal(loads, 1)
   assert.ok(result.ready && !result.lost && result.headings === 8)

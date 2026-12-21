@@ -1,13 +1,23 @@
+import { stockShapes } from './world/kowloon/south/walk/lane-goods-kit'
+import { packDetail } from './engine/stream-detail'
 import { scoring } from './tools/workflow/scoring'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
+// Compile the independent South Street displays before Vite resolves asset URLs.
+mkdirSync('.local/street-detail', { recursive: true })
+for (const [id, make] of Object.entries(stockShapes)) {
+  const path = '.local/street-detail/' + id + '.bin'
+  const packet = packDetail(make(false))
+  if (!existsSync(path) || !readFileSync(path).equals(packet)) writeFileSync(path, packet)
+}
+
 const tiers: Record<string, Record<string,string>> = JSON.parse(
-  execFileSync('python', ['tools-project/texture_tiers.py'], { encoding:'utf8' }),
+  execFileSync('python', ['tools-project/street_tiers.py'], { encoding:'utf8' }),
 )
 const variants = new Set(Object.values(tiers).flatMap(row=>Object.values(row)))
 

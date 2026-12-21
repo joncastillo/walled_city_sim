@@ -100,13 +100,57 @@ function wallVisibility(scene: T.Scene) {
 }
 
 
+// A reflection only needs geometry visible through the physical pane.
+// Do not use walls behind the pane to occlude the reflected view.
+const panes = new WeakMap<T.Camera,T.Mesh>()
+export function reflectThrough(pane: T.Mesh & { camera: T.Camera }) {
+  panes.set(pane.camera,pane)
+}
+
+function reflectionView() {
+  const planes = Array.from({length:4}, () => new T.Plane())
+  const corners = planes.map(() => new T.Vector3()), center = new T.Vector3()
+  let active = false
+  return {
+    update(camera: T.Camera, eye: T.Vector3) {
+      const pane = panes.get(camera)
+      active = !!pane
+      if (!pane) return
+      if (!pane.geometry.boundingBox) pane.geometry.computeBoundingBox()
+      const {min,max} = pane.geometry.boundingBox!
+      center.setFromMatrixPosition(pane.matrixWorld)
+      for (let i=0;i<4;i++) {
+        corners[i].set(i === 0 || i === 3 ? min.x - .02 : max.x + .02,
+          i < 2 ? min.y - .02 : max.y + .02,0).applyMatrix4(pane.matrixWorld)
+      }
+      for (let i=0;i<4;i++) {
+        const plane = planes[i].setFromCoplanarPoints(eye,corners[i],corners[(i+1)%4])
+        if (plane.distanceToPoint(center) < 0) plane.negate()
+      }
+    },
+    outside(box: T.Box3) {
+      if (!active) return false
+      for (const plane of planes) if (plane.distanceToPoint(
+        center.set(plane.normal.x < 0 ? box.min.x : box.max.x,
+          plane.normal.y < 0 ? box.min.y : box.max.y,
+          plane.normal.z < 0 ? box.min.z : box.max.z)) < 0) return true
+      return false
+    },
+  }
+}
+
 // Long pipes and walls have bounding spheres extending far beyond the mesh.
 // Test their boxes after Three updates transforms, before it queues draws.
-export function batchVisibility(scene: T.Scene) {
-  const walls = wallVisibility(scene)
+export function batchVisibility(scene: T.Scene, player?: T.Camera) {
+  const walls = wallVisibility(scene), reflection = reflectionView()
   const levels: T.LOD[] = []
+  const detail: ((eye: T.Vector3) => void)[] = [], eye = new T.Vector3()
+  const casters: T.Light[] = []
+  const fixed = new Map<T.Mesh, T.Box3>()
   const batches: T.Mesh[] = [], hidden: T.Mesh[] = []
   scene.traverse(o => {
+    if (o.userData.updateDetail) detail.push(o.userData.updateDetail)
+    if (o instanceof T.Light && o.castShadow && o.shadow) casters.push(o)
     // Select the level before culling, or Three will turn hidden meshes back on.
     if (o instanceof T.LOD && o.autoUpdate) {
       levels.push(o)
@@ -117,6 +161,8 @@ export function batchVisibility(scene: T.Scene) {
     const g = o.geometry
     if (o instanceof T.InstancedMesh && !o.boundingBox) o.computeBoundingBox()
     if (!g.boundingBox) g.computeBoundingBox()
+    if (!o.matrixWorldAutoUpdate && o.userData.partsOwner === o.uuid && !(o instanceof T.InstancedMesh))
+      fixed.set(o, g.boundingBox!.clone().applyMatrix4(o.matrixWorld).expandByScalar(.02))
     batches.push(o)
   })
   const box = new T.Box3(), clip = new T.Matrix4(), view = new T.Frustum()
@@ -130,15 +176,24 @@ export function batchVisibility(scene: T.Scene) {
     before.apply(this, args)
     const camera = args[2]
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    eye.setFromMatrixPosition(camera.matrixWorld)
+    if (!player || player === camera) for (const update of detail) update(eye)
     for (const lod of levels) lod.update(camera)
+    // An off-camera building can still cast a shadow into the view.
+    if (args[0]?.shadowMap.enabled && !panes.has(camera) &&
+        casters.some(o => o.visible && o.layers.test(camera.layers) && (o.shadow!.autoUpdate || o.shadow!.needsUpdate))) return
+    reflection.update(camera,eye)
     walls.update(camera, view)
     for (const mesh of batches) {
       if (!mesh.visible) continue
-      if (view.intersectsObject(mesh)) {
+      const bounds = fixed.get(mesh)
+      if (bounds) {
+        if (view.intersectsBox(bounds) && !reflection.outside(bounds) && !walls.blocked(bounds)) continue
+      } else if (view.intersectsObject(mesh)) {
         const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
         if (!local) continue
         box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02)
-        if (view.intersectsBox(box) && !walls.blocked(box)) continue
+        if (view.intersectsBox(box) && !reflection.outside(box) && !walls.blocked(box)) continue
       }
       mesh.visible = false
       hidden.push(mesh)

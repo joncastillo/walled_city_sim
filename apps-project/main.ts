@@ -100,10 +100,11 @@ export async function start() {
   progress(80, 'Preparing street graphics...')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  const relight = mobile || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
+  const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
+    measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
     relight?.(camera)
@@ -111,7 +112,7 @@ export async function start() {
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
     draw(scene)
     cleanTextures?.(ms)
-    measure?.()
+    measure?.end()
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
@@ -119,7 +120,7 @@ export async function start() {
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene, safe)
-  if (tier === 'low' && !mode) batchVisibility(scene)
+  if (!mode) batchVisibility(scene, camera)
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) await prepareView(renderer, scene, camera, progress)
