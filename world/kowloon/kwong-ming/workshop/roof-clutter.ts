@@ -7,6 +7,7 @@ import { bag } from '../../../../components/props/rubbish'
 import { tag } from '../../../../engine/tag'
 import { tier } from '../../../../engine/quality'
 import { gate } from '../../tung-tau-tsuen/approach/plan'
+import { roofScenery } from './roof-place'
 import { bayWidth, gateHalfWidth, road } from '../../tung-tau-tsuen/shops/plan'
 
 // Loose things studied from two rooftop photographs (a sunlounger and a water tank top with drying beans; a
@@ -272,4 +273,5 @@ export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: n
   }
   put(blown, id, x, y, z)
   put(kerbHeap(), 'lane-litter', gate.x - 2.3, .001, gate.z + road.curb - .3)
+  roofScenery(put)
 }
