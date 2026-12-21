@@ -6,3 +6,4 @@ dist/
 public/progress/
 .wrangler/
 __pycache__/
+/database/
