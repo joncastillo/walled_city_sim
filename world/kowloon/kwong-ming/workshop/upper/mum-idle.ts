@@ -27,7 +27,11 @@ export function mumIdle(time: number, weight: number): Idle {
       frame = clip[i].map((v, c) => v + (clip[i + 1][c] - v) * (at - i))
       gain = reach[name] ?? 1
       // The leaf goes over while her hand crosses.
-      if (name === 'page' && weight > .5) page = Math.min(1, Math.max(0, (at - 22) / 26))
+      if (name === 'page' && weight > .5) {
+        // Eased, and timed by the clip's length, so the leaf starts and lands gently.
+        const s = Math.min(1, Math.max(0, (at / clip.length - .3) / .4))
+        page = s * s * (3 - 2 * s)
+      }
       break
     }
     t -= length(name)

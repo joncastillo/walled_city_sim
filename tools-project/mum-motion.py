@@ -86,9 +86,15 @@ def channels(xyz):
 
 def move(model, target):
     there, back = segment(model, REST, target), segment(model, target, REST)
-    hold = np.repeat(there[-1:], 12, axis=0)
-    frames = channels(np.concatenate([there, hold, back]))
-    frames = gaussian_filter1d(frames, 1.6, axis=0, mode='nearest')
+    going, returning = channels(there), channels(back)
+    # The model does not end exactly where the return starts, so the held beat eases from one to the other.
+    ease = np.linspace(0, 1, 16)[:, None]
+    hold = going[-1] + (returning[0] - going[-1]) * (ease * ease * (3 - 2 * ease))
+    frames = np.concatenate([going, hold, returning])
+    # Played at three quarters of the model's pace, then filtered to take the small jitters out.
+    at = np.linspace(0, len(frames) - 1, int(len(frames) * 1.35))
+    frames = np.array([np.interp(at, np.arange(len(frames)), channel) for channel in frames.T]).T
+    frames = gaussian_filter1d(frames, 3.5, axis=0, mode='nearest')
     # Everything is an offset from reading, and returns to nothing.
     t = np.linspace(0, 1, len(frames))[:, None]
     frames -= frames[0] + (frames[-1] - frames[0]) * (t * t * (3 - 2 * t))
