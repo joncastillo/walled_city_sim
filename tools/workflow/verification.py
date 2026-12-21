@@ -1,7 +1,7 @@
 """Private setup history and the evidence required to close a run."""
 
 import json
-from hashlib import sha256
+import vectors
 from jobs import config, one, rows
 
 CHECKS = {
@@ -122,21 +122,27 @@ def check_index(db, scene, stage):
     )
     item = "p" if stage == "research" else "c"
     settings = config(db, scene)
-    for key, description, image in db.execute(
-        f"""select {item}.id,{item}.description,a.hash from {source}
-        join assets a on a.id={item}.asset where p.scene=? and p.origin='research'""",
-        (scene,),
-    ):
-        for kind, digest in (
-            ("text", sha256(description.encode()).hexdigest()),
-            ("image", image),
-        ):
+    required = {
+        tuple(row)
+        for row in db.execute(
+            f"""select {item}.id,{item}.asset from {source}
+        where p.scene=? and p.origin='research'""",
+            (scene,),
+        )
+    }
+    current = vectors.versions(db, settings)
+    for row in vectors.catalog(db, settings):
+        if (row["id"], row["asset"]) not in required:
+            continue
+        if settings["vision_model"] and not row["caption"]:
+            raise ValueError("Index missing vision for " + row["id"])
+        for kind in ("text", "image"):
             if not db.execute(
                 """select 1 from embeddings where kind=? and digest=? and model=?
-                and length(version)>0 and length(vector)>0""",
-                (kind, digest, settings[kind + "_model"]),
+                and version=? and length(vector)>0""",
+                (kind, row[kind], settings[kind + "_model"], current.get(kind)),
             ).fetchone():
-                raise ValueError(f"Index missing {kind} for {key}")
+                raise ValueError(f"Index missing {kind} for {row['id']}")
 
 
 def check(db, run, scene, w, counts):

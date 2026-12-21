@@ -64,3 +64,7 @@
 .db-brief summary { cursor:pointer; color:var(--db-working) }
 .db-brief span { display:inline-block; padding:5px 10px; background:#22332f; border-radius:8px; margin:6px 5px 0 0 }
 .db-film + .db-grid { margin-top:10px }
+.day-board .db-index { margin:12px 0; font-size:12px; color:var(--db-dim); overflow-wrap:anywhere }
+.db-index summary { cursor:pointer; color:var(--db-working); padding:6px 0 }
+.db-index label { display:inline-flex; align-items:center; gap:6px; margin-left:14px; color:var(--db-dim); text-transform:capitalize; cursor:pointer }
+.db-index progress { width:75px; height:8px; accent-color:var(--db-done) }

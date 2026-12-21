@@ -22,6 +22,8 @@ tasks. Finish when the sources are reviewed, indexed and linked to the
 scene and each unresolved requirement has a disposition. Required gaps
 block completion. Save the research review in SQLite.
 
+For new or changed evidence, [caption and index](subtasks/_workflow_indexing.md) each batch.
+
 Start or resume the research run with the [run procedure](subtasks/_workflow_run.md).
 Claim SQLite tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

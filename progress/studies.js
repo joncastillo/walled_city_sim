@@ -80,6 +80,11 @@ function card(study, n, enlarge) {
       'Checks without improvement: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),
     node('p', 'mt-1 text-sm', study.comment || ''), pills(study))
   item.append(side)
+  if (study.vision_description) {
+    const info = node('details','my-1 text-sm text-muted')
+    info.append(node('summary','','Vision description'),node('div','',study.vision_description))
+    item.append(info)
+  }
   return item
 }
 

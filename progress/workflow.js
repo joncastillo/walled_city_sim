@@ -25,6 +25,7 @@ function record(row) {
   const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
   line.append(el('strong', row.id || row.cutout), el('span', '  ' + [row.description, row.status, row.reason,
     row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.score, row.detail].filter(v => v != null).join(' / ')))
+  if (row.vision_description) line.append(el('div', 'Vision / ' + row.vision_description, 'text-muted'))
   if (row.url) {
     const link = el('a', row.url, 'block text-amber')
     link.href = row.url

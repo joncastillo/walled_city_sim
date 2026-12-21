@@ -33,6 +33,7 @@ DEFAULTS = dict(
     workflows="setup research layout cutouts refine characters motion audio lighting playtest".split(),
     image_model="facebook/dinov2-base",
     text_model="qwen3-embedding:0.6b",
+    vision_model="agent",
     motion_model="MotionBricks",
     speech_model="Fish Audio",
     voice={},
@@ -107,7 +108,7 @@ def export(db):
     for (table,) in db.execute(
         "select name from sqlite_master where type='table' order by name"
     ):
-        if table in ("embeddings", "queue"):
+        if table in ("embeddings", "queue", "index_jobs"):
             continue
         rows = [
             dict(row) for row in db.execute(f'select * from "{table}" order by rowid')

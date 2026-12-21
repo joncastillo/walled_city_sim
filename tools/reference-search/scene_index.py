@@ -1,6 +1,6 @@
 """Join current records to immutable, content-addressed vectors."""
 
-from hashlib import sha256
+from vectors import catalog
 import numpy as np
 import captions
 import encoder
@@ -9,14 +9,8 @@ from storage import locate, digest
 
 
 def index(db, config, mode, text="", image=None, limit=10):
-    rows = [
-        dict(row)
-        for row in db.execute("""select c.*,a.path,a.hash,a.status from catalog c
- left join assets a on c.asset=a.id order by c.id""")
-    ]
+    rows = list(catalog(db, config))
     for row in rows:
-        row["text"] = sha256(row["description"].encode()).hexdigest()
-        row["image"] = row["hash"] if row["status"] == "ready" else None
         row["matches"] = []
         if text:
             terms = words(text)
@@ -42,6 +36,9 @@ def index(db, config, mode, text="", image=None, limit=10):
             captions.TEXT = model
             version = captions.version()
         key = (kind, model, version)
+        if build:
+            with db:
+                db.execute("insert or replace into index_versions values(?,?,?)", key)
         vectors = {
             d: np.frombuffer(v, dtype=np.float32)
             for d, v in db.execute(

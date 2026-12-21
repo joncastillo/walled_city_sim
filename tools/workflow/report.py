@@ -1,5 +1,6 @@
 from jobs import rows, one, spent, config, release, snapshot
 import verification
+import vectors
 import json
 
 
@@ -124,6 +125,7 @@ def report(db, scene):
         "settings": config(db, scene),
         "refine_settings": refinement(db, scene),
     }
+    data["indexing"] = vectors.state(db, data["settings"])[0]
     queries = {
         "photos": "select * from photos where scene=?",
         "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,
@@ -146,4 +148,16 @@ def report(db, scene):
     }
     for name, query in queries.items():
         data[name] = rows(db, query, (scene,))
+    captions = {
+        row["asset"]: row["caption"]
+        for row in vectors.catalog(db, data["settings"])
+        if row["caption"]
+    }
+    for table, field in (
+        ("photos", "asset"),
+        ("cutouts", "asset"),
+        ("objects", "render"),
+    ):
+        for row in data[table]:
+            row["vision_description"] = captions.get(row[field])
     return data
