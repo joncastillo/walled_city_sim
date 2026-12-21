@@ -1,3 +1,4 @@
+import { sceneImage } from '../engine/scene-image'
 import * as T from 'three'
 import { textureURL } from '../engine/quality'
 import { hold } from '../materials/painted'
@@ -13,7 +14,7 @@ function sheet(url: string) {
     const map = new T.Texture()
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
-    hold(new T.ImageLoader().loadAsync(url).then(image => { map.image = image; map.needsUpdate = true }))
+    hold(sceneImage(url).then(image => { map.image = image; map.needsUpdate = true }))
     sheets.set(url, map)
   }
   return sheets.get(url)!

@@ -1,3 +1,4 @@
+import { sceneTexture } from '../../../../../engine/scene-image'
 import * as T from 'three'
 import { applySurfaceBake, type BakeInfo } from '../../../../../engine/lighting/surface-bake'
 import { surfaces } from './receivers'
@@ -10,7 +11,7 @@ export async function loadWingLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
   for (const [file, url] of Object.entries(files)) {
     const floor = Number(file.split('/')[1])
-    const map = await new T.TextureLoader().loadAsync(url)
+    const map = await sceneTexture(url)
     map.colorSpace = T.SRGBColorSpace
     map.generateMipmaps = false
     map.minFilter = T.LinearFilter

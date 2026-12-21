@@ -1,3 +1,4 @@
+import { sceneImage } from '../engine/scene-image'
 import * as T from 'three'
 import { fallbackMap } from '../engine/phone-textures'
 import { grime } from '../engine/objects'
@@ -12,7 +13,7 @@ const pictures = new Map<string, Promise<HTMLImageElement | HTMLCanvasElement>>(
 
 function picture(file: string) {
   const path = './painted/painted-' + file + '.webp'
-  if (!pictures.has(path)) pictures.set(path, new T.ImageLoader().loadAsync(textureURL('painted-'+file+'.webp',files[path])))
+  if (!pictures.has(path)) pictures.set(path, sceneImage(textureURL('painted-'+file+'.webp',files[path])))
   return pictures.get(path)!
 }
 
@@ -20,7 +21,7 @@ function ready(map: T.Texture, file: string, color: boolean) {
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 4
   if (color) map.colorSpace = T.SRGBColorSpace
-  loading.push(picture(file).then(image => {
+  hold(picture(file).then(image => {
     map.image = image
     map.needsUpdate = true
   }))
@@ -36,7 +37,7 @@ export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | '
 
 // Draw on a canvas once a painted picture arrives.
 export function onceLoaded(name: Surface, draw: (image: HTMLImageElement | HTMLCanvasElement) => void) {
-  loading.push(picture(name + '-color').then(draw))
+  hold(picture(name + '-color').then(draw))
 }
 
 const cache = new Map<string, T.MeshStandardMaterial>()
@@ -53,7 +54,12 @@ export function painted(name: Surface, tint = '#ffffff', tile = 1.1) {
 }
 
 // Let other pictures join the wait before the first frame.
-export const hold = (arriving: Promise<void>) => { loading.push(arriving) }
+export function hold(arriving: Promise<void>) {
+  // An image can fail before the scene reaches loadPainted. Observe it
+  // immediately and let Promise.all surface the original failure at startup.
+  arriving.catch(() => {})
+  loading.push(arriving)
+}
 
 ready(grime, 'grime-color', true)
 export async function loadPainted() {

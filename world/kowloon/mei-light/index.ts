@@ -1,3 +1,4 @@
+import { sceneTexture } from '../../../engine/scene-image'
 // Baked light on the walls, floors and ceilings of Mei's home, one map for day and one for night.
 // Compare with ?bake=off.
 import * as T from 'three'
@@ -17,7 +18,7 @@ export async function loadMeiLight() {
   for (const time of times) {
     const url = files['./' + time + '/surface-light.webp']
     if (!url) continue
-    const map = await new T.TextureLoader().loadAsync(url)
+    const map = await sceneTexture(url)
     map.colorSpace = T.SRGBColorSpace
     map.generateMipmaps = false
     map.minFilter = T.LinearFilter

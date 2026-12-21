@@ -30,7 +30,19 @@ try {
     assert.equal(new URL(page.url()).searchParams.has('safe'), false)
     await page.close()
   }
-  console.log('Recovered all five startup scripts.')
+  const page = await browser.newPage({ ...devices['iPhone 13'], defaultBrowserType: undefined })
+  let missing, attempts = 0
+  await page.route('**/assets/surface-light-*.webp*', route => {
+    const url = new URL(route.request().url())
+    missing ??= url.pathname
+    if (url.pathname === missing && ++attempts <= 2) return route.fulfill({ status: 404 })
+    return route.continue()
+  })
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'commit' })
+  await page.waitForFunction(() => document.querySelector('#startup progress')?.value >= 38)
+  assert.equal(attempts, 3)
+  await page.close()
+  console.log('Recovered five startup scripts and a missing lighting image.')
 } finally {
   await browser?.close()
   await server.close()

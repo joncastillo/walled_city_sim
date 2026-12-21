@@ -1,3 +1,4 @@
+import { sceneImage } from '../../../../engine/scene-image'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { textureURL } from '../../../../engine/quality'
@@ -17,7 +18,7 @@ function tenement(seed: number, floors: number) {
     map.anisotropy = 8
     const key = 'tenement-'+kind+'.webp'
     const url = textureURL(key,files['../../../../materials/facades/'+key])
-    hold(new T.ImageLoader().loadAsync(url).then(image => { map.image = image; map.needsUpdate = true }))
+    hold(sceneImage(url).then(image => { map.image = image; map.needsUpdate = true }))
     paintings.set(kind, map)
   }
   const shared = paintings.get(kind)!
