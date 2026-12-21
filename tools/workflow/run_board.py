@@ -68,6 +68,12 @@ def collect(db, run, match=(), working=None):
         )
     }
     sections = {name: [] for name in SECTIONS}
+    active = db.execute(
+        """select 1 from runs r where r.id=?1 and r.ended is null and (
+        exists(select 1 from scores where run=?1 and created>datetime('now','-20 minutes'))
+        or exists(select 1 from submissions where run=?1 and created>datetime('now','-20 minutes')))""",
+        (run,),
+    ).fetchone()
     rows = db.execute(
         """select c.id,c.description,c.status,c.candidate,c.best,a.path reference,
         (select x.path from captures k join assets x on x.id=k.render
@@ -92,6 +98,9 @@ def collect(db, run, match=(), working=None):
             section, state = SECTIONS[0], f"{working.get(key) or busy[key]} working"
         elif status == "processed" and scores:
             section, state, final = SECTIONS[1], "", best
+        elif status == "open" and scores and active:
+            # Between rounds the maker holds no claim while it edits.
+            section, state = SECTIONS[0], "being reworked between rounds"
         elif status == "open":
             section = SECTIONS[2]
             state = "needs another pass" if scores else "not checked yet"
