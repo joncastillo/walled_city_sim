@@ -10,6 +10,7 @@ import jobs
 import storage
 import importer
 import report
+import daily
 import verification
 from storage import ROOT
 
@@ -17,7 +18,7 @@ from storage import ROOT
 def record(db, table, data):
     if (
         table
-        not in "photos cutouts objects object_references characters motions audio lighting dependencies reviews tasks".split()
+        not in "photos cutouts objects object_references characters motions audio lighting dependencies reviews tasks task_photos".split()
     ):
         raise ValueError(table)
     fields = {r["name"] for r in db.execute("pragma table_info(" + table + ")")}
@@ -101,14 +102,25 @@ def execute(db, cmd, *args, lease=None):
     if cmd == "snapshot":
         db.execute("begin")
         return {scene: report.counts(db, scene) for scene in args}
-    if cmd == "web":
+    if cmd == "daily-public":
         db.execute("begin")
+        return daily.public(db, args[0], json.loads(Path(args[1]).read_text()))
+    if cmd in ("web", "daily-web"):
+        db.execute("begin")
+        data = (daily.read if cmd == "daily-web" else report.report)(db, *args)
+        allowed = (
+            {p["src"].split("/")[-1] for p in data["photos"]}
+            if cmd == "daily-web"
+            else None
+        )
         files = {}
         for aid, key in db.execute("select id,path from assets where status='ready'"):
+            if allowed is not None and aid not in allowed:
+                continue
             path = storage.locate(key).resolve()
             if any(path.is_relative_to(base) for base in (storage.HOME, storage.MAIN)):
                 files[aid] = str(path)
-        return dict(data=report.report(db, *args), files=files)
+        return dict(data=data, files=files)
     if cmd == "report":
         db.execute("begin")
         return report.report(db, *args)

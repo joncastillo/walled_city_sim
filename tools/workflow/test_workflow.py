@@ -1,5 +1,6 @@
 import json
 import tempfile
+import sqlite3
 import unittest
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -285,6 +286,53 @@ class Workflow(unittest.TestCase):
         run("test", "cue plays", lease=token)
         run("finish", "audio", "done", "cue saved", lease=token)
         run("stop", "r", "budget", "review")
+
+    def test_daily(self):
+        self.task("layout")
+        run("start", "pass", "demo", "layout")
+        token = run("join", "pass", "private-agent", "tree")
+        run("claim", lease=token)
+        self.put(
+            "photos",
+            id="secret-photo",
+            asset=self.asset("private.jpg"),
+            scene="demo",
+            origin="research",
+            purpose="door",
+            description="private notes",
+            acquired="2026-01-01",
+        )
+        for _ in range(2):
+            self.put("task_photos", task="layout", photo="secret-photo")
+        run("finish", "layout", "blocked", "private reason", lease=token)
+        run("patch", "tasks", "layout", '{"status":"open","blocker":null}')
+        run("claim", lease=token)
+        run("finish", "layout", "done", "door opens", lease=token)
+        data = run("daily-web", "demo")["data"]
+        self.assertEqual(
+            [e["status"] for e in data["events"]],
+            ["open", "working", "blocked", "open", "working", "done"],
+        )
+        self.assertEqual(len(data["links"]), 1)
+        self.assertEqual(data["photos"][0]["day"], "2026-01-01")
+        run("scene", "other")
+        self.put(
+            "tasks", id="other", scene="other", workflow="layout", description="door"
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "share a scene"):
+            self.put("task_photos", task="other", photo="secret-photo")
+        path = self.home / "labels.json"
+        path.write_text(
+            '{"tasks":{"layout":"Door"},"photos":{"secret-photo":["Street","/references/street.jpg"]}}'
+        )
+        exported = run("daily-public", "demo", str(path))
+        self.assertEqual(len(exported["events"]), 6)
+        self.assertNotRegex(json.dumps(exported), "private|secret|__scene|Check route")
+        path.write_text(
+            '{"tasks":{},"photos":{"secret-photo":["Street","/.local/private.jpg"]}}'
+        )
+        with self.assertRaises(ValueError):
+            run("daily-public", "demo", str(path))
 
     def test_agents(self):
         self.task("audio")

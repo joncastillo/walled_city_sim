@@ -20,10 +20,10 @@ export function scoring(): Plugin {
             !/^(localhost|127\.0\.0\.1):\d+$/.test(req.headers.host || '') ||
             req.headers['sec-fetch-site'] !== 'same-origin') return deny()
         const url = new URL(req.url || '/', 'http://localhost')
-        if (url.pathname === '/report') {
+        if (url.pathname === '/report' || url.pathname === '/daily') {
           try {
             const { stdout } = await promisify(execFile)('python',
-              ['tools/workflow/scene.py','web',url.searchParams.get('scene') || ''], { maxBuffer: 16*1024*1024 })
+              ['tools/workflow/scene.py',url.pathname === '/daily' ? 'daily-web' : 'web',url.searchParams.get('scene') || ''], { maxBuffer: 16*1024*1024 })
             const { files, data } = JSON.parse(stdout)
             for (const [id, path] of Object.entries(files)) media.set(id, String(path))
             res.setHeader('Content-Type', 'application/json')
