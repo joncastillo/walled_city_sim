@@ -4,12 +4,12 @@ Make Kowloon in 1989 believable from Mei's walking height, up close and in motio
 
 ## Start with real photos
 
-Find two real photos before you paint or model. Save them in .local/reviews/<id>/<attempt>/ and note the source, rights, date and scale.
+Find two real photos before you paint or model. Save them in .local/reviews/<id>/<attempt>/ and note the source, date and scale.
 
 - **target.png** is the photo to match as closely as possible. Compare the outline, proportions, materials, colours, wear and surroundings from the same angle. Keep the details that make this particular place recognizable.
 - **reference.png** is an independent check. Choose a different photograph of the same subject or material. Never reuse the source scan, another crop or a nearby video frame.
 
-Use period Kowloon evidence for local details. Mark anything inferred. Keep private photos local. If a good reference is missing, leave the item pending. For fictional people, match the approved character design and use real photos to guide anatomy and materials.
+Use period Kowloon evidence for local details. Mark anything inferred. If a good reference is missing, leave the item pending. For fictional people, match the approved character design and use real photos to guide anatomy and materials.
 
 Use these examples to judge the whole scene.
 
@@ -42,7 +42,7 @@ before a final wrap. Use the review rules for the requested mode.
 For a new repeating wall, ground surface or tile, write or reuse a texture generator.
 Set the pattern in metres. Build tile courses and grout from the same grid.
 Place damp below a leaking pipe and chips along exposed edges. Bake costly
-patterns once and reuse the maps. Keep a licensed scan if it already
+patterns once and reuse the maps. Keep a scan if it already
 matches the reference and fits the phone budget.
 
 Use Krea for distinctive artwork that code cannot capture well, such as
@@ -75,17 +75,17 @@ keep the best version and record the mismatch in the ledger. For a
 phone optimisation, check texture memory and frame times on the affected
 tier. A baked procedural map still costs memory at its decoded size.
 
-**Private photo trials.** For personal, non-commercial experiments, you may generate from a target photo even when the project has not bought a publication licence. Record the source and any known terms. Keep the independent review photo out of generation. Keep inputs, outputs and comparisons local. Check the terms before sharing or shipping anything derived from the photo.
+**Photo trials.** Generate from the target photo. Save the independent photo for review.
 
-Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Local ComfyUI must use .local/work/in and .local/work/faces on port 8199.
+Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Use the [local ComfyUI setup](#local-comfyui-setup).
 
     python tools/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
 
 Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
 
-**Painting a production map.** Start with a cleared source or UV guide. Describe the scale and wear. Ask for even light, keep shadows out of the colour map and protect seams and facial landmarks.
+**Painting a production map.** Start with a source image or UV guide. Describe the scale and wear. Ask for even light, keep shadows out of the colour map and protect seams and facial landmarks.
 
-For repeating tiles, configure one key in tools/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. Local ComfyUI uses port 8199, .local/work/in and .local/work/faces. With photo2.jpg in .local/reference, run the following command.
+For repeating tiles, configure one key in tools/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. With photo2.jpg in .local/reference, run the following command.
 
     python tools/textures/paint.py .local/reference .local/work gate
 
@@ -103,7 +103,7 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 The Codex or Claude Code session making the texture judges each painting. Stay in the same session. [judge.py](../../tools/textures/judge.py) coordinates the handoff without calling another model.
 
 1. Start [portrait.py](../../tools/textures/portrait.py) or [paint.py](../../tools/textures/paint.py) as a background command and watch its output. The script waits up to 15 minutes per painting.
-2. Open the printed attempt folder. Read `request.json`. View `guide.png`, the named painting and, for surfaces, `repeat.png`. Inspect fine detail at full size. Only use images cleared for this session. Leave restricted inputs unrated.
+2. Open the printed attempt folder. Read `request.json`. View `guide.png`, the named painting and, for surfaces, `repeat.png`. Inspect fine detail at full size.
 3. Copy the `response` object into a temporary file. Set `reviewer` to `codex` or `claude-code`. Keep the hash. Give each criterion a score from 0 to 5 and at least five words describing visible evidence. Rename the completed file to `verdict.json` in that folder.
 4. Check the command output. If a score falls below 4, review the next seed in its new folder. Stop after three attempts. A timeout or invalid answer leaves the painting unrated. Never invent a pass to keep a batch moving.
 
@@ -115,7 +115,7 @@ The scripts leave game files alone. Try a passing painting in a test checkout. I
 
 Check at least three placements of a repeating material together. Share the base maps. Vary tint, repairs or wear by position so each placement survives reload. Add a separate map when a distinctive mark still repeats in play. Inspect the group from both directions.
 
-Name the source photo in the review log. Show the target beside each variant and score each one. Include all variants in the group capture. Publish the comparison only when photo rights permit. Otherwise keep it local and publish game captures with attribution.
+Name the source photo in the review log. Show the target beside each variant and score each one. Include all variants in the group capture.
 
 For painted maps, make the High master first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 

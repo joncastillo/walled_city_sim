@@ -18,9 +18,9 @@ recover missing evidence. Use a repeated detail once and note its spacing.
 
 ## Hand off each useful finding
 
-Save a numbered overview and a close crop or cutout where permitted.
-Keep the surrounding context for scale. Otherwise record the source link
-and crop coordinates in original pixels (left, top, width, height).
+Save a numbered overview and a close crop. Keep the surrounding context
+for scale. Record the source and the crop in original pixels (left, top,
+width, height).
 Give each finding an ID and a short description. Link it to its task.
 
 | Recipient | What to send |

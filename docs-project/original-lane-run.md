@@ -7,7 +7,7 @@ temple and temple lanes are outside this run.
 
 ## Build the lane
 
-- Trace the resident plan at 1:1 using the [fitted scale](../docs/map-block.md#scale-check).
+- Trace the resident plan at 1:1 using the [fitted scale](map-block.md#scale-check).
   Keep its angles and curves. Check curved walls against photos. Use
   documented building heights where available and label estimates.
 - Keep existing elements. Move or resize shops, stairs, rooms and Mei's

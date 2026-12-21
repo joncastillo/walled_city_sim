@@ -15,7 +15,7 @@ gait and hand contact. Use a species-specific rig for animals.
 
 1. Follow the character design and age in the scene brief. When refining
    a rig, preserve topology, joint names and existing expression channels.
-   Use consented or licensed anatomical references.
+   Check proportions against anatomical references.
 2. Capture the neutral grey head at front, profile and three-quarter.
    Check skull volume, ear placement, socket depth, eyelid thickness,
    lip seal, teeth clearance and the neck junction. Correct anatomy on

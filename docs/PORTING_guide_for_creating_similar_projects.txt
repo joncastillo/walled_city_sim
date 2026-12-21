@@ -1,23 +1,13 @@
 Port the scene workflow
 
-1. Copy AGENTS.md and ai_automation/ to the new project root. If the project
-   already has an AGENTS.md, merge the instructions.
-2. Copy the conventions, architecture and releases guides into docs/. Leave the
-   source project's research, progress records and assets behind.
-3. Create docs-project/ for the new project's settings. Use conventions.md
-   for local rules, architecture.md for code layout and releases.md for deployment.
-4. Check the destination project's build and test commands. For an npm
-   project, run npm run in its root to list scripts from its package.json.
-   The workflow instructions alone do not require Node or package.json.
-
-   To reuse a command such as npm run check:seams, copy or adapt the script
-   entry, its tool (tools/check-seams.mjs here), and the dependencies and
-   scene checks it uses. Keep the destination package.json and update its
-   lockfile when dependencies change. Test the command there, then record
-   it in docs-project/conventions.md.
-
-5. Open the new project in Codex or Claude Code. For a new scene, say:
-   "Run ai_automation/SETUP.md with me. Save the brief and put project
-   settings in docs-project/scene-workflow.md."
-6. To build or resume, say:
-   "Follow ai_automation/WORKFLOW.md and the project scene brief."
+1. Copy AGENTS.md, docs/ and ai_automation/ to the new project root.
+   Merge AGENTS.md if the destination already has one.
+2. Create a fresh docs-project/. Put local rules in conventions.md, code
+   layout in architecture.md, scope in plan.md and deployment in releases.md.
+   Link the scene brief, tools and review rules from scene-workflow.md.
+3. Bring over only the tools you will run. For npm scripts, merge the
+   script and its dependencies into the destination package.json, update
+   its lockfile and test the command. For reference search, configure
+   the index to read the new project's cutouts and component paths.
+4. Open docs/WORKFLOW_how_to_run.txt and paste the start or resume prompt
+   into Codex or Claude Code.

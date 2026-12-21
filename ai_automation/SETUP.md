@@ -21,4 +21,4 @@ revisit the brief or a new scene needs its own decisions.
 
 In an unattended session, use the existing brief and delegated choices.
 Record missing decisions and continue unblocked work. Never invent
-approval to spend, publish or use restricted assets.
+approval to spend or publish.

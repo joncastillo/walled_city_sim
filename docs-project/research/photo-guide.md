@@ -2,7 +2,7 @@
 
 Start with **U22** for the pavement, **U26** for sign construction and
 **U07** for overhead services. Use **U06** for the estate opposite.
-Check the street and year against the [map notes](../../docs/map-block.md)
+Check the street and year against the [map notes](../map-block.md)
 before changing a route or placing a building.
 
 The 29 photos arrived on 20 December 2026. Links use the Facebook

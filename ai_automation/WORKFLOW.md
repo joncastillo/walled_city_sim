@@ -6,13 +6,23 @@ For an existing scene, read its brief and resume without another interview.
 Choose one visible problem, fix it and check it in play. Use the
 [task table](#choose-a-starting-point) to find the guide you need.
 
-For repeating walls, ground and tiles, write or reuse a texture generator.
-Compare one surface with the reference at the same scale and lighting.
-Fix the biggest visible difference and compare again. Keep refining until
-it matches up close and at walking distance. If progress stalls, keep the
-best version and record what still differs. Use the project's painting
-tool for distinctive details the generator cannot reproduce. A painted
-poster, for example, can have procedurally torn edges.
+## From a reference to a playable scene
+
+1. Agree on the boundary and first playable route. Gather reference photos,
+   crop the details you can identify and [index the cutouts](subtasks/_workflow_reference-research.md#index-and-reuse-cutouts).
+2. Build a walkable draft at the right scale. Check doors, stairs and
+   sightlines before adding detail.
+3. Search for each object by name or render. Inspect the source photo and
+   reuse a matching component. For a new object, model its outline, depth
+   and moving parts, then check its size and position in the scene.
+4. Generate repeating surfaces at real scale. Paint distinctive details
+   when the generator cannot reproduce them. Follow the
+   [material pass](subtasks/_workflow_object-and-material-pass.md#fix-the-first-visible-problem).
+5. Compare the placed object with its cutout from a fixed camera. Score the
+   applicable criteria, fix the largest mismatch and repeat. Keep the best
+   result and record any remaining defect when the work stalls.
+6. Once the layout is stable, add the requested movement and voices. Test
+   them in play and update the project checklist.
 
 ## When to check
 
@@ -44,26 +54,16 @@ the affected view. A motion verdict requires seeing the action.
 
 ## Project settings
 
-When bringing this workflow to another project, copy `AGENTS.md` and `ai_automation/` to its root.
-Merge existing host instructions when present. Keep shared
-methods here. Keep names, maps, asset paths, commands, review formats
-and permissions in the host project. Never require the source repository.
+Keep scene names, asset paths, commands, review rules and permissions in
+the host project. For a new repository, use the
+[porting guide](../docs/PORTING_guide_for_creating_similar_projects.txt).
 
-1. Read the host project's instructions and `docs-project/scene-workflow.md` if
-   present. Follow any project guides they link to for the current task.
-2. Follow the link to the relevant scene brief. If there is no guide,
-   inspect the project and use the request. For a new scene, check the
-   place, scope, viewpoint and first test before choosing a layout.
-3. During an editing run, create `docs-project/scene-workflow.md` when you have
-   confirmed settings worth reusing. Keep it short. Link to existing
-   instructions for scope, references, tools, checks and releases. Test
-   commands before recording them as working.
-4. On later runs, preserve hand-written guidance. Update only confirmed
-   changes. Keep temporary tasks and results in the checklist. Never turn
-   a one-off request into a default or carry permissions between projects.
-
-> Follow ai_automation/WORKFLOW.md to create a forest clearing. Make the
-> path from the bridge to the campfire easy to follow at dusk.
+Read the project instructions and the brief linked from
+`docs-project/scene-workflow.md`. If there is no brief, use the request
+to establish the place, boundary, starting view and first test. Save
+confirmed settings in the project guide and check commands before listing
+them. Keep temporary tasks in the checklist and permissions specific to
+the run.
 
 ## Autonomous realism mode
 
@@ -145,7 +145,8 @@ on their own rules.
 
 1. Choose the specialist criteria before editing. For a whole scene,
    use placement, proportions, construction, materials, lighting and
-   overall likeness. Lock the criteria, reference and camera for the pass.
+   overall likeness. Apply the project's exclusions before scoring. Lock
+   the criteria, reference and camera for the pass.
 2. Use the [0 to 5 scale](subtasks/_workflow_object-and-material-pass.md#record-the-comparison).
    Multiply the mean by 20. Compare before rounding. Missing required
    evidence leaves the result provisional. Never drop a weak criterion.
@@ -194,57 +195,27 @@ owners report source quality, uncertainty and coverage separately.
 
 ### Parallel work
 
-Use one session unless the user requests parallel work. With that request,
-use up to four active workstreams in total unless the user sets another
-limit. Count builders, writers, researchers, reviewers and any task the
-coordinator takes on. Queue new work when all slots are in use.
-Use fewer if tasks overlap, memory is tight or the shared budget is low.
-If delegation is unavailable, continue in one session.
+Use one session unless the user requests parallel work. When requested,
+use up to four active workstreams in total unless the user sets a different
+limit. Count the coordinator's own tasks. Use fewer when memory, GPU time
+or budget is tight.
 
-When parallel work is requested and evidence is missing, assign one of
-the available slots to research. The researcher checks the queue at each
-handoff and sends findings directly to the affected owners. In a solo run,
-do the same work between tasks. Reuse the search log on restart.
-
-Assign **one owner per object** by default. That owner handles references,
-modelling, UVs, materials, behaviour, rendering and refinement through
-the in-scene check. The coordinator owns layout and integration. Use a
-specialist for shared work such as a shader, lighting, audio or a blind
-review when it helps several objects or requires separate ownership.
-
-For a campsite, a tent, stove and lantern can progress together while the
-coordinator checks the terrain. Once the tent dimensions are agreed,
-another owner can model the groundsheet. Check the fit together.
-Wait for stable UVs before final wraps and settled fixtures before baking.
-
-1. After assessment, list the objects in scope. The coordinator alone
-   assigns claims. Record ID, owner, base commit, files, dependencies and
-   pass test before starting a worker. A task is ready when unclaimed,
-   its required inputs exist and its files are free. Share dimensions,
-   pivots and sockets early. Block only steps that need missing inputs.
-2. Give each writer a separate branch and worktree or equivalent isolated
-   workspace. Assign one writer per shared file. Use separate output
-   folders. Check that each worker can read its inputs and write its
-   report. If workers cannot share a report folder, have each return its
-   local path. The coordinator collects completed files.
-3. Start ready tasks together. Queue heavy renders, generation and bakes
-   one at a time per shared GPU. Keep CPU work moving. As each task
-   finishes, assign the next ready object automatically. Resume unblocked
-   work first, then choose the biggest visible gap within scope. Never
-   widen a one-object brief. If an input changes, notify dependent owners
-   and repeat only affected checks.
-4. Each author inspects the result and returns the commit, evidence,
-   progress entry and open issues. If the user asked to approve a merge,
-   show the comparison and wait for their decision. Integrate one change
-   at a time. When someone is using the preview, merge in a separate
-   worktree. Build and open the affected scene there. Check the changed
-   view or action and its boundaries before updating the preview.
-   Run final checks on the combined scene.
-   Only the coordinator publishes. For a blind review,
-   choose someone who did not work on the change or see the answer key.
-5. Share one time and usage budget. Pass stop requests to every worker.
-   Before resuming, check outstanding assignments and commits so a new
-   session never duplicates work already running.
+1. The coordinator assigns one owner per object, from reference search to
+   in-game review. Record the ID, owner, base commit, files, dependencies
+   and pass test. Resume unfinished claims first.
+2. Give each writer a separate branch, checkout and output folder. Assign
+   one writer per shared file. Share dimensions, pivots and attachment
+   points early. Wait for stable UVs before painting and settled fixtures
+   before baking.
+3. Assign a researcher when evidence is missing. Share annotated crops with
+   the affected owners and update coverage at handoff. Start other ready
+   work while waiting. Run one heavy job at a time per shared GPU.
+4. Each owner returns the commit, evidence, progress entry and open issues.
+   The coordinator integrates one change at a time and checks the combined
+   result. Integrate in a separate checkout when someone is using the
+   preview. Respect requested merge approval and keep blind reviews independent.
+5. Share a budget and pass stop requests to every worker. Check open claims
+   before restarting. The coordinator handles authorised releases.
 
 ## Start or resume
 

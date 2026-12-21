@@ -75,7 +75,9 @@ the game. There was no physical bottle or child in the test.
 
 [Alley](2026-12-17/86976ec/alley.jpg) / [Stair](2026-12-17/86976ec/stair.jpg) / [Aircraft](2026-12-17/86976ec/flight.jpg)
 
-Run npm run capture on a clean revision for fixed camera routes. Screenshots go in `.local/captures/` by Sydney date and short Git revision. Copy selected views here for the project history.
+Run `npm run capture` on a clean revision for fixed camera views. By default,
+it writes to `docs-project/progress/<Sydney date>/<short commit>/`. Set
+`KOWLOON_CAPTURE` to an ignored local folder for private or temporary captures.
 
 ## 19 December 2026
 
@@ -99,6 +101,13 @@ The first crop showed branches. No trial images ship with the game.
 Open [Progress](https://kowloon.joncastillo.dev/progress/) from the game
 menu. The page is part of the base app and updates with each build.
 Use the same ID across the Checklist, Scoring and milestone notes.
+
+The root `progress/` folder holds the website and its data. This
+`docs-project/progress/` folder holds the guide and historical captures.
+For an edition, write milestone notes in `progress/editions/<id>/updates/`
+and checklist rows in `progress/editions/<id>/checklist.json`. During a local
+run, the page also reads status and study files in `.local/reviews/<id>/`.
+Use the [scene scoring command](../scene-workflow.md#asset-review) to record a try.
 
 ### Checklist
 
@@ -128,7 +137,8 @@ results. Combine related changes in one note. Keep routine edits, retries
 and task handoffs in the ledger or local log. Move superseded notes to
 `progress/updates/archive/`.
 
-Write `progress/updates/YYYY-MM-DD-topic.md`. End the note with a `Time: YYYY-MM-DD HH:MM (UTC+offset)` line in local time. Use a short heading, one
+Use a `YYYY-MM-DD-topic.md` filename. For the earlier record, write it in
+`progress/updates/`. End the note with a `Time: YYYY-MM-DD HH:MM (UTC+offset)` line in local time. Use a short heading, one
 clear visual and at most 40 words. State the result and the most important
 remaining limitation. Use a matched comparison, gameplay capture, labelled
 diagram or score breakdown. Example from the current lane:
