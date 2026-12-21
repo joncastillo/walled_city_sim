@@ -2,7 +2,7 @@
 
 Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../docs/conventions.md).
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
-Use the [north-block brief](../docs/overhaul.md) only for an explicit north-block assignment.
+Use the [north-block brief](north-block.md) only for an explicit north-block assignment.
 
 ## References and tools
 
