@@ -101,9 +101,9 @@ if '-v' in sys.argv:
     for (i, p), s in zip(lots, sup): print('  lot', i, 'edge support %.2f' % s, 'centre', p.mean(axis=0).round())
 
 # F. Resources: references and queue entries exist.
-need = ['public/references/study-3.png', 'public/references/grs8.jpg', 'docs/map-block.md', 'docs/textures/pending.md']
+need = ['public/references/study-3.png', 'public/references/grs8.jpg', 'docs/map-block.md', 'docs-project/textures/pending.md']
 have = sum(os.path.exists(os.path.join(root, n)) for n in need)
-queue = open(os.path.join(root, 'docs/textures/pending.md')).read()
+queue = open(os.path.join(root, 'docs-project/textures/pending.md')).read()
 have += 1 if 'North block preview' in queue else 0
 scores['resources recorded'] = 100 * have / (len(need) + 1)
 

@@ -102,7 +102,7 @@ Use the same ID across the Checklist, Scoring and milestone notes.
 
 ### Checklist
 
-Record every new or refined object and scene in the [ledger](../../docs/textures/pending.md).
+Record every new or refined object and scene in the [ledger](../textures/pending.md).
 Use one stable ID per artifact. Append a dated row when queued, when work
 starts and when it changes status. In the public What field, name the
 artifact and current action. Record blockers and the next check at handoff.
@@ -165,7 +165,7 @@ when the artifact changes. Never turn a vote into a realism score.
 4. For older texture logs in `progress/objects/`, set `key` to the ledger
    ID as a string. This joins the passes to one record. Historical
    similarity scores do not count as current visual scores.
-5. Only an accepted review in [done.md](../../docs/textures/done.md) marks a
+5. Only an accepted review in [done.md](../textures/done.md) marks a
    component Accepted. Keep completed technical checks separate. Use a
    new ID for a later revision of an accepted component.
 

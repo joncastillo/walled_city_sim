@@ -27,7 +27,7 @@ guide for checks and [review.md](review.md) for blind reviews.
 ## Coordinated passes (only when explicitly requested)
 
 Follow the [parallel workflow](../../ai_automation/WORKFLOW.md#parallel-work)
-and [Kowloon handoff](../../docs-project/scene-workflow.md#parallel-handoff). Work on
+and [Kowloon handoff](../scene-workflow.md#parallel-handoff). Work on
 existing materials while geometry changes elsewhere. Wait for stable UVs
 before a final wrap. Use the review rules for the requested mode.
 
@@ -48,6 +48,20 @@ matches the reference and fits the phone budget.
 Use Krea for distinctive artwork that code cannot capture well, such as
 a carton illustration or a patch of peeling paint. Set readable lettering
 by hand. Use period photos to check what belongs in the scene.
+
+### Local ComfyUI setup
+
+Place these files under your ComfyUI installation's `models/` folder:
+
+    diffusion_models/krea2_turbo_int8_convrot.safetensors
+    text_encoders/qwen3vl_4b_fp8_scaled.safetensors
+    vae/qwen_image_vae.safetensors
+
+Start ComfyUI with the arguments below. Replace `<checkout>` with the
+absolute path to the project. Open `http://127.0.0.1:8199` to check it
+is running before starting a painting pass.
+
+    --port 8199 --input-directory "<checkout>/.local/work/in" --output-directory "<checkout>/.local/work/faces"
 
 For a torn poster, paint the artwork in Krea and set the lettering. Use a
 procedural mask to cut away paper and reveal the wall beneath. Give each
@@ -110,7 +124,7 @@ Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each mas
 ## Run the judge
 
 This section covers formal independent review. For [autonomous realism](../../ai_automation/WORKFLOW.md#autonomous-realism-mode),
-inspect the matched views yourself and follow the [Kowloon review instructions](../../docs-project/scene-workflow.md#asset-review).
+inspect the matched views yourself and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
 Keep the technical checks below. Only an independent pass can move a row to done.
 
 Capture matching before/ and candidate/ PNGs under the attempt folder. Use every name on the guide's Frames line. Match camera, resolution, exposure, time, weather and pose. Confirm the target appears in the shot. Include matched motion.mp4 clips for faces, lighting and moving objects.

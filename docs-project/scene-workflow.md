@@ -7,27 +7,27 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 ## References and tools
 
 - Search in English and Traditional Chinese for views near 1989. Start with the
-  [map notes](../docs/map-block.md), [street sources](../docs/research/street-life.md)
-  and [cutout index](../tools/reference-search/README.md). For U-series photos, use the [photo guide](../docs/research/photo-guide.md).
+  [map notes](../docs/map-block.md), [street sources](research/street-life.md)
+  and [cutout index](../tools/reference-search/README.md). For U-series photos, use the [photo guide](research/photo-guide.md).
 - Keep the checklist in `.local/reviews/<scene>/plan.md` and source records in
   `references/<photo-id>/` beside it.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
-  Krea, use the [material guide](../docs/textures/common.md). The active Codex or Claude Code
+  Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
 - Use the [room layout guide](../ai_automation/subtasks/_workflow_room-layout.md), [cast notes](../components/characters/people/README.md),
-  [face checks](../docs/textures/faces.md), [narration guide](../game/documentary/README.md)
+  [face checks](textures/faces.md), [narration guide](../game/documentary/README.md)
   or [bake notes](../engine/lighting/README.md) for the asset you are changing.
 
 ## Parallel handoff
 
-Use the [object and scene ledger](../docs/textures/pending.md). The coordinator
+Use the [object and scene ledger](textures/pending.md). The coordinator
 assigns IDs and marks claimed items Working. Follow the shared [commit and handoff rules](../ai_automation/WORKFLOW.md#finish-and-update-progress).
 
 ## Asset review
 
 Apply the lane brief's lighting exclusions. Record scores with
 `node tools/score-study.mjs <studies-file.json> <study-id> <score>`.
-Only the coordinator closes an [independently verified review](../docs/textures/review.md).
+Only the coordinator closes an [independently verified review](textures/review.md).
 
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.
 Read feedback with `node tools/visual-review/feedback.mjs <folder>` and acknowledge

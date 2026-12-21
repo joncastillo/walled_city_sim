@@ -8,6 +8,8 @@ def asset(root, url):
     relative = url.lstrip("/")
     if relative.startswith("references/"):
         relative = "public/" + relative
+    elif relative.startswith("docs/research/photos/") and not (root / relative).is_file():
+        relative = "docs-project/" + relative.removeprefix("docs/")
     path = (root / relative).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         raise ValueError(f"Missing or invalid study asset: {url}")

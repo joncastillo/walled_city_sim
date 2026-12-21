@@ -1,6 +1,6 @@
 // File URLs work offline. Draw original pixels so a crop never needs another JPEG.
 const get = id => document.getElementById(id)
-const base = '../../docs/research/'
+const base = '../../docs-project/research/'
 const all = photos.flatMap(photo => photo.parts.map(part => ({ photo, part })))
 const matched = all.filter(row => row.part.shots.length).length
 const storage = 'kowloon-detail-review-v1'

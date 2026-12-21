@@ -20,7 +20,7 @@ photo targets and review rules.
    in context. Keep phone materials lightweight and record the tier tested.
 
 Use the [scene workflow](scene-workflow.md) for the next pass and the
-[ledger](../docs/textures/pending.md) for object status.
+[ledger](textures/pending.md) for object status.
 
 Before remodelling furniture or fittings in Wing On, check the [reuse inventory](unplaced-objects.md).
 

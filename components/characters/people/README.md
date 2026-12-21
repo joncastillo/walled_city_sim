@@ -18,7 +18,7 @@ Faces are repainted from the front. Add --guide <folder> to write flat guide vie
 
 A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
-Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
+Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs-project/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs-project/textures/faces.md) before editing.
 
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
@@ -47,7 +47,7 @@ From the project root, export a fictional front view and preview the portrait to
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
     python tools/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run
 
-Remove `--dry-run` to paint. Follow the [painting review](../../../docs/textures/common.md#check-a-krea-painting).
+Remove `--dry-run` to paint. Follow the [painting review](../../../docs-project/textures/common.md#check-a-krea-painting).
 Check the mouth, chin and eyelid alignment before projecting the front onto the head.
 Keep UVs consistent with the existing rig. Run `node tools/capture-cast.mjs` and
 compare blinks and speech in the game after rebuilding.

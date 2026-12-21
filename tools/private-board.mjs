@@ -12,10 +12,12 @@ const studies = []
 const copy = (path, base = local) => {
   if (!path) return undefined
   // The hosted reference images are already on the site.
-  if (/^\/references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) return path
-  const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
+  if (/^\/(?:public\/)?references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(path)) return path.replace(/^\/public\//, '/')
+  const photoFolders = ['docs-project/research/photos', 'docs/research/photos']
+  const prefix = typeof path === 'string' && ['/.local/', ...photoFolders.map(dir => '/' + dir + '/')].find(start => path.startsWith(start))
   if (!prefix) throw Error('Unexpected study image path')
-  const root = prefix === '/.local/' ? base : resolve(local, '../docs/research/photos')
+  const root = prefix === '/.local/' ? base : photoFolders.map(dir => resolve(base, '..', dir)).find(existsSync)
+  if (!root) throw Error('Missing research photos for ' + path)
   const file = resolve(root, path.slice(prefix.length)), kind = extname(file).toLowerCase()
   if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
   const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind
@@ -41,7 +43,7 @@ for (const { id } of JSON.parse(readFileSync('progress/editions.json', 'utf8')))
   mkdirSync(to + '/img', { recursive: true })
   const list = [], scores = folder + '/independent-scores.json'
   const checks = new Map((existsSync(scores) ? JSON.parse(readFileSync(scores, 'utf8')) : []).map(row => [row.key, row.independent_score]))
-  for (const name of readdirSync(folder).filter(name => /^studies-[a-z]+\.json$/.test(name))) {
+  for (const name of readdirSync(folder).filter(name => /^studies-[a-z]+(?:-[a-z]+)*\.json$/.test(name))) {
     for (const study of JSON.parse(readFileSync(folder + '/' + name, 'utf8')))
       list.push({ ...study, checked: checks.get(study.key || study.id), photo: copy(study.photo, base), cutout: copy(study.cutout, base), sample: copy(study.sample, base) })
   }

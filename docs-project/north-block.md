@@ -83,8 +83,8 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Process
 
-- Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](../docs/textures/common.md#choose-the-tool) after checking the shape. Check each [object](../docs/textures/objects.md) in place.
-- Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](../docs/textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
+- Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
+- Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
 - [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
 
 ## Notes
