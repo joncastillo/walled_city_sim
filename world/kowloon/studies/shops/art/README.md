@@ -45,5 +45,6 @@ These are real brand marks, used for personal experimental work.
 | tag-3.webp | Rice price slat (system font layout) | P39 |
 | tag-4.webp | Rice price slat (system font layout) | P39 |
 | sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
+| noodle-*.webp | Noodle works surfaces (floor, wall, sack cloth, wrapping paper, carton, cupboard, iron, sweater, work trousers); carton lettering set in a system font | study-8 |
 | sign-post.webp | Door post lettering; brush outlines traced from the photo | P28 |
 | scrawl.webp | Handwritten notes on the wall | P15 |

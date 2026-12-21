@@ -15,6 +15,7 @@ import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
+import { loadArt } from '../world/kowloon/studies/shops/art'
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
@@ -54,7 +55,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   progress(25, 'Loading shops and residents...')
-  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
+  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin(), loadArt()])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')
