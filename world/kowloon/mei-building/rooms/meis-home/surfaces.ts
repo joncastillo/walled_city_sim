@@ -108,11 +108,11 @@ function wallTexel(u: number, v: number): Texel {
 
 // Small glazed mosaic, 3.3 cm square, mostly off-white with scattered blue-grey pieces, set in dirty grout.
 function floorTexel(u: number, v: number): Texel {
-  const count = 30, x = u * count, y = v * count, i = Math.floor(x), j = Math.floor(y)
+  const count = 24, x = u * count, y = v * count, i = Math.floor(x), j = Math.floor(y)
   const seam = Math.min(x - i, i + 1 - x, y - j, j + 1 - y)
   const tile = smooth(.045, .085, seam + (fbm(u, v, 96, 96, 5, 2) - .5) * .05)
-  const flower = i % 5 < 2 && j % 5 < 2, pick = hash(i, j, 13)
-  let face = flower ? [88, 108, 124] : pick > .95 ? [150, 122, 104] : mix([182, 180, 168], [204, 200, 186], hash(i, j, 17))
+  const dot = i % 3 === 0 && j % 3 === 0, pick = hash(i, j, 13)
+  let face = dot ? [130, 84, 70] : pick > .95 ? [104, 116, 122] : mix([142, 142, 134], [168, 165, 154], hash(i, j, 17))
   face = face.map(c => c * (.9 + hash(i, j, 19) * .16))
   const grime = fbm(u, v, 5, 5, 29, 5), speck = fbm(u, v, 110, 110, 37, 2)
   let color = mix([83, 74, 62], face, tile)
@@ -127,15 +127,15 @@ function floorTexel(u: number, v: number): Texel {
 // Grey-green distemper gone brown with years of cooking smoke and leaks from the floor above.
 function ceilingTexel(u: number, v: number): Texel {
   const grain = fbm(u, v, 96, 96, 71, 3), cloud = fbm(u, v, 4, 4, 73, 5), leak = fbm(u, v, 3, 3, 79, 6)
-  let color = mix([128, 130, 114], [156, 154, 134], grain)
-  color = mix(color, [92, 80, 58], smooth(.4, .75, cloud) * .62)
+  let color = mix([92, 102, 88], [112, 120, 103], grain)
+  color = mix(color, [66, 62, 46], smooth(.4, .75, cloud) * .6)
   // Each leak dries with a darker rim.
   const inside = smooth(.6, .63, leak), rim = smooth(.585, .6, leak) * (1 - smooth(.608, .63, leak))
-  color = mix(color, [137, 108, 68], inside * .55)
-  color = mix(color, [78, 56, 36], rim * .75)
+  color = mix(color, [100, 88, 58], inside * .4)
+  color = mix(color, [56, 44, 30], rim * .55)
   color = mix(color, [34, 32, 26], smooth(.69, .76, fbm(u, v, 40, 40, 83, 3)) * smooth(.45, .65, cloud) * .45)
   const off = smooth(.7, .715, fbm(u, v, 11, 11, 89, 5))
-  color = mix(color, [170, 164, 146], off * .45)
+  color = mix(color, [134, 134, 118], off * .35)
   return { color, height: .6 + (grain - .5) * .2 - off * .25, rough: .95 }
 }
 
@@ -143,10 +143,10 @@ function ceilingTexel(u: number, v: number): Texel {
 function woodTexel(u: number, v: number): Texel {
   const warp = fbm(u, v, 2, 2, 97, 3) * .45
   const ring = Math.abs(((u * 9 + warp * 3.2) % 1) - .5) * 2, fine = fbm(u, v, 96, 6, 101, 3)
-  let color = mix([62, 38, 25], [104, 67, 40], ring * .7 + fine * .3)
+  let color = mix([56, 36, 26], [76, 50, 34], ring * .55 + fine * .45)
   color = mix(color, [38, 25, 18], smooth(.55, .75, fbm(u, v, 6, 9, 103, 4)) * .7)
   const scratch = smooth(.75, .82, fbm(u, v, 70, 12, 107, 2))
-  color = mix(color, [150, 116, 84], scratch * .5)
+  color = mix(color, [118, 92, 70], scratch * .35)
   return { color, height: .5 + (fine - .5) * .5, rough: .42 + fbm(u, v, 8, 8, 109) * .35 }
 }
 

@@ -101,9 +101,10 @@ export function meiBuilding(parent: T.Group) {
         const into = placed.room.door!.side
         if (into === 'north') openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor)
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
-        else if (into === 'east') openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor)
-        else if (placed.name !== 'Mei\'s home') openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor)
-        else { const { wood } = meisMaterials(); openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor, wood, wood) }
+        else if (into === 'east') {
+          const wood = placed.name === 'Mei\'s home' ? meisMaterials().wood : undefined
+          openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor, wood, wood)
+        } else openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor)
       }
     }
   }
