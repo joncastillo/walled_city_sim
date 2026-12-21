@@ -1,3 +1,4 @@
+import { topLoader } from '../../../../components/household/top-loader'
 import { link } from '../../crossing'
 import { bridge } from './bridge'
 import { annex, patchedFront, patchedHall, stringers } from './extension'
@@ -326,6 +327,7 @@ export function wingOn(parent: T.Group) {
         finishFurniture(g, items, seed)
         for (const [i, [kind]] of items.entries()) {
           if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
+          if (kind === 'washer') topLoader(pieces[i])
           if (kind === 'drawers') chest(pieces[i])
           if (kind === 'radio') tune(pieces[i])
         }
