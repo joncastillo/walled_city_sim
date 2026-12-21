@@ -77,20 +77,19 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    Check [new human feedback](#use-human-feedback) before choosing a fix.
    Follow the normal route first. Choose a repeatable view and a nearby
    control view. Keep a baseline and the best working version.
-2. **Diagnose.** Name the biggest visible difference from the reference,
+2. **Diagnose.** Use the checker findings to identify the main defect,
    where it appears and what would count as a fix. Prioritise broken
    routes and unsupported layout before decoration. Set the
-   [quality target](#quality-target) and score the baseline once.
+   [quality target](#quality-target) and reuse the baseline checker grade when current.
 3. **Change and render.** Make one testable change. If the offline render
    already matches the source, fix the difference in the final viewer.
-   Compare with the best version at matched scale and lighting.
-   Use motion or the control view if the first frame leaves a question.
-   For a lighting edit,
-   hold the camera and materials fixed.
-4. **Decide.** Rescore affected criteria against the same reference.
+   Submit the matched render and commit. Keep scale and lighting fixed.
+   For a lighting edit, hold the camera and materials fixed.
+4. **Checker review.** The checker compares the render with the reference
+   once and records the grade and most important remaining defect.
    Keep a visible gain only if it survives normal use without regression.
    Otherwise undo only your own unsuccessful edit.
-5. **Repeat.** The scene owner reassesses the whole view. An object
+5. **Repeat.** Use the checker feedback for the next change. An object
    owner follows the [object realism pass](_workflow_object-and-material-pass.md#object-realism-pass)
    and tackles the weakest criterion until the stopping rules apply. Commit, report scores and push the work branch
    at meaningful checkpoints. Keep below-target work provisional.
@@ -101,8 +100,8 @@ Carry that history across restarts. Revisit a stalled issue only with new
 evidence. Stop the run at a pause, time or spending limit, or when no
 supported improvement remains. Save the best commit and next action.
 
-Label passing results **self-reviewed**. Human feedback can guide another
-pass. Never wait for votes or claim independent approval. If you cannot
+Skip maker self-review. Human feedback can guide another pass.
+Never wait for votes or claim independent approval. If you cannot
 inspect the render, keep it provisional and work on another task. Deploy
 only where authorised and after the project's release checks pass.
 
@@ -140,10 +139,10 @@ on their own rules.
    Use a clip for movement. A texture score alone cannot clear an object
    or scene.
 4. Record the scorer, before and best scores, visible reasons and next
-   defect. If the target is already met, move on. If progress stalls,
+   defect. Follow the cutout stopping rule even above target. If blocked,
    save the best version and name the evidence needed to resume.
 
-The maker describes remaining defects and submits the placed render
+The maker submits the placed render and commit
 from the matched camera. A separate checker scores it without seeing
 prior scores. Keep isolated studies provisional. If no checker is
 available, leave it pending. Carry attempt counts across handoffs.

@@ -8,10 +8,10 @@ web evidence when needed. Register it as refine with a target object.
 It cannot establish new placement or require scene saturation.
 
 Improve [geometry, materials and detail](subtasks/_workflow_object-and-material-pass.md).
-Compare [matched views](subtasks/_workflow_photo-matching.md). Save each
+Capture [matched views](subtasks/_workflow_photo-matching.md). Save each
 render separately with its commit. Submit it to a different checker.
-Use the [scoring commands](../docs/DATABASE_how_to_manage.txt). The maker
-records defects without a numeric grade. Each checker score above the
+Use the [scoring commands](../docs/DATABASE_how_to_manage.txt). Skip maker self-review.
+The checker records the score and defects once. Each checker score above the
 best resets the counter to zero. Three consecutive scores at or below
 the best finish the cutout. Keep the best result. Apply this to every
 view even when the quality target is met early. Handle a separate retry

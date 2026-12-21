@@ -109,7 +109,7 @@ The Codex or Claude Code session making the texture judges each painting. Stay i
 
 Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
 
-The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Compare the result in play with the previous version. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. In autonomous mode, record the in-game result as self-reviewed.
+The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. In autonomous mode, use the checker feedback for the next edit.
 
 ## Make variants and device sizes
 
