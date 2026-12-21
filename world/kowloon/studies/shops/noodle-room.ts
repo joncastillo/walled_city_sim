@@ -293,7 +293,7 @@ export function room(g: T.Group, W: number, D: number) {
   // The broken raised slab in the aisle, a second broken layer under it, and the rubbish trodden round both.
   const concrete = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
     const s = random(23)
-    c.fillStyle = '#58534a'
+    c.fillStyle = '#46423a'
     c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 60; i++) {
       c.fillStyle = '#1a140c30'
@@ -467,7 +467,7 @@ export function room(g: T.Group, W: number, D: number) {
   carton(g, -.74, 0, -3.36, .46, c0[1], .36, card2)
   carton(g, -1.15, 0, -3.4, .34, .72, .34, card)
   box(g, [-.78, c1[1] + .02, -3.35], [.76, .035, .42], dark)
-  const weave = ['#46482f', '#33362a', '#585438'].map((tone, i) => new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(256, 256, c => {
+  const weave = ['#343827', '#262a20', '#40402a'].map((tone, i) => new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(256, 256, c => {
     const k = random(61 + i)
     c.fillStyle = tone
     c.fillRect(0, 0, 256, 256)
@@ -486,7 +486,7 @@ export function room(g: T.Group, W: number, D: number) {
     const sheet = rag(g, -.76 + (r() - .5) * .22 - t * .12, c1[1] + .06 + t * .34 + r() * .025, -3.3 + (r() - .5) * .14, .74 - t * .34 + r() * .16, .34, i, weave[i % 3])
     const p = sheet.geometry.attributes.position
     for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) + .022 * (Math.abs(Math.sin(p.getX(k) * 19 + p.getZ(k) * 13 + i)) - .5))
-    sheet.geometry = sheet.geometry.toNonIndexed()
+    sheet.geometry = sheet.geometry.toNonIndexed() as T.PlaneGeometry
     sheet.geometry.computeVertexNormals()
     sheet.geometry.setIndex([...Array(sheet.geometry.attributes.position.count).keys()])
   }
@@ -524,7 +524,7 @@ export function room(g: T.Group, W: number, D: number) {
   const fan = place(g, new T.Group(), ...at(544, 143, -3.36), -.92)
   fan.scale.setScalar(1.12)
   const steel = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#4a5a4a'; c.fillRect(0, 0, 8, 8); c.fillStyle = '#26281e'; c.fillRect(0, 0, 3, 3); c.fillRect(4, 5, 4, 2) }) })
-  const green = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#8c9c90'; c.fillRect(0, 0, 8, 8) }), side: T.DoubleSide })
+  const green = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#62766a'; c.fillRect(0, 0, 8, 8) }), side: T.DoubleSide })
   const hoop = (radius: number, gauge: number, z: number) => place(fan, new T.Mesh(new T.TorusGeometry(radius, gauge, 5, 40), steel), 0, 0, z)
   for (const [radius, z, gauge] of [[.175, -.035, .008], [.175, .035, .008], [.11, .098, .0025], [.045, .112, .007], [.12, -.085, .003]]) hoop(radius, gauge, z)
   for (let i = 0; i < 24; i++) {
