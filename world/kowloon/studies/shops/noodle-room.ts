@@ -63,10 +63,10 @@ function enamel(seed: number) {
       }
     }
     for (let i = 0; i < 150; i++) {
-      const side = i % 4, along = r() * 256, inward = r() ** 2 * 24
-      scab(side === 0 ? inward : side === 1 ? 256 - inward : along, side === 2 ? inward : side === 3 ? 256 - inward : along, 3 + r() ** 3 * 16)
+      const side = i % 4, along = r() * 256, inward = r() ** 2 * 44
+      scab(side === 0 ? inward : side === 1 ? 256 - inward : along, side === 2 ? inward : side === 3 ? 256 - inward : along, 4 + r() ** 3 * 22)
     }
-    for (let i = 0; i < 40; i++) scab(r() ** 2 * 140, 256 - r() ** 2 * 130, 2 + r() ** 3 * 18)
+    for (let i = 0; i < 55; i++) scab(r() ** 1.6 * 150, 256 - r() ** 1.6 * 150, 3 + r() ** 3 * 22)
     for (let i = 0; i < 5; i++) scab(r() * 256, r() * 130, 3 + r() * 9)
     for (let i = 0; i < 60; i++) blot('#4a2e0c28', r() * 256, r() * 256, 1 + r() * 3, 10 + r() * 30)
     for (let i = 0; i < 900; i++) blot('#e8e0c428', r() * 256, 256 - r() ** 3 * 120, 1 + r() * 3, 1 + r() * 2)
@@ -79,7 +79,7 @@ function broken(g: T.Object3D, corners: Point[], thick: number, seed: number, ma
   const r = random(seed), top: T.Vector3[] = []
   for (let i = 0; i < corners.length; i++) {
     const a = new T.Vector3(...corners[i]), b = new T.Vector3(...corners[(i + 1) % corners.length])
-    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * .045, (r() - .5) * .018, (r() - .5) * .045)))
+    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * .024, (r() - .5) * .014, (r() - .5) * .024)))
   }
   const middle = top.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(top.length)
   const position: number[] = [], uv: number[] = []
@@ -118,9 +118,9 @@ function sackBag(g: T.Object3D, x: number, y: number, z: number, radius: number,
     p.setXYZ(i, a * radius * lump * (b > .4 ? 1.35 - b : 1), Math.max(-.62, b) * height * .58 * lump, c * radius * lump * (b > .4 ? 1.35 - b : 1))
   }
   geo.computeVertexNormals()
-  const film = new T.MeshStandardMaterial({ color, roughness: .24, transparent: true, opacity: .84 })
+  const film = new T.MeshStandardMaterial({ color, roughness: .24, transparent: true, opacity: .93, emissive: new T.Color(color).multiplyScalar(.12) })
   // What is packed inside shows through as darker shapes.
-  for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.DodecahedronGeometry(radius * .3), new T.MeshStandardMaterial({ color: new T.Color(color).multiplyScalar(.55), roughness: .9 })),
+  for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.DodecahedronGeometry(radius * .3), new T.MeshStandardMaterial({ color: new T.Color(color).multiplyScalar(.75), roughness: .9 })),
     x + (r() - .5) * radius, y + height * (.2 + r() * .25), z + (r() - .5) * radius * .7)
   const body = place(g, new T.Mesh(geo, film), x, y + height * .34, z, r() * 6)
   for (const side of [-1, 1]) {
@@ -241,7 +241,7 @@ export function room(g: T.Group, W: number, D: number) {
   const said = sections(g)
   const iron = art('noodle-iron', '#6a665c'), wood = art('noodle-iron', '#8a6a48', 1.5, 1), timber = art('noodle-iron', '#4e3d2a', 2, .4)
   const card = grimy('#8c704a', 78, { carton: true, flour: .35, dirt: .9 }), card2 = grimy('#6e5636', 79, { carton: true, flour: .2, dirt: 1 }), dark = art('noodle-iron', '#34322c')
-  const cloth = art('noodle-sack', '#dedad2', 1, 1, .92)
+  const cloth = art('noodle-sack', '#cfd6ce', 1, 1, .92)
 
   // Dark trodden floor.
   const floor = place(g, new T.Mesh(new T.PlaneGeometry(W, D), art('noodle-floor', '#6a5e4a', W / 1.4, D / 1.4, .9)), 0, .002, -D / 2)
@@ -253,7 +253,7 @@ export function room(g: T.Group, W: number, D: number) {
   // The broken raised slab in the aisle, a second broken layer under it, and the rubbish trodden round both.
   const concrete = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
     const s = random(23)
-    c.fillStyle = '#8f8a7c'
+    c.fillStyle = '#726d60'
     c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 4000; i++) {
       c.fillStyle = ['#c8c2b060', '#3a342860', '#6a624e50', '#e0dac830'][i % 4]
@@ -290,7 +290,7 @@ export function room(g: T.Group, W: number, D: number) {
   const edge = new T.Vector3(...on(315, 565, 0))
   litter(g, lump, grit, 260, 31, ['#8a867a', '#5c574c', '#a8a294', '#4a3c28', '#6a6458'], (s, o) => {
     const a = s() * Math.PI * 2, far = s() * s()
-    const size = .006 + s() ** 3 * .032
+    const size = .004 + s() ** 3 * .022
     o.position.set(edge.x + Math.cos(a) * far * .55, size * .4, edge.z + Math.sin(a) * far * .8 + .05)
     o.scale.set(size, size * (.35 + s() * .4), size * (.6 + s() * .6))
     o.rotation.set(s() * .5, s() * 6, s() * .5)
@@ -298,7 +298,7 @@ export function room(g: T.Group, W: number, D: number) {
   // Crumbled mortar banked against the left and front edges of the slab, and bright scraps among it.
   litter(g, new T.TetrahedronGeometry(1, 1), grit, 260, 41, ['#8a8474', '#6e685a', '#9a9482', '#57503f', '#746850'], (s, o) => {
     const t = s(), p = on(246 + t * 70 + (s() - .5) * 46, 528 + t * 68 + (s() - .5) * 34, .02)
-    const size = .005 + s() ** 2.4 * .045
+    const size = .004 + s() ** 2.4 * .026
     o.position.set(p[0], size * (.3 + s() * .9), p[2])
     o.scale.set(size * (.7 + s()), size * (.35 + s() * .45), size * (.7 + s() * .8))
     o.rotation.set(s() * 6, s() * 6, s() * 6)
@@ -326,7 +326,7 @@ export function room(g: T.Group, W: number, D: number) {
   const front = -2.85, deep = .46
   for (const [i, [u0, v0, u1, v1, yaw]] of ([[150, 308, 262, 342, .06], [147, 275, 272, 312, -.05], [146, 242, 303, 280, .04], [147, 210, 297, 246, -.03], [140, 173, 290, 213, .02]] as const).entries()) {
     const a = at(u0, v0, front), b = at(u1, v1, front)
-    sack(g, b[0] - a[0], (a[1] - b[1]) * 1.1, deep, i + 4, cloth).position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, front - deep * .35)
+    sack(g, (b[0] - a[0]) * .95, (a[1] - b[1]) * 1.06, deep, i + 4, cloth).position.set((a[0] + b[0]) / 2 - .012, (a[1] + b[1]) / 2 - .016, front - deep * .35)
     g.children[g.children.length - 1].rotation.y = yaw
   }
   const seat = at(150, 340, front)[1]
@@ -394,8 +394,8 @@ export function room(g: T.Group, W: number, D: number) {
   box(g, [-.185, .845, -2.35], [.66, .022, .38], dark)
   for (const z of [-2.165, -2.535]) box(g, [-.185, .862, z], [.66, .03, .014], dark)
 // Tied plastic bags heaped on the tray, one pink.
-  for (const [u, v, z, radius, height, color, seed, sx] of [[424, 334, -2.2, .105, .16, '#c4586c', 7, 1.25], [466, 336, -2.19, .085, .085, '#b8b4a4', 9, 1.7],
-    [505, 328, -2.36, .12, .2, '#cfcdc2', 12, 1.15], [462, 322, -2.46, .095, .16, '#a8aca0', 5, 1.2]] as const) sackBag(g, ...at(u, v, z), radius, height, color, seed).scale.x = sx
+  for (const [u, v, z, radius, height, color, seed, sx] of [[424, 334, -2.2, .105, .16, '#e8788a', 7, 1.25], [466, 336, -2.19, .085, .085, '#d8c4a0', 9, 1.7],
+    [505, 328, -2.36, .12, .2, '#f0e4d0', 12, 1.15], [462, 322, -2.46, .095, .16, '#c8bc9c', 5, 1.2]] as const) sackBag(g, ...at(u, v, z), radius, height, color, seed).scale.x = sx
   const gadget = at(470, 310, -2.22)
   box(g, gadget, [.09, .055, .05], new T.MeshStandardMaterial({ color: '#1f5a3c', roughness: .5 })).rotation.z = .2
   for (const [dx, c] of [[-.02, '#c8c4b0'], [.02, '#8a2a20']] as const) box(g, [gadget[0] + dx, gadget[1] + .036, gadget[2]], [.022, .02, .03], new T.MeshStandardMaterial({ color: c }))
@@ -454,6 +454,9 @@ export function room(g: T.Group, W: number, D: number) {
   for (const [z, x] of [[-1.9, -.79], [-2.75, -.49], [-3.55, -.2]]) beam(g, [-2, 2.04, z], [x, 2.04, z], .09, .09, timber)
   beam(g, at(88, 95, -2.95), at(276, 22, -2.2), .09, .085, weathered)
   beam(g, [nose[0] + .045, 1.906, nose[2]], [tail[0] + .045, 1.906, tail[2]], .024, .012, art('noodle-kraft', '#a08c62'))
+  for (const [u, v, z, w] of [[490, 90, -3.05, .15], [500, 104, -3.2, .12], [384, 35, -2.35, .13]])
+    sackBag(g, ...at(u, v, z), w * .34, w * .55, '#a8a290', u)
+  for (const [u, v] of [[482, 96], [495, 108]]) rag(g, ...at(u, v, -3.1), .15, .05, u, art('noodle-sack', '#8e8874')).rotation.z = 1.3
   carton(g, -.72, 2.11, -2.62, .36, .25, .3, card, art('noodle-carton', '#c9b896'), .28)
   carton(g, -.93, 2.11, -2.2, .34, .18, .3, card2, undefined, .2)
   carton(g, -.5, 2.11, -3.12, .3, .2, .3, card2, art('noodle-carton', '#8a7a60'), .3)
@@ -470,9 +473,10 @@ export function room(g: T.Group, W: number, D: number) {
   said('shop-noodle-cartons')
 
   // The wire wall fan on its post, with its flex.
-  const fan = place(g, new T.Group(), ...at(541, 142, -3.36), -.92)
-  const steel = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#48544a'; c.fillRect(0, 0, 8, 8); c.fillStyle = '#26281e'; c.fillRect(0, 0, 3, 3); c.fillRect(4, 5, 4, 2) }) })
-  const green = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#1a2824'; c.fillRect(0, 0, 8, 8) }), side: T.DoubleSide })
+  const fan = place(g, new T.Group(), ...at(544, 143, -3.36), -.92)
+  fan.scale.setScalar(1.12)
+  const steel = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#64745f'; c.fillRect(0, 0, 8, 8); c.fillStyle = '#26281e'; c.fillRect(0, 0, 3, 3); c.fillRect(4, 5, 4, 2) }) })
+  const green = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#33483e'; c.fillRect(0, 0, 8, 8) }), side: T.DoubleSide })
   const hoop = (radius: number, gauge: number, z: number) => place(fan, new T.Mesh(new T.TorusGeometry(radius, gauge, 5, 40), steel), 0, 0, z)
   for (const [radius, z, gauge] of [[.175, -.035, .008], [.175, .035, .008], [.11, .098, .0025], [.045, .112, .007], [.12, -.085, .003]]) hoop(radius, gauge, z)
   for (let i = 0; i < 24; i++) {
