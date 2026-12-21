@@ -62,7 +62,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
-    /^progress\/(index\.html|compare\.html|material-study\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
+    /^progress\/(index\.html|compare\.html|material-study\.html|scene-counts\.json|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall(?:\/2k)?|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/
   const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks|green_metal_rust|rusty_metal_02)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/

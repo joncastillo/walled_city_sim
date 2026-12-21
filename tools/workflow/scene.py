@@ -81,6 +81,14 @@ def execute(db, cmd, *args, lease=None):
     if cmd == "snapshot":
         db.execute("begin")
         return {scene: report.counts(db, scene) for scene in args}
+    if cmd == "web":
+        db.execute("begin")
+        files = {}
+        for aid, key in db.execute("select id,path from assets where status='ready'"):
+            path = storage.locate(key).resolve()
+            if any(path.is_relative_to(base) for base in (storage.HOME, storage.MAIN)):
+                files[aid] = str(path)
+        return dict(data=report.report(db, *args), files=files)
     if cmd == "report":
         db.execute("begin")
         return report.report(db, *args)

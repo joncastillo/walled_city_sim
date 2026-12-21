@@ -1,8 +1,9 @@
 // The cutout board on the Scoring tab: each reference photograph, the pieces cut from it, our render of each piece,
 // its score and how much of the photograph is used up.
+import { workflowPanel } from './workflow'
 import { edition } from './editions'
 
-const target = 90
+let target = 90
 const lists = ['ground', 'boards', 'pipes', 'windows', 'clinic', 'surfaces', 'goods', 'posters']
 
 function node(tag, classes, text) {
@@ -34,11 +35,10 @@ async function load() {
 }
 
 // A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
-const STALL = 3
-const closed = study => !!verdict(study)
-// Why a study is finished with, or nothing while it is still in hand or queued.
-const verdict = study => study.working ? '' : study.approved ? 'Owner force approved' : study.score >= target ? 'Reached threshold'
-  : study.state === 'stalled' ? 'Stalled: best version kept' : study.state === 'done' ? 'Done' : ''
+let STALL = 3
+const closed = s => !s.working && (s.state === 'processed' || s.state === 'done')
+const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed'
+  : s.approved ? 'Owner approval recorded' : s.score >= target ? 'Target reached / processing open' : ''
 
 function picture(src, label, enlarge) {
   const figure = node('figure', 'min-w-0')
@@ -100,7 +100,7 @@ function photoGroup(studies, enlarge, shown) {
   const head = node('div', 'flex flex-wrap items-baseline gap-x-3')
   head.append(node('h3', 'text-base font-medium', studies[0].photoName || 'Reference'),
     node('span', 'text-xs text-muted', [...new Set(studies.map(s => s.object))].join(', ')),
-    node('span', 'ml-auto text-sm text-amber', part + '% saturated (' + done + ' of ' + studies.length + ' cutouts)'))
+    node('span', 'ml-auto text-sm text-amber', (studies[0].saturated ? 'Saturated' : 'Saturation unconfirmed') + ' / ' + part + '% processed (' + done + ' of ' + studies.length + ' cutouts)'))
   section.append(head, meter(part, 'bg-emerald-500'))
   const body = node('div', 'mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]')
   const main = node('div', 'self-start lg:sticky lg:top-4'), frame = node('div', 'relative overflow-hidden')
@@ -129,10 +129,27 @@ function photoGroup(studies, enlarge, shown) {
 }
 
 export async function renderStudies(box, enlarge) {
-  const studies = await load()
+  const scene = edition?.id || 'north-block'
+  const panel = node('section', 'mb-6')
+  const cards = node('section', '')
+  box.replaceChildren(panel, cards)
+  const data = import.meta.env.DEV && await json('/__scene/report?scene=' + encodeURIComponent(scene))
+  if (data?.counts && data.scenes.length) {
+    return workflowPanel(panel, data, json, rows => {
+      target = rows.settings.quality_target
+      STALL = rows.settings.stall_limit
+      draw(cards, rows.studies, enlarge)
+    })
+  }
+  const snapshot = await json('/progress/scene-counts.json')
+  if (snapshot?.[scene]) workflowPanel(panel, { counts: snapshot[scene] })
+  draw(cards, await load(), enlarge)
+}
+
+function draw(box, studies, enlarge) {
   box.replaceChildren(node('h2', 'mt-2 mb-2 text-lg font-medium', 'Reference cutouts'))
   if (!studies?.length) {
-    return box.append(node('p', 'text-sm text-muted', 'No cutout scores available for this edition.'))
+    return box.append(node('p', 'text-sm text-muted', 'No matching cutouts.'))
   }
   // Current work at the top; everything finished with sits under Done at the bottom.
   const open = studies.filter(s => !closed(s)), done = studies.filter(closed)
