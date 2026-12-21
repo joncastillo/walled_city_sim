@@ -527,9 +527,9 @@ export function room(g: T.Group, W: number, D: number) {
   const neck = at(424, 301, -2.18), pink = new T.MeshStandardMaterial({ color: '#d8687c', roughness: .2 })
   place(g, new T.Mesh(new T.SphereGeometry(.024, 12, 8), pink), ...neck)
   for (const side of [-1, 1]) {
-    const handle = place(g, new T.Mesh(new T.TorusGeometry(.032, .009, 6, 14), pink), neck[0] + side * .034, neck[1] + .022, neck[2])
+    const handle = place(g, new T.Mesh(new T.TorusGeometry(.019, .008, 6, 14), pink), neck[0] + side * .019, neck[1] + .012, neck[2])
     handle.scale.set(.7, 1.2, .6)
-    handle.rotation.z = -side * .8
+    handle.rotation.z = -side * 1.1
   }
   const tape = new T.MeshLambertMaterial({ map: canvasMap(16, 16, c => { c.fillStyle = '#8a6a34'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#f0dca050'; c.fillRect(0, 5, 16, 2) }) })
   box(g, [-.245, .65, -2.195], [.052, .35, .004], tape)
