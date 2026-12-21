@@ -4,9 +4,8 @@ python tools/workflow/run_board.py RUN [OTHER_RUN ...] [--match TEXT ...] [--wat
 """
 
 import argparse
-import base64
+import hashlib
 import html
-import io
 import json
 import re
 import sqlite3
@@ -19,31 +18,54 @@ from PIL import Image
 import storage
 
 STYLE = (
-    "body{font:15px system-ui;background:#161616;color:#eee;margin:16px auto;max-width:960px;padding:0 12px}"
+    "body{font:15px system-ui;background:#161616;color:#eee;margin:16px auto;max-width:1280px;padding:0 12px}"
     "table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}"
     ".n{font-size:20px;text-align:center}td:first-child{vertical-align:top}.met{color:#7d7}.low{color:#fb6}img{max-width:140px;max-height:100px}"
     "small{color:#999}.sum{display:flex;gap:24px;font-size:18px}"
+    "img[data-full]{cursor:zoom-in}.hist figure{display:inline-block;margin:2px;text-align:center}.hist img{max-width:72px;max-height:56px}"
+    "#big{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}"
+    "#big[hidden]{display:none}#big img{width:96vw;height:92vh;object-fit:contain}"
     "@media(max-width:600px){img{max-width:80px}td,th{padding:3px;font-size:13px}}"
 )
 SECTIONS = ("In progress", "Processed in this run", "Pending")
 thumbs = {}
+images = Path(".local/run-board-img")
+# Click to enlarge. The page reloads itself only while no picture is open.
+SCRIPT = (
+    "<div id='big' onclick='this.hidden=true' hidden><img alt=''></div><script>"
+    "const big=document.getElementById('big');"
+    "addEventListener('click',e=>{const f=e.target.dataset.full;if(f){big.firstChild.src=f;big.hidden=false}});"
+    "addEventListener('keydown',e=>{if(e.key==='Escape')big.hidden=true});"
+    "addEventListener('scroll',()=>sessionStorage.y=scrollY);scrollTo(0,+sessionStorage.y||0);"
+    "setInterval(()=>{if(big.hidden)location.reload()},15000)</script>"
+)
 
 
-def thumb(path):
+def picture(path):
+    """Save a small and a large copy beside the page; a click shows the large one."""
     if not path:
         return ""
     file = storage.locate(path)
     if file not in thumbs:
         try:
-            with Image.open(file) as im:
-                small = im.convert("RGB")
-            small.thumbnail((280, 200))
-            data = io.BytesIO()
-            small.save(data, "JPEG", quality=80)
+            key = hashlib.sha1(f"{file}:{file.stat().st_mtime_ns}".encode()).hexdigest()[:20]
+            small, large = images / f"{key}s.jpg", images / f"{key}.jpg"
+            if not small.exists() or not large.exists():
+                images.mkdir(parents=True, exist_ok=True)
+                with Image.open(file) as im:
+                    full = im.convert("RGB")
+                full.thumbnail((2000, 1400))
+                full.save(large, "JPEG", quality=88)
+                full.thumbnail((280, 200))
+                full.save(small, "JPEG", quality=80)
         except OSError:
             return ""
-        thumbs[file] = base64.b64encode(data.getvalue()).decode()
-    return f'<img alt="" src="data:image/jpeg;base64,{thumbs[file]}">'
+        thumbs[file] = key
+    key = thumbs[file]
+    return f'<img alt="" loading="lazy" src="{images.name}/{key}s.jpg" data-full="{images.name}/{key}.jpg">'
+
+
+thumb = picture
 
 
 def target_for(db, run):
@@ -108,7 +130,14 @@ def collect(db, run, match=(), working=None):
             continue
         sections[section].append(
             dict(id=key, description=description, reference=reference, render=render,
-                 current=current, final=final, state=state)
+                 current=current, final=final, state=state,
+                 history=db.execute(
+                     """select a.path,(select s.score from scores s where s.cutout=m.cutout
+                       and s.render=m.render and s.run=m.run order by s.rowid desc limit 1)
+                     from submissions m join assets a on a.id=m.render
+                     where m.cutout=? and m.run=? order by m.rowid""",
+                     (key, run),
+                 ).fetchall())
         )
     return sections
 
@@ -178,15 +207,8 @@ def banner(pictures):
     """Whole views of earlier versions, shown large above everything else."""
     out = []
     for label, path in pictures:
-        with Image.open(path) as im:
-            small = im.convert("RGB")
-        small.thumbnail((940, 520))
-        data = io.BytesIO()
-        small.save(data, "JPEG", quality=82)
-        out.append(
-            f"<h3>{html.escape(label)}</h3>"
-            f'<img alt="" style="max-width:100%;max-height:none" src="data:image/jpeg;base64,{base64.b64encode(data.getvalue()).decode()}">'
-        )
+        big = picture(str(Path(path).resolve()))
+        out.append(f"<h3>{html.escape(label)}</h3>" + big.replace("<img ", '<img style="max-width:100%;max-height:none" ').replace('s.jpg" data-full', '.jpg" data-full'))
     return "".join(out)
 
 
@@ -285,10 +307,17 @@ def cell(score, target):
     return f'<td class="n {"met" if score >= target else "low"}">{score:.0f}'
 
 
+def history(rows):
+    return "".join(
+        f"<figure>{picture(path)}<br><small>{'-' if score is None else format(score, '.0f')}</small></figure>"
+        for path, score in rows
+    )
+
+
 def page(run, sections, target, recent, others=(), folder=None, pictures=(), before=None, names=None):
     e = html.escape
     out = [
-        '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">',
+        '<!doctype html><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         f"<title>Run {e(run)}</title><style>{STYLE}</style><h2>Run {e(run)}</h2>",
         '<p class="sum">' + "".join(f"<span>{name}: <b>{len(sections[name])}</b></span>" for name in SECTIONS),
@@ -304,15 +333,17 @@ def page(run, sections, target, recent, others=(), folder=None, pictures=(), bef
             out.append("<p><small>Nothing here.</small>")
             continue
         extra = "<th>Earlier run" if before is not None else ""
-        out.append(f"<table><tr><th>Object<th>Photo{extra}<th>Latest render<th>Current<th>Final<th>State")
+        out.append(f"<table><tr><th>Object<th>Photo{extra}<th>Latest render<th>Current<th>Final<th>State<th>History (oldest first)")
         for item in items:
             short = item["id"].split("/")[-1]
             out.append(
                 f"<tr><td>{e(item['description'] or short)}<br><small>{e(short)}</small>"
                 f"<td>{thumb(item['reference'])}{was(before, names, short)}<td>{thumb(item['render'])}"
                 f"{cell(item['current'], target)}{cell(item['final'], target)}<td>{e(item['state'])}"
+                f"<td class='hist'>{history(item['history'])}"
             )
         out.append("</table>")
+    out.append(SCRIPT)
     return "".join(out)
 
 
@@ -327,6 +358,8 @@ def was(before, names, short):
 
 
 def build(args):
+    global images
+    images = args.out.with_name(args.out.stem + "-img")
     working = json.loads(args.state.read_text(encoding="utf-8")) if args.state else {}
     with closing(sqlite3.connect(storage.DB.as_uri() + "?mode=ro", uri=True, timeout=30)) as db:
         main_run, others = args.run[0], args.run[1:]
