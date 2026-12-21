@@ -31,6 +31,16 @@ photo, check the shape and scale, then reuse the linked model if it fits.
 For a new model, save its path in the study's `component` field and rebuild
 the index. See the [index setup and commands](../tools/reference-search/README.md).
 
+## Mei's narration
+
+Tie each line about a tradition to a visible object that illustrates it.
+For example, Mei can explain an incense offering when the player approaches
+or taps incense sticks on an altar. Tag the sticks with the line's ID.
+If the scene has no matching object, leave the line unused.
+
+Test both paths in play. Walking into the room alone should keep Mei quiet.
+Approaching the tagged object in view or tapping it should play its line.
+
 ## Character motion
 
 Use NVIDIA MotionBricks with the SOMA skeleton for missing body transitions.
