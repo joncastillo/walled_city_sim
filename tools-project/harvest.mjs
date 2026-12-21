@@ -109,6 +109,7 @@ function place(mesh) {
     }
     if (within(wing.lot, at)) return { at: wingPlace(at) }
   }
+  if (!block && /south\/frontage\/block/.test(from)) return { at: node(null, 'south-block', 'building', 'South block', { module: from }) }
   const area = block ? ['north-block', 'North block']
     : /noodle|factory|flour/.test(from) ? ['noodle-workshop', 'Kwong Ming noodle workshop']
     : /tung-tau-tsuen/.test(from) ? ['tung-tau-tsuen', 'Tung Tau Tsuen Road and approach']
@@ -135,7 +136,7 @@ for (const mesh of found) {
     // A tagged group is one thing. Loose meshes sharing a tag in one place are one set of parts.
     if (tag.single) parent = tally(node(parent, slug(tag.name), kindOf(tag.name), words(tag.name), { module: mesh.from }))
     else {
-      if (!made.has(tag.id)) made.set(tag.id, unique(parent, slug(tag.name), kindOf(tag.name), words(tag.name), mesh.from))
+      if (!made.has(tag.id)) made.set(tag.id, unique(parent, slug(tag.name), /^South block .* flat$/.test(tag.name) ? 'apartment' : kindOf(tag.name), words(tag.name), mesh.from))
       parent = made.get(tag.id)
     }
   }
