@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { lightGraphics } from '../../../../engine/quality'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { stand, type Piece } from '../furnishing'
+import { crowdedWall } from '../../../../components/household/crowded-wall'
 import { mahjongPlayers } from '../../../../components/household/mahjong/players'
 import { sewingWorker } from '../../../../components/household/sewing-machine/worker'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -20,6 +22,7 @@ import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { solids } from './walk'
+import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
@@ -55,34 +58,38 @@ export function wingOn(parent: T.Group) {
     finish: T.Material, doors: [number, number][] = [], head = 2.05) {
     let at = from
     for (const [mid, half] of [...doors].sort((a, b) => a[0] - b[0])) {
-      span(x - t / 2, x + t / 2, at, mid - half, y, y + h, finish)
-      span(x - t / 2, x + t / 2, mid - half, mid + half, y + head, y + h, finish)
-      for (const s of [-1, 1]) span(x - t / 2 - .02, x + t / 2 + .02, mid + s * half - .025, mid + s * half + .025, y, y + head, wood)
-      at = mid + half
+      span(x - t / 2, x + t / 2, at, mid - half - .05, y, y + h, finish)
+      span(x - t / 2, x + t / 2, mid - half - .05, mid + half + .05, y + head, y + h, finish)
+      for (const s of [-1, 1]) span(x - t / 2 - .02, x + t / 2 + .02, mid + s * (half + .025) - .025, mid + s * (half + .025) + .025, y, y + head, wood)
+      at = mid + half + .05
     }
     span(x - t / 2, x + t / 2, at, to, y, y + h, finish)
   }
 
   // The street face: a barred window to each room.
   function front(y: number, h: number, n: number) {
-    const x = lot.east + shell / 2, a = lot.east + .011, b = lot.east + shell - .006
+    const x = lot.east + shell / 2, a = lot.east, b = lot.east + shell - .006
+    // The lane frontage and the return at the north corner reach 3.4 m.
+    const base = n === 1 ? 3.4 : y
     let at = lot.north
     for (const [mid, half] of bays.map((_, i): [number, number] => [middle(i), .72])) {
-      span(a, b, at, mid - half, y, y + h, outer)
-      span(a, b, mid - half, mid + half, y, y + .9, outer)
+      span(a, b, at, mid - half, base, y + h, outer)
+      span(a, b, mid - half, mid + half, base, y + .9, outer)
       span(a, b, mid - half, mid + half, y + 2.15, y + h, outer)
       for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, y + .9, z], [x, y + 2.15, z], .011, iron, 6)
-      span(x + shell / 2, x + shell / 2 + .07, mid - half - .06, mid + half + .06, y + .84, y + .9, concrete)
+      span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, y + .84, y + .9, concrete)
       const r = random(n * 31 + Math.round(mid * 7))
       if (r() < .7) {
         const out = lot.east + shell + .22
+        for (const z of [mid - half, mid + half])
+          rod(g, [x + shell / 2 + .07, y + .86, z], [out, y + .86, z], .012, rail, 6)
         rod(g, [out, y + .86, mid - half], [out, y + .86, mid + half], .012, rail, 6)
         for (let z = mid - half + .2; z < mid + half - .2; z += .4)
           drape(out, y + .86, z, Math.PI / 2, .3, .3 + r() * .25, cloth[Math.floor(r() * cloth.length)])
       }
       at = mid + half
     }
-    span(a, b, at, lot.south, y, y + h, outer)
+    span(a, b, at, lot.south, base, y + h, outer)
   }
 
   // A cloth over a line: soft folds and two pegs. yaw turns the line it hangs from.
@@ -110,9 +117,9 @@ export function wingOn(parent: T.Group) {
   function washing(x0: number, x1: number, y: number, z: number, seed: number) {
     const r = random(seed)
     rod(g, [x0, y, z], [x1, y, z], .012, rail, 6)
-    for (let x = x0 + .2; x < x1 - .15; x += .32 + r() * .1) {
+    for (let x = x0 + .32; x < x1 - .32; x += .58 + r() * .04) {
       const color = cloth[Math.floor(r() * cloth.length)]
-      if (r() < .55) shirt(x, y, z + (r() - .5) * .02, (r() - .5) * .5, color)
+      if (r() < .55) shirt(x, y, z, (r() - .5) * .5, color)
       else drape(x, y, z, 0, .24 + r() * .08, .3 + r() * .25, color)
     }
   }
@@ -123,7 +130,7 @@ export function wingOn(parent: T.Group) {
     rod(g, [x, y + .22, z], [x, y + .26, z], .095, '#8a4e34', 12)
     for (let i = 0; i < 26; i++) {
       const a = r() * Math.PI * 2, out = r() * .09, high = .4 + r() * .35
-      wire(g, [[x, y + .27, z], [x + Math.cos(a) * out * .5, y + high * .8, z + Math.sin(a) * out * .5], [x + Math.cos(a) * out, y + high, z + Math.sin(a) * out]], .004, '#47603a')
+      wire(g, [[x, y + .26, z], [x + Math.cos(a) * out * .5, y + high * .8, z + Math.sin(a) * out * .5], [x + Math.cos(a) * out, y + high, z + Math.sin(a) * out]], .004, '#47603a')
       const leaf = new T.Mesh(new T.CircleGeometry(.045 + r() * .02, 6), new T.MeshLambertMaterial({ color: i % 3 ? '#4f7040' : '#6a8a4c', side: T.DoubleSide }))
       leaf.position.set(x + Math.cos(a) * out, y + high, z + Math.sin(a) * out)
       leaf.rotation.set(-1.2 + r() * .8, a, r())
@@ -132,7 +139,7 @@ export function wingOn(parent: T.Group) {
     }
   }
   function bowls(x: number, y: number, z: number, count: number) {
-    for (let i = 0; i < count; i++) rod(g, [x, y + i * .028, z], [x, y + i * .028 + .03, z], .07, i % 2 ? '#d9d5c6' : '#b9c4c2', 14)
+    for (let i = 0; i < count; i++) rod(g, [x, y + i * .03, z], [x, y + (i + 1) * .03, z], .07, i % 2 ? '#d9d5c6' : '#b9c4c2', 14)
   }
   function shelf(x0: number, x1: number, wall: number, side: number, y: number, seed: number) {
     const r = random(seed), edge = wall + side * .24
@@ -147,10 +154,12 @@ export function wingOn(parent: T.Group) {
   function utensils(x0: number, x1: number, y: number, z: number, seed: number) {
     const r = random(seed)
     rod(g, [x0, y, z], [x1, y, z], .008, iron, 6)
+    for (const x of [x0, x1]) rod(g, [x, y, z], [x, y + .07, z], .008, iron, 6)
+    // Keep the widest pans narrower than the spacing, even on a level pair of hooks.
     for (let x = x0 + .07; x < x1 - .04; x += .13) {
       const long = .18 + r() * .14
       rod(g, [x, y, z], [x, y - long, z], .006, iron, 5)
-      rod(g, [x, y - long, z - .012], [x, y - long, z + .012], .03 + r() * .045, r() < .5 ? '#8b8a84' : '#4b4a46', 14)
+      rod(g, [x, y - long, z - .012], [x, y - long, z + .012], .03 + r() * .033, r() < .5 ? '#8b8a84' : '#4b4a46', 14)
     }
   }
 
@@ -167,21 +176,44 @@ export function wingOn(parent: T.Group) {
       }
       span(a, b, side - .03, side + .03, y + 2.02, ceiling, inner)
       // The door stands open against the inside wall.
-      span(a - .03, a + .01, side - .7, side - .04, y, y + 1.98, '#5d7062')
+      span(a - .04, a, side - .7, side - .03, y, y + 1.98, '#5d7062')
+      solid(n, a - .04, a, side - .7, side - .03)
       span(west, west + .012, north, side - .03, y, y + 1.6, tiles)
       span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, tiles)
-      span(west + .2, west + .75, north + .15, north + .75, y, y + .09, '#dcd8ca')
-      span(west + .34, west + .61, north + .3, north + .66, y + .09, y + .1, '#2a2926')
-      span(west + .02, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
-      rod(g, [west + .08, y + .09, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
+      // U15: a raised pan, ribbed foot rests and two high vent grilles.
+      span(west + .2, west + .75, north + .17, north + .73, y, y + .072, tiles)
+      const pan = new T.Group()
+      squatPan(pan, 0, 0)
+      pan.rotation.y = Math.PI / 2
+      pan.position.set(west + .475, y + .072, north + .45)
+      g.add(pan)
+      for (const z of [north + .28, north + .52]) {
+        span(west, west + .012, z - .10, z + .10, y + 2.18, y + 2.36, '#252825')
+        for (let i = 0; i < 5; i++) {
+          const at = y + 2.2 + i * .034
+          span(west + .012, west + .023, z - .10, z + .10, at, at + .009, iron)
+        }
+      }
+      span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
+      rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
+      rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
       // The flush chain and its handle, hanging from the high cistern.
-      rod(g, [west + .17, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
-      for (let i = 0; i < 24; i++) rod(g, [west + .24, y + 1.92 - i * .032, north + .57], [west + .24, y + 1.9 - i * .032, north + .57 + (i % 2 ? .004 : -.004)], .006, '#8b8d86', 5)
-      rod(g, [west + .24, y + 1.15, north + .57], [west + .24, y + 1.06, north + .57], .016, wood, 8)
-      solid(n, west, west + .75, north, north + .7)
-      wallBasin(g, toiletEnd - .03, y, north + .85, -1)
-      shower(g, toiletEnd - .03, y, north + .38, -1)
-      if (n >= rationedFrom || (n + bay) % 3) bucketAndScoop(g, toiletEnd - .25, y, north + .25)
+      rod(g, [west + .2, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
+      const pull = west + .24, chain = north + .57
+      for (let i = 0; i < 24; i++) {
+        const at = y + 1.92 - i * .032
+        rod(g, [pull, at, chain + i % 2 * .004], [pull, at - .032, chain + (i + 1) % 2 * .004], .006, '#8b8d86', 5)
+      }
+      rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
+      solid(n, west, west + .75, north, north + .75)
+      const wall = toiletEnd - .03
+      wallBasin(g, wall, y, north + .85, -1, true)
+      solid(n, wall - .28, wall, north + .71, north + .99)
+      shower(g, wall, y, north + .38, -1, true)
+      if (n >= rationedFrom || (n + bay) % 3) {
+        bucketAndScoop(g, wall - .22, y, north + .25, .03)
+        solid(n, wall - .38, wall - .06, north + .09, north + .41)
+      }
     })
   }
 
@@ -190,7 +222,10 @@ export function wingOn(parent: T.Group) {
     const north = bays[bay][0] + .05
     about(g, 'wing-kitchen', () => {
       const x0 = kitchen + .1, x1 = lot.east - .12
-      span(x0, x1, north, north + .5, y + .72, y + .8, tiles)
+      // A notch behind the stove lets the gas line rise past the counter.
+      span(x0, x1, north + .07, north + .5, y + .72, y + .8, tiles)
+      span(x0, x0 + .32, north, north + .07, y + .72, y + .8, tiles)
+      span(x0 + .38, x1, north, north + .07, y + .72, y + .8, tiles)
       for (const x of [x0 + .04, (x0 + x1) / 2, x1 - .04]) span(x - .025, x + .025, north, north + .46, y, y + .72, concrete)
       span(x0, x1, north, north + .012, y + .8, y + 1.3, tiles)
       // Two burners with a wok and a kettle.
@@ -198,15 +233,20 @@ export function wingOn(parent: T.Group) {
       rod(g, [x0 + .24, y + .86, north + .25], [x0 + .24, y + .94, north + .25], .15, '#2f302e', 18)
       rod(g, [x0 + .56, y + .86, north + .25], [x0 + .56, y + 1.0, north + .25], .09, '#a8aaa4', 16)
       span(x0 + .85, x1 - .05, north + .06, north + .42, y + .8, y + .815, '#7d8784')
-      rod(g, [x0 + 1.1, y + .8, north + .08], [x0 + 1.1, y + 1.02, north + .08], .014, iron, 8)
+      rod(g, [x0 + 1.1, y + .815, north + .08], [x0 + 1.1, y + 1.02, north + .08], .014, iron, 8)
       rod(g, [x0 + 1.1, y + 1.02, north + .08], [x0 + 1.1, y + 1.02, north + .24], .014, iron, 8)
       rod(g, [x0 + .35, y, north + .25], [x0 + .35, y + .58, north + .25], .16, '#b0483a', 16)
-      wire(g, [[x0 + .35, y + .6, north + .25], [x0 + .3, y + .75, north + .15], [x0 + .3, y + .82, north + .2]], .012, '#2a2a28')
+      const gas = x0 + .35
+      rod(g, [gas, y + .58, north + .25], [gas, y + .62, north + .25], .032, iron, 8)
+      wire(g, [
+        [gas, y + .62, north + .25], [gas, y + .65, north + .24], [gas, y + .66, north + .08],
+        [gas, y + .71, north + .04], [gas, y + .8, north + .04], [gas, y + .83, north + .08],
+      ], .012, '#2a2a28')
       rod(g, [x0 + 1.0, y, north + .25], [x0 + 1.0, y + .2, north + .25], .17, '#5b7a58', 16)
       shelf(x0, x1, north, 1, y + 1.55, seed)
       shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
       utensils(x0 + .1, x1 - .1, y + 1.48, north + .06, seed + 2)
-      solid(n, x0, x1, north, north + .52)
+      solid(n, x0, x1, north, north + .5)
     })
   }
 
@@ -214,10 +254,59 @@ export function wingOn(parent: T.Group) {
   function furnish(n: number, kind: Kind, bay: number, y: number, ceiling: number) {
     const x0 = corridor + .05, north = bays[bay][0] + .05, seed = n * 13 + bay * 7
     cooking(n, bay, y, seed)
-    put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, middle(bay))
-    put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
-    const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => [piece, x0 + x, north + z, ...rest])
-    stand(g, y, items)
+    const slung = n === 1 && kind === 'bath'
+    const south = bays[bay][1] - .05
+    const doc = 'wing-flat-' + kind
+    // Keep the rotating disc away from the laundry, the light and the bed hangers.
+    put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', x0 + 2.4, ceiling, north + 1.33)
+    put(n, wallClock(), 'home-wall-clock', x0 + .55, y + 2.27, toiletSide(bay) + .03)
+
+    // The high shelves fit above the beds. The full panels would run through both mattresses.
+    put(n, crowdedWall(2.2, 53, 'upper'), doc, x0 + 2.47, y, south, Math.PI)
+    put(n, crowdedWall(1.4, 37, 'upper'), doc, x0 + 4.77, y, south, Math.PI)
+    const width = kind === 'washer' ? 1.5 : 2.2
+    put(n, crowdedWall(width, 53, 'rail'), doc, x0 + 1.49 + width / 2, y, north)
+    if (kind === 'washer') put(n, crowdedWall(.8, 11, 'rail'), doc, toiletEnd + .03, y, north + .97, Math.PI / 2)
+
+    const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => {
+      // On the first floor the high bed takes the place of the north-wall storage.
+      if (slung && piece === 'loft') return x < 3
+        ? [piece, x0 + 1.52, north + .86, 'w', 0, 0]
+        : [piece, x0 + .14, north + 2.32, 'w', 0, 0, .34]
+      return [piece, x0 + x, north + z, ...rest]
+    })
+    // A locked flat is seen through the barred street window. In recovery keep
+    // the near furnishings and curtains, with simple silhouettes behind.
+    // Use the full list for collision. Never swap detail as the player walks.
+    if (lightGraphics && !openFlat(n, bay)) {
+      stand(g, y, items.filter(([piece, x]) => x >= kitchen || piece === 'bedcurtain'))
+      for (const [piece, x, z, , w, d, lift = 0] of items) {
+        if (x >= kitchen || !w || !d) continue
+        const base = y + lift
+        if (piece.startsWith('tubebunk')) {
+          for (const top of [.45, 1.55]) box(g, [x, base + top, z], [w - .02, .14, d - .02], '#867666')
+          for (const dx of [-1, 1]) for (const dz of [-1, 1])
+            box(g, [x + dx * (w / 2 - .02), base + .9, z + dz * (d / 2 - .02)], [.04, 1.8, .04], iron)
+        } else {
+          const h = piece === 'fridge' || piece === 'almirah' ? 1.7 : piece === 'stool' ? .42 : .76
+          box(g, [x, base + h / 2, z], [w, h, d], piece === 'fridge' ? '#999a8b' : '#6e4a30')
+        }
+      }
+    } else stand(g, y, items)
+    for (const [piece, x, z, , , , up = 0] of items) {
+      if (lightGraphics && !openFlat(n, bay) && x < kitchen && piece !== 'bedcurtain') continue
+      if (piece === 'washing' || piece === 'bedcurtain') {
+        const rail = piece === 'washing' ? .78 : .55
+        const at = y + up + (piece === 'washing' ? 2.05 : 1.92)
+        for (const end of [x - rail, x + rail]) rod(g, [end, at, z], [end, ceiling, z], .006, iron, 6)
+      }
+      if (piece === 'sleepingLoft') {
+        // The wall supports the back. Hang the front edge and block the ladder feet.
+        for (const end of [x - .82, x + .82]) rod(g, [end, y + 1.75, z - .41], [end, ceiling, z - .41], .009, iron, 6)
+        solid(n, x - .76, x - .46, z - .6, z - .42)
+      }
+      if (piece === 'purpledress') rod(g, [x, y + 1.85, z - .08], [x, y + 1.85, z], .006, iron, 6)
+    }
     // On 1/F, where Mei can look in, the woman of the sewing flat is at her machine.
     const machine = items.find(([piece]) => piece === 'machine')
     if (kind === 'sewing' && n === 1 && machine) {
@@ -225,10 +314,10 @@ export function wingOn(parent: T.Group) {
       her.position.set(machine[1], y, machine[2])
       put(n, her, 'wing-flat-sewing', machine[1], y, machine[2])
     }
-    if (n === 1 && kind === 'washer') put(n, foldingTable(), 'thing-folding-table', x0 + 3.4, y, north + 1.3, .5, true)
-    if (n === 1 && kind === 'bath') {
-      put(n, hungBed(wood, .66, 1.7, .92), 'thing-hung-bed', x0 + 4.6, y + 1.6, north + .4, Math.PI / 2)
-      put(n, sleeper(), 'thing-hung-bed', x0 + 4.6, y + 1.6, north + .4, Math.PI / 2)
+    if (n === 1 && kind === 'washer') put(n, foldingTable(), 'thing-folding-table', x0 + 3.42, y + .006, north + 1, .1, true)
+    if (slung) {
+      put(n, hungBed(wood, .66, 1.7, .92), 'thing-hung-bed', x0 + 2.68, y + 1.6, north + .51, Math.PI / 2)
+      put(n, sleeper(), 'thing-hung-bed', x0 + 2.68, y + 1.6, north + .51, Math.PI / 2)
     }
     // Where the door stands open, the neighbours are at their game.
     const table = items.find(([piece]) => piece === 'mahjong')
@@ -241,10 +330,10 @@ export function wingOn(parent: T.Group) {
     const wall = lot.west
     about(g, 'wing-pipes', () => {
       for (const [dx, high, size, color] of [[.05, 2.42, .03, '#6c6f68'], [.1, 2.34, .022, '#7a5a46'], [.04, 2.26, .014, '#2f2f2c'], [.06, .2, .025, '#6c6f68']] as const)
-        rod(g, [wall + dx, y + high, lot.north], [wall + dx, y + high, lot.south - .1], size, color, 8)
-      for (const z of [-16.4, -13.1, -9.9]) {
+        rod(g, [wall + dx, y + high, lot.north], [wall + dx, y + high, lot.south], size, color, 8)
+      for (const z of [-16.4, -13.1, -9.26]) {
         rod(g, [wall + .06, y, z], [wall + .06, ceiling, z], .028, '#6c6f68', 8)
-        wire(g, [[wall + .06, y + 2.42, z + .2], [wall + .2, y + 2.3, z + .5], [wall + .07, y + 2.26, z + .9]], .008, '#232321')
+        wire(g, [[wall + .06, y + 2.42, z + .2], [wall + .2, y + 2.3, z + .5], [wall + .04, y + 2.26, z + .9]], .008, '#232321')
       }
       for (let z = lot.north + .6; z < lot.south - .5; z += 1.4) span(wall, wall + .13, z, z + .03, y + 2.22, y + 2.46, iron)
     })
@@ -252,7 +341,7 @@ export function wingOn(parent: T.Group) {
       const x = wall + .34, high = y + 2.14, r = random(n * 41)
       rod(g, [x, high, -15.9], [x, high, -9.4], .018, '#b59a5c', 8)
       for (const z of [-15.8, -12.6, -9.5]) rod(g, [wall, ceiling - .06, z], [x, high, z], .007, iron, 5)
-      for (let z = -15.6; z < -9.7; z += .36 + r() * .16) {
+      for (let z = -15.6; z < -9.7; z += .58 + r() * .09) {
         if (n === 1 && z > -13.2 && z < -12.1) continue
         const color = cloth[Math.floor(r() * cloth.length)]
         if (r() < .5) shirt(x, high, z, Math.PI / 2 + (r() - .5) * .4, color)
@@ -261,13 +350,27 @@ export function wingOn(parent: T.Group) {
     })
     if (n === 1) {
       // Things from the panorama drawing along the 1/F corridor wall: umbrellas, hanks and bags, and two cats on a shelf.
+      about(g, 'thing-umbrella', () => {
+        span(wall, wall + .015, -10.465, -9.835, y + 1.38, y + 1.42, wood)
+        for (let i = 0; i < 7; i++) {
+          const z = -10.15 + .27 - i * .09 - .026
+          rod(g, [wall + .045, y + 1.401, z], [wall + .09 + (i % 2) * .04, y + 1.401, z], .008, iron, 6)
+        }
+      })
+      about(g, 'thing-hung-bags', () => {
+        for (const [z, half] of [[-12, .3], [-14.6, .2]])
+          span(wall, wall + .022, z - half, z + half, y + 1.7, y + 1.74, wood)
+      })
       put(n, umbrellaRow(7), 'thing-umbrella', wall + .07, y + 1.42, -10.15, Math.PI / 2)
       put(n, hungHanks(3), 'thing-hung-bags', wall + .02, y + 1.72, -12.0, Math.PI / 2)
       put(n, hungBags(2, 2), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
-      about(g, 'thing-cat', () => span(wall, wall + .24, -11.55, -10.75, y + .9, y + .93, wood))
-      put(n, cat(2, 1.4, true), 'thing-cat', wall + .14, y + .93, -10.93, Math.PI / 2)
-      put(n, cat(1, .6), 'thing-cat', wall + .12, y + .93, -11.33, Math.PI / 2)
+      about(g, 'thing-cat', () => span(wall, wall + .24, -11.58, -10.78, y + .9, y + .93, wood))
+      put(n, cat(2, 1.4, true), 'thing-cat', wall + .16, y + .93, -10.96, Math.PI / 2)
+      put(n, cat(1, .6), 'thing-cat', wall + .12, y + .93, -11.35, Math.PI / 2)
       put(n, birdCage(.22), 'thing-bird-cage', wall + .34, y + 2.14, -12.65, .7)
+      solid(n, wall, wall + .24, -11.58, -10.78)
+      solid(n, wall, wall + .18, -10.77, -9.51)
+      solid(n, corridor - .245, corridor - .055, doorZ(1) - .715, doorZ(1) - .525)
       about(g, 'wing-plant', () => pot(corridor - .15, doorZ(1) - .62, y, 77))
     }
   }
@@ -279,7 +382,14 @@ export function wingOn(parent: T.Group) {
         const b = stair.foot - i * stair.tread
         span(b - stair.tread, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete)
       }
-      about(g, 'wing-stair', () => rod(g, [stair.foot, .9, lot.south - .06], [stair.landing, floorY(1) + .9, lot.south - .06], .024, rail, 8))
+      // Start beyond the lightwell doorway. Fix the rail to the wall.
+      const start = wellDoor.from - .08
+      const railHeight = (x: number) => .9 + (stair.foot - x) * rise / stair.tread
+      rod(g, [start, railHeight(start), lot.south - .06], [stair.landing, railHeight(stair.landing), lot.south - .06], .024, rail, 8)
+      for (let i = 0; i <= 4; i++) {
+        const x = start + (stair.landing - start) * i / 4
+        rod(g, [x, railHeight(x), lot.south], [x, railHeight(x), lot.south - .06], .014, iron, 6)
+      }
       return
     }
     for (let i = 0; i < 8; i++) {
@@ -292,11 +402,25 @@ export function wingOn(parent: T.Group) {
     about(g, 'wing-stair', () => {
       rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.divide + .08], [stair.landing, low + h + .9, stair.divide + .08], .024, rail, 8)
-      rod(g, [stair.turn, low + h / 2, stair.divide], [stair.turn, low + h / 2 + .95, stair.divide], .03, rail, 8)
+      // Each post starts on a tread and ends at the sloping handrail.
+      for (const i of [0, 3, 7]) {
+        const x = stair.landing + (i + .5) * stair.tread
+        const up = stair.divide - .08, down = stair.divide + .08
+        rod(g, [x, low + (i + 1) * rise, up], [x, low + .9 + (i + .5) * rise, up], .018, iron, 8)
+        rod(g, [x, low + h - i * rise, down], [x, low + h + .9 - (i + .5) * rise, down], .018, iron, 8)
+      }
+      const turnY = low + h / 2 + .9
+      rod(g, [stair.turn, turnY, stair.divide - .08], [stair.turn, turnY, stair.divide + .08], .024, rail, 8)
+      rod(g, [stair.turn, low + h / 2, stair.divide], [stair.turn, turnY, stair.divide], .03, rail, 8)
     })
   }
 
   for (const list of solids) list.length = 0
+  // Carry the entrance and stair down to the lane subgrade, leaving shop floors to their owners.
+  about(g, 'wing-walls', () => {
+    span(lot.west - shell, lot.east, stair.inner - .05, lot.south + shell - .004, -.14, 0, concrete)
+    span(lot.east, -1.5, door.from, door.to, -.14, 0, concrete)
+  })
   // The ground floor: shops behind the street wall, and the stair up from the door.
   about(g, 'wing-walls', () => {
     const high = floorY(1) - .2
@@ -304,7 +428,7 @@ export function wingOn(parent: T.Group) {
     // The south wall, with a door into the lightwell.
     for (const [a, b, low] of [[lot.west - shell, wellDoor.from, 0], [wellDoor.from, wellDoor.to, wellDoor.head], [wellDoor.to, lot.east + shell, 0]])
       span(a, b, lot.south, lot.south + shell - .004, low, high, outer)
-    for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south - .012, lot.south + .02, 0, wellDoor.head - .05, wood)
+    for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south, lot.south + .02, 0, wellDoor.head - .05, wood)
     span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
     span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
@@ -330,7 +454,7 @@ export function wingOn(parent: T.Group) {
       span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, outer)
       span(lot.west - shell, lot.west, lot.north, lot.south, low, high, outer)
       if (n < top) front(low, high - low, n)
-      else span(lot.east + .011, lot.east + shell - .006, lot.north, lot.south, low, high, outer)
+      else span(lot.east, lot.east + shell - .006, lot.north, lot.south, low, high, outer)
     })
     if (n === top) break
     const ceiling = floorY(n + 1) - .2
@@ -340,6 +464,8 @@ export function wingOn(parent: T.Group) {
       span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, inner)
     })
     about(g, 'wing-walls', () => {
+      // Line the end bay flush with the same datum used for the other partitions.
+      span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, inner)
       wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, inner, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
         if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, inner)
@@ -352,16 +478,19 @@ export function wingOn(parent: T.Group) {
       if (!openFlat(n, b)) about(g, 'wing-walls', () => {
         const at = doorZ(b)
         span(corridor - .022, corridor + .022, at - .42, at + .42, y, y + 2.05, wood)
-        span(corridor - .05, corridor + .05, at + .28, at + .33, y + .98, y + 1.03, iron)
-        span(corridor - .028, corridor + .028, at - .09, at + .09, y + 1.45, y + 1.72, '#a3241c')
+        for (const side of [-1, 1]) {
+          const face = corridor + side * .022
+          span(face + Math.min(0, side * .028), face + Math.max(0, side * .028), at + .28, at + .33, y + .98, y + 1.03, iron)
+          span(face + Math.min(0, side * .006), face + Math.max(0, side * .006), at - .09, at + .09, y + 1.45, y + 1.72, '#a3241c')
+        }
       })
       toilet(n, b, y, ceiling)
       about(g, 'wing-flat-' + kind, () => furnish(n, kind, b, y, ceiling))
     }
     passage(n, y, ceiling)
     about(g, 'wing-lamp', () => {
-      for (const b of [0, 1, 2]) span(-5.4, -4.6, middle(b) - .035, middle(b) + .035, ceiling - .05, ceiling - .01, tube)
-      for (const z of [-15, -11.5, -7.6]) span(-8.66, -8.58, z - .35, z + .35, ceiling - .06, ceiling - .02, tube)
+      for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)
+      for (const z of [-15, -11.5, -7.6]) span(-8.66, -8.58, z - .35, z + .35, ceiling - .04, ceiling, tube)
     })
   }
 
@@ -372,14 +501,17 @@ export function wingOn(parent: T.Group) {
     for (const x of [stair.landing, stair.turn, stair.end]) rod(g, [x, roof, stair.inner], [x, roof + .95, stair.inner], .022, rail, 8)
     span(-3.6, -2.0, -17.8, -16.2, roof, roof + 1.7, wallFinish('cement', 90, '#9c6a52', .4))
     for (const z of [-14.4, -11.4]) {
-      for (const x of [-7.8, -2.4]) rod(g, [x, roof, z], [x, roof + 2.3, z], .03, iron, 8)
+      for (const x of [-7.8, -2.4]) {
+        rod(g, [x, roof, z], [x, roof + 2.3, z], .03, iron, 8)
+        solid(top, x - .03, x + .03, z - .03, z + .03)
+      }
       washing(-7.8, -2.4, roof + 2.2, z, Math.round(-z * 10))
     }
   })
   solid(top, -3.6, -2.0, -17.8, -16.2)
   about(g, 'home-aerials', () => {
     for (let i = 0; i < 9; i++) {
-      const x = -8.6 + (i % 3) * .5, z = -15.2 + i * .4, h = 1.6 + (i * 37 % 10) / 8
+      const x = -8.6 + i * .55, z = lot.north - shell / 2, h = 1.6 + (i * 37 % 10) / 8
       rod(g, [x, roof + 1.1, z], [x, roof + 1.1 + h, z], .012, iron, 5)
       for (let k = 0; k < 4; k++) rod(g, [x - .22, roof + 1.1 + h - k * .14, z], [x + .22, roof + 1.1 + h - k * .14, z], .007, iron, 4)
     }
@@ -387,10 +519,13 @@ export function wingOn(parent: T.Group) {
 
   // The street door the plan shows, near the south end of the frontage.
   about(g, 'wing-street-door', () => {
-    for (const z of [door.from - .03, door.to - .03]) span(-1.72, -1.47, z, z + .06, 0, 2.2, wood)
-    span(-1.72, -1.47, door.from + .03, door.to - .03, 2.14, 2.2, wood)
+    for (const z of [door.from, door.to - .06]) span(-1.72, -1.47, z, z + .06, 0, 2.2, wood)
+    span(-1.72, -1.47, door.from + .06, door.to - .06, 2.14, 2.2, wood)
+    // Two straps fix the sign to the timber head, clear of the lane lintel.
+    const centre = (door.from + door.to) / 2
+    for (const z of [centre - .18, centre + .18]) span(-1.5, -1.488, z - .012, z + .012, 2.2, 2.52, iron)
     const sign = enamel('\u5149\u69ae\u6a13', .5, .2, '#f5f0dc', '#304638', .5)
-    sign.position.set(-1.488, 2.42, (door.from + door.to) / 2)
+    sign.position.set(-1.488, 2.42, centre)
     sign.rotation.y = Math.PI / 2
     g.add(sign)
   })

@@ -29,17 +29,17 @@ export function sewingWorker(which = 0, seat = true) {
   if (seat) drum(g, .12, 0, .46, .14, .44, stool, stool)
   const her = person('clerk', { top: which ? '#b06a44' : '#c4885a', bottom: '#33332f' })
   her.model.userData.live = true
-  her.model.position.set(.12, -.4, .46)
-  her.model.rotation.y = Math.PI
+  // The rig faces -Z. Place the clerk on the .44 m stool facing the machine.
+  her.model.position.set(.12, -.291, .46)
   g.add(her.model)
   const { bones } = her
-  bones.hipL.rotation.x = 1.5; bones.hipR.rotation.x = 1.45
-  bones.kneeL.rotation.x = -1.45; bones.kneeR.rotation.x = -1.35
+  bones.hipL.rotation.x = bones.hipR.rotation.x = 1.35
+  bones.kneeL.rotation.x = bones.kneeR.rotation.x = -1.35
   bones.torso.rotation.x = -.3
   bones.head.rotation.x = -.22
   her.model.updateMatrixWorld(true)
   for (const side of ['L', 'R'] as const) {
-    her.reach(side, g.localToWorld(new T.Vector3(side === 'L' ? .04 : -.24, .83, .1)))
+    her.reach(side, g.localToWorld(new T.Vector3(side === 'L' ? -.18 : .13, .83, .1)))
     her.close(side, .4)
   }
   her.update(0, .5)

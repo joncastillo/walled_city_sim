@@ -21,3 +21,17 @@ test('detect intermittent slow frames', () => {
   assert.equal(sample.p50, 10)
   assert.equal(sample.p95, 50)
 })
+
+import { viewSweep } from '../engine/view-sweep.ts'
+
+test('camera sweep skips turns, discards hidden time and reports eight headings', () => {
+  const step = viewSweep()
+  for (let t = 1; t <= 8101; t += 20) step(t, false)
+  assert.equal(step(8121, false).results.length, 1)
+  assert.equal(step(8141, true).results.length, 0)
+  for (let t = 20001; t <= 50001; t += 20) step(t, false)
+  const { results, offset } = step(50021, false)
+  assert.equal(offset, 0)
+  assert.deepEqual(results.map(r => r.degrees), [0,45,90,135,180,225,270,315])
+  assert.ok(results.every(r => r.fps === 50 && r.p95 === 20))
+})

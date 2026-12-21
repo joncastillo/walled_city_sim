@@ -18,10 +18,23 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
   hashes[url] = createHash('sha256').update(readFileSync('public' + url)).digest('hex').slice(0, 16)
 }
 
+// Keep startup, the renderer and the report independent of the street.
+const street = new Set<string>()
 export default defineConfig({
   assetsInclude: ['**/noodle2-child/*.glb'],
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
   plugins: [scoring(), tailwindcss(), {
+    name: 'game-retry',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { path, bundle }) {
+        if (path !== '/index.html' || !bundle) return
+        const scripts = Object.keys(bundle).filter(file => file.endsWith('.js')).map(file => '/' + file)
+        return html.replace('/* game modules */', scripts.map(file => JSON.stringify(file)).join(','))
+      },
+    },
+  }, {
     name: 'legacy-study-photos',
     configureServer(server) {
       // Saved study manifests can still link to photos under the old docs path.
@@ -81,5 +94,30 @@ export default defineConfig({
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/database/**', '**/*.sqlite*', '**/.local/daily-*.json', '**/.local/reviews/**', '**/.local/**/browser/**'] }, host: '127.0.0.1', hmr: false },
   // Worktrees can share node_modules but need separate optimized imports.
   cacheDir: '.local/vite',
-  build: { rollupOptions: { input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html'] } },
+  build: {
+    // Keep the street's static dependencies together even when preview pages
+    // also use them. Load the renderer first, before scene modules read tier.
+    modulePreload: false,
+    rollupOptions: {
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id, { getModuleInfo, getModuleIds }) {
+          if (!street.size) {
+            function visit(file: string, seen: Set<string>) {
+              if (seen.has(file)) return
+              seen.add(file)
+              for (const dep of getModuleInfo(file)?.importedIds ?? []) visit(dep, seen)
+            }
+            const shared = new Set<string>()
+            for (const file of getModuleIds()) if (getModuleInfo(file)?.isEntry) visit(file, shared)
+            visit(resolve('apps-project/main.ts'), shared)
+            visit(resolve('apps-project/explore.ts'), street)
+            for (const file of shared) street.delete(file)
+          }
+          if (street.has(id)) return 'street'
+        },
+      },
+      input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html'],
+    },
+  },
 })

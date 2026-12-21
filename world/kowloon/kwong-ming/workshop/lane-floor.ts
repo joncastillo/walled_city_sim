@@ -1,5 +1,6 @@
 import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
+import { lightGraphics } from '../../../../engine/quality'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -64,7 +65,7 @@ function grit(seed: number) {
 
 // A rough broken piece of concrete, faceted, flattened and sunk into the floor.
 function lump(g: T.Group, material: T.Material, x: number, z: number, w: number, h: number, d: number, seed: number) {
-  const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? 12 : 2).deleteAttribute('normal').deleteAttribute('uv'))
+  const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (lightGraphics ? 5 : 12) : (lightGraphics ? 1 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const a = p.getX(i), b = p.getY(i), c = p.getZ(i)
@@ -82,7 +83,8 @@ function lump(g: T.Group, material: T.Material, x: number, z: number, w: number,
 // A lumpy glaze of wet grit and crumbled concrete over the old slab, as in P22. It dips under the floor
 // wherever there is pooled water, the gutter, the cover or the plate.
 function wetCrust(g: T.Group) {
-  const geo = new T.PlaneGeometry(1.9, 4.2, 190, 420)
+  const density = lightGraphics ? 25 : 100
+  const geo = new T.PlaneGeometry(1.9, 4.2, Math.round(1.9 * density), Math.round(4.2 * density))
   geo.rotateX(-Math.PI / 2).translate(0, 0, -3.1)
   const p = geo.attributes.position, colour: number[] = []
   const dark = new T.Color('#201f1c'), pale = new T.Color('#47453d'), c = new T.Color()

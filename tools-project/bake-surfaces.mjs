@@ -119,7 +119,7 @@ try {
     }
     if (!server) {
       // Export scene inputs even if a previous bake is absent or corrupt.
-      server = await createServer({configFile:false,cacheDir:cache+'/vite',
+      server = await createServer({configFile:false,cacheDir:cache+'/vite', optimizeDeps:{noDiscovery:true,include:['three','three/addons/loaders/GLTFLoader.js']},
         plugins:[{
           name:'omit-lightmap-outputs', enforce:'pre',
           resolveId(id) {

@@ -12,7 +12,7 @@ export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
 
 // Where Mei can stand: the doorway through Kwong Wing's wall, and the foot of the well short of the gate at its end.
 export function inWell(x: number, z: number, r: number) {
-  if (x > wellDoor.from + r && x < wellDoor.to - r && z >= lot.south - r - .06 && z < well.north + r + .06) return true
+  if (x > wellDoor.from + .05 + r && x < wellDoor.to - .05 - r && z >= lot.south - r - .06 && z < well.north + r + .06) return true
   return x > -4.7 + r && x < well.east - r && z > well.north + r && z < well.south - r
 }
 
@@ -40,12 +40,14 @@ export function lightwell(g: T.Group) {
     for (let y = floorY(2); y < height; y += floorY(2) - floorY(1))
       box(g, [east - .09, y, (north + south) / 2], [.18, .09, south - north - .04], wall)
     for (const [z, radius] of [[north + .34, .055], [south - .28, .032]]) {
-      rod(g, [east - .22, 4.2, z], [east - .22, height - .5, z], radius, '#3f3d37', 8)
-      rod(g, [east - .22, 4.2, z], [east, 4.2, z], radius, '#3f3d37', 8)
+      rod(g, [east - .25, 4.2, z], [east - .25, height - .5, z], radius, '#3f3d37', 8)
+      rod(g, [east - .25, 4.2, z], [east, 4.2, z], radius, '#3f3d37', 8)
     }
     // A barred vent and slack cables on the stretch below the pipes.
     const mid = (north + south) / 2
     box(g, [east - .01, 3.5, mid - .2], [.02, .6, .5], '#0b0a09')
+    for (const y of [3.18, 3.82])
+      box(g, [east - .03, y, mid - .2], [.06, .025, .52], '#3a332b')
     for (let z = mid - .42; z < mid + .05; z += .09) rod(g, [east - .05, 3.18, z], [east - .05, 3.82, z], .007, '#3a332b', 5)
     for (const [y, sag] of [[2.9, .3], [3.9, .18], [4.6, .5]])
       wire(g, [[east - .05, y, north], [east - .12, y - sag, mid], [east - .05, y + .12, south]], .008, '#161513')

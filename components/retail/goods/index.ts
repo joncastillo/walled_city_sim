@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { textureURL } from '../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './goods.glb?url'
 import { paint } from '../../../engine/objects'
@@ -34,7 +35,7 @@ function dress(finish: T.Material, baked: T.MeshStandardMaterial) {
 
 export async function loadGoods() {
   if (shapes) return
-  const [model] = await Promise.all([new GLTFLoader().loadAsync(url), loadArt()])
+  const [model] = await Promise.all([new GLTFLoader().loadAsync(textureURL('goods.glb', url)), loadArt()])
   shapes = model.scene
   // glTF puts the image origin at the top; canvas textures put it at the bottom.
   shapes.traverse(part => {

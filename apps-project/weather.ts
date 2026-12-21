@@ -13,6 +13,7 @@ import { isClimbing } from '../world/kowloon/navigation'
 
 export function weather(scene: T.Scene, low: boolean) {
   const cover = salon.enabled && !salon.closed ? rainSheet(scene,salon.x+salon.advance,salon.z) : null
+  const pavement = scene.getObjectByName('pavement-reflection')
   const exterior = daylight(scene, low)
   const lamps = lampSwitch(scene)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
@@ -67,6 +68,8 @@ export function weather(scene: T.Scene, low: boolean) {
     const target=T.MathUtils.smoothstep(rain*k,0,.33)
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
+    // A transparent Reflector still draws a second scene. Keep it through the drying fade.
+    if (pavement) pavement.visible = rainFilm.value > .001
     previous=time
     cover?.(rain*k)
     return rain * k

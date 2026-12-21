@@ -41,7 +41,7 @@ function inRoom(n: number, x: number, z: number, r: number) {
 export function wingRoute(x: number, z: number, r: number, y: number) {
   if (x > -1.05 || z > lot.south || z < lot.north) return false
   // The street door and the short way in to the foot of the stair.
-  if (x > lot.east - r) return y < .2 && z > door.from + r && z < door.to - r
+  if (x > lot.east - r) return y < .2 && z > door.from + .06 + r && z < door.to - .06 - r
   if (z > lot.south - r || x < lot.west + r) return false
   if (z > stair.inner && x > stair.landing) {
     if (y < .2 && x > stair.foot) return z > stair.divide + .05 + r

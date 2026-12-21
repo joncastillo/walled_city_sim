@@ -29,8 +29,10 @@ function checkTree() {
 }
 checkTree()
 run('npm run check:seams')
-run('npm run report')
+const keepReport = manual && process.argv.includes('--keep-public-report')
+if (!keepReport) run('npm run report')
 run('npm run build')
+if (keepReport) run('python tools-project/keep_public_report.py')
 run('node tools-project/public-board.mjs')
 
 const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
@@ -60,7 +62,7 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
 for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
-  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|maker|helper-woman)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
+  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|maker|helper-woman|child)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
     /^progress\/(index\.html|compare\.html|material-study\.html|scene-counts\.json|daily-(lane-20261220|north-block)\.json|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
   const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall(?:\/2k)?|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/

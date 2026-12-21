@@ -16,3 +16,7 @@ SHA-256 in `tools-project/public-board.mjs`. Private reviews stay local.
 Fix failed checks before retrying. Cloudflare deploys before the Git push, so a failed push can leave the site ahead of Git. Fetch and reconcile main, then retry from a clean checkout. Never force-push.
 
 Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.
+
+When the release machine lacks private usage logs, use
+`npm run release -- --keep-public-report`. This preserves the public
+summary and its original date. Missing history images stop the release.
