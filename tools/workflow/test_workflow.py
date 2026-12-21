@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 import storage
-import scene
+import verification
 from scene import run
 
 
@@ -37,7 +37,7 @@ class Workflow(unittest.TestCase):
     def test_pre_structure_upgrade(self):
         stages = storage.DEFAULTS["workflows"]
         self.assertEqual(stages[1:4], ["research", "layout", "cutouts"])
-        previous = [stage for stage in stages if stage != "cutouts"]
+        previous = [stage for stage in stages if stage not in ("cutouts", "characters")]
         run("set", "global", "*", "workflows", json.dumps(previous))
         run("set", "scene", "demo", "workflows", '["research"]')
         run("start", "old", "demo", "research")
@@ -101,10 +101,50 @@ class Workflow(unittest.TestCase):
             lease = run("join", w, "one", "tree")
             self.assertEqual(run("claim", lease=lease)[0]["id"], w)
             run("finish", w, "done", "evidence", lease=lease)
+            with self.assertRaises(ValueError):
+                run("stop", w, "goal", "next")
+            if w == "setup":
+                run(
+                    "answer",
+                    w,
+                    "user",
+                    '{"place":"lane","scope":"door","first_test":"walk"}',
+                )
+            run(
+                "verify",
+                w,
+                json.dumps({k: "checked" for k in verification.CHECKS[w].split()}),
+            )
+            if w == "characters":
+                self.put(
+                    w,
+                    id="person",
+                    scene="demo",
+                    asset=self.asset("model"),
+                    rig="human",
+                    status="verified",
+                )
+            if w == "motion":
+                self.put(
+                    "motions",
+                    id="walk",
+                    character="person",
+                    asset=self.asset("walk"),
+                    status="verified",
+                )
+            if w in ("audio", "lighting"):
+                self.put(w, id=w, scene="demo", asset=self.asset(w + ".bin"), status="stale")
+                with self.assertRaises(ValueError):
+                    run("stop", w, "goal", "next")
+                run("patch", w, w, '{"status":"verified"}')
             if w == "research":
                 self.put(
                     "photos",
                     id="p",
+                    source="archive",
+                    confidence="medium",
+                    historical_date="unknown",
+                    acquired="2026-01-01",
                     asset=self.asset("photo"),
                     scene="demo",
                     origin="research",
@@ -118,7 +158,14 @@ class Workflow(unittest.TestCase):
                     "p",
                     '{"applicable":5,"inspected":5,"saturated":1,"notes":"clear"}',
                 )
-                self.put("cutouts", id="crop", photo="p", description="door")
+                self.put(
+                    "cutouts",
+                    id="crop",
+                    photo="p",
+                    description="door",
+                    asset=self.asset("crop"),
+                    box=[1, 1, 2, 2],
+                )
                 with self.assertRaises(ValueError):
                     run("stop", w, "goal", "next")
                 run("patch", "photos", "p", '{"saturated":1}')
@@ -143,6 +190,10 @@ class Workflow(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     run("score", "crop", "99", render, "good", lease=lease)
                 run("score", "crop", "91", render, "matches", lease=check)
+                (self.home / "alias").write_text("view")
+                alias = run("asset", str(self.home / "alias"))
+                with self.assertRaisesRegex(ValueError, "already submitted"):
+                    run("submit", "crop", alias, "copy", lease=lease)
                 counts = run("snapshot", "demo")["demo"]
                 self.assertEqual(
                     (
@@ -183,6 +234,50 @@ class Workflow(unittest.TestCase):
                 )
             run("stop", w, "goal", "next")
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 1)
+        run("set", "workflow", "refine", "quality_target", "97")
+        run("start", "r2", "demo", "refine")
+        run("set", "workflow", "refine", "quality_target", "80")
+        data = run("report", "demo")
+        self.assertEqual(data["refine_settings"]["quality_target"], 97)
+        self.assertEqual(data["counts"]["refined"], 0)
+        run("verify", "r2", '{"comparisons":"door sample"}')
+        with self.assertRaisesRegex(ValueError, "Outstanding refinement"):
+            run("stop", "r2", "goal", "next")
+
+    def test_brief(self):
+        run("start", "s", "demo", "setup")
+        run(
+            "answer",
+            "s",
+            "user",
+            '{"scope":"street","language":["en","zh"],"notes":"rain"}',
+        )
+        run("answer", "s", "open", '{"place":"which block?"}')
+        run("stop", "s", "pause", "ask")
+        run("start", "s2", "demo", "setup")
+        run("answer", "s2", "user", '{"scope":"lane","place":"north"}')
+        self.assertEqual(run("brief", "demo")["language"]["answer"], ["en", "zh"])
+        self.assertEqual(run("brief", "demo")["scope"]["answer"], "lane")
+        self.assertEqual(len(run("export")["setup_answers"]), 6)
+        self.assertNotIn("rain", json.dumps(run("report", "demo")))
+        with self.assertRaises(ValueError):
+            run("answer", "s", "user", '{"scope":"old"}')
+        with self.assertRaises(ValueError):
+            run("stop", "s2", "blocked", "none")
+
+    def test_budget_handoff(self):
+        self.task("audio")
+        run("set", "project", "walled_city_sim", "spending_limit", "1")
+        run("start", "r", "demo", "audio")
+        token = run("join", "r", "one", "tree")
+        run("claim", lease=token)
+        run("charge", "1", "cue", lease=token)
+        for op in ("claim", "heartbeat"):
+            with self.assertRaises(ValueError):
+                run(op, lease=token)
+        run("test", "cue plays", lease=token)
+        run("finish", "audio", "done", "cue saved", lease=token)
+        run("stop", "r", "budget", "review")
 
     def test_agents(self):
         self.task("audio")
@@ -223,7 +318,7 @@ class Workflow(unittest.TestCase):
         copy = self.home / "backup"
         run("backup", str(copy))
         restore = self.home / "restored"
-        with patch.multiple(storage, DB=restore), patch.object(scene, "DB", restore):
+        with patch.multiple(storage, DB=restore):
             run("restore", str(copy))
             run("init")
             self.assertGreaterEqual(

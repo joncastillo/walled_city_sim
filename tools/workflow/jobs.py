@@ -1,6 +1,7 @@
 """All state transitions run under BEGIN IMMEDIATE."""
 
 import json
+import storage
 import time
 import secrets
 import math
@@ -96,17 +97,23 @@ def spent(db, scene):
     ).fetchone()[0]
 
 
-def guard(db, r, cfg, cost=0):
+class BudgetReached(ValueError):
+    pass
+
+
+def guard(db, r, cfg, cost=0, saving=False):
     if r["reason"] or any((root / ".local/STOP").exists() for root in (MAIN, ROOT)):
         raise ValueError("Stopped")
+    if saving:
+        return
     if cfg["time_seconds"] and time.time() - r["started"] >= cfg["time_seconds"]:
-        raise ValueError("Time limit")
+        raise BudgetReached("Time limit")
     if not math.isfinite(cost) or cost < 0:
         raise ValueError("Invalid cost")
     for settings in (cfg, snapshot(db, r["id"]), config(db, r["scene"])):
         cap = settings["spending_limit"]
         if cap and (spent(db, r["scene"]) >= cap or spent(db, r["scene"]) + cost > cap):
-            raise ValueError("Project budget reached")
+            raise BudgetReached("Project budget reached")
 
 
 def release(db, agent):
@@ -173,7 +180,13 @@ def work(db, token, op, *args):
         return db.execute(
             "delete from queue where agent=? and resource=?", (agent, args[0])
         ).rowcount
-    guard(db, r, cfg, float(args[0]) if op == "charge" else 0)
+    guard(
+        db,
+        r,
+        cfg,
+        float(args[0]) if op == "charge" else 0,
+        saving=op in ("test", "finish"),
+    )
     db.execute("update agents set heartbeat=unixepoch() where id=?", (agent,))
     if op == "heartbeat":
         return cfg["agent_heartbeat_seconds"]
@@ -242,11 +255,17 @@ def submit(db, token, key, render, note):
         raise ValueError("Use a refinement run")
     row = one(
         db,
-        """select a.hash from assets a,cutouts c join photos p on p.id=c.photo
+        """select a.hash,a.path from assets a,cutouts c join photos p on p.id=c.photo
      where c.id=? and p.scene=? and c.status='open' and c.candidate is null
      and a.id=? and a.status='ready'""",
         (key, r["scene"], render),
     )
+    if storage.digest(storage.locate(row["path"])) != row["hash"]:
+        raise ValueError("Render changed")
+    if db.execute(
+        "select 1 from submissions where cutout=? and hash=?", (key, row["hash"])
+    ).fetchone():
+        raise ValueError("Render already submitted")
     db.execute(
         "insert into submissions(cutout,render,hash,maker,run,note) values(?,?,?,?,?,?)",
         (key, render, row["hash"], maker, r["id"], note),
@@ -262,13 +281,15 @@ def score(db, token, key, value, render, detail):
     guard(db, r, cfg)
     c = one(
         db,
-        """select c.*,s.maker from cutouts c join submissions s on s.cutout=c.id and s.render=c.candidate
+        """select c.*,s.maker,s.hash,a.path from cutouts c join submissions s on s.cutout=c.id and s.render=c.candidate
         join assets a on a.id=s.render join photos p on p.id=c.photo
         where c.id=? and c.candidate=? and p.scene=? and a.hash=s.hash and a.status='ready'""",
         (key, render, r["scene"]),
     )
     if agent == c["maker"] or r["workflow"] != "refine":
         raise ValueError("Separate refinement checker required")
+    if storage.digest(storage.locate(c["path"])) != c["hash"]:
+        raise ValueError("Render changed")
     value = float(value)
     if not 0 <= value <= 100:
         raise ValueError("Invalid score")

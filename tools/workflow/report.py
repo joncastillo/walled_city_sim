@@ -1,8 +1,37 @@
-from jobs import rows, one, spent, config, release
+from jobs import rows, one, spent, config, release, snapshot
+import verification
 import json
 
 
-def counts(db, scene):
+def refinement(db, scene, run=None):
+    if not run:
+        active = db.execute(
+            "select id from runs where scene=? and workflow='refine' and reason is null order by rowid desc limit 1",
+            (scene,),
+        ).fetchone()
+        run = active[0] if active else None
+    return snapshot(db, run) if run else config(db, scene, "refine")
+
+
+QUALITY = """ and exists(select 1 from object_references l join photos p on l.photo=p.id
+ where l.object=o.id and p.scene=o.scene and p.origin='research' and l.cutout is not null)
+ and not exists(select 1 from object_references l join photos p on l.photo=p.id
+ join cutouts c on l.cutout=c.id left join assets a on a.id=c.sample
+ where l.object=o.id and p.origin='research' and
+ (c.status is not 'processed' or coalesce(c.checked,-1)<? or a.status is not 'ready'))"""
+
+
+def require_quality(db, scene, obj):
+    target = refinement(db, scene)["quality_target"]
+    if not db.execute(
+        f"select 1 from objects o where o.id=? and o.scene=? {QUALITY}",
+        (obj, scene, target),
+    ).fetchone():
+        raise ValueError("Complete linked cutouts and meet the checker target first")
+
+
+def counts(db, scene, run=None):
+    target = refinement(db, scene, run)["quality_target"]
     result = one(
         db,
         """select count(*) photos,coalesce(sum(inspected),0) inspected,
@@ -22,10 +51,11 @@ def counts(db, scene):
     result.update(
         one(
             db,
-            """select count(*) objects,count(*) filter(where status='refined') refined,
+            f"""select count(*) objects,count(*) filter(where status='refined'
+ {QUALITY}) refined,
  count(*) filter(where exists(select 1 from reviews r where r.object=o.id and r.status='accepted'
  and r.reviewer<>o.agent)) accepted from objects o where scene=?""",
-            (scene,),
+            (target, scene),
         )
     )
     return result
@@ -37,7 +67,7 @@ def stop(db, run, reason, action):
     workflow = r["workflow"]
     if reason not in ("goal", "budget", "pause", "limit", "blocked") or not action:
         raise ValueError("Supply reason and next action")
-    summary = counts(db, scene)
+    summary = counts(db, scene, run if workflow == "refine" else None)
     pending = rows(
         db,
         "select id,status,blocker from tasks where scene=? and workflow=? and status!='done'",
@@ -46,24 +76,21 @@ def stop(db, run, reason, action):
     if reason == "goal":
         if pending:
             raise ValueError("Outstanding tasks")
-        if workflow in ("cutouts", "refine") and not summary["photos"]:
-            raise ValueError("No evidence")
-        if workflow == "cutouts" and summary["saturated"] != summary["photos"]:
-            raise ValueError("Unsaturated photos")
-        if workflow == "refine" and (
-            summary["processed"] != summary["cutouts"]
-            or summary["objects"] != summary["refined"]
-        ):
-            raise ValueError("Outstanding refinement")
+        verification.check(db, run, scene, workflow, summary)
         if not db.execute(
-            "select 1 from tasks where scene=? and workflow=? and status='done'",
-            (scene, workflow),
+            "select 1 from progress where run=? and task is not null and status='done' and length(trim(detail))",
+            (run,),
         ).fetchone():
-            raise ValueError("Record verification first")
-    if reason == "blocked" and any(
-        p["status"] not in ("blocked", "stalled") for p in pending
+            raise ValueError("Finish a verification task in this run")
+    if reason == "blocked" and (
+        not pending
+        or any(
+            p["status"] not in ("blocked", "stalled")
+            or not (p["blocker"] or "").strip()
+            for p in pending
+        )
     ):
-        raise ValueError("Eligible work remains")
+        raise ValueError("Record all remaining blockers")
     summary["outstanding"] = pending
     summary["photos_left"] = [
         p[0]
@@ -95,6 +122,7 @@ def report(db, scene):
         "scenes": [r[0] for r in db.execute("select id from scenes order by id")],
         "spent": spent(db, scene),
         "settings": config(db, scene),
+        "refine_settings": refinement(db, scene),
     }
     queries = {
         "photos": "select * from photos where scene=?",
@@ -102,6 +130,8 @@ def report(db, scene):
  (select group_concat(object,'|') from object_references where cutout=c.id) objects,
  (select agent from scores where cutout=c.id order by rowid desc limit 1) agent
  from cutouts c join photos p on p.id=c.photo where p.scene=?""",
+        "pending_checks": """select s.* from submissions s join cutouts c on s.cutout=c.id and s.render=c.candidate
+        join photos p on p.id=c.photo where p.scene=?""",
         "objects": "select * from objects where scene=?",
         "scores": "select s.* from scores s join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
         "reviews": "select * from reviews where scene=?",

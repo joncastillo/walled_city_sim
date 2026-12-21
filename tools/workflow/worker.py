@@ -5,7 +5,7 @@ import time
 import signal
 from urllib.request import urlopen
 from storage import ROOT, MAIN
-from jobs import register, work, snapshot
+from jobs import BudgetReached, register, work, snapshot
 
 
 def reserve(db, lease, port):
@@ -117,9 +117,16 @@ def launch(db, run, agent, *command):
         while child.poll() is None:
             if server.poll() != None:
                 raise ValueError("Server stopped")
-            with db:
-                db.execute("begin immediate")
-                interval = work(db, lease, "heartbeat")
+            try:
+                with db:
+                    db.execute("begin immediate")
+                    interval = work(db, lease, "heartbeat")
+            except BudgetReached as exc:
+                print(f"{exc}. Save results and exit within 30 seconds.", flush=True)
+                try:
+                    return child.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    raise exc
             try:
                 child.wait(timeout=interval)
             except subprocess.TimeoutExpired:

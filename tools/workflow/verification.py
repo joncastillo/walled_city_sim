@@ -1,0 +1,142 @@
+"""Private setup history and the evidence required to close a run."""
+
+import json
+from jobs import one, rows
+
+CHECKS = {
+    "setup": "agreement",
+    "research": "sources index gaps",
+    "layout": "scale elevation fit access",
+    "cutouts": "passes walkability",
+    "refine": "comparisons",
+    "characters": "likeness rig review",
+    "motion": "contacts transitions",
+    "audio": "playback subtitles interruption",
+    "lighting": "exposure shadows performance",
+    "playtest": "navigation interactions integration desktop mobile",
+}
+
+
+def brief(db, scene):
+    history = rows(
+        db,
+        """select a.* from setup_answers a join runs r on r.id=a.run
+        where r.scene=? order by a.id""",
+        (scene,),
+    )
+    current = {}
+    for entry in history:
+        entry["answer"] = json.loads(entry["answer"])
+        current[entry["topic"]] = entry
+    return current
+
+
+def answer(db, run, kind, data):
+    one(
+        db,
+        "select id from runs where id=? and workflow='setup' and reason is null",
+        (run,),
+    )
+    if (
+        kind not in ("user", "delegated", "open")
+        or not isinstance(data, dict)
+        or not data
+    ):
+        raise ValueError("Supply user, delegated or open and a JSON object")
+    for topic, value in data.items():
+        if (
+            not topic.strip()
+            or value is None
+            or isinstance(value, str)
+            and not value.strip()
+        ):
+            raise ValueError("Supply a topic and answer")
+        db.execute(
+            "insert into setup_answers(run,topic,kind,answer) values(?,?,?,?)",
+            (run, topic, kind, json.dumps(value, allow_nan=False)),
+        )
+    db.execute("delete from verification where run=?", (run,))
+    return list(data)
+
+
+def verify(db, run, data):
+    w = one(db, "select workflow from runs where id=? and reason is null", (run,))[
+        "workflow"
+    ]
+    fields = CHECKS[w].split()
+    if (
+        not isinstance(data, dict)
+        or set(data) != set(fields)
+        or not all(isinstance(v, str) and v.strip() for v in data.values())
+    ):
+        raise ValueError("Supply observations for " + CHECKS[w])
+    db.execute(
+        "insert or replace into verification(run,evidence) values(?,?)",
+        (run, json.dumps(data)),
+    )
+    return fields
+
+
+def check(db, run, scene, w, counts):
+    if not db.execute("select 1 from verification where run=?", (run,)).fetchone():
+        raise ValueError("Verify " + CHECKS[w])
+    if w == "setup":
+        current = brief(db, scene)
+        if not any(item["kind"] == "user" for item in current.values()) or any(
+            key not in current or current[key]["kind"] == "open"
+            for key in ("place", "scope", "first_test")
+        ):
+            raise ValueError("Record user input, place, scope and first_test")
+    if w in ("research", "cutouts", "refine") and not counts["photos"]:
+        raise ValueError("No research photos")
+    if (
+        w == "research"
+        and db.execute(
+            """select 1 from photos p join assets a on p.asset=a.id
+        where p.scene=? and p.origin='research' and (a.status!='ready' or
+        not(length(trim(coalesce(source,''))) and length(trim(coalesce(confidence,'')))
+        and length(trim(coalesce(historical_date,''))) and length(trim(coalesce(acquired,'')))))""",
+            (scene,),
+        ).fetchone()
+    ):
+        raise ValueError("Missing photo or provenance")
+    if w in ("cutouts", "refine"):
+        if (
+            not counts["cutouts"]
+            or db.execute(
+                """select 1 from cutouts c join photos p on p.id=c.photo
+            left join assets a on a.id=c.asset where p.scene=? and p.origin='research'
+            and (a.status is not 'ready' or not length(trim(coalesce(c.box,''))) or not exists
+            (select 1 from object_references l join objects o on o.id=l.object
+            where l.photo=p.id and l.cutout=c.id and o.scene=p.scene))""",
+                (scene,),
+            ).fetchone()
+        ):
+            raise ValueError("Missing crop, box or object link")
+    if w == "cutouts" and counts["saturated"] != counts["photos"]:
+        raise ValueError("Unsaturated photos")
+    if w == "refine" and (
+        counts["processed"] != counts["cutouts"]
+        or counts["objects"] != counts["refined"]
+    ):
+        raise ValueError("Outstanding refinement")
+    if w in ("characters", "motion", "audio", "lighting"):
+        source = (
+            "motions t join characters c on c.id=t.character"
+            if w == "motion"
+            else w + " t"
+        )
+        outputs = rows(
+            db,
+            f"""select t.*,a.status file_status from {source}
+            left join assets a on a.id=t.asset where scene=?""",
+            (scene,),
+        )
+        if not outputs or any(
+            t["status"] != "verified"
+            or t["file_status"] != "ready"
+            or w == "characters"
+            and not t["rig"]
+            for t in outputs
+        ):
+            raise ValueError("Missing or unverified " + w + " output")

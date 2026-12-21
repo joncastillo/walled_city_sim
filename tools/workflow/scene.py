@@ -10,7 +10,8 @@ import jobs
 import storage
 import importer
 import report
-from storage import ROOT, DB
+import verification
+from storage import ROOT
 
 
 def record(db, table, data):
@@ -47,6 +48,8 @@ def record(db, table, data):
             not old or old["status"] != "processed"
         ):
             raise ValueError("Checker streak required")
+    if table == "objects" and data.get("status") == "refined":
+        report.require_quality(db, data["scene"], data["id"])
     if table == "reviews" and data.get("status") == "accepted":
         obj = jobs.one(db, "select * from objects where id=?", (data["object"],))
         if (
@@ -94,7 +97,7 @@ def execute(db, cmd, *args, lease=None):
         scene, mode, *rest = args
         return scene_index.index(db, jobs.config(db, scene), mode, *rest)
     if cmd == "backup":
-        return storage.copy(DB, Path(args[0]).resolve())
+        return storage.copy(storage.DB, Path(args[0]).resolve())
     if cmd == "snapshot":
         db.execute("begin")
         return {scene: report.counts(db, scene) for scene in args}
@@ -118,6 +121,11 @@ def execute(db, cmd, *args, lease=None):
             raise ValueError("Invalid path")
         return str(path)
     db.execute("begin immediate")
+    if cmd == "brief":
+        return verification.brief(db, *args)
+    if cmd in ("answer", "verify"):
+        raw = sys.stdin.read() if args[-1] == "-" else args[-1]
+        return getattr(verification, cmd)(db, *args[:-1], json.loads(raw))
     if cmd == "scene":
         return importer.scene(db, *args)
     if cmd == "import":
@@ -166,8 +174,8 @@ def execute(db, cmd, *args, lease=None):
 
 def run(cmd, *args, lease=None):
     if cmd == "restore":
-        return storage.copy(Path(args[0]).resolve(), DB)
-    if cmd != "init" and not DB.exists():
+        return storage.copy(Path(args[0]).resolve(), storage.DB)
+    if cmd != "init" and not storage.DB.exists():
         raise ValueError("Run init first")
     with closing(storage.connect()) as db, db:
         return execute(db, cmd, *args, lease=lease)
