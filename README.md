@@ -18,6 +18,10 @@ The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets
 the count. Three consecutive ties or declines finish the cutout.
 
+For [character faces](docs-project/textures/faces.md), we use photos to
+shape the head in Blender. Krea can fill in missing skin detail. The
+checker looks for a consistent likeness as the character turns and speaks.
+
 For repeating surfaces, the agent writes or reuses code that draws patterns
 such as tiles and grout. These are called procedural textures. When the code
 cannot capture a distinctive detail, such as the artwork on a carton, the
@@ -63,7 +67,7 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | Gather evidence | [RESEARCH](docs/RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
 | Build ground, shells and rooms | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
 | Extract cutouts and check access | [CUTOUTS](docs/CUTOUTS_how_to_run.txt) | [CUTOUTS.md](ai_automation/CUTOUTS.md) |
-| Improve objects | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
+| Refine objects and faces | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
 | Animate characters | [MOTION](docs/MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
 | Add speech and sound | [AUDIO](docs/AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
 | Light the scene | [LIGHTING](docs/LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |

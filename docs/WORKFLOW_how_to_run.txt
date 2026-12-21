@@ -15,7 +15,7 @@ For one stage, open its run guide in docs/ and follow the linked goal.
   RESEARCH_how_to_run.txt    Gather and index sources
   LAYOUT_how_to_run.txt      Build ground, shells and rooms at 1:1
   CUTOUTS_how_to_run.txt     Extract cutouts and check placements
-  REFINE_how_to_run.txt      Improve supported objects
+  REFINE_how_to_run.txt      Refine objects and faces
   MOTION_how_to_run.txt      Check actions and transitions
   AUDIO_how_to_run.txt       Check speech, ambience and effects
   LIGHTING_how_to_run.txt    Verify lights and bakes

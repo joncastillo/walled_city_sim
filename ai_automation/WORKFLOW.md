@@ -15,8 +15,9 @@ alone when its inputs exist. Use one session unless parallel work is requested.
    empty building shells, corridors and furnished room drafts at 1:1.
 3. [Cutouts](CUTOUTS.md) extracts cutouts after layout verification,
    replaces draft objects and rechecks access.
-4. [Refine](REFINE.md) handles every existing and new cutout, including
-   each view of a shared component. Keep supporting evidence out of scope.
+4. [Refine](REFINE.md) covers objects and faces. Check every cutout,
+   including each view of a shared component. Extra references stay
+   outside the scene scope.
 5. With stable placement, schedule requested [motion](MOTION.md),
    [audio](AUDIO.md) and [lighting](LIGHTING.md) independently.
 6. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
