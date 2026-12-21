@@ -4,6 +4,7 @@ import { enamel } from '../../../components/signs/enamel'
 import { box } from '../../../engine/objects'
 import { factory } from '../kwong-ming/workshop/factory'
 import { repairStall } from '../kwong-ming/workshop/repair-stall'
+import { lightFactory } from './shop-light'
 import { settle, shareMaterials } from './settle'
 import { noodle, repair, type Shop } from './shops'
 
@@ -15,8 +16,8 @@ export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
   const turn = (at: { x: number, z: number }) => { model.rotation.y = -Math.PI / 2; model.position.set(at.z, 0, -at.x) }
   if (s.kind === 'noodle') {
     turn(noodle)
-    factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 2.2, tube: 1.6 })
-    noodleBay(model, room)
+    noodleFactory(model, room, low)
+    lightFactory(model)
   } else {
     turn(repair)
     repairStall(model, model as unknown as T.Scene, { signX: repair.x - .2, lamp: low ? 0 : 2.2, tube: 1.5 })
@@ -30,7 +31,8 @@ export function laneWorkshop(room: T.Group, s: Shop, low: boolean) {
 }
 
 // The factory's lane front, in model coordinates: an open door beside a serving counter and window.
-function noodleBay(model: T.Group, room: T.Group) {
+export function noodleFactory(model: T.Group, room: T.Group, low: boolean) {
+  factory(model, model as unknown as T.Scene, { half: true, lamp: low ? 0 : 2.2, tube: 1.6 })
   const x = noodle.x + .06, tile = wallFinish('tile', 99, '#b9b9a5', .23), steel = '#424843'
   box(model, [(x + 1.7) / 2, -.047, -1.8], [1.7 - x, .1, 2.5], wallFinish('cement', 31, '#8d867a', 1.1))
   // The counter under the window, its posts and the head beam over both.

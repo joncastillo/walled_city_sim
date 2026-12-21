@@ -6,21 +6,28 @@ import { enamel } from '../../../components/signs/enamel'
 import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
 import { provisions } from '../kwong-ming/workshop/provisions'
+import { lightStock } from './shop-light'
 import { settle, shareMaterials } from './settle'
 import { keung, rowLot, shops, type Shop } from './shops'
 
 // His meter has failed, so he trades by candlelight (the older lane's power cut): two on the counter and one by the front.
-const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
+export const stands: [number, number, number, number][] = [[3.33, .888, 1.41, .12], [3.8, .888, 1.45, .075], [.925, .85, 1.36, .1]]
 
-// Uncle Keung's provisions shop, moved here from the older lane and set in the hairdresser's building.
-export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
+export function keungStock() {
   const stock = new T.Group()
   provisions(stock, wallFinish('tile', 94, '#a8b4ad', .48), wallFinish('cement', 14, '#aca597', .91))
   // The back store would run out of the building: it goes, and its doorway is left dark.
   for (const m of [...stock.children]) if (new T.Box3().setFromObject(m).min.x > 5.15) stock.remove(m)
   box(stock, [5.2, 1.31, .92], [.02, 2.62, 1.68], '#0b0a09')
+  return stock
+}
+
+// Uncle Keung's provisions shop, moved here from the older lane and set in the hairdresser's building.
+export function keungShop(root: T.Group, room: T.Group, s: Shop, low: boolean) {
+  const stock = keungStock()
   // The stock never moves, and unmerged it took about 2,700 draw calls.
   shareMaterials(stock)
+  lightStock(stock)
   settle(stock)
   // The model's +x must point into the lot.
   room.rotation.y = Math.atan2(-s.nz, s.nx)
