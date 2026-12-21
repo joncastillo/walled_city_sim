@@ -91,6 +91,22 @@ def record(db, table, data):
             or obj["agent"] == data["reviewer"]
         ):
             raise ValueError("Independent reviewer required")
+    if (
+        table == "characters"
+        and data.get("status") == "verified"
+        and jobs.config(db, data["scene"], "characters").get("strict_reviews")
+        and not db.execute(
+            "select 1 from cast_rounds where character=? and model=? and rig=? and status='passed'",
+            (data["id"], data.get("asset"), data.get("rig")),
+        ).fetchone()
+    ):
+        raise ValueError("Use the independent character checker")
+    if table == "motions" and data.get("status") == "verified":
+        jobs.one(
+            db,
+            "select id from characters where id=? and status='verified' and length(trim(rig))>0",
+            (data["character"],),
+        )
     if table == "photos" and "origin" in data:
         existing = db.execute(
             "select origin from photos where id=?", (data["id"],)
@@ -115,6 +131,15 @@ def execute(db, cmd, *args, lease=None):
         return storage.init(db)
     if cmd == "export":
         return storage.export(db)
+    if cmd == "keepalive":
+        import time
+
+        token = lease or os.environ.get("SCENE_LEASE")
+        while True:
+            with db:
+                db.execute("begin immediate")
+                delay = jobs.work(db, token, "heartbeat")
+            time.sleep(delay)
     if cmd == "worker":
         import worker
 
@@ -154,7 +179,12 @@ def execute(db, cmd, *args, lease=None):
         import scene_index
 
         return scene_index.index(db, jobs.config(db, scene), mode, *rest)
-    if cmd == "backup":
+    if cmd == "audit":
+        db.execute("begin")
+        return storage.audit(db)
+    if cmd == "backup" or cmd == "backup-unverified":
+        if cmd == "backup-unverified":
+            return storage.copy(storage.DB, Path(args[0]).resolve(), unverified=True)
         return storage.copy(storage.DB, Path(args[0]).resolve())
     if cmd == "snapshot":
         db.execute("begin")
@@ -192,6 +222,10 @@ def execute(db, cmd, *args, lease=None):
     db.execute("begin immediate")
     if cmd == "brief":
         return verification.brief(db, *args)
+    if cmd in ("inventory", "reset-view", "assemble"):
+        import review
+
+        return getattr(review, cmd.replace("reset-view", "reset"))(db, *args)
     if cmd == "benchmark":
         import benchmark
 
@@ -252,6 +286,10 @@ def execute(db, cmd, *args, lease=None):
     if cmd == "join":
         return jobs.register(db, *args)
     token = lease or os.environ.get("SCENE_LEASE")
+    if cmd in ("present", "judge", "integrate"):
+        import review
+
+        return getattr(review, cmd)(db, token, *args)
     if cmd == "submit":
         return jobs.submit(db, token, *args)
     if cmd == "color-defect":

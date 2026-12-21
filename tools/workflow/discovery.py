@@ -73,7 +73,13 @@ class Scan:
                 (key, photo),
             )
 
-    def refine(self, cfg):
+    def refine(self, cfg, run):
+        import review
+
+        merged = review.assembly(self.db, run)
+        strict = cfg.get("strict_reviews")
+        ready = 0
+        unfinished = 0
         target = cfg["quality_target"]
         for c in self.db.execute(
             """select c.*,s.maker,g.minimum,
@@ -84,6 +90,13 @@ class Scan:
             where p.scene=? and p.origin='research' order by c.id""",
             (self.scene,),
         ):
+            route = self.db.execute(
+                "select * from routing where cutout=?", (c["id"],)
+            ).fetchone()
+            if route and route["people"] == route["links"]:
+                self.item("cutout", c["id"], "Routed to CHARACTERS", status="done")
+                self.item("integration", c["id"], "Routed to CHARACTERS", status="done")
+                continue
             state, reason = "open", None
             phase = "check" if c["candidate"] else "render"
             if (
@@ -95,6 +108,31 @@ class Scan:
                 state, reason = (
                     "blocked",
                     "Repair source, crop, box or object link in CUTOUTS",
+                )
+            elif strict and (route["links"] != route["classified"] or route["people"]):
+                state, reason = (
+                    "blocked",
+                    "Classify objects and separate character crops",
+                )
+            elif (
+                strict
+                and not self.db.execute(
+                    "select 1 from capture_views where cutout=?", (c["id"],)
+                ).fetchone()
+            ):
+                state, reason = "blocked", "Save the scoring camera before the baseline"
+            elif (
+                strict
+                and c["best"] is not None
+                and not self.db.execute(
+                    """select 1 from captures k
+                join capture_views v using(cutout,camera,box) where k.cutout=? and k.render=?""",
+                    (c["id"], c["sample"]),
+                ).fetchone()
+            ):
+                state, reason = (
+                    "blocked",
+                    "Unmatched historical baseline. Use reset-view",
                 )
             elif c["status"] == "processed":
                 issue = realism.issue(c["best"], c["minimum"], target)
@@ -109,6 +147,31 @@ class Scan:
                 state, reason = (
                     c["status"],
                     c["finish_reason"] or "Needs new evidence or retry decision",
+                )
+            if state == "done":
+                ready += 1
+            else:
+                unfinished += 1
+            if merged:
+                prior = review.integration_state(self.db, merged, c["id"], c["sample"])
+                needed = state == "done" and not prior
+                maker = self.db.execute(
+                    "select maker from submissions where cutout=? and render=?",
+                    (c["id"], c["sample"]),
+                ).fetchone()
+                self.item(
+                    "integration",
+                    c["id"],
+                    "Regrade merged / " + c["description"],
+                    phase="integrate",
+                    status="open" if needed else "done",
+                    photo=c["photo"],
+                    exclude=maker[0] if maker else None,
+                    revision=[merged["id"], c["sample"]],
+                )
+            if not merged:
+                self.item(
+                    "integration", c["id"], "Awaiting merged build", status="done"
                 )
             self.item(
                 "cutout",
@@ -127,8 +190,17 @@ class Scan:
                     c["source_version"],
                 ],
             )
+        if strict:
+            self.item(
+                "assembly",
+                self.scene,
+                "Benchmark and regrade the merged scene",
+                status="open" if ready and not unfinished and not merged else "done",
+                revision=run,
+            )
         for obj in self.db.execute(
-            "select * from object_refinement where scene=?", (self.scene,)
+            "select * from object_refinement where scene=? and id not in (select object from inventory where kind='person')",
+            (self.scene,),
         ).fetchall():
             complete = obj["views"] and obj["processed"] == obj["views"]
             passed = complete and not realism.issue(
@@ -200,6 +272,13 @@ class Scan:
             ):
                 ready = (
                     c["linked"]
+                    and (
+                        not self.strict
+                        or self.db.execute(
+                            "select 1 from routing where cutout=? and classified=links and people in (0,links)",
+                            (c["id"],),
+                        ).fetchone()
+                    )
                     and c["file_status"] == "ready"
                     and c["box"]
                     and c["id"] not in missing
@@ -217,6 +296,76 @@ class Scan:
         import verification
 
         for row in verification.outputs(self.db, self.scene, self.workflow):
+            if (
+                self.workflow == "motion"
+                and not self.db.execute(
+                    "select 1 from characters where id=? and status='verified' and length(trim(rig))>0",
+                    (row["character"],),
+                ).fetchone()
+            ):
+                self.item(
+                    "output",
+                    row["id"],
+                    "Wait for character rig",
+                    status="blocked",
+                    reason="Verify rig in CHARACTERS",
+                )
+                continue
+            if self.workflow == "characters" and self.strict:
+                key = row["id"]
+                last = self.db.execute(
+                    "select * from cast_rounds where character=? order by id desc limit 1",
+                    (key,),
+                ).fetchone()
+                pending = last and last["status"] == "pending"
+                known = self.db.execute(
+                    "select 1 from inventory where object=? and kind='person'", (key,)
+                ).fetchone()
+                done = (
+                    last
+                    and last["status"] == "passed"
+                    and verification.verified(row, self.workflow)
+                )
+                phase = "judge" if pending else "present"
+                state = "done" if done else "open" if known else "blocked"
+                reason = None if known else "Register person and likeness in inventory"
+                if known and not done and not pending:
+                    import review
+
+                    history = review.cast_history(self.db, key)
+                    if (
+                        self.cfg["retry_limit"]
+                        and history["tries"] >= self.cfg["retry_limit"]
+                    ):
+                        state, reason = "stalled", "Character retry limit reached"
+                    elif (
+                        self.cfg["stall_limit"]
+                        and history["dry"] >= self.cfg["stall_limit"]
+                    ):
+                        phase = "diagnose"
+                        if (
+                            history["dry"]
+                            >= self.cfg["stall_limit"] + self.cfg["escalation_limit"]
+                        ):
+                            state, reason = (
+                                "blocked",
+                                "Character escalation limit reached",
+                            )
+                self.item(
+                    "output",
+                    key,
+                    phase.title() + " / " + (row["description"] or key),
+                    phase=phase,
+                    status=state,
+                    reason=reason,
+                    exclude=last["maker"] if pending else None,
+                    revision=[
+                        last["id"] if last else None,
+                        row["status"],
+                        row["version"],
+                    ],
+                )
+                continue
             self.item(
                 "output",
                 row["id"],
@@ -243,6 +392,8 @@ def reconcile(db, run, bootstrap=False):
         raise ValueError("No active run")
     scene, w = r["scene"], r["workflow"]
     scan = Scan(db, scene, w)
+    scan.cfg = json.loads(r["config"])
+    scan.strict = scan.cfg.get("strict_reviews")
     if w == "setup":
         for topic, row in verification.brief(db, scene).items():
             scan.item(
@@ -267,7 +418,7 @@ def reconcile(db, run, bootstrap=False):
                     revision=item,
                 )
     if w == "refine":
-        scan.refine(json.loads(r["config"]))
+        scan.refine(json.loads(r["config"]), run)
     elif w in ("research", "cutouts"):
         scan.references()
     elif w in ("characters", "motion", "audio", "lighting"):
@@ -296,15 +447,21 @@ def reconcile(db, run, bootstrap=False):
     ).fetchone():
         return
     scan.item(
-        "verification", w, "Check " + w + " / " + verification.CHECKS[w], revision=run
+        "verification",
+        w,
+        "Check " + w + " / " + " ".join(verification.required_fields(db, run, w)),
+        revision=run,
     )
 
 
-def available(db, scene, workflow, agent, task=None):
+def available(db, scene, workflow, agent, task=None, run=None):
     return db.execute(
         """select t.id from tasks t left join discovered_tasks d on d.task=t.id
         where t.scene=? and t.workflow=? and t.status='open' and d.exclude_agent is not ?
         and (? is null or t.id=?)
+        and (d.phase is not 'judge' or not exists(select 1 from inventory i where i.object=d.target and i.owner=?))
+        and (d.kind is not 'integration' or exists(select 1 from assemblies where run=? and valid=1))
+        and ((d.kind is not 'integration' and d.phase is not 'check') or not exists(select 1 from inventory i join refinement_views v on i.object=v.object where v.cutout=d.target and i.owner=?))
         and (d.kind is not 'cutout' or d.phase='check' or not exists(
             select 1 from refinement_views v join refinement_views other on v.object=other.object
             where v.cutout=d.target and other.candidate is not null))
@@ -312,8 +469,8 @@ def available(db, scene, workflow, agent, task=None):
             select 1 from refinement_views v join refinement_views other on v.object=other.object
             join discovered_tasks lock on lock.kind='cutout' and lock.target=other.cutout
             join tasks busy on busy.id=lock.task where v.cutout=d.target and busy.status='working'))
-        order by coalesce(d.phase='check',0) desc,coalesce(d.phase='diagnose',0),t.rowid limit 1""",
-        (scene, workflow, agent, task, task),
+        order by coalesce(d.phase in ('check','judge'),0) desc,coalesce(d.phase='diagnose',0) desc,t.rowid limit 1""",
+        (scene, workflow, agent, task, task, agent, run, agent),
     ).fetchone()
 
 

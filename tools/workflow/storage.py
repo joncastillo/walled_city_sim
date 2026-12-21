@@ -31,6 +31,7 @@ DEFAULTS = dict(
     mobile_p95_ms=40,
     worst_frame_ms=100,
     quality_target=90,
+    strict_reviews=True,
     quality_criteria=[
         "scale",
         "construction",
@@ -136,16 +137,34 @@ def export(db):
     return result
 
 
-def copy(source, dest):
+def audit(db):
+    return dict(
+        integrity=[r[0] for r in db.execute("pragma integrity_check")],
+        foreign_keys=[
+            dict(table=t, rowid=r, parent=p, constraint=k)
+            for t, r, p, k in db.execute("pragma foreign_key_check")
+        ],
+    )
+
+
+def copy(source, dest, unverified=False):
     if dest.exists():
         raise ValueError("Use a new destination")
-    with (
-        sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src,
-        sqlite3.connect(dest) as out,
-    ):
-        src.backup(out)
-        if (
-            out.execute("pragma integrity_check").fetchone()[0] != "ok"
-            or out.execute("pragma foreign_key_check").fetchone()
-        ):
-            raise ValueError("Invalid backup")
+    from contextlib import closing
+
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
+        fd = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+        try:
+            with closing(sqlite3.connect(dest)) as out:
+                src.backup(out)
+                check = audit(out)
+                if unverified:
+                    return check
+                if check["integrity"] != ["ok"] or check["foreign_keys"]:
+                    raise ValueError(
+                        "Invalid backup. Run audit. " + json.dumps(check)[:800]
+                    )
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise

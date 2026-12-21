@@ -9,7 +9,7 @@ import jobs
 def record(db, run, platform, build, route, device, samples):
     jobs.one(
         db,
-        "select id from runs where id=? and workflow='optimize' and reason is null",
+        "select id from runs where id=? and workflow in ('optimize','refine') and reason is null",
         (run,),
     )
     if platform not in ("desktop", "mobile") or not all(

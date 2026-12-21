@@ -23,6 +23,8 @@ class Workflow(unittest.TestCase):
         self.addCleanup(context.stop)
         run("init")
         run("scene", "demo")
+        # Exercise the existing untyped, externally captured workflow fixtures.
+        run("set", "scene", "demo", "strict_reviews", "false")
 
     def put(self, table, **row):
         return run("put", table, json.dumps(row))

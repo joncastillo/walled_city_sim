@@ -39,9 +39,51 @@ def limit(c, cfg):
 
 
 def context(db, task, cfg):
+    import review
+
+    if task["workflow"] == "characters" and task.get("kind") == "output":
+        task.update(review.cast_context(db, task["target"]))
+    if task.get("kind") in ("cutout", "integration"):
+        camera = db.execute(
+            "select camera,box from capture_views where cutout=?", (task["target"],)
+        ).fetchone()
+        if camera:
+            task["view"] = dict(camera)
+    if task.get("kind") == "integration":
+        task["revision"] = review.assembly(db, task["run"])["revision"]
+        task["quality_criteria"] = cfg.get("quality_criteria", [])
     if task.get("kind") != "cutout":
         return
     task["quality_criteria"] = cfg.get("quality_criteria", [])
+    if task["phase"] == "check":
+        submission = db.execute(
+            "select note from submissions where cutout=? and render=?",
+            (task["target"], task["candidate"]),
+        ).fetchone()
+        if submission:
+            task["capture_note"] = submission[0]
+    if task["phase"] in ("render", "diagnose"):
+        feedback = db.execute(
+            """select s.score,s.detail,s.render,g.grades from scores s
+        left join checker_grades g on g.score_id=s.id where s.cutout=? and s.kind='checker'
+        order by s.rowid desc limit 1""",
+            (task["target"],),
+        ).fetchone()
+        if feedback:
+            task["latest"] = dict(feedback)
+            task["latest"]["grades"] = json.loads(feedback["grades"] or "{}")
+            grades = task["latest"]["grades"]
+            if grades:
+                task["weakest"] = min(grades, key=grades.get)
+        task["sample"] = db.execute(
+            "select sample from cutouts where id=?", (task["target"],)
+        ).fetchone()[0]
+        defect = db.execute(
+            "select detail from integrated_views where cutout=? and status='failed' order by rowid desc limit 1",
+            (task["target"],),
+        ).fetchone()
+        if defect:
+            task["integration_finding"] = defect[0]
     if task["phase"] == "render":
         finding = db.execute(
             """select evidence,detail,sample from color_findings

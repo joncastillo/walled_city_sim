@@ -167,6 +167,8 @@ class Discovery(unittest.TestCase):
         ]:
             if w in ("audio", "lighting"):
                 self.put(table, id=target, scene="demo", status="stale")
+            if w == "motion":
+                run("patch", "characters", "mei", '{"status":"verified"}')
             a, b = self.start(w)
             task = run("claim", lease=a)[0]
             self.assertEqual(task["target"], target)
