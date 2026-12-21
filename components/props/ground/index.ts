@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tier } from '../../../engine/quality'
+import { lightGraphics } from '../../../engine/quality'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { box, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -145,7 +145,7 @@ export function wetSlab(wide: number, long: number, seed: number, hole: (x: numb
 
 // A broken piece of concrete, faceted, flattened and sunk into the floor.
 export function lump(w: number, h: number, d: number, seed: number, material: T.Material = stone('#77736a', .3, 5)) {
-  const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (tier === 'low' ? 5 : 10) : (tier === 'low' ? 0 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
+  const geo = mergeVertices(new T.IcosahedronGeometry(1, w > .1 ? (lightGraphics ? 5 : 10) : (lightGraphics ? 0 : 2)).deleteAttribute('normal').deleteAttribute('uv'))
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const a = p.getX(i), b = p.getY(i), c = p.getZ(i)
@@ -427,7 +427,7 @@ export function droplets(wide: number, long: number, count: number, seed: number
 
 // A crumpled carrier bag or wad of paper, standing proud of the floor.
 export function wad(size: number, tint: string, seed: number, clear = false) {
-  const geo = mergeVertices(new T.IcosahedronGeometry(size, tier === 'low' ? 4 : 10).deleteAttribute('normal').deleteAttribute('uv')), p = geo.attributes.position
+  const geo = mergeVertices(new T.IcosahedronGeometry(size, lightGraphics ? 4 : 10).deleteAttribute('normal').deleteAttribute('uv')), p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) / size, y = p.getY(i) / size, z = p.getZ(i) / size
     const k = .55 + .8 * fbm(x * 2.4 + seed, z * 2.4 + y * 1.7) + .25 * noise(x * 6 + y * 5, z * 6 + seed)

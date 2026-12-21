@@ -83,6 +83,9 @@ def generate():
             for tier, limit in [('mid', 1024), ('low', 384)]:
                 # Start low with the existing simplified character geometry.
                 raw = original
+                # Match the game's existing phone texture cap before decoding shop models.
+                if tier == 'low' and path.suffix == '.glb' and path.parent.name != 'people':
+                    limit = 512
                 if key == 'people.glb' and tier == 'low':
                     raw = path.with_name('people-phone.glb').read_bytes()
                 if path.parent.name == 'painted':

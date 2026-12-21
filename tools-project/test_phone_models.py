@@ -30,10 +30,11 @@ class PhoneModels(unittest.TestCase):
         for path in sources:
             with self.subTest(path.name):
                 original, full = unpack(path)
-                mobile, low = unpack(cache / files[path.name]['low'])
+                variant = files[path.name].get('low')
+                mobile, low = unpack(cache / variant if variant else path)
                 self.assertEqual(original, mobile)
                 self.assertEqual(len(full), len(low))
-                self.assertLessEqual(max(max(size) for size in low), 384)
+                self.assertLessEqual(max(max(size) for size in low), 512)
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ import { salonProbe } from './indirect'
 
 export function salonMirror(x: number, z: number, mobile: boolean) {
   const width = 3.15, height = .98, reach = 8
-  // Phones use a probe. On desktop cap the extra scene pass independently of screen density.
+  // Supersample the reflected view on High even when the canvas is below 4K.
   if (mobile) {
     // A second full render of the scene per frame is too much for a phone. Use a dull silvered pane instead.
     const pane = new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ color: '#c4ccc6', roughness: .1, metalness: 1, envMap: salonProbe() ?? null, envMapIntensity: 2.4,
@@ -18,15 +18,17 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     pane.position.set(x - layout.depth + 0.063, 1.43, z)
     return tag(pane, 'shop-salon-mirror')
   }
-  const limit = tier === 'high' ? 1536 : 1024
+  const high = !mobile && tier === 'high'
+  const limit = mobile ? 1024 : high ? 4096 : 2048
   const glass = new Reflector(new T.PlaneGeometry(width, height), {
     color: new T.Color(.6, .61, .59),
     textureWidth: 1,
     textureHeight: 1,
-    multisample: 0,
+    multisample: high ? 2 : 0,
     clipBias: 0.001,
   })
   const target = glass.getRenderTarget()
+  if (mobile) target.texture.type = T.UnsignedByteType
   const size = new T.Vector2()
   const reflect = glass.onBeforeRender.bind(glass)
   glass.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
@@ -37,7 +39,7 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     material.depthWrite = material.colorWrite
     if (!material.colorWrite) return
     renderer.getDrawingBufferSize(size)
-    const scale = Math.min(1, limit / Math.max(size.x, size.y))
+    const scale = Math.min(high ? 1.5 : 1, limit / Math.max(size.x, size.y))
     target.setSize(Math.max(1, Math.round(size.x * scale)), Math.max(1, Math.round(size.y * scale)))
     reflect(renderer, scene, camera, geometry, material, group)
   }

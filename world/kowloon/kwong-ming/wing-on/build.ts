@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tier } from '../../../../engine/quality'
+import { lightGraphics } from '../../../../engine/quality'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { stand, type Piece } from '../furnishing'
@@ -218,10 +218,10 @@ export function wingOn(parent: T.Group) {
     put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, middle(bay))
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
     const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => [piece, x0 + x, north + z, ...rest])
-    // A locked flat is seen through the barred street window. On Low keep
+    // A locked flat is seen through the barred street window. In recovery keep
     // the near furnishings and curtains, with simple silhouettes behind.
     // Use the full list for collision. Never swap detail as the player walks.
-    if (tier === 'low' && !openFlat(n, bay)) {
+    if (lightGraphics && !openFlat(n, bay)) {
       stand(g, y, items.filter(([piece, x]) => x >= kitchen || piece === 'bedcurtain'))
       for (const [piece, x, z, , w, d, lift = 0] of items) {
         if (x >= kitchen || !w || !d) continue
