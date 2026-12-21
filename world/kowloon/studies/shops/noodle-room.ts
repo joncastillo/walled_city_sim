@@ -523,14 +523,14 @@ export function room(g: T.Group, W: number, D: number) {
   for (const [z, x] of [[-1.9, -.79], [-2.75, -.49], [-3.55, -.2]]) beam(g, [-2, 2.04, z], [x, 2.04, z], .09, .09, timber)
   beam(g, at(88, 95, -2.95), at(276, 22, -2.2), .09, .085, weathered)
   beam(g, [nose[0] + .045, 1.906, nose[2]], [tail[0] + .045, 1.906, tail[2]], .024, .012, art('noodle-kraft', '#a08c62'))
-  for (const [u, v, z, w] of [[488, 88, -3.0, .2], [500, 106, -3.15, .17], [384, 33, -2.3, .18], [470, 76, -2.75, .14], [508, 116, -3.25, .12]]) {
+  for (const [u, v, z, w] of [[484, 86, -3.0, .18], [384, 33, -2.3, .18], [470, 76, -2.75, .14]]) {
     const wad = rag(g, ...at(u, v, z), w, w * .7, u + 3, art('noodle-sack', '#8e8a76')), p = wad.geometry.attributes.position
     for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) + .028 * Math.sin(p.getX(k) * 61 + u) * Math.sin(p.getZ(k) * 73))
     wad.geometry.computeVertexNormals()
     wad.rotation.x = 1.1
   }
   rod(g, at(120, 128, -2.9), at(400, 62, -2.45), .011, '#55564c', 8)
-  for (const [u, v, turn] of [[482, 98, 1.3], [495, 112, 1.5], [460, 80, 1.1], [505, 104, .8]]) rag(g, ...at(u, v, -3.05), .17, .08, u, art('noodle-sack', '#b4ae98')).rotation.z = turn
+  for (const [u, v, turn] of [[480, 96, 1.3], [460, 80, 1.1]]) rag(g, ...at(u, v, -3.05), .17, .08, u, art('noodle-sack', '#b4ae98')).rotation.z = turn
   carton(g, -.72, 2.11, -2.62, .36, .25, .3, card, art('noodle-carton', '#c9b896'), .28)
   carton(g, -.93, 2.11, -2.2, .34, .18, .3, card2, undefined, .2)
   carton(g, -.5, 2.11, -3.12, .3, .2, .3, card2, art('noodle-carton', '#8a7a60'), .3)
