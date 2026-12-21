@@ -15,14 +15,15 @@ function within(values: ArrayLike<number>, low: number, high: number) {
   return true
 }
 
-function smaller(name: string, from: Attribute): Attribute {
+function smaller(name: string, from: Attribute, compact: boolean): Attribute {
   const values = from.array
   if (!(values instanceof Float32Array)) return from
   // Write straight into the final buffers. TypedArray.from can materialize
   // the entire iterator, and Float16BufferAttribute copies array inputs.
   if (name === 'normal' && within(values, -1.001, 1.001)) {
-    const out = new Int16Array(values.length)
-    for (let i = 0; i < values.length; i++) out[i] = Math.round(T.MathUtils.clamp(values[i], -1, 1) * 32767)
+    const out = compact ? new Int8Array(values.length) : new Int16Array(values.length)
+    const scale = compact ? 127 : 32767
+    for (let i = 0; i < values.length; i++) out[i] = Math.round(T.MathUtils.clamp(values[i], -1, 1) * scale)
     return new T.BufferAttribute(out, from.itemSize, true)
   }
   if (name === 'color' && within(values, 0, 1)) {
@@ -39,7 +40,7 @@ function smaller(name: string, from: Attribute): Attribute {
   return from
 }
 
-export function releaseGeometry(scene: T.Object3D) {
+export function releaseGeometry(scene: T.Object3D, compact = false) {
   const made = new Map<Attribute, Attribute>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
@@ -48,7 +49,7 @@ export function releaseGeometry(scene: T.Object3D) {
       if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
       let to = made.get(from)
       if (!to) {
-        to = smaller(name, from)
+        to = smaller(name, from, compact)
         to.onUpload(drop)
         if (from !== to) made.set(from, to)
       }

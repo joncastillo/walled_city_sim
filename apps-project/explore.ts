@@ -156,7 +156,7 @@ export async function explore(
       return
     }
     const { direction, yaw: heading, pitch, running } = input(dt)
-    const sample = time > 0 ? sweep?.(performance.now(), document.hidden) : undefined
+    const sample = time > 0 ? sweep?.(performance.now(), document.hidden, !!scene.userData.waitingMeshes) : undefined
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
     if (objects.busy) direction.set(0,0,0)

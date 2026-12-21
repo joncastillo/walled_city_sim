@@ -107,3 +107,67 @@ test('only single-owner static canvas memory is released after upload', t => {
   assert.equal(painted.image.width, 0)
   assert.equal(painted.userData.uploadedPixels, 8192)
 })
+
+test('first-use draws are bounded on both startup and turns, with no permanent clipping', async () => {
+  const {limitUploads} = await import('../engine/phone-start.ts')
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(70,1,.035,70)
+  const meshes = [1,2,3,4,5].map((size,i) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(size,size,size))
+    mesh.position.z = i < 2 ? -10 : 10
+    mesh.layers.enable(2)
+    scene.add(mesh)
+    return mesh
+  })
+  scene.updateMatrixWorld()
+  limitUploads(scene,camera,1)
+  function draw() {
+    scene.onBeforeRender(null,scene,camera)
+    const masked = meshes.map(m => m.layers.mask === 0)
+    scene.onAfterRender(null,scene,camera)
+    assert.ok(meshes.every(m => m.layers.mask === 5))
+    assert.equal(scene.userData.waitingMeshes, masked.filter(Boolean).length)
+    return masked
+  }
+  assert.deepEqual(draw(),[true,false,false,false,false])
+  assert.ok(!draw().some(Boolean))
+  camera.rotation.y = Math.PI
+  camera.updateMatrixWorld()
+  assert.deepEqual(draw(),[false,false,true,true,false])
+  assert.deepEqual(draw(),[false,false,true,false,false])
+  assert.ok(!draw().some(Boolean))
+  camera.rotation.y = 0
+  camera.updateMatrixWorld()
+  assert.ok(!draw().some(Boolean))
+})
+
+test('compact normals keep their direction and leave pick geometry unchanged', async () => {
+  const { releaseGeometry } = await import('../engine/release-geometry.ts')
+  const mesh = new T.Mesh(new T.SphereGeometry())
+  const {normal,position} = mesh.geometry.attributes
+  releaseGeometry(mesh,true)
+  const compact = mesh.geometry.attributes.normal
+  assert.equal(compact.array.byteLength,normal.array.byteLength / 4)
+  assert.equal(mesh.geometry.attributes.position,position)
+  for (let i=0;i<normal.count;i++) assert.ok(Math.abs(normal.getX(i)-compact.getX(i)) < .004)
+})
+
+test('phone resolution follows rotation and caps large displays', async t => {
+  const {fitViewport} = await import('../apps/viewport.ts')
+  let resize
+  globalThis.ResizeObserver = class { constructor(cb) { resize = cb } observe() {} }
+  globalThis.window = {addEventListener() {}}
+  t.after(() => { delete globalThis.window; delete globalThis.ResizeObserver })
+  const canvas = {clientWidth:390,clientHeight:844}
+  let size
+  const renderer = {domElement:canvas, setDrawingBufferSize(w,h,r) { size = [Math.floor(w*r),Math.floor(h*r)] }}
+  fitViewport(renderer,new T.PerspectiveCamera(),true,undefined,1.25,560000)
+  assert.deepEqual(size,[487,1055])
+  canvas.clientWidth = 844
+  canvas.clientHeight = 390
+  resize()
+  assert.deepEqual(size,[1055,487])
+  canvas.clientWidth = 1366
+  canvas.clientHeight = 1024
+  resize()
+  assert.ok(size[0]*size[1] <= 560000)
+})
