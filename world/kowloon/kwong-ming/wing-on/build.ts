@@ -154,19 +154,6 @@ export function wingOn(parent: T.Group) {
       else rod(g, [x, y + .025, z], [x, y + .025 + t, z], .035 + r() * .03, ['#b8b2a0', '#7b8f86', '#a9745a', '#5d6f7d', '#c2a14a'][Math.floor(r() * 5)], 12)
     }
   }
-  // Ladles and pans hung by the handle from a rail.
-  function utensils(x0: number, x1: number, y: number, z: number, seed: number) {
-    const r = random(seed)
-    rod(g, [x0, y, z], [x1, y, z], .008, iron, 6)
-    for (const x of [x0, x1]) rod(g, [x, y, z], [x, y + .07, z], .008, iron, 6)
-    // Keep the widest pans narrower than the spacing, even on a level pair of hooks.
-    for (let x = x0 + .07; x < x1 - .04; x += .13) {
-      const long = .18 + r() * .14
-      rod(g, [x, y, z], [x, y - long, z], .006, iron, 5)
-      rod(g, [x, y - long, z - .012], [x, y - long, z + .012], .03 + r() * .033, r() < .5 ? '#8b8a84' : '#4b4a46', 14)
-    }
-  }
-
   // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
   function toilet(n: number, bay: number, y: number, ceiling: number) {
     const north = bays[bay][0] + .05, side = toiletSide(bay), west = corridor + .05
@@ -277,13 +264,12 @@ export function wingOn(parent: T.Group) {
         ], metal('#537561'))
         pantry(g, x0, y + 1.55, north, x1 - x0, seed, wood)
         pantry(g, x0, y + 1.92, north, x1 - x0 - .4, seed + 4, wood)
-        tools(g, x0 + .1, y + 1.48, north + .06, seed + 2)
       } else {
         rod(g, [x0 + 1.0, y, north + .25], [x0 + 1.0, y + .2, north + .25], .17, '#5b7a58', 16)
         shelf(x0, x1, north, 1, y + 1.55, seed)
         shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
-        utensils(x0 + .1, x1 - .1, y + 1.48, north + .06, seed + 2)
       }
+      tools(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1)
       solid(n, x0, x1, north, north + .5)
     })
   }
