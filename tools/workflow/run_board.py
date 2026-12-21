@@ -1,6 +1,6 @@
 """Write a short HTML board for one run: latest actions, then in progress, processed and pending.
 
-python tools/workflow/run_board.py RUN [--match TEXT ...] [--watch SECONDS]
+python tools/workflow/run_board.py RUN [OTHER_RUN ...] [--match TEXT ...] [--watch SECONDS]
 """
 
 import argparse
@@ -104,8 +104,62 @@ def collect(db, run, match=(), working=None):
     return sections
 
 
+def workflow_of(db, run):
+    row = db.execute("select workflow from runs where id=?", (run,)).fetchone()
+    if not row:
+        raise ValueError(f"Unknown run {run}")
+    return row[0]
+
+
+def records(db, run, match=()):
+    """Tasks of a run that works on records, such as characters, with their last note."""
+    rows = db.execute(
+        """select d.target,t.description,t.status,t.agent,
+        (select p.detail from progress p where p.task=t.id order by p.id desc limit 1),
+        t.id from tasks t join discovered_tasks d on d.task=t.id
+        join runs r on r.id=? and r.scene=t.scene and r.workflow=t.workflow
+        order by t.status='open',t.description""",
+        (run,),
+    ).fetchall()
+    return [row for row in rows if not match or any(text in row[0] for text in match)]
+
+
+def events(db, run):
+    """Task changes, progress notes and reviews of a run that has no render scores."""
+    return db.execute(
+        """select datetime(e.created,'localtime'),d.target,e.agent,'task '||e.status,e.blocker
+        from task_events e join discovered_tasks d on d.task=e.task
+        join runs r on r.id=? and r.scene=e.scene and r.workflow=e.workflow
+        where e.status!='open' and e.created>=datetime(r.started,'unixepoch')
+        union all
+        select datetime(p.created,'localtime'),coalesce(d.target,p.workflow),p.agent,p.status,p.detail
+        from progress p left join discovered_tasks d on d.task=p.task
+        where p.run=? and p.status not in ('claim','claimed')
+        union all
+        select datetime(v.created,'localtime'),coalesce(v.object,v.workflow),v.reviewer,'review '||v.status,v.detail
+        from reviews v join runs r on r.id=? and r.scene=v.scene and r.workflow=v.workflow
+        where v.created>=datetime(r.started,'unixepoch')""",
+        (run, run, run),
+    ).fetchall()
+
+
+def listing(run, items):
+    e = html.escape
+    out = [f"<h3>{e(run)} ({len(items)})</h3>"]
+    if not items:
+        return out[0] + "<p><small>Nothing yet.</small>"
+    out.append("<table><tr><th>Item<th>State<th>By<th>Last note")
+    for key, description, status, agent, note, _ in items:
+        out.append(
+            f"<tr><td>{e(description.split(' / ', 1)[-1])}<br><small>{e(key.split('/')[-1])}</small>"
+            f"<td>{e(status)}<td><small>{e(agent or '')}</small><td><small>{e(note or '')}</small>"
+        )
+    out.append("</table>")
+    return "".join(out)
+
+
 def actions(db, run, match=(), limit=20):
-    """The run's latest submissions and checks, newest first."""
+    """The run's latest submissions, checks, notes and task changes, newest first."""
     done = {row[0] for row in db.execute("select id from cutouts where status='processed'")}
     found = [
         (created, key, maker, "submitted", note)
@@ -132,6 +186,7 @@ def actions(db, run, match=(), limit=20):
         if key in done:
             created, key, agent, text, detail = found[index]
             found[index] = (created, key, agent, text + ", finished", detail)
+    found += events(db, run)
     if match:
         found = [item for item in found if any(text in item[1] for text in match)]
     return sorted(found, key=lambda item: item[0], reverse=True)[:limit]
@@ -160,7 +215,7 @@ def cell(score, target):
     return f'<td class="n {"met" if score >= target else "low"}">{score:.0f}'
 
 
-def page(run, sections, target, recent):
+def page(run, sections, target, recent, others=()):
     e = html.escape
     out = [
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">',
@@ -169,6 +224,7 @@ def page(run, sections, target, recent):
         '<p class="sum">' + "".join(f"<span>{name}: <b>{len(sections[name])}</b></span>" for name in SECTIONS),
         f"<p>Target {target:g}. Current is the latest checker score in this run. Final is the best kept score once processed.",
         log(recent),
+        *(listing(name, items) for name, items in others),
     ]
     for name in SECTIONS:
         items = sections[name]
@@ -191,11 +247,14 @@ def page(run, sections, target, recent):
 def build(args):
     working = json.loads(args.state.read_text(encoding="utf-8")) if args.state else {}
     with closing(sqlite3.connect(storage.DB.as_uri() + "?mode=ro", uri=True, timeout=30)) as db:
+        main_run, others = args.run[0], args.run[1:]
+        recent = [item for run in args.run for item in actions(db, run, args.match)]
         text = page(
-            args.run,
-            collect(db, args.run, args.match, working),
-            target_for(db, args.run),
-            actions(db, args.run, args.match),
+            main_run,
+            collect(db, main_run, args.match, working),
+            target_for(db, main_run),
+            sorted(recent, key=lambda item: item[0], reverse=True)[:20],
+            [(f"{workflow_of(db, run).title()} run {run}", records(db, run, args.match)) for run in others],
         )
     # Rewrite only on change, so a dev server does not reload for nothing.
     if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
@@ -205,7 +264,7 @@ def build(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run")
+    parser.add_argument("run", nargs="+", help="a refine run, then any characters or motion runs")
     parser.add_argument("--match", action="append", default=[], help="keep cutout IDs containing TEXT")
     parser.add_argument("--state", type=Path, help='JSON of {"cutout id": "worker name"}')
     parser.add_argument("--out", type=Path, default=Path(".local/run-board.html"))
