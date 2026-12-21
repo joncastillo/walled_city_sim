@@ -1,4 +1,6 @@
-# Reference overhaul
+# North-block brief (December 2026)
+
+Use this earlier brief for north-block assignments. See the [current plan](plan.md) for the original lane.
 
 Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy against the reference photos in public/references. Faces and clothing are in scope again by the owner's direct request. Shops may be added. New objects may be made to match photos. Deploy after each slice so progress can be checked on a phone.
 
@@ -38,7 +40,7 @@ before closing a slice. Keep the object queue and progress notes current.
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
 | S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
 | S6 | Clothing from the photos | Check fit and folds in Blender. Use Krea for missing fabric artwork. Verify in motion. |
-| S7 | Mei's face | Check the current face and rig first. Use the [face workflow](create-faces.md) for missing colour or surface detail. |
+| S7 | Mei's face | Check the current face and rig first. Use the [face workflow](../components/characters/people/README.md#build-a-face) for missing colour or surface detail. |
 
 ## Scope: small area (user decision)
 
@@ -81,7 +83,7 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Process
 
-- Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place. Keep the retired queue paused.
+- Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
 - Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
 - [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
 
@@ -90,3 +92,28 @@ before closing a slice. Keep the object queue and progress notes current.
 - Museum accuracy means each choice names a photo. Record the photo beside the change.
 - Do not copy photos into textures. Use them only as guides.
 - The scorer in tools/realism covers statistics only. A slice is done when a side by side with its photo agrees.
+
+## Match the north block in Blender
+
+Start with the barber threshold. Follow the [Blender reference pass](../ai_automation/subtasks/_workflow_blender-reference.md).
+Keep the photos, Blender files and comparisons under `.local/`. Put reusable scripts in `tools/`.
+
+1. Run `npm run dev`. In another terminal, use the printed port and a fresh label.
+
+       node tools/map-trace/block-shot.mjs 5173 barber-before barber,barberIn,alley
+
+2. Inspect the High frames under `.local/realism/barber-before/`. Check the console for errors.
+   Match the [view coordinates](../world/kowloon/north-block/preview.ts) and
+   [camera](../apps/main.ts) in Blender. The helper uses 1280 x 720 and the camera starts at 68 degrees vertical.
+   Use `barberIn` for the interior. If the exterior view hides the threshold,
+   choose a clear walking position before scoring. Save the position and aim.
+   Append `&cam=x,y,z,tx,ty,tz` with those six numbers to
+   `/?preview=block&view=barber&textures=high` to repeat the shot.
+3. Include the shop opening, road frontage and light sources in Cycles.
+   Use the alley as a separate check.
+   Check the depth of the frame, contact under the chair and how light falls off
+   outside. Pick the biggest mismatch with the photos. Bring one fix into the
+   game and repeat the command with a new label.
+4. Compare the matched views, then walk through the doorway in both directions
+   at `/?preview=block`. Check High, Mid and Low with `&textures=high`, `mid` or `low`.
+   Record unsupported light states. The fixed frames cannot measure live speed.

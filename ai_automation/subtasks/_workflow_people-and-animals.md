@@ -15,7 +15,7 @@ gait and hand contact. Use a species-specific rig for animals.
 
 1. Follow the character design and age in the scene brief. When refining
    a rig, preserve topology, joint names and existing expression channels.
-   Use consented or licensed anatomical references.
+   Check proportions against anatomical references.
 2. Capture the neutral grey head at front, profile and three-quarter.
    Check skull volume, ear placement, socket depth, eyelid thickness,
    lip seal, teeth clearance and the neck junction. Correct anatomy on
@@ -28,7 +28,8 @@ gait and hand contact. Use a species-specific rig for animals.
    detailed mesh when the underlying shape changes. Avoid deriving relief
    from pigment. Check existing pore, wrinkle and roughness inputs before
    increasing strength. In moving side light, wrinkles should look recessed.
-6. Compare cheeks, lips, wet lid margins, corneas and hair under the same
+6. Move the light and check that the eye reflection follows it and disappears
+   behind the closed lid. Compare cheeks, lips, wet lid margins, corneas and hair under the same
    lamp. Look for moving eye reflections and natural shadow at the roots.
    Check the final render at each supported quality level, including a dim interior.
 7. Test gaze tracking, a complete blink, emotional anticipation, dialogue

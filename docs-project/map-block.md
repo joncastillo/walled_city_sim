@@ -111,7 +111,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Texture trials
 
-`tools/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs/textures/common.md` says.
+`tools/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs-project/textures/common.md` says.
 
 ## Default view
 
@@ -162,3 +162,9 @@ play area, lots 5, 6 and 14 stop where the surrounding scenery begins.
 Run `node tools/map-trace/check-shop-routes.mjs` from the project root to
 check that Mei can reach each interior from the road. Background towers
 and perimeter walls still approximate the city beyond this block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).
+
+## Room placement evidence (December 17, 2026)
+
+Reviewed 2026-12-17 against the [1985 plan](https://www.chunghwabook.com.hk/blog/detail/id/404), [section detail](https://i.redd.it/2lqlnngndgad1.jpeg) and [SCMP cutaway](https://2014.sopawards.com/wp-content/uploads/2014/06/City-of-anarchy.pdf). These show routes and examples of mixed uses. They do not establish a tenancy list for one building.
+
+Kwong Ming has a [documented noodle workshop](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures). Barber, provisions, meters, WC and standpipe locations are inferred. Keep tenant addresses fictional unless dated evidence identifies the building.

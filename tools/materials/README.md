@@ -1,6 +1,6 @@
 # Material maps
 
-These tools make textures. Follow the [object guide](../../docs/textures/objects.md) to check the mesh first and the assembled object afterwards.
+These tools make textures. Follow the [object guide](../../docs-project/textures/objects.md) to check the mesh first and the assembled object afterwards.
 
 Reusable tool for colour, normal and roughness maps. Colour is sRGB, normals are OpenGL (green up), roughness is linear grey.
 
@@ -11,4 +11,4 @@ Reusable tool for colour, normal and roughness maps. Colour is sRGB, normals are
 - review/: browser comparison (original, colour, colour + normals, complete). Run npx vite --port 5174, open /tools/materials/review/index.html?object=plank-shelf&textures=high. Pointer moves the light. Needs a copy of the base commit in .local/baseline: git archive <commit> | tar -x -C .local/baseline.
 - materials/pbr/maps.ts: runtime loader (tiers, anisotropy, shared textures). Provenance is in materials/pbr/manifest.json.
 
-Add an object: write a recipe, register it in make.py, load it with pbrFinish(), add an entry to review/objects.ts and a row in docs/textures/pending.md. Keep raw scans in .local/scans.
+Add an object: write a recipe, register it in make.py, load it with pbrFinish(), add an entry to review/objects.ts and a row in docs-project/textures/pending.md. Keep raw scans in .local/scans.

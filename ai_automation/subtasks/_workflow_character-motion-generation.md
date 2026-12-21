@@ -20,14 +20,11 @@ the scene also moves the targets. Keep the action independent of dialogue.
 
 ## Generate and retarget
 
-1. Use [NVIDIA MotionBricks](https://github.com/NVlabs/motionbricks)
-   for missing human body transitions when the model, tools and usage
-   rights are available. Use the SOMA skeleton for human motion. Keep the
-   project skeleton and its rest pose for playback.
-2. Provide four recent poses and up to four target poses at 30 Hz.
-   The application chooses targets and handles obstacles. Chain longer
-   actions using the last four played poses. Keep the generated timing.
-   If unavailable, use suitable licensed clips or key poses in Blender.
+1. Use the project's motion tool to generate missing transitions. Keep the
+   character's skeleton and rest pose for playback.
+2. Supply the starting pose and target contacts. Chain longer actions from
+   the last played pose. Let the game handle obstacles. If generation is
+   unavailable, reuse a clip or animate key poses in Blender.
 3. In Blender, map bones by function. Align the rest poses, forward axes
    and scale. Retarget the hips and limbs to the character. Preserve the
    face rig. Clean up joint flips and sliding contacts before export.

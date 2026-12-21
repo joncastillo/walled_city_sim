@@ -1,62 +1,50 @@
 # Kowloon Walled City
 
-[Play](https://kowloon.joncastillo.dev/) | [Progress and references](https://kowloon.joncastillo.dev/progress/)
+This project recreates a small part of Kowloon Walled City as it was in 1989.
+As you explore, Mei, a fictional girl growing up there, explains the places
+you visit and shares stories about everyday life and culture in Hong Kong.
 
-Explore a fictional version of Kowloon Walled City as Mei, a girl growing up
-there in 1989. There is no mission. Walk around, look closely and listen to
-what she has to say about the place.
+[Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
 
-The game opens on Kwong Ming Street. **Experimental version** in Controls opens
-a north block traced from a resident plan. Shops, interiors and building heights
-there are partly guesses. [Map notes](docs/map-block.md)
+![In-game view of Keung's candlelit shop off the lane](public/progress/textures/dec19-lane-shops.webp)
 
-## Controls
+## How the scene takes shape
 
-- **Walk:** WASD or the arrow keys. Hold Shift to run. On a phone, nudge the
-  left stick to walk and push it to the edge to run.
-- **Look:** Drag the scene. On a keyboard you can also turn with Q and E.
-- **Listen:** Click or tap an object, sign or poster, or press F, and Mei talks
-  about it. She reads signs aloud in English. Escape stops her.
-- **Photos:** Tap a thumbnail at the lower right to see a photo of the real
-  place, its credit and what Mei says about it.
+We crop details from period photos and save them in a searchable collection.
+For each object, the agent looks for a model it can reuse, then checks how
+closely it matches the photo from the same angle in the game.
 
-Open **Controls** to change the time of day, weather, texture quality, voice
-language, subtitles or version. Some newer lines are recorded in English only.
+For repeating surfaces, the agent writes or reuses code that draws patterns
+such as tiles and grout. These are called procedural textures. When the code
+cannot capture a distinctive detail, such as the artwork on a carton, the
+agent uses Krea to paint it.
 
-## Run locally
+```mermaid
+flowchart TD
+    A[Choose an area and gather photo cutouts] --> B[Build a layout you can walk through]
+    B --> C[Reuse or build each object]
+    C --> D[Compare the in-game view with the photo]
+    D -->|Needs work| E[Fix the biggest difference]
+    E --> D
+    D -->|Scene is ready| F[Add character movement and voices, then test in game]
+```
 
-Install Node.js 22, Python 3.11 or later and Pillow with WebP support.
-From the project root:
+## Tools for building scenes
 
-    npm ci
-    npm run dev
+You can explore the finished scene in a browser. Install these tools for the
+parts of the workflow you want to run locally.
 
-Open the address Vite prints. `npm run build` checks the TypeScript, prepares
-the textures and writes the site to `dist/`. Checking the baked lighting needs
-Chrome. Rebuilding it also needs Blender and NumPy.
-[Lighting setup](engine/lighting/README.md)
+- **ComfyUI** runs Krea when an object needs painted detail. Install ComfyUI
+  with Krea 2 support, add the three model files and point its input and
+  output folders at the checkout. Follow the [ComfyUI install guide](https://docs.comfy.org/installation/system_requirements)
+  and the [Kowloon painting setup](docs-project/textures/common.md#local-comfyui-setup).
+- **Blender** renders reference views and bakes lighting when a room changes.
+  Install Blender and make `blender` available on your PATH. The lighting
+  tool also accepts `BLENDER_PATH` and reuses an existing bake when it still
+  matches the room. See the [Blender download](https://www.blender.org/download/)
+  and [lighting setup](engine/lighting/README.md).
 
-| Local address | Opens |
-| --- | --- |
-| `/` | Original lane |
-| `/?preview=block` | North block |
-| `/?preview=block&view=top` | North block from above |
-| `/?preview=street&full` | The whole traced street, in plain blocks |
-| `/?preview=facade` | Flyover of the outside |
-| `/?preview=mei` | Mei's walk cycle |
-| `/?preview=pipe` | Weathered pipework |
-| `/?preview=sign` | Enamel sign |
+## Workflow guides
 
-## Work on the project
-
-Read [AGENTS.md](AGENTS.md) and the [Kowloon settings](docs/scene-workflow.md).
-Record each new or improved object or scene in the [ledger](docs/textures/pending.md).
-
-- Start a new scene with [SETUP.md](ai_automation/SETUP.md).
-  Build or resume one with [WORKFLOW.md](ai_automation/WORKFLOW.md).
-- Run it for a long time with the [long-run instructions](docs/WORKFLOW_how_to_run_indefinitely.txt),
-  or [copy the workflow to another project](docs/WORKFLOW_how_to_reuse_in_another_project.txt).
-- Guides for [faces](docs/create-faces.md), [objects](docs/create-objects.md),
-  [scenes](docs/create-scenes.md) and [audio](docs/create-audio.md).
-- [Record a progress update](docs/progress/README.md#update-the-progress-page)
-  and follow the [release guide](docs/releases.md) when publishing.
+- [Run the scene workflow](docs/WORKFLOW_how_to_run.txt)
+- [Port the workflow to another project](docs/PORTING_guide_for_creating_similar_projects.txt)

@@ -2,7 +2,7 @@
 
 Use the project's existing scene plan if there is one. Otherwise create
 `docs/scenes/<scene>.md` with a short stable name. Link it from
-`docs/scene-workflow.md`. Keep shared settings there and each scene's
+`docs-project/scene-workflow.md`. Keep shared settings there and each scene's
 details in its own brief. Preserve existing defaults for other scenes.
 
 | Section | Record |

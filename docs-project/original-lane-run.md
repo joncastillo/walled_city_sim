@@ -31,6 +31,7 @@ temple and temple lanes are outside this run.
 Use documentary narration in this edition. Leave the mission story off.
 Give every object, sign, poster and piece of rubbish a clickable set of
 random lines. Ground Mei's remarks in research about life in the city.
+Follow the [object trigger rule](scene-workflow.md#meis-narration) for traditions.
 For signs and posters, read the lettering in English and frame it in the
 close-up. Check the large red-arrow sign first: its reported view shows wall.
 

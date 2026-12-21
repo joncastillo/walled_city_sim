@@ -23,7 +23,7 @@ def digest(path):
 
 
 def rubric(kind):
-    guide = ROOT / 'docs/textures' / (kind + '.md')
+    guide = ROOT / 'docs-project/textures' / (kind + '.md')
     text = guide.read_text(encoding='ascii')
     views = re.search(r'^Frames: (.+)$', text, re.M).group(1).split()
     gates = dict(re.findall(r'^- \[ \] (\w+) - (.+)$', text, re.M))
@@ -118,7 +118,7 @@ def prepare(folder, kind, author, sources):
     write(folder / 'key.json', dict(kind=kind, author=author, candidate=candidate, rubric=version,
         frames={name: digest(packet / name) for name in files},
         inputs={str(p.resolve()): digest(p) for p in [*files.values(), *sources]}))
-    print('Review only', packet, 'using docs/textures/review.md')
+    print('Review only', packet, 'using docs-project/textures/review.md')
 
 
 def check(folder):
@@ -196,7 +196,7 @@ if __name__ == '__main__':
         prepare(args.folder, args.kind, args.author, args.sources)
     elif args.action == 'finish':
         require(args.folder.resolve().parent.parent == ROOT / '.local/reviews', 'Use .local/reviews/<id>/<attempt>')
-        finish(args.folder, args.comment, ROOT / 'docs/textures')
+        finish(args.folder, args.comment, ROOT / 'docs-project/textures')
     else:
         check(args.folder)
         print('Review accepted. Verify integration before closing the row.')
