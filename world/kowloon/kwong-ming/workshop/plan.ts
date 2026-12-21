@@ -119,8 +119,10 @@ export function inAlley(x: number, z: number, r: number) {
     (x>1.17+r && x<4.38-r && z>.04+r && z<2.41-r)
   const shop = z > workshop.north+r && z < workshop.south-r && x > 1.17+r && x < workshop.rear-r
     || z > noodleBay.north+repairShift+r && z < workshop.partition-r && x > noodleBay.inner+r && x < noodleBay.rear-r
+  // Into the light well, where the ground-floor common toilet stood.
+  const passage = x > -2.9 && x < r+.05-toiletFront && Math.abs(z-toiletZ) < .9*toiletSpan-r
   return (
-    (inCommonToilet(-x-toiletFront,(z-toiletZ)/toiletSpan,r) || junction || lane || doorway || provisions || shop) &&
+    (passage || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
   )
 }

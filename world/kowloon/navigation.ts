@@ -58,7 +58,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
   }
   const inBuilding = building.place(x,z,y)
   if (inBuilding) return inBuilding
-  if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Common toilet'
+  if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Lightwell'
   if (z > 8.1 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'
   if (x > 1.7 && z < 0 && z > -7.1) return z < workshop.partition ? 'Repair stall' : 'Noodle workshop'

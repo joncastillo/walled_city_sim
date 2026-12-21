@@ -5,8 +5,8 @@ import { about } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { floorY, lot, shell } from './plan'
 
-// The narrow well between Kwong Wing and Mei's building, shut at the east by the common toilet. A door from Kwong
-// Wing's entry opens into it. P31 is the photograph; that such a well stood here is inferred.
+// The narrow well between Kwong Wing and Mei's building, open to the lane at the east. A door from Kwong
+// Wing's entry opens into it too. P31 is the photograph; that such a well stood here is inferred.
 export const well = { west: -5.2, east: -2.65, north: lot.south + shell, south: -4.3, height: 30 }
 export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
 
@@ -21,7 +21,7 @@ export function lightwell(g: T.Group) {
   const width = south - north - .04, depth = east - west, middle = (west + east) / 2
   // The piece looks west: its back wall and ledges close the far end.
   const piece = lightwellRuns({ width, depth, height, storey: floorY(2) - floorY(1), first: floorY(1), tall: true,
-    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head] })
+    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: 2.56 })
   piece.position.set(middle, 0, (north + south) / 2)
   piece.rotation.y = Math.PI / 2
   about(g, 'pipe', () => g.add(piece))

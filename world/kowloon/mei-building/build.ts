@@ -325,7 +325,7 @@ export function meiBuilding(parent: T.Group) {
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.
   about(g, 'lane-wall-return', () => {
-    span(-1.7, -1.5, -6, lot.north - .002, 0, 3.4, outer)
+    span(-1.7, -1.5, -6, lot.north - .002, 2.564, 3.4, outer)
     span(-1.7, -1.5, lot.south + .002, 4, 0, 3.4, outer)
   })
   return g

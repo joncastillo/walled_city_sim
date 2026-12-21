@@ -1,6 +1,5 @@
 import { tag, about } from '../../../../engine/tag'
 import { notice } from './notices'
-import { sharedToilet } from './shared-toilet'
 import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
 import { westCrate, projections, repairDoor, toiletFront, toiletZ, toiletSpan, workshop } from './plan'
@@ -66,13 +65,12 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[-1.04,1.665,-.05],[.14,3.33,.1],wall)
     box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
   })
-  const wc=new T.Group()
-  wc.rotation.y=Math.PI
-  wc.position.set(-toiletFront,.016,toiletZ)
-  wc.scale.z=toiletSpan
-  sharedToilet(wc,washed,0,0,0,'#695143')
-  g.add(wc)
   about(g, 'lane-wall-return', () => {
+    // Where the ground-floor common toilet stood, an open passage leads into the light well.
+    const x = -toiletFront-.84, side = .95*toiletSpan
+    for (const end of [-1,1]) box(g,[x,1.237,toiletZ+end*side],[1.68,2.474,.1*toiletSpan],washed)
+    box(g,[x+.05,2.519,toiletZ],[1.58,.09,2*toiletSpan],stained)
+    box(g,[x,-.052,toiletZ],[1.68,.112,1.8*toiletSpan],patched)
     box(g,[-1.04,2.983,toiletZ],[.14,.834,2*toiletSpan],stained)
     box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
   })

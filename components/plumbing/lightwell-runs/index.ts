@@ -100,7 +100,7 @@ function wad(size: number, seed: number, material: T.Material, detail = 2) {
 // storey and first place the ledges. tall adds washing poles, lines and rags up a high shaft. door is a way in through
 // the +x wall, as [from, to, head] along z.
 export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, walls = true, storey = 1.55, first = 1.15,
-  tall = false, door = undefined as [number, number, number] | undefined } = {}) {
+  tall = false, door = undefined as [number, number, number] | undefined, endOpen = 0 } = {}) {
   const g = new T.Group(), r = random(seed), hw = width / 2, hd = depth / 2, steel = aged('#3a332b')
   const dark = new T.MeshStandardMaterial({ color: '#0b0a09', roughness: 1 })
   const rust = ['#3d2218', '#27201c', '#4e2a1a', '#2c2a26'].map((c) => aged(c))
@@ -143,7 +143,8 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       run(g, [[-.55, 0, -hd + .1], [-.55, 2.1, -hd + .1], [-.3, 2.35, -hd + .1], [width / 2, 2.4, -hd + .1]], .06, '#4d392b')
       run(g, [[-.55, 1.2, -hd + .1], [.1, .95, -hd + .14], [.62, .9, -hd + .1]], .032, '#3f3d37')
     }
-    face(width, height * .4, new T.MeshLambertMaterial({ color: '#17130f' }), 0, height * .2, hd - .006, Math.PI)
+    // endOpen leaves the foot of the +z end clear, for a way in.
+    face(width, height * .4 - endOpen, new T.MeshLambertMaterial({ color: '#17130f' }), 0, (height * .4 + endOpen) / 2, hd - .006, Math.PI)
     const slab = damp('#938871', seed + 4, 2, .12), edge = damp('#4d4336', seed + 5, 2, .1)
     for (let y = first, n = 0; y < height; y += storey, n++) {
       // A slab juts from the back wall at every storey, its edge broken and heaped with rubbish.
