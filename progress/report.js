@@ -492,7 +492,11 @@ function archive(builds) {
 }
 
 async function load() {
-  const data = await (await fetch('./summary.json')).json()
+  // A fresh checkout has no local usage records, so fall back to the checked-in totals.
+  const data = await fetch('./summary.json').then(found => found.json()).catch(async () => {
+    renderUsage((await import('./data/usage.json')).default)
+    throw Error('No summary.json')
+  })
   renderUsage(data)
   gallery(data.timeline)
   archive(edition ? [] : data.timeline)
