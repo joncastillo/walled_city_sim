@@ -4,9 +4,11 @@ Start a new scene project
    into it. Create an empty docs-project/ folder for your brief and settings.
 
 2. For an existing app, continue at step 3. For a new browser game,
-   copy these four files. Create tools/ and engine/ in the new project.
+   copy the shared apps/ folder and these four files. Create tools/ and
+   engine/ in the new project. Keep your own scene code in apps-project/.
 
        From this repository           Where it goes in the new project
+       apps/                          apps/
        port/web/package.json          package.json
        port/web/index.html            index.html
        tools/check-scene-seams.mjs    tools/check-scene-seams.mjs

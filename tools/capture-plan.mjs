@@ -8,7 +8,7 @@ const rules = [
   [/^engine\/(lens|occlusion)\./, ['alley','barber','salon','night','nightWindow']],
   [/^engine\/lighting\/day-sources\.ts$/, ['nightWindow']],
   [/\/shops\/(distance|service-court)\.ts$/, ['overlook']],
-  [/^apps\/weather\.ts$/, ['night','moon']],
+  [/^apps-project\/weather\.ts$/, ['night','moon']],
   [/^components\/weather\/clouds\//, ['line']],
   [/\/upper\/casement\.ts$/, ['drying']],
   [/\/upper\/aerials\.ts$/, ['line']],
@@ -94,7 +94,7 @@ export function capturePlan(last, head) {
   if (!last || !/^[a-f0-9]{40}$/.test(last)) return []
   const changed = execFileSync('git', ['diff', '--name-only', last, head], { encoding: 'utf8' }).split('\n')
   const result = new Set()
-  if (changed.some(file => /^(game\/stories\/observations\/|apps\/surroundings\.)|\/(standpipe|running-water)\.ts$/.test(file))) {
+  if (changed.some(file => /^(game\/stories\/observations\/|apps-project\/surroundings\.)|\/(standpipe|running-water)\.ts$/.test(file))) {
     result.add('water')
     result.add('tap')
   }
@@ -126,7 +126,7 @@ export function capturePlan(last, head) {
       result.add('sinkCorner')
       continue
     }
-    if (changed.includes('apps/weather.ts') && (file.endsWith('/kowloon/daylight.ts') || file.endsWith('/weather/clouds/index.ts'))) continue
+    if (changed.includes('apps-project/weather.ts') && (file.endsWith('/kowloon/daylight.ts') || file.endsWith('/weather/clouds/index.ts'))) continue
     if (file.endsWith('.md')) continue
     if (windows && /\/upper\/(glazing|rooms)\.ts$/.test(file)) continue
     if (court && file.endsWith('/shops/traffic.ts')) continue

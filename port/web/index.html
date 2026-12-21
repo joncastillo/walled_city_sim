@@ -6,12 +6,13 @@
     <title>Scene starter</title>
     <style>
       body { margin: 0; }
-      canvas { display: block; }
+      canvas { display: block; width: 100vw; height: 100dvh; }
     </style>
   </head>
   <body>
     <script type="module">
       import * as THREE from 'three'
+      import { fitViewport } from './apps/viewport.ts'
       import { checkSeams } from './engine/check-seams.ts'
 
       const scene = new THREE.Scene()
@@ -35,14 +36,8 @@
         renderer.domElement.dataset.seams = String(checkSeams(objects, floor))
       }
 
-      function draw() {
-        renderer.setSize(window.innerWidth, window.innerHeight)
-        camera.aspect = window.innerWidth / window.innerHeight
-        camera.updateProjectionMatrix()
-        renderer.render(scene, camera)
-      }
-      window.addEventListener('resize', draw)
-      draw()
+      fitViewport(renderer, camera, matchMedia('(pointer: coarse)').matches,
+        () => renderer.render(scene, camera))
     </script>
   </body>
 </html>

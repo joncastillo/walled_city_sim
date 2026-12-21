@@ -18,7 +18,7 @@ both the salon surface map and the HDR probe. Isolate them in a local test
 before attributing a change to bounce alone.
 
 The alley uses [live lights](../../world/kowloon/north-block/preview.ts).
-The salon bake does not cover it. Check the [renderer](../../apps/main.ts)
+The salon bake does not cover it. Check the [renderer](../../apps-project/main.ts)
 before tuning shadows. The block skips the older lane's cinematic pass
 and renderer shadow maps.
 

@@ -104,7 +104,7 @@ Keep the photos, Blender files and comparisons under `.local/`. Put reusable scr
 
 2. Inspect the High frames under `.local/realism/barber-before/`. Check the console for errors.
    Match the [view coordinates](../world/kowloon/north-block/preview.ts) and
-   [camera](../apps/main.ts) in Blender. The helper uses 1280 x 720 and the camera starts at 68 degrees vertical.
+   [camera](../apps-project/main.ts) in Blender. The helper uses 1280 x 720 and the camera starts at 68 degrees vertical.
    Use `barberIn` for the interior. If the exterior view hides the threshold,
    choose a clear walking position before scoring. Save the position and aim.
    Append `&cam=x,y,z,tx,ty,tz` with those six numbers to

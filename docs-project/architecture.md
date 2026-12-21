@@ -4,7 +4,9 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 
 ## Modules
 
-- `apps/` connects scenes, controls and the camera.
+- `apps/` handles shared browser input, object picking and viewport sizing.
+- `apps-project/main.ts` starts Kowloon. The same folder holds exploration,
+  weather, narration interactions, location photos and the game's interface.
 - `progress/` is a separate page in the base Vite build. The game menu
   links to it. `report.js` connects the public ledger and score data to
   the views. `scoring.js` groups generations by ID. See the

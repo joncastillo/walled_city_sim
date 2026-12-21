@@ -48,7 +48,7 @@
       }
     </style>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/apps/style.css" />
+    <link rel="stylesheet" href="/apps-project/style.css" />
   </head>
   <body>
     <canvas></canvas>
@@ -112,7 +112,7 @@
     </dialog>
     <script type="module">
       const status = document.querySelector('#startup')
-      import('/apps/main.ts')
+      import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true
