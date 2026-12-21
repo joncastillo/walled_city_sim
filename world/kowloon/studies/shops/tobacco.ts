@@ -1,6 +1,6 @@
 import { canvasMap } from '../../../../materials/canvas-map'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
-import { wares, tinStack, cartons, jar, bottle, board } from './wares'
+import { wares, tinStack, cartons, bottle, board, preserveJar } from './wares'
 import { art, artMaterial } from './art'
 import { boxFan } from '../../../../components/household/box-fan'
 import { telephone } from '../../../../components/props/telephone'
@@ -54,23 +54,28 @@ function sitter(g: T.Group) {
 
 // Pack art names for each shelf of the cabinet, top to bottom. null leaves a gap or an unreadable brand.
 const rows: (string | null)[][] = [
-  [null, null, null, null, null, null, null, null, null],
+  [null, null, null, null, null, null, null, 'kent-lights', 'kent-lights', 'salem', null],
   [null, null, 'winston-gold', 'winston-gold', 'winston', 'kent', 'kent', 'kent', 'marlboro', 'marlboro', 'marlboro'],
-  ['capstan', 'capstan', 'lucky', 'benson', 'benson', 'benson', 'benson', 'benson', 'benson', null, 'benson'],
+  ['capstan', 'capstan', 'lucky', 'benson', 'benson', 'benson', 'benson', 'winston-gold', 'benson', 'benson', 'benson'],
   ['kent', 'kent', 'kent-lights', 'kent-lights', null, 'marlboro-lights', 'winston', 'winston', 'salem', 'salem', 'salem'],
-  ['capstan', 'capstan', null, null, 'benson', null, null, 'winston', 'winston', 'marlboro'],
+  ['capstan', 'capstan', 'lucky', 'capstan', 'benson', 'marlboro', 'marlboro', 'winston', 'winston', 'marlboro', 'winston-gold'],
   ['benson', 'benson', 'kent', 'kent', 'marlboro', 'marlboro', 'marlboro', 'marlboro-lights', 'marlboro-lights', 'benson', 'benson'],
 ]
 
 function cigarettes(g: T.Group) {
-  const width = .57, height = .87, depth = .15, frame = glossy({ color: '#d8d6cc' }, .2), r = random(88)
-  box(g, [0, height / 2, .008], [width, height, .016], '#bdb8aa')
-  for (const side of [-1, 1]) box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
+  const width = .57, height = .87, depth = .15, frame = new T.MeshStandardMaterial({ color: '#f4f4ee', roughness: .35, metalness: .2, emissive: '#3a3a38' }), r = random(88)
+  box(g, [0, height / 2, .008], [width, height, .016], '#dcd8ca')
+  for (const side of [-1, 1]) {
+    box(g, [side * (width / 2 - .01), height / 2, depth / 2], [.02, height, depth], frame)
+    place(g, new T.Mesh(new T.BoxGeometry(.024, height, .008), frame), side * (width / 2 - .012), height / 2, depth + .001)
+  }
+  place(g, new T.Mesh(new T.BoxGeometry(width, .02, .008), frame), 0, .012, depth + .001)
   for (const y of [.012, height - .18, height - .008]) box(g, [0, y, depth / 2], [width, .016, depth], frame)
   place(g, art('kent-header', width - .02, .17), 0, height - .092, depth + .002)
   for (const [i, row] of rows.entries()) {
     const y = .575 - i * .111
     box(g, [0, y, depth / 2], [width - .04, .006, depth - .02], '#3a3a34')
+    box(g, [0, y, depth - .008], [width - .04, .007, .004], frame)
     for (const [j, name] of row.entries()) {
       const x = (j - 5) * .048 + (r() - .5) * .003
       if (!name) {
@@ -85,6 +90,9 @@ function cigarettes(g: T.Group) {
     }
   }
   box(g, [0, (height - .2) / 2, depth - .003], [width - .04, height - .22, .003], glass())
+  // Two slanting glints on the sliding panes.
+  const glint = new T.MeshBasicMaterial({ color: '#f4f6ee', transparent: true, opacity: .035, depthWrite: false })
+  for (const [x, w] of [[-.1, .09], [.07, .025]] as const) place(g, new T.Mesh(new T.PlaneGeometry(w, height - .24), glint), x, (height - .2) / 2, depth).rotation.z = -.28
 }
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.
@@ -199,22 +207,14 @@ export function tobacco(): Shop {
   box(g, [.33, .745, -.72], [1.02, .05, .46], steel)
   box(g, [.33, .774, -.49], [1.02, .014, .02], bright)
   place(g, art('mountain-cream', .4, .08), .14, .69, -.508)
-  // The two sweet jars are old amber plastic, much darker than new glass.
-  const amber = new T.Group()
-  g.add(amber)
-  jar(amber, .32, .77, -.72, .105, .25, '#2a1006', '#a92a1e', 2)
-  jar(amber, .57, .77, -.68, .1, .23, '#4a2408', '#a92a1e', 3)
-  amber.traverse(part => {
-    if (!(part instanceof T.Mesh)) return
-    for (const m of [part.material].flat()) if (m instanceof T.MeshPhongMaterial && m.transparent) {
-      m.color.set('#4a2a0c')
-      m.specular.set('#3a2c1c')
-      m.opacity = .7
-    }
-  })
+  // The two preserve jars are old brown plastic, much darker than new glass.
+  preserveJar(g, .33, .77, -.7, .15, .265, '話梅', 71, .06)
+  // The counter's worn steel nosing runs under the jars.
+  box(g, [.43, .764, -.6], [.46, .016, .02], new T.MeshStandardMaterial({ color: '#8c9094', metalness: .75, roughness: .32 })).rotation.z = -.02
+  preserveJar(g, .515, .77, -.69, .145, .245, '陳皮', 72, -.1)
   const mug = new T.MeshStandardMaterial({ color: '#2f9aa8', roughness: .35 })
-  rod(g, [.75, .77, -.56], [.75, .86, -.56], .042, mug, 18)
-  place(g, new T.Mesh(new T.TorusGeometry(.022, .007, 8, 16), mug), .705, .815, -.56)
+  rod(g, [.655, .77, -.6], [.655, .855, -.6], .038, mug, 18)
+  place(g, new T.Mesh(new T.TorusGeometry(.021, .007, 8, 16), mug), .614, .815, -.592)
   cartons(g, wares.gum, .0, .77, -.74, 1, 6, [.11, .035, .075], 50)
   cartons(g, wares.tissue, -.005, .98, -.74, 1, 1, [.12, .055, .08], 51)
   for (let i = 0; i < 3; i++) tinStack(g, [wares.candy, wares.gum, wares.fish][i], .11 + i * .038, .77, -.68, 1, 4, .017, .042, 52 + i)
@@ -244,11 +244,6 @@ export function tobacco(): Shop {
     for (let k = 0; k < 4; k++) box(g, [slip.position.x, slip.position.y + .025 - k * .016, back + .033], [.04 + q() * .02, .003, .001], '#4a3a2a')
   }
   for (let i = 0; i < 7; i++) box(g, [.66, .8 + i * .022, -.95 - (i % 2) * .012], [.22 - (i % 3) * .02, .02, .18], ['#c9c4b4', '#8a94a8', '#d8d2c2', '#a86a60'][i % 4])
-  for (const [x, y, z] of [[.33, .9, -.627], [.57, .89, -.594]] as const) {
-    box(g, [x, y, z + .004], [.07, .08, .002], '#d8ca98')
-    box(g, [x, y + .018, z + .006], [.052, .014, .001], '#a0281c')
-    for (let k = 0; k < 3; k++) box(g, [x, y - .004 - k * .012, z + .006], [.045, .003, .001], '#3a2a1c')
-  }
   // Box fan on a crate at the right.
   box(g, [.93, .4, -1.12], [.34, .8, .3], wood)
   const fan = boxFan(.42)
@@ -290,22 +285,10 @@ export function tobacco(): Shop {
   sitter(g)
   // Sweet wrappers, slips and coins left about the counter.
   for (let i = 0; i < 70; i++) {
-    const q = random(i + 911)
-    box(g, [-.14 + q() * .95, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
-  }
-  // The jars hold a dark mix of dried things, packed to the shoulder.
-  for (const [x, z, rad, seed] of [[.32, -.72, .1, 71], [.57, -.68, .095, 72]] as const) {
-    const q = random(seed), mix = new T.InstancedMesh(new T.DodecahedronGeometry(.017, 0), new T.MeshStandardMaterial({ roughness: .55 }), 260), bit = new T.Object3D(), tone = new T.Color()
-    for (let i = 0; i < 260; i++) {
-      const a = q() * Math.PI * 2, d = Math.sqrt(q()) * rad * .86
-      bit.position.set(x + Math.cos(a) * d, .79 + q() * .17, z + Math.sin(a) * d)
-      bit.rotation.set(q() * 3, q() * 3, q() * 3)
-      bit.scale.set(.6 + q(), .35 + q() * .6, .6 + q())
-      bit.updateMatrix()
-      mix.setMatrixAt(i, bit.matrix)
-      mix.setColorAt(i, tone.set(['#1c0e08', '#3a1c0c', '#6a3418', '#8a6a3a', '#24140c'][i % 5]))
-    }
-    g.add(mix)
+    const q = random(i + 911), x = -.14 + q() * .95
+    // The jars stand on a clear patch of counter.
+    if (x > .2 && x < .62) continue
+    box(g, [x, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
   }
   // Wet-looking steel on the chest lids catches the lamp in long streaks.
   const streaks = canvasMap(256, 128, c => {

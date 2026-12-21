@@ -68,6 +68,12 @@ export function redSign(): Shop {
   const panel = place(g, new T.Group(), .23 * .14, -.13, 0)
   panel.scale.set(.86, .88, 1)
   place(panel, art('sign-wall', 1.22, 1.72), .23, 1.2, -.012)
+  // The painted ground runs on a little past the lettering on the left.
+  const margin = art('sign-wall', .09, 1.72), uv = margin.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setX(i, .93 + uv.getX(i) * .06)
+  place(panel, margin, -.425, 1.2, -.012)
+  // The whole board leans a little, as the lettering does in the photograph.
+  panel.rotation.z = .03
   place(panel, wear(1.22, 1.72), .23, 1.2, -.01)
   // The paint stops on a slant at the foot: the right side ends well above the left.
   const skirt = new T.Shape([[-.63, -.02], [-.63, -.01], [.05, 0], [.38, .03], [.48, .08], [.63, .27], [.63, -.02]].map(([x, y]) => new T.Vector2(x, y)))
@@ -113,9 +119,20 @@ export function redSign(): Shop {
   place(g, new T.Mesh(new T.PlaneGeometry(1.5, 1.34), new T.MeshStandardMaterial({ map: grime, transparent: true, depthWrite: false })), -1.48, 1.99, -1.612)
 
   box(g, [-.05, 1.45, .03], [.2, .36, .07], '#1c1a16')
-  place(g, label('3128', .13, .08, '#cfc6a8', '#201a12', 322), -.05, 1.36, .067)
+  place(g, label('2338', .12, .05, '#1c1a16', '#d8d0b8', 322), -.05, 1.35, .067)
+  rod(g, [-.05, 1.63, .05], [-.05, 1.82, .05], .006, '#0e0c0a', 5)
+  // Old paste patches and dark knobs on the paint.
+  for (const [x, y, rx, ry, seed] of [[-.075, .23, .048, .056, 1], [.235, 1.42, .03, .05, 2]] as const) {
+    const q = random(seed + 4400), shape = new T.Shape(Array.from({ length: 11 }, (_, i) => {
+      const a = i / 11 * Math.PI * 2, k = .75 + q() * .4
+      return new T.Vector2(Math.cos(a) * rx * k, Math.sin(a) * ry * k)
+    }))
+    place(g, new T.Mesh(new T.ShapeGeometry(shape), plaster('#4a4640', 90 + seed, 2)), x, y, .006)
+  }
   box(g, [.52, 1.5, .005], [.15, .4, .03], '#2b241a')
-  rod(g, [.27, .0, .05], [.27, 2.1, .05], .014, '#3a372e')
+  rod(g, [.175, .0, .05], [.175, 1.72, .05], .014, '#3a372e')
+  wire(g, [[.175, 1.72, .05], [.13, 1.82, .06], [.0, 1.84, .06]], .014, '#3a372e')
+  for (const y of [1.5, 1.56]) rod(g, [.175, y, .05], [.175, y + .03, .05], .02, '#8a6a3a', 8)
   for (let i = 0; i < 7; i++) wire(g, [[-2.3, 2.62 - i * .02, .04 + i * .02], [-.6 + i * .12, 2.14 + r() * .24, .08], [.9, 2.42 - r() * .2, .06], [2.6, 2.56 - i * .03, .1]], .006 + (i % 3) * .004, '#14120f')
   light(g, [-.7, 1.45, .65], '#ff6a0c', 5.4, 2.4)
   // A thick sleeve of pipes sags across the top of the sign and over the store mouth, with sacking above it.
