@@ -9,8 +9,10 @@ import { pigeonLoft } from '../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../components/plumbing/wet-kit'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
+import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../components/props/ground'
+import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -28,13 +30,13 @@ export function meiBuilding(parent: T.Group) {
   }
   const leafWood = aged('#7c6148'), panel = aged('#5d4634')
   // A door leaf standing open from its hinge, running into the room: (dx, dz) is one step along the leaf.
-  function openLeaf(x: number, z: number, dx: number, dz: number, width: number, floor: number) {
+  function openLeaf(x: number, z: number, dx: number, dz: number, width: number, floor: number, wood: T.Material = leafWood, raised: T.Material = panel) {
     const part = (from: number, to: number, thick: number, low: number, top: number, finish: T.Material) => span(
       dx ? Math.min(x + dx * from, x + dx * to) : x - thick / 2, dx ? Math.max(x + dx * from, x + dx * to) : x + thick / 2,
       dz ? Math.min(z + dz * from, z + dz * to) : z - thick / 2, dz ? Math.max(z + dz * from, z + dz * to) : z + thick / 2,
       floor + low, floor + top, finish)
-    part(0, width, .04, .012, doorHead - .02, leafWood)
-    for (const [low, top] of [[.14, .84], [1.14, 1.86]]) part(.09, width - .09, .052, low, top, panel)
+    part(0, width, .04, .012, doorHead - .02, wood)
+    for (const [low, top] of [[.14, .84], [1.14, 1.86]]) part(.09, width - .09, .052, low, top, raised)
     part(width - .12, width - .07, .11, .98, 1.04, iron)
   }
   type Hole = { from: number, to: number, sill: number, head: number }
@@ -99,8 +101,10 @@ export function meiBuilding(parent: T.Group) {
         const into = placed.room.door!.side
         if (into === 'north') openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor)
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
-        else if (into === 'east') openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor)
-        else openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor)
+        else if (into === 'east') {
+          const wood = placed.name === 'Mei\'s home' ? meisMaterials().wood : undefined
+          openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor, wood, wood)
+        } else openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor)
       }
     }
   }
@@ -320,6 +324,16 @@ export function meiBuilding(parent: T.Group) {
       washRooms(n, y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
+    const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
+    if (fitted.rooms && mei) about(g, 'home-walls', () => {
+      const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]
+      meisRoomSurfaces(g, {
+        ...a, floor: y, ceiling: high, northFrom: stair.west - .12,
+        washroom: { west: wc.west, north: wc.north, doorFrom: (wc.west + wc.east - toiletDoor) / 2, doorTo: (wc.west + wc.east + toiletDoor) / 2 },
+        door: { from: gate.north, to: gate.south, head: doorHead },
+        window: { from: a.west + win.from, to: a.west + win.to, sill: win.sill, head: win.head },
+      })
+    })
   }
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
