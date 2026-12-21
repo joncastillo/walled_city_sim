@@ -23,10 +23,18 @@ budgets and usage limits. If everything remaining is blocked, leave the
 goal incomplete. Save the reason, saturated and processed counts with
 totals, outstanding items and next action in SQLite.
 
-Main server
+Main server ports
 
-Run npm run prepare:main then npm run serve:main. The same static game
-and Scoring snapshot listen on 8800, 8801, 5173 and 5174. To use just
-one port run npm run serve:main -- 8800. Refresh the prepared build after
-changes. These ports bind all interfaces. Use trusted networks or an
-authenticated proxy. Keep the private worker servers on loopback.
+When asked to serve the game, use 8800, 8801, 5173 and 5174 for the
+same main build. Reserve these ports in SQLite before starting workers.
+Check existing reservations and listeners first. Never stop another
+server or silently substitute a different port.
+
+For a local preview, run this once per port in separate terminals,
+replacing 8800 with each port above.
+
+  npx vite preview --host 127.0.0.1 --port 8800 --strictPort
+
+Use an authenticated reverse proxy for remote access. Forward only to
+the public build. Keep dev servers, the private Scoring backend, worker
+API, SQLite files and private assets off the router.
