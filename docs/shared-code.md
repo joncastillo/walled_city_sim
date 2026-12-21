@@ -28,12 +28,14 @@ immediately. Add other features when the scene needs them.
 
 ## Tools to run
 
+Use [scene.py](../tools/workflow/scene.py) for SQLite runs, scores, asset dependencies and worker claims. See [database commands](DATABASE_how_to_manage.txt).
+
 | To do this | Start here |
 | --- | --- |
 | Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. |
 | Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
-| Record a refinement attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
+| Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
 | Run the host project's publication hook | [publish.mjs](../tools/publish.mjs) delegates to `tools-project/publish.mjs` when supplied. |

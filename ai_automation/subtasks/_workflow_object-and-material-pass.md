@@ -8,9 +8,9 @@ Keep experiments separate from production assets.
 
 ## Object realism pass
 
-In [autonomous realism mode](../WORKFLOW.md#autonomous-realism-mode),
+In [autonomous realism mode](_workflow_checks.md#autonomous-realism-mode),
 stay with one object from the first reference to the final in-game view.
-Use the [quality target](../WORKFLOW.md#quality-target) for the in-game
+Use the [quality target](_workflow_checks.md#quality-target) for the in-game
 result. For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
@@ -26,8 +26,7 @@ result. For a focused test, change only what the brief permits.
    the same angle and lighting. Change the angle if depth or motion is unclear.
    Compare with the best version and the reference. Keep the change only if
    it helps in play without a regression.
-4. **Repeat on this object.** After five tries in a row without a gain on one
-   defect ([count the tries](../WORKFLOW.md#count-the-tries)),
+4. **Repeat on this object.** At the configured stall limit ([count the tries](_workflow_checks.md#count-the-tries)),
    keep the best version and mark the scored item stalled. Carry counts
    across handoffs. Stop when the target is met,
    further gains lack evidence, work is blocked or the run limit is reached.

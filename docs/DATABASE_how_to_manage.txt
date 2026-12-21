@@ -1,0 +1,97 @@
+Run from the repository root with Python 3.11+, SQLite 3.38+ and npm ci.
+Use python tools/workflow/scene.py before each command below.
+
+  init
+  import
+  report lane-20261220
+  scene demo walled_city_sim
+  start run1 demo layout
+  put tasks '{"id":"door","scene":"demo","workflow":"layout","description":"Walk through door"}'
+
+Init applies numbered migrations. Import reads the main checkout's private
+studies first, then fills missing IDs from published editions. It preserves
+later edits. Only study photos enter scope. Reconcile unknown provenance,
+unlinked sightings and historical grades manually. Legacy tasks are history.
+Use the schema in tools/workflow/001.sql for field names.
+
+One local database lives in database/ beside the main .git directory.
+All worktrees share it through WAL. Override SCENE_HOME with an absolute
+local directory for tests. Keep binaries in the named folders or register
+existing files in place. Use unique filenames per revision.
+
+  asset database/references/front.jpg
+  put photos '{"id":"front","scene":"demo","asset":"ASSET_ID","origin":"research","purpose":"entrance","description":"Front door"}'
+  patch photos front '{"inspected":5,"applicable":5,"notes":"Repeat found no new detail","saturated":1}'
+  put dependencies '{"input":"MATERIAL_ID","output":"BAKE_ID"}'
+
+Replace example IDs. Save source, historical_date, acquired, confidence,
+agent and run with each new photo. Use origin refine and target for extra
+views. Record cutouts with photo, asset, description and box [x,y,w,h].
+Link object_references by object, photo and cutout. Register changed inputs
+again with asset to invalidate downstream outputs. Register rebuilt files
+in dependency order. See tools/reference-search/README.md for indexing.
+
+Workers
+
+Create a separate branch with git worktree add -b worker1 ../worker1 HEAD.
+Run npm ci there. In that worktree start an interactive worker with
+
+  worker run1 worker1 bash
+
+Use the following commands inside that shell. The launcher provides
+SCENE_LEASE, SCENE_URL, SCENE_BROWSER, SCENE_SCREENSHOTS and TMPDIR.
+Use tools/workflow/browser.mjs checkPage for isolated captures. Set
+CHROMIUM_PATH for a local Chromium executable if Chrome is unavailable.
+
+  claim
+  acquire gpu
+  free gpu
+  charge 0.25 "approved generation"
+  score CUTOUT_ID 86 RENDER_ID "commit, camera and visible difference"
+  test "Door clears the player on Low"
+  finish door done "Walked both directions"
+
+Wait for true before using gpu or blender. Retry false in queue order.
+Use blocked or stalled with a reason for incomplete claims. Exit the
+shell to release resources. Run recover after heartbeat expiry. Use
+patch tasks door '{"status":"open","blocker":null}' after resolving a block.
+The coordinator records the stop after workers exit.
+
+  stop run1 pause "Resume at the entrance"
+
+Other reasons are goal, budget, limit and blocked. Use a fresh run ID on
+resume. Record at least one verification task for every workflow.
+
+Remote workers
+
+Keep SQLite on one machine. Set SCENE_API_TOKEN privately and run api 8790.
+Forward loopback through SSH. POST JSON to / with Authorization Bearer
+and the token. Send {"command":"join","args":["run1","agent","host/tree"]}.
+Use the returned lease in {"command":"claim","lease":"...","args":[]}.
+Send heartbeat on schedule. Use finish, test, acquire, free, charge, score,
+report and leave similarly. Remote hosts manage their own private test
+servers and transfer versioned files separately. Never share WAL over NFS.
+
+Review and recovery
+
+Run SCENE_PRIVATE=1 npm run dev on loopback and open /progress/#scoring.
+Use Refresh after updates. Never expose that server publicly. For a public
+build, after npm run build run this for approved edition IDs only.
+
+  snapshot lane-20261220 north-block > dist/progress/scene-counts.json
+
+The read-only snapshot contains counts and mean scores only. Check legacy
+study images and comments separately before publication.
+
+  export > .local/review.json
+  backup .local/scene.sqlite
+  restore .local/scene.sqlite
+
+Export is deterministic JSON for private Git review. It omits leases,
+queues and rebuildable vectors. Redact evidence before sharing. Keep live
+databases, backups and credentials out of Git. Back up registered binary
+folders separately at the same checkpoint. Stop workers before restoring.
+Move the old database and its WAL and SHM aside first. Restore refuses
+overwrite. Run init, recover and report, then verify asset hashes.
+Prefer existing paths for shipped assets. Consider LFS only for large
+versioned public binaries after confirming hosting quotas and build support.

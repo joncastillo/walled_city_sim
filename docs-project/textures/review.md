@@ -12,6 +12,6 @@ the location or clip time. Missing evidence scores zero. A regression or
 unresolved doubt scores at most 3. For variation, compare at least three
 placements, cite the group and use the lowest placement score.
 
-On the [review page](../../ai_automation/WORKFLOW.md#human-review-page),
+On the [review page](../../ai_automation/subtasks/_workflow_checks.md#human-review-page),
 click an area to leave a quick note. Choose a full review to give a verdict
 and export it. The coordinator checks the result and updates both ledgers.

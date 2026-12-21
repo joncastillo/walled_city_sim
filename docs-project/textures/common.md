@@ -123,7 +123,7 @@ Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from 
 
 ## Run the judge
 
-This section covers formal independent review. For [autonomous realism](../../ai_automation/WORKFLOW.md#autonomous-realism-mode),
+This section covers formal independent review. For [autonomous realism](../../ai_automation/subtasks/_workflow_checks.md#autonomous-realism-mode),
 inspect the matched views yourself and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
 Keep the technical checks below. Only an independent pass can move a row to done.
 

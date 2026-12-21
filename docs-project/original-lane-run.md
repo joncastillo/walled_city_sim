@@ -46,8 +46,8 @@ the separate scorer must exclude lighting from scores, pass decisions
 and requests for another attempt. If the screenshot is dark and the
 reference is bright, apply no penalty for that difference under any criterion.
 
-- Keep four cutout workers on depth or colour studies while eligible work
-  remains. Reserve all four slots for them during production. When a separate
+- When parallel work is requested, keep up to the configured number of workers on depth or colour studies while eligible work
+  remains. Reserve available slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
   checks through the [shared workflow](../ai_automation/WORKFLOW.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
@@ -55,9 +55,8 @@ reference is bright, apply no penalty for that difference under any criterion.
   even when it matches the maker's. When the render changes, mark the
   previous grade stale until the new render is scored.
 - Label each card with the maker and scoring model. Show the image model
-  only when used. Store run defaults in `progress/editions.json` under
-  `models` and study overrides in `maker` and `imageModel`. Save separate
-  grades in `.local/reviews/<edition>/independent-scores.json`.
+  only when used. Store defaults in SQLite settings and record separate grades
+  in reviews. Keep prior edition JSON as historical evidence.
 - Give each run its own Progress, Checklist and Scoring views. Keep shared
   Usage and References on the left. Update the checklist when work starts
   or stops. Refresh "Being worked on now" and scores live on each report.

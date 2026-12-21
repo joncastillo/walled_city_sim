@@ -1,5 +1,11 @@
 # Set up a new scene
 
+/goal Agree on a scene brief, playable boundary and first test.
+
+Use the [run procedure](subtasks/_workflow_run.md) for setup. Resume
+from SQLite decisions, record the brief path and unresolved tasks there,
+and apply the shared budget and stop rules. Finish with an agreed brief.
+
 Run this once when starting from scratch. Use [WORKFLOW.md](WORKFLOW.md)
 to build or resume a scene. Run setup again only when the user asks to
 revisit the brief or a new scene needs its own decisions.

@@ -73,3 +73,19 @@ the image model once:
 The active coding session views the images. Embedding and lookup run locally. SQLite stores the index under
 `.local/reference-search/`. Use `--index PATH` before the command to select
 a different index.
+
+## Shared scene database
+
+After init and import use these commands from the main checkout.
+The older commands above still read private study files.
+
+    python tools/workflow/scene.py index lane-20261220 labels "pipe rack"
+    python tools/workflow/scene.py index lane-20261220 build
+    python tools/workflow/scene.py index lane-20261220 search "pipe rack"
+    python tools/workflow/scene.py index lane-20261220 search "" .local/render.jpg
+    python tools/workflow/scene.py index lane-20261220 search "pipes" .local/render.jpg
+
+The scene selects model settings. Search spans the shared library, both
+photo origins, cutouts and object renders. Use image or text instead of
+build for a single encoder. Use rebuild to recompute current vectors.
+Descriptions supply text. Register changed images before indexing.

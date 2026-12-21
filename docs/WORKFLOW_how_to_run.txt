@@ -1,31 +1,24 @@
 Run a scene (Claude Code or Codex)
 
-In Claude Code, paste the entire block below as one /goal command for
-a new or resumed scene. In Codex, paste the same prompt without /goal.
+Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
+ai_automation/WORKFLOW.md. For a new scene agree on the brief with SETUP.md.
+For an existing scene resume from SQLite. See DATABASE_how_to_manage.txt
+and SETTINGS_how_to_configure.txt in docs/.
 
-/goal Follow ai_automation/WORKFLOW.md and docs-project/scene-workflow.md. Continue until every reference photo in the scene is saturated with cutouts and every cutout is processed, or until a time or spending budget I set is reached. Honor .local/STOP and project usage limits throughout.
+Paste the goal into Claude Code. In Codex omit the /goal prefix.
 
-Read docs-project/plan.md first. For a new scene, use ai_automation/SETUP.md
-to agree on the brief and playable route with me. For an existing scene,
-resume the checklist in Autonomous Realism Mode.
+/goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 
-Review every reference photo against its indexed cutouts. Crop and index
-each missing identifiable detail in scope. Mark a photo saturated in the
-checklist only when another pass finds no new details to crop.
+For one stage use its own goal in ai_automation/RESEARCH.md, LAYOUT.md,
+REFINE.md, MOTION.md, AUDIO.md, LIGHTING.md or PLAYTEST.md.
 
-Build a walkable draft. Process every cutout, including existing ones.
-Search for a reusable object, reuse or build it, then compare it in the
-scene with the cutout and refine it. Record the result for each cutout.
-For multiple views of one object, link each cutout to the same component
-and check each view.
-Once the layout is stable, add the requested actions and voices and test
-them in play.
+Reinspect each initial photo until another pass finds nothing useful.
+Index missing details. Build a walkable draft. Check each existing and
+new cutout against the placed component, including every linked view.
+Object-only evidence does not add new scene requirements.
 
-Before declaring completion, check all photos and cutout results again.
-If the checklist is empty but coverage has gaps, add the work and continue.
-If one item stalls, record why and continue with the others. If all
-remaining work is blocked, report the blockers and leave the run incomplete.
-
-When you stop, summarize the reason, photos saturated out of total photos
-and cutouts processed out of total cutouts. Save any unfinished work and
-the next action in the checklist.
+Recheck coverage before stopping. Refill an empty queue if gaps remain.
+Record stalls and continue eligible work. Respect .local/STOP, pauses,
+budgets and usage limits. If everything remaining is blocked, leave the
+goal incomplete. Save the reason, saturated and processed counts with
+totals, outstanding items and next action in SQLite.

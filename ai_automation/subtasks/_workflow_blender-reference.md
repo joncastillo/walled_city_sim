@@ -62,7 +62,7 @@ static light. Keep view-dependent highlights out of base colour.
 
 Use the photo, Cycles render and playable baseline to judge the candidate.
 Check a second angle when depth is unclear. Record the visible gain and
-remaining difference. [Measure performance](../WORKFLOW.md#measure-performance)
+remaining difference. [Measure performance](_workflow_checks.md#measure-performance)
 only when needed.
 Use the playable pair for review and scoring. Keep offline studies separate.
 If only the offline version improves, leave the task open.

@@ -9,8 +9,8 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 - Search in English and Traditional Chinese for views near 1989. Start with the
   [map notes](map-block.md) and [street sources](research/street-life.md).
   For U-series photos, use the [photo guide](research/photo-guide.md).
-- Keep the checklist in `.local/reviews/<scene>/plan.md` and source records in
-  `references/<photo-id>/` beside it.
+- Use SQLite for assignments, reviews and evidence. Read historical ledgers
+  and manifests only for migration. Use lane-20261220 for the original lane.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
   Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
@@ -20,16 +20,9 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 
 ## Find an object before building it
 
-After a batch of new or changed study cutouts, run
-`python tools/reference-search/search.py build`. This writes the local
-SQLite index. DINOv2 encodes the crop images. For searches by meaning,
-run `python tools/reference-search/search.py captions`. Codex or Claude
-Code views the crops. Import its captions so Ollama can encode their text.
-
-Search by name, caption or a render of the object. Open the matching
-photo, check the shape and scale, then reuse the linked model if it fits.
-For a new model, save its path in the study's `component` field and rebuild
-the index. See the [index setup and commands](../tools/reference-search/README.md).
+Use the [scene index](../tools/reference-search/README.md) after each
+batch. Review image descriptions before embedding. Compare each match in
+context and save its component path and the fixed camera.
 
 ## Mei's narration
 
@@ -50,18 +43,18 @@ game rig and [check contacts in play](../ai_automation/subtasks/_workflow_charac
 
 ## Parallel handoff
 
-Use the [object and scene ledger](textures/pending.md). The coordinator
-assigns IDs and marks claimed items Working. Follow the shared [commit and handoff rules](../ai_automation/WORKFLOW.md#finish-and-update-progress).
+Claim SQLite tasks in separate worktrees. Follow the shared
+[handoff rules](../ai_automation/WORKFLOW.md#finish-and-update-progress).
 
 ## Asset review
 
 Apply the lane brief's lighting exclusions. Record scores with
-`node tools/score-study.mjs <studies-file.json> <study-id> <score>`.
+`python tools/workflow/scene.py score ID SCORE RENDER_ID NOTE`.
 Only the coordinator closes an [independently verified review](textures/review.md).
 
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.
 Read feedback with `node tools/visual-review/feedback.mjs <folder>` and acknowledge
-the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/WORKFLOW.md#use-human-feedback).
+the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/subtasks/_workflow_checks.md#use-human-feedback).
 
 ## Push and deploy
 
