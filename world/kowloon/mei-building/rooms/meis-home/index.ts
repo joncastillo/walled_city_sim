@@ -13,7 +13,8 @@ export const meisHome: Fitting = {
     ['wallclock', 0, 0.85, 'w', 0, 0],
     ['highshelf', 0, 0.85, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
-    ['mei-phone', 2.02, 0.18, 'n', 1.05, 0.34],
+    // The phone cabinet stands in the corner against its east wall, under the posters, clear of the open door.
+    ['mei-phone', 2.085, -0.78, 'e', 0.34, 1.05],
     // The north side is open to the corner, so the posters and the hung shelf go on the corner's own walls
     // (negative z is in the corner, whose east wall is 2.27 along).
     ['mei-posters', 2.265, -1.12, 'e', 0, 0],
@@ -35,18 +36,17 @@ export const meisHome: Fitting = {
     ['mei-calendar', 0, 1.3, 'w', 0, 0],
     ['mei-bags', 3.3, 0.02, 'e', 0, 0],
     ['mei-umbrella', 3.22, 0.18, 'e', 0, 0],
-    ['mei-shopping', 3.3, 1.9, 'e', 0, 0],
+    ['mei-shopping', 3.3, 1.9, 'e', 0, 0, .16],
     ['mei-bedcurtain', 0.9, 4.45, 'w', 0, 0],
     ['studydesk', 1.25, 4.86, 's', 0.66, 0.42],
     ['cage', 1.8, 1.2, 'n', 0, 0],
     ['mei-washing', 1, 1.45, 'n', 0, 0],
     ['mei-washing', 1, 3.55, 'n', 0, 0],
     ['wallclothes', 0, 3.4, 'w', 0, 0],
-    ['cupboard', 3.3, 2.75, 'e', 0, 0],
     ['wallbits', 2, 5.08, 's', 0, 0],
     ['mei-crowd26', 0, 1.5, 'w', 0, 0],
     ['mei-crowd22', 0, 3.95, 'w', 0, 0],
-    ['mei-crowd18', 2.38, -2.12, 'n', 0, 0],
+    ['mei-crowd8', 1.8, -2.12, 'n', 0, 0],
     ['mei-crowd8', 0.42, 5.08, 's', 0, 0],
   ],
 }
