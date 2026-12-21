@@ -8,21 +8,20 @@ import { reclaimed } from '../../../materials/reclaimed'
 import { hungBags } from '../../../components/household/hung-bags'
 import { hungBed } from '../../../components/household/hung-bed'
 import { umbrella } from '../../../components/household/umbrella'
-import { wallFan } from '../../../components/household/wall-fan'
 import { ceilingFan } from '../../../components/household/ceiling-fan'
 import { plasticChair } from '../../../components/household/plastic-chair'
 import { plasticDrawers } from '../../../components/household/plastic-drawers'
-import { familyBunk, familyWardrobe } from './workshop/upper/family'
-import { bedding, flatDetails } from './workshop/upper/flat-details'
+import { familyWardrobe } from './workshop/upper/family'
+import { flatDetails } from './workshop/upper/flat-details'
 import { storage } from './workshop/upper/storage'
-import { television, steelTins, tableSetting } from './workshop/upper/dining'
+import { meisThings, meisTableTop, meisPantry } from './meis-things'
+import { tableSetting } from './workshop/upper/dining'
 import { kitchenCounter } from './workshop/upper/kitchen'
 import { phoneStand, posters } from './workshop/upper/joined-home'
-import { washingMachine } from './workshop/upper/home-extras'
 import { homeCage } from './workshop/upper/home-cage'
 import { wallCalendar } from './workshop/upper/flat-fabric'
 import { readingMum } from './workshop/upper/mum'
-import { bed, secondBed, flat, partition, homeY, table, tvSeats } from './workshop/upper/plan'
+import { flat, partition, homeY, table, tvSeats } from './workshop/upper/plan'
 
 // Builds with the old coordinates, then turns the result about the point (x, y, z) that becomes its origin.
 function cut(x: number, y: number, z: number, yaw: number, build: (g: T.Group) => void, scale = 1) {
@@ -52,32 +51,18 @@ const loose = (build: () => T.Object3D, id: string, y = 0) => () => {
 }
 
 export const oldHome: Record<string, () => T.Object3D> = {
-  // The bed with the patchwork quilt and pillow, its own blanket, a second mattress above and a ladder.
-  'mei-bed': () => cut(middle(bed)[0], 0, middle(bed)[1], -quarter, g => { familyBunk(g, bed, 0); bedding(g, 0) }, .87),
-  // The two-tier bunk that stood in the loft.
-  'mei-bunk': () => cut(middle(secondBed)[0], 0, middle(secondBed)[1], -quarter, g => familyBunk(g, secondBed, 0), .95),
+  ...meisThings,
   'mei-wardrobe': () => cut(-8.1, 0, -2.85, quarter, g => familyWardrobe(g, 0)),
-  // The high shelf: stored quilt, boxes and shopping bags.
-  'mei-shelf': () => cut(-10.68, 0, -4.54, -quarter, g => only(g, doc => doc !== 'home-shopping-bags', inner => storage(inner, 0)), .9),
   'mei-bags': () => cut(-8.0, 0, -3.2, quarter, g => only(g, doc => doc === 'home-shopping-bags', inner => storage(inner, 0))),
   // The family table with rice bowls, chopsticks, water jug, homework and stools.
   'mei-table': () => cut(middle(table)[0], 0, middle(table)[1], 0, g => {
     const [x, z] = middle(table), [w, d] = [table[1] - table[0], table[3] - table[2]]
-    about(g, 'home-table', () => {
-      box(g, [x, .742, z], [w, .045, d], '#9f3727')
-      for (const dx of [-w / 2 + .04, w / 2 - .04]) for (const dz of [-d / 2 + .04, d / 2 - .04]) rod(g, [x + dx, 0, z + dz], [x + dx, .72, z + dz], .016, '#55524a', 6)
-    })
+    about(g, 'home-table', () => meisTableTop(g, x, z, w, d))
     tableSetting(g, 0)
   }, .8),
-  // The low cabinet with the television and the steel tins.
-  'mei-tvstand': () => cut(-7.93, 0, -4.15, quarter, g => {
-    about(g, 'home-tv', () => { box(g, [-8.19, .41, -4.15], [.52, .82, 1.33], reclaimed(1)); television(g, .82) })
-    steelTins(g, 0)
-  }, .82),
-  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)),
+  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)).add(meisPantry(-.4, 1.32, -.07)),
   'mei-phone': () => cut(-9.33, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
-  'mei-washer': () => cut(0, 0, -.27, 0, g => washingMachine(g, 0, 0, 0)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),
   // The paper blind that hung in the window.
   'mei-shade': () => cut(-9.005, 0, -5.71, 0, g => only(g, doc => doc === 'home-window-shade', inner => flatDetails(inner, 0))),
@@ -111,7 +96,6 @@ export const oldHome: Record<string, () => T.Object3D> = {
       })
     })
   },
-  'mei-fan': loose(wallFan, 'home-wall-fan', 1.97),
   'mei-ceilingfan': loose(() => ceilingFan(.14, 2.6, 1.8), 'thing-ceiling-fan', 2.4),
   'mei-umbrella': loose(() => umbrella(), 'thing-umbrella', 1.72),
   'mei-hungbags': loose(() => hungBags(4, 11), 'thing-hung-bags', 1.72),
