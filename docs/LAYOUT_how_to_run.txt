@@ -4,10 +4,12 @@ Open ai_automation/LAYOUT.md and use this goal.
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 
-Start with the brief and research photos. Run the five detail passes in
+Start with research photos and a verified modular draft. If needed,
+follow STRUCTURE_how_to_run.txt first. Run the five detail passes in
 ai_automation/subtasks/_workflow_visual-extraction.md. Save normalized
 boxes and descriptions. Link repeated sightings to a common object.
-Index crops and search before building. Place draft geometry and people.
+Index crops and search before building. Replace proxies and place people.
+Move any object blocking a required door or corridor and retest access.
 
 Walk the route. Check scale, doors, collision and sightlines. Repeat
 extraction until all applicable passes are covered and a fresh pass

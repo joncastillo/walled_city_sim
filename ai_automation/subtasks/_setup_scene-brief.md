@@ -19,8 +19,8 @@ Omit irrelevant rows. Separate confirmed facts, estimates and open
 questions. Keep private references and work logs outside tracked files.
 Do not copy one session's permissions into the project defaults.
 
-When building a third-person game, use the character's height to set scale in
-the first blockout. Start with a correctly sized stand-in if needed.
+When building a third-person game, use measured distances for world scale.
+Check character height against that scale in the first blockout. Start with a correctly sized stand-in if needed.
 Walk from spawn through the tightest passage, turn around and return.
 Check foot contact, reach, camera clipping and whether the player can
 still see the character and the way ahead. Fix the route or camera

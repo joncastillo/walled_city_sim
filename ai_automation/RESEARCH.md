@@ -4,7 +4,11 @@
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 
-Start with the scene brief, boundary and period. Follow
+Start with the brief and period. Find maps, elevation references and
+sections first. Identify candidate boundaries when the area is open.
+Gather building plans, room diagrams and photos for [structure](STRUCTURE.md).
+Keep maps and diagrams as supporting assets. Only initial scene photos
+require saturation. Defer new cutouts until the structure is verified. Follow
 [reference research](subtasks/_workflow_reference-research.md).
 Compare hashes and inspect alternate crops or mirrors. Register one
 research photo per original, with provenance, date, description, purpose,

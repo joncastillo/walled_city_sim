@@ -4,6 +4,18 @@ Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../doc
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
 Use the [north-block brief](north-block.md) only for an explicit north-block assignment.
 
+## Before cutouts
+
+Use [Structure](../ai_automation/STRUCTURE.md) within the assigned area.
+For the original lane, retain the agreed route and closed north passage.
+Check the resident plan against period views. The [map notes](map-block.md)
+describe a different block. Keep their calibration separate from the lane.
+
+Under `world/kowloon/`, preserve existing names. For new work, keep the
+ground in its own module and each building in its own folder. Use shared
+`plan.ts` coordinates and give each room its own file or folder. Check
+that Mei can reach stairs and toilets after each furnishing change.
+
 ## References and tools
 
 - Search in English and Traditional Chinese for views near 1989. Start with the

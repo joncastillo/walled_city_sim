@@ -4,12 +4,16 @@
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 
-Start with research photos, scale and the playable boundary. Run the
+Start with research photos and a verified [structure](STRUCTURE.md).
+If the ground, shells, rooms or routes lack evidence, complete the affected
+structure tasks first. Reuse a verified existing scene. Run the
 [detail passes](subtasks/_workflow_visual-extraction.md) and track
 [region coverage](subtasks/_workflow_reference-coverage.md).
 Save descriptions, normalized boxes, crops and embeddings. Link sightings
 through object_references. Search for [components](subtasks/_workflow_reusable-components.md).
-Place draft objects and characters with scale, geometry and dependencies.
+Replace proxies with supported draft objects and place characters.
+[Resolve obstructions](subtasks/_workflow_structure.md#5-resolve-conflicts-and-verify-the-assembled-route)
+before accepting a placement. Keep the same measurements for collision.
 
 Check [routes](subtasks/_workflow_room-layout.md), entrances, sightlines
 and collision. Leave final appearance to refinement. Repeat extraction

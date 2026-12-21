@@ -37,6 +37,7 @@ Use [scene.py](../tools/workflow/scene.py) for SQLite runs, scores, asset depend
 | Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. |
 | Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
+| Plan modular ground, buildings and rooms | [Structure guide](STRUCTURE_how_to_run.txt) and [plan tracing](../ai_automation/subtasks/_workflow_plan-tracing.md). |
 | Capture static studies | [Batch capture](CAPTURE_how_to_run.txt) reuses the same camera across cutouts. |
 | Grade a cutout | [Checker instructions](SCORING_how_to_review.txt) cover submit, score and completion. |
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |

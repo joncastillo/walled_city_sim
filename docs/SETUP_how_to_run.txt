@@ -2,10 +2,13 @@ Agree on a new scene
 
 Open ai_automation/SETUP.md and use this goal.
 
-/goal Agree on a scene brief, playable boundary and first test.
+/goal Agree on a scene brief, intended scope and first test.
+
+Keep any agreed boundary. Otherwise select the exact area in STRUCTURE
+after reviewing maps and elevation evidence.
 
 Read docs-project/plan.md and the existing brief. Ask only about missing
-decisions. Confirm the period, boundary, starting view, first playable
+decisions. Confirm the period, scope, starting view, first playable
 route and first test. Record delegated choices and unanswered questions.
 
 Register a new scene with python tools/workflow/scene.py scene SCENE PROJECT.

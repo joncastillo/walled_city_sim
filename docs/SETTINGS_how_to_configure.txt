@@ -17,6 +17,9 @@ For the main server, include all four ports above in reserved_ports.
 Preserve any other host reservations when updating the list. Keep the heartbeat
 interval shorter than the stale timeout.
 
+Run init to add structure before layout in the default workflow list.
+If you use a custom workflows list, include structure before layout.
+
 Time is seconds per run. Spending is cumulative per project in one agreed
 currency. A project cap still applies across agents. Zero means no configured
 limit for time, spend or retry count. Check usage separately. The stall_limit setting defaults to

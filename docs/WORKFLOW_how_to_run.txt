@@ -13,7 +13,8 @@ For one stage, open its run guide in docs/ and follow the linked goal.
 
   SETUP_how_to_run.txt       Agree on the brief
   RESEARCH_how_to_run.txt    Gather and index sources
-  LAYOUT_how_to_run.txt      Extract details and walk the draft
+  STRUCTURE_how_to_run.txt   Build ground, shells and rooms at 1:1
+  LAYOUT_how_to_run.txt      Extract cutouts and check placements
   REFINE_how_to_run.txt      Improve supported objects
   MOTION_how_to_run.txt      Check actions and transitions
   AUDIO_how_to_run.txt       Check speech, ambience and effects
@@ -24,9 +25,11 @@ Use CAPTURE_how_to_run.txt for matched crops and SCORING_how_to_review.txt
 for checker grades. Reserve full gameplay tests for behaviour, movement,
 integration, performance and other checks that need live play.
 
+Find maps and elevation references, then select the area. Verify the
+modular ground, building shells, rooms and routes before new cutouts.
 Reinspect each initial photo until another pass finds nothing useful.
-Index missing details. Build a walkable draft. Check each existing and
-new cutout against the placed component, including every linked view.
+Index missing details. Check each existing and new cutout against the
+placed component, including every linked view.
 Object-only evidence does not add new scene requirements.
 
 Recheck coverage before stopping. Refill an empty queue if gaps remain.

@@ -9,13 +9,17 @@ from SQLite using the [run procedure](subtasks/_workflow_run.md).
 For a new scene, agree on the route in [SETUP](SETUP.md). Run any stage
 alone when its inputs exist. Use one session unless parallel work is requested.
 
-1. [Research](RESEARCH.md) establishes the initial photos and gaps.
-2. [Layout](LAYOUT.md) saturates those photos and verifies a walkable draft.
-3. [Refine](REFINE.md) handles every existing and new cutout, including
+1. [Research](RESEARCH.md) finds maps and elevation references first,
+   then gathers floor plans, room photos and other scene evidence.
+2. [Structure](STRUCTURE.md) selects the area and verifies the ground,
+   empty building shells, corridors and furnished room drafts at 1:1.
+3. [Layout](LAYOUT.md) extracts cutouts after structure verification,
+   replaces draft objects and rechecks access.
+4. [Refine](REFINE.md) handles every existing and new cutout, including
    each view of a shared component. Keep supporting evidence out of scope.
-4. With stable placement, schedule requested [motion](MOTION.md),
+5. With stable placement, schedule requested [motion](MOTION.md),
    [audio](AUDIO.md) and [lighting](LIGHTING.md) independently.
-5. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
+6. [Playtest](PLAYTEST.md) verifies the combined result. Return failures
    to their owners. Keep behaviour in motion and integration tests until
    a separate behaviour controller needs its own work queue.
 

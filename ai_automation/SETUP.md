@@ -2,7 +2,10 @@
 
 [Run guide](../docs/SETUP_how_to_run.txt)
 
-/goal Agree on a scene brief, playable boundary and first test.
+/goal Agree on a scene brief, intended scope and first test.
+
+Keep any agreed boundary. Otherwise select the exact area in STRUCTURE
+after reviewing maps and elevation evidence.
 
 Use the [run procedure](subtasks/_workflow_run.md) for setup. Resume
 from SQLite decisions, record the brief path and unresolved tasks there,

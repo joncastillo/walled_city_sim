@@ -10,7 +10,10 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 ## How the scene takes shape
 
-We crop details from period photos and save them in a searchable collection.
+We start with maps and elevation references, choose the area and model
+the ground at 1:1. Each building fits a reserved footprint. We lay out
+stairs, toilets and corridors before fitting individual rooms. We test
+access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets
 the count. Three consecutive ties or declines finish the cutout.
@@ -58,7 +61,8 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 | --- | --- | --- |
 | Agree on scope | [SETUP](docs/SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
 | Gather evidence | [RESEARCH](docs/RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
-| Build the draft | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
+| Build ground, shells and rooms | [STRUCTURE](docs/STRUCTURE_how_to_run.txt) | [STRUCTURE.md](ai_automation/STRUCTURE.md) |
+| Extract cutouts and check access | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
 | Improve objects | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
 | Animate characters | [MOTION](docs/MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
 | Add speech and sound | [AUDIO](docs/AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
