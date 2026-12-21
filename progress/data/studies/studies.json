@@ -1,0 +1,1222 @@
+[
+ {
+  "id": "boards-1",
+  "object": "Billboards",
+  "photo": "/progress/data/studies/img/2d42a85ea982b290.jpg",
+  "photoName": "U26 board frames",
+  "box": [
+   0.14,
+   0.5,
+   0.48,
+   0.3
+  ],
+  "cutout": "/progress/data/studies/img/dd65205a069eefe9.jpg",
+  "sample": "/progress/data/studies/img/f7c0606bef5c7f74.jpg",
+  "score": 80,
+  "tries": 4,
+  "state": "open",
+  "comment": "Layout and characters match, but the strokes are angular and ragged rather than rounded brushwork, and the railing, frame and neighbouring signs differ from the photo.",
+  "grader": "independent",
+  "best": 88
+ },
+ {
+  "id": "clinic-1",
+  "object": "Dentist clinic: chair, unit and lamp",
+  "photo": "/progress/data/studies/img/0538305aafa9c1fc.jpg",
+  "photoName": "P17 dentist",
+  "box": [
+   0.36,
+   0.03,
+   0.64,
+   0.97
+  ],
+  "cutout": "/progress/data/studies/img/4cda47bfeb61ebed.jpg",
+  "sample": "/progress/data/studies/img/a54fd5d072e0b694.jpg",
+  "score": 30,
+  "tries": 1,
+  "state": "open",
+  "comment": "Framed far closer with a huge lamp head in front; chair and unit are cut off or jumbled, and posters, mirror and tiled floor layout differ.",
+  "grader": "independent",
+  "best": 30
+ },
+ {
+  "id": "clinic-2",
+  "object": "Dentist clinic: lane front",
+  "photo": "/progress/data/studies/img/7aff6bc41545ac39.jpg",
+  "photoName": "P05 dental front",
+  "box": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/921acd911a21d56d.jpg",
+  "sample": "/progress/data/studies/img/6e6acf25b2ab4d67.jpg",
+  "score": 44,
+  "tries": 1,
+  "state": "open",
+  "comment": "Frontal front with basin, buckets and woman reads, but shop sign text, window layout, neighbours and framing differ, and it is clean and toy-like.",
+  "grader": "independent",
+  "best": 44
+ },
+ {
+  "id": "clinic-3",
+  "object": "Dentist clinic: jaw casts in the window",
+  "photo": "/progress/data/studies/img/8e00d0db03162374.jpg",
+  "photoName": "P19 casts",
+  "box": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/0e0e74de8192765b.jpg",
+  "sample": "/progress/data/studies/img/43f89dab95776689.jpg",
+  "score": 45,
+  "tries": 0,
+  "state": "open",
+  "comment": "Teal cast pile and tooth cards are there, but casts are repeated bead-tooth horseshoes, seen from higher, with level cards, little grime and flat light.",
+  "grader": "independent",
+  "best": 45
+ },
+ {
+  "id": "clinic-4",
+  "object": "Dentist clinic: upper room and name board",
+  "photo": "/progress/data/studies/img/0538305aafa9c1fc.jpg",
+  "photoName": "P17 upper room",
+  "box": [
+   0,
+   0,
+   0.58,
+   0.39
+  ],
+  "cutout": "/progress/data/studies/img/15735130eb35335e.jpg",
+  "sample": "/progress/data/studies/img/6f5f21e15243a673.jpg",
+  "score": 62,
+  "tries": 0,
+  "state": "open",
+  "comment": "Curtained arches, clock and red sign match well, but it is cropped tighter and low-angled, the ceiling and fan are lost and clutter intrudes below.",
+  "grader": "independent",
+  "best": 62
+ },
+ {
+  "id": "goods-1",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/3eda92c735664e15.jpg",
+  "photoName": "P15 sundry preserve jars",
+  "box": [
+   0.6,
+   0.68,
+   0.83,
+   0.95
+  ],
+  "cutout": "/progress/data/studies/img/e559c5b0ffa3c540.jpg",
+  "sample": "/progress/data/studies/img/24bbffdaad3bf542.jpg",
+  "score": 48,
+  "tries": 0,
+  "state": "open",
+  "comment": "Two red-lidded jars match in idea, but contents are loose faceted pebbles with big new labels, and dim cloudy plastic and grime are missing.",
+  "grader": "independent",
+  "best": 48
+ },
+ {
+  "id": "goods-2",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/3eda92c735664e15.jpg",
+  "photoName": "P15 sundry cigarette rack",
+  "box": [
+   0,
+   0.1,
+   0.28,
+   0.7
+  ],
+  "cutout": "/progress/data/studies/img/b56fab9b3f7fb64c.jpg",
+  "sample": "/progress/data/studies/img/fcb30b69f138ea49.jpg",
+  "score": 55,
+  "tries": 0,
+  "state": "open",
+  "comment": "Glass-front rack layout reads, but generic repeated Chinese packs replace the varied brands, the header art is missing and a phone and jar block the bottom.",
+  "grader": "independent",
+  "best": 55
+ },
+ {
+  "id": "goods-3",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/8b9063c10e9ba069.jpg",
+  "photoName": "study-6 hung carrier bags",
+  "box": [
+   0.22,
+   0.18,
+   0.4,
+   0.58
+  ],
+  "cutout": "/progress/data/studies/img/51a9dd5b0c93d02e.jpg",
+  "sample": "/progress/data/studies/img/79c71daf52ca77bb.jpg",
+  "score": 66,
+  "tries": 1,
+  "state": "open",
+  "comment": "Shelf, hooks and the red, striped and printed bags are placed well, but bags are separate smooth blobs with little of the slack creased plastic or clutter.",
+  "grader": "independent",
+  "best": 66
+ },
+ {
+  "id": "goods-4",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/450ebf29cc420eb5.jpg",
+  "photoName": "P29 stacked sacks",
+  "box": [
+   0.05,
+   0.16,
+   0.3,
+   0.5
+  ],
+  "cutout": "/progress/data/studies/img/567fdd1b2435b92e.jpg",
+  "sample": "/progress/data/studies/img/b9945601464e097a.jpg",
+  "score": 58,
+  "tries": 1,
+  "state": "open",
+  "comment": "Sack stack, slabs, tin and lamp are arranged right, but sacks are striped pillows with piping on a bright green wall instead of plain cloth in a dark corner.",
+  "grader": "independent",
+  "best": 58
+ },
+ {
+  "id": "goods-5",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/c705b714b9f76b37.jpg",
+  "photoName": "fish-ball factory baskets",
+  "box": [
+   0.49,
+   0.69,
+   0.75,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/637fc21fef2e76b8.jpg",
+  "sample": "/progress/data/studies/img/12af2b07f14601d4.jpg",
+  "score": 63,
+  "tries": 1,
+  "state": "open",
+  "comment": "Woven basket heaped with pale balls reads well, but balls are larger, lumpier and higher, the rim and black handles are too clean and regular, and the setting differs.",
+  "grader": "independent",
+  "best": 63
+ },
+ {
+  "id": "goods-6",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/be6c1d885cd2c7e9.jpg",
+  "photoName": "barbecue factory gas cylinders",
+  "box": [
+   0.78,
+   0.53,
+   1,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/850f929f8af668fe.jpg",
+  "sample": "/progress/data/studies/img/ff239abfc46d1dc0.jpg",
+  "score": 50,
+  "tries": 1,
+  "state": "open",
+  "comment": "Cylinders, pan and meat tub are present, but cylinders are bright glossy blue, spaced and seen differently instead of dim, packed grey-blue, and the meat looks like petals.",
+  "grader": "independent",
+  "best": 50
+ },
+ {
+  "id": "goods-7",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/24d61e805a920d74.jpg",
+  "photoName": "study-7 telephones and kettle",
+  "box": [
+   0.2,
+   0.02,
+   1,
+   0.95
+  ],
+  "cutout": "/progress/data/studies/img/a56e496e7571e9e5.jpg",
+  "sample": "/progress/data/studies/img/2caae5c9439f9f1a.jpg",
+  "score": 67,
+  "tries": 1,
+  "state": "open",
+  "comment": "Phones, book stacks, abacus and kettle are closely arranged, but heavy grey dust, dark mood, kettle wire handle and crate, handset shapes and abacus rods are missing or wrong.",
+  "grader": "independent",
+  "best": 67
+ },
+ {
+  "id": "goods-8",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/cdf812b5639e98fa.jpg",
+  "photoName": "city2 stool and wrappers",
+  "box": [
+   0.38,
+   0.33,
+   0.82,
+   0.85
+  ],
+  "cutout": "/progress/data/studies/img/ea49b3e57593cc37.jpg",
+  "sample": "/progress/data/studies/img/7faf90cd2097b76a.jpg",
+  "score": 47,
+  "tries": 1,
+  "state": "open",
+  "comment": "Stools, purple wrappers, trays and cartons are there, but spacing and viewpoint differ, wrappers are sparse flat shards, cartons are thin crates, and a shutter replaces the dim stained wall.",
+  "grader": "independent",
+  "best": 47
+ },
+ {
+  "id": "goods-9",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/17c2a5a8b4b53a1b.webp",
+  "photoName": "P36 lane piecework table",
+  "box": [
+   0.38,
+   0.4,
+   0.86,
+   0.93
+  ],
+  "cutout": "/progress/data/studies/img/c66feb2c0365424a.jpg",
+  "sample": "/progress/data/studies/img/ac430cb04a9ed0d8.jpg",
+  "score": 60,
+  "tries": 1,
+  "state": "open",
+  "comment": "Honey carton, trays and wrapper heap are placed recognisably, but the carton art, rear bags and table proportions differ, food is smooth beads and the wall and clutter are wrong.",
+  "grader": "independent",
+  "best": 60
+ },
+ {
+  "id": "goods-10",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/8482df2360007068.jpg",
+  "photoName": "study-14 red jerry can",
+  "box": [
+   0.08,
+   0.76,
+   0.3,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/36a6ffd00728b8ef.jpg",
+  "sample": "/progress/data/studies/img/77c65da48f308e76.jpg",
+  "score": 52,
+  "tries": 1,
+  "state": "open",
+  "comment": "Red ribbed can reads, but it is wider and seen from higher, the spout and handle differ, and the feet, wet floor and dark setting are absent.",
+  "grader": "independent",
+  "best": 56
+ },
+ {
+  "id": "goods-11",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/d7436eb68c6e54f2.jpg",
+  "photoName": "P39 shop shelf of bottles",
+  "box": [
+   0.5,
+   0,
+   0.92,
+   0.46
+  ],
+  "cutout": "/progress/data/studies/img/012433e02dd7fe56.jpg",
+  "sample": "/progress/data/studies/img/a6afe8dbc104a041.jpg",
+  "score": 18,
+  "tries": 0,
+  "state": "open",
+  "comment": "Wrong framing: a fridge and boxed-goods shelves rather than the dim bottle shelves with Coca-Cola box, hanging lamp and bags.",
+  "grader": "independent",
+  "best": 18
+ },
+ {
+  "id": "goods-12",
+  "object": "Shop goods and fittings",
+  "photo": "/progress/data/studies/img/f337824abddf8d3a.jpg",
+  "photoName": "P32 discarded radio cassette",
+  "box": [
+   0.66,
+   0.66,
+   1,
+   0.95
+  ],
+  "cutout": "/progress/data/studies/img/236970b22a1f296b.jpg",
+  "sample": "/progress/data/studies/img/c161b3a81a5f7c30.jpg",
+  "score": 52,
+  "tries": 1,
+  "state": "open",
+  "comment": "A black radio cassette on litter reads, but it is seen more frontally with invented dial numbers and knobs, different handle and speaker layout, and flat paper scraps for rubbish.",
+  "grader": "independent",
+  "best": 52
+ },
+ {
+  "id": "ground-1",
+  "object": "Alley ground",
+  "photo": "/progress/data/studies/img/ba52cbdb0e2e3d1c.jpg",
+  "photoName": "P22 wet lane pipe canopy",
+  "box": [
+   0.2,
+   0.62,
+   0.55,
+   0.38
+  ],
+  "cutout": "/progress/data/studies/img/04eafd1b31b78b00.jpg",
+  "sample": "/progress/data/studies/img/32c7da94cb0efd86.jpg",
+  "score": 48,
+  "tries": 3,
+  "state": "open",
+  "comment": "Gutter, studded cover and mosaic plate sit correctly with some wet gloss. The floor lacks the thick lumpy glazed concrete and ledges, and lit doorways, hose and boxes replace the dark ribbed walls.",
+  "grader": "independent",
+  "best": 48
+ },
+ {
+  "id": "ground-2",
+  "object": "Alley ground",
+  "photo": "/progress/data/studies/img/ba52cbdb0e2e3d1c.jpg",
+  "photoName": "P22 wet lane pipe canopy",
+  "box": [
+   0.55,
+   0.78,
+   0.3,
+   0.2
+  ],
+  "cutout": "/progress/data/studies/img/208b3da7ad727844.jpg",
+  "sample": "/progress/data/studies/img/f1b15a9f3a0d35ba.jpg",
+  "score": 55,
+  "tries": 2,
+  "state": "open",
+  "comment": "Studded cover, ridged mosaic plate and wet glaze are recognisable. Cover and plate differ in shape and tile grain, the concrete lip is missing, and a doorway and red posts intrude.",
+  "grader": "independent",
+  "best": 55
+ },
+ {
+  "id": "pipes-1",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/ba52cbdb0e2e3d1c.jpg",
+  "photoName": "P22 wet lane pipe canopy",
+  "box": [
+   0,
+   0,
+   1,
+   0.42
+  ],
+  "cutout": "/progress/data/studies/img/4f83c609fdf2932a.jpg",
+  "sample": "/progress/data/studies/img/8f72f3fa63981104.jpg",
+  "score": 24,
+  "tries": 1,
+  "state": "open",
+  "comment": "A corrugated sheet and a few level pipes replace the dense vertical trunk, swan necks and crossing runs; the framing shows a wall and doorway.",
+  "grader": "independent",
+  "best": 24
+ },
+ {
+  "id": "pipes-2",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/75e1e4b872cd75e0.jpg",
+  "photoName": "P23 blue lane pipe canopy",
+  "box": [
+   0,
+   0,
+   1,
+   0.42
+  ],
+  "cutout": "/progress/data/studies/img/86bbb53a114ee546.jpg",
+  "sample": "/progress/data/studies/img/1b46e104ea22a22b.jpg",
+  "score": 38,
+  "tries": 1,
+  "state": "open",
+  "comment": "In-lane view with an overhead tangle, but the framing is much wider and the massive dark crossing pipes and backlit glare are not matched.",
+  "grader": "independent",
+  "best": 38
+ },
+ {
+  "id": "pipes-3",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/b5e817fa3815b587.jpg",
+  "photoName": "P37 pipe racks",
+  "box": [
+   0,
+   0,
+   1,
+   0.55
+  ],
+  "cutout": "/progress/data/studies/img/ddeb2a779cf6a3b5.jpg",
+  "sample": "/progress/data/studies/img/0a0dbd1d12d57990.jpg",
+  "score": 20,
+  "tries": 1,
+  "state": "open",
+  "comment": "Roof sheet and level pipes along a wall; the photo's dense steeply slanting and vertical pipe rack is missing, and a foreground object intrudes.",
+  "grader": "independent",
+  "best": 20
+ },
+ {
+  "id": "pipes-4",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/f4973bf16fb13f46.jpg",
+  "photoName": "U07 pipe canopy fan",
+  "box": [
+   0,
+   0,
+   1,
+   0.8
+  ],
+  "cutout": "/progress/data/studies/img/51eb9eb095f00533.jpg",
+  "sample": "/progress/data/studies/img/4519c51d8440915a.jpg",
+  "score": 30,
+  "tries": 1,
+  "state": "open",
+  "comment": "Cables and a roof sheet seen down a lane, not the close packed fan of thick pipes with snagged litter.",
+  "grader": "independent",
+  "best": 30
+ },
+ {
+  "id": "pipes-5",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/1d52c2885081dfce.jpg",
+  "photoName": "U28 meters and lane services",
+  "box": [
+   0.25,
+   0,
+   0.75,
+   0.75
+  ],
+  "cutout": "/progress/data/studies/img/5053120f518d3ed0.jpg",
+  "sample": "/progress/data/studies/img/322dbcdc984073df.jpg",
+  "score": 30,
+  "tries": 1,
+  "state": "open",
+  "comment": "Lane view with overhead cables, but the corrugated shutter wall, meter box cluster at right, hanging bundle and child are missing or misplaced.",
+  "grader": "independent",
+  "best": 30
+ },
+ {
+  "id": "pipes-6",
+  "object": "Pipes and cables",
+  "photo": "/progress/data/studies/img/5ba4a889c4768c48.jpg",
+  "photoName": "P26 water standpipe",
+  "box": [
+   0,
+   0,
+   0.75,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/91a4d2914e945725.jpg",
+  "sample": "/progress/data/studies/img/5efc7d159feb5225.jpg",
+  "score": 42,
+  "tries": 1,
+  "state": "open",
+  "comment": "Tap rail and central block read, but the block shape and material are wrong, the hanging cable mass, tiled basin and man are missing, and cans are added.",
+  "grader": "independent",
+  "best": 42
+ },
+ {
+  "id": "posters-1",
+  "object": "Notices: rat bait warning",
+  "photo": "/progress/data/studies/img/4c0f563368ffac9f.jpg",
+  "photoName": "P09 postman lane",
+  "box": [
+   0.821,
+   0.025,
+   0.154,
+   0.157
+  ],
+  "cutout": "/progress/data/studies/img/737e385b6ea97a0d.jpg",
+  "sample": "/progress/data/studies/img/40b362bf185b046f.jpg",
+  "score": 84,
+  "tries": 4,
+  "state": "open",
+  "comment": "Wording, colours and layout now read well, but a wider left margin, black surround, speckled blue-grey paper and softer type still differ.",
+  "grader": "independent",
+  "best": 87
+ },
+ {
+  "id": "posters-2",
+  "object": "Notices: no trespassing",
+  "photo": "/progress/data/studies/img/4c0f563368ffac9f.jpg",
+  "photoName": "P09 postman lane",
+  "box": [
+   0.825,
+   0.282,
+   0.125,
+   0.213
+  ],
+  "cutout": "/progress/data/studies/img/0a723ebe12675c8e.jpg",
+  "sample": "/progress/data/studies/img/86b0e97a7b83bd73.jpg",
+  "score": 83,
+  "tries": 4,
+  "state": "open",
+  "comment": "Layout and English text are close; Chinese lines are larger and differently set, spotting and streaks are heavier, and the bottom smudge and surround differ.",
+  "grader": "independent",
+  "best": 83
+ },
+ {
+  "id": "posters-3",
+  "object": "Painted shop board",
+  "photo": "/progress/data/studies/img/e418c2ae15543ee8.jpg",
+  "photoName": "P28 stair and shop signs",
+  "box": [
+   0.413,
+   0.361,
+   0.167,
+   0.566
+  ],
+  "cutout": "/progress/data/studies/img/c2ad8b2e4f643a18.jpg",
+  "sample": "/progress/data/studies/img/239d540ca07f9cbb.jpg",
+  "score": 62,
+  "tries": 2,
+  "state": "open",
+  "comment": "Orange panel and red columns read, but characters are typeset and differently sized, framing is off and the call box is a plain black block.",
+  "grader": "independent",
+  "best": 62
+ },
+ {
+  "id": "posters-4",
+  "object": "Tear-off day calendar",
+  "photo": "/progress/data/studies/img/971c3993501aee75.jpg",
+  "photoName": "blue3 shop counter",
+  "box": [
+   0.693,
+   0.112,
+   0.098,
+   0.269
+  ],
+  "cutout": "/progress/data/studies/img/76465eaf5652c164.jpg",
+  "sample": "/progress/data/studies/img/f739a0d1bad240cf.jpg",
+  "score": 75,
+  "tries": 3,
+  "state": "open",
+  "comment": "Layout and date match, but the firm name and header text differ, the numerals are thinner serif, and the paper is browner with invented side marks.",
+  "grader": "independent",
+  "best": 76
+ },
+ {
+  "id": "posters-5",
+  "object": "Meter bank and letter boxes",
+  "photo": "/progress/data/studies/img/5053120f518d3ed0.jpg",
+  "photoName": "U28 meters",
+  "box": [
+   0.758,
+   0.18,
+   0.238,
+   0.721
+  ],
+  "cutout": "/progress/data/studies/img/cbeddd2f26810345.jpg",
+  "sample": "/progress/data/studies/img/340f12243f8a0ece.jpg",
+  "score": 42,
+  "tries": 2,
+  "state": "open",
+  "comment": "Perforated boxes and leads are suggested, but arrangement, count, metal depth and corrosion differ greatly.",
+  "grader": "independent",
+  "best": 42
+ },
+ {
+  "id": "posters-6",
+  "object": "Wall writing: door column",
+  "photo": "/progress/data/studies/img/eb68a2eae3208982.jpg",
+  "photoName": "P24 wet lane doors",
+  "box": [
+   0.247,
+   0.17,
+   0.113,
+   0.43
+  ],
+  "cutout": "/progress/data/studies/img/efee5fb33a8b422a.jpg",
+  "sample": "/progress/data/studies/img/ed46581c7e26100c.jpg",
+  "score": 42,
+  "tries": 2,
+  "state": "open",
+  "comment": "Only the column, street name and number idea carry over; strokes are thin, layout and digits differ, and the violet paint texture is missing.",
+  "grader": "independent",
+  "best": 42
+ },
+ {
+  "id": "posters-7",
+  "object": "Wall writing: red notice",
+  "photo": "/progress/data/studies/img/918ebbbf1cde7de6.jpg",
+  "photoName": "P27 washing at taps",
+  "box": [
+   0.557,
+   0.185,
+   0.233,
+   0.175
+  ],
+  "cutout": "/progress/data/studies/img/b33067cc39c844a8.jpg",
+  "sample": "/progress/data/studies/img/d3681dc44c541837.jpg",
+  "score": 63,
+  "tries": 2,
+  "state": "open",
+  "comment": "Red columns on ochre read, but spacing and placement differ, the ground is uniformly speckled and the man and patch are absent.",
+  "grader": "independent",
+  "best": 63
+ },
+ {
+  "id": "posters-8",
+  "object": "Wall writing: chalk number",
+  "photo": "/progress/data/studies/img/4c0f563368ffac9f.jpg",
+  "photoName": "P09 postman lane",
+  "box": [
+   0.796,
+   0.188,
+   0.121,
+   0.113
+  ],
+  "cutout": "/progress/data/studies/img/a763b84a30a375da.jpg",
+  "sample": "/progress/data/studies/img/c44932fcf634a7d7.jpg",
+  "score": 82,
+  "tries": 5,
+  "state": "open",
+  "comment": "Number, placement and notice edge read well, but the chalk strokes are still smooth even tubes, some digit shapes differ and the ground is flatter and darker.",
+  "grader": "independent",
+  "best": 82
+ },
+ {
+  "id": "posters-9",
+  "object": "Cola fascia over a store",
+  "photo": "/progress/data/studies/img/e4f8415244c4b451.jpg",
+  "photoName": "P03 Wah Chan east corner",
+  "box": [
+   0.123,
+   0.252,
+   0.199,
+   0.059
+  ],
+  "cutout": "/progress/data/studies/img/815905aca03aab03.jpg",
+  "sample": "/progress/data/studies/img/c44ddd0133a1699f.jpg",
+  "score": 45,
+  "tries": 2,
+  "state": "open",
+  "comment": "Red fascia and store name read, but invented brand, flat square-on view and cut-off text miss the corner box form.",
+  "grader": "independent",
+  "best": 45
+ },
+ {
+  "id": "posters-10",
+  "object": "Tobacco store box sign",
+  "photo": "/progress/data/studies/img/0a890e886c77ddb4.jpg",
+  "photoName": "P06 Suddaby road",
+  "box": [
+   0.778,
+   0.179,
+   0.169,
+   0.223
+  ],
+  "cutout": "/progress/data/studies/img/a6bca798e74885cf.jpg",
+  "sample": "/progress/data/studies/img/91d8deea82fd61fe.jpg",
+  "score": 66,
+  "tries": 2,
+  "state": "open",
+  "comment": "Band, crest and wordmark layout match, but the brand word differs, the crest is simplified and the box has no depth or glow.",
+  "grader": "independent",
+  "best": 66
+ },
+ {
+  "id": "posters-11",
+  "object": "Dentist name board",
+  "photo": "/progress/data/studies/img/142534fb857a686f.jpg",
+  "photoName": "P18 small dentist",
+  "box": [
+   0.113,
+   0.025,
+   0.861,
+   0.131
+  ],
+  "cutout": "/progress/data/studies/img/225eae5e94a1cf6a.jpg",
+  "sample": "/progress/data/studies/img/17aa6cffae05802d.jpg",
+  "score": 77,
+  "tries": 3,
+  "state": "open",
+  "comment": "Characters, crack and crop are much closer, but the strokes are rounder and browner and the board is warmer and flatter, without the dark glossy patina.",
+  "grader": "independent",
+  "best": 77
+ },
+ {
+  "id": "posters-12",
+  "object": "Toothpaste bill",
+  "photo": "/progress/data/studies/img/142534fb857a686f.jpg",
+  "photoName": "P18 small dentist",
+  "box": [
+   0.866,
+   0.347,
+   0.108,
+   0.172
+  ],
+  "cutout": "/progress/data/studies/img/0abf525d5cc6b816.jpg",
+  "sample": "/progress/data/studies/img/6918fa0a2c69d476.jpg",
+  "score": 45,
+  "tries": 2,
+  "state": "open",
+  "comment": "Headline and blue panel read, but the narrow crop is replaced by a full taller bill with flat icon figures.",
+  "grader": "independent",
+  "best": 45
+ },
+ {
+  "id": "posters-13",
+  "object": "Painted wall advert",
+  "photo": "/progress/data/studies/img/bc72e6bd8a367f05.webp",
+  "photoName": "blue5 alley wall",
+  "box": [
+   0,
+   0.552,
+   0.358,
+   0.3
+  ],
+  "cutout": "/progress/data/studies/img/cdbbee22064e4ebc.jpg",
+  "sample": "/progress/data/studies/img/1f61296a98289175.jpg",
+  "score": 79,
+  "tries": 3,
+  "state": "open",
+  "comment": "Text, layout, arrow and framing are now close, but the lettering is typeset-regular, strokes are less brushy and the wall streaks look uniform and browner.",
+  "grader": "independent",
+  "best": 79
+ },
+ {
+  "id": "posters-14",
+  "object": "Yellow dentist board",
+  "photo": "/progress/data/studies/img/c5792536f91b850e.jpg",
+  "photoName": "city4 road boards",
+  "box": [
+   0.465,
+   0.377,
+   0.048,
+   0.198
+  ],
+  "cutout": "/progress/data/studies/img/79ce8fc968241409.jpg",
+  "sample": "/progress/data/studies/img/2a54b4c56086a156.jpg",
+  "score": 68,
+  "tries": 2,
+  "state": "open",
+  "comment": "Vertical yellow board and characters match, but it is paler, thinner-inked, cropped at the top and crossed by a wire.",
+  "grader": "independent",
+  "best": 68
+ },
+ {
+  "id": "posters-15",
+  "object": "Red eating-house board",
+  "photo": "/progress/data/studies/img/90981199941ea04a.jpg",
+  "photoName": "study-5 road boards",
+  "box": [
+   0.7,
+   0.555,
+   0.085,
+   0.127
+  ],
+  "cutout": "/progress/data/studies/img/ccd546fd90d3a2ad.jpg",
+  "sample": "/progress/data/studies/img/377b922ae3cdbba8.jpg",
+  "score": 50,
+  "tries": 2,
+  "state": "open",
+  "comment": "Red board with gold lettering and blade sign, but cut off on the left, much larger in frame, pale and flatly lit.",
+  "grader": "independent",
+  "best": 50
+ },
+ {
+  "id": "posters-16",
+  "object": "Door god paper and incense",
+  "photo": "/progress/data/studies/img/8b9063c10e9ba069.jpg",
+  "photoName": "study-6 family room",
+  "box": [
+   0.665,
+   0.19,
+   0.087,
+   0.151
+  ],
+  "cutout": "/progress/data/studies/img/de718eaa8f1b5960.jpg",
+  "sample": "/progress/data/studies/img/04e7b9e4122fe6d1.jpg",
+  "score": 52,
+  "tries": 2,
+  "state": "open",
+  "comment": "Red shrine with cups and flowers reads, but it is clean, symmetrical and faceted, with a different top and no dim soft detail.",
+  "grader": "independent",
+  "best": 52
+ },
+ {
+  "id": "surfaces-1",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/ebb8155f33b367b1.webp",
+  "photoName": "P10 folding gate",
+  "box": [
+   0.02,
+   0,
+   0.47,
+   0.9
+  ],
+  "cutout": "/progress/data/studies/img/c43a7d45000cd138.jpg",
+  "sample": "/progress/data/studies/img/566e43923e6d6d09.jpg",
+  "score": 48,
+  "tries": 1,
+  "state": "open",
+  "comment": "The pleated grey gate with pierced ornament and lock rod now reads clearly. Ornament is oversized and too long, ribs look streaked and flat, the light is warm, and hasps, jamb and alley depth are missing.",
+  "grader": "independent",
+  "best": 48
+ },
+ {
+  "id": "surfaces-2",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/ebb8155f33b367b1.webp",
+  "photoName": "P10 letter boxes",
+  "box": [
+   0,
+   0.02,
+   0.11,
+   0.55
+  ],
+  "cutout": "/progress/data/studies/img/85ce83ecdb874cac.jpg",
+  "sample": "/progress/data/studies/img/08b6f015ef71a15c.jpg",
+  "score": 20,
+  "tries": 2,
+  "state": "open",
+  "comment": "Two stacked grey boxes with slots and a padlock now read, but they are flat front panels with punched dots and camouflage blotches, lacking the hoods, hasp detail and depth.",
+  "grader": "independent",
+  "best": 20
+ },
+ {
+  "id": "surfaces-3",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/401d1106c2dc4e73.jpg",
+  "photoName": "P34 flaking wall",
+  "box": [
+   0.26,
+   0,
+   0.52,
+   0.55
+  ],
+  "cutout": "/progress/data/studies/img/4488fab989939ec7.jpg",
+  "sample": "/progress/data/studies/img/38f8f6761a157391.jpg",
+  "score": 36,
+  "tries": 4,
+  "state": "open",
+  "comment": "Greyer flaking paint is closer in tone and texture. The patches are still evenly mottled or cut-out shapes, and the plain boxes, grate and rods do not match the window and fittings.",
+  "grader": "independent",
+  "best": 36
+ },
+ {
+  "id": "surfaces-4",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/401d1106c2dc4e73.jpg",
+  "photoName": "P34 ribbed sheet door",
+  "box": [
+   0,
+   0,
+   0.27,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/d8ca2c5e4951abcb.jpg",
+  "sample": "/progress/data/studies/img/5b49d5efb1663452.jpg",
+  "score": 37,
+  "tries": 2,
+  "state": "open",
+  "comment": "Fine ribbed sheet beside a textured panel now matches the layout. The dotted panel, barcode-like rib highlights and clean flat depth do not match the worn mesh and metal.",
+  "grader": "independent",
+  "best": 37
+ },
+ {
+  "id": "surfaces-5",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/18bb239882c5e69b.jpg",
+  "photoName": "study-10 panel door",
+  "box": [
+   0.36,
+   0.45,
+   0.62,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/e143373274bb0672.jpg",
+  "sample": "/progress/data/studies/img/441617736c8fdd97.jpg",
+  "score": 46,
+  "tries": 1,
+  "state": "open",
+  "comment": "Door with glazed top, ribbed lower panel and bar gate is recognisable, but the framing, tiled jambs, gate overlap and sign above differ, and it is much too pale.",
+  "grader": "independent",
+  "best": 46
+ },
+ {
+  "id": "surfaces-6",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/08adcb2198f3f597.jpg",
+  "photoName": "study-0 wet floor cover",
+  "box": [
+   0.25,
+   0.62,
+   0.75,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/d468d7ddf06479a0.jpg",
+  "sample": "/progress/data/studies/img/091703f38360fa9a.jpg",
+  "score": 46,
+  "tries": 2,
+  "state": "open",
+  "comment": "Cover, gutter, mosaic plate and patchy gloss are placed well. The floor is mostly flat dull grey-black rather than continuously glossy and lumpy with concrete ledges, and the surroundings differ widely.",
+  "grader": "independent",
+  "best": 46
+ },
+ {
+  "id": "surfaces-7",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/efb5093eb5d86682.jpg",
+  "photoName": "P40 lattice gate",
+  "box": [
+   0,
+   0,
+   0.5,
+   0.75
+  ],
+  "cutout": "/progress/data/studies/img/c172233a5e00a795.jpg",
+  "sample": "/progress/data/studies/img/518797f8a5ad9921.jpg",
+  "score": 29,
+  "tries": 2,
+  "state": "open",
+  "comment": "A framed barred gate with small crosses is recognisable, but it is a regular flat grid of floating X marks without the twisted lattice, angled leaves or depth.",
+  "grader": "independent",
+  "best": 29
+ },
+ {
+  "id": "surfaces-8",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/eb2d4830b7ebdae4.webp",
+  "photoName": "P04 roller shutter",
+  "box": [
+   0.08,
+   0.6,
+   0.36,
+   0.93
+  ],
+  "cutout": "/progress/data/studies/img/4a512c24ed44ab1e.jpg",
+  "sample": "/progress/data/studies/img/65562f981065f686.jpg",
+  "score": 68,
+  "tries": 1,
+  "state": "open",
+  "comment": "Shutter, scissor gate and signs match the layout well, but slats are too coarse and clean, the gate is thin and short of the shutter, and the sign banner differs.",
+  "grader": "independent",
+  "best": 68
+ },
+ {
+  "id": "surfaces-9",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/347e58a2aeabc610.jpg",
+  "photoName": "P48 barred window",
+  "box": [
+   0,
+   0.4,
+   0.3,
+   0.82
+  ],
+  "cutout": "/progress/data/studies/img/e48b0f55919a19e5.jpg",
+  "sample": "/progress/data/studies/img/80830badf5a2c46e.jpg",
+  "score": 58,
+  "tries": 1,
+  "state": "open",
+  "comment": "Barred tiled window and side door panel are clearly derived from the photo, but the interior blocks, bar proportions, lettering, posted notices and door differ.",
+  "grader": "independent",
+  "best": 58
+ },
+ {
+  "id": "surfaces-10",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/eb68a2eae3208982.jpg",
+  "photoName": "P24 lane metal gate",
+  "box": [
+   0.68,
+   0,
+   0.97,
+   0.9
+  ],
+  "cutout": "/progress/data/studies/img/a4d159c1abee793a.jpg",
+  "sample": "/progress/data/studies/img/11462b6ea6cbbfd8.jpg",
+  "score": 42,
+  "tries": 1,
+  "state": "open",
+  "comment": "Perforated metal gate, posts, pipe, cables and red mark are present, but the forms are flat and pale, the perforations are stylised and the grime and base mound are missing.",
+  "grader": "independent",
+  "best": 42
+ },
+ {
+  "id": "surfaces-11",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/75e1e4b872cd75e0.jpg",
+  "photoName": "P23 door frames",
+  "box": [
+   0,
+   0.15,
+   0.45,
+   0.85
+  ],
+  "cutout": "/progress/data/studies/img/ce186fb2467eab94.jpg",
+  "sample": "/progress/data/studies/img/763792f6081bce61.jpg",
+  "score": 38,
+  "tries": 2,
+  "state": "open",
+  "comment": "Louvred door beside a barred gate is suggested with rust streaks, but the louvres are thin rails, the chalk marks differ and the depth, grime and overhead tangle are missing.",
+  "grader": "independent",
+  "best": 38
+ },
+ {
+  "id": "surfaces-12",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/4c0f563368ffac9f.jpg",
+  "photoName": "P09 door and threshold",
+  "box": [
+   0.02,
+   0.2,
+   0.3,
+   1
+  ],
+  "cutout": "/progress/data/studies/img/d23de4c52cf15318.jpg",
+  "sample": "/progress/data/studies/img/78063d668a553f21.jpg",
+  "score": 13,
+  "tries": 2,
+  "state": "open",
+  "comment": "Flat painted bands with drawn highlight lines do not form the worn stone stair, side wall or threshold in the photo.",
+  "grader": "independent",
+  "best": 14
+ },
+ {
+  "id": "surfaces-13",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/f5a4e1dae28bd088.jpg",
+  "photoName": "P38 green glazed window",
+  "box": [
+   0.5,
+   0.25,
+   0.85,
+   0.55
+  ],
+  "cutout": "/progress/data/studies/img/a224b8d2c906d8b2.jpg",
+  "sample": "/progress/data/studies/img/e6ef42dfa192f2bc.jpg",
+  "score": 55,
+  "tries": 1,
+  "state": "open",
+  "comment": "Green glazed window with mesh panes, notice and pipe is recognisable, but the pane layout, solid green lower panels, proportions and heavy grime are wrong.",
+  "grader": "independent",
+  "best": 55
+ },
+ {
+  "id": "surfaces-14",
+  "object": "Walls, doors and windows",
+  "photo": "/progress/data/studies/img/7df8f10a2d04c155.jpg",
+  "photoName": "P41 balcony grilles",
+  "box": [
+   0,
+   0.25,
+   0.5,
+   0.5
+  ],
+  "cutout": "/progress/data/studies/img/7692e0bf81c0909a.jpg",
+  "sample": "/progress/data/studies/img/f8ef773e1b4e614c.jpg",
+  "score": 42,
+  "tries": 2,
+  "state": "open",
+  "comment": "Teal cage, heart scrollwork, laundry and pots now read, but the laundry and clutter are flat cut-outs, and the pot shelf, awning, mesh and dense layering are missing.",
+  "grader": "independent",
+  "best": 42
+ },
+ {
+  "id": "windows-1",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/bc72e6bd8a367f05.webp",
+  "photoName": "P13 daylight alley",
+  "box": [
+   0.3,
+   0.26,
+   0.11,
+   0.3
+  ],
+  "cutout": "/progress/data/studies/img/11b01f0db2a35a17.jpg",
+  "sample": "/progress/data/studies/img/a787caa8dc0deb32.jpg",
+  "score": 38,
+  "tries": 1,
+  "state": "open",
+  "comment": "Barred dark opening only loosely matches. Ours is front-on with a rusty orange frame and shutter behind; the photo is a steep, soft, shadowed recess.",
+  "grader": "independent",
+  "best": 38
+ },
+ {
+  "id": "windows-2",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/eb68a2eae3208982.jpg",
+  "photoName": "P24 wet lane doors",
+  "box": [
+   0,
+   0,
+   0.12,
+   0.52
+  ],
+  "cutout": "/progress/data/studies/img/a7d1e2d80e00b282.jpg",
+  "sample": "/progress/data/studies/img/fad3126b711c95ad.jpg",
+  "score": 56,
+  "tries": 1,
+  "state": "open",
+  "comment": "Pane grid, drum and diagonal stay are there, but glass is pale mottled lilac rather than teal-grey, framing is much wider and the drum sits lower.",
+  "grader": "independent",
+  "best": 56
+ },
+ {
+  "id": "windows-3",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/7249f213465fb4d7.webp",
+  "photoName": "P33 lane doors",
+  "box": [
+   0.8,
+   0.36,
+   0.17,
+   0.42
+  ],
+  "cutout": "/progress/data/studies/img/22f57f19b2624636.jpg",
+  "sample": "/progress/data/studies/img/60b95017d06dff0d.jpg",
+  "score": 60,
+  "tries": 1,
+  "state": "open",
+  "comment": "Mesh screen reads, but it is shown square-on and dark, missing the pipe, box, worn jamb and pale sill that fill the photo.",
+  "grader": "independent",
+  "best": 60
+ },
+ {
+  "id": "windows-4",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/3399eca07cb58224.jpg",
+  "photoName": "U14 alley",
+  "box": [
+   0.7,
+   0,
+   0.16,
+   0.56
+  ],
+  "cutout": "/progress/data/studies/img/a70855038bc4faa6.jpg",
+  "sample": "/progress/data/studies/img/6df0a5d58b93b236.jpg",
+  "score": 62,
+  "tries": 1,
+  "state": "open",
+  "comment": "Pink timber grid matches in colour, but ours is frontal and symmetrical with larger panes and dotted stains; the photo is angled, soft and faded.",
+  "grader": "independent",
+  "best": 62
+ },
+ {
+  "id": "windows-5",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/3399eca07cb58224.jpg",
+  "photoName": "U14 alley",
+  "box": [
+   0.44,
+   0.1,
+   0.16,
+   0.2
+  ],
+  "cutout": "/progress/data/studies/img/2a219bc69b684d9d.jpg",
+  "sample": "/progress/data/studies/img/687ac89ab6adc316.jpg",
+  "score": 60,
+  "tries": 1,
+  "state": "open",
+  "comment": "Dark opening, pink wall and pipe read; framing differs, the wall lacks the violet light side, and cables cross differently.",
+  "grader": "independent",
+  "best": 60
+ },
+ {
+  "id": "windows-6",
+  "object": "Alley windows",
+  "photo": "/progress/data/studies/img/bc72e6bd8a367f05.webp",
+  "photoName": "P13 daylight alley",
+  "box": [
+   0.38,
+   0,
+   0.15,
+   0.27
+  ],
+  "cutout": "/progress/data/studies/img/b160e924d26d0327.jpg",
+  "sample": "/progress/data/studies/img/b13bf65f95f8c08c.jpg",
+  "score": 52,
+  "tries": 2,
+  "state": "open",
+  "comment": "Frosted panes and cord read, but framing is far wider, the open leaves are wrong in shape and a black lower pane appears.",
+  "grader": "independent",
+  "best": 52
+ }
+]

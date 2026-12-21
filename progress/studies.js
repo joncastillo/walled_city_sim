@@ -27,8 +27,10 @@ async function load() {
   const found = await Promise.all(names.map(name => json('/.local/reviews/' + folder + '/studies-' + name + '.json')))
   // A separate checker's scores, shown beside each agent's own.
   const checks = new Map((await json('/.local/reviews/' + folder + '/independent-scores.json') || []).map(row => [row.key, row]))
-  return found.flatMap(list => Array.isArray(list) ? list : []).map(study =>
+  const rows = found.flatMap(list => Array.isArray(list) ? list : []).map(study =>
     ({ ...study, checked: checks.get(study.key || study.id)?.independent_score }))
+  // A fresh checkout has no work folder, so show the checked-in copy of the published studies.
+  return rows.length ? rows : json('/progress/data/studies/studies' + (edition ? '-' + edition.id : '') + '.json')
 }
 
 // A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
