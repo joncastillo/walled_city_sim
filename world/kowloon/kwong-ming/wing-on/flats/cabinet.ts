@@ -2,7 +2,7 @@ import * as T from 'three'
 import { glossy } from '../../../../../materials/shop-reflection'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../../../engine/objects'
-import { canvasMap } from '../../../../../materials/canvas-map'
+import { crt } from '../../../../../components/household/crt'
 import { finish } from './bunk'
 import { cotton } from './bedding'
 
@@ -19,7 +19,7 @@ function panel(g: T.Object3D, at: T.Vector3Tuple, size: T.Vector3Tuple, r: numbe
 }
 
 // A convex dark tube with a silver reveal, two rotary tuners and a slotted speaker.
-export function cabinet(g: T.Object3D) {
+export function cabinet(g: T.Object3D, seed: number) {
   g.clear()
   const wood = finish('wood'), dark = finish('dark')
   panel(g, [0, .314, .22], [.66, .588, .42], .009, wood)
@@ -35,41 +35,16 @@ export function cabinet(g: T.Object3D) {
     rod(g, [side * .02, .989, .19], [side * .22, 1.34, .16], .0033, silver)
     rod(g, [side * .02, .989, .19], [side * .13, 1.181, .1735], .005, black)
   }
-  panel(g, [0, .824, .22], [.505, .332, .348], .023, dark)
-  panel(g, [0, .824, .397], [.482, .31, .025], .01, black)
-  panel(g, [-.048, .831, .411], [.354, .269, .018], .009, silver)
-  panel(g, [-.048, .831, .419], [.347, .263, .02], .01, black)
+  // The feet meet the shelf, and the aerial sits on the case at .99 m.
+  const set = crt(seed)
+  set.scale.set(.505 / .52, .332 / .419, .398 / .387)
+  set.position.set(0, .658, .245)
+  g.add(set)
   for (const [i, color] of ['#8d3727', '#ded5bd', '#617552'].entries()) {
     const z = .16 + i * .078
     rod(g, [.29, .64, z], [.29, .718, z], .026, color, 14)
     rod(g, [.29, .718, z], [.29, .729, z], .024, silver, 14)
   }
-  const glass = new T.MeshStandardMaterial({
-    roughness: .19, metalness: .15, map: canvasMap(256, 256, c => {
-      const grad = c.createRadialGradient(108, 95, 0, 128, 128, 153)
-      grad.addColorStop(0, '#657372')
-      grad.addColorStop(1, '#182425')
-      c.fillStyle = grad
-      c.fillRect(0, 0, 256, 256)
-      c.fillStyle = '#edf4ea18'
-      for (let i = 0; i < 4; i++) c.fillRect(30 + i * 14, 34, 11, 65)
-      for (let i = 0; i < 256; i += 2) c.fillRect(0, i, 256, .35)
-    }),
-  })
-  const screen = panel(g, [-.048, .831, .418], [.33, .245, .036], .017, glass)
-  const p = screen.geometry.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) / .165, v = p.getY(i) / .1225
-    p.setZ(i, p.getZ(i) + .014 * (1 - u * u) * (1 - v * v))
-  }
-  screen.geometry.computeVertexNormals()
-  for (const y of [.927, .86]) {
-    rod(g, [.18, y, .409], [.18, y, .423], .028, silver, 24)
-    rod(g, [.18, y, .423], [.18, y, .438], .024, black, 20)
-    panel(g, [.18, y, .439], [.009, .045, .006], .002, silver).rotation.z = y * 15
-  }
-  for (let j = 0; j < 10; j++)
-    panel(g, [.18, .724 + j * .009, .411], [.076, .003, .005], .001, wood)
 }
 
 export function hardware(g: T.Object3D, name: string) {

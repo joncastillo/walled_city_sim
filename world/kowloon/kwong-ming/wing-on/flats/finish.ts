@@ -63,7 +63,7 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
     const prop = placed[i]
     if (name.startsWith('tubebunk')) finishBunk(prop, seed)
     if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name)
-    if (name === 'tvcabinet') cabinet(prop)
+    if (name === 'tvcabinet') cabinet(prop, seed)
     if (name === 'slash') mirror(prop)
     if (name === 'purpledress') dress(prop)
     if (['almirah', 'stool', 'table', 'washstand', 'wallclothes', 'bags'].includes(name)) hardware(prop, name)

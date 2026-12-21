@@ -32,7 +32,7 @@ export function vinyl(id:number){
 }
 
 function set(g:T.Group,x:number,y:number,z:number,side:number){
-  const tv=crt()
+  const tv=crt(0)
   tv.position.set(x,y,z)
   tv.rotation.y=-side*1.49
   g.add(tv)

@@ -49,7 +49,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
   said('shop-radios')
   // A set with its back off, in pieces on newspaper.
   box(g, [3.36, .848, -4.9], [.62, .003, .44], '#b9b09a').rotation.y = .06
-  put(crt(), 3.3, .85, -4.98, 2.8)
+  put(crt(3), 3.3, .85, -4.98, 2.8)
   said('shop-open-set')
   for (let i = 0; i < 46; i++) {
     const x = 2.75 + r() * 1.35, z = -4.76 + r() * .09
@@ -87,7 +87,7 @@ export function repairStall(parent: T.Group, scene: T.Scene, { signX = .882, lam
     box(g, [5.22, y - .015, -4.2], [.48, .03, 2.14], wood)
     for (let i = 0; i < 4; i++) {
       const z = -5 + i * .535
-      if (r() < .68) put(crt(), 5.215 + r() * .015, y, z, -Math.PI / 2 + (r() - .5) * .05)
+      if (r() < .68) put(crt(row * 3 + i), 5.215 + r() * .015, y, z, -Math.PI / 2 + (r() - .5) * .05)
       else for (let k = 0; k < 2; k++) put(set(), 5.16 + r() * .05, y + k * .235, z, -Math.PI / 2 + (r() - .5) * .3)
     }
   }

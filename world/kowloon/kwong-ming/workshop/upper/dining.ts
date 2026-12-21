@@ -8,7 +8,7 @@ import { box, paint, rod, wire } from '../../../../../engine/objects'
 export const tvPosition = { x: -8.19, z: -4.42, yaw: -1.32, shelf: .82 }
 
 export function television(g: T.Group, y: number) {
-  const tv = crt()
+  const tv = crt(1)
   tv.position.set(tvPosition.x, y, tvPosition.z)
   tv.rotation.y = tvPosition.yaw
   g.add(tv)
