@@ -27,6 +27,8 @@ export const toiletSpan = .85
 // opens through the next bay, where the folding gate now closes only the south part.
 export const workshop = { front: 1.7, rear: 6.9, south: -.675, north: -4.675, partition: -4.8, door: [-3.02, -2.06] }
 export const repairShift = -1.74
+// The front of noodle_shop_2, where the folding gate shut the south west lane.
+export const shop2Front = -1.75
 export const repairDoor = [-6.83, -5.6]
 
 // Furniture of the older rooms in their model positions. The north block reuses those rooms.

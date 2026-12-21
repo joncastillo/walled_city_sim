@@ -34,7 +34,9 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     for (const end of [left, right]) {
       const s = Math.sign(end)
       const reach = Math.abs(end)
-      if (reach > 1.5) {
+      // noodle_shop_2 takes the far part of the south west lane, so no walls or pipe stand there.
+      const taken = south && s < 0
+      if (reach > 1.5 && !taken) {
         const z = at.z - sign * (halfWidth + wallDepth / 2)
         const side = (a: number, b: number, base = 0) => tag(box(shell, [(a + b) / 2, (base + 3.2) / 2, z], [Math.abs(b - a), 3.2 - base, wallDepth], skin), wallId)
         if (south && s > 0) {
@@ -50,11 +52,11 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       tag(rod(shell, [corner, 0, far], [corner, 3.2, far], 0.068, '#524433'), 'pipe')
       }
       // The west lanes need their outer wall too. The east ends have house fronts there.
-      if (s < 0) {
+      if (s < 0 && !taken) {
         const near = south ? -2.1 : -1.5
         tag(box(shell, [(end + near) / 2, 1.6, at.z + sign * (halfWidth + wallDepth / 2)], [near - end, 3.2, wallDepth], skin), wallId)
       }
-      if (!south || s < 0)
+      if ((!south || s < 0) && !taken)
         tag(box(shell, [end + s * 0.07, 1.6, at.z], [0.14, 3.2, 2 * halfWidth], skin), wallId)
     }
     if (south) {

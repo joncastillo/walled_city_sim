@@ -3,18 +3,11 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
-import { foldGate } from './fold-gate'
 import { crossings, halfWidth } from './map'
 
-// What shuts the west lanes: a locked folding gate to the south and a stack of junk to the north.
+// What shuts the north west lane: a stack of junk. noodle_shop_2 stands at the end of the south one.
 export function barriers(g: T.Group) {
-  const [south, north] = crossings
-  const gate = new T.Group()
-  // foldGate draws on the wall plane x = -1.43, so shift it out to the barrier line.
-  gate.position.x = south.stop + 1.43 - .04
-  foldGate(gate, -1, south.at.z, 2.35, 2 * halfWidth, 0)
-  g.add(tag(gate, 'lane-west-gate'))
-
+  const [, north] = crossings
   const z = north.at.z, x = north.stop - .42
   const heap = rubbishPile(2 * halfWidth - .1, .75, random(77), 'household')
   heap.position.set(north.stop - .78, 0, z)

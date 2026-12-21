@@ -49,6 +49,7 @@ import { aged } from '../../../../materials/oxidation'
 import { northEdge, southEdge } from './map'
 import { paving } from '../../../../materials/wet'
 import { noodleShop } from './noodle-shop'
+import { noodleShop2 } from './noodle-shop-2'
 import { repairShift } from './plan'
 import { repairStall } from './repair-stall'
 import { westCrate } from './plan'
@@ -122,6 +123,7 @@ export function street(scene: T.Scene, low: boolean) {
   tag(floor, 'lane-pavement')
   about(shell, 'lane-steps', () => pavingSteps(shell))
   noodleShop(shell, scene, low)
+  noodleShop2(shell, scene, low)
   repairStall(shell, scene, { shift: repairShift, signX: .82 })
   frontages(shell, scene, wall, tiles, shutter)
   if (salon.enabled) scene.add(salonMirror(salon.x, salon.z, low))
