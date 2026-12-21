@@ -6,7 +6,6 @@ import { box, rod, paint, random, type XYZ } from '../../../engine/objects'
 import { about } from '../../../engine/tag'
 import { canvasMap } from '../../../materials/canvas-map'
 import { reclaimed } from '../../../materials/reclaimed'
-import { wallFinish } from '../../../materials/wall-finish'
 import { floorY, inner, stair, toilets, toiletDoor } from './plan'
 import { doorHead } from './rooms/module'
 import { ladder } from './layout'
@@ -37,76 +36,140 @@ function speckle(c: Ctx, w: number, h: number, r: () => number, n: number, dark 
   }
 }
 
-// Pink paint over an older green, a grey-green band under the ceiling. The sheet is 2.6 m square, floor at its foot.
+// Cloudy unevenness: random grey cells blown up smooth, laid thinly over a sheet.
+function mottle(c: Ctx, size: number, r: () => number, cells: number, alpha: number) {
+  const small = document.createElement('canvas')
+  small.width = small.height = cells
+  const s = small.getContext('2d')!
+  for (let y = 0; y < cells; y++) for (let x = 0; x < cells; x++) {
+    s.fillStyle = r() < .55 ? `rgba(58,36,22,${r() * alpha})` : `rgba(255,240,226,${r() * alpha * .7})`
+    s.fillRect(x, y, 1, 1)
+  }
+  c.imageSmoothingEnabled = true
+  c.drawImage(small, 0, 0, size, size)
+}
+// A soft round stain with no edge, squashed to taste.
+function stain(c: Ctx, x: number, y: number, wide: number, tall: number, rgb: string, alpha: number) {
+  c.save()
+  c.translate(x, y)
+  c.scale(wide, tall)
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+  g.addColorStop(0, `rgba(${rgb},${alpha})`)
+  g.addColorStop(1, `rgba(${rgb},0)`)
+  c.fillStyle = g
+  c.fillRect(-1, -1, 2, 2)
+  c.restore()
+}
+
+// Smoky pink paint with flecks of the green beneath, a dark grey-green band under the ceiling. The sheet is 2.6 m
+// square, floor at its foot.
 function pinkPaint() {
   return canvasMap(1024, 1024, c => {
     const r = random(606), m = 1024 / 2.6, at = (h: number) => 1024 - h * m
-    c.fillStyle = '#c4857f'
+    c.fillStyle = '#bf827c'
     c.fillRect(0, 0, 1024, 1024)
-    for (let i = 0; i < 500; i++) patch(c, r, r() * 1024, r() * 1024, 8 + r() * 40, r() < .5 ? 'rgba(214,160,150,.09)' : 'rgba(150,88,82,.07)')
-    // Flaked places low down in a few ragged clumps, where the green shows, each with a pale lip.
-    for (let i = 0; i < 13; i++) {
-      const cx = r() * 1024, ch = .12 + r() * r() * 1.05, show = r() < .75 ? '#86987a' : '#9d8d79'
-      for (let k = 0; k < 9; k++) {
-        const x = cx + (r() - .5) * 130, h = Math.max(.03, ch + (r() - .5) * .22), size = 3 + r() * r() * 26
-        patch(c, r, x, at(h) - 2, size * 1.06, 'rgba(222,186,172,.4)')
-        patch(c, r, x, at(h), size, show)
-      }
+    for (const [cells, alpha] of [[9, .16], [34, .14], [128, .13], [384, .12]]) mottle(c, 1024, r, cells, alpha)
+    // Green shows as scattered small flecks, thickest low down.
+    for (let i = 0; i < 26; i++) {
+      const cx = r() * 1024, ch = .1 + r() * r() * 1.1
+      stain(c, cx, at(ch), 30 + r() * 60, 18 + r() * 34, '122,142,108', .42)
+      for (let k = 0; k < 22; k++) patch(c, r, cx + (r() - .5) * 120, at(Math.max(.03, ch + (r() - .5) * .24)), 1 + r() * r() * 6, `rgba(118,139,106,${.35 + r() * .45})`)
     }
-    // Rubbed and dirty where people and furniture touch it.
-    for (let i = 0; i < 260; i++) patch(c, r, r() * 1024, at(r() * r() * .34), 6 + r() * 26, 'rgba(62,44,34,.13)')
-    for (let i = 0; i < 70; i++) patch(c, r, r() * 1024, at(.95 + r() * .45), 8 + r() * 22, 'rgba(90,58,44,.07)')
+    // Brown grime along the floor and where hands and backs rub.
+    for (let i = 0; i < 90; i++) stain(c, r() * 1024, at(r() * r() * .3), 20 + r() * 60, 12 + r() * 36, '74,50,32', .3)
+    for (let i = 0; i < 40; i++) stain(c, r() * 1024, at(.9 + r() * .5), 14 + r() * 40, 20 + r() * 50, '96,62,44', .13)
     // The band over the picture rail, smoked darker near the ceiling.
-    c.fillStyle = '#8d9283'
+    c.fillStyle = '#6f766a'
+    c.fillRect(0, 0, 1024, at(2.18))
+    c.save()
     c.beginPath()
-    c.moveTo(0, 0)
-    for (let x = 0; x <= 1024; x += 16) c.lineTo(x, at(2.2 + Math.sin(x / 90) * .006 + r() * .008))
-    c.lineTo(1024, 0)
-    c.fill()
-    for (let i = 0; i < 160; i++) patch(c, r, r() * 1024, r() * at(2.22), 8 + r() * 30, 'rgba(70,56,36,.09)')
-    // Damp running down from the ceiling, and hair cracks.
-    for (let i = 0; i < 34; i++) {
-      const x = r() * 1024, len = 60 + r() * 420, g = c.createLinearGradient(0, 0, 0, len)
-      g.addColorStop(0, 'rgba(74,52,30,.22)')
-      g.addColorStop(1, 'rgba(74,52,30,0)')
-      c.fillStyle = g
-      c.fillRect(x, 0, 2 + r() * 9, len)
-    }
-    c.strokeStyle = 'rgba(52,34,28,.4)'
-    for (let i = 0; i < 14; i++) {
-      let x = r() * 1024, y = r() * 900
-      c.lineWidth = .7 + r()
-      c.beginPath()
-      c.moveTo(x, y)
-      for (let k = 0; k < 14; k++) c.lineTo(x += (r() - .5) * 24, y += r() * 16)
-      c.stroke()
-    }
-    speckle(c, 1024, 1024, r, 26000, .12, .08)
+    c.rect(0, 0, 1024, at(2.18))
+    c.clip()
+    for (let i = 0; i < 70; i++) stain(c, r() * 1024, r() * at(2.2), 20 + r() * 80, 10 + r() * 40, '48,42,30', .28)
+    c.restore()
+    stain(c, 512, at(2.18), 2000, 10, '50,38,28', .5)
+    for (let i = 0; i < 26; i++) stain(c, r() * 1024, at(2.2 - r() * .25), 3 + r() * 8, 40 + r() * 140, '84,58,34', .2)
+    speckle(c, 1024, 1024, r, 30000, .14, .09)
   })
+}
+// Fine plaster grain, repeated many times across a wall as relief.
+function grain() {
+  const map = canvasMap(256, 256, c => {
+    const r = random(91)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 2600; i++) stain(c, r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 4, r() < .5 ? '0,0,0' : '255,255,255', .5)
+  })
+  map.colorSpace = T.NoColorSpace
+  map.repeat.set(5, 5)
+  return map
 }
 function ceilingPaint() {
   return canvasMap(512, 512, c => {
     const r = random(812)
-    c.fillStyle = '#80897f'
+    c.fillStyle = '#596055'
     c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 140; i++) patch(c, r, r() * 512, r() * 512, 6 + r() * 30, r() < .6 ? 'rgba(62,58,44,.1)' : 'rgba(186,196,180,.12)')
-    for (let i = 0; i < 26; i++) patch(c, r, r() * 512, r() * 512, 3 + r() * 16, r() < .5 ? '#a3a797' : '#6a6c60')
-    speckle(c, 512, 512, r, 9000, .14, .1)
+    for (const [cells, alpha] of [[7, .28], [24, .18], [96, .14]]) mottle(c, 512, r, cells, alpha)
+    for (let i = 0; i < 40; i++) stain(c, r() * 512, r() * 512, 14 + r() * 80, 10 + r() * 50, r() < .7 ? '40,32,22' : '130,138,122', .22)
+    speckle(c, 512, 512, r, 9000, .2, .08)
   })
 }
-// Small grey floor mosaic with a rust tile on a slant lattice, 48 cm square.
+// Grey-green floor tiles, 5 cm, with a sparse warm one, grimy in the joints. 50 cm square.
 function mosaic() {
   return canvasMap(512, 512, c => {
-    const r = random(44), s = 512 / 12
-    c.fillStyle = '#5f5a51'
+    const r = random(44), s = 512 / 10
+    c.fillStyle = '#423e33'
     c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
-      const rust = (i + j) % 4 === 0 && (i - j + 12) % 4 === 0, v = r() * 18
-      c.fillStyle = rust ? `rgb(${146 + v},${100 + v},${78 + v})` : `rgb(${132 + v},${131 + v},${120 + v})`
+    for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
+      const warm = (i * 3 + j) % 10 === 0 && i % 2 === 0, v = r() * 22
+      c.fillStyle = warm ? `rgb(${132 + v},${108 + v},${86 + v})` : `rgb(${110 + v},${119 + v},${104 + v})`
       c.fillRect(i * s + 2, j * s + 2, s - 4, s - 4)
     }
-    for (let i = 0; i < 90; i++) patch(c, r, r() * 512, r() * 512, 6 + r() * 30, 'rgba(50,36,24,.1)')
-    speckle(c, 512, 512, r, 6000, .2, .1)
+    mottle(c, 512, r, 12, .3)
+    for (let i = 0; i < 30; i++) stain(c, r() * 512, r() * 512, 20 + r() * 70, 14 + r() * 50, '46,32,18', .32)
+    speckle(c, 512, 512, r, 7000, .25, .1)
+  })
+}
+// Old glazed 15 cm tiles: yellowed unevenly, dirty grout, runs and the odd chip. 90 cm square.
+function glazed() {
+  const map = canvasMap(768, 768, c => {
+    const r = random(5), s = 128
+    c.fillStyle = '#716650'
+    c.fillRect(0, 0, 768, 768)
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      const v = r() * 20
+      c.fillStyle = `rgb(${190 + v},${188 + v},${168 + v * .8})`
+      c.fillRect(i * s + 2, j * s + 2, s - 4, s - 4)
+      stain(c, i * s + r() * s, j * s + r() * s, 30 + r() * 60, 30 + r() * 60, '142,112,62', .1 + r() * .2)
+      if (r() < .09) patch(c, r, i * s + 8, j * s + 8, 8, '#857a64')
+    }
+    mottle(c, 768, r, 10, .2)
+    for (let i = 0; i < 46; i++) stain(c, r() * 768, r() * 768, 3 + r() * 9, 30 + r() * 130, '112,76,38', .3)
+    for (let k = 0; k < 6; k++) for (let i = 0; i < 16; i++) stain(c, r() * 768, k * s, 8 + r() * 22, 5 + r() * 7, '52,40,22', .5)
+    speckle(c, 768, 768, r, 9000, .2, .08)
+  })
+  return map
+}
+// Yellowed glaze with lime marks and brown runs, for the sink.
+function crazed() {
+  return canvasMap(256, 256, c => {
+    const r = random(63)
+    c.fillStyle = '#c9c4ac'
+    c.fillRect(0, 0, 256, 256)
+    mottle(c, 256, r, 9, .22)
+    for (let i = 0; i < 22; i++) stain(c, r() * 256, r() * 256, 3 + r() * 9, 18 + r() * 60, '128,92,44', .4)
+    speckle(c, 256, 256, r, 2500, .28, .12)
+  })
+}
+// A faded blue-striped bed sheet.
+function ticking() {
+  return canvasMap(256, 256, c => {
+    const r = random(71)
+    c.fillStyle = '#c6c6bc'
+    c.fillRect(0, 0, 256, 256)
+    for (let x = 0; x < 256; x += 64) { c.fillStyle = '#6f86a8'; c.fillRect(x, 0, 22, 256); c.fillRect(x + 32, 0, 4, 256) }
+    mottle(c, 256, r, 14, .18)
+    speckle(c, 256, 256, r, 2500, .14, .1)
   })
 }
 // The blue and white checked quilt cover with its woven flowers, 40 cm square.
@@ -197,12 +260,12 @@ function sheet(g: T.Object3D, face: 'n' | 's' | 'w' | 'e' | 'floor' | 'ceiling',
 function wall(g: T.Object3D, face: 'n' | 's' | 'w' | 'e', at: number, u0: number, u1: number, v0: number, v1: number, finish: T.Material, ground: number, holes: Hole[] = []) {
   let u = u0
   for (const [from, to, low, high] of holes) {
-    sheet(g, face, at, u, from, v0, v1, finish, 2.6, ground)
-    sheet(g, face, at, from, to, v0, Math.min(low, v1), finish, 2.6, ground)
-    sheet(g, face, at, from, to, Math.max(high, v0), v1, finish, 2.6, ground)
+    sheet(g, face, at, u, from, v0, v1, finish, finish.userData.size ?? 2.6, ground)
+    sheet(g, face, at, from, to, v0, Math.min(low, v1), finish, finish.userData.size ?? 2.6, ground)
+    sheet(g, face, at, from, to, Math.max(high, v0), v1, finish, finish.userData.size ?? 2.6, ground)
     u = to
   }
-  sheet(g, face, at, u, u1, v0, v1, finish, 2.6, ground)
+  sheet(g, face, at, u, u1, v0, v1, finish, finish.userData.size ?? 2.6, ground)
 }
 function soft(g: T.Object3D, at: XYZ, size: XYZ, finish: T.Material, seed: number, fold = .012, tile = .4) {
   const geo = new RoundedBoxGeometry(size[0], size[1], size[2], fold ? 5 : 2, Math.min(...size) * .46)
@@ -220,14 +283,14 @@ function soft(g: T.Object3D, at: XYZ, size: XYZ, finish: T.Material, seed: numbe
   g.add(new T.Mesh(geo, finish))
 }
 // A cloth thrown over something: flat across the middle, hanging past its sides, rumpled.
-function drape(g: T.Object3D, at: XYZ, wide: number, long: number, over: number, drop: number, finish: T.Material, seed: number) {
+function drape(g: T.Object3D, at: XYZ, wide: number, long: number, over: number, drop: number, finish: T.Material, seed: number, amp = 1) {
   const geo = new T.PlaneGeometry(wide + over * 2, long, 30, 36).rotateX(-Math.PI / 2)
   const p = geo.attributes.position, uv = geo.attributes.uv
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i)
     const z = p.getZ(i), past = Math.max(0, Math.abs(x) - wide / 2), fall = Math.min(1, past / Math.max(over, .001))
     uv.setXY(i, x / .4, z / .4)
-    const rumple = Math.sin(x * 19 + z * 7 + seed) * .012 + Math.sin(z * 31 - x * 11) * .008
+    const rumple = amp * (Math.sin(x * 19 + z * 7 + seed) * .012 + Math.sin(z * 31 - x * 11) * .008 + Math.sin(x * 9 - z * 17 + seed) * .009)
     x = Math.sign(x) * (Math.min(Math.abs(x), wide / 2) + past * .18)
     p.setXYZ(i, x, -Math.min(drop, past * 1.1) * (.8 + fall * .2) + Math.abs(rumple) * (1 - fall * .4), z + fall * Math.sin(z * 24 + seed) * .012)
   }
@@ -267,15 +330,17 @@ function materials() {
   const solid = (color: string, roughness: number, more: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness, ...more })
   const cloth = (map: T.Texture) => new T.MeshStandardMaterial({ map, roughness: .96, side: T.DoubleSide })
   return {
-    pink: new T.MeshStandardMaterial({ map: pinkPaint(), roughness: .84 }),
-    ceiling: new T.MeshStandardMaterial({ map: ceilingPaint(), roughness: .93 }),
+    pink: new T.MeshStandardMaterial({ map: pinkPaint(), roughness: .84, bumpMap: grain(), bumpScale: 1.4 }),
+    ceiling: new T.MeshStandardMaterial({ map: ceilingPaint(), roughness: .93, bumpMap: grain(), bumpScale: 1 }),
     floor: new T.MeshStandardMaterial({ map: mosaic(), roughness: .46 }),
-    tile: wallFinish('ceramic', 5, '#d9d6c8', .42),
+    tile: new T.MeshStandardMaterial({ map: glazed(), roughness: .2, userData: { size: .9 } }),
     door: new T.MeshStandardMaterial({ map: doorPaint(), roughness: .6 }),
-    porcelain: solid('#d6d3c4', .22),
+    porcelain: solid('#ffffff', .18, { map: crazed() }),
+    ticking: cloth(ticking()),
     green: solid('#2f5a44', .62),
     frame: solid('#43281a', .66),
     glass: solid('#27332f', .12, { transparent: true, opacity: .42 }),
+    pane: solid('#131b19', .08, { metalness: .35 }),
     red: solid('#a8281c', .38, { side: T.DoubleSide }),
     black: solid('#171513', .34, { side: T.DoubleSide }),
     brass: solid('#8d713d', .42, { metalness: .8 }),
@@ -303,7 +368,7 @@ function greenWindow(g: T.Group, y: number) {
   for (const [a, b] of [[from + .045, mid - .025], [mid + .025, to - .045]]) {
     part(a, b, low + .53, low + .555, .035, m.green)
     part((a + b) / 2 - .01, (a + b) / 2 + .01, low + .045, high - .045, .03, m.green)
-    part(a, b, low + .045, high - .045, .004, m.glass, -.012)
+    part(a, b, low + .045, high - .045, .004, m.pane, -.012)
     part(b - .07, b - .055, low + .34, low + .4, .02, m.brass, .03)
   }
   // The deep sill, with a folded cloth left on it, and the architrave round the hole.
@@ -327,18 +392,13 @@ function cornerShell(g: T.Group, y: number, high: number, loft: boolean) {
     sheet(g, face, at, ladder.east, east, north, south, finish, size, 0)
   }
   if (loft) {
-    // Old boards laid on the slab.
-    for (let i = 0; i < 15; i++) {
-      const a = west + i * (east - west) / 15, b = a + (east - west) / 15 - .006, mid = (a + b) / 2
-      const lay = (c: number, d: number) => { if (d - c > .02) box(g, [mid, y + .006 - (i % 3) * .0012, (c + d) / 2], [b - a, .01, d - c - .004], reclaimed(i % 4)) }
-      if (a < ladder.east) { lay(north, ladder.top); lay(ladder.bottom, south) } else { lay(north, north + .7 + (i % 4) * .28); lay(north + .7 + (i % 4) * .28, south) }
-    }
+    pierced('floor', y + e, m.floor, .5)
     sheet(g, 'ceiling', high - e, west, east, north, south, m.ceiling, 2.4, 0)
     // The timber lip round the hole.
     box(g, [ladder.east + .02, y + .016, (ladder.top + ladder.bottom) / 2], [.05, .032, ladder.bottom - ladder.top + .08], reclaimed(1))
     for (const z of [ladder.top - .02, ladder.bottom + .02]) box(g, [(west + ladder.east - .006) / 2, y + .016, z], [ladder.east - .006 - west, .032, .05], reclaimed(1))
   } else {
-    sheet(g, 'floor', y + e, west, east, north, south, m.floor, .48, 0)
+    sheet(g, 'floor', y + e, west, east, north, south, m.floor, .5, 0)
     pierced('ceiling', high - e, m.ceiling, 2.4)
   }
   // The painted concrete beam along the window wall, and the skirting.
@@ -400,7 +460,7 @@ export function meiWashroom(g: T.Group, y: number, high: number) {
     wall(g, face, at, a, b, y, dado, m.tile, y, holes)
     wall(g, face, at, a, b, dado, high, m.pink, y, holes)
   }
-  sheet(g, 'floor', y + e, west, east, north, south, m.floor, .48, 0)
+  sheet(g, 'floor', y + e, west, east, north, south, m.floor, .5, 0)
   sheet(g, 'ceiling', high - e, west, east, north, south, m.ceiling, 2.4, 0)
   // Outside, the partition is painted like the family room, as round the doorway in the photograph.
   wall(g, 's', t.north - e, t.west, t.east, y, high, m.pink, y, [door])
@@ -410,13 +470,12 @@ export function meiWashroom(g: T.Group, y: number, high: number) {
   box(g, [mid, y + doorHead + .0235, t.north + .025], [toiletDoor + .09, .045, .09], m.frame)
   box(g, [mid, y + .012, t.north + .025], [toiletDoor - .05, .022, .09], m.frame)
 
-  // The deep white sink on two brackets.
-  const sx = east - .17, sz = t.north + .36, rim = y + .82
-  const side = (at: XYZ, size: XYZ) => soft(g, at, size, m.porcelain, 1, 0)
-  side([sx, rim - .175, sz], [.32, .035, .44])
-  side([sx - .148, rim - .09, sz], [.036, .18, .46])
-  side([sx + .148, rim - .09, sz], [.036, .18, .46])
-  for (const s of [-1, 1]) side([sx, rim - .09, sz + s * .212], [.33, .18, .036])
+  // The deep glazed trough on two brackets, with a thick rounded rim.
+  const sx = east - .185, sz = t.north + .37, rim = y + .82
+  const side = (at: XYZ, size: XYZ) => soft(g, at, size, m.porcelain, 1, 0, .3)
+  side([sx, rim - .18, sz], [.35, .05, .48])
+  for (const s of [-1, 1]) side([sx + s * .155, rim - .09, sz], [.055, .19, .5])
+  for (const s of [-1, 1]) side([sx, rim - .09, sz + s * .23], [.355, .19, .055])
   for (const s of [-.15, .15]) beam(g, [east - .02, rim - .42, sz + s], [sx - .09, rim - .2, sz + s], .02, .02, m.iron)
   turned(g, sx, rim - .156, sz, [[0, 0], [.028, 0], [.022, .004]], m.iron)
   rod(g, [sx, rim - .19, sz], [sx, rim - .42, sz], .022, m.iron, 8)
@@ -432,10 +491,16 @@ export function meiWashroom(g: T.Group, y: number, high: number) {
   box(g, [east - .09, ledge, sz + .02], [.18, .05, .5], m.porcelain)
   turned(g, east - .09, ledge + .026, sz + .13, [[0, 0], [.065, 0], [.082, .04], [.078, .085], [.084, .092], [.07, .094]], m.black)
   turned(g, east - .09, ledge + .026, sz - .11, [[0, 0], [.034, 0], [.036, .13], [.013, .17], [.012, .22], [.016, .225], [0, .228]], m.glass)
-  // A red scoop under the sink and two red basins hung on their nails.
-  const scoop = turned(g, sx - .03, rim - .34, sz - .06, [[0, 0], [.055, 0], [.075, .07], [.08, .072]], m.red)
-  scoop.rotation.z = .25
-  rod(g, [sx - .1, rim - .29, sz - .06], [sx - .23, rim - .25, sz - .08], .011, m.red, 8)
+  // The red water scoop hung by its long handle beside the sink.
+  const hung = turned(g, east - .09, rim + .16, sz + .36, [[0, 0], [.05, 0], [.078, .03], [.084, .085], [.09, .088]], m.red)
+  hung.rotation.z = Math.PI / 2
+  beam(g, [east - .05, rim + .23, sz + .36], [east - .02, rim + .52, sz + .36], .026, .012, m.red)
+  rod(g, [east, rim + .5, sz + .36], [east - .035, rim + .5, sz + .36], .006, m.iron, 6)
+  // A tiled ledge under the window with soap and bottles.
+  box(g, [west + .72, y + 1.3, south - .055], [.38, .035, .11], m.porcelain)
+  for (const [dx, tall, finish] of [[-.12, .17, m.red], [-.04, .12, m.glass], [.05, .2, m.black]] as const)
+    turned(g, west + .72 + dx, y + 1.318, south - .055, [[0, 0], [.028, 0], [.03, tall * .7], [.011, tall * .85], [.012, tall], [0, tall + .004]], finish)
+  soft(g, [west + .84, y + 1.338, south - .055], [.08, .038, .055], m.striped, 6, .002)
   for (const [i, z] of [south - .55, south - .5].entries()) {
     const basin = turned(g, west + .05 + i * .035, y + 1.84 - i * .09, z - i * .1, [[0, 0], [.1, 0], [.15, .05], [.168, .072], [.176, .07]], m.red)
     basin.rotation.z = -Math.PI / 2
@@ -469,18 +534,23 @@ function drapeDown(g: T.Object3D, [x, y, z]: XYZ, wide: number, long: number, fi
   g.add(new T.Mesh(geo, finish))
 }
 
-// Over the loft's mat: the bamboo mat, the orange blanket and the pillow. Over the slung bed: the checked quilt.
+// Over the loft's mat: the striped sheet, a rumpled orange blanket and a plump pillow with its plaid cloth. Over the
+// slung bed: the checked quilt, thrown over the whole of it with more bundled on top.
 function bedding(g: T.Group, y: number) {
   const m = finishes(), x = room.west + 1.87, z = room.north + 1
   soft(g, [x, y + .072, z], [.76, .135, 1.72], m.matting, 2, .001)
-  soft(g, [x, y + .19, z - .62], [.54, .13, .32], m.striped, 7, .012, .3)
-  drape(g, [x, y + .19, z + .22], .72, 1.1, .1, .15, m.flowered, 3)
-  soft(g, [x - .06, y + .23, z + .62], [.5, .1, .26], m.flowered, 11, .02)
+  drape(g, [x, y + .163, z], .72, 1.66, .05, .1, m.ticking, 8, .35)
+  soft(g, [x, y + .215, z - .62], [.54, .15, .32], m.striped, 7, .03, .3)
+  drape(g, [x, y + .25, z - .6], .34, .24, .08, .06, m.flowered, 4, .5)
+  drape(g, [x, y + .21, z + .16], .7, .92, .13, .17, m.flowered, 3, 2)
+  soft(g, [x - .07, y + .265, z + .5], [.56, .14, .3], m.flowered, 11, .04)
+  soft(g, [x + .1, y + .25, z + .08], [.34, .09, .46], m.flowered, 17, .035)
   // The slung bed hangs over the mat's inner side, clear of the things on the east wall.
   const bx = room.west + 1.6, bz = room.north + 1.05, top = y + 1.65
-  soft(g, [bx, top + .25, bz - .2], [.62, .2, .92], m.checked, 5, .028)
-  soft(g, [bx + .08, top + .36, bz - .42], [.42, .1, .36], m.striped, 9, .02, .3)
-  drape(g, [bx, top + .19, bz + .27], .7, .42, .09, .2, m.checked, 1)
+  drape(g, [bx, top + .23, bz], .7, 1.68, .14, .25, m.checked, 1, 1.6)
+  soft(g, [bx, top + .31, bz - .22], [.62, .26, .96], m.checked, 5, .05)
+  soft(g, [bx - .04, top + .32, bz + .42], [.56, .2, .5], m.checked, 13, .045)
+  soft(g, [bx + .08, top + .45, bz - .4], [.42, .11, .38], m.striped, 9, .03, .3)
   for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, [bx + s * .342, top + .79, bz + d * .75], [bx + s * .342, y + 2.52, bz + d * .75], .009, m.iron, 6)
 }
 

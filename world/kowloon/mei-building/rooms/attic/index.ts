@@ -33,6 +33,6 @@ export const meisAttic: Fitting = {
     ['mei-drawers', 0.75, 0.23, 'n', 0, 0],
     ['mei-hungbed', 1.6, 1.05, 'n', 0, 0],
     ['bags', 0.35, 0, 'n', 0, 0, 0, 'mei-attic-bags'],
-    ['crowd14', 2.28, 1.2, 'e', 0, 0],
+    ['crowd14', 2.28, 1.2, 'e', 0, 0, 0, 'mei-attic-hung'],
   ],
 }
