@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
+    "bake:devices": "node tools-project/bake-surfaces.mjs --devices",
+    "bake:room": "node tools-project/bake-surfaces.mjs",
     "prebuild": "node tools-project/bake-surfaces.mjs",
     "build": "tsc && vite build",
     "check:building": "node tools-project/check-building.mjs",

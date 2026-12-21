@@ -1,17 +1,18 @@
 """Suppress isolated bright samples from the small fluorescent tubes on 1/F.
 Run after a new bake. Stay inside the three-pixel lightmap gutter.
 """
+import sys
 import hashlib
 import json
 from pathlib import Path
 from PIL import Image, ImageFilter
 
-folder = Path(__file__).parent
+folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
 texture = folder / 'surface-light.webp'
 metadata = folder / 'surface-light.json'
 info = json.loads(metadata.read_text())
 digest = lambda: hashlib.sha256(texture.read_bytes()).hexdigest()
-if info['image'] != digest():
+if 'image' in info and info['image'] != digest():
     raise ValueError('Expected the original bake')
 if 'filtered' not in info:
     with Image.open(texture) as light:

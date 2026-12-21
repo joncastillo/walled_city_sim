@@ -7,7 +7,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
-const [target, binary] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const refresh = args.includes('--refresh')
+const [target, binary] = args.filter(arg => arg !== '--refresh')
+if (refresh && (!target || !existsSync(join(target, 'bake-scene.ts')))) {
+  throw Error('--refresh requires one room folder containing bake-scene.ts')
+}
 function findBlender() {
   if (binary || process.env.BLENDER_PATH) return binary || process.env.BLENDER_PATH
   const roots = process.platform === 'win32'
@@ -18,6 +23,26 @@ function findBlender() {
     if (exe) return exe
   }
   return 'blender'
+}
+if (target === '--devices') {
+  execFileSync(findBlender(), ['-b','--factory-startup','--python-exit-code','1','--python-expr',`
+import bpy
+print('Blender', bpy.app.version_string)
+prefs = bpy.context.preferences.addons['cycles'].preferences
+chosen = None
+for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL'):
+    try:
+        prefs.compute_device_type = kind
+    except TypeError:
+        continue
+    prefs.get_devices()
+    for device in prefs.devices:
+        if device.type == kind:
+            print(kind, device.name)
+            chosen = chosen or kind
+print('Bake backend', chosen or 'CPU')
+`], {stdio:'inherit'})
+  process.exit(0)
 }
 const rooms = target ? [target.replaceAll('\\','/')] : readdirSync('world', { recursive:true, encoding:'utf8' })
   .map(file => file.replaceAll('\\','/')).filter(file => file.endsWith('/bake-scene.ts'))
@@ -91,6 +116,9 @@ function render(folder, data, source) {
     execFileSync(findBlender(), ['-b','--factory-startup','--python-exit-code','1','-P',recipe[0],'--',input,output],
       {windowsHide:true, stdio:'inherit'})
     execFileSync('python', [recipe[1], output, temp, data.key], {stdio:'inherit'})
+    if (existsSync(folder+'/filter_light.py')) {
+      execFileSync('python', [folder+'/filter_light.py', temp], {stdio:'inherit'})
+    }
     const image = readFileSync(join(temp,'surface-light.webp'))
     const info = {...read(join(temp,'surface-light.json')), source, image:hash(image)}
     writeFileSync(folder+'/surface-light.webp.tmp',image)
@@ -113,7 +141,7 @@ try {
     const state = cache+'/'+hash(folder).slice(0,16)+'.json'
     const old = read(state)
     const outputs = ['surface-light.json','surface-light.webp'].map(name => folder+'/'+name)
-    if (old.files?.every(existsSync) && old.digest === fingerprint(old.files)) {
+    if (!refresh && old.files?.every(existsSync) && old.digest === fingerprint(old.files)) {
       console.log('Unchanged lightmap',folder)
       continue
     }
@@ -132,12 +160,13 @@ try {
       browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
     }
     const deps = new Set([...recipe,...outputs,'tools-project/bake-surfaces.mjs','package-lock.json',folder+'/bake-scene.ts'])
+    if (existsSync(folder+'/filter_light.py')) deps.add(folder+'/filter_light.py')
     const page = await browser.newPage()
     const data = await exportRoom(folder,page,deps)
     await page.close()
     const source = hash(fingerprint(recipe)+JSON.stringify(data))
     const info = read(outputs[0])
-    if (info.key !== data.key || info.size !== data.size || source !== info.source || !existsSync(outputs[1]) || info.image !== hash(readFileSync(outputs[1]))) {
+    if (refresh || info.key !== data.key || info.size !== data.size || source !== info.source || !existsSync(outputs[1]) || info.image !== hash(readFileSync(outputs[1]))) {
       render(folder,data,source)
     } else console.log('Reused lightmap',folder)
     const files = [...deps].sort()
