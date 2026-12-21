@@ -81,6 +81,8 @@ export function random(seed: number) {
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
 export function batch(group: T.Group, spatial = false) {
+  // The hierarchy harvest keeps every piece apart so each can be listed.
+  if (import.meta.env?.DEV && (globalThis as any).__noBake) return
   const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:(string|undefined)[], parts:ReturnType<typeof bakedParts>}>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()

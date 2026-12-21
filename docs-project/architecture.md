@@ -24,6 +24,8 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 
 `node tools-project/hierarchy.mjs SCENE` prints Mei's building as apartments, rooms, walls and parts, read from the layout code. Load it with `scene.py hierarchy load SCENE -` after layout changes. An attic belongs to the home that climbs into it.
 
+`node tools-project/harvest.mjs SCENE URL` adds everything else the game draws, under `global > project > scene > area`. Give it a local dev server; it reads the scene with mesh merging off. Load its output the same way, for `lane-20261220` and `north-block`, then list everything with `scene.py hierarchy tree global`.
+
 ## Measure performance
 
 Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine-project/perf.ts`.
