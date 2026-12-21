@@ -79,11 +79,11 @@ function enamel(seed: number) {
 }
 
 // A lump of rubble or a broken concrete slab: a ragged outline with thickness.
-function broken(g: T.Object3D, corners: Point[], thick: number, seed: number, material: T.Material, ragged = .036) {
+function broken(g: T.Object3D, corners: Point[], thick: number, seed: number, material: T.Material) {
   const r = random(seed), top: T.Vector3[] = []
   for (let i = 0; i < corners.length; i++) {
     const a = new T.Vector3(...corners[i]), b = new T.Vector3(...corners[(i + 1) % corners.length])
-    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * ragged * (k % 2 ? 1.5 : .5), 0, (r() - .5) * ragged * (k % 2 ? 1.5 : .5))))
+    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * .036 * (k % 2 ? 1.5 : .5), 0, (r() - .5) * .036 * (k % 2 ? 1.5 : .5))))
   }
   const middle = top.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(top.length)
   const position: number[] = [], uv: number[] = []
@@ -287,7 +287,7 @@ export function room(g: T.Group, W: number, D: number) {
       c.fillStyle = stain
       c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
     }
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 300; i++) {
       const x = s() * 256, y = s() * 256, size = 1.5 + s() * s() * 4
       c.fillStyle = '#15120c90'
       c.beginPath()
@@ -297,8 +297,8 @@ export function room(g: T.Group, W: number, D: number) {
       c.fillRect(x - size * .5, y - size - 1, size, 1.4)
     }
     for (let i = 0; i < 12000; i++) {
-      c.fillStyle = ['#d8d2c068', '#14100a80', '#6a624e58', '#ece6d440'][i % 4]
-      c.fillRect(s() * 256, s() * 256, 2 + s() * 2, 2 + s() * 2)
+      c.fillStyle = ['#c8c2b030', '#201c1448', '#6a624e38', '#e0dac818'][i % 4]
+      c.fillRect(s() * 256, s() * 256, 1 + s(), 1 + s())
     }
   }) })
   concrete.map!.wrapS = concrete.map!.wrapT = T.RepeatWrapping
@@ -308,14 +308,7 @@ export function room(g: T.Group, W: number, D: number) {
   }
   const rubble = concrete
   // The upper step is a square-cornered block, chipped only along its edges.
-  // The upper step is a square-cornered block, chipped only along its edges.
   slab(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(336, 572, .11)], [0, -.06, 0], concrete, .4)
-  // Only small chips off the front edge and corners of the step.
-  for (const [u, v, size] of [[263, 537, .017], [281, 548, .013], [293, 553, .01], [300, 556, .012], [321, 566, .016], [336, 573, .02], [347, 570, .011], [356, 565, .014], [376, 554, .015], [390, 545, .014]]) {
-    const chip = place(g, new T.Mesh(new T.DodecahedronGeometry(size), concrete), ...on(u, v, .1))
-    chip.scale.y = .6
-    chip.rotation.set(u, v, size * 90)
-  }
   broken(g, [on(250, 548, .045), on(296, 528, .045), on(386, 553, .045), on(332, 588, .04)], .045, 12, rubble)
   broken(g, [on(226, 566, .016), on(262, 547, .02), on(318, 590, .016), on(276, 612, .012)], .016, 13, rubble)
   broken(g, [on(330, 580, .058), on(372, 554, .06), on(394, 562, .055), on(354, 594, .05)], .05, 14, concrete)
@@ -342,32 +335,6 @@ export function room(g: T.Group, W: number, D: number) {
     o.scale.set(size, size * .75, size * (.8 + r2() * .5))
     o.rotation.set(r2() * 6, r2() * 6, r2() * 6)
   })
-  litter(g, new T.TetrahedronGeometry(1, 0), concrete, 1100, 67, ['#ffffff', '#c8bca4', '#80786a', '#a89878'], (r3, o) => {
-    const q = on(228 + r3() * 180, 535 + r3() * 115, .006)
-    o.position.set(q[0], .004 + r3() * .004, q[2])
-    o.scale.setScalar(.002 + r3() * .0045)
-    o.rotation.set(r3() * 6, r3() * 6, r3() * 6)
-  })
-  const dust = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
-    const soft = c.createRadialGradient(64, 64, 4, 64, 64, 62)
-    soft.addColorStop(0, '#b4ac9880')
-    soft.addColorStop(1, '#b4ac9800')
-    c.fillStyle = soft
-    c.fillRect(0, 0, 128, 128)
-  }) })
-  for (const [u, v, w, y] of [[300, 540, .2, .113], [355, 545, .16, .114], [260, 570, .3, .014], [350, 600, .34, .0145]]) place(g, new T.Mesh(new T.PlaneGeometry(w, w * .7), dust), ...on(u, v, y)).rotation.set(-Math.PI / 2, 0, u)
-  // Wet, black patches soaked into the floor in front.
-  const wet = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .15, map: canvasMap(128, 128, c => {
-    const k = random(68)
-    for (let i = 0; i < 90; i++) {
-      const a = k() * Math.PI * 2, d = k() * k() * 46
-      c.fillStyle = '#05060460'
-      c.beginPath()
-      c.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d * .7, 3 + k() * 15, 2 + k() * 9, k() * 3, 0, 6.3)
-      c.fill()
-    }
-  }) })
-  for (const [i, [u, v, w]] of [[345, 612, .3], [300, 630, .24], [378, 590, .18], [252, 590, .16]].entries()) place(g, new T.Mesh(new T.PlaneGeometry(w, w), wet), ...on(u, v, .011 + i * .0002)).rotation.set(-Math.PI / 2, 0, i * 2)
   // Crushed wrappers: small crumpled skins of paper and film.
   const wraps = ['#8a7040', '#8a8676', '#5a2c22', '#4c6068'].map(tone => new T.MeshLambertMaterial({ color: tone, side: T.DoubleSide, map: canvasMap(32, 32, c => {
     const k = random(17)
@@ -379,9 +346,9 @@ export function room(g: T.Group, W: number, D: number) {
     }
   }) }))
   const scrap = random(63)
-  for (let i = 0; i < 26; i++) {
-    const geo = new T.PlaneGeometry(.04 + scrap() * .055, .028 + scrap() * .04, 5, 4), p = geo.attributes.position
-    for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (.75 + scrap() * .5), p.getY(k) * (.75 + scrap() * .5), (scrap() - .5) * .036)
+  for (let i = 0; i < 16; i++) {
+    const geo = new T.PlaneGeometry(.04 + scrap() * .04, .028 + scrap() * .03, 5, 4), p = geo.attributes.position
+    for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (.75 + scrap() * .5), p.getY(k) * (.75 + scrap() * .5), (scrap() - .5) * .022)
     geo.computeVertexNormals()
     const q = on(238 + scrap() * 165, 556 + scrap() * 90, .016), piece = place(g, new T.Mesh(geo, wraps[i % 4]), q[0], .014, q[2])
     piece.rotation.set(-Math.PI / 2 + (scrap() - .5) * .5, 0, scrap() * 6)
