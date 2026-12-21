@@ -3489,6 +3489,17 @@
   ]
  },
  {
+    "id": "home-seated-toilet",
+    "title": "Seated toilet",
+    "lines": [
+      {
+        "expression": "warm and curious",
+        "en": "A seated toilet with its own cistern. A few households have put one in.",
+        "source": "story; Mei is fictional"
+      }
+    ]
+  },
+  {
   "id": "shop-squat-pan",
   "title": "Squat toilet",
   "lines": [

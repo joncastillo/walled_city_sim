@@ -105,20 +105,44 @@ export function meiBuilding(parent: T.Group) {
     }
   }
 
-  // The toilets on a floor: a squat pan, the cistern on the wall with its chain, and the drain out.
+  // Some households have put in a seated toilet, as the cutaway draws. The pick is fixed by where it stands.
+  const seated = (floor: number, t: typeof toilets[number]) => (Math.abs(Math.sin(floor * 12.9898 + t.west * 78.233)) * 43758.5453) % 1 < .45
+
+  // A seated pan with its lid up, a low cistern on the wall and the waste out to the stack.
+  function seatedToilet(x: number, back: number, floor: number) {
+    const z = back - .4
+    rod(g, [x, floor, z + .04], [x, floor + .24, z + .04], .105, porcelain, 12)
+    rod(g, [x, floor + .241, z], [x, floor + .37, z], .175, porcelain, 16)
+    rod(g, [x, floor + .371, z], [x, floor + .374, z], .122, iron, 16)
+    const seat = new T.Mesh(new T.TorusGeometry(.148, .026, 8, 20), leafWood)
+    seat.position.set(x, floor + .398, z)
+    seat.rotation.x = Math.PI / 2
+    g.add(seat)
+    span(x - .1, x + .1, back - .26, back - .2, floor + .25, floor + .37, porcelain)
+    box(g, [x, floor + .56, back - .23], [.3, .32, .025], porcelain)
+    span(x - .23, x + .23, back - .19, back - .012, floor + .62, floor + .94, porcelain)
+    span(x - .245, x + .245, back - .2, back - .006, floor + .941, floor + .975, porcelain)
+    rod(g, [x - .16, floor + .86, back - .21], [x - .09, floor + .86, back - .21], .012, iron, 6)
+    rod(g, [x + .14, floor + .62, back - .06], [x + .14, floor + .14, back - .06], .011, iron, 6)
+  }
+
+  // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
   function lavatories(floor: number, fittings = toilets) {
-    about(g, 'shop-squat-pan', () => {
-      for (const t of fittings) {
-        const x = (t.west + t.east) / 2
-        span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
-        span(x - .09, x + .09, t.south - .52, t.south - .2, floor + .061, floor + .064, iron)
-        span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
-        rod(g, [x, floor + 1.95, t.south - .08], [x, floor + .12, t.south - .08], .018, iron, 6)
-        rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
+    for (const t of fittings) {
+      const x = (t.west + t.east) / 2, sits = seated(floor, t)
+      about(g, sits ? 'home-seated-toilet' : 'shop-squat-pan', () => {
+        if (sits) seatedToilet(x, t.south, floor)
+        else {
+          span(x - .2, x + .2, t.south - .62, t.south - .1, floor, floor + .06, porcelain)
+          span(x - .09, x + .09, t.south - .52, t.south - .2, floor + .061, floor + .064, iron)
+          span(x - .2, x + .2, t.south - .16, t.south, floor + 1.95, floor + 2.2, porcelain)
+          rod(g, [x, floor + 1.95, t.south - .08], [x, floor + .12, t.south - .08], .018, iron, 6)
+          rod(g, [x + .17, floor + 1.95, t.south - .15], [x + .17, floor + 1.2, t.south - .15], .006, iron, 4)
+        }
         // Through the wall and along to the stack.
         rod(g, [x, floor + .08, stack.z], [stack.x, floor - .08, stack.z], .045, drain, 8)
-      }
-    })
+      })
+    }
   }
 
   // Walls, door, sink, shower and water bucket round each toilet upstairs.

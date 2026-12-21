@@ -38,7 +38,7 @@ export const sewingWorkshop: Fitting = {
     ['leanbolts', 1.45, 5.08, 's', 0.6, 0.8],
     ['cartons', 6.3, 4.65, 'e', 0.65, 0.7],
     ['spoolrack', 0, 1.6, 'w', 0, 0],
-    ['clothrail', 2.6, 5.08, 's', 0, 0],
+    ['clothrail', 0, 4.25, 'w', 0, 0],
     ['dresses', 0, 2.3, 'w', 0, 0],
     ['cupboard', 6.75, 1.75, 'e', 0, 0],
     ['wallclock', 1.9, 0, 'n', 0, 0],
