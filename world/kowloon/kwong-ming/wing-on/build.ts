@@ -1,3 +1,6 @@
+import { chest, tune } from './chest'
+import { linen } from './linen'
+import { finishFurniture, finishHungBed } from './flats/finish'
 import * as T from 'three'
 import { lightGraphics } from '../../../../engine/quality'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
@@ -21,9 +24,15 @@ import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
+import { pantry, tools } from './pantry'
+import { cistern, porcelainBasin, showerRose, washPail } from './wash'
+import { metal, turned, soft } from './fittings'
 import { solids } from './walk'
 import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
+import { windowFrame } from './window'
+import { batten, corridorHardware, doorTrim, plant } from './passage'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
 
@@ -72,11 +81,16 @@ export function wingOn(parent: T.Group) {
     // The lane frontage and the return at the north corner reach 3.4 m.
     const base = n === 1 ? 3.4 : y
     let at = lot.north
-    for (const [mid, half] of bays.map((_, i): [number, number] => [middle(i), .72])) {
+    for (const bay of bays.keys()) {
+      const mid = middle(bay), half = .72
       span(a, b, at, mid - half, base, y + h, outer)
       span(a, b, mid - half, mid + half, base, y + .9, outer)
       span(a, b, mid - half, mid + half, y + 2.15, y + h, outer)
-      for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, y + .9, z], [x, y + 2.15, z], .011, iron, 6)
+      if (n === 1) {
+        const frame = windowFrame(half * 2, 1.25, 30 + bay)
+        frame.position.set(a, y + .9, mid)
+        g.add(frame)
+      } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, y + .9, z], [x, y + 2.15, z], .011, iron, 6)
       span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, y + .84, y + .9, concrete)
       const r = random(n * 31 + Math.round(mid * 7))
       if (r() < .7) {
@@ -123,21 +137,6 @@ export function wingOn(parent: T.Group) {
       else drape(x, y, z, 0, .24 + r() * .08, .3 + r() * .25, color)
     }
   }
-  // Small enough to pass in the narrow corridor, so it does not block.
-  function pot(x: number, z: number, y: number, seed: number) {
-    const r = random(seed)
-    rod(g, [x, y, z], [x, y + .24, z], .08, '#9a5a3c', 12)
-    rod(g, [x, y + .22, z], [x, y + .26, z], .095, '#8a4e34', 12)
-    for (let i = 0; i < 26; i++) {
-      const a = r() * Math.PI * 2, out = r() * .09, high = .4 + r() * .35
-      wire(g, [[x, y + .26, z], [x + Math.cos(a) * out * .5, y + high * .8, z + Math.sin(a) * out * .5], [x + Math.cos(a) * out, y + high, z + Math.sin(a) * out]], .004, '#47603a')
-      const leaf = new T.Mesh(new T.CircleGeometry(.045 + r() * .02, 6), new T.MeshLambertMaterial({ color: i % 3 ? '#4f7040' : '#6a8a4c', side: T.DoubleSide }))
-      leaf.position.set(x + Math.cos(a) * out, y + high, z + Math.sin(a) * out)
-      leaf.rotation.set(-1.2 + r() * .8, a, r())
-      leaf.scale.set(1, .6, 1)
-      g.add(leaf)
-    }
-  }
   function bowls(x: number, y: number, z: number, count: number) {
     for (let i = 0; i < count; i++) rod(g, [x, y + i * .03, z], [x, y + (i + 1) * .03, z], .07, i % 2 ? '#d9d5c6' : '#b9c4c2', 14)
   }
@@ -176,7 +175,12 @@ export function wingOn(parent: T.Group) {
       }
       span(a, b, side - .03, side + .03, y + 2.02, ceiling, inner)
       // The door stands open against the inside wall.
-      span(a - .04, a, side - .7, side - .03, y, y + 1.98, '#5d7062')
+      if (n === 1) {
+        soft(g, 'Painted door', [a - .02, y + .99, side - .365], [.04, 1.98, .67], .005, aged('#5d7062'))
+        for (const h of [.15, 1.71]) span(a, a + .01, side - .115, side - .03, y + h, y + h + .088, iron)
+        rod(g, [a, y + .97, side - .61], [a + .05, y + .97, side - .61], .016, iron)
+        rod(g, [a + .05, y + .97, side - .61], [a + .05, y + .97, side - .49], .012, iron)
+      } else span(a - .04, a, side - .7, side - .03, y, y + 1.98, '#5d7062')
       solid(n, a - .04, a, side - .7, side - .03)
       span(west, west + .012, north, side - .03, y, y + 1.6, tiles)
       span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, tiles)
@@ -194,7 +198,8 @@ export function wingOn(parent: T.Group) {
           span(west + .012, west + .023, z - .10, z + .10, at, at + .009, iron)
         }
       }
-      span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
+      if (n === 1) cistern(g, west, y, north + .4, ceiling)
+      else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
       rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
       rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
       // The flush chain and its handle, hanging from the high cistern.
@@ -207,11 +212,14 @@ export function wingOn(parent: T.Group) {
       rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
       solid(n, west, west + .75, north, north + .75)
       const wall = toiletEnd - .03
-      wallBasin(g, wall, y, north + .85, -1, true)
+      if (n === 1) porcelainBasin(g, wall, y, north + .85)
+      else wallBasin(g, wall, y, north + .85, -1, true)
       solid(n, wall - .28, wall, north + .71, north + .99)
-      shower(g, wall, y, north + .38, -1, true)
+      if (n === 1) showerRose(g, wall, y, north + .38)
+      else shower(g, wall, y, north + .38, -1, true)
       if (n >= rationedFrom || (n + bay) % 3) {
-        bucketAndScoop(g, wall - .22, y, north + .25, .03)
+        if (n === 1) washPail(g, wall - .22, y, north + .25)
+        else bucketAndScoop(g, wall - .22, y, north + .25, .03)
         solid(n, wall - .38, wall - .06, north + .09, north + .41)
       }
     })
@@ -223,29 +231,53 @@ export function wingOn(parent: T.Group) {
     about(g, 'wing-kitchen', () => {
       const x0 = kitchen + .1, x1 = lot.east - .12
       // A notch behind the stove lets the gas line rise past the counter.
-      span(x0, x1, north + .07, north + .5, y + .72, y + .8, tiles)
+      const sinkX = x0 + 1.27
+      if (n === 1) {
+        span(x0, sinkX - .154, north + .07, north + .5, y + .72, y + .8, tiles)
+        span(sinkX + .154, x1, north + .07, north + .5, y + .72, y + .8, tiles)
+        for (const [from, to] of [[.07, .096], [.404, .5]]) {
+          span(sinkX - .154, sinkX + .154, north + from, north + to, y + .72, y + .8, tiles)
+        }
+      } else span(x0, x1, north + .07, north + .5, y + .72, y + .8, tiles)
       span(x0, x0 + .32, north, north + .07, y + .72, y + .8, tiles)
       span(x0 + .38, x1, north, north + .07, y + .72, y + .8, tiles)
       for (const x of [x0 + .04, (x0 + x1) / 2, x1 - .04]) span(x - .025, x + .025, north, north + .46, y, y + .72, concrete)
       span(x0, x1, north, north + .012, y + .8, y + 1.3, tiles)
       // Two burners with a wok and a kettle.
-      span(x0 + .08, x0 + .72, north + .08, north + .42, y + .8, y + .86, '#3c3d3b')
-      rod(g, [x0 + .24, y + .86, north + .25], [x0 + .24, y + .94, north + .25], .15, '#2f302e', 18)
-      rod(g, [x0 + .56, y + .86, north + .25], [x0 + .56, y + 1.0, north + .25], .09, '#a8aaa4', 16)
-      span(x0 + .85, x1 - .05, north + .06, north + .42, y + .8, y + .815, '#7d8784')
-      rod(g, [x0 + 1.1, y + .815, north + .08], [x0 + 1.1, y + 1.02, north + .08], .014, iron, 8)
-      rod(g, [x0 + 1.1, y + 1.02, north + .08], [x0 + 1.1, y + 1.02, north + .24], .014, iron, 8)
-      rod(g, [x0 + .35, y, north + .25], [x0 + .35, y + .58, north + .25], .16, '#b0483a', 16)
       const gas = x0 + .35
-      rod(g, [gas, y + .58, north + .25], [gas, y + .62, north + .25], .032, iron, 8)
+      if (n === 1) {
+        hob(g, x0, y + .8, north)
+        sinkDeck(g, sinkX, y + .8, north + .25)
+        sinkUnit(g, sinkX, y + .8, north + .25)
+        gasCylinder(g, gas, y, north + .25)
+      } else {
+        span(x0 + .08, x0 + .72, north + .08, north + .42, y + .8, y + .86, '#3c3d3b')
+        rod(g, [x0 + .24, y + .86, north + .25], [x0 + .24, y + .94, north + .25], .15, '#2f302e', 18)
+        rod(g, [x0 + .56, y + .86, north + .25], [x0 + .56, y + 1.0, north + .25], .09, '#a8aaa4', 16)
+        span(x0 + .85, x1 - .05, north + .06, north + .42, y + .8, y + .815, '#7d8784')
+        rod(g, [x0 + 1.1, y + .815, north + .08], [x0 + 1.1, y + 1.02, north + .08], .014, iron, 8)
+        rod(g, [x0 + 1.1, y + 1.02, north + .08], [x0 + 1.1, y + 1.02, north + .24], .014, iron, 8)
+        rod(g, [x0 + .35, y, north + .25], [x0 + .35, y + .58, north + .25], .16, '#b0483a', 16)
+        rod(g, [gas, y + .58, north + .25], [gas, y + .62, north + .25], .032, iron, 8)
+      }
       wire(g, [
         [gas, y + .62, north + .25], [gas, y + .65, north + .24], [gas, y + .66, north + .08],
         [gas, y + .71, north + .04], [gas, y + .8, north + .04], [gas, y + .83, north + .08],
       ], .012, '#2a2a28')
-      rod(g, [x0 + 1.0, y, north + .25], [x0 + 1.0, y + .2, north + .25], .17, '#5b7a58', 16)
-      shelf(x0, x1, north, 1, y + 1.55, seed)
-      shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
-      utensils(x0 + .1, x1 - .1, y + 1.48, north + .06, seed + 2)
+      if (n === 1) {
+        turned(g, 'Enamel washing bowl', [x0 + 1, y, north + .25], [
+          [0, 0], [.115, 0], [.13, .015], [.162, .14], [.17, .146], [.17, .156],
+          [.16, .156], [.125, .023], [.11, .008], [0, .008],
+        ], metal('#537561'))
+        pantry(g, x0, y + 1.55, north, x1 - x0, seed, wood)
+        pantry(g, x0, y + 1.92, north, x1 - x0 - .4, seed + 4, wood)
+        tools(g, x0 + .1, y + 1.48, north + .06, seed + 2)
+      } else {
+        rod(g, [x0 + 1.0, y, north + .25], [x0 + 1.0, y + .2, north + .25], .17, '#5b7a58', 16)
+        shelf(x0, x1, north, 1, y + 1.55, seed)
+        shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
+        utensils(x0 + .1, x1 - .1, y + 1.48, north + .06, seed + 2)
+      }
       solid(n, x0, x1, north, north + .5)
     })
   }
@@ -292,7 +324,18 @@ export function wingOn(parent: T.Group) {
           box(g, [x, base + h / 2, z], [w, h, d], piece === 'fridge' ? '#999a8b' : '#6e4a30')
         }
       }
-    } else stand(g, y, items)
+    } else {
+      stand(g, y, items)
+      if (n === 1) {
+        const pieces = g.children.slice(-items.length)
+        finishFurniture(g, items, seed)
+        for (const [i, [kind]] of items.entries()) {
+          if (kind === 'washing' || kind === 'clothespole' || kind === 'bedcurtain') linen(pieces[i], kind, seed + i)
+          if (kind === 'drawers') chest(pieces[i])
+          if (kind === 'radio') tune(pieces[i])
+        }
+      }
+    }
     for (const [piece, x, z, , , , up = 0] of items) {
       if (lightGraphics && !openFlat(n, bay) && x < kitchen && piece !== 'bedcurtain') continue
       if (piece === 'washing' || piece === 'bedcurtain') {
@@ -316,7 +359,7 @@ export function wingOn(parent: T.Group) {
     }
     if (n === 1 && kind === 'washer') put(n, foldingTable(), 'thing-folding-table', x0 + 3.42, y + .006, north + 1, .1, true)
     if (slung) {
-      put(n, hungBed(wood, .66, 1.7, .92), 'thing-hung-bed', x0 + 2.68, y + 1.6, north + .51, Math.PI / 2)
+      put(n, finishHungBed(hungBed(wood, .66, 1.7, .92)), 'thing-hung-bed', x0 + 2.68, y + 1.6, north + .51, Math.PI / 2)
       put(n, sleeper(), 'thing-hung-bed', x0 + 2.68, y + 1.6, north + .51, Math.PI / 2)
     }
     // Where the door stands open, the neighbours are at their game.
@@ -371,7 +414,13 @@ export function wingOn(parent: T.Group) {
       solid(n, wall, wall + .24, -11.58, -10.78)
       solid(n, wall, wall + .18, -10.77, -9.51)
       solid(n, corridor - .245, corridor - .055, doorZ(1) - .715, doorZ(1) - .525)
-      about(g, 'wing-plant', () => pot(corridor - .15, doorZ(1) - .62, y, 77))
+      put(n, plant(77), 'wing-plant', corridor - .15, y, doorZ(1) - .62)
+      put(n, corridorHardware(), 'wing-pipes', 0, y, 0)
+      for (const b of [0, 1, 2]) {
+        const trim = doorTrim(b)
+        trim.position.y += y
+        g.add(tag(trim, 'wing-walls'))
+      }
     }
   }
 
@@ -444,7 +493,7 @@ export function wingOn(parent: T.Group) {
     const y = floorY(n), h = n < top ? floorY(n + 1) - y : 1.1
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
-      span(lot.west, lot.east, lot.north, stair.inner, y - .2, y, concrete)
+      span(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? wallFinish('tile', 26, '#918d80', .72) : concrete)
       span(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
       span(stair.end, lot.east, stair.inner, lot.south, y - .2, y, concrete)
     })
@@ -469,7 +518,8 @@ export function wingOn(parent: T.Group) {
       wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, inner, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
         if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, inner)
-        const dado = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
+        const tint = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
+        const dado = n === 1 ? wallFinish('paint', 62 + b, tint, .8) : tint
         span(toiletEnd + .03, kitchen, bays[b][0] + .05, bays[b][0] + .062, y, y + 1.1, dado)
         span(corridor + .05, lot.east, bays[b][1] - (b < 2 ? .062 : .062), bays[b][1] - .05, y, y + 1.1, dado)
       }
@@ -489,6 +539,11 @@ export function wingOn(parent: T.Group) {
     }
     passage(n, y, ceiling)
     about(g, 'wing-lamp', () => {
+      if (n === 1) {
+        for (const b of [0, 1, 2]) put(n, batten(.8, tube), 'wing-lamp', -5.8, ceiling, middle(b), Math.PI / 2)
+        for (const z of [-15, -11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
+        return
+      }
       for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)
       for (const z of [-15, -11.5, -7.6]) span(-8.66, -8.58, z - .35, z + .35, ceiling - .04, ceiling, tube)
     })

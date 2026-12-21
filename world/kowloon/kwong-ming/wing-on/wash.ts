@@ -1,0 +1,72 @@
+import * as T from 'three'
+import { box, rod } from '../../../../engine/objects'
+import { basin, bend, metal, soft, turned } from './fittings'
+
+const glaze = '#dbd6c3'
+
+// The two vents, moulded cistern and supply line follow photo U15.
+export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number) {
+  const steel = metal('#716b5a')
+  soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .023, glaze)
+  soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .012, '#c8c4ae')
+  rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, glaze, 14)
+  for (const h of [.14, .96, 1.74]) {
+    rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
+  }
+  rod(g, [x + .068, y + 2.015, z + .235], [x + .068, ceiling, z + .235], .011, steel)
+  rod(g, [x + .068, y + 2.015, z + .2], [x + .068, y + 2.015, z + .235], .011, steel)
+  for (const h of [2.135, 2.43]) {
+    rod(g, [x, y + h, z + .235], [x + .068, y + h, z + .235], .013, steel)
+  }
+}
+
+export function porcelainBasin(g: T.Group, wall: number, y: number, z: number) {
+  const x = wall - .14, steel = metal('#796e5b')
+  basin(g, x, y + .82, z, .14, glaze)
+  for (const dz of [-.06, .06]) {
+    rod(g, [wall, y + .54, z + dz], [x, y + .72, z + dz], .012, steel)
+  }
+  bend(g, 'Washbasin waste', [
+    [x, y + .701, z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
+  ], .015, steel)
+  const brass = metal('#ad8e56')
+  rod(g, [wall, y + 1.02, z], [wall - .03, y + 1.02, z], .033, brass)
+  bend(g, 'Basin bib tap', [
+    [wall - .03, y + 1.02, z], [x + .015, y + 1.02, z], [x, y + .97, z],
+  ], .014, brass)
+  rod(g, [wall - .06, y + 1.02, z], [wall - .06, y + 1.07, z], .012, brass)
+  rod(g, [wall - .06, y + 1.07, z - .04], [wall - .06, y + 1.07, z + .04], .008, '#893425')
+  box(g, [wall - .055, y + 1.245, z + .16], [.11, .018, .135], glaze)
+  soft(g, 'Laundry soap', [wall - .06, y + 1.271, z + .16], [.07, .034, .092], .015, '#bd9c69')
+}
+
+export function washPail(g: T.Group, x: number, y: number, z: number) {
+  turned(g, 'Plastic pail', [x, y, z], [
+    [0, 0], [.116, 0], [.124, .01], [.15, .266], [.16, .277], [.16, .294],
+    [.153, .3], [.145, .297], [.144, .273], [.117, .015], [0, .015],
+  ], '#aa4933', 28)
+  rod(g, [x, y + .238, z], [x, y + .244, z], .141, '#617a79', 28)
+  bend(g, 'Wire bail', [
+    [x - .143, y + .25, z], [x - .119, y + .16, z + .105], [x, y + .112, z + .164],
+    [x + .119, y + .16, z + .105], [x + .143, y + .25, z],
+  ], .005, metal('#8c8477'))
+  turned(g, 'Water dipper', [x + .045, y + .223, z - .015], [
+    [0, 0], [.05, 0], [.063, .068], [.06, .071], [.057, .066], [.045, .006], [0, .006],
+  ], '#3a667d')
+  rod(g, [x - .01, y + .276, z], [x - .145, y + .389, z + .092], .012, '#3a667d')
+}
+
+export function showerRose(g: T.Group, wall: number, y: number, z: number) {
+  const steel = metal('#827f70')
+  const pipe = wall - .023
+  for (const h of [.95, 1.91]) rod(g, [wall, y + h, z], [pipe, y + h, z], .02, steel)
+  bend(g, 'Shower riser', [
+    [pipe, y + .95, z], [pipe, y + 1.85, z], [pipe, y + 1.97, z], [pipe - .042, y + 2.014, z],
+    [pipe - .2, y + 2.014, z], [pipe - .221, y + 1.982, z],
+  ], .013, steel)
+  rod(g, [pipe, y + 1.105, z], [pipe - .057, y + 1.105, z], .018, steel)
+  rod(g, [pipe - .057, y + 1.105, z - .048], [pipe - .057, y + 1.105, z + .048], .009, '#923928')
+  turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
+    [0, 0], [.067, 0], [.068, .009], [.06, .025], [.023, .052], [.018, .065], [0, .065],
+  ], steel)
+}
