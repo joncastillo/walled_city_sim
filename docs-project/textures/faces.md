@@ -1,20 +1,21 @@
 # Review one face
 
-Follow the [likeness guide](../../ai_automation/subtasks/_workflow_people-and-animals.md#face-and-likeness).
+Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
 
 ## Choose the tool
 
-1. **Blender first.** Match the head to the photos on the Rocketbox rig.
+1. **Blender first.** Sculpt a custom head from the approved references.
+   Rocketbox faces are placeholders. Reuse compatible skeletons and motion.
    Keep the high-resolution master separate from the game mesh. High
    uses 3072 px face colour and 2048 px head normals.
 2. **Krea if needed.** If skin detail is missing in the dialogue view,
-   [export a guide](../../components/characters/people/README.md#build-a-face)
+   export a matched guide
    from the same head. Keep shape changes in Blender.
 3. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
-   and any Krea settings in the SQLite refinement task.
+   and any Krea settings in the CHARACTERS review.
 
 ## What to change
 
@@ -31,7 +32,7 @@ Keep the same face and turn it under a fixed light. A freckle should stay flat. 
 | Map | What the game uses | What to test |
 | --- | --- | --- |
 | Colour | The front painting blends into the head wrap. | Check identity, skin tone and seams at the hairline, ears and neck. |
-| Normal | The base comes from Rocketbox. The shader adds pores and expression folds independently of colour. | Check that a painted spot stays flat under side light. |
+| Normal | Bake from the custom sculpt. The original cast uses Rocketbox normals. The shader adds pores and expression folds independently of colour. | Check that a painted spot stays flat under side light. |
 | Roughness | Each character has a generated map for cheeks, forehead, nose, lips and lids. | Try sharper highlights on the nose and softer ones on the cheeks. Keep the eyes and hair separate. |
 
 Glossiness and roughness describe the same control in opposite directions. For a matching linear gloss map, use `roughness = 1 - glossiness`. Store only roughness for the game. Dark areas look glossy and bright areas look matte.
@@ -47,7 +48,10 @@ Keung's source has a specular image, which describes reflection strength. It has
 1. **Eyes first.** Keep the skin fixed. Check that the iris can be seen around the pupil. Test a smooth reflective cornea and a thin wet lower lid. Move the light. The reflection should move across the eye and disappear behind a closed lid.
 2. **Hair next.** Inspect the forehead, temples and crown against light and dark backgrounds. Break up the solid edge with fine grey strands that follow the growth direction. Keep skin sheen off the scalp hair. Watch for flicker on Low.
 
-## Rebuild and test
+## Rebuild the original cast
+
+These commands maintain the existing Rocketbox assets. Export custom heads
+from their own Blender files as separate GLBs.
 
 Run from components/characters/people in an isolated checkout. Use --guide-only to preserve the GLB. Keep the original avatar files local.
 
@@ -58,6 +62,8 @@ Run from components/characters/people in an isolated checkout. Use --guide-only 
 
 For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools-project/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
 
+## Test in game
+
 Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools-project/voices/README.md when replacing speech.
 
 Frames: walk front threequarter profile night blink emotion speech low
@@ -66,7 +72,7 @@ Capture High at normal distance and normal conversation distance in daylight. In
 
 ## Mandatory face criteria
 
-- [ ] likeness - Match the photo's anatomy and the established fictional design. Age, proportions and individual features survive the turn and lighting change. No identity drift, copied likeness, beauty filter or adult ageing on a child.
+- [ ] likeness - Follow the recorded likeness rule and match supported landmarks. Age, proportions and individual features survive the turn and lighting change. No identity drift, beauty filter or adult ageing on a child.
 - [ ] anatomy - Cheeks, jaw, nose, ears and neck hold volume in profile with plausible asymmetry. Eyelids wrap the globe. Lip corners meet without gaps, teeth clipping or collapsed cheeks.
 - [ ] eyes - Both eyes focus on the same plausible target. Moist lid margins, small gaze shifts, iris depth, sclera tint and moving catchlights read naturally. Lids close fully without frozen gaze or clockwork blinks.
 - [ ] skin - Pigmentation, fine pores, roughness and soft light scattering suit the age and survive both lights. No wax, airbrushed cheeks, uniform pore noise, baked glints or harsh face-to-neck boundary.
@@ -74,3 +80,13 @@ Capture High at normal distance and normal conversation distance in daylight. In
 - [ ] expression - Point to a line and timestamp where the face anticipates, expresses and releases the Fish cue. Contrast another cue. No canned smile, mechanical brow loop or overacting.
 - [ ] speech - Cite the audible closure and release time. Check lips, jaw and cheeks together on consonants, vowels and silence. No lag, clipping, frozen cheeks, sliding paint or lip movement during inner thoughts.
 - [ ] tiers - Low retains identity, eye direction and lip alignment. The head remains grounded in the scene without special portrait lighting. Record the Mid check in run notes.
+
+## Scene variants
+
+Record sources, reused parts and the likeness rule. For supported adult
+likeness, fit visible landmarks before binding the game head to the rig.
+Compare at the photo angle with hair and hat on before skin work. Check
+neck gaps, collar, cap shape, hairline edges and skin noise. Keep the
+hidden helper inferred and the child fictional. Use scene-local files
+and a separate GLB. Skin garments or attach moving pieces to bones under
+a userData.live ancestor before static batching.

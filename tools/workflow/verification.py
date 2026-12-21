@@ -9,11 +9,12 @@ CHECKS = {
     "research": "sources index gaps",
     "layout": "scale elevation fit access",
     "cutouts": "passes walkability",
-    "refine": "comparisons",
+    "refine": "comparisons scene_color",
     "characters": "likeness rig review",
     "motion": "contacts transitions",
     "audio": "playback subtitles interruption",
     "lighting": "exposure shadows performance",
+    "optimize": "comparison visuals controls",
     "playtest": "navigation interactions integration desktop mobile",
 }
 
@@ -100,17 +101,26 @@ def answer(db, run, kind, data):
     return list(data)
 
 
+def required_fields(db, run, w):
+    from jobs import snapshot
+
+    fields = CHECKS[w].split()
+    if w == "refine" and snapshot(db, run).get("strict_reviews"):
+        fields += ["navigation", "interactions", "lighting"]
+    return fields
+
+
 def verify(db, run, data):
     w = one(db, "select workflow from runs where id=? and reason is null", (run,))[
         "workflow"
     ]
-    fields = CHECKS[w].split()
+    fields = required_fields(db, run, w)
     if (
         not isinstance(data, dict)
         or set(data) != set(fields)
         or not all(isinstance(v, str) and v.strip() for v in data.values())
     ):
-        raise ValueError("Supply observations for " + CHECKS[w])
+        raise ValueError("Supply observations for " + " ".join(fields))
     db.execute(
         "insert or replace into verification(run,evidence) values(?,?)",
         (run, json.dumps(data)),
@@ -150,8 +160,15 @@ def index_gaps(db, scene, stage):
 
 
 def check(db, run, scene, w, counts):
-    if not db.execute("select 1 from verification where run=?", (run,)).fetchone():
-        raise ValueError("Verify " + CHECKS[w])
+    review = db.execute(
+        "select evidence from verification where run=?", (run,)
+    ).fetchone()
+    if not review or set(json.loads(review[0])) != set(required_fields(db, run, w)):
+        raise ValueError("Verify " + " ".join(required_fields(db, run, w)))
+    if w == "optimize":
+        import benchmark
+
+        benchmark.check(db, run)
     if w == "setup":
         current = brief(db, scene)
         required = (*SCENE_FIELDS, "scope", "first_test")
@@ -182,9 +199,25 @@ def check(db, run, scene, w, counts):
         ).fetchone()
     ):
         raise ValueError("Missing photo or provenance")
+    from jobs import snapshot
+
+    strict = snapshot(db, run).get("strict_reviews")
     if w in ("cutouts", "refine"):
         if (
-            not counts["cutouts"]
+            strict
+            and db.execute(
+                """select 1 from photos p join cutouts c on c.photo=p.id
+            left join routing k on k.cutout=c.id where p.scene=? and p.origin='research'
+            and (k.links is null or k.links<>k.classified or k.people not in (0,k.links))""",
+                (scene,),
+            ).fetchone()
+        ):
+            raise ValueError("Classify every object and separate character crops")
+        if (
+            not db.execute(
+                "select 1 from cutouts c join photos p on p.id=c.photo where p.scene=? and p.origin='research'",
+                (scene,),
+            ).fetchone()
             or db.execute(
                 """select 1 from cutouts c join photos p on p.id=c.photo
             left join assets a on a.id=c.asset where p.scene=? and p.origin='research'
@@ -207,6 +240,20 @@ def check(db, run, scene, w, counts):
         or counts["objects"] != counts["refined"]
     ):
         raise ValueError("Outstanding refinement")
+    if strict and w == "refine" and counts["cutouts"]:
+        import review
+
+        review.complete(db, run, scene)
+    if (
+        strict
+        and w == "characters"
+        and db.execute(
+            """select 1 from characters c where c.scene=? and not exists
+      (select 1 from cast_rounds r where r.character=c.id and r.status='passed' and r.model=c.asset and r.rig=c.rig)""",
+            (scene,),
+        ).fetchone()
+    ):
+        raise ValueError("Independent character review required")
     if w in ("characters", "motion", "audio", "lighting"):
         records = outputs(db, scene, w)
         if not records or not all(verified(t, w) for t in records):

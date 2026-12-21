@@ -3,7 +3,7 @@ import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
-import { desktopHigh, textureURL, tier } from '../../../engine/quality'
+import { lightGraphics, desktopHigh, textureURL, tier } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
@@ -25,9 +25,11 @@ function castURL(key: string, file: string) {
 let source: T.Group | undefined
 export async function loadPeople(family = false) {
   const loader = new GLTFLoader()
+  const people = source ?? loader.loadAsync(castURL('people.glb',full)).then(asset => asset.scene)
+  // Avoid decoding both character files alongside the shop models on recovery.
+  if (lightGraphics) await people
   const [cast, home] = await Promise.all([
-    source ?? loader.loadAsync(castURL('people.glb',full)).then(asset => asset.scene),
-    family && !source?.getObjectByName('mum') ? loader.loadAsync(castURL('mum.glb',mum)) : null,
+    people, family && !source?.getObjectByName('mum') ? loader.loadAsync(castURL('mum.glb',mum)) : null,
   ])
   source = cast
   if (home) source.add(home.scene)

@@ -1,5 +1,16 @@
 import * as T from 'three'
 
+const fallback = new Map<string, T.DataTexture>()
+export function fallbackMap(kind: 'normal' | 'rough') {
+  const saved = fallback.get(kind)
+  if (saved) return saved
+  const pixel = kind === 'normal' ? [128, 128, 255, 255] : [215, 215, 215, 255]
+  const map = new T.DataTexture(new Uint8Array(pixel), 1, 1)
+  map.needsUpdate = true
+  fallback.set(kind, map)
+  return map
+}
+
 // Cap textures after construction. File-backed maps are sized before download, except the portrait
 // maps baked into the people model, which stay 1024 on Low and so are capped here too.
 // After the first frame the GPU holds its own copy of each decoded file. Close the bitmap copy on phones
@@ -35,11 +46,20 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
   }
 }
 
-export function fitTextures(scene: T.Scene, limit = 512) {
+export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
+  const materials = new Set<T.Material>()
   const seen = new Set<T.Texture>()
   scene.traverse(object => {
     const material = (object as T.Mesh).material
-    for (const skin of Array.isArray(material) ? material : material ? [material] : [])
+    for (const skin of Array.isArray(material) ? material : material ? [material] : []) {
+      if (materials.has(skin)) continue
+      materials.add(skin)
+      if (safe && skin instanceof T.MeshStandardMaterial) {
+        // Custom shaders still reference their samplers even on a phone.
+        if (skin.normalMap) skin.normalMap = fallbackMap('normal')
+        if (skin.roughnessMap) skin.roughnessMap = fallbackMap('rough')
+        skin.bumpMap = null
+      }
       for (const value of Object.values(skin)) {
         if (!(value instanceof T.Texture) || seen.has(value) || (value.userData.tierSized && limit > 512) || value instanceof T.DataTexture) continue
         seen.add(value)
@@ -48,10 +68,13 @@ export function fitTextures(scene: T.Scene, limit = 512) {
         const scale = limit / Math.max(image.width, image.height), small = document.createElement('canvas')
         small.width = Math.max(1, Math.round(image.width * scale))
         small.height = Math.max(1, Math.round(image.height * scale))
-        small.getContext('2d')!.drawImage(image as CanvasImageSource, 0, 0, small.width, small.height)
+        const context = small.getContext('2d')
+        if (!context) throw Error('Texture memory exhausted. Close other tabs and retry.')
+        context.drawImage(image as CanvasImageSource, 0, 0, small.width, small.height)
         value.dispose()
         value.image = small
         value.needsUpdate = true
       }
+    }
   })
 }

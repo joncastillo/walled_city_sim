@@ -37,6 +37,8 @@ def configure(db, scope, owner, name, value):
         raise ValueError("Use * for global")
     if name in ("agent_heartbeat_seconds", "stale_agent_timeout_seconds") and not value:
         raise ValueError(name)
+    if name.endswith(("_fps", "_ms")) and not value:
+        raise ValueError("Performance targets must be positive")
     if name == "escalation_limit" and value > len(realism.STRATEGIES):
         raise ValueError("At most one trial per strategy")
     if name == "quality_criteria" and (
@@ -175,7 +177,12 @@ def register(db, run, agent, tree):
 
 def session(db, token):
     recover(db)
-    a = one(db, "select * from agents where lease=?", (token,))
+    a = db.execute("select * from agents where lease=?", (token,)).fetchone()
+    if not a:
+        raise ValueError(
+            "Inactive lease. Rejoin and reclaim before retrying saved work."
+        )
+    db.execute("update agents set heartbeat=unixepoch() where id=?", (a["id"],))
     r = one(db, "select * from runs where id=?", (a["run"],))
     cfg = snapshot(db, a["run"], a["id"])
     return a["id"], r, cfg
@@ -199,10 +206,17 @@ def work(db, token, op, *args):
     )
     db.execute("update agents set heartbeat=unixepoch() where id=?", (agent,))
     if op == "heartbeat":
-        return cfg["agent_heartbeat_seconds"]
+        return min(
+            cfg["agent_heartbeat_seconds"],
+            max(1, cfg["stale_agent_timeout_seconds"] // 3),
+        )
     if op == "claim":
         discovery.reconcile(db, run, bootstrap=True)
-        item = discovery.available(db, r["scene"], r["workflow"], agent)
+        if args and (
+            len(args) != 1 or not isinstance(args[0], str) or not args[0].strip()
+        ):
+            raise ValueError("Supply one task ID or omit it")
+        item = discovery.available(db, r["scene"], r["workflow"], agent, *args, run=run)
         if not item:
             return []
         db.execute(
@@ -220,6 +234,12 @@ def work(db, token, op, *args):
             (item[0],),
         )
         realism.context(db, claimed[0], snapshot(db, run))
+        if claimed[0]["kind"] in ("integration", "cutout"):
+            routing = db.execute(
+                "select owners from routing where cutout=?", (claimed[0]["target"],)
+            ).fetchone()
+            if routing:
+                claimed[0]["owners"] = routing[0]
         return claimed
     if op == "acquire":
         (resource,) = args
@@ -289,6 +309,16 @@ def work(db, token, op, *args):
     elif op == "charge":
         cost, detail = args
         status = op
+    elif op == "note":
+        task, detail = args
+        one(
+            db,
+            "select id from tasks where id=? and run=? and status='working' and agent=?",
+            (task, run, agent),
+        )
+        if not detail.strip():
+            raise ValueError("Supply a progress note")
+        status = "note"
     elif op == "test":
         (detail,) = args
         status = op
@@ -307,6 +337,18 @@ def submit(db, token, key, render, note):
     if r["workflow"] != "refine":
         raise ValueError("Use a refinement run")
     discovery.reconcile(db, r["id"])
+    if snapshot(db, r["id"]).get("strict_reviews"):
+        import review
+
+        _, _, _, claim = review.claimed(db, token, "refine", "cutout", key)
+        if claim["phase"] not in ("render", "diagnose"):
+            raise ValueError("Claim a render task first")
+        review.check_capture(db, key, render)
+        one(
+            db,
+            "select cutout from routing where cutout=? and classified=links and people=0",
+            (key,),
+        )
     row = one(
         db,
         """select a.hash,a.path from assets a,cutouts c join photos p on p.id=c.photo
@@ -341,7 +383,19 @@ def score(db, token, key, value, render, detail):
         where c.id=? and c.candidate=? and p.scene=? and a.hash=s.hash and a.status='ready'""",
         (key, render, r["scene"]),
     )
-    if agent == c["maker"] or r["workflow"] != "refine":
+    if snapshot(db, r["id"]).get("strict_reviews"):
+        import review
+
+        review.claimed(db, token, "refine", "cutout", key)
+        review.check_capture(db, key, render)
+    if (
+        agent == c["maker"]
+        or r["workflow"] != "refine"
+        or db.execute(
+            "select 1 from inventory i join refinement_views v on v.object=i.object where v.cutout=? and i.owner=?",
+            (key, agent),
+        ).fetchone()
+    ):
         raise ValueError("Separate refinement checker required")
     if storage.digest(storage.locate(c["path"])) != c["hash"]:
         raise ValueError("Render changed")

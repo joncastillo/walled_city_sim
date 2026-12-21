@@ -39,6 +39,10 @@ See PROGRESS_how_to_report.txt for daily views and public exports.
 Automatic discovery
 
 Start scans the scene. Use scan RUN to inspect remaining work. Each
+For a limited area, scan RUN and match targets to the requested objects.
+Use claim TASK_ID to request only that task. An empty result leaves
+other tasks untouched. Omit the ID for the whole queue.
+
 claim rescans atomically. Existing manual tasks stay in the queue.
 Use the returned target ID to update the underlying record. Keep any
 new manual task for work that the records do not describe.
@@ -85,8 +89,13 @@ CHROMIUM_PATH for a local Chromium executable if Chrome is unavailable.
   acquire gpu
   free gpu
   charge 0.25 "approved generation"
+  note door "Adjusted hinges"
   test "Door clears the player on Low"
   finish door done "Walked both directions"
+
+Workers renew leases automatically. For a manual join run keepalive
+in another shell with the same SCENE_LEASE while working. Submit each
+round immediately. After expiry, recover, rejoin and reclaim before retrying.
 
 Wait for true before using gpu or blender. Retry false in queue order.
 Use blocked or stalled with a reason for incomplete claims. Exit the
@@ -113,14 +122,16 @@ paths for every field below. Explain any inapplicable check. Example
   research    sources index gaps
   layout      scale elevation fit access
   cutouts     passes walkability
-  refine      comparisons
+  refine      comparisons scene_color navigation interactions lighting
   characters  likeness rig review
   motion      contacts transitions
   audio       playback subtitles interruption
   lighting    exposure shadows performance
+  optimize    comparison visuals controls
   playtest    navigation interactions integration desktop mobile
 
-Set verified on passing characters, motions, audio and lighting records.
+Use present and judge for characters. Set verified on passing motions,
+audio and lighting records.
 Register each output asset, including dynamic lighting settings, and
 each character rig. Recheck stale dependencies first. Keep tasks open
 for missing outputs. A declared observation still needs real evidence.
@@ -134,6 +145,15 @@ In a refine run, register each immutable render with asset. The maker runs
 A different worker inspects that render and the reference before running
 
   score CUTOUT_ID GRADES_JSON RENDER_ID "checker model and visible difference"
+
+An independent checker can reopen a processed view with new evidence.
+
+  color-defect CUTOUT_ID WIDE_CAPTURE_ID "Mismatch and reference IDs"
+
+This archives the previous best and streak in color_findings and clears
+the current grade and acceptance. The new comparison starts a fresh
+streak. Total attempts, trial limits and score history carry over.
+Verify again after changes. See 05_REFINE_how_to_run.txt.
 
 Use SCORING_how_to_review.txt for the grade format. On a diagnose claim
 register the evidence and trial render separately, then use
@@ -181,6 +201,7 @@ The read-only snapshot contains counts and mean scores only. Release builds
 regenerate dist. See docs-project/releases.md for approved galleries.
 
   export > .local/review.json
+  audit
   backup .local/scene.sqlite
   restore .local/scene.sqlite
 
@@ -192,3 +213,9 @@ Move the old database and its WAL and SHM aside first. Restore refuses
 overwrite. Run init, recover and report, then verify asset hashes.
 Prefer existing paths for shipped assets. Consider LFS only for large
 versioned public binaries after confirming hosting quotas and build support.
+
+If audit reports broken links, pause writers. Use backup-unverified
+.local/quarantine.sqlite to preserve a private diagnostic copy. Inspect
+the reported table, row and parent. Recover missing records from trusted
+sources. Repeat audit and normal backup before restoring. Never overwrite
+the original with an unchecked copy.

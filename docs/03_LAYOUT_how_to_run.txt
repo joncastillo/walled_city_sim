@@ -1,6 +1,6 @@
 Build the scene before cutouts
 
-Open ai_automation/LAYOUT.md after research and before CUTOUTS.
+Open ai_automation/03_WORKFLOW_LAYOUT.md after research and before CUTOUTS.
 
 /goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 

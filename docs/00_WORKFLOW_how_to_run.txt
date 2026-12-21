@@ -1,7 +1,7 @@
 Run a scene (Claude Code or Codex)
 
 Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
-ai_automation/WORKFLOW.md. For a new scene agree on the brief with SETUP.md.
+ai_automation/WORKFLOW.md. For a new scene agree on the brief with 01_WORKFLOW_SETUP.md.
 For an existing scene resume from SQLite. See DATABASE_how_to_manage.txt
 and SETTINGS_how_to_configure.txt in docs/.
 
@@ -25,7 +25,8 @@ For one stage, open its run guide in docs/ and follow the linked goal.
   07_MOTION_how_to_run.txt      Check actions and transitions
   08_AUDIO_how_to_run.txt       Check speech, ambience and effects
   09_LIGHTING_how_to_run.txt    Verify lights and bakes
-  10_PLAYTEST_how_to_run.txt    Test the integrated game
+  10_OPTIMIZE_how_to_run.txt    Improve desktop and mobile frame times
+  11_PLAYTEST_how_to_run.txt    Test the integrated game
 
 Use CAPTURE_how_to_run.txt for matched crops and SCORING_how_to_review.txt
 for checker grades. Reserve full gameplay tests for behaviour, movement,

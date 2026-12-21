@@ -1,6 +1,6 @@
 Establish the evidence
 
-Open ai_automation/RESEARCH.md and use this goal.
+Open ai_automation/02_WORKFLOW_RESEARCH.md and use this goal.
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 
@@ -12,7 +12,7 @@ Only aligned research photos enter the saturation count. Hand off to
 LAYOUT before extracting new cutouts.
 
 Register files with asset and records with put photos. Use origin research.
-Caption and index each batch using ai_automation/subtasks/_workflow_indexing.md.
+Caption and index each batch using ai_automation/subtasks/_workflow_shared_indexing.md.
 See tools/reference-search/README.md for model setup and search examples.
 Confirm location, period, scale and elevation against cited sources.
 Index at least one aligned photo. Mark uncertain dates and estimates.

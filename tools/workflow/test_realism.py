@@ -53,6 +53,45 @@ class Realism(unittest.TestCase):
             lease=self.maker,
         )
 
+    def test_scene_color(self):
+        self.crop()
+        self.start()
+        self.plateau(5)
+        with self.assertRaises(ValueError):
+            run("verify", "run", '{"comparisons":"door"}')
+        run("verify", "run", '{"comparisons":"door","scene_color":"lane"}')
+        evidence = self.asset("wide")
+        defect = ("color-defect", self.key, evidence, "paint has a blue cast")
+        with self.assertRaises(ValueError):
+            run(*defect, lease=self.maker)
+        self.assertEqual(run(*defect, lease=self.checker), "open")
+        data = run("report", "demo")
+        self.assertEqual(data["objects"][0]["status"], "draft")
+        self.assertEqual(data["color_findings"][0]["best"], 100)
+        self.assertEqual(len(data["scores"]), 4)
+        import storage
+
+        with storage.connect() as db:
+            self.assertFalse(db.execute("select * from verification").fetchall())
+        task = run("claim", lease=self.maker)[0]
+        self.assertEqual(task["color_finding"]["evidence"], evidence)
+        self.assertEqual(task["tries"], 4)
+        self.assertIsNone(task["best"])
+        render = self.asset("corrected")
+        run("submit", self.key, render, "neutral paint", lease=self.maker)
+        task = run("claim", lease=self.checker)[0]
+        grades = dict.fromkeys(task["quality_criteria"], 5)
+        self.assertIn("color", grades)
+        self.assertIn("consistency", grades)
+        grades["consistency"] = 3
+        run("score", self.key, json.dumps(grades), render, "cast", lease=self.checker)
+        for i in range(3):
+            run("claim", lease=self.maker)
+            other = self.asset("revision" + str(i))
+            run("submit", self.key, other, "paint", lease=self.maker)
+            self.check(other, 4)
+        self.assertEqual(run("claim", lease=self.maker)[0]["weakest"], "consistency")
+
     def test_improvement(self):
         self.crop()
         self.start()

@@ -23,6 +23,8 @@ class Workflow(unittest.TestCase):
         self.addCleanup(context.stop)
         run("init")
         run("scene", "demo")
+        # Exercise the existing untyped, externally captured workflow fixtures.
+        run("set", "scene", "demo", "strict_reviews", "false")
 
     def put(self, table, **row):
         return run("put", table, json.dumps(row))
@@ -38,7 +40,11 @@ class Workflow(unittest.TestCase):
     def test_pre_structure_upgrade(self):
         stages = storage.DEFAULTS["workflows"]
         self.assertEqual(stages[1:4], ["research", "layout", "cutouts"])
-        previous = [stage for stage in stages if stage not in ("cutouts", "characters")]
+        previous = [
+            stage
+            for stage in stages
+            if stage not in ("cutouts", "characters", "optimize")
+        ]
         run("set", "global", "*", "workflows", json.dumps(previous))
         run("set", "scene", "demo", "workflows", '["research"]')
         run("start", "old", "demo", "research")
@@ -106,6 +112,17 @@ class Workflow(unittest.TestCase):
             run("finish", w, "done", "evidence", lease=lease)
             with self.assertRaises(ValueError):
                 run("stop", w, "goal", "next")
+            if w == "optimize":
+                for platform in ("desktop", "mobile"):
+                    run(
+                        "benchmark",
+                        w,
+                        platform,
+                        "v1",
+                        "lane",
+                        "test",
+                        json.dumps([dict(fps=60, p50=16, p95=18, worst=25)] * 3),
+                    )
             if w == "setup":
                 run(
                     "answer",
@@ -237,6 +254,12 @@ class Workflow(unittest.TestCase):
                     reviewer="two",
                     status="accepted",
                 )
+            if w == "refine":
+                with self.assertRaisesRegex(
+                    ValueError, "Verify comparisons scene_color"
+                ):
+                    run("stop", w, "goal", "next")
+                run("verify", w, '{"comparisons":"door","scene_color":"lane matches"}')
             if w in ("research", "cutouts"):
                 with self.assertRaisesRegex(ValueError, "Index missing"):
                     run("stop", w, "goal", "next")
@@ -249,7 +272,11 @@ class Workflow(unittest.TestCase):
         data = run("report", "demo")
         self.assertEqual(data["refine_settings"]["quality_target"], 97)
         self.assertEqual(data["counts"]["refined"], 0)
-        run("verify", "r2", '{"comparisons":"door sample"}')
+        run(
+            "verify",
+            "r2",
+            '{"comparisons":"door sample","scene_color":"paint matches wall"}',
+        )
         with self.assertRaisesRegex(ValueError, "Outstanding refinement"):
             run("stop", "r2", "goal", "next")
 

@@ -1,0 +1,33 @@
+# Refine objects
+
+[Run guide](../docs/05_REFINE_how_to_run.txt) | [Start or resume](subtasks/_workflow_shared_run.md)
+
+/goal Process every required cutout and meet the quality target for each supported object.
+
+Start with classified drafts and locked views. Save cameras before the
+baseline. Read the latest checker finding and grades before each edit.
+Use scan RUN.
+For a limited area, claim TASK_ID only for confirmed matches. Check
+shared components for unintended changes outside the area.
+
+- **Render.** Search by image and description. Reuse components.
+  [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine
+  for the target object. It does not expand scope or saturation.
+  [Improve the object](subtasks/_workflow_refine_object-and-material-pass.md),
+  [match the camera](subtasks/_workflow_shared_photo-matching.md) and
+  [capture affected views](../docs/CAPTURE_how_to_run.txt). Submit with the commit.
+- **Check.** An independent checker [scores](../docs/SCORING_how_to_review.txt)
+  each matched view. Reuse valid grades. Leave missing evidence unscored.
+  A new best resets the streak. Three ties or declines in a row finish
+  the cutout. Restore the best. Track quality and acceptance separately.
+- **Diagnose.** For below-target results follow the [retry rules](subtasks/_workflow_refine_escalation.md).
+  A blocker or retry cap leaves unfinished work open.
+
+Submit and score every round. Both release claims automatically. Keep claiming ready work.
+Check [scene color](subtasks/_workflow_refine_scene-color.md) in context, including
+older work, and repeat before closing. Check [frame times](subtasks/_workflow_shared_checks.md#measure-performance)
+after changes. Send regressions to [Optimize](10_WORKFLOW_OPTIMIZE.md)
+and character work to [Characters](06_WORKFLOW_CHARACTERS.md).
+Merge retained changes. Follow the run guide to benchmark and independently
+regrade the combined build, including wide views. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit)
+and reopen regressions. Pause after a scoped assignment if the wider scene remains unfinished.

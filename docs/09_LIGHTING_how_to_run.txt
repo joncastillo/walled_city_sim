@@ -1,6 +1,6 @@
 Check lights and rebuild affected bakes
 
-Open ai_automation/LIGHTING.md and use this goal.
+Open ai_automation/09_WORKFLOW_LIGHTING.md and use this goal.
 
 /goal Complete and verify scene lighting with current bake inputs.
 

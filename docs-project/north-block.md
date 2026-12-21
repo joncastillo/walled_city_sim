@@ -28,7 +28,7 @@ Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy
 ## Slices
 
 Treat the table as a work log. Built geometry can still need materials,
-lighting or review. Apply the [visual checks](../ai_automation/subtasks/_workflow_checks.md#check-visual-quality)
+lighting or review. Apply the [visual checks](../ai_automation/subtasks/_workflow_shared_checks.md#check-visual-quality)
 before closing a slice. Keep the object queue and progress notes current.
 
 | Slice | Scope | State |
@@ -83,8 +83,8 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Process
 
-- Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
-- Have the checker compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/subtasks/_workflow_checks.md#autonomous-realism-mode), submit the render to the checker and continue other ready work.
+- Follow the [room workflow](../ai_automation/subtasks/_workflow_shared_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
+- Have the checker compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). During [visual refinement](../ai_automation/subtasks/_workflow_shared_checks.md#visual-refinement), submit the render to the checker and continue other ready work.
 - [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
 
 ## Notes
@@ -95,7 +95,7 @@ before closing a slice. Keep the object queue and progress notes current.
 
 ## Match the north block in Blender
 
-Start with the barber threshold. Follow the [Blender reference pass](../ai_automation/subtasks/_workflow_blender-reference.md).
+Start with the barber threshold. Follow the [Blender reference pass](../ai_automation/subtasks/_workflow_shared_blender-reference.md).
 Keep the photos, Blender files and comparisons under `.local/`. Put reusable scripts in `tools/`.
 
 1. Run `npm run dev`. In another terminal, use the printed port and a fresh label.

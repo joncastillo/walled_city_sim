@@ -41,7 +41,7 @@ evidence. A missing view has no score. The initial ratings are Codex
 self-reviews. Matching a feature in another location cannot confirm an
 address, a camera match or approval. The first set of cutouts covers
 selected details only. Continue the five passes in the
-[extraction guide](../../ai_automation/subtasks/_workflow_visual-extraction.md).
+[extraction guide](../../ai_automation/subtasks/_workflow_cutouts_visual-extraction.md).
 
 1. Read the latest exported feedback. Find the photo and detail ID in
    [cutouts-data.js](../../tools-project/visual-review/cutouts-data.js). Link the ID

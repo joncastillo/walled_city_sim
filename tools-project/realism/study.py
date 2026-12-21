@@ -245,7 +245,7 @@ def capture(db, keys, limit=512, refresh=False):
                       values(?,?,?,?,?)""",
                         (row["cutout"], aid, camera, row["box"], rev),
                     )
-                results.append(dict(cutout=row["cutout"], render=aid, pair=str(board)))
+                results.append(dict(cutout=row["cutout"], render=aid, revision=rev, pair=str(board)))
     return dict(rendered=count, reused=len(paths) - count, results=results)
 
 

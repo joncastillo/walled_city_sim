@@ -1,6 +1,6 @@
 Build characters
 
-Open ai_automation/CHARACTERS.md and use this goal.
+Open ai_automation/06_WORKFLOW_CHARACTERS.md and use this goal.
 
 /goal Verify each required character's likeness, body, clothing and rig.
 
@@ -8,14 +8,30 @@ Resume from the SQLite cast and review records. For a new run use
 
   python tools/workflow/scene.py start RUN SCENE characters
 
-Use the agreed cast, photos and layout scale. Match body, face, hair
-and clothes in Blender. Keep the high-resolution master. Use Krea only
-for missing skin detail. See docs-project/textures/faces.md.
+Use the cast brief, photos and layout scale. Sculpt a custom head in
+Blender from visible landmarks. Reserve Rocketbox faces for placeholders.
+Reuse compatible bodies, skeletons and animations. Keep the high-resolution
+master. Bind the game head and check expressions on desktop and mobile.
+Use Krea only for missing skin detail. See docs-project/textures/faces.md.
 
-Check the game rig and scale. Have a separate reviewer compare the front,
-profile and three-quarter views and a short blink and speech clip.
-Save the model asset, rig and review. Mark passing characters verified.
-Hand off to MOTION when every required character passes.
+Register people as in 04_CUTOUTS_how_to_run.txt. Claim a task. Read the
+last grades and finding. Compare a dressed guide with the matched photo
+before painting. Check physical fit in the assembled room. Save separate
+assets for the model, guide, front, profile, three-quarter, full scene,
+side clearance and a blink, speech and action clip.
+
+Use python tools/workflow/scene.py with the actual asset IDs and grades.
+
+  note TASK "Matched landmarks, checking collar"
+  present PERSON MODEL RIG '{"guide":"A","front":"B","profile":"C","three_quarter":"D","scene":"E","clearance":"F","motion":"G"}'
+
+A different checker claims the review and records the first fix.
+
+  judge PERSON '{"scale":5,"likeness":5,"anatomy":5,"hair":5,"clothing":4,"contacts":2,"rig":5}' "model, measured height, torso enters table, move stance back"
+
+Both commands release the claim. Grade visible penetration or implausible
+scale below 4. Keep the best. On diagnosis change approach and guide.
+Only passing characters go to MOTION.
 
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
 and stop rules in 00_WORKFLOW_how_to_run.txt.

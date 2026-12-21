@@ -10,6 +10,7 @@ import { mark, stats } from '../engine-project/perf'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
+const safe = new URLSearchParams(location.search).get('safe') === '1'
 const recovering = new URLSearchParams(location.search).has('graphics-retry')
 const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !startsLow() })
 // Reading back each shader's log stalls the first frame, so only development checks it.
@@ -22,7 +23,7 @@ const scene = new T.Scene()
 const sceneEntities = (kind?: Parameters<typeof entities>[1]) => entities(scene, kind)
 Object.assign(window, { sceneEntities })
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-fitViewport(renderer,camera,mobile,undefined,tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
+fitViewport(renderer,camera,mobile,undefined,safe ? .5 : tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -81,7 +82,7 @@ export async function start() {
   progress(80, 'Preparing street graphics...')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  const relight = mobile || mode === 'block' ? mobileLights(scene, tier === 'low' ? 5 : mobile ? 9 : 16) : null
+  const relight = mobile || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
@@ -97,10 +98,11 @@ export async function start() {
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
-  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024)
+  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene)
-  await warm(scene)
+  // Recovery compiles only the objects drawn instead of the entire street.
+  if (!safe) await warm(scene)
   progress(95, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.

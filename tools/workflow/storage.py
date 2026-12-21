@@ -25,7 +25,13 @@ DEFAULTS = dict(
     max_concurrent_gpu_jobs=1,
     max_concurrent_blender_jobs=2,
     reserved_ports=[],
+    desktop_fps=60,
+    mobile_fps=30,
+    desktop_p95_ms=20,
+    mobile_p95_ms=40,
+    worst_frame_ms=100,
     quality_target=90,
+    strict_reviews=True,
     quality_criteria=[
         "scale",
         "construction",
@@ -33,13 +39,15 @@ DEFAULTS = dict(
         "wear",
         "reflections",
         "likeness",
+        "color",
+        "consistency",
     ],
     escalation_limit=2,
     stall_limit=3,
     retry_limit=0,
     time_seconds=0,
     spending_limit=0,
-    workflows="setup research layout cutouts refine characters motion audio lighting playtest".split(),
+    workflows="setup research layout cutouts refine characters motion audio lighting optimize playtest".split(),
     image_model="facebook/dinov2-base",
     text_model="qwen3-embedding:0.6b",
     vision_model="agent",
@@ -129,16 +137,34 @@ def export(db):
     return result
 
 
-def copy(source, dest):
+def audit(db):
+    return dict(
+        integrity=[r[0] for r in db.execute("pragma integrity_check")],
+        foreign_keys=[
+            dict(table=t, rowid=r, parent=p, constraint=k)
+            for t, r, p, k in db.execute("pragma foreign_key_check")
+        ],
+    )
+
+
+def copy(source, dest, unverified=False):
     if dest.exists():
         raise ValueError("Use a new destination")
-    with (
-        sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src,
-        sqlite3.connect(dest) as out,
-    ):
-        src.backup(out)
-        if (
-            out.execute("pragma integrity_check").fetchone()[0] != "ok"
-            or out.execute("pragma foreign_key_check").fetchone()
-        ):
-            raise ValueError("Invalid backup")
+    from contextlib import closing
+
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
+        fd = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+        try:
+            with closing(sqlite3.connect(dest)) as out:
+                src.backup(out)
+                check = audit(out)
+                if unverified:
+                    return check
+                if check["integrity"] != ["ok"] or check["foreign_keys"]:
+                    raise ValueError(
+                        "Invalid backup. Run audit. " + json.dumps(check)[:800]
+                    )
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise

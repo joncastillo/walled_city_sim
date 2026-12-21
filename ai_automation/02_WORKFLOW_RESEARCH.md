@@ -1,0 +1,29 @@
+# Establish visual and historical evidence
+
+[Run guide](../docs/02_RESEARCH_how_to_run.txt)
+
+/goal Verify the location, period and visual evidence for the agreed scene.
+
+Read location, year, accuracy and elements from the brief. For historical
+details cite period evidence. For fictional elements follow the approved
+design and label style references. Never present invention as evidence.
+Start with the agreed period. Find maps, elevation references and
+sections first. Identify candidate boundaries when the area is open.
+Gather building plans, room diagrams and photos for [layout](03_WORKFLOW_LAYOUT.md).
+Keep maps and diagrams as supporting assets. Only initial scene photos
+require saturation. Defer new cutouts until the structure is verified. Follow
+[reference research](subtasks/_workflow_research_references.md).
+Compare hashes and inspect alternate crops or mirrors. Register one
+research photo per original, with provenance, date, description, purpose,
+confidence and acquisition details. Keep uncertain candidates in the library.
+
+Index images and descriptions. Search for missing views. Record gaps as
+tasks. Finish when the sources are reviewed, indexed and linked to the
+scene and each unresolved requirement has a disposition. Required gaps
+block completion. Save the research review in SQLite.
+
+For new or changed evidence, [caption and index](subtasks/_workflow_shared_indexing.md) each batch.
+
+Start or resume the research run with the [run procedure](subtasks/_workflow_shared_run.md).
+Claim SQLite tasks, record evidence and check the shared time and spending
+limits. Apply the stop rules there and save the next action.

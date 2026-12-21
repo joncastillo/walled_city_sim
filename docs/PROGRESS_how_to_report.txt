@@ -59,3 +59,8 @@ Keep raw reports, setup replies and the approval file private.
 Open Shared index on private Progress for vision, image and text counts.
 Expand for pending work, retries and errors. Counts span the library.
 See tools/reference-search/README.md for recovery and model setup.
+
+Filter private Progress by run. Refresh to see live claims, timed actions,
+latest and retained renders, merged scores and cast rounds. Use note TASK
+"step and evidence" on each active claim. Reserve test for actual tests.
+Worker names come from current leases. Owners remain listed between claims.

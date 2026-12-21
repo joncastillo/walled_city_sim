@@ -43,7 +43,8 @@ def counts(db, scene, run=None):
             db,
             """select count(*) cutouts,count(*) filter(where status='processed') processed,
  count(*) filter(where status='stalled') stalled,round(avg(checked),1) quality,count(checked) graded
- from cutouts join photos p on photo=p.id where p.scene=? and p.origin='research'""",
+ from cutouts c join photos p on photo=p.id where p.scene=? and p.origin='research'
+ and not exists(select 1 from routing k where k.cutout=c.id and k.people=k.links)""",
             (scene,),
         )
     )
@@ -53,7 +54,7 @@ def counts(db, scene, run=None):
             f"""select count(*) objects,count(*) filter(where status='refined'
  {QUALITY}) refined,
  count(*) filter(where exists(select 1 from reviews r where r.object=o.id and r.status='accepted'
- and r.reviewer<>o.agent)) accepted from object_refinement o where scene=?""",
+ and r.reviewer<>o.agent)) accepted from object_refinement o where scene=? and o.id not in (select object from inventory where kind='person')""",
             (target, scene),
         )
     )
@@ -102,7 +103,7 @@ def stop(db, run, reason, action):
     summary["cutouts_left"] = [
         p[0]
         for p in db.execute(
-            "select c.id from cutouts c join photos p on c.photo=p.id where p.scene=? and p.origin='research' and c.status!='processed'",
+            "select c.id from cutouts c join photos p on c.photo=p.id where p.scene=? and p.origin='research' and c.status!='processed' and not exists(select 1 from routing k where k.cutout=c.id and k.people=k.links)",
             (scene,),
         )
     ]
@@ -127,26 +128,39 @@ def report(db, scene):
     data["indexing"] = vectors.state(db, data["settings"])[0]
     queries = {
         "photos": "select * from photos where scene=?",
-        "cutouts": """select c.*,p.origin,p.asset reference,p.description photoName,g.grades,
+        "cutouts": """select c.*,k.owners,k.people,p.origin,p.asset reference,p.description photoName,g.grades,
  (select t.status from discovered_tasks d join tasks t on d.task=t.id where d.kind='cutout' and d.target=c.id and d.phase='diagnose') diagnosis,
  (select count(*) from escalations where cutout=c.id) escalations,
  (select group_concat(object,'|') from object_references where cutout=c.id) objects,
  (select agent from scores where cutout=c.id order by rowid desc limit 1) agent
- from cutouts c join photos p on p.id=c.photo left join retained_grades g on g.cutout=c.id where p.scene=?""",
+ from cutouts c left join routing k on k.cutout=c.id join photos p on p.id=c.photo left join retained_grades g on g.cutout=c.id where p.scene=?""",
         "pending_checks": """select s.* from submissions s join cutouts c on s.cutout=c.id and s.render=c.candidate
         join photos p on p.id=c.photo where p.scene=?""",
-        "objects": "select * from object_refinement where scene=?",
+        "objects": """select o.*,i.owner,i.kind subject from object_refinement o left join inventory i on i.object=o.id
+          where scene=? and i.kind is not 'person'""",
         "escalations": """select e.*,s.note,s.maker,s.run,r.score result,
         (select group_concat(object,'|') from refinement_views where cutout=e.cutout) objects from escalations e
         join submissions s using(cutout,render) join cutouts c on c.id=e.cutout join photos p on p.id=c.photo
         left join scores r on r.cutout=e.cutout and r.render=e.render and r.kind='checker'
         where p.scene=? order by e.id desc""",
         "scores": "select s.*,g.grades from scores s left join checker_grades g on g.score_id=s.id join cutouts c on s.cutout=c.id join photos p on p.id=c.photo where p.scene=? order by s.rowid desc",
+        "color_findings": """select f.*,f.reviewer agent,f.sample baseline,f.evidence preview,
+        (select group_concat(v.object,'|') from refinement_views v where v.cutout=f.cutout) objects
+        from color_findings f join runs r on f.run=r.id where r.scene=? order by f.id desc""",
+        "benchmarks": """select b.*,r.workflow from benchmarks b join runs r on r.id=b.run
+        where r.scene=? order by b.id desc""",
+        "cast_rounds": """select x.*,x.character object,x.maker agent,json_extract(x.evidence,'$.scene') preview
+        from cast_rounds x join characters c on c.id=x.character where c.scene=? order by x.id desc""",
+        "integrated": """select i.*,a.run,a.revision,a.valid,a.draws,a.triangles,i.checker agent,
+        (select group_concat(object,'|') from refinement_views where cutout=i.cutout) objects
+        from integrated_views i join assemblies a on a.id=i.assembly join runs r on r.id=a.run
+        where r.scene=? order by i.rowid desc""",
+        "inventory": "select i.* from inventory i join objects o on o.id=i.object where o.scene=?",
         "reviews": "select * from reviews where scene=?",
         "tasks": "select t.*,d.kind subject,d.target,d.phase from tasks t left join discovered_tasks d on d.task=t.id where scene=? order by workflow='legacy', updated desc",
-        "agents": "select a.id,a.port,a.url,a.test,a.heartbeat,r.workflow from agents a join runs r on a.run=r.id where a.lease is not null and r.scene=?",
-        "runs": "select id,workflow,reason,next_action from runs where scene=? order by rowid desc",
-        "characters": "select id,description,status,asset from characters where scene=?",
+        "agents": "select a.id,a.run,a.port,a.url,a.test,a.heartbeat,r.workflow from agents a join runs r on a.run=r.id where a.lease is not null and r.scene=?",
+        "runs": "select id,id run,workflow,reason,next_action from runs where scene=? order by rowid desc",
+        "characters": "select c.id,c.description,c.status,c.asset,c.rig,i.owner,i.likeness from characters c left join inventory i on c.id=i.object where c.scene=?",
         "motions": "select m.* from motions m join characters c on m.character=c.id where c.scene=?",
         "audio": "select * from audio where scene=?",
         "lighting": "select * from lighting where scene=?",
@@ -154,6 +168,9 @@ def report(db, scene):
     }
     for name, query in queries.items():
         data[name] = rows(db, query, (scene,))
+    import run_panel
+
+    run_panel.attach(db, data)
     for obj in data["objects"]:
         obj["dry_by_cutout"] = json.loads(obj["dry_by_cutout"])
     captions = {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { frameSamples } from '../engine/frame-samples'
 
 // Load and frame numbers for setting a budget. Add ?stats to the address to show them on screen.
 const marks: [string, number][] = []
@@ -22,7 +23,7 @@ export function textureMegabytes(scene: T.Scene) {
   return bytes / 2 ** 20
 }
 
-export type Stats = { load: Record<string, number>, fps: number, worst: number, calls: number, triangles: number,
+export type Stats = { samples: ReturnType<ReturnType<typeof frameSamples>>, load: Record<string, number>, fps: number, worst: number, calls: number, triangles: number,
   geometries: number, textures: number, textureMB: number, programs: number, heapMB?: number }
 
 // Returns a function to call after each frame is drawn. Does nothing unless the address has ?stats.
@@ -37,24 +38,33 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
   marks.forEach(([step, at], i) => { load[step] = +((at - (marks[i - 1]?.[1] ?? 0)) / 1000).toFixed(2) })
   // The lens draws several passes per frame. Count them all.
   renderer.info.autoReset = false
-  let since = performance.now(), last = since, frames = 0, worst = 0, textureMB = textureMegabytes(scene), passes = 0
+  const collect = frameSamples()
+  document.addEventListener('visibilitychange', () => collect(performance.now(), true))
+  let textureMB = textureMegabytes(scene), textureCount = renderer.info.memory.textures
+  let since = performance.now(), last = since, frames = 0, worst = 0
   return () => {
     const now = performance.now(), { render, memory, programs } = renderer.info
+    const samples = collect(now, document.hidden)
     const calls = render.calls, triangles = render.triangles
     renderer.info.reset()
     worst = Math.max(worst, now - last)
     last = now
     frames++
     if (now - since < 1000) return
-    // Walking the scene for texture sizes is slow, so do it every fifth second.
-    if (++passes % 5 === 0) textureMB = textureMegabytes(scene)
+    // Keep expensive texture inventory walks out of the timed route.
+    if (samples.length === 3 && memory.textures !== textureCount) {
+      textureMB = textureMegabytes(scene)
+      textureCount = memory.textures
+    }
     const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
-    const result: Stats = { load, fps: Math.round(frames * 1000 / (now - since)), worst: Math.round(worst), calls, triangles,
+    const result: Stats = { samples, load, fps: Math.round(frames * 1000 / (now - since)), worst: Math.round(worst), calls, triangles,
       geometries: memory.geometries, textures: memory.textures, textureMB: Math.round(textureMB),
       programs: programs?.length ?? 0, heapMB: heap ? Math.round(heap / 2 ** 20) : undefined }
     ;(globalThis as { kowloonStats?: Stats }).kowloonStats = result
     box.textContent = 'load ' + Object.entries(load).map(([step, s]) => step + ' ' + s + 's').join(', ') +
       '\nfps ' + result.fps + ' worst frame ' + result.worst + ' ms' +
+      '\nroute ' + samples.length + '/3 (fps, p50, p95, worst ms)' +
+      samples.map(s => '\n' + [s.fps, s.p50, s.p95, s.worst].join('  ')).join('') +
       '\ndraws ' + calls + ' triangles ' + triangles + ' programs ' + result.programs +
       '\ngeometries ' + memory.geometries + ' textures ' + memory.textures + ' about ' + result.textureMB + ' MB' +
       (result.heapMB ? '\nscript memory ' + result.heapMB + ' MB' : '')

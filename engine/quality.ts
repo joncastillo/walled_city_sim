@@ -2,6 +2,7 @@ declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low', stri
 export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
 export let desktopHigh = false
+export let lightGraphics = false
 const order:Tier[] = ['low','mid','high']
 const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
@@ -52,7 +53,7 @@ function chosenTextures() {
 }
 // Edge smoothing is fixed when the renderer is built, so ask ahead of configureTextures with a spare context.
 export function startsLow() {
-  if (smallTouchDevice() || chosenTextures() === 'low') return true
+  if (new URL(location.href).searchParams.get('safe') === '1' || smallTouchDevice() || chosenTextures() === 'low') return true
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) return false
   const preference = chosenTextures(), cap = read('texture-limit'), stopped = read('loading-textures')
@@ -64,26 +65,29 @@ export function startsLow() {
 export function configureTextures(gl: WebGL2RenderingContext) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
+  const safe = url.searchParams.get('safe') === '1'
+  lightGraphics = safe
   const preference = chosenTextures()
   const auto = detect(gl)
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
   const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
   const requested = valid(preference) ? preference : auto
-  tier = order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
   const chosen = valid(preference) && requested === tier ? preference : 'auto'
-  select.value = chosen
-  select.options[0].textContent = requested !== tier
+  select.value = safe ? 'auto' : chosen
+  select.options[0].textContent = safe ? 'Lighter graphics' : requested !== tier
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier
   select.onchange = () => {
     if (!confirm('Changing textures restarts the game. Restart now?')) {
-      select.value = chosen
+      select.value = safe ? 'auto' : chosen
       return
     }
+    url.searchParams.delete('safe')
     url.searchParams.delete('graphics-retry')
     save('texture-limit')
     save('loading-textures')
@@ -94,7 +98,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     location.assign(url.href)
   }
   // A renderer process can die without firing a context-loss event.
-  save('loading-textures',tier)
+  save('loading-textures',safe ? 'safe' : tier)
   const ready = () => save('loading-textures')
   window.addEventListener('pagehide',ready)
   gl.canvas.addEventListener('webglcontextlost',()=>{
@@ -108,12 +112,17 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     // Carry the fallback in the link even when session storage is unavailable.
     // A fresh HTML request also picks up the current build's asset URLs.
     const restart = new URL(location.href)
+    if (tier === 'low') restart.searchParams.set('safe', '1')
     restart.searchParams.set('textures', retry)
     restart.searchParams.set('graphics-retry', Date.now().toString(36))
     link.href = restart.href
-    link.textContent = 'Restart with ' + retry + ' textures'
+    link.textContent = tier === 'low' ? 'Restart with lighter graphics' : 'Restart with ' + retry + ' textures'
     link.style.color = '#ffcf93'
     status.append(link)
   })
-  return ready
+  // A first frame can precede an operating system kill during texture upload.
+  return () => {
+    if (tier === 'low' && smallTouchDevice()) setTimeout(ready, 15000)
+    else ready()
+  }
 }

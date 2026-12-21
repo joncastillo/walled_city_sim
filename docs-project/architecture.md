@@ -26,6 +26,18 @@ Add `?stats` to the game address. A box shows the seconds each load step took, f
 
 Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
 
+## Phone recovery
+
+Use `?safe=1` for a lighter launch or `?start=noodles&safe=1` at the workshop.
+Recovery keeps base colors and baked lighting but simplifies surface
+detail, reduces resolution and loads character files in sequence.
+Use normal quality for final visual reviews.
+
+With session storage, an interrupted Low launch selects lighter graphics
+on the next load. A second interruption waits for a tap. Test cold launch,
+turning and walking on a physical phone. Record device, OS, last loading
+message and any reload. Keep recovery results separate from normal Low.
+
 ## Location data
 
 A place's `plan.ts` defines dimensions, doors and fixtures. Rendering and collision use the same measurements. `world/kowloon/navigation.ts` connects routes between places.

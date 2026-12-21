@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { allowStartup, recoveryMode } from '../engine/startup-recovery.ts'
+import { configureTextures, startsLow, tier } from '../engine/quality.ts'
+import { fitTextures, fallbackMap } from '../engine/phone-textures.ts'
+
+test('normal tiers retain their existing recovery order', () => {
+  for (const previous of [null, 'high', 'mid']) assert.equal(recoveryMode(false, previous), 'normal')
+  assert.equal(recoveryMode(false, 'low'), 'safe')
+  assert.equal(recoveryMode(true, 'safe'), 'pause')
+})
+
+test('interrupted Low tries lighter graphics once, then waits for a tap', () => {
+  let marker = 'low'
+  const status = { replaceChildren(message, link) { this.link = link }, hidden: true }
+  const select = { dataset: {}, options: [{}] }
+  const listeners = {}
+  Object.assign(globalThis, {
+    sessionStorage: {
+      getItem: key => key === 'loading-textures' ? marker : null,
+      setItem(key, value) { if (key === 'loading-textures') marker = value },
+      removeItem() { marker = null },
+    },
+    location: { href: 'https://example.org/?start=noodles&textures=high' },
+    history: { replaceState(_, __, href) { location.href = href } },
+    document: { createElement: () => ({ style: {} }), querySelector: id => id === '#textures' ? select : status },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: true }),
+  })
+  assert.ok(allowStartup(status))
+  assert.ok(startsLow())
+  const gl = { getParameter: () => 8192, canvas: { addEventListener(k, fn) { listeners[k] = fn } } }
+  configureTextures(gl)
+  assert.equal(tier, 'low')
+  assert.equal(marker, 'safe')
+  assert.equal(allowStartup(status), false)
+  assert.equal(status.hidden, false)
+  assert.equal(new URL(status.link.href).searchParams.get('start'), 'noodles')
+  status.link.onclick()
+  assert.equal(marker, null)
+  assert.ok(allowStartup(status))
+
+  globalThis.sessionStorage = { getItem() { throw Error('disabled') } }
+  location.href = 'https://example.org/?textures=low'
+  status.append = link => { status.link = link }
+  configureTextures(gl)
+  listeners.webglcontextlost()
+  location.href = status.link.href
+  assert.ok(allowStartup(status))
+  assert.equal(new URL(location.href).searchParams.get('safe'), '1')
+})
+
+test('lighter materials keep color, lighting and required shader inputs', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture(), lightMap = new T.Texture(), normalMap = new T.Texture()
+  const skin = new T.MeshStandardMaterial({ map, lightMap, normalMap, roughnessMap: new T.Texture() })
+  scene.add(new T.Mesh(new T.BoxGeometry(), skin))
+  fitTextures(scene)
+  assert.equal(skin.normalMap, normalMap)
+  fitTextures(scene, 512, true)
+  assert.equal(skin.normalMap, fallbackMap('normal'))
+  assert.equal(skin.roughnessMap, fallbackMap('rough'))
+  assert.equal(skin.lightMap, lightMap)
+  assert.equal(skin.map, map)
+})

@@ -1,0 +1,30 @@
+# Extract cutouts and verify placements
+
+[Run guide](../docs/04_CUTOUTS_how_to_run.txt)
+
+/goal Saturate every initial scene photo and verify a walkable draft.
+
+Start with research photos and a verified [layout](03_WORKFLOW_LAYOUT.md).
+If the ground, shells, rooms or routes lack evidence, complete the affected
+layout tasks first. Reuse a verified existing scene. Run the
+[detail passes](subtasks/_workflow_cutouts_visual-extraction.md) and track
+[region coverage](subtasks/_workflow_cutouts_reference-coverage.md).
+Save descriptions, normalized boxes, crops and embeddings. Link sightings
+through object_references. Assign each object and wide room view an
+owner with inventory. Separate people from props and record likeness
+before modelling. See the run guide for commands. Search for [components](subtasks/_workflow_shared_reusable-components.md).
+Replace proxies with supported draft objects and place characters.
+[Resolve obstructions](subtasks/_workflow_shared_layout.md#5-resolve-conflicts-and-verify-the-assembled-route)
+before accepting a placement. Keep the same measurements for collision.
+
+Check [routes](subtasks/_workflow_shared_room-layout.md), entrances, sightlines
+and collision. Leave final appearance to refinement. Repeat extraction
+until every applicable pass is inspected and a fresh pass finds nothing
+useful. Save that finding and saturation per photo. Complete only with
+all research photos saturated and a tested route.
+
+For new or changed evidence, [caption and index](subtasks/_workflow_shared_indexing.md) each batch.
+
+Start or resume the cutouts run with the [run procedure](subtasks/_workflow_shared_run.md).
+Claim SQLite tasks, record evidence and check the shared time and spending
+limits. Apply the stop rules there and save the next action.

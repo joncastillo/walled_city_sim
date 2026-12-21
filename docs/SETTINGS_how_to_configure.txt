@@ -33,6 +33,8 @@ limit for time, spend or retry count. Check usage separately. The stall_limit se
 three consecutive checker scores at or below the best. This finishes the
 cutout. Any improvement resets the count. retry_limit is a separate cap.
 Choose applicable quality_criteria before a run. Keep the rubric fixed.
+New runs include color and consistency by default. Migration 013 preserves
+custom lists and active run settings. Add both keys to custom rubrics.
 An empty list enables legacy numeric scoring without criterion checks.
 Escalation permits two distinct follow-up trials per cutout by default.
 Set escalation_limit from 0 to 6. Zero disables trials. A trial counts
@@ -40,3 +42,13 @@ against retry_limit and retains the best result and total attempts.
 Changing the limit takes effect in a new run. Prior trials still count.
 
 Keep the pinned image encoder. Use an installed Ollama text model.
+
+OPTIMIZE defaults to desktop_fps 60 and mobile_fps 30. The p95 limits
+are desktop_p95_ms 20 and mobile_p95_ms 40. worst_frame_ms is 100.
+Use positive integers. Compare rounded median FPS, median p95 and the
+worst frame across all three samples. Set targets before starting.
+Add optimize before playtest in custom workflow lists.
+
+Keep strict_reviews true for inventory routing, matched captures and
+merged checks. Older run snapshots retain their original rules. Start a
+new run after migration to apply the new checks.
