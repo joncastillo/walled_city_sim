@@ -8,7 +8,7 @@ Start with research photos and a verified modular draft. If needed,
 follow 03_LAYOUT_how_to_run.txt first. Run the five detail passes in
 ai_automation/subtasks/_workflow_visual-extraction.md. Save normalized
 boxes and descriptions. Link repeated sightings to a common object.
-Run python tools/workflow/scene.py index SCENE build after each batch.
+Caption and index each batch using ai_automation/subtasks/_workflow_indexing.md.
 Search before building. Replace proxies and place people.
 Move any object blocking a required door or corridor and retest access.
 

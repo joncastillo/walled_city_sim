@@ -202,6 +202,13 @@ def work(db, token, op, *args):
         if resource not in ("gpu", "blender"):
             raise ValueError(resource)
         capacity = cfg["max_concurrent_" + resource + "_jobs"]
+        if (
+            resource == "gpu"
+            and db.execute(
+                "select 1 from index_jobs where author is null and token is not null and until>unixepoch()"
+            ).fetchone()
+        ):
+            capacity = max(0, capacity - 1)
         db.execute(
             "insert or ignore into queue(resource,agent) values(?,?)", (resource, agent)
         )

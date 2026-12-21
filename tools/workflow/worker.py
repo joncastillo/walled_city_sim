@@ -1,4 +1,5 @@
 import os
+import sys
 import socket
 import subprocess
 import time
@@ -100,7 +101,7 @@ def launch(db, run, agent, *command):
         db.execute("begin immediate")
         lease = register(db, run, agent, str(ROOT))
     cfg = snapshot(db, run, agent)
-    server = child = None
+    server = child = indexer = None
     try:
         env = dict(os.environ, SCENE_LEASE=lease)
         for key, folder in [
@@ -113,6 +114,20 @@ def launch(db, run, agent, *command):
             env[key] = str(path)
         server, url = start_server(db, lease, cfg)
         print(url, flush=True)
+        scene, workflow = db.execute(
+            "select scene,workflow from runs where id=?", (run,)
+        ).fetchone()
+        if workflow in ("research", "cutouts", "refine"):
+            indexer = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(ROOT / "tools/workflow/scene.py"),
+                    "index",
+                    scene,
+                    "watch",
+                ],
+                env=env,
+            )
         child = subprocess.Popen(command, env=dict(env, SCENE_URL=url))
         while child.poll() is None:
             if server.poll() != None:
@@ -133,6 +148,7 @@ def launch(db, run, agent, *command):
                 pass
         return child.returncode
     finally:
+        terminate(indexer)
         terminate(child)
         terminate(server)
         with db:

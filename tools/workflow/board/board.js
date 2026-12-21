@@ -44,6 +44,7 @@ export async function mountBoard(root, { scene, fallback, enlarge }) {
     } else {
       const saved = await json('/progress/daily-' + encodeURIComponent(scene) + '.json')
       data = saved || await fallback?.() || { events:[], photos:[], links:[] }
+      if (live) data.indexing = live.indexing
       source = saved ? 'Published / UTC' : fallback ? 'Archive' : 'No published data'
     }
     workflow = data.events.some(e => e.workflow === workflow) ? workflow : ''
@@ -81,6 +82,23 @@ export async function mountBoard(root, { scene, fallback, enlarge }) {
     }
     head.append(button('Refresh','Reload daily progress',refresh))
     root.replaceChildren(head)
+    if (data.indexing && Object.keys(data.indexing).length) {
+      const queue = el('details','db-index')
+      const summary = el('summary','','Shared index')
+      for (const [kind,stats] of Object.entries(data.indexing)) {
+        const total = stats.ready + stats.pending + stats.working + stats.retrying + stats.failed
+        const label = el('label','',kind + ' ' + stats.ready + '/' + total)
+        const bar = el('progress')
+        bar.max = total
+        bar.value = stats.ready
+        label.append(bar)
+        summary.append(label)
+        queue.append(el('div','',kind + ' / ' + stats.pending + ' pending / ' + stats.working +
+          ' active / ' + stats.retrying + ' retrying / ' + stats.failed + ' failed ' + (stats.error || '')))
+      }
+      queue.prepend(summary)
+      root.append(queue)
+    }
     const elements = data.brief?.elements
     if (Array.isArray(elements) && elements.length) {
       const brief = el('details','db-brief')

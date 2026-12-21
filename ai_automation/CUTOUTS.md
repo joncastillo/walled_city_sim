@@ -21,6 +21,8 @@ until every applicable pass is inspected and a fresh pass finds nothing
 useful. Save that finding and saturation per photo. Complete only with
 all research photos saturated and a tested route.
 
+For new or changed evidence, [caption and index](subtasks/_workflow_indexing.md) each batch.
+
 Start or resume the cutouts run with the [run procedure](subtasks/_workflow_run.md).
 Claim SQLite tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

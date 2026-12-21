@@ -1,12 +1,14 @@
 """Daily report data. Public exports require a separate list of reviewed labels."""
 
 import re
-from jobs import rows
+from jobs import rows, config
+import vectors
 from verification import CHECKS, scene_fields
 
 
 def read(db, scene):
     return {
+        "indexing": vectors.state(db, config(db, scene))[0],
         "brief": scene_fields(db, scene),
         "events": rows(
             db,
