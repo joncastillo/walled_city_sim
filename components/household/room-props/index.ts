@@ -1,4 +1,4 @@
-// The things drawn in the rooms of the section drawing, modelled by tools/blender/room-props.py.
+// The things drawn in the rooms of the section drawing, modelled by tools-project/blender/room-props.py.
 import type * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './room-props.glb?url'

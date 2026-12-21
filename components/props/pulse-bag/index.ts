@@ -6,7 +6,7 @@ const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query:
 
 // Shelf origin in metres, front towards -X. Preview with ?start=stock.
 export function pulseBag(label:T.Material, colors:string[]) {
-  // Beans are baked by tools/materials/pulse_bag.py. The palette tints the neutral bean tones.
+  // Beans are baked by tools-project/materials/pulse_bag.py. The palette tints the neutral bean tones.
   const tint=new T.Color(0,0,0)
   for(const c of colors) tint.add(new T.Color(c))
   tint.multiplyScalar(.8/colors.length)

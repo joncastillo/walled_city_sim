@@ -12,6 +12,9 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
   the views. `scoring.js` groups generations by ID. See the
   [progress guide](progress/README.md#update-the-progress-page).
 - `engine/` provides shared rendering and simulation code.
+- `engine-project/` holds Kowloon's lighting settings, painted model wraps
+  and performance reporting. `tools-project/` holds its builds, captures,
+  asset recipes and publishing commands. Reusable tools live in `tools/`.
 - `materials/` defines surface effects.
 - `components/<category>/<slug>/` contains a reusable object and its public API.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
@@ -19,7 +22,7 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 
 ## Measure performance
 
-Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine/perf.ts`.
+Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine-project/perf.ts`.
 
 Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
 

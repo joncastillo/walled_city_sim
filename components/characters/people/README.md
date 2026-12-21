@@ -23,7 +23,7 @@ Low uses the simplified people-phone.glb mesh. After a main cast --phone export,
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
 the cheeks. A concerned line draws the brows together. Leave inner
-thoughts silent. Run node tools/visual-review/face-capture.mjs A --acting
+thoughts silent. Run node tools-project/visual-review/face-capture.mjs A --acting
 from a fresh checkout to compare the three keeper lines on High and Low.
 
 Add --guide-only with --guide <folder> to export front views without
@@ -45,13 +45,13 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 From the project root, export a fictional front view and preview the portrait tool:
 
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
-    python tools/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run
+    python tools-project/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run
 
 Remove `--dry-run` to paint. Follow the [painting review](../../../docs-project/textures/common.md#check-a-krea-painting).
 Check the mouth, chin and eyelid alignment before projecting the front onto the head.
-Keep UVs consistent with the existing rig. Run `node tools/capture-cast.mjs` and
+Keep UVs consistent with the existing rig. Run `node tools-project/capture-cast.mjs` and
 compare blinks and speech in the game after rebuilding.
 
 To rebuild the three upper-body speech gestures, run
-`python tools/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
+`python tools-project/gestures.py .local/soma.onnx` with the MotionBricks SOMA model,
 NumPy, SciPy and ONNX Runtime.

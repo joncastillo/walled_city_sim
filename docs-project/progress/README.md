@@ -31,7 +31,7 @@ vests and flip-flops. Physical phones remain untested.
 ### Portraits and running water
 
 All eight High models now use 3072 px colour and 2048 px normals.
-The [cast check](../../tools/capture-cast.mjs) renders eight views per
+The [cast check](../../tools-project/capture-cast.mjs) renders eight views per
 person per tier. These are controlled studio poses. Check real dialogue
 in the shop as well. Colour no longer creates dents in skin. Each face
 has separate crease, pore and roughness settings.
@@ -186,8 +186,8 @@ Run `npm run report` for timeline and usage data. Keep generated files local.
 
 ## Add a progress view
 
-Map changed files to cameras in `tools/capture-plan.mjs`. For a new view,
-update `world/kowloon/starts.ts`, `tools/capture.mjs`, `tools/timeline.py`,
-`progress/report.js` and the allowlist in `tools/publish.mjs`.
+Map changed files to cameras in `tools-project/capture-plan.mjs`. For a new view,
+update `world/kowloon/starts.ts`, `tools-project/capture.mjs`, `tools-project/timeline.py`,
+`progress/report.js` and the allowlist in `tools-project/publish.mjs`.
 Describe the visible change in the commit subject. The timeline reads
 first-parent commit subjects.

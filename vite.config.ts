@@ -6,7 +6,7 @@ import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
 const tiers: Record<string, Record<string,string>> = JSON.parse(
-  execFileSync('python', ['tools/texture_tiers.py'], { encoding:'utf8' }),
+  execFileSync('python', ['tools-project/texture_tiers.py'], { encoding:'utf8' }),
 )
 const variants = new Set(Object.values(tiers).flatMap(row=>Object.values(row)))
 

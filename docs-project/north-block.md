@@ -84,7 +84,7 @@ before closing a slice. Keep the object queue and progress notes current.
 ## Process
 
 - Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
-- Compare the result with the named photo. Use `tools/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
+- Compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
 - [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
 
 ## Notes
@@ -100,7 +100,7 @@ Keep the photos, Blender files and comparisons under `.local/`. Put reusable scr
 
 1. Run `npm run dev`. In another terminal, use the printed port and a fresh label.
 
-       node tools/map-trace/block-shot.mjs 5173 barber-before barber,barberIn,alley
+       node tools-project/map-trace/block-shot.mjs 5173 barber-before barber,barberIn,alley
 
 2. Inspect the High frames under `.local/realism/barber-before/`. Check the console for errors.
    Match the [view coordinates](../world/kowloon/north-block/preview.ts) and

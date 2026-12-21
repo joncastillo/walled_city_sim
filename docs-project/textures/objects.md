@@ -12,7 +12,7 @@ For a full scene, use the [room layout guide](../../ai_automation/subtasks/_work
 
 1. Find the actual mesh, material and placement. Match the target photo's camera. Compare dimensions against a door, hand or other known feature.
 2. Inspect the shape from the front, side and a low angle. Model visible depth, cutouts, thickness, supports, fasteners and edge bevels. Check pivots and clearances. Test moving parts before painting them. See the [bus example](#vehicles-and-machines).
-3. Reuse good scans and artwork. Fit the UVs to the finished parts. Keep lettering flat. Use normals for shallow relief and roughness for shine. Replace fake shadows and marks tied to old edges. [Map tools](../../tools/materials/README.md) generate surface maps only.
+3. Reuse good scans and artwork. Fit the UVs to the finished parts. Keep lettering flat. Use normals for shallow relief and roughness for shine. Replace fake shadows and marks tied to old edges. [Map tools](../../tools-project/materials/README.md) generate surface maps only.
 4. Place damage where it happened. Water starts at a leak. Hands polish a latch. Sheltered paint stays intact. Keep the same physical scale across variants.
 5. Inspect a tiled surface in a 3 by 3 grid. For props, inspect the whole group from both ends of the path. Change any repeated feature you can spot twice at a glance. Keep lettering upright and grain and drips correctly oriented.
 6. Verify the assembled object in its actual placement. Check the nearest view, contact with the floor, collision and neighbouring copies. Leave the row open if construction or material checks fail.
@@ -57,7 +57,7 @@ Use the double-decker as a test. Match one wheel, a doorway and a window to phot
 
 1. Model the silhouette and the gaps that reveal depth. Recess the door steps and window glass. Add rounded frames, rubber seals, sliding channels, hinges, handles and the metal lip at each opening.
 2. Round the tyre shoulders. Give the rim depth, cut the vents and add the hub, bolts and valve. Model the large tread grooves. Use a repeating normal for fine cuts and raised sidewall lettering. Check wheel rotation and road contact.
-3. Paint the livery and destination signs at readable scale. Keep the glass, seals, paint, exposed metal and tyres on separate materials. Keep reflections live. Check the five projections in `engine/drape.ts` for seams and unwanted paint on fittings.
+3. Paint the livery and destination signs at readable scale. Keep the glass, seals, paint, exposed metal and tyres on separate materials. Keep reflections live. Check the five projections in `engine-project/drape.ts` for seams and unwanted paint on fittings.
 4. Use local normal and roughness maps for stamped panels, scratches, rain tracks and polished edges. Keep dirt near drains, seams and wheel spray. Vary wear between repeated windows.
 5. Walk around the near side and watch the bus pass in daylight and wet night light. Save a close view of the door, wheel and window in grazing light. Check High, Mid and Low. Simplify distant geometry after the close views pass.
 

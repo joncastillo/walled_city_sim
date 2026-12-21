@@ -1,0 +1,44 @@
+# Find shared code by task
+
+Start with the row for the feature you need. Paths are relative to the
+project root. The browser starter uses viewport sizing and the seam check
+immediately. Add other features when the scene needs them.
+
+## Browser input and display
+
+| To do this | Use |
+| --- | --- |
+| Read keyboard, pointer and touch movement | [apps/controls.ts](../apps/controls.ts). The touch stick uses an element with ID `pad`. |
+| Pick an object on click or tap | [apps/object-tap.ts](../apps/object-tap.ts). Supply the function that chooses an object under the pointer. |
+| Resize the canvas and camera together | [apps/viewport.ts](../apps/viewport.ts). |
+
+## Scene engine
+
+| To do this | Use |
+| --- | --- |
+| Build boxes, rods, wires and lights or batch geometry | [objects.ts](../engine/objects.ts) |
+| Identify an object after picking or batching | [tag.ts](../engine/tag.ts) |
+| Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
+| Play a recorded voice or a short sound | [voice.ts](../engine/voice.ts) |
+| Apply screen-space shading and exposure | [lens.ts](../engine/lens.ts) with its lens and occlusion shaders |
+| Switch lamps or fade daylight sources | [lamps.ts](../engine/lighting/lamps.ts) and [day-sources.ts](../engine/lighting/day-sources.ts) |
+| Apply bounced light or bake surface lighting | [probes.ts](../engine/lighting/probes.ts) for a light grid. For lightmaps, use [surface-bake.ts](../engine/lighting/surface-bake.ts), the [Blender baker](../engine/lighting/surface_bake.py) and the [map packer](../tools/pack_surfaces.py). |
+| Set quality and reduce graphics memory use | [quality.ts](../engine/quality.ts), [phone-textures.ts](../engine/phone-textures.ts) and [mobile-lights.ts](../engine/mobile-lights.ts) |
+| Diagnose a graphics crash | [crash-log.ts](../engine/crash-log.ts) |
+
+## Tools to run
+
+| To do this | Start here |
+| --- | --- |
+| Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
+| Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. |
+| Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
+| Record a refinement attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
+| Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
+| Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
+| Run the host project's publication hook | [publish.mjs](../tools/publish.mjs) delegates to `tools-project/publish.mjs` when supplied. |
+
+Use `tools/visual-review/check-feedback.mjs` and `tools/claude_usage_test.py`
+when changing the feedback viewer or usage collector. When you add a shared
+feature, add its entry point here. Document project-only tools in
+`docs-project/architecture.md`.

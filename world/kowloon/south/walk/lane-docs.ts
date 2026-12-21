@@ -47,7 +47,7 @@ function meshes(room: T.Group) {
   return found
 }
 
-// Pixel boxes in Wah Sing's 2048 atlas, laid out by tools/blender/wah-sing/labels.py.
+// Pixel boxes in Wah Sing's 2048 atlas, laid out by tools-project/blender/wah-sing/labels.py.
 const packets = ['golden-cup', 'minta', 'kenso', 'pearl', 'harbour', 'lucky-soap', 'crown', 'royal-joss']
 const tins = ['condensed-milk', 'fried-dace', 'malt-drink', 'peanut-oil', 'soy-sauce', 'orange-soda', 'jasmine-tea', 'biscuit-tin']
 const snacks = ['prawn-crackers', 'preserved-plum', 'roast-peanuts', 'dried-squid']

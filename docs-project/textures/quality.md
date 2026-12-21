@@ -18,4 +18,4 @@ Auto picks Low for a coarse pointer, limited memory, few CPU threads, a small ma
 
 After an interrupted startup or graphics context loss, the next load in that tab may use a lower tier. The menu shows the active fallback. Change the menu setting to retry.
 
-See [quality selection](../../engine/quality.ts) and [texture generation](../../tools/texture_tiers.py) for the exact rules.
+See [quality selection](../../engine/quality.ts) and [texture generation](../../tools-project/texture_tiers.py) for the exact rules.

@@ -5,7 +5,7 @@ import { fitViewport } from '../apps/viewport'
 import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
-import { mark, stats } from '../engine/perf'
+import { mark, stats } from '../engine-project/perf'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.

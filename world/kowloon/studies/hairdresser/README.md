@@ -18,7 +18,7 @@ The second pass on study-9 adds a blue mosaic floor, striped towels on hangers, 
 
 Cushion sections use metres from the pedestal centre at floor level. Run `blender -b --factory-startup -P cushions.py` here and commit cushions.glb. Preview at /?start=salon.
 
-The build checks the surface lightmap automatically. Rebuild the separate desktop reflection probe from the repo root with `node tools/bake-salon.mjs path/to/blender`. Cycles uses averaged surface colours and a fixed tube. Compare /?start=salon with /?start=salon&bake=off. The mirror stays live.
+The build checks the surface lightmap automatically. Rebuild the separate desktop reflection probe from the repo root with `node tools-project/bake-salon.mjs path/to/blender`. Cycles uses averaged surface colours and a fixed tube. Compare /?start=salon with /?start=salon&bake=off. The mirror stays live.
 
 The folding grille and clear rain curtain are inferred. The gate defaults open. Preview /?start=barber&gate=closed to block entry. Dry weather rolls up the sheet.
 

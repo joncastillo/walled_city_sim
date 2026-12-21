@@ -6,11 +6,11 @@
 
 [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva (1.8 m), [Dirty Tiles](https://polyhaven.com/a/dirty_tiles) by Matterfield and Jenelle van Heerden (2.26 m), and [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) by Charlotte Baglioni, Dario Barresi and Rico Cilliers (2 m). Poly Haven CC0 scans, recolored in the shader. Touch devices use 1K maps. Desktop uses 2K color and normal maps with 1K roughness. These are material samples, not photographs of Kowloon.
 
-The pictures in painted/ are fictional surfaces made with a local Krea 2 model. See tools/textures. They are not evidence.
+The pictures in painted/ are fictional surfaces made with a local Krea 2 model. See tools-project/textures/. They are not evidence.
 
 - [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) by Dimitrios Savva and Rico Cilliers, Poly Haven, CC0. Source of the plank shelf boards in components/retail/plank-shelf/textures (2k colour, normal, roughness, displacement; 1.8 m span), with dirt, polish, rings, dents and gouges added by tools/materials. Details in materials/pbr/manifest.json.
 - [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) by Rob Tuytel, Poly Haven, CC0 (1 m). Painted steel for the shop ice chest and gates (materials/shop-metal.ts).
-- Concrete Floor Worn 001 (above) is also the base of the noodle factory flour floor, with flour drifts added by tools/materials/shop_props.py.
+- Concrete Floor Worn 001 (above) is also the base of the noodle factory flour floor, with flour drifts added by tools-project/materials/shop_props.py.
 - Aerial Asphalt 01 by Rob Tuytel, Poly Haven, CC0. Road asphalt in materials/street, lightly edited.
 - Dirty Concrete by Rob Tuytel, Poly Haven, CC0. Lane floor in materials/painted, desaturated with soft wet patches and grime added.
 - Grey Plaster 02 by Rob Tuytel, Poly Haven, CC0. Stair plaster in materials/painted, desaturated with soft damp streaks added.

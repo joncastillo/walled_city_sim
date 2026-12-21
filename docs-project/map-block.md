@@ -66,7 +66,7 @@ A large flat grey panel stood in the cross-lane view (camera at the lane start, 
 
 ## Judging the layout against the map
 
-Run `python -I tools/map-trace/judge.py --min 95`. A score of 95 or above
+Run `python -I tools-project/map-trace/judge.py --min 95`. A score of 95 or above
 is required for the plan check. It does not verify stair placement, overhead
 clearance or the playable route. Check those separately before acceptance.
 
@@ -111,7 +111,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Texture trials
 
-`tools/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs-project/textures/common.md` says.
+`tools-project/textures/comfy-trial.py` sends a prepared photo crop to any running ComfyUI over its HTTP API (default port 8188, no shared folders) and saves private trials under `.local/photo-trials`. First run: an alley floor crop from study-4, three seeds at strength .55. All three show deep pits and puddles but also baked reflections, so they are references for the relief, not installed textures. Before installing one, remove the reflections, make it tile and score three variants as `docs-project/textures/common.md` says.
 
 ## Default view
 
@@ -159,7 +159,7 @@ their walls so the back corners fit inside their lots.
 
 All 16 traced footprints were checked against the plan. At the edge of the
 play area, lots 5, 6 and 14 stop where the surrounding scenery begins.
-Run `node tools/map-trace/check-shop-routes.mjs` from the project root to
+Run `node tools-project/map-trace/check-shop-routes.mjs` from the project root to
 check that Mei can reach each interior from the road. Background towers
 and perimeter walls still approximate the city beyond this block. See the [plan overlay](../public/progress/textures/north-block-footprints.webp).
 

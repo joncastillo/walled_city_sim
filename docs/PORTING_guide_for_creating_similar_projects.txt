@@ -1,18 +1,20 @@
 Start a new scene project
 
+Use docs/shared-code.md to see what each copied folder provides.
+AGENTS.md points new coding sessions to this guide.
+
 1. Create an empty project folder. Copy AGENTS.md, docs/ and ai_automation/
    into it. Create an empty docs-project/ folder for your brief and settings.
 
 2. For an existing app, continue at step 3. For a new browser game,
-   copy the shared apps/ and engine/ folders, including their contents.
-   Create tools/ for the seam checker. Keep your scene code in apps-project/.
+   copy the shared folders and starter files below.
 
        From this repository           Where it goes in the new project
        apps/                          apps/
        engine/                        engine/
+       tools/                         tools/
        port/web/package.json          package.json
        port/web/index.html            index.html
-       tools/check-scene-seams.mjs    tools/check-scene-seams.mjs
 
    Install Node.js with npm and Google Chrome. Open a terminal in the new
    project folder and run:
@@ -39,10 +41,8 @@ Start a new scene project
 
 4. Optional: find objects in your photos.
 
-   Step 2 copies the seam checker. Photo search is a separate tool.
-   To use it, copy the whole reference-search folder from this
-   repository's tools/ folder into your new project's tools/ folder.
-   Create tools/ first if you skipped step 2.
+   Photo search comes with tools/. If you skipped step 2, copy
+   tools/reference-search/ into the same location in your project.
 
    Put your photos in a folder called photos/ in the new project. For
    example, a room photo might show a chair you want to build later.

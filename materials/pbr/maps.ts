@@ -3,7 +3,7 @@ import { tier, textureURL } from '../../engine/quality'
 
 // Baked colour, normal and roughness maps for one surface, shared by every instance.
 // Files are <name>-color.webp (sRGB), <name>-normal.webp (OpenGL, green up) and
-// <name>-rough.webp (linear grey). Make them with tools/materials/make.py.
+// <name>-rough.webp (linear grey). Make them with tools-project/materials/make.py.
 export type MapFiles = Record<string, string>
 
 const textures = new Map<string, T.Texture>()
