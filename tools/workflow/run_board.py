@@ -185,7 +185,8 @@ def cast(db, run, match=(), working=None):
             section, state = SECTIONS[0], "waiting for the judge"
         elif ended is None and task != "done" and key in modelled:
             section, state = SECTIONS[0], "being modelled"
-        elif task in ("done", "blocked") or (ended is not None and graded):
+        elif task in ("done", "blocked") or (ended is not None and graded) or (working and len(graded) > 1):
+            # New versions were graded and nobody is working on it now.
             section, state, final = SECTIONS[1], "", max(graded, default=None)
         else:
             section, state = SECTIONS[2], "baseline graded, waiting its turn" if graded else "not graded yet"
