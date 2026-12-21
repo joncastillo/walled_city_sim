@@ -9,7 +9,7 @@ export function mahjongPlayers(seats: [number, number][] = [[0, -.5], [0, .5], [
   for (const [i, [x, z]] of seats.entries()) {
     const [kind, top] = who[i % who.length]
     const sitter = person(kind, { top, bottom: '#33332f' })
-    const out = new T.Vector2(x, z).normalize(), yaw = Math.atan2(-out.x, -out.y)
+    const out = new T.Vector2(x, z).normalize(), yaw = Math.atan2(out.x, out.y)
     sitter.model.userData.live = true
     sitter.model.position.set(x, -.4, z)
     sitter.model.rotation.y = yaw
@@ -30,7 +30,7 @@ export function mahjongPlayers(seats: [number, number][] = [[0, -.5], [0, .5], [
   const watcher = person('porter', { top: '#c8946a', bottom: '#2c3038' })
   watcher.model.userData.live = true
   watcher.model.position.set(-.55, 0, -.55)
-  watcher.model.rotation.y = Math.PI / 4
+  watcher.model.rotation.y = -Math.PI * 3 / 4
   watcher.bones.head.rotation.x = -.25
   g.add(watcher.model)
   watcher.update(0, .5)

@@ -241,7 +241,6 @@ export function meiBuilding(parent: T.Group) {
     span(stairDoor.to, inner.east, s, s + .12, low, high, inside)
     span(stairDoor.from, stairDoor.to, s, s + .12, floor + 2.05, high, inside)
     span(stair.west - .12, stair.west, inner.north, s, low, high, inside)
-    openLeaf(stairDoor.from + .02, s + .12, 0, 1, stairDoor.to - stairDoor.from - .06, floor)
   }
 
   // Street level: the stair door and the open fronts.

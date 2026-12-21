@@ -22,3 +22,16 @@ export const attic: Fitting = {
     ['crowd18', 2.28, 1.15, 'e', 0, 0],
   ],
 }
+
+// Mei's loft is where she sleeps and things are stored. The kitchen, table, television and birdcage are all in the
+// room below, so none is repeated up here.
+export const meisAttic: Fitting = {
+  name: 'Mei\'s attic',
+  items: [
+    ['mat', 1.87, 1, 'e', 0.75, 1.7],
+    ['mei-drawers', 1, 0.23, 'n', 0, 0],
+    ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],
+    ['bags', 0.35, 0, 'n', 0, 0],
+    ['crowd14', 2.28, 1.2, 'e', 0, 0],
+  ],
+}
