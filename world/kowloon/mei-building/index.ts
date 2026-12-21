@@ -64,3 +64,5 @@ export const building = {
     meiStreet: { x: .5, z: 1.6, yaw: 1.3, pitch: .15 },
   },
 }
+
+export { loadMeiFloors } from './lighting'

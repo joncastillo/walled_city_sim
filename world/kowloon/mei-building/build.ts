@@ -18,6 +18,7 @@ import { clinicRoomSurfaces } from './clinic-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { lightMeiFloors } from './lighting'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -299,7 +300,9 @@ export function meiBuilding(parent: T.Group) {
   lavatories(.004, [toilets[1]])
   about(g, 'home-core-steps', () => flights(0))
 
+  const starts = [0]
   for (let n = 1; n <= top; n++) {
+    starts.push(g.children.length)
     const y = floorY(n), roof = n === top
     // The floor, open over the flights.
     about(g, roof ? 'home-roof-floor' : 'home-walls', () => {
@@ -365,6 +368,10 @@ export function meiBuilding(parent: T.Group) {
       })
     })
   }
+  starts.push(g.children.length)
+  for (let n = 0; n <= top; n++) {
+    for (const part of g.children.slice(starts[n], starts[n + 1])) part.userData.storey = n
+  }
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
   // The drain stack, from the lane up past the roof where it vents.
@@ -374,5 +381,6 @@ export function meiBuilding(parent: T.Group) {
     span(-1.7, -1.5, -6, lot.north - .002, 2.564, 3.4, outer)
     span(-1.7, -1.5, lot.south + .002, 4, 0, 3.4, outer)
   })
+  if (fitted.rooms) lightMeiFloors(g)
   return g
 }
