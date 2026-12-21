@@ -22,6 +22,8 @@ photo targets and review rules.
 Use the [scene workflow](scene-workflow.md) for the next pass and the
 [ledger](../docs/textures/pending.md) for object status.
 
+Before remodelling furniture or fittings in Wing On, check the [reuse inventory](unplaced-objects.md).
+
 ## Visual references
 
 Use Kowloon plans and photographs for historical details. Use the

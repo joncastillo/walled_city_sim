@@ -1,6 +1,6 @@
-# Objects waiting for a place in Mei's building
+# Reuse inventory for Mei's building
 
-The old building was demolished on 2026-12-21. These objects were made for it and are no longer in the game. Keep them, and put them back as the rooms are rebuilt. The last version that shows them in place is commit `5223ccd`.
+The old building was demolished on 2026-12-21. Check these existing assets before rebuilding a room. The list records candidates from the old building; verify each placement in the current scene. The last version that shows them in place is commit `5223ccd`.
 
 Paths starting `upper/` are in `world/kowloon/kwong-ming/workshop/upper/`.
 
@@ -16,7 +16,7 @@ The aerials, the lashed mast and the pigeon loft are back on the new roof.
 
 Mei's home and the attic use her old things again, through `kwong-ming/old-home.ts`: the two bunks and patchwork bedding, wardrobe, high shelf and bags, table setting, mother reading, television cabinet, kitchen counter, telephone, posters, washing machine, fans, calendar, window blind, caged balcony, umbrella, hung bed and drawer towers.
 
-| Still waiting | Code |
+| Candidate | Code |
 |---|---|
 | Balcony door | `upper/home-extras.ts` |
 | Ladder, loft, sealed door, neighbours' bunks | `upper/{sleeping-bay,loft,attic,sealed-door}.ts` |
@@ -35,7 +35,7 @@ Mei's home and the attic use her old things again, through `kwong-ming/old-home.
 
 | Object | Code |
 |---|---|
-| Pipes in the light wells | `components/plumbing/lightwell-runs/`, `upper/lightwells.ts` |
+| Lightwell pipes (reused in Wing On) | `components/plumbing/lightwell-runs/`, `world/kowloon/kwong-ming/wing-on/lightwell.ts` |
 | Water pipes and cables to the roof | `services.ts` in `kwong-ming/workshop/` |
 | Wall advert and red notice on the old front | `advert` and `notice7` in `kwong-ming/workshop/lane-studies.ts` |
 | Salon interior | `world/kowloon/studies/hairdresser/`, turned off in `kwong-ming/workshop/salon.ts` |
