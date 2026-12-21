@@ -1,3 +1,4 @@
+import { applyWingLight } from '../wing-on/lighting'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
@@ -25,7 +26,7 @@ export function massing(g: T.Group, wall: T.Material) {
     // Behind the standpipe.
     [south.west - .2, 1.66, sn + .24, sn + 4, 13],
   ]
-  wingOn(g)
+  applyWingLight(wingOn(g))
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
   for (const [i, [west, east, from, to, floors, bottom = base]] of blocks.entries()) {
     const height = floors * storey, low = bottom === base ? base + (i % 3) * .004 : bottom

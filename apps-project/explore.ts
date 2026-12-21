@@ -1,3 +1,4 @@
+import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { lightGraphics } from '../engine/quality'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
@@ -59,7 +60,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   progress(25, 'Loading shops and residents...')
-  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadMeiLight(), loadPainted(), loadVermin(), loadArt(), loadHelperWoman(), loadMaker()]
+  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadWingLight(), loadMeiLight(), loadPainted(), loadVermin(), loadArt(), loadHelperWoman(), loadMaker()]
   if (lightGraphics) {
     await Promise.all(shops)
     await loadPeople(true)
