@@ -379,12 +379,12 @@ function twine(g: T.Object3D) {
   // Flat glossy strands wound at a steep slant, two layers crossing.
   const wound = canvasMap(512, 256, c => {
     const r = random(97)
-    c.fillStyle = '#d07e0c'
+    c.fillStyle = '#e8a63c'
     c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 2600; i++) {
-      const x = r() * 512, cross = i % 3 === 0
-      c.strokeStyle = ['#eeae34', '#cf8a18', '#ffcc5c', '#bc7a14', '#e69e28', '#fff0b0'][i % 6]
-      c.lineWidth = .5 + r() * .8
+    for (let i = 0; i < 1100; i++) {
+      const x = r() * 512, cross = i % 9 === 0
+      c.strokeStyle = ['#f4be50', '#e09c2e', '#ffd67c', '#d8942c', '#eeb044', '#fff0b0'][i % 6]
+      c.lineWidth = .7 + r() * 1.3
       for (const shift of [-1024, -512, 0, 512, 1024]) {
         c.beginPath()
         c.moveTo(x + shift, -4)
@@ -392,25 +392,12 @@ function twine(g: T.Object3D) {
         c.stroke()
       }
     }
-    // Where the light lies along the glossy winding.
-    const sheen = c.createLinearGradient(370, 0, 500, 0)
-    sheen.addColorStop(0, '#fff2c000')
-    sheen.addColorStop(.5, '#fff6d0a8')
-    sheen.addColorStop(1, '#fff2c000')
-    c.fillStyle = sheen
-    c.fillRect(370, 20, 130, 190)
   })
   const straw = new T.MeshStandardMaterial({ map: wound, bumpMap: wound, bumpScale: .7, roughness: .2, metalness: .25, emissive: '#3a2404', emissiveIntensity: .25 })
   bare(g, new T.LatheGeometry(profile, 44), straw, .848, .899, -.842).scale.set(.9, .84, .9)
-  // The hollow core: shaded layers going in, with strands crossing its mouth.
-  for (const [radius, color, proud] of [[.019, '#7a4a12', 0], [.0145, '#43280a', .0006], [.0095, '#120a03', .0012]] as const)
-    bare(g, new T.SphereGeometry(radius, 20, 14), mat(color, .8), .843, .961, -.7798 + proud).scale.z = .14
-  const r = random(98)
-  for (let i = 0; i < 54; i++) {
-    const a = r() * Math.PI * 2, b = a + 1.2 + r() * 1.4, out = .0165 + r() * .0085
-    const at = (t: number, far: number): [number, number, number] => [.843 + Math.cos(t) * far, .961 + Math.sin(t) * far, -.7765 + r() * .0012]
-    wire(g, [at(a, out), at((a + b) / 2, out * .86), at(b, out)], .0009, ['#e8a834', '#c4831c', '#f4c25a'][i % 3])
-  }
+  const hole = bare(g, new T.SphereGeometry(.018, 20, 14), mat('#160c04', 1), .85, .953, -.7805)
+  hole.scale.z = .2
+  
   // The working end pulled off the top and across to the parcel.
   wire(g, [[.8, 1.013, -.83], [.765, 1.022, -.87], [.742, 1.0, -.93], [.71, 1.02, -.98], [.69, 1.035, -1.0]], .0022, '#e8c06a')
   const steel = mat('#a9aaa2', .3, .85)
@@ -440,28 +427,16 @@ function basket(g: T.Object3D) {
   hoop(h, .0115, .004)
   hoop(h - .022, .0042)
   hoop(.022, .0042)
-  hoop(.008, .0095, .001, matted('#b4a884', '#e2ddcc', '#5c4620', 48, .55, 0, 2))
+  hoop(.008, .009)
   const foot = outline(0), lip = outline(h)
   for (let i = 0; i < 84; i++) rod(here, [foot[i].x, .008, foot[i].z], [lip[i].x, h, lip[i].z], i % 21 === 10 ? .0085 : .0031, white, 5)
   box(here, [0, .006, 0], [w * .82, .008, d * .82], white)
   // The moulded post where the long side meets the handle end.
-  rod(here, [.1, 0, d * .43 + .006], [.112, h, d / 2 + .006], .0075, soiled, 8)
-  for (let i = 0; i < 4; i++) rod(here, [.128 + i * .017, .01, d * .43 + .011], [.14 + i * .019, h - .004, d / 2 + .011], .0028, white, 5)
-  const dirt = mat('#8a7446', .7), grime = random(73)
-  for (let i = 0; i < 60; i++) {
-    const at = foot[Math.floor(grime() * 84)], up = grime() * grime() * .045
-    const stain = place(here, new T.Mesh(new T.SphereGeometry(1, 6, 4), dirt), at.x * (1.03 + up), .004 + up, at.z * (1.04 + up))
-    stain.scale.set(.003 + grime() * .006, .002 + grime() * .006, .0025)
-  }
-  for (let i = 0; i < 46; i++) {
-    const at = i % 2 ? lip[Math.floor(grime() * 84)] : foot[Math.floor(grime() * 84)]
-    const fleck = place(here, new T.Mesh(new T.SphereGeometry(1, 6, 4), dirt), at.x * 1.035, at.y + (i % 2 ? -.006 : .004), at.z * 1.05)
-    fleck.scale.set(.004 + grime() * .009, .002 + grime() * .004, .003)
-  }
-  place(here, new T.Mesh(crushed(.07, .06, .05, 31), mat('#b02416', .45)), .155, h + .004, .03).rotation.z = .4
+  rod(here, [.1, 0, d * .43 + .006], [.112, h, d / 2 + .006], .0135, soiled, 10)
+  box(here, [.152, h * .5, d * .465 + .004], [.052, h * .72, .005], white).rotation.z = -.06
   // Solid corner uprights with little feet.
   for (const i of [-1, 1]) for (const j of [-1, 1]) {
-    rod(here, [i * (w * .43 - .014), 0, j * (d * .43 - .014)], [i * (w / 2 - .013), h, j * (d / 2 - .013)], .0078, soiled, 8)
+    rod(here, [i * (w * .43 - .014), 0, j * (d * .43 - .014)], [i * (w / 2 - .013), h, j * (d / 2 - .013)], .0125, soiled, 8)
     rod(here, [i * (w * .43 - .022), -.012, j * (d * .43 - .022)], [i * (w * .43 - .018), .008, j * (d * .43 - .018)], .011, soiled, 8)
   }
   const r = random(71)
@@ -779,12 +754,19 @@ function kettle(g: T.Object3D, x: number, y: number, z: number) {
   }
   // Webs of felted dust where the straps meet the shoulders.
   for (const s of [-1, 1]) place(g, new T.Mesh(new T.ConeGeometry(.016, .03, 7), pale), x, y + .148, hz + s * .068)
-  // A tapered spout turned up off the right front of the shoulder, its pale wire looped round it.
-  const spout = new T.CatmullRomCurve3([[-.082, .086, .056], [-.12, .1, .062], [-.14, .128, .058], [-.147, .166, .052]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
-  const crust = matted('#98948a', '#dad6ca', '#4a463e', 93, .8, .2, 2)
-  for (let i = 0; i < 16; i++) rod(g, spout.getPoint(i / 16).toArray(), spout.getPoint((i + 1.15) / 16).toArray(), .03 - i * .0011, crust, 18)
-  place(g, new T.Mesh(new T.TorusGeometry(.0125, .0038, 6, 18), iron), x - .147, y + .169, z + .052).rotation.x = -Math.PI / 2
-  wire(g, [[x - .145, y + .16, z + .068], [x - .175, y + .12, z + .06], [x - .16, y + .085, z + .02], [x - .14, y + .1, z - .06]], .0022, '#d2cab4')
+  // One smooth tapered spout growing out of the shoulder, dusted like the body.
+  const spout = new T.CatmullRomCurve3([[-.055, .07, .075], [-.11, .093, .085], [-.133, .125, .078], [-.14, .162, .07]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
+  const tube = new T.TubeGeometry(spout, 32, 1, 18), skinned = tube.attributes.position, centre = new T.Vector3(), vertex = new T.Vector3()
+  for (let i = 0; i < skinned.count; i++) {
+    const t = Math.floor(i / 19) / 32
+    spout.getPointAt(t, centre)
+    vertex.fromBufferAttribute(skinned, i).sub(centre).multiplyScalar(.034 - .023 * t ** .7).add(centre)
+    skinned.setXYZ(i, vertex.x, vertex.y, vertex.z)
+  }
+  tube.computeVertexNormals()
+  g.add(new T.Mesh(tube, dust))
+  place(g, new T.Mesh(new T.TorusGeometry(.011, .003, 6, 18), iron), x - .14, y + .163, z + .07).rotation.x = -Math.PI / 2
+  wire(g, [[x - .14, y + .156, z + .082], [x - .162, y + .115, z + .075], [x - .158, y + .09, z + .03], [x - .142, y + .098, z - .05]], .0018, '#b8b0a0')
   // Dust stands up off the body as fuzz and lumps.
   const r = random(97), tufts: T.Object3D[] = []
   for (let i = 0; i < 1500; i++) {
