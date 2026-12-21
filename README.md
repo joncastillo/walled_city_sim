@@ -4,6 +4,10 @@ This project recreates a small part of Kowloon Walled City as it was in 1989.
 As you explore, Mei, a fictional girl growing up there, explains the places
 you visit and shares stories about everyday life and culture in Hong Kong.
 
+[Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
+
+![In-game view of Keung's candlelit shop off the lane](public/progress/textures/dec19-lane-shops.webp)
+
 ## How the scene takes shape
 
 We crop details from period photos and save them in a searchable collection.
