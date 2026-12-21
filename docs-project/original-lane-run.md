@@ -61,7 +61,7 @@ reference is bright, apply no penalty for that difference under any criterion.
   Usage and References on the left. Update the checklist when work starts
   or stops. Refresh "Being worked on now" and scores live on each report.
 - Commit and push regularly. Deploy tested milestones under the
-  [release guide](../docs/releases.md). Check the changed progress page in preview
+  [release guide](releases.md). Check the changed progress page in preview
   and check edition files against the release allowlist before a long capture.
   Capture affected views and required release views. Reuse matching captures
   on retry and drop obsolete story views from the edition's capture list.

@@ -38,4 +38,4 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
 For playable milestones, run `npm run check:seams` and `npm run build`.
 For visual changes, inspect the output of `npm run capture`. Run `npm run report`
 for the [progress page](../docs/progress/README.md#update-the-progress-page).
-Check the [usage meter](../docs/usage.md) and follow the [release guide](../docs/releases.md).
+Check the [usage meter](../docs/usage.md) and follow the [release guide](releases.md).
