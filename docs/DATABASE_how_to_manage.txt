@@ -36,6 +36,34 @@ in dependency order. See tools/reference-search/README.md for indexing.
 Migration 009 records task transitions. Link photos with task_photos.
 See PROGRESS_how_to_report.txt for daily views and public exports.
 
+Automatic discovery
+
+Start scans the scene. Use scan RUN to inspect remaining work. Each
+claim rescans atomically. Existing manual tasks stay in the queue.
+Use the returned target ID to update the underlying record. Keep any
+new manual task for work that the records do not describe.
+
+  setup        Open questions
+  research     Incomplete provenance, images and index entries
+  layout       Requested modules and route checks
+  cutouts      Unsaturated photos, missing crops, links or embeddings
+  refine       Open cutouts, checker requests and quality blockers
+  characters   Missing or unverified models and rigs
+  motion       Missing, stale or unverified clips
+  audio        Missing, stale or unverified cues
+  lighting     Missing, stale or unverified lighting outputs
+  playtest     Integration checks and recorded regressions
+
+For a requested element, set workflow and a stable id during SETUP.
+Unassigned elements still need an agent to determine their owner.
+Register planned outputs as rows, even if the file does not exist yet.
+Reviews marked failed, rejected or regression generate follow-ups.
+After retesting, record the result and resolve the original review.
+
+If there is no registered work or current completion evidence, scan or
+claim can supply a verification task. Check actual requirements before
+finishing it. An empty claim can also mean other agents hold work.
+
 Workers
 
 For a short setup review without a server, create a setup task and run
@@ -107,6 +135,9 @@ A different worker inspects that render and the reference before running
 
   score CUTOUT_ID 86 RENDER_ID "checker model and visible difference"
 
+Submit and score release generated cutout claims. Skip finish for these.
+One agent at a time works on a linked object. A maker cannot claim their
+own check. Processed work below target stays blocked for new evidence.
 Only the checker scores. Any new best resets the counter to zero.
 Three consecutive ties or declines finish the cutout automatically.
 Restore the kept sample. A duplicate render cannot count under a new name.

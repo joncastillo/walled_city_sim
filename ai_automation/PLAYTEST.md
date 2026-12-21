@@ -11,7 +11,11 @@ lighting together. Check visual consistency, [frame times](subtasks/_workflow_ch
 and controls on desktop and mobile.
 
 Record build, device, steps, expected and observed results in reviews.
-Create follow-up tasks for regressions and retest fixes. Finish only
+For realism runs, use the [whole-scene criteria](subtasks/_workflow_checks.md#quality-target).
+Have an independent checker compare the playable scene at a matched
+camera and a nearby control view. Walk between them. Record visible
+defects, criterion grades and exclusions. Mark regressions in reviews,
+scan the run for follow-ups and retest fixes. Finish only
 when required integration checks pass. Leave unavailable tiers untested.
 
 Start or resume the playtest run with the [run procedure](subtasks/_workflow_run.md).

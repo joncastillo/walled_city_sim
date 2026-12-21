@@ -9,6 +9,11 @@ by image and description. Check reusable components and seek additional
 web evidence when needed. Register it as refine with a target object.
 It cannot establish new placement or require scene saturation.
 
+Start without a prepared checklist. Claim a render or checker task.
+Use the returned cutout ID. For check, inspect the candidate and score
+it independently. For render, follow the steps below. Both submit and
+score hand the task back automatically. Claim again for the next item.
+
 1. For [objects](subtasks/_workflow_object-and-material-pass.md),
    [match the camera](subtasks/_workflow_photo-matching.md) and
    [batch the affected views](../docs/CAPTURE_how_to_run.txt).
