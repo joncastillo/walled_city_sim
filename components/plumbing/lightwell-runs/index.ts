@@ -306,9 +306,9 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       g.add(rag)
     }
     // Long sheets of old plastic caught high on the left side.
-    const sheeting = new T.MeshStandardMaterial({ color: '#6b604c', roughness: .6, side: T.DoubleSide })
+    const sheeting = new T.MeshStandardMaterial({ color: '#8f7d45', roughness: .6, side: T.DoubleSide })
     for (const [i, y] of [6.4, 10.9, 17.5].entries()) {
-      const sheet = drape(.32 - i * .05, 2.6 - i * .4, 57 + i, sheeting)
+      const sheet = drape(.55 - i * .1, 3.2 - i * .5, 57 + i, sheeting)
       sheet.position.set(-hw + .32, y, (i - 1) * depth * .22)
       sheet.rotation.y = 1.1 + i * .7
       g.add(sheet)
