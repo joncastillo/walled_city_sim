@@ -227,7 +227,7 @@ export function wingOn(parent: T.Group) {
         if (x >= kitchen || !w || !d) continue
         const base = y + lift
         if (piece.startsWith('tubebunk')) {
-          for (const top of [.45, 1.55]) box(g, [x, base + top, z], [w, .14, d], '#867666')
+          for (const top of [.45, 1.55]) box(g, [x, base + top, z], [w - .02, .14, d - .02], '#867666')
           for (const dx of [-1, 1]) for (const dz of [-1, 1])
             box(g, [x + dx * (w / 2 - .02), base + .9, z + dz * (d / 2 - .02)], [.04, 1.8, .04], iron)
         } else {
