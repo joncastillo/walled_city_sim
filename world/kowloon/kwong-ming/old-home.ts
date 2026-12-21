@@ -63,7 +63,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
   }, .8),
   // The set that stood on the kitchen shelf is now the one on the fridge.
   'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => { kitchenCounter(g, g, 0); g.getObjectByName('kitchen-set')?.removeFromParent() }).add(meisPantry(-.4, 1.32, -.07)),
-  'mei-phone': () => cut(-9.33, 0, .6, quarter, phoneStand, .6),
+  'mei-phone': () => cut(-9.61, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),
   // The paper blind that hung in the window.
