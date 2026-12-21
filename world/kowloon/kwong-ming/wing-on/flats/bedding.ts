@@ -67,7 +67,7 @@ export function cotton(name: Print) {
 // A soft rectangle with piping along the seam. A flat underside rests on the support.
 // Taper the corners and gather the cloth more tightly close to the stitched edge.
 export function bedding(g: T.Object3D, origin: T.Vector3Tuple, size: T.Vector3Tuple, print: Print,
-  kind: 'mattress' | 'quilt' | 'pillow') {
+  kind: 'mattress' | 'quilt' | 'pillow' | 'bolt') {
   const [w, h, d] = size, soft = kind === 'pillow', folded = kind === 'quilt'
   const steps = lightGraphics ? 10 : 20
   const nx = Math.ceil(steps * Math.max(.6, w)), nz = Math.ceil(steps * Math.max(.6, d))
@@ -86,7 +86,7 @@ export function bedding(g: T.Object3D, origin: T.Vector3Tuple, size: T.Vector3Tu
     const top = .5 + v.y / h
     const wrinkle = Math.sin(24 * z + 3 * x) * Math.sin(21 * x + z)
     const loft = soft ? .32 * (middle - .7) : folded ? -.1 * Math.cos(x * 14) * Math.cos(z * 13) : -.025
-    v.y += top * h * (loft + wrinkle * (soft ? .06 : .023))
+    if (kind !== 'bolt') v.y += top * h * (loft + wrinkle * (soft ? .06 : .023))
     v.x *= 1 - (soft ? .13 : .02) * z ** 6
     v.z *= 1 - (soft ? .1 : .018) * x ** 6
     p.setXYZ(i, v.x, v.y, v.z)

@@ -15,11 +15,13 @@ export function stairTubes(scene: T.Scene) {
     const night = clock?.value !== 'day'
     setMeiTime(night)
     meiLamp(pos, night)
+    room.intensity = 3
     if (inWing(pos.x, pos.z)) {
       let n = 0
       while (n < top - 1 && pos.y > floorY(n + 1) - .9) n++
       const bay = bays.findIndex(([, south]) => pos.z < south)
-      room.position.set(-4.8, floorY(n) + 2.15, middle(bay < 0 ? 2 : bay))
+      if (n === 1) room.intensity = 5
+      room.position.set(n === 1 ? -5.8 : -4.8, floorY(n) + (n === 1 ? 2.36 : 2.15), middle(bay < 0 ? 2 : bay))
       corridorLamp.position.set(-8.62, floorY(n) + 2.2, Math.max(-15, Math.min(-7.2, pos.z)))
     }
   }

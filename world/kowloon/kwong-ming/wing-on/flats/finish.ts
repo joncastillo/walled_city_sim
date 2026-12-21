@@ -39,8 +39,11 @@ function storage(prop: T.Object3D, name: string) {
     if (name === 'bolts' || i >= 3 && h < .17) {
       prop.remove(o)
       const fabrics = ['rose', 'calico', 'indigo', 'checks', 'jade'] as const
-      bedding(prop, [x, name === 'bolts' ? .054 * i : y - h / 2, z], [w, name === 'bolts' ? .057 : h, d],
-        fabrics[i % fabrics.length], 'quilt')
+      const print = fabrics[i % fabrics.length]
+      if (name === 'bolts') {
+        const tuck = i % 2 ? .012 : 0
+        bedding(prop, [x, .054 * i, z], [w - tuck, .054, d - tuck], print, 'bolt')
+      } else bedding(prop, [x, y - h / 2, z], [w, h, d], print, 'quilt')
       continue
     }
     o.geometry = new RoundedBoxGeometry(w, h, d, 2, .012)

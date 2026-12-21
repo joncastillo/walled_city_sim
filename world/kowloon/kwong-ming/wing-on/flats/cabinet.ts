@@ -22,7 +22,7 @@ function panel(g: T.Object3D, at: T.Vector3Tuple, size: T.Vector3Tuple, r: numbe
 export function cabinet(g: T.Object3D) {
   g.clear()
   const wood = finish('wood'), dark = finish('dark')
-  panel(g, [0, .33, .22], [.66, .62, .42], .009, wood)
+  panel(g, [0, .314, .22], [.66, .588, .42], .009, wood)
   panel(g, [0, .624, .225], [.66, .032, .436], .007, dark)
   for (const side of [-1, 1]) {
     const x = side * .165

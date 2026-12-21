@@ -1,3 +1,4 @@
+import { floorY, lot, shell as wingShell } from '../wing-on/plan'
 import { tag } from '../../../../engine/tag'
 import { residentialFront } from './residential-front'
 import { standpipe } from './standpipe'
@@ -36,14 +37,17 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       const reach = Math.abs(end)
       if (reach > 1.5) {
         const z = at.z - sign * (halfWidth + wallDepth / 2)
-        const side = (a: number, b: number, base = 0) => tag(box(shell, [(a + b) / 2, (base + 3.2) / 2, z], [Math.abs(b - a), 3.2 - base, wallDepth], skin), wallId)
+        // The north return runs below flat 1A. Stop at the soffit and
+        // butt against its existing street frontage.
+        const top = !south && s < 0 ? floorY(1) - .2 : 3.2
+        const side = (a: number, b: number, base = 0) => tag(box(shell, [(a + b) / 2, (base + top) / 2, z], [Math.abs(b - a), top - base, wallDepth], skin), wallId)
         if (south && s > 0) {
           // The cycle shop opens through this wall.
           side(1.5, bikeShop.west)
           side(bikeShop.west, bikeShop.east, 2.5)
           side(bikeShop.east, reach)
           cycleShop(shell, scene)
-        } else side(s * 1.5, end)
+        } else side(!south && s < 0 ? lot.east : s * 1.5, end)
         if (s > 0) residentialFront(shell, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
         // The south corner pipe stands hard in the angle, clear of the well-water warning.
       const corner = s * (south && s > 0 ? 1.93 : 1.65)
@@ -54,8 +58,10 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         const near = south ? -2.1 : -1.5
         tag(box(shell, [(end + near) / 2, 1.6, at.z + sign * (halfWidth + wallDepth / 2)], [near - end, 3.2, wallDepth], skin), wallId)
       }
-      if (!south || s < 0)
-        tag(box(shell, [end + s * 0.07, 1.6, at.z], [0.14, 3.2, 2 * halfWidth], skin), wallId)
+      if (!south || s < 0) {
+        const a = at.z - halfWidth, b = !south && s < 0 ? lot.north - wingShell : at.z + halfWidth
+        tag(box(shell, [end + s * 0.07, 1.6, (a + b) / 2], [0.14, 3.2, b - a], skin), wallId)
+      }
     }
     if (south) {
       const litter = random(512)
