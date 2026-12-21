@@ -235,31 +235,20 @@ function roller(g: T.Object3D) {
     place(g, new T.Mesh(geometry, material), x, 0, back)
   }
   const block = [[-.08, .975], [.025, .985], [.105, .945], [.098, .8], [.078, .66], [-.045, .645], [-.11, .74], [-.085, .86]] as const
-  const lumpy = patchy('#5e5044', '#c4baa6', 38, .85, .25, 2.4)
   plate(0, block, -.15, .15, cast)
-  // Built-up bosses and a ragged heel break the flat face.
-  for (const [x, y, w, h, deep, seed] of [[-.02, .945, .15, .065, .05, 3], [.05, .755, .085, .15, .06, 5], [-.045, .69, .12, .08, .045, 8]] as const)
-    place(g, new T.Mesh(crushed(w, h, deep, seed), lumpy), x, y, .045)
-  // Sand-cast pitting stands proud of the face, rust gathers along the edges.
-  const pit = random(36), rust = patchy('#4a2614', '#8a5830', 37, .85, .2), flakes: T.Object3D[] = [], grain: T.Object3D[] = []
-  for (let i = 0; i < 260; i++) {
-    const one = new T.Object3D(), n = Math.floor(pit() * block.length), a = block[n], b = block[(n + 1) % block.length], t = pit()
-    one.position.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .012 + pit() * .03)
-    one.scale.set(.004 + pit() * .008, .004 + pit() * .008, .006)
-    flakes.push(one)
-  }
-  for (let i = 0; i < 380; i++) {
-    const one = new T.Object3D()
-    one.position.set(-.075 + pit() * .16, .67 + pit() * .29, .044)
-    one.rotation.set(pit() * 3, pit() * 3, 0)
-    one.scale.setScalar(.0022 + pit() * pit() * .0055)
-    grain.push(one)
-  }
-  many(g, new T.DodecahedronGeometry(1), rust, flakes)
-  many(g, new T.TetrahedronGeometry(1), cast, grain)
   plate(-.78, block, -.15, .15, dark)
-  // One thick boss round the big bar's end.
-  rod(g, [-.035, .866, .07], [.015, .866, .07], .056, cast, 28)
+  // Thick bosses round the bar ends, and the curved rib that runs down from them.
+  for (const [y, z, radius] of [[.91, -.02, .04], [.866, .07, .056], [.772, -.02, .044]] as const) {
+    const x = y > .9 ? -.085 : y > .85 ? -.03 : -.11
+    rod(g, [x - .012, y, z], [.02, y, z], radius, cast, 24)
+    place(g, new T.Mesh(new T.TorusGeometry(radius - .006, .011, 8, 28), cast), x - .012, y, z, Math.PI / 2)
+  }
+  const rib = new T.CatmullRomCurve3([[.07, .955, .05], [.01, .88, .055], [-.045, .77, .058], [-.08, .68, .045]].map(p => new T.Vector3(...p)))
+  g.add(new T.Mesh(new T.TubeGeometry(rib, 24, .024, 10), cast))
+  for (const x of [0, -.78]) {
+    box(g, [x, .34, -.12], [.15, .66, .12], dark)
+    box(g, [x, .03, -.04], [.18, .06, .4], dark)
+  }
   // Three smooth bars, the upper two ending in collars against the casting.
   const run = (from: [number, number, number], to: [number, number, number], radius: number, material: T.Material) => rod(g, from, to, radius, material, 20)
   run([-.8, .86, -.02], [-.06, .91, -.02], .025, bar)
@@ -269,34 +258,15 @@ function roller(g: T.Object3D) {
   run([-.8, .7, -.02], [-.1, .772, -.02], .031, bar)
   run([-.125, .77, -.02], [-.105, .772, -.02], .034, steel)
   // One black drum with shallow grooves, and the floured lip board under it.
-  // Banded wear: greasy black with paler rings where the dough has rubbed it.
-  const gloss = new T.MeshStandardMaterial({ roughness: .3, metalness: .4, emissive: '#0c0b0a', map: canvasMap(64, 512, c => {
-    const r = random(35)
-    c.fillStyle = '#1d1c1b'
-    c.fillRect(0, 0, 64, 512)
-    for (let y = 0; y < 512; y += 2 + r() * 7) {
-      c.fillStyle = ['#8c877c70', '#04040490', '#aaa49630'][Math.floor(r() * 3)]
-      c.fillRect(0, y, 64, .7 + r() * 1.1)
-    }
-    for (let i = 0; i < 500; i++) {
-      c.fillStyle = i % 3 ? '#00000060' : '#b8b2a450'
-      c.fillRect(r() * 64, r() * 512, 1, 2 + r() * 8)
-    }
-  }) })
+  const gloss = patchy('#242220', '#8c877e', 35, .28, .4, .7)
   const from = new T.Vector3(-.8, .497, .13), to = new T.Vector3(-.005, .642, .13), along = to.clone().sub(from)
   const drumBody = bare(g, new T.CylinderGeometry(.063, .063, along.length(), 36), gloss)
   drumBody.position.copy(from).addScaledVector(along, .5)
   drumBody.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.clone().normalize())
   // Its rounded end, collar and journal at the bearing.
-  // (its end face, collar and journal, carried in a bearing block)
-  bare(g, new T.SphereGeometry(.063, 28, 18), gloss, to.x, to.y, to.z).scale.x = .25
-  const axis = (d: number): [number, number, number] => [to.x + d * .985, to.y + d * .172, to.z]
-  run(axis(.008), axis(.026), .048, bar)
-  run(axis(.026), axis(.075), .021, steel)
-  run(axis(.072), axis(.084), .029, bar)
-  const bearing = axis(.05)
-  box(g, [bearing[0], bearing[1] - .045, bearing[2] - .004], [.036, .1, .07], cast)
-  for (const dz of [-.025, .025]) place(g, new T.Mesh(new T.SphereGeometry(.009, 8, 6), steel), to.x + .07, to.y - .03, to.z + dz)
+  bare(g, new T.SphereGeometry(.063, 28, 18), gloss, to.x, to.y, to.z).scale.x = .35
+  run([to.x, to.y, to.z], [to.x + .028, to.y + .005, to.z], .04, steel)
+  run([to.x + .014, to.y + .003, to.z], [to.x + .06, to.y + .011, to.z], .018, dark)
   const slope = Math.atan2(.147, .84)
   box(g, [-.375, .5, .175], [.87, .02, .07], flourPaste).rotation.z = slope
   box(g, [-.375, .48, .2], [.87, .02, .022], dark).rotation.z = slope
@@ -409,7 +379,7 @@ function twine(g: T.Object3D) {
   // Flat glossy strands wound at a steep slant, two layers crossing.
   const wound = canvasMap(512, 256, c => {
     const r = random(97)
-    c.fillStyle = '#d28a18'
+    c.fillStyle = '#d07e0c'
     c.fillRect(0, 0, 512, 256)
     for (let i = 0; i < 2600; i++) {
       const x = r() * 512, cross = i % 3 === 0
@@ -422,16 +392,23 @@ function twine(g: T.Object3D) {
         c.stroke()
       }
     }
+    // Where the light lies along the glossy winding.
+    const sheen = c.createLinearGradient(370, 0, 500, 0)
+    sheen.addColorStop(0, '#fff2c000')
+    sheen.addColorStop(.5, '#fff6d0a8')
+    sheen.addColorStop(1, '#fff2c000')
+    c.fillStyle = sheen
+    c.fillRect(370, 20, 130, 190)
   })
   const straw = new T.MeshStandardMaterial({ map: wound, bumpMap: wound, bumpScale: .7, roughness: .2, metalness: .25, emissive: '#3a2404', emissiveIntensity: .25 })
   bare(g, new T.LatheGeometry(profile, 44), straw, .848, .899, -.842).scale.set(.9, .84, .9)
   // The hollow core: shaded layers going in, with strands crossing its mouth.
   for (const [radius, color, proud] of [[.019, '#7a4a12', 0], [.0145, '#43280a', .0006], [.0095, '#120a03', .0012]] as const)
-    bare(g, new T.SphereGeometry(radius, 20, 14), mat(color, .8), .844, .953, -.7798 + proud).scale.z = .14
+    bare(g, new T.SphereGeometry(radius, 20, 14), mat(color, .8), .843, .961, -.7798 + proud).scale.z = .14
   const r = random(98)
   for (let i = 0; i < 54; i++) {
     const a = r() * Math.PI * 2, b = a + 1.2 + r() * 1.4, out = .0165 + r() * .0085
-    const at = (t: number, far: number): [number, number, number] => [.844 + Math.cos(t) * far, .953 + Math.sin(t) * far, -.7765 + r() * .0012]
+    const at = (t: number, far: number): [number, number, number] => [.843 + Math.cos(t) * far, .961 + Math.sin(t) * far, -.7765 + r() * .0012]
     wire(g, [at(a, out), at((a + b) / 2, out * .86), at(b, out)], .0009, ['#e8a834', '#c4831c', '#f4c25a'][i % 3])
   }
   // The working end pulled off the top and across to the parcel.
@@ -463,12 +440,12 @@ function basket(g: T.Object3D) {
   hoop(h, .0115, .004)
   hoop(h - .022, .0042)
   hoop(.022, .0042)
-  hoop(.008, .009)
+  hoop(.008, .0095, .001, matted('#b4a884', '#e2ddcc', '#5c4620', 48, .55, 0, 2))
   const foot = outline(0), lip = outline(h)
   for (let i = 0; i < 84; i++) rod(here, [foot[i].x, .008, foot[i].z], [lip[i].x, h, lip[i].z], i % 21 === 10 ? .0085 : .0031, white, 5)
   box(here, [0, .006, 0], [w * .82, .008, d * .82], white)
   // The moulded post where the long side meets the handle end.
-  rod(here, [.1, 0, d * .43 + .006], [.112, h, d / 2 + .006], .0135, soiled, 10)
+  rod(here, [.1, 0, d * .43 + .006], [.112, h, d / 2 + .006], .0075, soiled, 8)
   for (let i = 0; i < 4; i++) rod(here, [.128 + i * .017, .01, d * .43 + .011], [.14 + i * .019, h - .004, d / 2 + .011], .0028, white, 5)
   const dirt = mat('#8a7446', .7), grime = random(73)
   for (let i = 0; i < 60; i++) {
@@ -484,7 +461,7 @@ function basket(g: T.Object3D) {
   place(here, new T.Mesh(crushed(.07, .06, .05, 31), mat('#b02416', .45)), .155, h + .004, .03).rotation.z = .4
   // Solid corner uprights with little feet.
   for (const i of [-1, 1]) for (const j of [-1, 1]) {
-    rod(here, [i * (w * .43 - .014), 0, j * (d * .43 - .014)], [i * (w / 2 - .013), h, j * (d / 2 - .013)], .0125, soiled, 8)
+    rod(here, [i * (w * .43 - .014), 0, j * (d * .43 - .014)], [i * (w / 2 - .013), h, j * (d / 2 - .013)], .0078, soiled, 8)
     rod(here, [i * (w * .43 - .022), -.012, j * (d * .43 - .022)], [i * (w * .43 - .018), .008, j * (d * .43 - .018)], .011, soiled, 8)
   }
   const r = random(71)
@@ -760,7 +737,6 @@ function abacus(g: T.Object3D, x: number, y: number, z: number) {
   const put = (x: number, at: number) => {
     const one = new T.Object3D()
     one.position.set(x, .022, at)
-    one.rotation.x = r() * 6.3
     beads.push(one)
   }
   for (let i = 0; i < 12; i++) {
@@ -770,10 +746,7 @@ function abacus(g: T.Object3D, x: number, y: number, z: number) {
     for (let n = 0; n < 4; n++) put(-.078 + n * .0202 + (n >= split ? .016 : 0), at)
     for (let n = 0; n < 2; n++) put(.0445 + n * .0215 + (lift && n ? .006 : 0), at)
   }
-  const worn = new T.Color(), mesh = many(frame, shape, bead, beads)
-  beads.forEach((_, i) => mesh.setColorAt(i, worn.setScalar(.95 + r() * .14)))
-  for (const x of [-deep / 2, deep / 2]) box(frame, [x, .0405, 0], [.011, .003, long + .02], mat('#c8c0aa', .45, .15, { emissive: '#262218' }))
-  for (const x of [-deep / 2, deep / 2]) for (const z of [-long / 2 - .012, long / 2 + .012]) bare(frame, new T.SphereGeometry(.009, 10, 8), mat('#b9ae96', .45, .2), x, .039, z).scale.y = .35
+  many(frame, shape, bead, beads)
   for (const x of [-deep / 2, deep / 2]) for (const z of [-long / 2 - .008, long / 2 + .008]) box(frame, [x, .0418, z], [.024, .002, .024], edge)
 }
 
@@ -806,11 +779,12 @@ function kettle(g: T.Object3D, x: number, y: number, z: number) {
   }
   // Webs of felted dust where the straps meet the shoulders.
   for (const s of [-1, 1]) place(g, new T.Mesh(new T.ConeGeometry(.016, .03, 7), pale), x, y + .148, hz + s * .068)
-  // A tapered spout curving up off the right shoulder, its wire trailing back over the body.
-  const spout = new T.CatmullRomCurve3([[-.045, .08, .105], [-.066, .098, .14], [-.074, .128, .152], [-.076, .162, .154]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
-  for (let i = 0; i < 16; i++) rod(g, spout.getPoint(i / 16).toArray(), spout.getPoint((i + 1.15) / 16).toArray(), .027 - i * .001, dust, 18)
-  place(g, new T.Mesh(new T.TorusGeometry(.0118, .0035, 6, 18), iron), x - .076, y + .165, z + .154).rotation.x = -Math.PI / 2
-  wire(g, [[x - .08, y + .163, z + .147], [x - .12, y + .145, z + .09], [x - .133, y + .125, z + .02]], .0018, '#8c8272')
+  // A tapered spout turned up off the right front of the shoulder, its pale wire looped round it.
+  const spout = new T.CatmullRomCurve3([[-.082, .086, .056], [-.12, .1, .062], [-.14, .128, .058], [-.147, .166, .052]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
+  const crust = matted('#98948a', '#dad6ca', '#4a463e', 93, .8, .2, 2)
+  for (let i = 0; i < 16; i++) rod(g, spout.getPoint(i / 16).toArray(), spout.getPoint((i + 1.15) / 16).toArray(), .03 - i * .0011, crust, 18)
+  place(g, new T.Mesh(new T.TorusGeometry(.0125, .0038, 6, 18), iron), x - .147, y + .169, z + .052).rotation.x = -Math.PI / 2
+  wire(g, [[x - .145, y + .16, z + .068], [x - .175, y + .12, z + .06], [x - .16, y + .085, z + .02], [x - .14, y + .1, z - .06]], .0022, '#d2cab4')
   // Dust stands up off the body as fuzz and lumps.
   const r = random(97), tufts: T.Object3D[] = []
   for (let i = 0; i < 1500; i++) {
