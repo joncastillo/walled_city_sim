@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { fallbackMap } from '../engine/phone-textures'
 import { grime } from '../engine/objects'
 
-import { textureURL } from '../engine/quality'
+import { lightGraphics, textureURL } from '../engine/quality'
 
 const files = import.meta.glob<string>('./painted/*.webp', { eager: true, query: '?url', import: 'default' })
 type Surface = 'gate' | 'teal' | 'iron' | 'roof' | 'plaster' | 'stairplaster' | 'oldhall' | 'hollowblock' | 'papersack' | 'flourfloor' | 'litter' | 'sacking' | 'filmwrap' | 'carton' | 'grimycream' | 'lanefloor' | 'porkflesh' | 'pigskin' | 'redtile' | 'barecement' | 'patchwork'
@@ -27,6 +28,7 @@ function ready(map: T.Texture, file: string, color: boolean) {
 }
 
 export function paintedMap(name: Surface | 'grime', kind: 'color' | 'normal' | 'rough') {
+  if (lightGraphics && kind !== 'color') return fallbackMap(kind)
   const file = name + '-' + kind
   if (!maps.has(file)) maps.set(file, ready(new T.Texture(), file, kind === 'color'))
   return maps.get(file)!

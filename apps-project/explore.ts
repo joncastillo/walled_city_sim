@@ -1,3 +1,4 @@
+import { lightGraphics } from '../engine/quality'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
@@ -54,7 +55,11 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   progress(25, 'Loading shops and residents...')
-  await Promise.all([loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadPeople(true), loadVermin()])
+  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadVermin()]
+  if (lightGraphics) {
+    await Promise.all(shops)
+    await loadPeople(true)
+  } else await Promise.all([...shops, loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')

@@ -111,8 +111,9 @@
       <audio hidden preload="none"></audio>
     </dialog>
     <script type="module">
+      import { allowStartup } from './engine/startup-recovery.ts'
       const status = document.querySelector('#startup')
-      import('/apps-project/main.ts')
+      if (allowStartup(status)) import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { tier, textureURL } from '../../engine/quality'
+import { fallbackMap } from '../../engine/phone-textures'
+import { lightGraphics, tier, textureURL } from '../../engine/quality'
 
 // Baked colour, normal and roughness maps for one surface, shared by every instance.
 // Files are <name>-color.webp (sRGB), <name>-normal.webp (OpenGL, green up) and
@@ -10,6 +11,8 @@ const textures = new Map<string, T.Texture>()
 const finishes = new Map<string, T.MeshStandardMaterial>()
 
 function bakedTexture(files: MapFiles, name: string, srgb: boolean) {
+  if (lightGraphics && name.endsWith('-normal')) return fallbackMap('normal')
+  if (lightGraphics && name.endsWith('-rough')) return fallbackMap('rough')
   const file = name + '.webp'
   const path = Object.keys(files).find(key => key.endsWith('/' + file))
   if (!path) throw Error('Missing baked map ' + file)
