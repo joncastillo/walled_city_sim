@@ -90,4 +90,25 @@ export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
       }
     }
   })
+  if (limit <= 512 && typeof HTMLCanvasElement !== 'undefined') releaseStaticCanvases(seen)
+}
+
+// Release the drawing surface only after WebGL has copied every pixel.
+// Shared sources, animated canvases and maps with late paint passes stay intact.
+function releaseStaticCanvases(textures: Set<T.Texture>) {
+  const owners = new Map<HTMLCanvasElement, T.Texture | null>()
+  for (const texture of textures) {
+    const image = texture.image
+    if (image instanceof HTMLCanvasElement)
+      owners.set(image, owners.has(image) ? null : texture)
+  }
+  for (const [image, texture] of owners) {
+    if (!texture?.userData.staticCanvas || texture.onUpdate || texture.userData.repaint) continue
+    texture.onUpdate = () => {
+      texture.onUpdate = null
+      if (texture.image !== image) return
+      texture.userData.uploadedPixels = image.width * image.height
+      image.width = image.height = 0
+    }
+  }
 }

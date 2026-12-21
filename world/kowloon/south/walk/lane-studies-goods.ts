@@ -1,3 +1,4 @@
+import { tier } from '../../../../engine/quality'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
@@ -46,6 +47,19 @@ function many(g: T.Group, geometry: T.BufferGeometry, material: T.Material, coun
   g.add(m)
   return m
 }
+// Across the street these pieces occupy a few pixels. Keep every instance,
+// tint and transform, and use the original mesh as the camera approaches.
+function detail(near: T.InstancedMesh, makeFar: () => T.BufferGeometry) {
+  if (tier !== 'low') return
+  const parent = near.parent!, levels = new T.LOD()
+  const far = new T.InstancedMesh(makeFar(), near.material, near.count)
+  far.instanceMatrix = near.instanceMatrix
+  far.instanceColor = near.instanceColor
+  levels.addLevel(near, 0)
+  levels.addLevel(far, 6, .1)
+  parent.add(levels)
+}
+
 function printed(w: number, h: number, paint: (c: CanvasRenderingContext2D, r: () => number) => void, seed: number, roughness = .75) {
   return new T.MeshStandardMaterial({ map: map(w, h, paint, seed), roughness })
 }
@@ -80,11 +94,12 @@ function fishBalls() {
   for (const s of [-1, 1]) tube(g, [[s * rim * .72, top - .06, rim * .74], [s * rim * .66, top + .008, rim * .8], [s * rim * .45, top + .02, rim * .92], [s * rim * .3, top - .055, rim * .96]], .009, iron)
   mesh(g, new T.CircleGeometry(radius(0), 40), cane[1], 0, lift + .005, 0).rotation.x = -Math.PI / 2
   mesh(g, new T.CircleGeometry(rim - .03, 40), worn('#a98d52', 14), 0, top - .075, 0).rotation.x = -Math.PI / 2
-  many(g, new T.SphereGeometry(.0175, 10, 8), flat('#ffffff', .38), 1100, at => {
+  const balls = many(g, new T.SphereGeometry(.0175, 10, 8), flat('#ffffff', .38), 1100, at => {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (rim - .032)
     at.position.set(Math.cos(a) * d, top - .065 + (1 - (d / rim) ** 2) * .075 * Math.sqrt(r()), Math.sin(a) * d)
     at.scale.setScalar(.82 + r() * .3)
   }, ['#d4b45c', '#c6a248', '#dcc070', '#b8923e', '#e0c884'], r)
+  detail(balls, () => new T.IcosahedronGeometry(.0175, 0))
   // Enamel basin under the left side, a dark crock behind and a red cloth.
   const basin = mesh(g, lathe([[0, .01], [.12, .012], [.165, .07], [.185, .074], [.185, .066], [.16, .056], [.12, 0], [0, 0]]), worn('#cfd2c6', 15, .25), -.33, 0, .16)
   ;(basin.material as M).side = T.DoubleSide
@@ -129,11 +144,12 @@ function cylinders() {
   ;(drum.material as M).side = T.DoubleSide
   mesh(g, new T.TorusGeometry(.19, .011, 8, 48), steel[2], -.25, .34, .24).rotation.x = Math.PI / 2
   mesh(g, new T.CircleGeometry(.18, 32), worn('#4a1a0e', 28, .3), -.25, .3, .24).rotation.x = -Math.PI / 2
-  many(g, sackShape(.11, .03, .04, 29), flat('#ffffff', .28), 110, at => {
+  const meat = many(g, sackShape(.11, .03, .04, 29), flat('#ffffff', .28), 110, at => {
     const a = r() * 6.28, d = Math.sqrt(r()) * .14
     at.position.set(-.25 + Math.cos(a) * d, .31 + r() * .045 * (1 - d * 4), .24 + Math.sin(a) * d)
     at.rotation.set((r() - .5) * .8, r() * 6.28, (r() - .5) * .8)
   }, ['#8e3418', '#a84a22', '#6e2410', '#b0603a'], r)
+  detail(meat, () => sackShape(.11, .03, .04, 29, true))
   tube(g, [[-.02, .56, -.02], [.1, .66, .04], [.3, .6, -.1], [.44, .2, .0], [.46, .02, .2]], .011, black)
   // Soot-dark sheet behind.
   rbox(g, .95, 1.15, .02, worn('#1c1613', 30, .9), .03, .575, -.47)
@@ -308,7 +324,8 @@ function stoolSet() {
   many(eggs, new T.SphereGeometry(.022, 10, 6).scale(1, .5, 1), purple, 20, (at, i) => at.position.set((i % 5 - 2) * .046, .009, (Math.floor(i / 5) - 1.5) * .046))
   mesh(g, sackShape(.3, .05, .17, 48), worn('#c4c4bc', 48, .25), .25, h + .215, -.16).rotation.set(.1, -.2, .06)
   const sweets = tray(g, .24, .17, steel, .13, h, .03, -.3)
-  many(sweets, sackShape(.045, .018, .03, 49), flat('#ffffff', .3), 60, at => { at.position.set((r() - .5) * .19, .018 + r() * .018, (r() - .5) * .12); at.rotation.set(r() - .5, r() * 6, r() - .5) }, ['#8a3c14', '#a85a20', '#5e260c'], r)
+  const pieces = many(sweets, sackShape(.045, .018, .03, 49), flat('#ffffff', .3), 60, at => { at.position.set((r() - .5) * .19, .018 + r() * .018, (r() - .5) * .12); at.rotation.set(r() - .5, r() * 6, r() - .5) }, ['#8a3c14', '#a85a20', '#5e260c'], r)
+  detail(pieces, () => sackShape(.045, .018, .03, 49, true))
   const juice = printed(128, 192, c => {
     c.fillStyle = '#e8b414'; c.fillRect(0, 0, 128, 192); c.fillStyle = '#fdf6e0'; c.fillRect(10, 58, 108, 54)
     c.fillStyle = '#2d6b30'; c.font = 'bold 40px serif'; c.textAlign = 'center'; c.fillText('菊花', 64, 100); c.fillStyle = '#c1481a'; c.beginPath(); c.arc(64, 148, 26, 0, 7); c.fill()

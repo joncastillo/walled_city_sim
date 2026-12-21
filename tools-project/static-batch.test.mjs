@@ -66,3 +66,32 @@ test('offscreen batches return after the pass and reappear on a camera turn', as
   scene.onAfterRender()
   assert.equal(pipe.visible, false)
 })
+
+test('solid walls hide only fully covered objects and preserve the doorway', async () => {
+  const { batchVisibility, rememberWalls } = await import('../engine/batch-visibility.ts')
+  const scene = new T.Scene(), shell = new T.Group(), camera = new T.PerspectiveCamera(80,1,.035,70)
+  scene.add(shell)
+  const wall = new T.Mesh(new T.BoxGeometry(2,4,.2),new T.MeshLambertMaterial())
+  wall.position.set(-1,0,-3)
+  shell.add(wall)
+  const parcel = new T.Mesh(new T.BoxGeometry(.5,.5,.5))
+  parcel.position.set(-1,0,-6)
+  scene.add(parcel)
+  rememberWalls(scene,shell)
+  batchVisibility(scene)
+  function visible(x,z) {
+    parcel.position.set(x,0,z)
+    scene.updateMatrixWorld()
+    scene.onBeforeRender(null,scene,camera)
+    const drawn = parcel.visible
+    scene.onAfterRender()
+    return drawn
+  }
+  assert.equal(visible(-1,-6),false)
+  assert.equal(visible(-.1,-6),true)
+  assert.equal(visible(1,-6),true)
+  assert.equal(visible(-1,-2),true)
+  camera.position.x = 3
+  camera.updateMatrixWorld()
+  assert.equal(visible(-1,-6),true)
+})

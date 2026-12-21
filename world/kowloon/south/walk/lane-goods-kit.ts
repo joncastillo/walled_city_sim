@@ -21,8 +21,8 @@ export function mesh(g: T.Group, geometry: T.BufferGeometry, material: T.Materia
 }
 
 // A filled cloth sack lying flat: a box whose edges slump to thin seams, with soft lumps.
-export function sackShape(w: number, h: number, d: number, seed: number) {
-  const geometry = new T.BoxGeometry(w, h, d, 36, 8, 16), p = geometry.attributes.position, r = random(seed)
+export function sackShape(w: number, h: number, d: number, seed: number, distant = false) {
+  const geometry = new T.BoxGeometry(w, h, d, distant ? 8 : 36, distant ? 2 : 8, distant ? 4 : 16), p = geometry.attributes.position, r = random(seed)
   const a = r() * 6, b = r() * 6
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) / (w / 2), v = p.getZ(i) / (d / 2), side = Math.sign(p.getY(i))

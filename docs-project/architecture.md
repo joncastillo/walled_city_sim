@@ -38,6 +38,9 @@ Open ?start=noodles&stats&sweep and leave controls alone. The camera
 checks eight headings on the usual boom. Read the slowest heading and
 p95 on screen or window.kowloonSweep for each view. Repeat at arrival
 and road. Use a separate run without sweep for route measurements.
+After building, run `node tools-project/check-shop-turn.mjs --safe` to
+check a complete phone turn. Omit `--safe` to check normal Low. Set
+WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
 
 ## Phone recovery
 

@@ -86,3 +86,24 @@ test('only recovery shrinks painted canvases below the phone limit', t => {
   assert.equal(a.image, b.image)
   assert.equal(light.image.width, 512)
 })
+
+test('only single-owner static canvas memory is released after upload', t => {
+  class Canvas { width = 128; height = 64 }
+  globalThis.HTMLCanvasElement = Canvas
+  t.after(() => { delete globalThis.HTMLCanvasElement })
+  const scene = new T.Scene()
+  const painted = new T.CanvasTexture(new Canvas())
+  painted.userData.staticCanvas = true
+  const shared = new T.CanvasTexture(new Canvas())
+  shared.userData.staticCanvas = true
+  const live = new T.CanvasTexture(new Canvas())
+  for (const map of [painted, shared, shared.clone(), live])
+    scene.add(new T.Mesh(new T.BoxGeometry(), new T.MeshLambertMaterial({map})))
+  fitTextures(scene)
+  assert.equal(painted.image.width, 128)
+  assert.equal(shared.onUpdate, null)
+  assert.equal(live.onUpdate, null)
+  painted.onUpdate(painted)
+  assert.equal(painted.image.width, 0)
+  assert.equal(painted.userData.uploadedPixels, 8192)
+})
