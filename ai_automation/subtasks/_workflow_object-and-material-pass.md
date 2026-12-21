@@ -21,8 +21,8 @@ result. For a focused test, change only what the brief permits.
    complex parts in Blender and check the exported result in place.
 2. **Checker comparison.** Use the current checker findings. If missing,
    have the checker inspect the matched view and reference for scale and
-   proportions, construction, material response, wear, reflections and
-   overall likeness. Record where the most distracting difference appears.
+   proportions, construction, material response, wear, reflections,
+   color, scene consistency and overall likeness. Record the main defect.
 3. **Refine.** Choose one cause and use the steps below. Render again at
    the same angle and lighting. Change the angle if depth or motion is unclear.
    Submit the render directly to the checker. Use the returned findings

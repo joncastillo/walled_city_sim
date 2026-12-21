@@ -192,6 +192,13 @@ def execute(db, cmd, *args, lease=None):
     db.execute("begin immediate")
     if cmd == "brief":
         return verification.brief(db, *args)
+    if cmd == "benchmark":
+        import benchmark
+
+        if len(args) != 6:
+            raise ValueError("benchmark RUN PLATFORM BUILD ROUTE DEVICE SAMPLES_JSON")
+        raw = sys.stdin.read() if args[-1] == "-" else args[-1]
+        return benchmark.record(db, *args[:-1], json.loads(raw))
     if cmd in ("answer", "verify"):
         raw = sys.stdin.read() if args[-1] == "-" else args[-1]
         return getattr(verification, cmd)(db, *args[:-1], json.loads(raw))
@@ -247,6 +254,10 @@ def execute(db, cmd, *args, lease=None):
     token = lease or os.environ.get("SCENE_LEASE")
     if cmd == "submit":
         return jobs.submit(db, token, *args)
+    if cmd == "color-defect":
+        import realism
+
+        return realism.color_defect(db, token, *args)
     if cmd == "escalate":
         import realism
 

@@ -65,7 +65,11 @@ class Discovery(unittest.TestCase):
             (obj["status"], obj["tries"], obj["score"]), ("refined", 10, 90)
         )
         self.assertEqual(run("scan", "refine"), [])
-        run("verify", "refine", '{"comparisons":"Both views match"}')
+        run(
+            "verify",
+            "refine",
+            '{"comparisons":"Both views match","scene_color":"consistent finish"}',
+        )
         run("stop", "refine", "goal", "next")
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 0)
 
@@ -126,6 +130,21 @@ class Discovery(unittest.TestCase):
             run("submit", task["target"], self.asset("other"), "camera", lease=loser)
         self.crop("new", "other")
         self.assertEqual(run("claim", lease=loser)[0]["target"], "new-crop")
+
+    def test_targeted_claim(self):
+        self.crop("other", "outside")
+        self.crop("shop", "inside")
+        maker, checker = self.start()
+        task = next(
+            t["id"] for t in run("scan", "refine") if t["target"] == "shop-crop"
+        )
+        self.assertFalse(run("claim", "unknown", lease=maker))
+        self.assertEqual(run("claim", task, lease=maker)[0]["target"], "shop-crop")
+        self.assertFalse(run("claim", task, lease=checker))
+        run("submit", "shop-crop", self.asset("shop-render"), "matched", lease=maker)
+        self.assertFalse(run("claim", task, lease=maker))
+        self.assertEqual(run("claim", task, lease=checker)[0]["phase"], "check")
+        self.assertEqual(run("claim", lease=maker)[0]["target"], "other-crop")
 
     def test_bootstrap(self):
         for w in storage.DEFAULTS["workflows"]:

@@ -129,8 +129,8 @@ explicit target if different. Keep fixed benchmarks and formal reviews
 on their own rules.
 
 1. Choose the specialist criteria before editing. For a whole scene,
-   use placement, proportions, construction, materials, lighting and
-   overall likeness. Apply the project's exclusions before scoring. Lock
+   use placement, proportions, construction, materials, color, scene
+   consistency, lighting and overall likeness. Apply the project's exclusions before scoring. Lock
    the criteria, reference and camera for the pass.
 2. Use the [0 to 5 scale](_workflow_object-and-material-pass.md#record-the-comparison).
    Multiply the mean by 20. Compare before rounding. Missing required

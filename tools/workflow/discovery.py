@@ -300,10 +300,11 @@ def reconcile(db, run, bootstrap=False):
     )
 
 
-def available(db, scene, workflow, agent):
+def available(db, scene, workflow, agent, task=None):
     return db.execute(
         """select t.id from tasks t left join discovered_tasks d on d.task=t.id
         where t.scene=? and t.workflow=? and t.status='open' and d.exclude_agent is not ?
+        and (? is null or t.id=?)
         and (d.kind is not 'cutout' or d.phase='check' or not exists(
             select 1 from refinement_views v join refinement_views other on v.object=other.object
             where v.cutout=d.target and other.candidate is not null))
@@ -312,7 +313,7 @@ def available(db, scene, workflow, agent):
             join discovered_tasks lock on lock.kind='cutout' and lock.target=other.cutout
             join tasks busy on busy.id=lock.task where v.cutout=d.target and busy.status='working'))
         order by coalesce(d.phase='check',0) desc,coalesce(d.phase='diagnose',0),t.rowid limit 1""",
-        (scene, workflow, agent),
+        (scene, workflow, agent, task, task),
     ).fetchone()
 
 

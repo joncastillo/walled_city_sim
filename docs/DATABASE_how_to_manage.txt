@@ -39,6 +39,10 @@ See PROGRESS_how_to_report.txt for daily views and public exports.
 Automatic discovery
 
 Start scans the scene. Use scan RUN to inspect remaining work. Each
+For a limited area, scan RUN and match targets to the requested objects.
+Use claim TASK_ID to request only that task. An empty result leaves
+other tasks untouched. Omit the ID for the whole queue.
+
 claim rescans atomically. Existing manual tasks stay in the queue.
 Use the returned target ID to update the underlying record. Keep any
 new manual task for work that the records do not describe.
@@ -113,11 +117,12 @@ paths for every field below. Explain any inapplicable check. Example
   research    sources index gaps
   layout      scale elevation fit access
   cutouts     passes walkability
-  refine      comparisons
+  refine      comparisons scene_color
   characters  likeness rig review
   motion      contacts transitions
   audio       playback subtitles interruption
   lighting    exposure shadows performance
+  optimize    comparison visuals controls
   playtest    navigation interactions integration desktop mobile
 
 Set verified on passing characters, motions, audio and lighting records.
@@ -134,6 +139,15 @@ In a refine run, register each immutable render with asset. The maker runs
 A different worker inspects that render and the reference before running
 
   score CUTOUT_ID GRADES_JSON RENDER_ID "checker model and visible difference"
+
+An independent checker can reopen a processed view with new evidence.
+
+  color-defect CUTOUT_ID WIDE_CAPTURE_ID "Mismatch and reference IDs"
+
+This archives the previous best and streak in color_findings and clears
+the current grade and acceptance. The new comparison starts a fresh
+streak. Total attempts, trial limits and score history carry over.
+Verify again after changes. See 05_REFINE_how_to_run.txt.
 
 Use SCORING_how_to_review.txt for the grade format. On a diagnose claim
 register the evidence and trial render separately, then use

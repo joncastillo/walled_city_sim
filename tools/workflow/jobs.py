@@ -37,6 +37,8 @@ def configure(db, scope, owner, name, value):
         raise ValueError("Use * for global")
     if name in ("agent_heartbeat_seconds", "stale_agent_timeout_seconds") and not value:
         raise ValueError(name)
+    if name.endswith(("_fps", "_ms")) and not value:
+        raise ValueError("Performance targets must be positive")
     if name == "escalation_limit" and value > len(realism.STRATEGIES):
         raise ValueError("At most one trial per strategy")
     if name == "quality_criteria" and (
@@ -202,7 +204,11 @@ def work(db, token, op, *args):
         return cfg["agent_heartbeat_seconds"]
     if op == "claim":
         discovery.reconcile(db, run, bootstrap=True)
-        item = discovery.available(db, r["scene"], r["workflow"], agent)
+        if args and (
+            len(args) != 1 or not isinstance(args[0], str) or not args[0].strip()
+        ):
+            raise ValueError("Supply one task ID or omit it")
+        item = discovery.available(db, r["scene"], r["workflow"], agent, *args)
         if not item:
             return []
         db.execute(

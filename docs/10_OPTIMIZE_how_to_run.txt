@@ -1,0 +1,31 @@
+Improve frame times
+
+Open ai_automation/OPTIMIZE.md and use this goal.
+
+/goal Meet the configured desktop and mobile frame budgets on the same route while preserving visual quality and controls.
+
+Use python tools/workflow/scene.py for the commands below.
+
+  init
+  start RUN SCENE optimize
+  scan RUN
+
+Claim the task as in DATABASE_how_to_manage.txt. Read the device and
+route notes in docs-project/scene-workflow.md. Time the baseline first.
+
+  benchmark RUN desktop BUILD ROUTE "device, browser, tier, size" -
+  benchmark RUN mobile BUILD ROUTE "device, browser, tier, size" -
+
+Pass three samples as a JSON array on standard input. Each sample has
+fps, p50, p95 and worst. Frame times are milliseconds. Repeat after
+each change. Check Route performance in private Progress.
+
+Finish the task with evidence. The latest pair must pass on the same
+build and route. Record actual observations in place of the examples.
+
+  verify RUN '{"comparison":"before and after","visuals":"matched views","controls":"walk and interact"}'
+  stop RUN goal "Run playtest"
+
+Resume with scan on an active run. After a pause start a new run and
+submit any still valid samples again. Missing devices are blockers.
+Apply the limits and stop rules in 00_WORKFLOW_how_to_run.txt.

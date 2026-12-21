@@ -1,6 +1,6 @@
 # Verify the integrated scene
 
-[Run guide](../docs/10_PLAYTEST_how_to_run.txt)
+[Run guide](../docs/11_PLAYTEST_how_to_run.txt)
 
 /goal Verify the combined scene as a playable experience.
 
@@ -9,6 +9,7 @@ and regression history. Test navigation, accessibility, collision,
 character decisions, prop contacts, motion, voice cues, subtitles and
 lighting together. Check visual consistency, [frame times](subtasks/_workflow_checks.md#measure-performance)
 and controls on desktop and mobile.
+Send frame regressions to [Optimize](OPTIMIZE.md) with the route and device.
 
 Record build, device, steps, expected and observed results in reviews.
 For realism runs, use the [whole-scene criteria](subtasks/_workflow_checks.md#quality-target).
