@@ -171,11 +171,11 @@ function mood(who: Person, shape: Record<string, number>) {
 }
 
 // Warm the skin of one figure; the materials are its own.
-function tan(who: Person, colour: string) {
+function tan(who: Person, colour: string, fill = .08) {
   who.model.traverse(part => {
     if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshPhysicalMaterial) || part.material.side !== T.FrontSide) return
     part.material.color.set(colour)
-    if (part.material.emissiveMap) part.material.emissive.set(colour).multiplyScalar(.08)
+    if (part.material.emissiveMap) part.material.emissive.set(colour).multiplyScalar(fill)
   })
 }
 
@@ -259,7 +259,7 @@ function bowl(crown: T.Vector3, rx: number, ry: number, rz: number, seed: number
     // SphereGeometry: phi = PI * 1.5 is the face side, towards -Z.
     const phi = k / sides * Math.PI * 2, fz = Math.sin(phi), fx = -Math.cos(phi)
     const open = T.MathUtils.smoothstep(-fz, .34, .72)
-    const end = T.MathUtils.lerp(2.35, 1.27, open) + (jag[k] - .5) * (open > .5 ? .18 : .12)
+    const end = T.MathUtils.lerp(2.35, 1.17, open) + (jag[k] - .5) * (open > .5 ? .18 : .12)
     const theta = j / rows * end, puff = 1 + .012 * Math.sin(phi * 23 + j) + (jag[(k * 7) % sides] - .5) * .02
     const down = Math.max(0, theta - Math.PI / 2)
     const out = Math.sin(Math.min(theta, Math.PI / 2)) * (1 - .12 * down) * puff
@@ -280,11 +280,35 @@ function makerFigure(g: T.Group) {
   who.model.traverse(part => {
     if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshPhysicalMaterial)) return
     if (part.material.side === T.DoubleSide) part.material.color.set('#4a4442')
-    if (!(part instanceof T.SkinnedMesh) || !part.morphTargetDictionary) return
+    // The spare head has no face shapes, so find it by where it sits.
+    if (!(part instanceof T.SkinnedMesh)) return
+    part.geometry.computeBoundingBox()
+    if (part.geometry.boundingBox!.min.y < 1.3 || part.geometry.attributes.position.count < 3000 || part.material.side !== T.FrontSide) return
     const shape = part.geometry.clone(), p = shape.attributes.position
     for (let i = 0; i < p.count; i++) {
       const jowl = Math.exp(-(((p.getY(i) - 1.5) / .045) ** 2))
-      p.setX(i, p.getX(i) * (1 + .16 * jowl))
+      p.setX(i, p.getX(i) * (1 + .22 * jowl))
+    }
+    // A greying moustache, heavy brows, the lines from nose to mouth and under the eyes, painted on the head.
+    if (part.material.map) {
+      const tint = new Float32Array(p.count * 3)
+      const mark = (x: number, y: number, z: number, cx: number, cy: number, w: number, h: number) => z < -.07 ? Math.exp(-(((Math.abs(x) - cx) / w) ** 4) - ((y - cy) / h) ** 4) : 0
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(x)
+        const hair = Math.max(mark(x, y, z, 0, 1.528 - .2 * ax, .033, .0075), .7 * mark(x, y, z, .031, 1.612, .022, .005))
+        const line = Math.max(mark(x, y, z, .027 + (1.548 - y) * .45, 1.533, .0045, .022), .6 * mark(x, y, z, .031, 1.578, .016, .0035))
+        const shade = 1 - .78 * hair - .3 * line * (1 - hair)
+        tint.set([shade, shade * (1 - .03 * line), shade * (1 - .05 * line)], i * 3)
+      }
+      shape.setAttribute('color', new T.BufferAttribute(tint, 3))
+      part.material.vertexColors = true
+      // The soft fill has to take the paint too, or it washes it out.
+      const skin = part.material, before = skin.onBeforeCompile, key = skin.customProgramCacheKey.bind(skin)
+      skin.onBeforeCompile = (shader, renderer) => {
+        before.call(skin, shader, renderer)
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;')
+      }
+      skin.customProgramCacheKey = () => key() + 'painted'
     }
     part.geometry = shape
   })
@@ -293,10 +317,10 @@ function makerFigure(g: T.Group) {
   who.bones.torso.rotation.x = -.3
   who.bones.head.rotation.set(-.24, -.16, 0)
   mood(who, { blink: .45, frown: .25 })
-  tan(who, '#d8ab8e')
+  tan(who, '#dcae90', .2)
   group.updateMatrixWorld(true)
   who.bones.head.scale.set(1.14, 1.02, 1.07)
-  who.model.position.add(at(655, 165, -1.42).sub(g.worldToLocal(who.bones.head.getWorldPosition(V(0, 0, 0)))))
+  who.model.position.add(at(627, 159, -1.42).sub(g.worldToLocal(who.bones.head.getWorldPosition(V(0, 0, 0)))))
   group.updateMatrixWorld(true)
   const right: [T.Vector3, T.Vector3, T.Vector3] = [at(622, 232, -1.29), at(690, 300, -1.2), at(755, 334, -1.27)]
   const left: [T.Vector3, T.Vector3, T.Vector3] = [at(645, 232, -1.57), at(680, 325, -1.6), at(738, 350, -1.45)]
@@ -381,18 +405,25 @@ function makerFigure(g: T.Group) {
   sew.add(tape, cord(seat.ring(.94), .0085, true))
   const cloth = drill.clone()
   cloth.repeat.set(1.6, .8)
-  const apron = stuff(cloth, '#d3c6b4')
+  const apron = stuff(cloth, '#e4dac8')
   const skirt = loft([
     span([548, 540], [670, 530], -1.43, .182),
     span([543, 470], [675, 468], -1.43, .196),
     span([547, 436], [678, 438], -1.43, .192),
     span([559, 408], [672, 414], -1.43, .175),
-  ], ahead, [[.6, .9, .14, .04, 1, .012], [.45, 2, -.1, .04, 1, .01]], 32, 64, .86, .002, .009)
+  ], ahead, [[.6, .9, .14, .05, 1, .024], [.45, 2, -.1, .05, 1, .02], [.75, 1.6, -.2, .035, .9, .018], [.3, .7, .18, .04, .9, .018], [.88, 1.2, .05, .03, 2, .012]], 44, 80, .86, .003, .017)
   sew.add(apron, skirt.shape)
   sew.add(tape, cord(skirt.ring(0), .004, true), cord(skirt.ring(.97), .009, true))
-  // A patch pocket on the near hip.
-  const stitched = (u: number, v: number) => at(u, v, -1.215)
-  sew.add(tape, cord([stitched(588, 446), stitched(622, 450), stitched(619, 482), stitched(590, 478)], .0025, true))
+  // A soft patch pocket on the near hip, gaping a little at its mouth.
+  const pouch = new T.PlaneGeometry(.11, .1, 8, 8), bag = pouch.attributes.position
+  for (let i = 0; i < bag.count; i++) {
+    const x = bag.getX(i), y = bag.getY(i)
+    bag.setXYZ(i, x, y - (y > .04 ? .012 * (1 - (x / .055) ** 2) : 0), .016 * (1 - (x / .06) ** 2) * (.5 + y * 6) + .003 * Math.sin(x * 140 + y * 60))
+  }
+  pouch.computeVertexNormals()
+  const hip = at(604, 464, -1.212)
+  sew.add(apron, pouch.translate(hip.x, hip.y, hip.z))
+  sew.add(tape, cord([-.053, -.02, .02, .053].map(x => hip.clone().add(V(x, .037 - .01 * (1 - (x / .055) ** 2), .017 * (1 - (x / .06) ** 2) * .75))), .0028))
   const knot = at(622, 408, -1.25)
   sew.add(tape, cord([knot, knot.clone().add(V(.014, -.055, .012)), knot.clone().add(V(.01, -.125, .012))], .005),
     cord([knot, knot.clone().add(V(-.01, -.05, .016)), knot.clone().add(V(-.022, -.1, .012))], .005), painted(new T.SphereGeometry(.013, 8, 6).translate(knot.x, knot.y, knot.z)))
@@ -438,11 +469,10 @@ function makerFigure(g: T.Group) {
   const peak = new T.CylinderGeometry(.072, .072, .012, 24, 1, false, Math.PI / 2, Math.PI).scale(1, 1, .82).rotateX(-.2).translate(0, 1.652, -.092)
   sewn.add(wool, peak)
   // Cigarette and a thin moustache.
-  const paper = stuff(null, '#eae6da'), tip = stuff(null, '#8a7a6a'), bristle = stuff(null, '#241a16')
+  const paper = stuff(null, '#eae6da'), tip = stuff(null, '#8a7a6a')
   const smoke = (from: T.Vector3, to: T.Vector3, radius: number) => cord([from, from.clone().lerp(to, .5), to], radius)
-  sewn.add(paper, smoke(V(.012, 1.508, -.116), V(.022, 1.49, -.152), .0042))
-  sewn.add(tip, smoke(V(.022, 1.49, -.152), V(.024, 1.487, -.159), .0042))
-  sewn.add(bristle, cord([V(-.033, 1.513, -.114), V(-.015, 1.527, -.132), V(0, 1.527, -.134), V(.015, 1.527, -.132), V(.033, 1.513, -.114)], .0052))
+  sewn.add(paper, smoke(V(.014, 1.512, -.116), V(.02, 1.505, -.162), .0046))
+  sewn.add(tip, smoke(V(.02, 1.505, -.162), V(.021, 1.504, -.17), .0046))
   sewn.done(cap)
   cap.position.set(0, -.007, .006)
   cap.scale.setScalar(.99)
@@ -476,14 +506,14 @@ function helperFigure(g: T.Group) {
   limb(['hipR', 'kneeR', 'ankleR'], legs[1])
 
   const sew = sewing(), ahead = V(-.95, 0, -.31)
-  const mustard = stuff(jerseyMap('#9f7f48', 8, 3.4)), cream = stuff(jerseyMap('#ddd2b4', 9))
+  const mustard = stuff(jerseyMap('#8a7248', 8, 2.4)), cream = stuff(jerseyMap('#ddd2b4', 9))
   const body = loft([
     span([355, 391], [394, 386], -2.05, .1),
     span([350, 366], [393, 360], -2.05, .1),
     span([340, 340], [388, 332], -2.05, .122),
     span([338, 322], [374, 313], -2.05, .112),
     span([338, 313], [356, 305], -2.05, .042),
-  ], ahead, [[.17, Math.PI, .03, .045, 1.8, .018], [.3, 2.2, .1, .05, 1.2, .017], [.5, -2.3, -.09, .05, 1, .015], [.12, 0, 0, .04, 3, .012], [.36, Math.PI, -.08, .04, 1.2, .012]], 44, 32, .86, .0035)
+  ], ahead, [[.17, Math.PI, .03, .045, 1.8, .018], [.3, 2.2, .1, .05, 1.2, .017], [.5, -2.3, -.09, .05, 1, .015], [.12, 0, 0, .04, 3, .012], [.36, Math.PI, -.08, .04, 1.2, .012]], 48, 40, .86, .0014)
   sew.add(mustard, body.shape)
   // The ribbed welt and collar in cream.
   const welt = loft([span([356, 394], [394, 389], -2.05, .104), span([353, 381], [395, 376], -2.05, .106)], ahead, [], 3, 28)
@@ -492,7 +522,7 @@ function helperFigure(g: T.Group) {
   for (const [s, e, w] of [near, far]) {
     const sleeve = loft([
       round(s.clone().add(V(.02, .025, 0)), .032), round(s, .056), round(s.clone().lerp(e, .55), .047), round(e, .043), round(e.clone().lerp(w, .55), .035), round(e.clone().lerp(w, .93), .025),
-    ], V(0, 1, 0), [[.5, 0, .03, .028, 1.6, .014], [.58, Math.PI, .02, .03, 1.4, .014], [.66, 0, .03, .03, 1.5, .012], [.8, 1, -.04, .03, 1.4, .008]], 36, 18, 1, .003)
+    ], V(0, 1, 0), [[.5, 0, .03, .028, 1.6, .014], [.58, Math.PI, .02, .03, 1.4, .014], [.66, 0, .03, .03, 1.5, .012], [.8, 1, -.04, .03, 1.4, .008]], 36, 24, 1, .0012)
     sew.add(mustard, sleeve.shape)
     sew.add(cream, cord(sleeve.ring(1), .006, true))
   }
@@ -527,6 +557,10 @@ function helperFigure(g: T.Group) {
     sew.add(rubber, new T.SphereGeometry(1, 16, 8).scale(.085, .014, .043).rotateY(-.33).translate(sole.x, sole.y, sole.z))
     sew.add(strap, cord([V(sole.x - .055, .024, sole.z - .018), V(sole.x - .018, .062, sole.z - .006), V(sole.x + .016, .03, sole.z + .034)], .005))
   }
+  // The floured board she works at, on two thin legs.
+  const board = at(309, 383, -1.93), timber = stuff(null, '#4e463a', .95)
+  sew.add(timber, new T.BoxGeometry(.15, .022, .34).translate(board.x, board.y, board.z - .05))
+  for (const z of [.08, -.2]) sew.add(timber, new T.BoxGeometry(.025, board.y - .011, .025).translate(board.x - .05, (board.y - .011) / 2, board.z + z))
   sew.done(group)
   onHead(bowl(V(0, 1.232, .012), .096, .1, .102, 57, '#7a5c44'))
 }
@@ -543,7 +577,8 @@ function childFigure(g: T.Group) {
     const shape = part.geometry.clone(), p = shape.attributes.position
     for (let i = 0; i < p.count; i++) {
       const cheek = Math.exp(-(((p.getY(i) - 1.155) / .042) ** 2))
-      p.setX(i, p.getX(i) * (1 + .2 * cheek))
+      p.setX(i, p.getX(i) * (1 + .22 * cheek))
+      if (p.getZ(i) < -.02) p.setZ(i, p.getZ(i) - .007 * cheek * Math.min(1, Math.abs(p.getX(i)) / .03))
       // Larger eyes, as a small child has.
       for (const x of [-.03, .03]) {
         const near = Math.exp(-(((p.getX(i) - x) / .018) ** 2) - ((p.getY(i) - 1.205) / .014) ** 2)
@@ -557,13 +592,13 @@ function childFigure(g: T.Group) {
     part.geometry = shape
   })
   who.model.scale.setScalar(.8)
-  who.bones.head.scale.set(1.34, 1.2, 1.24)
-  mood(who, { blink: .34, pp: .3, frown: .3 })
-  tan(who, '#fff2e6')
+  who.bones.head.scale.set(1.42, 1.18, 1.26)
+  mood(who, { blink: .08, pp: .4, frown: .2 })
+  tan(who, '#fff2e6', .16)
   who.model.rotation.y = 2.55
   who.bones.head.rotation.set(-.3, .36, -.1)
   group.updateMatrixWorld(true)
-  who.model.position.add(at(490, 418, -1.0).sub(g.worldToLocal(who.bones.head.getWorldPosition(V(0, 0, 0)))))
+  who.model.position.add(at(488, 419, -1.0).sub(g.worldToLocal(who.bones.head.getWorldPosition(V(0, 0, 0)))))
   group.updateMatrixWorld(true)
   // Her left arm reaches down to the table corner; the right hangs behind her.
   const out: [T.Vector3, T.Vector3, T.Vector3] = [at(519, 484, -1.01), at(542, 550, -.98), at(563, 608, -.93)]
@@ -628,7 +663,7 @@ function childFigure(g: T.Group) {
     c.fillRect(0, 0, 512, 512)
     quilt(c, weave)
   })
-  const coat = stuff(front), sleeveCloth = stuff(arm), trim = stuff(null, '#8e1f17'), zip = stuff(null, '#b99a94', .5), white = stuff(null, '#bdb3a4')
+  const white = stuff(null, '#bdb3a4'), coat = stuff(front), sleeveCloth = stuff(arm), trim = stuff(null, '#8e1f17'), zip = stuff(null, '#a5857f', .5)
   const body = loft([
     span([407, 622], [501, 634], -1.02, .092),
     span([401, 606], [508, 616], -1.02, .108),
@@ -636,10 +671,14 @@ function childFigure(g: T.Group) {
     span([421, 512], [536, 506], -1.02, .112),
     span([436, 478], [542, 470], -1.02, .1),
     span([456, 462], [512, 450], -1.02, .045),
-  ], ahead, [[.14, .6, .04, .03, 1.5, .009], [.2, -1.6, -.05, .03, 1.2, .009], [.34, .3, .09, .04, 1, .008], [.5, 1.7, -.06, .04, 1, .009], [.6, -1.2, .1, .035, 1, .007], [.09, 0, 0, .025, 3.2, .016], [.27, -.6, -.1, .03, 1.2, .012], [.42, 1, .08, .03, 1.2, .012]].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f * 1.5] as Crease), 56, 48, .86, .0032)
+  ].map(r => ({ ...r, f: r.f * .8, b: r.b * .9 })), ahead, [[.14, .6, .04, .03, 1.5, .009], [.2, -1.6, -.05, .03, 1.2, .009], [.34, .3, .09, .04, 1, .008], [.5, 1.7, -.06, .04, 1, .009], [.6, -1.2, .1, .035, 1, .007], [.09, 0, 0, .025, 3.2, .016], [.27, -.6, -.1, .03, 1.2, .012], [.42, 1, .08, .03, 1.2, .012]].map(([a, b, c, d, e, f]) => [a, b, c, d, e, f] as Crease), 56, 48, .86, .0014)
   sew.add(coat, body.shape)
-  const run = body.line(0, .08, .93, .012)
-  sew.add(zip, cord([run[0], run[Math.round(run.length * .5)], run[run.length - 1]], .0026))
+// A straight open-ended zipper: pale tapes, dark teeth and a hanging pull.
+  const run = body.line(0, .08, .93, .012), mid = run[Math.round(run.length * .5)].clone().addScaledVector(ahead, .004)
+  const track = [run[0], mid, run[run.length - 1]]
+  sew.add(zip, cord(track, .0042))
+  const top = track[2].clone().addScaledVector(ahead, .008)
+  sew.add(white, cord([top, top.clone().add(V(.006, -.022, .006)), top.clone().add(V(.008, -.042, .008))], .0032))
   sew.add(trim, cord(body.line(Math.PI / 2, .1, .7), .002), cord(body.line(-Math.PI / 2, .1, .7), .002))
   // The collar lies open in two flat pointed flaps beside the zip, over a low band.
   const collar = loft([span([451, 468], [507, 462], -1.02, .054), span([455, 460], [512, 452], -1.02, .048)], ahead, [], 3, 30, 1)
