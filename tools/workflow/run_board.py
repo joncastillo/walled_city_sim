@@ -88,7 +88,7 @@ def collect(db, run, match=(), working=None):
         final = None
         if candidate:
             section, state = SECTIONS[0], "waiting for the checker"
-        elif key in working or key in busy:
+        elif key in busy or (key in working and status != "processed"):
             section, state = SECTIONS[0], f"{working.get(key) or busy[key]} working"
         elif status == "processed" and scores:
             section, state, final = SECTIONS[1], "", best
