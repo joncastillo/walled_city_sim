@@ -20,6 +20,10 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
+## Ownership tree
+
+`node tools-project/hierarchy.mjs SCENE` prints Mei's building as apartments, rooms, walls and parts, read from the layout code. Load it with `scene.py hierarchy load SCENE -` after layout changes. An attic belongs to the home that climbs into it.
+
 ## Measure performance
 
 Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine-project/perf.ts`.

@@ -238,6 +238,18 @@ def execute(db, cmd, *args, lease=None):
         return getattr(verification, cmd)(db, *args[:-1], json.loads(raw))
     if cmd == "scene":
         return importer.scene(db, *args)
+    if cmd == "hierarchy":
+        import hierarchy
+
+        mode, key, *rest = args
+        if mode == "load":
+            raw = sys.stdin.read() if rest[0] == "-" else Path(rest[0]).read_text()
+            return hierarchy.load(db, key, json.loads(raw))
+        if mode == "register":
+            return hierarchy.register(db, key, *rest)
+        if mode == "tree":
+            return hierarchy.tree(db, key)
+        raise ValueError("hierarchy load|tree|register")
     if cmd == "import":
         return importer.load(db)
     if cmd == "set":

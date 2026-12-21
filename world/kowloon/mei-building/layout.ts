@@ -14,7 +14,7 @@ import { oldResidentsRoom } from './rooms/old-residents-room'
 import { brushWorkshop } from './rooms/brush-workshop'
 import { washingFlat } from './rooms/washing-flat'
 import { bunkFlat } from './rooms/bunk-flat'
-import { attic } from './rooms/attic'
+import { attic, meisAttic } from './rooms/attic'
 import { familyHome } from './rooms/family-home'
 import { alcove } from './rooms/alcove'
 import { frontHome } from './rooms/front-home'
@@ -51,7 +51,7 @@ export const uses: (string | [string, string])[] = [
 ]
 
 // What each home or business puts in its room.
-const fittings: Record<string, Fitting> = Object.fromEntries([acupunctureClinic, acupuncturistsHome, brothel, sewingWorkshop, neighboursFlat, meisHome, clinic, operatingRoom, dumplingMaker, altarRoom, oldResidentsRoom, brushWorkshop, washingFlat, bunkFlat, attic, familyHome].map(f => [f.name, f]))
+const fittings: Record<string, Fitting> = Object.fromEntries([acupunctureClinic, acupuncturistsHome, brothel, sewingWorkshop, neighboursFlat, meisHome, clinic, operatingRoom, dumplingMaker, altarRoom, oldResidentsRoom, brushWorkshop, washingFlat, bunkFlat, attic, meisAttic, familyHome].map(f => [f.name, f]))
 
 // Everything on a floor, placed in the building.
 export function furniture(floor: number): Item[] {

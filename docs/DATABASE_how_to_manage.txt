@@ -36,6 +36,18 @@ in dependency order. See tools/reference-search/README.md for indexing.
 Migration 009 records task transitions. Link photos with task_photos.
 See PROGRESS_how_to_report.txt for daily views and public exports.
 
+Ownership tree
+
+The nodes table records building > apartment > room > wall > part. Load it
+from a host project generator, then list or register everything under a node.
+
+  hierarchy load SCENE nodes.json
+  hierarchy tree NODE_ID
+  hierarchy register NODE_ID SCENE
+
+Load replaces that scene's tree. Register makes a draft object, classified
+by owner, for each wall, surface, fixture and prop under the node.
+
 Automatic discovery
 
 Start scans the scene. Use scan RUN to inspect remaining work. Each
