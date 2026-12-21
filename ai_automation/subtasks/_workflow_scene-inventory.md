@@ -36,8 +36,8 @@ views first. Stay inside the agreed boundaries.
   For fiction, infer details from the brief and label assumptions.
 - Record a short row per area and queue distinct missing features under
   it. Include the location, action, evidence, expected visible result
-  and dependencies. Group repeated instances. Update the project's public
-  checklist at the next checkpoint, keeping private evidence local.
+  and dependencies. Group repeated instances. Update SQLite tasks and keep
+  private evidence local.
 - Start the highest-impact ready item without asking for a list. Address
   broken routes and missing structure before small decoration. Follow the
   [layout](_workflow_room-layout.md) or [object](_workflow_object-and-material-pass.md)

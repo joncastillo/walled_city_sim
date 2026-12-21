@@ -6,9 +6,12 @@ describes a walk instead of metres, propose a size based on that walk.
 
 ## Place and scope
 
-- Where and when are we? Is this a real place, a reconstruction or fiction?
-  Which photos, maps or sketches should guide it? Is one view an exact
+- Which photos, maps or sketches should guide it? Is one view an exact
   target or are these style examples?
+- What location and year or period should we use? How closely must
+  the scene follow history? For a mix, which parts can be fictional?
+- Which buildings, objects, people, events or sounds must appear?
+  What should stay out? Ask for details only where the choice matters.
 - What should the player see and do in the first minute? For a still
   or film, what should the viewer see and how long is the shot?
 - How large is the first area? Where does it start and end? Which doors,

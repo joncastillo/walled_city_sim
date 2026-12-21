@@ -1,0 +1,47 @@
+Agree on a new scene
+
+Open ai_automation/SETUP.md and use this goal.
+
+/goal Agree on a scene brief, intended scope and first test.
+
+Keep any agreed boundary. Otherwise select the exact area in LAYOUT
+after reviewing maps and elevation evidence.
+
+Use python tools/workflow/scene.py before each command. Replace IDs.
+Register the scene once. Resume the live setup run or start a new one.
+
+  init
+  scene SCENE PROJECT
+  brief SCENE
+  start RUN SCENE setup
+
+Read the project plan and saved answers. Save the initial request and
+each reply immediately, including corrections, exclusions, references,
+preferences and permissions. Keep the user's wording. Use stable topics.
+For private input use - instead of JSON and read from stdin. Never save
+credentials. Register files with asset and save their IDs.
+
+  answer RUN user '{"location":"Kowloon","year":1989,"scope":"one lane"}'
+  answer RUN user '{"accuracy":"mixed"}'
+  answer RUN user '{"elements":[{"name":"Shop","basis":"historical"},{"name":"Detective","basis":"fictional"}]}'
+  answer RUN user '{"first_test":"Walk to the shop","camera":"third person"}'
+  answer RUN open '{"weather":"Which season?"}'
+  answer RUN user '{"weather":"You decide"}'
+  answer RUN delegated '{"weather_choice":"Summer rain"}'
+  brief SCENE
+
+The latest value per topic wins. Use brief SCENE history for all replies.
+Ask only about gaps. Record even answers outside the question list.
+Apply agreed settings with set before starting the affected runs.
+Never carry session permissions forward as defaults.
+
+Save location and year separately. Use a named period if no year fits.
+Choose historical, fictional or mixed for accuracy. Ask which buildings,
+objects, people, sounds and events to include or exclude. Save the full
+elements list after corrections. Use [] if none. Each basis must match
+accuracy unless mixed. Keep exclusions and uncertainties separately.
+
+For older briefs preserve place and confirm missing fields on resume.
+Confirm scope, starting view and first_test. Record agreement.
+Skip builds and captures. Finish the setup task and verify agreement
+as in DATABASE_how_to_manage.txt. Use 00_WORKFLOW_how_to_run.txt for stops.

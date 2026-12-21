@@ -1,54 +1,60 @@
 Start a new scene project
 
-Use docs/shared-code.md to see what each copied folder provides.
-AGENTS.md points new coding sessions to this guide.
+1. Prepare the repository
 
-1. Create an empty project folder. Copy AGENTS.md, docs/ and ai_automation/
-   into it. Create an empty docs-project/ folder for your brief and settings.
+   Use a Git checkout, Python 3.11+, SQLite 3.38+ and Node.js with npm.
+   Run git init if this is a new folder. Copy AGENTS.md, docs/,
+   ai_automation/ and tools/. Create docs-project/ for local instructions.
+   Ignore database/, .local/, .env*, node_modules/ and dist/ in Git.
+   Do not copy project databases, credentials or private photos.
 
-2. For an existing app, continue at step 3. For a new browser game,
-   copy the shared folders and starter files below.
+2. Install the browser starter
 
-       From this repository           Where it goes in the new project
+   For a new game, copy these folders and files to the project root.
+
+       From this repository           New project
        apps/                          apps/
        engine/                        engine/
-       tools/                         tools/
        port/web/package.json          package.json
        port/web/index.html            index.html
+       port/web/vite.config.ts        vite.config.ts
+       port/web/progress/             progress/
 
-   Install Node.js with npm and Google Chrome. Open a terminal in the new
-   project folder and run:
+   Run npm install. Keep package-lock.json. The cube uses Three.js.
+   With Chrome installed, npm run check:seams checks overlapping faces.
+   Add walls and props to the objects group in index.html to include them.
 
-       npm install
-       npm run check:seams
-       npm run dev
+   For an existing Vite app, keep its game files and dependencies. Copy
+   the starter progress page or mount the board in the existing report.
+   Merge the scoring plugin, file restrictions and progress/index.html
+   build input from port/web/vite.config.ts into your config.
 
-   npm install brings in Three.js, which draws the 3D scene in the
-   browser. The engine/ folder adds camera, geometry, lighting, texture
-   and audio helpers. The cube uses only engine/check-seams.ts. If you
-   only want to try the cube, that single engine file is enough.
+3. Connect the daily template
 
-   Open the local address printed in the terminal. A coloured cube means
-   the starter works. Press Ctrl+C to stop the server. Keep the
-   package-lock.json that npm creates.
+   Keep tools/workflow/board/ with its CSS, tools/workflow/scoring.ts,
+   Python commands and numbered SQL migrations. The starter uses demo.
+   Set scene in progress/index.html to the same ID used below.
 
-   The starter runs tools/check-scene-seams.mjs. It uses the detector in
-   engine/check-seams.ts to find overlapping box faces. Add new walls and
-   props to the objects group in index.html so the check includes them.
+       python tools/workflow/scene.py init
+       python tools/workflow/scene.py scene demo my_project
 
-3. Open the new project in Claude Code or Codex. Paste the start prompt
-   from docs/WORKFLOW_how_to_run.txt as written.
+   Skip the Kowloon import. Follow docs/01_SETUP_how_to_run.txt to save
+   location, year, historical accuracy, requested elements and scope.
+   Use docs/PROGRESS_how_to_report.txt to record tasks and photos.
+   The template renders each day from SQLite. Reuse it across scenes.
 
-4. Optional: find objects in your photos.
+   For a private preview set SCENE_PRIVATE=1 and run npm run dev.
+   Open /progress/ on the printed loopback URL. Check the brief, claim
+   a task, attach a photo, finish it and refresh. Confirm the task moves
+   to Completed and the photo opens. Stop with Ctrl+C.
 
-   Photo search comes with tools/. If you skipped step 2, copy
-   tools/reference-search/ into the same location in your project.
+   Run npm run build for a public bundle. Only include a reviewed
+   daily-public export and approved images. Keep the SQLite backend
+   and development server private.
 
-   Put your photos in a folder called photos/ in the new project. For
-   example, a room photo might show a chair you want to build later.
-   Paste this into Claude Code or Codex:
+4. Build the scene
 
-       Set up photo search using tools/reference-search/README.md.
-       Look through photos/ and crop the objects that belong in the scene.
-       Give each crop a name and link it to its original photo. Build the
-       search index and show me one object you found.
+   Open the project in Claude Code or Codex. Follow the goal in
+   docs/00_WORKFLOW_how_to_run.txt. See docs/shared-code.md for tools.
+   For photo search follow tools/reference-search/README.md. Use the
+   SQLite index. Verify the layout before extracting new cutouts.

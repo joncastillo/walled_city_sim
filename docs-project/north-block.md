@@ -28,7 +28,7 @@ Brief from the owner, 2026-12-19: rebuild the Kwong Ming area to museum accuracy
 ## Slices
 
 Treat the table as a work log. Built geometry can still need materials,
-lighting or review. Apply the [visual checks](../ai_automation/WORKFLOW.md#check-visual-quality)
+lighting or review. Apply the [visual checks](../ai_automation/subtasks/_workflow_checks.md#check-visual-quality)
 before closing a slice. Keep the object queue and progress notes current.
 
 | Slice | Scope | State |
@@ -84,7 +84,7 @@ before closing a slice. Keep the object queue and progress notes current.
 ## Process
 
 - Follow the [room workflow](../ai_automation/subtasks/_workflow_room-layout.md) and [asset guide](../ai_automation/subtasks/_workflow_object-and-material-pass.md). Choose the [material method](textures/common.md#choose-the-tool) after checking the shape. Check each [object](textures/objects.md) in place.
-- Compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/WORKFLOW.md#autonomous-realism-mode), record self-review and continue without waiting for a vote.
+- Have the checker compare the result with the named photo. Use `tools-project/realism/score.py` for statistics only. Standard batches need [independent review](textures/review.md). In [autonomous realism mode](../ai_automation/subtasks/_workflow_checks.md#autonomous-realism-mode), submit the render to the checker and continue other ready work.
 - [Push each tested step and deploy accepted slices](scene-workflow.md#push-and-deploy) when possible.
 
 ## Notes

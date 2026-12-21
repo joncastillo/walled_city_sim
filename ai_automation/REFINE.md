@@ -1,0 +1,27 @@
+# Refine objects
+
+[Run guide](../docs/05_REFINE_how_to_run.txt)
+
+/goal Process every required cutout and meet the quality target for each supported object.
+
+Start with placed drafts, cutouts and fixed cameras. Search the index
+by image and description. Check reusable components and seek additional
+web evidence when needed. Register it as refine with a target object.
+It cannot establish new placement or require scene saturation.
+
+1. For [objects](subtasks/_workflow_object-and-material-pass.md),
+   [match the camera](subtasks/_workflow_photo-matching.md) and
+   [batch the affected views](../docs/CAPTURE_how_to_run.txt).
+2. Save each revision with its commit. Give the independent checker
+   matched crops. Hand character work to [CHARACTERS](CHARACTERS.md).
+   Reuse current grades. Skip self-grading and duplicate submissions.
+
+Follow the [checker rules](../docs/SCORING_how_to_review.txt).
+Any new best resets the counter. Three consecutive ties or declines
+finish that cutout, even if the target was reached earlier. Keep the
+best version. Track quality and acceptance separately. A blocker or
+retry cap leaves work unfinished. Continue with other items.
+
+Start or resume the refine run with the [run procedure](subtasks/_workflow_run.md).
+Claim SQLite tasks, record evidence and check the shared time and spending
+limits. Apply the stop rules there and save the next action.

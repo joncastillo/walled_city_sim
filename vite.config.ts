@@ -1,3 +1,4 @@
+import { scoring } from './tools/workflow/scoring'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -19,7 +20,7 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 
 export default defineConfig({
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
-  plugins: [tailwindcss(), {
+  plugins: [scoring(), tailwindcss(), {
     name: 'legacy-study-photos',
     configureServer(server) {
       // Saved study manifests can still link to photos under the old docs path.
@@ -76,7 +77,7 @@ export default defineConfig({
     },
   }],
   // A saved file must not restart a game in progress. Refresh to see changes.
-  server: { host: '127.0.0.1', hmr: false },
+  server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/database/**', '**/*.sqlite*', '**/.local/daily-*.json', '**/.local/reviews/**', '**/.local/**/browser/**'] }, host: '127.0.0.1', hmr: false },
   // Worktrees can share node_modules but need separate optimized imports.
   cacheDir: '.local/vite',
   build: { rollupOptions: { input: ['index.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html'] } },

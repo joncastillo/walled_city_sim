@@ -1,0 +1,56 @@
+Capture cutouts for a checker
+
+Run from the repository root. Install Pillow in the project Python
+environment and run npm ci. Apply migrations with
+
+  python tools/workflow/scene.py init
+
+Use the existing worker's SCENE_URL. A missing frame needs its local
+Vite dev server and headless Chrome. Set CHROMIUM_PATH for Chromium.
+This command never starts a server. Cached frames need neither service.
+
+Save the camera once
+
+Use report SCENE to find the cutout and photo IDs. Replace CUTOUT and
+the example coordinates below. Position and target are metres in game
+space. FOV is vertical degrees. Match the aspect ratio and landmarks
+first. See ai_automation/subtasks/_workflow_photo-matching.md.
+
+  python tools-project/realism/study.py view CUTOUT '{"position":[1,2,3],"target":[0,1,0],"fov":60,"box":[0.25,0.2,0.4,0.6]}'
+
+The box is left, top, width, height as fractions of the game frame.
+Defaults are the original lane, daylight, High and 1280 x 720. Set
+"time":"night", "tier":"low" or "size":[1600,900] as needed. Low
+renders at 75 percent of the viewport. Set "block":true for the north
+block. Use docs-project/research/views/README.md for camera examples.
+
+Only when the whole photo aligns, save one camera for all its cutouts.
+This overwrites their saved views and uses each source box.
+
+  python tools-project/realism/study.py view --photo PHOTO '{"block":true,"position":[11,9,-12],"target":[-8,11,1],"fov":61,"size":[1100,864],"box":"reference"}'
+
+Capture and submit
+
+  python tools-project/realism/study.py capture CUTOUT_A CUTOUT_B
+  python tools-project/realism/study.py capture --photo PHOTO
+
+Use one batch for all needed views. A new batch loads each scene, time,
+tier and size combination once and draws each missing camera once.
+It skips walking, HUD, animation playback and full release galleries.
+
+Default to one pair per changed cutout. Skip full frames and logs.
+Give the checker just the pair file. The reference is on the left and
+the game crop on the right. Each side fits within 512 x 512. Use --edge
+1024 for small details. Use the returned render ID for submission.
+
+  python tools/workflow/scene.py submit CUTOUT RENDER_ID "commit and camera"
+
+The full resolution crop stays in database/renders/. Frames and pairs
+stay in SCENE_SCREENSHOTS/studies or .local/screenshots/studies. SQLite
+stores the camera, crop, revision and render links. Reuse an unchanged
+result without submitting it as another attempt.
+
+Change the box or checker size to recrop a cached frame. Camera changes
+and changes to tracked scene inputs invalidate cached views. Use --refresh
+after browser, GPU, ignored asset or external environment changes.
+Use live play for movement, collision, audio, triggers and performance.

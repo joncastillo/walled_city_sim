@@ -40,6 +40,25 @@ gait and hand contact. Use a species-specific rig for animals.
    Check weave scale, seams, folds at joints, hair roots and collisions.
    Compare a second body or garment using the same attachment interface.
 
+## Face and likeness
+
+1. Identify the character and intended likeness from the brief. Gather
+   age-appropriate front, profile and three-quarter photos where available.
+   Record source IDs, viewing angle and uncertain features. For fictional
+   characters, keep the existing face as the identity reference.
+2. Start with the closest compatible rig. In Blender, fit a high-resolution
+   master to matched views. Check eye spacing, nose projection, cheek
+   volume, jawline and silhouette on the grey mesh before painting.
+   Transfer detail to the game mesh while preserving its expression shapes.
+3. Try the Blender result first. If skin colour or fine surface detail
+   still falls short, use Krea on a guide from that same head at low
+   strength. Reject changes to identity, age or landmark positions.
+   Fix shape in Blender. Keep lighting and eye highlights out of the paint.
+4. Save the master, game asset, source links and any generation settings.
+   Give the independent checker matched views and a short blink and speech
+   sample. Reuse an existing sample if the face and rig are unchanged.
+   Check the closest in-game view and the lowest tier before acceptance.
+
 ## Animals
 
 1. Choose the actual species and age. Measure body length, shoulder height,

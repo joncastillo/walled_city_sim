@@ -18,7 +18,7 @@ Use these examples to judge the whole scene.
 
 ## Choose a task
 
-Resume the assigned [ledger item](pending.md).
+Resume the assigned SQLite task.
 For an autonomous [object pass](../../ai_automation/subtasks/_workflow_object-and-material-pass.md#object-realism-pass),
 keep the same owner through modelling, materials and in-game refinement.
 Use the [object](objects.md), [face](faces.md) or [lighting](lighting.md)
@@ -35,7 +35,7 @@ before a final wrap. Use the review rules for the requested mode.
 
 - Put the model, local behaviour, index.ts and a short README in components/<category>/<slug>/. Use metres. Document the pivot, size and preview command.
 - Place it in the relevant world/kowloon/ module. Check support, clearance and collisions. Give new objects a narration tag and lines in game/documentary/objects/<id>.json.
-- Add every new object to pending.md in the same commit, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
+- Register every new object in SQLite, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
 
 ## Choose the tool
 
@@ -71,7 +71,7 @@ Try one surface before extending it along the street. Compare the old and
 new versions with the reference at the same scale and light. If the grout
 is too wide, fix its width in the generator and check again. Repeat until
 the finish matches up close and at walking distance. If progress stalls,
-keep the best version and record the mismatch in the ledger. For a
+keep the best version and record the mismatch in SQLite. For a
 phone optimisation, check texture memory and frame times on the affected
 tier. A baked procedural map still costs memory at its decoded size.
 
@@ -109,13 +109,13 @@ The Codex or Claude Code session making the texture judges each painting. Stay i
 
 Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
 
-The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Compare the result in play with the previous version. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. In autonomous mode, record the in-game result as self-reviewed.
+The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. In autonomous mode, use the checker feedback for the next edit.
 
 ## Make variants and device sizes
 
 Check at least three placements of a repeating material together. Share the base maps. Vary tint, repairs or wear by position so each placement survives reload. Add a separate map when a distinctive mark still repeats in play. Inspect the group from both directions.
 
-Name the source photo in the review log. Show the target beside each variant and score each one. Include all variants in the group capture.
+Name the source photo in the review log. Show the target beside each variant for independent scoring. Include all variants in the group capture.
 
 For painted maps, make the High master first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
@@ -123,9 +123,9 @@ Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from 
 
 ## Run the judge
 
-This section covers formal independent review. For [autonomous realism](../../ai_automation/WORKFLOW.md#autonomous-realism-mode),
-inspect the matched views yourself and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
-Keep the technical checks below. Only an independent pass can move a row to done.
+This section covers formal independent review. For [autonomous realism](../../ai_automation/subtasks/_workflow_checks.md#autonomous-realism-mode),
+send matched views to the checker and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
+Keep the technical checks below. Only an independent pass can establish acceptance.
 
 Capture matching before/ and candidate/ PNGs under the attempt folder. Use every name on the guide's Frames line. Match camera, resolution, exposure, time, weather and pose. Confirm the target appears in the shot. Include matched motion.mp4 clips for faces, lighting and moving objects.
 
@@ -144,8 +144,5 @@ Score each question from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for
 
 Run npm run build and npm run check:seams. Check ?textures=high, mid and low on desktop and phone. Record load sizes, performance and the Mid result. Commit changed lightmaps with their JSON. Recheck the merged scene.
 
-After verification the coordinator runs the following command.
-
-    python tools-project/textures/review.py finish $run "Describe the improvement and remaining limitation" --integration-verified
-
-This moves the row to [done.md](done.md) with its score and comment. Commit both ledgers together. Use a fresh ID for later work. Publish only approved game captures in progress/objects with status reviewed.
+The coordinator records the independent verdict, reviewer and evidence
+in SQLite reviews. Keep blind packets private.
