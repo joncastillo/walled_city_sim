@@ -81,6 +81,28 @@ export function floorPlan(floor: number): Placed[] {
     const { walls, doors } = fittings[use]
     return [{ room: { ...wholeFloor, walls, doors }, x: inner.west, z: top, wall: 'none', name: use }, corner]
   }
+  if (floor === 10) {
+    // The two tenants divided up the old roof, leaving a narrow passage to the stair.
+    const passage: Room = { ...landing, depth: 1.12, windows: [
+      { side: 'east', from: .15, to: .86, sill: 1.28, head: 1.98 },
+    ] }
+    const frontRoom: Room = { ...frontHome, depth: inner.south - top - passage.depth - .1,
+      door: { side: 'north', from: .28, to: 1.14 },
+      // A short screen separates the bed from the entrance.
+      walls: [[1.27, 1.34, 0, 1.02]],
+      windows: [
+        { side: 'east', from: 1.38, to: 2.04, sill: 1.45, head: 2.08 },
+        { side: 'south', from: 1.43, to: 2.95, sill: 1.68, head: 2.23 },
+      ] }
+    const backRoom: Room = { ...sideHome, door: { side: 'east', from: .13, to: .98 },
+      windows: [{ side: 'south', from: .38, to: 1.54, sill: 1.78, head: 2.15 }] }
+    return [
+      { room: passage, x: inner.east - passage.width, z: top, wall: 'none', name: landing.name },
+      { room: frontRoom, x: inner.east - frontRoom.width, z: top + passage.depth + .1, wall: 'door', name: front, shut: shutHomes.includes(front) },
+      { room: backRoom, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
+      corner,
+    ]
+  }
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
     { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },

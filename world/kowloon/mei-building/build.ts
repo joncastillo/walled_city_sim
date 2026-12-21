@@ -1,3 +1,4 @@
+import { opening as link } from '../../../components/architecture/workshop-link'
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
@@ -15,6 +16,7 @@ import { stairLanding, stairTread } from '../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
 import { clinicRoomSurfaces } from './clinic-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
+import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -22,8 +24,9 @@ export function meiBuilding(parent: T.Group) {
   const g = new T.Group()
   parent.add(g)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
-  const outer = wallFinish('plaster', 41, '#a7a294', 1.1)
+  const outer = wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z))
   const inside = wallFinish('plaster', 58, '#b9b3a0', .7)
+  const raw = wallFinish('bare', 62, '#b4aa94', 1)
   const rail = aged('#6b5142'), iron = aged('#55514a')
   const porcelain = wallFinish('plaster', 77, '#d8d6cc', .4), drain = aged('#4d4a45')
   const { west, east, north, south } = lot
@@ -45,11 +48,12 @@ export function meiBuilding(parent: T.Group) {
   type Hole = { from: number, to: number, sill: number, head: number }
   // An outer wall with its openings. It runs along z on the east face, along x on the north and south.
   function face(side: 'north' | 'south' | 'east', low: number, high: number, floor: number, holes: Hole[]) {
+    const finish = floor === floorY(10) ? raw : outer
     const [start, end] = side === 'east' ? [north, south] : [west, inner.east]
     const piece = (a: number, b: number, from: number, to: number) =>
-      side === 'east' ? span(inner.east, east, a, b, from, to, outer)
-        : side === 'north' ? span(a, b, north, inner.north, from, to, outer)
-          : span(a, b, inner.south, south, from, to, outer)
+      side === 'east' ? span(inner.east, east, a, b, from, to, finish)
+        : side === 'north' ? span(a, b, north, inner.north, from, to, finish)
+          : span(a, b, inner.south, south, from, to, finish)
     let at = start
     for (const { from, to, sill, head } of holes) {
       piece(at, from, low, high)
@@ -61,10 +65,14 @@ export function meiBuilding(parent: T.Group) {
   }
   // The walls all round, then bars across every window.
   function shell(low: number, high: number, floor: number, rooms: Placed[], stairWindow: Hole[] = []) {
-    span(west, inner.west, inner.north, inner.south, low, high, outer)
+    const finish = floor === floorY(10) ? raw : outer
+    span(west, inner.west, inner.north, inner.south, low, high, finish)
     const holes = { north: windowsOn('north', rooms), south: [...windowsOn('south', rooms), ...(rooms.length ? toilets.map(t => ({ ...t.vent, sill: 1.7, head: 2.05 })) : [])].sort((a, b) => a.from - b.from), east: [...stairWindow, ...windowsOn('east', rooms)] }
+    // The former alcove vent on 9/F has been knocked down to the slab.
+    if (floor === floorY(link.floor)) holes.north = [{ from: link.from, to: link.to, sill: 0, head: link.head }]
     for (const side of ['north', 'south', 'east'] as const) {
       face(side, low, high, floor, holes[side])
+      if (floor === floorY(link.floor) && side === 'north') continue
       about(g, 'home-window-flat', () => { for (const { from, to, sill, head } of holes[side])
         for (let v = from + .12; v < to - .05; v += .17) {
           const [x, z] = side === 'east' ? [east - .07, v] : [v, side === 'north' ? north + .07 : south - .07]
@@ -75,21 +83,22 @@ export function meiBuilding(parent: T.Group) {
 
   // Each room's wall on its door side.
   function partitions(low: number, high: number, floor: number, rooms: Placed[]) {
+    const finish = floor === floorY(10) ? raw : inside
     for (const placed of fitted.rooms ? rooms : []) {
-      for (const [a, b, c, d] of placed.room.walls ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor, high, inside)
-      for (const [a, b, c, d] of placed.room.doors ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor + doorHead, high, inside)
+      for (const [a, b, c, d] of placed.room.walls ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor, high, finish)
+      for (const [a, b, c, d] of placed.room.doors ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor + doorHead, high, finish)
       if (placed.wall === 'none') continue
       const [a, b, c, d] = doorWall(placed)
-      if (placed.wall === 'closed') { span(a, b, c, d, low, high, inside); continue }
+      if (placed.wall === 'closed') { span(a, b, c, d, low, high, finish); continue }
       const door = doorway(placed)
       if (door.along === 'x') {
-        span(a, door.west, c, d, low, high, inside)
-        span(door.east, b, c, d, low, high, inside)
+        span(a, door.west, c, d, low, high, finish)
+        span(door.east, b, c, d, low, high, finish)
       } else {
-        span(a, b, c, door.north, low, high, inside)
-        span(a, b, door.south, d, low, high, inside)
+        span(a, b, c, door.north, low, high, finish)
+        span(a, b, door.south, d, low, high, finish)
       }
-      span(door.west, door.east, door.north, door.south, floor + doorHead, high, inside)
+      span(door.west, door.east, door.north, door.south, floor + doorHead, high, finish)
       if (placed.shut) {
         // A closed door leaf with its knob, and a strip of red New Year paper.
         const ns = door.along === 'x', mid = ns ? (door.north + door.south) / 2 : (door.west + door.east) / 2
@@ -201,6 +210,8 @@ export function meiBuilding(parent: T.Group) {
     // Small square tiles with grooved nosings on every step (P38), and the mosaic landing inside the street
     // door (P22).
     about(g, 'home-stair-steps', () => {
+      if (n === 10) return plankSteps(g, low, rise)
+      if (n === 9) plankSteps(g, low, rise, true)
       const step = (x: number, y: number, z: number, wide: number, yaw: number, variant: number) => {
         const piece = stairTread(wide, stair.tread, rise, variant % 3)
         piece.position.set(x, y, z)
@@ -210,7 +221,7 @@ export function meiBuilding(parent: T.Group) {
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
       for (let i = 0; i < 8; i++) {
         step(entry - i * stair.tread + .006, low + (i + 1) * rise + .001, inner.north + .004 + up / 2, up, Math.PI / 2, i)
-        step(stair.turn + i * stair.tread - .006, low + h / 2 + (i + 1) * rise + .001, stair.mid + .05 + back / 2, back, -Math.PI / 2, i + 1)
+        if (n !== 9) step(stair.turn + i * stair.tread - .006, low + h / 2 + (i + 1) * rise + .001, stair.mid + .05 + back / 2, back, -Math.PI / 2, i + 1)
       }
       if (n) return
       // The mosaic runs wall to wall across the entrance.
@@ -247,11 +258,12 @@ export function meiBuilding(parent: T.Group) {
 
   // The stair's own walls: a doorway on to each floor, and a wall behind the half landing.
   function well(low: number, high: number, floor: number) {
+    const finish = floor === floorY(10) ? raw : inside
     const s = stair.south
-    span(stair.west - .12, stairDoor.from, s, s + .12, low, high, inside)
-    span(stairDoor.to, inner.east, s, s + .12, low, high, inside)
-    span(stairDoor.from, stairDoor.to, s, s + .12, floor + 2.05, high, inside)
-    span(stair.west - .12, stair.west, inner.north, s, low, high, inside)
+    span(stair.west - .12, stairDoor.from, s, s + .12, low, high, finish)
+    span(stairDoor.to, inner.east, s, s + .12, low, high, finish)
+    span(stairDoor.from, stairDoor.to, s, s + .12, floor + 2.05, high, finish)
+    span(stair.west - .12, stair.west, inner.north, s, low, high, finish)
   }
 
   // Street level: the stair door and the open fronts.
@@ -327,6 +339,7 @@ export function meiBuilding(parent: T.Group) {
       shell(y - .2, high, y, rooms, [{ from: -3.6, to: -2.7, sill: 1, head: 2.1 }])
       well(y, high, y)
       partitions(y, high, y, rooms)
+      if (n === 10 && fitted.rooms) roofTenements(g, y, rooms)
       lavatories(y)
       washRooms(n, y, high)
     })

@@ -26,7 +26,8 @@ function surfaceMaps(kind: keyof typeof types) {
   return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'rough') }
 }
 
-export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0)) {
+export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0),
+  pipes = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
   const mode = { exterior: .12, cement: .25, folded: -1, shutter: 0, paint: .5, plaster: 1, tile: 2, ceramic: 3, stairs: .3, hall: .34, bare: .31 }[kind]
   const relief = kind === 'ceramic' ? .08 : kind === 'paint' ? .4 : .87
@@ -47,16 +48,28 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           vec2(n.x > n.z ? -position.z * sign(normal.x) : position.x * sign(normal.z), position.y);
         if (coverage.w < 0.) panel = vec2(position.z, position.y);
         vMapUv = panel / coverage.x + vec2(coverage.y, .0);
+        // Share coordinates across adjoining pieces even before static batching.
+        // Vary the scale and offset on parallel walls, including the opposite face.
+        if (coverage.w == 1. || coverage.w == .5 || coverage.w == .12) {
+          wallPosition = (modelMatrix * vec4(position, 1.)).xyz;
+          vec3 dir = normalize(mat3(modelMatrix) * normal);
+          if (abs(dir.y) < .2) {
+            float phase = fract(dot(wallPosition, dir) * .372 + coverage.y + dot(dir, vec3(.27,.0,.14)));
+            vec2 face = vec2(dot(wallPosition, vec3(dir.z, 0., -dir.x)), wallPosition.y);
+            vMapUv = face / (coverage.x * mix(.8, 1.69, phase)) + vec2(phase, phase * .63);
+          }
+        }
         vNormalMapUv = vMapUv;
         vRoughnessMapUv = vMapUv;
       `)
     // Stairs and halls borrow a colour picture for variation, not for gloss. Kinds share one program, so test in the shader.
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness;
       if (coverage.w < .28 || coverage.w > .4) roughnessFactor *= texture2D(roughnessMap, vRoughnessMapUv).g;`)
+    shader.uniforms.pipeLine = { value: pipes }
     shader.uniforms.contact = { value: contact }
     shader.uniforms.exposure = { value: exposure }
     shader.uniforms.wear = { value: patina }
-    shader.fragmentShader = 'uniform vec4 contact; uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
+    shader.fragmentShader = 'uniform vec4 pipeLine; uniform vec4 contact; uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 pigment = texture2D(map, vMapUv).rgb;
         float value = dot(pigment, vec3(.31,.57,.12));
@@ -115,6 +128,28 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
         float load = exposure * (.45 + shelter * .7) + .32 * damp * min(1., exposure);
         float grime = smoothstep(.54, .91, age + (streaks - .5) * .36 + damp * .18);
         grime = clamp(grime * load, 0., 1.);
+        if ((coverage.w == 1. || coverage.w == .5 || coverage.w == .12) && wall > .8) {
+          // Broad islands of sound paint amongst exposed coats and dark damp edges.
+          float above = base < 2.88 ? base : mod(base - 2.88, 2.72);
+          float patchMask = texture2D(wear, vMapUv * .164 + vec2(.51,.33)).r;
+          float rub = smoothstep(.33, .66, patchMask + .13 * (shelter - .5));
+          vec3 clean = vec3(.66 + .34 * value + .13 * variation);
+          finish = mix(clean, finish, .22 + .78 * rub);
+          grime *= .14 + .86 * rub;
+          float rim = 1. - smoothstep(.04, .66, above + .24 * (shelter - .5));
+          if (pipeLine.x != 0.) {
+            vec3 dz = abs(wallPosition.z - pipeLine.yzw);
+            float dist = length(vec2(wallPosition.x - pipeLine.x, min(dz.x, min(dz.y, dz.z))));
+            rim = max(rim, 1. - smoothstep(.08, .57, dist + (age - .5) * .19));
+          }
+          float island = .58 * patchMask + .29 * age + .13 * streaks + .095 * rim;
+          float peeled = smoothstep(.664, .692, island) * min(1., exposure);
+          vec3 render = mix(vec3(.42,.375,.305), vec3(.75,.72,.65), variation);
+          finish = mix(finish, render, peeled);
+          finish *= 1. - .34 * (smoothstep(.645, .665, island) - smoothstep(.665,.683,island));
+          float mold = rim * smoothstep(.37, .72, .47 * age + .36 * streaks + .17 * shelter);
+          finish *= mix(vec3(1.), vec3(.18,.27,.16), mold * min(exposure, 1.));
+        }
         finish *= mix(vec3(1.12), vec3(.16,.14,.095), grime);
         ${contactWear}
         diffuseColor.rgb *= finish * (1. - .48 * damp * min(load, 1.));

@@ -1,3 +1,4 @@
+import { link, onLink } from './crossing'
 import { inWing, lot } from './kwong-ming/wing-on/plan'
 import { wingPlace, wingRoute, wingElevation, wingCeiling } from './kwong-ming/wing-on/walk'
 import { stair as wingStair } from './kwong-ming/wing-on/plan'
@@ -11,6 +12,7 @@ import { passage, porkShop, outsideAt, street } from './south/walk/plan'
 import { laneShopAt } from './south/walk/lane-shops'
 
 export function ceilingAt(x: number, z: number, y = 0) {
+  if (onLink(x, z, y)) return link.y + link.head
   if (inWing(x,z)) return wingCeiling(x,z,y)
   return building.contains(x,z) ? building.ceiling(x,z,y) : Infinity
 }
@@ -21,6 +23,7 @@ export function isClimbing(x: number, z: number) {
 }
 
 export function elevation(x: number, z: number, y = 0) {
+  if (onLink(x, z, y)) return link.y
   if (laneHeight(x,z)) return laneHeight(x,z)
   if (inWing(x,z)) return wingElevation(x,z,y)
   return building.contains(x,z) ? building.elevation(x,z,y) : 0
@@ -34,6 +37,7 @@ export function atHome(_x: number, _z: number, _y?: number) {
 const routes = [inAlley, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
+  if (onLink(x, z, y, radius)) return true
   if (inWing(x,z) && wingRoute(x,z,radius,y)) return true
   if (building.contains(x,z) && building.open(x,z,radius,y)) return true
   // Upstairs there is only the building to stand in.
@@ -42,6 +46,7 @@ export function openAt(x: number, z: number, radius = 0.21, y = 0) {
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
+  if (onLink(x, z, y)) return '9 / F workshop crossing'
   if (y < .5 && inWell(x,z,0) && z > lot.south) return 'Lightwell'
   if (inWing(x,z) && x < lot.east) return wingPlace(x,z,y)
   if (z <= gate.z) return 'Tung Tau Tsuen Road'

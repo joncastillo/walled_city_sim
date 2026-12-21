@@ -1,3 +1,7 @@
+import { link } from '../../crossing'
+import { bridge } from './bridge'
+import { annex, patchedFront, patchedHall, stringers } from './extension'
+import { reclaimed } from '../../../../materials/reclaimed'
 import { chest, tune } from './chest'
 import { linen } from './linen'
 import { finishFurniture, finishHungBed } from './flats/finish'
@@ -39,8 +43,9 @@ const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57',
 export function wingOn(parent: T.Group) {
   const g = new T.Group()
   parent.add(g)
+  const bare = wallFinish('bare', 108, '#b2aea4', .91)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
-  const outer = wallFinish('plaster', 41, '#a7a294', 1.1)
+  const outer = wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(lot.west, -16.4, -13.1, -9.26))
   const inner = wallFinish('plaster', 58, '#b9b3a0', .7)
   const tiles = wallFinish('tile', 71, '#b9c2bb', .5)
   const wood = aged('#7a5d42'), iron = aged('#55514a'), rail = aged('#6b5142')
@@ -166,14 +171,15 @@ export function wingOn(parent: T.Group) {
   function toilet(n: number, bay: number, y: number, ceiling: number) {
     const north = bays[bay][0] + .05, side = toiletSide(bay), west = corridor + .05
     about(g, 'wing-toilet', () => {
-      wallZ(toiletEnd, north, side + .03, y, ceiling - y, .06, inner)
+      const partition = n === top - 1 ? bare : inner
+      wallZ(toiletEnd, north, side + .03, y, ceiling - y, .06, partition)
       solid(n, toiletEnd - .03, toiletEnd + .03, north, side + .03)
       const a = west + .22, b = west + .9
       for (const [from, to] of [[west, a], [b, toiletEnd - .03]]) {
-        span(from, to, side - .03, side + .03, y, ceiling, inner)
+        span(from, to, side - .03, side + .03, y, ceiling, partition)
         solid(n, from, to, side - .03, side + .03)
       }
-      span(a, b, side - .03, side + .03, y + 2.02, ceiling, inner)
+      span(a, b, side - .03, side + .03, y + 2.02, ceiling, partition)
       // The door stands open against the inside wall.
       if (n === 1) {
         soft(g, 'Painted door', [a - .02, y + .99, side - .365], [.04, 1.98, .67], .005, aged('#5d7062'))
@@ -286,6 +292,7 @@ export function wingOn(parent: T.Group) {
   function furnish(n: number, kind: Kind, bay: number, y: number, ceiling: number) {
     const x0 = corridor + .05, north = bays[bay][0] + .05, seed = n * 13 + bay * 7
     cooking(n, bay, y, seed)
+    if (n === top - 1) return annex(g, n, bay, kind, y, ceiling)
     const slung = n === 1 && kind === 'bath'
     const south = bays[bay][1] - .05
     const doc = 'wing-flat-' + kind
@@ -426,6 +433,7 @@ export function wingOn(parent: T.Group) {
 
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
+    const patched = n === top - 1
     if (!n) {
       for (let i = 0; i < 16; i++) {
         const b = stair.foot - i * stair.tread
@@ -443,11 +451,13 @@ export function wingOn(parent: T.Group) {
     }
     for (let i = 0; i < 8; i++) {
       const a = stair.landing + i * stair.tread
-      span(a, a + stair.tread, stair.inner + .06, stair.divide - .05, low + (i + 1) * rise - .2, low + (i + 1) * rise, concrete)
+      const level = low + (i + 1) * rise, tread = patched ? .055 : .2
+      span(a, a + stair.tread, stair.inner + .06, stair.divide - .05, level - tread, level, patched ? reclaimed(i) : concrete)
       const b = stair.turn - (i + 1) * stair.tread, at = low + h / 2 + (i + 1) * rise
-      span(b, b + stair.tread, stair.divide + .05, lot.south, at - .2, at, concrete)
+      span(b, b + stair.tread, stair.divide + .05, lot.south, at - tread, at, patched ? reclaimed(i + 1) : concrete)
     }
-    span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, concrete)
+    if (patched) stringers(g, low, h, iron)
+    span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
     about(g, 'wing-stair', () => {
       rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.divide + .08], [stair.landing, low + h + .9, stair.divide + .08], .024, rail, 8)
@@ -491,6 +501,8 @@ export function wingOn(parent: T.Group) {
 
   for (let n = 1; n <= top; n++) {
     const y = floorY(n), h = n < top ? floorY(n + 1) - y : 1.1
+    const added = n === top - 1
+    const facade = added ? bare : outer, partition = added ? bare : inner
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       span(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? wallFinish('tile', 26, '#918d80', .72) : concrete)
@@ -499,25 +511,32 @@ export function wingOn(parent: T.Group) {
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       const low = y - .2, high = n === top ? y + h : floorY(n + 1) - .2
-      span(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, outer)
-      span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, outer)
-      span(lot.west - shell, lot.west, lot.north, lot.south, low, high, outer)
-      if (n < top) front(low, high - low, n)
-      else span(lot.east, lot.east + shell - .006, lot.north, lot.south, low, high, outer)
+      span(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, facade)
+      if (n === link.floor) {
+        span(lot.west - shell, link.from, lot.south, link.a, low, high, facade)
+        span(link.to, lot.east + shell, lot.south, link.a, low, high, facade)
+        span(link.from, link.to, lot.south, link.a, y + link.head, high, facade)
+        g.add(bridge())
+      } else span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, facade)
+      span(lot.west - shell, lot.west, lot.north, lot.south, low, high, facade)
+      if (added) patchedFront(g, low, high, bare)
+      else if (n < top) front(low, high - low, n)
+      else span(lot.east, lot.east + shell - .006, lot.north, lot.south, low, high, facade)
     })
     if (n === top) break
     const ceiling = floorY(n + 1) - .2
     about(g, 'wing-stair', () => flights(n))
     about(g, 'wing-walls', () => {
-      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, inner)
-      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, inner)
+      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, partition)
+      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, partition)
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
-      span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, inner)
-      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, inner, bays.map((_, b) => [doorZ(b), .42]))
+      span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, partition)
+      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, partition, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
-        if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, inner)
+        if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, partition)
+        if (added) continue
         const tint = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
         const dado = n === 1 ? wallFinish('paint', 62 + b, tint, .8) : tint
         span(toiletEnd + .03, kitchen, bays[b][0] + .05, bays[b][0] + .062, y, y + 1.1, dado)
@@ -537,14 +556,15 @@ export function wingOn(parent: T.Group) {
       toilet(n, b, y, ceiling)
       about(g, 'wing-flat-' + kind, () => furnish(n, kind, b, y, ceiling))
     }
-    passage(n, y, ceiling)
+    if (added) about(g, 'wing-walls', () => patchedHall(g, y, ceiling))
+    else passage(n, y, ceiling)
     about(g, 'wing-lamp', () => {
       if (n === 1) {
         for (const b of [0, 1, 2]) put(n, batten(.8, tube), 'wing-lamp', -5.8, ceiling, middle(b), Math.PI / 2)
         for (const z of [-15, -11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
         return
       }
-      for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)
+      if (!added) for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)
       for (const z of [-15, -11.5, -7.6]) span(-8.66, -8.58, z - .35, z + .35, ceiling - .04, ceiling, tube)
     })
   }

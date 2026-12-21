@@ -1,4 +1,4 @@
-import { floorY, top, toilets } from './mei-building/plan'
+import { link } from './crossing'
 import { floors, flats, openFlat, top as wingTop, floorY as wingY } from './kwong-ming/wing-on/plan'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { businesses } from './tung-tau-tsuen/shops/plan'
@@ -6,6 +6,8 @@ import { businesses } from './tung-tau-tsuen/shops/plan'
 type Start = { x: number, z: number, y: number, yaw: number, pitch: number }
 export const addresses = new Map<string, Start>()
 export const locations: { group: string, name: string, key: string, level: string, door: boolean }[] = []
+// Both buildings share the same slab elevations.
+const floorY = wingY
 const mei = "Mei's building", wing = 'Kwong Wing', lane = 'Kwong Ming Street', north = 'Tung Tau Tsuen Road', south = 'South Street'
 function add(group: string, key: string, name: string, level = '', door = false) {
   locations.push({ group, name, key, level, door })
@@ -36,17 +38,18 @@ room('oldResident', "Old resident's room", 8, -4.6, -.9, .84, true)
 room('clinicAttic', 'Attic above the operating room', 8, -8, -3.8, -2.26)
 room('brushes', 'Brush workshop', 9, -4.3, -.5, 2.55)
 room('washingFlat', 'Flat with washing machine', 10, -4.2, .5, -2.29)
-room('bunkFlat', 'Flat with bunk and kitchenette', 10, -4.6, -.9, .84, true)
-for (let n = 1; n < top; n++) {
-  room('meiLanding' + n, 'Stair landing', n, -2.2, -2.6, Math.PI)
-  for (const [i, wc] of toilets.entries()) {
+room('bunkFlat', 'Flat with bunk and kitchenette', 10, -4.6, -1.49, Math.PI / 2, true)
+for (let n = 1; n <= 10; n++) {
+  if (n === 10) room('meiLanding10', 'Rooftop extension landing', 10, -2.17, -1.49, 1.72)
+  else room('meiLanding' + n, 'Stair landing', n, -2.2, -2.6, Math.PI)
+  for (const [i, x] of [-5.65, -4.35].entries()) {
     const side = i ? 'East' : 'West'
     const key = 'mei' + n + side + 'Toilet'
     const closed = i ? n === 4 : [1, 8, 10].includes(n)
     if (closed) {
-      room(key, side + ' toilet', n, i ? -4.3 : -4.6, i ? -1 : -.9, i ? -3.09 : .84, true)
+      room(key, side + ' toilet', n, i ? -4.3 : -4.6, i ? -1 : n === 10 ? -1.49 : -.9, i ? -3.09 : n === 10 ? Math.PI / 2 : .84, true)
     } else {
-      room(key, side + ' toilet', n, (wc.west + wc.east) / 2, wc.north - .28, Math.PI)
+      room(key, side + ' toilet', n, x, 1.52, Math.PI)
     }
   }
 }
@@ -64,6 +67,8 @@ for (let n = 1; n < wingTop; n++) {
     for (const part of ['Kitchen', 'Toilet']) add(wing, key + part, part, unit, !openFlat(n, b))
   })
 }
+addresses.set('crossing', { x: (link.from + link.to) / 2, z: link.north - .65, y: link.y, yaw: Math.PI, pitch: .06 })
+add(wing, 'crossing', 'Passage to brush workshop', '9/F')
 add(wing, 'wingRoof', 'Rooftop', 'Roof')
 
 for (const [key, name] of Object.entries({
