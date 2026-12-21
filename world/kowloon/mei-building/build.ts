@@ -13,6 +13,7 @@ import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
+import { clinicRoomSurfaces } from './clinic-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { meiLamps } from './lamps'
 
@@ -330,6 +331,16 @@ export function meiBuilding(parent: T.Group) {
       washRooms(n, y, high)
     })
     about(g, 'home-core-steps', () => flights(n))
+    const needles = rooms.find(p => p.name === 'Acupuncture clinic' && p.room !== alcove)
+    if (fitted.rooms && needles) about(g, 'home-walls', () => {
+      const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[0]
+      clinicRoomSurfaces(g, {
+        ...a, floor: y, ceiling: high, washroom: { east: wc.east, north: wc.north },
+        door: { from: gate.west, to: gate.east, head: doorHead },
+        eastWindow: { from: a.north + eastWin.from, to: a.north + eastWin.to, sill: eastWin.sill, head: eastWin.head },
+        southWindow: { from: a.west + southWin.from, to: a.west + southWin.to, sill: southWin.sill, head: southWin.head },
+      })
+    })
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
     if (fitted.rooms && mei) about(g, 'home-walls', () => {
       const a = rect(mei), [win] = mei.room.windows, gate = doorway(mei), wc = toilets[0]

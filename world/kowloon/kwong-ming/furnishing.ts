@@ -16,6 +16,7 @@ import { homeProps } from '../../../components/household/home-props'
 import { steamer } from '../../../components/props/steamer'
 import { waterCan } from '../../../components/household/water-can'
 import { oldHome } from './old-home'
+import { clinicProps } from '../../../components/household/clinic-things'
 import { roomPeople } from '../../../components/characters/room-people'
 import { crowdedWall, tvChest } from '../../../components/household/crowded-wall'
 import { brothelProps } from '../../../components/household/brothel'
@@ -151,7 +152,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
   for (const [name, x, z, wall, , , up = 0, look] of items) {
     const kind = look ?? name
     const prop = roomProps.get(modelled[kind] ?? kind) ?? tradeProps.get(kind) ?? homeProps.get(kind)
-    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? drawnProps[kind]
+    const fresh = oldHome[kind] ?? roomPeople[kind] ?? brothelProps[kind] ?? drawnProps[kind] ?? clinicProps[kind]
     if (!prop && !kinds[kind] && !fresh) throw Error('No furniture called ' + kind)
     if (!prop && !fresh && !made.has(kind)) made.set(kind, kinds[kind]())
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
