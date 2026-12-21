@@ -220,29 +220,19 @@ function sack(g: T.Object3D, w: number, h: number, d: number, seed: number, clot
   const sag = .012 + r() * .014, lean = r() < .5 ? -1 : 1
   for (let i = 0; i < p.count; i++) {
     const a = p.getX(i), b = p.getY(i), c = p.getZ(i), x = soft(a, .4), end = Math.abs(x)
-    const full = 1 - .8 * end ** 4 + .07 * Math.sin(a * 3 + seed), ear = end ** 6 * Math.abs(c) ** 3
-    const z = soft(c, .5) * d / 2 * (1 - .24 * end ** 2 + .5 * ear)
+    const full = 1 - .72 * end ** 5 + .06 * Math.sin(a * 3 + seed), ear = end ** 8 * Math.abs(c) ** 2
+    const z = soft(c, .5) * d / 2 * (1 - .16 * end ** 2 + .24 * ear)
     const crease = .009 * Math.sin(x * 19 + z * 23 + seed) * end + .006 * Math.sin(x * 7 - z * 31 + seed * 2) + .004 * Math.sin(x * 41 + seed) * end * end
     const y = soft(b, .55) * h / 2 * full + crease * 1.5 - sag * x * x * (x * lean > 0 ? 1.6 : .5)
-    const pucker = .01 * Math.sin(Math.atan2(y, z) * 13 + seed) * end ** 3
-    p.setXYZ(i, x * w / 2 * (1 + .34 * ear), y + pucker + .045 * ear * Math.sign(b), z)
+    p.setXYZ(i, x * w / 2 * (1 + .09 * ear), y, z)
     uv.setXY(i, x * w * .35 + seed * .37, (y + z) * .45 + seed * .53)
   }
   geo.computeVertexNormals()
   const mesh = new T.Mesh(geo, cloth)
   g.add(mesh)
-  const thread = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#6e6a58'; c.fillRect(0, 0, 8, 8) }) })
   for (const s of [-1, 1]) {
-    const lift = -sag * (s * lean > 0 ? 1.6 : .5) - .004
-    const seam = box(mesh, [s * w * .5, lift, 0], [.03, .014, d * .7], cloth)
-    seam.rotation.z = -s * (.1 + r() * .35)
-    // A row of stitches just inside the hem.
-    for (let i = 0; i < 9; i++) box(mesh, [s * w * .455, lift + h * .14, d * (-.26 + i * .065)], [.006, .006, .02], thread).rotation.y = .5
-    for (const q of [-1, 1]) {
-      const ear = place(mesh, new T.Mesh(new T.ConeGeometry(.024, .085, 6), cloth), s * w * .525, lift + .012, q * d * .34)
-      ear.rotation.set(q * .5, 0, -s * (1.35 + r() * .5))
-      ear.scale.z = .45
-    }
+    const seam = box(mesh, [s * w * .495, -sag * (s * lean > 0 ? 1.6 : .5) - .004, 0], [.028, .016, d * .74], cloth)
+    seam.rotation.set((r() - .5) * .3, (r() - .5) * .12, -s * (.1 + r() * .5))
   }
   return mesh
 }
@@ -290,28 +280,7 @@ export function room(g: T.Group, W: number, D: number) {
   const said = sections(g)
   const iron = art('noodle-iron', '#6a665c'), wood = art('noodle-iron', '#8a6a48', 1.5, 1), timber = art('noodle-iron', '#2c2418', 2, .4)
   const card = grimy('#8c704a', 78, { carton: true, flour: .35, dirt: .9 }), card2 = grimy('#6e5636', 79, { carton: true, flour: .2, dirt: 1 }), dark = art('noodle-iron', '#34322c')
-  const cloth = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 256, c => {
-    const k = random(37)
-    c.fillStyle = '#c6cbc0'
-    c.fillRect(0, 0, 256, 256)
-    for (let y = 0; y < 256; y += 3) {
-      c.fillStyle = '#6a685414'
-      c.fillRect(0, y, 256, 1)
-      c.fillRect(y, 0, 1, 256)
-    }
-    for (let i = 0; i < 40; i++) {
-      const x = k() * 256, y = k() * 256, reach = 12 + k() * 34, tone = c.createRadialGradient(x, y, 0, x, y, reach), ink = i % 2 ? '#8a8468' : '#f4f2ea'
-      tone.addColorStop(0, ink + '38')
-      tone.addColorStop(1, ink + '00')
-      c.fillStyle = tone
-      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-    }
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = i % 2 ? '#40382012' : '#ffffff2a'
-      c.fillRect(k() * 256, k() * 256, 1.4, 1.4)
-    }
-  }) })
-  cloth.map!.wrapS = cloth.map!.wrapT = T.RepeatWrapping
+  const cloth = art('noodle-sack', '#dedad2', 1, 1, .92)
 
   // Dark trodden floor.
   const floor = place(g, new T.Mesh(new T.PlaneGeometry(W, D), art('noodle-floor', '#6a5e4a', W / 1.4, D / 1.4, .9)), 0, .002, -D / 2)
@@ -424,7 +393,7 @@ export function room(g: T.Group, W: number, D: number) {
   const front = -2.85, deep = .46
   for (const [i, [u0, v0, u1, v1, yaw]] of ([[150, 308, 262, 342, .06], [147, 275, 272, 312, -.05], [146, 242, 303, 280, .04], [147, 210, 297, 246, -.03], [140, 173, 290, 213, .02]] as const).entries()) {
     const a = at(u0, v0, front), b = at(u1, v1, front)
-    sack(g, (b[0] - a[0]) * .95, (a[1] - b[1]) * 1.2, deep, i + 4, cloth).position.set((a[0] + b[0]) / 2 - .012, (a[1] + b[1]) / 2 - .016, front - deep * .35)
+    sack(g, b[0] - a[0], (a[1] - b[1]) * 1.1, deep, i + 4, cloth).position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, front - deep * .35)
     g.children[g.children.length - 1].rotation.y = yaw
   }
   const seat = at(150, 340, front)[1]
@@ -666,12 +635,9 @@ export function room(g: T.Group, W: number, D: number) {
   // Brightest along the middle of the glass, greyer at its rounded sides.
   const lit = new T.MeshBasicMaterial({ toneMapped: false, map: canvasMap(128, 4, c => {
     for (let x = 0; x < 128; x++) {
-      const facing = Math.max(0, Math.cos(x / 128 * Math.PI * 2))
-      for (let y = 0; y < 4; y++) {
-        const v = Math.round((110 + 145 * facing ** .6) * (y === 0 || y === 3 ? .62 : 1))
-        c.fillStyle = 'rgb(' + (v - 10) + ',' + v + ',' + (v - 22) + ')'
-        c.fillRect(x, y, 1, 1)
-      }
+      const facing = Math.max(0, Math.cos(x / 128 * Math.PI * 2)), v = Math.round(130 + 125 * facing ** .6)
+      c.fillStyle = 'rgb(' + (v - 10) + ',' + v + ',' + (v - 22) + ')'
+      c.fillRect(x, 0, 1, 4)
     }
   }) })
   for (const [a, b] of [[[-1.98, 1.74, -1.9], [-1.42, 1.598, -1.9]], [[1.39, 1.855, -1.9], [1.8, 2.21, -1.9]]] as [Point, Point][]) {
@@ -685,22 +651,15 @@ export function room(g: T.Group, W: number, D: number) {
     }
     rod(g, [a[0] + (b[0] - a[0]) * .3, a[1] + (b[1] - a[1]) * .3 - .06, a[2]], [b[0], b[1] - .058, b[2]], .017, lit, 10)
     box(g, past(b, .06), [.055, .12, .07], art('noodle-iron', '#7c8072'))
-    const socket = new T.MeshLambertMaterial({ map: canvasMap(8, 8, c => { c.fillStyle = '#353a34'; c.fillRect(0, 0, 8, 8) }) })
-    rod(g, past(b, -.012), past(b, .045), .047, socket, 18)
-    rod(g, past(b, .045), past(b, .06), .03, socket, 14)
-    const low: Point = [b[0], b[1] - .058, b[2]]
-    rod(g, past(low, -.01), past(low, .025), .023, socket, 14)
-    beam(g, past(b, .015), [past(b, .015)[0], b[1] - .06, b[2]], .022, .012, socket)
-    rod(g, past(b, .03), [b[0] + along.x * .03, b[1] + along.y * .03 + .11, b[2] - .02], .012, socket, 8)
     wire(g, [past(b, .06), [b[0] + .1, b[1] + .07, b[2] - .05], [b[0] + .08, b[1] + .2, b[2] - .08]], .005, '#141210')
-    // Threads of old web strung from the fitting, sagging unevenly.
-    const k = random(Math.round(a[0] * 100) + 500)
-    const silk = new T.MeshLambertMaterial({ color: '#8c8e82', transparent: true, opacity: .55, depthWrite: false })
-    const end = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - .066, a[2] - .015]
-    for (let i = 0; i < 26; i++) {
-      const t = .45 + k() * .55, u = Math.min(1, t + .03 + k() * .16), drop = .015 + k() * k() * .09, from = end(t), to = end(u)
-      wire(g, [from, [(from[0] + to[0]) / 2 + (k() - .5) * .04, (from[1] + to[1]) / 2 - drop, from[2] - .01], to], .0008, silk)
-      if (i % 4 === 0) wire(g, [to, [to[0] + (k() - .5) * .03, to[1] - drop * 1.5, to[2]]], .0008, silk)
+    // Old cobweb gathered grey under the fitting, mostly towards one end.
+    const fluff = new T.MeshLambertMaterial({ color: '#76786a', transparent: true, opacity: .5, depthWrite: false }), k = random(Math.round(a[0] * 100) + 500)
+    for (let i = 0; i < 34; i++) {
+      const t = k() ** .6, x = a[0] + (b[0] - a[0]) * t + .03 * (k() - .5), y = a[1] + (b[1] - a[1]) * t - .045 - k() * k() * .06
+      const tuft = place(g, new T.Mesh(new T.IcosahedronGeometry(1, 0), fluff), x, y, a[2] - .02 - k() * .03)
+      tuft.scale.set(.006 + k() * .022, .003 + k() * .012, .004)
+      tuft.rotation.z = k() * 3
+      if (i % 3 === 0) wire(g, [[x, y, a[2] - .03], [x + .02 * (k() - .3), y - .02 - k() * .06, a[2] - .03]], .001, '#6a6c60')
     }
   }
   said('shop-tube-light')
