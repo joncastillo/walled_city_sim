@@ -21,6 +21,12 @@ Start a new scene project
        npm run check:seams
        npm run dev
 
+   npm install brings in Three.js, which draws the 3D scene in the
+   browser. The repository's engine/ folder contains extra game features.
+   The starter uses only its seam detector. When you add a feature, copy
+   the helper it uses and any files that helper imports. For example,
+   engine/boom.ts helps keep a following camera clear of walls.
+
    Open the local address printed in the terminal. A coloured cube means
    the starter works. Press Ctrl+C to stop the server. Keep the
    package-lock.json that npm creates.
