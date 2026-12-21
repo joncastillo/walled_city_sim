@@ -28,8 +28,8 @@ result. For a focused test, change only what the brief permits.
    it helps in play without a regression.
 4. **Repeat on this object.** After five tries in a row without a gain on one
    defect ([count the tries](../WORKFLOW.md#count-the-tries)),
-   park that defect and try another supported improvement on the same
-   object. Carry counts across handoffs. Stop when the target is met,
+   keep the best version and mark the scored item stalled. Carry counts
+   across handoffs. Stop when the target is met,
    further gains lack evidence, work is blocked or the run limit is reached.
 5. **Hand back the result.** Inspect the assembled scene, repeated copies,
    contact, lighting and performance. Return the best commit, measurements,
@@ -39,7 +39,8 @@ result. For a focused test, change only what the brief permits.
 ### Record the comparison
 
 Use the project's scoring rubric first. Otherwise rate each visual criterion
-above from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for artificial,
+above from 0 to 5. Leave missing evidence unscored. Use 0 for a required
+feature visibly absent, 1 for broken, 2 for artificial,
 3 for visible flaws, 4 for convincing and 5 for a close match to the brief.
 Record the scorer, view, before and best scores and a visible reason for
 each change. Label self-review. Keep frame time and loading measurements
@@ -65,15 +66,14 @@ the seated pose in the cab.
 ## Fix the first visible problem
 
 1. Reuse the starting view and [crop notes](_workflow_visual-extraction.md)
-   when available. Follow the project's reference rules. Record source,
-   rights, scale and estimates. Keep private inputs local.
+   when available. Record the source, scale and estimated dimensions.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
    before painting. Reuse existing maps where they still fit.
 3. For repeating surfaces, build the pattern in code at real scale and
    share it across placements. Bake expensive detail once. Keep an existing
-   material or licensed scan when it already works.
-4. For distinctive artwork the pattern cannot supply, use a cleared image
+   material or scan when it already works.
+4. For distinctive artwork the pattern cannot supply, use a reference image
    or the project's approved painting tool. Check lettering and seams.
    With the camera and light fixed, add colour, normals and roughness in
    turn. A printed stain should stay flat.

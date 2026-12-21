@@ -14,9 +14,11 @@ const copy = (path, base = local) => {
   // The hosted reference images are already on the site.
   const hosted = /^(?:\/public)?(\/references\/[a-z0-9-]+\.(?:jpg|png|webp))$/.exec(path)
   if (hosted) return hosted[1]
-  const prefix = typeof path === 'string' && ['/docs/research/photos/', '/.local/'].find(start => path.startsWith(start))
+  const photoFolders = ['docs-project/research/photos', 'docs/research/photos']
+  const prefix = typeof path === 'string' && ['/.local/', ...photoFolders.map(dir => '/' + dir + '/')].find(start => path.startsWith(start))
   if (!prefix) throw Error('Unexpected study image path')
-  const root = prefix === '/.local/' ? base : resolve(local, '../docs/research/photos')
+  const root = prefix === '/.local/' ? base : photoFolders.map(dir => resolve(base, '..', dir)).find(existsSync)
+  if (!root) throw Error('Missing research photos for ' + path)
   const file = resolve(root, path.slice(prefix.length)), kind = extname(file).toLowerCase()
   if (!file.startsWith(root + sep) || !/^\.(jpg|png|webp)$/.test(kind) || !existsSync(file)) throw Error('Missing or invalid study image: ' + path)
   const name = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 16) + kind

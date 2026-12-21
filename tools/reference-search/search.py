@@ -96,7 +96,8 @@ def main():
     for cmd in (find, batch):
         cmd.add_argument("--timings", action="store_true", help="Print timings in seconds to stderr")
         cmd.add_argument("--semantic", action="store_true", help="Search generated captions by meaning")
-    commands.add_parser("captions", help="Generate and embed descriptions of new reference crops")
+    review = commands.add_parser("captions", help="List crops needing agent review or import completed captions")
+    review.add_argument("--import", dest="answers", type=Path, help="JSON captions from Codex or Claude Code")
     packet = commands.add_parser("context", help="Give the generation agent one selected reference")
     packet.add_argument("study", help="Edition/study ID returned by search")
     args = parser.parse_args()
@@ -110,7 +111,7 @@ def main():
         parser.error("Build the reference index first")
     elif args.command == "captions":
         with closing(sqlite3.connect(args.index)) as db:
-            captions.generate(db)
+            captions.review(db, args.answers)
     elif args.command == "context":
         context(args)
     else:

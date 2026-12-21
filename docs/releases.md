@@ -1,19 +1,13 @@
 # Publish a release
 
-1. Follow the [build instructions](../README.md) on your feature branch. Commit any changed lightmap and its JSON.
-2. Merge into a clean main checkout with Chrome, authenticated Wrangler and the local usage and release history. Keep private photos, account data and raw logs out of Git and `dist/`.
-3. Check `.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
-4. Verify that `origin/main` and `.local/last-release` match the released commit. Open the [game](https://kowloon.joncastillo.dev/) and [progress page](https://kowloon.joncastillo.dev/progress/).
+Use the [project release guide](../docs-project/releases.md) for the build
+command, deployment target and release order.
 
-## Scoring photos
+1. Build and test the revision you intend to publish. Check that its release
+   files contain only content intended for the public site.
+2. Follow the project deployment steps. Record the commit that went live.
+3. Verify the remote revision and open the changed feature on the live site.
 
-If the studies live in a different checkout, put the absolute path to its
-`.local` folder in `.local/private-board-source.txt` on the release machine.
-The build copies only images named by those studies into the public
-`/progress/studies/` directory. Check the study count in the build log.
-
-## Recover from failure
-
-Fix failed checks before retrying. Cloudflare deploys before the Git push, so a failed push can leave the site ahead of Git. Fetch and reconcile main, then retry from a clean checkout. Never force-push.
-
-Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.
+If a step fails, check what already succeeded before retrying. Preserve
+changes made by others when bringing the remote and deployed revisions back
+into sync.

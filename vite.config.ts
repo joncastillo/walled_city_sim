@@ -20,6 +20,16 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 export default defineConfig({
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
   plugins: [tailwindcss(), {
+    name: 'legacy-study-photos',
+    configureServer(server) {
+      // Saved study manifests can still link to photos under the old docs path.
+      server.middlewares.use((req, _res, next) => {
+        if (req.url?.startsWith('/docs/research/photos/'))
+          req.url = req.url.replace('/docs/research/photos/', '/docs-project/research/photos/')
+        next()
+      })
+    },
+  }, {
     name: 'public-checklist',
     resolveId(id) {
       if (id === 'virtual:checklist') return '\0checklist'
@@ -29,7 +39,7 @@ export default defineConfig({
       // Send only public fields to browsers. Keep paths, evidence and private comments local.
       const items = new Map()
       for (const file of ['history', 'pending', 'done']) {
-        const path = resolve('docs/textures/' + file + '.md')
+        const path = resolve('docs-project/textures/' + file + '.md')
         this.addWatchFile(path)
         for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
           if (!line.startsWith('|')) continue

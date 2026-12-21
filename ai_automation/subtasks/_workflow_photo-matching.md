@@ -32,7 +32,7 @@ Match empty spaces, overlaps and shadows as carefully as the objects.
   supporting surface, orientation, dimensions and evidence for depth.
 - Anchor known placements to the scene. Reuse parts without randomising
   their visible position, size, wording or finish.
-- For a sign, straighten a permitted crop to read the artwork. Preserve
+- For a sign, straighten a crop to read the artwork. Preserve
   line breaks, letter spacing, borders and damage. Match its brackets,
   thickness and projection. Mark unreadable text and seek another view.
 - Keep inferred parts separate. Preserve passable routes and real depth.

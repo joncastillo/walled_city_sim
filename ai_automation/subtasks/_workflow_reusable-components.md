@@ -13,8 +13,7 @@ on the complete vehicle before accepting the parts.
 
 Keep reusable geometry, materials and behaviour separate from scene
 placement, dialogue and controls. Use the project's units and conventions.
-Store licensed source scans separately from derived maps. Record scale
-and rights. Keep private originals out of distributable assets.
+Store source scans separately from derived maps. Record the source and scale.
 
 ## Implement the smallest useful interface
 

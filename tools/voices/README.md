@@ -18,3 +18,10 @@ Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthe
 | Customer | 21d8216af9ad4a9a96149845ecd89850 |
 
 These are public library IDs. The identities of the original speakers are unverified.
+
+## Record documentary lines
+
+From the repository root, run `python tools/voices/documentary.py --en <id>`
+for one English take. Omit `--en` for all supported languages. Listen to the clip
+in the scene and run `node tools/check-narration.mjs`. See the
+[narration guide](../../game/documentary/README.md) for lines, triggers and clip names.

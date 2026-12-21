@@ -4,7 +4,7 @@ import { alongB, stair, stairEnabled } from './elevation'
 
 // Tin and board sheets over alley B. Position, length along the lane, tilt and height, so the build and the clearance
 // checks read the same data. The 3.0 to 4.2 m height sits inside the headroom of the 2.9 m gallery (route evidence in
-// docs/map-block.md).
+// docs-project/map-block.md).
 export const awnings = (() => {
   const ar = random(66), alley = alleyBMetres, out: { x: number, z: number, y: number, depth: number, yaw: number, tilt: number, color: number }[] = []
   for (let i = 0; i < 9; i++) {

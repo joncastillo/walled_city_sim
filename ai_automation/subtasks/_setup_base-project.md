@@ -25,7 +25,6 @@ Start with three views. Keep them usable when the project has no data.
   Let readers search, filter and open each image at full resolution.
 
 Keep review decisions separate from scores. Show missing scores as
-unscored and label historical measurements. Publish only cleared
-images and public fields. Load the archive separately from gameplay.
+unscored and label historical measurements. Use the project's milestone images and progress fields. Load the archive separately from gameplay.
 Document the page route, data sources, update steps and release process
 in the host project. Start new projects with empty records.

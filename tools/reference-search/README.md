@@ -10,12 +10,23 @@ Use `build --source PATH` to choose another checkout.
 
 ## Search by meaning
 
-With Ollama running locally, install the models once and caption the crops:
+Run the caption queue in the active Claude Code or Codex session:
 
-    ollama pull qwen3-vl:8b-instruct
     ollama pull qwen3-embedding:0.6b
     python tools/reference-search/search.py captions
+
+Open each listed crop with the session's image viewer. Describe its visible shape,
+material and arrangement in one sentence. Save reviewed items as a JSON array in
+`.local/captions.json`, using the supplied digest and the reviewing agent's name:
+
+    [{"digest":"<crop digest>","author":"codex","caption":"Three parallel metal pipes run beneath a shelf."}]
+
+Use `claude-code` for Claude Code. Import any completed batch:
+
+    python tools/reference-search/search.py captions --import .local/captions.json
     python tools/reference-search/search.py search --semantic --text "metal tubes held against brickwork"
+
+Ollama embeds the caption text. Run the queue again to see remaining crops.
 
 Run build and captions again after changing studies. Identical crops share
 vectors and captions. Completed caption batches survive an interruption.
@@ -51,6 +62,6 @@ the image model once:
 
     hf download facebook/dinov2-base --revision f9e44c814b77203eaa57a6bdbbd535f21ede1415 --include config.json preprocessor_config.json model.safetensors
 
-Images and queries stay local. SQLite stores the index under
+The active coding session views the images. Embedding and lookup run locally. SQLite stores the index under
 `.local/reference-search/`. Use `--index PATH` before the command to select
 a different index.

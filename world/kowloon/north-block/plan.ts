@@ -1,5 +1,5 @@
 // North-central block, traced from the resident plan (public/references/study-3.png, 850 x 672 px).
-// See docs/map-block.md. Plan pixels are turned into metres in street-aligned coordinates: x runs along
+// See docs-project/map-block.md. Plan pixels are turned into metres in street-aligned coordinates: x runs along
 // Tung Tau Tsuen Road to the east, z runs south into the city, and the origin is the mouth of alley B.
 
 // Metres per plan pixel. The plan has no scale bar. This is fitted to the north edge (about 190 m on the

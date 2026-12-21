@@ -46,7 +46,7 @@ selected details only. Continue the five passes in the
 1. Read the latest exported feedback. Find the photo and detail ID in
    [cutouts-data.js](../../tools/visual-review/cutouts-data.js). Link the ID
    to the scene task. Keep the source rectangle fixed.
-2. Save a game-only WebP in `docs/research/views/` with a new name.
+2. Save a game-only WebP in `docs-project/research/views/` with a new name.
    Use the same camera and tier. Append a shot with `view` (filename without
    extension), `area`, `revision`, `scorer`, `rating` and `note`. Record
    the camera or named view and tier with the capture. Both rectangles

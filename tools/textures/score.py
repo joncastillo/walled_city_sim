@@ -1,7 +1,7 @@
 """Score a tiling texture against a photograph of the same real material.
 Run: python tools/textures/score.py <texture.webp|png> <photo crop.jpg> [--seamless] [--albedo lo,hi]
 Both pictures are brought to the same exposure first, so a photo taken in bright sun is a fair reference. The albedo check wants the texture's own mean brightness (0-1) inside a plausible range for the material.
-Diagnostic similarity only. Use docs/textures/common.md for visual review."""
+Diagnostic similarity only. Use docs-project/textures/common.md for visual review."""
 import sys
 import numpy as np
 from PIL import Image

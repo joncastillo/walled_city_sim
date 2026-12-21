@@ -1,0 +1,16 @@
+Start a scene (Claude Code or Codex)
+
+Build [scene and playable boundary]. Use ai_automation/SETUP.md to agree
+on a brief with me, then follow ai_automation/WORKFLOW.md and
+docs-project/scene-workflow.md. Gather reference cutouts, index them and
+build a walkable draft. Search for reusable objects before building new
+ones. Refine each against its reference. Once the layout is stable, add
+the requested character actions and voices and test them in the game.
+
+Resume a scene (Claude Code or Codex)
+
+Resume [scene] from its checklist. Follow ai_automation/WORKFLOW.md in
+Autonomous Realism Mode and apply docs-project/scene-workflow.md. Work
+through the open items until .local/STOP exists, the usage limit is
+reached or no eligible work remains. Save the next action in the
+checklist and summarize the run when you stop.

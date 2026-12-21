@@ -35,7 +35,7 @@ export function alongB(x: number, z: number) {
 export const stair = { s: 13, treads: 12, tread: .3, width: .7, edge: alleyWidth / 2 - .08, run: 11 }
 export const stairRise = storeyRise / stair.treads
 
-// The stair and gallery are switched off: no source places them in alley B (docs/map-block.md, Route evidence).
+// The stair and gallery are switched off: no source places them in alley B (docs-project/map-block.md, Route evidence).
 // The model is kept so it can return if a location match is found.
 export const stairEnabled = false
 
