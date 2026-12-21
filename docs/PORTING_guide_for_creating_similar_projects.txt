@@ -1,13 +1,31 @@
-Port the scene workflow
+Start a new scene project
 
-1. Copy AGENTS.md, docs/ and ai_automation/ to the new project root.
-   Merge AGENTS.md if the destination already has one.
-2. Create a fresh docs-project/. Put local rules in conventions.md, code
-   layout in architecture.md, scope in plan.md and deployment in releases.md.
-   Link the scene brief, tools and review rules from scene-workflow.md.
-3. Bring over only the tools you will run. For npm scripts, merge the
-   script and its dependencies into the destination package.json, update
-   its lockfile and test the command. For reference search, configure
-   the index to read the new project's cutouts and component paths.
-4. Open docs/WORKFLOW_how_to_run.txt and paste the start or resume prompt
-   into Codex or Claude Code.
+1. Create an empty folder for your project. Copy AGENTS.md, docs/ and
+   ai_automation/ into it. Create an empty docs-project/ folder for your
+   project's brief and settings.
+
+2. For a new browser game, copy both files from port/web/ into the new
+   project folder: package.json and index.html. Install Node.js with npm,
+   open a terminal in the new folder and run:
+
+       npm install
+       npm run dev
+
+   Open the local address printed in the terminal. A coloured cube means
+   the starter works. Press Ctrl+C to stop it. Keep the package-lock.json
+   that npm creates. If you already have a working app, skip this step.
+
+3. Open the new project in Claude Code or Codex. Paste the start prompt
+   from docs/WORKFLOW_how_to_run.txt and fill in the scene and boundary.
+
+Optional: search your reference photos
+
+Copy tools/reference-search/ to the same location in the new project.
+Follow its README.md to install the Python tools. Once you have cutouts,
+save a study list in .local/reviews/<scene>/studies-objects.json.
+For example, a list with one object looks like this:
+
+    [{"id":"chair-1","object":"wooden chair","photo":"photos/room.jpg","cutout":"photos/chair.jpg"}]
+
+Use paths to your own images, relative to the new project folder. Run
+python tools/reference-search/search.py build from that folder.

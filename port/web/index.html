@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scene starter</title>
+    <style>
+      body { margin: 0; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three'
+
+      const scene = new THREE.Scene()
+      scene.background = new THREE.Color(0x172226)
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial())
+      scene.add(cube)
+
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
+      camera.position.set(2, 1.5, 3)
+      camera.lookAt(cube.position)
+      const renderer = new THREE.WebGLRenderer({ antialias: true })
+      document.body.append(renderer.domElement)
+
+      function draw() {
+        renderer.setSize(window.innerWidth, window.innerHeight)
+        camera.aspect = window.innerWidth / window.innerHeight
+        camera.updateProjectionMatrix()
+        renderer.render(scene, camera)
+      }
+      window.addEventListener('resize', draw)
+      draw()
+    </script>
+  </body>
+</html>
