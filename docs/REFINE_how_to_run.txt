@@ -14,6 +14,10 @@ from the maker. Follow SCORING_how_to_review.txt. Keep the best commit.
 Verify each sighting. Report unfinished object quality separately from
 processed cutouts. Continue elsewhere when a task is blocked.
 
+For faces, use photos and a high-resolution Blender master first. Use
+Krea only for missing skin detail. Preserve the rig and verify likeness
+from several angles, blinking and speaking. See docs-project/textures/faces.md.
+
 Resume an active run from SQLite. To start a new run, replace RUN and
 SCENE with your IDs and use the following command.
 

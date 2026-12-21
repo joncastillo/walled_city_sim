@@ -46,6 +46,12 @@ If the scene has no matching object, leave the line unused.
 Test both paths in play. Walking into the room alone should keep Mei quiet.
 Approaching the tagged object in view or tapping it should play its line.
 
+## Character likeness
+
+During refinement, [build and check faces](textures/faces.md) from the
+cast identity and photo references. Try Blender first and use Krea only
+where the skin needs more detail. Keep the existing expression channels.
+
 ## Character motion
 
 Use NVIDIA MotionBricks with the SOMA skeleton for missing body transitions.

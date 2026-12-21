@@ -9,6 +9,10 @@ by image and description. Check reusable components and seek additional
 web evidence when needed. Register it as refine with a target object.
 It cannot establish new placement or require scene saturation.
 
+For characters, follow the [face and likeness pass](subtasks/_workflow_people-and-animals.md#face-and-likeness).
+Use photo references and try Blender first. Keep the rig compatible
+with [motion](MOTION.md).
+
 Improve [geometry, materials and detail](subtasks/_workflow_object-and-material-pass.md).
 [Match the camera](subtasks/_workflow_photo-matching.md) first.
 [Batch static captures](../docs/CAPTURE_how_to_run.txt) and send only

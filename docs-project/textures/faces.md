@@ -5,6 +5,19 @@ Keep the assigned character through in-game review. Check ownership of
 shared rig files and model exports before editing. Preserve the fictional
 character's identity. Use age-appropriate photos, especially for Mei.
 
+## Choose the tool
+
+Follow the [likeness pass](../../ai_automation/subtasks/_workflow_people-and-animals.md#face-and-likeness).
+Reuse the Rocketbox rig and the character's existing face. Use photos
+to guide proportions and skin detail. Keep the high-resolution Blender
+master separate from the runtime mesh. The existing High export uses
+3072 px face colour and 2048 px head normals.
+
+If the Blender result holds up in the dialogue camera, skip generation.
+Otherwise use the [Krea guide export](../../components/characters/people/README.md#build-a-face)
+for missing skin detail. Keep the best version and record the source
+views, seed, strength and checker findings in the refinement task.
+
 ## What to change
 
 1. **Shape.** Turn the grey head. Check eyelid thickness, cheek volume, lip edges and jaw movement. Keep the slight asymmetry that makes this face recognizable.
