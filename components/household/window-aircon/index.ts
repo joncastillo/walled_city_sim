@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
+import { conditions, markCondition, type Condition } from '../../../materials/condition'
+import { damage, weather } from './weather'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // Rear grilles facing the street. Four pressed-steel cases share an atlas.
@@ -12,13 +14,12 @@ const models = [
   ['#c7cbd0', '#717e8a', '#2a5584'],
 ]
 function sheet(low: boolean) {
-  const size = low ? 512 : 1024
-  return canvasMap(size, size, c => {
-    c.scale(size / 1024, size / 1024)
+  const cell = low ? 256 : 512
+  return canvasMap(4 * cell, 3 * cell, c => {
     models.forEach(([paint, trim, badge], i) => {
       const r = random(9701 + i * 577)
       c.save()
-      c.translate(i % 2 * 512, Math.floor(i / 2) * 512)
+      c.setTransform(cell / 512, 0, 0, cell / 800, i * cell, 0)
       function rect(col: string, x: number, y: number, w: number, h: number) {
         c.fillStyle = col
         c.fillRect(x, y, w, h)
@@ -60,38 +61,48 @@ function sheet(low: boolean) {
         rect('#00000036', x, 255, 3, 99)
         rect('#ffffff59', x + 3, 255, 3, 99)
       }
-      // Water tracks and chipped paint collect around the return folds.
-      for (let j = 0; j < 95; j++) {
-        const x = r() * 512, y = r() < .5 ? 8 : 169
-        rect('#7237172a', x, y, r() * 5, r() * (y === 8 ? 86 : 37))
-      }
-      for (let j = 0; j < 9000; j++) {
-        const x = r() * 512, y = r() * 400
-        rect(r() < .5 ? '#321d1130' : '#fff5d226', x, y, r() * 2, r() * 2)
-        if (y > 197 && y < 206 && r() < .65) rect('#894525bc', x, y, 2 + r() * 7, r() * 5)
+      for (let j = 0; j < 6000; j++) {
+        rect(r() < .5 ? '#321d1130' : '#fff5d226', r() * 512, r() * 400, r() * 2, r() * 2)
       }
       c.restore()
+      // Copy pristine enamel to the remaining rows before weathering it.
+      for (let row = 1; row < conditions.length; row++) {
+        c.drawImage(c.canvas, i * cell, 0, cell, cell / 2, i * cell, row * cell / 2, cell, cell / 2)
+      }
+      conditions.forEach((state, row) => {
+        c.save()
+        c.setTransform(cell / 512, 0, 0, cell / 800, i * cell, row * cell / 2)
+        c.beginPath()
+        c.rect(0, 0, 512, 400)
+        c.clip()
+        weather(c, state, random(313 + i * 947))
+        c.restore()
+      })
     })
   })
 }
 
 export function windowAircons(low: boolean) {
   const finish = new T.MeshLambertMaterial({ map: sheet(low) })
-  const cases = models.map((_, i) => {
+  const cases = new Map<number, T.BufferGeometry>()
+  function geometry(i: number, row: number) {
     const geo = new RoundedBoxGeometry(.8, .5, .4, 1, .014)
     const { position: p, normal: n, uv } = geo.attributes
     for (let j = 0; j < p.count; j++) {
       const x = p.getX(j) / .8 + .5, y = .5 - p.getY(j) / .5, z = p.getZ(j) / .4 + .5
       const [a, b] = Math.abs(n.getY(j)) > .7 ? [8 + 320*x, 225 + 160*z]
         : Math.abs(n.getX(j)) > .7 ? [340 + 160*z, 8 + 200*y] : [8 + 320*x, 8 + 200*y]
-      uv.setXY(j, (i % 2 * 512 + a) / 1024, 1 - (Math.floor(i / 2) * 512 + b) / 1024)
+      uv.setXY(j, (i + a / 512) / models.length, 1 - (row + b / 400) / conditions.length)
     }
     return geo
-  })
-  return (seed: number) => {
+  }
+  return (seed: number, condition: Condition = 'used') => {
     const mixed = Math.imul(seed, 0x9e3779b1)
-    const model = Math.floor(random(mixed ^ (mixed >>> 16))() * cases.length)
-    const unit = new T.Mesh(cases[model], finish)
+    const model = Math.floor(random(mixed ^ (mixed >>> 16))() * models.length)
+    const row = conditions.indexOf(condition), key = model + row * models.length
+    if (!cases.has(key)) cases.set(key, geometry(model, row))
+    const unit = new T.Mesh(cases.get(key)!, finish)
+    markCondition(unit, condition, damage[condition])
     unit.userData.doc = 'shop-aircon'
     return unit
   }

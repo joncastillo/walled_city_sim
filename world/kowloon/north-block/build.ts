@@ -41,6 +41,7 @@ import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
 import { bayRoom } from './road-grime'
 import { foldGate } from '../kwong-ming/workshop/fold-gate'
+import { conditionFor } from '../condition'
 import { windowAircons } from '../../../components/household/window-aircon'
 import { hungTube } from '../../../components/household/hung-tube'
 import { casement, groundWindow } from './windows'
@@ -264,7 +265,7 @@ export function northBlock(fittings: Promise<void>[]) {
           // The fixed transom replaces both swinging leaves. Leave caged bays to the laundry.
           let fittedCooler = false
           if (!cage && r() < .1 && !(street && mine.length && f === 1)) {
-            const [ax, az] = at(u + .1, .3), unit = cooler(seed)
+            const [ax, az] = at(u + .1, .3), unit = cooler(seed, conditionFor(seed, 'street'))
             unit.rotation.y = yaw
             unit.position.set(ax, y + .2, az)
             const bounds = new T.Box3().setFromObject(unit)
