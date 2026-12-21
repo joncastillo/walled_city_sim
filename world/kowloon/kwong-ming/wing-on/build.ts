@@ -30,6 +30,7 @@ import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../com
 import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
+import { conditionFor } from '../../condition'
 import { utensilRail } from '../../../../components/household/utensil-rail'
 import { cistern, porcelainBasin, showerRose, washPail } from './wash'
 import { metal, turned, soft } from '../../../../components/household/fittings'
@@ -270,7 +271,7 @@ export function wingOn(parent: T.Group) {
         shelf(x0, x1, north, 1, y + 1.55, seed)
         shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
       }
-      utensilRail(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1)
+      utensilRail(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1, conditionFor(seed + 2, 'kitchen'))
       solid(n, x0, x1, north, north + .5)
     })
   }
