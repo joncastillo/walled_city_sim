@@ -9,6 +9,7 @@
     "bake:room": "node tools-project/bake-surfaces.mjs",
     "prebuild": "node tools-project/bake-surfaces.mjs",
     "build": "tsc && vite build",
+    "audit:props": "node tools-project/repeated-props.mjs",
     "check:building": "node tools-project/check-building.mjs",
     "check:seams": "node tools-project/check-seams.mjs",
     "capture": "node tools-project/capture.mjs",
