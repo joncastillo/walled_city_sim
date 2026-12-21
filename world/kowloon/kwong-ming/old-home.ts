@@ -15,7 +15,7 @@ import { plasticDrawers } from '../../../components/household/plastic-drawers'
 import { familyWardrobe } from './workshop/upper/family'
 import { flatDetails } from './workshop/upper/flat-details'
 import { storage } from './workshop/upper/storage'
-import { meisThings, meisTableTop, meisShelfThings } from './meis-things'
+import { meisThings, meisTableTop, meisShelfThings, meisPantry } from './meis-things'
 import { television, steelTins, tableSetting } from './workshop/upper/dining'
 import { kitchenCounter } from './workshop/upper/kitchen'
 import { phoneStand, posters } from './workshop/upper/joined-home'
@@ -67,7 +67,7 @@ export const oldHome: Record<string, () => T.Object3D> = {
     steelTins(g, 0)
     meisShelfThings(g, -8.14, .82, -3.6)
   }, .82),
-  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)),
+  'mei-kitchen': () => cut(-10.88, 0, -3.975, quarter, g => kitchenCounter(g, g, 0)).add(meisPantry(-.5, 1.14, -.08)),
   'mei-phone': () => cut(-9.33, 0, .6, quarter, phoneStand, .6),
   'mei-posters': () => cut(-10.11, 0, -.672, 0, g => posters(g)),
   'mei-calendar': () => cut(.07, 0, 2.07, -quarter, g => wallCalendar(g, { x: 0, side: 1, width: 0, y: 0 } as Parameters<typeof wallCalendar>[1], 1)),

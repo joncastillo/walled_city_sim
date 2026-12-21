@@ -356,19 +356,19 @@ function bag(g: T.Group, x: number, neck: number, wide: number, drop: number, de
   const sack = reshape(new T.SphereGeometry(1, 32, 24), p => {
     const full = .16 + .84 * Math.sqrt(Math.min(1, Math.max(0, (1 - p.y) * .72)))
     const a = Math.atan2(p.z, p.x), side = 1 - p.y * p.y
-    const crease = 1 + .1 * Math.sin(a * 9 + seed + p.y * 4) * side + .07 * Math.sin(p.y * 17 + a * 3 + seed)
+    const crease = 1 + .05 * Math.sin(a * 5 + seed + p.y * 3) * side + .025 * Math.sin(p.y * 9 + a * 2 + seed)
     p.set(p.x * full * crease * wide / 2, Math.max(p.y, -.78 - .06 * p.x) * drop / 2, p.z * full * crease * deep / 2)
   })
   add(g, sack, material, [x, neck - drop / 2, deep / 2 + .01])
   for (const s of [-1, 1]) tube(g, [[x + s * .02, neck - .02, deep / 2], [x + s * wide * .24, neck + .045, deep / 4], [x, neck + .09, .02]], .006, material)
 }
 function meiShopping() {
-  const g = new T.Group(), film = (color: string) => memo('film' + color, () => new T.MeshStandardMaterial({ color, roughness: .27, metalness: .04 }))
+  const g = new T.Group(), film = (color: string) => memo('film' + color, () => new T.MeshStandardMaterial({ color, roughness: .16, metalness: .08 }))
   const wellcome = printed('wellcome', 512, 256, (c, r) => {
     c.fillStyle = '#dcc052'; c.fillRect(0, 0, 512, 256)
     c.textAlign = 'center'
     for (const x of [128, 384]) {
-      c.fillStyle = '#b8251d'; c.font = 'bold 27px Arial'; c.fillText('WELLCOME', x, 158, 130)
+      c.fillStyle = '#b8251d'; c.font = 'bold 27px Arial'; c.fillText('WELLCOME', x, 158, 112)
       c.font = 'bold 19px "Microsoft JhengHei", serif'; c.fillText('惠康超級市場', x, 186, 120)
       c.fillRect(x - 52, 98, 104, 16)
     }
@@ -376,8 +376,8 @@ function meiShopping() {
   }, .3)
   about(g, 'home-shopping-bags', () => {
     stick(g, [-.45, 1.86, .012], [.45, 1.86, .012], .014, solid('#5c4026', .8))
-    bag(g, -.27, 1.76, .3, .42, .17, wellcome, 2)
-    bag(g, .04, 1.79, .25, .37, .15, film('#a84a55'), 5)
+    bag(g, -.25, 1.77, .34, .48, .19, wellcome, 2)
+    bag(g, .08, 1.81, .31, .45, .18, film('#97404e'), 5)
     bag(g, -.08, 1.58, .2, .27, .12, film('#d6d2c4'), 9)
     bag(g, .33, 1.74, .17, .3, .11, film('#54708e'), 12)
     for (const x of [-.27, .04, -.08, .33, .17]) stick(g, [x, 1.86, 0], [x, 1.855, .07], .004, solid('#55524a', .4, .7), 6)
@@ -467,6 +467,30 @@ export function meisShelfThings(g: T.Group, x: number, y: number, z: number) {
     two.forEach((part, i) => { part.position.x += x - .04; part.position.y += y; part.position.z += z + (i < 4 ? .14 : .22); g.add(part) })
     for (let i = 0; i < 5; i++) add(g, new T.LatheGeometry([[0, 0], [.03, 0], [.062, .045], [.056, .045], [.028, .008], [0, .008]].map(([a, b]) => new T.Vector2(a, b)), 24), white, [x - .17, y + i * .016, z])
   })
+}
+
+// The dark board of the photo's kitchen corner: stacked red boxes, sauce bottles, jars and bowls.
+export function meisPantry(x: number, y: number, z: number) {
+  const g = new T.Group(), wood = plain('#3b2016', .9)
+  about(g, 'home-steel-tins', () => {
+    slab(g, [.62, .025, .2], [x, y, z], wood, .004)
+    slab(g, [.62, .07, .012], [x, y - .045, z + .095], wood, .004)
+    for (let i = 0; i < 2; i++) {
+      slab(g, [.2, .07, .15], [x - .18, y + .05 + i * .092, z], solid('#a3271d', .3), .024)
+      slab(g, [.21, .018, .16], [x - .18, y + .091 + i * .092, z], solid('#b9382a', .3), .008)
+    }
+    for (const [dx, turn] of [[0, 1], [.078, 2.6]]) {
+      const bottled = new T.Group()
+      bottle(bottled, 0, 0, turn)
+      bottled.position.set(x + dx, y + .012, z - .02)
+      g.add(bottled)
+    }
+    for (const [dx, high, color] of [[.16, .12, '#c9c4ae'], [.235, .09, '#8c7a44']] as const) tin(g, x + dx, y + .012, z + .01, .033, high, solid(color, .25, .2), 0)
+    for (let i = 0; i < 4; i++) add(g, new T.LatheGeometry([[0, 0], [.028, 0], [.055, .042], [.05, .042], [.025, .008], [0, .008]].map(([a, b]) => new T.Vector2(a, b)), 24), solid('#d9d5c6', .22), [x - .02, y - .11 + i * .015, z + .02])
+    slab(g, [.62, .02, .2], [x, y - .125, z], wood, .004)
+    for (const side of [-.3, .3]) slab(g, [.018, .14, .2], [x + side, y - .062, z], wood, .004)
+  })
+  return g
 }
 
 export const meisThings: Record<string, () => T.Object3D> = {
