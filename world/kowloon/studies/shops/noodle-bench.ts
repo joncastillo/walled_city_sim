@@ -115,8 +115,8 @@ const lump = (x: number, y: number, z: number) => (Math.sin(x * 13.1 + y * 7.7 +
 
 // Fine noodles wound into mounds: a painted core with curly strands standing off it.
 function nests(g: T.Object3D) {
-  const mounds = [[.428, -.832, .066, .09], [.556, -.862, .08, .112], [.708, -.84, .082, .072]] as const
-  const core = skin('noodle-noodles', '#e8b84a', .7, 0, 2)
+  const mounds = [[.432, -.835, .07, .062], [.556, -.865, .086, .086], [.712, -.838, .102, .05]] as const
+  const core = skin('noodle-noodles', '#f0a840', .65, 0, 2)
   mounds.forEach(([x, z, radius, tall], n) => {
     const dome = new T.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), at = dome.attributes.position
     for (let i = 0; i < at.count; i++) {
@@ -127,9 +127,20 @@ function nests(g: T.Object3D) {
     place(g, new T.Mesh(dome, core), x, .9, z)
   })
   const curl = new T.CatmullRomCurve3([[-.032, 0, 0], [-.018, .004, .016], [.002, .001, -.004], [-.006, .005, -.017], [.016, .003, -.006], [.03, 0, .012]].map(p => new T.Vector3(...p)))
-  const count = 2400, mesh = new T.InstancedMesh(new T.TubeGeometry(curl, 9, .00105, 3), mat('#ffffff', .55), count)
+  const count = 2700, mesh = new T.InstancedMesh(new T.TubeGeometry(curl, 9, .00105, 3), mat('#ffffff', .55), count)
   const r = random(77), at = new T.Object3D(), tone = new T.Color(), up = new T.Vector3(0, 1, 0), out = new T.Vector3()
   for (let i = 0; i < count; i++) {
+    if (i >= 2400) {
+      // Strays spilt on the plate and hanging over the lip.
+      const x = .35 + r() ** 1.3 * .62, lip = i % 4 === 0
+      at.position.set(x, lip ? .929 : .904, lip ? -.755 + (x - .32) * .121 : -.79 - r() * .17)
+      at.rotation.set(0, r() * Math.PI, 0)
+      at.scale.setScalar(.6 + r() * .7)
+      at.updateMatrix()
+      mesh.setMatrixAt(i, at.matrix)
+      mesh.setColorAt(i, tone.setHSL(.095 + r() * .014, .9, .46 + r() * .24))
+      continue
+    }
     const [x, z, radius, tall] = mounds[i % 3], a = r() * Math.PI * 2, h = r() ** .8, d = Math.sqrt(1 - h * h) * (i % 17 ? 1 : 1.25)
     const k = 1.02 + r() * .1
     at.position.set(x + Math.cos(a) * d * radius * k, .902 + h * tall * k, z + Math.sin(a) * d * radius * .9 * k)
@@ -139,7 +150,7 @@ function nests(g: T.Object3D) {
     at.scale.setScalar(.7 + r() * .6)
     at.updateMatrix()
     mesh.setMatrixAt(i, at.matrix)
-    mesh.setColorAt(i, tone.setHSL(.106 + r() * .012, .88, .4 + r() * .24))
+    mesh.setColorAt(i, tone.setHSL(.092 + r() * .016, .92, .44 + r() * .28))
   }
   mesh.userData.live = true
   g.add(mesh)
@@ -148,37 +159,33 @@ function nests(g: T.Object3D) {
 // The sheeting roller. Local +X runs along the rolls to the near end frame at 0, +Z towards the camera side.
 function roller(g: T.Object3D) {
   const cast = caked('#645647', '#c4b9a6', 34, 1.1, .75, .25), dark = skin('noodle-iron', '#8a8782', .5, .5)
-  const bar = caked('#827d79', '#c9c4bd', 33, .45, .4, .55), black = mat('#141311', .45, .4), steel = mat('#5d5a54', .4, .6)
-  const flourPaste = caked('#6e6354', '#d3cbb8', 32, .8)
+  const bar = caked('#948d88', '#d2cdc6', 33, .4, .38, .5), black = mat('#141311', .45, .4), steel = mat('#5d5a54', .4, .6)
+  const flourPaste = caked('#4c4238', '#b8ae9a', 32, .7)
   const plate = (x: number, points: readonly (readonly [number, number])[], back: number, depth: number, material: T.Material) => {
     const shape = new T.Shape(points.map(p => new T.Vector2(...p)))
-    const geometry = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .016, bevelSize: .014, bevelSegments: 2 })
+    const geometry = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .045, bevelSize: .022, bevelSegments: 5 })
     const uv = geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 3)
     place(g, new T.Mesh(geometry, material), x, 0, back)
   }
   const block = [[-.08, .975], [.025, .985], [.105, .945], [.098, .8], [.078, .66], [-.045, .645], [-.11, .74], [-.085, .86]] as const
-  plate(0, block, -.14, .17, cast)
-  plate(-.78, block, -.14, .17, dark)
+  plate(0, block, -.15, .15, cast)
+  plate(-.78, block, -.15, .15, dark)
   for (const x of [0, -.78]) {
     box(g, [x, .34, -.12], [.15, .66, .12], dark)
     box(g, [x, .03, -.04], [.18, .06, .4], dark)
   }
   // Three smooth bars, the upper two ending in collars against the casting.
   const run = (from: [number, number, number], to: [number, number, number], radius: number, material: T.Material) => rod(g, from, to, radius, material, 20)
-  run([-.8, .86, -.02], [-.06, .91, -.02], .021, bar)
+  run([-.8, .86, -.02], [-.06, .91, -.02], .025, bar)
   run([-.092, .908, -.02], [-.072, .909, -.02], .029, steel)
-  run([-.8, .806, .066], [-.005, .866, .066], .037, bar)
-  place(g, new T.Mesh(new T.SphereGeometry(.037, 16, 10), bar), -.005, .866, .066).scale.x = .55
-  run([-.8, .7, -.02], [-.1, .772, -.02], .026, bar)
+  run([-.8, .806, .07], [-.005, .866, .07], .042, bar)
+  place(g, new T.Mesh(new T.SphereGeometry(.042, 18, 12), bar), -.005, .866, .07).scale.x = .55
+  run([-.8, .7, -.02], [-.1, .772, -.02], .031, bar)
   run([-.125, .77, -.02], [-.105, .772, -.02], .034, steel)
   // One black drum with shallow grooves, and the floured lip board under it.
   const from = new T.Vector3(-.8, .5, .045), to = new T.Vector3(.02, .645, .045)
-  run([from.x, from.y, from.z], [to.x, to.y, to.z], .047, black)
-  for (let i = 1; i < 16; i++) {
-    const p = from.clone().lerp(to, i / 16), ring = place(g, new T.Mesh(new T.TorusGeometry(.0475, .0022, 4, 24), dark), p.x, p.y, p.z)
-    ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), to.clone().sub(from).normalize())
-  }
+  run([from.x, from.y, from.z], [to.x, to.y, to.z], .05, mat('#0e0e0f', .22, .55))
   const slope = Math.atan2(.147, .84)
   box(g, [-.375, .535, .1], [.87, .022, .085], flourPaste).rotation.z = slope
   box(g, [-.375, .515, .125], [.87, .02, .022], dark).rotation.z = slope
@@ -213,17 +220,8 @@ function roller(g: T.Object3D) {
   // Knobs, a spring and bolts on the casting.
   for (const [x, y] of [[.12, .7], [.135, .66], [.115, .625]] as const) rod(g, [x - .02, y, -.02], [x + .02, y - .004, .02], .019, steel, 10)
   for (let i = 0; i < 6; i++) place(g, new T.Mesh(new T.TorusGeometry(.016, .004, 4, 12), steel), .12, .73 + i * .011, .01, 0).rotation.x = Math.PI / 2
-  for (const [x, y] of [[.06, .7], [-.05, .675], [.06, .93]] as const) rod(g, [x, y, .04], [x, y, .062], .012, dark, 6)
   // A small steel guard loop behind the bars.
   wire(g, [[.0, .8, -.12], [.0, .95, -.12], [.07, .965, -.12], [.135, .95, -.12], [.135, .8, -.12]], .006, '#77756c')
-  // Caked flour lumps along the ledges.
-  const r = random(601), crumb = new T.IcosahedronGeometry(1, 0)
-  for (let i = 0; i < 70; i++) {
-    const onBlock = i % 3 === 0
-    const x = onBlock ? -.08 + r() * .17 : -.78 + r() * .8
-    const piece = place(g, new T.Mesh(crumb, flourPaste), x, onBlock ? .983 - Math.max(0, x - .025) * .5 : .548 + (x + .375) * .175, onBlock ? -.13 + r() * .17 : .065 + r() * .07)
-    piece.scale.set(.006 + r() * .014, .003 + r() * .006, .005 + r() * .012)
-  }
 }
 
 // The wrapping table: an L of worn steel plate so the desk has its corner, with a raised rim and a deep side rail.
@@ -234,18 +232,25 @@ function table(g: T.Object3D) {
   top.rotateX(-Math.PI / 2)
   place(g, new T.Mesh(top, skin('noodle-tabletop', '#e2ddd2', .5, .35, 1.3)), 0, .87, 0)
   const wood = skin('noodle-iron', '#c4ad8c', .65, .25), side = skin('noodle-iron', '#77706a', .55, .4)
-  const worn = caked('#6a6256', '#cfc6b2', 41, .6, .5, .3)
+  const worn = caked('#7a6c58', '#d8ccb0', 41, .7, .4, .35), rust = caked('#2e2018', '#8a4a22', 42, .45, .55, .4)
   corners.forEach(([ax, az], i) => {
     const [bx, bz] = corners[(i + 1) % corners.length]
     const length = Math.hypot(bx - ax, bz - az), yaw = -Math.atan2(bz - az, bx - ax)
     const edge = place(g, new T.Group(), (ax + bx) / 2, 0, (az + bz) / 2, yaw)
     // The corners run clockwise seen from above, so local +Z points out of the table.
     const out = 1
-    place(edge, new T.Mesh(new RoundedBoxGeometry(length + .03, .05, .04, 2, .008), wood), 0, .9, out * -.012)
-    box(edge, [0, .866, out * .012], [length + .03, .016, .03], worn)
-    box(edge, [0, .85, out * .004], [length + .01, .018, .024], side)
-    box(edge, [0, .755, out * -.012], [length, .175, .022], side)
-    box(edge, [0, .665, out * -.006], [length, .022, .03], wood)
+    place(edge, new T.Mesh(new RoundedBoxGeometry(length + .05, .064, .062, 4, .025), wood), 0, .9, -.012)
+    // The lip is rubbed pale where hands and trays have crossed it.
+    const rub = random(120 + i)
+    for (let x = -length / 2 + .02; x < length / 2; ) {
+      const run = .025 + rub() * .09
+      place(edge, new T.Mesh(new RoundedBoxGeometry(Math.min(run, length / 2 - x), .008, .012 + rub() * .014, 2, .0035), worn), x + run / 2, .93, -.002 + rub() * .006)
+      x += run + rub() * .05
+    }
+    box(edge, [0, .858, .016 * out], [length + .04, .016, .032], worn)
+    box(edge, [0, .84, .006], [length + .02, .02, .028], rust)
+    box(edge, [0, .748, -.012], [length, .17, .022], side)
+    box(edge, [0, .66, -.004], [length + .01, .024, .034], rust)
   })
   for (const [x, z] of [[.36, -.775], [1.14, -.68], [1.68, -1.43], [1.68, -1.72], [.485, -1.72], [1.14, -1.43]]) {
     box(g, [x, .43, z], [.06, .86, .06], side)
@@ -253,7 +258,6 @@ function table(g: T.Object3D) {
   // Bolt heads and the brace at the near left leg, and a flattened carton tucked underneath.
   for (const y of [.63, .73, .8]) rod(g, [.37, y, -.75], [.37, y, -.732], .014, worn, 8)
   rod(g, [.375, .69, -.73], [.56, .28, -.76], .009, side, 8)
-  box(g, [.86, .17, -1.05], [.5, .3, .04], grimy('#4c3c2c', 83, { dirt: 1, flour: .2 })).rotation.x = -.18
   // Loose flour crumbs and odd noodles.
   const r = random(809)
   for (let i = 0; i < 150; i++) {
@@ -263,64 +267,105 @@ function table(g: T.Object3D) {
   heap(g, .9, .899, -.73, .09, .045, .012, 160, 3)
 }
 
-// A parcel in creased kraft paper with tucked ends and crossed twine.
+// Smooth brown wrapping paper: fine fibres and a few soft creases.
+function wrapping(flat = false) {
+  const key = 'wrapping' + flat
+  if (!paints.has(key)) {
+    const map = canvasMap(256, 256, c => {
+      const r = random(311)
+      c.fillStyle = flat ? '#a87e4e' : '#b58a57'
+      c.fillRect(0, 0, 256, 256)
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = i % 2 ? '#e8c99420' : '#4a2e1420'
+        c.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1)
+      }
+      for (let i = 0; i < 26; i++) {
+        const x = r() * 256, y = r() * 256, dx = r() * 90 - 45, dy = r() * 60 - 30
+        for (const [color, shift] of [['#f0d4a466', 0], ['#5a3a1c55', 2]] as const) {
+          c.strokeStyle = color
+          c.lineWidth = 1.6
+          c.beginPath()
+          c.moveTo(x, y + shift)
+          c.lineTo(x + dx, y + dy + shift)
+          c.stroke()
+        }
+      }
+    })
+    paints.set(key, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .5, flatShading: flat }))
+  }
+  return paints.get(key)!
+}
+
+// A parcel in folded kraft paper, tucked at the ends, with twine drawn tight round it.
 function parcel(g: T.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, seed: number) {
   const bundle = place(g, new T.Group(), x, y + h / 2, z, yaw)
-  const geometry = new T.BoxGeometry(1, 1, 1, 12, 8, 9), at = geometry.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const px = at.getX(i) * 2, py = at.getY(i) * 2, pz = at.getZ(i) * 2
+  // A point of the unit cube, mapped onto the parcel.
+  const shape = (px: number, py: number, pz: number, proud = 1) => {
     const reach = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz))
-    const round = reach / Math.pow(Math.abs(px) ** 4 + Math.abs(py) ** 4 + Math.abs(pz) ** 4, .25)
-    // The ends are gathered flat where the paper is folded in.
-    const pinch = 1 - .38 * Math.abs(px) ** 5
-    const k = 1 + .045 * lump(px * .3 + seed, py * .26, pz * .28)
-    at.setXYZ(i, px * round * w / 2 * k, py * round * h / 2 * k * pinch, pz * round * d / 2 * k * (1 - .1 * Math.abs(px) ** 5))
+    const round = reach / Math.pow(Math.abs(px) ** 6 + Math.abs(py) ** 6 + Math.abs(pz) ** 6, 1 / 6)
+    const end = Math.abs(px) ** 6, k = (1 + .028 * lump(px * .28 + seed, py * .25, pz * .26)) * proud
+    return new T.Vector3(px * round * w / 2 * k, py * round * h / 2 * k * (1 - .34 * end), pz * round * d / 2 * k * (1 - .07 * end))
+  }
+  const geometry = new T.BoxGeometry(2, 2, 2, 14, 10, 10), at = geometry.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const p = shape(at.getX(i), at.getY(i), at.getZ(i))
+    at.setXYZ(i, p.x, p.y, p.z)
   }
   geometry.computeVertexNormals()
-  const kraft = skin('noodle-kraft', '#ffe0ae', .5, 0, .55, true)
+  const kraft = wrapping()
   bundle.add(new T.Mesh(geometry, kraft))
-  for (const s of [-1, 1]) {
-    const fold = new T.Mesh(new T.ConeGeometry(h * .36, w * .13, 3), kraft)
-    fold.position.set(s * w * .47, -h * .05, 0)
-    fold.rotation.z = s * -Math.PI / 2
-    fold.scale.z = d / h
-    bundle.add(fold)
+  // The end folds: two flaps turned in over each other.
+  const flap = wrapping(true)
+  for (const s of [-1, 1]) for (const v of [-1, 1]) {
+    const points = [shape(s, v * .96, -.94, 1.025), shape(s, v * .96, .94, 1.025), shape(s, -v * .2, 0, v > 0 ? 1.06 : 1.035)]
+    const fold = new T.BufferGeometry().setFromPoints(s * v > 0 ? points : [points[1], points[0], points[2]])
+    fold.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, .5, 1], 2))
+    fold.computeVertexNormals()
+    bundle.add(new T.Mesh(fold, flap))
   }
-  const twine = mat('#e3c27a', .3)
-  const loop = (points: number[][]) => bundle.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(p[0], p[1], p[2])), true, 'catmullrom', .2), 48, .0021, 4, true), twine))
-  const hh = h * .5, hd = d * .5
-  for (const e of [-.17, .2]) loop([[e * w, hh * 1.02, 0], [e * w, hh * .8, hd * .83], [e * w, 0, hd * 1.04], [e * w, -hh, 0], [e * w, 0, -hd * 1.04], [e * w, hh * .8, -hd * .83]])
-  loop([[0, hh * 1.05, 0], [w * .4, hh * .72, .004], [w * .51, 0, .008], [0, -hh, 0], [-w * .51, 0, .008], [-w * .4, hh * .72, .004]])
-  for (const s of [-1, 1]) wire(bundle, [[.2 * w, hh * 1.04, 0], [.2 * w + s * .025, hh * 1.3, .012], [.2 * w + s * .045, hh * 1.08, .03]], .0015, '#d8b768')
+  const twine = mat('#e8c578', .28, .1)
+  const tie = (point: (c: number, s: number) => T.Vector3) => {
+    const path: T.Vector3[] = []
+    for (let i = 0; i < 40; i++) {
+      const a = i / 40 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(s))
+      path.push(point(c * k, s * k))
+    }
+    bundle.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, true), 80, .0026, 5, true), twine))
+  }
+  for (const e of [-.34, .4]) tie((c, s) => shape(e, c, s, 1.03))
+  tie((c, s) => shape(c, s, .05, 1.03))
+  const knot = shape(.4, 1, .05, 1.05)
+  place(bundle, new T.Mesh(new T.SphereGeometry(.007, 8, 6), twine), knot.x, knot.y, knot.z)
+  wire(bundle, [[knot.x, knot.y, knot.z], [knot.x + .03, knot.y + .004, knot.z + .012], [knot.x + .05, knot.y - .012, knot.z + .026]], .0016, '#e8c578')
 }
 
 // The ball of straw twine with its hollow centre, the loose end and a pair of scissors.
 function twine(g: T.Object3D) {
-  const profile = [[.0, 0], [.048, 0], [.064, .012], [.072, .038], [.073, .07], [.068, .1], [.052, .118], [.034, .124], [.022, .118], [.0, .112]].map(([x, y]) => new T.Vector2(x, y))
-  // Flat glossy strands wound at a slant, two layers crossing.
+  const profile = [[.0, 0], [.056, 0], [.066, .008], [.07, .026], [.071, .062], [.07, .09], [.065, .106], [.054, .114], [.026, .114], [.018, .104], [.0, .102]].map(([x, y]) => new T.Vector2(x, y))
+  // Flat glossy strands wound at a steep slant, two layers crossing.
   const wound = canvasMap(512, 256, c => {
     const r = random(97)
-    c.fillStyle = '#e6b25a'
+    c.fillStyle = '#e8a63c'
     c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 620; i++) {
-      const x = r() * 640 - 64, cross = i < 130
-      c.strokeStyle = ['#f9d98e', '#d59c40', '#fff0b8', '#b88030', '#efc470'][i % 5]
-      c.lineWidth = 1 + r() * 2.6
-      for (const shift of [-512, 0, 512]) {
+    for (let i = 0; i < 520; i++) {
+      const x = r() * 512, cross = i < 14
+      c.strokeStyle = ['#f2ba52', '#dc9a32', '#ffd47a', '#d28e2c', '#eaac44'][i % 5]
+      c.lineWidth = 1.5 + r() * 2.5
+      for (const shift of [-1024, -512, 0, 512, 1024]) {
         c.beginPath()
         c.moveTo(x + shift, -4)
-        c.lineTo(x + shift + (cross ? -150 : 120) + r() * 24, 260)
+        c.lineTo(x + shift + (cross ? -330 : 300), 260)
         c.stroke()
       }
     }
   })
-  const straw = new T.MeshStandardMaterial({ map: wound, bumpMap: wound, bumpScale: 1.2, roughness: .26, metalness: .18 })
-  const ball = place(g, new T.Mesh(new T.LatheGeometry(profile, 40), straw), .852, .899, -.84)
-  ball.scale.set(.93, .98, .93)
-  const hole = place(g, new T.Mesh(new T.SphereGeometry(.014, 16, 10), mat('#1c1005', 1)), .862, .953, -.7735)
-  hole.scale.z = .28
-  wire(g, [[.842, 1.018, -.845], [.81, 1.04, -.87], [.775, 1.01, -.93], [.73, 1.017, -.985], [.69, 1.012, -1.0]], .003, '#e0b764')
-  wire(g, [[.842, 1.02, -.845], [.815, 1.036, -.83], [.8, 1.012, -.815]], .005, '#e8c374')
+  const straw = new T.MeshStandardMaterial({ map: wound, bumpMap: wound, bumpScale: .9, roughness: .18, metalness: .3 })
+  place(g, new T.Mesh(new T.LatheGeometry(profile, 44), straw), .842, .899, -.842)
+  const hole = place(g, new T.Mesh(new T.SphereGeometry(.0145, 18, 12), mat('#1c1005', 1)), .861, .95, -.7745)
+  hole.scale.z = .22
+  place(g, new T.Mesh(new T.TorusGeometry(.0155, .0028, 6, 24), mat('#b9812c', .3, .2)), .861, .95, -.7735)
+  // The working end pulled off the top and across to the parcel.
+  wire(g, [[.812, 1.012, -.82], [.782, 1.018, -.86], [.745, 1.0, -.93], [.71, 1.02, -.98], [.69, 1.03, -1.0]], .0026, '#e8c06a')
   const steel = mat('#a9aaa2', .3, .85)
   for (const s of [-1, 1]) {
     rod(g, [.765, .906, -.955 - s * .012], [.845, .906, -.955 + s * .014], .0038, steel, 6)
@@ -330,17 +375,27 @@ function twine(g: T.Object3D) {
 
 // A white slatted basket full of bags, standing on a dented pot.
 function basket(g: T.Object3D) {
-  const white = mat('#e6e2d6', .42), here = place(g, new T.Group(), .91, .985, -1.62, -.04)
-  const w = .41, d = .26, h = .125, lean = .93
-  place(here, new T.Mesh(new RoundedBoxGeometry(w * lean + .012, .026, d * lean + .012, 2, .009), white), 0, .012, 0)
-  for (const s of [-1, 1]) {
-    place(here, new T.Mesh(new RoundedBoxGeometry(w + .035, .019, .024, 2, .008), white), 0, h, s * d / 2)
-    place(here, new T.Mesh(new RoundedBoxGeometry(.024, .019, d + .035, 2, .008), white), s * w / 2, h, 0)
-    box(here, [0, h - .02, s * (d / 2 - .002)], [w - .006, .006, .006], white)
+  const white = caked('#e2ddcc', '#b49c6c', 45, .28, .4, 0), here = place(g, new T.Group(), .91, .985, -1.62, -.04)
+  // A rounded rectangle that flares from the base to the lip.
+  const w = .41, d = .26, h = .125
+  const outline = (y: number, out = 0) => {
+    const k = .86 + .14 * y / h, hw = w / 2 * k + out, hd = d / 2 * k + out, c = .045
+    const shape = new T.Shape()
+    shape.moveTo(-hw + c, -hd)
+    shape.lineTo(hw - c, -hd).quadraticCurveTo(hw, -hd, hw, -hd + c)
+    shape.lineTo(hw, hd - c).quadraticCurveTo(hw, hd, hw - c, hd)
+    shape.lineTo(-hw + c, hd).quadraticCurveTo(-hw, hd, -hw, hd - c)
+    shape.lineTo(-hw, -hd + c).quadraticCurveTo(-hw, -hd, -hw + c, -hd)
+    return shape.getSpacedPoints(84).slice(0, 84).map(p => new T.Vector3(p.x, y, p.y))
   }
-  const slat = (x: number, z: number, wide: number, deep: number) => rod(here, [x * lean, .02, z * lean], [x, h, z], wide, white, 4).scale.z = deep
-  for (let i = 0; i <= 22; i++) for (const s of [-1, 1]) slat(-w / 2 + i * w / 22, s * d / 2, i % 11 === 0 || i === 7 || i === 15 ? .0085 : .0035, .7)
-  for (let i = 1; i < 14; i++) for (const s of [-1, 1]) slat(s * w / 2, -d / 2 + i * d / 14, .0035, 1)
+  const hoop = (y: number, radius: number, out = 0) => here.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(outline(y, out), true), 120, radius, 8, true), white))
+  hoop(h, .0115, .004)
+  hoop(h - .022, .0042)
+  hoop(.022, .0042)
+  hoop(.008, .009)
+  const foot = outline(0), lip = outline(h)
+  for (let i = 0; i < 84; i++) rod(here, [foot[i].x, .008, foot[i].z], [lip[i].x, h, lip[i].z], i % 21 === 10 ? .0085 : .0031, white, 5)
+  box(here, [0, .006, 0], [w * .82, .008, d * .82], white)
   const r = random(71)
   for (let i = 0; i < 16; i++) {
     const x = -.14 + r() * .28, z = -.07 + r() * .13
@@ -412,16 +467,16 @@ function corner(g: T.Object3D) {
     const x = 1.235 + u * .475, low = x < 1.33 ? 1.27 - (x - 1.235) * 1.6 : 1.11
     const y = low + (top(x) - low) * v
     const puff = Math.sin(Math.PI * (.08 + v * .84)) * Math.sin(Math.PI * (.05 + u * .9))
-    const crease = .028 * (Math.abs(lump(u * .9, v * .55, .2)) - .25) + .012 * lump(u * 2.1, v * 1.7, .8)
+    const crease = .052 * (Math.abs(lump(u * .75, v * .5, .2)) - .25) + .02 * (Math.abs(lump(u * 1.7, v * 1.3, .8)) - .2)
     at.setXYZ(i, x, y + crease * .4, -1.99 + .1 * puff + crease)
   }
   sheet.computeVertexNormals()
-  const olive = new T.MeshStandardMaterial({ color: '#9c9418', roughness: .24, metalness: .22, side: T.DoubleSide, flatShading: true })
+  const olive = new T.MeshStandardMaterial({ color: '#a19a14', roughness: .13, metalness: .34, side: T.DoubleSide, flatShading: true })
   g.add(new T.Mesh(sheet, olive))
   wire(g, [[1.335, 1.14, -1.875], [1.35, 1.215, -1.86], [1.425, 1.25, -1.855], [1.5, 1.215, -1.86], [1.545, 1.125, -1.87]], .0042, '#7a5c28')
   wire(g, [[1.34, 1.14, -1.87], [1.39, 1.13, -1.86], [1.43, 1.145, -1.87]], .0036, '#7a5c28')
   // Grey cloth slumped over the carton front onto the table, a rag by the pot, and a roll of tan paper.
-  const grey = skin('noodle-apron', '#77746a', .95).clone()
+  const grey = skin('noodle-apron', '#a5a290', .9).clone()
   grey.side = T.DoubleSide
   const drape = (x: number, z: number, w: number, d: number, tall: number, seed: number) => {
     const cloth = new T.PlaneGeometry(w, d, 26, 16), p = cloth.attributes.position
@@ -434,6 +489,15 @@ function corner(g: T.Object3D) {
     place(g, new T.Mesh(cloth, grey), x, .9, z)
   }
   drape(1.38, -1.56, .5, .34, .11, 2)
+  // One end hangs from the carton top down its face.
+  const hang = new T.PlaneGeometry(.22, 1, 12, 18), hp = hang.attributes.position
+  for (let i = 0; i < hp.count; i++) {
+    const u = hp.getX(i) / .22, t = .5 - hp.getY(i)
+    const y = t < .25 ? 1.122 : 1.122 - (t - .25) * .28, z = t < .25 ? -2.0 + t * .42 : -1.89 + (t - .25) * .2
+    hp.setXYZ(i, 1.585 + u * .2 * (1 + .3 * t), y + .012 * lump(u * 1.5, t, .4) - .02 * Math.abs(u) * t, z + .022 * Math.abs(lump(u * 2.2, t * .5, 1.3)))
+  }
+  hang.computeVertexNormals()
+  g.add(new T.Mesh(hang, grey))
   drape(.77, -1.17, .2, .13, .035, 5)
   rod(g, [1.27, .975, -1.66], [1.66, 1.07, -1.76], .019, skin('noodle-kraft', '#c29a6a', .7), 10)
   // A dusty white box on a bracket high on the wall, with dark bags and cable beside it.
@@ -473,7 +537,7 @@ function phone(g: T.Object3D, x: number, y: number, z: number, keypad: boolean) 
   set.scale.setScalar(.84)
   set.rotation.y = -Math.PI / 2 + (keypad ? .06 : -.2)
   const body = caked(keypad ? '#56616a' : '#787a76', '#b9bbb6', keypad ? 61 : 62, .38, .5, .15)
-  const black = caked('#1d1e1e', '#8d8c86', 63, .25, .4, .2), pale = mat('#d9d5c4', .5)
+  const black = caked('#121314', '#77766f', 63, .12, .18, .35), pale = mat('#d9d5c4', .5)
   const side = new T.Shape([[-.095, 0], [.1, 0], [.102, .035], [.045, .088], [-.02, .098], [-.085, .092]].map(([a, b]) => new T.Vector2(a, b)))
   const hull = new T.ExtrudeGeometry(side, { depth: .17, bevelEnabled: true, bevelThickness: .016, bevelSize: .012, bevelSegments: 3 })
   hull.rotateY(-Math.PI / 2)
@@ -518,18 +582,24 @@ function phone(g: T.Object3D, x: number, y: number, z: number, keypad: boolean) 
 
 // Thick account books with worn covers and yellowed page edges, loose slips on top.
 function books(g: T.Object3D, x: number, z: number, seed: number) {
-  const r = random(seed), leaves = skin('noodle-ledger', '#e6d2b8', .85)
-  const covers = [caked('#5c3626', '#b09a82', 71, .35), caked('#6e4630', '#bca68a', 72, .4), caked('#4a2e22', '#9c8872', 73, .3)]
+  const r = random(seed), leaves = skin('noodle-ledger', '#b9a288', .9)
+  const covers = [caked('#3a2118', '#8d745e', 71, .3), caked('#48291c', '#9c826a', 72, .35), caked('#2c1a14', '#7a6454', 73, .25)]
   let y = .762
-  for (let i = 0; i < 4; i++) {
-    const h = [.058, .046, .056, .048][(i + seed) % 4], cover = covers[(i + seed) % 3]
-    const book = place(g, new T.Group(), x + (r() - .5) * .016, y + h / 2, z + (r() - .5) * .014, (r() - .5) * .09)
-    const pages = box(book, [.004, 0, 0], [.205, h - .01, .232], leaves)
-    pages.name = 'pages'
-    for (const s of [-1, 1]) place(book, new T.Mesh(new RoundedBoxGeometry(.22, .0075, .242, 1, .003), cover), 0, s * (h / 2 - .004), 0)
-    // The spine shows on whichever side each book was put down.
-    box(book, [0, 0, (i % 2 ? 1 : -1) * .117], [.218, h - .008, .01], cover)
-    if (i % 2 === 0) box(book, [-.101, 0, (r() - .5) * .08], [.004, h - .014, .04 + r() * .05], cover)
+  for (let i = 0; i < 3; i++) {
+    const h = [.07, .056, .064][(i + seed) % 3], cover = covers[(i + seed) % 3]
+    const book = place(g, new T.Group(), x + (r() - .5) * .022, y + h / 2, z + (r() - .5) * .018, (r() - .5) * .13)
+    // Ragged page block: leaves bulge and dip along its edges.
+    const block = new T.BoxGeometry(.2, h - .014, .226, 10, 6, 10), at = block.attributes.position
+    for (let v = 0; v < at.count; v++) {
+      const k = 1 + .025 * lump(at.getX(v) * 4 + i, at.getY(v) * 30, at.getZ(v) * 4)
+      at.setXYZ(v, at.getX(v) * k, at.getY(v), at.getZ(v) * k)
+    }
+    block.computeVertexNormals()
+    book.add(new T.Mesh(block, leaves))
+    for (const s of [-1, 1]) place(book, new T.Mesh(new RoundedBoxGeometry(.22, .012, .244, 2, .005), cover), 0, s * (h / 2 - .006), 0)
+    // Mostly the thick rounded spine is towards the chair.
+    if (i !== 1 || seed % 2) place(book, new T.Mesh(new RoundedBoxGeometry(.04, h, .244, 4, .019), cover), -.098, 0, 0)
+    else place(book, new T.Mesh(new RoundedBoxGeometry(.04, h, .244, 4, .019), cover), .098, 0, 0)
     y += h
   }
 }
@@ -543,32 +613,40 @@ function slips(g: T.Object3D, x: number, y: number, z: number, seed: number, cou
 }
 
 function abacus(g: T.Object3D, x: number, y: number, z: number) {
-  const frame = place(g, new T.Group(), x, y, z, -.1)
+  const frame = place(g, new T.Group(), x, y, z, -.14)
   frame.scale.set(.88, .95, .88)
-  const wood = caked('#17120e', '#77705f', 81, .25, .5, .2), bead = caked('#77685a', '#c6bfae', 82, .6, .5, .15), stick = mat('#a8702e', .5)
-  const deep = .17, long = .41
+  const wood = caked('#17120e', '#77705f', 81, .25, .5, .2), bead = caked('#77685a', '#c6bfae', 82, .6, .5, .15), stick = mat('#c0843a', .35, .2)
+  const edge = caked('#4a4238', '#c8c0ac', 84, .7, .45, .25)
+  const deep = .19, long = .41
   for (const s of [-1, 1]) {
     place(frame, new T.Mesh(new RoundedBoxGeometry(.017, .04, long + .034, 2, .005), wood), s * deep / 2, .02, 0)
     place(frame, new T.Mesh(new RoundedBoxGeometry(deep + .017, .04, .018, 2, .005), wood), 0, .02, s * (long / 2 + .008))
   }
-  box(frame, [.033, .022, 0], [.012, .03, long], wood)
-  const shape = new T.LatheGeometry([[.004, -.0095], [.0135, -.0085], [.0172, -.002], [.0172, .002], [.0135, .0085], [.004, .0095]].map(([a, b]) => new T.Vector2(a, b)), 14)
+  box(frame, [.028, .022, 0], [.012, .03, long], wood)
+  // The frame's top edges are worn pale.
+  for (const s of [-1, 1]) {
+    box(frame, [s * deep / 2, .0405, 0], [.007, .002, long + .02], edge)
+    box(frame, [0, .0405, s * (long / 2 + .008)], [deep, .002, .007], edge)
+  }
+  box(frame, [.028, .0378, 0], [.005, .002, long], edge)
+  const shape = new T.LatheGeometry([[.004, -.0082], [.0115, -.0068], [.0172, -.0008], [.0172, .0008], [.0115, .0068], [.004, .0082]].map(([a, b]) => new T.Vector2(a, b)), 14)
   shape.rotateZ(Math.PI / 2)
   const r = random(83)
   for (let i = 0; i < 11; i++) {
     const at = -long / 2 + .022 + i * .0366
     rod(frame, [-deep / 2, .021, at], [deep / 2, .021, at], .0032, stick, 6)
-    for (let n = 0; n < 4; n++) place(frame, new T.Mesh(shape, bead), -.066 + n * .0205 + (n > 1 && r() < .4 ? .006 : 0), .022, at)
-    for (let n = 0; n < 2; n++) place(frame, new T.Mesh(shape, bead), .05 + n * .022, .022, at)
+    const split = Math.floor(r() * 5), lift = r() < .3 ? 0 : .016
+    for (let n = 0; n < 4; n++) place(frame, new T.Mesh(shape, bead), -.076 + n * .0168 + (n >= split ? .024 : 0), .022, at)
+    for (let n = 0; n < 2; n++) place(frame, new T.Mesh(shape, bead), .044 + n * .017 + (n ? lift : lift ? 0 : .002), .022, at)
   }
 }
 
 function kettle(g: T.Object3D, x: number, y: number, z: number) {
-  const dust = caked('#5c4a3a', '#a89e8e', 91, 1.1, .75, .35), iron = caked('#3a2e24', '#9b907e', 92, .5, .6, .5)
+  const dust = caked('#6a5846', '#beb4a2', 91, 1.3, .8, .25), iron = caked('#3a2e24', '#9b907e', 92, .5, .6, .5)
   const profile = [[.0, 0], [.09, 0], [.122, .016], [.141, .055], [.138, .09], [.116, .125], [.08, .148], [.045, .158], [.0, .162]].map(([a, b]) => new T.Vector2(a, b))
   const geometry = new T.LatheGeometry(profile, 48), at = geometry.attributes.position
   for (let i = 0; i < at.count; i++) {
-    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), k = 1 + .018 * lump(px * 6, py * 6, pz * 6)
+    const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), k = 1 + .022 * lump(px * 6, py * 6, pz * 6) + .012 * lump(px * 19, py * 19, pz * 19)
     at.setXYZ(i, px * k, py, pz * k)
   }
   geometry.computeVertexNormals()
@@ -576,17 +654,19 @@ function kettle(g: T.Object3D, x: number, y: number, z: number) {
   place(g, new T.Mesh(new T.TorusGeometry(.062, .0025, 4, 36), iron), x, y + .155, z).rotation.x = Math.PI / 2
   rod(g, [x, y + .155, z], [x, y + .178, z], .01, iron, 10)
   place(g, new T.Mesh(new T.SphereGeometry(.022, 18, 12), dust), x, y + .188, z)
-  // Tall strap handle, set to one side: two pairs of thin posts and a wrapped grip.
+  // Tall strap handle over the lid: two pairs of thin posts and a wrapped grip.
   for (const s of [-1, 1]) {
-    const at = z + .038 + s * .042
-    wire(g, [[x, y + .138, at + s * .016], [x, y + .2, at + s * .006], [x, y + .262, at]], .0052, '#7a6a56')
-    wire(g, [[x + .016, y + .145, at], [x + .014, y + .25, at - s * .006]], .0028, '#9a8a70')
+    const at = z + .012 + s * .044
+    wire(g, [[x, y + .135, at + s * .022], [x, y + .19, at + s * .006], [x, y + .236, at - s * .004]], .0048, '#8a7a64')
+    wire(g, [[x + .016, y + .145, at], [x + .014, y + .226, at - s * .01]], .003, '#a89878')
+    wire(g, [[x - .004, y + .236, at], [x - .012, y + .192, at + s * .012], [x - .006, y + .17, at + s * .004]], .0016, '#b0a68e')
   }
-  place(g, new T.Mesh(new RoundedBoxGeometry(.036, .032, .115, 3, .014), dust), x, y + .268, z + .038)
-  rod(g, [x, y + .228, z - .002], [x, y + .228, z + .078], .0036, iron, 6)
+  place(g, new T.Mesh(new RoundedBoxGeometry(.034, .03, .102, 3, .013), dust), x, y + .238, z + .012)
+  rod(g, [x, y + .2, z - .028], [x, y + .2, z + .052], .004, iron, 6)
   // The spout.
-  const spout = new T.CatmullRomCurve3([[0, .06, .11], [0, .09, .15], [0, .12, .17]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
-  g.add(new T.Mesh(new T.TubeGeometry(spout, 12, .019, 10), dust))
+  const spout = new T.CatmullRomCurve3([[-.05, .055, .105], [-.07, .088, .128], [-.08, .12, .138]].map(p => new T.Vector3(x + p[0], y + p[1], z + p[2])))
+  g.add(new T.Mesh(new T.TubeGeometry(spout, 12, .017, 10), dust))
+  place(g, new T.Mesh(new T.TorusGeometry(.018, .0045, 6, 16), iron), x - .08, y + .12, z + .138).rotation.x = -1.2
   wire(g, [[x - .08, y + .105, z + .1], [x - .11, y + .09, z + .05], [x - .135, y + .1, z - .02]], .0035, '#a89c86')
 }
 
@@ -612,8 +692,16 @@ function desk(g: T.Group, said: (id: string) => void) {
   slips(g, 1.6, .972, zc + .1, 11, 2)
   said('shop-account-books')
   const stand = (x: number, z: number, keypad: boolean) => phone(g, x, keypad ? .985 : .978, z, keypad)
-  stand(1.66, zc - .155, true)
-  stand(1.67, zc + .095, false)
+  stand(1.66, zc - .14, true)
+  stand(1.67, zc + .093, false)
+  // A pale curly cord lying coiled between them.
+  const lead = new T.CatmullRomCurve3([[1.67, 1.02, zc - .045], [1.6, .985, zc - .025], [1.555, .968, zc - .045], [1.54, .968, zc + .0], [1.56, .97, zc + .035]].map(p => new T.Vector3(...p)))
+  const curls: T.Vector3[] = []
+  for (let i = 0; i <= 240; i++) {
+    const t = i / 240, a = i * .85
+    curls.push(lead.getPoint(t).add(new T.Vector3(Math.cos(a) * .011, Math.sin(a) * .011, Math.sin(a) * .005)))
+  }
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(curls), 420, .0028, 5), mat('#cfccc0', .4)))
   said('shop-black-telephones')
   abacus(g, 1.445, top, zc + .02)
   said('shop-abacus')
@@ -625,7 +713,7 @@ function desk(g: T.Group, said: (id: string) => void) {
   box(g, [1.75, .82, zc + .238], [.32, .5, .022], tray)
   box(g, [1.6, .99, zc + .24], [.032, .2, .032], tray)
   for (const x of [1.6, 1.9]) for (const z of [.26, .54]) box(g, [x, .43, zc + z], [.04, .87, .04], leg)
-  kettle(g, 1.74, .893, zc + .4)
+  kettle(g, 1.74, .903, zc + .383)
   wire(g, [[1.63, .9, zc + .27], [1.66, .99, zc + .25], [1.7, .93, zc + .29]], .006, '#c9b48a')
   // Stained wall behind: hanging paper bags, a coil of white cord and pinned slips.
   box(g, [1.975, 1.02, zc - .08], [.02, .7, 1.1], plaster('#584632', 88, 2.6))
