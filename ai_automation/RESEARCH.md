@@ -4,7 +4,10 @@
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 
-Start with the brief and period. Find maps, elevation references and
+Read location, year, accuracy and elements from the brief. For historical
+details cite period evidence. For fictional elements follow the approved
+design and label style references. Never present invention as evidence.
+Start with the agreed period. Find maps, elevation references and
 sections first. Identify candidate boundaries when the area is open.
 Gather building plans, room diagrams and photos for [layout](LAYOUT.md).
 Keep maps and diagrams as supporting assets. Only initial scene photos

@@ -34,6 +34,40 @@ def brief(db, scene, mode="current"):
     return history if mode == "history" else current
 
 
+SCENE_FIELDS = ("location", "year", "accuracy", "elements")
+
+
+def validate_field(topic, value):
+    def text(v):
+        return isinstance(v, str) and bool(v.strip())
+
+    if topic == "location" and not text(value):
+        raise ValueError("Supply the scene location")
+    if topic == "year" and type(value) is not int and not text(value):
+        raise ValueError("Supply a year or named period")
+    if topic == "accuracy" and value not in ("historical", "fictional", "mixed"):
+        raise ValueError("Choose historical, fictional or mixed")
+    if topic == "elements":
+        if not isinstance(value, list) or not all(
+            isinstance(item, dict)
+            and text(item.get("name"))
+            and item.get("basis") in ("historical", "fictional")
+            for item in value
+        ):
+            raise ValueError(
+                "Give each element a name and historical or fictional basis"
+            )
+
+
+def scene_fields(db, scene):
+    current = brief(db, scene)
+    return {
+        key: current[key]["answer"]
+        for key in SCENE_FIELDS
+        if key in current and current[key]["kind"] != "open"
+    }
+
+
 def answer(db, run, kind, data):
     one(
         db,
@@ -54,6 +88,8 @@ def answer(db, run, kind, data):
             and not value.strip()
         ):
             raise ValueError("Supply a topic and answer")
+        if kind != "open":
+            validate_field(topic, value)
         db.execute(
             "insert into setup_answers(run,topic,kind,answer) values(?,?,?,?)",
             (run, topic, kind, json.dumps(value, allow_nan=False)),
@@ -108,11 +144,21 @@ def check(db, run, scene, w, counts):
         raise ValueError("Verify " + CHECKS[w])
     if w == "setup":
         current = brief(db, scene)
-        if not any(item["kind"] == "user" for item in current.values()) or any(
-            key not in current or current[key]["kind"] == "open"
-            for key in ("place", "scope", "first_test")
+        required = (*SCENE_FIELDS, "scope", "first_test")
+        missing = [
+            k for k in required if k not in current or current[k]["kind"] == "open"
+        ]
+        if missing:
+            raise ValueError("Complete setup fields: " + ", ".join(missing))
+        if not any(item["kind"] == "user" for item in brief(db, scene, "history")):
+            raise ValueError("Record user input")
+        for key in required:
+            validate_field(key, current[key]["answer"])
+        accuracy = current["accuracy"]["answer"]
+        if accuracy != "mixed" and any(
+            item["basis"] != accuracy for item in current["elements"]["answer"]
         ):
-            raise ValueError("Record user input, place, scope and first_test")
+            raise ValueError("Confirm mixed accuracy or correct element basis")
     if w in ("research", "cutouts", "refine") and not counts["photos"]:
         raise ValueError("No research photos")
     if (

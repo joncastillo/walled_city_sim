@@ -2,11 +2,12 @@
 
 import re
 from jobs import rows
-from verification import CHECKS
+from verification import CHECKS, scene_fields
 
 
 def read(db, scene):
     return {
+        "brief": scene_fields(db, scene),
         "events": rows(
             db,
             """select task,workflow,description,status,agent,blocker,date(created) day

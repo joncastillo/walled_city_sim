@@ -109,7 +109,7 @@ class Workflow(unittest.TestCase):
                     "answer",
                     w,
                     "user",
-                    '{"place":"lane","scope":"door","first_test":"walk"}',
+                    '{"location":"lane","year":1989,"accuracy":"historical","elements":[],"scope":"door","first_test":"walk"}',
                 )
             run(
                 "verify",
@@ -286,6 +286,39 @@ class Workflow(unittest.TestCase):
         run("test", "cue plays", lease=token)
         run("finish", "audio", "done", "cue saved", lease=token)
         run("stop", "r", "budget", "review")
+
+    def test_scene_fields(self):
+        run("start", "s", "demo", "setup")
+        run(
+            "answer",
+            "s",
+            "user",
+            '{"place":"original wording","scope":"lane","first_test":"walk"}',
+        )
+        run("verify", "s", '{"agreement":"confirmed"}')
+        with self.assertRaisesRegex(ValueError, "location, year, accuracy, elements"):
+            run("stop", "s", "goal", "next")
+        for raw in ('{"accuracy":"yes"}', '{"year":true}', '{"elements":[{}]}'):
+            with self.assertRaises(ValueError):
+                run("answer", "s", "user", raw)
+        details = dict(
+            location="Kowloon",
+            year=1989,
+            accuracy="mixed",
+            elements=[
+                dict(name="shop", basis="historical"),
+                dict(name="detective", basis="fictional"),
+            ],
+        )
+        run("answer", "s", "user", json.dumps(details))
+        self.assertEqual(run("daily-web", "demo")["data"]["brief"], details)
+        run("verify", "s", '{"agreement":"confirmed"}')
+        self.task("setup")
+        lease = run("join", "s", "a", "tree")
+        run("claim", lease=lease)
+        run("finish", "setup", "done", "saved", lease=lease)
+        run("stop", "s", "goal", "research")
+        self.assertNotIn("detective", json.dumps(run("snapshot", "demo")))
 
     def test_daily(self):
         self.task("layout")

@@ -25,7 +25,9 @@ revisit the brief or a new scene needs its own decisions.
 2. Ask the [scene questions](subtasks/_setup_scene-questions.md) in
    one group at a time. Skip answered or irrelevant questions. Offer a concrete
    suggestion when the user is unsure. Accept "you decide" and label
-   your choices. Leave unresolved decisions visible.
+   your choices. Save location, year, accuracy and requested elements
+   separately. Confirm which details need period evidence and which
+   may be invented. Leave unresolved decisions visible.
 3. Save the [scene brief](subtasks/_setup_scene-brief.md). Skip builds
    and tests during setup. Show the user
    the starting view, playable boundary and first test in a few lines.

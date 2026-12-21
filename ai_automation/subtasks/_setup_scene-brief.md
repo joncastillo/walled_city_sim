@@ -3,7 +3,8 @@
 Use [SETUP commands](../../docs/01_SETUP_how_to_run.txt). SQLite is the
 brief. Read it before asking. Save each answer under a stable topic,
 including corrections, constraints, exceptions and details outside this
-list. Use place, scope and first_test for the required topics. Keep
+list. Required topics are location, year, accuracy, elements, scope and
+first_test. Record historical or fictional basis per element. Keep
 other answers under separate keys. Register supplied files as private
 assets and record their IDs. Never store secrets. Use the project plan
 for background and avoid duplicating decisions in Markdown.
