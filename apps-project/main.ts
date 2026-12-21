@@ -1,3 +1,4 @@
+import { prepareView } from '../engine/phone-start'
 import { batchVisibility } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
 import { configureTextures, startsLow, tier } from '../engine/quality'
@@ -34,7 +35,10 @@ Object.assign(window, { sceneEntities })
 // Lets the hierarchy harvest note which module adds each object.
 if (import.meta.env.DEV) (window as any).__watch?.(T.Object3D.prototype)
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-fitViewport(renderer,camera,mobile,undefined,safe ? .5 : tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
+// Bound the total pixel count on large displays and after rotation.
+const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
+const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
+fitViewport(renderer, camera, mobile, undefined, ratio, phone ? 560000 : undefined)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -114,11 +118,12 @@ export async function start() {
   relight?.(camera)
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
   mark('resize')
-  if (tier !== 'high') releaseGeometry(scene)
+  if (tier !== 'high') releaseGeometry(scene, safe)
   if (tier === 'low' && !mode) batchVisibility(scene)
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
-  progress(95, 'Drawing the street...')
+  if (safe && !mode && !query.has('studyCapture')) await prepareView(renderer, scene, camera, progress)
+  progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {

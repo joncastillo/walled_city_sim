@@ -46,7 +46,10 @@ WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
 
 Use `?safe=1` for a lighter launch or `?start=noodles&safe=1` at the workshop.
 Recovery keeps base colors and baked lighting but simplifies surface
-detail, reduces resolution and loads character files in sequence.
+detail and loads character files in sequence. Phone views use up to
+1.25 pixels per CSS pixel, capped at 560000 pixels total.
+Recovery draws up to 96 new meshes per frame. Small details may appear
+after walls on the first turn. The sweep waits for each view to finish.
 Use normal quality for final visual reviews.
 
 With session storage, an interrupted Low launch selects lighter graphics

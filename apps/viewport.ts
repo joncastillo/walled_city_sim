@@ -1,13 +1,14 @@
 import type { WebGLRenderer, PerspectiveCamera } from 'three'
 
-export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobile:boolean, onResize?: () => void, ratio?: number){
+export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobile:boolean, onResize?: () => void, ratio?: number, maxPixels = Infinity){
   const canvas=renderer.domElement
   const resize=()=>{
     const w=canvas.clientWidth, h=canvas.clientHeight
     if(!w || !h)return
     camera.aspect=w/h
     camera.updateProjectionMatrix()
-    renderer.setDrawingBufferSize(w,h,ratio ?? Math.min(devicePixelRatio,mobile?1:1.75))
+    const requested = ratio ?? Math.min(devicePixelRatio,mobile?1:1.75)
+    renderer.setDrawingBufferSize(w,h,Math.min(requested, Math.sqrt(maxPixels / (w*h))))
     onResize?.()
   }
   new ResizeObserver(resize).observe(canvas)

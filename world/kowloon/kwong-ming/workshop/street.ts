@@ -1,5 +1,5 @@
 import { rememberWalls } from '../../../../engine/batch-visibility'
-import { tier } from '../../../../engine/quality'
+import { lightGraphics, tier } from '../../../../engine/quality'
 import { releaseGeometry } from '../../../../engine/release-geometry'
 import { applyMeiLight } from '../../mei-light'
 import { salonShop } from './salon-shop'
@@ -107,7 +107,7 @@ function batchNamed(shell: T.Group, low: boolean) {
   batch(shell, low)
   for (const part of parts.values()) {
     batch(part, true)
-    if (low && tier === 'low') releaseGeometry(part)
+    if (low && tier === 'low') releaseGeometry(part, lightGraphics)
     shell.add(part)
   }
 }

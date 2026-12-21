@@ -35,3 +35,12 @@ test('camera sweep skips turns, discards hidden time and reports eight headings'
   assert.deepEqual(results.map(r => r.degrees), [0,45,90,135,180,225,270,315])
   assert.ok(results.every(r => r.fps === 50 && r.p95 === 20))
 })
+
+test('the sweep holds its heading while shop details arrive', () => {
+  const step = viewSweep()
+  for (let t = 1; t <= 7501; t += 20) step(t, false)
+  for (let t = 7521; t <= 17501; t += 20)
+    assert.equal(step(t, false, true).offset, Math.PI / 4)
+  for (let t = 17521; t <= 20501; t += 20) step(t, false)
+  assert.equal(step(20521, false).results.length, 2)
+})

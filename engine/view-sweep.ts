@@ -4,9 +4,12 @@ export function viewSweep() {
   const results: {degrees:number, fps:number, p95:number, worst:number}[] = []
   const frames: number[] = []
   let start = 0, last = 0, measuring = false
-  return (now: number, hidden: boolean) => {
+  return (now: number, hidden: boolean, loading = false) => {
     if (hidden) {
       start = last = frames.length = results.length = 0
+      measuring = false
+    } else if (loading) {
+      start = last = frames.length = 0
       measuring = false
     } else if (results.length < 8) {
       if (!start) start = now
