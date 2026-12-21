@@ -48,3 +48,9 @@ Each building level includes fixed surfaces such as stair flights, walls, landin
 The queue checks for matching scene inputs and output files. To resume after an interruption, run bake:all again. Work already saved to valid map pairs is reused. If a job fails, record the last folder and error. Avoid running a second copy. Each successful job writes surface-light.webp and surface-light.json in the same folder as bake-scene.ts.
 
 Compare the local game with and without &bake=off on the same route. Check both roof decks, stairs at street level and upstairs, the ninth-floor crossing and Mei's home by day and night. Look for black patches, seams, excessive brightness and console warnings about map keys. Review and commit only the matching map pairs. Keep the work on a separate branch until the images have been checked.
+
+After a fresh Kwong Wing 2/F bake, check the corridor at `/?area=lane&start=wingHall2`. If the fluorescent lighting leaves isolated bright spots on the walls, apply the existing 1/F noise filter to the 2/F pair and check the same view again. The filter updates the image hash and records its name in the metadata. Rerun the plan and build after filtering.
+
+```powershell
+python world/kowloon/kwong-ming/wing-on/lighting/1/filter_light.py world/kowloon/kwong-ming/wing-on/lighting/2
+```
