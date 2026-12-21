@@ -45,9 +45,9 @@ Run from components/characters/people in an isolated checkout. Use --guide-only 
     blender -b -P people.py -- <avatar-folder> --phone
     python phone.py
 
-For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
+For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools-project/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
 
-Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools/voices/README.md when replacing speech.
+Compare calm and emotional lines in Cantonese, English and Tagalog. Record line IDs, cues and timecodes. Match A/B audio. Show a turn, blink, pause, speech and recovery in motion.mp4. For silent characters test the rig separately and show a real listening reaction. Follow tools-project/voices/README.md when replacing speech.
 
 Frames: walk front threequarter profile night blink emotion speech low
 

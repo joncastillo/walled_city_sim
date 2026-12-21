@@ -29,7 +29,7 @@ is cropped from it and carries the same license.
 
 ## Review a detail
 
-Open [cutouts.html](../../tools/visual-review/cutouts.html) in a local checkout.
+Open [cutouts.html](../../tools-project/visual-review/cutouts.html) in a local checkout.
 Choose a photo, then a numbered area. Click either image for the full view.
 Switch passes to compare generations. **Next missing view** finds an unpaired
 detail. Scores and comments stay in this browser. Use **Export feedback** to
@@ -44,7 +44,7 @@ selected details only. Continue the five passes in the
 [extraction guide](../../ai_automation/subtasks/_workflow_visual-extraction.md).
 
 1. Read the latest exported feedback. Find the photo and detail ID in
-   [cutouts-data.js](../../tools/visual-review/cutouts-data.js). Link the ID
+   [cutouts-data.js](../../tools-project/visual-review/cutouts-data.js). Link the ID
    to the scene task. Keep the source rectangle fixed.
 2. Save a game-only WebP in `docs-project/research/views/` with a new name.
    Use the same camera and tier. Append a shot with `view` (filename without

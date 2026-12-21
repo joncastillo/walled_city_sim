@@ -1,6 +1,6 @@
 # Shop artwork
 
-Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. The P28 sign and post use the brush shapes lifted from the photo by colour and outline (`lift` and `outline` jobs), so their strokes follow the hand lettering; no photo colour or pixel is kept. Crop boxes, prompts and strengths are in `tools/shop-view/art-jobs.json`; rebuild with `tools/shop-view/art.py`. Crops and photo pixels are not committed.
+Redrawn with Krea img2img on the local ComfyUI from crops of the reference photos. Where Krea could not spell Chinese or a long name, the lettering was first set in a system font at the photographed positions. The P28 sign and post use the brush shapes lifted from the photo by colour and outline (`lift` and `outline` jobs), so their strokes follow the hand lettering; no photo colour or pixel is kept. Crop boxes, prompts and strengths are in `tools-project/shop-view/art-jobs.json`; rebuild with `tools-project/shop-view/art.py`. Crops and photo pixels are not committed.
 
 These are real brand marks, used for personal experimental work.
 

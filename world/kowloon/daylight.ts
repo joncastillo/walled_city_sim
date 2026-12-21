@@ -9,7 +9,7 @@ import { street } from './south/walk/plan'
 import { roof } from './kwong-ming/workshop/upper/ascent'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { skyGaps } from './kwong-ming/workshop/sky-gaps'
-import { look } from '../../engine/lighting/look'
+import { look } from '../../engine-project/lighting/look'
 import { rainfall } from '../../components/weather/rain'
 
 export function daylight(scene: T.Scene, low: boolean) {

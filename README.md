@@ -34,7 +34,7 @@ parts of the workflow you want to run locally.
   Install Blender and make `blender` available on your PATH. The lighting
   tool also accepts `BLENDER_PATH` and reuses an existing bake when it still
   matches the room. See the [Blender download](https://www.blender.org/download/)
-  and [lighting setup](engine/lighting/README.md).
+  and [lighting setup](engine-project/lighting/README.md).
 
 ## Workflow guides
 

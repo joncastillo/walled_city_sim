@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node tools/bake-surfaces.mjs",
+    "prebuild": "node tools-project/bake-surfaces.mjs",
     "build": "tsc && vite build",
-    "check:building": "node tools/check-building.mjs",
-    "check:seams": "node tools/check-seams.mjs",
-    "capture": "node tools/capture.mjs",
+    "check:building": "node tools-project/check-building.mjs",
+    "check:seams": "node tools-project/check-seams.mjs",
+    "capture": "node tools-project/capture.mjs",
     "usage": "python tools/usage.py",
-    "report": "python tools/usage.py && python tools/public_report.py",
-    "release": "node tools/publish.mjs --now"
+    "report": "python tools/usage.py && python tools-project/public_report.py",
+    "release": "node tools-project/publish.mjs --now"
   },
   "repository": {
     "type": "git",

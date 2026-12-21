@@ -1,5 +1,5 @@
 // Lot outlines in plan pixels, seeded by hand from the resident plan (study-3.png) and snapped to its drawn lines by
-// tools/map-trace/refine.py. Manual boundary readings are in tools/map-trace/reviewed-lots.json.
+// tools-project/map-trace/refine.py. Manual boundary readings are in tools-project/map-trace/reviewed-lots.json.
 import type { Plan } from './plan'
 
 export const lots: { id: number, poly: Plan[] }[] = [

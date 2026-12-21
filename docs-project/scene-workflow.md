@@ -16,7 +16,7 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
 - Use the [room layout guide](../ai_automation/subtasks/_workflow_room-layout.md), [cast notes](../components/characters/people/README.md),
   [face checks](textures/faces.md), [narration guide](../game/documentary/README.md)
-  or [bake notes](../engine/lighting/README.md) for the asset you are changing.
+  or [bake notes](../engine-project/lighting/README.md) for the asset you are changing.
 
 ## Find an object before building it
 

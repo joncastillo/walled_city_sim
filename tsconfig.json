@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["apps", "apps-project", "components", "world", "engine"]
+  "include": ["apps", "apps-project", "components", "world", "engine", "engine-project"]
 }

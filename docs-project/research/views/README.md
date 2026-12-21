@@ -1,6 +1,6 @@
 # Repeat a detail view
 
-Use the [review viewer](../../../tools/visual-review/cutouts.html) locally.
+Use the [review viewer](../../../tools-project/visual-review/cutouts.html) locally.
 Compare one feature at a time. A matching camera between game builds
 does not establish the location of a historical photo.
 

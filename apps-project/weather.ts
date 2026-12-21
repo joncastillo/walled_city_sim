@@ -1,5 +1,5 @@
 import { rainLight } from '../components/weather/rain'
-import { look } from '../engine/lighting/look'
+import { look } from '../engine-project/lighting/look'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'

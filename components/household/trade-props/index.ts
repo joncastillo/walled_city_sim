@@ -1,4 +1,4 @@
-// The things drawn in the trade rooms of the section drawing, modelled by tools/blender/trade-props.py.
+// The things drawn in the trade rooms of the section drawing, modelled by tools-project/blender/trade-props.py.
 import type * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './trade-props.glb?url'

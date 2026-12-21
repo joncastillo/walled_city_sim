@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, glow, rod, type XYZ } from '../../../engine/objects'
-import { drape } from '../../../engine/drape'
+import { drape } from '../../../engine-project/drape'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
 

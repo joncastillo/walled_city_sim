@@ -1,0 +1,96 @@
+import { execFileSync } from 'node:child_process'
+import { capturePlan } from './capture-plan.mjs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+
+function git(...args) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trim()
+}
+function run(command) {
+  execFileSync(command, { shell: true, stdio: 'inherit', env: { ...process.env, CI: 'true' } })
+}
+
+const releaseEvery = 2
+const state = '.local/last-release'
+const head = git('rev-parse', 'HEAD')
+const last = existsSync(state) ? readFileSync(state, 'utf8').trim() : null
+const manual = process.argv.includes('--now')
+if (git('branch', '--show-current') !== 'main') process.exit(0)
+if (!manual) {
+  if (!last || !/^[a-f0-9]{40}$/.test(last))
+    throw Error('Missing release baseline. Use npm run release.')
+  git('merge-base', '--is-ancestor', last, head)
+  const count = Number(git('rev-list', '--first-parent', '--count', last + '..' + head))
+  console.log('Kowloon release progress: ' + count + '/' + releaseEvery)
+  if (count < releaseEvery) process.exit(0)
+}
+
+function checkTree() {
+  if (git('status', '--porcelain') || git('rev-parse', 'HEAD') !== head)
+    throw Error('Publish requires a clean unchanged main checkout. Retry with npm run release.')
+}
+checkTree()
+run('npm run check:seams')
+const views = capturePlan(last, head)
+if (views.length) {
+  process.env.KOWLOON_CAPTURE = '.local/releases/' + head
+  process.env.KOWLOON_VIEWS = views.join(',')
+  run('npm run capture')
+}
+run('npm run report')
+run('npm run build')
+run('node tools-project/private-board.mjs')
+
+const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
+  .filter(name => /^public\/progress\/compare\/(?:[1-9]|10)\/[a-z0-9-]+\.webp$/.test(name) ||
+    /^public\/progress\/wood\/(control\/A|(sonnet|astra|fable)\/[BC])\/(close|walk|grazing|group|night|mid|low)\.webp$/.test(name))
+  .map(name => name.slice('public/'.length)))
+
+const photoVoices = new Set(git('ls-files', 'game/location-photos/voices/').split('\n').map(path => path.split('/').pop().replace('.mp3', '')))
+const references = new Set(git('ls-files', 'public/references/').split('\n')
+  .filter(name => /^public\/references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(name))
+  .map(name => name.slice('public/'.length)))
+
+const signs = new Set(git('ls-files', 'public/signs/').split('\n')
+  .filter(name => /^public\/signs\/sign-[a-z0-9-]+\.webp$/.test(name))
+  .map(name => name.slice('public/'.length)))
+
+// Brand artwork redrawn for the shop studies: the bundler names each file after its source.
+const shopArt = git('ls-files', 'world/kowloon/studies/shops/art/').split('\n')
+  .filter(name => name.endsWith('.webp')).map(name => name.split('/').pop().slice(0, -5))
+const shopArtBuilt = new RegExp('^assets/(?:' + shopArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.webp$')
+
+const narration = new Set(git('ls-files', 'public/narration/').split('\n')
+  .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl)\.mp3$/.test(name))
+  .map(name => name.slice('public/'.length)))
+
+// Reject unexpected files, including local reports accidentally copied into public.
+for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+  if (path.isDirectory()) continue
+  const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
+  const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props)-[a-zA-Z0-9_-]+\.glb|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z]+(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
+  const report =
+    /^progress\/(index\.html|compare\.html|material-study\.html|summary\.json|(alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry)-(before|after)\.(jpg|png))$/
+  const texture = /^surfaces\/(concrete_floor_worn_001(?:\/4k)?|plastered_wall(?:\/2k)?|brown_leather|wood_table_001)\/(Diffuse|nor_gl|Rough)\.jpg$/
+  const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks|green_metal_rust|rusty_metal_02)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
+  const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
+  const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
+  const tier = /^tiers\/(mid|low)-[0-9a-f]{20}\.(webp|jpg|glb)$/
+  const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
+  const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
+    const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(repair|water|tap|mother|handoff|alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
+  const photoVoice = photoVoices.has(file.match(/^assets\/([a-z0-9-]+-0-en)-[a-zA-Z0-9_-]+\.mp3$/)?.[1])
+  if (!path.isFile() || !(file === 'surfaces/version.json' || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || app.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+    throw Error('Unexpected deploy file: ' + file)
+}
+checkTree()
+run('npx --offline wrangler deploy --config wrangler.jsonc')
+mkdirSync('.local', { recursive: true })
+try {
+  execFileSync('git', ['push', 'origin', head + ':refs/heads/main'], {
+    stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 60000,
+  })
+} catch {
+  throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
+}
+writeFileSync(state, head + '\n')
+console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')

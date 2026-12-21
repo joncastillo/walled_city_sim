@@ -14,7 +14,7 @@ Seven self-contained builders. The noodle works is also placed in the lane; thes
 
 Widths include the outer walls. The plan's Kwong Ming Street between the two junctions is about 2.8 to 3 m clear, with shop-side frontages of about 12.3, 11.7, 7.3, 6.5, 4.1 and 3.8 m (measured from `trace.json` on `realism-lane-pass`). Each study fits at least one of them; redSign needs a run of 5 m or more.
 
-Preview with `npm run dev` and open `/tools/shop-view/?shop=tobacco&pos=0,1.27,1.2&look=0,1.13,-1.7&fov=40`.
+Preview with `npm run dev` and open `/tools-project/shop-view/?shop=tobacco&pos=0,1.27,1.2&look=0,1.13,-1.7&fov=40`.
 
 Brands and wall lettering follow the photos where they can be read; see [art](art/README.md). Unreadable wrappers stay plain. No photograph ships.
 

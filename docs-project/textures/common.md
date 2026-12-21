@@ -79,15 +79,15 @@ tier. A baked procedural map still costs memory at its decoded size.
 
 Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Use the [local ComfyUI setup](#local-comfyui-setup).
 
-    python tools/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
+    python tools-project/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
 
 Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
 
 **Painting a production map.** Start with a source image or UV guide. Describe the scale and wear. Ask for even light, keep shadows out of the colour map and protect seams and facial landmarks.
 
-For repeating tiles, configure one key in tools/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. With photo2.jpg in .local/reference, run the following command.
+For repeating tiles, configure one key in tools-project/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. With photo2.jpg in .local/reference, run the following command.
 
-    python tools/textures/paint.py .local/reference .local/work gate
+    python tools-project/textures/paint.py .local/reference .local/work gate
 
 Record the prompt, seed, strength and size. Use the correct UV guide for unique props and faces. Never tile them. Check that stains have not become dents in the normal map.
 
@@ -100,9 +100,9 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 
 ## Check a Krea painting
 
-The Codex or Claude Code session making the texture judges each painting. Stay in the same session. [judge.py](../../tools/textures/judge.py) coordinates the handoff without calling another model.
+The Codex or Claude Code session making the texture judges each painting. Stay in the same session. [judge.py](../../tools-project/textures/judge.py) coordinates the handoff without calling another model.
 
-1. Start [portrait.py](../../tools/textures/portrait.py) or [paint.py](../../tools/textures/paint.py) as a background command and watch its output. The script waits up to 15 minutes per painting.
+1. Start [portrait.py](../../tools-project/textures/portrait.py) or [paint.py](../../tools-project/textures/paint.py) as a background command and watch its output. The script waits up to 15 minutes per painting.
 2. Open the printed attempt folder. Read `request.json`. View `guide.png`, the named painting and, for surfaces, `repeat.png`. Inspect fine detail at full size.
 3. Copy the `response` object into a temporary file. Set `reviewer` to `codex` or `claude-code`. Keep the hash. Give each criterion a score from 0 to 5 and at least five words describing visible evidence. Rename the completed file to `verdict.json` in that folder.
 4. Check the command output. If a score falls below 4, review the next seed in its new folder. Stop after three attempts. A timeout or invalid answer leaves the painting unrated. Never invent a pass to keep a batch moving.
@@ -119,7 +119,7 @@ Name the source photo in the review log. Show the target beside each variant and
 
 For painted maps, make the High master first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
-Vite runs tools/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
+Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
 
 ## Run the judge
 
@@ -132,11 +132,11 @@ Capture matching before/ and candidate/ PNGs under the attempt folder. Use every
 Use Python 3 and Pillow. Replace the example ID, guide, author and files. Include the source artwork and changed masters.
 
     $run = '.local/reviews/3/01'
-    python tools/textures/review.py prepare $run objects painter1 .local/source.png materials/painted/painted-barecement-color.webp materials/painted/painted-barecement-normal.webp
+    python tools-project/textures/review.py prepare $run objects painter1 .local/source.png materials/painted/painted-barecement-color.webp materials/painted/painted-barecement-normal.webp
 
 Give a different reviewer only blind/, this guide and [review.md](review.md). The script randomizes A and B. The reviewer judges likeness, checks the photos are independent and fills in review.json. Then run the following command.
 
-    python tools/textures/review.py check $run
+    python tools-project/textures/review.py check $run
 
 Score each question from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for artificial, 3 for visible flaws, 4 for convincing and 5 for a close photographic match. The final score is the average times 20. Every score must reach 4 and the candidate must win. A tie, regression or doubt means retry in a fresh folder. The optional score.py measures tile similarity only.
 
@@ -146,6 +146,6 @@ Run npm run build and npm run check:seams. Check ?textures=high, mid and low on 
 
 After verification the coordinator runs the following command.
 
-    python tools/textures/review.py finish $run "Describe the improvement and remaining limitation" --integration-verified
+    python tools-project/textures/review.py finish $run "Describe the improvement and remaining limitation" --integration-verified
 
 This moves the row to [done.md](done.md) with its score and comment. Commit both ledgers together. Use a fresh ID for later work. Publish only approved game captures in progress/objects with status reviewed.

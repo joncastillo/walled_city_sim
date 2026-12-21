@@ -1,4 +1,4 @@
-// The furniture of the homes in the section drawing, modelled by tools/blender/home-props.py.
+// The furniture of the homes in the section drawing, modelled by tools-project/blender/home-props.py.
 import type * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './home-props.glb?url'

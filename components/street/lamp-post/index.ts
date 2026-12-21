@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, rod } from '../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
-import { poolGain } from '../../../engine/lighting/look'
+import { poolGain } from '../../../engine-project/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.

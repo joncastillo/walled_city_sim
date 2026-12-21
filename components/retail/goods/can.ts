@@ -5,7 +5,7 @@ import { shopReflection } from '../../../materials/shop-reflection'
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
 // Printed round can. Model units: radius 0.05 m, height 0.14 m. The label wraps the body once.
-// Maps are made by tools/materials/food_can.py. Wear variants are 1 (clean), 2 (yellowed) and 3 (rusty).
+// Maps are made by tools-project/materials/food_can.py. Wear variants are 1 (clean), 2 (yellowed) and 3 (rusty).
 const CAN_HEIGHT = .14, LABEL_HEIGHT = .17, LID_RADIUS = .0525
 export const canArt = ['tea', 'biscuits', 'beans', 'chips', 'peanuts', 'milk']
 
