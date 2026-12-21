@@ -326,6 +326,40 @@ export function room(g: T.Group, W: number, D: number) {
     const p = on(u, v, .006 + i * .0004), stain = place(g, new T.Mesh(new T.PlaneGeometry(w, w * .8), grease), ...p)
     stain.rotation.set(-Math.PI / 2, 0, i * 1.7)
   }
+  // The thick second step under the front of the slab.
+  broken(g, [on(272, 568, .056), on(340, 562, .058), on(384, 558, .05), on(350, 590, .05), on(296, 586, .05)], .052, 15, concrete)
+  // Crushed wrappers: small crumpled skins of paper and film.
+  const wraps = ['#8a7040', '#8a8676', '#5a2c22', '#4c6068'].map(tone => new T.MeshLambertMaterial({ color: tone, side: T.DoubleSide, map: canvasMap(32, 32, c => {
+    const k = random(17)
+    c.fillStyle = '#c8c8c8'
+    c.fillRect(0, 0, 32, 32)
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = k() < .5 ? '#ffffff80' : '#60606080'
+      c.fillRect(k() * 32, k() * 32, 2 + k() * 9, 1 + k() * 2)
+    }
+  }) }))
+  const scrap = random(63)
+  for (let i = 0; i < 16; i++) {
+    const geo = new T.PlaneGeometry(.04 + scrap() * .04, .028 + scrap() * .03, 5, 4), p = geo.attributes.position
+    for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (.75 + scrap() * .5), p.getY(k) * (.75 + scrap() * .5), (scrap() - .5) * .022)
+    geo.computeVertexNormals()
+    const q = on(238 + scrap() * 165, 556 + scrap() * 90, .016), piece = place(g, new T.Mesh(geo, wraps[i % 4]), q[0], .014, q[2])
+    piece.rotation.set(-Math.PI / 2 + (scrap() - .5) * .5, 0, scrap() * 6)
+  }
+  const silt = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(256, 256, c => {
+    const k = random(64)
+    for (let i = 0; i < 2600; i++) {
+      const a = k() * Math.PI * 2, d = k() * 118
+      c.fillStyle = ['#15100a80', '#8c867460', '#3a321f70', '#b0a89440'][i % 4]
+      c.beginPath()
+      c.arc(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, .6 + k() * k() * 4, 0, 6.3)
+      c.fill()
+    }
+  }) })
+  for (const [i, [u, v, w]] of [[270, 590, .42], [330, 615, .5], [240, 560, .3], [370, 575, .36]].entries()) {
+    const q = on(u, v, .009 + i * .0003)
+    place(g, new T.Mesh(new T.PlaneGeometry(w, w), silt), ...q).rotation.set(-Math.PI / 2, 0, i)
+  }
   const lump = new T.DodecahedronGeometry(1, 0), grit = new T.MeshStandardMaterial({ roughness: 1 })
   const edge = new T.Vector3(...on(315, 565, 0))
   litter(g, lump, grit, 260, 31, ['#8a867a', '#5c574c', '#a8a294', '#4a3c28', '#6a6458'], (s, o) => {
