@@ -36,10 +36,11 @@ Use the [scene index](../tools/reference-search/README.md) after each
 batch. Review image descriptions before embedding. Compare each match in
 context and save its component path and the fixed camera.
 
-Before baking, check the room for obvious repeats. In Kwong Wing, run
-`npm run audit:props` to find matching furnishings. Keep intentional matches.
-For the rest, use a [shared generator](architecture.md#repeated-objects),
-then check the fit and lighting from the same camera.
+Pass the [scene check](../ai_automation/subtasks/_workflow_shared_checks.md#physical-fit) before object renders.
+In Kwong Wing, use `npm run audit:props` to find repeats. Compare each
+[design](architecture.md#repeated-objects) with existing photos. Run
+`npm run catalogue:props` to review conditions in `.local/catalogue/variants.html`.
+Check changed rooms from the same camera before baking.
 
 ## Mei's narration
 

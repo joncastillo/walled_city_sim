@@ -22,10 +22,12 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 
 ## Repeated objects
 
-Keep one generator per object family in `components/<category>/<slug>/index.ts`.
+Keep one entry point per object family in `components/<category>/<slug>/index.ts`.
 For example, [TVs](../components/household/crt/), [air conditioners](../components/household/window-aircon/)
 and [utensil rails](../components/household/utensil-rail/) live under `components/household/`.
-Keep model choices, geometry and finishes there. Share cached materials across copies.
+Keep distinct shape generators and cached finishes together in the family folder.
+`world/kowloon/condition.ts` picks wear by location. Each generator applies it
+and tags intentional damage using `materials/condition.ts`.
 
 The room or street in `world/kowloon/` owns the placement, clearance and seed.
 Use a stable room and slot so a reload or a change in drawing order keeps the same variant.

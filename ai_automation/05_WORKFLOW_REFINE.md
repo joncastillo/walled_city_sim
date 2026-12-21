@@ -11,8 +11,11 @@ Follow the [named scope](subtasks/_workflow_shared_run.md#named-scope) for room 
 Review each supported wall and its fittings individually, then together
 in the room. Check shared components for unintended changes elsewhere.
 
+- **First.** Pass the [scene check](subtasks/_workflow_shared_checks.md#physical-fit) before rendering objects.
 - **Render.** Search by image and description. Reuse components.
-  When copies look too alike, vary one shared model using a stable seed per placement.
+  Use existing photos first. Match each distinct design once and check every placement.
+  For prominent repeats, start with three shapes if supported by photos.
+  Vary condition separately. Keep intentional matches.
   [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine
   for the target object. It does not expand scope or saturation.
   [Improve the object](subtasks/_workflow_refine_object-and-material-pass.md),
