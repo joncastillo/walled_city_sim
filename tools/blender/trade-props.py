@@ -612,6 +612,32 @@ for i in range(12):
   strut((-.11 + .2 * (1 - t) - .12 * t, .34 - .31 * t, 2.3 * t), (.03 + .2 * (1 - t) - .12 * t, .34 - .31 * t, 2.3 * t), .012, 'bamboo')
 done('patternladder')
 
+# ---- Fourth pass: things the drawing shows that were still missing ----
+# A pedestal sink: a column under a wide basin with a backsplash and a tap.
+rod((0, .22, 0), (0, .22, .72), .07, 'white', 10, .06)
+box(0, .22, .04, .26, .24, .08, 'white', .01)
+box(0, .22, .82, .6, .44, .14, 'white', .03); box(0, .22, .895, .5, .34, .012, 'glass', 0)
+box(0, .02, 1.02, .62, .04, .3, 'white', .01)
+strut((0, .06, 1.04), (0, .16, .99), .012, 'steel'); strut((0, .16, .99), (0, .16, .94), .012, 'steel')
+for x in (-.12, .12): ball(x, .06, 1.06, .02, 'steel')
+done('pedsink')
+
+# A wide wall window of wired glass, drawn with slanting bright strokes.
+box(0, .03, 1.75, 1.2, .06, .7, 'darkwood', .008); box(0, .065, 1.75, 1.1, .01, .6, 'glass', 0)
+for i in range(5):
+  x = -.5 + i * .25
+  strut((x - .12, .075, 1.48), (x + .12, .075, 2.02), .012, 'white')
+done('hatchwin')
+
+# A low bench for a seamstress to sit on, with boards stacked under it.
+legs(1.0, .56, .72, colour='darkwood', s=.05)
+box(0, 0, .75, 1.04, .62, .05, 'wood', .008)
+box(0, 0, .5, .96, .52, .02, 'darkwood', 0)
+for i in range(5): box(-.05 + (i % 2) * .04, 0, .1 + i * .08, .8, .4, .05, rng.choice(('cream', 'ochre', 'wood', 'bamboo')), .006)
+box(0, -.29, .62, .94, .02, .2, 'wood', 0)
+for x in (-.3, 0, .3): box(x, -.3, .62, .02, .015, .2, 'iron', 0)
+done('sewbench')
+
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 for o in bpy.context.scene.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, use_selection=True, export_yup=True)

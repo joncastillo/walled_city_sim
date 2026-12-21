@@ -122,7 +122,8 @@ export const roomPeople: Record<string, () => T.Object3D> = {
   worshipper2: () => figure({ who: 'clerk', top: '#8a6a52', kneel: true, lean: .16, nod: .28, hands: [[-.02, .76, .26], [.02, .76, .26]] }),
   worshipper3: () => figure({ who: 'porter', top: '#c49a6a', kneel: true, nod: .1, hands: [[-.02, .72, .24], [.02, .72, .24]] }),
   attendant: () => figure({ who: 'porter', top: '#a86a48', nod: .1, hands: [[-.03, 1.18, .26], [.03, 1.18, .26]] }),
-  seamstress: worker('clerk', '#c4885a', { lean: .22, nod: .25 }),
+  // Sits up on the bench, as drawn, with cloth in her lap.
+  seamstress: worker('clerk', '#c4885a', { y: .32, lean: .22, nod: .25, hands: [[-.13, 1.12, .3], [.1, 1.1, .3]] }),
   pincher1: worker('mum', '#c4885a', { held: 'dumpling', hands: [[-.08, .86, .34], [.08, .86, .34]] }),
   pincher2: worker('clerk', '#b0764e', { held: 'dumpling', hands: [[-.1, .9, .3], [.1, .9, .3]] }),
   pincher3: worker('elder', '#c49a6a', { held: 'dumpling' }),
