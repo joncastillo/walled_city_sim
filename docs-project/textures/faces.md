@@ -74,3 +74,13 @@ Capture High at normal distance and normal conversation distance in daylight. In
 - [ ] expression - Point to a line and timestamp where the face anticipates, expresses and releases the Fish cue. Contrast another cue. No canned smile, mechanical brow loop or overacting.
 - [ ] speech - Cite the audible closure and release time. Check lips, jaw and cheeks together on consonants, vowels and silence. No lag, clipping, frozen cheeks, sliding paint or lip movement during inner thoughts.
 - [ ] tiers - Low retains identity, eye direction and lip alignment. The head remains grounded in the scene without special portrait lighting. Record the Mid check in run notes.
+
+## Scene variants
+
+Record the borrowed body and face, source and likeness rule. For supported
+adult likeness, fit visible landmarks on the existing rig in Blender.
+Compare at the photo angle with hair and hat on before skin work. Check
+neck gaps, collar, cap shape, hairline edges and skin noise. Keep the
+hidden helper inferred and the child fictional. Use scene-local files
+and a separate GLB. Skin garments or attach moving pieces to bones under
+a userData.live ancestor before static batching.

@@ -283,3 +283,15 @@ Match device, renderer, output resolution, quality settings and lighting. Use no
 - For loading changes, compare cold downloads separately. For rendering
   changes, check draw calls, triangles and texture use where available.
   Record missing measurements. Label phone emulation separately.
+
+## Physical fit
+
+Check the merged scene in metres. Record upright floor-to-crown heights
+against the agreed scale and a measured doorway or counter. Compare the
+cast together. Adjust stance and reach before changing body scale.
+
+Inspect a side view through the full action. Keep feet grounded, hands
+on targets and torso, clothes and knees clear of furniture. Walk the route.
+Compare each fixture and light source in world space after placement on
+desktop and phone. Document intentional fill lights. Check the baked result.
+Save measurements and view IDs. Reopen mismatches before approval.

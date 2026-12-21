@@ -7,6 +7,8 @@ Open ai_automation/05_WORKFLOW_REFINE.md and use this goal.
 Start with the draft and its references. Reuse existing components.
 Link extra photos to the target object with origin refine.
 
+Classify old objects as in 04_CUTOUTS_how_to_run.txt. Save the camera
+before the baseline. Read the latest grades and finding every round.
 Start the run below without preparing tasks. Use claim in the worker.
 Render tasks identify a cutout. Check tasks identify a pending render
 from another maker. Use submit or score to release it. Claim again.
@@ -25,10 +27,25 @@ Send the checker one matched pair per cutout.
 Check every material in context, including earlier work. Follow
 ai_automation/subtasks/_workflow_refine_scene-color.md. Compare nearby objects
 under common light. Correct photo casts and preserve real differences.
-Have the checker flag affected views with color-defect. After all edits
-record the matched views and the wider scene review. For example
+Have the checker flag affected views with color-defect. Merge retained edits and
+capture all affected views including the room. Use the capture revision
+as BUILD. Measure three samples as in 10_OPTIMIZE_how_to_run.txt. Run
+these commands with python tools/workflow/scene.py
 
-  python tools/workflow/scene.py verify RUN '{"comparisons":"door pair A","scene_color":"checker B, lane C, faded paint confirmed"}'
+  benchmark RUN mobile BUILD ROUTE "device, browser, tier, size" -
+  assemble RUN BENCHMARK_ID DRAWS TRIANGLES
+
+Use measured draw calls and triangles. Finish any claimed assembly task.
+A separate checker claims each integration task on that build and runs
+
+  integrate CUTOUT RENDER GRADES_JSON "model, finding and next action"
+
+Use the score rubric. A drop from the best or failed quality check
+reopens the view. Fix it, merge and repeat. Check physical fit as in
+ai_automation/subtasks/_workflow_shared_checks.md. Record evidence for
+each field before closing the whole run.
+
+  verify RUN '{"comparisons":"pair IDs","scene_color":"wide view","navigation":"route","interactions":"heights and clearance","lighting":"fixtures on both tiers"}'
 
 For faces and rigs see 06_CHARACTERS_how_to_run.txt.
 

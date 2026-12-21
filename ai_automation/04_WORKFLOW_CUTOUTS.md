@@ -10,7 +10,9 @@ layout tasks first. Reuse a verified existing scene. Run the
 [detail passes](subtasks/_workflow_cutouts_visual-extraction.md) and track
 [region coverage](subtasks/_workflow_cutouts_reference-coverage.md).
 Save descriptions, normalized boxes, crops and embeddings. Link sightings
-through object_references. Search for [components](subtasks/_workflow_shared_reusable-components.md).
+through object_references. Assign each object and wide room view an
+owner with inventory. Separate people from props and record likeness
+before modelling. See the run guide for commands. Search for [components](subtasks/_workflow_shared_reusable-components.md).
 Replace proxies with supported draft objects and place characters.
 [Resolve obstructions](subtasks/_workflow_shared_layout.md#5-resolve-conflicts-and-verify-the-assembled-route)
 before accepting a placement. Keep the same measurements for collision.

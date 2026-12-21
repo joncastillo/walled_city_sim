@@ -10,10 +10,10 @@ Reuse compatible bodies and rigs. Match proportions, hair and clothing
 to the period. Build a high-resolution Blender master from matched photos.
 Use Krea only for missing skin detail. Preserve identity and deformation.
 
-Check scale in the scene. Send an independent reviewer matched front,
-profile and three-quarter views and a short blink and speech clip.
-Register the game model, rig, evidence and review. Mark each passing
-character verified and hand the rig to [MOTION](07_WORKFLOW_MOTION.md).
+Read the previous grades and fix the largest defect first. Compare the
+dressed guide to the photo before painting. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit).
+Log each step with note. Use present and independent judge as in the
+run guide. Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).
 
 Start or resume characters with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim SQLite tasks, check time and spend before generation, and record

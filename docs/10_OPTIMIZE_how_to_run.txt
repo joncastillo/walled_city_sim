@@ -29,3 +29,5 @@ build and route. Record actual observations in place of the examples.
 Resume with scan on an active run. After a pause start a new run and
 submit any still valid samples again. Missing devices are blockers.
 Apply the limits and stop rules in 00_WORKFLOW_how_to_run.txt.
+
+REFINE also records mobile samples. Retest slow builds here on both tiers.

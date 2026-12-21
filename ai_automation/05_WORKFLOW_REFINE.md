@@ -4,7 +4,9 @@
 
 /goal Process every required cutout and meet the quality target for each supported object.
 
-Start with placed drafts, cutouts and fixed cameras. Use scan RUN.
+Start with classified drafts and locked views. Save cameras before the
+baseline. Read the latest checker finding and grades before each edit.
+Use scan RUN.
 For a limited area, claim TASK_ID only for confirmed matches. Check
 shared components for unintended changes outside the area.
 
@@ -21,9 +23,11 @@ shared components for unintended changes outside the area.
 - **Diagnose.** For below-target results follow the [retry rules](subtasks/_workflow_refine_escalation.md).
   A blocker or retry cap leaves unfinished work open.
 
-Submit and score release claims automatically. Keep claiming ready work.
+Submit and score every round. Both release claims automatically. Keep claiming ready work.
 Check [scene color](subtasks/_workflow_refine_scene-color.md) in context, including
 older work, and repeat before closing. Check [frame times](subtasks/_workflow_shared_checks.md#measure-performance)
 after changes. Send regressions to [Optimize](10_WORKFLOW_OPTIMIZE.md)
 and character work to [Characters](06_WORKFLOW_CHARACTERS.md).
-Pause after a scoped assignment if the wider scene remains unfinished.
+Merge retained changes. Follow the run guide to benchmark and independently
+regrade the combined build, including wide views. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit)
+and reopen regressions. Pause after a scoped assignment if the wider scene remains unfinished.

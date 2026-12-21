@@ -12,6 +12,17 @@ Caption and index each batch using ai_automation/subtasks/_workflow_shared_index
 Search before building. Replace proxies and place people.
 Move any object blocking a required door or corridor and retest access.
 
+After linking each object, use python tools/workflow/scene.py with
+
+  inventory OBJECT prop OWNER
+  inventory WIDE_VIEW_OBJECT room OWNER
+  inventory PERSON person OWNER fictional
+
+Use agent IDs. Give each whole-room comparison its own object and crop.
+Link separate person crops to the same person across sightings. Choose
+fictional, reference or inferred from the brief. This creates the cast
+entry and routes it to CHARACTERS. Classify existing records on upgrade.
+
 Walk the route. Check scale, doors, collision and sightlines. Repeat
 extraction until all applicable passes are covered and a fresh pass
 finds no useful detail. Record the finding and saturation per photo.

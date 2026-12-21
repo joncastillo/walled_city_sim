@@ -1,6 +1,6 @@
 # People
 
-The cast includes seven whole bodies and a seated customer's head and neck. All are fictional. Await loadPeople() for the base cast or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
+The cast includes seven whole bodies and a seated customer's head and neck. The base cast is fictional. Follow the recorded likeness rule for scene variants and export them separately. Await loadPeople() for the base cast or loadPeople(true) to include Mum, then call person(name, { top, bottom }) with cloth colors. Feet are at the origin, facing -Z. Turn bones to pose, or use reach(side, point) and close(side, amount) for hands. Call update(time, dt) every frame. say(cues, clock) moves the mouth with a recording and hush() closes it.
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 

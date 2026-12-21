@@ -7,7 +7,7 @@
 Start with the integrated build, route, interactions, device targets
 and regression history. Test navigation, accessibility, collision,
 character decisions, prop contacts, motion, voice cues, subtitles and
-lighting together. Check visual consistency, [frame times](subtasks/_workflow_shared_checks.md#measure-performance)
+lighting together. Recheck [physical fit](subtasks/_workflow_shared_checks.md#physical-fit). Check visual consistency, [frame times](subtasks/_workflow_shared_checks.md#measure-performance)
 and controls on desktop and mobile.
 Send frame regressions to [Optimize](10_WORKFLOW_OPTIMIZE.md) with the route and device.
 

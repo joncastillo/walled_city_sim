@@ -48,3 +48,7 @@ are desktop_p95_ms 20 and mobile_p95_ms 40. worst_frame_ms is 100.
 Use positive integers. Compare rounded median FPS, median p95 and the
 worst frame across all three samples. Set targets before starting.
 Add optimize before playtest in custom workflow lists.
+
+Keep strict_reviews true for inventory routing, matched captures and
+merged checks. Older run snapshots retain their original rules. Start a
+new run after migration to apply the new checks.

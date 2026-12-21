@@ -12,10 +12,24 @@ Use the agreed cast, photos and layout scale. Match body, face, hair
 and clothes in Blender. Keep the high-resolution master. Use Krea only
 for missing skin detail. See docs-project/textures/faces.md.
 
-Check the game rig and scale. Have a separate reviewer compare the front,
-profile and three-quarter views and a short blink and speech clip.
-Save the model asset, rig and review. Mark passing characters verified.
-Hand off to MOTION when every required character passes.
+Register people as in 04_CUTOUTS_how_to_run.txt. Claim a task. Read the
+last grades and finding. Compare a dressed guide with the matched photo
+before painting. Check physical fit in the assembled room. Save separate
+assets for the model, guide, front, profile, three-quarter, full scene,
+side clearance and a blink, speech and action clip.
+
+Use python tools/workflow/scene.py with the actual asset IDs and grades.
+
+  note TASK "Matched landmarks, checking collar"
+  present PERSON MODEL RIG '{"guide":"A","front":"B","profile":"C","three_quarter":"D","scene":"E","clearance":"F","motion":"G"}'
+
+A different checker claims the review and records the first fix.
+
+  judge PERSON '{"scale":5,"likeness":5,"anatomy":5,"hair":5,"clothing":4,"contacts":2,"rig":5}' "model, measured height, torso enters table, move stance back"
+
+Both commands release the claim. Grade visible penetration or implausible
+scale below 4. Keep the best. On diagnosis change approach and guide.
+Only passing characters go to MOTION.
 
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
 and stop rules in 00_WORKFLOW_how_to_run.txt.

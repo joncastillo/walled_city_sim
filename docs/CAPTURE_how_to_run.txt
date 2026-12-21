@@ -9,7 +9,15 @@ Use the existing worker's SCENE_URL. A missing frame needs its local
 Vite dev server and headless Chrome. Set CHROMIUM_PATH for Chromium.
 This command never starts a server. Cached frames need neither service.
 
-Save the camera once
+Save the camera before the baseline
+
+Use the saved view in every brief. The first submission locks framing.
+To correct it, resolve pending grades and release claims. Run
+
+  python tools/workflow/scene.py reset-view CUTOUT "reason"
+
+Save the corrected view and start a fresh baseline. History and attempt
+counts remain. For merged review use the revision returned by capture.
 
 Use report SCENE to find the cutout and photo IDs. Replace CUTOUT and
 the example coordinates below. Position and target are metres in game
@@ -25,7 +33,7 @@ renders at 75 percent of the viewport. Set "block":true for the north
 block. Use docs-project/research/views/README.md for camera examples.
 
 Only when the whole photo aligns, save one camera for all its cutouts.
-This overwrites their saved views and uses each source box.
+This updates unlocked views and uses each source box.
 
   python tools-project/realism/study.py view --photo PHOTO '{"block":true,"position":[11,9,-12],"target":[-8,11,1],"fov":61,"size":[1100,864],"box":"reference"}'
 

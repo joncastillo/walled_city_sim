@@ -22,3 +22,5 @@ SCENE with your IDs and use the following command.
 
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
 and stop rules in 00_WORKFLOW_how_to_run.txt.
+
+Repeat the physical fit checks in ai_automation/subtasks/_workflow_shared_checks.md on the merged build.

@@ -97,3 +97,12 @@ Reload for another test. Check the actual tier and drawing buffer size.
 Read the overlay or copy JSON.stringify(window.kowloonStats.samples)
 after route 3/3. Record three samples per real device. Use the build
 revision and a stable route name. Keep emulation separate.
+
+## Noodle workshop regressions
+
+Compare the study and placed shop. Check the maker against the wrapping
+table throughout the lean and the helper upright beside the maker.
+Verify lamp order and world positions after rotation, including the
+single phone fill. Check navigation.ts solids, mixer, cutter, flour bags
+and steamer against new furniture. Confirm tray and drying tags used by
+factory.ts still resolve. List new textures in art/README.md.
