@@ -19,6 +19,9 @@ patterns = [
     'world/kowloon/studies/hairdresser/surface-light.webp',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
     'components/characters/people/crowd.glb',
+    'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
+    'world/kowloon/north-block/original/dentist.glb', 'world/kowloon/north-block/original/sundry.glb',
+    'world/kowloon/studies/shops/noodle2/*.glb', 'world/kowloon/studies/shops/noodle2-child/child.glb',
 ]
 
 

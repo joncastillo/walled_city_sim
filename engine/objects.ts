@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeStatic } from './static-batch'
 import { bakedParts, identity, storedParts } from './entities'
 import { docOf } from './tag'
 import { tier } from './quality'
@@ -146,10 +146,7 @@ export function batch(group: T.Group, spatial = false) {
   }
   group.clear()
   for (const {mat, list, docs, parts} of buckets.values()) {
-    // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
-    const mixed = list.some(g => !!g.index !== !!list[0].index)
-    const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list
-    const merged = new T.Mesh(mergeGeometries(inputs), mat)
+    const merged = new T.Mesh(mergeStatic(list), mat)
     // Merging loses the parts, so keep which run of triangles is which, for narration taps.
     if (docs.some(Boolean)) {
       let end = 0
@@ -162,8 +159,8 @@ export function batch(group: T.Group, spatial = false) {
     merged.userData.parts = parts
     merged.userData.partsOwner = merged.uuid
     group.add(merged)
-    if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())
+    list.length = 0
   }
   if (live.length) group.add(...live)
 }

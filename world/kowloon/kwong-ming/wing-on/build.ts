@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tier } from '../../../../engine/quality'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
 import { stand, type Piece } from '../furnishing'
@@ -217,7 +218,24 @@ export function wingOn(parent: T.Group) {
     put(n, ceilingFan(.22, seed, 1.9), 'thing-ceiling-fan', -5, ceiling, middle(bay))
     put(n, wallClock(), 'home-wall-clock', -4.1, y + 1.9, north + .03)
     const items = flats[kind].items.map(([piece, x, z, ...rest]): Piece => [piece, x0 + x, north + z, ...rest])
-    stand(g, y, items)
+    // A locked flat is seen through the barred street window. On Low keep
+    // the near furnishings and curtains, with simple silhouettes behind.
+    // Use the full list for collision. Never swap detail as the player walks.
+    if (tier === 'low' && !openFlat(n, bay)) {
+      stand(g, y, items.filter(([piece, x]) => x >= kitchen || piece === 'bedcurtain'))
+      for (const [piece, x, z, , w, d, lift = 0] of items) {
+        if (x >= kitchen || !w || !d) continue
+        const base = y + lift
+        if (piece.startsWith('tubebunk')) {
+          for (const top of [.45, 1.55]) box(g, [x, base + top, z], [w, .14, d], '#867666')
+          for (const dx of [-1, 1]) for (const dz of [-1, 1])
+            box(g, [x + dx * (w / 2 - .02), base + .9, z + dz * (d / 2 - .02)], [.04, 1.8, .04], iron)
+        } else {
+          const h = piece === 'fridge' || piece === 'almirah' ? 1.7 : piece === 'stool' ? .42 : .76
+          box(g, [x, base + h / 2, z], [w, h, d], piece === 'fridge' ? '#999a8b' : '#6e4a30')
+        }
+      }
+    } else stand(g, y, items)
     // On 1/F, where Mei can look in, the woman of the sewing flat is at her machine.
     const machine = items.find(([piece]) => piece === 'machine')
     if (kind === 'sewing' && n === 1 && machine) {

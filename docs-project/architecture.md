@@ -32,6 +32,13 @@ Add `?stats` to the game address. A box shows the seconds each load step took, f
 
 Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
 
+## Directional performance
+
+Open ?start=noodles&stats&sweep and leave controls alone. The camera
+checks eight headings on the usual boom. Read the slowest heading and
+p95 on screen or window.kowloonSweep for each view. Repeat at arrival
+and road. Use a separate run without sweep for route measurements.
+
 ## Phone recovery
 
 Use `?safe=1` for a lighter launch or `?start=noodles&safe=1` at the workshop.

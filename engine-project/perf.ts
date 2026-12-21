@@ -38,6 +38,7 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
   marks.forEach(([step, at], i) => { load[step] = +((at - (marks[i - 1]?.[1] ?? 0)) / 1000).toFixed(2) })
   // The lens draws several passes per frame. Count them all.
   renderer.info.autoReset = false
+  renderer.info.reset() // Exclude the frame drawn before measurement started.
   const collect = frameSamples()
   document.addEventListener('visibilitychange', () => collect(performance.now(), true))
   let textureMB = textureMegabytes(scene), textureCount = renderer.info.memory.textures
@@ -68,6 +69,11 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
       '\ndraws ' + calls + ' triangles ' + triangles + ' programs ' + result.programs +
       '\ngeometries ' + memory.geometries + ' textures ' + memory.textures + ' about ' + result.textureMB + ' MB' +
       (result.heapMB ? '\nscript memory ' + result.heapMB + ' MB' : '')
+    const sweep = (window as {kowloonSweep?: {degrees:number, p95:number}[]}).kowloonSweep
+    if (sweep?.length) {
+      const slow = sweep.reduce((a,b) => a.p95 >= b.p95 ? a : b)
+      box.textContent += '\nViews ' + sweep.length + '/8, slowest +' + slow.degrees + ' deg, p95 ' + slow.p95 + ' ms'
+    }
     since = now
     frames = worst = 0
   }

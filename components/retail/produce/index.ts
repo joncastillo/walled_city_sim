@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { textureURL } from '../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './produce.glb?url'
 
@@ -8,7 +9,7 @@ let pieces: Map<string, T.Mesh[]> | undefined
 export async function loadProduce() {
   if (pieces) return
   const found = new Map<string, T.Mesh[]>()
-  const { scene } = await new GLTFLoader().loadAsync(url)
+  const { scene } = await new GLTFLoader().loadAsync(textureURL('produce.glb', url))
   scene.updateMatrixWorld()
   scene.traverse(part => {
     if (!(part instanceof T.Mesh)) return

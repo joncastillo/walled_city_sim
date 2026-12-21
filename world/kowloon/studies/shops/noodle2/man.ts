@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { textureURL } from '../../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Person } from '../../../../../components/characters/people'
 import makerURL from './maker.glb?url'
@@ -8,7 +9,7 @@ import makerURL from './maker.glb?url'
 const loader = new GLTFLoader()
 export const models = {} as { maker: T.Group }
 export async function loadMaker() {
-  models.maker ??= (await loader.loadAsync(makerURL)).scene
+  models.maker ??= (await loader.loadAsync(textureURL('maker.glb', makerURL))).scene
 }
 
 // Build the figure with these colours so its garments can be told apart below.

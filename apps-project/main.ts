@@ -103,8 +103,8 @@ export async function start() {
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene)
-  // Recovery compiles only the objects drawn instead of the entire street.
-  if (!safe) await warm(scene)
+  // On phones compile the visible scene first to avoid a startup spike.
+  if (!safe && !mobile) await warm(scene)
   progress(95, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
