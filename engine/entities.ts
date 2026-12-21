@@ -1,0 +1,53 @@
+import type { Object3D } from 'three'
+import { docOf } from './tag'
+
+export type EntityKind = 'person' | 'animal' | 'object' | 'scene'
+type Filter = EntityKind | 'character'
+type Metadata = { kind: EntityKind, name: string, references?: string[] }
+export type Entity = Metadata & { id: string, node?: Object3D, instance?: number }
+type Part = Omit<Entity, 'node' | 'instance'>
+
+export function describe(node: Object3D, kind: EntityKind, name: string, references?: string[]) {
+  node.userData.entity = { kind, name, references } satisfies Metadata
+  if (kind === 'person' || kind === 'animal') node.userData.live = true
+}
+
+export function identity(node: Object3D): Part {
+  const own = node.userData.entity as Metadata | undefined
+  let references = own?.references
+  for (let p = node.parent; p && !references; p = p.parent) references = p.userData.entity?.references
+  return { id: node.uuid, kind: own?.kind ?? (node.type === 'Scene' ? 'scene' : 'object'),
+    name: own?.name || node.name || docOf(node) || node.type, references }
+}
+
+// Keep only metadata for source meshes after a static bake, including earlier bakes.
+export function bakedParts(node: Object3D): Part[] {
+  const parts = storedParts(node)
+  return parts.length ? parts : [identity(node)]
+}
+
+// Three.js clones userData along with a mesh. Give the copied parts their own IDs.
+export function storedParts(node: Object3D): Part[] {
+  const parts: Part[] = node.userData.parts ?? []
+  if (!parts.length || node.userData.partsOwner === node.uuid) return parts
+  return parts.map(part => ({ ...part, id: node.uuid + '/' + part.id }))
+}
+
+export function* entities(root: Object3D, filter?: Filter): Generator<Entity> {
+  const pending = [root]
+  while (pending.length) {
+    const node = pending.pop()!
+    for (const child of node.children) pending.push(child)
+    const kind: EntityKind = node.userData.entity?.kind ?? (node.type === 'Scene' ? 'scene' : 'object')
+    if (!filter || filter === kind || (filter === 'character' && (kind === 'person' || kind === 'animal'))) {
+      const info = identity(node)
+      if (node.type === 'Mesh' && 'isInstancedMesh' in node && 'count' in node) {
+        for (let i = 0; i < Number(node.count); i++)
+          yield { ...info, id: info.id + '/' + i, node, instance: i }
+      } else yield { ...info, node }
+    }
+    if (filter !== 'character' && filter !== 'animal' && filter !== 'person') {
+      for (const part of storedParts(node)) if (!filter || filter === part.kind) yield part
+    }
+  }
+}

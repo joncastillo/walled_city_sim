@@ -1,5 +1,6 @@
 // People standing or sitting at their work in the rooms of Mei's building, posed once and left still.
 // Call loadPeople and loadCrowd first. Each faces +Z from its own origin: the seat for a sitter, the feet otherwise.
+import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { person, type PersonName } from '../people'
 
@@ -87,7 +88,9 @@ function finish(g: T.Group, model: T.Group, p: Pose) {
     g.add(handle, head)
   }
   // The bake leaves people alone: their meshes are skinned and shared with the rest of the cast.
-  model.userData.live = true
+  delete model.userData.entity
+  delete model.userData.live
+  describe(g, 'person', p.who)
   // The pose never changes, so a bound taken once lets the camera skip whoever is out of sight.
   model.traverse(o => {
     if (!(o instanceof T.SkinnedMesh)) return

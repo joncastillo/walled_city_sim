@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { bakedParts, identity, storedParts } from './entities'
 import { docOf } from './tag'
 import { tier } from './quality'
 
@@ -80,13 +81,22 @@ export function random(seed: number) {
 
 // Only pass stationary geometry. Bake local transforms and batch by material.
 export function batch(group: T.Group, spatial = false) {
-  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:(string|undefined)[]}>()
+  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:(string|undefined)[], parts:ReturnType<typeof bakedParts>}>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
   // Hired workers move, and their geometry is shared with the rest of the cast, so keep them out of the bake.
   const live: T.Object3D[] = []
-  group.traverse(o => { if (o.userData.live) live.push(o) })
+  function collect(parent: T.Object3D) {
+    for (const child of parent.children) {
+      if (child.userData.live) live.push(child)
+      else collect(child)
+    }
+  }
+  collect(group)
+  for (const o of live) {
+    if (o.userData.entity) o.userData.entity.references ??= identity(o).references
+  }
   for (const o of live) { o.userData.doc ??= docOf(o); group.attach(o); group.remove(o) }
   // A shape used by several parts must be copied, or each part would move it again.
   const seen = new Set<T.BufferGeometry>(), shared = new Set<T.BufferGeometry>()
@@ -114,13 +124,26 @@ export function batch(group: T.Group, spatial = false) {
       }
     }
     const key = mat.uuid + cell
-    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as (string|undefined)[]}
+    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as (string|undefined)[], parts:[] as ReturnType<typeof bakedParts>}
     bucket.list.push(geo)
+    for (const part of bakedParts(obj)) bucket.parts.push(part)
     bucket.docs.push(docOf(obj))
     buckets.set(key, bucket)
   })
+  // Empty groups can represent whole rooms or props. Keep their identities on the batch root.
+  const groups = storedParts(group)
+  group.traverse(node => {
+    if (node !== group && !(node instanceof T.Mesh)) {
+      groups.push(identity(node))
+      for (const part of storedParts(node)) groups.push(part)
+    }
+  })
+  if (groups.length) {
+    group.userData.parts = groups
+    group.userData.partsOwner = group.uuid
+  }
   group.clear()
-  for (const {mat, list, docs} of buckets.values()) {
+  for (const {mat, list, docs, parts} of buckets.values()) {
     // Rounded boxes are unindexed, while standard boxes and cylinders have indices.
     const mixed = list.some(g => !!g.index !== !!list[0].index)
     const inputs = mixed ? list.map(g => g.index ? g.toNonIndexed() : g) : list
@@ -134,6 +157,8 @@ export function batch(group: T.Group, spatial = false) {
         return [end += (g.index ?? g.attributes.position).count / 3, docs[i], g.boundingBox!.getCenter(new T.Vector3())]
       })
     }
+    merged.userData.parts = parts
+    merged.userData.partsOwner = merged.uuid
     group.add(merged)
     if (mixed) inputs.forEach((g, i) => { if (g !== list[i]) g.dispose() })
     list.forEach((g) => g.dispose())

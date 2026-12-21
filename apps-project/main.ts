@@ -1,3 +1,4 @@
+import { entities } from '../engine/entities'
 import { configureTextures, startsLow, tier } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
@@ -17,6 +18,9 @@ renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(l
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
+// Inspect the current world on demand, including actors added after startup.
+const sceneEntities = (kind?: Parameters<typeof entities>[1]) => entities(scene, kind)
+Object.assign(window, { sceneEntities })
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 fitViewport(renderer,camera,mobile,undefined,tier === 'low' ? .75 : tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : undefined)
 

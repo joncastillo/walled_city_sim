@@ -1,3 +1,4 @@
+import { describe } from '../../../../engine/entities'
 import { tobacco, tobaccoFigures } from './tobacco'
 import { riceStore, riceFigures } from './rice'
 import { redSign } from './redsign'
@@ -13,6 +14,7 @@ export type { Shop }
 const study = (photo: string, build: () => Shop, load?: () => Promise<void>, grime = 0) => ({ photo, build: async () => {
   await Promise.all([loadArt(), load?.()])
   const shop = build()
+  describe(shop.group, 'scene', shop.group.name || 'Shop study', [photo])
   if (grime) age(shop.group, grime)
   return shop
 } })

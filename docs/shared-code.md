@@ -42,3 +42,27 @@ Use `tools/visual-review/check-feedback.mjs` and `tools/claude_usage_test.py`
 when changing the feedback viewer or usage collector. When you add a shared
 feature, add its entry point here. Document project-only tools in
 `docs-project/architecture.md`.
+
+## Scene identity and character control
+
+Each Three.js scene node has a UUID for its lifetime. Use `entities(root, kind)`
+from `engine/entities.ts`, or `window.sceneEntities(kind)` in the running game.
+Omit the filter for the whole scene. Use `person`, `animal`, `object`, `scene`,
+or `character` for both people and animals.
+
+Records include an instance ID, kind, name, and reference photo IDs when
+known. IDs last for the current scene session. Register a new character
+at its placement root with `describe(root, 'person', name, references)`.
+Existing narration tags supply names for props. Static source parts keep
+metadata after batching and have no independent transform. Live records
+expose their Three.js node. For instanced insects, use the instance index
+with getMatrixAt/setMatrixAt and mark instanceMatrix.needsUpdate.
+
+For example, an animation adapter can iterate the current person roots:
+
+```js
+for (const { id, node, references } of window.sceneEntities('person')) {
+  // Pass the actor root and ID to your animation integration.
+  console.log(id, node.position, references)
+}
+```

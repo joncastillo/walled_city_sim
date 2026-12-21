@@ -1,3 +1,4 @@
+import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -43,5 +44,6 @@ export function cat(coat = 0, turn = .9, sit = false) {
   head.add(new T.Mesh(mergeGeometries([-.022, .022].map(x => ball(x, .006, .052, .01, .008, .006, 8))), eyes))
   head.add(new T.Mesh(mergeGeometries([ball(0, -.01, .068, .008, .006, .005, 8), ball(-.022, .006, .058, .003, .008, .002, 6), ball(.022, .006, .058, .003, .008, .002, 6)]), dark))
   g.add(head)
+  describe(g, 'animal', 'cat', ['P61', 'P62', 'P63', 'P64', 'P65', 'P66'])
   return g
 }

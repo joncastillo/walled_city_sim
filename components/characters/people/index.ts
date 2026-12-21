@@ -1,3 +1,4 @@
+import { describe } from '../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { speechGesture } from './speech-gesture'
@@ -87,6 +88,7 @@ export function person(name: PersonName, clothes: Clothes = {}) {
   const original = source.getObjectByName(name)!
   const { bones, rest, curl, inverse } = straighten(original, name)
   const model = new T.Group(), faces: T.Mesh[] = []
+  describe(model, 'person', name)
   model.add(bones.hips)
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined

@@ -1,3 +1,4 @@
+import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../characters/people'
 import { block, group, place, tube, type Parts } from '.'
@@ -50,6 +51,6 @@ export function resident(name: PersonName, clothes: Clothes, seated: boolean) {
     for (const x of [-.09, .09]) for (const z of [-.11, .07]) place(parts, '#4a3424', block(.03, .42, .03), [x, .21, z])
     g.add(group(parts))
   }
-  g.userData.live = true
+  describe(g, 'person', name)
   return g
 }

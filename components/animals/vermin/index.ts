@@ -1,3 +1,4 @@
+import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './vermin.glb?url'
@@ -12,6 +13,7 @@ const shape = (name: string) => (source!.getObjectByName(name) as T.Mesh).geomet
 // Feet at the origin, facing -Z. Stride is metres travelled and pace is metres a second.
 export function rat() {
   const model = new T.Group(), body = new T.Mesh(shape('rat-body'), finish)
+  describe(model, 'animal', 'rat')
   model.add(body)
   const tail = new T.Mesh(shape('rat-tail'), finish)
   tail.position.set(0, .05, .082)
@@ -39,6 +41,7 @@ export function rat() {
 // Small insects drawn together. Set each place, then call commit.
 export function swarm(kind: 'roach' | 'fly', count: number, size = 1) {
   const mesh = new T.InstancedMesh(shape(kind), finish, count)
+  describe(mesh, 'animal', kind)
   mesh.frustumCulled = false
   const matrix = new T.Matrix4(), turn = new T.Quaternion(), euler = new T.Euler(), scale = new T.Vector3()
   return {
