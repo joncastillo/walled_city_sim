@@ -1,3 +1,4 @@
+import { bays, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
 import { building } from './mei-building'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { laneStart } from './kwong-ming/workshop/map'
@@ -86,5 +87,16 @@ export const starts = {
 }
 
 export function startAt(name: string | null) {
+  // Stable addresses survive changes to the activities inside the flats.
+  // Keep closed homes private and leave the player facing their door.
+  const address = /^wing(\d{1,2})([ABC])(Kitchen|Toilet)?$/.exec(name ?? '')
+  if (address && +address[1] > 0 && +address[1] < top) {
+    const floor = +address[1], bay = 'ABC'.indexOf(address[2])
+    const y = floorY(floor), z = bays[bay][0] + .05
+    if (!openFlat(floor, bay)) return { x: -8.2, y, z: doorZ(bay), yaw: -Math.PI / 2, pitch: -.08 }
+    if (address[3] === 'Toilet') return { x: -6.83, y, z: z + 1.95, yaw: 0, pitch: -.47 }
+    if (address[3] === 'Kitchen') return { x: -2.45, y, z: z + 1.34, yaw: .15, pitch: -.42 }
+    return { x: -6.4, y, z: doorZ(bay), yaw: -Math.PI / 2 + .15, pitch: -.18 }
+  }
   return name && Object.hasOwn(starts, name) ? starts[name as keyof typeof starts] : starts.arrival
 }
