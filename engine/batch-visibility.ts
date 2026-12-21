@@ -102,11 +102,15 @@ function wallVisibility(scene: T.Scene) {
 
 // Long pipes and walls have bounding spheres extending far beyond the mesh.
 // Test their boxes after Three updates transforms, before it queues draws.
-export function batchVisibility(scene: T.Scene) {
+export function batchVisibility(scene: T.Scene, region?: (eye: T.Vector3, view: T.Frustum) =>
+  { blocked(box: T.Box3): boolean } | undefined) {
   const walls = wallVisibility(scene)
+  const shadows: T.LightShadow[] = []
+  const eye = new T.Vector3()
   const levels: T.LOD[] = []
   const batches: T.Mesh[] = [], hidden: T.Mesh[] = []
   scene.traverse(o => {
+    if (o instanceof T.Light && o.castShadow && o.shadow) shadows.push(o.shadow)
     // Select the level before culling, or Three will turn hidden meshes back on.
     if (o instanceof T.LOD && o.autoUpdate) {
       levels.push(o)
@@ -131,6 +135,9 @@ export function batchVisibility(scene: T.Scene) {
     const camera = args[2]
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const lod of levels) lod.update(camera)
+    // Cached shop shadows must see off-camera casters on their first draw.
+    if (args[0].shadowMap.enabled && shadows.some(s => s.autoUpdate || s.needsUpdate)) return
+    const area = region?.(eye.setFromMatrixPosition(camera.matrixWorld), view)
     walls.update(camera, view)
     for (const mesh of batches) {
       if (!mesh.visible) continue
@@ -138,7 +145,7 @@ export function batchVisibility(scene: T.Scene) {
         const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
         if (!local) continue
         box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02)
-        if (view.intersectsBox(box) && !walls.blocked(box)) continue
+        if (view.intersectsBox(box) && !area?.blocked(box) && !walls.blocked(box)) continue
       }
       mesh.visible = false
       hidden.push(mesh)

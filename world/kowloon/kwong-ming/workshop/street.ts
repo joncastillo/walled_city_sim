@@ -272,7 +272,7 @@ export function street(scene: T.Scene, low: boolean) {
   bank.rotation.y = building.meterWall.facing
   bank.scale.setScalar(.68)
   shell.add(tag(meters, 'meter'))
-  if (tier === 'low') rememberWalls(scene, shell)
+  rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   if (!(import.meta.env.DEV && (window as any).__noBake)) batchNamed(shell, low)
   if (!low) lightFromShops(shell)

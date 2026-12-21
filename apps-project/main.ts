@@ -1,3 +1,4 @@
+import { wingVisibility } from '../world/kowloon/kwong-ming/wing-on/visibility'
 import { prepareView } from '../engine/phone-start'
 import { batchVisibility } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
@@ -38,7 +39,7 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
-fitViewport(renderer, camera, mobile, undefined, ratio, phone ? 560000 : undefined)
+fitViewport(renderer, camera, mobile, undefined, ratio, phone ? 560000 : new URLSearchParams(location.search).has('preview') ? undefined : 2560000)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -119,7 +120,7 @@ export async function start() {
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene, safe)
-  if (tier === 'low' && !mode) batchVisibility(scene)
+  if (!mode) batchVisibility(scene, wingVisibility())
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) await prepareView(renderer, scene, camera, progress)
