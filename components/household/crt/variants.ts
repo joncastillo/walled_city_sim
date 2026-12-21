@@ -1,3 +1,5 @@
+import type { Condition } from '../../../materials/condition'
+import { glass as tubeGlass, conditionDetails } from './wear'
 import * as T from 'three'
 import { box, paint, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -10,12 +12,12 @@ export const finishes = [
   ['#93856f', '#ded4b5', '#4d584f', '#6c837c'],
   ['#61211e', '#9b3730', '#d4c8a3', '#4c585b'],
 ]
-const cache = new Map<number, { plate: T.MeshStandardMaterial, tube: T.MeshStandardMaterial }>()
+const cache = new Map<number, T.MeshStandardMaterial>()
 
-function materials(model: number) {
+function fascia(model: number) {
   const saved = cache.get(model)
   if (saved) return saved
-  const [, , trim, hue] = finishes[model]
+  const [, , trim] = finishes[model]
   const plate = new T.MeshStandardMaterial({ roughness: .58, map: canvasMap(96, 320, c => {
     c.fillStyle = model === 2 ? '#464e46' : '#201f1e'
     c.fillRect(0, 0, 96, 320)
@@ -40,22 +42,12 @@ function materials(model: number) {
     c.fillStyle = trim
     c.fillRect(8, 303, 80, 2)
   }) })
-  const tube = new T.MeshStandardMaterial({ roughness: .21, metalness: .12, map: canvasMap(192, 160, c => {
-    const gradient = c.createRadialGradient(93, 64, 8, 96, 80, 124)
-    gradient.addColorStop(0, hue)
-    gradient.addColorStop(1, '#111919')
-    c.fillStyle = gradient
-    c.fillRect(0, 0, 192, 160)
-    c.fillStyle = '#e4f4fa19'
-    c.transform(1, -.15, -.15, 1, 0, 0)
-    for (let i = 0; i < 4; i++) c.fillRect(26 + i * 13, 25, 10, 40)
-  }) })
-  cache.set(model, { plate, tube })
-  return { plate, tube }
+  cache.set(model, plate)
+  return plate
 }
 
-export function face(tv: T.Group, model: number) {
-  const { plate, tube } = materials(model)
+export function face(tv: T.Group, model: number, condition: Condition) {
+  const plate = fascia(model), tube = tubeGlass(finishes[model][3], condition)
   const [, , trim] = finishes[model]
   const black = '#171819'
   // A bowed tube tapering into its rounded mask, with continuous UVs.
@@ -75,8 +67,12 @@ export function face(tv: T.Group, model: number) {
   printed.position.set(.2, .23, .1555)
   tv.add(printed)
   const dial = (y: number, angle: number) => {
+    if (y === .328 && (condition === 'damaged' || condition === 'broken')) {
+      rod(tv, [.2, y, .155], [.2, y, .165], .008, '#857f70', 10)
+      return
+    }
     rod(tv, [.2, y, .155], [.2, y, .17], .03, trim, 20)
-    rod(tv, [.2, y, .17], [.2, y, .178], .024, black, 16)
+    rod(tv, [.2, y, .17], [.2, y, .178], .024, condition === 'repaired' && y === .328 ? '#f7e0aa' : black, 16)
     box(tv, [.2, y, .18], [.006, .045, .005], trim).rotation.z = angle
   }
   dial(.328, .47 + model * .82)
@@ -92,10 +88,11 @@ export function face(tv: T.Group, model: number) {
 // The sectional-model cabinet already contains the set, two rotary knobs
 // and aerial. Keep its original support and add only the recessed scale,
 // convex screen and two tuner handles, all inside the cabinet footprint.
-export function styleCabinet(cabinet: T.Object3D, seed: number) {
+export function styleCabinet(cabinet: T.Object3D, seed: number, condition: Condition = 'used') {
+  conditionDetails(cabinet, condition, true)
   const model = seed % finishes.length
   const [wood, mask, trim] = finishes[model]
-  const { tube, plate } = materials(model)
+  const plate = fascia(model), tube = tubeGlass(finishes[model][3], condition)
   for (const part of cabinet.children) {
     if (!(part instanceof T.Mesh)) continue
     if (part.material.name === 'darkwood') part.material = paint(mask)
@@ -115,6 +112,7 @@ export function styleCabinet(cabinet: T.Object3D, seed: number) {
   scale.position.set(.17, .814, .401)
   cabinet.add(scale)
   for (const h of [.9, .82]) {
+    if (h === .9 && (condition === 'damaged' || condition === 'broken')) continue
     const angle = seed * h, x = .017 * Math.cos(angle), y = .017 * Math.sin(angle)
     rod(cabinet, [.17 - x, h - y, .432], [.17 + x, h + y, .432], .003, '#211e1c', 6)
   }
