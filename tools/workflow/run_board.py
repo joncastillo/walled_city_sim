@@ -143,16 +143,34 @@ def events(db, run):
     ).fetchall()
 
 
-def listing(run, items):
+def shots(folder, key, limit=4):
+    """The newest review pictures of one item, from a folder named after it."""
+    name = key.split("/")[-1]
+    for sub in (name, name.split("-", 1)[-1]):
+        found = [
+            file
+            for file in (folder / sub).rglob("*")
+            if file.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
+        ]
+        if found:
+            found.sort(key=lambda file: file.stat().st_mtime, reverse=True)
+            return "".join(thumb(str(file.resolve())) for file in found[:limit]) + "".join(
+                f"<br><small>{html.escape(file.name)}</small>" for file in found[:limit]
+            )
+    return "<small>none yet</small>"
+
+
+def listing(run, items, folder=None):
     e = html.escape
     out = [f"<h3>{e(run)} ({len(items)})</h3>"]
     if not items:
         return out[0] + "<p><small>Nothing yet.</small>"
-    out.append("<table><tr><th>Item<th>State<th>By<th>Last note")
+    out.append("<table><tr><th>Item<th>State<th>By<th>Last note<th>Latest pictures")
     for key, description, status, agent, note, _ in items:
         out.append(
             f"<tr><td>{e(description.split(' / ', 1)[-1])}<br><small>{e(key.split('/')[-1])}</small>"
             f"<td>{e(status)}<td><small>{e(agent or '')}</small><td><small>{e(note or '')}</small>"
+            f"<td>{shots(folder, key) if folder else ''}"
         )
     out.append("</table>")
     return "".join(out)
@@ -215,7 +233,7 @@ def cell(score, target):
     return f'<td class="n {"met" if score >= target else "low"}">{score:.0f}'
 
 
-def page(run, sections, target, recent, others=()):
+def page(run, sections, target, recent, others=(), folder=None):
     e = html.escape
     out = [
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">',
@@ -224,7 +242,7 @@ def page(run, sections, target, recent, others=()):
         '<p class="sum">' + "".join(f"<span>{name}: <b>{len(sections[name])}</b></span>" for name in SECTIONS),
         f"<p>Target {target:g}. Current is the latest checker score in this run. Final is the best kept score once processed.",
         log(recent),
-        *(listing(name, items) for name, items in others),
+        *(listing(name, items, folder) for name, items in others),
     ]
     for name in SECTIONS:
         items = sections[name]
@@ -255,6 +273,7 @@ def build(args):
             target_for(db, main_run),
             sorted(recent, key=lambda item: item[0], reverse=True)[:20],
             [(f"{workflow_of(db, run).title()} run {run}", records(db, run, args.match)) for run in others],
+            args.shots,
         )
     # Rewrite only on change, so a dev server does not reload for nothing.
     if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
@@ -268,6 +287,7 @@ def main():
     parser.add_argument("--match", action="append", default=[], help="keep cutout IDs containing TEXT")
     parser.add_argument("--state", type=Path, help='JSON of {"cutout id": "worker name"}')
     parser.add_argument("--out", type=Path, default=Path(".local/run-board.html"))
+    parser.add_argument("--shots", type=Path, help="folder with one picture folder per item")
     parser.add_argument("--watch", type=int, default=0, help="rebuild every SECONDS")
     args = parser.parse_args()
     build(args)
