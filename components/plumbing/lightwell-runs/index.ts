@@ -143,7 +143,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       run(g, [[-.55, 0, -hd + .1], [-.55, 2.1, -hd + .1], [-.3, 2.35, -hd + .1], [width / 2, 2.4, -hd + .1]], .06, '#4d392b')
       run(g, [[-.55, 1.2, -hd + .1], [.1, .95, -hd + .14], [.62, .9, -hd + .1]], .032, '#3f3d37')
     }
-    face(width, height * .4, new T.MeshLambertMaterial({ color: '#17130f' }), 0, height * .2, hd, Math.PI)
+    face(width, height * .4, new T.MeshLambertMaterial({ color: '#17130f' }), 0, height * .2, hd - .006, Math.PI)
     const slab = damp('#938871', seed + 4, 2, .12), edge = damp('#4d4336', seed + 5, 2, .1)
     for (let y = first, n = 0; y < height; y += storey, n++) {
       // A slab juts from the back wall at every storey, its edge broken and heaped with rubbish.
