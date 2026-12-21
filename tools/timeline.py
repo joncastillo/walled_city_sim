@@ -12,7 +12,7 @@ VIEWS = ["alley", "repair", "water", "tap", "mother", "handoff", "passage", "roa
 
 
 def timeline(root: Path, out: Path):
-    shots = root / "docs/progress/2026-12-17"
+    shots = root / "docs-project/progress/2026-12-17"
     entries = []
 
     def add(key, title, detail, images, date="2026-12-17"):

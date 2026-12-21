@@ -16,4 +16,4 @@ The build copies only images named by those studies into the public
 
 Fix failed checks before retrying. Cloudflare deploys before the Git push, so a failed push can leave the site ahead of Git. Fetch and reconcile main, then retry from a clean checkout. Never force-push.
 
-Use `npm run report` to preview the [progress report](../docs/progress/README.md#add-a-progress-view) locally without deploying.
+Use `npm run report` to preview the [progress report](progress/README.md#add-a-progress-view) locally without deploying.

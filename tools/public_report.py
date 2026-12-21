@@ -46,7 +46,7 @@ report = dict(models=models, days=days, timeline=timeline(root, out),
               commits=int(git("rev-list","--first-parent","--count","HEAD")),
               recorded=datetime.now(timezone.utc).isoformat(timespec="minutes"))
 (out / "summary.json").write_text(json.dumps(report), encoding="ascii")
-shots = root / "docs/progress/2026-12-17"
+shots = root / "docs-project/progress/2026-12-17"
 for name in ["barber", "workshop"]:
     shutil.copyfile(shots / "15f9584" / (name+".jpg"), out / (name+"-before.jpg"))
 shutil.copyfile(shots / "01-first-alley.png", out / "alley-before.png")

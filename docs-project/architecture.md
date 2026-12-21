@@ -8,7 +8,7 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `progress/` is a separate page in the base Vite build. The game menu
   links to it. `report.js` connects the public ledger and score data to
   the views. `scoring.js` groups generations by ID. See the
-  [progress guide](../docs/progress/README.md#update-the-progress-page).
+  [progress guide](progress/README.md#update-the-progress-page).
 - `engine/` provides shared rendering and simulation code.
 - `materials/` defines surface effects.
 - `components/<category>/<slug>/` contains a reusable object and its public API.
