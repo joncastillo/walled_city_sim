@@ -24,6 +24,8 @@ export const altarRoom: Fitting = {
     ['worshipper2', 2.34, 1.4, 's', 0.34, 0.34],
     ['attendant', 2.8, 1.35, 's', 0.34, 0.34],
     ['worshipper1', 3.0, 2.3, 'e', 0.34, 0.34],
+    ['banners', 0.8, 0, 'n', 0, 0],
+    ['banners', 3.0, 0, 'n', 0, 0],
     ['scrolls', 0, 2.5, 'w', 0, 0],
     ['banners', 0, 1.85, 'w', 0, 0],
   ],
