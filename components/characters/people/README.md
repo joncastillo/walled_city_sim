@@ -42,7 +42,9 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 
 ## Build a face
 
-From the project root, export a fictional front view and preview the portrait tool:
+Match the head to the reference photos in Blender. Keep the existing
+rig and expressions. If the skin needs more detail, export a front view
+and preview the Krea tool from the project root.
 
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
     python tools-project/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run

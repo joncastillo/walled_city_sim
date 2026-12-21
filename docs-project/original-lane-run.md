@@ -17,8 +17,8 @@ temple and temple lanes are outside this run.
   only where pictured. Keep heavy decay inside the city and the exterior
   newer. Keep shop signs clear of billboard supports, balcony supports,
   cage balconies and folding shades, including on South Street and the road.
-- Reproduce photographed brands with local Krea only. Publish the photos
-  and crops selected for scoring with their game renders.
+- Reproduce photographed brands with local Krea only. Keep photos, crops
+  and game renders private until approved for release.
 - Enlarge the noodle shop, roller and tables to match the photo. Keep
   the workspace cramped. Preserve the completed egg shelf in the back
   room and mosaic at the stairwell.
@@ -41,30 +41,26 @@ while the Christmas 2026 offer is available. Check availability before use.
 
 ## Run and review the studies
 
-Ignore lighting in every visual check for this run. Both the maker and
-the separate scorer must exclude lighting from scores, pass decisions
+Ignore lighting in every visual check for this run. The independent
+checker must exclude lighting from scores, pass decisions
 and requests for another attempt. If the screenshot is dark and the
 reference is bright, apply no penalty for that difference under any criterion.
 
-- Keep four cutout workers on depth or colour studies while eligible work
-  remains. Reserve all four slots for them during production. When a separate
+- When parallel work is requested, keep up to the configured number of workers on depth or colour studies while eligible work
+  remains. Reserve available slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
   checks through the [shared workflow](../ai_automation/WORKFLOW.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
-  its score beside the maker's self score. Record the actual scoring model
+  only that grade or Checker pending. Record the actual scoring model
   even when it matches the maker's. When the render changes, mark the
   previous grade stale until the new render is scored.
 - Label each card with the maker and scoring model. Show the image model
-  only when used. Store run defaults in `progress/editions.json` under
-  `models` and study overrides in `maker` and `imageModel`. Save separate
-  grades in `.local/reviews/<edition>/independent-scores.json`.
-- Give each run its own Progress, Checklist and Scoring views. Keep shared
-  Usage and References on the left. Update the checklist when work starts
-  or stops. Refresh "Being worked on now" and scores live on each report.
+  only when used. Store defaults in SQLite settings and record separate grades
+  in reviews. Keep prior edition JSON as historical evidence.
+- Update tasks, reviews and progress in SQLite. Refresh Scoring locally.
 - Commit and push regularly. Deploy tested milestones under the
   [release guide](releases.md). Check the changed progress page in preview
   and check edition files against the release allowlist before a long capture.
   Capture affected views and required release views. Reuse matching captures
   on retry and drop obsolete story views from the edition's capture list.
-- Record deviations in `.local/reviews/lane-20261220/findings2.txt`.
-  The first findings file is closed for review.
+- Record deviations and the next action in SQLite progress.

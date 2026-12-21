@@ -12,8 +12,9 @@ For a new scene or a general refinement, use the
 For a photographed location, [match the view](_workflow_photo-matching.md)
 before placing objects. Keep the measured plan as the scale reference.
 
-Use the [annotated overview](_workflow_visual-extraction.md) and plan
-to locate each opening. Send missing endpoints back to research.
+Start with the [modular layout](_workflow_layout.md) and locate
+openings from the plan and photos. Use the
+[annotated overview](_workflow_visual-extraction.md) when available. Send missing endpoints back to research.
 
 For a reconstruction, record the source, date if known, exact location
 and what it shows. Separate evidence for appearance from evidence for
@@ -36,6 +37,8 @@ measurements for visible edges, floor support, collision and navigation.
 
 On a new layout, cover the playable area. After an edit, check only the
 affected joins and approaches in play, including changes caused by props.
+[Reposition obstructing props](_workflow_layout.md#5-resolve-conflicts-and-verify-the-assembled-route)
+and test the door swing and route again.
 
 1. **Open routes.** Use the actual character and camera. Enter, turn and
    leave in every intended direction. Check the narrowest point, steps,

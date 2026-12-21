@@ -1,0 +1,21 @@
+Build characters
+
+Open ai_automation/CHARACTERS.md and use this goal.
+
+/goal Verify each required character's likeness, body, clothing and rig.
+
+Resume from the SQLite cast and review records. For a new run use
+
+  python tools/workflow/scene.py start RUN SCENE characters
+
+Use the agreed cast, photos and layout scale. Match body, face, hair
+and clothes in Blender. Keep the high-resolution master. Use Krea only
+for missing skin detail. See docs-project/textures/faces.md.
+
+Check the game rig and scale. Have a separate reviewer compare the front,
+profile and three-quarter views and a short blink and speech clip.
+Save the model asset, rig and review. Mark passing characters verified.
+Hand off to MOTION when every required character passes.
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in 00_WORKFLOW_how_to_run.txt.

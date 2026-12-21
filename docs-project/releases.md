@@ -7,10 +7,9 @@
 
 ## Scoring photos
 
-If the studies live in a different checkout, put the absolute path to its
-`.local` folder in `.local/private-board-source.txt` on the release machine.
-The build copies only images named by those studies into the public
-`/progress/studies/` directory. Check the study count in the build log.
+Release copies only approved galleries in `progress/data/studies/`.
+Review every image, label and checker grade before updating a manifest
+SHA-256 in `tools-project/public-board.mjs`. Private reviews stay local.
 
 ## Recover from failure
 

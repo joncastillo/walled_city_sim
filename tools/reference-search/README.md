@@ -1,10 +1,13 @@
 # Find a reference for an object
 
+Use the SQLite index below for new work. The following commands are
+for legacy manifests only.
+
 Run these commands from the repo root. Build reads the study manifests from
 the checkout in `.local/private-board-source.txt`, or this checkout if unset.
 Use `build --source PATH` to choose another checkout.
 
-For a new scene, save its crop list in `.local/reviews/<scene>/studies-objects.json`.
+For an old manifest, save its crop list in `.local/reviews/<scene>/studies-objects.json`.
 Replace `<scene>` with the scene name. Each entry names an object and gives the
 paths to the original photo and its crop, relative to the project root:
 
@@ -73,3 +76,19 @@ the image model once:
 The active coding session views the images. Embedding and lookup run locally. SQLite stores the index under
 `.local/reference-search/`. Use `--index PATH` before the command to select
 a different index.
+
+## Shared scene database
+
+After init and import use these commands from the main checkout.
+The older commands above still read private study files.
+
+    python tools/workflow/scene.py index lane-20261220 labels "pipe rack"
+    python tools/workflow/scene.py index lane-20261220 build
+    python tools/workflow/scene.py index lane-20261220 search "pipe rack"
+    python tools/workflow/scene.py index lane-20261220 search "" .local/render.jpg
+    python tools/workflow/scene.py index lane-20261220 search "pipes" .local/render.jpg
+
+The scene selects model settings. Search spans the shared library, both
+photo origins, cutouts and object renders. Use image or text instead of
+build for a single encoder. Use rebuild to recompute current vectors.
+Descriptions supply text. Register changed images before indexing.

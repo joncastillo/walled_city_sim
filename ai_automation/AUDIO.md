@@ -1,0 +1,17 @@
+# Check speech and sound
+
+[Run guide](../docs/08_AUDIO_how_to_run.txt)
+
+/goal Complete and verify required dialogue, narration and scene audio.
+
+Start with approved scripts, languages, voices and cue locations.
+Follow [audio checks](subtasks/_workflow_audio.md). Use Fish Audio for
+missing speech. Confirm rights and cost first. Store character voice ID,
+model, language, parameters and charge ID for each generated take.
+Record ambience and effects with their sources. Check subtitles, timing,
+triggers, interruption, repeats and mixing in play. Save audio assets
+and reviews for every language. Finish when all required cues pass.
+
+Start or resume the audio run with the [run procedure](subtasks/_workflow_run.md).
+Claim SQLite tasks, record evidence and check the shared time and spending
+limits. Apply the stop rules there and save the next action.

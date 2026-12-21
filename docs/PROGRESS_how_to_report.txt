@@ -1,0 +1,56 @@
+Daily progress
+
+Use the same template for every scene. Agents update SQLite. The page
+builds the daily log, chart, reference strip and task board automatically.
+
+Use python tools/workflow/scene.py before each command below.
+
+1. Run init after upgrades. Read brief SCENE and report SCENE.
+2. Create one task per result with a stable ID and a short title.
+   Record missing work now so it appears under Pending.
+
+     put tasks '{"id":"door","scene":"demo","workflow":"layout","description":"Check shop entrance"}'
+
+3. Register the original image once. Record its acquisition time in UTC,
+   source, historical date, description, confidence, agent and run.
+   See DATABASE_how_to_manage.txt. Link existing photo IDs to tasks.
+
+     put task_photos '{"task":"door","photo":"front"}'
+
+   Repeat for other views or tasks. A link never changes photo origin.
+4. In the worker, claim before starting. Finish with an observed result.
+   Use blocked or stalled with a reason when unfinished.
+
+     claim
+     finish door done "Door clears the shelf through its full swing"
+
+5. At handoff, add uncovered tasks and save the next action. Keep the
+   same ID when reopening work. Use a fresh ID for a different result.
+
+View
+
+Open /progress/#timeline. Private data needs SCENE_PRIVATE=1 on a
+loopback dev server. Select a workflow or day and press Refresh for
+new data. The chart counts distinct tasks updated and photos added or
+linked each UTC day. The ring and columns show the last known state
+through that day. Expand a task for the blocker and linked pictures.
+Select a thumbnail to enlarge it. Use Scoring for checker results.
+
+History begins with the last known state at migration. The Archive
+uses dated checklist entries and published images when available.
+Older entries cannot reconstruct missing transitions. Undated photos
+are gallery context. The private brief shows current scene decisions.
+
+Public reports
+
+Export only explicitly approved labels and public images. Example
+private approval file .local/daily-demo.json
+
+  {"tasks":{"door":"Shop entrance"},"photos":{"front":["Shop front","/references/shop.jpg"]}}
+
+  daily-public demo .local/daily-demo.json > .local/daily-preview.json
+
+Review all days and labels. Check image rights and public URLs. With
+publication approval, copy the reviewed JSON to public/progress/daily-demo.json
+before building. Replace demo with the scene ID. Regenerate after changes.
+Keep raw reports, setup replies and the approval file private.

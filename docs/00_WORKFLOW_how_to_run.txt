@@ -1,0 +1,59 @@
+Run a scene (Claude Code or Codex)
+
+Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
+ai_automation/WORKFLOW.md. For a new scene agree on the brief with SETUP.md.
+For an existing scene resume from SQLite. See DATABASE_how_to_manage.txt
+and SETTINGS_how_to_configure.txt in docs/.
+
+Paste the goal into Claude Code. In Codex omit the /goal prefix.
+
+/goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
+
+Use PROGRESS_how_to_report.txt to log tasks and reference photos.
+The daily view is generated from SQLite. Reuse the template.
+
+For one stage, open its run guide in docs/ and follow the linked goal.
+
+  01_SETUP_how_to_run.txt       Agree on the brief
+  02_RESEARCH_how_to_run.txt    Gather and index sources
+  03_LAYOUT_how_to_run.txt      Build ground, shells and rooms at 1:1
+  04_CUTOUTS_how_to_run.txt     Extract cutouts and check placements
+  05_REFINE_how_to_run.txt      Refine objects
+  06_CHARACTERS_how_to_run.txt  Build and verify the cast and rigs
+  07_MOTION_how_to_run.txt      Check actions and transitions
+  08_AUDIO_how_to_run.txt       Check speech, ambience and effects
+  09_LIGHTING_how_to_run.txt    Verify lights and bakes
+  10_PLAYTEST_how_to_run.txt    Test the integrated game
+
+Use CAPTURE_how_to_run.txt for matched crops and SCORING_how_to_review.txt
+for checker grades. Reserve full gameplay tests for behaviour, movement,
+integration, performance and other checks that need live play.
+
+Find maps and elevation references, then select the area. Verify the
+modular ground, building shells, rooms and routes before new cutouts.
+Reinspect each initial photo until another pass finds nothing useful.
+Index missing details. Check each existing and new cutout against the
+placed component, including every linked view.
+Object-only evidence does not add new scene requirements.
+
+Recheck coverage before stopping. Refill an empty queue if gaps remain.
+Record stalls and continue eligible work. Respect .local/STOP, pauses,
+budgets and usage limits. If everything remaining is blocked, leave the
+goal incomplete. Save the reason, saturated and processed counts with
+totals, outstanding items and next action in SQLite.
+
+Main server ports
+
+When asked to serve the game, use 8800, 8801, 5173 and 5174 for the
+same main build. Reserve these ports in SQLite before starting workers.
+Check existing reservations and listeners first. Never stop another
+server or silently substitute a different port.
+
+For a local preview, run this once per port in separate terminals,
+replacing 8800 with each port above.
+
+  npx vite preview --host 127.0.0.1 --port 8800 --strictPort
+
+Use an authenticated reverse proxy for remote access. Forward only to
+the public build. Keep dev servers, the private Scoring backend, worker
+API, SQLite files and private assets off the router.

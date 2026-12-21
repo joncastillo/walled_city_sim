@@ -1,3 +1,5 @@
+import { mountBoard } from '../tools/workflow/board/board'
+import { archive as archivedBoard } from '../tools/workflow/board/history'
 import ledger from 'virtual:checklist'
 import earlierScores from './scores.json'
 import earlierGenerations from './scoring.json'
@@ -11,35 +13,9 @@ import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
 const editionLists = import.meta.glob('./editions/*/checklist.json', { eager: true, import: 'default' })
-// In development, running agents report in .local status files. Those rows join the edition's checklist.
-const liveKey = edition && 'live-checklist-' + edition.id
-const live = import.meta.env.DEV && edition ? JSON.parse(sessionStorage.getItem(liveKey) || '[]') : []
 const checklist = edition
-  ? [...new Map([...editionLists['./editions/' + edition.id + '/checklist.json'], ...live].map(row => [row.key, row])).values()].reverse()
+  ? [...new Map(editionLists['./editions/' + edition.id + '/checklist.json'].map(row => [row.key, row])).values()].reverse()
   : ledger
-if (import.meta.env.DEV && edition) {
-  const read = async url => {
-    try {
-      const found = await fetch(url, { cache: 'no-store' })
-      return found.ok ? await found.json() : []
-    } catch { return [] }
-  }
-  const poll = async () => {
-    const rows = await Promise.all(['main', 'pipes', 'walls', 'ground', 'shops', 'doc-lane', 'doc-shops', 'doc-road']
-      .map(who => read('/.local/reviews/' + edition.id + '/status-' + who + '.json')))
-    const text = JSON.stringify(rows.flat())
-    // The cutouts and their scores change on their own, so watch those files too.
-    const studies = JSON.stringify(await Promise.all((edition.studies || [])
-      .map(who => read('/.local/reviews/' + edition.id + '/studies-' + who + '.json'))))
-    const stale = text !== (sessionStorage.getItem(liveKey) || '[]')
-    const seen = sessionStorage.getItem(liveKey + '-studies')
-    sessionStorage.setItem(liveKey, text)
-    sessionStorage.setItem(liveKey + '-studies', studies)
-    if (stale || (seen !== null && seen !== studies)) location.reload()
-  }
-  poll()
-  setInterval(poll, 10000)
-}
 const scores = edition ? {} : earlierScores
 const generations = edition ? {} : earlierGenerations
 const logs = edition ? [] : earlierLogs
@@ -100,7 +76,7 @@ for (const item of checklist) {
 }
 const latest = checklist.map(item => item.date).sort().at(-1)
 get('snapshot').textContent = latest
-  ? 'Last reported ' + latest + (import.meta.env.DEV && edition ? ' / Checks for new reports every 10 seconds.' : ' / Updated with each build. No live monitoring.')
+  ? 'Last reported ' + latest + ' / Archived checklist. See Progress for daily work.'
   : 'No updates recorded yet.'
 for (const [title, states, empty] of stages) {
   const items = checklist.filter(item => states.includes(item.state))
@@ -178,15 +154,18 @@ if (edition) {
   aside.parentElement.classList.remove('lg:grid', 'lg:grid-cols-[17rem_minmax(0,1fr)]')
   aside.hidden = true
   // Hide the earlier articles, day views and release list.
-  for (const child of document.querySelector('[data-panel="timeline"]').children) if (child.id !== 'updates') child.style.display = 'none'
+  for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily'].includes(child.id)) child.style.display = 'none'
   document.querySelector('[data-earlier]').hidden = true
-  if (!paths.length) {
-    const empty = document.createElement('p')
-    empty.className = 'mt-6 text-sm text-muted'
-    empty.textContent = 'No progress recorded in this edition yet.'
-    document.querySelector('[data-panel="timeline"]').append(empty)
-  }
 }
+mountBoard(get('daily'), {
+  scene:edition?.id || 'north-block', enlarge,
+  async fallback() {
+    const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
+    const url = base + 'studies' + (edition ? '-' + edition.id : '') + '.json'
+    const rows = await fetch(url).then(r => r.json()).catch(() => [])
+    return archivedBoard(checklist,rows)
+  }
+})
 const captures = []
 get('updates').hidden = paths.length === 0
 for (const path of paths) {

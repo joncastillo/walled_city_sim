@@ -1,0 +1,110 @@
+// The public build reads only the aggregate counts for approved editions.
+const media = id => id && '/__scene/' + id
+function el(tag, text, classes = '') {
+  const item = document.createElement(tag)
+  item.className = classes
+  if (text != null) item.textContent = text
+  return item
+}
+
+function totals(c) {
+  const grid = el('div', null, 'grid grid-cols-2 gap-2 my-4 md:grid-cols-3')
+  for (const [label, n, total] of [
+    ['Inspection passes', c.inspected, c.applicable], ['Photos saturated', c.saturated, c.photos],
+    ['Cutouts processed', c.processed, c.cutouts], ['Objects refined', c.refined, c.objects],
+    ['Mean checker score ('+ c.graded +' graded)', c.quality, 100], ['Independent acceptance', c.accepted, c.objects],
+  ]) {
+    const tile = el('div', null, 'rounded border border-line bg-panel p-3')
+    tile.append(el('div', label, 'text-xs text-muted'), el('strong', total && n != null ? n + ' / ' + total : 'N/A', 'text-xl'))
+    grid.append(tile)
+  }
+  return grid
+}
+
+function record(row) {
+  const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
+  line.append(el('strong', row.id || row.cutout), el('span', '  ' + [row.description, row.status, row.reason,
+    row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.score, row.detail].filter(v => v != null).join(' / ')))
+  if (row.url) {
+    const link = el('a', row.url, 'block text-amber')
+    link.href = row.url
+    line.append(link)
+  }
+  if (row.origin && 'inspected' in row)
+    line.append(el('div', row.inspected + '/' + row.applicable + ' passes / ' + (row.notes || 'No inspection notes')))
+  const strip = el('div', null, 'flex flex-wrap gap-2')
+  for (const id of [row.before, row.reference, row.preview || row.render || row.asset].filter(Boolean)) {
+    const preview = el(row.kind === 'audio' ? 'audio' : row.kind === 'motions' ? 'video' : 'img', null, 'max-w-full max-h-48')
+    preview.controls = true
+    preview.loading = 'lazy'
+    preview.preload = 'none'
+    preview.src = media(id)
+    preview.alt = row.description || row.id
+    strip.append(preview)
+  }
+  line.append(strip)
+  return line
+}
+
+export function workflowPanel(panel, data, json, display) {
+  panel.replaceChildren(totals(data.counts))
+  if (!display) return
+  const controls = el('div', null, 'flex flex-wrap gap-2 my-4')
+  const body = el('div')
+  panel.append(el('p', 'Project spend $' + data.spent.toFixed(2) + ' / ' +
+    (data.settings.spending_limit || 'no cap') + '   |   ' + data.counts.stalled + ' stalled cutouts', 'text-sm text-amber'), controls, body)
+  const settings = el('details')
+  settings.append(el('summary', 'Scene settings'), el('pre', JSON.stringify({ ...data.settings, refine:data.refine_settings }, null, 2), 'overflow-auto text-xs'))
+  panel.append(settings)
+  const categories = { agents:'Agents', tasks:'Tasks and blockers', runs:'Runs', photos:'Research and refinement evidence',
+    objects:'Objects', pending_checks:'Awaiting checker', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
+    audio:'Audio', lighting:'Lighting', progress:'Activity', cutouts:'Cutouts' }
+  const stages = { photos:'research', objects:'cutouts', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
+    pending_checks:'refine', scores:'refine', cutouts:'cutouts|refine' }
+  const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
+    workflow:kind === 'photos' ? r.origin : stages[kind], ...r, kind, source:r.kind,
+    status:kind === 'photos' ? r.saturated ? 'saturated' : r.inspected ? 'inspected' : 'pending' : r.status,
+    agent:kind === 'agents' ? r.id : r.agent, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,
+  })))
+  const filters = {}
+  async function refresh() {
+    const next = await json('/__scene/report?scene=' + encodeURIComponent(filters.scene.value))
+    if (next) workflowPanel(panel, next, json, display)
+  }
+  for (const field of ['scene','workflow','agent','origin','status','object']) {
+    const select = el('select', null, 'max-w-full rounded border border-line bg-panel p-2 text-sm')
+    select.setAttribute('aria-label', field)
+    const values = field === 'scene' ? data.scenes : [...new Set(rows.flatMap(row => (row[field] || '').split('|')).filter(Boolean))].sort()
+    if (field !== 'scene') select.add(new Option('All / ' + field, ''))
+    for (const value of values) select.add(new Option(value, value))
+    if (field === 'scene') select.value = data.scene
+    select.onchange = field === 'scene' ? refresh : draw
+    filters[field] = select
+    controls.append(select)
+  }
+  const reload = el('button', 'Refresh', 'text-amber')
+  reload.onclick = refresh
+  controls.append(reload)
+  function draw() {
+    body.replaceChildren()
+    const visible = rows.filter(r => Object.entries(filters).every(([key, select]) =>
+      key === 'scene' || !select.value || (r[key] || '').split('|').includes(select.value)))
+    for (const [kind,label] of Object.entries(categories)) {
+      const items = visible.filter(row => row.kind === kind)
+      if (!items.length || kind === 'cutouts') continue
+      const section = el('details', null, 'py-2 border-b border-line')
+      section.append(el('summary', label + ' (' + items.length + ')', 'cursor-pointer'))
+      section.ontoggle = () => {
+        if (section.open && section.childElementCount === 1) section.append(...items.map(record))
+      }
+      body.append(section)
+    }
+    const studies = visible.filter(r => r.kind === 'cutouts').map(c => ({
+      ...JSON.parse(c.legacy || '{}'), ...c, box:JSON.parse(c.box), object:c.description, state:c.status,
+      photo:media(c.reference), sample:media(c.candidate || c.sample), cutout:media(c.asset), stale:false, grader:null, score:null,
+      saturated:data.photos.find(p => p.id === c.photo)?.saturated, working:c.status === 'working',
+    }))
+    display({ studies, refine_settings:data.refine_settings })
+  }
+  draw()
+}

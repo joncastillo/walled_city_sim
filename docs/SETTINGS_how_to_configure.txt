@@ -1,0 +1,34 @@
+Use python tools/workflow/scene.py for each command below.
+
+  settings lane-20261220 refine worker1 pass1
+  set global '*' max_agents 4
+  set project walled_city_sim spending_limit 12.50
+  set global '*' reserved_ports '[8800,8801,5173,5174]'
+  set workflow refine quality_target 90
+  set agent worker1 voice '{"id":"approved-id","language":"yue"}'
+  set run pass1 time_seconds 1800
+
+Values are JSON. Later levels override earlier ones in the order shown.
+Use settings to list the defaults. Keep keys and tokens in the environment.
+Use settings_history to audit edits. Start freezes run_settings and joining
+freezes each agent's effective values. Set overrides before starting.
+Change max_agents live for admissions. Existing workers can finish.
+For the main server, include all four ports above in reserved_ports.
+Preserve any other host reservations when updating the list. Keep the heartbeat
+interval shorter than the stale timeout.
+
+Run python tools/workflow/scene.py init to migrate existing workflow IDs.
+Use layout for terrain, buildings and rooms, then cutouts for extraction
+and photo saturation. Migration 007 updates saved selections, assignments,
+workflow overrides and run snapshots while preserving IDs and scores.
+
+Migration 008 adds characters between refine and motion in the default
+list. To enable it in a custom selection, include characters in workflows
+at the same scope. Existing run snapshots stay unchanged.
+
+Time is seconds per run. Spending is cumulative per project in one agreed
+currency. A project cap still applies across agents. Zero means no configured
+limit for time, spend or retry count. Check usage separately. The stall_limit setting defaults to
+three consecutive checker scores at or below the best. This finishes the
+cutout. Any improvement resets the count. retry_limit is a separate cap.
+Keep the pinned image encoder. Use an installed Ollama text model.

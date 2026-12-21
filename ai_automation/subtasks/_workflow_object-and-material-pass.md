@@ -8,9 +8,9 @@ Keep experiments separate from production assets.
 
 ## Object realism pass
 
-In [autonomous realism mode](../WORKFLOW.md#autonomous-realism-mode),
+In [autonomous realism mode](_workflow_checks.md#autonomous-realism-mode),
 stay with one object from the first reference to the final in-game view.
-Use the [quality target](../WORKFLOW.md#quality-target) for the in-game
+Use the [quality target](_workflow_checks.md#quality-target) for the in-game
 result. For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
@@ -19,32 +19,30 @@ result. For a focused test, change only what the brief permits.
    to judge whether they matter. Reuse the scene owner's
    [Blender comparison](_workflow_blender-reference.md) when available. Model
    complex parts in Blender and check the exported result in place.
-2. **Compare.** Inspect the matched view beside the reference. Check scale and
+2. **Checker comparison.** Use the current checker findings. If missing,
+   have the checker inspect the matched view and reference for scale and
    proportions, construction, material response, wear, reflections and
    overall likeness. Record where the most distracting difference appears.
 3. **Refine.** Choose one cause and use the steps below. Render again at
    the same angle and lighting. Change the angle if depth or motion is unclear.
-   Compare with the best version and the reference. Keep the change only if
-   it helps in play without a regression.
-4. **Repeat on this object.** After five tries in a row without a gain on one
-   defect ([count the tries](../WORKFLOW.md#count-the-tries)),
-   keep the best version and mark the scored item stalled. Carry counts
-   across handoffs. Stop when the target is met,
-   further gains lack evidence, work is blocked or the run limit is reached.
+   Submit the render directly to the checker. Use the returned findings
+   for the next edit. Keep required in-game regression tests.
+4. **Repeat on this object.** [Count checker scores](_workflow_checks.md#count-the-tries).
+   Finish the cutout after three consecutive ties or declines against
+   the best. Restore the best version and carry counts across handoffs.
 5. **Hand back the result.** Inspect the assembled scene, repeated copies,
    contact, lighting and performance. Return the best commit, measurements,
-   remaining faults and next action. Record a plateau as unfinished if the
-   target is still unmet. Release the claim before taking another object.
+   remaining faults and next action. Keep below-target objects provisional. Release the claim before taking another object.
 
 ### Record the comparison
 
-Use the project's scoring rubric first. Otherwise rate each visual criterion
+Only the checker grades the render. Use the project's rubric first.
+Otherwise rate each visual criterion
 above from 0 to 5. Leave missing evidence unscored. Use 0 for a required
 feature visibly absent, 1 for broken, 2 for artificial,
 3 for visible flaws, 4 for convincing and 5 for a close match to the brief.
 Record the scorer, view, before and best scores and a visible reason for
-each change. Label self-review. Keep frame time and loading measurements
-separate. Inspect the actual result even when the score improves.
+each change. Keep frame time and loading measurements separate.
 
 ## Choose the relevant guide
 

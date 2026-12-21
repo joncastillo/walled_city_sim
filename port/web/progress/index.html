@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Scene progress</title>
+    <style>
+      body { background:#101716; margin:auto; max-width:1180px; padding:0 4vw; color-scheme:dark }
+      dialog { background:#182421; border:0; max-width:90vw }
+      dialog img { max-width:85vw; max-height:78vh; display:block; margin:8px auto }
+    </style>
+  </head>
+  <body>
+    <main id="progress"></main>
+    <dialog><form method="dialog"><button>Close</button></form><img alt=""></dialog>
+    <script type="module">
+      import { mountBoard } from '../tools/workflow/board/board.js'
+      mountBoard(document.querySelector('main'), {
+        scene: 'demo',
+        enlarge(title, [img]) {
+          const dialog = document.querySelector('dialog')
+          const preview = dialog.querySelector('img')
+          preview.src = img.src
+          preview.alt = title
+          dialog.showModal()
+        }
+      })
+    </script>
+  </body>
+</html>

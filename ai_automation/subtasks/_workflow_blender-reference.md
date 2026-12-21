@@ -62,11 +62,11 @@ static light. Keep view-dependent highlights out of base colour.
 
 Use the photo, Cycles render and playable baseline to judge the candidate.
 Check a second angle when depth is unclear. Record the visible gain and
-remaining difference. [Measure performance](../WORKFLOW.md#measure-performance)
+remaining difference. [Measure performance](_workflow_checks.md#measure-performance)
 only when needed.
 Use the playable pair for review and scoring. Keep offline studies separate.
 If only the offline version improves, leave the task open.
 
 Refresh only affected views when inputs change. Save the best version and
-next test in the checklist. Switching tools does not reset the
+next test in SQLite. Switching tools does not reset the
 [attempt limits](../WORKFLOW.md#when-to-stop).

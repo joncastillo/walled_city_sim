@@ -129,7 +129,7 @@ try {
         }],
         server:{host:'127.0.0.1',port:0,hmr:false,watch:null},logLevel:'error'})
       await server.listen()
-      browser = await chromium.launch({channel:'chrome'})
+      browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
     }
     const deps = new Set([...recipe,...outputs,'tools-project/bake-surfaces.mjs','package-lock.json',folder+'/bake-scene.ts'])
     const page = await browser.newPage()
