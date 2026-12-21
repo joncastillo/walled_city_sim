@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { basin, bend, metal, soft, tap, turned } from './fittings'
+import { basin, bend, metal, soft, tap, turned } from '../../../../components/household/fittings'
 
 export function hob(g: T.Group, x: number, y: number, z: number) {
   const iron = metal('#393831'), steel = metal('#918e7e'), grip = '#282723'

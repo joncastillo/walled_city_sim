@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
-import { basin, bend, metal, soft, turned } from './fittings'
+import { basin, bend, metal, soft, turned } from '../../../../components/household/fittings'
 
 const glaze = '#dbd6c3'
 

@@ -20,6 +20,17 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
+## Repeated objects
+
+Keep one generator per object family in `components/<category>/<slug>/index.ts`.
+For example, [TVs](../components/household/crt/), [air conditioners](../components/household/window-aircon/)
+and [utensil rails](../components/household/utensil-rail/) live under `components/household/`.
+Keep model choices, geometry and finishes there. Share cached materials across copies.
+
+The room or street in `world/kowloon/` owns the placement, clearance and seed.
+Use a stable room and slot so a reload or a change in drawing order keeps the same variant.
+Save the generator and its inputs in Git. Keep review captures in `.local/`.
+
 ## Ownership tree
 
 `node tools-project/hierarchy.mjs SCENE` prints Mei's building as apartments, rooms, walls and parts, read from the layout code. Load it with `scene.py hierarchy load SCENE -` after layout changes. An attic belongs to the home that climbs into it.

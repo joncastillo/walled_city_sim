@@ -12,6 +12,7 @@ Review each supported wall and its fittings individually, then together
 in the room. Check shared components for unintended changes elsewhere.
 
 - **Render.** Search by image and description. Reuse components.
+  When copies look too alike, vary one shared model using a stable seed per placement.
   [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine
   for the target object. It does not expand scope or saturation.
   [Improve the object](subtasks/_workflow_refine_object-and-material-pass.md),

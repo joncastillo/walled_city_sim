@@ -2,9 +2,9 @@
 // outside and back down the inside so its rim is visible at eye level.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { paint, random, rod, type XYZ } from '../../../../engine/objects'
-import { tier } from '../../../../engine/quality'
-import { canvasMap } from '../../../../materials/canvas-map'
+import { paint, random, rod, type XYZ } from '../../../engine/objects'
+import { tier } from '../../../engine/quality'
+import { canvasMap } from '../../../materials/canvas-map'
 
 type Finish = string | T.Material
 const finishes = new Map<string, T.Material>()

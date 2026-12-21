@@ -29,9 +29,10 @@ import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
-import { pantry, tools } from './pantry'
+import { pantry } from './pantry'
+import { utensilRail } from '../../../../components/household/utensil-rail'
 import { cistern, porcelainBasin, showerRose, washPail } from './wash'
-import { metal, turned, soft } from './fittings'
+import { metal, turned, soft } from '../../../../components/household/fittings'
 import { solids } from './walk'
 import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
@@ -269,7 +270,7 @@ export function wingOn(parent: T.Group) {
         shelf(x0, x1, north, 1, y + 1.55, seed)
         shelf(x0, x1 - .4, north, 1, y + 1.92, seed + 4)
       }
-      tools(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1)
+      utensilRail(g, x0 + .1, y + 1.48, north + .06, seed + 2, n === 1)
       solid(n, x0, x1, north, north + .5)
     })
   }
