@@ -45,7 +45,7 @@ export function enamel(
       c.fillRect(r() * w, r() * h, 1 + r() * 2, r() * 3)
     }
     c.restore()
-  })
+  }, true)
   const mat = new T.MeshLambertMaterial({
     map,
     emissive: 0xffffff,

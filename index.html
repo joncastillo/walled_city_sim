@@ -141,7 +141,8 @@
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true
           const url = new URL(location.href)
-          if (url.searchParams.has('module-retry')) {
+          if (url.searchParams.has('module-retry') || url.searchParams.has('asset-retry')) {
+            url.searchParams.delete('asset-retry')
             url.searchParams.delete('module-retry')
             history.replaceState(history.state, '', url.href)
           }
@@ -157,9 +158,26 @@
             return
           }
           const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
-          status.textContent = able
-            ? 'The game could not finish loading. Reload the page. (' + String(error?.message ?? 'A file did not arrive').slice(0, 140) + ')'
-            : 'The game could not start. Try a browser with WebGL 2 support, or close other tabs that use 3D graphics.'
+          if (!able) {
+            status.textContent = 'The game could not start. Check WebGL 2 support or close other tabs using 3D graphics.'
+            return
+          }
+          const stage = status.querySelector('span')?.textContent || 'Starting the game'
+          // ImageLoader rejects with an Event rather than an Error.
+          const source = error?.target?.currentSrc || error?.target?.src || error?.response?.url
+          const asset = source && new URL(source, location.href)
+          const file = asset && asset.origin === location.origin && asset.protocol !== 'blob:' &&
+            asset.pathname.split('/').pop()
+          const cause = file ? 'Could not load ' + file : message.slice(0, 140) || 'Asset loading stopped'
+          const link = document.createElement('a')
+          link.textContent = 'Retry'
+          const retry = new URL(location.href)
+          retry.searchParams.set('asset-retry', (file || '') + ':' + Date.now().toString(36))
+          link.href = retry.href
+          link.onclick = () => {
+            try { sessionStorage.removeItem('loading-textures') } catch {}
+          }
+          status.replaceChildren(stage + ' ' + cause + '. ', link)
         })
     </script>
   </body>

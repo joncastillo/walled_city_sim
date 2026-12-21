@@ -215,7 +215,7 @@ function grain(seed: number) {
     }
     for (let i = 0; i < 5; i++) blot(c, q() * 64, q() * 512, 3 + q() * 5, '40,24,20', .9)
     for (let i = 0; i < 1800; i++) { c.fillStyle = 'rgba(40,28,24,' + q() * .45 + ')'; c.fillRect(q() * 64, q() * 512, 1.5, 2) }
-  })
+  }, true)
 }
 
 // An old oil drum: pressed ribs, rust blooms and runs, dirt at the foot (P24).

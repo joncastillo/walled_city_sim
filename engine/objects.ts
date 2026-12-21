@@ -144,6 +144,8 @@ export function batch(group: T.Group, spatial = false) {
     group.userData.parts = groups
     group.userData.partsOwner = group.uuid
   }
+  seen.clear()
+  shared.clear()
   group.clear()
   for (const {mat, list, docs, parts} of buckets.values()) {
     const merged = new T.Mesh(mergeStatic(list), mat)

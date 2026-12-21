@@ -142,7 +142,7 @@ function styleCards(g: T.Group) {
       map.needsUpdate = true
     }
     sheet.src = cardsUrl
-  })
+  }, true)
   const cards = new T.Mesh(new T.PlaneGeometry(1.16, .331),
     new T.MeshStandardMaterial({ map, roughness: .5, alphaTest: .5 }))
   cards.rotation.y = Math.PI / 2

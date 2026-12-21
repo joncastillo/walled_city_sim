@@ -1,3 +1,4 @@
+import { sceneImage } from '../engine/scene-image'
 import * as T from 'three'
 import { textureURL } from '../engine/quality'
 import { hold } from './painted'
@@ -9,7 +10,7 @@ function load(name: string, color: boolean) {
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
   if (color) map.colorSpace = T.SRGBColorSpace
-  hold(new T.ImageLoader().loadAsync(textureURL(name+'.webp',files[`./street/${name}.webp`])).then(image => { map.image = image; map.needsUpdate = true }))
+  hold(sceneImage(textureURL(name+'.webp',files[`./street/${name}.webp`])).then(image => { map.image = image; map.needsUpdate = true }))
   return map
 }
 

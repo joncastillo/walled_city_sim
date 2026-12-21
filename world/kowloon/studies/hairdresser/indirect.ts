@@ -1,3 +1,4 @@
+import { sceneTexture } from '../../../../engine/scene-image'
 import { scan } from '../../../../materials/scans'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
@@ -12,7 +13,7 @@ let surfaces: T.Texture | undefined
 
 export async function loadSurfaceLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
-  surfaces = await new T.TextureLoader().loadAsync(textureURL('surface-light.webp',surfaceUrl))
+  surfaces = await sceneTexture(textureURL('surface-light.webp',surfaceUrl))
   surfaces.colorSpace = T.SRGBColorSpace
   surfaces.generateMipmaps = false
   surfaces.minFilter = T.LinearFilter

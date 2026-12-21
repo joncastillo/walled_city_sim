@@ -21,7 +21,9 @@ export function allowStartup(status: HTMLElement) {
   retry.onclick = () => {
     try { sessionStorage.removeItem('loading-textures') } catch { /* Optional. */ }
   }
-  status.replaceChildren('The last graphics startup was interrupted. ', retry)
+  let stage = ''
+  try { stage = sessionStorage.getItem('startup-stage') || '' } catch { /* Optional. */ }
+  status.replaceChildren('Lighter graphics stopped' + (stage ? ' during ' + stage.replace(/\.+$/, '') : '') + '. ', retry)
   status.hidden = false
   return false
 }

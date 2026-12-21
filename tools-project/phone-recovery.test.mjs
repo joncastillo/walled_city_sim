@@ -64,3 +64,25 @@ test('lighter materials keep color, lighting and required shader inputs', () => 
   assert.equal(skin.lightMap, lightMap)
   assert.equal(skin.map, map)
 })
+
+test('only recovery shrinks painted canvases below the phone limit', t => {
+  class Canvas {
+    width = 512
+    height = 256
+    getContext() { return { drawImage() {} } }
+  }
+  const previous = globalThis.document
+  globalThis.HTMLCanvasElement = Canvas
+  globalThis.document = { createElement: () => new Canvas() }
+  t.after(() => { delete globalThis.HTMLCanvasElement; globalThis.document = previous })
+  const scene = new T.Scene(), image = new Canvas()
+  const a = new T.CanvasTexture(image), b = new T.CanvasTexture(image)
+  const light = new T.Texture({ width: 512, height: 512 })
+  scene.add(new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map: a, emissiveMap: b, lightMap: light })))
+  fitTextures(scene)
+  assert.equal(a.image, image)
+  fitTextures(scene, 512, true)
+  assert.deepEqual([a.image.width, a.image.height], [192, 96])
+  assert.equal(a.image, b.image)
+  assert.equal(light.image.width, 512)
+})

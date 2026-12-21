@@ -99,7 +99,10 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   }
   // A renderer process can die without firing a context-loss event.
   save('loading-textures',safe ? 'safe' : tier)
-  const ready = () => save('loading-textures')
+  const ready = () => {
+    save('loading-textures')
+    save('startup-stage')
+  }
   window.addEventListener('pagehide',ready)
   gl.canvas.addEventListener('webglcontextlost',()=>{
     ready()

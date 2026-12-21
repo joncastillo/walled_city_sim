@@ -128,7 +128,8 @@ export function person(name: PersonName, clothes: Clothes = {}) {
         geometry = rolledSleeves(part.geometry, look, joints, rest)
       const skin = new T.SkinnedMesh(geometry, look)
       skin.bind(new T.Skeleton(joints.map(j => bones[j]), joints.map(inverse)), new T.Matrix4())
-      skin.frustumCulled = false
+      // Cover crouching, reaching and walking in model space, even off the street.
+      skin.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 2.2)
       model.add(mesh = skin)
     } else {
       mesh = new T.Mesh(part.geometry, look)

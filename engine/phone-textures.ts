@@ -48,6 +48,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
 
 export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
   const materials = new Set<T.Material>()
+  const scaled = new WeakMap<object, HTMLCanvasElement>()
   const seen = new Set<T.Texture>()
   scene.traverse(object => {
     const material = (object as T.Mesh).material
@@ -64,13 +65,25 @@ export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
         if (!(value instanceof T.Texture) || seen.has(value) || (value.userData.tierSized && limit > 512) || value instanceof T.DataTexture) continue
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
-        if (!image || !('width' in image) || Math.max(image.width, image.height) <= limit) continue
-        const scale = limit / Math.max(image.width, image.height), small = document.createElement('canvas')
+        if (!image || !('width' in image)) continue
+        // Lighter recovery only. Keep file-backed portraits and baked light
+        // at the normal phone resolution. Reuse one copy across texture clones.
+        const canvas = image instanceof HTMLCanvasElement
+        const cap = safe && canvas && !value.userData.repaint && value instanceof T.CanvasTexture ? Math.min(limit, 192) : limit
+        if (Math.max(image.width, image.height) <= cap) continue
+        const cached = scaled.get(image)
+        if (cached) {
+          value.image = cached
+          value.needsUpdate = true
+          continue
+        }
+        const scale = cap / Math.max(image.width, image.height), small = document.createElement('canvas')
         small.width = Math.max(1, Math.round(image.width * scale))
         small.height = Math.max(1, Math.round(image.height * scale))
         const context = small.getContext('2d')
         if (!context) throw Error('Texture memory exhausted. Close other tabs and retry.')
         context.drawImage(image as CanvasImageSource, 0, 0, small.width, small.height)
+        scaled.set(image, small)
         value.dispose()
         value.image = small
         value.needsUpdate = true
