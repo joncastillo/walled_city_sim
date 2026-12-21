@@ -30,7 +30,7 @@ Start a new scene project
    props to the objects group in index.html so the check includes them.
 
 3. Open the new project in Claude Code or Codex. Paste the start prompt
-   from docs/WORKFLOW_how_to_run.txt and fill in the scene and boundary.
+   from docs/WORKFLOW_how_to_run.txt as written.
 
 Optional: search your reference photos
 
