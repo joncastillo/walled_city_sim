@@ -34,10 +34,10 @@ class Workflow(unittest.TestCase):
     def task(self, w):
         self.put("tasks", scene="demo", workflow=w, id=w, description="Check route")
 
-    def test_structure_upgrade(self):
+    def test_pre_structure_upgrade(self):
         stages = storage.DEFAULTS["workflows"]
-        self.assertEqual(stages[1:4], ["research", "structure", "layout"])
-        previous = [stage for stage in stages if stage != "structure"]
+        self.assertEqual(stages[1:4], ["research", "layout", "cutouts"])
+        previous = [stage for stage in stages if stage != "cutouts"]
         run("set", "global", "*", "workflows", json.dumps(previous))
         run("set", "scene", "demo", "workflows", '["research"]')
         run("start", "old", "demo", "research")
@@ -51,6 +51,48 @@ class Workflow(unittest.TestCase):
                 "select config from run_settings where run='old'"
             ).fetchone()[0]
             self.assertEqual(json.loads(saved)["workflows"], ["research"])
+
+    def test_workflow_rename(self):
+        old = ["structure", "layout", "refine"]
+        run("set", "global", "*", "workflows", json.dumps(old))
+        run("set", "scene", "demo", "workflows", json.dumps(old[:2]))
+        for name, target in zip(old, [80, 95]):
+            run("set", "workflow", name, "quality_target", str(target))
+            run("start", name, "demo", name)
+            self.task(name)
+            token = run("join", name, name, name)
+            run("claim", lease=token)
+            run("test", name, lease=token)
+            self.put("reviews", id=name, scene="demo", workflow=name, detail=name)
+        with storage.connect() as db:
+            db.execute("pragma user_version=6")
+        run("init")
+        run("init")
+        self.assertEqual(run("settings")["workflows"], ["layout", "cutouts", "refine"])
+        for name, target in [("layout", 80), ("cutouts", 95)]:
+            self.assertEqual(run("settings", "demo", name)["quality_target"], target)
+        with storage.connect() as db:
+            for table in ["runs", "tasks", "reviews", "progress"]:
+                self.assertEqual(
+                    [
+                        r[0]
+                        for r in db.execute(
+                            f"select workflow from {table} order by rowid"
+                        )
+                    ],
+                    ["layout", "cutouts"],
+                )
+            snapshots = db.execute("select config from run_settings").fetchall()
+            self.assertEqual(len(snapshots), 4)
+            for (config,) in snapshots:
+                self.assertEqual(json.loads(config)["workflows"], ["layout", "cutouts"])
+            self.assertEqual(
+                db.execute(
+                    "select count(*) from settings_history where scope='workflow' and owner='structure'"
+                ).fetchone()[0],
+                0,
+            )
+        run("finish", "layout", "done", "verified", lease=token)
 
     def test_stages(self):
         for w in storage.DEFAULTS["workflows"]:
@@ -69,7 +111,7 @@ class Workflow(unittest.TestCase):
                     purpose="route",
                     description="door",
                 )
-            if w == "layout":
+            if w == "cutouts":
                 run(
                     "patch",
                     "photos",

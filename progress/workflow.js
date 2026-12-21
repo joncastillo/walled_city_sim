@@ -59,10 +59,10 @@ export function workflowPanel(panel, data, json, display) {
   const categories = { agents:'Agents', tasks:'Tasks and blockers', runs:'Runs', photos:'Research and refinement evidence',
     objects:'Objects', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
     audio:'Audio', lighting:'Lighting', progress:'Activity', cutouts:'Cutouts' }
-  const stages = { photos:'research', objects:'layout', characters:'layout', motions:'motion', audio:'audio', lighting:'lighting',
-    scores:'refine', cutouts:'refine' }
+  const stages = { photos:'research', objects:'cutouts', characters:'cutouts', motions:'motion', audio:'audio', lighting:'lighting',
+    scores:'refine', cutouts:'cutouts|refine' }
   const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
-    workflow:r.origin || stages[kind], ...r, kind, source:r.kind,
+    workflow:kind === 'photos' ? r.origin : stages[kind], ...r, kind, source:r.kind,
     status:kind === 'photos' ? r.saturated ? 'saturated' : r.inspected ? 'inspected' : 'pending' : r.status,
     agent:kind === 'agents' ? r.id : r.agent, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,
   })))

@@ -46,9 +46,9 @@ def stop(db, run, reason, action):
     if reason == "goal":
         if pending:
             raise ValueError("Outstanding tasks")
-        if workflow in ("layout", "refine") and not summary["photos"]:
+        if workflow in ("cutouts", "refine") and not summary["photos"]:
             raise ValueError("No evidence")
-        if workflow == "layout" and summary["saturated"] != summary["photos"]:
+        if workflow == "cutouts" and summary["saturated"] != summary["photos"]:
             raise ValueError("Unsaturated photos")
         if workflow == "refine" and (
             summary["processed"] != summary["cutouts"]
