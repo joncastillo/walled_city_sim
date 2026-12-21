@@ -6,7 +6,7 @@ export const washingFlat: Fitting = {
   items: [
     ['tubebunk2', 2.4, 3.05, 's', 1.82, 0.8],
     ['hungbed2', 2.4, 0.43, 'n', 1.82, 0.8],
-    ['table', 1.9, 1.75, 'n', 0.55, 0.55],
+    ['table', 1.35, 1.2, 'n', 0.55, 0.55],
     ['cookcorner', 3.1, 1.25, 'e', 0.5, 0.68],
     ['drawers', 3.12, 2.15, 'e', 0.42, 0.75],
     ['tv', 3.12, 2.15, 'e', 0, 0, 0.76],
@@ -25,5 +25,8 @@ export const washingFlat: Fitting = {
     ['wallart', 0, 2.6, 'w', 0, 0],
     ['wallart', 3.4, 0.9, 'e', 0, 0],
     ['mei-ceilingfan', 1.7, 1.7, 'n', 0, 0],
+    ['fan', 2.85, 2.45, 'n', 0, 0],
+    ['basins', 2.2, 2.0, 'n', 0, 0],
+    ['mei-hungbags', 2.0, 1.5, 'n', 0, 0],
   ],
 }
