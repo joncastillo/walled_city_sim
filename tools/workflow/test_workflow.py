@@ -96,6 +96,7 @@ class Workflow(unittest.TestCase):
         run("finish", "layout", "done", "verified", lease=token)
 
     def test_stages(self):
+        run("set", "scene", "demo", "vision_model", '""')
         for w in storage.DEFAULTS["workflows"]:
             self.task(w)
             run("start", w, "demo", w)
@@ -361,7 +362,9 @@ class Workflow(unittest.TestCase):
         )
         exported = run("daily-public", "demo", str(path))
         self.assertEqual(len(exported["events"]), 6)
-        self.assertNotRegex(json.dumps(exported), "private|secret|__scene|Check route|door opens")
+        self.assertNotRegex(
+            json.dumps(exported), "private|secret|__scene|Check route|door opens"
+        )
         path.write_text(
             '{"tasks":{},"photos":{"secret-photo":["Street","/.local/private.jpg"]}}'
         )

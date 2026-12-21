@@ -54,3 +54,7 @@ Review all days and labels. Check image rights and public URLs. With
 publication approval, copy the reviewed JSON to public/progress/daily-demo.json
 before building. Replace demo with the scene ID. Regenerate after changes.
 Keep raw reports, setup replies and the approval file private.
+
+Open Shared index on private Progress for vision, image and text counts.
+Expand for pending work, retries and errors. Counts span the library.
+See tools/reference-search/README.md for recovery and model setup.

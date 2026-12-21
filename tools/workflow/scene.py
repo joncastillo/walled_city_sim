@@ -92,10 +92,35 @@ def execute(db, cmd, *args, lease=None):
 
         return serve(int(args[0]))
     if cmd == "index":
+        scene, mode, *rest = args
+        if mode in ("vision-claim", "vision-save"):
+            import agent_vision
+
+            if mode == "vision-claim":
+                return agent_vision.claim(db, scene, *rest)
+            token, raw = rest
+            return agent_vision.save(
+                db, scene, token, json.loads(sys.stdin.read() if raw == "-" else raw)
+            )
+        if mode in ("watch", "drain"):
+            import index_worker
+
+            return index_worker.run(db, scene, mode)
+        if mode in ("status", "retry"):
+            import vectors
+
+            cfg = jobs.config(db, scene)
+            if mode == "retry":
+                db.execute("begin immediate")
+                for kind in ("image", "text", "vision"):
+                    db.execute(
+                        "delete from index_jobs where kind=? and model=? and token is null",
+                        (kind, cfg[kind + "_model"]),
+                    )
+            return vectors.state(db, cfg)[0]
         sys.path.insert(0, str(ROOT / "tools/reference-search"))
         import scene_index
 
-        scene, mode, *rest = args
         return scene_index.index(db, jobs.config(db, scene), mode, *rest)
     if cmd == "backup":
         return storage.copy(storage.DB, Path(args[0]).resolve())

@@ -12,7 +12,7 @@ Only aligned research photos enter the saturation count. Hand off to
 LAYOUT before extracting new cutouts.
 
 Register files with asset and records with put photos. Use origin research.
-Run python tools/workflow/scene.py index SCENE build after each batch.
+Caption and index each batch using ai_automation/subtasks/_workflow_indexing.md.
 See tools/reference-search/README.md for model setup and search examples.
 Confirm location, period, scale and elevation against cited sources.
 Index at least one aligned photo. Mark uncertain dates and estimates.

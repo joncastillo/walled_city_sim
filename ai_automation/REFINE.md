@@ -22,6 +22,8 @@ finish that cutout, even if the target was reached earlier. Keep the
 best version. Track quality and acceptance separately. A blocker or
 retry cap leaves work unfinished. Continue with other items.
 
+For new or changed evidence, [caption and index](subtasks/_workflow_indexing.md) each batch.
+
 Start or resume the refine run with the [run procedure](subtasks/_workflow_run.md).
 Claim SQLite tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
