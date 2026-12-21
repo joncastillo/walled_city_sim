@@ -1,8 +1,5 @@
 Start a new scene project
 
-port/web/ holds the starter files for a new browser game. Copy its two
-files to your project root in step 2.
-
 Use docs/shared-code.md to see what each copied folder provides.
 AGENTS.md points new coding sessions to this guide.
 
@@ -10,9 +7,7 @@ AGENTS.md points new coding sessions to this guide.
    into it. Create an empty docs-project/ folder for your brief and settings.
 
 2. For an existing app, continue at step 3. For a new browser game,
-   copy the shared folders and starter files below. Put your scene code
-   in apps-project/, custom tools in tools-project/ and engine changes
-   specific to your game in engine-project/.
+   copy the shared folders and starter files below.
 
        From this repository           Where it goes in the new project
        apps/                          apps/
