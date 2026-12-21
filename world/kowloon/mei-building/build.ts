@@ -60,6 +60,8 @@ export function meiBuilding(parent: T.Group) {
   // Each room's wall on its door side.
   function partitions(low: number, high: number, floor: number, rooms: Placed[]) {
     for (const placed of fitted.rooms ? rooms : []) {
+      for (const [a, b, c, d] of placed.room.walls ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor, high, inside)
+      for (const [a, b, c, d] of placed.room.doors ?? []) span(placed.x + a, placed.x + b, placed.z + c, placed.z + d, floor + doorHead, high, inside)
       if (placed.wall === 'none') continue
       const [a, b, c, d] = doorWall(placed)
       if (placed.wall === 'closed') { span(a, b, c, d, low, high, inside); continue }

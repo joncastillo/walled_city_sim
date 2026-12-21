@@ -77,7 +77,10 @@ export function floorPlan(floor: number): Placed[] {
   const attic = atticFrom.includes(floor - 1), ladder = atticFrom.includes(floor)
   const corner: Placed = { room: alcove, x: inner.west, z: inner.north, wall: attic ? 'closed' : ladder ? 'none' : 'door',
     name: attic ? (floor === 5 ? 'Mei\'s attic' : 'Attic') : side }
-  if (whole) return [{ room: wholeFloor, x: inner.west, z: top, wall: 'none', name: use }, corner]
+  if (whole) {
+    const { walls, doors } = fittings[use]
+    return [{ room: { ...wholeFloor, walls, doors }, x: inner.west, z: top, wall: 'none', name: use }, corner]
+  }
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
     { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },

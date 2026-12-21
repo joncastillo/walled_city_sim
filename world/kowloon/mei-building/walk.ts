@@ -67,6 +67,7 @@ export function buildingRoute(x: number, z: number, r: number, y: number) {
   return landing || stairway || rooms.some(p => {
     const a = rect(p)
     if (x > a.west + r && x < a.east - r && z > a.north + r && z < a.south - r) {
+      if ((p.room.walls ?? []).some(([a, b, c, d]) => x > p.x + a - r && x < p.x + b + r && z > p.z + c - r && z < p.z + d + r)) return false
       // The hole the ladder comes up through.
       if (furniture(n).some(([, fx, fz, , w, d]) => w && Math.abs(x - fx) < w / 2 + r && Math.abs(z - fz) < d / 2 + r)) return false
       return !(atticFrom.includes(n - 1) && x < ladder.east + r && x > ladder.west && z > ladder.top && z < ladder.bottom + r)
