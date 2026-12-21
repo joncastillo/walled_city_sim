@@ -8,7 +8,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // One bag: gathered at the neck, heavy and wide at the foot, creased all over.
 function sack(finish: T.Material, wide: number, tall: number, deep: number, seed: number) {
-  const geo = new T.SphereGeometry(.5, 18, 14)
+  const geo = new T.SphereGeometry(.5, 26, 20)
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = y + .5
@@ -81,9 +81,9 @@ export function atticBags() {
   const print = label(.27, .2, .106)
   print.position.set(-.14, 1.45, .14)
   g.add(print)
-  hang(plastic('#99323f'), [.19, 1.57, .12], .27, .38, .18, 5)
+  hang(plastic('#99323f'), [.1, 1.55, .11], .28, .38, .18, 5)
   hang(knit, [.02, 1.63, .08], .2, .3, .12, 9)
-  hang(plastic('#cfc9bb'), [-.3, 1.64, .08], .18, .26, .11, 13)
+  hang(plastic('#cfc9bb'), [-.27, 1.63, .09], .2, .28, .12, 13)
   return g
 }
 
@@ -129,25 +129,25 @@ export function atticHung() {
   }
   box(g, [0, 1.98, .015], [1.3, .05, .025], '#4a2e1e')
   const nail = (x: number, y: number) => rod(g, [x, y, .02], [x, 1.98, .02], .004, '#352a20', 4)
-  lathe([[0, 0], [.1, .005], [.18, .045], [.22, .11], [.232, .125]], basket, [-.36, 1.62, .03])
-  const rim = new T.Mesh(new T.TorusGeometry(.228, .012, 8, 32), basket)
-  rim.position.set(-.36, 1.62, .155)
+  lathe([[0, 0], [.13, .008], [.23, .055], [.285, .13], [.3, .15]], basket, [-.2, 1.6, .02])
+  const rim = new T.Mesh(new T.TorusGeometry(.295, .016, 8, 36), basket)
+  rim.position.set(-.2, 1.6, .17)
   g.add(rim)
-  nail(-.36, 1.85)
-  const cloth = new T.PlaneGeometry(.24, .2, 12, 10)
+  nail(-.2, 1.88)
+  const cloth = new T.PlaneGeometry(.34, .24, 14, 12)
   const p = cloth.attributes.position
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 55) * .012 - Math.max(0, p.getY(i)) * .25)
   cloth.computeVertexNormals()
   const over = new T.Mesh(cloth, new T.MeshStandardMaterial({ map: check, roughness: .96, side: T.DoubleSide }))
-  over.position.set(-.36, 1.79, .18)
+  over.position.set(-.22, 1.81, .2)
   over.rotation.z = .12
   g.add(over)
-  const bag = sack(new T.MeshStandardMaterial({ map: rice, roughness: .25, flatShading: true }), .3, .46, .16, 21)
-  bag.position.set(.07, 1.52, .11)
+  const bag = sack(new T.MeshStandardMaterial({ map: rice, roughness: .25, flatShading: true }), .36, .52, .14, 21)
+  bag.position.set(.12, 1.48, .17)
   g.add(bag)
-  nail(.07, 1.73)
-  lathe([[0, 0], [.09, 0], [.13, .06], [.146, .088], [.156, .086]], red, [.45, 1.68, .03])
-  nail(.45, 1.82)
+  nail(.12, 1.73)
+  lathe([[0, 0], [.11, 0], [.165, .075], [.185, .11], [.198, .108]], red, [.24, 1.72, .1])
+  nail(.24, 1.9)
   box(g, [0, 1.02, .1], [1.3, .028, .2], '#6e4a30')
   for (const x of [-.55, .55]) box(g, [x, .95, .02], [.018, .14, .02], '#352a20')
   for (const [x, tall, color] of [[-.45, .11, '#54707c'], [-.14, .07, '#8c4a3c'], [.22, .14, '#d2cbb4'], [.5, .09, '#6d7a52']] as const) {

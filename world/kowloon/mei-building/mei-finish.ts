@@ -69,12 +69,17 @@ function pinkPaint() {
     c.fillStyle = '#bf827c'
     c.fillRect(0, 0, 1024, 1024)
     for (const [cells, alpha] of [[9, .16], [34, .14], [128, .13], [384, .12]]) mottle(c, 1024, r, cells, alpha)
-    // Green shows as scattered small flecks, thickest low down.
-    for (let i = 0; i < 26; i++) {
-      const cx = r() * 1024, ch = .1 + r() * r() * 1.1
-      stain(c, cx, at(ch), 30 + r() * 60, 18 + r() * 34, '122,142,108', .42)
-      for (let k = 0; k < 22; k++) patch(c, r, cx + (r() - .5) * 120, at(Math.max(.03, ch + (r() - .5) * .24)), 1 + r() * r() * 6, `rgba(118,139,106,${.35 + r() * .45})`)
+    // The older green breaks through in ragged fields built of many small flakes, thickest low down.
+    for (let i = 0; i < 16; i++) {
+      const cx = r() * 1024, ch = .1 + r() * r() * 1.3, wide = 40 + r() * 100, tall = .08 + r() * .24
+      stain(c, cx, at(ch), wide, tall * m * .7, '112,136,100', .5)
+      for (let k = 0; k < 70; k++) {
+        const a = r() * Math.PI * 2, d = r()
+        patch(c, r, cx + Math.cos(a) * d * wide, at(Math.max(.02, ch + Math.sin(a) * d * tall * .6)), 1 + r() * r() * 11 * (1 - d * .6), `rgba(${104 + r() * 30},${132 + r() * 24},${98 + r() * 22},${.4 + r() * .5})`)
+      }
     }
+    // Dark stains over both coats.
+    for (let i = 0; i < 46; i++) stain(c, r() * 1024, at(r() * 1.5), 10 + r() * 34, 8 + r() * 30, '70,52,30', .34)
     // Brown grime along the floor and where hands and backs rub.
     for (let i = 0; i < 90; i++) stain(c, r() * 1024, at(r() * r() * .3), 20 + r() * 60, 12 + r() * 36, '74,50,32', .3)
     for (let i = 0; i < 40; i++) stain(c, r() * 1024, at(.9 + r() * .5), 14 + r() * 40, 20 + r() * 50, '96,62,44', .13)
@@ -159,6 +164,25 @@ function crazed() {
     mottle(c, 256, r, 9, .22)
     for (let i = 0; i < 22; i++) stain(c, r() * 256, r() * 256, 3 + r() * 9, 18 + r() * 60, '128,92,44', .4)
     speckle(c, 256, 256, r, 2500, .28, .12)
+  })
+}
+// Dirty window glass: nearly black, with the light well dimly reflected.
+function reflected() {
+  return canvasMap(128, 256, c => {
+    const r = random(39)
+    c.fillStyle = '#121a18'
+    c.fillRect(0, 0, 128, 256)
+    for (const [x, wide, alpha] of [[18, 22, .34], [52, 8, .2], [96, 30, .14]]) {
+      c.fillStyle = `rgba(170,196,188,${alpha})`
+      c.beginPath()
+      c.moveTo(x, 0)
+      c.lineTo(x + wide, 0)
+      c.lineTo(x + wide - 46, 256)
+      c.lineTo(x - 46, 256)
+      c.fill()
+    }
+    for (let i = 0; i < 14; i++) stain(c, r() * 128, 190 + r() * 66, 14 + r() * 26, 10 + r() * 22, '150,132,100', .3)
+    speckle(c, 128, 256, r, 700, .3, .18)
   })
 }
 // A faded blue-striped bed sheet.
@@ -340,7 +364,7 @@ function materials() {
     green: solid('#2f5a44', .62),
     frame: solid('#43281a', .66),
     glass: solid('#27332f', .12, { transparent: true, opacity: .42 }),
-    pane: solid('#131b19', .08, { metalness: .35 }),
+    pane: solid('#ffffff', .08, { metalness: .35, map: reflected() }),
     red: solid('#a8281c', .38, { side: T.DoubleSide }),
     black: solid('#171513', .34, { side: T.DoubleSide }),
     brass: solid('#8d713d', .42, { metalness: .8 }),
@@ -376,6 +400,9 @@ function greenWindow(g: T.Group, y: number) {
   for (const [a, b] of [[from - .05, from], [to, to + .05]]) part(a, b, low + .004, high + .05, .025, m.frame, .062)
   part(from, to, high + .003, high + .05, .025, m.frame, .062)
   soft(g, [from + .26, low + .02, room.north + .045], [.34, .035, .12], m.striped, 4, .006)
+  // A tin, a jar and a bottle left standing on the sill.
+  for (const [dx, tall, radius, finish] of [[.56, .09, .045, m.red], [.68, .13, .036, m.porcelain], [.8, .2, .027, m.glass]] as const)
+    turned(g, from + dx, low + .004, room.north + .05, [[0, 0], [radius, 0], [radius, tall * .72], [radius * .45, tall * .86], [radius * .5, tall], [0, tall + .003]], finish)
 }
 
 // Walls, floor and ceiling of the corner and the loft. 'loft' has its ladder hole in the floor, the corner in the ceiling.
