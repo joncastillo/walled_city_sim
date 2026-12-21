@@ -364,4 +364,14 @@ export function lanePieces(g: T.Group) {
   door.position.set(-1.446, 0, z)
   door.rotation.y = Math.PI / 2
   g.add(tag(door, 'lane-door'))
+  // The back of the same door, seen from inside Mei's building: the plate on its angle frame, hinges and a bolt.
+  const back = new T.Group(), angle = scanned('rusty_metal_02', '#4c4440', .6)
+  back.position.set(-1.606, 0, z)
+  back.rotation.y = -Math.PI / 2
+  box(back, [0, 1.16, .012], [.94, 2.28, .024], scanned('rusty_metal_02', '#2e2b2a', 1))
+  for (const x of [-.45, .45]) box(back, [x, 1.16, .034], [.045, 2.28, .022], angle)
+  for (const y of [.08, 1.22, 2.28]) box(back, [0, y, .034], [.855, .048, .02], angle)
+  for (const y of [.35, 1.15, 2]) rod(back, [.47, y - .06, .045], [.47, y + .06, .045], .016, angle)
+  box(back, [-.3, 1.08, .036], [.2, .034, .024], angle)
+  g.add(tag(back, 'lane-door'))
 }
