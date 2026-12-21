@@ -142,6 +142,58 @@ def collect(db, run, match=(), working=None):
     return sections
 
 
+def cast(db, run, match=()):
+    """Characters of a run as rows with scores and pictures, keyed like their cutouts."""
+    paths = dict(db.execute("select id,path from assets"))
+    found = db.execute(
+        """select d.target,c.description,t.status,
+        (select a.path from cutouts k join assets a on a.id=k.asset
+         where k.id=replace(d.target,'/','-')) reference
+        from tasks t join discovered_tasks d on d.task=t.id
+        join runs r on r.id=? and r.scene=t.scene and r.workflow=t.workflow
+        join characters c on c.id=d.target order by t.rowid""",
+        (run,),
+    ).fetchall()
+    found = [row for row in found if not match or any(text in row[0] for text in match)]
+    words = {key: re.escape(key.split("/")[-1]) for key, *_ in found}
+    words.update({key: words[key] + r"|\bman\b" for key in words if key.endswith("/maker")})
+    words.update({key: words[key] + r"|\bwoman\b" for key in words if key.endswith("/helper")})
+    notes = db.execute(
+        "select detail from progress where run=? and detail is not null order by id desc", (run,)
+    )
+    # Agents hold no claim while they model, so the last note naming one character says which.
+    current_key = None
+    for (detail,) in notes:
+        named = [key for key, pattern in words.items() if re.search(pattern, detail, re.I)]
+        if len(named) == 1:
+            current_key = named[0]
+            break
+    ended = db.execute("select ended from runs where id=?", (run,)).fetchone()[0]
+    out = []
+    for key, description, task, reference in found:
+        rounds = db.execute(
+            "select evidence,score,status from cast_rounds where character=? and run=? order by id",
+            (key, run),
+        ).fetchall()
+        history = [(paths.get(json.loads(evidence)["scene"]), score) for evidence, score, _ in rounds]
+        graded = [score for _, score, _ in rounds if score is not None]
+        final = None
+        if rounds and rounds[-1][2] == "pending":
+            section, state = SECTIONS[0], "waiting for the judge"
+        elif ended is None and task != "done" and key == (current_key or (found[0][0] if found else None)):
+            section, state = SECTIONS[0], "being modelled"
+        elif task in ("done", "blocked") or (ended is not None and graded):
+            section, state, final = SECTIONS[1], "", max(graded, default=None)
+        else:
+            section, state = SECTIONS[2], "baseline graded, waiting its turn" if graded else "not graded yet"
+        out.append((section, dict(
+            id=key.replace("/", "-"), description=description, reference=reference,
+            render=history[-1][0] if history else None, current=graded[-1] if graded else None,
+            final=final, state=state, history=history,
+        )))
+    return out
+
+
 def workflow_of(db, run):
     row = db.execute("select workflow from runs where id=?", (run,)).fetchone()
     if not row:
@@ -364,12 +416,25 @@ def build(args):
     with closing(sqlite3.connect(storage.DB.as_uri() + "?mode=ro", uri=True, timeout=30)) as db:
         main_run, others = args.run[0], args.run[1:]
         recent = [item for run in args.run for item in actions(db, run, args.match)]
+        sections = collect(db, main_run, args.match, working)
+        rest = []
+        for run in others:
+            rows = cast(db, run, args.match) if workflow_of(db, run) == "characters" else []
+            if not rows:
+                rest.append(run)
+                continue
+            # A character's photo crop is also a cutout; show it once, as a character.
+            listed = {item["id"] for _, item in rows}
+            for name in SECTIONS:
+                sections[name] = [item for item in sections[name] if item["id"] not in listed]
+            for name, item in rows:
+                sections[name].append(item)
         text = page(
             main_run,
-            collect(db, main_run, args.match, working),
+            sections,
             target_for(db, main_run),
             sorted(recent, key=lambda item: item[0], reverse=True)[:20],
-            [(f"{workflow_of(db, run).title()} run {run}", records(db, run, args.match)) for run in others],
+            [(f"{workflow_of(db, run).title()} run {run}", records(db, run, args.match)) for run in rest],
             args.shots,
             [item.split("=", 1) for item in args.earlier],
             earlier_run(*args.compare) if args.compare else None,
