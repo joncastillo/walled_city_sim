@@ -24,7 +24,29 @@ function totals(c) {
 function record(row) {
   const line = el('div', null, 'border-t border-line py-3 break-words text-sm')
   line.append(el('strong', row.id || row.cutout), el('span', '  ' + [row.description, row.status, row.reason,
-    row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.score, row.detail].filter(v => v != null).join(' / ')))
+    row.next_action, row.maker, row.note, row.agent, row.blocker, row.test, row.origin, row.kind === "scores" ? row.source : null, row.kind === 'objects' ? null : row.score, row.detail].filter(v => v != null).join(' / ')))
+  if (row.kind === 'escalations') {
+    line.append(el('div', row.cutout + ' / ' + row.strategy + ' / best ' +
+      row.best.toFixed(1) + ' / trial ' + (row.result?.toFixed(1) ?? 'pending'), 'text-amber'))
+  }
+  if (row.grades) line.append(el('div', Object.entries(JSON.parse(row.grades))
+    .map(([name, grade]) => name + ' ' + grade + '/5').join(' / '), 'text-muted'))
+  if (row.kind === 'objects') {
+    const metrics = el('div', null, 'mt-2 flex flex-wrap gap-2 text-xs')
+    for (const text of [
+      'Checker ' + (row.score?.toFixed(1) ?? '--') + ' / 100',
+      row.processed + ' / ' + row.views + ' cutouts processed',
+      row.tries + ' checks',
+      row.views === 1 ? row.dry + ' without improvement' : null,
+    ]) if (text) metrics.append(el('span', text, 'rounded bg-panel px-2 py-1 text-amber'))
+    line.append(metrics)
+    if (row.views > 1) {
+      const counts = el('details')
+      counts.append(el('summary', 'Checks without improvement by cutout'))
+      for (const [cutout, n] of Object.entries(row.dry_by_cutout)) counts.append(el('div', cutout + ' / ' + n))
+      line.append(counts)
+    }
+  }
   if (row.vision_description) line.append(el('div', 'Vision / ' + row.vision_description, 'text-muted'))
   if (row.url) {
     const link = el('a', row.url, 'block text-amber')
@@ -34,7 +56,7 @@ function record(row) {
   if (row.origin && 'inspected' in row)
     line.append(el('div', row.inspected + '/' + row.applicable + ' passes / ' + (row.notes || 'No inspection notes')))
   const strip = el('div', null, 'flex flex-wrap gap-2')
-  for (const id of [row.before, row.reference, row.preview || row.render || row.asset].filter(Boolean)) {
+  for (const id of [row.baseline, row.before, row.reference, row.preview || row.render || row.asset].filter(Boolean)) {
     const preview = el(row.kind === 'audio' ? 'audio' : row.kind === 'motions' ? 'video' : 'img', null, 'max-w-full max-h-48')
     preview.controls = true
     preview.loading = 'lazy'
@@ -58,14 +80,14 @@ export function workflowPanel(panel, data, json, display) {
   settings.append(el('summary', 'Scene settings'), el('pre', JSON.stringify({ ...data.settings, refine:data.refine_settings }, null, 2), 'overflow-auto text-xs'))
   panel.append(settings)
   const categories = { agents:'Agents', tasks:'Tasks and blockers', runs:'Runs', photos:'Research and refinement evidence',
-    objects:'Objects', pending_checks:'Awaiting checker', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
+    objects:'Objects', pending_checks:'Awaiting checker', escalations:'Refinement trials', scores:'Score history', reviews:'Reviews', characters:'Characters', motions:'Motion previews',
     audio:'Audio', lighting:'Lighting', progress:'Activity', cutouts:'Cutouts' }
-  const stages = { photos:'research', objects:'cutouts', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
-    pending_checks:'refine', scores:'refine', cutouts:'cutouts|refine' }
+  const stages = { photos:'research', objects:'cutouts|refine', characters:'characters', motions:'motion', audio:'audio', lighting:'lighting',
+    pending_checks:'refine', escalations:'refine', scores:'refine', cutouts:'cutouts|refine' }
   const rows = Object.keys(categories).flatMap(kind => data[kind].map(r => ({
     workflow:kind === 'photos' ? r.origin : stages[kind], ...r, kind, source:r.kind,
     status:kind === 'photos' ? r.saturated ? 'saturated' : r.inspected ? 'inspected' : 'pending' : r.status,
-    agent:kind === 'agents' ? r.id : r.agent, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,
+    agent:kind === 'agents' ? r.id : r.agent || r.maker, object:kind === 'objects' ? r.id : r.object || r.target || r.objects,
   })))
   const filters = {}
   async function refresh() {

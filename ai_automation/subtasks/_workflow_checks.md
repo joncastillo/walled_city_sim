@@ -113,6 +113,9 @@ counter to zero. Each tie or lower score adds one. At three consecutive
 non-improvements the cutout is processed. Restore the best render and
 commit. Keep the count across restarts.
 
+If the retained result falls short, use the [diagnose task](_workflow_refinement-escalation.md)
+to test a different evidence-backed approach. Keep the original streak.
+
 Never count a maker estimate, a pending review or a generation error.
 A separate retry cap, blocker or budget stop leaves unfinished work open.
 Reaching the quality target alone does not finish a cutout. Finishing

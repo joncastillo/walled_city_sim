@@ -36,6 +36,34 @@ in dependency order. See tools/reference-search/README.md for indexing.
 Migration 009 records task transitions. Link photos with task_photos.
 See PROGRESS_how_to_report.txt for daily views and public exports.
 
+Automatic discovery
+
+Start scans the scene. Use scan RUN to inspect remaining work. Each
+claim rescans atomically. Existing manual tasks stay in the queue.
+Use the returned target ID to update the underlying record. Keep any
+new manual task for work that the records do not describe.
+
+  setup        Open questions
+  research     Incomplete provenance, images and index entries
+  layout       Requested modules and route checks
+  cutouts      Unsaturated photos, missing crops, links or embeddings
+  refine       Open cutouts, checker requests and quality blockers
+  characters   Missing or unverified models and rigs
+  motion       Missing, stale or unverified clips
+  audio        Missing, stale or unverified cues
+  lighting     Missing, stale or unverified lighting outputs
+  playtest     Integration checks and recorded regressions
+
+For a requested element, set workflow and a stable id during SETUP.
+Unassigned elements still need an agent to determine their owner.
+Register planned outputs as rows, even if the file does not exist yet.
+Reviews marked failed, rejected or regression generate follow-ups.
+After retesting, record the result and resolve the original review.
+
+If there is no registered work or current completion evidence, scan or
+claim can supply a verification task. Check actual requirements before
+finishing it. An empty claim can also mean other agents hold work.
+
 Workers
 
 For a short setup review without a server, create a setup task and run
@@ -105,14 +133,22 @@ In a refine run, register each immutable render with asset. The maker runs
 
 A different worker inspects that render and the reference before running
 
-  score CUTOUT_ID 86 RENDER_ID "checker model and visible difference"
+  score CUTOUT_ID GRADES_JSON RENDER_ID "checker model and visible difference"
 
+Use SCORING_how_to_review.txt for the grade format. On a diagnose claim
+register the evidence and trial render separately, then use
+
+  escalate CUTOUT_ID geometry EVIDENCE_ID RENDER_ID "commit, camera and fix"
+
+Submit, escalate and score release cutout claims. Skip finish for these.
+One agent at a time works on a linked object. A maker cannot claim their
+own check. Unmet targets queue diagnosis within the remaining limits.
 Only the checker scores. Any new best resets the counter to zero.
 Three consecutive ties or declines finish the cutout automatically.
 Restore the kept sample. A duplicate render cannot count under a new name.
-Set objects to refined only when all linked research cutouts are processed
-and their retained checker grades meet the run target. If below target,
-record a blocker. Reopen a cutout only for a new revision with evidence.
+Objects become refined when all linked research cutouts are processed
+and pass both the overall and individual checker thresholds. SQLite
+keeps checker_grades and escalations for review across runs.
 Legacy maker grades and counters stay in history. Record acceptance
 separately in reviews with a reviewer distinct from the object owner.
 Historical estimates remain in score history. Previously published grades
@@ -124,7 +160,7 @@ Keep SQLite on one machine. Set SCENE_API_TOKEN privately and run api 8790.
 Forward loopback through SSH. POST JSON to / with Authorization Bearer
 and the token. Send {"command":"join","args":["run1","agent","host/tree"]}.
 Use the returned lease in {"command":"claim","lease":"...","args":[]}.
-Send heartbeat on schedule. Use finish, test, acquire, free, charge, score,
+Send heartbeat on schedule. Use finish, test, acquire, free, charge, submit, escalate, score,
 report and leave similarly. Remote hosts manage their own private test
 servers and transfer versioned files separately. Never share WAL over NFS.
 

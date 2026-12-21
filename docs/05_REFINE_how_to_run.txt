@@ -7,7 +7,16 @@ Open ai_automation/REFINE.md and use this goal.
 Start with the draft and its references. Reuse existing components.
 Link extra photos to the target object with origin refine.
 
-Objects
+Start the run below without preparing tasks. Use claim in the worker.
+Render tasks identify a cutout. Check tasks identify a pending render
+from another maker. Use submit or score to release it. Claim again.
+Run scan RUN to see remaining items, including blockers.
+
+After three checks without improvement, a below-target cutout gets a
+diagnose task. Follow ai_automation/subtasks/_workflow_refinement-escalation.md.
+Use a new strategy and fresh evidence or record a specific blocker.
+Keep working on other eligible items.
+
 Fix one issue. Batch the affected views using CAPTURE_how_to_run.txt.
 Send the checker one matched pair per cutout.
 

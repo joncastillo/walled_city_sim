@@ -41,6 +41,10 @@ objects, people, sounds and events to include or exclude. Save the full
 elements list after corrections. Use [] if none. Each basis must match
 accuracy unless mixed. Keep exclusions and uncertainties separately.
 
+To queue an element automatically, include its stable id and workflow.
+For example, use {"id":"hall","name":"Hall","basis":"historical","workflow":"layout"}.
+Leave workflow unset when ownership is undecided.
+
 For older briefs preserve place and confirm missing fields on resume.
 Confirm scope, starting view and first_test. Record agreement.
 Skip builds and captures. Finish the setup task and verify agreement
