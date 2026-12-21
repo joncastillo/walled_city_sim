@@ -51,20 +51,26 @@ function cotton(i: number) {
 }
 
 // A hanging strip narrows at the shoulder. Tension flattens the top edge.
-function strip(parent: T.Object3D, w: number, h: number, i: number, shoulder = false, curtain = false) {
-  const cloth = new T.PlaneGeometry(w, h, curtain ? 76 : 18, curtain ? 36 : 14)
+function strip(parent: T.Object3D, w: number, h: number, i: number, shoulder = false, draw = 0) {
+  const curtain = draw !== 0
+  const cloth = new T.PlaneGeometry(w, h, curtain ? 70 : 14, curtain ? 26 : 11)
   const verts = cloth.attributes.position, uv = cloth.attributes.uv
   const colors = new Float32Array(verts.count * 3)
   for (let k = 0; k < verts.count; k++) {
     const u = uv.getX(k), v = 1 - uv.getY(k), edge = Math.abs(u - .5) * 2
-    const a = u * (curtain ? 88 : 22) + Math.cos(v * 3 + i) * .82 + i
+    const a = curtain ? u * 62.83 + 1.32 * Math.sin(u * 13 + v * 2 + i) * v
+      + .8 * Math.sin(7 * u + .7 * i) : u * 18 + Math.cos(v * 3 + i) * .82 + i
     const fold = Math.sin(a) + .28 * Math.cos(2.2 * a + v * 5)
-    const width = shoulder ? (v < .32 ? 1 - .24 * v : .89 + .06 * v) : 1
+    const width = shoulder ? (v < .32 ? 1 - .32 * v : .896 + .09 * v + .045 * Math.sin(v * 6 + i)) : 1
     const neck = shoulder ? (.034 * Math.exp(-edge * edge * 18) + .045 * edge) * (1 - v) : 0
     const sag = curtain ? .01 * (1 - Math.cos(u * 20 * Math.PI)) : 0
     const y = -h * v - neck - sag * (1 - v) + v * (.008 * Math.cos(a * .58) - .008)
     const z = fold * (curtain ? .021 : .009) * (.28 + .72 * Math.sin(v * 1.8)) + .003 * Math.sin(v * 13 + a)
-    verts.setXYZ(k, (u - .5) * w * width, y, z)
+    // Rings slide along the rod. The gathered cloth opens out below them.
+    const gather = draw * (1 - .36 * v) * (draw > 0 ? 1-u : u)
+    const hem = curtain ? v*v*(.038*Math.sin(5*u+i) + .016*Math.sin(14*u)) : 0
+    verts.setXYZ(k, (u - .5) * w * width + gather, y + hem,
+      curtain ? z * Math.min(1, v*13) + .018*v*Math.sin(10*u + i + v) : z)
     const seam = v > .95 || edge > .99 || v < .02
     const shade = (seam ? .61 : .9) + fold * .09 - .18 * (1 - v)
     colors.set([shade, shade, shade], k * 3)
@@ -87,11 +93,12 @@ export function linen(group: T.Object3D, kind: string, seed: number) {
   const half = curtain ? .59 : pole ? .75 : .8
   rod(group, [-half, top, 0], [half, top, 0], pole ? .015 : .006, pole ? bamboo : metal, 12)
   if (curtain) {
-    strip(group, 1.12, 1.575, seed % 2 ? 0 : 6, false, true).position.y = top - .024
+    const draw = [.41, -.18, .63][seed % 3]
+    strip(group, 1.12, 1.575, [3, 6, 0][seed % 3], false, draw).position.y = top - .024
     for (let i = 0; i <= 10; i++) {
       const ring = new T.Mesh(new T.TorusGeometry(.017, .002, 5, 14), metal)
       ring.rotation.y = Math.PI / 2
-      ring.position.set(-.56 + .112 * i, top - .01, 0)
+      ring.position.set(-.56 + .112 * i + draw * (draw > 0 ? 1-i/10 : i/10), top - .01, 0)
       group.add(ring)
     }
     return
@@ -104,8 +111,8 @@ export function linen(group: T.Object3D, kind: string, seed: number) {
     group.add(item)
     item.position.set((j - (count - 1) / 2) * (pole ? .30 : .39), top, 0)
     item.rotation.y = (r() - .5) * (pole ? .66 : .31)
-    const width = pole ? .186 : .23
-    const height = (pole ? .42 : .47) + .07 * r()
+    const width = (pole ? .186 : .23) * (.91 + .12 * Math.sin(seed + j))
+    const height = (pole ? .385 : .43) + .105 * r()
     wire(item, [[0, -.062, 0], [0, -.018, -.018], [0, .018, 0], [0, 0, .018]], .0023, metal)
     for (const sign of [-1, 1]) rod(item, [0, -.062, 0], [sign * width * .52, -.11, 0], .005, bamboo, 6)
     if ((i + j) % 5 === 0) {
@@ -114,9 +121,9 @@ export function linen(group: T.Object3D, kind: string, seed: number) {
     } else {
       strip(item, width, height, i, true).position.y = -.057
       for (const sign of [-1, 1]) {
-        const sleeve = strip(item, .058, .143, i)
+        const sleeve = strip(item, .058, i % 3 ? .135 : .224, i)
         sleeve.position.set(sign * (width * .5 - .018), -.10, 0)
-        sleeve.rotation.z = sign * .32
+        sleeve.rotation.z = sign * (i % 3 ? .32 : .17)
       }
       wire(item, [[-.045, -.075, .002], [0, -.098, .003], [.045, -.075, .002]], .005, dyes[i])
     }
