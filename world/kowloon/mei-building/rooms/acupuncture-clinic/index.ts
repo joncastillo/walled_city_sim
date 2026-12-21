@@ -12,7 +12,7 @@ export const acupunctureClinic: Fitting = {
     ['consultdesk', 2.75, 3.15, 's', 1.05, 0.56],
     ['swivelchair', 2.75, 2.6, 'n', 0.34, 0.34],
     ['bodychart', 0, 0.75, 'w', 0, 0],
-    ['washstand', 0, 1.7, 'w', 0, 0],
+    ['washstand', 0, 1.3, 'w', 0, 0],
     ['coat', 3.35, 2.95, 'e', 0, 0],
     ['wallclock', 0, 1.25, 'w', 0, 0],
     ['wallbits', 3.35, 0.45, 'e', 0, 0],

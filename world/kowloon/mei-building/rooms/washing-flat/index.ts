@@ -20,7 +20,6 @@ export const washingFlat: Fitting = {
     ['crowd8', 3.35, 0.45, 'e', 0, 0],
     ['crowd8', 3.35, 3.04, 'e', 0, 0],
     ['mumstand', 2.55, 1.25, 'w', 0.36, 0.36],
-    ['shelving2', 0.6, 0, 'n', 0, 0],
     ['bottles', 3.0, 0, 'n', 0, 0],
     ['wallart', 0, 2.6, 'w', 0, 0],
     ['wallart', 3.4, 0.9, 'e', 0, 0],

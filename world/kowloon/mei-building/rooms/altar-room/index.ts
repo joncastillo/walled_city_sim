@@ -18,7 +18,7 @@ export const altarRoom: Fitting = {
     ['wallclock', 3.35, 0.45, 'e', 0, 0],
     ['ceilfan', 1.56, 1.4, 'n', 0, 0],
     ['ceilfan', 2.51, 1.4, 'n', 0, 0],
-    ['worshipper1', 0.2, 1.42, 's', 0.34, 0.34],
+    ['worshipper1', 1.9, 1.42, 's', 0.34, 0.34],
     ['worshipper2', 1.14, 1.4, 's', 0.34, 0.34],
     ['worshipper3', 1.5, 1.44, 's', 0.34, 0.34],
     ['worshipper2', 2.34, 1.4, 's', 0.34, 0.34],

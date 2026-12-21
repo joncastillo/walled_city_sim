@@ -26,6 +26,17 @@ export function meiBuilding(parent: T.Group) {
   function span(a: number, b: number, c: number, d: number, low: number, high: number, finish: T.Material) {
     box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
   }
+  const leafWood = aged('#7c6148'), panel = aged('#5d4634')
+  // A door leaf standing open from its hinge, running into the room: (dx, dz) is one step along the leaf.
+  function openLeaf(x: number, z: number, dx: number, dz: number, width: number, floor: number) {
+    const part = (from: number, to: number, thick: number, low: number, top: number, finish: T.Material) => span(
+      dx ? Math.min(x + dx * from, x + dx * to) : x - thick / 2, dx ? Math.max(x + dx * from, x + dx * to) : x + thick / 2,
+      dz ? Math.min(z + dz * from, z + dz * to) : z - thick / 2, dz ? Math.max(z + dz * from, z + dz * to) : z + thick / 2,
+      floor + low, floor + top, finish)
+    part(0, width, .04, .012, doorHead - .02, leafWood)
+    for (const [low, top] of [[.14, .84], [1.14, 1.86]]) part(.09, width - .09, .052, low, top, panel)
+    part(width - .12, width - .07, .11, .98, 1.04, iron)
+  }
   type Hole = { from: number, to: number, sill: number, head: number }
   // An outer wall with its openings. It runs along z on the east face, along x on the north and south.
   function face(side: 'north' | 'south' | 'east', low: number, high: number, floor: number, holes: Hole[]) {
@@ -84,6 +95,12 @@ export function meiBuilding(parent: T.Group) {
         along(from, to, .045, floor, floor + doorHead, rail)
         along(to - .14, to - .09, .1, floor + .98, floor + 1.03, iron)
         along((from + to) / 2 - .09, (from + to) / 2 + .09, .056, floor + 1.45, floor + 1.72, '#a3241c')
+      } else {
+        const into = placed.room.door!.side
+        if (into === 'north') openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor)
+        else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
+        else if (into === 'east') openLeaf(door.west, door.north + .02, -1, 0, door.south - door.north - .04, floor)
+        else openLeaf(door.east, door.north + .02, 1, 0, door.south - door.north - .04, floor)
       }
     }
   }
@@ -111,12 +128,12 @@ export function meiBuilding(parent: T.Group) {
         for (const [a, b, c, d] of toiletWalls(t)) span(a, b, c, d, floor, high, inside)
         const mid = (t.west + t.east) / 2
         span(mid - toiletDoor / 2, mid + toiletDoor / 2, t.north, t.north + .05, floor + doorHead, high, inside)
-        // The door stands open inside, against the west wall.
-        span(t.west + .055, t.west + .08, t.north + .06, t.north + .66, floor + .02, floor + 2, rail)
+        // The door stands open inside, hung on the west jamb.
+        openLeaf(mid - toiletDoor / 2 + .025, t.north + .05, 0, 1, toiletDoor - .06, floor)
         wallBasin(g, t.east - .05, floor, t.north + .36, -1)
         shower(g, t.east - .05, floor, t.south - .42, -1)
         // Lower floors have running water, and only some keep a bucket.
-        if (n >= rationedFrom || (n + i) % 3) bucketAndScoop(g, t.west + .27, floor, t.north + .9)
+        if (n >= rationedFrom || (n + i) % 3) bucketAndScoop(g, t.west + .2, floor, t.south - .38)
       }
     })
   }
@@ -200,6 +217,7 @@ export function meiBuilding(parent: T.Group) {
     span(stairDoor.to, inner.east, s, s + .12, low, high, inside)
     span(stairDoor.from, stairDoor.to, s, s + .12, floor + 2.05, high, inside)
     span(stair.west - .12, stair.west, inner.north, s, low, high, inside)
+    openLeaf(stairDoor.from + .02, s + .12, 0, 1, stairDoor.to - stairDoor.from - .06, floor)
   }
 
   // Street level: the stair door and the open fronts.
@@ -213,6 +231,8 @@ export function meiBuilding(parent: T.Group) {
     face('east', .004, high, 0, [{ from: inner.north, to: stair.south - .05, sill: 0, head: 2.3 }, ...fronts])
     span(stair.west - .12, inner.east, stair.south, stair.south + .12, .004, high, inside)
     span(stair.west - .12, stair.west, inner.north, stair.south, .004, high, inside)
+    // The street door stands open, back against the north wall.
+    openLeaf(inner.east - .004, inner.north + .062, -1, 0, .5, .004)
   })
   // The wall that seals off the back half, where the other shop is.
   about(g, 'home-walls', () => {
