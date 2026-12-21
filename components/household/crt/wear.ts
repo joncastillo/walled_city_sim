@@ -63,9 +63,18 @@ export function glass(hue: string, condition: Condition) {
     c.fillStyle = gradient
     c.fillRect(0, 0, 192, 160)
     c.save()
-    c.fillStyle = clean ? '#dcf3fd5b' : '#e4f4fa19'
-    c.transform(1, -.15, -.15, 1, 0, 0)
-    for (let i = 0; i < 4; i++) c.fillRect(26 + i * 13, 25, 10, 40)
+    // Broad fluorescent highlight on the upper curve, as in study-6.
+    c.translate(126, 33)
+    c.rotate(-.05)
+    c.scale(1, .22)
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 56)
+    glow.addColorStop(0, clean ? '#fffef5da' : '#fffef593')
+    glow.addColorStop(.45, '#cedfea44')
+    glow.addColorStop(1, '#beddea00')
+    c.fillStyle = glow
+    c.fillRect(-56, -56, 112, 112)
+    c.fillStyle = '#b9edff61'
+    c.fillRect(-23, -58, 40, 6)
     c.restore()
     if (condition === 'dirty') grime(c, 37)
     if (broken || condition === 'damaged') impact(c, broken)

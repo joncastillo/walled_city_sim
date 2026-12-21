@@ -40,7 +40,7 @@ export function cabinet(g: T.Object3D, seed: number) {
   set.scale.set(.505 / .52, .332 / .419, .398 / .387)
   set.position.set(0, .658, .245)
   g.add(set)
-  // Keep the spacers under the narrower portable cases, which have their own aerials.
+  // Keep the spacers under the narrower portable cases, which have carry handles.
   // The walnut trim stands proud of the cabinet lid behind it.
   const portable = seed % 4 >= 2
   for (const side of [-1, 1]) {

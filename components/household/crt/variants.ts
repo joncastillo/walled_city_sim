@@ -7,7 +7,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 // Case, mask, metal trim and phosphor tint. Each model shares one printed
 // fascia and one glass material across every shelf where it appears.
 export const finishes = [
-  ['#67432b', '#70452a', '#d7b47a', '#61766d'],
+  ['#67432b', '#49433c', '#aaa48d', '#525d60'],
   ['#40444a', '#25272b', '#c0c2bd', '#52657b'],
   ['#93856f', '#ded4b5', '#4d584f', '#6c837c'],
   ['#61211e', '#9b3730', '#d4c8a3', '#4c585b'],
@@ -51,17 +51,26 @@ export function face(tv: T.Group, model: number, condition: Condition) {
   const [, , trim] = finishes[model]
   const black = '#171819'
   // A bowed tube tapering into its rounded mask, with continuous UVs.
+  const surround = new T.Mesh(new T.RingGeometry(.91, 1, 64), paint(black))
+  const rim = surround.geometry.attributes.position
+  for (let i = 0; i < rim.count; i++) {
+    const x = rim.getX(i), y = rim.getY(i)
+    const scale = Math.hypot(x, y) / (x**8 + y**8)**.125
+    rim.setXYZ(i, x * scale * .188, y * scale * .153, 0)
+  }
+  surround.position.set(-.052, .23, .1673)
+  tv.add(surround)
   const glass = new T.PlaneGeometry(.375, .309, 24, 18)
   const p = glass.attributes.position
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) / .1875, v = p.getY(i) / .1545
     const edge = Math.max(Math.abs(u), Math.abs(v))
     const taper = edge / (Math.pow(u ** 8 + v ** 8, 1 / 8) || 1)
-    p.setXYZ(i, u * .1875 * taper, v * .1545 * taper, .0268 * (1 - u * u) * (1 - v * v))
+    p.setXYZ(i, u * .176 * taper, v * .141 * taper, .0268 * (1 - u * u) * (1 - v * v))
   }
   glass.computeVertexNormals()
   const screen = new T.Mesh(glass, tube)
-  screen.position.set(-.052, .23, .1672)
+  screen.position.set(-.052, .23, .1675)
   tv.add(screen)
   const printed = new T.Mesh(new T.PlaneGeometry(.096, .32), plate)
   printed.position.set(.2, .23, .1555)
