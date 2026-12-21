@@ -1,3 +1,5 @@
+import { tier } from '../../../../engine/quality'
+import { releaseGeometry } from '../../../../engine/release-geometry'
 import { applyMeiLight } from '../../mei-light'
 import { salonShop } from './salon-shop'
 import { upperRooms } from './upper-rooms'
@@ -99,9 +101,12 @@ function batchNamed(shell: T.Group, low: boolean) {
     mesh.removeFromParent()
     part.add(mesh)
   }
+  // The groups now own these meshes. Let each batch release its inputs.
+  named.length = 0
   batch(shell, low)
   for (const part of parts.values()) {
     batch(part, true)
+    if (low && tier === 'low') releaseGeometry(part)
     shell.add(part)
   }
 }

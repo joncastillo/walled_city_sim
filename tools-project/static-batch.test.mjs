@@ -22,3 +22,20 @@ test('large batches use 32-bit indices', () => {
   assert.ok(merged.index.array instanceof Uint32Array)
   assert.deepEqual([...merged.index.array.slice(-6)], [...new T.PlaneGeometry().index.array].map(i => i + 65536))
 })
+
+test('packing a street group early retains shared buffers and picking data', async () => {
+  const { releaseGeometry } = await import('../engine/release-geometry.ts')
+  const group = new T.Group(), g = new T.BoxGeometry()
+  const { position, normal, uv } = g.attributes
+  const other = g.clone().setAttribute('normal', normal)
+  group.add(new T.Mesh(g), new T.Mesh(other))
+  releaseGeometry(group)
+  releaseGeometry(group)
+  assert.equal(g.attributes.position, position)
+  assert.equal(g.attributes.normal, other.attributes.normal)
+  assert.deepEqual(g.attributes.normal.array, Int16Array.from(normal.array, v => Math.round(v * 32767)))
+  assert.deepEqual(g.attributes.uv.array, Uint16Array.from(uv.array, T.DataUtils.toHalfFloat))
+  g.attributes.uv.onUploadCallback()
+  assert.equal(g.attributes.uv.array.length, 0)
+  assert.ok(position.array.length && g.index.array.length)
+})

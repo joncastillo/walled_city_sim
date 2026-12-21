@@ -18,18 +18,29 @@ function within(values: ArrayLike<number>, low: number, high: number) {
 function smaller(name: string, from: Attribute): Attribute {
   const values = from.array
   if (!(values instanceof Float32Array)) return from
-  if (name === 'normal' && within(values, -1.001, 1.001))
-    return new T.BufferAttribute(Int16Array.from(values, v => Math.round(T.MathUtils.clamp(v, -1, 1) * 32767)), from.itemSize, true)
-  if (name === 'color' && within(values, 0, 1))
-    return new T.BufferAttribute(Uint16Array.from(values, v => Math.round(v * 65535)), from.itemSize, true)
+  // Write straight into the final buffers. TypedArray.from can materialize
+  // the entire iterator, and Float16BufferAttribute copies array inputs.
+  if (name === 'normal' && within(values, -1.001, 1.001)) {
+    const out = new Int16Array(values.length)
+    for (let i = 0; i < values.length; i++) out[i] = Math.round(T.MathUtils.clamp(values[i], -1, 1) * 32767)
+    return new T.BufferAttribute(out, from.itemSize, true)
+  }
+  if (name === 'color' && within(values, 0, 1)) {
+    const out = new Uint16Array(values.length)
+    for (let i = 0; i < values.length; i++) out[i] = Math.round(values[i] * 65535)
+    return new T.BufferAttribute(out, from.itemSize, true)
+  }
   // Half floats lose too much once a texture repeats many times across one mesh.
-  if (name.startsWith('uv') && within(values, -2, 2))
-    return new T.Float16BufferAttribute(Uint16Array.from(values, T.DataUtils.toHalfFloat), from.itemSize)
+  if (name.startsWith('uv') && within(values, -2, 2)) {
+    const out = new T.Float16BufferAttribute(values.length, from.itemSize)
+    for (let i = 0; i < values.length; i++) out.array[i] = T.DataUtils.toHalfFloat(values[i])
+    return out
+  }
   return from
 }
 
-export function releaseGeometry(scene: T.Scene) {
-  const made = new Map<Attribute, Attribute>()
+export function releaseGeometry(scene: T.Object3D) {
+  const made = new WeakMap<Attribute, Attribute>()
   scene.traverse(object => {
     const mesh = object as T.Mesh
     if (!mesh.isMesh || mesh.geometry.userData.live) return

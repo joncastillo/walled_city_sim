@@ -47,7 +47,10 @@ export async function start() {
   const label = document.querySelector<HTMLElement>('#startup span')!
   function progress(value: number, message: string) {
     bar.value = value
-    label.textContent = message
+    label.textContent = safe ? 'Lighter graphics - ' + message : message
+    if (mobile) {
+      try { sessionStorage.setItem('startup-stage', message) } catch { /* Storage may be blocked. */ }
+    }
   }
   progress(5, 'Loading street assets...')
   mark('code')
@@ -131,7 +134,10 @@ export async function start() {
         renderer.setAnimationLoop(frame)
         bar.value = 100
         ready()
-        if (mobile) crashLog(renderer, camera, tier)
+        if (mobile) {
+          try { sessionStorage.setItem('startup-stage', 'First frames') } catch { /* Optional. */ }
+          crashLog(renderer, camera, tier)
+        }
         resolve()
       } catch (error) {
         queueMicrotask(() => renderer.setAnimationLoop(null))
