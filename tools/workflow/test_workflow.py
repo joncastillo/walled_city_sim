@@ -34,6 +34,24 @@ class Workflow(unittest.TestCase):
     def task(self, w):
         self.put("tasks", scene="demo", workflow=w, id=w, description="Check route")
 
+    def test_structure_upgrade(self):
+        stages = storage.DEFAULTS["workflows"]
+        self.assertEqual(stages[1:4], ["research", "structure", "layout"])
+        previous = [stage for stage in stages if stage != "structure"]
+        run("set", "global", "*", "workflows", json.dumps(previous))
+        run("set", "scene", "demo", "workflows", '["research"]')
+        run("start", "old", "demo", "research")
+        with storage.connect() as db:
+            db.execute("pragma user_version=5")
+        run("init")
+        self.assertEqual(run("settings")["workflows"], stages)
+        self.assertEqual(run("settings", "demo")["workflows"], ["research"])
+        with storage.connect() as db:
+            saved = db.execute(
+                "select config from run_settings where run='old'"
+            ).fetchone()[0]
+            self.assertEqual(json.loads(saved)["workflows"], ["research"])
+
     def test_stages(self):
         for w in storage.DEFAULTS["workflows"]:
             self.task(w)
