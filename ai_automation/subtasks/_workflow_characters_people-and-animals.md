@@ -45,19 +45,21 @@ gait and hand contact. Use a species-specific rig for animals.
 1. Identify the character and intended likeness from the brief. Gather
    age-appropriate front, profile and three-quarter photos where available.
    Record source IDs, viewing angle and uncertain features. For fictional
-   characters, keep the existing face as the identity reference.
-2. Start with the closest compatible rig. In Blender, fit a high-resolution
-   master to matched views. Check eye spacing, nose projection, cheek
-   volume, jawline and silhouette on the grey mesh before painting.
-   Transfer detail to the game mesh while preserving its expression shapes.
+   characters, follow the approved design. Mark hidden features as inferred.
+2. Sculpt a custom high-resolution head in Blender. Use visible landmarks
+   to set eye spacing, nose projection, cheeks, jaw and silhouette. Compare
+   the grey sculpt beside each photo at its angle, with hair and hat on.
+   Correct the shape before painting. Stock heads are temporary.
 3. Try the Blender result first. If skin colour or fine surface detail
    still falls short, use Krea on a guide from that same head at low
    strength. Reject changes to identity, age or landmark positions.
    Fix shape in Blender. Keep lighting and eye highlights out of the paint.
-4. Save the master, game asset, source links and any generation settings.
-   Give the independent checker matched views and a short blink and speech
-   sample. Reuse an existing sample if the face and rig are unchanged.
-   Check the closest in-game view and the lowest tier before acceptance.
+4. Retopologize the sculpt for animation. Bind it to a compatible skeleton
+   and transfer or rebuild expression shapes. Check eyes, brows, teeth,
+   lip closure and the neck seam in motion. Bake detail from the master.
+5. Save the master, desktop and mobile assets, sources and settings.
+   Give the checker matched views and a blink and speech clip. Check
+   likeness in scene lighting at conversation distance on both tiers.
 
 ## Animals
 

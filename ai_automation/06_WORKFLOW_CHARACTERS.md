@@ -6,9 +6,10 @@
 
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
-Reuse compatible bodies and rigs. Match proportions, hair and clothing
-to the period. Build a high-resolution Blender master from matched photos.
-Use Krea only for missing skin detail. Preserve identity and deformation.
+Sculpt a custom high-resolution head in Blender from the agreed identity
+and matched references. Use stock faces only for placeholders. Match body
+proportions, hair and period clothing. Use Krea only for missing skin detail.
+Bind the game mesh to a compatible rig. Check desktop and mobile versions.
 
 Read the previous grades and fix the largest defect first. Compare the
 dressed guide to the photo before painting. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit).
