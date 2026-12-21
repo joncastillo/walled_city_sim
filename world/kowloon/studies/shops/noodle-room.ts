@@ -308,10 +308,11 @@ export function room(g: T.Group, W: number, D: number) {
   }
   const rubble = concrete
   // The upper step is a square-cornered block, chipped only along its edges.
-  broken(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(372, 556, .11), on(360, 556, .11), on(336, 572, .11), on(318, 562, .11)], .055, 16, concrete, .022)
-  // Corners and lumps knocked off the front edge, lying just below it.
-  for (const [u, v, size] of [[268, 547, .03], [296, 562, .022], [326, 578, .034], [362, 566, .026], [388, 556, .02], [345, 580, .018]]) {
-    const chip = place(g, new T.Mesh(new T.DodecahedronGeometry(size), concrete), ...on(u, v, .05))
+  // The upper step is a square-cornered block, chipped only along its edges.
+  slab(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(336, 572, .11)], [0, -.06, 0], concrete, .4)
+  // Only small chips off the front edge and corners of the step.
+  for (const [u, v, size] of [[263, 537, .012], [281, 548, .009], [300, 556, .007], [321, 566, .011], [336, 573, .015], [356, 565, .008], [376, 554, .01]]) {
+    const chip = place(g, new T.Mesh(new T.DodecahedronGeometry(size), concrete), ...on(u, v, .1))
     chip.scale.y = .6
     chip.rotation.set(u, v, size * 90)
   }
@@ -341,7 +342,7 @@ export function room(g: T.Group, W: number, D: number) {
     o.scale.set(size, size * .75, size * (.8 + r2() * .5))
     o.rotation.set(r2() * 6, r2() * 6, r2() * 6)
   })
-  litter(g, new T.TetrahedronGeometry(1, 0), concrete, 700, 67, ['#ffffff', '#c8bca4', '#80786a', '#a89878'], (r3, o) => {
+  litter(g, new T.TetrahedronGeometry(1, 0), concrete, 1100, 67, ['#ffffff', '#c8bca4', '#80786a', '#a89878'], (r3, o) => {
     const q = on(228 + r3() * 180, 535 + r3() * 115, .006)
     o.position.set(q[0], .004 + r3() * .004, q[2])
     o.scale.setScalar(.002 + r3() * .0045)
@@ -349,7 +350,7 @@ export function room(g: T.Group, W: number, D: number) {
   })
   const dust = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
     const soft = c.createRadialGradient(64, 64, 4, 64, 64, 62)
-    soft.addColorStop(0, '#b4ac9860')
+    soft.addColorStop(0, '#b4ac9880')
     soft.addColorStop(1, '#b4ac9800')
     c.fillStyle = soft
     c.fillRect(0, 0, 128, 128)
