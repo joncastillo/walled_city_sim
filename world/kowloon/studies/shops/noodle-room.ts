@@ -79,11 +79,11 @@ function enamel(seed: number) {
 }
 
 // A lump of rubble or a broken concrete slab: a ragged outline with thickness.
-function broken(g: T.Object3D, corners: Point[], thick: number, seed: number, material: T.Material) {
+function broken(g: T.Object3D, corners: Point[], thick: number, seed: number, material: T.Material, ragged = .036) {
   const r = random(seed), top: T.Vector3[] = []
   for (let i = 0; i < corners.length; i++) {
     const a = new T.Vector3(...corners[i]), b = new T.Vector3(...corners[(i + 1) % corners.length])
-    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * .036 * (k % 2 ? 1.5 : .5), 0, (r() - .5) * .036 * (k % 2 ? 1.5 : .5))))
+    for (let k = 0; k < 9; k++) top.push(a.clone().lerp(b, k / 9).add(new T.Vector3((r() - .5) * ragged * (k % 2 ? 1.5 : .5), 0, (r() - .5) * ragged * (k % 2 ? 1.5 : .5))))
   }
   const middle = top.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(top.length)
   const position: number[] = [], uv: number[] = []
@@ -287,7 +287,7 @@ export function room(g: T.Group, W: number, D: number) {
       c.fillStyle = stain
       c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
     }
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 70; i++) {
       const x = s() * 256, y = s() * 256, size = 1.5 + s() * s() * 4
       c.fillStyle = '#15120c90'
       c.beginPath()
@@ -308,7 +308,13 @@ export function room(g: T.Group, W: number, D: number) {
   }
   const rubble = concrete
   // The upper step is a square-cornered block, chipped only along its edges.
-  slab(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(336, 572, .11)], [0, -.06, 0], concrete, .4)
+  broken(g, [on(262, 536, .11), on(314, 518, .11), on(392, 543, .11), on(372, 556, .11), on(360, 556, .11), on(336, 572, .11), on(318, 562, .11)], .055, 16, concrete, .022)
+  // Corners and lumps knocked off the front edge, lying just below it.
+  for (const [u, v, size] of [[268, 547, .03], [296, 562, .022], [326, 578, .034], [362, 566, .026], [388, 556, .02], [345, 580, .018]]) {
+    const chip = place(g, new T.Mesh(new T.DodecahedronGeometry(size), concrete), ...on(u, v, .05))
+    chip.scale.y = .6
+    chip.rotation.set(u, v, size * 90)
+  }
   broken(g, [on(250, 548, .045), on(296, 528, .045), on(386, 553, .045), on(332, 588, .04)], .045, 12, rubble)
   broken(g, [on(226, 566, .016), on(262, 547, .02), on(318, 590, .016), on(276, 612, .012)], .016, 13, rubble)
   broken(g, [on(330, 580, .058), on(372, 554, .06), on(394, 562, .055), on(354, 594, .05)], .05, 14, concrete)
@@ -335,6 +341,20 @@ export function room(g: T.Group, W: number, D: number) {
     o.scale.set(size, size * .75, size * (.8 + r2() * .5))
     o.rotation.set(r2() * 6, r2() * 6, r2() * 6)
   })
+  litter(g, new T.TetrahedronGeometry(1, 0), concrete, 700, 67, ['#ffffff', '#c8bca4', '#80786a', '#a89878'], (r3, o) => {
+    const q = on(228 + r3() * 180, 535 + r3() * 115, .006)
+    o.position.set(q[0], .004 + r3() * .004, q[2])
+    o.scale.setScalar(.002 + r3() * .0045)
+    o.rotation.set(r3() * 6, r3() * 6, r3() * 6)
+  })
+  const dust = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
+    const soft = c.createRadialGradient(64, 64, 4, 64, 64, 62)
+    soft.addColorStop(0, '#b4ac9860')
+    soft.addColorStop(1, '#b4ac9800')
+    c.fillStyle = soft
+    c.fillRect(0, 0, 128, 128)
+  }) })
+  for (const [u, v, w, y] of [[300, 540, .2, .113], [355, 545, .16, .114], [260, 570, .3, .014], [350, 600, .34, .0145]]) place(g, new T.Mesh(new T.PlaneGeometry(w, w * .7), dust), ...on(u, v, y)).rotation.set(-Math.PI / 2, 0, u)
   // Crushed wrappers: small crumpled skins of paper and film.
   const wraps = ['#8a7040', '#8a8676', '#5a2c22', '#4c6068'].map(tone => new T.MeshLambertMaterial({ color: tone, side: T.DoubleSide, map: canvasMap(32, 32, c => {
     const k = random(17)
