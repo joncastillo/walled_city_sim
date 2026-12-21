@@ -1,6 +1,6 @@
 Improve frame times
 
-Open ai_automation/OPTIMIZE.md and use this goal.
+Open ai_automation/10_WORKFLOW_OPTIMIZE.md and use this goal.
 
 /goal Meet the configured desktop and mobile frame budgets on the same route while preserving visual quality and controls.
 

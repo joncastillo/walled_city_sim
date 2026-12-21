@@ -24,7 +24,7 @@ before moving individual objects. Never stretch the render to fit.
 
 ## Rebuild what is visible
 
-Use the [annotated photo](_workflow_visual-extraction.md). Work from
+Use the [annotated photo](_workflow_cutouts_visual-extraction.md). Work from
 building outlines to openings, objects, hardware and surface wear.
 Match empty spaces, overlaps and shadows as carefully as the objects.
 
@@ -45,7 +45,7 @@ and its location. For clear edges, measure the offset in source pixels.
 Set a tolerance from the image resolution and edge clarity before editing.
 Label uncertain edges instead of guessing their position.
 
-Fix the largest mismatch and repeat under the [quality target](_workflow_checks.md#quality-target).
+Fix the largest mismatch and repeat under the [quality target](_workflow_shared_checks.md#quality-target).
 Keep the result provisional while a clearly visible feature is missing,
 invented or outside its agreed tolerance. Confirm depth from a second
 angle where available. Limit any match claim to the checked view.

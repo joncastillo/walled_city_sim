@@ -1,6 +1,6 @@
 Verify the integrated scene
 
-Open ai_automation/PLAYTEST.md and use this goal.
+Open ai_automation/11_WORKFLOW_PLAYTEST.md and use this goal.
 
 /goal Verify the combined scene as a playable experience.
 

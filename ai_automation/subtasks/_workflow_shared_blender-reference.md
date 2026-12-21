@@ -7,7 +7,7 @@ For stills delivered from Blender, skip the runtime transfer.
 
 ## 1. Match the view
 
-For a reconstruction, [match the original camera](_workflow_photo-matching.md#match-the-camera-first)
+For a reconstruction, [match the original camera](_workflow_shared_photo-matching.md#match-the-camera-first)
 and use it in both Blender and the player. Keep the normal gameplay
 camera available to check the result in motion.
 
@@ -29,7 +29,7 @@ or record the missing comparison and continue independent work.
 
 ## 2. Build and inspect in Blender
 
-Read the [crop notes](_workflow_visual-extraction.md) beside the full
+Read the [crop notes](_workflow_cutouts_visual-extraction.md) beside the full
 view. Link the feature ID to the component. Ask for another angle when
 depth or construction is unclear. Continue with supported parts.
 
@@ -38,7 +38,7 @@ depth or construction is unclear. Continue with supported parts.
    appear in reflections. Check a grey render for scale, gaps and contact.
 2. Model depth the player can see from an angle. Try a recessed door,
    rounded frame edges and separate hinges before adding dirt. Check UVs
-   with a grid. Use the [object pass](_workflow_object-and-material-pass.md) for
+   with a grid. Use the [object pass](_workflow_refine_object-and-material-pass.md) for
    scans, approved artwork, normals and roughness.
 3. Light the scene from its openings and fixtures. Use quick Cycles
    previews to inspect contact shadows, bounce and reflections. Check the
@@ -57,16 +57,16 @@ depth or construction is unclear. Continue with supported parts.
 Keep one editable source per part. Export a supported mesh such as GLB
 or reproduce a reusable shape in code. Preserve pivots, collision and
 interaction points. Bake fine relief to a normal map where useful. Check
-the [lighting path](_workflow_environments-and-lighting.md#lighting) before baking
+the [lighting path](_workflow_lighting_environments.md#lighting) before baking
 static light. Keep view-dependent highlights out of base colour.
 
 Use the photo, Cycles render and playable baseline to judge the candidate.
 Check a second angle when depth is unclear. Record the visible gain and
-remaining difference. [Measure performance](_workflow_checks.md#measure-performance)
+remaining difference. [Measure performance](_workflow_shared_checks.md#measure-performance)
 only when needed.
 Use the playable pair for review and scoring. Keep offline studies separate.
 If only the offline version improves, leave the task open.
 
 Refresh only affected views when inputs change. Save the best version and
 next test in SQLite. Switching tools does not reset the
-[attempt limits](../WORKFLOW.md#when-to-stop).
+[attempt limits](_workflow_shared_run.md).

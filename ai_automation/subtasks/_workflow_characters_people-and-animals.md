@@ -1,6 +1,6 @@
 # People and animals
 
-Use the [asset contract](_workflow_reusable-components.md). Keep identity, shape, surface,
+Use the [asset contract](_workflow_shared_reusable-components.md). Keep identity, shape, surface,
 motion and scene direction separately replaceable. Review the real rig
 from all sides before spending time painting it.
 For edits, use only the relevant steps below. A clothing change can reuse
@@ -9,8 +9,8 @@ face and gait evidence if the rig, silhouette and movement are unchanged.
 ## People
 
 For each playable person, identify the required actions. Reuse working
-motion and [create missing actions](_workflow_character-motion-generation.md).
-Use the [movement review](_workflow_character-motion-review.md) for acting,
+motion and [create missing actions](_workflow_motion_generation.md).
+Use the [movement review](_workflow_motion_review.md) for acting,
 gait and hand contact. Use a species-specific rig for animals.
 
 1. Follow the character design and age in the scene brief. When refining

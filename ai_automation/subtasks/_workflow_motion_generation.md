@@ -2,7 +2,7 @@
 
 Start with the action the player needs to see. Reuse a good clip or
 controller. Generate only the missing movement. Use the project's rig,
-units, rights and [check policy](../WORKFLOW.md#when-to-check).
+units, rights and [check policy](_workflow_shared_checks.md#when-to-check).
 
 ## Plan the contacts
 
@@ -50,4 +50,4 @@ For browser playback, bake reusable clips offline. Keep the model and
 authoring tools out of the client. Save the rig version, inputs, clip
 timing and contact events. On Low, simplify distant updates and secondary
 motion while preserving gameplay events, speech timing and nearby grips.
-Use the [motion review](_workflow_character-motion-review.md) when required.
+Use the [motion review](_workflow_motion_review.md) when required.

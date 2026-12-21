@@ -46,5 +46,5 @@ could leak state between instances, use two existing placements with
 different rotations or finishes. Change or remove one and check the other.
 Avoid building a separate demo when the scene already shows the issue.
 
-Keep imports independent of the scene. [Measure cost](_workflow_checks.md#measure-performance) when required.
+Keep imports independent of the scene. [Measure cost](_workflow_shared_checks.md#measure-performance) when required.
 Report any untested reuse or device.

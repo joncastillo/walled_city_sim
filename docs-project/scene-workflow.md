@@ -6,7 +6,7 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 
 ## Before cutouts
 
-Use [Layout](../ai_automation/LAYOUT.md) within the assigned area.
+Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
 For the original lane, retain the agreed route and closed north passage.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.
@@ -26,7 +26,7 @@ that Mei can reach stairs and toilets after each furnishing change.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
   Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
-- Use the [room layout guide](../ai_automation/subtasks/_workflow_room-layout.md), [cast notes](../components/characters/people/README.md),
+- Use the [room layout guide](../ai_automation/subtasks/_workflow_shared_room-layout.md), [cast notes](../components/characters/people/README.md),
   [face checks](textures/faces.md), [narration guide](../game/documentary/README.md)
   or [bake notes](../engine-project/lighting/README.md) for the asset you are changing.
 
@@ -48,7 +48,7 @@ Approaching the tagged object in view or tapping it should play its line.
 
 ## Character likeness
 
-In [CHARACTERS](../ai_automation/CHARACTERS.md), [build and check faces](textures/faces.md) from the
+In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
 cast identity and photo references. Try Blender first and use Krea only
 where the skin needs more detail. Keep the existing expression channels.
 
@@ -57,12 +57,12 @@ where the skin needs more detail. Keep the existing expression channels.
 Use NVIDIA MotionBricks with the SOMA skeleton for missing body transitions.
 Supply four recent poses and up to four target poses at 30 Hz. Start the
 next segment from the last four played poses. Retarget the result to the
-game rig and [check contacts in play](../ai_automation/subtasks/_workflow_character-motion-review.md).
+game rig and [check contacts in play](../ai_automation/subtasks/_workflow_motion_review.md).
 
 ## Parallel handoff
 
 Claim SQLite tasks in separate worktrees. Follow the shared
-[handoff rules](../ai_automation/WORKFLOW.md#finish-and-update-progress).
+[handoff rules](../ai_automation/subtasks/_workflow_shared_run.md#handoff).
 
 ## Asset review
 
@@ -77,7 +77,7 @@ Only the coordinator closes an [independently verified review](textures/review.m
 
 For human feedback, open `node tools/visual-review/blind-page.mjs <folder>`.
 Read feedback with `node tools/visual-review/feedback.mjs <folder>` and acknowledge
-the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/subtasks/_workflow_checks.md#use-human-feedback).
+the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_automation/subtasks/_workflow_shared_checks.md#use-human-feedback).
 
 ## Push and deploy
 

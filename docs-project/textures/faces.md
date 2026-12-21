@@ -1,6 +1,6 @@
 # Review one face
 
-Follow the [likeness guide](../../ai_automation/subtasks/_workflow_people-and-animals.md#face-and-likeness).
+Follow the [likeness guide](../../ai_automation/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
 especially for Mei. Check who owns shared rig files before editing.
 

@@ -58,3 +58,7 @@ Start a new scene project
    docs/00_WORKFLOW_how_to_run.txt. See docs/shared-code.md for tools.
    For photo search follow tools/reference-search/README.md. Use the
    SQLite index. Verify the layout before extracting new cutouts.
+
+Keep WORKFLOW.md as the coordinator. Match NN_WORKFLOW_STAGE.md to
+the numbered run guides. Use _workflow_stage_topic.md for one stage
+and _workflow_shared_topic.md for instructions used across stages.

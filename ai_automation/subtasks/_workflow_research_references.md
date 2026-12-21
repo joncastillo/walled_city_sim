@@ -1,6 +1,6 @@
 # Find evidence the team can use
 
-Start with a question from the [scene inventory](_workflow_scene-inventory.md)
+Start with a question from the [scene inventory](_workflow_shared_scene-inventory.md)
 or a builder. "Where did this stair land?" is more useful than "Find
 more stairs." Take blocked routes and missing views before small details.
 
@@ -15,8 +15,8 @@ more stairs." Take blocked routes and missing views before small details.
 4. Keep one record per original. Link better scans, crops and reposts to
    it. Seek a different angle or independent record for disputed details.
    A photo of a similar object can guide shape without proving placement.
-5. Send the evidence to [layout](../LAYOUT.md) first. Queue
-   [visual extraction](_workflow_visual-extraction.md) after route checks.
+5. Send the evidence to [layout](../03_WORKFLOW_LAYOUT.md) first. Queue
+   [visual extraction](_workflow_cutouts_visual-extraction.md) after route checks.
    For text and maps, send the relevant fact, source and limits directly
    to the owner. Flag conflicts before anyone builds on them.
 

@@ -35,7 +35,7 @@ The lower hinge is hidden. Model the hinge and use normals for the screws
 unless they change the outline."
 
 Send each finding as soon as it is useful. Keep private files local and
-update [coverage](_workflow_reference-coverage.md) without waiting for
+update [coverage](_workflow_cutouts_reference-coverage.md) without waiting for
 the whole photo to be finished.
 
 ## Compare each cutout

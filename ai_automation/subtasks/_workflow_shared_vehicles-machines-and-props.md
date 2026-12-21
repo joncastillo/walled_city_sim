@@ -1,6 +1,6 @@
 # Manufactured assets
 
-Use the [contract](_workflow_reusable-components.md). Separate the underlying material from
+Use the [contract](_workflow_shared_reusable-components.md). Separate the underlying material from
 manufacturing marks, printed information and wear accumulated in use.
 
 ## Mechanisms

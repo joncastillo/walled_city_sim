@@ -1,7 +1,7 @@
 Run a scene (Claude Code or Codex)
 
 Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
-ai_automation/WORKFLOW.md. For a new scene agree on the brief with SETUP.md.
+ai_automation/WORKFLOW.md. For a new scene agree on the brief with 01_WORKFLOW_SETUP.md.
 For an existing scene resume from SQLite. See DATABASE_how_to_manage.txt
 and SETTINGS_how_to_configure.txt in docs/.
 

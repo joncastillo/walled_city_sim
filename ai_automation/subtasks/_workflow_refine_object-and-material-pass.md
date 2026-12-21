@@ -8,16 +8,16 @@ Keep experiments separate from production assets.
 
 ## Object realism pass
 
-In [autonomous realism mode](_workflow_checks.md#autonomous-realism-mode),
+During [visual refinement](_workflow_shared_checks.md#visual-refinement),
 stay with one object from the first reference to the final in-game view.
-Use the [quality target](_workflow_checks.md#quality-target) for the in-game
+Use the [quality target](_workflow_shared_checks.md#quality-target) for the in-game
 result. For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
    distance and performance budget if known. Save the initial render.
    Use a neutral close-up if needed to isolate details and a fixed view in the scene
    to judge whether they matter. Reuse the scene owner's
-   [Blender comparison](_workflow_blender-reference.md) when available. Model
+   [Blender comparison](_workflow_shared_blender-reference.md) when available. Model
    complex parts in Blender and check the exported result in place.
 2. **Checker comparison.** Use the current checker findings. If missing,
    have the checker inspect the matched view and reference for scale and
@@ -27,7 +27,7 @@ result. For a focused test, change only what the brief permits.
    the same angle and lighting. Change the angle if depth or motion is unclear.
    Submit the render directly to the checker. Use the returned findings
    for the next edit. Keep required in-game regression tests.
-4. **Repeat on this object.** [Count checker scores](_workflow_checks.md#count-the-tries).
+4. **Repeat on this object.** [Count checker scores](_workflow_shared_checks.md#count-the-tries).
    Finish the cutout after three consecutive ties or declines against
    the best. Restore the best version and carry counts across handoffs.
 5. **Hand back the result.** Inspect the assembled scene, repeated copies,
@@ -47,23 +47,23 @@ each change. Keep frame time and loading measurements separate.
 ## Choose the relevant guide
 
 Find the factory, materials, callers and interactions first. Check the
-[component boundaries](_workflow_reusable-components.md) before changing shared code.
+[component boundaries](_workflow_shared_reusable-components.md) before changing shared code.
 For a driver in a bus, check the person and vehicle separately, then test
 the seated pose in the cab.
 
 | Subject | Recipe | Evidence |
 | --- | --- | --- |
-| Character action or handoff | [Generate movement](_workflow_character-motion-generation.md) | timing, contact and release |
-| Face, eyes, hair, person, clothing | [People](_workflow_people-and-animals.md#people) | expressions and garment fit |
-| Animals and animated creatures | [Animals](_workflow_people-and-animals.md#animals) | rest and movement |
-| Vehicles, machines, hinges and appliances | [Mechanisms](_workflow_vehicles-machines-and-props.md#mechanisms) | clearances through a full cycle |
-| Packaging, food, furniture, signs and textiles | [Everyday items](_workflow_vehicles-machines-and-props.md#everyday-items) | close and placed views |
-| Architecture, paving, vegetation, water and effects | [Places](_workflow_environments-and-lighting.md) | boundaries and moving views |
-| Rooms, streets, exposure and light transport | [Places](_workflow_environments-and-lighting.md#lighting) | transitions and shadows |
+| Character action or handoff | [Generate movement](_workflow_motion_generation.md) | timing, contact and release |
+| Face, eyes, hair, person, clothing | [People](_workflow_characters_people-and-animals.md#people) | expressions and garment fit |
+| Animals and animated creatures | [Animals](_workflow_characters_people-and-animals.md#animals) | rest and movement |
+| Vehicles, machines, hinges and appliances | [Mechanisms](_workflow_shared_vehicles-machines-and-props.md#mechanisms) | clearances through a full cycle |
+| Packaging, food, furniture, signs and textiles | [Everyday items](_workflow_shared_vehicles-machines-and-props.md#everyday-items) | close and placed views |
+| Architecture, paving, vegetation, water and effects | [Places](_workflow_lighting_environments.md) | boundaries and moving views |
+| Rooms, streets, exposure and light transport | [Places](_workflow_lighting_environments.md#lighting) | transitions and shadows |
 
 ## Fix the first visible problem
 
-1. Reuse the starting view and [crop notes](_workflow_visual-extraction.md)
+1. Reuse the starting view and [crop notes](_workflow_cutouts_visual-extraction.md)
    when available. Record the source, scale and estimated dimensions.
 2. Check the grey model for silhouette,
    depth, support, moving parts and contact. Fix pivots and UV stretch
@@ -81,7 +81,7 @@ the seated pose in the cab.
    alone cannot clear a whole object.
 
 Save each attempt separately. Record inputs, settings, checks and verdict.
-Use the project's review process and the [run limits](../WORKFLOW.md#when-to-stop).
+Use the project's review process and the [run limits](_workflow_shared_run.md).
 
 ## Choose the surface maps
 

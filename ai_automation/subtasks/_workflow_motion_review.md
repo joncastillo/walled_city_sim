@@ -1,7 +1,7 @@
 # Review a character action
 
 Use this guide for requested or required motion checks. For a missing
-action, start with [motion generation](_workflow_character-motion-generation.md).
+action, start with [motion generation](_workflow_motion_generation.md).
 
 Watch the whole action at normal speed. Pick one visible problem to fix
 and record the time it happens. Compare intent, contact, balance and
@@ -19,4 +19,4 @@ interruption and replay. Record the same action before and after the edit.
 - For independent review, shuffle clips with matching camera, speed and sound.
   Replay uncertain moments slowly. Get another angle for hidden contact.
 - Record the verdict, timestamp and remaining faults. A saved video alone
-  does not prove the action passed. Follow the [limits](../WORKFLOW.md#when-to-stop).
+  does not prove the action passed. Follow the [limits](_workflow_shared_run.md).

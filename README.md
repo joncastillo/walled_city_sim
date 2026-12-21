@@ -63,17 +63,17 @@ and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 
 | Stage | Run guide | Agent instructions |
 | --- | --- | --- |
-| Agree on scope | [SETUP](docs/01_SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
-| Gather evidence | [RESEARCH](docs/02_RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
-| Build ground, shells and rooms | [LAYOUT](docs/03_LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
-| Extract cutouts and check access | [CUTOUTS](docs/04_CUTOUTS_how_to_run.txt) | [CUTOUTS.md](ai_automation/CUTOUTS.md) |
-| Refine objects | [REFINE](docs/05_REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
-| Build faces, bodies and rigs | [CHARACTERS](docs/06_CHARACTERS_how_to_run.txt) | [CHARACTERS.md](ai_automation/CHARACTERS.md) |
-| Animate characters | [MOTION](docs/07_MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
-| Add speech and sound | [AUDIO](docs/08_AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
-| Light the scene | [LIGHTING](docs/09_LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
-| Measure and improve frame times | [OPTIMIZE](docs/10_OPTIMIZE_how_to_run.txt) | [OPTIMIZE.md](ai_automation/OPTIMIZE.md) |
-| Test the combined game | [PLAYTEST](docs/11_PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
+| Agree on scope | [SETUP](docs/01_SETUP_how_to_run.txt) | [01_WORKFLOW_SETUP.md](ai_automation/01_WORKFLOW_SETUP.md) |
+| Gather evidence | [RESEARCH](docs/02_RESEARCH_how_to_run.txt) | [02_WORKFLOW_RESEARCH.md](ai_automation/02_WORKFLOW_RESEARCH.md) |
+| Build ground, shells and rooms | [LAYOUT](docs/03_LAYOUT_how_to_run.txt) | [03_WORKFLOW_LAYOUT.md](ai_automation/03_WORKFLOW_LAYOUT.md) |
+| Extract cutouts and check access | [CUTOUTS](docs/04_CUTOUTS_how_to_run.txt) | [04_WORKFLOW_CUTOUTS.md](ai_automation/04_WORKFLOW_CUTOUTS.md) |
+| Refine objects | [REFINE](docs/05_REFINE_how_to_run.txt) | [05_WORKFLOW_REFINE.md](ai_automation/05_WORKFLOW_REFINE.md) |
+| Build faces, bodies and rigs | [CHARACTERS](docs/06_CHARACTERS_how_to_run.txt) | [06_WORKFLOW_CHARACTERS.md](ai_automation/06_WORKFLOW_CHARACTERS.md) |
+| Animate characters | [MOTION](docs/07_MOTION_how_to_run.txt) | [07_WORKFLOW_MOTION.md](ai_automation/07_WORKFLOW_MOTION.md) |
+| Add speech and sound | [AUDIO](docs/08_AUDIO_how_to_run.txt) | [08_WORKFLOW_AUDIO.md](ai_automation/08_WORKFLOW_AUDIO.md) |
+| Light the scene | [LIGHTING](docs/09_LIGHTING_how_to_run.txt) | [09_WORKFLOW_LIGHTING.md](ai_automation/09_WORKFLOW_LIGHTING.md) |
+| Measure and improve frame times | [OPTIMIZE](docs/10_OPTIMIZE_how_to_run.txt) | [10_WORKFLOW_OPTIMIZE.md](ai_automation/10_WORKFLOW_OPTIMIZE.md) |
+| Test the combined game | [PLAYTEST](docs/11_PLAYTEST_how_to_run.txt) | [11_WORKFLOW_PLAYTEST.md](ai_automation/11_WORKFLOW_PLAYTEST.md) |
 
 [Daily Progress](docs/PROGRESS_how_to_report.txt) shows each day's tasks,
 blockers and reference images. [Port the template](docs/PORTING_guide_for_creating_similar_projects.txt)

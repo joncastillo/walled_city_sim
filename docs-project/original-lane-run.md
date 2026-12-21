@@ -49,7 +49,7 @@ reference is bright, apply no penalty for that difference under any criterion.
 - When parallel work is requested, keep up to the configured number of workers on depth or colour studies while eligible work
   remains. Reserve available slots for them during production. When a separate
   scorer needs a slot, hand one over, then resume cutouts. Queue browser
-  checks through the [shared workflow](../ai_automation/WORKFLOW.md#when-to-check).
+  checks through the [shared workflow](../ai_automation/subtasks/_workflow_shared_checks.md#when-to-check).
 - Have a separate scorer grade every study's current in-game render. Show
   only that grade or Checker pending. Record the actual scoring model
   even when it matches the maker's. When the render changes, mark the

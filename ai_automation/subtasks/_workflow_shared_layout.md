@@ -13,7 +13,7 @@ approaches needed to test entrances and record what stays closed.
 
 Set one world unit to one metre. Record north, origin, height datum and
 scale from a scale bar or measured span. Check another known distance.
-[Trace the plan](_workflow_plan-tracing.md) and overlay the result.
+[Trace the plan](_workflow_layout_plan-tracing.md) and overlay the result.
 Record which edges and heights are measured, inferred or unknown.
 Keep estimates provisional. Seek better evidence for material conflicts.
 
@@ -65,7 +65,7 @@ the task result. If no placement works, recheck the camera, dimensions
 and room identity. Leave the prop unplaced with a blocker. Never close
 a required route, disable collision or shrink the player to force a fit.
 
-[Walk the joins](_workflow_room-layout.md#check-passage-and-boundaries)
+[Walk the joins](_workflow_shared_room-layout.md#check-passage-and-boundaries)
 from ground through each shell into its rooms and back. Test both sides
 of thresholds, stairs, corridor turns, toilets and closed boundaries.
 Compare measured spans, levels and clear widths to the source plan.

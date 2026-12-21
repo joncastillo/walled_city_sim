@@ -1,6 +1,6 @@
 Verify character actions
 
-Open ai_automation/MOTION.md and use this goal.
+Open ai_automation/07_WORKFLOW_MOTION.md and use this goal.
 
 /goal Complete and verify every required character action and transition.
 

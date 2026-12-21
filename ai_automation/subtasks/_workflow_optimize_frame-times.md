@@ -1,6 +1,6 @@
 # Improve frame times
 
-Use the [measurement procedure](_workflow_checks.md#measure-performance).
+Use the [measurement procedure](_workflow_shared_checks.md#measure-performance).
 Follow the host project's route and device notes. Compare the same
 camera turns, interactions, lighting, resolution and actual quality tier.
 Test cold loading separately. Collect counters without recording video.

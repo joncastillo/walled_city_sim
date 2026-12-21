@@ -7,9 +7,9 @@
 Start with a playable build, agreed route, representative devices and
 fixed quality settings. Run independently or before PLAYTEST.
 
-1. Start or resume with the [run procedure](subtasks/_workflow_run.md).
+1. Start or resume with the [run procedure](subtasks/_workflow_shared_run.md).
    Claim a regression or verification task. Read existing benchmarks.
-2. [Measure and improve](subtasks/_workflow_optimize.md) the route.
+2. [Measure and improve](subtasks/_workflow_optimize_frame-times.md) the route.
    Record baseline and candidate results in SQLite. Retain the best
    verified change. Finish claims with build, evidence and next action.
 3. Verify the final build on both devices. Complete only after the

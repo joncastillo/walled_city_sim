@@ -1,14 +1,14 @@
 Extract details and test a draft
 
-Open ai_automation/CUTOUTS.md and use this goal.
+Open ai_automation/04_WORKFLOW_CUTOUTS.md and use this goal.
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 
 Start with research photos and a verified modular draft. If needed,
 follow 03_LAYOUT_how_to_run.txt first. Run the five detail passes in
-ai_automation/subtasks/_workflow_visual-extraction.md. Save normalized
+ai_automation/subtasks/_workflow_cutouts_visual-extraction.md. Save normalized
 boxes and descriptions. Link repeated sightings to a common object.
-Caption and index each batch using ai_automation/subtasks/_workflow_indexing.md.
+Caption and index each batch using ai_automation/subtasks/_workflow_shared_indexing.md.
 Search before building. Replace proxies and place people.
 Move any object blocking a required door or corridor and retest access.
 

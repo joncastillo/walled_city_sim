@@ -19,7 +19,7 @@ the affected view. A motion verdict requires seeing the action.
   image viewer. Match the camera and lighting. Crop at full resolution
   only when a detail is hard to see.
 - When layout, collision or placement changes affect passage or seams,
-  [check the changed boundaries](_workflow_room-layout.md#check-passage-and-boundaries)
+  [check the changed boundaries](_workflow_shared_room-layout.md#check-passage-and-boundaries)
   before declaring the area playable. If a route test changes, check its
   new expectation against the plan and test both passage and blockage.
   Compare nearby doors, windows and fixtures for accidental changes.
@@ -50,28 +50,13 @@ confirmed settings in the project guide and check commands before listing
 them. Keep assignments in SQLite and permissions specific to
 the run.
 
-## Autonomous realism mode
+## Visual refinement
 
-Use this mode when asked to improve realism autonomously. Keep the project
-scope, evidence rules, budget and release checks. Use the task list as an
-inventory. Choose the next improvement from what you see in the scene.
-Before picking an object, [look for missing scene content](_workflow_scene-inventory.md).
-Give unanswered questions to [research](_workflow_reference-research.md).
-Use existing findings first. Continue ready work while evidence is missing.
-Add supported work even if nobody named the object. An empty queue
-does not establish that the scene is complete.
-Keep acceptance separate from grades. Fixed benchmarks and explicitly requested blind
-reviews keep their original rules.
-
-For reconstructions, [match the target photograph](_workflow_photo-matching.md)
-by default. Use a style reference only for the features it supports.
-For a realistic 3D scene, the scene owner starts a
-[Blender reference pass](_workflow_blender-reference.md) after checking
-layout. Use it to decide what to model, light and test in the final viewer.
-Reuse that comparison across object assignments. Keep a narrower brief
-or a fixed benchmark within its limits.
-Preserve good work and follow project rules for references and generated
-assets. If a tool is unavailable, record the gap and continue ready work.
+Stay within the requested scope. Check the [scene inventory](_workflow_shared_scene-inventory.md)
+and send evidence gaps to [research](_workflow_research_references.md).
+Match the [target photograph](_workflow_shared_photo-matching.md). Reuse the
+[Blender comparison](_workflow_shared_blender-reference.md) after layout.
+Use style references only for features they support.
 
 1. **Look.** Open the strongest relevant references and the current render.
    Check [new human feedback](#use-human-feedback) before choosing a fix.
@@ -90,20 +75,10 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    Keep a visible gain only if it survives normal use without regression.
    Otherwise undo only your own unsuccessful edit.
 5. **Repeat.** Use the checker feedback for the next change. An object
-   owner follows the [object realism pass](_workflow_object-and-material-pass.md#object-realism-pass)
-   and tackles the weakest criterion until the stopping rules apply. Commit, report scores and push the work branch
-   at meaningful checkpoints. Keep below-target work provisional.
-
-Stop a line of work after [the configured stall limit](#count-the-tries)
-or when you have no new explanation to test. Switch to another ready gap.
-Carry that history across restarts. Revisit a stalled issue only with new
-evidence. Stop the run at a pause, time or spending limit, or when no
-supported improvement remains. Save the best commit and next action.
-
-Skip maker self-review. Human feedback can guide another pass.
-Never wait for votes or claim independent approval. If you cannot
-inspect the render, keep it provisional and work on another task. Deploy
-only where authorised and after the project's release checks pass.
+   owner follows the [object realism pass](_workflow_refine_object-and-material-pass.md#object-realism-pass)
+   and tackles the weakest criterion. Keep below-target work provisional.
+   Follow the [checker limits](#count-the-tries) and [run rules](_workflow_shared_run.md).
+   Skip self-grading. Keep acceptance separate from scores.
 
 ### Count the tries
 
@@ -113,7 +88,7 @@ counter to zero. Each tie or lower score adds one. At three consecutive
 non-improvements the cutout is processed. Restore the best render and
 commit. Keep the count across restarts.
 
-If the retained result falls short, use the [diagnose task](_workflow_refinement-escalation.md)
+If the retained result falls short, use the [diagnose task](_workflow_refine_escalation.md)
 to test a different evidence-backed approach. Keep the original streak.
 
 Never count a maker estimate, a pending review or a generation error.
@@ -123,7 +98,7 @@ a cutout does not certify object quality or independent acceptance.
 
 ### Quality target
 
-Visual work in Autonomous Realism Mode must reach **90/100 or higher**
+Visual refinement requires **90/100 or higher**
 with **every applicable criterion at least 4/5**. Use the project's
 explicit target if different. Keep fixed benchmarks and formal reviews
 on their own rules.
@@ -132,13 +107,13 @@ on their own rules.
    use placement, proportions, construction, materials, color, scene
    consistency, lighting and overall likeness. Apply the project's exclusions before scoring. Lock
    the criteria, reference and camera for the pass.
-2. Use the [0 to 5 scale](_workflow_object-and-material-pass.md#record-the-comparison).
+2. Use the [0 to 5 scale](_workflow_refine_object-and-material-pass.md#record-the-comparison).
    Multiply the mean by 20. Compare before rounding. Missing required
    evidence leaves the result provisional. Never drop a weak criterion.
 3. Judge the final playable view or requested deliverable. A blocked
    route, misplaced landmark or unsupported historical addition prevents
    acceptance at any score. For photo matches, apply the
-   [overlay checks](_workflow_photo-matching.md#judge-the-result).
+   [overlay checks](_workflow_shared_photo-matching.md#judge-the-result).
    Use a clip for movement. A texture score alone cannot clear an object
    or scene.
 4. Record the scorer, before and best scores, visible reasons and next
@@ -160,10 +135,10 @@ owners report source quality, uncertainty and coverage separately.
    record the blocker and continue with independent items.
 2. Capture the existing view, clip or route, or reuse matching evidence.
    For a new scene, use the brief's starting view, scale and lighting.
-   Test the [first route](_setup_scene-brief.md) with the intended
+   Test the [first route](_workflow_setup_scene-brief.md) with the intended
    player and camera. Capture the first working draft. Compare each item
    with the brief and the [relevant guide](#choose-a-starting-point).
-3. For scene work, [identify missing features](_workflow_scene-inventory.md)
+3. For scene work, [identify missing features](_workflow_shared_scene-inventory.md)
    before classifying items. For a narrow task, stay within the assignment.
    Classify each item before editing or generating anything. A progress
    note alone cannot verify a result.
@@ -190,21 +165,21 @@ A room includes its objects and lighting.
 
 | Request | Start here |
 | --- | --- |
-| Decide what belongs in a scene | [Scene inventory](_workflow_scene-inventory.md) |
-| Check building and shop footprints | [Plan tracing](_workflow_plan-tracing.md) |
-| Reconstruct a photographed view | [Photo matching](_workflow_photo-matching.md) |
-| Find missing evidence | [Research](_workflow_reference-research.md) |
-| Prepare annotated crops and descriptions | [Visual extraction](_workflow_visual-extraction.md) |
-| Report how much of a photo was used | [Reference coverage](_workflow_reference-coverage.md) |
-| Create, refine or edit any scene | [Layout and dependencies](_workflow_room-layout.md) |
-| Match a realistic 3D scene in the final viewer | [Blender reference pass](_workflow_blender-reference.md) |
-| Make or improve an item, character or group of assets | [Shape and materials](_workflow_object-and-material-pass.md) |
-| Make a repeating wall, floor or tile | [Choose a surface method](_workflow_object-and-material-pass.md#fix-the-first-visible-problem) |
-| Change a street, water effect or light | [Environments](_workflow_environments-and-lighting.md) or [lighting](_workflow_environments-and-lighting.md#lighting) |
-| Create or change a character action | [Generate movement](_workflow_character-motion-generation.md) |
-| Add a sound effect, dialogue or narration | [Scene audio](_workflow_audio.md) |
-| Judge an anonymous comparison | [Blind review](_workflow_blind-review.md) |
-| Review motion or dialogue | [Movement review](_workflow_character-motion-review.md), trigger timing and audio playback |
+| Decide what belongs in a scene | [Scene inventory](_workflow_shared_scene-inventory.md) |
+| Check building and shop footprints | [Plan tracing](_workflow_layout_plan-tracing.md) |
+| Reconstruct a photographed view | [Photo matching](_workflow_shared_photo-matching.md) |
+| Find missing evidence | [Research](_workflow_research_references.md) |
+| Prepare annotated crops and descriptions | [Visual extraction](_workflow_cutouts_visual-extraction.md) |
+| Report how much of a photo was used | [Reference coverage](_workflow_cutouts_reference-coverage.md) |
+| Create, refine or edit any scene | [Layout and dependencies](_workflow_shared_room-layout.md) |
+| Match a realistic 3D scene in the final viewer | [Blender reference pass](_workflow_shared_blender-reference.md) |
+| Make or improve an item, character or group of assets | [Shape and materials](_workflow_refine_object-and-material-pass.md) |
+| Make a repeating wall, floor or tile | [Choose a surface method](_workflow_refine_object-and-material-pass.md#fix-the-first-visible-problem) |
+| Change a street, water effect or light | [Environments](_workflow_lighting_environments.md) or [lighting](_workflow_lighting_environments.md#lighting) |
+| Create or change a character action | [Generate movement](_workflow_motion_generation.md) |
+| Add a sound effect, dialogue or narration | [Scene audio](_workflow_audio_scene-audio.md) |
+| Judge an anonymous comparison | [Blind review](_workflow_shared_blind-review.md) |
+| Review motion or dialogue | [Movement review](_workflow_motion_review.md), trigger timing and audio playback |
 
 If a known problem needs a different tool, try one alternative on the
 same shot or line for up to 20 minutes. Check licence, cost and performance.

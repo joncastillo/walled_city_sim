@@ -19,14 +19,14 @@ Use these examples to judge the whole scene.
 ## Choose a task
 
 Resume the assigned SQLite task.
-For an autonomous [object pass](../../ai_automation/subtasks/_workflow_object-and-material-pass.md#object-realism-pass),
+For an [object pass](../../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass),
 keep the same owner through modelling, materials and in-game refinement.
 Use the [object](objects.md), [face](faces.md) or [lighting](lighting.md)
 guide for checks and [review.md](review.md) for blind reviews.
 
 ## Coordinated passes (only when explicitly requested)
 
-Follow the [parallel workflow](../../ai_automation/WORKFLOW.md#parallel-work)
+Follow the [parallel workflow](../../ai_automation/subtasks/_workflow_shared_run.md#parallel-work)
 and [Kowloon handoff](../scene-workflow.md#parallel-handoff). Work on
 existing materials while geometry changes elsewhere. Wait for stable UVs
 before a final wrap. Use the review rules for the requested mode.
@@ -109,7 +109,7 @@ The Codex or Claude Code session making the texture judges each painting. Stay i
 
 Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
 
-The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. In autonomous mode, use the checker feedback for the next edit.
+The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Use the checker feedback for the next edit.
 
 ## Make variants and device sizes
 
@@ -123,7 +123,7 @@ Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from 
 
 ## Run the judge
 
-This section covers formal independent review. For [autonomous realism](../../ai_automation/subtasks/_workflow_checks.md#autonomous-realism-mode),
+This section covers formal independent review. For [visual refinement](../../ai_automation/subtasks/_workflow_shared_checks.md#visual-refinement),
 send matched views to the checker and follow the [Kowloon review instructions](../scene-workflow.md#asset-review).
 Keep the technical checks below. Only an independent pass can establish acceptance.
 

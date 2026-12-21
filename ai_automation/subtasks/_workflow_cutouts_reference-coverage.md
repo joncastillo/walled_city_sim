@@ -1,7 +1,7 @@
 # Track what a photo contributed
 
 Use one row per original photo. Record the region list and the five
-[detail passes](_workflow_visual-extraction.md) before counting. Mark
+[detail passes](_workflow_cutouts_visual-extraction.md) before counting. Mark
 irrelevant passes with a reason. Keep obscured areas visible in the notes.
 
 | Measure | Count |

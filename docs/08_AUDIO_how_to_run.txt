@@ -1,6 +1,6 @@
 Verify speech and scene sound
 
-Open ai_automation/AUDIO.md and use this goal.
+Open ai_automation/08_WORKFLOW_AUDIO.md and use this goal.
 
 /goal Complete and verify required dialogue, narration and scene audio.
 

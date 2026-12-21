@@ -14,7 +14,7 @@ Save the camera once
 Use report SCENE to find the cutout and photo IDs. Replace CUTOUT and
 the example coordinates below. Position and target are metres in game
 space. FOV is vertical degrees. Match the aspect ratio and landmarks
-first. See ai_automation/subtasks/_workflow_photo-matching.md.
+first. See ai_automation/subtasks/_workflow_shared_photo-matching.md.
 
   python tools-project/realism/study.py view CUTOUT '{"position":[1,2,3],"target":[0,1,0],"fov":60,"box":[0.25,0.2,0.4,0.6]}'
 

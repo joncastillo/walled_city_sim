@@ -25,12 +25,12 @@ views first. Stay inside the agreed boundaries.
 ## Turn gaps into work
 
 - Compare the findings with existing assets, placements and open tasks.
-  For a [photo match](_workflow_photo-matching.md), include extra objects,
+  For a [photo match](_workflow_shared_photo-matching.md), include extra objects,
   repeated patterns and filled gaps that contradict the target.
   Separate missing features from misplaced, hidden or poorly lit ones.
   Reuse a suitable asset before creating a new one.
 - For reconstructions, confirm the location and period. If placement is
-  uncertain, queue a [research question](_workflow_reference-research.md)
+  uncertain, queue a [research question](_workflow_research_references.md)
   with the area, missing fact and owner. Leave that feature out of the
   build until supported.
   For fiction, infer details from the brief and label assumptions.
@@ -40,7 +40,7 @@ views first. Stay inside the agreed boundaries.
   private evidence local.
 - Start the highest-impact ready item without asking for a list. Address
   broken routes and missing structure before small decoration. Follow the
-  [layout](_workflow_room-layout.md) or [object](_workflow_object-and-material-pass.md)
+  [layout](_workflow_shared_room-layout.md) or [object](_workflow_refine_object-and-material-pass.md)
   guide. A scene owner assigns work only when parallel work is authorised.
 
 Before closing the scene, check that every in-scope area has been covered

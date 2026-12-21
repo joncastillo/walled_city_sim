@@ -1,6 +1,6 @@
 Refine objects
 
-Open ai_automation/REFINE.md and use this goal.
+Open ai_automation/05_WORKFLOW_REFINE.md and use this goal.
 
 /goal Process every required cutout and meet the quality target for each supported object.
 
@@ -15,7 +15,7 @@ For one area use claim TASK_ID for confirmed matches only. Pause the
 run when that area is done if the rest of the scene is unfinished.
 
 After three checks without improvement, a below-target cutout gets a
-diagnose task. Follow ai_automation/subtasks/_workflow_refinement-escalation.md.
+diagnose task. Follow ai_automation/subtasks/_workflow_refine_escalation.md.
 Use a new strategy and fresh evidence or record a specific blocker.
 Keep working on other eligible items.
 
@@ -23,7 +23,7 @@ Fix one issue. Batch the affected views using CAPTURE_how_to_run.txt.
 Send the checker one matched pair per cutout.
 
 Check every material in context, including earlier work. Follow
-ai_automation/subtasks/_workflow_scene-color.md. Compare nearby objects
+ai_automation/subtasks/_workflow_refine_scene-color.md. Compare nearby objects
 under common light. Correct photo casts and preserve real differences.
 Have the checker flag affected views with color-defect. After all edits
 record the matched views and the wider scene review. For example

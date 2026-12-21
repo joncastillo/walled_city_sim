@@ -1,6 +1,6 @@
 # Buildings, environments and light
 
-Use the [contract](_workflow_reusable-components.md). Start with one connected route. Keep a
+Use the [contract](_workflow_shared_reusable-components.md). Start with one connected route. Keep a
 reference camera at walking height and a second at the closest usable view.
 
 ## Assemble a place
@@ -12,7 +12,7 @@ reference camera at walking height and a second at the closest usable view.
    contents in order. Assign one owner to every join. Fit openings and
    connected services from shared anchors. Keep space for doors, people,
    moving parts and camera clearance.
-3. [Check passage and boundaries](_workflow_room-layout.md#check-passage-and-boundaries)
+3. [Check passage and boundaries](_workflow_shared_room-layout.md#check-passage-and-boundaries)
    before dressing. Include adjoining floors and outside edges.
    Share dimensions across repeated openings.
    Keep the layout independent of narrative and optional interactions.
@@ -56,4 +56,4 @@ Check openings and power states before compensating with exposure.
 If a chair floats, check leg contact before increasing shadow strength.
 If paving repeats across a corner, inspect mapping scale before repainting.
 Compare the failed view and a neighbouring control within the
-[review limits](../WORKFLOW.md#when-to-stop).
+[review limits](_workflow_shared_run.md).
