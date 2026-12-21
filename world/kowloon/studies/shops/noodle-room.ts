@@ -579,7 +579,7 @@ export function room(g: T.Group, W: number, D: number) {
     const geo = new T.PlaneGeometry(w, h, 16, 10), p = geo.attributes.position
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) / w, y = p.getY(i) / h + .5
-      p.setXYZ(i, x * w * (.45 + .55 * (1 - y) ** .6), (y - 1) * h * (1 + .22 * Math.sin(x * 9 + n)) - .02 * x * x, .022 * Math.sin(x * 17 + n * 2) * (1 - y * .6) + .008 * Math.sin(y * 9 + x * 5))
+      p.setXYZ(i, x * w * (.45 + .55 * Math.max(0, 1 - y) ** .6), (y - 1) * h * (1 + .22 * Math.sin(x * 9 + n)) - .02 * x * x, .022 * Math.sin(x * 17 + n * 2) * (1 - y * .6) + .008 * Math.sin(y * 9 + x * 5))
     }
     geo.computeVertexNormals()
     place(g, new T.Mesh(geo, hung[n % 3]), ...at(u, v, z), .2)
