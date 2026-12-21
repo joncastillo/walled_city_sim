@@ -18,11 +18,11 @@ from PIL import Image
 import storage
 
 STYLE = (
-    "body{font:15px system-ui;background:#161616;color:#eee;margin:16px auto;max-width:1280px;padding:0 12px}"
+    "body{font:15px system-ui;background:#161616;color:#eee;margin:16px auto;max-width:96vw;padding:0 12px}"
     "table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:6px;text-align:left}"
-    ".n{font-size:20px;text-align:center}td:first-child{vertical-align:top}.met{color:#7d7}.low{color:#fb6}img{max-width:140px;max-height:100px}"
+    ".n{font-size:20px;text-align:center}td:first-child{vertical-align:top}.met{color:#7d7}.low{color:#fb6}img{max-width:280px;max-height:200px}"
     "small{color:#999}.sum{display:flex;gap:24px;font-size:18px}"
-    "img[data-full]{cursor:zoom-in}.hist figure{display:inline-block;margin:2px;text-align:center}.hist img{max-width:72px;max-height:56px}"
+    "img[data-full]{cursor:zoom-in}.hist figure{display:inline-block;margin:2px;text-align:center}.hist img{max-width:150px;max-height:110px}"
     "#big{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}"
     "#big[hidden]{display:none}#big img{width:96vw;height:92vh;object-fit:contain}"
     "@media(max-width:600px){img{max-width:80px}td,th{padding:3px;font-size:13px}}"
@@ -49,20 +49,20 @@ def picture(path):
     if file not in thumbs:
         try:
             key = hashlib.sha1(f"{file}:{file.stat().st_mtime_ns}".encode()).hexdigest()[:20]
-            small, large = images / f"{key}s.jpg", images / f"{key}.jpg"
+            small, large = images / f"{key}m.jpg", images / f"{key}.jpg"
             if not small.exists() or not large.exists():
                 images.mkdir(parents=True, exist_ok=True)
                 with Image.open(file) as im:
                     full = im.convert("RGB")
                 full.thumbnail((2000, 1400))
                 full.save(large, "JPEG", quality=88)
-                full.thumbnail((280, 200))
+                full.thumbnail((420, 300))
                 full.save(small, "JPEG", quality=80)
         except OSError:
             return ""
         thumbs[file] = key
     key = thumbs[file]
-    return f'<img alt="" loading="lazy" src="{images.name}/{key}s.jpg" data-full="{images.name}/{key}.jpg">'
+    return f'<img alt="" loading="lazy" src="{images.name}/{key}m.jpg" data-full="{images.name}/{key}.jpg">'
 
 
 thumb = picture
@@ -263,7 +263,7 @@ def banner(pictures):
     out = []
     for label, path in pictures:
         big = picture(str(Path(path).resolve()))
-        out.append(f"<h3>{html.escape(label)}</h3>" + big.replace("<img ", '<img style="max-width:100%;max-height:none" ').replace('s.jpg" data-full', '.jpg" data-full'))
+        out.append(f"<h3>{html.escape(label)}</h3>" + big.replace("<img ", '<img style="max-width:100%;max-height:none" ').replace('m.jpg" data-full', '.jpg" data-full'))
     return "".join(out)
 
 
