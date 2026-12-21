@@ -44,15 +44,40 @@ export function openAt(x: number, z: number, r = .2, y = 0) {
   return grids[r < .1 ? 1 : 0]?.open(x, z) ?? false
 }
 
+// Resolve the address against the live collision grid, so refitting a shop
+// cannot put the player inside a new counter or shutter.
+export function blockStart(key: string | null, blockers: { x: number, z: number, hw: number, hd: number }[]) {
+  const shop = shops.find(s => s.kind === key)
+  const road = { x: 0, z: -3, yaw: Math.PI }
+  const clear = (x: number, z: number) => openAt(x, z) && blockers.every(b =>
+    Math.abs(x - b.x) > b.hw + .2 || Math.abs(z - b.z) > b.hd + .2)
+  if (shop) {
+    for (const depth of [.55, .3, .8, 1.1, -.65, -.9, -1.15, -1.4]) {
+      for (const side of [0, .25, -.25, .5, -.5, .75, -.75]) {
+        const x = shop.x + depth * shop.nx + side * shop.tx
+        const z = shop.z + depth * shop.nz + side * shop.tz
+        if (clear(x, z)) return { x, z, yaw: Math.atan2(-shop.nx, -shop.nz) }
+      }
+    }
+  }
+  const line = key === 'cross' ? cross : key === 'alley' ? alleyBMetres : []
+  for (let i = 3; i < line.length - 1; i++) {
+    const [x, z] = line[i], [a, b] = line[i + 1]
+    if (clear(x, z)) return { x, z, yaw: Math.atan2(x - a, z - b) }
+  }
+  return road
+}
+
 export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
   document.querySelector('main')!.hidden = false
   // Read the walls before Mei and the traffic join the scene.
   buildWalkable(scene)
   const photos = locationPhotos()
-  const input = controls(canvas, Math.PI, .12)
+  const start = blockStart(new URLSearchParams(location.search).get('start'), scene.userData.blockers ?? [])
+  const input = controls(canvas, start.yaw, .12)
   const girl = mei({ schoolbag: false }), pos = girl.model.position
-  pos.set(0, .006, -3)
-  girl.model.rotation.y = Math.PI
+  pos.set(start.x, laneFloorAt(start.x, start.z) + .006, start.z)
+  girl.model.rotation.y = start.yaw
   scene.add(girl.model)
   // Cars and a double-decker pass along the road. Mei waits for them before stepping out (G64).
   const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [-12.6, -8.2], true)

@@ -116,6 +116,7 @@
           <option value="on">Location photos on</option>
           <option value="off">Location photos off</option>
         </select>
+        <a href="?locations">Locations</a>
         <a id="flyover" href="?preview=facade">View flyover</a>
         <a href="?area=lane">Original version</a>
         <a href="?preview=block">Experimental version</a>
@@ -136,7 +137,9 @@
     <script type="module">
       import { allowStartup } from './engine/startup-recovery.ts'
       const status = document.querySelector('#startup')
-      if (allowStartup(status)) import('/apps-project/main.ts')
+      if (new URLSearchParams(location.search).has('locations')) {
+        import('/apps-project/locations.ts').catch(() => { status.textContent = 'Could not load locations. Reload to retry.' })
+      } else if (allowStartup(status)) import('/apps-project/main.ts')
         .then(({ start }) => start())
         .then(() => {
           if (!status.querySelector('a')) status.hidden = true

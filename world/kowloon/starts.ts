@@ -1,3 +1,4 @@
+import { addresses } from './locations'
 import { bays, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
 import { building } from './mei-building'
 import { gate } from './tung-tau-tsuen/approach/plan'
@@ -87,6 +88,8 @@ export const starts = {
 }
 
 export function startAt(name: string | null) {
+  const point = addresses.get(name ?? '')
+  if (point) return point
   // Stable addresses survive changes to the activities inside the flats.
   // Keep closed homes private and leave the player facing their door.
   const address = /^wing(\d{1,2})([ABC])(Kitchen|Toilet)?$/.exec(name ?? '')
