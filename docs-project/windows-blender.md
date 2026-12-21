@@ -49,7 +49,7 @@ The queue checks for matching scene inputs and output files. To resume after an 
 
 Compare the local game with and without &bake=off on the same route. Check both roof decks, stairs at street level and upstairs, the ninth-floor crossing and Mei's home by day and night. Look for black patches, seams, excessive brightness and console warnings about map keys. Review and commit only the matching map pairs. Keep the work on a separate branch until the images have been checked.
 
-After a fresh Kwong Wing 2/F bake, check the corridor at `/?area=lane&start=wingHall2`. If the fluorescent lighting leaves isolated bright spots on the walls, apply the existing 1/F noise filter to the 2/F pair and check the same view again. The filter updates the image hash and records its name in the metadata. Rerun the plan and build after filtering.
+After a fresh Kwong Wing corridor bake, check the walls at `/?area=lane&start=wingHall2`, replacing 2 with the floor number. Isolated bright spots from the fluorescent lighting appeared on 2/F and 7/F through 11/F during the 4090 bake. If they recur, apply the existing 1/F noise filter to the affected pair and check the same view again. The example below treats 2/F. The filter updates the image hash and records its name in the metadata. Rerun the plan and build after filtering.
 
 ```powershell
 python world/kowloon/kwong-ming/wing-on/lighting/1/filter_light.py world/kowloon/kwong-ming/wing-on/lighting/2
