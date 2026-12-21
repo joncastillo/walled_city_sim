@@ -7,6 +7,7 @@ import { wallAdverts } from './wall-adverts'
 import { barriers } from './barriers'
 import { laneStudies } from './lane-studies'
 import { laneSurfaces } from './lane-surfaces'
+import { lanePieces } from './walls-pieces'
 import { laneFloor } from './lane-floor'
 import { groundPieces, wetLane } from './ground-pieces'
 import { tips } from './plan'
@@ -254,6 +255,7 @@ export function street(scene: T.Scene, low: boolean) {
   building.build(shell)
   salonShop(scene, low)
   upperRooms(shell)
+  lanePieces(shell)
   // The meter bank, one meter for each of the building's units.
   const meters = new T.Group()
   meterBank(meters, building.units)
