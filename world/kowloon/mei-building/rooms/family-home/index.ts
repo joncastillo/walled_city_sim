@@ -25,6 +25,7 @@ export const familyHome: Fitting = {
     ['cage', 5.6, 2, 'n', 0, 0],
     ['clothespole', 5.4, 2.4, 'n', 0, 0],
     ['clothespole', 1.6, 3.8, 'n', 0, 0],
+    ['clothespole', 0.9, 2.5, 'w', 0, 0],
     ['fridge', 2.65, 0.3, 'n', 0.6, 0.6],
     ['crowd26', 0, 1.35, 'w', 0, 0],
     ['crowd22', 0, 3.9, 'w', 0, 0],
