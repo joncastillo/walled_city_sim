@@ -104,7 +104,7 @@ export function workflowPanel(panel, data, json, display) {
       photo:media(c.reference), sample:media(c.candidate || c.sample), cutout:media(c.asset), stale:false, grader:null, score:null,
       saturated:data.photos.find(p => p.id === c.photo)?.saturated, working:c.status === 'working',
     }))
-    display({ studies, settings:data.settings })
+    display({ studies, refine_settings:data.refine_settings })
   }
   draw()
 }
