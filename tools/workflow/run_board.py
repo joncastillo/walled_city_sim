@@ -160,7 +160,8 @@ def shots(folder, key, limit=4):
             if file.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
         ]
         if found:
-            found.sort(key=lambda file: file.stat().st_mtime, reverse=True)
+            # The comparison with the photo goes first.
+            found.sort(key=lambda file: (file.stem == "side-by-side", file.stat().st_mtime), reverse=True)
             return "".join(thumb(str(file.resolve())) for file in found[:limit]) + "".join(
                 f"<br><small>{label}{html.escape(file.name)}</small>" for file in found[:limit]
             )
