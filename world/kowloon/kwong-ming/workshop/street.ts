@@ -1,6 +1,6 @@
 import { rememberWalls } from '../../../../engine/batch-visibility'
 import { lightGraphics, tier } from '../../../../engine/quality'
-import { releaseGeometry } from '../../../../engine/release-geometry'
+import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
 import { applyMeiLight } from '../../mei-light'
 import { salonShop } from './salon-shop'
 import { upperRooms } from './upper-rooms'
@@ -104,9 +104,15 @@ function batchNamed(shell: T.Group, low: boolean) {
   }
   // The groups now own these meshes. Let each batch release its inputs.
   named.length = 0
-  batch(shell, true)
+  // Keep separate storeys and runs of pipe out of one large bounding box.
+  const section = lightGraphics ? (center: T.Vector3, mesh: T.Mesh) => {
+    const floor = center.y > 2.68 ? '/floor' + Math.floor((center.y - 2.68) / 2.72) : ''
+    const doc = docOf(mesh)
+    return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
+  } : undefined
+  batch(shell, true, section)
   for (const part of parts.values()) {
-    batch(part, true)
+    batch(part, true, section)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics)
     shell.add(part)
   }
@@ -289,6 +295,7 @@ export function street(scene: T.Scene, low: boolean) {
   shell.traverse(o => {
     if (!(o instanceof T.Mesh) || o.userData.partsOwner !== o.uuid || o.children.length) return
     for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
+    if (lightGraphics) packBatchPositions(o)
     o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false
   })
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))

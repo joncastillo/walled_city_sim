@@ -3,6 +3,7 @@ import * as T from 'three'
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
 export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96) {
+  const retire = textureResidency()
   const seen = new WeakSet<T.Mesh>()
   const pending: T.Mesh[] = []
   const masks: number[] = []
@@ -22,6 +23,7 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96) {
       if (o instanceof T.Mesh && !seen.has(o) && o.layers.test(camera.layers) &&
           (!o.frustumCulled || view.intersectsObject(o))) pending.push(o)
     })
+    if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now())
     const waiting = Math.max(0, pending.length - budget)
     scene.userData.waitingMeshes = waiting
     if (waiting) pending.sort((a,b) => radius(b) - radius(a))
@@ -59,5 +61,38 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
   } finally {
     renderer.setScissor(scissor)
     renderer.setScissorTest(enabled)
+  }
+}
+
+// A walk can leave several rooms' textures on the GPU. Retire only maps
+// with intact sources that Three can upload again without another download.
+export function textureResidency() {
+  const used = new Map<T.Texture, number>()
+  const visited = new Set<T.Material>()
+  let next = 0
+  return (scene: T.Scene, camera: T.Camera, view: T.Frustum, now: number) => {
+    if (now < next) return
+    next = now + 750
+    visited.clear()
+    scene.traverseVisible(mesh => {
+      if (!(mesh instanceof T.Mesh) || !mesh.layers.test(camera.layers) ||
+          (mesh.frustumCulled && !view.intersectsObject(mesh))) return
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (visited.has(m)) continue
+        visited.add(m)
+        for (const t of Object.values(m)) {
+          if (!(t instanceof T.Texture) || t.isRenderTargetTexture || t.onUpdate ||
+              t.userData.repaint || t.userData.staticCanvas) continue
+          const image = t.image
+          if ((image instanceof HTMLCanvasElement || image instanceof HTMLImageElement) &&
+              image.width * image.height >= 16384) used.set(t,now)
+        }
+      }
+    })
+    for (const [t, last] of used) {
+      if (now-last < 4000) continue
+      used.delete(t)
+      if (t.image?.width && !t.onUpdate) t.dispose()
+    }
   }
 }

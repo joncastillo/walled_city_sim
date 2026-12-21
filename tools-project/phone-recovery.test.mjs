@@ -171,3 +171,57 @@ test('phone resolution follows rotation and caps large displays', async t => {
   resize()
   assert.ok(size[0]*size[1] <= 560000)
 })
+
+test('packed world batches preserve placement, normals and triangle picking', async () => {
+  const {packBatchPositions} = await import('../engine/release-geometry.ts')
+  const g = new T.BoxGeometry(1.7,1.1,.41,4,4,4).translate(3.7,2,-5)
+  const mesh = new T.Mesh(g)
+  mesh.userData.partsOwner = mesh.uuid
+  const {position,normal} = g.attributes
+  const ray = new T.Raycaster(new T.Vector3(3.62,2.17,0),new T.Vector3(0,0,-1))
+  const hit = ray.intersectObject(mesh)[0]
+  packBatchPositions(mesh)
+  assert.equal(g.attributes.position.array.byteLength,position.array.byteLength/2)
+  assert.equal(g.attributes.normal,normal)
+  const after = ray.intersectObject(mesh)[0]
+  assert.equal(after.faceIndex,hit.faceIndex)
+  assert.ok(after.point.distanceTo(hit.point)<.0002)
+  for (const other of [new T.Mesh(new T.SphereGeometry()),new T.Mesh(new T.PlaneGeometry(45,45,12,12))]) {
+    if (other.geometry.type==='PlaneGeometry') other.userData.partsOwner = other.uuid
+    packBatchPositions(other)
+    assert.ok(other.geometry.attributes.position.array instanceof Float32Array)
+  }
+})
+
+test('texture retirement respects sharing, reuse and discarded sources', async t => {
+  const {textureResidency} = await import('../engine/phone-start.ts')
+  class Image { width=256; height=256 }
+  globalThis.HTMLImageElement = globalThis.HTMLCanvasElement = Image
+  t.after(() => {delete globalThis.HTMLImageElement; delete globalThis.HTMLCanvasElement})
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera()
+  const view = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const map = new T.Texture(new Image()), live = new T.Texture(new Image())
+  live.userData.repaint = true
+  let disposed=0
+  map.addEventListener('dispose',()=>disposed++)
+  live.addEventListener('dispose',()=>assert.fail('dynamic canvas disposed'))
+  const a = new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({map,emissiveMap:live}))
+  const b = a.clone()
+  a.position.z = b.position.z = -2
+  scene.add(a,b)
+  scene.updateMatrixWorld()
+  const sweep = textureResidency()
+  sweep(scene,camera,view,0)
+  a.visible=false
+  sweep(scene,camera,view,5000)
+  assert.equal(disposed,0)
+  b.visible=false
+  sweep(scene,camera,view,10000)
+  assert.equal(disposed,1)
+  b.visible=true
+  sweep(scene,camera,view,12000)
+  map.image.width=0
+  b.visible=false
+  sweep(scene,camera,view,18000)
+  assert.equal(disposed,1)
+})

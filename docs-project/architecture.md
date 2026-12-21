@@ -45,6 +45,8 @@ After building, run `node tools-project/check-shop-turn.mjs --safe` to
 check a complete phone turn. Omit `--safe` to check normal Low. Set
 WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
 Use --desktop for High. These checks detect crashes and incomplete turns.
+Run `node tools-project/check-alley-walk.mjs --safe` to walk past the
+noodle workshop and back, checking for reloads and WebGL context loss.
 Measure frame budgets separately on the target hardware.
 
 ## Street rendering
