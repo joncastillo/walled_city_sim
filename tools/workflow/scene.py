@@ -30,6 +30,23 @@ def record(db, table, data):
         ).fetchone()
     ):
         raise ValueError("Task is claimed")
+    if table == "cutouts":
+        old = db.execute("select * from cutouts where id=?", (data["id"],)).fetchone()
+        for key in (
+            "checked",
+            "best",
+            "dry",
+            "tries",
+            "checker",
+            "candidate",
+            "finish_reason",
+        ):
+            if key in data and (not old or data[key] != old[key]):
+                raise ValueError("Use submit and score to change grades")
+        if data.get("status") == "processed" and (
+            not old or old["status"] != "processed"
+        ):
+            raise ValueError("Checker streak required")
     if table == "reviews" and data.get("status") == "accepted":
         obj = jobs.one(db, "select * from objects where id=?", (data["object"],))
         if (

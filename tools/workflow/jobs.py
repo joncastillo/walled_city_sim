@@ -243,7 +243,7 @@ def submit(db, token, key, render, note):
     row = one(
         db,
         """select a.hash from assets a,cutouts c join photos p on p.id=c.photo
-     where c.id=? and p.scene=? and c.status!='stalled' and c.candidate is null
+     where c.id=? and p.scene=? and c.status='open' and c.candidate is null
      and a.id=? and a.status='ready'""",
         (key, r["scene"], render),
     )
@@ -274,18 +274,18 @@ def score(db, token, key, value, render, detail):
         raise ValueError("Invalid score")
     best = c["best"]
     improved = best is None or value > best
-    dry = 0 if best is None or value >= best + cfg["gain"] else c["dry"] + 1
+    dry = 0 if improved else c["dry"] + 1
     tries = c["tries"] + 1
     status = "open"
-    if value >= cfg["quality_target"]:
-        status = "reviewed"
-    elif (cfg["stall_limit"] and dry >= cfg["stall_limit"]) or (
-        cfg["retry_limit"] and tries >= cfg["retry_limit"]
-    ):
+    reason = None
+    if cfg["stall_limit"] and dry >= cfg["stall_limit"]:
+        status = "processed"
+        reason = f"{dry} consecutive checker scores without improvement"
+    elif cfg["retry_limit"] and tries >= cfg["retry_limit"]:
         status = "stalled"
     db.execute(
         """update cutouts set tries=?,dry=?,best=?,sample=?,status=?,candidate=null,
-       checked=?,checker=? where id=?""",
+       checked=?,checker=?,finish_reason=? where id=?""",
         (
             tries,
             dry,
@@ -294,6 +294,7 @@ def score(db, token, key, value, render, detail):
             status,
             value if improved else best,
             agent if improved else c["checker"],
+            reason,
             key,
         ),
     )

@@ -93,7 +93,25 @@ class Workflow(unittest.TestCase):
                     ),
                     (1, 91, 0, 0),
                 )
-                run("patch", "cutouts", "crop", '{"status":"processed"}')
+                with self.assertRaises(ValueError):
+                    run("patch", "cutouts", "crop", '{"status":"processed"}')
+                for i, (grade, dry) in enumerate(
+                    [(91, 1), (90, 2), (91.1, 0), (90, 1), (91.1, 2), (89, 3)]
+                ):
+                    candidate = self.asset("revision" + str(i))
+                    if grade > 91 and not dry:
+                        best = candidate
+                    run("submit", "crop", candidate, "new render", lease=lease)
+                    status = run(
+                        "score", "crop", str(grade), candidate, "checker", lease=check
+                    )
+                    row = run("report", "demo")["cutouts"][0]
+                    self.assertEqual(row["dry"], dry)
+                    self.assertEqual(status, "processed" if dry == 3 else "open")
+                self.assertEqual(row["sample"], best)
+                self.assertEqual(row["checked"], 91.1)
+                with self.assertRaises(ValueError):
+                    run("submit", "crop", self.asset("late"), "late", lease=lease)
                 run("patch", "objects", "o", '{"status":"refined"}')
                 self.put(
                     "reviews",

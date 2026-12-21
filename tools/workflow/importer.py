@@ -91,13 +91,7 @@ def load(db):
                     row.get("source"),
                 ),
             )
-            status = (
-                "stalled"
-                if row.get("state") == "stalled"
-                else "processed"
-                if row.get("state") == "done" and not row.get("working")
-                else "open"
-            )
+            status = "stalled" if row.get("state") == "stalled" else "open"
             sample = link("sample")
             db.execute(
                 "insert into cutouts(id,photo,asset,description,box,status,sample,tries,dry,best,legacy) values(?,?,?,?,?,?,?,?,?,?,?)",
@@ -109,8 +103,8 @@ def load(db):
                     json.dumps(row.get("box")),
                     status,
                     sample,
-                    row.get("tries", 0),
-                    row.get("dry", 0),
+                    0,
+                    0,
                     None,
                     json.dumps(row),
                 ),
@@ -128,7 +122,7 @@ def load(db):
             grade = grades.get(row.get("key") or row.get("id"), row.get("checked"))
             if grade is not None and not row.get("stale"):
                 db.execute(
-                    "update cutouts set best=?,checked=? where id=?",
+                    "update cutouts set tries=1,best=?,checked=? where id=?",
                     (grade, grade, key),
                 )
             if grade is not None:

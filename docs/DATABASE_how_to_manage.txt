@@ -71,8 +71,9 @@ A different worker inspects that render and the reference before running
 
   score CUTOUT_ID 86 RENDER_ID "checker model and visible difference"
 
-Only the checker scores. On a lower grade restore the kept sample. Check
-all required work before patching status to processed. Record acceptance
+Only the checker scores. Any new best resets the counter to zero.
+Three consecutive ties or declines finish the cutout automatically.
+Restore the kept sample. Legacy self grades and counters stay in history. Record acceptance
 separately in reviews with a reviewer distinct from the object owner.
 Historical estimates remain in score history. Previously published grades
 lack a render fingerprint and should be checked again before acceptance.

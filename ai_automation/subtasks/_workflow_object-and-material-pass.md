@@ -26,14 +26,12 @@ result. For a focused test, change only what the brief permits.
    the same angle and lighting. Change the angle if depth or motion is unclear.
    Compare with the best version and the reference. Keep the change only if
    it helps in play without a regression.
-4. **Repeat on this object.** At the configured stall limit ([count the tries](_workflow_checks.md#count-the-tries)),
-   keep the best version and mark the scored item stalled. Carry counts
-   across handoffs. Stop when the target is met,
-   further gains lack evidence, work is blocked or the run limit is reached.
+4. **Repeat on this object.** [Count checker scores](_workflow_checks.md#count-the-tries).
+   Finish the cutout after three consecutive ties or declines against
+   the best. Restore the best version and carry counts across handoffs.
 5. **Hand back the result.** Inspect the assembled scene, repeated copies,
    contact, lighting and performance. Return the best commit, measurements,
-   remaining faults and next action. Record a plateau as unfinished if the
-   target is still unmet. Release the claim before taking another object.
+   remaining faults and next action. Keep below-target objects provisional. Release the claim before taking another object.
 
 ### Record the comparison
 

@@ -11,11 +11,12 @@ Improve [geometry, materials and detail](subtasks/_workflow_object-and-material-
 Compare [matched views](subtasks/_workflow_photo-matching.md). Save each
 render separately with its commit. Submit it to a different checker.
 Use the [scoring commands](../docs/DATABASE_how_to_manage.txt). The maker
-records defects without a numeric grade. Restore the best
-version at the retry or stall limit, log the blocker and move on. Reopen
-only with new evidence. Verify each sighting before marking its cutout
-processed. Finish when all required views and objects meet the brief.
-Keep independent reviews separate.
+records defects without a numeric grade. Each checker score above the
+best resets the counter to zero. Three consecutive scores at or below
+the best finish the cutout. Keep the best result. Apply this to every
+view even when the quality target is met early. Handle a separate retry
+cap or blocker as unfinished and continue with other work. Check object
+quality and independent acceptance separately.
 
 Start or resume the refine run with the [run procedure](subtasks/_workflow_run.md).
 Claim SQLite tasks, record evidence and check the shared time and spending

@@ -3,7 +3,7 @@ Use python tools/workflow/scene.py for each command below.
   settings lane-20261220 refine worker1 pass1
   set global '*' max_agents 4
   set project walled_city_sim spending_limit 12.50
-  set scene lane-20261220 reserved_ports '[8802,8803]'
+  set scene lane-20261220 reserved_ports '[8800,8801,5173,5174,8802,8803]'
   set workflow refine quality_target 90
   set agent worker1 voice '{"id":"approved-id","language":"yue"}'
   set run pass1 time_seconds 1800
@@ -18,6 +18,7 @@ interval shorter than the stale timeout.
 
 Time is seconds per run. Spending is cumulative per project in one agreed
 currency. A project cap still applies across agents. Zero means no configured
-limit for time, spend or retry count. Check usage separately. A gain defaults
-to three points over the best. Three consecutive misses stall the item.
+limit for time, spend or retry count. Check usage separately. The stall_limit setting defaults to
+three consecutive checker scores at or below the best. This finishes the
+cutout. Any improvement resets the count. retry_limit is a separate cap.
 Keep the pinned image encoder. Use an installed Ollama text model.

@@ -92,8 +92,7 @@ assets. If a tool is unavailable, record the gap and continue ready work.
    Otherwise undo only your own unsuccessful edit.
 5. **Repeat.** The scene owner reassesses the whole view. An object
    owner follows the [object realism pass](_workflow_object-and-material-pass.md#object-realism-pass)
-   and tackles the weakest criterion until the target is met or the
-   stopping rules apply. Commit, report scores and push the work branch
+   and tackles the weakest criterion until the stopping rules apply. Commit, report scores and push the work branch
    at meaningful checkpoints. Keep below-target work provisional.
 
 Stop a line of work after [the configured stall limit](#count-the-tries)
@@ -109,15 +108,16 @@ only where authorised and after the project's release checks pass.
 
 ### Count the tries
 
-- A gain is a checker score at least the configured margin above the best so far. It resets the run
-  without gain to 0. Any other scored try adds 1.
-- At the configured stall limit, mark the item stalled, restore the best version
-  and move on. Being told to keep agents busy does not reopen it.
-- Use scene.py score for each attempt. Do not edit the counts by hand.
-- Show the run without gain beside the total tries on each score card, and
-  check it when reviewing an agent's report. A card with no run recorded has
-  not been checked.
-- Count only a separate checker grading the submitted render.
+The first independent checker score sets the best and starts the counter
+at zero. Any strictly higher score replaces the best and resets the
+counter to zero. Each tie or lower score adds one. At three consecutive
+non-improvements the cutout is processed. Restore the best render and
+commit. Keep the count across restarts.
+
+Never count a maker estimate, a pending review or a generation error.
+A separate retry cap, blocker or budget stop leaves unfinished work open.
+Reaching the quality target alone does not finish a cutout. Finishing
+a cutout does not certify object quality or independent acceptance.
 
 ### Quality target
 

@@ -36,8 +36,8 @@ async function load() {
 
 // A study stalls after this many tries in a row without a gain (tools/score-study.mjs keeps the count).
 let STALL = 3
-const closed = s => !s.working && (s.state === 'processed' || s.state === 'done')
-const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed'
+const closed = s => !s.working && (s.state === 'processed')
+const verdict = s => s.state === 'stalled' ? 'Stalled / still open' : closed(s) ? 'Processed' + (s.finish_reason ? ' / ' + s.finish_reason : '')
   : s.approved ? 'Owner approval recorded' : s.checked >= target ? 'Target reached / processing open' : ''
 
 function picture(src, label, enlarge) {
@@ -88,7 +88,7 @@ function card(study, n, enlarge) {
   side.append(meter(graded ? grade : 0, graded && grade >= target ? 'bg-emerald-500' : 'bg-amber'),
     node('div', 'mt-2 text-xs text-muted', state + (study.tries ? ' / ' + study.tries + (study.tries === 1 ? ' try' : ' tries') : '')),
     node('div', 'mt-1 text-xs ' + (study.dry >= STALL ? 'text-rose-300' : 'text-muted'),
-      'Run without gain: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),
+      'Checks without improvement: ' + (Number.isInteger(study.dry) ? study.dry + ' of ' + STALL : 'not recorded')),
     node('p', 'mt-1 text-sm', study.comment || ''), pills(study))
   item.append(side)
   return item
@@ -143,7 +143,10 @@ export async function renderStudies(box, enlarge) {
   }
   const snapshot = await json('/progress/scene-counts.json')
   if (snapshot?.[scene]) workflowPanel(panel, { counts: snapshot[scene] })
-  draw(cards, await load(), enlarge)
+  const historical = await load()
+  draw(cards, historical?.map(s => s.checkerBest != null ? s : {
+    ...s, dry:null, tries:null, state:s.state === 'done' ? 'open' : s.state,
+  }), enlarge)
 }
 
 function draw(box, studies, enlarge) {
