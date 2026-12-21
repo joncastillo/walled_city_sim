@@ -1,4 +1,4 @@
-Start a scene (Claude Code or Codex)
+Start a new project (Claude Code or Codex)
 
 Use ai_automation/SETUP.md to agree on a scene brief with me. Check the
 project plan first. If anything is unclear, ask what scene to build or
