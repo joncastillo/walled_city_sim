@@ -8,8 +8,23 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Kowloon - Walled City</title>
     <script>
+      // A page reload alone can reuse a failed module response in Safari.
+      // On retry give the imports fresh URLs, including shared dependencies.
+      const retryId = new URL(location.href).searchParams.get('module-retry')
+      if (retryId && HTMLScriptElement.supports?.('importmap')) {
+        const imports = {}
+        for (const file of [/* game modules */]) {
+          imports[file] = file + '?retry=' + encodeURIComponent(retryId)
+        }
+        const map = document.createElement('script')
+        map.type = 'importmap'
+        map.textContent = JSON.stringify({ imports })
+        document.head.appendChild(map)
+      }
       // This must run before the bundled entry, even if that file fails to load.
-      function recoverGameModule() {
+      function recoverGameModule(stage) {
+        // A download failure is not a graphics crash. Keep the selected tier.
+        try { sessionStorage.removeItem('loading-textures') } catch {}
         const url = new URL(location.href)
         const alreadyRetried = url.searchParams.has('module-retry')
         url.searchParams.set('module-retry', Date.now().toString(36))
@@ -22,7 +37,7 @@
           const link = document.createElement('a')
           link.href = url.href
           link.textContent = 'Try loading the game again'
-          status.replaceChildren('A game file could not load. ', link)
+          status.replaceChildren('Could not load ' + stage + '. ', link)
           status.hidden = false
         }
         if (document.readyState === 'loading') {
@@ -34,7 +49,15 @@
         if (!(script instanceof HTMLScriptElement) || script.type !== 'module' || !script.src) return
         const url = new URL(script.src)
         // Vite emits the game entry under /assets/. Optional third-party modules can fail independently.
-        if (url.origin === location.origin && /^\/assets\/index-[\w-]+\.js$/.test(url.pathname)) recoverGameModule()
+        if (url.origin === location.origin && /^\/assets\/index-[\w-]+\.js$/.test(url.pathname)) {
+          if (retryId && !url.searchParams.has('retry')) {
+            url.searchParams.set('retry', retryId)
+            const fresh = document.createElement('script')
+            fresh.type = 'module'
+            fresh.src = url.href
+            document.head.appendChild(fresh)
+          } else recoverGameModule('the game launcher')
+        }
       }, true)
     </script>
     <style>
@@ -128,7 +151,9 @@
           if (status.querySelector('a')) return
           const message = String(error?.message ?? '')
           if (/failed to (?:open|load) (?:a |the )?module|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|failed to load module script|unable to preload css/i.test(message)) {
-            recoverGameModule()
+            const stage = status.querySelector('progress')?.value
+            recoverGameModule(/preload css/i.test(message) ? 'the street styles' :
+              stage ? 'the street module' : 'the graphics module')
             return
           }
           const able = typeof WebGL2RenderingContext !== 'undefined' && !/creating WebGL context/i.test(message)
