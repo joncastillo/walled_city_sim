@@ -11,8 +11,9 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 ## How the scene takes shape
 
 We crop details from period photos and save them in a searchable collection.
-For each object, the agent looks for a model it can reuse, then checks how
-closely it matches the photo from the same angle in the game.
+The maker looks for reusable models and submits a matched game render.
+A separate checker compares the cutout and render. Each new best resets
+the count. Three consecutive ties or declines finish the cutout.
 
 For repeating surfaces, the agent writes or reuses code that draws patterns
 such as tiles and grout. These are called procedural textures. When the code
@@ -36,7 +37,38 @@ parts of the workflow you want to run locally.
   matches the room. See the [Blender download](https://www.blender.org/download/)
   and [lighting setup](engine-project/lighting/README.md).
 
-## Workflow guides
+## Run or resume a scene
 
-- [Run the scene workflow](docs/WORKFLOW_how_to_run.txt)
-- [Port the workflow to another project](docs/PORTING_guide_for_creating_similar_projects.txt)
+Start with the [run instructions](docs/WORKFLOW_how_to_run.txt) and the
+[Kowloon brief](docs-project/plan.md). Use Python 3.11+, SQLite 3.38+
+and Node.js with npm. From the repository root, prepare this checkout once.
+
+```sh
+npm ci
+python tools/workflow/scene.py init
+python tools/workflow/scene.py import
+python tools/workflow/scene.py snapshot lane-20261220
+```
+
+Run init again after a schema update. SQLite holds work and evidence
+across local worktrees. See [database and recovery](docs/DATABASE_how_to_manage.txt)
+and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
+
+| Stage | Run guide | Agent instructions |
+| --- | --- | --- |
+| Agree on scope | [SETUP](docs/SETUP_how_to_run.txt) | [SETUP.md](ai_automation/SETUP.md) |
+| Gather evidence | [RESEARCH](docs/RESEARCH_how_to_run.txt) | [RESEARCH.md](ai_automation/RESEARCH.md) |
+| Build the draft | [LAYOUT](docs/LAYOUT_how_to_run.txt) | [LAYOUT.md](ai_automation/LAYOUT.md) |
+| Improve objects | [REFINE](docs/REFINE_how_to_run.txt) | [REFINE.md](ai_automation/REFINE.md) |
+| Animate characters | [MOTION](docs/MOTION_how_to_run.txt) | [MOTION.md](ai_automation/MOTION.md) |
+| Add speech and sound | [AUDIO](docs/AUDIO_how_to_run.txt) | [AUDIO.md](ai_automation/AUDIO.md) |
+| Light the scene | [LIGHTING](docs/LIGHTING_how_to_run.txt) | [LIGHTING.md](ai_automation/LIGHTING.md) |
+| Test the combined game | [PLAYTEST](docs/PLAYTEST_how_to_run.txt) | [PLAYTEST.md](ai_automation/PLAYTEST.md) |
+
+Use [batch capture](docs/CAPTURE_how_to_run.txt) for static studies.
+Save a camera once and send the checker just the reference and game crop.
+Unchanged frames can be reused without opening Chrome. See
+[scoring and completion](docs/SCORING_how_to_review.txt) for the retry rule.
+
+[Coordinate all stages](ai_automation/WORKFLOW.md) or
+[port the workflow to another project](docs/PORTING_guide_for_creating_similar_projects.txt).

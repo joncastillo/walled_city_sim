@@ -1,4 +1,10 @@
-# Realism score
+# Capture static studies
+
+Use [study.py](study.py) for [batched cutout captures](../../docs/CAPTURE_how_to_run.txt).
+The independent [checker](../../docs/SCORING_how_to_review.txt) grades the matched pair.
+Use the commands below for separate image statistics.
+
+## Diagnostic comparisons
 
 Compares game captures with the reference photographs in public/references, after both are brought to the same exposure.
 

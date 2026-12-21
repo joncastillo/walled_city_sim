@@ -1,0 +1,23 @@
+Extract details and test a draft
+
+Open ai_automation/LAYOUT.md and use this goal.
+
+/goal Saturate every initial scene photo and verify a walkable draft.
+
+Start with the brief and research photos. Run the five detail passes in
+ai_automation/subtasks/_workflow_visual-extraction.md. Save normalized
+boxes and descriptions. Link repeated sightings to a common object.
+Index crops and search before building. Place draft geometry and people.
+
+Walk the route. Check scale, doors, collision and sightlines. Repeat
+extraction until all applicable passes are covered and a fresh pass
+finds no useful detail. Record the finding and saturation per photo.
+Leave final materials and checker scoring to refinement.
+
+Resume an active run from SQLite. To start a new run, replace RUN and
+SCENE with your IDs and use the following command.
+
+  python tools/workflow/scene.py start RUN SCENE layout
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in WORKFLOW_how_to_run.txt.

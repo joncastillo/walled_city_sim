@@ -1,5 +1,7 @@
 # Set up a new scene
 
+[Run guide](../docs/SETUP_how_to_run.txt)
+
 /goal Agree on a scene brief, playable boundary and first test.
 
 Use the [run procedure](subtasks/_workflow_run.md) for setup. Resume

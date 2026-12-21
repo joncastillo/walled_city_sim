@@ -1,0 +1,23 @@
+Establish the evidence
+
+Open ai_automation/RESEARCH.md and use this goal.
+
+/goal Verify the location, period and visual evidence for the agreed scene.
+
+Start from the agreed location, dates and route. Check the shared library
+before collecting more photos. Compare hashes, crops and mirrored copies.
+Record one original with source URL, dates, description and confidence.
+Only aligned research photos enter the saturation count.
+
+Register files with asset and records with put photos. Use origin research.
+Run python tools/workflow/scene.py index SCENE build after each batch.
+See tools/reference-search/README.md for model setup and search examples.
+Finish with indexed evidence, a review and tasks for unresolved gaps.
+
+Resume an active run from SQLite. To start a new run, replace RUN and
+SCENE with your IDs and use the following command.
+
+  python tools/workflow/scene.py start RUN SCENE research
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in WORKFLOW_how_to_run.txt.

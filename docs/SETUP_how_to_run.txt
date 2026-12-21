@@ -1,0 +1,21 @@
+Agree on a new scene
+
+Open ai_automation/SETUP.md and use this goal.
+
+/goal Agree on a scene brief, playable boundary and first test.
+
+Read docs-project/plan.md and the existing brief. Ask only about missing
+decisions. Confirm the period, boundary, starting view, first playable
+route and first test. Record delegated choices and unanswered questions.
+
+Register a new scene with python tools/workflow/scene.py scene SCENE PROJECT.
+Save the brief in docs-project/ and record its path in the setup task.
+Finish when the user agrees to the brief. Skip captures and builds.
+
+Resume an active run from SQLite. To start a new run, replace RUN and
+SCENE with your IDs and use the following command.
+
+  python tools/workflow/scene.py start RUN SCENE setup
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in WORKFLOW_how_to_run.txt.

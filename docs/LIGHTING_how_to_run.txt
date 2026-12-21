@@ -1,0 +1,22 @@
+Check lights and rebuild affected bakes
+
+Open ai_automation/LIGHTING.md and use this goal.
+
+/goal Complete and verify scene lighting with current bake inputs.
+
+Read engine-project/lighting/README.md. Start with stable geometry,
+materials, lamps and exposure settings. Register input and output assets
+and dependencies. Refresh changed hashes. Rebuild stale static bakes only.
+Keep lights dynamic where movement or switching requires it.
+
+Use matched before and after cameras. Check shadows, atmosphere, exposure
+and frame times. Record lighting outputs and reviews. Commit each changed
+lightmap with its metadata. Resolve stale bakes before completion.
+
+Resume an active run from SQLite. To start a new run, replace RUN and
+SCENE with your IDs and use the following command.
+
+  python tools/workflow/scene.py start RUN SCENE lighting
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in WORKFLOW_how_to_run.txt.

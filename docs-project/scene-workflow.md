@@ -48,6 +48,10 @@ Claim SQLite tasks in separate worktrees. Follow the shared
 
 ## Asset review
 
+For static cutouts, [batch the saved cameras](../docs/CAPTURE_how_to_run.txt).
+Use one compact pair per [checker review](../docs/SCORING_how_to_review.txt).
+Reuse cached captures when the inputs match.
+
 Apply the lane brief's lighting exclusions. Have a separate checker grade submitted renders with
 `python tools/workflow/scene.py score ID SCORE RENDER_ID NOTE`.
 Only the coordinator closes an [independently verified review](textures/review.md).
@@ -59,6 +63,6 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
 ## Push and deploy
 
 For playable milestones, run `npm run check:seams` and `npm run build`.
-For visual changes, inspect the output of `npm run capture`. Run `npm run report`
+For visual milestones, inspect the output of `npm run capture`. Run `npm run report`
 for the [progress page](progress/README.md#update-the-progress-page).
 Check the [usage meter](usage.md) and follow the [release guide](releases.md).

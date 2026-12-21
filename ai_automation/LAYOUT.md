@@ -1,5 +1,7 @@
 # Build the walkable draft
 
+[Run guide](../docs/LAYOUT_how_to_run.txt)
+
 /goal Saturate every initial scene photo and verify a walkable draft.
 
 Start with research photos, scale and the playable boundary. Run the

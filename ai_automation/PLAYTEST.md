@@ -1,5 +1,7 @@
 # Verify the integrated scene
 
+[Run guide](../docs/PLAYTEST_how_to_run.txt)
+
 /goal Verify the combined scene as a playable experience.
 
 Start with the integrated build, route, interactions, device targets

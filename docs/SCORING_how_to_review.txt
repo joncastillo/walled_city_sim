@@ -1,0 +1,26 @@
+Review one cutout
+
+The maker submits the matched render with its commit and camera. Skip
+self-grading. A different worker in a refine run compares the reference
+with the submitted render before looking at previous scores. Use the
+project rubric and exclusions. Record the actual checker model and the
+largest visible defect. Leave missing evidence pending.
+
+  python tools/workflow/scene.py score CUTOUT 81 RENDER_ID "model and defect"
+
+The first checker score establishes the best. Every strictly higher score
+sets a new best and resets the counter to zero. Ties and lower scores each
+add one. After three in a row the cutout is processed. Restore the best
+version. Reusing a cached grade does not count as a new attempt.
+
+  Checker score    80  78  80  81  81  79  80
+  Without gain      0   1   2   0   1   2   3
+
+Here the retained render scored 81. The cutout is finished. A target of
+90 remains unmet. Treat a separate retry cap or blocker as incomplete.
+Only a separate acceptance decision can mark the object accepted.
+Never infer photo saturation from cutout scores.
+
+Open Scoring at /progress/#scoring on the private development server.
+Use Refresh and filter by scene, workflow, agent, origin, status or object.
+See DATABASE_how_to_manage.txt for private access and public snapshots.

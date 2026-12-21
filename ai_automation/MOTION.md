@@ -1,5 +1,7 @@
 # Check actions in the scene
 
+[Run guide](../docs/MOTION_how_to_run.txt)
+
 /goal Complete and verify every required character action and transition.
 
 Use the action list, placed props and character rigs. Reuse compatible

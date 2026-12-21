@@ -1,5 +1,7 @@
 # Coordinate the scene
 
+[Run guide](../docs/WORKFLOW_how_to_run.txt)
+
 /goal Continue until all initial scene reference photographs are saturated with cutouts and all required cutouts have been processed, or until the configured budget is reached.
 
 Read the project plan, brief and docs-project/scene-workflow.md. Resume

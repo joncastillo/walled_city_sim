@@ -1,5 +1,7 @@
 # Establish visual and historical evidence
 
+[Run guide](../docs/RESEARCH_how_to_run.txt)
+
 /goal Verify the location, period and visual evidence for the agreed scene.
 
 Start with the scene brief, boundary and period. Follow

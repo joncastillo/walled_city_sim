@@ -1,0 +1,22 @@
+Verify the integrated scene
+
+Open ai_automation/PLAYTEST.md and use this goal.
+
+/goal Verify the combined scene as a playable experience.
+
+Start with the combined build, route and previous failures. Test entrances,
+collision, accessibility and character behaviour in play. Check contacts,
+dialogue, interruptions, subtitles and lighting together.
+
+Exercise desktop and mobile controls and measure performance. Record
+build, tier, device, steps, expected result and observed result in reviews.
+Create a follow-up task for each regression. Retest fixes. Report untested
+devices explicitly. Complete only when required checks pass.
+
+Resume an active run from SQLite. To start a new run, replace RUN and
+SCENE with your IDs and use the following command.
+
+  python tools/workflow/scene.py start RUN SCENE playtest
+
+See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
+and stop rules in WORKFLOW_how_to_run.txt.

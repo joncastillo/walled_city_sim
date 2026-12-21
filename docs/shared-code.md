@@ -28,6 +28,8 @@ immediately. Add other features when the scene needs them.
 
 ## Tools to run
 
+[Run one stage](WORKFLOW_how_to_run.txt) or [configure the workers](SETTINGS_how_to_configure.txt).
+
 Use [scene.py](../tools/workflow/scene.py) for SQLite runs, scores, asset dependencies and worker claims. See [database commands](DATABASE_how_to_manage.txt).
 
 | To do this | Start here |
@@ -35,6 +37,8 @@ Use [scene.py](../tools/workflow/scene.py) for SQLite runs, scores, asset depend
 | Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. |
 | Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
+| Capture static studies | [Batch capture](CAPTURE_how_to_run.txt) reuses the same camera across cutouts. |
+| Grade a cutout | [Checker instructions](SCORING_how_to_review.txt) cover submit, score and completion. |
 | Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |

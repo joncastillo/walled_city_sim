@@ -1,5 +1,7 @@
 # Light the scene
 
+[Run guide](../docs/LIGHTING_how_to_run.txt)
+
 /goal Complete and verify scene lighting with current bake inputs.
 
 Review the project's lamps, probes, materials, bake recipes and stable

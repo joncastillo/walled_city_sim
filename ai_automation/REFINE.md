@@ -1,5 +1,7 @@
 # Refine objects against evidence
 
+[Run guide](../docs/REFINE_how_to_run.txt)
+
 /goal Process every required cutout and meet the configured quality target for each supported object.
 
 Start with placed drafts, cutouts and fixed cameras. Search the index
@@ -8,7 +10,10 @@ web evidence when needed. Register it as refine with a target object.
 It cannot establish new placement or require scene saturation.
 
 Improve [geometry, materials and detail](subtasks/_workflow_object-and-material-pass.md).
-Capture [matched views](subtasks/_workflow_photo-matching.md). Save each
+[Match the camera](subtasks/_workflow_photo-matching.md) first.
+[Batch static captures](../docs/CAPTURE_how_to_run.txt) and send only
+the matched pair for [checker review](../docs/SCORING_how_to_review.txt).
+Reuse current grades and skip duplicate submissions. Save each
 render separately with its commit. Submit it to a different checker.
 Use the [scoring commands](../docs/DATABASE_how_to_manage.txt). Skip maker self-review.
 The checker records the score and defects once. Each checker score above the
