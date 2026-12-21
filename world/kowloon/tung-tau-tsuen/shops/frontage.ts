@@ -104,8 +104,10 @@ export function frontage(g: T.Group) {
       about(g, 'road-drainpipe', () => { rod(g, [x + bayWidth * 0.47, 0.14, face - 0.04], [x + bayWidth * 0.47, beam + 4.4, face - 0.04],
         0.036, metal) })
       if (bay < 4) {
-        about(g, 'road-front-wires', () => { wire(g, [[x, beam + 1.84, face - 0.68], [x + side * 1.35, beam + 1.4, face - 0.90],
-          [x + side * bayWidth, beam + 1.92, face - 0.60]], 0.018, '#282821') })
+        // Slung above the fan cage where it stands, so the line does not cross its front.
+        const lift = i >= 6 && i <= 8 ? .8 : 0
+        about(g, 'road-front-wires', () => { wire(g, [[x, beam + 1.84 + lift, face - 0.68], [x + side * 1.35, beam + 1.4 + lift, face - 0.90],
+          [x + side * bayWidth, beam + 1.92 + lift, face - 0.60]], 0.018, '#282821') })
       }
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
