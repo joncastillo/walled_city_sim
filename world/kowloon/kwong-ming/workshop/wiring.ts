@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { roofSheet } from '../../../../components/architecture/roof-sheet'
+import { openSpans } from './photo-pipes'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 
 export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
@@ -45,7 +46,7 @@ export function wiring(g: T.Group, r: () => number) {
     const full = 1.15 + r() * 1.05, width = .55 + r() * .3
     // The sheets stop short of the hung pipes and cables, which they hid from below. The photographs of
     // those show no roofing under them. Trimmed rather than left out, so the random run after it is unchanged.
-    const length = Math.max(.01, Math.min(full, z - shelfEnd)), kept = length >= .5
+    const length = Math.max(.01, Math.min(full, z - shelfEnd)), kept = length >= .5 && !openSpans.some(([from, to]) => z > to && z - length < from)
     const x = -.5 + r() * .34, y = 2.6 + r() * .07, mid = z - length / 2
     const sheet = roofSheet(width, length, ['#b08d74', '#a3a8a5', '#c09a7a', '#8f9a94'][Math.floor(r() * 4)], r)
     sheet.position.set(x, y, mid)
@@ -70,7 +71,9 @@ export function wiring(g: T.Group, r: () => number) {
       const shelf = shelves.find(s => z < s.from && z > s.to)
       const x = T.MathUtils.clamp(home + (r() - .5) * .3, shelf ? shelf.x - .3 : -.85, shelf ? shelf.x + .3 : .1)
       // Cables pile up on a sheet and droop between sheets.
-      points.push([x, shelf ? shelf.y + .02 + r() * .075 : 2.6 - r() ** 2 * .17, z])
+      const high = shelf ? shelf.y + .02 + r() * .075 : 2.6 - r() ** 2 * .17
+      // Where a traced tangle hangs, the lane's own runs are gathered along the left wall out of its way.
+      points.push(openSpans.some(([from, to]) => z < from + .4 && z > to - .4) ? [-.9 + (x + .85) * .25, high + .3, z] : [x, high, z])
     }
     points.push([-.66 + r() * .18, 2.642, northBox])
     wire(g, points, .006 + r() ** 2 * .012, jackets[i % jackets.length])

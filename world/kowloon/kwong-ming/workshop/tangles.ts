@@ -5,18 +5,23 @@ import { aged } from '../../../../materials/oxidation'
 import { loose, slump, thicket, trailing } from '../../../../components/electrical/tangle'
 import { laneHeight } from './grade'
 import { inAlley, wallFoot } from './plan'
+import { openSpans } from './photo-pipes'
 
 // Photographs show wires sagging in heaps and reaching the ground. Exact runs are inferred.
 export function tangles(g: T.Group) {
   const r = random(1989)
   // Keep headroom over the path and let wires hang lower beside the walls.
   const lowest = (x: number) => 2.34 - Math.max(0, Math.abs(x) - .62) * .9
-  about(g, 'wires', () => loose(g, (r, i) => [(r() - .5) * 2.2, 2.66 + r() ** 2 * .55, 8 - i * 1.25], 16, { count: 46, sag: .085, lowest }, r))
+  // Loose wires keep to the left wall where a traced tangle hangs.
+  about(g, 'wires', () => loose(g, (r, i) => {
+    const x = (r() - .5) * 2.2, y = 2.66 + r() ** 2 * .55, z = 8 - i * 1.25
+    return openSpans.some(([from, to]) => z < from + .5 && z > to - .5) ? [-1.15 + x * .12, y + .2, z] : [x, y, z]
+  }, 16, { count: 46, sag: .085, lowest }, r))
   about(g, 'wires', () => loose(g, (r, i) => [i % 2 ? .95 + r() * .15 : -.95 - r() * .15, 2.62 + r() * .5, 7.4 - i * 1.1 + r() * .5], 17,
     { count: 15, sag: .1, lowest, radius: .009 }, r))
   // Girard and Lambot show the worst knots at corners and calmer runs between them.
   const iron = ['#5a3a29', '#463026', '#6f4a33', '#3b342d'].map(aged)
-  for (const [z, reach, count] of [[7.1, 1.5, 26], [1.5, 1.3, 24], [-6.6, 1.6, 26], [-11.2, 1.1, 14]]) about(g, 'lane-wire-knots', () => thicket(g, z, reach, 1.48, iron, count, r))
+  for (const [z, reach, count] of [[7.1, 1.5, 26], [-10.2, 1.3, 24], [-8, 1.3, 26], [-11.2, 1.1, 14]]) about(g, 'lane-wire-knots', () => thicket(g, z, reach, 1.48, iron, count, r))
   // Bundles come down beside the meters and drains.
   for (const [side, x, z, count] of [[-1, 1.31, -11.9, 11], [1, 1.31, 4.2, 10], [1, .78, -4.6, 7], [-1, 1.31, -9.72, 8], [-1, .78, .36, 6], [1, 1.31, -7.64, 7]])
     about(g, 'lane-wire-drops', () => slump(g, [side * x, 2.6, z], laneHeight(side * x, z), [-side, 0], count, r))

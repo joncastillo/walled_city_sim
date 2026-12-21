@@ -78,7 +78,7 @@ function calendar(o: T.Group) {
 function doorColumn(o: T.Group) {
   const map = canvasMap(256, 760, c => {
     const r = random(83)
-    c.fillStyle = '#726a80'; c.fillRect(0, 0, 256, 760)
+    c.fillStyle = '#5c5268'; c.fillRect(0, 0, 256, 760)
     for (let i = 0; i < 260; i++) {
       c.fillStyle = i % 3 ? 'rgba(30,22,26,.2)' : 'rgba(168,160,146,.14)'
       c.beginPath(); c.ellipse(r() * 256, r() * 760, 4 + r() * 24, 6 + r() * 34, r(), 0, 7); c.fill()
@@ -89,8 +89,9 @@ function doorColumn(o: T.Group) {
     const column = (text: string, x: number, y: number, size: number, step: number) => {
       ;[...text].forEach((t, i) => ink(c, t, x + (r() - .5) * size * .24, y - size * .35 + i * step + (r() - .5) * size * .2, size * (.82 + r() * .34), r, 'rgba(24,18,22,.9)', size > 60 ? 2 : .6, .13, .7 + r() * .3))
     }
-    column('\u{5149}\u{660e}\u{8857}13\u{865f}', 96, 176, 136, 116)
-    column('\u{5167}\u{9032}\u{8d70}\u{5eca}\u{8f49}\u{5de6}', 184, 140, 42, 48)
+    // Brushed twice, a finger apart, so the strokes stand as heavy as P24's.
+    for (const dx of [0, 4]) column('\u{5149}\u{660e}\u{8857}13\u{865f}', 96 + dx, 176, 140, 116)
+    column('\u{5167}\u{9032}\u{8d70}\u{5eca}\u{8f49}\u{5de6}', 190, 130, 56, 62)
     column('\u{6536}\u{6578}\u{8acb}\u{6309}\u{9418}', 196, 490, 30, 34)
     column('\u{4e09}\u{6a13}\u{674e}\u{5b85}\u{7531}\u{6b64}\u{4e0a}', 222, 90, 24, 29)
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(104,98,90,.75)'; c.fillRect(r() * 256, r() * 760, 2 + r() * 14, 2 + r() * 6) }

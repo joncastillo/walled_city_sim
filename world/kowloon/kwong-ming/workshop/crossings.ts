@@ -45,7 +45,9 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
           cycleShop(shell, scene)
         } else side(s * 1.5, end)
         if (s > 0) residentialFront(shell, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
-        tag(rod(shell, [s * 1.65, 0, far], [s * 1.65, 3.2, far], 0.068, '#524433'), 'pipe')
+        // The south corner pipe stands hard in the angle, clear of the well-water warning.
+      const corner = s * (south && s > 0 ? 1.93 : 1.65)
+      tag(rod(shell, [corner, 0, far], [corner, 3.2, far], 0.068, '#524433'), 'pipe')
       }
       // The west lanes need their outer wall too. The east ends have house fronts there.
       if (s < 0) {

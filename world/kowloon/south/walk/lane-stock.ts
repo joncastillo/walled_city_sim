@@ -24,24 +24,27 @@ function grime(base: string, blot: string, n: number, seed: number, weave = fals
 
 export function sacks() {
   const g = new T.Group(), r = random(52)
-  const cloth = grime('#c4bfb1', '#584e3a', 110, 611, true)
-  const skin = new T.MeshStandardMaterial({ map: cloth, bumpMap: cloth, bumpScale: 2.5, roughness: .97 })
+  // Plain flour sacking, blotched and floured, with no woven stripe.
+  const cloth = grime('#bdb5a2', '#4e422e', 190, 611)
+  const skin = new T.MeshStandardMaterial({ map: cloth, bumpMap: cloth, bumpScale: 4, roughness: .98 })
   const said = sections(g)
   let y = 0
-  for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b9bbb4', .19], [.83, -.02, -.02, '#d9d4c8', .2], [.8, .01, .04, '#cbc3b6', .2], [.7, -.07, -.1, '#dcd8cc', .21]] as const).entries()) {
+  for (const [i, [w, dx, turn, tint, h]] of ([[.62, .08, .09, '#b9bbb4', .2], [.78, -.02, -.02, '#d9d4c8', .23], [.74, .01, .04, '#cbc3b6', .23], [.72, -.03, .05, '#d2ccbd', .22], [.66, -.07, -.1, '#dcd8cc', .23]] as const).entries()) {
     const material = skin.clone()
     material.color.set(tint)
-    const shape = sackShape(w, h, .44, 40 + i), p = shape.attributes.position
+    const shape = new RoundedBoxGeometry(w, h, .42, 7, h * .3), p = shape.attributes.position
     // Each sack sags over its own ends and keeps a few broad folds.
     for (let v = 0; v < p.count; v++) {
       const u = p.getX(v) / (w / 2)
-      p.setY(v, p.getY(v) - (i ? .028 : .006) * u * u + .007 * Math.sin(u * 9 + i * 2 + p.getZ(v) * 14))
+      p.setY(v, p.getY(v) * (1 - .55 * u ** 6) - (i ? .022 : .006) * u * u + .011 * Math.sin(u * 9 + i * 2 + p.getZ(v) * 17) * (.3 + u * u) + .004 * Math.sin(u * 31 + p.getZ(v) * 23 + i))
     }
     shape.computeVertexNormals()
+    const uv = shape.attributes.uv
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) * 1.3 + i * .31, (p.getY(v) + p.getZ(v)) * 1.3 + i * .17)
     const m = mesh(g, shape, material, dx, y + h * .42, r() * .03)
     m.rotation.set(0, turn, (r() - .5) * .05)
     // The tied ear at the left end and a smaller gather at the right.
-    for (const [end, size] of [[-1, 1.7], [1, .9]]) {
+    for (const [end, size] of [[-1, 2.1], [1, 1.3]]) {
       const ear = mesh(g, new T.ConeGeometry(.028 * size, .065 * size, 6), material, dx + end * w * .49, y + h * .46, .08)
       ear.rotation.z = -end * (1.45 + r() * .5)
       ear.scale.z = .3
@@ -77,7 +80,7 @@ export function sacks() {
   rod(g, [.37, 0, .34], [.39, .24, .3], .022, new T.MeshStandardMaterial({ color: '#3d2420', roughness: .7 }), 8)
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left.
-  box(g, [-.55, .99, -.12], [.36, .055, .05], '#6a675c')
+  box(g, [-.55, 1.12, -.12], [.36, .055, .05], '#6a675c')
   rod(g, [-.71, .945, -.09], [-.39, .945, -.09], .02, new T.MeshBasicMaterial({ color: '#eef6dc' }), 10)
   const glow = new T.PointLight('#e8f4dc', .5, 2, 2)
   glow.position.set(-.55, .93, .05)

@@ -5,6 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
+import { canvasMap } from '../../../../materials/canvas-map'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 function warning() {
@@ -12,19 +13,54 @@ function warning() {
   canvas.width = 560
   canvas.height = 860
   const c = canvas.getContext('2d')!
-  c.fillStyle = '#c4230f'
+  c.fillStyle = '#741208'
+  c.strokeStyle = '#741208'
+  c.lineWidth = 3
+  const brush = random(272)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   // Read from the right: the warning, then the department that signs it.
   const columns = [['此井水', 470, 130, 118], ['不適宜', 335, 130, 118], ['飲用', 200, 130, 118], ['市政總署', 70, 300, 82]] as const
   for (const [text, x, top, size] of columns) {
     c.font = size + 'px "KaiTi", "DFKai-SB", "Noto Serif TC", serif'
-    for (const [i, char] of [...text].entries()) c.fillText(char, x, top + i * size * 1.12)
+    // Painted by hand: each character a little off its column, swollen where the brush was loaded.
+    for (const [i, char] of [...text].entries()) {
+      const at = x + (brush() - .5) * 14, down = top + i * size * 1.12 + (brush() - .5) * 12
+      c.globalAlpha = .7 + brush() * .3
+      c.strokeText(char, at, down)
+      c.fillText(char, at + (brush() - .5) * 4, down + (brush() - .5) * 4)
+    }
   }
+  c.globalAlpha = 1
+  c.globalCompositeOperation = 'destination-out'
+  for (let i = 0; i < 2600; i++) c.fillRect(brush() * 560, brush() * 860, 1 + brush() * 3, 1 + brush() * 7)
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 8
   return texture
+}
+
+function ochre() {
+  return canvasMap(256, 600, c => {
+    const r = random(271)
+    for (let i = 0; i < 420; i++) {
+      const x = 128 + (r() - .5) * 190, y = 300 + (r() - .5) * 500, s = 14 + r() * 46, g = c.createRadialGradient(x, y, 0, x, y, s)
+      g.addColorStop(0, i % 4 ? 'rgba(154,98,30,.3)' : 'rgba(74,44,16,.24)'); g.addColorStop(1, 'rgba(150,104,40,0)')
+      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
+    }
+    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(52,30,10,.3)' : 'rgba(220,180,100,.25)'; c.fillRect(30 + r() * 196, 30 + r() * 540, 1 + r() * 3, 1 + r() * r() * 12) }
+  })
+}
+
+// Scuffed blue plastic, pale where it has been knocked and dirty round the foot.
+function blueEnamel() {
+  return canvasMap(256, 128, c => {
+    const r = random(262)
+    c.fillStyle = '#3d7398'; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 500; i++) { c.fillStyle = i % 3 ? 'rgba(14,22,28,.22)' : 'rgba(196,214,220,.2)'; c.fillRect(r() * 256, r() * 128, 1 + r() * 5, 1 + r() * r() * 22) }
+    const low = c.createLinearGradient(0, 70, 0, 128); low.addColorStop(0, 'rgba(40,30,18,0)'); low.addColorStop(1, 'rgba(40,30,18,.7)')
+    c.fillStyle = low; c.fillRect(0, 70, 256, 58)
+  })
 }
 
 export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
@@ -40,9 +76,14 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const part of g.children) tag(part, 'lane-standpipe-wall')
   // P26: the Urban Services warning in red on the plaster beside the taps.
   const notice = new T.Mesh(new T.PlaneGeometry(.62,1.02), new T.MeshStandardMaterial({ map: warning(), transparent: true, depthWrite: true, alphaTest: .1, roughness: .9 }))
-  notice.position.set(1.66,1.66,.884)
+  notice.position.set(1.62,1.66,.884)
   notice.rotation.y = Math.PI
   g.add(tag(notice, 'lane-sign-well-water'))
+  // P27: smoke and damp have turned the plaster round the warning ochre.
+  const stain = new T.Mesh(new T.PlaneGeometry(.64,1.5), new T.MeshStandardMaterial({ map: ochre(), transparent: true, depthWrite: false, roughness: .95 }))
+  stain.position.set(1.62,1.66,.887)
+  stain.rotation.y = Math.PI
+  g.add(tag(stain, 'lane-sign-well-water'))
   const gateFrom = g.children.length
   const gate=aged('#544c38')
   box(g,[.12,1.176,.836],[2.47,2.352,.09],'#292820')
@@ -56,7 +97,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const iron = aged('#8e8774')
   const cement = wallFinish('cement', 91, '#b7afa0',1.4)
   // P26: a squared pale block with rounded shoulders stands between the taps.
-  const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),cement)
+  const post = new T.Mesh(new RoundedBoxGeometry(.4,.74,.34,4,.07),wallFinish('cement', 93, '#e4ded0', 1.1))
   post.position.set(0,.47,-.257)
   g.add(tag(post, 'lane-standpipe-post'))
   tag(box(g,[0,.052,-.25],[.49,.104,.486],cement), 'lane-standpipe-post')
@@ -93,7 +134,7 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   for (const [i,id] of ['A','B','C'].entries()) {
     const can = waterCan(['#99382a','#847348','#3d736c'][i])
     can.name = 'can-'+id
-    can.position.set(1.14-i*.48,0,z-.65)
+    can.position.set(1.78-i*.3,0,z-.6)
     scene.add(tag(can, 'can'))
   }
   const stones = g.children.length
@@ -105,6 +146,33 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
     g.add(stone)
   }
   for (const part of g.children.slice(stones)) tag(part, 'lane-stones')
+  // P26: a curtain of hoses and flex falls behind the taps and lies looped about the floor, with a bucket among them.
+  const curtain = g.children.length
+  const jackets = ['#171513','#1f1b18','#141210','#6d5a3e','#8a7556','#7c2a26','#2f3d38','#a8233a']
+  const flex = random(261)
+  for (let i=0;i<46;i++) {
+    const x = -.5 - flex()*.62, depth = .08 + flex()*.55, foot = -.3 - flex()*.9, sway = (flex()-.5)*.3
+    const radius = .006 + flex()**2*.016, colour = jackets[Math.floor(flex()*flex()*8)]
+    wire(g,[[x+(flex()-.5)*.25,3.15,depth],[x+sway,2.1+flex()*.3,depth-.04],[x-sway*.7,1.15+flex()*.3,depth-.1],
+      [x+sway*.4,.42+flex()*.25,depth+foot*.25],[x+(flex()-.5)*.35,radius+.012,depth+foot*.5],[x+(flex()-.5)*.6,radius+.006,foot*.55]],radius,colour)
+  }
+  for (let i=0;i<9;i++) {
+    const x = -.62 + (flex()-.5)*.5, z0 = -.12 + (flex()-.5)*.3, round = .12 + flex()*.16, lift = .012 + flex()*.05
+    wire(g,[0,1,2,3,4,5,6,7,8].map(k => [x+Math.cos(k*.83+i)*round,lift+Math.sin(k*1.7)*.008,z0+Math.sin(k*.83+i)*round*.6] as [number,number,number]),.009+flex()*.008,jackets[i%5])
+  }
+  for (const part of g.children.slice(curtain)) tag(part, 'lane-hoses')
+  for (const path of [[[.62,.5,-.24],[.5,.1,-.38],[.16,.028,-.52],[-.2,.028,-.6],[-.52,.028,-.44],[-.9,.028,-.62]],
+    [[.98,.7,-.3],[1.02,.2,-.42],[.8,.028,-.6],[.4,.028,-.72],[.1,.028,-.64],[-.3,.028,-.8]],
+    [[-.36,.68,-.43],[-.3,.2,-.5],[-.42,.028,-.66],[-.8,.028,-.56],[-1.2,.028,-.7]]] as [number,number,number][][])
+    g.add(tag(wire(g,path,.022,'#121110'), 'lane-hoses'))
+  const enamelled = new T.MeshStandardMaterial({ map: blueEnamel(), roughness: .45, side: T.DoubleSide })
+  const bucket = new T.Mesh(new T.CylinderGeometry(.13,.105,.21,24,1,true), enamelled)
+  bucket.position.set(-.6,.105,-.5)
+  const foot = new T.Mesh(new T.CircleGeometry(.105,24), enamelled)
+  foot.rotation.x = -Math.PI/2; foot.position.set(-.6,.008,-.5)
+  const lip = new T.Mesh(new T.TorusGeometry(.13,.007,6,32), enamelled)
+  lip.rotation.x = Math.PI/2; lip.position.set(-.6,.21,-.5)
+  for (const part of [bucket,foot,lip]) g.add(tag(part, 'lane-standpipe-post'))
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17
