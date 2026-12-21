@@ -142,7 +142,7 @@ def collect(db, run, match=(), working=None):
     return sections
 
 
-def cast(db, run, match=()):
+def cast(db, run, match=(), working=None):
     """Characters of a run as rows with scores and pictures, keyed like their cutouts."""
     paths = dict(db.execute("select id,path from assets"))
     found = db.execute(
@@ -168,6 +168,9 @@ def cast(db, run, match=()):
         named = [key for key, pattern in words.items() if re.search(pattern, detail, re.I)]
         if len(named) == 1:
             modelled.add(named[0])
+    if working:
+        # A list of running workers beats guessing from notes.
+        modelled = {key for key in words if key.replace("/", "-") in working}
     ended = db.execute("select ended from runs where id=?", (run,)).fetchone()[0]
     out = []
     for key, description, task, reference in found:
@@ -419,7 +422,7 @@ def build(args):
         sections = collect(db, main_run, args.match, working)
         rest = []
         for run in others:
-            rows = cast(db, run, args.match) if workflow_of(db, run) == "characters" else []
+            rows = cast(db, run, args.match, working) if workflow_of(db, run) == "characters" else []
             if not rows:
                 rest.append(run)
                 continue
