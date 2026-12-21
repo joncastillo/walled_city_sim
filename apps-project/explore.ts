@@ -40,6 +40,7 @@ import { canvasMap } from '../materials/surfaces'
 
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadStallLight } from '../world/kowloon/south/walk/indirect'
+import { loadMeiLight } from '../world/kowloon/mei-light'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
 
@@ -56,7 +57,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   progress(25, 'Loading shops and residents...')
-  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadVermin(), loadArt()]
+  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadMeiLight(), loadPainted(), loadVermin(), loadArt()]
   if (lightGraphics) {
     await Promise.all(shops)
     await loadPeople(true)

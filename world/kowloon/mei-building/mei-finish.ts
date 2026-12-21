@@ -278,7 +278,9 @@ function sheet(g: T.Object3D, face: 'n' | 's' | 'w' | 'e' | 'floor' | 'ceiling',
     const along = flat || face === 'n' || face === 's' ? p.getX(i) : p.getZ(i)
     uv.setXY(i, along / size, ((flat ? p.getZ(i) : p.getY(i)) - ground) / size)
   }
-  g.add(new T.Mesh(geo, finish))
+  const mesh = new T.Mesh(geo, finish)
+  mesh.userData.bakeQuads = 'rows'
+  g.add(mesh)
 }
 // A wall sheet with rectangular openings left out, listed along the wall in order.
 function wall(g: T.Object3D, face: 'n' | 's' | 'w' | 'e', at: number, u0: number, u1: number, v0: number, v1: number, finish: T.Material, ground: number, holes: Hole[] = []) {

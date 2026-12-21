@@ -14,6 +14,7 @@ import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
+import { meiLamps } from './lamps'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
 export function meiBuilding(parent: T.Group) {
@@ -341,6 +342,7 @@ export function meiBuilding(parent: T.Group) {
     })
   }
   if (fitted.rooms) meiUpstairs(g)
+  if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.

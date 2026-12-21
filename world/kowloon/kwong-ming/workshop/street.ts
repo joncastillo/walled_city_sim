@@ -1,3 +1,4 @@
+import { applyMeiLight } from '../../mei-light'
 import { salonShop } from './salon-shop'
 import { upperRooms } from './upper-rooms'
 import { tag, about, docOf } from '../../../../engine/tag'
@@ -255,6 +256,7 @@ export function street(scene: T.Scene, low: boolean) {
   building.build(shell)
   salonShop(scene, low)
   upperRooms(shell)
+  applyMeiLight(shell)
   lanePieces(shell)
   // The meter bank, one meter for each of the building's units.
   const meters = new T.Group()
