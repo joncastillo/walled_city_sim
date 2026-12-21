@@ -26,7 +26,7 @@ export const block = (w: number, h: number, d: number) => new T.BoxGeometry(w, h
 export const tube = (r: number, h: number, sides = 10, foot = r) => new T.CylinderGeometry(r, foot, h, sides)
 const ball = (w: number, h: number, d: number) => new T.SphereGeometry(.5, 10, 7).scale(w, h, d)
 
-export function crowdedWall(width: number, seed: number) {
+export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' | 'rail' = 'all') {
   const parts: Parts = new Map(), r = random(seed)
   const any = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const colour = () => any(cloth)
@@ -83,6 +83,11 @@ export function crowdedWall(width: number, seed: number) {
     else if (k < .65) at(colour(), block(.2, .055, .13), x, 2.45, .07)
     else if (k < .85) at(enamel, tube(.05, .07, 10, .035), x, 2.455, .07)
     else { cord(x, 2.38, .06); at(tin, tube(.035, .06), x, 2.29, .045) }
+  }
+  // Over a bunk or a cabinet, use just the rows that fit above it.
+  if (rows !== 'all') {
+    if (rows === 'upper') shelf(left, right, 2.1)
+    return group(parts)
   }
   // Small things fill what is left between the nails: cups on hooks, cards, packets and tins on tiny ledges.
   for (let x = left + .31; x < right - .1; x += .3) for (const y of [1.73, 1.24, 1.03]) {
