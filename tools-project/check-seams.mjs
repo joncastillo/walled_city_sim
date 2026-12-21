@@ -29,7 +29,7 @@ try {
       throw Error('Noodle workshop partition, windows or roller')
     walk(0,-2.45,1.95,-2.45,'Noodle workshop')
     walk(1.95,-2.45,2.4,-2.92,'Noodle workshop')
-    walk(2.4,-2.92,4.4,-2.95,'Noodle workshop')
+    walk(2.4,-2.92,3.8,-2.95,'Noodle workshop')
     walk(0,-6,2,-6,'Repair stall')
     walk(2,-6,2.6,-5.55,'Repair stall')
     walk(2.6,-5.55,4,-5.55,'Repair stall')

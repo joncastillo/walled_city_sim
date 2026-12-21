@@ -1,13 +1,9 @@
 import * as T from 'three'
 import { noodleWorks } from '../../studies/shops/noodle'
-import { mixer, cutter } from '../../../../components/props/noodle-machines'
-import { flourStack } from '../../../../components/props/flour-bag'
-import { steamer } from '../../../../components/props/steamer'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { noodleTray } from './stock'
-import { flourDust } from './flour-dust'
 import { noodleBay, repairShift, workshop } from './plan'
 
 // The noodle workshop study set into the lane, its open front at workshop.front and its room running east, and the
@@ -74,22 +70,6 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
     only.distance = 5.8
   }
 
-  // The fittings of the old, smaller room.
-  const put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw = 0) => {
-    flourDust(piece, -.3)
-    piece.position.set(x, y, z)
-    piece.rotation.y = yaw
-    g.add(tag(piece, id))
-  }
-  const paint = (color: string) => new T.MeshStandardMaterial({ color, roughness: .6, metalness: .3 })
-  put(mixer(paint('#77766a'), paint('#a7a89e')), 'shop-noodle-mixer', 5.02, .9, -1.85, -Math.PI / 2)
-  put(cutter(paint('#466042'), paint('#a7a89e')), 'shop-noodle-cutter', 4.98, .9, -1.05, -Math.PI / 2)
-  const bags = new T.Group()
-  bags.add(flourStack(6, 2))
-  put(bags, 'shop-flour-bags', 1.44, 0, -1.15, Math.PI / 2)
-  const steam = new T.Group()
-  steam.add(steamer(5))
-  put(steam, 'shop-noodle-steamer', 1.45, 0, -3.55)
   const tray = new T.Group()
   noodleTray(tray)
   tray.position.set(-.46, .415, .1)

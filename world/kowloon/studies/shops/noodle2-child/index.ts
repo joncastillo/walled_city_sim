@@ -1,0 +1,137 @@
+// The toddler at the table corner. child.glb is built by build.py and read here without waiting, so the shop can
+// be built in one pass like the other figures.
+import * as T from 'three'
+import data from './child.glb?inline'
+import { glance } from '../../../../../components/characters/people/eyes'
+import { reach, straighten, type Side } from '../../../../../components/characters/people/skeleton'
+import { describe } from '../../../../../engine/entities'
+
+type Accessor = {
+  bufferView?: number, byteOffset?: number, componentType: number, count: number, type: string, normalized?: boolean,
+  // Face shapes move few points, so they are stored as the points that move.
+  sparse?: { count: number, indices: { bufferView: number, byteOffset?: number, componentType: number }, values: { bufferView: number, byteOffset?: number } },
+}
+
+function read() {
+  const raw = atob(data.slice(data.indexOf(',') + 1)), bytes = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+  const head = new DataView(bytes.buffer), length = head.getUint32(12, true)
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)))
+  const bin = bytes.subarray(28 + length)
+  const view = (i: number) => bin.slice(json.bufferViews[i].byteOffset ?? 0, (json.bufferViews[i].byteOffset ?? 0) + json.bufferViews[i].byteLength)
+  const sizes: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
+  const kinds = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as const
+  const attribute = (i: number) => {
+    const a: Accessor = json.accessors[i], Kind = kinds[a.componentType as keyof typeof kinds]
+    const size = sizes[a.type]
+    const values = a.bufferView === undefined ? new Kind(a.count * size) : new Kind(view(a.bufferView).buffer, a.byteOffset ?? 0, a.count * size)
+    if (a.sparse) {
+      const { count, indices, values: moved } = a.sparse, At = kinds[indices.componentType as keyof typeof kinds]
+      const at = new At(view(indices.bufferView).buffer, indices.byteOffset ?? 0, count)
+      const to = new Kind(view(moved.bufferView).buffer, moved.byteOffset ?? 0, count * size)
+      for (let k = 0; k < count; k++) values.set(to.subarray(k * size, (k + 1) * size), at[k] * size)
+    }
+    return new T.BufferAttribute(values, size, a.normalized ?? false)
+  }
+  const textures = new Map<number, T.Texture>()
+  const texture = (slot: { index: number } | undefined, colour: boolean) => {
+    if (!slot) return null
+    const source = json.textures[slot.index].extensions?.EXT_texture_webp?.source ?? json.textures[slot.index].source
+    let map = textures.get(source)
+    if (!map) {
+      const image = json.images[source]
+      map = new T.TextureLoader().load(URL.createObjectURL(new Blob([view(image.bufferView)], { type: image.mimeType })))
+      map.flipY = false
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.anisotropy = 4
+      if (colour) map.colorSpace = T.SRGBColorSpace
+      textures.set(source, map)
+    }
+    return map
+  }
+  return { json, attribute, texture }
+}
+
+let parsed: ReturnType<typeof read> | undefined
+
+export function toddler() {
+  const { json, attribute, texture } = parsed ??= read()
+  const nodes = json.nodes.map((n: { name: string, translation?: number[], rotation?: number[] }) => {
+    const bone = new T.Bone()
+    bone.name = n.name
+    if (n.translation) bone.position.fromArray(n.translation)
+    if (n.rotation) bone.quaternion.fromArray(n.rotation)
+    return bone
+  })
+  json.nodes.forEach((n: { children?: number[] }, i: number) => {
+    for (const c of n.children ?? []) if (json.nodes[c].name.startsWith('child_')) nodes[i].add(nodes[c])
+  })
+  const source = new T.Group()
+  source.add(nodes[json.nodes.findIndex((n: { name: string }) => n.name === 'child_hips')])
+  const { bones, curl, inverse } = straighten(source, 'child')
+  const model = new T.Group(), faces: T.Mesh[] = []
+  describe(model, 'person', 'noodle2-child')
+  model.add(bones.hips)
+  model.updateMatrixWorld(true)
+  for (const node of json.nodes) {
+    if (node.mesh === undefined) continue
+    const mesh = json.meshes[node.mesh], joints = json.skins[node.skin].joints.map((i: number) => json.nodes[i].name.slice(6) as keyof typeof bones)
+    for (const part of mesh.primitives) {
+      const geometry = new T.BufferGeometry(), a = part.attributes
+      geometry.setAttribute('position', attribute(a.POSITION))
+      geometry.setAttribute('normal', attribute(a.NORMAL))
+      if (a.TEXCOORD_0 !== undefined) geometry.setAttribute('uv', attribute(a.TEXCOORD_0))
+      geometry.setAttribute('skinIndex', attribute(a.JOINTS_0))
+      geometry.setAttribute('skinWeight', attribute(a.WEIGHTS_0))
+      geometry.setIndex(attribute(part.indices))
+      if (part.targets) {
+        geometry.morphAttributes.position = part.targets.map((t: { POSITION: number }) => attribute(t.POSITION))
+        // Lids need their own normals, or a closed eye keeps the shading of the hollow.
+        if (part.targets[0].NORMAL !== undefined) geometry.morphAttributes.normal = part.targets.map((t: { NORMAL: number }) => attribute(t.NORMAL))
+        geometry.morphTargetsRelative = true
+      }
+      const made = json.materials[part.material], name: string = made.name.split('.')[0]
+      const map = texture(made.pbrMetallicRoughness.baseColorTexture, true)
+      const skin = name === 'Head' || name === 'Hands', hair = name.startsWith('child'), eye = name === 'Eyeball'
+      const look = new T.MeshPhysicalMaterial({ map, roughness: eye ? .08 : skin ? .68 : hair ? .66 : .92, specularIntensity: eye ? .6 : skin ? .22 : hair ? .28 : .1 })
+      look.normalMap = texture(made.normalTexture, false)
+      if (skin) look.color.set('#cdbfb6')
+      if (hair) Object.assign(look, { side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true })
+      else if (/^(Jacket|Sleeve|Collar)$/.test(name)) look.side = T.DoubleSide
+      // The soft fill the other standing figures carry, so the face reads in the dark room.
+      if (skin || eye) { look.emissiveMap = map; look.emissive.copy(look.color).multiplyScalar(eye ? .05 : .065) }
+      const skinned = new T.SkinnedMesh(geometry, look)
+      skinned.bind(new T.Skeleton(joints.map((j: keyof typeof bones) => bones[j]), joints.map(inverse)), new T.Matrix4())
+      skinned.frustumCulled = false
+      const names: string[] | undefined = mesh.extras?.targetNames
+      if (part.targets && names) {
+        skinned.morphTargetDictionary = Object.fromEntries(names.map((n, i) => [n, i]))
+        skinned.morphTargetInfluences = names.map(() => 0)
+        faces.push(skinned)
+      }
+      model.add(skinned)
+    }
+  }
+  return {
+    model, bones,
+    reach: (side: Side, target: T.Vector3) => reach(bones, side, target),
+    // Zero is an open hand and one is a fist.
+    close(side: Side, amount: number) {
+      bones[`grip${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.15)
+      bones[`tips${side}`].quaternion.setFromAxisAngle(curl[side], amount * 1.5)
+    },
+    // A silent figure. It blinks, and every few seconds its frown lets go: the lips part, close and pout again.
+    update(time: number) {
+      const shapes = { blink: glance('mei', time), ...mood(time) }
+      for (const face of faces) for (const [name, amount] of Object.entries(shapes))
+        if (name in face.morphTargetDictionary!) face.morphTargetInfluences![face.morphTargetDictionary![name]] = amount
+    },
+  }
+}
+// The idle expression over a nine second round.
+export function mood(time: number) {
+  const t = time % 9, swell = (from: number, to: number) => t > from && t < to ? Math.sin((t - from) / (to - from) * Math.PI) ** 2 : 0
+  const release = swell(2.5, 7)
+  return { frown: .4 * (1 - release), knit: .5 * (1 - release), worry: .8 * release, aa: .9 * swell(3.2, 5), pp: .9 * swell(5.2, 6.8) }
+}
+export type Toddler = ReturnType<typeof toddler>

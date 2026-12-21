@@ -17,6 +17,8 @@ import { loadGoods } from '../components/retail/goods'
 import { loadPainted } from '../materials/painted'
 import { loadRubbish } from '../components/props/rubbish'
 import { loadArt } from '../world/kowloon/studies/shops/art'
+import { loadMaker } from '../world/kowloon/studies/shops/noodle2/man'
+import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-woman'
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
@@ -56,7 +58,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   await Promise.all([loadCushions(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadSurfaceLight(), ...(low ? [] : [loadSalonLight()])])
   progress(25, 'Loading shops and residents...')
-  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadVermin(), loadArt()]
+  const shops = [loadWaterCan(), loadGoods(), loadProduce(), loadRubbish(), loadPork(), loadStallLight(), loadPainted(), loadVermin(), loadArt(), loadHelperWoman(), loadMaker()]
   if (lightGraphics) {
     await Promise.all(shops)
     await loadPeople(true)

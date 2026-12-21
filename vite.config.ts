@@ -19,6 +19,7 @@ for (const file of readdirSync('public/surfaces', { recursive: true, encoding: '
 }
 
 export default defineConfig({
+  assetsInclude: ['**/noodle2-child/*.glb'],
   define: { __TEXTURE_TIERS__: JSON.stringify(tiers), __SURFACE_HASHES__: JSON.stringify(hashes) },
   plugins: [scoring(), tailwindcss(), {
     name: 'legacy-study-photos',

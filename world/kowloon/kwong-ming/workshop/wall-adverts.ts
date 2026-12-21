@@ -31,7 +31,7 @@ export function wallAdverts(g: T.Group) {
   const bay = projections[0]
   entry.rotation.y = Math.PI / 2
   entry.scale.setScalar(.9)
-  entry.position.set(bay.side * (1.4 - bay.depth) + .004, 1.36, bay.z)
+  entry.position.set(bay.side * 1.4 + .004, 1.36, bay.z)
   notice(g,entry,'entry','Wing On Building / Kwong Ming Street. Barber and provisions this way.',2,2)
   g.add(tag(entry, 'entry'))
 }

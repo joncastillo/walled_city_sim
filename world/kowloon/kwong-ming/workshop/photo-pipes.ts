@@ -242,14 +242,6 @@ export function canopyP23(eye: XYZ) {
     const v = 640 + s23() * 160, to = 420 + s23() * 200
     t.line([[1340, to, 3], [1100, to + 120 + s23() * 60, 3.3], [900, v + 30, 3.7], [640, v + s23() * 80, 4.4]], 1.2 + s23() * 3, s23() < .7 ? black : '#4a3f34')
   }
-  // Daylight showing in slivers between the runs, upper left.
-  const sky = new T.MeshBasicMaterial({ color: '#cfdde8' })
-  const gaps: [number, number, number, number, number][] = [[345, 40, 70, 150, .25], [445, 135, 60, 46, .5], [430, 232, 70, 30, .45], [350, 395, 75, 60, .2], [455, 430, 40, 95, -.1], [565, 440, 34, 110, .05], [110, 60, 40, 110, -.7], [235, 145, 30, 60, -.6]]
-  for (const [u, v, w, h, turn] of gaps) t.block(u, v, 4.1, w, h, .01, sky).rotation.z = turn
-  // The lamp that burns through the pipes.
-  const glass = new T.MeshStandardMaterial({ color: '#eef4ff', emissive: '#dbe9ff', emissiveIntensity: 2.4, roughness: .4 })
-  for (const [a, b, r] of [[[1012, 655, 3], [1095, 605, 3], 17], [[1005, 640, 3.05], [1052, 575, 3.05], 8], [[1052, 620, 3.05], [1086, 572, 3.05], 8]] as [P, P, number][])
-    rod(g, t.at(a), t.at(b), t.size(r, a[2]), glass, 8)
   const s = random(23), inks = [black, '#171310', '#3a302a', '#5a4d3f', '#77695a']
   // Knots of flex hung in the middle, and loose lines strung over everything.
   for (let i = 0; i < 90; i++) {
