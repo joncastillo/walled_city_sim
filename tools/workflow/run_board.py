@@ -149,6 +149,38 @@ def events(db, run):
     ).fetchall()
 
 
+def earlier_run(database, run):
+    """Best graded render of each cutout in an earlier run, keyed by its last ID part."""
+    database = Path(database).resolve()
+    found = {}
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=30)) as db:
+        for key, score, path in db.execute(
+            """select s.cutout,s.score,a.path from scores s join assets a on a.id=s.render
+            where s.run=? and s.kind='checker' order by s.score,s.rowid""",
+            (run,),
+        ):
+            if path.startswith("@/"):
+                path = str(database.parent / path[2:])
+            found[key.split("/")[-1]] = (score, path)
+    return found
+
+
+def banner(pictures):
+    """Whole views of earlier versions, shown large above everything else."""
+    out = []
+    for label, path in pictures:
+        with Image.open(path) as im:
+            small = im.convert("RGB")
+        small.thumbnail((940, 520))
+        data = io.BytesIO()
+        small.save(data, "JPEG", quality=82)
+        out.append(
+            f"<h3>{html.escape(label)}</h3>"
+            f'<img alt="" style="max-width:100%;max-height:none" src="data:image/jpeg;base64,{base64.b64encode(data.getvalue()).decode()}">'
+        )
+    return "".join(out)
+
+
 def shots(folder, key, limit=4):
     """The newest review pictures of one item, from a folder named after it."""
     name = key.split("/")[-1]
@@ -244,7 +276,7 @@ def cell(score, target):
     return f'<td class="n {"met" if score >= target else "low"}">{score:.0f}'
 
 
-def page(run, sections, target, recent, others=(), folder=None):
+def page(run, sections, target, recent, others=(), folder=None, pictures=(), before=None, names=None):
     e = html.escape
     out = [
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15">',
@@ -252,6 +284,7 @@ def page(run, sections, target, recent, others=(), folder=None):
         f"<title>Run {e(run)}</title><style>{STYLE}</style><h2>Run {e(run)}</h2>",
         '<p class="sum">' + "".join(f"<span>{name}: <b>{len(sections[name])}</b></span>" for name in SECTIONS),
         f"<p>Target {target:g}. Current is the latest checker score in this run. Final is the best kept score once processed.",
+        banner(pictures),
         log(recent),
         *(listing(name, items, folder) for name, items in others),
     ]
@@ -261,16 +294,27 @@ def page(run, sections, target, recent, others=(), folder=None):
         if not items:
             out.append("<p><small>Nothing here.</small>")
             continue
-        out.append("<table><tr><th>Object<th>Photo<th>Latest render<th>Current<th>Final<th>State")
+        extra = "<th>Earlier run" if before is not None else ""
+        out.append(f"<table><tr><th>Object<th>Photo{extra}<th>Latest render<th>Current<th>Final<th>State")
         for item in items:
             short = item["id"].split("/")[-1]
             out.append(
                 f"<tr><td>{e(item['description'] or short)}<br><small>{e(short)}</small>"
-                f"<td>{thumb(item['reference'])}<td>{thumb(item['render'])}"
+                f"<td>{thumb(item['reference'])}{was(before, names, short)}<td>{thumb(item['render'])}"
                 f"{cell(item['current'], target)}{cell(item['final'], target)}<td>{e(item['state'])}"
             )
         out.append("</table>")
     return "".join(out)
+
+
+def was(before, names, short):
+    """The earlier run's cell for one row, or nothing when no earlier run was given."""
+    if before is None:
+        return ""
+    score, path = before.get((names or {}).get(short, short), (None, None))
+    if path is None:
+        return "<td><small>no match</small>"
+    return f"<td>{thumb(path)}<br><small>{score:.0f}</small>"
 
 
 def build(args):
@@ -285,6 +329,9 @@ def build(args):
             sorted(recent, key=lambda item: item[0], reverse=True)[:20],
             [(f"{workflow_of(db, run).title()} run {run}", records(db, run, args.match)) for run in others],
             args.shots,
+            [item.split("=", 1) for item in args.earlier],
+            earlier_run(*args.compare) if args.compare else None,
+            dict(item.split("=", 1) for item in args.name),
         )
     # Rewrite only on change, so a dev server does not reload for nothing.
     if not args.out.exists() or args.out.read_text(encoding="utf-8") != text:
@@ -299,6 +346,9 @@ def main():
     parser.add_argument("--state", type=Path, help='JSON of {"cutout id": "worker name"}')
     parser.add_argument("--out", type=Path, default=Path(".local/run-board.html"))
     parser.add_argument("--shots", type=Path, help="folder with one picture folder per item")
+    parser.add_argument("--earlier", action="append", default=[], help="LABEL=PICTURE shown large at the top")
+    parser.add_argument("--compare", nargs=2, metavar=("DATABASE", "RUN"), help="add each item's render from an earlier run")
+    parser.add_argument("--name", action="append", default=[], help="ID=EARLIER_ID where the two runs name an item differently")
     parser.add_argument("--watch", type=int, default=0, help="rebuild every SECONDS")
     args = parser.parse_args()
     build(args)
