@@ -4,6 +4,7 @@ import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, lot, stair } from '../../plan'
+import { landingScreen } from './landing-screen'
 
 // P38. A scissor gate parked at the street jamb. Keep the stacked leaves
 // inside the depth of the entrance and the floor track below the sill.
@@ -63,6 +64,10 @@ function screen(g:T.Group, x:number, z:number, base:number, h:number) {
   const mesh = new T.MeshStandardMaterial({map:net,emissiveMap:net,emissive:'#ffe7aa',emissiveIntensity:.72})
   box(face,[0,top+.17,.026],[.89,.31,.02],mesh)
   box(face,[.226,top*.835,.026],[.423,top*.33,.02],mesh)
+  box(face,[.225,top*.505,.055],[.297,.19,.004],houseNotice()).rotation.z=.034
+}
+
+function houseNotice() {
   const paper=canvasMap(320,210,c=>{
     const r=random(38)
     c.fillStyle='#cab38c'
@@ -74,7 +79,7 @@ function screen(g:T.Group, x:number, z:number, base:number, h:number) {
       c.fillText(line,32+r()*20,42+i*42)
     for(let i=0;i<2000;i++) c.fillRect(r()*320,r()*210,.65,.65)
   })
-  box(face,[.225,top*.505,.055],[.297,.19,.004],new T.MeshStandardMaterial({map:paper})).rotation.z=.034
+  return new T.MeshStandardMaterial({map:paper})
 }
 
 export function stairServices() {
@@ -85,10 +90,8 @@ export function stairServices() {
   screen(g,stair.foot,(stair.inner+stair.divide)/2,.035,2.12)
   const half=floorY(1)+(floorY(2)-floorY(1))/2
   const ceiling=floorY(2)-.2
-  const pane=new T.Group()
-  pane.rotation.y=Math.PI
-  pane.position.set(stair.end,half,lot.south-.55)
-  screen(pane,0,0,.02,ceiling-half-.045)
+  const pane = landingScreen(ceiling - half, houseNotice())
+  pane.position.set(stair.end, half, lot.south - .55)
   g.add(pane)
   // Follow the underside of the return flight, then turn across the half landing.
   const a=stair.landing, b=stair.turn
