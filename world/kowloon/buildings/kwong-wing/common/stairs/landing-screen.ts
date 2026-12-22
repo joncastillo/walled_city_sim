@@ -34,8 +34,54 @@ export function landingScreen(clearance: number, notice: T.Material) {
     for (const y of [sill + rail / 2, sill + height * .25, mid])
       cover([x, y, .037], [width, rail, .026])
   }
-  box(g, [-.198, mid - .124, .025], [.27, .212, .002], notice).rotation.z = .034
+  box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice).rotation.z = -.028
+  pastedPaper(g, mid)
   return g
+}
+
+// P38 shows an older sheet behind the paper. Its wording cannot be
+// verified. Keep the same inferred stair notice, in traditional script.
+function pastedPaper(g: T.Group, mid: number) {
+  const rand = random(3149)
+  const paper = canvasMap(384, 304, c => {
+    c.fillStyle = '#ddc699'
+    c.fillRect(0, 0, 384, 304)
+    c.fillStyle = '#503f2e'
+    c.font = '32px "KaiTi", "DFKai-SB", serif'
+    const lines = [
+      '\u5404\u4f4d\u4f4f\u6236\u8acb\u6ce8\u610f', '\u8acb\u4fdd\u6301\u6a13\u68af\u6e05\u6f54',
+      '\u5207\u52ff\u5728\u6a13\u68af\u5806\u653e\u96dc\u7269', '\u8acb\u52ff\u96a8\u5730\u4e1f\u68c4\u5783\u573e',
+      '\u51fa\u5165\u8acb\u96a8\u624b\u95dc\u9580', '\u591a\u8b1d\u5404\u4f4d\u5408\u4f5c',
+    ]
+    for (const [i, line] of lines.entries()) {
+      for (const [j, ch] of [...line].entries()) {
+        c.save()
+        c.translate(24 + j * 39 + rand() * 6, 42 + i * 46 + rand() * 5)
+        c.rotate((rand() - .5) * .16)
+        c.globalAlpha = .52 + rand() * .44
+        c.fillText(ch, 0, 0)
+        c.restore()
+      }
+    }
+    for (let i = 0; i < 3200; i++) {
+      c.fillStyle = i % 2 ? '#60442636' : '#fff9d347'
+      c.fillRect(rand() * 384, rand() * 304, 1 + rand() * 4, 1.5)
+    }
+  })
+  const shape = new T.PlaneGeometry(.264, .196, 18, 12)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i)
+    const curl = Math.max(0, .25 - u - v)
+    const edge = Math.min(u, 1 - u, v, 1 - v) < .01
+    position.setY(i, position.getY(i) + (edge ? .003 * (rand() - .5) : 0))
+    position.setZ(i, .0011 + .12 * curl * curl + .0004 * Math.sin(18 * u + 5 * v))
+  }
+  shape.computeVertexNormals()
+  const sheet = new T.Mesh(shape, new T.MeshStandardMaterial({ map: paper, roughness: .94, side: T.DoubleSide }))
+  sheet.position.set(-.196, mid - .128, .024)
+  sheet.rotation.z = .029
+  g.add(sheet)
 }
 
 // The lit backing is recessed behind the mullions. Wires sit in front
