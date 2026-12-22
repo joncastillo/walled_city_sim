@@ -31,7 +31,7 @@ for path in sorted(Path('game/documentary/lines').glob('*.json')):
         if entry.get('read'):
             spoken.insert(0, ('read', entry['read']))
         for index, line in spoken:
-            for code in ('en', 'yue', 'tl'):
+            for code in ('en', 'yue', 'tl', 'de', 'fr', 'es'):
                 if not line.get(code):
                     continue
                 name = f"{entry['id']}-{index}-{code}"

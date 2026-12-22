@@ -1,6 +1,8 @@
 """Record the narration with Fish Audio's free model. Needs APIKEY_FISH_AUDIO and ffmpeg.
-Run from the repository root: python tools-project/voices/documentary.py [--en] [id ...]. Only changed lines are recorded.
---en records English only. Signs and posters are recorded first."""
+Run from the repository root: python tools-project/voices/documentary.py [--en] [--languages code ...] [id ...].
+Only changed lines are recorded. --en records English only. A plain run records English, Cantonese and Tagalog.
+German, French and Spanish are part written and are recorded only when named: --languages de fr es.
+Signs and posters are recorded first."""
 import hashlib
 import json
 import os
@@ -18,13 +20,23 @@ VOICES = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b
           'man': 'd57b7881425a4ef492c7ff08bf99ace3', 'woman': 'a92568d61cf246b99abb9d3e2fadd0fa',
           'mum': 'a92568d61cf246b99abb9d3e2fadd0fa'}
 MODELS = ['s3-pro-free', 's2.1-pro-free']
+LANGUAGES = ('en', 'yue', 'tl', 'de', 'fr', 'es')
+USUAL = ('en', 'yue', 'tl')
 home = Path('game/documentary')
 work = Path('.local/tmp/narration')
 work.mkdir(parents=True, exist_ok=True)
 clips = Path('public/narration')
 clips.mkdir(parents=True, exist_ok=True)
-english = '--en' in sys.argv
-only = [a for a in sys.argv[1:] if not a.startswith('--')]
+args = sys.argv[1:]
+codes = []
+if '--languages' in args:
+    at = args.index('--languages')
+    while at + 1 < len(args) and args[at + 1] in LANGUAGES:
+        codes.append(args.pop(at + 1))
+    if not codes:
+        sys.exit('--languages needs one or more of: ' + ' '.join(LANGUAGES))
+codes = ('en',) if '--en' in args else tuple(codes) or USUAL
+only = [a for a in args if not a.startswith('--')]
 
 
 def speak(text, voice):
@@ -76,14 +88,14 @@ for path in sorted((home / 'lines').glob('*.json')):
         if entry.get('read'):
             spoken.insert(0, ('read', entry['read']))
         for i, line in spoken:
-            for code in ('en',) if english else ('en', 'yue', 'tl'):
+            for code in codes:
                 if line.get(code):
                     jobs.append((f"{entry['id']}-{i}-{code}", f"[{line.get('expression') or 'warm and curious'}] {line[code]}", line.get('by', 'mei')))
 # The reference-photo captions are read by the same narrator, into their own folder.
 photos = Path('game/location-photos')
 captions = [(f"{entry['with']}-0-en", '[warm and curious] ' + entry['lines'][0]['en'], 'mei')
             for entry in json.loads((photos / 'lines.json').read_text(encoding='utf-8'))
-            if not only or entry['with'] in only]
+            if 'en' in codes and (not only or entry['with'] in only)]
 jobs.sort(key=lambda job: not any(word in job[0] for word in ('sign', 'poster', 'board', 'notice', 'banner')))
 print(len(jobs) + len(captions), 'lines', flush=True)
 with ThreadPoolExecutor(3) as pool:
