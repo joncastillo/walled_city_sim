@@ -128,7 +128,8 @@ export function salonShell(g: T.Group, low: boolean) {
   about(g, 'shop-drying-towels', () => {
     const cloth = stripes()
     rod(g, [-.82, 2.06, west + .05], [.18, 2.06, west + .05], .008, '#8d8d85', 8)
-    for (const [k, a] of [-.66, -.34, -.02].entries()) towel(g, cloth, [a, 2.047, west + .05], (k - 1) * .07, .46 + (k % 2) * .05, k)
+    for (const [a, yaw, length] of [[-.68, -.12, .52], [-.45, .16, .4], [-.3, -.05, .47], [.02, .09, .36]])
+      towel(g, cloth, [a, 2.047, west + .05], yaw, length, a * 9)
     for (const a of [-.82, .18]) rod(g, [a, 2.06, west], [a, 2.06, west + .05], .008, '#8d8d85', 8)
   })
   prop(g, 'window', (barred.a0 + barred.a1) / 2, (barred.y0 + barred.y1) / 2, -.003, Math.PI, 'shop-salon-walls')
@@ -158,11 +159,20 @@ export function salonShell(g: T.Group, low: boolean) {
   })
   about(g, 'shop-wash-bucket', () => washBucket(g, 1.55, .006, 3.45))
 
-  // Every light has its fitting: two tubes over the chairs and aisle, and a bare bulb in the back room.
+  // Surface conduit, switches and a fuse box, as on the heater wall (p. 181).
+  about(g, 'shop-salon-walls', () => {
+    rod(g, [-2.3, 2.56, west + .015], [1.55, 2.56, west + .015], .012, '#55564f', 6)
+    rod(g, [1.55, 2.56, west + .015], [1.55, 1.9, west + .015], .012, '#55564f', 6)
+    rod(g, [.55, 2.56, west + .015], [.55, 1.52, west + .015], .009, '#55564f', 6)
+    block(g, [.47, .63], [1.42, 1.52], [west, west + .035], '#d8d4c4')
+    block(g, [.38, .66], [1.66, 1.88], [west, west + .08], '#6d6a5c')
+  })
+
+  // Every light has its fitting: two pairs of tubes over the chairs and aisle, and a bare bulb in the back room.
   about(g, 'shop-tube-light', () => {
-    for (const a of [-1.25, .75]) {
-      const tube = hungTube(1.1, 1.6, .1)
-      tube.position.set(a, 2.575, 1.3)
+    for (const a of [-1.25, .75]) for (const i of [1.2, 1.42]) {
+      const tube = hungTube(1.1, 1.3, .1)
+      tube.position.set(a, 2.575, i)
       tube.rotation.y = Math.PI / 2
       g.add(tube)
     }

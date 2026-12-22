@@ -6,6 +6,8 @@ import { box, rod } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { hungTube } from '../../../../components/household/hung-tube'
+import { doorAircon } from '../../studies/hairdresser/aircon'
+import { layout } from '../../studies/hairdresser/layout'
 import { tiles } from '../../studies/hairdresser/tiles'
 import { salonRoom as plan } from './plan'
 import { prop } from './props'
@@ -70,6 +72,14 @@ export function salonFront(length: number, low: boolean) {
     rod(g, [-d + .26, 2.17, -.11], [-d + .26, 2.14, -.02], .011, '#b9b5a4')
     rod(g, [-d + .26, 2.14, -.02], [-(from - .06), 2.13, -.02], .011, '#b9b5a4')
     rod(g, [-(from - .06), 2.13, -.02], [-(from - .06), .05, -.02], .011, '#b9b5a4')
+  })
+  // Its inner case hangs over the doorway (study-9), on the room side of the face.
+  about(g, 'shop-aircon', () => {
+    const unit = new T.Group()
+    unit.position.set(-(from + to) / 2 - (layout.entryStart + layout.entryEnd) / 2, -.04, .02)
+    unit.rotation.y = Math.PI / 2
+    doorAircon(unit, 0)
+    g.add(unit)
   })
   about(g, 'shop-tube-light', () => {
     const tube = hungTube(.9, .9, .12)

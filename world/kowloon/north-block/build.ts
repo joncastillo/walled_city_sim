@@ -50,7 +50,10 @@ class Soup {
     // Neighbouring lots' doors and pipes run through the notches cut for the modelled shops; none may stand in a room.
     const b = g.boundingBox!, mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2
     if (b.min.y < 2.5 && Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) < 1.4 && shops.some(s => {
-      if (s.kind === 'barber') return false
+      if (s.kind === 'barber') { // Nothing from the lots around stands on the salon's cross lane face.
+        const { corner: [cx, cz], along: [ax, az], length } = barberSide(s), d = (mx - cx) * ax + (mz - cz) * az
+        return d > -.1 && d < length && Math.abs((mx - cx) * az - (mz - cz) * ax) < .25
+      }
       const along = (mx - s.x) * s.tx + (mz - s.z) * s.tz, into = (mx - s.x) * s.nx + (mz - s.z) * s.nz
       return Math.abs(along) < s.width / 2 + .02 && into > .45 && into < s.depth - .05
     })) return
