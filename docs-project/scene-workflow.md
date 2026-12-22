@@ -7,16 +7,14 @@ Use the [north-block brief](north-block.md) only for an explicit north-block ass
 ## Progress on every run
 
 Share the [private review page](../docs/PROGRESS_how_to_report.txt) when
-starting, resuming and handing off. For Building 2, run
-`npm run review:progress` and link to `detail.html` on the private
-`.local/board/` server. [Append each attempt](../tools-project/visual-review/progress.md).
+starting, resuming and handing off. For Building 2, link to
+`/review/detail.html` on the [TX2 review page](scene-database.md#open-the-review-page). [Append each attempt](../tools-project/visual-review/progress.md).
 Keep placement checks separate from detail reviews and photographic acceptance.
 For repeat passes, check [remaining views](../docs/DATABASE_how_to_manage.txt)
 before each round. Stop only the view with three consecutive independent
 ties or losses. Keep its best image. A round limit leaves the rest open.
 
-Run `python tools-project/visual-review/sync.py --watch` alongside the
-private page. Confirm the sync time advances. Review a cutout from
+The TX2 refreshes the page by itself. Confirm the sync time advances. Review a cutout from
 left to right, original first. Preserve every attempt, its recorded time,
 raw score and scale, including rejected versions. Display all grades as
 0.0% to 100.0% with one decimal. Show missing scores as Unscored.

@@ -81,6 +81,22 @@ class DatabaseTest(unittest.TestCase):
         server.mirror(self.server.files, self.folder)
         self.assertTrue((self.folder / "files" / digest).exists())
 
+    def test_review_page(self):
+        page = self.server.review
+        page.mkdir()
+        (page / "detail.html").write_text("review")
+        self.assertEqual(service.request("/"), b"review")
+        for path in ("/review/missing.html", "/review/../scenes.sqlite", "/review/%2e%2e/scenes.sqlite"):
+            with self.assertRaisesRegex(ValueError, "404"):
+                service.request(path)
+        with patch.dict("os.environ", SCENE_DB_PASSWORD="wrong"), self.assertRaisesRegex(ValueError, "401"):
+            service.request("/review/detail.html")
+        plain = service.Request
+        with patch.object(service, "Request", lambda url, body, headers, **kw:
+                          plain(url, body, headers | {"Origin": "http://example.com"}, **kw)):
+            with self.assertRaisesRegex(ValueError, "403"):
+                service.query("SELECT 1")
+
     def test_vectors(self):
         digest = "ab" * 32
         calls = []

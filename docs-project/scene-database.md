@@ -69,6 +69,16 @@ them and saves them without showing the password.
 
 Reopen terminals and agents. Run the audit command above to check.
 
+## Open the review page
+
+Open the `SCENE_DB_URL` address in a browser and enter the same login. The
+`kowloon-review` container rebuilds the page from the shared records every
+30 seconds. It works on a phone on the home network or through Tailscale.
+
+Agents share attempts with `npm run review:progress -- --record FILE`. See the
+[review guide](../tools-project/visual-review/progress.md). No local page or
+watcher is needed.
+
 ## How writes work
 
 The CLI loads a snapshot into an in-memory Miniflare binding to evaluate
@@ -86,15 +96,24 @@ Run these on the TX2.
     docker ps --filter name=kowloon
     docker logs kowloon-db
     docker logs kowloon-qdrant
+    docker logs kowloon-review
 
-Both containers restart with the machine. After changing the password in
+The containers restart with the machine. After changing the password in
 `env`, recreate them. The data stays in place.
 
     sh /mnt/sda/kowloon-db/start.sh
 
-To update the service, copy `server.py` from `tools/workflow/database/`
-to `/mnt/sda/kowloon-db/app/` and `start.sh` to `/mnt/sda/kowloon-db/`.
-Then run `start.sh`.
+To update the service and review page, run this from the repository root in
+Git Bash. Pause agents first, because it restarts the containers.
+
+    sh tools-project/visual-review/deploy.sh USER@TX2_ADDRESS
+
+Docker does not wait for the external disk at boot. The containers retry
+until it appears. To set the order, run this once on the TX2.
+
+    sudo mkdir -p /etc/systemd/system/docker.service.d
+    printf '[Unit]\nAfter=mnt-sda.mount\n' | sudo tee /etc/systemd/system/docker.service.d/disk.conf
+    sudo systemctl daemon-reload
 
 For a new host, create `app` and `env` first. Put `SCENE_DB_USER` and
 `SCENE_DB_PASSWORD` in `env` and limit it to its owner with chmod 600.

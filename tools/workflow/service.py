@@ -18,7 +18,7 @@ def private(host):
         address = ipaddress.ip_address(host)
         return address.is_private or address in TAILSCALE
     except ValueError:
-        return host == "localhost"
+        return "." not in host  # A plain name such as localhost or a container.
 
 
 def request(path, body=None, method=None):

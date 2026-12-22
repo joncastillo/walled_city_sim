@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 import time
 from PIL import Image, ImageOps
-from progress import save, FOLDER
+from progress import build, save, FOLDER
+import shared
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/workflow'))
 import service
@@ -96,12 +97,21 @@ def sync(previous):
 if __name__=='__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--watch', action='store_true')
-    watch = args.parse_args().watch
+    args.add_argument('--host', action='store_true', help='Build the whole page from shared records')
+    options = args.parse_args()
+    watch = options.watch
+    events = None
     for directory in ['cloud','small']:
         (FOLDER/directory).mkdir(parents=True,exist_ok=True)
     revision = None
     while True:
         try:
+            if options.host:
+                current = shared.fetch(FOLDER)
+                if current != events:
+                    save(FOLDER/'attempts.json',current)
+                    build(FOLDER)
+                    events = current
             revision, missing = sync(revision)
             save(FOLDER/'sync.json',dict(revision=revision,missing=missing,checked=datetime.now(timezone.utc).isoformat()))
             if missing:
