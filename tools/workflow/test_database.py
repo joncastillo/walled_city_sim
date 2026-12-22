@@ -36,6 +36,19 @@ class DatabaseTest(unittest.TestCase):
             with patch.dict("os.environ", bad), self.assertRaisesRegex(ValueError, "401"):
                 service.query("SELECT 1")
 
+    def test_second_login(self):
+        first = self.server.credentials
+        with patch.dict("os.environ", SCENE_DB_SECOND_USER="person", SCENE_DB_SECOND_PASSWORD="other"):
+            extra = server.serve(str(self.path), "127.0.0.1", 0)
+        self.addCleanup(extra.server_close)
+        self.assertEqual(extra.credentials[:1], first)
+        self.server.credentials = extra.credentials
+        self.assertEqual(service.query("SELECT 1")[0]["rows"], [[1]])
+        with patch.dict("os.environ", SCENE_DB_USER="person", SCENE_DB_PASSWORD="other"):
+            self.assertEqual(service.query("SELECT 1")[0]["rows"], [[1]])
+        with patch.dict("os.environ", SCENE_DB_USER="person"), self.assertRaisesRegex(ValueError, "401"):
+            service.query("SELECT 1")
+
     def test_plain_http_stays_private(self):
         for url in ("http://example.com", "http://8.8.8.8:8787"):
             with patch.dict("os.environ", SCENE_DB_URL=url), self.assertRaisesRegex(ValueError, "https"):

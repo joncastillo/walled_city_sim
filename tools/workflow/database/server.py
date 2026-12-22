@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "GET" and "Origin" in self.headers:
             return self.fail(403, "Browser writes are not allowed")
         given = self.headers.get("Authorization", "").encode()
-        if secrets.compare_digest(given, self.server.credentials):
+        if any([secrets.compare_digest(given, known) for known in self.server.credentials]):
             return True
         self.fail(401, "Check SCENE_DB_USER and SCENE_DB_PASSWORD")
 
@@ -297,7 +297,12 @@ def serve(path, host="0.0.0.0", port=8787):
     server.files = Path(path).parent / "files"
     server.files.mkdir(exist_ok=True)
     server.review = Path(os.environ.get("SCENE_REVIEW", Path(path).parent / "review"))
-    server.credentials = b"Basic " + base64.b64encode(f"{user}:{password}".encode())
+    # The optional second login is for people. Agents keep the first.
+    logins = [(user, password)]
+    second = os.environ.get("SCENE_DB_SECOND_USER"), os.environ.get("SCENE_DB_SECOND_PASSWORD")
+    if all(second):
+        logins.append(second)
+    server.credentials = [b"Basic " + base64.b64encode(":".join(pair).encode()) for pair in logins]
     return server
 
 

@@ -62,7 +62,9 @@ a long password without quotes or spaces.
     SCENE_DB_PASSWORD=your-long-password
 
 Apply it with `sh /mnt/sda/kowloon-db/start.sh`. The old login stops
-working at once. Then run this from the repository root on each Windows
+working at once. To add a separate login for people, set
+`SCENE_DB_SECOND_USER` and `SCENE_DB_SECOND_PASSWORD` in the same file.
+Both logins have full access, so agents can keep theirs. Then run this from the repository root on each Windows
 device that can SSH to the TX2. It copies the login and address, tests
 them and saves them without showing the password.
 
