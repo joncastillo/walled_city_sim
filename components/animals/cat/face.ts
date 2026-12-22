@@ -24,7 +24,7 @@ function faceDepth(x: number, y: number) {
   const i = profile.findIndex(row => row[0] <= y)
   const t = (profile[i - 1][0] - y) / (profile[i - 1][0] - profile[i][0])
   const [, rx, rz, center] = section(profile, (i - 1 + t) / (profile.length - 1))
-  return center + rz * Math.sqrt(1 - x * x / (rx * rx)) + relief(x, y)
+  return center + (rz + relief(x, y)) * Math.sqrt(1 - x * x / (rx * rx))
 }
 
 function earShell(fur: Skin, side: number, sit: boolean) {
@@ -84,7 +84,7 @@ export function catFace(fur: Skin, glass: Skin, sit: boolean) {
     earShell(fur, side, sit)
     eye(glass, side, sit)
     const at = (x: number, y: number): Point => [x * side, y, faceDepth(x, y)]
-    fur.strand([at(0, -29), at(8, -31), at(18, -28)], .82, .26, '#564335')
+    fur.strand([at(0, -29), at(6, -31), at(12, -32), at(19, -33)], .69, .22, '#736158')
     for (let i = 0; i < 6; i++) {
       const y = -18 - i * 1.7
       const p = at(14 + i % 2 * 3, y)
@@ -93,8 +93,15 @@ export function catFace(fur: Skin, glass: Skin, sit: boolean) {
         [side * (79 + 5 * Math.sin(i * 5)), y + 10 - i * 5, 54 - i * 3]], .48, .035, '#e7d6b7', 6, 3)
     }
   }
-  fur.loft([[-11, 0, 6, 2, 66], [-13, 0, 8, 4, 68], [-16, 0, 5, 4, 68],
-    [-19, 0, 1, 1, 66]], '#975345', 12)
-  for (const s of [-1, 1]) fur.oval([s * 5, -14, 70.6], [2.1, 1.05, .7], '#452721', 8)
-  fur.strand([[0, -17, 68], [0, -22, faceDepth(0, -22)], [0, -29, faceDepth(0, -29)]], .77, .54, '#624334')
+  // The nose pad flares around the nostrils, then narrows into the philtrum.
+  fur.patch(12, 6, (u, v) => {
+    const a = 2 * u - 1, x = a * (8.2 - 7 * v * v)
+    const y = -12 - 8 * v + 1.3 * Math.sin(Math.abs(a) * Math.PI) * (1 - v)
+    return [x, y, faceDepth(x, y) + .6 + 2.8 * (1 - a * a) * Math.sin(v * Math.PI)]
+  }, (u, v) => new T.Color('#bf7666').multiplyScalar(1.12 - .7 * v - .15 * hump((u - .5) * 12)))
+  for (const s of [-1, 1]) {
+    fur.strand([[s * 7, -13, faceDepth(7, -13) + 1], [s * 4.7, -14, faceDepth(4.7, -14) + 2],
+      [s * 3.3, -16, faceDepth(3.3, -16) + 2.7]], .97, .24, '#542f28', 4)
+  }
+  fur.strand([-20, -22, -25, -29].map((y): Point => [0, y, faceDepth(0, y)]), .55, .45, '#7b5444')
 }
