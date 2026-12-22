@@ -3,7 +3,8 @@ import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
 import { box, rod } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { sinkGrout } from '../../../../materials/grout'
+import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
 import { aerials } from './aerials'
 import { roofMast } from '../../../../components/electrical/roof-mast'
@@ -33,8 +34,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const g = new T.Group()
   parent.add(g)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
-  const outer = laneFinish(wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z)))
-  const inside = wallFinish('plaster', 58, '#b9b3a0', .7)
+  const outer = withRelief(laneFinish(wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z))))
+  const inside = withRelief(wallFinish('plaster', 58, '#b9b3a0', .7))
   const shopFront = laneFinish(wallFinish('plaster', 58, '#b9b3a0', .7))
   const raw = laneFinish(wallFinish('bare', 62, '#b4aa94', 1))
   const rail = aged('#6b5142'), iron = aged('#55514a')
@@ -277,7 +278,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         piece.position.set(x, y, z)
         piece.rotation.y = yaw
         if (n <= 1) treadParts(piece, wide, variant + n * 2 + (yaw > 0 ? 0 : 3))
-        g.add(piece)
+        g.add(sinkGrout(piece))
       }
       const up = stair.mid - .05 - inner.north - .004, back = stair.south - .004 - stair.mid - .05
       for (let i = 0; i < 8; i++) {
@@ -289,7 +290,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       const hall = stair.south - inner.north - .008, landing = stairLanding(hall, .68, .01, false)
       landing.position.set(entry + .7, 0, inner.north + .004 + hall / 2)
       landing.rotation.y = Math.PI
-      g.add(landing)
+      g.add(sinkGrout(landing))
       // The worn dark sill behind the mosaic.
       span(entry, entry + .05, inner.north + .004, inner.north + .004 + up, 0, .045, wallFinish('cement', 91, '#5a574a', .3))
     })

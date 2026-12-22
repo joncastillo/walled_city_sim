@@ -5,6 +5,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { painted } from '../../../../materials/painted'
 import { hungTube } from '../../../../components/household/hung-tube'
 import { doorAircon } from '../../studies/hairdresser/aircon'
 import { layout } from '../../studies/hairdresser/layout'
@@ -13,7 +14,7 @@ import { salonRoom as plan } from './plan'
 import { prop } from './props'
 import { paint, render } from './room-shell'
 
-// The salon's name in red down a cream board on the open leaf. The name is fictional.
+// The salon's name in red down a cream board on the tiled pier. The name is fictional.
 function nameBoard() {
   const map = canvasMap(128, 512, c => {
     c.fillStyle = '#e8d9a8'
@@ -69,15 +70,18 @@ export function salonFront(length: number, low: boolean) {
     box(g, [-(from - .03) / 2, 1.2, -.006], [from - .03, 2.4, .012], tiles(from - .03, 2.4))
   })
   about(g, 'shop-salon-front', () => {
-    const frame = '#5b4330'
+    // A painted timber frame, with a stop bead round its inner side.
+    const frame = painted('teal', '#8f9a8a')
     for (const d of [from, to]) box(g, [-d, high / 2, .065], [.06, high, .19], frame)
     box(g, [-(from + to) / 2, high + .025, .065], [to - from + .06, .07, .19], frame)
+    for (const d of [from + .038, to - .038]) box(g, [-d, high / 2, .12], [.018, high - .02, .03], frame)
+    box(g, [-(from + to) / 2, high - .02, .12], [to - from - .06, .018, .03], frame)
     box(g, [-(from + to) / 2, -.005, .03], [to - from, .03, .24], '#8b8a80')
-    // The leaf, hinged on the far jamb and swung in beside the waiting chairs.
+    // The leaf stands open, hinged on the far jamb and swung in beside the waiting chairs, clear of the way in.
     prop(g, 'doorleaf', -(to - .045), .012, .16, -Math.PI / 2)
     const board = nameBoard()
-    board.position.set(-(to - .09), 1.4, .6)
-    board.rotation.y = Math.PI / 2
+    board.position.set(-.25, 1.45, -.016)
+    board.rotation.y = Math.PI
     g.add(board)
   })
   const spin = revolving(prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole'))
@@ -91,16 +95,16 @@ export function salonFront(length: number, low: boolean) {
     glow.color.copy(poleColours[k]).lerp(poleColours[(k + 1) % 3], T.MathUtils.smoothstep(t - k, .55, 1))
   }
   prop(g, 'gate', -(to + .72), .01, -.004, Math.PI, 'shop-salon-front')
-  // The window unit over the door: rusty case, louvred front and a drain run down the wall.
+  // The window unit over the door, set above the tube: rusty case, louvred front and a drain run down the wall.
   about(g, 'shop-aircon', () => {
     const d = (from + to) / 2 - .06
-    box(g, [-d, 2.39, -.08], [.62, .4, .18], '#7d776a')
-    box(g, [-d, 2.39, -.172], [.56, .34, .012], '#3a3128')
-    for (let k = 0; k < 7; k++) box(g, [-d, 2.27 + k * .04, -.182], [.52, .012, .012], '#a39a84')
-    box(g, [-d, 2.175, -.085], [.68, .03, .22], '#4b443a')
-    rod(g, [-d + .26, 2.17, -.11], [-d + .26, 2.14, -.02], .011, '#b9b5a4')
-    rod(g, [-d + .26, 2.14, -.02], [-(from - .06), 2.13, -.02], .011, '#b9b5a4')
-    rod(g, [-(from - .06), 2.13, -.02], [-(from - .06), .05, -.02], .011, '#b9b5a4')
+    box(g, [-d, 2.52, -.08], [.62, .4, .18], '#7d776a')
+    box(g, [-d, 2.52, -.172], [.56, .34, .012], '#3a3128')
+    for (let k = 0; k < 7; k++) box(g, [-d, 2.4 + k * .04, -.182], [.52, .012, .012], '#a39a84')
+    box(g, [-d, 2.305, -.085], [.68, .03, .22], '#4b443a')
+    rod(g, [-d + .26, 2.3, -.11], [-d + .26, 2.27, -.02], .011, '#b9b5a4')
+    rod(g, [-d + .26, 2.27, -.02], [-(from - .06), 2.26, -.02], .011, '#b9b5a4')
+    rod(g, [-(from - .06), 2.26, -.02], [-(from - .06), .05, -.02], .011, '#b9b5a4')
   })
   // Its inner case hangs over the doorway (study-9), on the room side of the face.
   about(g, 'shop-aircon', () => {
@@ -111,14 +115,15 @@ export function salonFront(length: number, low: boolean) {
     g.add(unit)
   })
   about(g, 'shop-tube-light', () => {
-    const tube = hungTube(.9, .9, .12)
-    tube.position.set(-(from + to) / 2, 2.76, -.12)
+    // Fixed directly over the doorway, on the head of the frame.
+    const tube = hungTube(.9, 1.1, .07)
+    tube.position.set(-(from + to) / 2, high + .12, -.07)
     tube.rotation.y = Math.PI / 2
     g.add(tube)
   })
   if (!low) { // The tube's light on the step and the pole.
     const light = new T.PointLight('#e9f1ff', 1.6, 4.5, 1.6)
-    light.position.set(-(from + to) / 2, 2.55, -.35)
+    light.position.set(-(from + to) / 2, high + .03, -.3)
     g.add(light)
   }
   return g
