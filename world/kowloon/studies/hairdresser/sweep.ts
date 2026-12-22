@@ -6,11 +6,13 @@ import { broom } from '../../../../components/household/broom'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
-export function sweep(room:T.Group) {
+export function sweep(room:T.Group, stowed = false) {
   const said=sections(room)
   const brush=broom()
-  brush.position.set(-1.49,0,-1.585)
-  brush.rotation.x=-.129
+  // In the fitted salon the usual place is the open doorway, so the broom is stood in the far corner instead.
+  if(stowed) brush.position.set(.2,0,1.6)
+  else brush.position.set(-1.49,0,-1.585)
+  brush.rotation.x=stowed?.129:-.129
   room.add(brush)
   said('shop-salon-broom')
   const r=random(625)

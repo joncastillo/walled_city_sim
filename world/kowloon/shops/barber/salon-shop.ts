@@ -10,6 +10,7 @@ import { tiles } from '../../studies/hairdresser/tiles'
 import { mosaic } from '../../studies/hairdresser/floor'
 import { plasticChair } from '../../../../components/household/plastic-chair'
 import { salonBack } from './salon-back'
+import { salonDoors } from './salon-doors'
 
 // The hairdresser in the shop on the ground floor of Mei's building: the furnishings from the study, turned so the
 // mirror runs along the stair wall, with painted walls over a tiled base as in Greg Girard's 1989 photograph.
@@ -40,7 +41,9 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
     skin(x, x + .004, z, wall)
     skin(x, x + .7, wall - .004, wall)
     skin(x + 1.45, x + 2.4, wall - .004, wall)
-    skin(x + 3.15, front, wall - .004, wall)
+    skin(x + 3.2, front, wall - .004, wall)
+    // A painted ceiling under the bare slab of the floor above (study-9).
+    box(g, [(x + front) / 2, layout.ceiling + .008, (z + wall) / 2], [width, .016, wall - z], wallFinish('paint', 43, '#c9c0a0', .6))
     skin(front - .004, front, z, z + .48)
     skin(front - .004, front, z + 1.28, wall)
     // One mosaic floor over the salon and on into the storage, stopping at the walls.
@@ -56,6 +59,7 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
     about(g, 'shop-waiting-chairs', () => g.add(seat))
   }
   salonBack(g, x, z)
+  salonDoors(g, x, z, width)
   const air = new T.Group()
   doorAircon(air, 0)
   air.position.set(x + width, 0, z + .88 - (layout.entryStart + layout.entryEnd) / 2)
