@@ -41,6 +41,7 @@ import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
 import { entryFinish, entranceRail, landingGuard } from './entry-stair'
 import { windowFrame } from './window'
+import { washPlaster } from './wash-plaster'
 import { passageFinish } from './passage-finish'
 import { batten, corridorHardware, riserX, doorTrim, plant } from './passage'
 
@@ -163,11 +164,12 @@ export function wingOn(parent: T.Group) {
       else rod(g, [x, y + .025, z], [x, y + .025 + t, z], .035 + r() * .03, ['#b8b2a0', '#7b8f86', '#a9745a', '#5d6f7d', '#c2a14a'][Math.floor(r() * 5)], 12)
     }
   }
+  const washCoat = washPlaster()
   // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
   function toilet(n: number, bay: number, y: number, ceiling: number) {
     const north = bays[bay][0] + .05, side = toiletSide(bay), west = corridor + .05
     about(g, 'wing-toilet', () => {
-      const partition = n === top - 1 ? bare : inner
+      const partition = n === top - 1 ? bare : washCoat
       wallZ(toiletEnd, north, side + .03, y, ceiling - y, .06, partition)
       solid(n, toiletEnd - .03, toiletEnd + .03, north, side + .03)
       const a = west + .22, b = west + .9
@@ -184,8 +186,11 @@ export function wingOn(parent: T.Group) {
         rod(g, [a + .05, y + .97, side - .61], [a + .05, y + .97, side - .49], .012, iron)
       } else span(a - .04, a, side - .7, side - .03, y, y + 1.98, '#5d7062')
       solid(n, a - .04, a, side - .7, side - .03)
-      span(west, west + .012, north, side - .03, y, y + 1.6, tiles)
-      span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, tiles)
+      // Keep the thin repair skim on the two backing walls. U15 shows
+      // flaking plaster down to the floor, without a grid of wall tiles.
+      const lining = n === top - 1 ? tiles : washCoat
+      span(west, west + .012, north, side - .03, y, y + 1.6, lining)
+      span(west + .012, toiletEnd - .03, north, north + .012, y, y + 1.6, lining)
       // U15: a raised pan, ribbed foot rests and two high vent grilles.
       span(west + .2, west + .75, north + .17, north + .73, y, y + .072, tiles)
       const pan = new T.Group()
