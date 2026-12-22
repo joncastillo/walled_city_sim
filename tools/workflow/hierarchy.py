@@ -66,3 +66,40 @@ def register(db, node, scene):
         db.execute("update nodes set object=? where id=?", (oid, n["id"]))
         count += 1
     return count
+
+
+def remaining(db, node, view):
+    """Skip only the matched view that ran out of improvements."""
+    stopped = {r[0] for r in db.execute(
+        "select node from hierarchy_progress where view=? and cannot_improve", (view,)
+    )}
+    return [r for r in tree(db, node) if r["id"] not in stopped]
+
+
+def check(db, node, view, maker, checker, render, grades, finding):
+    import json
+    import realism
+    import storage
+
+    if not all(s.strip() for s in (maker, checker, view, finding)):
+        raise ValueError("Name the view, maker, checker and visible difference")
+    if maker.strip().casefold() == checker.strip().casefold():
+        raise ValueError("Independent checker required")
+    item = jobs.one(db, "select scene from nodes where id=?", (node,))
+    asset = jobs.one(db, "select * from assets where id=? and status='ready'", (render,))
+    if storage.digest(storage.locate(asset["path"])) != asset["hash"]:
+        raise ValueError("Render changed")
+    query = "select * from hierarchy_progress where node=? and view=?"
+    prior = db.execute(query, (node, view)).fetchone()
+    if prior and prior["cannot_improve"]:
+        raise ValueError("Three checks without gain. Keep the best render.")
+    if db.execute("select 1 from hierarchy_checks where node=? and view=? and digest=?",
+                  (node, view, asset["hash"])).fetchone():
+        raise ValueError("Render already checked")
+    score, ratings = realism.grade(grades, jobs.config(db, item["scene"]))
+    db.execute(
+        """insert into hierarchy_checks(node,view,maker,checker,render,digest,grades,score,finding)
+        values(?,?,?,?,?,?,?,?,?)""",
+        (node, view, maker, checker, render, asset["hash"], json.dumps(ratings), score, finding),
+    )
+    return dict(db.execute(query, (node, view)).fetchone())

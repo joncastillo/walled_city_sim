@@ -11,6 +11,9 @@ starting, resuming and handing off. For Building 2, run
 `npm run review:progress` and link to `detail.html` on the private
 `.local/board/` server. [Append each attempt](../tools-project/visual-review/progress.md).
 Keep placement checks separate from detail reviews and photographic acceptance.
+For repeat passes, check [remaining views](../docs/DATABASE_how_to_manage.txt)
+before each round. Stop only the view with three consecutive independent
+ties or losses. Keep its best image. A round limit leaves the rest open.
 
 ## Before cutouts
 

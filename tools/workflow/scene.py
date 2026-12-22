@@ -249,7 +249,11 @@ def execute(db, cmd, *args, lease=None):
             return hierarchy.register(db, key, *rest)
         if mode == "tree":
             return hierarchy.tree(db, key)
-        raise ValueError("hierarchy load|tree|register")
+        if mode == "check":
+            return hierarchy.check(db, key, *rest)
+        if mode == "remaining":
+            return hierarchy.remaining(db, key, *rest)
+        raise ValueError("hierarchy load|tree|register|check|remaining")
     if cmd == "import":
         return importer.load(db)
     if cmd == "set":
