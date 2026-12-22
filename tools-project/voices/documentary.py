@@ -1,7 +1,8 @@
 """Record the narration with Fish Audio's free model. Needs APIKEY_FISH_AUDIO and ffmpeg.
 Run from the repository root: python tools-project/voices/documentary.py [--en] [--languages code ...] [id ...].
-Only changed lines are recorded. --en records English only. --languages limits the run to those languages, such as
---languages de fr es. Signs and posters are recorded first."""
+Only changed lines are recorded. --en records English only. A plain run records English, Cantonese and Tagalog.
+German, French and Spanish are part written and are recorded only when named: --languages de fr es.
+Signs and posters are recorded first."""
 import hashlib
 import json
 import os
@@ -20,6 +21,7 @@ VOICES = {'mei': '83c19893c4974594839bd2d101b1fd66', 'keeper': 'a752464128a9478b
           'mum': 'a92568d61cf246b99abb9d3e2fadd0fa'}
 MODELS = ['s3-pro-free', 's2.1-pro-free']
 LANGUAGES = ('en', 'yue', 'tl', 'de', 'fr', 'es')
+USUAL = ('en', 'yue', 'tl')
 home = Path('game/documentary')
 work = Path('.local/tmp/narration')
 work.mkdir(parents=True, exist_ok=True)
@@ -33,7 +35,7 @@ if '--languages' in args:
         codes.append(args.pop(at + 1))
     if not codes:
         sys.exit('--languages needs one or more of: ' + ' '.join(LANGUAGES))
-codes = ('en',) if '--en' in args else tuple(codes) or LANGUAGES
+codes = ('en',) if '--en' in args else tuple(codes) or USUAL
 only = [a for a in args if not a.startswith('--')]
 
 
