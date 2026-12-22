@@ -40,9 +40,9 @@
     "source": "view"
    },
    {
-    "en": "With so many home-run wires, sets here sometimes die of surprises.",
-    "yue": "私家電線咁多，啲機有時畀電嚇死。",
-    "tl": "Sa dami ng sariling kable, minsan namamatay sa gulat ang mga set.",
+    "en": "With so much home-made wiring, television sets here sometimes die of a sudden surge.",
+    "yue": "私拉電線咁多，啲電視機有時畀突然一下大電燒壞。",
+    "tl": "Sa dami ng mga kawad na sariling kabit, minsan namamatay ang mga TV dito dahil sa biglang taas ng kuryente.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -763,9 +763,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "Bring the empty one back and the keeper fills your place in the book.",
+    "en": "Bring the empty one back and the keeper marks it down in the book.",
     "yue": "吉樽交返嚟，老闆幫你記低。",
-    "tl": "Ibalik ang basyo at itatala ito ng may-ari.",
+    "tl": "Ibalik mo ang basyo at itatala iyon ng tindero sa libro.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -1064,9 +1064,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "It will probably go to the new estate, if the new floor can bear the memories.",
-    "yue": "佢應該會跟去屋邨。",
-    "tl": "Malamang isasama ito sa pabahay.",
+    "en": "When the keeper moves to the new estate, the stool will probably go too.",
+    "yue": "老闆搬去新屋邨嗰陣，張凳應該都會跟埋去。",
+    "tl": "Kapag lumipat ang tindero sa bagong pabahay, malamang kasama rin ang bangkito.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
@@ -1226,9 +1226,9 @@
     "source": "view"
    },
    {
-    "en": "The lane hardly moves any air, so shopkeepers buy theirs by the meter.",
+    "en": "The lane hardly moves any air, so shopkeepers pay for theirs on the electricity meter.",
     "yue": "巷仔冇乜風，老闆只好俾電費買風。",
-    "tl": "Halos walang hangin sa eskinita kaya binabayaran ng may-ari sa metro.",
+    "tl": "Halos hindi gumagalaw ang hangin sa eskinita, kaya binabayaran ng mga tindero ang sa kanila sa metro ng kuryente.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -2223,9 +2223,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "Cables looped along the wall to the lamps and fridges. Each one leads to a meter, or did not, once.",
+    "en": "Cables looped along the wall to the lamps and fridges. Each one leads to a meter now, though once they did not.",
     "yue": "啲電線沿住牆拉去燈同雪櫃。條條通去個錶，以前就未必。",
-    "tl": "Mga kawad sa pader papunta sa ilaw at ref. Bawat isa ay papunta sa metro, na dati ay hindi.",
+    "tl": "Mga kableng nakaikot sa pader papunta sa mga ilaw at ref. Bawat isa ay papunta na sa metro ngayon, pero dati ay hindi.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -2359,9 +2359,9 @@
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
-    "en": "No inspector asks how many are stuck on it, so the keeper decides when.",
+    "en": "No inspector asks how many are stuck on it, so the keeper decides when to change it.",
     "yue": "冇督察問黐咗幾多隻，幾時換老闆話事。",
-    "tl": "Walang inspektor na nagtatanong kaya may-ari ang bahala kailan palitan.",
+    "tl": "Walang inspektor na nagtatanong kung ilan na ang nakadikit dito, kaya ang tindero ang nagpapasya kung kailan ito papalitan.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -3330,9 +3330,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "The repairer shouts names down the lane like a very informal exchange.",
+    "en": "The repairer shouts names down the lane like a very informal telephone exchange.",
     "yue": "師傅沿住條巷嗌名，好似人肉接線生。",
-    "tl": "Isinisigaw ng mang-aayos ang pangalan sa eskinita, parang operator.",
+    "tl": "Isinisigaw ng nagkukumpuni ang mga pangalan sa eskinita, na parang napaka-impormal na telephone operator.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -3855,9 +3855,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "Prices here are lower than outside, so the bottles last longer between customers.",
-    "yue": "呢度剪髮平過出面，街坊多幫襯。",
-    "tl": "Mas mura rito kaysa labas kaya madalas ang suki.",
+    "en": "Prices here are lower than outside, so neighbours come often and the bottles do not last.",
+    "yue": "呢度剪髮平過出面，街坊多幫襯，啲樽好快就用完。",
+    "tl": "Mas mababa ang presyo rito kaysa sa labas, kaya madalas pumunta ang mga kapitbahay at mabilis maubos ang mga bote.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
@@ -6275,9 +6275,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "If one drops down the drain, it has joined the government's only visitor, the rain.",
+    "en": "If one drops down the drain, it is gone for good.",
     "yue": "跌咗落渠就冇㗎喇。",
-    "tl": "Pag nahulog sa kanal, paalam na.",
+    "tl": "Kapag nahulog ang isa sa kanal, wala na iyon habambuhay.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -7117,9 +7117,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "From the lane it glows like the only honest morning.",
+    "en": "From the dark lane, it glows like the only bit of morning.",
     "yue": "由巷望入去好似唯一嘅朝早。",
-    "tl": "Mula sa eskinita, parang ito lang ang umaga.",
+    "tl": "Mula sa madilim na eskinita, kumikinang ito na parang nag-iisang piraso ng umaga.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -8983,9 +8983,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "Each new family adds a colour, until somebody demolishes the argument.",
+    "en": "Each new family paints it a new colour. The demolition will have the last word.",
     "yue": "每家人加一隻色，到拆樓先拗完。",
-    "tl": "Bawat pamilya may dagdag na kulay, hanggang gibain.",
+    "tl": "Bawat bagong pamilya ay nagpipinta ng bagong kulay. Ang demolisyon ang magkakaroon ng huling salita.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }

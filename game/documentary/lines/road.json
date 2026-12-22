@@ -180,9 +180,9 @@
    },
    {
     "expression": "fond and playful",
-    "en": "People who live deep inside can go days without needing this arrow. Then they blink a lot.",
+    "en": "People who live deep inside can go days without needing this arrow. When they do come out, they blink a lot in the daylight.",
     "yue": "住得深嘅人可以幾日唔使行出嚟，一出嚟就眨晒眼。",
-    "tl": "Ang nakatira sa kaloob-looban ay ilang araw na di lumalabas, saka kukurap nang kukurap.",
+    "tl": "Ang mga nakatira sa pinakaloob ay puwedeng abutin ng ilang araw na hindi kailangan ang palasong ito. Kapag lumabas na sila, kurap sila nang kurap sa liwanag ng araw.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -247,9 +247,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "Peace is a good word on a street where the planes roar over every few minutes.",
+    "en": "On also means peace. That is a good word on a street where the planes roar over every few minutes.",
     "yue": "幾分鐘一架飛機嘅街，寫個安字幾好。",
-    "tl": "Magandang salita ang kapayapaan sa daang inuugong ng eroplano.",
+    "tl": "Kapayapaan din ang ibig sabihin ng On. Magandang salita iyon sa kalyeng dinadaanan ng umuugong na eroplano kada ilang minuto.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
@@ -682,9 +682,9 @@
     "source": "story; Mei is fictional"
    },
    {
-    "en": "Two trees together is nearly the only forest the City has.",
-    "yue": "兩棵木差唔多係城寨唯一嘅樹林。",
-    "tl": "Halos ito lang ang gubat ng City.",
+    "en": "Lam is written as two trees side by side, the word for forest. It is nearly the only forest the City has.",
+    "yue": "林字係兩個木字並排，即係樹林。呢個差唔多係城寨唯一嘅樹林。",
+    "tl": "Ang Lam ay isinusulat na dalawang punong magkatabi, ang salita para sa gubat. Halos iyon lang ang gubat na meron ang City.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -1131,9 +1131,9 @@
    },
    {
     "expression": "fond and playful",
-    "en": "Uncle says when the compensation comes, he will buy a car. Uncle has been saying things.",
+    "en": "Uncle says when the compensation comes, he will buy a car. Uncle says a lot of things.",
     "yue": "阿叔話賠償到手就買車。阿叔成日講嘢。",
-    "tl": "Sabi ni Tito, pagdating ng bayad, bibili siya ng kotse. Marami nang sinabi si Tito.",
+    "tl": "Sabi ni Tito, pagdating ng kompensasyon, bibili siya ng kotse. Marami namang sinasabi si Tito.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -1239,9 +1239,9 @@
    },
    {
     "expression": "fond and playful",
-    "en": "I sit here counting planes. My record is before Mum finishes queueing.",
-    "yue": "我坐喺度數飛機，紀錄係阿媽排完隊之前數到嘅。",
-    "tl": "Nagbibilang ako ng eroplano rito habang pumipila si Nanay.",
+    "en": "I sit here counting planes while Mum queues. I try to beat my record before she finishes.",
+    "yue": "阿媽排隊嗰陣，我坐喺度數飛機，想喺佢排完之前破自己紀錄。",
+    "tl": "Umuupo ako rito at nagbibilang ng eroplano habang nakapila si Nanay. Sinusubukan kong talunin ang record ko bago siya matapos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -2368,9 +2368,9 @@
    },
    {
     "expression": "fond and playful",
-    "en": "The door shuts out the bus noise, so the only noise left is the drill. A poor trade.",
+    "en": "The door shuts out the bus noise, so the only noise left is the drill. Not a good swap.",
     "yue": "道門隔走晒巴士聲，淨低鑽牙聲，好蝕底。",
-    "tl": "Isinasara ng pinto ang ingay ng bus, kaya drill na lang ang rinig. Lugi.",
+    "tl": "Hinaharang ng pinto ang ingay ng bus, kaya drill na lang ang natitirang ingay. Hindi magandang palit.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -8219,9 +8219,9 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The flat roof, with the whole city's lids joined round it.",
+    "en": "The flat roof, with the roofs of the whole city joined round it.",
     "yue": "平平嘅天台，四周都係人哋天台接住。",
-    "tl": "Patag na bubong, napapalibutan ng bubong ng iba.",
+    "tl": "Ang patag na bubong, napapalibutan ng magkakadugtong na bubong ng buong lungsod.",
     "source": "view"
    },
    {
@@ -8273,9 +8273,9 @@
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
-    "en": "Planes pass so near that people on the ramp wave to the windows.",
+    "en": "Planes pass so near that people on the roofs wave to the windows.",
     "yue": "飛機飛得近，天台啲人向啲窗揮手。",
-    "tl": "Sa lapit ng eroplano, kumakaway ang mga tao sa bubong sa mga bintana.",
+    "tl": "Sobrang lapit ng daan ng mga eroplano kaya kinakawayan ng mga tao sa mga bubong ang mga bintana nito.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
