@@ -18,7 +18,7 @@ export const mahjong: Flat = {
     ['washing', 4.65, 1.13, 'n', 0, 0, 0.375],
     ['wallclothes', 0.86, 3.02, 's', 0, 0],
     ['bags', 4.57, 2.99, 's', 0, 0, -0.37],
-    ['wallbits', 3.55, 0, 'n', 0, 0, -0.42],
+    ['wallbits', 3.55, 0, 'n', 0, 0, -0.42, 'clinicBits'],
     ['fridge', 1.73, 0.01, 'n', 0.55, 1.14],
   ],
 }

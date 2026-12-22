@@ -65,9 +65,8 @@ export function crowdedWall(width: number, seed: number, rows: 'all' | 'upper' |
       at(cream, block(.07, .03, .04), x, y - .075, .062) },
     // A straw hat.
     (x, y) => { at(straw, new T.CylinderGeometry(.135, .135, .018, 18).rotateX(Math.PI / 2), x, y - .16, .035); at(straw, ball(.14, .14, .09), x, y - .16, .06); at(dark, new T.TorusGeometry(.068, .007, 5, 18), x, y - .16, .07) },
-    // A clock or a framed picture.
-    (x, y) => { if (r() < .5) { at(dark, new T.CylinderGeometry(.11, .11, .035, 20).rotateX(Math.PI / 2), x, y - .15, .03); at(cream, new T.CylinderGeometry(.092, .092, .01, 20).rotateX(Math.PI / 2), x, y - .15, .05); at(dark, block(.009, .065, .006), x, y - .12, .058); at(dark, block(.05, .009, .006), x + .022, y - .15, .058) }
-      else { at(wood, block(.22, .27, .025), x, y - .17, .018); at(cream, block(.18, .23, .012), x, y - .17, .034); at(colour(), ball(.08, .11, .006), x, y - .18, .042) } },
+    // A framed picture. No clocks here: a home with several panels would show one on each.
+    (x, y) => { at(wood, block(.22, .27, .025), x, y - .17, .018); at(cream, block(.18, .23, .012), x, y - .17, .034); at(colour(), ball(.08, .11, .006), x, y - .18, .042) },
     // Brush and fan.
     (x, y) => { at(wood, block(.028, .18, .018), x - .055, y - .09, .035); at(straw, block(.075, .13, .04), x - .055, y - .24, .04); at(cream, new T.CylinderGeometry(.075, .075, .008, 7).rotateX(Math.PI / 2), x + .065, y - .14, .035); at(wood, block(.014, .12, .012), x + .065, y - .26, .035) },
     // A string of little things: garlic, dried fish, onions.
