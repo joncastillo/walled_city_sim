@@ -217,4 +217,4 @@ bpy.context.view_layer.objects.active = parts[0]
 bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active
 o.name = o.data.name = 'herb-cabinet'
-common.export('herb-cabinet')
+common.export('herb-cabinet', soft=0.004, textured=True)

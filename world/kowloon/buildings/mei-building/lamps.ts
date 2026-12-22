@@ -15,15 +15,19 @@ export const lamps = {
 
 export function meiLamps(g: T.Object3D) {
   const [x, y, z] = lamps.room
+  const from = g.children.length
   box(g, [x, y + .035, z], [.09, .035, .96], '#b9b3a2')
   const tube = new T.Mesh(new T.CylinderGeometry(.022, .022, .9, 10), lampGlass)
   tube.rotation.x = Math.PI / 2
   tube.position.set(x, y, z)
   g.add(tube)
+  for (const part of g.children.slice(from)) part.userData.doc = 'room-tubelight'
+  const rest = g.children.length
   for (const at of [lamps.toilet, lamps.attic]) {
     box(g, [at[0], at[1] + .08, at[2]], [.06, .09, .06], '#2b2723')
     const bulb = new T.Mesh(new T.SphereGeometry(.045, 12, 8), lampGlass)
     bulb.position.set(...at)
     g.add(bulb)
   }
+  for (const part of g.children.slice(rest)) part.userData.doc = 'room-bulb'
 }
