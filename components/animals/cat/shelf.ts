@@ -10,12 +10,11 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   const white = '#efe8dd', dark = new T.Color(sit ? '#684634' : '#423630')
   const sable = new T.Color(sit ? '#b28b60' : '#907055')
   const stripe = (u: number, v: number) => sable.clone().lerp(dark, T.MathUtils.smoothstep(
-    Math.sin(46 * v + .47 * Math.cos(tau * u) + .5 * Math.sin(v * 13)), -.6, .44) * .81 + .18)
-  const tail: Point[] = sit ? [[-114, 51, -8], [-144, 30, 44], [-142, 26, 77], [-138, 15, 105],
-    [-146, -44, 120], [-132, -119, 110], [-96, -169, 112], [-81, -169, 117]]
-    : [[-116, 60, 2], [-168, 39, 22], [-155, 24, 64], [-81, 23, 91], [14, 22, 94], [78, 20, 84], [117, 23, 71]]
-  fur.strand(tail, 21, 13, stripe, 40, 10)
-  fur.oval(tail[tail.length - 1], [13, 13, 13], () => dark)
+    Math.sin(45 * v + .47 * Math.cos(tau * u) + .5 * Math.sin(v * 13)), -.6, .44) * .81 + .18)
+  const tail: Point[] = sit ? [[-114, 51, -8], [-144, 30, 44], [-142, 26, 77], [-138, 18, 105],
+    [-146, -44, 120], [-132, -119, 110], [-96, -169, 112], [-71, -166, 121]]
+    : [[-116, 60, 2], [-168, 39, 22], [-155, 20, 64], [-81, 18, 91], [14, 16, 94], [78, 15, 84], [128, 17, 72]]
+  fur.strand(tail, 21, 13, stripe, 48, 10, sit ? 'drape' : 'curl')
   if (sit) {
     // The shoulders roll into the forelegs. Set the haunches low behind
     // them, gathering the flanks just above the folded hind paws.
@@ -51,8 +50,8 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
         [143, 77, 37, 28, z * 1.25], [124, 79, 32, 24, z * 1.16], [96, x - 22, 24, 21, z],
         [60, x - 17, 20, 18, z], [36, x - 16, 18, 17, z], [23, x - 11, 22, 18, z], [11, x - 3, 20, 17, z]],
         (u, v) => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(v, .22, .64) + .05 * Math.sin(tau * u)), 16)
-      fur.loft([[48, -25, 27, 14, s * 61], [29, -9, 41, 20, s * 58],
-        [17, 2, 51, 22, s * 54], [5, 5, 42, 18, s * 52], [0, 7, 24, 11, s * 52]], white, 14)
+      fur.loft([[44, -35, 23, 12, s * 61], [31, -19, 35, 18, s * 58],
+        [22, 0, 41, 21, s * 55], [14, 5, 45, 21, s * 54], [6, 8, 40, 19, s * 53], [0, 8, 30, 14, s * 53]], white, 14)
     } else {
       fur.oval([123, 28, z], [45, 25, 27], white, 12)
     }

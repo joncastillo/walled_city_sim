@@ -62,13 +62,17 @@ export class Skin {
     }, tone)
   }
 
-  strand(path: Point[], start: number, end: number, tone: string | Shade, segments = 6, sides = 5) {
+  strand(path: Point[], start: number, end: number, tone: string | Shade, segments = 6, sides = 5, tail?: 'drape' | 'curl') {
     const curve = new T.CatmullRomCurve3(path.map(p => new T.Vector3(...p)))
     const basis = curve.computeFrenetFrames(segments, false)
     this.patch(sides, segments, (u, v) => {
-      const k = Math.round(v * segments), radius = start + (end - start) * v
-      return curve.getPointAt(v).addScaledVector(basis.normals[k], radius * Math.cos(tau * u))
-        .addScaledVector(basis.binormals[k], radius * Math.sin(tau * u)).toArray()
+      const k = Math.round(v * segments)
+      const cap = tail ? Math.sqrt(1 - T.MathUtils.clamp((v - .944) / .056, 0, 1) ** 2) : 1
+      const radius = (start + (end - start) * v) * cap
+      const p = curve.getPointAt(v).addScaledVector(basis.normals[k], radius * Math.cos(tau * u))
+        .addScaledVector(basis.binormals[k], radius * Math.sin(tau * u))
+      if (tail === 'curl') p.y = Math.max(0, p.y)
+      return p.toArray()
     }, tone)
   }
 
