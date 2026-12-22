@@ -1,3 +1,5 @@
+import { batches } from './review.batches.js'
+
 export const el = (tag, text, cls) => {
   const node = document.createElement(tag)
   if (text != null) node.textContent = text
@@ -110,6 +112,34 @@ export function card(list, item, heading) {
   return button
 }
 
+// Show one line for each revision. A line scrolls sideways when it is full.
+export function lines(parent, shots) {
+  const groups = batches(shots)
+  const order = groups.flatMap(group => group.shots)
+  for (const group of groups) {
+    const line = el('section', null, 'batch')
+    const top = el('div', null, 'row')
+    const title = el('h4', gradeText(group.name))
+    title.append(el('span', String(group.shots.length), 'count'))
+    top.append(title)
+    const rail = el('div', null, 'timeline')
+    rail.tabIndex = 0
+    for (const item of group.shots) rail.append(card(order, item))
+    if (group.shots.length > 1) {
+      const steps = el('div', null, 'steps')
+      for (const [label, dir] of [['Previous', -1], ['Next', 1]]) {
+        const button = el('button', label, 'link')
+        button.setAttribute('aria-label', label + ' picture in ' + group.name)
+        button.onclick = () => rail.scrollBy({ left: dir * (rail.firstElementChild.offsetWidth + 12), behavior: 'smooth' })
+        steps.append(button)
+      }
+      top.append(steps)
+    }
+    line.append(top, rail)
+    parent.append(line)
+  }
+}
+
 function strip(parent, title, list, empty) {
   const heading = el('h3', title)
   heading.append(el('span', String(list.length), 'count'))
@@ -162,27 +192,20 @@ export function gallery(parent, row, placement, query) {
   picker.setAttribute('aria-label','Filter camera views')
   picker.add(new Option('All views',''))
   for(const name of new Set(images.map(s=>s.view))) picker.add(new Option(name,name))
-  const rail=el('div',null,'timeline')
-  rail.tabIndex=0
-  const step=(label,dir)=>{
-    const button=el('button',label,'link')
-    button.onclick=()=>rail.scrollBy({left:dir*(rail.firstElementChild.offsetWidth+12),behavior:'smooth'})
-    return button
-  }
-  controls.append(el('h3','Progression'),step('Previous',-1),step('Next',1))
+  const progress=el('div')
+  controls.append(el('h3','Progression'))
   if(!row.cloud && picker.length>2) controls.append(picker)
   function showHistory() {
-    rail.replaceChildren()
+    progress.replaceChildren()
     const original=images.find(s=>s.stage==='Original')
     const list=images.filter(s=>s!==original && (!picker.value || s.view===picker.value))
     if(original) list.unshift(original)
-    if(!list.length) rail.append(el('p','Waiting for the first capture.'))
-    for(const item of list) rail.append(card(list,item))
-    rail.scrollLeft=0
+    if(!list.length) progress.append(el('p','Waiting for the first capture.'))
+    lines(progress,list)
   }
   picker.onchange=showHistory
   showHistory()
-  history.append(controls,rail)
+  history.append(controls,progress)
   parent.append(history)
   strip(parent,'Reference images',row.refs,'No reference image linked.')
   inventory(parent,row,query)

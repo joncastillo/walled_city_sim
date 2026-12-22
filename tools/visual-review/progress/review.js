@@ -1,5 +1,5 @@
 import { shapeRows, shapeSets } from './review.shapes.js'
-import { el, get, gallery, card, gradeText } from './review.gallery.js'
+import { el, get, gallery, card, lines, gradeText } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
 let rows = [], shapes = [], last, filter = 'All'
@@ -88,9 +88,11 @@ function showShapes() {
     const images = [...other, ...drafts.flatMap(draft => [...draft.views, ...draft.models.map(m => m.image)])]
     const summary = el('div', null, 'shape-inputs')
     if (!row.source) summary.append(el('p', 'Source image missing'))
-    for (const image of other) summary.append(card(images, image))
+    const inputs = other.filter(s => s === row.source || /^(?:original|masked input|source)\b/i.test(s.stage))
+    for (const image of inputs) summary.append(card(images, image))
     if (row.note) summary.append(el('p', gradeText(row.note)))
     block.append(summary)
+    lines(block, other.filter(s => !inputs.includes(s)))
     for (const draft of drafts) {
       const head = el('div', null, 'row draft')
       head.append(el('h3', draft.name))
