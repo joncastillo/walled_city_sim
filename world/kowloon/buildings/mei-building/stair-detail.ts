@@ -229,7 +229,15 @@ export function stairServices(g: T.Group) {
     screen.rotation.y = Math.PI / 2
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
+    // The component's own paint maps are too faint to read; all but the printed notice take the peeling paint scan.
+    screen.traverse(o => {
+      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.map) return
+      const size = (o.geometry as T.BoxGeometry).parameters
+      // The head hood (13 cm deep) is pale.
+      if (size?.height !== .235) o.material = Object.assign(o.material.clone(), { name: size?.depth === .13 ? 'screen-hood' : 'screen-paint' })
+    })
     photoParts(screen, {
+      'screen-paint': ['peeling_painted_wall', '#4f8e86', .72], 'screen-hood': ['weathered_brown_planks', '#d8d8cc', .8],
       '#4a4434': ['rusty_metal_02', '#8f8a6c', .7, .35], '#4a4a2e': ['rusty_metal_02', '#8f8a6c', .7, .35],
       '#3c4228': ['green_metal_rust', '#8c9a70', .7, .2], '#6a6844': ['green_metal_rust', '#c2bf8e', .75, .1],
       '#b7b6aa': ['plastered_wall', '#c9c8ba', .85], '#d2cfbd': ['plastered_wall', '#e0dcc8', .7],
