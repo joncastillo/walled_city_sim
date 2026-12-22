@@ -6,7 +6,7 @@ export const el = (tag, text, cls) => {
 }
 export const get = id => document.getElementById(id)
 const dialog = document.querySelector('dialog')
-let photos, current, startX
+let photos, current, startX, stop, shown = 0
 
 function score(item) {
   return item.score == null ? 'Unscored' : (100 * item.score / (item.max ?? 5)).toFixed(1) + '%'
@@ -29,6 +29,29 @@ function describe(item) {
   return gradeText([item.view, item.stage].filter(Boolean).join(' / '))
 }
 
+// Swap the picture for its 3D model once that has loaded.
+async function turnable(item) {
+  const request = ++shown
+  stop?.()
+  stop = null
+  get('model').hidden = true
+  get('expanded').hidden = false
+  get('hint').textContent = item?.glb ? 'Loading 3D model' : ''
+  if (!item?.glb) return
+  try {
+    const { open } = await import('./review.viewer.js')
+    if (request !== shown) return
+    const close = await open(get('model'), item.glb)
+    if (request !== shown) return close()
+    stop = close
+    get('model').hidden = false
+    get('expanded').hidden = true
+    get('hint').textContent = 'Drag to turn. Pinch or scroll to zoom.'
+  } catch {
+    if (request === shown) get('hint').textContent = '3D model unavailable. Showing its picture.'
+  }
+}
+
 function show(step) {
   current = (current + step + photos.length) % photos.length
   const item = photos[current]
@@ -40,7 +63,9 @@ function show(step) {
     ? [score(item), recorded(item), item.archive && 'Shared area grade', ...(item.issues || [])].filter(Boolean).join('  /  ')
     : 'Reference image'
   get('prev').disabled = get('next').disabled = photos.length === 1
+  turnable(item)
 }
+dialog.addEventListener('close', () => turnable())
 get('close').onclick = () => dialog.close()
 get('next').onclick = () => show(1)
 get('prev').onclick = () => show(-1)
@@ -49,7 +74,7 @@ dialog.onkeydown = e => {
   if (e.key === 'ArrowLeft') show(-1)
 }
 dialog.addEventListener('touchstart', e => {
-  startX = e.touches.length === 1 ? e.touches[0].clientX : null
+  startX = e.touches.length === 1 && !get('model').contains(e.target) ? e.touches[0].clientX : null
 })
 dialog.addEventListener('touchend', e => {
   if (startX === null || e.touches.length) return
@@ -68,6 +93,7 @@ export function card(list, item, heading) {
   const bar = el('span', null, 'row')
   bar.append(el('strong', gradeText(heading || item.stage)))
   if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain' : 'grade'))
+  if (item.glb) bar.append(el('b', '3D', 'plain'))
   button.append(image, bar)
   if (item.view) {
     button.append(el('span', recorded(item), 'meta'))
