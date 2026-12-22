@@ -1,3 +1,4 @@
+import { wellView } from './well-plan'
 import { bays, door, doorZ, flats, floors, floorY, openFlat, top } from './plan'
 
 export const wingStarts = {
@@ -6,7 +7,7 @@ export const wingStarts = {
   wingBath: { x:-6.4, z:-15.5, y:floorY(1), yaw:-Math.PI/2+.15, pitch:-.22 },
   wingWasher: { x:-6.4, z:-12.4, y:floorY(1), yaw:-Math.PI/2+.15, pitch:-.22 },
   wingSewing: { x:-6.4, z:-9.3, y:floorY(1), yaw:-Math.PI/2+.2, pitch:-.22 },
-  lightwell: { x: -2.95, z: -5.3, yaw: Math.PI / 2, pitch: -1.18 },
+  lightwell: { ...wellView, yaw: Math.PI / 2, pitch: -1.18 },
   wingRoof: { x:-8.62, z:-9, y:floorY(top), yaw:-.3, pitch:.02 },
 }
 

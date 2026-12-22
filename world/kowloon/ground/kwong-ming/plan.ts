@@ -1,16 +1,15 @@
-import { entrance } from '../../buildings/kwong-wing/site'
+import { entrance, inWellEntry, wellEntry } from '../../buildings/kwong-wing/site'
 import { crossings, halfWidth, laneStart, laneEnd, seal } from '../../survey/map'
 import { cleared } from './demolish'
 import { projections, noodleBay, workshop, repairDoor, repairShift, modelFittings } from '../../shops/shared/workshop-plan'
 export * from '../../shops/shared/workshop-plan'
 
-export const toiletFront = .97
-export const toiletZ = -5.15
-// The toilet is narrower than it was first built, so that it stops at the north edge of Mei's lot.
-export const toiletSpan = .85
+export const wellZ = (wellEntry.north + wellEntry.south) / 2
+const wellSpan = (wellEntry.south - wellEntry.north) / 2
+export const wellFront = -wellEntry.east
 
-// How far a wall-hugging hose or rat may stray from the middle, outside the toilet.
-export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - toiletZ) < .95 ? toiletFront - .08 : 1.25
+// How far a wall-hugging hose or rat may stray from the middle of the lane.
+export const wallFoot = (side: number, z: number) => side < 0 && Math.abs(z - wellZ) < wellSpan ? wellFront - .08 : 1.25
 
 // Rubbish tipped against the walls.
 export const tips = [
@@ -81,7 +80,7 @@ export function inAlley(x: number, z: number, r: number) {
   // The current shop owns its doorway and jambs. Keep the lane open up to its wall.
   const shopFront = z > cleared.north && z < cleared.south
   if (shopFront && x <= cleared.front + r) return false
-  const westEdge = Math.abs(z-toiletZ)<toiletSpan+r ? toiletFront : shopFront ? -cleared.front : 1.31
+  const westEdge = Math.abs(z-wellZ)<wellSpan+r ? wellFront : shopFront ? -cleared.front : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
     ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&
@@ -95,8 +94,7 @@ export function inAlley(x: number, z: number, r: number) {
     (x>1.17+r && x<4.38-r && z>.04+r && z<2.41-r)
   const shop = z > workshop.north+r && z < workshop.south-r && x > 1.17+r && x < workshop.rear-r
     || z > noodleBay.north+repairShift+r && z < workshop.partition-r && x > noodleBay.inner+r && x < noodleBay.rear-r
-  // Into the light well, where the ground-floor common toilet stood.
-  const passage = x > -2.9 && x < r+.05-toiletFront && Math.abs(z-toiletZ) < .9*toiletSpan-r
+  const passage = inWellEntry(x,z,r)
   return (
     (passage || junction || lane || doorway || provisions || shop) &&
     !fixtures.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)

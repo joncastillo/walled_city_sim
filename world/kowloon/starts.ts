@@ -1,7 +1,7 @@
 import { bend, mid, slope, streetPoint, yaw } from './survey/south'
 import { blockZ, warningZ } from './ground/kwong-ming/plan'
 import { addresses, frontages } from './locations'
-import { wingStarts } from './buildings/kwong-wing/site'
+import { wingStarts, wellEntry } from './buildings/kwong-wing/site'
 import { meiStarts } from './buildings/mei-building/site'
 import { clinic, wahSing } from './ground/south/walk/lane-shops'
 import { gate } from './ground/tung-tau-tsuen/approach/plan'
@@ -18,7 +18,7 @@ export const starts = {
   arrival: { x: 6.7, z: laneStart + bend(6.7), yaw: Math.PI / 2 - Math.atan(slope) },
   fresh: { x:5.46,z:.88,yaw:-Math.PI/2,pitch:.26 },
   meters: { x:-.31,z:-3.01,yaw:Math.PI/2,pitch:-.13 },
-  streetWC: { x:-1.55,z:-5.15,yaw:2.33,pitch:.58 },
+  streetWC: { x:wellEntry.east-.12,z:(wellEntry.north+wellEntry.south)/2,yaw:2.33,pitch:.58 },
   transom: { x: .41, z: 2.26, yaw: 1.55, pitch: -.41 },
   signs178: { x: gate.x + 13, z: gate.z - 5.02, yaw: 1.8008, pitch: -.305 },
   roadEdge: { x: gate.x + 16.6, z: gate.z - 1.35, yaw: -2.39, pitch: -.68 },

@@ -153,11 +153,12 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     }
     // A barred window and a soil pipe with its branches low on the far wall.
     if (tall) {
-      box(g, [.28, 1.5, -hd + .012], [.6, .8, .02], dark)
-      for (const y of [1.08, 1.92]) box(g, [.28, y, -hd + .04], [.6, .025, .08], steel)
-      for (let x = 0; x <= .56; x += .08) rod(g, [x, 1.08, -hd + .07], [x, 1.92, -hd + .07], .008, steel, 5)
-      run(g, [[-.55, 0, -hd + .1], [-.55, 2.1, -hd + .1], [-.3, 2.35, -hd + .1], [width / 2, 2.4, -hd + .1]], .06, '#4d392b')
-      run(g, [[-.55, 1.2, -hd + .1], [.1, .95, -hd + .14], [.62, .9, -hd + .1]], .032, '#3f3d37')
+      const centre = Math.min(.28, hw - .32), soil = Math.max(-.55, .08 - hw)
+      box(g, [centre, 1.5, -hd + .012], [.6, .8, .02], dark)
+      for (const y of [1.08, 1.92]) box(g, [centre, y, -hd + .04], [.6, .025, .08], steel)
+      for (let x = centre - .28; x <= centre + .281; x += .08) rod(g, [x, 1.08, -hd + .07], [x, 1.92, -hd + .07], .008, steel, 5)
+      run(g, [[soil, 0, -hd + .1], [soil, 2.1, -hd + .1], [-.3, 2.35, -hd + .1], [width / 2, 2.4, -hd + .1]], .06, '#4d392b')
+      run(g, [[soil, 1.2, -hd + .1], [.1, .95, -hd + .14], [Math.min(.62, hw - .025), .9, -hd + .1]], .032, '#3f3d37')
     }
     // endOpen leaves the foot of the +z end clear, for a way in.
     face(width, height * .4 - endOpen, new T.MeshLambertMaterial({ color: '#17130f' }), 0, (height * .4 + endOpen) / 2, hd - .006, Math.PI)
@@ -235,7 +236,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   // The plaster low on the back wall is paler, patched over many times.
   if (walls) for (const [x, y, w, h] of tall ? [[-.5, 4.6, .5, .8], [.45, 8.1, .55, 1], [-.2, 13.4, .7, .9]] : [[-.14, 1.75, .62, .9], [.34, 3.2, .5, .7], [-.3, 4.9, .45, .8]]) {
     const patch = new T.Mesh(new T.PlaneGeometry(w, h), damp('#c2a77a', seed + Math.round(y * 9), 1, 1))
-    patch.position.set(x, y, -hd + .022)
+    patch.position.set(T.MathUtils.clamp(x, -hw+w/2, hw-w/2), y, -hd + .022)
     g.add(patch)
   }
   // A pole of washing across the middle.
@@ -245,7 +246,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
   for (let i = 0; i < 8; i++) {
     const piece = drape(.1 + r() * .06, .35 + r() * .55, i * 7 + 1, cloth(wash[i]))
     if (tall) {
-      const x = (i - 3.5) * .18
+      const x = (i - 3.5) * Math.min(.18, (width - .2) / 7)
       piece.position.set(x, rail + .06 * (x + hw) / width, rz)
     } else piece.position.set(-.06 + i * .055, rail + .02 - (i % 3) * .05, rz + (i % 2) * .03)
     piece.rotation.y = (r() - .5) * .9
@@ -272,7 +273,7 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
     const z = ((n * 5) % 7 / 7 - .5) * depth * .7
     const rise = (r() - .5) * .2
     rod(g, [-hw, y, z], [hw, y + rise, z], .016, steel, 6)
-    const from = (r() - .7) * width * .5
+    const from = Math.min((r() - .7) * width * .5, hw - .18 - (1 + n % 4) * .14)
     for (let i = 0; i < 2 + n % 4; i++) {
       const piece = drape(.16 + r() * .2, .5 + r() * .8, n * 17 + i, cloth(['#27366b', '#d6b93c', '#5b3a8c', '#8f897c', '#2b407e', '#c9b03a'][(n + i * 2) % 6]))
       const x = from + i * .14
