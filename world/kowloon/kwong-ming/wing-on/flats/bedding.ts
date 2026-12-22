@@ -5,7 +5,7 @@ import { random } from '../../../../../engine/objects'
 import { lightGraphics } from '../../../../../engine/quality'
 
 const shades = {
-  ticking: '#c8b99d', calico: '#c9c0ab', rose: '#984338',
+  checkBlue: '#34568a', ticking: '#c8b99d', calico: '#c9c0ab', rose: '#984338',
   indigo: '#385667', jade: '#59735d', checks: '#b68a81',
 }
 type Print = keyof typeof shades
@@ -17,7 +17,15 @@ export function cotton(name: Print) {
   const map = canvasMap(512, 512, c => {
     c.fillStyle = shades[name]
     c.fillRect(0, 0, 512, 512)
-    if (name === 'ticking' || name === 'checks') {
+    if (name === 'checkBlue') {
+      for (let i = 0; i < 512; i += 128) {
+        c.fillStyle = '#f9efdae5'
+        c.fillRect(i, 0, 59, 512)
+        c.fillStyle = '#e3d9c991'
+        c.fillRect(0, i, 512, 55)
+        c.fillRect(i + 66, 0, 4, 512)
+      }
+    } else if (name === 'ticking' || name === 'checks') {
       for (let x = 0; x < 512; x += 32) {
         c.fillStyle = name === 'ticking' ? '#2d475785' : '#eee1beaa'
         c.fillRect(x, 0, name === 'ticking' ? 3 : 14, 512)

@@ -1,8 +1,9 @@
-// The source groups the furniture by material. Keep the cases, garments, hooks
+// The source groups the furniture by material. Keep the cases, decks
 // and shoes. Take out the flat bedding layers before fitting the sewn ones.
 import * as T from 'three'
 import { bedding, cotton } from './bedding'
 import { rod, wire } from '../../../../../engine/objects'
+import { bedside } from './bedside'
 import { scan } from '../../../../../materials/scans'
 
 const finishes = new Map<string, T.Material>()
@@ -44,8 +45,11 @@ function trim(o: T.Mesh, name: string) {
   else o.removeFromParent()
 }
 
-function frame(g: T.Object3D) {
-  const enamel = finish('tube'), fastener = finish('brass')
+function frame(g: T.Object3D, seed: number, detail: boolean) {
+  const enamel = finish('tube').clone() as T.MeshStandardMaterial
+  if (detail) enamel.color.set(seed === 13 ? '#a64139' : seed === 20 ? '#537485' : '#7e876e').multiplyScalar(3)
+  if (detail) enamel.roughness = .55
+  const fastener = finish('brass')
   for (const x of [-.9, .9]) {
     for (const z of [-.38, .38]) {
       rod(g, [x, 0, z], [x, 1.74, z], .019, enamel, 12)
@@ -76,27 +80,40 @@ function frame(g: T.Object3D) {
   }
 }
 
-export function finishBunk(prop: T.Object3D, seed: number) {
+export function finishBunk(prop: T.Object3D, seed: number, detail: boolean) {
   for (const mesh of prop.children.slice()) {
     if (!(mesh instanceof T.Mesh)) continue
     const key: string = mesh.material.name
+    // Preserve only the stored items below the bunk and both plywood decks.
+    // Discard the old folded cloth, geometric bundles and their rails.
+    if (detail && key !== 'home-darkwood') {
+      const geo = mesh.geometry, p = geo.attributes.position, keep = []
+      for (let i = 0; i < (geo.index?.count ?? p.count); i += 3) {
+        const tri = [i, i + 1, i + 2].map(j => geo.index?.getX(j) ?? j)
+        if (tri.every(j => p.getY(j) <= .28)) keep.push(...tri)
+      }
+      if (!keep.length) { mesh.removeFromParent(); continue }
+      geo.setIndex(keep)
+    }
     if (key === 'home-tube' || key === 'home-sheet') mesh.removeFromParent()
     else if (key === 'home-darkwood') mesh.material = finish('dark')
     else if (key === 'home-brown') mesh.material = finish('hide')
     else if (/home-(white|pink|red|slate|olive|plum|cream)/.test(key)) {
-      trim(mesh, key)
+      if (!detail) trim(mesh, key)
       if (key === 'home-white') mesh.material = cotton('calico')
       if (key === 'home-slate') mesh.material = cotton('indigo')
     }
   }
-  frame(prop)
+  frame(prop, seed, detail)
+  if (detail) bedside(prop, seed)
   for (const y of [.3325, 1.3125]) {
     const top = y > 1, rose = (seed % 2 === 1) === top
     bedding(prop, [0, y, 0], [1.74, .11, .73], 'ticking', 'mattress')
     bedding(prop, [-.635, y + .107, -.012], [.33, .115, .56], rose ? 'checks' : 'calico', 'pillow')
     const x = top ? .4 : .35, w = top ? .75 : .86
     bedding(prop, [x, y + .107, 0], [w, .063, .66], rose ? 'rose' : 'indigo', 'quilt')
-    bedding(prop, [x + .016, y + .166, -.012], [w - .05, .053, .62], rose ? 'rose' : 'indigo', 'quilt')
+    const print = detail && top ? seed === 20 ? 'jade' : 'checkBlue' : rose ? 'rose' : 'indigo'
+    bedding(prop, [x + .016, y + .166, -.012], [w - .05, .053, .62], print, 'quilt')
     for (const dy of [.025, .087]) {
       const h = y + .107 + dy
       // Piped hems around the folded end of the blanket.
