@@ -291,7 +291,8 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     const hut = new T.MeshLambertMaterial({ color: '#4c4a44' }), pole = new T.MeshLambertMaterial({ color: '#1f2022' })
     const glow = ['#ffe2a8', '#cfe8ff'].map(color => new T.MeshBasicMaterial({ color }))
     // [distance west of the lens, metres right of its axis, width of the cluster, height]
-    const clusters: [number, number, number, number][] = [[64, -3, 11, 27], [78, 2, 9, 34], [92, 9, 12, 44], [104, 19, 13, 39], [118, 30, 11, 30], [128, 41, 15, 27], [140, 54, 17, 22]]
+    // All of them stand beyond the block's west end (x -68): nearer than 84 m one stood on the pavement.
+    const clusters: [number, number, number, number][] = [[84, -3, 11, 27], [98, 2, 9, 34], [112, 9, 12, 44], [124, 19, 13, 39], [138, 30, 11, 30], [148, 41, 15, 27], [160, 54, 17, 22]]
     for (const [d, right, width, height] of clusters) {
       for (let across = -width / 2; across < width / 2 - 1;) {
         const w = Math.min(width / 2 - across, 2.4 + r() * 3), h = height * (.78 + r() * .34), x = photo.x - d + r() * 5, z = photo.z - right - across - w / 2
