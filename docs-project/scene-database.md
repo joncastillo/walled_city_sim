@@ -33,9 +33,23 @@ agents after changing the variables. Then check the connection.
     python tools/workflow/scene.py audit
 
 The tools refuse plain HTTP outside a private network because it would
-expose the password. Do not forward port 8787 on the router. For access
-from elsewhere, install Tailscale on the TX2 and the other device, then
-use the TX2 address from `tailscale ip -4` in `SCENE_DB_URL`.
+expose the password. Do not forward port 8787 on the router.
+
+## Connect from elsewhere
+
+Tailscale puts approved devices on one private network. On the TX2 run
+
+    curl -fsSL https://tailscale.com/install.sh | sh
+    sudo tailscale up
+    tailscale ip -4
+
+Open the printed link to sign in. Turn off key expiry for the TX2 in the
+Tailscale admin page. Install Tailscale on the other device with the same
+account, then use the TX2 address starting with 100 in `SCENE_DB_URL`.
+
+Hosted agents such as Codex cloud cannot reach the home network. They
+need a public HTTPS address, which is not set up. Agents running on a
+home device work once they have the login.
 
 ## Set the username and password
 
