@@ -29,7 +29,7 @@ import { cat } from '../../../../components/animals/cat'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { streetWindow, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { streetWindow, frontReturn, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../condition'
@@ -487,7 +487,7 @@ export function wingOn(parent: T.Group) {
     span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
     span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
-    span(lot.east, lot.east + .188, lot.north, -16.672, 0, 3.4, outer)
+    span(lot.east, lot.east + .188, lot.north, frontReturn, 0, 3.4, outer)
     span(stair.foot, lot.east, stair.divide - .05, stair.divide + .05, 0, high, inner)
     span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, inner)
     span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, inner)

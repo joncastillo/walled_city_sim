@@ -14,7 +14,7 @@ import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
-import { door } from '../wing-on/plan'
+import { door, frontReturn } from '../wing-on/plan'
 import { barredDoor, rollerShutter } from './metalwork'
 import { foldGate } from './fold-gate'
 import { hungTube } from '../../../../components/household/hung-tube'
@@ -40,7 +40,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
     // Broken for the Kwong Wing street door.
-    [-1, northEdge + wallDepth, door.from, crateWall, 'lane-wall-cement'],
+    [-1, frontReturn, door.from, crateWall, 'lane-wall-cement'],
     [-1, door.to, -6, crateWall, 'lane-wall-cement'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],

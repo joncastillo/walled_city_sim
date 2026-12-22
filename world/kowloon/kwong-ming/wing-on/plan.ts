@@ -8,6 +8,8 @@ import { piecework } from './flats/piecework'
 // The traced lot is about 7.7 x 12.3 m with corners within two degrees of square, so it is squared here.
 // Its south end stops short of the older building next door until that is removed.
 export const lot = { west: -9, east: -1.7, north: -17.95, south: -6.35 }
+// The north corner and the shop wall meet below the first window of 1A.
+export const frontReturn = -16.672
 export const shell = .15
 export const top = 12
 export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
