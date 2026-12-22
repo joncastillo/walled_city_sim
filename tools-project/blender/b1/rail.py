@@ -22,7 +22,9 @@ def path(n):
     hb = lambda x: half + (x - TURN) / TREAD * rise + UP + .03
     za, zb, top = MID - SIDE, MID + SIDE, hb(end)
     if n:
-        pts = [(entry - .02, ha(entry - .02), za), (entry - .2, ha(entry - .2), za)]
+        # Starts exactly where the street flight's level first-floor turn ends, so the two meet flush.
+        below = FLOOR[1] / 2 + 8 * FLOOR[1] / 16 + UP + .03
+        pts = [(entry - .02, below, za), (entry - .2, ha(entry - .2), za)]
     else:
         pts = [(entry + .02, ha(entry) - .5, za), (entry + .05, ha(entry) - .12, za), (entry, ha(entry - .02) + .005, za),
                (entry - .2, ha(entry - .2), za)]
