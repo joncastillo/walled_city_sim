@@ -43,6 +43,7 @@ import { entryFinish, entranceRail, landingGuard } from './entry-stair'
 import { windowFrame } from './window'
 import { washPlaster } from './wash-plaster'
 import { passageFinish } from './passage-finish'
+import { flatFinish } from './flat-finish'
 import { batten, corridorHardware, riserX, doorTrim, plant } from './passage'
 
 const cloth = ['#8c4a3c', '#54707c', '#d2cbb4', '#6d7a52', '#8a6f8a', '#b08d57', '#3f5a78', '#c9c4b8']
@@ -539,13 +540,14 @@ export function wingOn(parent: T.Group) {
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
-      span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, partition)
+      const dividing = added ? partition : flatFinish('plaster')
+      span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, dividing)
       wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
-        if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, partition)
+        if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, dividing)
         if (added) continue
         const tint = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
-        const dado = n === 1 ? wallFinish('paint', 62 + b, tint, .8) : tint
+        const dado = flatFinish('paint', tint)
         span(toiletEnd + .03, kitchen, bays[b][0] + .05, bays[b][0] + .062, y, y + 1.1, dado)
         span(corridor + .05, lot.east, bays[b][1] - (b < 2 ? .062 : .062), bays[b][1] - .05, y, y + 1.1, dado)
       }
