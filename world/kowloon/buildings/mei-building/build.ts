@@ -140,7 +140,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const into = placed.room.door!.side
         if (into === 'north') {
           const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
-          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          // The clinic's leaf is modelled in Blender; the plain one stands in where it is not loaded.
+          if (pale && b1Part(g, 'clinic-door')) g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
+          else openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
         }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
