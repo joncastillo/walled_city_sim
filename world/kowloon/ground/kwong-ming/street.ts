@@ -1,6 +1,7 @@
 import { sites, mountSites } from '../sites'
 import { rememberWalls } from '../../../../engine/batch-visibility'
 import { lightGraphics, tier } from '../../../../engine/quality'
+import { loadMode } from '../../../../engine/load-mode'
 import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
 import { tag, about, docOf } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
@@ -104,7 +105,8 @@ async function batchNamed(shell: T.Group, low: boolean) {
   // The groups now own these meshes. Let each batch release its inputs.
   named.length = 0
   // Keep separate storeys and runs of pipe out of one large bounding box.
-  const section = lightGraphics ? (center: T.Vector3, mesh: T.Mesh) => {
+  // A storey must also be its own batch before it can unload on its own.
+  const section = lightGraphics || loadMode !== 'full' ? (center: T.Vector3, mesh: T.Mesh) => {
     const floor = center.y > 2.68 ? '/floor' + Math.floor((center.y - 2.68) / 2.72) : ''
     const doc = docOf(mesh)
     return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
