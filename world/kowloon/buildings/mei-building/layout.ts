@@ -119,7 +119,7 @@ export function floorPlan(floor: number): Placed[] {
 // acu-openings.py and acu-stock.py).
 const homeBlocks: Placed['blocks'] = [[2.43, 3.3, 1.12, 1.2]]
 const cornerBlocks: Placed['blocks'] = [
-  [0, .34, 0, 1.75], [0, 1.55, 0, .7], [1.62, 2.28, 0, 1.45], [.34, .7, .74, 1.1], [1.3, 1.74, .68, 1.08], [.69, .75, 1.19, 2],
+  [0, .34, 0, 1.75], [0, 1.62, 0, .52], [1.62, 2.28, 0, 1.45], [.34, .68, .74, 1.52], [.69, .75, 1.19, 2],
 ]
 
 // The ladder stands against the west wall of the alcove and climbs north.

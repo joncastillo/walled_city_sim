@@ -299,7 +299,7 @@ tied = place_sack(.56, .29, .8, .2, .68)
 slumped = place_sack(.9, .32, .56, -1.1, .96)
 neck(tied); neck(slumped)
 open_sack = place_sack(1.2, .36, .68, 2.1, .76, cut=.62)
-lying = place_sack(1.0, .66, .7, 1.75, .62, lie=1.48)
+lying = place_sack(.98, .5, .66, 1.62, .58, lie=1.48)
 # the open sack's rolled mouth and what it holds
 top = [open_sack.matrix_world @ v.co for v in open_sack.data.vertices]
 rim_z = max(p.z for p in top)
@@ -400,8 +400,8 @@ def tray(at, radius, lean, turn, flat=False):
 
 tray((WEST + 1.56, Y, NORTH + .1), .29, -.15, -.05)
 tray((WEST + 1.8, Y, NORTH + .19), .2, -.26, .16)
-tray((WEST + 1.52, Y, NORTH + .9), .24, 0, 0, flat=True)
-bits((WEST + 1.52, Y + .012, NORTH + .9), .17, 80, dried[:3], .05, .006)
+tray((WEST + .5, Y, NORTH + 1.36), .15, 0, 0, flat=True)
+bits((WEST + .5, Y + .012, NORTH + 1.36), .1, 45, dried[:3], .045, .006)
 crate = (WEST + .52, NORTH + .92)
 for y in (.022, .11, .2):
     for dz in (-.13, .13):
