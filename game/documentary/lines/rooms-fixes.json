@@ -8,6 +8,9 @@
     "en": "The basin for washing hair, with the shampoo beside it and a water heater on the wall.",
     "yue": "洗頭用嘅盆，隔籬擺住洗頭水，牆上面有個熱水爐。",
     "tl": "Ang lababong panghugas ng buhok, katabi ang shampoo at may pampainit ng tubig sa pader.",
+    "de": "Das Becken zum Haarewaschen, daneben das Shampoo und an der Wand ein Boiler.",
+    "fr": "Le bac pour laver les cheveux, avec le shampooing à côté et un chauffe-eau au mur.",
+    "es": "El lavabo para lavar el pelo, con el champú al lado y un calentador de agua en la pared.",
     "source": "view"
    },
    {
@@ -15,6 +18,9 @@
     "en": "You lean back and look at the ceiling while someone else does the work. There are not many places here where you can.",
     "yue": "挨後望住天花板，等人幫你洗。喺呢度冇乜地方可以咁嘆。",
     "tl": "Sasandal ka at titingin sa kisame habang iba ang nagtatrabaho. Bihira ang lugar dito na puwede iyon.",
+    "de": "Du lehnst dich zurück und schaust an die Decke, während jemand anders die Arbeit macht. Es gibt hier nicht viele Orte, an denen das geht.",
+    "fr": "On se penche en arrière et on regarde le plafond pendant que quelqu'un d'autre fait le travail. Il n'y a pas beaucoup d'endroits ici où on peut.",
+    "es": "Te echas para atrás y miras el techo mientras otra persona hace el trabajo. No hay muchos lugares aquí donde se pueda.",
     "source": "view"
    },
    {
@@ -22,6 +28,9 @@
     "en": "Warm water on your head is the best feeling in the City. I would have my hair washed every day if I had the money.",
     "yue": "暖水淋落個頭係全城寨最舒服嘅事。有錢嘅話我日日都嚟洗頭。",
     "tl": "Ang maligamgam na tubig sa ulo ang pinakamasarap sa buong City. Araw-araw akong magpapahugas ng buhok kung may pera ako.",
+    "de": "Warmes Wasser auf dem Kopf ist das schönste Gefühl in der Stadt. Ich würde mir jeden Tag die Haare waschen lassen, wenn ich das Geld hätte.",
+    "fr": "L'eau tiède sur la tête, c'est la meilleure sensation de la Citadelle. Je me ferais laver les cheveux tous les jours si j'avais l'argent.",
+    "es": "El agua tibia en la cabeza es lo más rico que hay en la Ciudad. Vendría a que me lavaran el pelo todos los días si tuviera dinero.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -35,6 +44,9 @@
     "en": "Our washing, hung up to dry over our heads.",
     "yue": "我哋屋企啲衫，晾喺頭頂。",
     "tl": "Ang labada namin, nakasampay sa itaas ng mga ulo namin para matuyo.",
+    "de": "Unsere Wäsche, zum Trocknen über unseren Köpfen aufgehängt.",
+    "fr": "Notre linge, pendu à sécher au-dessus de nos têtes.",
+    "es": "Nuestra ropa, colgada a secar sobre nuestras cabezas.",
     "source": "view"
    },
    {
@@ -42,6 +54,9 @@
     "en": "Hardly any sun reaches our floor. A shirt dries by fan and by patience.",
     "yue": "我哋呢層差唔多冇太陽。件衫靠風扇同耐性先乾。",
     "tl": "Halos walang araw na umaabot sa palapag namin. Bentilador at tiyaga ang nagpapatuyo ng polo.",
+    "de": "Kaum Sonne erreicht unser Stockwerk. Ein Hemd trocknet durch Ventilator und Geduld.",
+    "fr": "Presque pas de soleil n'arrive à notre étage. Une chemise sèche au ventilateur et à la patience.",
+    "es": "Casi no llega sol a nuestro piso. Una camisa se seca con ventilador y con paciencia.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -49,6 +64,9 @@
     "en": "That is my school blouse in the middle. It has to be dry by seven tomorrow, and it knows.",
     "yue": "中間嗰件係我件校服。聽朝七點前一定要乾，佢自己知。",
     "tl": "Blusa ko sa eskuwela ang nasa gitna. Dapat tuyo na ito bago mag-alas-siyete bukas, at alam niya iyon.",
+    "de": "Das in der Mitte ist meine Schulbluse. Sie muss morgen um sieben trocken sein, und sie weiß es.",
+    "fr": "Au milieu, c'est mon chemisier d'école. Il doit être sec demain à sept heures, et il le sait.",
+    "es": "La de en medio es mi blusa de la escuela. Tiene que estar seca mañana a las siete, y lo sabe.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -62,6 +80,9 @@
     "en": "A door straight onto the lane, with no step and no porch.",
     "yue": "一道門直接對住條巷，冇石級，冇門廊。",
     "tl": "Pintong diretso sa eskinita, walang baitang at walang beranda.",
+    "de": "Eine Tür direkt auf die Gasse, ohne Stufe und ohne Vordach.",
+    "fr": "Une porte qui donne directement sur la ruelle, sans marche ni porche.",
+    "es": "Una puerta directo al callejón, sin escalón ni portal.",
     "source": "view"
    },
    {
@@ -69,6 +90,9 @@
     "en": "A typical home behind a door like this is about twenty-three square metres, for the whole family.",
     "yue": "呢種門後面，一個普通嘅屋企大約廿三平方米，成家人住。",
     "tl": "Mga dalawampu't tatlong metro kuwadrado ang karaniwang bahay sa likod ng ganitong pinto, para sa buong pamilya.",
+    "de": "Eine typische Wohnung hinter so einer Tür hat etwa dreiundzwanzig Quadratmeter, für die ganze Familie.",
+    "fr": "Un logement typique derrière une porte comme celle-ci fait environ vingt-trois mètres carrés, pour toute la famille.",
+    "es": "Una casa típica detrás de una puerta así mide unos veintitrés metros cuadrados, para toda la familia.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -76,6 +100,9 @@
     "en": "You knock, and then you shout who you are. A knock alone could be anybody.",
     "yue": "拍完門要大聲講自己係邊個。淨係拍門，可以係任何人。",
     "tl": "Kakatok ka, tapos isisigaw mo kung sino ka. Kahit sino, puwedeng kumatok lang.",
+    "de": "Du klopfst, und dann rufst du, wer du bist. Ein Klopfen allein könnte jeder sein.",
+    "fr": "On frappe, et puis on crie qui on est. Un coup tout seul, ça pourrait être n'importe qui.",
+    "es": "Tocas, y luego gritas quién eres. Un toquido solo podría ser de cualquiera.",
     "source": "story; Mei is fictional"
    }
   ]

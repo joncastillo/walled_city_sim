@@ -9,6 +9,9 @@
     "en": "This is the provisions shop. It is one of many small shops that keep the City fed.",
     "yue": "呢間係士多辦館。城寨靠好多呢啲細舖養住。",
     "tl": "Ito ang tindahan ng mga pang-araw-araw na bilihin. Isa ito sa maraming maliliit na tindahang nagpapakain sa City.",
+    "de": "Das ist der Lebensmittelladen. Er ist einer von vielen kleinen Läden, die die Stadt ernähren.",
+    "fr": "Voici l'épicerie. C'est l'une des nombreuses petites boutiques qui nourrissent la Citadelle.",
+    "es": "Esta es la tienda de abarrotes. Es una de las muchas tienditas que le dan de comer a la Ciudad.",
     "source": "view"
    },
    {
@@ -16,12 +19,18 @@
     "en": "Shops like this were part of daily life in the Walled City. People did not have to go outside for every little thing. I think that is why the lanes always sound busy.",
     "yue": "城寨好多呢啲舖頭，係日常生活嘅一部分。買少少嘢唔使成日走出去。所以啲巷仔成日都咁熱鬧。",
     "tl": "Bahagi ng araw-araw na buhay sa Walled City ang mga tindahang ganito. Hindi na kailangang lumabas ng mga tao para sa bawat maliit na bagay. Kaya siguro laging maingay at abala ang mga eskinita.",
+    "de": "Läden wie dieser gehörten in der Walled City zum Alltag. Die Leute mussten nicht für jede Kleinigkeit hinaus. Ich glaube, darum klingen die Gassen immer so geschäftig.",
+    "fr": "Des boutiques comme celle-ci faisaient partie de la vie de tous les jours dans la Citadelle. Les gens n'avaient pas à sortir pour chaque petite chose. Je crois que c'est pour ça que les ruelles ont toujours l'air animées.",
+    "es": "Tiendas como esta eran parte de la vida diaria en la Ciudad Amurallada. La gente no tenía que salir por cada cosita. Yo creo que por eso los callejones siempre suenan con tanto movimiento.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
     "en": "Its goods are carried in by hand, since nothing on wheels gets far.",
     "yue": "啲貨全靠人手搬，有轆嘅嘢行唔遠。",
     "tl": "Binubuhat nang mano-mano papasok ang mga paninda nito, dahil hindi nakakalayo ang anumang may gulong.",
+    "de": "Seine Waren werden von Hand hereingetragen, weil nichts auf Rädern weit kommt.",
+    "fr": "Ses marchandises sont apportées à la main, puisque rien de ce qui roule ne va loin.",
+    "es": "Su mercancía entra cargada a mano, porque nada con ruedas llega lejos.",
     "expression": "warm and curious",
     "source": "view"
    }
@@ -37,12 +46,18 @@
     "en": "Here is the repair stall. Trades like this set up in any room, with no licence to hang.",
     "yue": "呢度係整嘢檔。呢類手藝邊間房都開得，唔使掛牌。",
     "tl": "Ito ang puwesto ng pagkukumpuni. Ang mga hanapbuhay na ganito ay pumupuwesto sa kahit anong kuwarto, nang walang lisensiyang isasabit.",
+    "de": "Hier ist der Reparaturstand. Solche Gewerbe lassen sich in jedem Raum nieder, ohne dass eine Lizenz an der Wand hängen muss.",
+    "fr": "Voici l'étal de réparation. Des métiers comme celui-ci s'installent dans n'importe quelle pièce, sans licence à accrocher.",
+    "es": "Aquí está el puesto de reparaciones. Oficios así se ponen en cualquier cuarto, sin licencia que colgar.",
     "source": "view"
    },
    {
     "en": "With so much home-made wiring, television sets here sometimes die of a sudden surge.",
     "yue": "私拉電線咁多，啲電視機有時畀突然一下大電燒壞。",
     "tl": "Sa dami ng mga kawad na sariling kabit, minsan namamatay ang mga TV dito dahil sa biglang taas ng kuryente.",
+    "de": "Bei so vielen selbstgelegten Leitungen sterben Fernseher hier manchmal an einem plötzlichen Stromstoß.",
+    "fr": "Avec autant de câblages maison, les télévisions d'ici meurent parfois d'une surtension soudaine.",
+    "es": "Con tanto cableado casero, las teles de aquí a veces se mueren por una subida repentina de corriente.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -50,6 +65,9 @@
     "en": "When the block empties, the repairer will have to find customers somewhere new.",
     "yue": "成座樓搬晒，師傅要去第二度搵客。",
     "tl": "Kapag nabakante ang gusali, kailangang humanap ang nagkukumpuni ng mga suki sa bagong lugar.",
+    "de": "Wenn der Block leer wird, muss sich der Reparateur anderswo neue Kunden suchen.",
+    "fr": "Quand le bloc se videra, le réparateur devra trouver des clients ailleurs.",
+    "es": "Cuando el edificio se vacíe, el que repara va a tener que buscar clientes en otro lado.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
@@ -65,6 +83,9 @@
     "en": "This is a noodle workshop. Flour goes in at one end and noodles come out to dry. Many small food factories worked inside the City, and people outside ate what they made.",
     "yue": "呢度係麵廠。麵粉由一邊入，出嚟就係麵，攞去晾。城寨入面好多細食品廠，出面啲人都食緊佢哋整嘅嘢。",
     "tl": "Pagawaan ito ng pansit. Harina ang pumapasok sa isang dulo at pansit ang lumalabas para patuyuin. Maraming maliliit na pagawaan ng pagkain sa loob ng City, at kinakain ng mga tao sa labas ang gawa nila.",
+    "de": "Das ist eine Nudelwerkstatt. Mehl geht an einem Ende hinein, und Nudeln kommen zum Trocknen heraus. In der Stadt arbeiteten viele kleine Lebensmittelfabriken, und die Leute draußen aßen, was sie herstellten.",
+    "fr": "Voici une fabrique de nouilles. La farine entre par un bout et les nouilles sortent pour sécher. Beaucoup de petites fabriques alimentaires travaillaient dans la Citadelle, et les gens de l'extérieur mangeaient ce qu'elles faisaient.",
+    "es": "Este es un taller de fideos. La harina entra por un lado y salen los fideos a secarse. Dentro de la Ciudad trabajaban muchas fabriquitas de comida, y la gente de afuera se comía lo que hacían.",
     "source": "City of Darkness (Girard and Lambot), p. 10"
    },
    {
@@ -72,12 +93,18 @@
     "en": "A real noodle maker, Hui Tung Choy, had a little factory at the back of number two Kwong Ming Street from 1965. This room is our own picture of a place like that.",
     "yue": "以前真係有個整麵師傅叫許東才，由一九六五年起，喺光明街二號後面開麵廠。呢間房係照住嗰類地方砌出嚟嘅。",
     "tl": "May totoong gumagawa ng pansit, si Hui Tung Choy, na may maliit na pagawaan sa likod ng number two Kwong Ming Street mula 1965. Ang kuwartong ito ay sarili naming larawan ng ganoong lugar.",
+    "de": "Ein echter Nudelmacher, Hui Tung Choy, hatte ab 1965 eine kleine Fabrik hinter der Kwong Ming Street Nummer zwei. Dieser Raum ist unser eigenes Bild von so einem Ort.",
+    "fr": "Un vrai fabricant de nouilles, Hui Tung Choy, a eu une petite fabrique à l'arrière du numéro deux de Kwong Ming Street à partir de 1965. Cette pièce est notre propre image d'un endroit comme celui-là.",
+    "es": "Un fabricante de fideos de verdad, Hui Tung Choy, tuvo una fabriquita atrás del número dos de Kwong Ming Street desde 1965. Este cuarto es nuestra propia imagen de un lugar así.",
     "source": "City of Darkness (Girard and Lambot), p. 21"
    },
    {
     "en": "Restaurants outside buy from here, though few diners would want to see the lane.",
     "yue": "出面酒樓喺度攞貨，食客未必想睇條巷。",
     "tl": "Dito bumibili ang mga restawran sa labas, kahit kakaunti sa mga kumakain doon ang gugustuhing makita ang eskinita.",
+    "de": "Restaurants draußen kaufen hier ein, obwohl wenige Gäste die Gasse sehen wollten.",
+    "fr": "Les restaurants de l'extérieur achètent ici, même si peu de clients voudraient voir la ruelle.",
+    "es": "Los restaurantes de afuera compran aquí, aunque pocos comensales querrían ver el callejón.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
@@ -93,6 +120,9 @@
     "en": "The hair salon! Red chairs, big mirrors, and the dryers that look like helmets. The ladies sit under them and talk for ages.",
     "yue": "髮型屋喎！紅色椅、大鏡、仲有好似頭盔嘅風筒。啲太太坐喺下面，一傾就傾好耐。",
     "tl": "Ang parlor! Mga pulang upuan, malalaking salamin, at mga dryer na parang helmet. Doon umuupo ang mga ale at ang tagal nilang magkuwentuhan.",
+    "de": "Der Friseursalon! Rote Stühle, große Spiegel und die Trockner, die wie Helme aussehen. Die Damen sitzen darunter und reden ewig.",
+    "fr": "Le salon de coiffure ! Des fauteuils rouges, de grands miroirs et les séchoirs qui ressemblent à des casques. Les dames s'assoient dessous et parlent pendant des heures.",
+    "es": "¡El salón de belleza! Sillas rojas, espejos grandes y los secadores que parecen cascos. Las señoras se sientan debajo y platican horas.",
     "source": "view"
    },
    {
@@ -100,12 +130,18 @@
     "en": "There really was at least one barber working inside the City, on Tai Chang Street, with prices cheaper than outside. This salon is our own, but the idea is the same: neighbours doing neighbours’ hair.",
     "yue": "城寨入面真係有理髮舖，喺大井街，收得比出面平。呢間髮型屋係我哋自己砌嘅，不過道理一樣：街坊幫街坊整頭髮。",
     "tl": "May kahit isang totoong barbero na nagtrabaho sa loob ng City, sa Tai Chang Street, na mas mura ang singil kaysa sa labas. Sarili naming gawa ang parlor na ito, pero pareho ang ideya: magkakapitbahay na nag-aayos ng buhok ng isa't isa.",
+    "de": "Es gab wirklich mindestens einen Friseur, der in der Stadt arbeitete, in der Tai Chang Street, mit niedrigeren Preisen als draußen. Dieser Salon ist unser eigener, aber die Idee ist dieselbe: Nachbarn machen Nachbarn die Haare.",
+    "fr": "Il y avait vraiment au moins un coiffeur qui travaillait dans la Citadelle, sur Tai Chang Street, avec des prix plus bas que dehors. Ce salon est le nôtre, mais l'idée est la même : des voisins qui coiffent des voisins.",
+    "es": "De veras hubo al menos un peluquero trabajando dentro de la Ciudad, en Tai Chang Street, con precios más baratos que afuera. Este salón es nuestro, pero la idea es la misma: vecinos peinando a vecinos.",
     "source": "City of Darkness (Girard and Lambot), p. 181"
    },
    {
     "en": "Washing hair takes water, and a salon here must buy or pump every basin.",
     "yue": "洗頭要水，呢度每一盆都要買或者泵。",
     "tl": "Kailangan ng tubig sa paghuhugas ng buhok, at ang parlor dito ay kailangang bumili o magbomba ng bawat palanggana nito.",
+    "de": "Haarewaschen braucht Wasser, und ein Salon muss hier jedes Becken kaufen oder pumpen.",
+    "fr": "Laver les cheveux demande de l'eau, et ici un salon doit acheter ou pomper chaque bassine.",
+    "es": "Lavar el pelo gasta agua, y aquí un salón tiene que comprar o bombear cada palangana.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    }
@@ -121,6 +157,9 @@
     "en": "This is the common toilet. Lots of homes here have no toilet of their own, so people share. It is not the nicest part of my tour, but it is true to life.",
     "yue": "呢度係公廁。好多屋企冇自己嘅廁所，所以大家共用。呢度唔係最好睇嘅地方，不過生活就係咁。",
     "tl": "Ito ang kubetang panlahat. Maraming bahay rito ang walang sariling kubeta, kaya naghahati-hati ang mga tao. Hindi ito ang pinakamagandang bahagi ng tour ko, pero ganito talaga ang buhay.",
+    "de": "Das ist die Gemeinschaftstoilette. Viele Wohnungen hier haben keine eigene Toilette, also teilen die Leute. Es ist nicht der schönste Teil meiner Führung, aber so ist das Leben hier.",
+    "fr": "Voici les toilettes communes. Beaucoup de logements d'ici n'ont pas leurs propres toilettes, alors les gens partagent. Ce n'est pas le plus joli moment de ma visite, mais c'est la vraie vie.",
+    "es": "Este es el baño común. Muchas casas de aquí no tienen baño propio, así que la gente comparte. No es la parte más bonita de mi recorrido, pero así es la vida aquí.",
     "source": "view"
    },
    {
@@ -128,12 +167,18 @@
     "en": "Before there was a proper sewer pipe, open drains ran down the sides of the alleys and night soil had to be collected. That was in the 1960s and early 70s.",
     "yue": "未有正式污水渠之前，啲坑渠就喺巷邊流，仲要有人收夜香。嗰陣係六十年代到七十年代初。",
     "tl": "Noong wala pang maayos na tubo ng imburnal, may mga bukas na kanal sa gilid ng mga eskinita at kailangang hakutin ang dumi ng tao. Noong dekada sisenta at simula ng dekada setenta iyon.",
+    "de": "Bevor es ein richtiges Abwasserrohr gab, liefen offene Rinnen an den Seiten der Gassen entlang, und die Fäkalien mussten eingesammelt werden. Das war in den 1960ern und frühen 70ern.",
+    "fr": "Avant qu'il y ait un vrai tuyau d'égout, des rigoles à ciel ouvert couraient sur les côtés des ruelles, et il fallait ramasser les seaux de la nuit. C'était dans les années 1960 et au début des années 70.",
+    "es": "Antes de que hubiera un tubo de drenaje de verdad, corrían canales abiertos por los lados de los callejones y había que recoger los desechos de la noche. Eso fue en los sesenta y a principios de los setenta.",
     "source": "City of Darkness (Girard and Lambot), p. 42"
    },
    {
     "en": "Public toilets matter so much because many flats were built with none.",
     "yue": "好多屋起嗰陣冇廁所，公廁先咁重要。",
     "tl": "Napakahalaga ng mga pampublikong kubeta dahil maraming bahay ang itinayo nang walang kubeta.",
+    "de": "Öffentliche Toiletten sind so wichtig, weil viele Wohnungen ohne eine gebaut wurden.",
+    "fr": "Les toilettes publiques comptent autant parce que beaucoup de logements ont été construits sans.",
+    "es": "Los baños públicos importan tanto porque muchos departamentos se construyeron sin uno.",
     "expression": "warm and curious",
     "source": "view"
    }
@@ -149,6 +194,9 @@
     "en": "This is where water comes out for people to use. We do not all have good taps at home, so buckets and kettles make the trip here.",
     "yue": "呢度係攞水嘅地方。唔係家家都有好水喉，所以啲桶同水煲都要嚟呢度。",
     "tl": "Dito lumalabas ang tubig na ginagamit ng mga tao. Hindi lahat sa amin ay may maayos na gripo sa bahay, kaya dito dinadala ang mga timba at takure.",
+    "de": "Hier kommt Wasser heraus, das die Leute benutzen können. Nicht alle haben zu Hause gute Hähne, also machen Eimer und Kessel den Weg hierher.",
+    "fr": "C'est ici que l'eau sort pour que les gens s'en servent. On n'a pas tous de bons robinets à la maison, alors les seaux et les bouilloires font le trajet jusqu'ici.",
+    "es": "Aquí es donde sale el agua para que la gente la use. No todos tenemos buenas llaves en casa, así que los baldes y las teteras hacen el viaje hasta acá.",
     "source": "view"
    },
    {
@@ -156,12 +204,18 @@
     "en": "Water here is a business. There were about fifty private water suppliers in the City, and some collected money from their customers every month.",
     "yue": "呢度啲水係生意嚟㗎。城寨有大約五十個私人供水嘅人，有啲每個月上門收錢。",
     "tl": "Negosyo ang tubig dito. May mga limampung pribadong supplier ng tubig sa City, at ang ilan ay naniningil sa mga suki nila buwan-buwan.",
+    "de": "Wasser ist hier ein Geschäft. Es gab etwa fünfzig private Wasserlieferanten in der Stadt, und manche kassierten jeden Monat bei ihren Kunden.",
+    "fr": "Ici, l'eau est un commerce. Il y avait une cinquantaine de fournisseurs d'eau privés dans la Citadelle, et certains encaissaient chaque mois chez leurs clients.",
+    "es": "Aquí el agua es un negocio. Había unos cincuenta proveedores privados de agua en la Ciudad, y algunos les cobraban a sus clientes cada mes.",
     "source": "City of Darkness (Girard and Lambot), p. 40"
    },
    {
     "en": "The government's public taps were few, so the queue can be long.",
     "yue": "政府公喉好少，條龍可以好長。",
     "tl": "Kakaunti ang mga pampublikong gripo ng gobyerno, kaya puwedeng humaba ang pila.",
+    "de": "Die öffentlichen Hähne der Regierung waren wenige, also kann die Schlange lang sein.",
+    "fr": "Les robinets publics du gouvernement étaient rares, alors la file peut être longue.",
+    "es": "Las llaves públicas del gobierno eran pocas, así que la fila puede ser larga.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
@@ -177,6 +231,9 @@
     "en": "This is South Street, along the south side of the City. There is more light here than in the lanes inside, and you can even see the buildings properly.",
     "yue": "呢條係南邊嘅街，喺城寨南面。呢度光過入面啲巷，啲樓都睇得清楚。",
     "tl": "Ito ang South Street, sa timog na gilid ng City. Mas maliwanag dito kaysa sa mga eskinita sa loob, at kita mo pa nang maayos ang mga gusali.",
+    "de": "Das ist die South Street, an der Südseite der Stadt entlang. Hier ist mehr Licht als in den Gassen drinnen, und du kannst die Häuser sogar richtig sehen.",
+    "fr": "Voici South Street, le long du côté sud de la Citadelle. Il y a plus de lumière ici que dans les ruelles de l'intérieur, et on peut même voir les immeubles pour de bon.",
+    "es": "Esta es South Street, a lo largo del lado sur de la Ciudad. Aquí hay más luz que en los callejones de adentro, y hasta se ven bien los edificios.",
     "source": "view"
    },
    {
@@ -184,12 +241,18 @@
     "en": "Look up at all the balconies. No two are the same, because people built and fixed their own bits whenever they needed more room.",
     "yue": "你望下啲騎樓，冇兩個一樣，因為啲人唔夠地方就自己加、自己整。",
     "tl": "Tumingala ka sa lahat ng balkonahe. Walang dalawang magkapareho, dahil kanya-kanyang gawa at ayos ang mga tao tuwing kailangan nila ng dagdag na espasyo.",
+    "de": "Schau hoch zu all den Balkonen. Keine zwei sind gleich, weil die Leute ihre eigenen Stücke bauten und flickten, wann immer sie mehr Platz brauchten.",
+    "fr": "Lève les yeux vers tous ces balcons. Il n'y en a pas deux pareils, parce que les gens ont construit et réparé leurs propres bouts chaque fois qu'il leur fallait plus de place.",
+    "es": "Mira para arriba todos los balcones. No hay dos iguales, porque la gente construía y arreglaba su pedacito cada vez que necesitaba más espacio.",
     "source": "City of Darkness (Girard and Lambot), p. 13"
    },
    {
     "en": "Out this side you can see the sky, which most of the City forgets about.",
     "yue": "呢邊見到天，城寨好多地方都唔記得天咩樣。",
     "tl": "Sa gawing ito, kita mo ang langit, na nakakalimutan na ng halos buong City.",
+    "de": "Auf dieser Seite siehst du den Himmel, den der größte Teil der Stadt vergisst.",
+    "fr": "De ce côté, on voit le ciel, que la plus grande partie de la Citadelle oublie.",
+    "es": "De este lado se ve el cielo, del que casi toda la Ciudad se olvida.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
@@ -205,12 +268,18 @@
     "en": "A bicycle repair shop. It sits near the edge, where bicycles can still get to it.",
     "yue": "單車舖。佢喺城寨邊，單車仲去到。",
     "tl": "Pagawaan ng bisikleta. Malapit ito sa gilid, kung saan nakakarating pa ang mga bisikleta.",
+    "de": "Eine Fahrradwerkstatt. Sie liegt nahe am Rand, wo Fahrräder noch hinkommen.",
+    "fr": "Un atelier de réparation de vélos. Il est près du bord, là où les vélos peuvent encore arriver.",
+    "es": "Un taller de bicicletas. Está cerca de la orilla, hasta donde todavía llegan las bicicletas.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
     "en": "Delivery riders come here first thing, because a flat tyre means lost wages.",
     "yue": "送貨仔一早嚟，爆呔就冇錢搵。",
     "tl": "Dito agad pumupunta ang mga nagde-deliver pagkagising, dahil ang flat na gulong ay nawawalang sahod.",
+    "de": "Die Lieferfahrer kommen gleich frühmorgens, weil ein platter Reifen verlorenen Lohn bedeutet.",
+    "fr": "Les livreurs viennent ici à la première heure, parce qu'un pneu à plat, c'est du salaire perdu.",
+    "es": "Los repartidores vienen aquí a primera hora, porque una llanta ponchada es sueldo perdido.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -218,6 +287,9 @@
     "en": "Once you pass this shop, the alleys want feet, not wheels.",
     "yue": "過咗呢間舖，啲巷淨係收腳唔收轆。",
     "tl": "Paglampas mo sa tindahang ito, paa na ang gusto ng mga eskinita, hindi gulong.",
+    "de": "Sobald du an dieser Werkstatt vorbei bist, wollen die Gassen Füße, keine Räder.",
+    "fr": "Une fois cet atelier passé, les ruelles veulent des pieds, pas des roues.",
+    "es": "Pasando este taller, los callejones quieren pies, no ruedas.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -233,6 +305,9 @@
     "en": "This is where meat gets roasted. It is hot, smoky and smells wonderful. Cooks start very early so the food is ready for the day.",
     "yue": "呢度係燒味工場。又熱又大煙，不過好香。師傅好早就開工，等啲嘢趕得切賣。",
     "tl": "Dito iniihaw ang karne. Mainit, mausok at napakabango. Maagang-maaga nagsisimula ang mga tagaluto para handa na ang pagkain sa maghapon.",
+    "de": "Hier wird Fleisch gebraten. Es ist heiß, verraucht und riecht wunderbar. Die Köche fangen sehr früh an, damit das Essen für den Tag fertig ist.",
+    "fr": "C'est ici qu'on rôtit la viande. Il fait chaud, c'est enfumé et ça sent merveilleusement bon. Les cuisiniers commencent très tôt pour que tout soit prêt pour la journée.",
+    "es": "Aquí es donde se rostiza la carne. Hace calor, hay humo y huele riquísimo. Los cocineros empiezan muy temprano para que la comida esté lista para el día.",
     "source": "view"
    },
    {
@@ -240,12 +315,18 @@
     "en": "A real cooked meat maker on Lo Yan Street said roasting one pig takes hours, and most of the City’s char siu went out to hawkers and restaurants.",
     "yue": "老人街有個真係做燒味嘅師傅講過，燒一隻豬要燒幾個鐘，城寨啲叉燒大部分都賣去畀小販同酒樓。",
     "tl": "Sabi ng isang totoong gumagawa ng lutong karne sa Lo Yan Street, ilang oras ang pag-ihaw ng isang baboy, at karamihan ng char siu ng City ay napupunta sa mga naglalako at restawran.",
+    "de": "Ein echter Bratfleischmacher in der Lo Yan Street sagte, ein Schwein zu braten dauere Stunden, und das meiste Char Siu der Stadt ging hinaus an Straßenhändler und Restaurants.",
+    "fr": "Un vrai rôtisseur de Lo Yan Street a dit que rôtir un cochon prend des heures, et que presque tout le char siu de la Citadelle partait chez les marchands ambulants et les restaurants.",
+    "es": "Un rosticero de verdad de Lo Yan Street dijo que asar un cerdo lleva horas, y que casi todo el char siu de la Ciudad salía para vendedores ambulantes y restaurantes.",
     "source": "City of Darkness (Girard and Lambot), p. 95"
    },
    {
     "en": "Barbecued pork hangs close to the floor and furnace, and hawkers carry it off.",
     "yue": "燒味掛喺爐邊近地下，小販攞走去賣。",
     "tl": "Nakasabit ang inihaw na baboy malapit sa sahig at sa hurno, at kinukuha ito ng mga naglalako.",
+    "de": "Das Grillfleisch hängt nah am Boden und am Ofen, und Straßenhändler tragen es fort.",
+    "fr": "Le porc laqué pend près du sol et du four, et les marchands ambulants l'emportent.",
+    "es": "El cerdo asado cuelga cerca del piso y del horno, y los vendedores ambulantes se lo llevan.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
@@ -261,12 +342,18 @@
     "en": "A sundries shop, for all the little things. Small shops like this are all through the City.",
     "yue": "雜貨舖，咩零碎嘢都有。城寨入面周圍都係呢啲細舖。",
     "tl": "Tindahan ng sari-saring gamit, para sa lahat ng maliliit na bagay. Nagkalat sa buong City ang maliliit na tindahang ganito.",
+    "de": "Ein Kramladen, für all die kleinen Dinge. Kleine Läden wie dieser sind überall in der Stadt.",
+    "fr": "Un bazar, pour toutes les petites choses. Il y a de petites boutiques comme celle-ci partout dans la Citadelle.",
+    "es": "Una tienda de todo un poco, para todas las cositas. Hay tienditas así por toda la Ciudad.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
     "en": "Some of us phone from here and pay the keeper, because a home line costs too much.",
     "yue": "有啲人喺度借電話俾錢，屋企裝唔起。",
     "tl": "May ilan sa amin na dito tumatawag sa telepono at nagbabayad sa tindero, dahil masyadong mahal ang sariling linya sa bahay.",
+    "de": "Manche von uns telefonieren von hier und bezahlen den Ladenbesitzer, weil ein eigener Anschluss zu viel kostet.",
+    "fr": "Certains d'entre nous téléphonent d'ici et paient le marchand, parce qu'une ligne à la maison coûte trop cher.",
+    "es": "Algunos hablamos por teléfono desde aquí y le pagamos al tendero, porque una línea en casa cuesta demasiado.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -274,6 +361,9 @@
     "en": "A shop this near home lets a child be sent for one thing and return with two.",
     "yue": "舖頭咁近，叫細路買一樣，返嚟有兩樣。",
     "tl": "Dahil ganito kalapit sa bahay ang tindahan, puwedeng utusan ang bata na bumili ng isa at uuwi siyang may dalawa.",
+    "de": "Bei einem Laden so nah an zu Hause kann man ein Kind nach einer Sache schicken, und es kommt mit zweien zurück.",
+    "fr": "Avec une boutique aussi près de la maison, on peut envoyer un enfant chercher une chose et le voir revenir avec deux.",
+    "es": "Con una tienda tan cerca de casa, mandas a un niño por una cosa y regresa con dos.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -289,6 +379,9 @@
     "en": "The dentist’s clinic. There are teeth in the window! Many dentists here trained in China and had years of practice, but not the papers to work outside.",
     "yue": "牙醫館。個櫥窗擺住啲牙呀！城寨好多牙醫喺大陸學師，做咗好多年，不過冇出面要嘅牌。",
     "tl": "Ang klinika ng dentista. May mga ngipin sa bintana! Maraming dentista rito ang nag-aral sa China at maraming taon nang nagtatrabaho, pero walang papeles para makapagtrabaho sa labas.",
+    "de": "Die Zahnarztpraxis. Im Fenster liegen Zähne! Viele Zahnärzte hier wurden in China ausgebildet und hatten jahrelange Erfahrung, aber nicht die Papiere, um draußen zu arbeiten.",
+    "fr": "Le cabinet du dentiste. Il y a des dents dans la vitrine ! Beaucoup de dentistes d'ici ont été formés en Chine et avaient des années de pratique, mais pas les papiers pour travailler dehors.",
+    "es": "El consultorio del dentista. ¡Hay dientes en el aparador! Muchos dentistas de aquí estudiaron en China y tenían años de práctica, pero no los papeles para trabajar afuera.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
@@ -296,12 +389,18 @@
     "en": "They charged much less than dentists outside, so people came in from all around. I still do not like the sound of the drill.",
     "yue": "佢哋收得比出面平好多，所以好多人走入嚟睇。不過我到而家都怕聽到鑽牙聲。",
     "tl": "Mas mura ang singil nila kaysa sa mga dentista sa labas, kaya dinadayo sila ng mga tao mula sa paligid. Ayoko pa rin sa tunog ng drill.",
+    "de": "Sie verlangten viel weniger als die Zahnärzte draußen, also kamen Leute von überall her. Das Geräusch des Bohrers mag ich trotzdem bis heute nicht.",
+    "fr": "Ils demandaient beaucoup moins que les dentistes de dehors, alors les gens venaient de partout. Je n'aime toujours pas le bruit de la fraise.",
+    "es": "Cobraban mucho menos que los dentistas de afuera, así que venía gente de todas partes. A mí todavía no me gusta el sonido del taladro.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
     "en": "City clinics face the road so nervous strangers need not walk far in.",
     "yue": "診所向住馬路，生客唔使行得太深。",
     "tl": "Nakaharap sa kalsada ang mga klinika ng City para hindi na kailangang pumasok nang malayo ang mga kabadong dayo.",
+    "de": "Die Praxen der Stadt liegen zur Straße hin, damit nervöse Fremde nicht weit hineingehen müssen.",
+    "fr": "Les cabinets de la Citadelle donnent sur la route, pour que les inconnus inquiets n'aient pas à s'enfoncer loin.",
+    "es": "Los consultorios de la Ciudad dan a la calle para que los extraños nerviosos no tengan que meterse mucho.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    }
@@ -317,6 +416,9 @@
     "en": "This is Wah Sing, a little store with a painted sign, a fridge of cold drinks and shelves right up to the ceiling. The man sits behind the counter doing his accounts.",
     "yue": "呢間係華星士多，有個油漆招牌、一個凍櫃、啲架頂到天花。老闆坐喺櫃枱後面計數。",
     "tl": "Ito ang Wah Sing, maliit na tindahang may pintadong karatula, ref ng malalamig na inumin at mga estanteng abot hanggang kisame. Nakaupo ang lalaki sa likod ng counter at nagkukuwenta.",
+    "de": "Das ist Wah Sing, ein kleiner Laden mit gemaltem Schild, einem Kühlschrank voll kalter Getränke und Regalen bis zur Decke. Der Mann sitzt hinter der Theke und macht seine Abrechnung.",
+    "fr": "Voici Wah Sing, une petite boutique avec une enseigne peinte, un frigo de boissons fraîches et des étagères jusqu'au plafond. Le monsieur est assis derrière le comptoir et fait ses comptes.",
+    "es": "Esta es Wah Sing, una tiendita con letrero pintado, un refrigerador de bebidas frías y repisas hasta el techo. El señor está sentado detrás del mostrador haciendo sus cuentas.",
     "source": "view"
    },
    {
@@ -324,12 +426,18 @@
     "en": "The word on the sign, si do, sounds like the English word store. Lots of little grocery shops in Hong Kong are called that.",
     "yue": "招牌上面寫住「士多」，讀落好似英文個 store。香港好多細舖都係咁叫。",
     "tl": "Ang salita sa karatula, si do, ay katunog ng salitang English na store. Ganyan ang tawag sa maraming maliliit na grocery sa Hong Kong.",
+    "de": "Das Wort auf dem Schild, si do, klingt wie das englische Wort store. Viele kleine Lebensmittelläden in Hongkong heißen so.",
+    "fr": "Le mot sur l'enseigne, si do, se prononce comme le mot anglais store. Beaucoup de petites épiceries de Hong Kong s'appellent comme ça.",
+    "es": "La palabra del letrero, si do, suena como la palabra inglesa store. A muchas tienditas de abarrotes de Hong Kong les dicen así.",
     "source": "https://en.wiktionary.org/wiki/%E5%A3%AB%E5%A4%9A"
    },
    {
     "en": "A store like this is the fridge and larder for neighbours who have neither.",
     "yue": "冇雪櫃冇廚櫃嘅街坊，就靠呢啲士多。",
     "tl": "Ang tindahang ganito ang ref at paminggalan ng mga kapitbahay na wala ng alinman sa dalawa.",
+    "de": "So ein Laden ist Kühlschrank und Vorratskammer für Nachbarn, die beides nicht haben.",
+    "fr": "Une boutique comme celle-ci est le frigo et le garde-manger des voisins qui n'ont ni l'un ni l'autre.",
+    "es": "Una tienda así es el refrigerador y la alacena de los vecinos que no tienen ni uno ni otra.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -345,6 +453,9 @@
     "en": "This passage goes through toward the south. Stay close to the wall when somebody comes with a load, there is not much room to pass.",
     "yue": "呢條通道通去南面。有人托住嘢行過嚟就要貼實埲牆，冇乜位行。",
     "tl": "Papuntang timog ang daanang ito. Dumikit ka sa pader kapag may dumarating na may pasan, dahil masikip ang daan.",
+    "de": "Dieser Durchgang führt nach Süden. Bleib nah an der Wand, wenn jemand mit einer Last kommt, zum Vorbeigehen ist nicht viel Platz.",
+    "fr": "Ce passage mène vers le sud. Reste près du mur quand quelqu'un arrive avec une charge, il n'y a pas beaucoup de place pour se croiser.",
+    "es": "Este pasaje va hacia el sur. Pégate a la pared cuando venga alguien con carga, no hay mucho espacio para pasar.",
     "source": "view"
    },
    {
@@ -352,12 +463,18 @@
     "en": "Pipes and wires run over our heads. Many pipes drip, so I look up before I stop to stand somewhere.",
     "yue": "頭頂全部都係水喉電線。好多水喉滴水，所以我停低之前會望下上面。",
     "tl": "May mga tubo at kawad sa itaas ng mga ulo natin. Marami sa mga tubo ang tumutulo, kaya tumitingala muna ako bago ako huminto at tumayo kung saan.",
+    "de": "Rohre und Kabel laufen über unseren Köpfen. Viele Rohre tropfen, also schaue ich nach oben, bevor ich irgendwo stehen bleibe.",
+    "fr": "Des tuyaux et des fils courent au-dessus de nos têtes. Beaucoup de tuyaux gouttent, alors je lève les yeux avant de m'arrêter quelque part.",
+    "es": "Tubos y cables corren sobre nuestras cabezas. Muchos tubos gotean, así que miro para arriba antes de pararme en algún lado.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
     "en": "Grown-ups say strangers once feared these passages. We just use them to get home.",
     "yue": "大人話以前出面人好驚呢啲巷，我哋返屋企咋。",
     "tl": "Sabi ng matatanda, kinatatakutan daw dati ng mga tagalabas ang mga daanang ito. Kami, dinadaanan lang namin ito pauwi.",
+    "de": "Die Erwachsenen sagen, Fremde hätten diese Durchgänge früher gefürchtet. Wir gehen einfach durch sie nach Hause.",
+    "fr": "Les grands disent qu'autrefois les inconnus avaient peur de ces passages. Nous, on s'en sert juste pour rentrer à la maison.",
+    "es": "Los grandes dicen que antes a los de afuera les daban miedo estos pasajes. Nosotros nomás los usamos para llegar a casa.",
     "expression": "warm and curious",
     "source": "Wikipedia, Kowloon Walled City"
    }
@@ -372,6 +489,9 @@
     "en": "The walls are stained and the floor is worn smooth. Thousands of feet in plastic slippers did that.",
     "yue": "埲牆花晒，地下俾人行到滑晒。幾千對膠拖鞋行出嚟嘅。",
     "tl": "May mantsa ang mga pader at kuminis na sa gasgas ang sahig. Libo-libong paang nakatsinelas na plastik ang may gawa niyan.",
+    "de": "Die Wände sind fleckig, und der Boden ist glatt gelaufen. Das haben Tausende Füße in Plastikschlappen gemacht.",
+    "fr": "Les murs sont tachés et le sol est usé, tout lisse. Ce sont des milliers de pieds en claquettes de plastique qui ont fait ça.",
+    "es": "Las paredes están manchadas y el piso está liso de tanto uso. Eso lo hicieron miles de pies en chanclas de plástico.",
     "source": "view"
    },
    {
@@ -379,12 +499,18 @@
     "en": "Damp climbs up the walls in here. In the Walled City the air is often wet, so paint never stays nice for long.",
     "yue": "啲濕氣沿住埲牆爬上嚟。城寨啲空氣成日濕立立，油漆靚唔到幾耐。",
     "tl": "Umaakyat sa mga pader dito ang halumigmig. Madalas mamasa-masa ang hangin sa Walled City, kaya hindi nagtatagal na maganda ang pintura.",
+    "de": "Die Feuchtigkeit klettert hier drin die Wände hoch. In der Walled City ist die Luft oft nass, also bleibt Farbe nie lange schön.",
+    "fr": "L'humidité grimpe le long des murs ici. Dans la Citadelle, l'air est souvent mouillé, alors la peinture ne reste jamais belle longtemps.",
+    "es": "Aquí adentro la humedad sube por las paredes. En la Ciudad Amurallada el aire muchas veces está mojado, así que la pintura nunca dura bonita.",
     "source": "City of Darkness (Girard and Lambot), p. 12"
    },
    {
     "en": "No inspector has ever asked this shop to repaint.",
     "yue": "從來冇督察叫呢間舖油過牆。",
     "tl": "Wala pang inspektor na nag-utos sa tindahang ito na magpinta ulit.",
+    "de": "Kein Inspektor hat diesen Laden je aufgefordert, neu zu streichen.",
+    "fr": "Aucun inspecteur n'a jamais demandé à cette boutique de repeindre.",
+    "es": "Ningún inspector le ha pedido nunca a esta tienda que vuelva a pintar.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -399,12 +525,18 @@
     "en": "Plank shelves, one above another. The things people buy most are low down, where hands can reach them. Shelves climb because City shops cannot spread.",
     "yue": "一層層木板架。最多人買嘅嘢擺得矮啲，伸手就攞到。城寨啲舖冇得闊，就向高。",
     "tl": "Mga estanteng tabla, patong-patong. Nasa ibaba ang mga pinakamabenta, kung saan abot ng kamay. Pataas ang mga estante dahil hindi makalapad ang mga tindahan sa City.",
+    "de": "Bretterregale, eins über dem anderen. Was die Leute am meisten kaufen, liegt weit unten, wo Hände hinkommen. Regale klettern, weil sich Läden in der Stadt nicht ausbreiten können.",
+    "fr": "Des étagères en planches, l'une au-dessus de l'autre. Ce que les gens achètent le plus est en bas, là où les mains arrivent. Les étagères grimpent parce que les boutiques de la Citadelle ne peuvent pas s'étaler.",
+    "es": "Repisas de tablas, una sobre otra. Lo que la gente más compra está abajo, donde alcanzan las manos. Las repisas suben porque las tiendas de la Ciudad no pueden extenderse.",
     "source": "view"
    },
    {
     "en": "The bottom shelf stands clear of the floor, for when water creeps in.",
     "yue": "最低格離開地下，怕水浸入嚟。",
     "tl": "Nakaangat sa sahig ang pinakaibabang estante, para kapag pumasok ang tubig.",
+    "de": "Das unterste Brett steht frei über dem Boden, für den Fall, dass Wasser hereinkriecht.",
+    "fr": "L'étagère du bas ne touche pas le sol, pour quand l'eau s'infiltre.",
+    "es": "La repisa de hasta abajo queda separada del piso, por si se mete el agua.",
     "expression": "warm and curious",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    },
@@ -412,6 +544,9 @@
     "en": "The keeper's children know the shelves better than their times tables.",
     "yue": "老闆啲仔女熟啲架多過乘數表。",
     "tl": "Mas kabisado pa ng mga anak ng tindero ang mga estante kaysa sa multiplication table nila.",
+    "de": "Die Kinder des Ladenbesitzers kennen die Regale besser als ihr Einmaleins.",
+    "fr": "Les enfants du marchand connaissent mieux les étagères que leurs tables de multiplication.",
+    "es": "Los hijos del tendero se saben mejor las repisas que las tablas de multiplicar.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -426,12 +561,18 @@
     "en": "These packets say heung cha, Chinese tea. Boiling water for it makes City pipe water safer to drink.",
     "yue": "呢啲包寫住「香茶」。煲滾沖茶，城寨啲喉水飲得安心啲。",
     "tl": "Heung cha ang nakasulat sa mga paketeng ito, Chinese tea. Dahil pinakukuluan ang tubig para dito, mas ligtas inumin ang tubig-gripo ng City.",
+    "de": "Auf diesen Päckchen steht heung cha, chinesischer Tee. Das Wasser dafür abzukochen macht das Leitungswasser der Stadt sicherer zu trinken.",
+    "fr": "Ces paquets disent heung cha, du thé chinois. Faire bouillir l'eau pour le préparer rend l'eau du tuyau de la Citadelle plus sûre à boire.",
+    "es": "Estos paquetes dicen heung cha, té chino. Hervir el agua para prepararlo hace más segura el agua de tubo de la Ciudad.",
     "source": "khnjn.wordpress.com, Life in the Walled City"
    },
    {
     "en": "Old neighbours from different provinces each insist on their own leaf.",
     "yue": "唔同省份嘅老街坊，個個撐自己嗰隻茶。",
     "tl": "Ang matatandang kapitbahay mula sa iba't ibang probinsiya, kanya-kanyang ipinipilit ang sarili nilang dahon.",
+    "de": "Alte Nachbarn aus verschiedenen Provinzen bestehen jeder auf seinem eigenen Blatt.",
+    "fr": "Les vieux voisins venus de provinces différentes tiennent chacun à leur propre feuille.",
+    "es": "Los vecinos viejos de distintas provincias insisten cada uno en su propia hoja.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    },
@@ -439,6 +580,9 @@
     "en": "The kaifong men settle quarrels over tea, I am told, and drink a lot of it.",
     "yue": "聽講街坊會調停嗌交要飲好多茶。",
     "tl": "Sa tsaa raw inaayos ng mga lalaki ng kaifong ang mga away, at marami silang naiinom.",
+    "de": "Die Männer vom Kaifong-Verein schlichten Streit bei Tee, sagt man mir, und trinken eine Menge davon.",
+    "fr": "Les messieurs de l'association kaifong règlent les disputes autour d'un thé, à ce qu'on me dit, et en boivent beaucoup.",
+    "es": "Los señores de la asociación kaifong arreglan los pleitos tomando té, según me dicen, y toman muchísimo.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -451,6 +595,9 @@
    "en": "Biscuits.",
    "yue": "餅乾。",
    "tl": "Biskwit.",
+   "de": "Da steht Kekse.",
+   "fr": "C'est écrit biscuits.",
+   "es": "Dice galletas.",
    "expression": "reading aloud",
    "source": "view; translated from the lettering drawn on it"
   },
@@ -460,12 +607,18 @@
     "en": "Beng gon, biscuits. Tins keep out damp and rats, both common here.",
     "yue": "「餅乾」。鐵罐擋潮擋老鼠，呢度兩樣都多。",
     "tl": "Beng gon, biskwit. Pinipigilan ng mga lata ang halumigmig at mga daga, na parehong karaniwan dito.",
+    "de": "Beng gon, Kekse. Dosen halten Feuchtigkeit und Ratten fern, beides gibt es hier oft.",
+    "fr": "Beng gon, des biscuits. Les boîtes en fer protègent de l'humidité et des rats, deux choses courantes ici.",
+    "es": "Beng gon, galletas. Las latas las protegen de la humedad y de las ratas, que aquí abundan.",
     "source": "view"
    },
    {
     "en": "Some biscuits and sweets are made right inside these walls.",
     "yue": "有啲餅同糖就喺城寨入面整。",
     "tl": "May mga biskwit at kendi na ginagawa sa loob mismo ng mga pader na ito.",
+    "de": "Manche Kekse und Süßigkeiten werden gleich innerhalb dieser Mauern gemacht.",
+    "fr": "Certains biscuits et bonbons sont faits entre ces murs mêmes.",
+    "es": "Algunas galletas y dulces se hacen aquí mismo, dentro de estas paredes.",
     "expression": "warm and curious",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
@@ -473,6 +626,9 @@
     "en": "Night-shift people carry a few to work in their pocket.",
     "yue": "返夜班嘅人袋幾塊返工。",
     "tl": "Ang mga panggabi, nagbubulsa ng ilan papasok sa trabaho.",
+    "de": "Leute mit Nachtschicht nehmen ein paar in der Tasche mit zur Arbeit.",
+    "fr": "Ceux qui travaillent de nuit en emportent quelques-uns dans leur poche.",
+    "es": "Los del turno de noche se llevan unas cuantas al trabajo en la bolsa.",
     "expression": "fond and playful",
     "source": "story; Mei is fictional"
    }
@@ -487,6 +643,9 @@
     "en": "Luk dau, green mung beans. Summer in airless rooms makes cooling food important.",
     "yue": "「綠豆」。侷促嘅房過夏天，要食啲清涼嘢。",
     "tl": "Luk dau, munggo. Kapag tag-init sa mga kuwartong kulob, mahalaga ang pagkaing pampalamig.",
+    "de": "Luk dau, grüne Mungbohnen. Der Sommer in stickigen Zimmern macht kühlendes Essen wichtig.",
+    "fr": "Luk dau, des haricots mungo verts. L'été dans des pièces sans air rend les aliments rafraîchissants importants.",
+    "es": "Luk dau, frijol mungo verde. El verano en cuartos sin aire hace importante la comida que refresca.",
     "source": "Zolima CityMag, Greg Girard on the Walled City"
    },
    {
