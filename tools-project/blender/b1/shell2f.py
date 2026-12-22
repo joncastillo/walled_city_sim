@@ -11,7 +11,7 @@ common.reset()
 rnd = random.Random(22)
 # Surface materials carry only a name; brothel-finish.ts gives them the project's scanned maps (public/surfaces), so
 # no picture travels in the GLB. SPAN is the width in metres one copy of each scan covers: the UVs are divided by it.
-SPAN = dict(wall=1.8, cwall=2.2, floor=2.26, cfloor=3.0, ceil=2.4, cceil=2.4, door=1.8, paint=1.8, cpaint=1.8, glass=.6, cloth=.3)
+SPAN = dict(wall=1.8, cwall=2.2, floor=2.26, cfloor=1.4, ceil=2.4, cceil=2.4, door=1.8, paint=1.8, cpaint=1.8, glass=.6, cloth=.3)
 
 
 def tex(name):
@@ -52,7 +52,7 @@ def flat_quad(points, uvs, finish):
     parts.append(mesh('q', points, [(0, 1, 2, 3)], [uvs], finish, smooth=False))
 
 
-def box(size, centre, finish, fit=None, bevel=.004, turn=None, **_):
+def box(size, centre, finish, fit=None, bevel=.007, turn=None, **_):
     faces = [((1, 0, 0), 2, 1), ((-1, 0, 0), 2, 1), ((0, 1, 0), 0, 2), ((0, -1, 0), 0, 2), ((0, 0, 1), 0, 1), ((0, 0, -1), 0, 1)]
     su = sv = span(finish)
     verts, polys, uvs = [], [], []
@@ -142,9 +142,9 @@ def face(a, b, finish, holes=(), shift=0.0, skirt=None):
         hinge, stand = rnd.uniform(0, math.tau), rnd.uniform(.004, .009)
         ring = []
         for k in range(9):
-            a, q = k / 9 * math.tau, r * rnd.uniform(.55, 1)
-            u, v = math.cos(a) * q, math.sin(a) * q * 1.35
-            lift = stand * max(0, math.cos(a - hinge)) ** 1.5
+            ang, q = k / 9 * math.tau, r * rnd.uniform(.55, 1)
+            u, v = math.cos(ang) * q, math.sin(ang) * q * 1.35
+            lift = stand * max(0, math.cos(ang - hinge)) ** 1.5
             ring.append((s + u, y + v, LIFT + .0006 + lift))
         parts.append(mesh('f', [at(su, yy, out) for su, yy, out in ring][::-1], [tuple(range(9))],
                           [[(su / span(finish) + shift, yy / span(finish)) for su, yy, _ in ring][::-1]], finish, smooth=False))
@@ -206,7 +206,7 @@ node('sh2-floor')
 level(ROOM, ceil, TOP - LIFT, False)
 # Two concrete beams under the slab, clear of the lamp, the fan and the lanterns.
 for z in (-.62, 1.72):
-    box((E - W, .1, .15), ((W + E) / 2, TOP - .05, z), ceil, scale=2.4, bevel=.008)
+    box((E - W, .1, .15), ((W + E) / 2, TOP - .05, z), ceil, scale=2.4, bevel=.022)
 node('sh2-ceiling')
 
 
@@ -266,9 +266,9 @@ def casement_window(along, a0, a1, sill, head, face_at, out, finish, curtain, li
         for j in range(9):
             for i in range(n + 1):
                 t, k = i / n, j / 8
-                x = a0 + .03 + t * (w - .06) * (.78 if k < .5 and t > .5 else 1)
-                fold = .022 * math.sin(t * 38 + math.sin(t * 9) * 1.5 + k) * (.45 + .55 * k) + .003 * math.sin(t * 91 + k * 5)
-                sag = .012 * math.sin(t * 17) * k + .016 * math.sin(t * math.pi * 7) ** 2 * (1 - k)
+                x = a0 + .03 + t * (w - .06) * (1 - .03 * k)
+                fold = .026 * math.sin(t * 36 + math.sin(t * 9) * 2.2 + k * 1.3) * (.3 + .7 * k ** .6) + .003 * math.sin(t * 91 + k * 5)
+                sag = (.02 * math.sin(t * 17) + .012 * math.sin(t * 37 + 1)) * k + .016 * math.sin(t * math.pi * 7) ** 2 * (1 - k)
                 verts.append(at(x, up - (up - low) * k - sag, -.03 + fold))
         flip = (along == 'x') == (out > 0)
         for j in range(8):
@@ -299,7 +299,7 @@ CORNER = [(CW, CE, CN, CS)]
 level(CORNER, cfloor, Y + LIFT, True)
 node('sh2-corner-floor')
 level(CORNER, cceil, TOP - LIFT, False)
-box((CE - CW, .1, .14), ((CW + CE) / 2, TOP - .05, CN + .5), cceil, scale=2.4, bevel=.008)
+box((CE - CW, .1, .14), ((CW + CE) / 2, TOP - .05, CN + .5), cceil, scale=2.4, bevel=.022)
 node('sh2-corner-ceiling')
 casement_window('x', CORNER_WINDOW[0], CORNER_WINDOW[1], 1.2, 2.1, CN, -1, cpaint, None)
 node('sh2-corner-window')
@@ -330,7 +330,8 @@ for side in (1, -1):
     knob = hinge - wide + .07
     box((.008, .17, .045), (skin + side * .004, Y + .99, knob), brass, bevel=.002)
     rod((skin, Y + 1.02, knob), (skin + side * .05, Y + 1.02, knob), .009, brass)
-    box((.04, .05, .05), (skin + side * .055, Y + 1.02, knob), brass, bevel=.018)
+    for half, wide_ in ((.012, .05), (.022, .036)):
+        rod((skin + side * (.05 + half - .012), Y + 1.02, knob), (skin + side * (.05 + half), Y + 1.02, knob), wide_ / 2, brass, 16)
     box((.004, .022, .012), (skin + side * .009, Y + .945, knob), dark, bevel=0)
 for y in (.24, 1.02, 1.8):
     # Leaf plate, jamb plate and the knuckled pin between them.
