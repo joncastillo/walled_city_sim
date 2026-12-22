@@ -16,8 +16,7 @@ See tools/workflow/001.sql and later migrations for fields.
 Read brief SCENE on resume. Use 01_SETUP_how_to_run.txt to record replies.
 
 The host stores database/project.sqlite beside the main .git directory.
-Remote agents connect through the API described below.
-All worktrees share it through WAL. Override SCENE_HOME with an absolute
+Local worktrees share it through WAL. Override SCENE_HOME with an absolute
 local directory for tests. Keep binaries in the named folders or register
 existing files in place. Use unique filenames per revision.
 In worktrees use absolute paths to the shared folders.
@@ -189,6 +188,9 @@ lack a render fingerprint and should be checked again before acceptance.
 
 Remote agents through Cloudflare
 
+See docs-project/cloudflare.md for the current hosting and search status.
+The tunnel below gives remote agents access to the host's SQLite API.
+
 On the host, run audit and check the recovery section below. Set
 SCENE_API_TOKEN to a fresh random secret in the host environment.
 Start the report service from PowerShell at the repository root.
@@ -210,7 +212,9 @@ From an agent's PowerShell session, request a scene report.
 
   $headers = @{Authorization = "Bearer $env:SCENE_API_TOKEN"}
   $body = '{"command":"report","args":["lane-20261220"]}'
-  Invoke-RestMethod -Method Post -Uri "$env:SCENE_API_URL/" -Headers $headers -ContentType application/json -Body $body
+  $url = "$env:SCENE_API_URL/"
+  Invoke-RestMethod -Method Post -Uri $url -Headers $headers `
+    -ContentType application/json -Body $body
 
 For task coordination after a clean audit, restart the API with
 SCENE_API_REPORT_ONLY set to 0. Start a run on the host. Each agent posts

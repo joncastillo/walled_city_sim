@@ -57,9 +57,8 @@ python tools/workflow/scene.py import
 python tools/workflow/scene.py snapshot lane-20261220
 ```
 
-Run init again after a schema update. SQLite holds setup answers, work and evidence
-across worktrees and remote agents. See [Cloudflare setup and recovery](docs/DATABASE_how_to_manage.txt)
-and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
+Run init again after a schema update. See [database setup and recovery](docs/DATABASE_how_to_manage.txt),
+[Cloudflare status](docs-project/cloudflare.md) and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 
 | Stage | Run guide | Agent instructions |
 | --- | --- | --- |
