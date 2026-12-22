@@ -5,7 +5,7 @@ import { floorY, landingHood, stair } from '../../plan'
 
 // P38. The two pipes turn under the half landing. The smaller lines sit
 // together on the same hangers. Their routes into the slab are inferred.
-export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe: T.Material) {
+export function landingRack(g: T.Group, iron: T.Material, steel: T.Material, zinc: T.Material) {
   const { landing, turn, divide, end } = stair
   const half = landingHood.floor, ceiling = floorY(2) - .2
   const fall = (floorY(2) - half) / (turn - landing)
@@ -21,25 +21,25 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
       [x - Math.sin(angle) * d, roof - Math.cos(angle) * d, divide + z]
     box(g, at(depth + .009, .258), [.032, .018, .37], iron).rotation.z = -angle
     for (const z of [.089, .427]) {
-      rod(g, at(0, z), at(depth, z), .006, zinc, 8)
+      rod(g, at(0, z), at(depth, z), .006, steel, 8)
       rod(g, at(0, z), at(.009, z), .014, iron, 10)
     }
 
     // Separate U bolts hold the pipes. A flat keeper spans the smaller lines.
     for (const [z, r] of [[.152, .034], [.225, .021]]) {
-      const crown = new T.Mesh(new T.TorusGeometry(r + .003, .003, 5, simple ? 6 : 10, Math.PI), zinc)
+      const crown = new T.Mesh(new T.TorusGeometry(r + .003, .003, 5, simple ? 6 : 10, Math.PI), steel)
       crown.rotation.set(0, Math.PI / 2, -angle, 'ZYX')
       crown.position.set(...at(depth - r, z))
       g.add(crown)
       for (const side of [-1, 1]) {
         const leg = z + side * (r + .003)
-        rod(g, at(depth - r, leg), at(depth, leg), .003, zinc, 6)
-        if (!simple) rod(g, at(depth + .018, leg), at(depth + .024, leg), .006, zinc, 6)
+        rod(g, at(depth - r, leg), at(depth, leg), .003, steel, 6)
+        if (!simple) rod(g, at(depth + .018, leg), at(depth + .024, leg), .006, steel, 6)
       }
     }
     for (const z of [.266, .38])
-      box(g, at(depth - .008, z), [.021, .016, .004], zinc).rotation.z = -angle
-    box(g, at(depth - .018, .323), [.021, .004, .118], zinc).rotation.z = -angle
+      box(g, at(depth - .008, z), [.021, .016, .004], steel).rotation.z = -angle
+    box(g, at(depth - .018, .323), [.021, .004, .118], steel).rotation.z = -angle
   }
   for (const t of [.24, .75]) {
     const x = landing + (turn - landing) * t
@@ -48,9 +48,9 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
   saddle((turn + end) / 2, half - .18, half - .18 - flat, 0)
 
   const lines: [number, number, T.Material][] = [
-    [.152, .034, zinc], [.225, .021, pipe],
-    [.278, .008, iron], [.297, .008, pipe], [.316, .008, iron],
-    [.354, .006, zinc], [.37, .006, iron],
+    [.152, .034, zinc], [.225, .021, zinc],
+    [.278, .008, iron], [.297, .008, steel], [.316, .008, iron],
+    [.354, .006, steel], [.37, .006, iron],
   ]
   for (const [offset, r, finish] of lines) {
     const z = divide + offset, level = flat + r
@@ -60,7 +60,12 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
     const sides = simple ? 6 : r > .01 ? 12 : 8
     const bend = (a: XYZ, b: XYZ, c: XYZ) => {
       const path = new T.QuadraticBezierCurve3(new T.Vector3(...a), new T.Vector3(...b), new T.Vector3(...c))
-      g.add(new T.Mesh(new T.TubeGeometry(path, 5, r, sides), finish))
+      const geometry = new T.TubeGeometry(path, 5, r, sides)
+      const uv = geometry.attributes.uv, tile = finish.userData.grain
+      const length = path.getLength()
+      if (tile) for (let i = 0; i < uv.count; i++)
+        uv.setXY(i, uv.getX(i) * length / tile, uv.getY(i) * 2 * Math.PI * r / tile)
+      g.add(new T.Mesh(geometry, finish))
     }
     const low = corner - .08, across = corner + .08
     bend([top, ceiling, z], line(top), line(start))
@@ -73,7 +78,7 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
     // Sleeve unions sit clear of the bearings. The hex ends are wrench flats.
     const collar = (x: number) => {
       const at = (d: number) => line(x + d * cosine)
-      rod(g, at(-.024), at(.024), r + .005, zinc, sides)
+      rod(g, at(-.024), at(.024), r + .005, steel, sides)
       for (const sign of [-1, 1])
         rod(g, at(sign * .024), at(sign * .037), r + .01, iron, 6)
     }

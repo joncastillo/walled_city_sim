@@ -1,14 +1,13 @@
 import * as T from 'three'
-import { box, grime, random, rod, type XYZ } from '../../../../../../engine/objects'
+import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
-import { scan } from '../../../../../../materials/scans'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { landingHood } from '../../plan'
 
 // P38, viewed from the stair turn. The opening and paper share the
 // narrower left leaf. The enclosure behind the screen is inferred.
 // Metres above the landing, with the backing wall at local z = 0.
-export function landingScreen(clearance: number, notice: T.Material) {
+export function landingScreen(clearance: number, notice: T.Material, zinc: T.Material) {
   const g = new T.Group()
   g.rotation.y = -Math.PI / 2
   const sill = .105, head = clearance - .064, height = head - sill
@@ -37,18 +36,14 @@ export function landingScreen(clearance: number, notice: T.Material) {
       cover([x, y, .037], [width, rail, .026])
   }
   box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice).rotation.z = -.028
-  topHood(g, head, transom)
+  topHood(g, head, transom, zinc)
   pastedPaper(g, mid)
   return g
 }
 
 // The thin hood over the top rail is held up by the slanted strip
 // visible against the mesh. Its depth and fixings are inferred.
-function topHood(g: T.Group, head: number, transom: number) {
-  const zinc = new T.MeshStandardMaterial({
-    ...scan('rusty_metal_02', grime), color: '#d6dcdc', roughness: .84, metalness: .21,
-    normalScale: new T.Vector2(.32, .32), userData: { grain: .6 },
-  })
+function topHood(g: T.Group, head: number, transom: number, zinc: T.Material) {
   const { width, depth } = landingHood
   box(g, [0, head + .002, depth / 2], [width, .004, depth], zinc)
   box(g, [0, head - .006, depth - .002], [width, .012, .004], zinc)

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { box, glow, random, rod, wire } from '../../../../../../engine/objects'
+import { box, glow, grime, random, rod, wire } from '../../../../../../engine/objects'
 import { bikePaint, bikeSteel } from '../../../../../../materials/shop-metal'
+import { scan } from '../../../../../../materials/scans'
 import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
@@ -190,10 +191,14 @@ export function stairServices() {
   screen(g,stair.foot,(stair.inner+stair.divide)/2,.035,2.12)
   const half = landingHood.floor
   const ceiling=floorY(2)-.2
-  const pane = landingScreen(ceiling - half, houseNotice())
+  const galvanized = new T.MeshStandardMaterial({
+    ...scan('rusty_metal_02', grime), color: '#d6dcdc', roughness: .84, metalness: .21,
+    normalScale: new T.Vector2(.32, .32), userData: { grain: .6 },
+  })
+  const pane = landingScreen(ceiling - half, houseNotice(), galvanized)
   pane.position.set(stair.end, half, landingHood.z)
   g.add(pane)
-  landingRack(g, iron, zinc, pipe)
+  landingRack(g, iron, bikeSteel(), galvanized)
   // The exposed fluorescent fitting and its junction box above the entry.
   for (const [x,y,z] of [[-2.66,top,-7.6],[-4.76,half-.18,-6.68]]) {
     box(g,[x,y-.035,z],[.87,.07,.115],pipe)
