@@ -66,12 +66,16 @@ function eye(glass: Skin, side: number, sit: boolean) {
   }
   glass.patch(24, 14, socket, (u, v) => {
     const dx = u * 2 - 1, dy = v * 2 - 1
-    const pupil = (dx + .075) ** 2 * (sit ? 14 : 20) + dy * dy
+    // The lid eclipses the top of the iris, particularly in the narrowed gaze.
+    const axis = dx + side * (sit ? .09 : .04)
+    const pupil = axis * axis * (sit ? 15 : 18) + (dy - .09) ** 2 * (sit ? 1 : .54)
     if (Math.abs(dy) > .77 || Math.abs(dx) > .86 || pupil < .94) return new T.Color('#171410')
-    const fiber = .09 * Math.cos(39 * Math.atan2(dy, dx))
-    return iris.clone().multiplyScalar(.68 - .6 * dy + fiber)
+    const fiber = .13 * Math.cos(27 * Math.atan2(dy, axis * 1.4))
+    const rim = .29 * hump((Math.abs(axis) - .76) / .12)
+    return iris.clone().multiplyScalar(Math.max(.1, .77 - .63 * dy + fiber - rim))
   })
-  glass.oval(socket(.48 - side * .12, .68), [1.08, .87, .78], '#fff9e5', 8)
+  glass.oval(socket(.48 - side * .12, .68), [1.22, .79, .56], '#fff9e5', 8)
+  glass.oval(socket(.48 - side * .23, .61), [.47, .34, .32], '#dfd6b9', 6)
 }
 
 // +Z is forward. The rows of whiskers sweep back towards the cheek.
