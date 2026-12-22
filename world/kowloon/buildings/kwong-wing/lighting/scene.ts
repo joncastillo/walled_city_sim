@@ -2,6 +2,7 @@ import * as T from 'three'
 import { loadPeople, loadCrowd } from '../../../../../components/characters/people'
 import { loadRoomProps } from '../../../../../components/household/room-props'
 import { loadHomeProps } from '../../../../../components/household/home-props'
+import { loadWingProps } from '../../../../../components/household/wing-props'
 import { loadTradeProps } from '../../../../../components/household/trade-props'
 import { loadWaterCan } from '../../../../../components/household/water-can'
 import { wingOn } from '../build'
@@ -9,7 +10,7 @@ import { floorY, middle, fascia, door, lot, frontReturn } from '../plan'
 import { surfaces } from './receivers'
 
 export async function wingScene(n: number) {
-  await Promise.all([loadPeople(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadWaterCan()])
+  await Promise.all([loadPeople(), loadRoomProps(), loadHomeProps(), loadTradeProps(), loadWaterCan(), loadWingProps()])
   await loadCrowd()
   const built = wingOn(new T.Group())
   built.updateMatrixWorld(true)
