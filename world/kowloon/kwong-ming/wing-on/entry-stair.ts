@@ -5,7 +5,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { passageFinish } from './passage-finish'
 import { tier } from '../../../../engine/quality'
-import { floorY, lot, stair } from './plan'
+import { entryGoing, floorY, lot, stair } from './plan'
 import { wellDoor } from './lightwell'
 
 // P38 shows small tiles, grooved nosings, a rendered stair cheek and a
@@ -150,7 +150,7 @@ export function grip(group: T.Group, points: number[][]) {
 export function entranceRail(g: T.Group) {
   const steel = aged('#473e32')
   const start = wellDoor.from - .09, z = lot.south - .081
-  const height = (x: number) => .9 + (stair.foot - x) * first / (16 * tread)
+  const height = (x: number) => .9 + (stair.foot - x) * first / (16 * entryGoing)
   // Return both cut ends into the wall instead of leaving an open pipe.
   grip(g, [
     [start + .056, height(start) - .038, lot.south],
@@ -173,7 +173,7 @@ export function entranceRail(g: T.Group) {
     rod(bracket, [0, 0, .073], [0, 0, 0], .012, steel, 8)
     rod(bracket, [0, 0, 0], [0, .083, 0], .012, steel, 8)
     for (const s of [-1, 1]) rod(bracket, [s * .028, 0, .069], [s * .028, 0, .073], .006, steel, 6)
-    const slope = first / (16 * tread)
+    const slope = first / (16 * entryGoing)
     rod(bracket, [-.034, .067 + slope * .034, 0], [.034, .067 - slope * .034, 0], .014, steel, 12)
     g.add(bracket)
   }
@@ -219,4 +219,58 @@ export function landingGuard() {
   rod(group, [landing - .076, first, z], [landing - .076, h(landing) - .34, z], .016, steel)
   rod(group, [landing - .076, first, z], [landing - .076, first + .017, z], .05, steel)
   return group
+}
+
+// The sections show flights carried on a continuous raking waist. Keep the
+// thin timber extension open on its existing steel stringers.
+export function concreteFlight(g: T.Group, y: number, h: number, finish: T.Material) {
+  const run = turn - landing
+  for (const returning of [false, true]) {
+    const start = returning ? divide + .05 : stair.inner + .06
+    const end = returning ? lot.south : divide - .05
+    const a = returning ? y + h : y, b = y + h / 2
+    const shape = new T.Shape()
+    shape.moveTo(0, a - .008)
+    shape.lineTo(run, b - .008)
+    shape.lineTo(run, b - .22)
+    shape.lineTo(0, a - .22)
+    shape.closePath()
+    const waist = new T.ExtrudeGeometry(shape, {depth: end - start - .004, bevelEnabled: false})
+    waist.translate(landing, 0, start + .002)
+    g.add(new T.Mesh(waist, finish))
+  }
+}
+
+// P38. Return rails meet over each landing. Keep the return between the
+// two runs, clear of the walking line. The old rods ended in mid-air.
+export function landingRails(g: T.Group, y: number, h: number, firstRun: boolean, finalRun: boolean) {
+  const steel = aged('#4c463e')
+  const firstZ = divide - .08, backZ = divide + .08
+  const mid = y + .9 + h / 2, top = y + .9 + h
+  const points = [
+    [turn - .13, mid - .13 * rise / tread, firstZ],
+    [turn, mid, firstZ], [turn + .05, mid, divide - .055],
+    [turn + .064, mid, divide], [turn + .05, mid, divide + .055],
+    [turn, mid, backZ], [turn - .13, mid + .13 * rise / tread, backZ],
+    [landing + .14, top - .14 * rise / tread, backZ], [landing, top, backZ],
+  ]
+  if (!firstRun) points.unshift([landing, y + .9, firstZ], [landing + .13, y + .9 + .13 * rise / tread, firstZ])
+  if (finalRun) {
+    points.push([landing - .05, top - .04, backZ], [landing - .06, top - .18, backZ])
+    rod(g, [landing - .06, top - .9, backZ], [landing - .06, top - .17, backZ], .018, steel, 8)
+  } else points.push([landing - .055, top, divide + .05], [landing - .07, top, divide],
+    [landing - .055, top, divide - .05], [landing, top, firstZ])
+  grip(g, firstRun ? points.slice(1) : points)
+  rod(g, [turn + .064, mid - .9, divide], [turn + .064, mid, divide], .022, steel, 10)
+  for (const z of [firstZ, backZ]) {
+    if (firstRun && z === firstZ) continue
+    const at = (x: number) => mid + (turn - x) * (z === backZ ? rise : -rise) / tread
+    const left = landing + tread / 2, right = turn - tread / 2
+    rod(g, [left, at(left) - .62, z], [right, at(right) - .62, z], .012, steel, 8)
+    for (let i = 1; i < 7; i++) {
+      if (i === 3) continue
+      const x = left + i * tread
+      rod(g, [x, at(x) - .62, z], [x, at(x), z], .009, steel, 6)
+    }
+  }
 }

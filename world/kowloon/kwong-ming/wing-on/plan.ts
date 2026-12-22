@@ -17,7 +17,9 @@ export const top = 12
 export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
 
 // One stair in the south corner. A straight flight climbs from the street door to 1/F, then turns floor by floor.
-export const stair = { inner: -8.55, divide: -7.45, landing: -7.4, turn: -5.3, end: -4.2, foot: -3.2, tread: .2625 }
+export const stair = { inner: -8.55, divide: -7.45, landing: -7.4, turn: -5.3, end: -4.2, foot: -3.52, tread: .2625 }
+// The fourth riser must clear the slab edge to give 2.1 m of headroom.
+export const entryGoing = (stair.foot - stair.landing) / 16
 export const door = { from: entrance - .475, to: entrance + .475 }
 
 // The corridor runs along the back; three rooms run from it to their windows on the street.

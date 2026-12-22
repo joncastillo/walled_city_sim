@@ -109,7 +109,7 @@ export function roofStair(): T.Group {
       return [x, foot + v * (pitch(x) - .056 - foot), south - .019 + wave * .76]
     })
   }
-  box(g, [(elbow + far) / 2, 1.15, front], [far - elbow, .05, .052], steel)
+  box(g, [(elbow + far) / 2, 1.15, front], [far - elbow - .055, .05, .046], steel)
   for (const h of [1.077, 1.85])
     box(g, [far, h, (north + south) / 2], [.046, .047, south - north - .08], steel)
   for (let i = 0; i < 3; i++) {

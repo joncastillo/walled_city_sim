@@ -1,4 +1,4 @@
-import { floorY, lot, stair } from './plan'
+import { entryGoing, floorY, lot, stair } from './plan'
 
 // P38 has a pale, largely continuous render. The dark skirt follows the
 // treads. Use the same coat on both halves of the entrance wall, including
@@ -7,7 +7,7 @@ export const stairRender = `
   if (wall > .8 && hallWorld.x >= rearX - .001 &&
       hallWorld.z >= ${(stair.inner + .049).toFixed(3)} && hallWorld.z <= ${(lot.south + .001).toFixed(3)}) {
     float along = clamp((hallWorld.x - ${stair.landing.toFixed(3)}) / ${stair.tread}, 0., 8.);
-    float firstPitch = clamp((${stair.foot.toFixed(3)} - hallWorld.x) / ${stair.tread}, 0., 16.);
+    float firstPitch = clamp((${stair.foot.toFixed(3)} - hallWorld.x) / ${entryGoing}, 0., 16.);
     float atEntrance = step(${stair.divide - .001}, hallWorld.z);
     float course = mix(along,16.-along,atEntrance);
     float stepSize = ${((floorY(2) - floorY(1)) / 16).toFixed(4)};

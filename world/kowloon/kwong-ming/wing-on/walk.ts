@@ -1,4 +1,4 @@
-import { bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
+import { entryGoing, bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
 export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
@@ -20,7 +20,7 @@ const steps = (t: number, count: number) => Math.max(0, Math.min(count, 2 * t, t
 function climb(x: number, z: number, y: number) {
   const south = z > stair.divide
   if (south && x >= stair.landing) {
-    const at = steps((stair.foot - x) / stair.tread, 16) * floorY(1) / 16
+    const at = steps((stair.foot - x) / entryGoing, 16) * floorY(1) / 16
     if (Math.abs(at - y) < .52) return at
   }
   if (x > stair.end) return

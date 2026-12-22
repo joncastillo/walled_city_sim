@@ -1,3 +1,5 @@
+import { headerTank } from './header-tank'
+import { roofStair } from './roof-stair'
 import { topLoader } from '../../../../components/household/top-loader'
 import { link } from '../../crossing'
 import { fitPanel, mountOnBack } from './perimeter'
@@ -30,7 +32,7 @@ import { cat } from '../../../../components/animals/cat'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { streetWindow, fascia, frontReturn, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { entryGoing, streetWindow, fascia, frontReturn, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
 import { worktop } from './cooking-tiles'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
@@ -41,7 +43,7 @@ import { metal, turned, soft } from '../../../../components/household/fittings'
 import { solids } from './walk'
 import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
-import { entryFinish, entranceRail, landingGuard } from './entry-stair'
+import { concreteFlight, landingRails, entryFinish, entranceRail, landingGuard } from './entry-stair'
 import { windowFrame } from './window'
 import { washPlaster } from './wash-plaster'
 import { passageFinish } from './passage-finish'
@@ -455,8 +457,8 @@ export function wingOn(parent: T.Group) {
     const patched = n === top - 1
     if (!n) {
       for (let i = 0; i < 16; i++) {
-        const b = stair.foot - i * stair.tread
-        tileStep(span(b - stair.tread, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete), 1, i)
+        const b = stair.foot - i * entryGoing
+        tileStep(span(b - entryGoing, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete), 1, i)
       }
       entranceRail(g)
       return
@@ -471,12 +473,11 @@ export function wingOn(parent: T.Group) {
       if (n === 1) tileStep(backStep, 1, i)
     }
     if (patched) stringers(g, low, h, iron)
+    else concreteFlight(g, low, h, concrete)
     const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
     if (n === 1) tileStep(half, 0)
     about(g, 'wing-stair', () => {
-      // The first grip and its curved return are one tube on the landing guard.
-      if (n !== 1) rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, rail, 8)
-      rod(g, [stair.turn, low + h / 2 + .9, stair.divide + .08], [stair.landing, low + h + .9, stair.divide + .08], .024, rail, 8)
+      landingRails(g, low, h, n === 1, patched)
       // Each post starts on a tread and ends at the sloping handrail.
       for (const i of [0, 3, 7]) {
         const x = stair.landing + (i + .5) * stair.tread
@@ -484,9 +485,6 @@ export function wingOn(parent: T.Group) {
         rod(g, [x, low + (i + 1) * rise, up], [x, low + .9 + (i + .5) * rise, up], .018, iron, 8)
         rod(g, [x, low + h - i * rise, down], [x, low + h + .9 - (i + .5) * rise, down], .018, iron, 8)
       }
-      const turnY = low + h / 2 + .9
-      rod(g, [stair.turn, turnY, stair.divide - .08], [stair.turn, turnY, stair.divide + .08], .024, rail, 8)
-      rod(g, [stair.turn, low + h / 2, stair.divide], [stair.turn, turnY, stair.divide], .03, rail, 8)
     })
   }
 
@@ -593,6 +591,10 @@ export function wingOn(parent: T.Group) {
   // The roof: a rail round the stair, a brick hut for the water tank and lines of washing.
   const roof = floorY(top)
   about(g, 'wing-roof', () => {
+    for (const fixture of [roofStair(), headerTank()]) {
+      fixture.position.y = roof
+      g.add(fixture)
+    }
     rod(g, [stair.landing, roof + .95, stair.inner], [stair.end, roof + .95, stair.inner], .025, rail, 8)
     for (const x of [stair.landing, stair.turn, stair.end]) rod(g, [x, roof, stair.inner], [x, roof + .95, stair.inner], .022, rail, 8)
     span(-3.6, -2.0, -17.8, -16.2, roof, roof + 1.7, wallFinish('cement', 90, '#9c6a52', .4))

@@ -5,7 +5,7 @@ import { loadHomeProps } from '../../../../../components/household/home-props'
 import { loadTradeProps } from '../../../../../components/household/trade-props'
 import { loadWaterCan } from '../../../../../components/household/water-can'
 import { wingOn } from '../build'
-import { floorY, middle } from '../plan'
+import { floorY, middle, fascia, door, lot, frontReturn } from '../plan'
 import { surfaces } from './receivers'
 
 export async function wingScene(n: number) {
@@ -29,7 +29,9 @@ export async function wingScene(n: number) {
           const copy = new T.Mesh(o.geometry, part.userData.doc === 'wing-lamp' && m.userData.lamp
             ? new T.MeshBasicMaterial()
             : new T.MeshStandardMaterial({ color: m.color ?? 0x888888, metalness: m.metalness ?? 0 }))
-          copy.applyMatrix4(o.matrixWorld)
+          // Preserve the rear wall shear when copying wall-mounted fittings.
+          copy.matrixAutoUpdate = false
+          copy.matrix.copy(o.matrixWorld)
           copy.userData.liveLight = !targets.has(o)
           if (targets.has(o) && o.userData.bakeQuads) copy.userData.bakeQuads = o.userData.bakeQuads
           room.add(copy)
@@ -40,6 +42,21 @@ export async function wingScene(n: number) {
     visit(part)
   }
   if (!targets.size) throw Error('Missing light receivers')
+  if (n === 0) {
+    // The street owns the shopfront. Include it as a blocker so that
+    // skylight enters through the actual entrance and lightwell doors.
+    const wall = (a: number, b: number, low: number) => {
+      const height = floorY(1) - low
+      const panel = new T.Mesh(new T.BoxGeometry(fascia.depth, height, b - a),
+        new T.MeshStandardMaterial({ color: '#a49a89' }))
+      panel.position.set(lot.east + fascia.depth / 2, low + height / 2, (a + b) / 2)
+      panel.userData.liveLight = true
+      room.add(panel)
+    }
+    wall(frontReturn, door.from, 0)
+    wall(door.from, door.to, fascia.head)
+    wall(door.to, lot.south, 0)
+  }
   if (n === 1) {
     // Match the window, flat and corridor sources in the offline 1/F study.
     // Disable emission from the modeled tubes to avoid lighting each fixture twice.
