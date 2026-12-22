@@ -24,6 +24,24 @@ function towel(g: T.Group, x: number, y: number, z: number, style: number, width
         c.restore()
       }
     }
+    // Faded side selvages and rows of small stitched blossoms, informed
+    // by the narrow printed border on the draped cloth at the left in U16.
+    c.globalAlpha = .62
+    for (const edge of [6, 12, 242, 248]) c.fillRect(edge, 0, 2, 512)
+    for (const v of [96, 416]) {
+      for (let i = 0; i < 5; i++) {
+        c.save()
+        c.translate(36 + 46 * i, v)
+        for (let j = 0; j < 6; j++) {
+          c.rotate(Math.PI / 3)
+          c.beginPath()
+          c.ellipse(0, 7, 3, 6, 0, 0, Math.PI * 2)
+          c.fill()
+        }
+        c.restore()
+      }
+    }
+    c.globalAlpha = 1
     for (let i = 0; i < 22000; i++) {
       c.fillStyle = i % 2 ? '#47341c22' : '#fffee536'
       c.fillRect(r() * 256, r() * 512, 1, 2)

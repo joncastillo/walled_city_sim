@@ -2,7 +2,8 @@ import { gasMark, stoveTrim } from './stove-trim'
 import { coldFeed, handwheel, nozzle, rolledBasin } from './wash-fittings'
 import { plateRack } from './crockery'
 import * as T from 'three'
-import { box, rod } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { box, rod, random } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { bend, metal, soft, turned } from '../../../../components/household/fittings'
 
@@ -139,12 +140,33 @@ function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
     const crease = .5 + .5 * Math.cos(49 * u + 1.7 * v)
     position.setXYZ(i, .326 - .45 * u + .08 * u * v,
       -.56 * v + .014 * v * ripple + .058 * u * u * v, .012 * ripple * Math.min(1, v * 6))
-    tint.set(v > .86 && v < .98 ? '#ddca97' : '#507775').multiplyScalar(.62 + .5 * crease)
+    tint.setScalar(.58 + .5 * crease)
     tint.toArray(colors, i * 3)
   }
   fabric.setAttribute('color', new T.BufferAttribute(colors, 3))
   fabric.computeVertexNormals()
-  const cloth = new T.Mesh(fabric, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
+  // A checked panel with a stitched hem, gathered onto the pole.
+  const map = canvasMap(256, 288, c => {
+    const r = random(385)
+    c.fillStyle = '#51736a'
+    c.fillRect(0, 0, 256, 288)
+    for (let i = 0; i < 288; i += 32) {
+      for (const [offset, width] of [[0, 7], [10, 2]]) {
+        c.fillStyle = '#ecd7a852'
+        c.fillRect(i + offset, 0, width, 288)
+        c.fillRect(0, i + offset, 256, width)
+      }
+    }
+    c.fillStyle = '#e0c38b'
+    for (const [at, h] of [[8, 2], [249, 2], [254, 9], [266, 2]]) c.fillRect(0, at, 256, h)
+    for (let i = 0; i < 15000; i++) {
+      c.fillStyle = i % 2 ? '#32201237' : '#fff4d329'
+      c.fillRect(r() * 256, r() * 288, 1, 2)
+    }
+    c.fillStyle = '#f1deb884'
+    for (let i = 0; i < 256; i += 5) c.fillRect(i, 282, 3, 1)
+  })
+  const cloth = new T.Mesh(fabric, new T.MeshLambertMaterial({ map, vertexColors: true, side: T.DoubleSide }))
   cloth.position.set(cx, top, rail)
   cloth.name = 'Gathered sink curtain'
   g.add(cloth)
