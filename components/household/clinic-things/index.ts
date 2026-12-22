@@ -264,8 +264,9 @@ function desk() {
   for (let i = 0; i < 4; i++) rod([-.4, .85, -.15], [-.43 + i * .02, .99 + (i % 2) * .02, -.17 + i * .012], .004, skin('#8a6a3c', .6))
   box([.12, .795, -.13], [.3, .022, .13], skin('#2e1a10', .4), .003)
   for (let i = 0; i < 11; i++) for (let k = 0; k < 4; k++) drum([-.006 + i * .026, .809, -.175 + k * .03], .008, .008, skin('#120c09', .3))
-  drum([.42, .91, -.13], .058, .25, skin('#9a3326', .3, .2), .058, 20)
-  drum([.42, 1.052, -.13], .045, .035, steel(), .03)
+  // The thermos stands at the end away from the south window, so nothing on the desk rises into it.
+  drum([-.27, .91, -.16], .058, .25, skin('#9a3326', .3, .2), .058, 20)
+  drum([-.27, 1.052, -.16], .045, .035, steel(), .03)
   drum([.3, .835, .12], .038, .095, enamel(), .042, 16)
   drum([.3, .884, .12], .044, .006, skin('#2f4a72', .35), .044, 16)
   return g
