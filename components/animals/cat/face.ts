@@ -64,7 +64,7 @@ function eye(glass: Skin, side: number, sit: boolean) {
     const y = 4 + dx * 2.4 + dy * (sit ? 8 : 5.1) * Math.sin(u * Math.PI) ** .68
     return [x, y, faceDepth(x, y) + .52 + 4.1 * (1 - dx * dx) * (1 - dy * dy)]
   }
-  glass.patch(24, 14, socket, (u, v) => {
+  glass.patch(24, 12, socket, (u, v) => {
     const dx = u * 2 - 1, dy = v * 2 - 1
     // The lid eclipses the top of the iris, particularly in the narrowed gaze.
     const axis = dx + side * (sit ? .09 : .04)
@@ -80,7 +80,7 @@ function eye(glass: Skin, side: number, sit: boolean) {
 
 // +Z is forward. The rows of whiskers sweep back towards the cheek.
 export function catFace(fur: Skin, glass: Skin, sit: boolean) {
-  fur.patch(52, 26, (u, v) => {
+  fur.patch(48, 26, (u, v) => {
     const [y, rx, rz, center] = section(profile, v)
     const a = (u - .5) * tau, x = rx * Math.sin(a), front = Math.cos(a)
     return [x, y, center + rz * front + Math.max(0, front) * relief(x, y)]

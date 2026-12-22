@@ -31,10 +31,16 @@ export function shelfCoat(sit: boolean) {
         const liner = bar((x - .44) / .24) * bar((y + .05) / .14)
         const tear = bar((x - .16 - .9 * y) / .061) * bar((y - .04) / .11)
         shade = 1.05 - .48 * liner - .21 * tear - .29 * v + .14 * cos(a)
+      } else if (j >= 512) {
+        white = 1
+        black = 0
+        shade = 1.03
       } else {
         const x = sin(a), y = cos(a)
         const band = sit ? x * .34 + v * 2.85 + .15 * sin(a * 4 + v * 11) : 3.7 * v + .078 * sin(a * 2 + v * 7) + .09 * x
-        const waves = sin(band * 23 + y * 3 + sin(22 * v + a * 7) * .94 + ripple * 6)
+        const fork = bar((v - .47) / .27) * bar((a + .04) / .79)
+        const waves = sin(band * 23 + y * 3 + sin(22 * v + a * 7) * .94 + ripple * 6
+          + fork * .72 * sin(15 * a + 38 * v + cos(a * 7)))
         const back = sit ? .6 - x : 1.34 - x
         white = sit ? T.MathUtils.smoothstep(x - .36 + ripple * 2 + .16 * sin(8 * v), -.13, .13)
           : max(blend(-x - .53 + ripple), T.MathUtils.smoothstep(v + ripple * .36, .78, .99))
@@ -45,8 +51,8 @@ export function shelfCoat(sit: boolean) {
           : bar((x + .35) / .45) * bar((v - .64) / .42)
         // The chin, shoulders and tucked paws shade the coat beneath them.
         shade = (sit ? 1.14 - .52 * v : .82 + .29 * x) - .28 * joint
+        shade -= .21 * bar((v - .33) / .14) * bar(a / .65)
         shade -= sit ? .42 * bar((v - .08) / .14) : .35 * bar((v - .75) / .1) * max(x, 0)
-        if (j >= 512) { white = 1; black = 0; shade = 1.03 }
       }
       const flecks = sin(a * 58 + v * 19 + 4 * cos(a * 38 - v * 22))
       const tint = (shade + grain * 3.1 + .045 * flecks) * (1 - black * .76)
