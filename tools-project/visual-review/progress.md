@@ -25,3 +25,8 @@ Run `npm run review:progress -- --record .local/batch.json` after claims,
 captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
+
+Use a stage such as `Round 5` or `Round 5 / Grip` for the ten-round
+first-floor series. The header counts distinct rounds per subject, not
+camera angles. Add a `stop` note to explain a retained view. Record the
+active work with a Processing event and a short note.

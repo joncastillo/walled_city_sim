@@ -45,7 +45,7 @@ dialog.addEventListener('touchend', e => {
   startX = null
 })
 
-function card(list, item, heading) {
+export function card(list, item, heading) {
   const button = el('button', null, 'card')
   const image = el('img')
   image.loading = heading ? 'eager' : 'lazy'

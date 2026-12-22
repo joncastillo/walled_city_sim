@@ -45,6 +45,8 @@ def append(rows, event):
         row["status"] = event["status"]
     if "note" in event:
         row["note"] = event["note"]
+    if "stop" in event:
+        row["stop"] = event["stop"]
     if "shot" in event:
         shot = event["shot"]
         if not shot.get("view") or not shot.get("stage"):
@@ -134,6 +136,12 @@ def build(folder, record=None):
         if key in rows:
             rows[key]["plan"] = "wing-map.html"
     build_map(folder)
+    build_id = folder / "revision.txt"
+    for row in rows.values():
+        if (folder / "reconstruction/index.html").exists():
+            row["guide"] = "reconstruction/"
+        if row.get("link") and build_id.exists():
+            row["link"] = row["link"].split("&v=")[0] + "&v=" + build_id.read_text().strip()
     save(folder / "gallery.json", list(rows.values()))
     for path in TEMPLATE.glob("review.*"):
         shutil.copyfile(path, folder / ("detail.html" if path.suffix == ".html" else path.name))

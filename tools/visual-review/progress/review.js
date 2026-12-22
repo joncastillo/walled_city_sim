@@ -1,4 +1,4 @@
-import { el, get, gallery } from './review.gallery.js'
+import { el, get, gallery, card } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
 let rows = [], last, filter = 'All'
@@ -9,6 +9,48 @@ const matches = row => filter === 'All' || row[mode.value] === filter
 function select(keyToSelect) {
   if (keyToSelect === key) return
   location.hash = keyToSelect
+}
+
+function report() {
+  const rounds = Array.from({length:10}, (_,i) => 5+i)
+  const subjects = rows.map(row => ({row, images: rounds.map(n => row.shots.filter(s =>
+    s.stage.split(' / ')[0] === 'Round ' + n))})).filter(group => group.images.some(images => images.length))
+  const active = rows.filter(r => r.status === 'Processing')
+  get('run').hidden = !subjects.length && !active.length
+  get('rounds').hidden = !subjects.length
+  const full = subjects.filter(group => group.images.every(list => list.length)).length
+  const stopped = subjects.filter(group => group.row.stop)
+  get('headline').textContent = subjects.length ? full + ' of ' + subjects.length + ' subjects have all ten rounds' : 'In progress'
+  const notes = stopped.map(({row}) => row.title + ' / ' + row.stop)
+  notes.push(...active.map(row => 'In progress / ' + row.title + ' / ' + row.note))
+  if (!active.length) notes.push('No detail review is running. Other areas have separate placement and detail checks.')
+  get('activity').textContent = notes.join(' ')
+  get('quick').replaceChildren()
+  for (const [name,url] of [['Walk the build',rows.find(r=>r.key==='entry')?.link],
+    ['Map and sections',rows.find(r=>r.plan)?.plan], ['Reconstruction',rows.find(r=>r.guide)?.guide]]) {
+    if (!url) continue
+    const link=el('a',name)
+    link.href=url
+    get('quick').append(link)
+  }
+  const matrix = get('matrix')
+  matrix.replaceChildren()
+  for (const {row,images} of subjects) {
+    const line=el('div',null,'round-line')
+    const title=el('button',row.title,'link')
+    title.onclick=()=>{ filter='All'; get('search').value=''; mode.value='status'; select(row.key); draw(); get('content').scrollIntoView() }
+    line.append(title)
+    const cells=el('div',null,'round-cells')
+    images.forEach((list,i)=>{
+      const b=el('button',list.length ? String(rounds[i]) : '-')
+      b.disabled=!list.length
+      b.setAttribute('aria-label',row.title+' / Round '+rounds[i]+' / '+list.length+' captures')
+      b.onclick=()=>card(list,list[0]).click()
+      cells.append(b)
+    })
+    line.append(cells)
+    matrix.append(line)
+  }
 }
 
 function draw() {
@@ -105,6 +147,7 @@ async function refresh() {
     const data = await response.text()
     if (data !== last) {
       rows = JSON.parse(data)
+      report()
       mode.parentElement.hidden = !rows.some(r => r.placement)
       draw()
       last = data

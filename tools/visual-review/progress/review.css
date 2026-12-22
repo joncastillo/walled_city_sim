@@ -108,3 +108,15 @@ dialog img {width:100%; height:calc(94dvh - 154px); object-fit:contain; margin:1
   dialog img {height:calc(90dvh - 165px)}
   .meta {padding:0 8px 8px}
 }
+
+#run{background:#e4eee5;border-left:4px solid var(--green);margin:20px 0 0;padding:18px 22px}
+#run h2{font-size:clamp(22px,3vw,28px)}
+#activity,#rounds p{margin:8px 0;color:#324f44}
+#quick{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+#rounds summary{cursor:pointer;color:var(--green);font-weight:650;padding:6px 0}
+.round-line{display:grid;grid-template-columns:minmax(155px,1fr) 3fr;gap:8px;align-items:center;padding:4px 0}
+.round-cells{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.round-cells button{padding:9px 0;border-radius:4px;background:#fff;color:#175943;border:1px solid #bbcebf;cursor:pointer}
+.round-cells button:hover,.round-cells button:focus{background:#175943;color:white}
+.round-cells button:disabled{opacity:.55}
+@media(max-width:700px){#run{padding:12px}.round-line{display:block}.round-cells{gap:2px}.round-line .link{padding:6px 0}}
