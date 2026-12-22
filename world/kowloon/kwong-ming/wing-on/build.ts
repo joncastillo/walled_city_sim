@@ -33,7 +33,7 @@ import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../condition'
 import { utensilRail } from '../../../../components/household/utensil-rail'
-import { cistern, porcelainBasin, showerRose, washPail } from './wash'
+import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { metal, turned, soft } from '../../../../components/household/fittings'
 import { solids } from './walk'
 import { squatPan } from '../workshop/washroom'
@@ -183,7 +183,8 @@ export function wingOn(parent: T.Group) {
       // U15: a raised pan, ribbed foot rests and two high vent grilles.
       span(west + .2, west + .75, north + .17, north + .73, y, y + .072, tiles)
       const pan = new T.Group()
-      squatPan(pan, 0, 0)
+      if (n === 1) floorPan(pan)
+      else squatPan(pan, 0, 0)
       pan.rotation.y = Math.PI / 2
       pan.position.set(west + .475, y + .072, north + .45)
       g.add(pan)
@@ -194,7 +195,7 @@ export function wingOn(parent: T.Group) {
           span(west + .012, west + .023, z - .10, z + .10, at, at + .009, iron)
         }
       }
-      if (n === 1) cistern(g, west, y, north + .4, ceiling)
+      if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
       else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
       rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
       rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
@@ -208,7 +209,7 @@ export function wingOn(parent: T.Group) {
       rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
       solid(n, west, west + .75, north, north + .75)
       const wall = toiletEnd - .03
-      if (n === 1) porcelainBasin(g, wall, y, north + .85)
+      if (n === 1) porcelainBasin(g, wall, y, north + .85, bay)
       else wallBasin(g, wall, y, north + .85, -1, true)
       solid(n, wall - .28, wall, north + .71, north + .99)
       if (n === 1) showerRose(g, wall, y, north + .38)
@@ -244,7 +245,7 @@ export function wingOn(parent: T.Group) {
       if (n === 1) {
         hob(g, x0, y + .8, north)
         sinkDeck(g, sinkX, y + .8, north + .25)
-        sinkUnit(g, sinkX, y + .8, north + .25)
+        sinkUnit(g, sinkX, y + .8, north + .25, bay)
         gasCylinder(g, gas, y, north + .25)
       } else {
         span(x0 + .08, x0 + .72, north + .08, north + .42, y + .8, y + .86, '#3c3d3b')

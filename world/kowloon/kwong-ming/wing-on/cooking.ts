@@ -1,10 +1,13 @@
+import { gasMark, stoveTrim } from './stove-trim'
+import { plateRack } from './crockery'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { basin, bend, metal, soft, tap, turned } from '../../../../components/household/fittings'
 
 export function hob(g: T.Group, x: number, y: number, z: number) {
-  const iron = metal('#393831'), steel = metal('#918e7e'), grip = '#282723'
+  stoveTrim(g, x, y, z)
+  const iron = metal('#393831'), steel = metal('#737773'), grip = '#282723'
   soft(g, 'Twin gas stove', [x + .4, y + .03, z + .25], [.64, .06, .34], .012, aged('#475353'))
   for (const dx of [.24, .56]) {
     const cx = x + dx
@@ -28,6 +31,14 @@ export function hob(g: T.Group, x: number, y: number, z: number) {
     [0, 0], [.079, 0], [.094, .013], [.1, .064], [.094, .101], [.071, .126],
     [.054, .133], [.054, .14], [0, .14],
   ], steel, 24)
+  turned(g, 'Kettle crimp', [k, at, mid], [
+    [.098, .056], [.102, .059], [.102, .065], [.098, .068],
+  ], metal('#625d51'), 24)
+  for (const side of [-1, 1]) {
+    const pivot = k + side * .083
+    rod(g, [pivot, at + .11, mid - .015], [pivot, at + .11, mid + .015], .014, iron, 14)
+    rod(g, [pivot, at + .11, mid + .015], [pivot, at + .11, mid + .018], .007, steel, 10)
+  }
   turned(g, 'Kettle lid and knob', [k, at + .14, mid], [
     [0, 0], [.06, 0], [.058, .006], [.018, .013], [.018, .028], [0, .028],
   ], iron, 16)
@@ -38,9 +49,14 @@ export function hob(g: T.Group, x: number, y: number, z: number) {
   const spout = turned(g, 'Kettle spout', [k + .081, at + .057, mid + .03],
     [[.028, 0], [.018, .09], [.021, .096], [.015, .096], [.013, .09], [.023, 0]], steel, 12)
   spout.rotation.z = -.79
+  const outlet = turned(g, 'Spout opening', [k + .081, at + .057, mid + .03],
+    [[.014, .089], [0, .089]], '#262522', 12)
+  outlet.rotation.z = spout.rotation.z
 }
 
-export function sinkUnit(g: T.Group, x: number, y: number, z: number) {
+export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: number) {
+  plateRack(g, x - .292, y, z, bay)
+  if (bay === 0) sinkCurtain(g, x, y, z)
   const steel = metal('#888c86')
   basin(g, x, y + .004, z, .17, steel)
   tap(g, x, y, z - .202, .15)
@@ -51,11 +67,12 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number) {
   soft(g, 'Draining board', [x - .292, y + .005, z], [.224, .01, .34], .005, steel)
   for (let i = -3; i <= 3; i++) {
     const at = z + .043 * i
-    rod(g, [x - .385, y + .01, at], [x - .2, y + .01, at], .004, steel, 6)
+    rod(g, [x - .385, y + .01, at], [x - .2, y + .01, at], .004, steel, 8)
   }
 }
 
 export function gasCylinder(g: T.Group, x: number, y: number, z: number) {
+  gasMark(g, x, y, z)
   const red = aged('#a74935'), iron = metal('#615a4e')
   turned(g, 'Gas bottle', [x, y, z], [
     [.115, 0], [.129, 0], [.129, .03], [.119, .03], [.148, .053], [.158, .086],
@@ -89,4 +106,30 @@ export function sinkDeck(g: T.Group, x: number, y: number, z: number) {
   rim.position.set(x, y, z)
   rim.name = 'Steel inset'
   g.add(rim)
+}
+
+// 1A's short homemade curtain hangs between the two sink supports. The folds
+// clear both the outer rim of the washing bowl and the face of the counter.
+function sinkCurtain(g: T.Group, x: number, y: number, z: number) {
+  const cx = x - .1425, top = y - .112, rail = z + .194
+  rod(g, [cx - .3375, top, rail], [cx + .3375, top, rail], .008, metal('#686256'))
+  const fabric = new T.PlaneGeometry(1, 1, 58, 12)
+  const { position, uv } = fabric.attributes
+  const colors = new Float32Array(position.count * 3)
+  const tint = new T.Color()
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i)
+    const ripple = Math.sin(49 * u + 1.7 * v) + .35 * Math.cos(74 * u - v)
+    const crease = .5 + .5 * Math.cos(49 * u + 1.7 * v)
+    position.setXYZ(i, .326 - .45 * u + .08 * u * v,
+      -.56 * v + .014 * v * ripple + .058 * u * u * v, .012 * ripple * Math.min(1, v * 6))
+    tint.set(v > .86 && v < .98 ? '#ddca97' : '#507775').multiplyScalar(.62 + .5 * crease)
+    tint.toArray(colors, i * 3)
+  }
+  fabric.setAttribute('color', new T.BufferAttribute(colors, 3))
+  fabric.computeVertexNormals()
+  const cloth = new T.Mesh(fabric, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
+  cloth.position.set(cx, top, rail)
+  cloth.name = 'Gathered sink curtain'
+  g.add(cloth)
 }
