@@ -46,11 +46,11 @@ a long password without quotes or spaces.
     SCENE_DB_PASSWORD=your-long-password
 
 Apply it with `sh /mnt/sda/kowloon-db/start.sh`. The old login stops
-working at once. Then save the same values on each Windows device. These
-PowerShell commands ask for the value, so it stays out of the history.
+working at once. Then run this from the repository root on each Windows
+device that can SSH to the TX2. It copies the login and address, tests
+them and saves them without showing the password.
 
-    [Environment]::SetEnvironmentVariable('SCENE_DB_USER', (Read-Host 'Username'), 'User')
-    [Environment]::SetEnvironmentVariable('SCENE_DB_PASSWORD', (Read-Host 'Password'), 'User')
+    powershell -ExecutionPolicy Bypass -File tools/workflow/database/login.ps1 USER@TX2_ADDRESS
 
 Reopen terminals and agents. Run the audit command above to check.
 
