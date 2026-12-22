@@ -43,7 +43,7 @@ def box(centre, size, finish, bevel=.004, scale=.5, fit=False):
         if fit:  # one picture over the face that looks into the room
             if set(ax) == {1, 2}:
                 u, v = 2, 1
-            uvs.append([((pts[k][u] / size[u] * (-1 if u == 2 else 1)) + .5, pts[k][v] / size[v] + .5) for k in f])
+            uvs.append([(pts[k][u] / size[u] + .5, pts[k][v] / size[v] + .5) for k in f])
         else:
             off = rnd.random()
             uvs.append([(pts[k][u] / scale + off, pts[k][v] / scale + off) for k in f])
@@ -67,6 +67,12 @@ def rod(a, b, r, finish, n=10):
 def path(points, r, finish, n=8):
     for a, b in zip(points, points[1:]):
         rod(a, b, r, finish, n)
+
+
+def curve(a, b, c, d, r, finish, n=18):
+    """A lead hanging in a bend from a to d, drawn out towards b and c."""
+    a, b, c, d = map(Vector, (a, b, c, d))
+    path([tuple(a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3) for t in (i / n for i in range(n + 1))], r, finish, 6)
 
 
 def conduit(a, b, wall):
@@ -136,10 +142,12 @@ for at in ((XE, CEIL - .035, LAMP[1]), (XE, CEIL - .035, -.69)):
 # the switch drop beside the casing
 conduit((XE, CEIL - .06, -.69), (XE, FLOOR + 1.35, -.69), (1, 0, 0))
 for y, z, kind in ((FLOOR + 1.3, -.69, 'switch'), (FLOOR + 1.14, -.69, 'socket')):
-    box((E(.011), y, z), (.02, .13, .105), board, .006, .3)
+    box((E(.011), y, z), (.022, .13, .105), board, .008, 1.6)
+    box((E(.026), y, z), (.012, .098, .082), porcelain, .0055, .5)
     if kind == 'switch':
         for dz in (-.024, .024):
-            rod((E(.02), y, z + dz), (E(.04), y, z + dz), .021, bakelite, 18)
+            rod((E(.031), y, z + dz), (E(.04), y, z + dz), .019, bakelite, 24)
+            rod((E(.04), y, z + dz), (E(.047), y, z + dz), .012, bakelite, 24)
             rod((E(.04), y, z + dz), (E(.066), y + (.016 if dz < 0 else -.016), z + dz), .0055, brass, 8)
     else:
         rod((E(.02), y, z), (E(.045), y, z), .033, bakelite, 20)
@@ -150,6 +158,12 @@ for y, z, kind in ((FLOOR + 1.3, -.69, 'switch'), (FLOOR + 1.14, -.69, 'socket')
 # the fuse box on its board, with three porcelain fuses beside it
 box((E(.01), fy, fz), (.018, .3, .5), board, .006, .4)
 box((E(.056), fy + .01, fz + .09), (.074, .24, .26), face, .012, fit=True)
+# the hinged lid stands proud inside a rim, with two screws and a lead seal on the hasp
+for dy, dz, sy, sz in ((.118, 0, .012, .25), (-.118, 0, .012, .25), (0, .125, .236, .012), (0, -.125, .236, .012)):
+    box((E(.098), fy + .01 + dy, fz + .09 + dz), (.012, sy, sz), pipe, .004)
+for dy in (-.1, .12):
+    rod((E(.093), fy + dy, fz + .02), (E(.099), fy + dy, fz + .02), .006, brass, 10)
+curve((E(.11), fy, fz - .01), (E(.12), fy - .03, fz), (E(.11), fy - .06, fz - .02), (E(.1), fy - .07, fz - .005), .0016, flex)
 for dy in (-.075, .055):
     rod((E(.096), fy + .01 + dy, fz + .226), (E(.096), fy + .055 + dy, fz + .226), .007, pipe, 8)
 rod((E(.094), fy, fz - .01), (E(.11), fy, fz - .01), .008, brass, 10)
@@ -157,7 +171,12 @@ for i in range(3):
     z = fz - .08 - i * .06
     box((E(.032), fy + .02, z), (.026, .085, .046), porcelain, .008)
     box((E(.05), fy + .02, z), (.014, .042, .028), porcelain, .006)
-    path([(E(.034), fy - .022, z), (E(.028), fy - .1 - i * .018, z + .03), (E(.026), fy - .12 - i * .012, z + .2), (E(.024), fy - .02, z + .55)], .0042, flex, 6)
+    # each lead loops down from its fuse and back up through the gland into the round box by the switch drop
+    curve((E(.034), fy - .022, z), (E(.018), fy - (.2, .34, .27)[i], z + (0, .05, .16)[i]), (E(.02), fy - (.2, .36, .16)[i], -.85 + i * .05), (E(.03), CEIL - .055, -.69 + (i - 1) * .012), (.0046, .0035, .003)[i], (flex, bakelite, flex)[i])
+    if i == 1:  # an old taped joint
+        rod((E(.022), fy - .265, z + .2), (E(.022), fy - .258, z + .25), .007, bakelite, 10)
+    box((E(.02), fy - .07, z + .004), (.012, .008, .022), pipe, 0)
+    rod((E(.034), fy - .022, z), (E(.034), fy - .05, z), .009, bakelite, 10)
 
 # ---- an old twisted flex on porcelain cleats below the south conduit, and a spare coil on a nail ----
 cleats = [WEST + .12 + i * .34 for i in range(6)]
