@@ -1,3 +1,4 @@
+import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { housework } from './housework'
 import * as T from 'three'
@@ -72,7 +73,8 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
     if (first && name === 'bags') pegs(prop, seed)
     if (name === 'slash') mirror(prop)
     if (name === 'purpledress') dress(prop)
-    if (['almirah', 'stool', 'table', 'washstand', 'wallclothes'].includes(name)) hardware(prop, name)
+    if (name === 'wallclothes') pegRail(prop, seed)
+    if (['almirah', 'stool', 'table', 'washstand'].includes(name)) hardware(prop, name)
     if (first) papers(prop, name)
     if (first) housework(prop, name)
     if (name !== 'sleepingLoft') continue
