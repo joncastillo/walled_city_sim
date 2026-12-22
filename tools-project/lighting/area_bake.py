@@ -1,4 +1,4 @@
-"""Path trace the light on the acupuncture clinic. Run inside Blender by tools-project/bake-clinic.mjs.
+"""Path trace the light on one place. Run inside Blender by tools-project/bake-area.mjs.
 
 The light on each surface is baked without its colour (direct and bounced), so the game keeps its own pictures.
 Arguments after --: room.json light.png uv.bin size samples.
