@@ -24,5 +24,8 @@ export type Item = [string, number, number, 'n' | 's' | 'w' | 'e', number, numbe
 // 'walls' and 'doors' are a business's own partitions, as in a Room.
 export type Fitting = { name: string, items: Item[], walls?: number[][], doors?: number[][] }
 
+// Shared code a room may use for pictures painted in code.
+export { paintedMaps } from '../../../../../engine/lazy-maps'
+
 export const doorHead = 2.05
 export const wallThickness = .1
