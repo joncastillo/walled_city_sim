@@ -23,6 +23,7 @@ import { loadRubbish } from '../components/props/rubbish'
 import { loadArt } from '../world/kowloon/studies/shops/art'
 import { loadToddler } from '../world/kowloon/studies/shops/noodle2-child'
 import { loadMaker } from '../world/kowloon/studies/shops/noodle2/man'
+import { loadRotaryPhone } from '../world/kowloon/studies/shops/noodle2/rotary'
 import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-woman'
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
@@ -73,9 +74,9 @@ export async function explore(
   await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
-    for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()
+    for (const load of [loadHelperWoman, loadMaker, loadToddler, loadRotaryPhone]) await load()
     await loadPeople(true)
-  } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadPeople(true)])
+  } else await Promise.all([loadHelperWoman(), loadMaker(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')
