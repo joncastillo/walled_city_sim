@@ -70,7 +70,7 @@ function mosaic() {
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .46, roughness: .64 })
 }
 
-export function entryFinish() {
+export function entryFinish(details: T.Group) {
   const tiles = mosaic()
   const edge = new T.MeshStandardMaterial({ color: '#786b57', roughness: .61, vertexColors: true })
   return (step: T.Mesh, direction: -1 | 0 | 1, i = 0) => {
@@ -93,7 +93,8 @@ export function entryFinish() {
       const lip = new T.Mesh(nosing(depth, i), edge)
       lip.position.set(direction * width / 2, height / 2, 0)
       if (direction < 0) lip.rotation.y = Math.PI
-      step.add(lip)
+      lip.position.add(step.position)
+      details.add(lip)
     }
   }
 }

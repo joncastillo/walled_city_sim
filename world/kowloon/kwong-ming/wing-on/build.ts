@@ -429,7 +429,8 @@ export function wingOn(parent: T.Group) {
     }
   }
 
-  const tileStep = entryFinish()
+  const stairDetails = landingGuard()
+  const tileStep = entryFinish(stairDetails)
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
     const patched = n === top - 1
@@ -601,7 +602,7 @@ export function wingOn(parent: T.Group) {
     sign.rotation.y = Math.PI / 2
     g.add(sign)
   })
-  g.add(tag(landingGuard(), 'wing-stair'))
+  g.add(tag(stairDetails, 'wing-stair'))
   for (const part of g.children) part.userData.doc ??= 'wing-walls'
   return g
 }
