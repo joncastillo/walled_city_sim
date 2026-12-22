@@ -11,6 +11,21 @@ that difference moved the entrance and changed the space behind the shops.
 supplied by the Kowloon Walled City Welfare Association and reproduced by
 [Chung Hwa](https://www.chunghwabook.com.hk/blog/detail/id/404).*
 
+## Illustrated studies
+
+| Chapter | What to look for |
+| --- | --- |
+| [Kwong Wing](kwong-wing/) | The resident plan, two cutaways and the new door position |
+| [Faces](faces.md) | Six head paintings, eight characters and a candlelight test |
+| [Streets and shops](street.md) | The first alley, shop references, vehicles and water |
+| [Materials and lighting](materials.md) | The asphalt experiment, timber shelves and salon lighting |
+| [Run archive](runs.md) | Original photos, cutouts, renders, scores and Sonnet contributions |
+
+[![Eight fictional characters in daylight](../../public/progress/textures/cast-front.webp)](faces.md)
+
+*Walled City Sim studio comparison. The team adapted Microsoft Rocketbox
+models in Blender and painted the skin with Krea 2.*
+
 ## From a street plan to a walkable building
 
 1. **Locate the entrance.** Match the lane junctions, lightwell and door

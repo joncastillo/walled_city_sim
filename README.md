@@ -17,7 +17,9 @@ Switch back to **Auto resolution** if movement slows down.
 
 [Reconstructing Kowloon Walled City](docs/reconstruction/) follows the
 work from a resident's street plan to a walkable building. Explore the
-[map and cutaways of Kwong Wing](docs/reconstruction/kwong-wing/).
+[map and cutaways](docs/reconstruction/kwong-wing/),
+[face paintings](docs/reconstruction/faces.md) and
+[illustrated run archive](docs/reconstruction/runs.md).
 
 We use maps and elevation references to estimate the dimensions in metres.
 Each building fits a reserved footprint. We lay out stairs, toilets
