@@ -69,7 +69,8 @@ export function weather(scene: T.Scene, low: boolean) {
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,
       target>rainFilm.value ? .9 : .12,Math.max(0,time-previous))
     // A transparent Reflector still draws a second scene. Keep it through the drying fade.
-    if (pavement) pavement.visible = rainFilm.value > .001
+    // From a storey up the water is seen too steeply to mirror anything, so the second scene is not drawn.
+    if (pavement) pavement.visible = rainFilm.value > .001 && pos.y < 2.6
     previous=time
     cover?.(rain*k)
     return rain * k

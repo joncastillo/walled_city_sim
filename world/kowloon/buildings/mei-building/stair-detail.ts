@@ -3,7 +3,7 @@
 // P38 is another building's stair, so its colours, runs and lettering here are inferred.
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
-import { about } from '../../../../engine/tag'
+import { about, tag } from '../../../../engine/tag'
 import { stairTread } from '../../../../components/props/ground'
 import { hangingCloth } from '../../../../components/household/clothesline'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
@@ -235,7 +235,7 @@ export function stairServices(g: T.Group) {
     // The doorway's timber lining and architraves (tools-project/blender/b1/landing-frame.py).
     if (hasB1Part('landing-frame')) {
       const frame = new T.Group()
-      b1Part(frame, 'landing-frame')
+      b1Part(tag(frame, 'home-doorframe'), 'landing-frame')
       photoParts(frame)
       frame.position.y = first
       frame.traverse(o => { o.userData.excludeFromBake = true })
@@ -244,7 +244,7 @@ export function stairServices(g: T.Group) {
     // The landing window's frame and casements (tools-project/blender/b1/landing-window.py).
     if (hasB1Part('landing-window')) {
       const window = new T.Group()
-      b1Part(window, 'landing-window')
+      b1Part(tag(window, 'room-window'), 'landing-window')
       photoParts(window)
       window.position.y = first
       window.traverse(o => { o.userData.excludeFromBake = true })
