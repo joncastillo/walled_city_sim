@@ -164,20 +164,17 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
     }
     // Clusters of blisters break along the rails and on the lower leaves.
     // Use the same masks for the lifted paint and its broken, recessed edges.
-    for (let i = 0; i < 165; i++) {
-      const u = rand() * 512, rail = Math.floor(rand() * 5) * 128
-      const v = i % 3 === 0 ? 140 + rand() * 370 : rail + (rand() - .5) * 24
-      const spread = 2 + 10 * rand()
+    for (let i = 0; i < 245; i++) {
+      const seam = Math.floor(rand() * 5) * 128
+      let x = rand() * 512, y = i % 2 ? 140 + rand() * 370 : seam + (rand() - .5) * 24
       for (let j = 0; j < 9; j++) {
-        const x = u + (rand() - .5) * spread * 2, y = v + (rand() - .5) * spread
-        const radius = .65 + rand() ** 2 * 3.1
-        const patch = c.createRadialGradient(x, y, 0, x, y, radius)
-        patch.addColorStop(0, relief ? '#f9f9f9' : '#b3b196b0')
-        patch.addColorStop(.64, relief ? '#a6a6a6' : '#515b3f91')
-        patch.addColorStop(.81, relief ? '#595959' : '#3a2e20c0')
-        patch.addColorStop(1, '#38281600')
-        c.fillStyle = patch
-        c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
+        const h = .8 + rand() ** 2 * 2.7, w = (.5 + rand()) * h
+        c.fillStyle = relief ? '#777777b0' : '#352f2595'
+        c.fillRect(x, y, w, h)
+        c.fillStyle = relief ? '#f9f9f9ca' : '#d1c8a193'
+        c.fillRect(x - .2 * w, y - .2 * h, w * .88, h * .68)
+        x += (rand() - .38) * 6
+        y += (rand() - .5) * 6
       }
     }
     const pixels = c.getImageData(0, 0, size, size)
@@ -191,7 +188,7 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const map = surface(false), wear = surface(true)
   wear.colorSpace = T.NoColorSpace
   const enamel = new T.MeshStandardMaterial({
-    map, bumpMap: wear, bumpScale: .0026, roughnessMap: wear, roughness: .86, metalness: .12,
+    map, bumpMap: wear, bumpScale: .0019, roughnessMap: wear, roughness: .86, metalness: .12,
   })
   return (at: XYZ, dimensions: XYZ) => {
     const { position, normal, uv } = box(g, at, dimensions, enamel).geometry.attributes
