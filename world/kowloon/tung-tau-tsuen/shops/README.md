@@ -22,3 +22,16 @@ No particular route is claimed. Preview with ?start=traffic.
 The service court visible from the roof is fictional exterior scenery. Traffic uses the same road simulation as the street view.
 
 The four open shop bays have raised shutters. Their hardware and clear openings are inferred.
+
+## Clinic sign comparison
+
+Open `?area=lane&start=signs178` in first person. The narrow lens returns
+to walking width as you move. Compare at 800 x 750. The two main sign
+pairs, their lettering, relative sizes and projecting brackets follow
+Greg Girard and Ian Lambot, *City of Darkness* (1993), pp. 178-179.
+Page 172 shows the receding street at dusk. The private library keys are
+`library/city-1993/178-P0`, `179-P1` and `172-P0`.
+
+Smaller lettering, individual building depths, floor counts, shop addresses
+and the camera distance are estimates. The sign study does not identify
+the tenants of the playable shops. Keep the original scan in private R2.

@@ -82,7 +82,7 @@ for (const [key, name] of Object.entries({
   butcher: 'Roast pork workshop', shop: 'Sundries shop', tunnel: 'South passage', outside: 'South street',
 })) add(south, key, name)
 for (const [key, name] of Object.entries({
-  road: 'Road', roadEdge: 'Roadside', traffic: 'Traffic', grocer: 'Grocer frontage',
+  signs178: 'Clinic signs / p. 178', road: 'Road', roadEdge: 'Roadside', traffic: 'Traffic', grocer: 'Grocer frontage',
   clinic: 'Chinese medicine clinic frontage', herbs: 'Herbalist frontage',
 })) add(north, key, name)
 for (const shop of businesses) {

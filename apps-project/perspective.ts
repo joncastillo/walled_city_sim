@@ -1,9 +1,9 @@
 import type { Object3D, PerspectiveCamera } from 'three'
 
-export function walkingView() {
+export function walkingView(preferFirst = false) {
   const menu = document.querySelector<HTMLSelectElement>('#camera-view')!
   const params = new URLSearchParams(location.search)
-  let view = params.get('camera')
+  let view = params.get('camera') || (preferFirst ? 'first' : null)
   if (!view && !params.has('studyCapture') && !params.has('sweep')) {
     try { view = localStorage.getItem('walking-view') } catch { /* Use the default. */ }
   }

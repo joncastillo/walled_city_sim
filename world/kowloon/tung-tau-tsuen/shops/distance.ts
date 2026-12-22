@@ -30,7 +30,7 @@ function tenement(seed: number, floors: number) {
       wait()
     }))
   }
-  return new T.MeshLambertMaterial({ map })
+  return new T.MeshLambertMaterial({ map, emissiveMap:map, emissive:0x604338 })
 }
 
 export function distantStreet(g: T.Group) {
@@ -49,6 +49,13 @@ export function distantStreet(g: T.Group) {
     const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
     end.position.set(side * 52, 10.4, -11)
     end.rotation.y = side * 0.31
+    // The street recedes around a bend in the dusk view on p. 172.
+    // Turn the scenic end block towards the camera beyond moving traffic.
+    if (side < 0) {
+      end.position.set(-52, 15.6, -7)
+      end.scale.set(.87,1.5,.76)
+      end.rotation.y = -.12
+    }
     g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
     const road = new T.Mesh(new T.PlaneGeometry(28, 25), new T.MeshLambertMaterial({ color: '#585650' }))
     road.rotation.x = -Math.PI / 2

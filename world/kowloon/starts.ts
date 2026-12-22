@@ -25,6 +25,7 @@ export const starts = {
   meters: { x:-.31,z:-3.01,yaw:Math.PI/2,pitch:-.13 },
   streetWC: { x:-1.55,z:-5.15,yaw:2.33,pitch:.58 },
   transom: { x: .41, z: 2.26, yaw: 1.55, pitch: -.41 },
+  signs178: { x: gate.x + 13, z: gate.z - 5.02, yaw: 1.8008, pitch: -.305 },
   roadEdge: { x: gate.x + 16.6, z: gate.z - 1.35, yaw: -2.39, pitch: -.68 },
   roadUp: { x: gate.x - .23, z: gate.z - 2.55, yaw: Math.PI, pitch: -1.08 },
   cycles: { x: bikeShop.x + .3, z: passage.north - .4 + bend(bikeShop.x + .3), yaw: 0 - Math.atan(slope), pitch: .32 },

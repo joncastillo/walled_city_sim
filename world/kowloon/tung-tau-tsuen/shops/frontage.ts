@@ -11,9 +11,10 @@ import { openShop } from './open-shop'
 import { bayWidth, businesses, gateHalfWidth, goodsFront, road } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
-import { siuBoard, uprightBoard } from '../../studies/shops/signboards'
+import { siuBoard } from '../../studies/shops/signboards'
 import { goodsSpill } from '../../studies/shops/spill'
 import { roadPieces, takenCells } from '../../kwong-ming/workshop/walls-pieces'
+import { clinicSigns } from './clinic-signs'
 
 const wallColors = ['#777966', '#9e8f79', '#a29377', '#73786d', '#9a937e']
 const awningSheet = new T.MeshStandardMaterial({
@@ -21,7 +22,7 @@ const awningSheet = new T.MeshStandardMaterial({
 })
 
 // Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
-const floorsAbove = [10, 12, 11, 13, 9, 11, 13, 10, 12, 11]
+const floorsAbove = [10, 10, 11, 12, 12, 11, 11, 10, 10, 11]
 
 export function frontage(g: T.Group) {
   const lime = worn('plaster', 14)
@@ -58,31 +59,13 @@ export function frontage(g: T.Group) {
       if (i === 5) hung(g, siuBoard(), 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
       else sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
-      // Signs and their brackets start above the highest balcony cage in the bay, so none cuts through one.
-      const clear = beam + ((i + 1) % 3 !== 1 ? 5.44 : 2.72) + .3
-      const sx = x + 0.74 - r() * 1.46, sy = clear + 1.3 + r() * .8, sz = -0.85 - r() * 0.54, scale = 0.92 + r() * 0.29
-      if (i === 5 || i === 6) {
-        const kind = i === 5 ? 'siu' : 'tse'
-        hung(g, uprightBoard(kind, .56, 1.9), 'road-sign-' + kind, sx, sy, sz, Math.PI / 2)
-        for (const dy of [-.7, .7]) about(g, 'road-sign-' + kind, () => { box(g, [sx, sy + dy, (.65 + sz + .28) / 2], [.045, .045, .65 - sz - .28], metal) })
-      } else sign(i % 6, sx, sy, sz, scale, true)
-      if (i % 3 !== 1)
-        sign(12 + (i + 3) % 6, x - 0.86 + r() * 0.38, clear + 4.4 + r() * .5,
-          -0.82 - r() * 0.21, 0.93, true)
-      sign(12 + (i + 2) % 6, x + 1.17, clear + 7.2 + (i % 3) * .67, -1.31, 1.27, true)
-      const board = clear + .45
-      sign(18 + (i + 1) % 6, x - .2, board, -1.17, 1.16, false)
-      for (const dx of [-.94, .54])
-        about(g, 'road-sign-brackets', () => { rod(g, [x + dx, board + .18, -1.15], [x + dx, board + .54, .62], .023, metal) })
       if (i % 4 !== 0)
         about(g, 'road-awning', () => { canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i) })
 
       const storeys = floorsAbove[i]
       for (let level = 0; level < storeys; level++) {
         const y = beam + level * 2.72
-        const z = face + (level > 2 ? 0.24 : 0) + 0.06
-        // Sign placement shares this random run, so draw what the old windows and balconies drew.
-        for (let n = level < 2 && (i + level) % 3 !== 1 ? 1 : 3; n > 0; n--) r()
+        const z = face + (level > 2 ? 0.24 : 0) + 0.06 - (i === 2 || i === 3 ? .34 : 0)
         about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : wallColors[(i + (level > 7 ? 2 : 0)) % 5]) })
         cells.push({ x, y, z, bay: i, level })
       }
@@ -112,6 +95,7 @@ export function frontage(g: T.Group) {
       for (const part of g.children.slice(bayStart)) part.userData.doc ??= 'road-walled-city-block'
     }
   }
+  clinicSigns(g)
   cages(g, fronts, cells, low)
   stock(g)
   roadPieces(g, cells)
@@ -233,7 +217,7 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     let [from, to] = spans.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0]
     const roll = pick()
     // One bay in seven never built out, and some households managed only a small one.
-    const caged = roll > .12 && to - from >= 1.15
+    const caged = (bay === 2 || bay === 3 ? level % 5 !== 3 : roll > .12) && to - from >= 1.15
     if (caged && roll < .32 && to - from > 2.1) { const small = (to - from) * (.5 + pick() * .2); if (pick() < .5) to = from + small; else from = to - small }
     const span = { x, y, wall: z, width: bayWidth - .02, seed }
     if (!caged) { fronts.facade(span); continue }

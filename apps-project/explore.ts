@@ -96,7 +96,9 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
-  const firstPerson = walkingView()
+  const matchSigns = params.get('start') === 'signs178'
+  const firstPerson = walkingView(matchSigns)
+  const walkLens = camera.fov
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
@@ -167,6 +169,11 @@ export async function explore(
       return
     }
     const { direction, yaw: heading, pitch, running } = input(dt)
+    if (matchSigns) {
+      const near = Math.hypot(pos.x-start.x, pos.z-start.z)
+      const target = firstPerson() ? T.MathUtils.lerp(32, walkLens, T.MathUtils.smoothstep(near,.03,1.1)) : walkLens
+      if (camera.fov !== target) { camera.fov = target; camera.updateProjectionMatrix() }
+    }
     const sample = time > 0 ? sweep?.(performance.now(), document.hidden, !!scene.userData.waitingMeshes) : undefined
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
