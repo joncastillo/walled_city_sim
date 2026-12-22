@@ -171,6 +171,16 @@ export function stairServices(g: T.Group) {
   about(g, 'home-walls', () => {
     const pipe = aged('#8f8a78'), iron = aged('#4a463c'), black = aged('#242220')
     // Water pipes of odd sizes strapped under each ceiling, with their brackets and joints.
+    // Hides the plain rods a Blender part replaces (their meshes stay, so the baked light keeps its layout).
+    const part = (plain: T.Object3D[], name: string, y: number) => {
+      for (const o of plain) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
+      const made = new T.Group()
+      b1Part(made, name)
+      made.position.y = y
+      made.traverse(o => { o.userData.excludeFromBake = true })
+      photoParts(made, { ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2] })
+      g.add(made)
+    }
     for (const top of [street, ceiling]) {
       const plain = g.children.length
       for (const [i, [x, r]] of ([[-1.72, .028], [-1.86, .018], [-2.55, .022]] as const).entries()) {
@@ -191,6 +201,7 @@ export function stairServices(g: T.Group) {
         runs.traverse(o => { o.userData.excludeFromBake = true })
         g.add(runs)
       }
+      const bare = g.children.length
       rod(g, [-4.9, top - .2, inner.north + .06], [inner.east, top - .08, inner.north + .06], .02, pipe, 8)
       rod(g, [turn, top - .28, inner.north + .045], [inner.east, top - .16, inner.north + .045], .011, black, 6)
       // Slack wiring looped from hook to hook.
@@ -198,12 +209,15 @@ export function stairServices(g: T.Group) {
         const z = inner.north + .1 + k * .05
         wire(g, [[inner.east - .02, top - .1 - k * .04, z], [-2.3, top - .32 - k * .05, z + .12], [-2.9, top - .12, z], [-3.6, top - .3 - k * .03, z + .02], [-4.4, top - .16, z]], .006, black)
       }
+      if (hasB1Part('landing-wiring')) part(g.children.slice(bare), 'landing-wiring', top)
     }
+    const drops = g.children.length
     // A grey conduit drops down the wall past the half landing to a junction box (P38).
     rod(g, [stair.west + .06, ceiling, -3.45], [stair.west + .06, first - 1.35, -3.45], .019, pipe, 8)
     box(g, [stair.west + .05, first + .55, -3.45], [.07, .2, .14], iron)
     rod(g, [-3.05, ceiling, inner.north + .05], [-3.05, first + .2, inner.north + .05], .024, pipe, 8)
     wire(g, [[-3.05, first + 1.5, inner.north + .06], [-2.75, first + 1.9, inner.north + .07], [-2.2, first + 2.3, inner.north + .06]], .005, black)
+    if (hasB1Part('landing-wiring')) part(g.children.slice(drops), 'landing-conduit', first)
     // The green meshed window of P38, on the back wall of the half landing above the first floor.
     const screen = new T.Group()
     meshWindow(screen, { width: .72, height: .98 })
