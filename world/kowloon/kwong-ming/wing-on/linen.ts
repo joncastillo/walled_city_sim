@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { random, rod, wire } from '../../../../engine/objects'
+import { floorY } from './plan'
+import { lightGraphics } from '../../../../engine/quality'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 const dyes = ['#d5c8ad', '#576a77', '#753a31', '#a68a57', '#737460', '#47545d', '#b29c93']
@@ -86,6 +88,41 @@ function strip(parent: T.Object3D, w: number, h: number, i: number, shoulder = f
 const metal = new T.MeshStandardMaterial({ color: '#696058', roughness: .54, metalness: .43 })
 const bamboo = new T.MeshStandardMaterial({ color: '#927047', roughness: .73 })
 
+// Shape cloth around a collapsed oval, leaving the hem open. The top
+// follows a sloping hanger. Seams, cuffs and the button placket turn in.
+function garment(item: T.Group, width: number, height: number, i: number, side = 0) {
+  const sleeve = side !== 0
+  const cloth = new T.PlaneGeometry(1, 1, sleeve ? 12 : lightGraphics ? 18 : 32, sleeve ? 6 : 14)
+  const { position: p, uv } = cloth.attributes
+  const colour = []
+  for (let k = 0; k < p.count; k++) {
+    const a = uv.getX(k) * Math.PI * 2, v = 1 - uv.getY(k)
+    const q = Math.cos(a), b = Math.sin(a)
+    const wrinkle = .004 * Math.sin(7 * a + 2 * v + i) + .002 * Math.cos(11 * a - 3 * v)
+    const crease = Math.sin(3 * a + i + v * 5)
+    const spread = 1 + v * (.05 * Math.cos(i + 3 * v) - .08 * Math.sin(4 * v))
+    const x = (q * width * .5 + wrinkle) * spread
+    const neck = sleeve ? 0 : .045 * Math.abs(q) + .028 * Math.exp(-q * q * 32)
+    const y = -v * height - neck * (1 - v) + v * v * (.008 * crease - .009)
+    const z = b * ((sleeve ? .013 : .019) + v * .006 + wrinkle)
+      + (.011 * Math.cos(a * 6 + i + v * 3) + .004 * crease) * v
+    p.setXYZ(k, x, y, z)
+    const hem = v > .94 || v < .02 || !sleeve && Math.abs(q) < .03 && b > 0
+    const shade = (hem ? .59 : .93) + 15 * wrinkle - .14 * (1 - v)
+    colour.push(shade, shade, shade)
+    uv.setXY(k, a * width * .92, y * 2.55)
+  }
+  cloth.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  cloth.computeVertexNormals()
+  const panel = new T.Mesh(cloth, cotton(i))
+  item.add(panel)
+  if (sleeve) {
+    panel.position.y = -.103
+    panel.rotation.z = side * .22
+  } else panel.position.y = -.06
+  return panel
+}
+
 export function linen(group: T.Object3D, kind: string, seed: number) {
   group.clear()
   const curtain = kind === 'bedcurtain', pole = kind === 'clothespole'
@@ -107,7 +144,8 @@ export function linen(group: T.Object3D, kind: string, seed: number) {
   const r = random(seed * 671)
   const count = pole ? 5 : 4
   for (let j = 0; j < count; j++) {
-    const item = new T.Group(), i = (j + seed) % 7
+    const detail = group.position.y < floorY(2)
+    const item = new T.Group(), i = (j + seed + (detail ? Math.floor(seed / 7) : 0)) % 7
     group.add(item)
     item.position.set((j - (count - 1) / 2) * (pole ? .30 : .39), top, 0)
     item.rotation.y = (r() - .5) * (pole ? .66 : .31)
@@ -119,6 +157,16 @@ export function linen(group: T.Object3D, kind: string, seed: number) {
       for (const sign of [-1, 1]) strip(item, width * .47, height + .04, 5).position.set(sign * width * .25, -.11, 0)
       rod(item, [-width / 2, -.11, 0], [width / 2, -.11, 0], .004, metal, 6)
     } else {
+      if (detail) {
+        garment(item, width, height, i)
+        for (const sign of [-1, 1]) {
+          const sleeve = garment(item, .056, i % 3 ? .13 : .188, i, sign)
+          sleeve.position.x = sign * (width * .5 - .017)
+        }
+        wire(item, [[-.039, -.076, .014], [0, -.089, .018], [.039, -.076, .014],
+          [0, -.087, -.017], [-.039, -.076, .014]], .005, dyes[i])
+        continue
+      }
       strip(item, width, height, i, true).position.y = -.057
       for (const sign of [-1, 1]) {
         const sleeve = strip(item, .058, i % 3 ? .135 : .224, i)

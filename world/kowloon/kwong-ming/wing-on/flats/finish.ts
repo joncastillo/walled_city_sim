@@ -1,6 +1,10 @@
+import { papers } from './almanac'
+import { housework } from './housework'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../../../engine/objects'
+import { floorY } from '../plan'
+import { pegs } from './carriers'
 import { cabinet, hardware, mirror, dress } from './cabinet'
 import { finishBunk, finish } from './bunk'
 import type { Piece } from '../../furnishing'
@@ -61,12 +65,16 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
   const placed = g.children.slice(-items.length)
   for (const [i, [name]] of items.entries()) {
     const prop = placed[i]
-    if (name.startsWith('tubebunk')) finishBunk(prop, seed)
+    const first = prop.position.y < floorY(2) - .2
+    if (name.startsWith('tubebunk')) finishBunk(prop, seed, first)
     if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name)
     if (name === 'tvcabinet') cabinet(prop, seed)
+    if (first && name === 'bags') pegs(prop, seed)
     if (name === 'slash') mirror(prop)
     if (name === 'purpledress') dress(prop)
-    if (['almirah', 'stool', 'table', 'washstand', 'wallclothes', 'bags'].includes(name)) hardware(prop, name)
+    if (['almirah', 'stool', 'table', 'washstand', 'wallclothes'].includes(name)) hardware(prop, name)
+    if (first) papers(prop, name)
+    if (first) housework(prop, name)
     if (name !== 'sleepingLoft') continue
     for (const o of prop.children.slice()) {
       if (!(o instanceof T.Mesh)) continue
