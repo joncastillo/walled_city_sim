@@ -1,9 +1,10 @@
 import { gasMark, stoveTrim } from './stove-trim'
+import { handwheel, nozzle, rolledBasin } from './wash-fittings'
 import { plateRack } from './crockery'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { basin, bend, metal, soft, tap, turned } from '../../../../components/household/fittings'
+import { bend, metal, soft, turned } from '../../../../components/household/fittings'
 
 export function hob(g: T.Group, x: number, y: number, z: number) {
   stoveTrim(g, x, y, z)
@@ -58,8 +59,21 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
   plateRack(g, x - .292, y, z, bay)
   if (bay === 0) sinkCurtain(g, x, y, z)
   const steel = metal('#888c86')
-  basin(g, x, y + .004, z, .17, steel)
-  tap(g, x, y, z - .202, .15)
+  rolledBasin(g, x, y + .004, z, true, bay)
+  const at = z - .202, brass = metal('#997736')
+  turned(g, 'Pillar tap', [x, y, at], [
+    [0, 0], [.033, 0], [.031, .01], [.019, .018], [.016, .024], [.016, .102],
+    [.022, .111], [.022, .132], [.012, .142], [.008, .172], [0, .172],
+  ], brass, 16)
+  handwheel(g, x, y + .174, at, bay)
+  bend(g, 'Sink spout', [
+    [x, y + .123, at + .016], [x, y + .123, at + .054], [x, y + .165, at + .123],
+    [x, y + .165, at + .17], [x, y + .143, at + .18], [x, y + .13, at + .18],
+  ], .012, brass)
+  nozzle(g, x, y + .112, at + .18)
+  for (const depth of [.14, .25]) {
+    rod(g, [x, y - depth, z], [x, y - depth - .023, z], .029, steel, 12)
+  }
   bend(g, 'Sink trap', [
     [x, y - .141, z], [x, y - .32, z], [x, y - .345, z - .052],
     [x, y - .275, z - .11], [x, y - .275, z - .25],

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
-import { basin, bend, metal, soft, turned } from '../../../../components/household/fittings'
+import { bend, metal, soft, turned } from '../../../../components/household/fittings'
 
+import { handwheel, nozzle, rolledBasin } from './wash-fittings'
 import { towelRail, washStand } from './wash-wall'
 
 const glaze = '#dbd6c3'
@@ -23,7 +24,7 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
     rod(g, [x + .08, y + h, z], [x + .08, y + h + .02, z], .024, steel, 12)
   }
   rod(g, [x + .068, y + 2.015, z + .235], [x + .068, ceiling, z + .235], .011, steel)
-  rod(g, [x + .068, y + 2.015, z + .2], [x + .068, y + 2.015, z + .235], .011, steel)
+  rod(g, [x + .068, y + 2.015, z + .18], [x + .068, y + 2.015, z + .235], .011, steel)
   for (const h of [2.135, 2.43]) {
     rod(g, [x, y + h, z + .235], [x + .068, y + h, z + .235], .013, steel)
   }
@@ -32,9 +33,9 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
 export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, bay: number) {
   washStand(g, wall, y, z, bay)
   const x = wall - .14, steel = metal('#796e5b')
-  basin(g, x, y + .82, z, .14, glaze)
+  rolledBasin(g, x, y + .82, z, false, bay)
   for (const dz of [-.06, .06]) {
-    rod(g, [wall, y + .54, z + dz], [x, y + .72, z + dz], .012, steel)
+    rod(g, [wall, y + .54, z + dz], [x, y + .701, z + dz], .009, steel)
   }
   bend(g, 'Washbasin waste', [
     [x, y + .701, z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
@@ -45,7 +46,10 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
     [wall - .03, y + 1.02, z], [x + .015, y + 1.02, z], [x, y + .97, z],
   ], .014, brass)
   rod(g, [wall - .06, y + 1.02, z], [wall - .06, y + 1.07, z], .012, brass)
-  rod(g, [wall - .06, y + 1.07, z - .04], [wall - .06, y + 1.07, z + .04], .008, '#893425')
+  handwheel(g, wall - .06, y + 1.07, z, bay)
+  nozzle(g, x, y + .956, z)
+  rod(g, [x, y + .671, z], [x, y + .705, z], .024, steel, 12)
+  rod(g, [wall, y + .52, z], [wall - .013, y + .52, z], .032, steel, 16)
   box(g, [wall - .055, y + 1.245, z + .16], [.11, .018, .135], glaze)
   soft(g, 'Laundry soap', [wall - .06, y + 1.271, z + .16], [.07, .034, .092], .015, '#bd9c69')
 }
