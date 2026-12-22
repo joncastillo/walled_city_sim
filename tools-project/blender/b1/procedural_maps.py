@@ -113,3 +113,15 @@ d *= (.93 + .14 * wrap(w, h, 180))[..., None]
 d = blend(d, (80, 74, 60), (wrap(w, h, 300) > .86).astype(np.float32) * .55)
 d = blend(d, (96, 88, 72), (np.abs(wrap(w, h, 7) - .5) < .004).astype(np.float32) * .6)
 save('cheek', d + rng.normal(0, 4, (h, w, 1)))
+
+# Dull green paint on old timber, after the joinery of P38: grain showing, flaked back to the wood, grimy. Repeats.
+w, h = 512, 1024
+x, y = np.meshgrid(np.arange(w), np.arange(h))
+grain = wrap(w, h, 64)[:, (np.arange(w) * 7 // 1) % w]
+d = flat(w, h, (66, 84, 66)) * (.86 + .28 * wrap(w, h, 6))[..., None]
+d *= (.95 + .05 * np.sin(x * .55 + 30 * wrap(w, h, 5)))[..., None]
+flake = np.clip((wrap(w, h, 14) * .55 + wrap(w, h, 90) * .45 - .66) * 9, 0, 1)
+d = blend(d, (92, 70, 46), flake * .9)
+d = blend(d, (130, 138, 120), np.clip((wrap(w, h, 40) - .78) * 4, 0, 1) * .25)
+d = blend(d, (42, 36, 26), np.clip((wrap(w, h, 10) - .58) * 2.4, 0, 1) * .5)
+save('door', d + rng.normal(0, 5, (h, w, 1)))
