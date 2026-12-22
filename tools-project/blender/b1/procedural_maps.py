@@ -125,3 +125,15 @@ d = blend(d, (92, 70, 46), flake * .9)
 d = blend(d, (130, 138, 120), np.clip((wrap(w, h, 40) - .78) * 4, 0, 1) * .25)
 d = blend(d, (42, 36, 26), np.clip((wrap(w, h, 10) - .58) * 2.4, 0, 1) * .5)
 save('door', d + rng.normal(0, 5, (h, w, 1)))
+
+# The doorway lining's paint: an older cream coat and bare grey wood under chipped dull green, hard edged. Repeats.
+w, h = 512, 1024
+grain = wrap(w, h, 90)[np.arange(h) // 14 % h, :]
+d = flat(w, h, (60, 76, 60)) * (.9 + .2 * wrap(w, h, 7))[..., None]
+chips = wrap(w, h, 150)[np.arange(h) // 4 % h, :] * .6 + wrap(w, h, 60) * .25 + wrap(w, h, 9) * .15
+under = blend(flat(w, h, (116, 98, 76)), (62, 48, 34), np.clip((grain - .45) * 4, 0, 1))
+d = np.where((chips > .63)[..., None], flat(w, h, (164, 156, 128)), d)
+d = np.where((chips > .655)[..., None], under, d)
+d = np.where(((chips > .618) & (chips <= .63))[..., None], flat(w, h, (30, 34, 26)), d)
+d = blend(d, (38, 32, 24), np.clip((wrap(w, h, 12) - .55) * 2.2, 0, 1) * .55)
+save('frame', d + rng.normal(0, 6, (h, w, 1)))

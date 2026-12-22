@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { gate } from '../tung-tau-tsuen/approach/plan'
-import { bayWidth, gateHalfWidth, road } from '../tung-tau-tsuen/shops/plan'
+import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 import { estateSlabs, jet, lionRidge, redCapTowers, whiteTowers } from './distant-view'
 import { aerialMasts, parasol, pergola, roofHut, streetLamp, washingLine } from './roof-studies'
 
@@ -12,7 +12,7 @@ const sized = (piece: T.Object3D, scale: number) => { piece.scale.setScalar(scal
 // The road front roofs, by bay as the frontage numbers them. These roofs are seen, not walked.
 const roofAt = (bay: number) => ({
   x: gate.x + (bay < 5 ? -1 : 1) * (gateHalfWidth + (bay % 5 + .5) * bayWidth),
-  y: 3.112 + [0, .25, .08, .38, .17][bay % 5] + [10, 12, 11, 13, 9, 11, 13, 10, 12, 11][bay] * 2.72,
+  y: roofTop(bay) - .008,
 })
 
 // The airliner crosses the road on its way down to Kai Tak, once every twenty seconds or so.
