@@ -38,6 +38,7 @@ import { metal, turned, soft } from '../../../../components/household/fittings'
 import { solids } from './walk'
 import { squatPan } from '../workshop/washroom'
 import { lightwell, wellDoor } from './lightwell'
+import { entryFinish, entranceRail, landingGuard } from './entry-stair'
 import { windowFrame } from './window'
 import { batten, corridorHardware, doorTrim, plant } from './passage'
 
@@ -421,35 +422,32 @@ export function wingOn(parent: T.Group) {
     }
   }
 
+  const tileStep = entryFinish()
   function flights(n: number) {
     const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16
     const patched = n === top - 1
     if (!n) {
       for (let i = 0; i < 16; i++) {
         const b = stair.foot - i * stair.tread
-        span(b - stair.tread, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete)
+        tileStep(span(b - stair.tread, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete), 1, i)
       }
-      // Start beyond the lightwell doorway. Fix the rail to the wall.
-      const start = wellDoor.from - .08
-      const railHeight = (x: number) => .9 + (stair.foot - x) * rise / stair.tread
-      rod(g, [start, railHeight(start), lot.south - .06], [stair.landing, railHeight(stair.landing), lot.south - .06], .024, rail, 8)
-      for (let i = 0; i <= 4; i++) {
-        const x = start + (stair.landing - start) * i / 4
-        rod(g, [x, railHeight(x), lot.south], [x, railHeight(x), lot.south - .06], .014, iron, 6)
-      }
+      entranceRail(g)
       return
     }
     for (let i = 0; i < 8; i++) {
       const a = stair.landing + i * stair.tread
       const level = low + (i + 1) * rise, tread = patched ? .055 : .2
-      span(a, a + stair.tread, stair.inner + .06, stair.divide - .05, level - tread, level, patched ? reclaimed(i) : concrete)
+      const upStep = span(a, a + stair.tread, stair.inner + .06, stair.divide - .05, level - tread, level, patched ? reclaimed(i) : concrete)
+      if (n === 1) tileStep(upStep, -1, i)
       const b = stair.turn - (i + 1) * stair.tread, at = low + h / 2 + (i + 1) * rise
-      span(b, b + stair.tread, stair.divide + .05, lot.south, at - tread, at, patched ? reclaimed(i + 1) : concrete)
+      const backStep = span(b, b + stair.tread, stair.divide + .05, lot.south, at - tread, at, patched ? reclaimed(i + 1) : concrete)
+      if (n === 1) tileStep(backStep, 1, i)
     }
     if (patched) stringers(g, low, h, iron)
-    span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
+    const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
+    if (n === 1) tileStep(half, 0)
     about(g, 'wing-stair', () => {
-      rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, rail, 8)
+      rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, n === 1 ? aged('#953c27') : rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.divide + .08], [stair.landing, low + h + .9, stair.divide + .08], .024, rail, 8)
       // Each post starts on a tread and ends at the sloping handrail.
       for (const i of [0, 3, 7]) {
@@ -496,7 +494,8 @@ export function wingOn(parent: T.Group) {
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       span(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? wallFinish('tile', 26, '#918d80', .72) : concrete)
-      span(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
+      const landing = span(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
+      if (n === 1) tileStep(landing, 0)
       span(stair.end, lot.east, stair.inner, lot.south, y - .2, y, concrete)
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
@@ -594,6 +593,7 @@ export function wingOn(parent: T.Group) {
     sign.rotation.y = Math.PI / 2
     g.add(sign)
   })
+  g.add(tag(landingGuard(), 'wing-stair'))
   for (const part of g.children) part.userData.doc ??= 'wing-walls'
   return g
 }
