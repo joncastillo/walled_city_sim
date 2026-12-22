@@ -1,6 +1,6 @@
 // noodle_shop_2: the workshop as it was before the 2026-12-21 run, kept apart for benchmarking. Change only this copy.
 import { tag } from '../../../../engine/tag'
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../../shops/shared/said'
 import { T, box, rod, plaster, place, label, random, shell, glow, light, wire, tube, drum, type Shop } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'

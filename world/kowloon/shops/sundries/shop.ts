@@ -1,10 +1,10 @@
-import { sections } from '../../kwong-ming/said'
-import { reclaimed } from '../../../../../materials/reclaimed'
+import { sections } from '../shared/said'
+import { reclaimed } from '../../../../materials/reclaimed'
 import * as T from 'three'
-import { box, glow, light, random, rod } from '../../../../../engine/objects'
+import { box, glow, light, random, rod } from '../../../../engine/objects'
 import { telephone, dispenser } from './counter'
-import { enamel } from '../../../../../components/signs/enamel'
-import { shop, shopCounter, street } from './plan'
+import { enamel } from '../../../../components/signs/enamel'
+import { shop, shopCounter, street } from '../shared/south-plan'
 
 function counterFinish() {
   const canvas = document.createElement('canvas')

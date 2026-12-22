@@ -1,10 +1,11 @@
-import { bend, mid, slope, streetPoint, yaw } from './ground/south/walk/alignment'
+import { bend, mid, slope, streetPoint, yaw } from './survey/south'
 import { blockZ, warningZ } from './ground/kwong-ming/plan'
-import { addresses } from './locations'
+import { addresses, frontages } from './locations'
 import { bays, door, doorZ, floorY, openFlat, top } from './buildings/kwong-wing/plan'
 import { building } from './buildings/mei-building'
+import { clinic, wahSing } from './ground/south/walk/lane-shops'
 import { gate } from './ground/tung-tau-tsuen/approach/plan'
-import { laneStart } from './ground/kwong-ming/map'
+import { laneStart } from './survey/map'
 import { bikeShop, passage, shop, street } from './ground/south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
@@ -34,9 +35,7 @@ export const starts = {
   bicycles: { x: 7.7, z: laneStart + bend(7.7), yaw: .9 - Math.atan(slope), pitch: .08 },
   roast: { ...streetPoint(12.3, mid), yaw: yaw + (Math.PI), pitch: .12 },
   butcher: { ...streetPoint(12.3, street.south + .55), yaw: yaw + (Math.PI), pitch: .34 },
-  grocer: { x: gate.x - 9.165, z: gate.z - .48, yaw: Math.PI },
-  clinic: { x: gate.x + 5.951, z: gate.z - .48, yaw: Math.PI },
-  herbs: { x: gate.x + 9.165, z: gate.z - .48, yaw: Math.PI },
+  ...frontages,
   traffic: { x:gate.x-6, z:gate.z-12.2, yaw:2.1, pitch:-.05 },
   road: { x: gate.x - 3.5, z: gate.z - 11.57, yaw: -2.63, pitch: -.17 },
   northFeed: { x:.15,z:-10.79,yaw:.37,pitch:-.74 },
@@ -76,10 +75,10 @@ export const starts = {
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   delivery: { ...streetPoint(13.38, mid), yaw: yaw + (-2.93) },
   southShops: { ...streetPoint(9.7, mid), yaw: yaw + (-.98), pitch: -.12 },
-  dentist: { ...streetPoint(14.32, mid), yaw, pitch: -.1 },
-  dentistInside: { ...streetPoint(14.32, 4.7), yaw: yaw + (-.55), pitch: .08 },
-  wahSing: { ...streetPoint(20.55, mid), yaw: yaw + (.08), pitch: -.04 },
-  wahSingInside: { ...streetPoint(20.55, 4.75), yaw: yaw + (.22), pitch: .08 },
+  dentist: { ...streetPoint(clinic.x - .83, mid), yaw, pitch: -.1 },
+  dentistInside: { ...streetPoint(clinic.x - .83, 4.7), yaw: yaw + (-.55), pitch: .08 },
+  wahSing: { ...streetPoint(wahSing.x + .6, mid), yaw: yaw + (.08), pitch: -.04 },
+  wahSingInside: { ...streetPoint(wahSing.x + .6, 4.75), yaw: yaw + (.22), pitch: .08 },
   cycleFront: { x: bikeShop.x - 2.1, z: laneStart + bend(bikeShop.x - 2.1), yaw: -1.05 - Math.atan(slope), pitch: -.04 },
   cycleInside: { x: bikeShop.x, z: passage.north - .5 + bend(bikeShop.x), yaw: .12 - Math.atan(slope), pitch: .08 },
   outside: { ...streetPoint(street.west + 2, mid), yaw: yaw + (-Math.PI / 2) },

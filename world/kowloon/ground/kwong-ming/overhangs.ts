@@ -2,7 +2,7 @@ import { tag, about } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { couplingAt } from '../../../../components/plumbing/pipe'
-import { northEdge, southEdge } from './map'
+import { northEdge, southEdge } from '../../survey/map'
 import { skyGaps } from './sky-gaps'
 
 const steel = '#413c35'

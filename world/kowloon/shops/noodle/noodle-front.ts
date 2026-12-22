@@ -1,6 +1,6 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../shared/said'
 import * as T from 'three'
-import { repairDoor, workshop } from '../../ground/kwong-ming/plan'
+import { repairDoor, workshop } from '../shared/workshop-plan'
 import { gatePaint } from '../../../../materials/shop-metal'
 import { aged } from '../../../../materials/oxidation'
 import { box, rod } from '../../../../engine/objects'

@@ -4,7 +4,7 @@ import { box, random, rod } from '../../../../engine/objects'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { sack } from '../../../../components/props/sack'
 import { foldGate } from './fold-gate'
-import { crossings, halfWidth } from './map'
+import { crossings, halfWidth } from '../../survey/map'
 
 // What shuts the west lanes: a locked folding gate to the south and a stack of junk to the north.
 export function barriers(g: T.Group) {

@@ -1,4 +1,4 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../shared/said'
 import * as T from 'three'
 import { carcass } from '../../../../components/props/pork'
 import { box, glow, light, random, rod, wire } from '../../../../engine/objects'
@@ -7,7 +7,7 @@ import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
 import { pbrFinish } from '../../../../materials/pbr/maps'
 import { reclaimed } from '../../../../materials/reclaimed'
-import { porkShop, street } from '../../ground/south/walk/plan'
+import { porkShop, street } from '../shared/south-plan'
 import { roastKitchen } from './char-siu-back'
 
 // A char siu workshop, after City of Darkness. Its placement and trade name are inferred.

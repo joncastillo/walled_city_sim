@@ -1,6 +1,6 @@
 import { conditionFor } from '../../condition'
-import { sections } from '../../ground/kwong-ming/said'
-import { notice } from '../../ground/kwong-ming/notices'
+import { sections } from '../shared/said'
+import { notice } from '../shared/notices'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
@@ -13,7 +13,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { noodleBay, stallWall } from '../../ground/kwong-ming/plan'
+import { noodleBay, stallWall } from '../shared/workshop-plan'
 
 // Clock, radio and television repairs. Trade and fittings are inferred.
 // signX is where the sign hangs, lamp the point light's strength (0 for none); the north block sets both.

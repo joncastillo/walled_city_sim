@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { box, paint, rod } from '../../../../../engine/objects'
-export { telephone } from '../../../../../components/props/telephone'
+import { box, paint, rod } from '../../../../engine/objects'
+export { telephone } from '../../../../components/props/telephone'
 
 export function dispenser(g: T.Group, x: number, y: number, z: number) {
   const red = '#a42a19', chrome = '#b2a78d'

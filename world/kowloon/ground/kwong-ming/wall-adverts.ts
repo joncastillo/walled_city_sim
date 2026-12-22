@@ -1,5 +1,5 @@
 import { tag } from '../../../../engine/tag'
-import { notice } from './notices'
+import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
 import { wallWriting } from '../../../../components/signs/wall-writing'
 import { start, near } from './stair-plan'

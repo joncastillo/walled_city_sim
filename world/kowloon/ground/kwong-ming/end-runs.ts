@@ -2,7 +2,7 @@ import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { laneEnd, laneStart } from './map'
+import { laneEnd, laneStart } from '../../survey/map'
 
 export const waterRuns = [
   {x:-1.3,y:2.85,radius:.04,finish:'#6a3f2b'},

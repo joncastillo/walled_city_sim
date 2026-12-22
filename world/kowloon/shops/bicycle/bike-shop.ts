@@ -1,11 +1,12 @@
 import { tag } from '../../../../engine/tag'
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../shared/said'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { enamel } from '../../../../components/signs/enamel'
+import { counter } from './counter'
 import { openShop } from '../shared/open-shop'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { bikeShop, passage } from '../../ground/south/walk/plan'
+import { bikeShop, passage } from '../shared/south-plan'
 import { cycleClutter, cycleMechanic } from './bike-clutter'
 import { cycleRoom } from '../../north-block/shops'
 import { rollShutter } from '../../north-block/roll-shutter'
@@ -19,7 +20,7 @@ export function cycleShop(g: T.Group, scene: T.Scene) {
   inside.rotation.y = Math.PI
   g.add(inside)
   let said = sections(inside)
-  openShop(inside, 0, 1, 0)
+  openShop(inside, 0, counter, 0)
   said('shop-cycle-shop')
   // The north block's fit-out: painted walls, stocked shelves and one roll shutter in place of the old gates.
   cycleClutter(inside, false)

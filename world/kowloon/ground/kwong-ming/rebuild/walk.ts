@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { local, type Pixel } from '../map'
-import trace from '../trace.json'
+import { local, type Pixel } from '../../../survey/map'
+import trace from '../../../survey/trace.json'
 import { foldGate } from '../fold-gate'
 import { ground, shell } from './shell'
 

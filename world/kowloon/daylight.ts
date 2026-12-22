@@ -1,4 +1,4 @@
-import { align, mid, streetPoint, streetLocal } from './ground/south/walk/alignment'
+import { align, mid, streetPoint, streetLocal } from './survey/south'
 import { cloudCover } from '../../components/weather/clouds'
 import * as T from 'three'
 import { light } from '../../engine/objects'

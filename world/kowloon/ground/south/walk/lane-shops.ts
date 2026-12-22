@@ -13,7 +13,8 @@ export const laneShops = [clinic, wahSing]
 const local = (s: Shop, x: number, z: number) => [s.x - x, s.z - z] as const
 
 // How far the clinic's washing trough stands out from its front, towards the middle of the square.
-export const washOut = 0
+export { washOut } from '../../../shops/dentist/plan'
+import { washOut } from '../../../shops/dentist/plan'
 
 // Counters, furniture and the clinic's standpipe basin, which stands out on the pavement.
 export function onShopFitting(x: number, z: number, r: number) {

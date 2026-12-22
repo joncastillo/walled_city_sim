@@ -36,6 +36,7 @@ import { rollShutter } from './roll-shutter'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
 import { salon, barberSpot } from '../shops/barber/salon'
 import { cycleClutter, cycleMechanic } from '../shops/bicycle/bike-clutter'
+import { counter as cycleCounter } from '../shops/bicycle/counter'
 import { openShop } from '../shops/shared/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
@@ -723,7 +724,7 @@ export function northBlock(fittings: Promise<void>[]) {
       settle(room)
     }
     if (s.kind === 'cycle') {
-      openShop(room, 0, 1, 0)
+      openShop(room, 0, cycleCounter, 0)
       cycleClutter(room, false)
       cycleRoom(room, low)
       const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')

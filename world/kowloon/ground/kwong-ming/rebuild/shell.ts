@@ -5,8 +5,8 @@ import { concreteFloor } from '../../../../../materials/concrete'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { worn } from '../../../../../materials/surfaces'
 import { tag } from '../../../../../engine/tag'
-import { local, type Pixel } from '../map'
-import trace from '../trace.json'
+import { local, type Pixel } from '../../../survey/map'
+import trace from '../../../survey/trace.json'
 
 // The traced street with real walls: first dressing of the 1:1 layout. Shop fronts and fittings come next.
 export const storey = 2.74

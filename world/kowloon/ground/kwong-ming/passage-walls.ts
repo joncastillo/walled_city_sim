@@ -1,11 +1,11 @@
 import { tag } from '../../../../engine/tag'
-import { notice } from './notices'
+import { notice } from '../../shops/shared/notices'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { paintedMap } from '../../../../materials/painted'
 import { aged } from '../../../../materials/oxidation'
-import { halfWidth, laneStart } from './map'
+import { halfWidth, laneStart } from '../../survey/map'
 
 type Kind = 'hollowblock' | 'iron' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
 let count = 0

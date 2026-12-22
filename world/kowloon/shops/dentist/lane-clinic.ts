@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { person } from '../../../../components/characters/people'
 import { random } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
-import { washOut } from '../../ground/south/walk/lane-shops'
+import { washOut } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 
 // Extras for the clinic studies: the washer at the standpipe (cutout clinic-2) and more jaw casts in the left window

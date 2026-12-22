@@ -1,5 +1,5 @@
 import { tag } from '../../../../engine/tag'
-import { notice } from './notices'
+import { notice } from '../../shops/shared/notices'
 import { box } from '../../../../engine/objects'
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'

@@ -1,4 +1,4 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../../shops/shared/said'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { storage } from './storage'
 import { supplies, magazines } from './supplies'

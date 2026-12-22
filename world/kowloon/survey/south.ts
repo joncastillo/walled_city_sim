@@ -1,5 +1,5 @@
 import type { Object3D } from 'three'
-import { halfWidth, laneStart, local } from '../../kwong-ming/map'
+import { halfWidth, laneStart, local } from './map'
 
 // Resident drawing. The last shop row has its own local x axis, down the lane.
 export const street = { west: 9, east: 24.3, north: 5.1, south: 8.3 }

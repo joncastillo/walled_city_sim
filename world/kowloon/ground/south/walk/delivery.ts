@@ -1,6 +1,6 @@
 import { setback } from './plan'
 import { tag } from '../../../../../engine/tag'
-import { sections } from '../../kwong-ming/said'
+import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'

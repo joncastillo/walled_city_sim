@@ -2,7 +2,6 @@ import * as T from 'three'
 import { box, light } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { building } from '../../buildings/mei-building'
 import { hairdresser } from '../../studies/hairdresser'
 import { doorAircon } from '../../studies/hairdresser/aircon'
 import { layout } from '../../studies/hairdresser/layout'
@@ -14,9 +13,9 @@ import { salonBack } from './salon-back'
 
 // The hairdresser in the shop on the ground floor of Mei's building: the furnishings from the study, turned so the
 // mirror runs along the stair wall, with painted walls over a tiled base as in Greg Girard's 1989 photograph.
-export function salonShop(scene: T.Scene, low: boolean) {
+export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: number, width: number, depth: number }) {
   // 'far' is the wall opposite the mirror.
-  const { x, z, width } = building.shop, depth = layout.depth, far = 2.5
+  const { x, z, width } = shop, depth = layout.depth, far = 2.5
   const g = new T.Group()
   scene.add(g)
   const study = hairdresser(0, true)
@@ -48,7 +47,7 @@ export function salonShop(scene: T.Scene, low: boolean) {
     const floor = (west: number, east: number, north: number, south: number) =>
       box(g, [(west + east) / 2, .003, (north + south) / 2], [east - west, .01, south - north], mosaic(east - west, south - north))
     floor(x, front, z, wall + .1)
-    floor(x + 1.95, front, wall + .1, z + building.shop.depth)
+    floor(x + 1.95, front, wall + .1, z + shop.depth)
   })
   for (const [along, color] of [[1.92, '#a94a32'], [3.45, '#517d75']] as const) {
     const seat = plasticChair(color)

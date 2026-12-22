@@ -1,4 +1,4 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../shared/said'
 import * as T from 'three'
 import { boxFan } from '../../../../components/household/box-fan'
 import { cigaretteCase } from '../../../../components/retail/cigarette-case'

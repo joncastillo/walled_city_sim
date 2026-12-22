@@ -1,4 +1,4 @@
-import { northEdge, southEdge } from './map'
+import { northEdge, southEdge } from '../../survey/map'
 
 // Wall storeys follow the cross sections (panorama.jpg, arranz.jpg): ten to fourteen, never more than 14.
 // Inferred inner faces of successive buildings, in metres from the lane centre.

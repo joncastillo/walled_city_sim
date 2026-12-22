@@ -7,7 +7,7 @@ import { applyMeiLight } from '../../mei-light'
 import { salonShop } from '../../shops/barber/salon-shop'
 import { upperRooms } from './upper-rooms'
 import { tag, about, docOf } from '../../../../engine/tag'
-import { notice } from './notices'
+import { notice } from '../../shops/shared/notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { wallAdverts } from './wall-adverts'
 import { barriers } from './barriers'
@@ -52,7 +52,7 @@ import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
 import { aged } from '../../../../materials/oxidation'
-import { northEdge, southEdge } from './map'
+import { northEdge, southEdge } from '../../survey/map'
 import { paving } from '../../../../materials/wet'
 import { noodleShop } from '../../shops/noodle/noodle-shop'
 import { repairShift } from './plan'
@@ -280,7 +280,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     await yieldStreet()
   }
   building.build(shell, scene)
-  salonShop(scene, low)
+  salonShop(scene, low, building.shop)
   upperRooms(shell)
   applyMeiLight(shell)
   lanePieces(shell)

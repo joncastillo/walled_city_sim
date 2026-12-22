@@ -82,12 +82,17 @@ for (const [key, name] of Object.entries({
   butcher: 'Roast pork workshop', shop: 'Sundries shop', tunnel: 'South passage', outside: 'South street',
 })) add(south, key, name)
 for (const [key, name] of Object.entries({
-  signs178: 'Clinic signs / p. 178', road: 'Road', roadEdge: 'Roadside', traffic: 'Traffic', grocer: 'Grocer frontage',
-  clinic: 'Chinese medicine clinic frontage', herbs: 'Herbalist frontage',
+  signs178: 'Clinic signs / p. 178', road: 'Road', roadEdge: 'Roadside', traffic: 'Traffic',
 })) add(north, key, name)
+export const frontages: Record<string, Start> = {}
+for (const shop of businesses) {
+  frontages[shop.id] = { x: gate.x + shop.x, z: gate.z - .48, y: 0, yaw: Math.PI, pitch: 0 }
+  add(north, shop.id, shop.name + ' frontage')
+}
 for (const shop of businesses) {
   const key = 'northShop' + shop.bay
   addresses.set(key, { x: gate.x + shop.x, z: gate.z + .45, y: 0, yaw: Math.PI, pitch: -.1 })
+  addresses.set(shop.id + 'Inside', addresses.get(key)!)
   add(north, key, shop.name)
 }
 addresses.set('northPassage', { x: 0, z: -21, y: 0, yaw: .12, pitch: 0 })

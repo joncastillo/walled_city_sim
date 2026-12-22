@@ -1,3 +1,6 @@
+import { counter as grocer } from '../../../shops/grocer/counter'
+import { counter as clinic } from '../../../shops/clinic/counter'
+import { counter as herbs } from '../../../shops/herbalist/counter'
 import { about, tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { cageFronts } from '../../../../../components/architecture/cage-balcony'
@@ -8,7 +11,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { worn } from '../../../../../materials/surfaces'
 import { openShop } from '../../../shops/shared/open-shop'
-import { bayWidth, businesses, gateHalfWidth, goodsFront, road } from './plan'
+import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 import { siuBoard } from '../../../studies/shops/signboards'
@@ -24,6 +27,8 @@ const awningSheet = new T.MeshStandardMaterial({
 // Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
 const floorsAbove = [10, 10, 11, 12, 12, 11, 11, 10, 10, 11]
 
+const counters = { grocer, clinic, herbs }
+
 export function frontage(g: T.Group) {
   const lime = worn('plaster', 14)
   const cement = wallFinish('cement', 61, '#a19b8c')
@@ -38,14 +43,15 @@ export function frontage(g: T.Group) {
   for (const side of [-1, 1]) {
     for (let bay = 0; bay < 5; bay++) {
       const i = bay + (side === 1 ? 5 : 0)
-      const x = side * (gateHalfWidth + (bay + 0.5) * bayWidth)
+      const x = bayCenter(i)
+      const tenant = businesses.find(b => b.bay === i)
       const finish = i % 4 === 2 ? lime : cement
       const bayStart = g.children.length
       const face = [0.09, 0.01, 0.23, 0.12, 0.26][bay]
       const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
-      const closed = i === 1 || i === 3 || i === 8
+      const closed = !tenant && (i === 1 || i === 3 || i === 8)
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
-      if (!closed && !businesses.some(b => b.bay === i)) {
+      if (!closed && !tenant) {
         about(g, 'road-shop-tube', () => { box(g, [x - 0.32, 2.54, face + 0.43], [1.45, 0.036, 0.095], tube) })
         if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
         else if (i === 0 || i === 6)
@@ -57,7 +63,7 @@ export function frontage(g: T.Group) {
       const size = 0.87 + r() * 0.34
       // The dentist's board over the dental window (P47) takes this place; its draw of the run is kept.
       if (i === 5) hung(g, siuBoard(), 'road-sign-siu', x - 0.17, hang + .05, out, Math.PI)
-      else sign(i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6, x - 0.17, hang, out, size, false)
+      else sign(tenant?.sign ?? (i === 1 ? 20 : i < 6 ? 6 + i : 18 + i - 6), x - 0.17, hang, out, size, false)
       for (const dx of [-.62, .28]) rod(g, [x + dx, hang + .25, out + .05], [x + dx, hang + .25, face], .018, metal)
       if (i % 4 !== 0)
         about(g, 'road-awning', () => { canopy(g, x - 0.06, beam - 0.50, face, bayWidth - 0.27, i) })
@@ -116,7 +122,8 @@ function shopBay(g: T.Group, x: number, z: number, w: number, height: number,
     box(g, [x + s * (w + width) / 4, sill / 2, z + 0.39], [0.19, sill, 0.78], wall)
     box(g, [x + s * width * 0.48, sill / 2, z - 0.035], [0.08, sill, 0.07], trim)
   }
-  if (businesses.some(b => b.bay === i)) return openShop(g, x, i, z)
+  const tenant = businesses.find(b => b.bay === i)
+  if (tenant) return openShop(g, x, counters[tenant.id], z)
   tag(box(g, [x, 1.24, z + (shutter ? 0.105 : 0.91)], [width - 0.06, 2.46, 0.12],
     shutter ?? '#383a30'), shutter ? 'road-closed-shutter' : 'road-shop-backwall')
   if (shutter) return

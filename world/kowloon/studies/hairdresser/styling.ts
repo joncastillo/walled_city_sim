@@ -1,4 +1,4 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { rod, random } from '../../../../engine/objects'
 import { layout } from './layout'

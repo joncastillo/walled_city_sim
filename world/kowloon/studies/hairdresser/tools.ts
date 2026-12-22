@@ -1,4 +1,4 @@
-import { sections } from '../../ground/kwong-ming/said'
+import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 

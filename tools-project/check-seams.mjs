@@ -59,7 +59,7 @@ try {
     for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through the light well passage wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
-    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/ground/south/walk/alignment.ts')
+    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/survey/south.ts')
     const basin = streetPoint(15.8,5.9)
     if (openAt(basin.x,basin.z)) throw Error('Walked through the washing trough')
     const {starts}=await import('/world/kowloon/starts.ts')
@@ -68,7 +68,7 @@ try {
       const {x,z}=starts[name]
       if(!openAt(x,z)) throw Error('Blocked start '+name)
     }
-    const { laneStart } = await import('/world/kowloon/ground/kwong-ming/map.ts')
+    const { laneStart } = await import('/world/kowloon/survey/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (!openAt(-1.4, laneStart) || openAt(-2, laneStart)) throw Error('West gate')

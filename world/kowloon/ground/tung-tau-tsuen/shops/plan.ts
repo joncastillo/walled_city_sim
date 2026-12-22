@@ -1,16 +1,33 @@
+import { shopEntry, type Tenant } from '../../../shops/shared/counter-plan'
+import { grocer } from '../../../shops/grocer/plan'
+import { herbs } from '../../../shops/herbalist/plan'
+import { clinic } from '../../../shops/clinic/plan'
+export { shopEntry }
+
 export const road = {
   west: -17.2, east: 17.2, frontage: 0, curb: -3.4, farCurb: -10.7, farWalk: -13.2,
 }
 export const gateHalfWidth = 1.13
 export const bayWidth = (road.east - gateHalfWidth) / 5
-export const shopEntry = { halfWidth: 1.265, counterStart: .56, aisle: .76, back: 3.28 }
-export const businesses = [
-  { bay: 2, name: 'Grocer' },
-  { bay: 6, name: 'Chinese medicine clinic' },
-  { bay: 7, name: 'Herbalist' },
-].map(shop => ({
-  ...shop, x: (shop.bay < 5 ? -1 : 1) * (gateHalfWidth + (shop.bay % 5 + .5) * bayWidth),
-}))
+
+export const bayCenter = (bay: number) =>
+  (bay < 5 ? -1 : 1) * (gateHalfWidth + (bay % 5 + .5) * bayWidth)
+
+export function letShops<T extends Tenant>(slots: [number, T][]) {
+  const used = new Set<number>(), names = new Set<string>()
+  return slots.map(([bay, tenant]) => {
+    // Bay 0 has the pavement stall. Bay 5 holds the photographic dental window.
+    if (!Number.isInteger(bay) || bay < 1 || bay === 5 || bay > 9 || used.has(bay) || names.has(tenant.id))
+      throw Error('Unavailable frontage ' + bay + ' for ' + tenant.id)
+    used.add(bay)
+    names.add(tenant.id)
+    return { ...tenant, bay, x: bayCenter(bay) }
+  })
+}
+
+export const businesses = letShops<typeof grocer | typeof clinic | typeof herbs>([
+  [2, grocer], [6, clinic], [7, herbs],
+])
 
 export const parked = { x: 6.2, z: road.curb - 1.14, halfLength: 2.32, halfWidth: 0.94 }
 export const stalls = [
@@ -38,8 +55,7 @@ export function roadsideAt(x: number, z: number, r: number): boolean {
     const dx = x - shop.x
     if (Math.abs(dx) >= halfWidth - r) return false
     if (z < counterStart - r) return true
-    const right = shop.bay === 6 || shop.bay === 1 ? aisle : .89
-    return dx > -aisle + r && dx < right - r
+    return dx > -aisle + r && dx < shop.right - r
   })) return true
   if (Math.abs(x - parked.x) < parked.halfLength + r && Math.abs(z - parked.z) < parked.halfWidth + r)
     return false

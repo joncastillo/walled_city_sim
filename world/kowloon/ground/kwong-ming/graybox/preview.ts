@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { local, type Pixel } from '../map'
-import trace from '../trace.json'
+import { local, type Pixel } from '../../../survey/map'
+import trace from '../../../survey/trace.json'
 
 // Plain blocks over the resident plan, to agree the shape before dressing it. Open with ?preview=plan.
 // WASD to walk, drag to look, T for the view from above.

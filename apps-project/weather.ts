@@ -4,7 +4,7 @@ import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
 
-import { laneStart, northEdge, southEdge } from '../world/kowloon/ground/kwong-ming/map'
+import { laneStart, northEdge, southEdge } from '../world/kowloon/survey/map'
 import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
 import { salon } from '../world/kowloon/shops/barber/salon'
 import { daylight } from '../world/kowloon/daylight'

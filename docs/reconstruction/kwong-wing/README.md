@@ -13,7 +13,7 @@ drawing to see it at full size.
 
 We first labelled this building `9-11`. Checking the entrance against
 the lightwell and the street frontage led us to parcel `3-1` in the
-[street trace](../../../world/kowloon/ground/kwong-ming/trace.json).
+[street trace](../../../world/kowloon/survey/trace.json).
 The numbers identify the lot in our model. The plan gives no record
 of who lived in each flat.
 
@@ -31,10 +31,10 @@ the right, past the narrow blocks. Look for the small green patch marked
 ![The north end widens and the street door moves north along the east edge](footprint.svg)
 
 *Walled City Sim project drawing. The solid outline follows the
-[hand trace](../../../world/kowloon/ground/kwong-ming/trace.json). The dashed
+[hand trace](../../../world/kowloon/survey/trace.json). The dashed
 line is the previous model.*
 
-We assigned 26 m to the stretch between [two junctions](../../../world/kowloon/ground/kwong-ming/map.ts). That gives
+We assigned 26 m to the stretch between [two junctions](../../../world/kowloon/survey/map.ts). That gives
 about 0.273 m per pixel on this copy. The four sides enclose about 93.0
 square metres, up from 90.4. The [fit](../../../world/kowloon/buildings/kwong-wing/footprint.ts)
 rotates and shifts the parcel to meet the playable lane. The map has no

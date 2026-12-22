@@ -1,5 +1,5 @@
-import trace from '../../kwong-ming/trace.json'
-import { local, northExit, type Pixel } from '../../kwong-ming/map'
+import trace from '../../../survey/trace.json'
+import { local, northExit, type Pixel } from '../../../survey/map'
 import { gateHalfWidth, roadsideAt } from '../shops/plan'
 
 // Read the middle of the orange passage at its bends. The last two

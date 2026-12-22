@@ -3,7 +3,7 @@ import { applyWingLight } from '../../buildings/kwong-wing/lighting'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
-import { crossings, halfWidth, laneStart, laneEnd } from './map'
+import { crossings, halfWidth, laneStart, laneEnd } from '../../survey/map'
 import { wingOn } from '../../buildings/kwong-wing/build'
 import { footprint } from '../../buildings/kwong-wing/footprint'
 

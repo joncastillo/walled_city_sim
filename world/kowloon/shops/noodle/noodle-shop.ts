@@ -3,8 +3,8 @@ import { noodleWorks } from '../../studies/shops/noodle'
 import { box } from '../../../../engine/objects'
 import { tag } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { noodleTray } from '../../ground/kwong-ming/stock'
-import { noodleBay, repairShift, workshop } from '../../ground/kwong-ming/plan'
+import { noodleTray } from '../shared/stock'
+import { noodleBay, repairShift, workshop } from '../shared/workshop-plan'
 
 // The noodle workshop study set into the lane, its open front at workshop.front and its room running east, and the
 // walls of the repair stall that moved north of it.

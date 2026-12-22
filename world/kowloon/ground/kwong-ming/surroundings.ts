@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { notices } from './notices'
+import { notices } from '../../shops/shared/notices'
 import { salon } from '../../shops/barber/salon'
 import { cleared } from './demolish'
-import { bend } from '../south/walk/alignment'
+import { bend } from '../../survey/south'
 import { bikeShop, passage } from '../south/walk/plan'
 
 const V = T.Vector3

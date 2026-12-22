@@ -1,16 +1,14 @@
-import { bend, inTurn, mid, street, streetLocal } from './alignment'
-import { halfWidth, laneStart, seal } from '../../kwong-ming/map'
-import { shopEntry } from '../../tung-tau-tsuen/shops/plan'
+import { shop, shopCounter, porkShop, bikeShop, passage, setback } from '../../../shops/shared/south-plan'
+export { shop, shopCounter, porkShop, bikeShop, passage, setback }
+import { bend, inTurn, mid, street, streetLocal } from '../../../survey/south'
+import { halfWidth, laneStart, seal } from '../../../survey/map'
+import { shopEntry } from '../../../shops/shared/counter-plan'
 import { laneShopAt, onShopFitting } from './lane-shops'
 
 export { street }
-export const setback = 11.9 - street.south
 export const exitFront = { x: street.west, z: mid, yaw: Math.PI / 2 }
 export const skyline = { x: street.east + 6.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
 export { seal }
-export const passage = { north: laneStart - halfWidth, south: laneStart + halfWidth }
-export const shop = { west: 14.1, east: 17.5, back: 15.1 - setback, doorLeft: 15.06, doorRight: 16.54 }
-export const shopCounter = { west: 16.52, east: 17.38, north: 12.94 - setback, south: 14.66 - setback }
 // Rubbish tipped along the arrival passage: side -1 is its north wall.
 export const passageTips = [
   { side: 1, x: 8.0, length: 1.1, depth: .7, refuse: 'household' },
@@ -18,8 +16,6 @@ export const passageTips = [
   { side: 1, x: 4.55, length: .8, depth: .55, refuse: 'paper' },
   { side: 1, x: 3.65, length: .5, depth: .42, refuse: 'builder' },
 ] as const
-export const bikeShop = { x: 5.5, west: 3.8, east: 7.2 }
-export const porkShop = { x: 12.3, west: 10.7, east: 13.9 }
 export const streetFurniture = [
   { west: 9.5, east: 10.75, north: 5.14, south: 5.66 },
   { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },

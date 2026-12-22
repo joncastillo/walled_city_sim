@@ -8,7 +8,7 @@ import { businesses } from './ground/tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './ground/tung-tau-tsuen/approach/plan'
 import { laneHeight } from './ground/kwong-ming/grade'
 import { inAlley, workshop, toiletFront, toiletZ } from './ground/kwong-ming/plan'
-import { bend, inTurn, streetLocal } from './ground/south/walk/alignment'
+import { bend, inTurn, streetLocal } from './survey/south'
 import { arrivalAt, passage, porkShop, outsideAt, street } from './ground/south/walk/plan'
 import { laneShopAt } from './ground/south/walk/lane-shops'
 

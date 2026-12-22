@@ -1,4 +1,4 @@
-import { sections } from '../../kwong-ming/said'
+import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../../engine/objects'

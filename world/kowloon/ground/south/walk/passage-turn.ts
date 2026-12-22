@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { box, rod } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
-import { corners, turn } from './alignment'
+import { corners, turn } from '../../../survey/south'
 
 export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
   const outline = new T.Shape(corners.map(p => new T.Vector2(p.x,-p.z)))

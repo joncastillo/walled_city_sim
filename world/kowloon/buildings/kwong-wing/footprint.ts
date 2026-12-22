@@ -1,5 +1,5 @@
-import { local, type Pixel } from '../../ground/kwong-ming/map'
-import trace from '../../ground/kwong-ming/trace.json'
+import { local, type Pixel } from '../../survey/map'
+import trace from '../../survey/trace.json'
 
 // Register the resident plan on the street frontage. A rigid rotation and
 // translation retain all four traced lengths and angles at the lane's scale.

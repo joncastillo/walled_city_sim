@@ -1,4 +1,4 @@
-import { sections } from './said'
+import { sections } from '../../shops/shared/said'
 import { runningWater } from './running-water'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
