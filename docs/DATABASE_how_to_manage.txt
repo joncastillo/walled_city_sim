@@ -15,8 +15,8 @@ unlinked sightings and historical grades manually. Legacy tasks are history.
 See tools/workflow/001.sql and later migrations for fields.
 Read brief SCENE on resume. Use 01_SETUP_how_to_run.txt to record replies.
 
-One local database lives in database/ beside the main .git directory.
-All worktrees share it through WAL. Override SCENE_HOME with an absolute
+The host stores database/project.sqlite beside the main .git directory.
+Local worktrees share it through WAL. Override SCENE_HOME with an absolute
 local directory for tests. Keep binaries in the named folders or register
 existing files in place. Use unique filenames per revision.
 In worktrees use absolute paths to the shared folders.
@@ -186,15 +186,48 @@ separately in reviews with a reviewer distinct from the object owner.
 Historical estimates remain in score history. Previously published grades
 lack a render fingerprint and should be checked again before acceptance.
 
-Remote workers
+Remote agents through Cloudflare
 
-Keep SQLite on one machine. Set SCENE_API_TOKEN privately and run api 8790.
-Forward loopback through SSH. POST JSON to / with Authorization Bearer
-and the token. Send {"command":"join","args":["run1","agent","host/tree"]}.
-Use the returned lease in {"command":"claim","lease":"...","args":[]}.
-Send heartbeat on schedule. Use finish, test, acquire, free, charge, submit, escalate, score,
-report and leave similarly. Remote hosts manage their own private test
-servers and transfer versioned files separately. Never share WAL over NFS.
+See docs-project/cloudflare.md for the current hosting and search status.
+The tunnel below gives remote agents access to the host's SQLite API.
+
+On the host, run audit and check the recovery section below. Set
+SCENE_API_TOKEN to a fresh random secret in the host environment.
+Start the report service from PowerShell at the repository root.
+
+  $env:SCENE_API_REPORT_ONLY = "1"
+  python tools/workflow/scene.py api 8790
+
+In a second terminal, start a Cloudflare Quick Tunnel for the trial.
+
+  cloudflared tunnel --url http://127.0.0.1:8790
+
+Give each trusted agent the printed HTTPS URL as SCENE_API_URL and deliver
+SCENE_API_TOKEN through a secret manager. Keep both processes running.
+The trial URL changes on restart. For a stable address, point a named
+Cloudflare Tunnel hostname at the same loopback service.
+https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+
+From an agent's PowerShell session, request a scene report.
+
+  $headers = @{Authorization = "Bearer $env:SCENE_API_TOKEN"}
+  $body = '{"command":"report","args":["lane-20261220"]}'
+  $url = "$env:SCENE_API_URL/"
+  Invoke-RestMethod -Method Post -Uri $url -Headers $headers `
+    -ContentType application/json -Body $body
+
+For task coordination after a clean audit, restart the API with
+SCENE_API_REPORT_ONLY set to 0. Start a run on the host. Each agent posts
+JSON to the same URL with its own agent ID and checkout path.
+
+  {"command":"join","args":["run1","agent","host/tree"]}
+  {"command":"claim","lease":"LEASE","args":[]}
+  {"command":"heartbeat","lease":"LEASE","args":[]}
+  {"command":"leave","lease":"LEASE","args":[]}
+
+Replace LEASE with the string returned by join. Send heartbeat at the
+interval it returns. Send test and finish with the arguments shown under
+Workers before leaving. Transfer versioned assets separately.
 
 Review and recovery
 

@@ -22,7 +22,8 @@ Use one file or folder per module and shared anchors for connections.
 [CHARACTERS](06_CHARACTERS_how_to_run.txt) supplies verified rigs to MOTION.
 The [SQLite tools](DATABASE_how_to_manage.txt) store settings, tasks,
 evidence and scores. Assets stay in ordinary folders. Each worker has
-a separate checkout and local server. Remote workers use the API.
+a separate checkout and local server. Remote workers can reach the same
+database through Cloudflare Tunnel and the authenticated worker API.
 
 The [capture guide](CAPTURE_how_to_run.txt) explains fixed views and
 cached crops. [Scoring](SCORING_how_to_review.txt) separates inspection,

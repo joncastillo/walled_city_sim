@@ -1,3 +1,4 @@
+import { pickIndex } from '../engine/pick-index'
 import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
@@ -31,7 +32,7 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     refresh()
     sight.set(aim.copy(item.at).addScaledVector(away,.15), away)
     sight.layers.enableAll()
-    const hit = sight.intersectObjects(meshes,false).find(({object})=>{
+    const hit = intersections(sight).find(({object})=>{
       const material = [(object as T.Mesh).material].flat()[0]
       for (let o:T.Object3D|null = object; o; o = o.parent) if (!o.visible || o === mei) return false
       return !(material.transparent && !material.depthWrite)
@@ -96,18 +97,23 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (id) return ()=>narration.inspect(id)
   }
   // What the ray meets first, if it is a tagged thing. Anything solid and untagged hides what is behind it.
-  let meshes:T.Object3D[] = [], listed = 0
+  let meshes:T.Mesh[] = [], listed = -Infinity
+  let intersections = pickIndex([])
   function refresh() {
     if (performance.now()-listed > 4000) {
       listed = performance.now()
-      meshes = []
-      scene.traverse(o=>{ if ((o as T.Mesh).isMesh) meshes.push(o) })
+      const current: T.Mesh[] = []
+      scene.traverse(o => { if (o instanceof T.Mesh) current.push(o) })
+      if (current.length !== meshes.length || current.some((o,i) => o !== meshes[i])) {
+        meshes = current
+        intersections = pickIndex(meshes)
+      }
     }
   }
   function seen(ray:T.Raycaster) {
     refresh()
     ray.layers.enableAll()
-    for (const {object,distance,faceIndex} of ray.intersectObjects(meshes,false)) {
+    for (const {object,distance,faceIndex} of intersections(ray)) {
       if (distance > 16) return
       const material = [(object as T.Mesh).material].flat()[0]
       let shown = true, self = false

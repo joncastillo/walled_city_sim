@@ -112,6 +112,25 @@ try {
     for (const x of [-.9, -.5, 0, .5, .9])
       if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
   })
+  // Exercise the actual Vite asset URLs, including load and eviction.
+  await page.evaluate(async () => {
+    const { laneStudyGoods } = await import('/world/kowloon/south/walk/lane-studies-goods.ts')
+    const group = laneStudyGoods(), displays = []
+    group.updateMatrixWorld()
+    group.traverse(o => { if (o.userData.updateDetail) displays.push(o) })
+    if (displays.length < 3) throw Error('Missing South Street displays')
+    for (const mesh of displays) {
+      const far = mesh.geometry, eye = mesh.getWorldPosition(mesh.position.clone())
+      const update = mesh.userData.updateDetail
+      for (let i = 0; i < 100 && mesh.geometry === far; i++) {
+        update(eye)
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      if (mesh.geometry === far) throw Error('Missing close geometry for ' + mesh.count + ' instances')
+      update(eye.set(100,0,0))
+      if (mesh.geometry !== far) throw Error('Detail stayed loaded after leaving')
+    }
+  })
   await page.close()
   // Phones merge geometry differently, so start the game as a phone too.
   const phone = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })

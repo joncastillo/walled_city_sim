@@ -50,6 +50,9 @@ Save the generator and its inputs in Git. Keep review captures in `.local/`.
 
 Add `?stats` to the game address. A box shows the seconds each load step took, frame rate, worst frame, draw calls, triangles, and texture and script memory. Tools can read the same numbers from `kowloonStats`. The code is in `engine-project/perf.ts`.
 
+CPU time includes game updates and draw submission. GPU time uses delayed
+WebGL queries. An unavailable timer shows n/a. The two times can overlap.
+
 Measure before and after any optimisation, on the tier it targets. Texture memory is an estimate of decoded size, not file size.
 
 ## Directional performance
@@ -59,21 +62,50 @@ checks eight headings on the usual boom. Read the slowest heading and
 p95 on screen or window.kowloonSweep for each view. Repeat at arrival
 and road. Use a separate run without sweep for route measurements.
 After building, run `node tools-project/check-shop-turn.mjs --safe` to
-check a complete phone turn. Omit `--safe` to check normal Low. Set
+check a complete phone turn. Omit `--safe` to check automatic settings. Set
 WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
+Add `--start=lightwell` to look up the shaft. Use --desktop for High. These checks detect crashes and incomplete turns.
+Run `node tools-project/check-alley-walk.mjs --arrival` to walk past the
+noodle workshop and back, checking for reloads and WebGL context loss.
+Measure frame budgets separately on the target hardware.
+
+## Street rendering
+
+Static batches keep their world transforms and a spatial index for picking.
+Keep animated parts live. The main street uses up to 16 desktop point
+lights. Check doorways and reflections after a lighting or wall change.
+
+Vite compiles the South Street basket, drum and sweets into separate
+geometry files. Simple meshes remain in view while nearby detail loads.
+Move away to release it. Edit stockShapes in lane-goods-kit.ts and
+restart Vite to regenerate the files. Run npm run check:seams to test.
+
+On High, both apartment buildings start with smaller lighting maps.
+Original maps load one at a time within 6 m of the floor center height.
+Beyond 10 m the smaller maps take over. Low keeps the 512 pixel maps.
 
 ## Phone recovery
 
-Use `?safe=1` for a lighter launch or `?start=noodles&safe=1` at the workshop.
-Recovery keeps base colors and baked lighting but simplifies surface
-detail and loads character files in sequence. Phone views use up to
-1.25 pixels per CSS pixel, capped at 560000 pixels total.
-Recovery draws up to 96 new meshes per frame. Small details may appear
+On iOS, Auto starts with lighter materials, one asset loader at a time
+and up to 72 new meshes per frame. Use `?safe=1` to reduce painted
+textures further and upload up to 48 new meshes per frame. Base colors
+and baked lighting stay in both modes.
+
+Low phone views start at one pixel per CSS pixel (0.9 on retry).
+Sustained slow frames reduce resolution. Four seconds of fast frames
+restore one step. The range is 0.8 to 1.25, capped at 560000 pixels.
+Sharper view uses 1.25 to 2 pixels per CSS pixel, capped at 1500000.
+Use `?resolution=sharp` to try it. Recovery starts on Auto.
+At the entrance, prepare alley shaders before play. During play, submit
+up to 24 or 40 new meshes per frame, largest first. Aim for 2 or 3 MiB
+of new geometry and textures per frame. Allow a larger mesh on its own.
+Hold resolution increases while uploads wait. Small details may appear
 after walls on the first turn. The sweep waits for each view to finish.
 Use normal quality for final visual reviews.
 
-With session storage, an interrupted Low launch selects lighter graphics
-on the next load. A second interruption waits for a tap. Test cold launch,
+With session storage, an interrupted Low launch or visible walk selects
+lighter graphics on the next load. A second interruption waits for a tap.
+Normal navigation and backgrounding clear the walk marker. Test cold launch,
 turning and walking on a physical phone. Record device, OS, last loading
 message and any reload. Keep recovery results separate from normal Low.
 

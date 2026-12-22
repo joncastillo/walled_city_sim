@@ -26,7 +26,7 @@ function smaller(name: string, from: Attribute, compact: boolean): Attribute {
     for (let i = 0; i < values.length; i++) out[i] = Math.round(T.MathUtils.clamp(values[i], -1, 1) * scale)
     return new T.BufferAttribute(out, from.itemSize, true)
   }
-  if (name === 'color' && within(values, 0, 1)) {
+  if ((name === 'color' || (compact && name === 'skinWeight')) && within(values, 0, 1)) {
     const out = new Uint16Array(values.length)
     for (let i = 0; i < values.length; i++) out[i] = Math.round(values[i] * 65535)
     return new T.BufferAttribute(out, from.itemSize, true)
@@ -46,14 +46,42 @@ export function releaseGeometry(scene: T.Object3D, compact = false) {
     const mesh = object as T.Mesh
     if (!mesh.isMesh || mesh.geometry.userData.live) return
     for (const [name, from] of Object.entries(mesh.geometry.attributes)) {
-      if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
+      if (name === 'position' || name === 'skinIndex' || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
       let to = made.get(from)
       if (!to) {
         to = smaller(name, from, compact)
-        to.onUpload(drop)
+        // Skinned ray picking reads weights even after the first draw.
+        if (name !== 'skinWeight') to.onUpload(drop)
         if (from !== to) made.set(from, to)
       }
       if (to !== from) mesh.geometry.setAttribute(name, to)
     }
   })
 }
+
+// Only call on a final, unshared world-space batch. A common grid keeps
+// adjacent parts aligned. Uniform scale preserves normal directions and
+// Three's normalized attributes still work for ray picking.
+export function packBatchPositions(mesh: T.Mesh) {
+  const g = mesh.geometry, p = g.attributes.position
+  if (mesh.userData.partsOwner !== mesh.uuid || mesh.children.length || g.userData.live ||
+      mesh instanceof T.SkinnedMesh || mesh instanceof T.InstancedMesh || mesh.morphTargetInfluences ||
+      !(p instanceof T.BufferAttribute) || !(p.array instanceof Float32Array) ||
+      p.normalized || p.itemSize !== 3 || p.count < 64 || !mesh.matrix.equals(identity)) return
+  if (!g.boundingBox) g.computeBoundingBox()
+  const center = g.boundingBox!.getCenter(new T.Vector3()).round()
+  const grid = 4096, offsets = center.toArray()
+  const data = new Int16Array(p.array.length)
+  for (let i=0;i<data.length;i++) {
+    const value = Math.round((p.array[i]-offsets[i%3])*grid)
+    if (!Number.isFinite(value) || Math.abs(value)>32767) return
+    data[i] = value
+  }
+  g.setAttribute('position',new T.BufferAttribute(data,3,true))
+  g.boundingSphere = g.boundingBox = null
+  mesh.position.copy(center)
+  mesh.scale.setScalar(32767/grid)
+  mesh.updateMatrix()
+  mesh.updateMatrixWorld(true)
+}
+const identity = new T.Matrix4()

@@ -1,3 +1,5 @@
+import { eyeView, walkingView } from './perspective'
+import { updateFloors } from '../engine/scene-floor-light'
 import { loadMeiFloors } from '../world/kowloon/mei-building'
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { viewSweep } from '../engine/view-sweep'
@@ -63,7 +65,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(loaders: (() => Promise<unknown>)[]) {
-    const width = low || lightGraphics ? 2 : loaders.length
+    const width = lightGraphics ? 1 : low ? 2 : loaders.length
     for (let i = 0; i < loaders.length; i += width)
       await Promise.all(loaders.slice(i, i + width).map(load => load()))
   }
@@ -78,9 +80,14 @@ export async function explore(
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')
-  const conflicts = street(scene, low)
+  if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
+  const conflicts = await street(scene, low, progress)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
+  if (lightGraphics) {
+    progress(76, 'Fitting South Street shops...')
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
   const southShops = await laneRooms(scene, low)
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)
@@ -88,7 +95,8 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
-  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined)
+  const firstPerson = walkingView()
+  const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
   const label = document.querySelector('h1')!
@@ -139,6 +147,7 @@ export async function explore(
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
     if (photos.open) return
+    updateFloors(pos.y)
     attend(time,dt,pos)
     for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
     work(time, dt, pos)
@@ -183,16 +192,23 @@ export async function explore(
       route.hidden = !hint
     }
     updateLeaks(dt, updateWeather(time, pos))
+    // Smooth the height change on stairs in both views.
+    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
+    if (firstPerson()) {
+      floorBehind = ground
+      eyeView(camera, girl.model, ground, yaw, pitch, ceilingAt(pos.x, pos.z, pos.y))
+      objects.update(dt,place,false,walking)
+      return
+    }
     // Shorten the camera boom at walls and door frames.
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
     const edge = 0
-    const reach = T.MathUtils.lerp(2.65, .68, lookingUp)*(1-.77*edge)
+    // Looking overhead should not push the camera out through a doorway.
+    const reach = T.MathUtils.lerp(2.65, .68, lookingUp) * (1-T.MathUtils.smoothstep(-pitch,.68,1.05))
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    // Treads change height at once. Ease the view over them.
-    ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     floorBehind = T.MathUtils.damp(floorBehind, elevation(camera.position.x, camera.position.z, pos.y), 9, dt)
     const slope = (floorBehind - ground) * 0.74
     camera.position.y = Math.min(

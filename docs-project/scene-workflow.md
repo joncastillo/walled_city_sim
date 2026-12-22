@@ -100,6 +100,11 @@ Check the [usage meter](usage.md) and follow the [release guide](releases.md).
 
 ## Route performance
 
+For each workflow that changes playback, compare the affected route
+with its baseline. Use the configured performance limits. Defaults are
+60 FPS desktop and 30 FPS mobile, with p95 at most 20 and 40 ms
+respectively. Flag any frame above 100 ms. Keep untested devices open.
+
 Use [OPTIMIZE](../docs/10_OPTIMIZE_how_to_run.txt). Add ?stats to a
 playable URL. For the noodle shop use ?start=noodles&stats. Keep the
 tab visible. Warm up for five seconds, then repeat a ten-second walk

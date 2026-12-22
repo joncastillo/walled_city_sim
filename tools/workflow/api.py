@@ -1,4 +1,4 @@
-"""Trusted worker API over a private tunnel. No file or shell access."""
+"""Authenticated scene worker API for local and tunnel connections."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -9,10 +9,16 @@ from scene import run
 
 
 class Handler(BaseHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", "private, no-store")
+        super().end_headers()
+
     def do_POST(self):
+        if self.path != "/":
+            return self.send_error(404)
         if not secrets.compare_digest(
-            self.headers.get("Authorization", ""),
-            "Bearer " + os.environ["SCENE_API_TOKEN"],
+            self.headers.get("Authorization", "").encode(),
+            ("Bearer " + os.environ["SCENE_API_TOKEN"]).encode(),
         ):
             return self.send_error(403)
         try:
@@ -21,6 +27,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
             body = json.loads(self.rfile.read(n))
             command = body["command"]
+            if os.getenv("SCENE_API_REPORT_ONLY") == "1" and command != "report":
+                return self.send_error(403)
             if command not in (
                 "report",
                 "join",
@@ -55,4 +63,5 @@ class Handler(BaseHTTPRequestHandler):
 def serve(port):
     if not os.getenv("SCENE_API_TOKEN"):
         raise ValueError("Set SCENE_API_TOKEN outside Git")
+    os.environ.pop("SCENE_LEASE", None)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

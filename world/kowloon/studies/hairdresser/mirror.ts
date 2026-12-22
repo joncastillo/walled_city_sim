@@ -1,3 +1,4 @@
+import { reflectThrough } from '../../../../engine/batch-visibility'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -27,6 +28,7 @@ export function salonMirror(x: number, z: number, mobile: boolean) {
     multisample: high ? 2 : 0,
     clipBias: 0.001,
   })
+  reflectThrough(glass)
   const target = glass.getRenderTarget()
   if (mobile) target.texture.type = T.UnsignedByteType
   const size = new T.Vector2()

@@ -1,3 +1,4 @@
+import { gpuTime } from '../engine/gpu-time'
 import * as T from 'three'
 import { frameSamples } from '../engine/frame-samples'
 
@@ -25,7 +26,7 @@ export function textureMegabytes(scene: T.Scene) {
 }
 
 export type Stats = { samples: ReturnType<ReturnType<typeof frameSamples>>, load: Record<string, number>, fps: number, worst: number, calls: number, triangles: number,
-  geometries: number, textures: number, textureMB: number, programs: number, heapMB?: number }
+  geometries: number, textures: number, textureMB: number, programs: number, heapMB?: number, cpuMs: number, gpuMs?: number }
 
 // Returns a function to call after each frame is drawn. Does nothing unless the address has ?stats.
 export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
@@ -44,11 +45,23 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
   document.addEventListener('visibilitychange', () => collect(performance.now(), true))
   let textureMB = textureMegabytes(scene), textureCount = renderer.info.memory.textures
   let since = performance.now(), last = since, frames = 0, worst = 0
-  return () => {
+  const timer = gpuTime(renderer.getContext() as WebGL2RenderingContext)
+  let started = 0, cpu = 0, gpu = 0, completed = 0
+  const begin = () => {
+    started = performance.now()
+    const elapsed = timer?.begin()
+    if (elapsed !== undefined) {
+      completed++
+      gpu += elapsed
+    }
+  }
+  const end = () => {
+    timer?.end()
     const now = performance.now(), { render, memory, programs } = renderer.info
     const samples = collect(now, document.hidden)
     const calls = render.calls, triangles = render.triangles
     renderer.info.reset()
+    cpu += now - started
     worst = Math.max(worst, now - last)
     last = now
     frames++
@@ -59,12 +72,14 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
       textureCount = memory.textures
     }
     const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
-    const result: Stats = { samples, load, fps: Math.round(frames * 1000 / (now - since)), worst: Math.round(worst), calls, triangles,
+    const result: Stats = { cpuMs: +(cpu/frames).toFixed(2), gpuMs: completed ? +(gpu/completed).toFixed(2) : undefined,
+      samples, load, fps: Math.round(frames * 1000 / (now - since)), worst: Math.round(worst), calls, triangles,
       geometries: memory.geometries, textures: memory.textures, textureMB: Math.round(textureMB),
       programs: programs?.length ?? 0, heapMB: heap ? Math.round(heap / 2 ** 20) : undefined }
     ;(globalThis as { kowloonStats?: Stats }).kowloonStats = result
     box.textContent = 'load ' + Object.entries(load).map(([step, s]) => step + ' ' + s + 's').join(', ') +
       '\nfps ' + result.fps + ' worst frame ' + result.worst + ' ms' +
+      '\nCPU update + submit ' + result.cpuMs + ' ms, GPU ' + (result.gpuMs === undefined ? 'n/a' : result.gpuMs + ' ms') +
       '\nroute ' + samples.length + '/3 (fps, p50, p95, worst ms)' +
       samples.map(s => '\n' + [s.fps, s.p50, s.p95, s.worst].join('  ')).join('') +
       '\ndraws ' + calls + ' triangles ' + triangles + ' programs ' + result.programs +
@@ -76,6 +91,7 @@ export function stats(renderer: T.WebGLRenderer, scene: T.Scene) {
       box.textContent += '\nViews ' + sweep.length + '/8, slowest +' + slow.degrees + ' deg, p95 ' + slow.p95 + ' ms'
     }
     since = now
-    frames = worst = 0
+    frames = worst = cpu = gpu = completed = 0
   }
+  return { begin, end }
 }

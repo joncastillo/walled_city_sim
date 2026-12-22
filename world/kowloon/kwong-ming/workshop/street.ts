@@ -1,6 +1,8 @@
+import { registerWing } from '../wing-on/visibility'
+import { registerWell } from '../wing-on/lightwell'
 import { rememberWalls } from '../../../../engine/batch-visibility'
 import { lightGraphics, tier } from '../../../../engine/quality'
-import { releaseGeometry } from '../../../../engine/release-geometry'
+import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
 import { applyMeiLight } from '../../mei-light'
 import { salonShop } from './salon-shop'
 import { upperRooms } from './upper-rooms'
@@ -82,8 +84,11 @@ function crateSlat(
   return slat
 }
 
-// Batching merges by material, so bake each narrated thing on its own to keep its name.
-function batchNamed(shell: T.Group, low: boolean) {
+// Give the browser a chance to reclaim discarded source meshes during construction.
+const yieldStreet = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
+// Batch each narrated object separately to keep its name.
+async function batchNamed(shell: T.Group, low: boolean) {
   const parts = new Map<string, T.Group>()
   const named: [T.Mesh, string][] = []
   shell.updateMatrixWorld(true)
@@ -104,15 +109,26 @@ function batchNamed(shell: T.Group, low: boolean) {
   }
   // The groups now own these meshes. Let each batch release its inputs.
   named.length = 0
-  batch(shell, low)
+  // Keep separate storeys and runs of pipe out of one large bounding box.
+  const section = lightGraphics ? (center: T.Vector3, mesh: T.Mesh) => {
+    const floor = center.y > 2.68 ? '/floor' + Math.floor((center.y - 2.68) / 2.72) : ''
+    const doc = docOf(mesh)
+    return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
+  } : undefined
+  batch(shell, true, section)
+  let last = performance.now()
   for (const part of parts.values()) {
-    batch(part, true)
+    if (lightGraphics && performance.now() - last > 40) {
+      await yieldStreet()
+      last = performance.now()
+    }
+    batch(part, true, section)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics)
     shell.add(part)
   }
 }
 
-export function street(scene: T.Scene, low: boolean) {
+export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void) {
   const shell = new T.Group()
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
   about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410'))
@@ -259,7 +275,11 @@ export function street(scene: T.Scene, low: boolean) {
   wetLane(shell, floor)
   groundPieces(shell)
   demolish(shell)
-  building.build(shell)
+  if (lightGraphics) {
+    progress?.(68, 'Building apartments...')
+    await yieldStreet()
+  }
+  building.build(shell, scene)
   salonShop(scene, low)
   upperRooms(shell)
   applyMeiLight(shell)
@@ -272,9 +292,15 @@ export function street(scene: T.Scene, low: boolean) {
   bank.rotation.y = building.meterWall.facing
   bank.scale.setScalar(.68)
   shell.add(tag(meters, 'meter'))
+  if (lightGraphics) {
+    progress?.(71, 'Grouping street objects...')
+    await yieldStreet()
+  }
+  registerWell(scene)
+  registerWing(scene)
   rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
-  if (!(import.meta.env.DEV && (window as any).__noBake)) batchNamed(shell, low)
+  if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {
     floor.receiveShadow = true
@@ -283,6 +309,15 @@ export function street(scene: T.Scene, low: boolean) {
       mesh.receiveShadow = true
     })
   }
+  // Only the final baked leaves have fixed world transforms. Live children
+  // such as workers and fans still update normally.
+  shell.updateMatrixWorld(true)
+  shell.traverse(o => {
+    if (!(o instanceof T.Mesh) || o.userData.partsOwner !== o.uuid || o.children.length) return
+    for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
+    if (lightGraphics) packBatchPositions(o)
+    o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false
+  })
   scene.add(shell, new T.HemisphereLight(0xaccdd8, 0xaa8e6a, 0.44))
   scene.background = new T.Color('#152925')
   scene.fog = new T.FogExp2('#334d4d', 0.083)

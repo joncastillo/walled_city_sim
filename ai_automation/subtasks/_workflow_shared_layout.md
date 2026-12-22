@@ -78,6 +78,9 @@ a required route, disable collision or shrink the player to force a fit.
 [Walk the joins](_workflow_shared_room-layout.md#check-passage-and-boundaries)
 from ground through each shell into its rooms and back. Test both sides
 of thresholds, stairs, corridor turns, toilets and closed boundaries.
+For opaque rectangular rooms, derive visibility bounds and openings from
+the same layout. Follow the [porting guide](../../docs/PORTING_guide_for_creating_similar_projects.txt).
+Leave incomplete shells uncapped. Check views through every opening.
 Compare measured spans, levels and clear widths to the source plan.
 Record discrepancies in metres, source uncertainty and any corrections.
 Save the plan overlay and route results. Register dependencies from plan

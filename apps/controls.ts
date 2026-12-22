@@ -1,11 +1,11 @@
 import * as T from 'three'
 
-export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch = .21) {
+export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch = .21, firstPerson = () => false) {
   const held = new Set<string>()
   const stick = new T.Vector2()
   let yaw = initialYaw,
     pitch = initialPitch
-  let turn = yaw, tilt = pitch
+  let turn = yaw, tilt = pitch, wasFirst = firstPerson()
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Delete' || e.code === 'PageDown') {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
@@ -39,18 +39,29 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     stick.set(0, 0)
     pad.removeAttribute('style')
   }
+  // Use CSS coordinates. Some touch browsers report zero movementX/Y.
+  let lookId = -1, lastX = 0, lastY = 0
   canvas.onpointerdown = (e) => {
-    if (!canvas.hasAttribute('data-orbit')) canvas.setPointerCapture(e.pointerId)
+    if (canvas.hasAttribute('data-orbit')) return
+    canvas.setPointerCapture(e.pointerId)
+    lookId = e.pointerId
+    lastX = e.clientX
+    lastY = e.clientY
   }
   canvas.onpointermove = (e) => {
-    if (canvas.hasAttribute('data-orbit') || !canvas.hasPointerCapture(e.pointerId)) return
-    yaw -= e.movementX * 0.006
-    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.004, -1.18, 0.49)
+    if (e.pointerId !== lookId || canvas.hasAttribute('data-orbit') || !canvas.hasPointerCapture(e.pointerId)) return
+    yaw -= (e.clientX - lastX) * .012
+    pitch = T.MathUtils.clamp(pitch + (e.clientY - lastY) * .008, -1.18, firstPerson() ? 1.35 : .49)
+    lastX = e.clientX
+    lastY = e.clientY
   }
   const pressed = (...keys: string[]) => Number(keys.some((k) => held.has(k)))
   return (dt: number) => {
-    yaw += dt * 1.85 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
+    yaw += dt * 3.7 * (pressed('KeyQ', 'Delete') - pressed('KeyE', 'PageDown'))
     // Pointer events and frames arrive at different rates.
+    const first = firstPerson()
+    if (wasFirst && !first) tilt = pitch = Math.min(pitch, .49)
+    wasFirst = first
     turn = T.MathUtils.damp(turn, yaw, 26, dt)
     tilt = T.MathUtils.damp(tilt, pitch, 26, dt)
     const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')

@@ -6,6 +6,11 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 [Explore Kowloon with Mei](https://kowloon.joncastillo.dev/)
 
+Choose **First person** or **Third person** in Controls, or press **V**
+while walking. [Start in first person](https://kowloon.joncastillo.dev/?camera=first).
+On phones, choose **Sharper view** in Controls to raise the resolution.
+Switch back to **Auto resolution** if movement slows down.
+
 ![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
 
 ## How the scene takes shape
@@ -57,9 +62,8 @@ python tools/workflow/scene.py import
 python tools/workflow/scene.py snapshot lane-20261220
 ```
 
-Run init again after a schema update. SQLite holds setup answers, work and evidence
-across local worktrees. See [database and recovery](docs/DATABASE_how_to_manage.txt)
-and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
+Run init again after a schema update. See [database setup and recovery](docs/DATABASE_how_to_manage.txt),
+[Cloudflare status](docs-project/cloudflare.md) and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 
 | Stage | Run guide | Agent instructions |
 | --- | --- | --- |

@@ -69,12 +69,13 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const walls = /^surfaces\/(cracked_concrete_wall|peeling_painted_wall|dirty_tiles|painted_metal_shutter|weathered_brown_planks|green_metal_rust|rusty_metal_02)\/(1k\/(Diffuse|nor_gl|Rough)|2k\/(Diffuse|nor_gl))\.jpg$/
   const painted = /^progress\/textures\/[a-z0-9-]+\.webp$/
   const salonStudy = /^salon-lighting\/(index\.html|(baseline|astra|sonnet|fable)\/(motion\.mp4|(approach|threshold|interior|contact|night|mid|low)\.webp))$/
+  const detail = /^assets\/(basket|drum|sweets)-[a-zA-Z0-9_-]{8}\.bin$/
   const tier = /^tiers\/(mid|low)-[0-9a-f]{20}\.(webp|jpg|glb)$/
   const street = /^assets\/(asphalt|paving)(-normal)?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
   const liveries = /^assets\/(taxi|blue|beige|bus|tenement|asphalt|paving)(-normal)?-?(left|right|front|back|top|[0-3])?(-phone)?-[a-zA-Z0-9_-]+\.webp$/
     const archive = /^progress\/(first|fronts|light|[a-f0-9]{7,8})-(repair|water|tap|mother|handoff|alley|barber|workshop|flight|stair|road|flat|home|bedside|conversion|outside|laundry|passage|shop|threshold|neighbours|washroom|rooftop|postman|boards|shutter|climb|overlook|drying|line|fourth|fifth|bar|metal|steps|lips|tea|plumbing|treatment|herbs|provisions|clinic|grocer|bicycles|meters|lowerSteps|shopWash|fresh|bounce|accounts|noodles|streetWC|barWC|firstHall|flats|booths|panFlat|stock|shared|joined|sinkCorner|moon|night|keeper|partition|slider|northFeed|southFeed|kitchenette|vent|renter|salon|roadUp|nightWindow)\.(jpg|png)$/
   const photoVoice = photoVoices.has(file.match(/^assets\/([a-z0-9-]+-0-en)-[a-zA-Z0-9_-]+\.mp3$/)?.[1])
-  if (!path.isFile() || !(file === 'surfaces/version.json' || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || app.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+  if (!path.isFile() || !(file === 'surfaces/version.json' || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || app.test(file) || detail.test(file) || tier.test(file) || report.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || street.test(file) || liveries.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()

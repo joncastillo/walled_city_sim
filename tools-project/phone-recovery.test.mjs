@@ -1,3 +1,4 @@
+import { limitUploads, warmShaders } from '../engine/phone-start.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -170,4 +171,220 @@ test('phone resolution follows rotation and caps large displays', async t => {
   canvas.clientHeight = 1024
   resize()
   assert.ok(size[0]*size[1] <= 560000)
+})
+
+test('packed world batches preserve placement, normals and triangle picking', async () => {
+  const {packBatchPositions} = await import('../engine/release-geometry.ts')
+  const g = new T.BoxGeometry(1.7,1.1,.41,4,4,4).translate(3.7,2,-5)
+  const mesh = new T.Mesh(g)
+  mesh.userData.partsOwner = mesh.uuid
+  const {position,normal} = g.attributes
+  const ray = new T.Raycaster(new T.Vector3(3.62,2.17,0),new T.Vector3(0,0,-1))
+  const hit = ray.intersectObject(mesh)[0]
+  packBatchPositions(mesh)
+  assert.equal(g.attributes.position.array.byteLength,position.array.byteLength/2)
+  assert.equal(g.attributes.normal,normal)
+  const after = ray.intersectObject(mesh)[0]
+  assert.equal(after.faceIndex,hit.faceIndex)
+  assert.ok(after.point.distanceTo(hit.point)<.0002)
+  for (const other of [new T.Mesh(new T.SphereGeometry()),new T.Mesh(new T.PlaneGeometry(45,45,12,12))]) {
+    if (other.geometry.type==='PlaneGeometry') other.userData.partsOwner = other.uuid
+    packBatchPositions(other)
+    assert.ok(other.geometry.attributes.position.array instanceof Float32Array)
+  }
+})
+
+test('texture retirement respects sharing, reuse and discarded sources', async t => {
+  const {textureResidency} = await import('../engine/phone-start.ts')
+  class Image { width=256; height=256 }
+  globalThis.HTMLImageElement = globalThis.HTMLCanvasElement = Image
+  t.after(() => {delete globalThis.HTMLImageElement; delete globalThis.HTMLCanvasElement})
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera()
+  const view = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const map = new T.Texture(new Image()), live = new T.Texture(new Image())
+  live.userData.repaint = true
+  let disposed=0
+  map.addEventListener('dispose',()=>disposed++)
+  live.addEventListener('dispose',()=>assert.fail('dynamic canvas disposed'))
+  const a = new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({map,emissiveMap:live}))
+  const b = a.clone()
+  a.position.z = b.position.z = -2
+  scene.add(a,b)
+  scene.updateMatrixWorld()
+  const sweep = textureResidency()
+  sweep(scene,camera,view,0)
+  a.visible=false
+  sweep(scene,camera,view,5000)
+  assert.equal(disposed,0)
+  b.visible=false
+  sweep(scene,camera,view,10000)
+  assert.equal(disposed,1)
+  b.visible=true
+  sweep(scene,camera,view,12000)
+  map.image.width=0
+  b.visible=false
+  sweep(scene,camera,view,18000)
+  assert.equal(disposed,1)
+})
+
+import { phoneScale } from '../engine/phone-scale.ts'
+import { appleMobile } from '../engine/quality.ts'
+
+test('Chrome and Safari on iOS share the mobile startup policy', () => {
+  for (const browser of ['CriOS/131.0', 'Version/18.1 Safari/604.1'])
+    assert.ok(appleMobile({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) '+browser, maxTouchPoints:5}))
+  assert.ok(appleMobile({userAgent:'Mozilla/5.0 (Macintosh)', maxTouchPoints:5}))
+  assert.equal(appleMobile({userAgent:'Mozilla/5.0 (Macintosh)', maxTouchPoints:0}), false)
+  assert.equal(appleMobile({userAgent:'Android', maxTouchPoints:5}), false)
+})
+
+test('phone scale ignores stalls and background gaps, drops under load and recovers gradually', () => {
+  const scale = phoneScale(false)
+  const run = (frames, ms) => { for (let i=0;i<frames;i++) scale.sample(ms) }
+  assert.equal(scale.ratio, 1)
+  scale.sample(990)
+  run(30, 30)
+  assert.equal(scale.ratio, 1)
+  run(19, 50)
+  scale.sample(5000)
+  assert.equal(scale.sample(50), false)
+  run(19, 50)
+  assert.equal(scale.ratio, .9)
+  run(60, 50)
+  assert.equal(scale.ratio, .8)
+  run(199, 20)
+  assert.equal(scale.ratio, .8)
+  assert.equal(scale.sample(20), true)
+  assert.equal(scale.ratio, .9)
+  run(1000, 20)
+  assert.equal(scale.ratio, 1.25)
+  assert.equal(phoneScale(true).ratio, .9)
+})
+
+test('alley shader warmup targets visible materials without moving objects or drawing', async () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(70,1,.035,18)
+  const meshes = [-4,4,-30].map(z => {
+    const mesh = new T.Mesh(new T.BoxGeometry())
+    mesh.position.z = z
+    scene.add(mesh)
+    return mesh
+  })
+  scene.updateMatrixWorld()
+  let calls = 0
+  await warmShaders({ compileAsync(group, view, target) {
+    assert.equal(view,camera)
+    assert.equal(target,scene)
+    assert.deepEqual(group.children,[meshes[0]])
+    calls++
+  } },scene,camera)
+  assert.equal(calls,1)
+  assert.ok(meshes.every(mesh => mesh.parent === scene))
+})
+
+test('mesh budget drops during play and restores the original draw layers', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera()
+  const meshes = Array.from({length:6}, () => new T.Mesh(new T.BoxGeometry()))
+  for (const mesh of meshes) mesh.frustumCulled = false
+  scene.add(...meshes)
+  let limit = 3
+  limitUploads(scene,camera,3,()=>limit)
+  for (const waiting of [3,2,1,0]) {
+    scene.onBeforeRender(null,scene,camera)
+    assert.equal(scene.userData.waitingMeshes,waiting)
+    limit = 1
+    scene.onAfterRender(null,scene,camera)
+    assert.ok(meshes.every(mesh=>mesh.layers.mask===1))
+  }
+})
+
+test('sharper view protects detail under load and scales up at a steady 30 fps', () => {
+  const scale = phoneScale(false,true)
+  assert.equal(scale.ratio,1.5)
+  assert.equal(scale.maxPixels,1500000)
+  for (let i=0;i<50;i++) scale.sample(80)
+  assert.equal(scale.ratio,1.25)
+  for (let i=0;i<400;i++) scale.sample(33.3)
+  assert.equal(scale.ratio,2)
+})
+
+test('an interrupted walk retries with lighter graphics and stops a second reload', () => {
+  const store = new Map([['walking-graphics','low']])
+  const status = {replaceChildren(message, link) { this.message = message; this.link = link }}
+  Object.assign(globalThis, {
+    sessionStorage: {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k,v) => store.set(k,v),
+      removeItem: k => store.delete(k),
+    },
+    location: { href:'https://example.org/?camera=first&resolution=sharp' },
+    history: {replaceState(_,__,href) { location.href = href }},
+    document: {createElement: () => ({})},
+  })
+  assert.equal(allowStartup(status), true)
+  assert.equal(new URL(location.href).searchParams.get('safe'), '1')
+  assert.equal(new URL(location.href).searchParams.get('camera'), 'first')
+  assert.equal(store.has('walking-graphics'), false)
+  store.set('walking-graphics','safe')
+  assert.equal(allowStartup(status), false)
+  assert.match(status.message,/during play/)
+  assert.equal(allowStartup(status), false)
+  status.link.onclick()
+  assert.ok(allowStartup(status))
+})
+
+test('first uploads share a byte budget and allow one oversized mesh to progress', async () => {
+  const {uploadBudget} = await import('../engine/phone-start.ts')
+  const admit = uploadBudget()
+  const mesh = new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({map:new T.Texture({width:512,height:512})}))
+  const next = new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({map:new T.Texture({width:512,height:512})}))
+  const budget = 2 * 1024 * 1024
+  assert.equal(admit([mesh,mesh.clone(),next],3,budget),2)
+  assert.equal(admit([next,mesh],2,1024),1)
+  assert.equal(admit([mesh,next],2,1024),2)
+})
+
+test('resolution waits for uploads before increasing but can still fall', () => {
+  const scale = phoneScale(false,true)
+  for (let i=0;i<300;i++) scale.sample(20,true)
+  assert.equal(scale.ratio,1.5)
+  for (let i=0;i<50;i++) scale.sample(50,true)
+  assert.equal(scale.ratio,1.25)
+})
+
+test('compact skin weights stay readable for picking after upload', async () => {
+  const {releaseGeometry} = await import('../engine/release-geometry.ts')
+  const mesh = new T.SkinnedMesh()
+  const weights = new T.Float32BufferAttribute([.6,.25,.1,.05],4)
+  mesh.geometry.setAttribute('skinWeight',weights)
+  releaseGeometry(mesh,true)
+  const packed = mesh.geometry.attributes.skinWeight
+  assert.equal(packed.array.byteLength,weights.array.byteLength/2)
+  packed.onUploadCallback()
+  for (let i=0;i<4;i++) assert.ok(Math.abs(packed.getComponent(0,i)-weights.getComponent(0,i)) < .00001)
+})
+
+test('only a visible low-tier game leaves a tab recovery marker', async t => {
+  const {crashLog} = await import('../engine/crash-log.ts')
+  const store = new Map(), handlers = {}
+  const listen = (key, fn) => (handlers[key] ??= []).push(fn)
+  const fire = key => handlers[key].forEach(fn=>fn())
+  t.mock.method(globalThis,'setInterval',()=>0)
+  Object.assign(globalThis,{
+    document: {hidden:false,addEventListener:listen},
+    addEventListener:listen,
+    sessionStorage: {setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+    location: {href:'https://example.org/?camera=first'},
+  })
+  crashLog({info:{render:{},memory:{}}},new T.PerspectiveCamera(),'low')
+  assert.equal(store.get('walking-graphics'),'low')
+  document.hidden=true
+  fire('visibilitychange')
+  assert.equal(store.has('walking-graphics'),false)
+  document.hidden=false
+  fire('visibilitychange')
+  assert.equal(store.get('walking-graphics'),'low')
+  fire('pagehide')
+  assert.equal(store.has('walking-graphics'),false)
+  fire('pageshow')
+  assert.equal(store.get('walking-graphics'),'low')
 })

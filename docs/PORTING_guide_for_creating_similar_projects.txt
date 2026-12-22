@@ -24,6 +24,19 @@ Start a new scene project
    With Chrome installed, npm run check:seams checks overlapping faces.
    Add walls and props to the objects group in index.html to include them.
 
+   For enclosed areas, import registerRoom and batchVisibility from
+   engine/batch-visibility.ts. Use world coordinates in metres.
+
+       registerRoom(scene, bounds, openings)
+       batchVisibility(scene, camera)
+
+   Register each opaque rectangular room with a Three.js Box3 and an
+   array of flat Box3 openings on its faces. Include every door, window,
+   stair opening and skylight. Use the full opening for a movable door.
+   Skip uncertain or open shells. Keep batches within room boundaries.
+   Call batchVisibility once after assembly, before prepareView. Use the
+   cleanup function returned by registerRoom when removing a room.
+
    For an existing Vite app, keep its game files and dependencies. Copy
    the starter progress page or mount the board in the existing report.
    Merge the scoring plugin, file restrictions and progress/index.html

@@ -1,8 +1,8 @@
-import { sceneTexture } from '../../../../../engine/scene-image'
+import { floorLight } from '../../../../../engine/scene-floor-light'
 import * as T from 'three'
 import { applySurfaceBake, type BakeInfo } from '../../../../../engine/lighting/surface-bake'
 import { surfaces } from './receivers'
-import { top } from '../plan'
+import { top, floorY } from '../plan'
 
 const files = import.meta.glob<string>('./*/surface-light.webp', { eager: true, query: '?url', import: 'default' })
 const info = import.meta.glob<BakeInfo>('./*/surface-light.json', { eager: true, import: 'default' })
@@ -12,11 +12,8 @@ export async function loadWingLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
   for (const [file, url] of Object.entries(files)) {
     const floor = Number(file.split('/')[1])
-    const map = await sceneTexture(url)
-    map.colorSpace = T.SRGBColorSpace
-    map.generateMipmaps = false
-    map.minFilter = T.LinearFilter
-    maps.set(floor, map)
+    const key = 'world/kowloon/kwong-ming/wing-on/lighting/' + file.slice(2)
+    maps.set(floor, await floorLight(key,url,floorY(floor)))
   }
 }
 

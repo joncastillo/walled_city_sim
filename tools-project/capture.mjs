@@ -27,7 +27,9 @@ try {
     let time = 0
     window.move = (code, frames) => {
       if (code) dispatchEvent(new KeyboardEvent('keydown', { code }))
-      for (let i = 0; i < frames; i++) window.frame((time += 50))
+      // Preserve the recorded camera angles with the faster look controls.
+      const step = code === 'KeyQ' || code === 'KeyE' ? 25 : 50
+      for (let i = 0; i < frames; i++) window.frame((time += step))
       if (code) dispatchEvent(new KeyboardEvent('keyup', { code }))
     }
   })

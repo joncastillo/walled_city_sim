@@ -100,27 +100,147 @@ function wallVisibility(scene: T.Scene) {
 }
 
 
+// A reflection only needs geometry visible through the physical pane.
+// Do not use walls behind the pane to occlude the reflected view.
+const panes = new WeakMap<T.Camera,T.Mesh>()
+export function reflectThrough(pane: T.Mesh & { camera: T.Camera }) {
+  panes.set(pane.camera,pane)
+}
+
+function reflectionView() {
+  const planes = Array.from({length:4}, () => new T.Plane())
+  const corners = planes.map(() => new T.Vector3()), center = new T.Vector3()
+  let active = false
+  return {
+    update(camera: T.Camera, eye: T.Vector3) {
+      const pane = panes.get(camera)
+      active = !!pane
+      if (!pane) return
+      if (!pane.geometry.boundingBox) pane.geometry.computeBoundingBox()
+      const {min,max} = pane.geometry.boundingBox!
+      center.setFromMatrixPosition(pane.matrixWorld)
+      for (let i=0;i<4;i++) {
+        corners[i].set(i === 0 || i === 3 ? min.x - .02 : max.x + .02,
+          i < 2 ? min.y - .02 : max.y + .02,0).applyMatrix4(pane.matrixWorld)
+      }
+      for (let i=0;i<4;i++) {
+        const plane = planes[i].setFromCoplanarPoints(eye,corners[i],corners[(i+1)%4])
+        if (plane.distanceToPoint(center) < 0) plane.negate()
+      }
+    },
+    outside(box: T.Box3) {
+      if (!active) return false
+      for (const plane of planes) if (plane.distanceToPoint(
+        center.set(plane.normal.x < 0 ? box.min.x : box.max.x,
+          plane.normal.y < 0 ? box.min.y : box.max.y,
+          plane.normal.z < 0 ? box.min.z : box.max.z)) < 0) return true
+      return false
+    },
+  }
+}
+
+// A room is an opaque world-space box except for the listed rectangular
+// openings. Leave an inset near thresholds for the camera's near plane.
+type Room = { bounds: T.Box3, openings: ReturnType<typeof openingView>[] }
+const rooms = new WeakMap<T.Scene,Room[]>()
+
+export function registerRoom(scene: T.Scene, bounds: T.Box3, openings: T.Box3[]) {
+  const list = rooms.get(scene) ?? []
+  const room = {bounds:bounds.clone(), openings:openings.map(rect => openingView(bounds,rect))}
+  list.push(room)
+  rooms.set(scene,list)
+  return () => {
+    const index = list.indexOf(room)
+    if (index >= 0) list.splice(index,1)
+  }
+}
+
+function openingView(bounds: T.Box3, rect: T.Box3) {
+  const axes = ['x','y','z'] as const
+  const [axis] = axes.filter(a => rect.min[a] === rect.max[a])
+  const [u,v] = axes.filter(a => a !== axis)
+  if (!axis || rect.isEmpty() || rect.min[u] === rect.max[u] || rect.min[v] === rect.max[v] ||
+      !bounds.containsBox(rect) || (rect.min[axis] !== bounds.min[axis] && rect.min[axis] !== bounds.max[axis]))
+    throw Error('Room opening must be a rectangle on one face')
+  const center = rect.getCenter(new T.Vector3())
+  const corners = Array.from({length:4}, (_,i) => {
+    const p = center.clone()
+    p[u] = i === 0 || i === 3 ? rect.min[u] - .02 : rect.max[u] + .02
+    p[v] = i < 2 ? rect.min[v] - .02 : rect.max[v] + .02
+    return p
+  })
+  const planes = corners.map(() => new T.Plane())
+  const normal = new T.Vector3()
+  normal[axis] = center[axis] === bounds.min[axis] ? -1 : 1
+  const beyond = new T.Plane().setFromNormalAndCoplanarPoint(normal,center)
+  const cone = new T.Frustum(...planes, beyond, beyond)
+  const padded = rect.clone().expandByScalar(.02)
+  let visible = false
+  return {
+    update(eye: T.Vector3, view: T.Frustum) {
+      visible = view.intersectsBox(padded)
+      if (!visible) return
+      for (let i=0;i<4;i++) {
+        const plane = planes[i].setFromCoplanarPoints(eye,corners[i],corners[(i+1)%4])
+        if (plane.distanceToPoint(center) < 0) plane.negate()
+      }
+    },
+    admits(box: T.Box3) { return visible && cone.intersectsBox(box) },
+  }
+}
+
+function roomView(scene: T.Scene) {
+  let active: Room | undefined
+  const inset = new T.Box3()
+  return {
+    update(camera: T.Camera, eye: T.Vector3, view: T.Frustum) {
+      active = undefined
+      if (!(camera instanceof T.PerspectiveCamera) || panes.has(camera)) return false
+      for (const room of rooms.get(scene) ?? []) {
+        if (!inset.copy(room.bounds).expandByScalar(-Math.max(.08,camera.near*2)).containsPoint(eye)) continue
+        active = room
+        for (const opening of room.openings) opening.update(eye,view)
+        return true
+      }
+      return false
+    },
+    outside(box: T.Box3) {
+      if (!active || active.bounds.intersectsBox(box)) return false
+      for (const opening of active.openings) if (opening.admits(box)) return false
+      return true
+    },
+  }
+}
+
 // Long pipes and walls have bounding spheres extending far beyond the mesh.
 // Test their boxes after Three updates transforms, before it queues draws.
-export function batchVisibility(scene: T.Scene, region?: (eye: T.Vector3, view: T.Frustum) =>
-  { blocked(box: T.Box3): boolean } | undefined) {
-  const walls = wallVisibility(scene)
-  const shadows: T.LightShadow[] = []
-  const eye = new T.Vector3()
+export function batchVisibility(scene: T.Scene, player?: T.Camera) {
+  const walls = wallVisibility(scene), reflection = reflectionView(), room = roomView(scene)
   const levels: T.LOD[] = []
+  const detail: ((eye: T.Vector3) => void)[] = [], eye = new T.Vector3()
+  const casters: T.Light[] = []
+  const fixed = new Map<T.Mesh, T.Box3>()
+  const actors: T.SkinnedMesh[] = []
   const batches: T.Mesh[] = [], hidden: T.Mesh[] = []
   scene.traverse(o => {
-    if (o instanceof T.Light && o.castShadow && o.shadow) shadows.push(o.shadow)
+    if (o.userData.updateDetail) detail.push(o.userData.updateDetail)
+    if (o instanceof T.Light && o.castShadow && o.shadow) casters.push(o)
     // Select the level before culling, or Three will turn hidden meshes back on.
     if (o instanceof T.LOD && o.autoUpdate) {
       levels.push(o)
       o.autoUpdate = false
     }
+    // Only use explicit animation envelopes. A rest-pose box can lose a
+    // moving hand or head at the edge of an opening.
+    if (o instanceof T.SkinnedMesh && o.frustumCulled && !o.children.length && o.boundingSphere)
+      actors.push(o)
     if (!(o instanceof T.Mesh) || o.children.length || o.morphTargetInfluences || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender ||
         !o.frustumCulled || o.geometry.userData.live || o instanceof T.SkinnedMesh) return
     const g = o.geometry
     if (o instanceof T.InstancedMesh && !o.boundingBox) o.computeBoundingBox()
     if (!g.boundingBox) g.computeBoundingBox()
+    if (!o.matrixWorldAutoUpdate && o.userData.partsOwner === o.uuid && !(o instanceof T.InstancedMesh))
+      fixed.set(o, g.boundingBox!.clone().applyMatrix4(o.matrixWorld).expandByScalar(.02))
     batches.push(o)
   })
   const box = new T.Box3(), clip = new T.Matrix4(), view = new T.Frustum()
@@ -134,18 +254,33 @@ export function batchVisibility(scene: T.Scene, region?: (eye: T.Vector3, view: 
     before.apply(this, args)
     const camera = args[2]
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    eye.setFromMatrixPosition(camera.matrixWorld)
+    if (!player || player === camera) for (const update of detail) update(eye)
     for (const lod of levels) lod.update(camera)
-    // Cached shop shadows must see off-camera casters on their first draw.
-    if (args[0].shadowMap.enabled && shadows.some(s => s.autoUpdate || s.needsUpdate)) return
-    const area = region?.(eye.setFromMatrixPosition(camera.matrixWorld), view)
+    // An off-camera building can still cast a shadow into the view.
+    if (args[0]?.shadowMap.enabled && !panes.has(camera) &&
+        casters.some(o => o.visible && o.layers.test(camera.layers) && (o.shadow!.autoUpdate || o.shadow!.needsUpdate))) return
+    if (room.update(camera,eye,view)) {
+      for (const mesh of actors) {
+        if (!mesh.visible || !mesh.boundingSphere) continue
+        mesh.boundingSphere.getBoundingBox(box).applyMatrix4(mesh.matrixWorld)
+        if (!room.outside(box)) continue
+        mesh.visible = false
+        hidden.push(mesh)
+      }
+    }
+    reflection.update(camera,eye)
     walls.update(camera, view)
     for (const mesh of batches) {
       if (!mesh.visible) continue
-      if (view.intersectsObject(mesh)) {
+      const bounds = fixed.get(mesh)
+      if (bounds) {
+        if (view.intersectsBox(bounds) && !room.outside(bounds) && !reflection.outside(bounds) && !walls.blocked(bounds)) continue
+      } else if (view.intersectsObject(mesh)) {
         const local = mesh instanceof T.InstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox
         if (!local) continue
         box.copy(local).applyMatrix4(mesh.matrixWorld).expandByScalar(.02)
-        if (view.intersectsBox(box) && !area?.blocked(box) && !walls.blocked(box)) continue
+        if (view.intersectsBox(box) && !room.outside(box) && !reflection.outside(box) && !walls.blocked(box)) continue
       }
       mesh.visible = false
       hidden.push(mesh)

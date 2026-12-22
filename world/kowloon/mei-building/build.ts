@@ -1,5 +1,6 @@
 import { opening as link } from '../../../components/architecture/workshop-link'
 import * as T from 'three'
+import { registerRoom } from '../../../engine/batch-visibility'
 import { box, rod } from '../../../engine/objects'
 import { about, tag } from '../../../engine/tag'
 import { wallFinish } from '../../../materials/wall-finish'
@@ -21,7 +22,7 @@ import { meiLamps } from './lamps'
 import { lightMeiFloors } from './lighting'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
-export function meiBuilding(parent: T.Group) {
+export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const g = new T.Group()
   parent.add(g)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
@@ -71,6 +72,24 @@ export function meiBuilding(parent: T.Group) {
     const holes = { north: windowsOn('north', rooms), south: [...windowsOn('south', rooms), ...(rooms.length ? toilets.map(t => ({ ...t.vent, sill: 1.7, head: 2.05 })) : [])].sort((a, b) => a.from - b.from), east: [...stairWindow, ...windowsOn('east', rooms)] }
     // The former alcove vent on 9/F has been knocked down to the slab.
     if (floor === floorY(link.floor)) holes.north = [{ from: link.from, to: link.to, sill: 0, head: link.head }]
+    if (scene) {
+      // The room partitions change by floor. Use the enclosing shell and
+      // its actual openings, including the flights and any attic ladder.
+      const box = (a:number,b:number,c:number,d:number,e:number,f:number) =>
+        new T.Box3(new T.Vector3(a,b,c), new T.Vector3(d,e,f))
+      const openings = holes.east.map(h =>
+        box(inner.east,floor+h.sill,h.from,inner.east,floor+h.head,h.to))
+      for (const side of ['north','south'] as const) {
+        const z = inner[side]
+        for (const h of holes[side]) openings.push(box(h.from,floor+h.sill,z,h.to,floor+h.head,z))
+      }
+      for (const y of [floor,high]) {
+        openings.push(box(stair.west,y,inner.north,stair.entry,y,stair.south))
+        if (fitted.rooms && atticFrom.some(n => floorY(y === floor ? n+1 : n) === floor))
+          openings.push(box(ladder.west,y,ladder.top,ladder.east,y,ladder.bottom))
+      }
+      registerRoom(scene,box(inner.west,floor,inner.north,inner.east,high,inner.south),openings)
+    }
     for (const side of ['north', 'south', 'east'] as const) {
       face(side, low, high, floor, holes[side])
       if (floor === floorY(link.floor) && side === 'north') continue

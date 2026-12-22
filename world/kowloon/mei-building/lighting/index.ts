@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { sceneTexture } from '../../../../engine/scene-image'
+import { floorLight } from '../../../../engine/scene-floor-light'
 import { applySurfaceBake, type BakeInfo } from '../../../../engine/lighting/surface-bake'
-import { top } from '../plan'
+import { top, floorY } from '../plan'
 
 const files = import.meta.glob<string>('./*/surface-light.webp', { eager: true, query: '?url', import: 'default' })
 const infos = import.meta.glob<BakeInfo>('./*/surface-light.json', { eager: true, import: 'default' })
@@ -9,15 +9,11 @@ const maps = new Map<number, T.Texture>()
 
 export async function loadMeiFloors() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
-  await Promise.all(Array.from({ length: top + 1 }, async (_, n) => {
-    const url = files['./' + n + '/surface-light.webp']
-    if (!url) return
-    const map = await sceneTexture(url)
-    map.colorSpace = T.SRGBColorSpace
-    map.generateMipmaps = false
-    map.minFilter = T.LinearFilter
-    maps.set(n, map)
-  }))
+  for (const [file, url] of Object.entries(files)) {
+    const floor = Number(file.split('/')[1])
+    const key = 'world/kowloon/mei-building/lighting/' + file.slice(2)
+    maps.set(floor, await floorLight(key,url,floorY(floor)))
+  }
 }
 
 // Keep the day/night finishes of Mei's rooms on their dedicated atlases.

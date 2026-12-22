@@ -34,7 +34,7 @@ try {
     const { street } = await import('/world/kowloon/kwong-ming/workshop/street.ts')
     await Promise.all([loadCushions(), loadSalonLight(), loadWaterCan(), loadGoods(), loadProduce(), loadPeople()])
     const scene = new Scene()
-    street(scene, false)
+    await street(scene, false)
     await (await import('/materials/scans.ts')).scansReady()
     scene.updateMatrixWorld()
 
