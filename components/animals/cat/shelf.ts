@@ -16,36 +16,51 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   fur.strand(tail, 21, 13, stripe, 40, 10)
   fur.oval(tail[tail.length - 1], [13, 13, 13], () => dark)
   if (sit) {
-    fur.loft([[315, 72, 18, 20], [274, 63, 52, 54], [242, 55, 66, 64],
-      [215, 46, 79, 73], [182, 35, 89, 76], [144, 18, 95, 72],
-      [105, -19, 106, 86], [82, -37, 106, 92], [52, -42, 101, 88],
-      [22, -46, 89, 77], [5, -42, 70, 62], [0, -41, 43, 41]], 'body', 36)
+    // The shoulders roll into the forelegs. Set the haunches low behind
+    // them, gathering the flanks just above the folded hind paws.
+    const rows = [
+      [307, 77, 16, 22], [281, 69, 46, 49], [255, 61, 57, 56], [226, 49, 73, 65],
+      [204, 43, 85, 72], [175, 28, 98, 75], [151, 12, 103, 70], [128, -12, 102, 73],
+      [110, -29, 95, 78], [79, -40, 101, 86], [46, -48, 99, 84],
+      [19, -46, 91, 74], [4, -45, 69, 59], [0, -45, 45, 40],
+    ]
+    fur.patch(36, 32, (u, v) => {
+      const [h, x, rx, rz] = section(rows, v), a = (u - .5) * tau
+      const px = x + rx * Math.sin(a)
+      const muscle = (cx: number, cy: number, w: number, h0: number) =>
+        Math.exp(-(((px - cx) / w) ** 2 + ((h - cy) / h0) ** 2))
+      const haunch = 19 * muscle(-22, 89, 55, 41)
+      const shoulder = 14 * muscle(69, 164, 36, 57)
+      return [px, Math.max(h, 0), (rz + haunch + shoulder) * Math.cos(a) - 9 * v]
+    }, 'body')
   } else {
     const rows = [[-169, 77, 0, 0], [-153, 83, 50, 55], [-120, 90, 73, 80],
-      [-76, 93, 85, 87], [-27, 88, 80, 85], [23, 87, 78, 78], [64, 96, 87, 75],
-      [104, 107, 81, 70], [142, 105, 80, 64], [169, 95, 61, 52], [184, 101, 24, 31], [187, 104, 0, 0]]
+      [-76, 93, 85, 87], [-27, 88, 80, 85], [23, 87, 78, 78], [64, 94, 83, 75],
+      [99, 102, 85, 72], [135, 105, 78, 68], [155, 96, 66, 60], [167, 99, 41, 39], [171, 104, 0, 0]]
     fur.patch(32, (rows.length - 1) * 3, (u, v) => {
       const [x, y, h, w] = section(rows, v)
       return [x, Math.max(0, y + h * Math.sin(tau * (u - .5)) - 12), w * Math.cos(tau * (u - .5))]
     }, 'body')
   }
   for (const s of [-1, 1]) {
-    const x = (sit ? 108 : 155) + s * 4, z = s * (sit ? 33 : 28)
+    const x = (sit ? 109 : 143) - s * (sit ? 8 : 10), z = s * (sit ? 35 : 31)
     if (sit) {
       const sock = new T.Color('#f1ede5'), shoulder = new T.Color('#e6e3e0')
-      fur.loft([[221, 67, 23, 19, z], [182, 77, 33, 26, z], [146, 79, 34, 24, z], [101, 88, 24, 21, z],
-        [56, 93, 19, 18, z], [28, 94, 17, 16, z], [12, 98, 18, 16, z]],
+      fur.loft([[210, 61, 31, 26, z], [173, 73, 37, 32, z * 1.18],
+        [143, 77, 37, 28, z * 1.25], [124, 79, 32, 24, z * 1.16], [96, x - 22, 24, 21, z],
+        [60, x - 17, 20, 18, z], [36, x - 16, 18, 17, z], [23, x - 11, 22, 18, z], [11, x - 3, 20, 17, z]],
         (u, v) => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(v, .16, .72) + .05 * Math.sin(tau * u)), 16)
-      fur.oval([5, 16, s * 55], [49, 16, 20], white)
+      fur.loft([[48, -25, 27, 14, s * 61], [29, -9, 41, 20, s * 58],
+        [17, 2, 51, 22, s * 54], [5, 5, 42, 18, s * 52], [0, 7, 24, 11, s * 52]], white, 14)
     } else {
-      fur.oval([131, 27, z], [46, 24, 24], white, 12)
+      fur.oval([123, 28, z], [45, 25, 27], white, 12)
     }
-    fur.oval([x - 4, 16, z], [29, 16, 22], white, 16)
-    for (const offset of [-11, 0, 11]) fur.oval([x + 13 - Math.abs(offset) / 4, 10, z + offset], [16, 10, 9], white, 9)
+    fur.oval([x - 3, 15, z], [29, 15, 21], white, 12)
+    for (const offset of [-11, 0, 11]) fur.oval([x + 13 - Math.abs(offset) / 4, 10, z + offset], [15, 10, 9], white, 8)
   }
-  const yaw = Math.PI / 2 - turn - (sit ? .04 : .39)
-  fur.frame.makeRotationFromEuler(new T.Euler(sit ? -.07 : .012, yaw, sit ? .045 : -.05, 'YXZ'))
-  fur.frame.setPosition(sit ? 73 : 138, sit ? 296 : 184, 0)
+  const yaw = Math.PI / 2 - turn - (sit ? .35 : .5)
+  fur.frame.makeRotationFromEuler(new T.Euler(sit ? -.055 : .15, yaw, sit ? -.11 : -.045, 'YXZ'))
+  fur.frame.setPosition(sit ? 69 : 133, sit ? 289 : 170, 0)
   eyes.frame.copy(fur.frame)
   catFace(fur, eyes, sit)
   group.add(fur.mesh(shelfCoat(sit)), eyes.mesh(new T.MeshStandardMaterial({
