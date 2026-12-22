@@ -51,7 +51,7 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
   bend(g, 'Washbasin waste', [
     [x, y + .701, z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
   ], .015, steel)
-  const brass = metal('#ad8e56')
+  const brass = metal(['#9f7e46', '#8a673a', '#82765b'][bay])
   rod(g, [wall, y + 1.02, z], [wall - .03, y + 1.02, z], .033, brass)
   bend(g, 'Basin bib tap', [
     [wall - .03, y + 1.02, z], [x + .015, y + 1.02, z], [x, y + .97, z],
@@ -65,7 +65,9 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
   for (const dz of [-.031, 0, .031])
     rod(g, [wall - .092, y + 1.254, z + .16 + dz], [wall - .028, y + 1.254, z + .16 + dz], .002, glaze)
   soft(g, 'Soap tray lip', [wall - .106, y + 1.259, z + .16], [.008, .011, .131], .003, glaze)
-  soft(g, 'Laundry soap', [wall - .06, y + 1.273, z + .16], [.07, .034, .092], .015, '#bd9c69')
+  const depth = [.034, .022, .028][bay]
+  soft(g, 'Laundry soap', [wall - .06, y + 1.256 + depth / 2, z + .16],
+    [.07, depth, .092], depth * .43, ['#bd9c69', '#c5b594', '#8ea787'][bay])
 }
 
 export function washPail(g: T.Group, x: number, y: number, z: number) {
