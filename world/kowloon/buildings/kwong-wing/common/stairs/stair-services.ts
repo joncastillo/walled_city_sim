@@ -5,35 +5,64 @@ import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, lot, stair } from '../../plan'
 
-// P38. A scissor gate parked at the street jamb. Keep the stacked leaves
-// inside the depth of the entrance and the floor track below the sill.
+// P38 shows a gate bunched beside the stair. The paired rows and the bare
+// middle follow the gate on p.123 of City of Darkness. Dimensions inferred.
 export function entranceGate() {
   const g = new T.Group()
   const iron = aged('#343833'), rubbed = aged('#77583d')
-  const x = lot.east+.085, start = door.from+.064, stop = door.to-.064
-  const end = door.clearFrom-.012
-  for (const y of [.012,2.116]) {
-    box(g,[x,y,(start+stop)/2],[.063,y<1?.018:.042,stop-start],iron)
-    box(g,[x+.033,y,(start+stop)/2],[.006,.009,stop-start-.012],rubbed)
+  const x = lot.east + .085
+  const left = door.from + .06, right = door.to - .06
+  const first = left + .009, last = door.clearFrom - .01
+  const bays = 6, pitch = (last - first) / bays
+  const stile = (i: number) => first + i * pitch
+
+  // Guide channels seat against the timber head and the concrete sill.
+  const middle = (left + right) / 2, width = right - left
+  box(g, [x, .003, middle], [.064, .006, width], iron)
+  box(g, [x, 2.134, middle], [.064, .012, width], iron)
+  for (const side of [-1, 1]) {
+    const lip = x + side * .029
+    box(g, [lip, .011, middle], [.006, .01, width], rubbed)
+    box(g, [lip, 2.115, middle], [.006, .026, width], iron)
   }
-  for (let i=0;i<=6;i++) {
-    const z=start+(end-start)*i/6
-    box(g,[x,1.06,z],[.048,2.062,.011],iron)
-    if (i===6) continue
-    const next=start+(end-start)*(i+1)/6
-    for (const y of [.16,.74,1.32]) {
-      for (const sign of [-1,1]) {
-        const at = x + sign*.031
-        rod(g,[at,y,z],[at,y+.53,next],.0045,rubbed,5)
-        rod(g,[at,y,next],[at,y+.53,z],.0045,iron,5)
-        rod(g,[at,y+.265,(z+next)/2],[at+.008*sign,y+.265,(z+next)/2],.007,rubbed,6)
+  for (let i = 0; i <= bays; i++) {
+    const z = stile(i)
+    const w = i === 0 ? .018 : i === bays ? .02 : .009
+    box(g, [x, 1.06, z], [.048, 2.08, w], iron)
+    // Narrow shoes slide inside the channel lips.
+    box(g, [x, .013, z], [.032, .014, w], rubbed)
+    box(g, [x, 2.114, z], [.032, .028, w], iron)
+  }
+  // Fit the keeper to the jamb, leaving .684 m clear with the gate folded.
+  box(g, [x, 1.067, right - .003], [.05, 2.122, .006], iron)
+
+  // The straps pivot over each other in two planes. Adjacent diamonds
+  // meet at a single pin on each stile, leaving the pull unobstructed.
+  const rise = .375, angle = Math.atan2(pitch, rise)
+  for (const base of [.078, 1.29]) {
+    for (let i = 0; i <= bays; i++) {
+      const z = stile(i)
+      for (let j = 0; j <= 2; j++) {
+        const y = base + j * rise
+        rod(g, [x - .034, y, z], [x + .034, y, z], .006, rubbed, 7)
+      }
+      if (i === bays) continue
+      for (const y of [base + rise / 2, base + 1.5 * rise]) {
+        const mid = z + pitch / 2
+        for (const face of [-1, 1]) {
+          for (const direction of [-1, 1]) {
+            const at = x + face * (.027 + .0015 * direction)
+            const strap = box(g, [at, y, mid], [.003, Math.hypot(pitch, rise), .008], iron)
+            strap.rotation.x = direction * angle
+          }
+          rod(g, [x + face * .024, y, mid], [x + face * .033, y, mid], .0045, rubbed, 6)
+        }
       }
     }
   }
-  for (const z of [end,stop]) box(g,[x,1.06,z],[.062,2.065,.019],iron)
-  for (const sign of [-1,1]) {
-    const a=x+sign*.032,b=x+sign*.074
-    wire(g,[[a,.92,end],[b,.944,end],[b,1.08,end],[a,1.104,end]],.008,rubbed)
+  for (const face of [-1, 1]) {
+    const a = x + face * .024, b = x + face * .074
+    wire(g, [[a, .92, last], [b, .944, last], [b, 1.08, last], [a, 1.104, last]], .008, rubbed)
   }
   return g
 }
