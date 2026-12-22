@@ -9,6 +9,7 @@ import { entryGoing, floorY, lot, stair } from '../../plan'
 import { wellDoor } from '../../lightwell'
 import { streetEdge, streetNosing } from './entry-nosing'
 import { streetMosaic } from './entry-mosaic'
+import { streetProfile } from './entry-grip'
 
 // P38 shows small tiles, grooved nosings, a rendered stair cheek and a
 // painted rail with bent steel infill. The colours and exact run are inferred.
@@ -129,9 +130,10 @@ function nosing(width: number, seed: number) {
 
 // Make a continuous enamel grip with a smooth crown polished by hands.
 // The straight lengths and bends share a tangent, including the wall returns.
-export function grip(group: T.Group, points: number[][]) {
+export function grip(group: T.Group, points: number[][], street?: 'wall' | 'divider') {
   const curve = new T.CatmullRomCurve3(points.map(([x,y,z]) => new T.Vector3(x,y,z)))
   const geo = new T.TubeGeometry(curve, points.length * (tier === 'low' ? 4 : 8), .023, tier === 'low' ? 8 : 16)
+  if (street) streetProfile(geo, street === 'wall', divide)
   const { normal, uv } = geo.attributes
   const length = curve.getLength()
   const color = new T.BufferAttribute(new Float32Array(normal.count * 3), 3)
@@ -165,9 +167,9 @@ export function entranceRail(g: T.Group) {
     [landing, height(landing), z],
     [landing - .06, height(landing) + .023, z + .02],
     [landing - .08, height(landing) + .023, lot.south],
-  ])
+  ], 'wall')
   for (const [x, y] of [[start + .056, height(start) - .038], [landing - .08, height(landing) + .023]]) {
-    rod(g, [x, y, lot.south - .011], [x, y, lot.south], .036, steel, 16)
+    rod(g, [x, y, lot.south - .011], [x, y, lot.south], .033, steel, 16)
   }
   for (let i = 0; i < 5; i++) {
     const x = start - .11 + (landing - start + .22) * i / 4, y = height(x)
@@ -232,7 +234,8 @@ export function landingGuard() {
     [stair.foot-.071,.92,down-.012],
     [stair.foot-.06,.88,divide+.046],
   ]
-  grip(group,points)
+  grip(group, points, 'divider')
+  rod(group, [stair.foot - .06, .88, divide + .05], [stair.foot - .06, .88, divide + .06], .033, steel, 16)
   for (let i=0;i<16;i+=2) {
     const x=landing+(i+.5)*entryGoing
     const y=first*(16-i)/16
