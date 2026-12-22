@@ -162,6 +162,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
   b1Part(g, 'acu-doors')
   b1Part(g, 'acu-windows')
+  b1Part(g, 'acu-landing-door')
   kitchenWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
   for (const part of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) b1Part(g, 'acu-corner-' + part)
