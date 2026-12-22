@@ -1,4 +1,4 @@
-import { shapeRows } from './review.shapes.js'
+import { shapeRows, shapeSets } from './review.shapes.js'
 import { el, get, gallery, card, lines, gradeText } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
@@ -82,11 +82,36 @@ function showShapes() {
     link.href = '#' + row.key
     top.append(el('small', row.group), link)
     const title = el('div', null, 'row')
-    title.append(el('h2', row.title), el('b', labels[row.hunyuan], 'badge ' + row.hunyuan))
+    title.append(el('h2', row.title), el('b', row.hunyuan, 'badge ' + row.hunyuan))
     block.append(top, title)
-    if (row.note) block.append(el('p', gradeText(row.note)))
-    if (!row.source) block.append(el('p', 'Source image missing'))
-    lines(block, [row.source, ...row.attempts].filter(Boolean))
+    const {other, drafts} = shapeSets([row.source, ...row.attempts].filter(Boolean))
+    const images = [...other, ...drafts.flatMap(draft => [...draft.views, ...draft.models.map(m => m.image)])]
+    const summary = el('div', null, 'shape-inputs')
+    if (!row.source) summary.append(el('p', 'Source image missing'))
+    const inputs = other.filter(s => s === row.source || /^(?:original|masked input|source)\b/i.test(s.stage))
+    for (const image of inputs) summary.append(card(images, image))
+    if (row.note) summary.append(el('p', gradeText(row.note)))
+    block.append(summary)
+    lines(block, other.filter(s => !inputs.includes(s)))
+    for (const draft of drafts) {
+      const head = el('div', null, 'row draft')
+      head.append(el('h3', draft.name))
+      for (const {image, detail} of draft.models) {
+        const turn = el('button', 'Turn 3D model / ' + detail, 'link')
+        turn.onclick = () => card(images, image).click()
+        head.append(turn)
+      }
+      const grid = el('div', null, 'grid angles')
+      for (const image of draft.views) {
+        const tile = card(images, image)
+        tile.querySelector('strong').textContent = image.view || image.stage
+        grid.append(tile)
+      }
+      block.append(head, grid)
+      for (const {image} of draft.models) {
+        if (image.reason) block.append(el('p', gradeText(image.reason)))
+      }
+    }
     main.append(block)
   }
 }
@@ -107,7 +132,7 @@ function draw() {
   for (const [status, label] of Object.entries(labels)) {
     const count = status === 'All' ? all.length : all.filter(r => r[mode.value] === status).length
     const button = el('button', null, status)
-    const text = models && status === 'All' ? 'All objects' : label
+    const text = models ? (status === 'All' ? 'All objects' : status) : label
     button.append(el('span', text), el('strong', count))
     button.setAttribute('aria-pressed', filter === status)
     button.onclick = () => { filter = status; draw() }

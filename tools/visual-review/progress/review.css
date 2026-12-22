@@ -125,14 +125,29 @@ main,.layout > *,#run,main section {min-width:0;max-width:100%}
 .shape {scroll-margin-top:16px}
 .shape + .shape {margin-top:32px; padding-top:24px; border-top:1px solid var(--line)}
 .shape h2 {font-size:clamp(24px,3vw,32px)}
+.shape-inputs {display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin:12px 0}
+.shape-inputs .card {flex:0 1 min(176px,calc(50% - 6px))}
+.shape-inputs p {flex:1 0 min(100%,235px); margin:0}
+.shape .draft h3 {margin:8px 0}
+.shape .draft {gap:6px}
+.shape .angles {margin-top:8px; grid-template-columns:repeat(3,minmax(0,1fr))}
+.shape .angles .meta:last-child,.shape-inputs .meta {display:none}
+.shape .card .unscored {display:none}
+.shape .draft .link {background:white; border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer}
+.shape .draft .link:hover,.shape .draft .link:focus {border-color:var(--green)}
 .shape .card img {object-fit:contain; aspect-ratio:1.3}
 .shape .card .row {flex-wrap:wrap}
-.shape .card:first-child {border-color:var(--green)}
+.shape-inputs .card:first-child {border-color:var(--green)}
 @media(max-width:800px) {
   .shapes #tree {display:flex; overflow:auto; gap:6px; padding-bottom:6px}
   .shapes #tree button {flex:none; width:auto; border:1px solid var(--line); background:white}
   .shapes aside {margin-bottom:12px}
   #sync {max-width:100%}
+}
+@media(max-width:600px) {
+  .shape .angles {gap:5px}
+  .shape .angles .row {padding:6px; font-size:12px}
+  .shape .angles .meta {display:none}
 }
 .timeline {display:flex;overflow-x:auto;gap:12px;padding:4px 0 14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 .timeline .card {flex:0 0 min(280px,82%);scroll-snap-align:start}

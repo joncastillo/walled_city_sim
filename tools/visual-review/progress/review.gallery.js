@@ -94,7 +94,7 @@ export function card(list, item, heading) {
   image.alt = item.src ? describe(item) : 'No saved image'
   const bar = el('span', null, 'row')
   bar.append(el('strong', gradeText(heading || item.stage)))
-  if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain' : 'grade'))
+  if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain unscored' : 'grade'))
   if (item.glb) bar.append(el('b', '3D', 'plain'))
   button.append(image, bar)
   if (item.view) {

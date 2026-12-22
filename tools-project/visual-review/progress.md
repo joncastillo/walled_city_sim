@@ -46,6 +46,21 @@ captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
 
+Record each Hunyuan draft immediately, including rejected shapes. Keep the
+cutout key, use a different agent-prefixed ID per event and set the object's
+status to Processing while work continues. Put all three pictures in one
+record file. Use phase `hunyuan` and views `Front`, `55 degrees`, `90 degrees`.
+Use the same stage on all views, such as `Hunyuan 256 / Draft 1`. Keep
+angles in the view field. A fourth shot with the same stage, view
+`Interactive model`, a preview picture and a GLB keeps the turnable
+model beside its pictures. Add `shot.decision` and `shot.reason` for
+selection or rejection. Use the same `shot.draft` value on all four
+shots if the same number occurs in different batches.
+
+For each Blender revision, use phase `blender`, a single stage such as
+`Revision 1 / Blender`, its GLB and the camera names in the view fields.
+Record the photo comparison and score on the matching revision.
+
 The page gives each revision its own line. Start the stage with one label per
 batch, such as `Revision 2 / Gate wear`, and use it for every camera in that
 batch. Checks of the same picture join its line.

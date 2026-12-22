@@ -1,4 +1,4 @@
-import { entryGoing, bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
+import { entryGoing, bays, corridor, door, doorZ, flats, floors, floorY, landingHood, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
 export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
@@ -53,7 +53,16 @@ export function wingRoute(x: number, z: number, r: number, y: number) {
     if (z < stair.inner + .06 + r) return false
     // The rail or wall between the two halves of the stair.
     if (Math.abs(z - stair.divide) < .05 + r && (x < stair.turn - r + .001 || (y < 2.6 && x > stair.turn - r))) return false
-    return climb(x, z, y) !== undefined
+    const level = climb(x, z, y)
+    if (level === undefined) return false
+    // At 1.10 m the hood catches the player at shoulder height. Keep the
+    // corner round for both the camera boom and the walking radius.
+    if (level === landingHood.floor && x >= stair.end - landingHood.depth - r) {
+      const dx = Math.max(0, stair.end - landingHood.depth - x)
+      const dz = Math.max(0, Math.abs(z - landingHood.z) - landingHood.width / 2)
+      return dx * dx + dz * dz > r * r
+    }
+    return true
   }
   const n = levelAt(y)
   if (n < 1) return false
