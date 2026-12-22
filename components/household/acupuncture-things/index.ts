@@ -5,6 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { b1Part } from '../../architecture/b1-parts'
 
 type XYZ = [number, number, number]
 type Draw = (c: CanvasRenderingContext2D, r: () => number) => void
@@ -284,7 +285,16 @@ function tableLamp() {
   return g
 }
 
+// The furniture modelled in Blender (tools-project/blender/b1/acu.py). The fallback stands in before it has loaded.
+const modelled = (name: string, fallback?: () => T.Object3D) => () => {
+  const g = new T.Group()
+  if (!b1Part(g, name) && fallback) g.add(fallback())
+  return g
+}
+
 export const acupuncturistThings: Record<string, () => T.Object3D> = {
-  'acu-herbs': herbCabinet, 'acu-chart': pointChart, 'acu-fridge': oldFridge, 'acu-washing': clothesPole,
-  'acu-curtain': bedCurtain, 'acu-lamp': tableLamp,
+  'acu-herbs': modelled('acu-herbs', herbCabinet), 'acu-fridge': modelled('acu-fridge', oldFridge),
+  'acu-stove': modelled('acu-stove'), 'acu-tv': modelled('acu-tv'), 'acu-chest': modelled('acu-chest'),
+  'acu-hungbed': modelled('acu-hungbed'), 'acu-bags': modelled('acu-bags'),
+  'acu-chart': pointChart, 'acu-washing': clothesPole, 'acu-curtain': bedCurtain, 'acu-lamp': tableLamp,
 }
