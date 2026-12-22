@@ -62,5 +62,7 @@ def split(raw, plate, folder):
         name = plate if len(boxes) == 1 else f'{plate}-{i}'
         pixels = tuple(round(a*b) for a,b in zip(rect, raw.size*2))
         path = folder / (name + '.jpg')
-        raw.crop(pixels).convert('RGB').save(path, quality=96, subsampling=0)
+        image = raw.crop(pixels).convert('RGB')
+        image.info.clear()  # Avoid encoder comments changing the stable R2 digest.
+        image.save(path, quality=96, subsampling=0)
         yield path
