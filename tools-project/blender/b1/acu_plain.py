@@ -1,8 +1,8 @@
-# The unwrapped maps: the same surfaces drawn procedurally (no P-H3-Image), matched to References study-6, to
-# compare with the painted ones.   python tools-project/blender/b1/acu_plain.py
+# The procedural maps, matched to References study-6. In a blind check they scored above the P-H3-Image paint
+# for every surface but the refrigerator door.   python tools-project/blender/b1/acu_plain.py
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import os, math, random
-out = os.path.join(os.path.dirname(__file__), 'maps', 'plain'); os.makedirs(out, exist_ok=True)
+out = os.path.join(os.path.dirname(__file__), 'maps')
 rng = random.Random(11)
 def noise(im, amount, cell=1):
     w, h = im.size
@@ -18,31 +18,15 @@ def stain(im, count, colour, strength, size, box=None):
 def save(im, name): im.save(os.path.join(out, 'acu-' + name + '.jpg'), quality=88)
 
 # Varnished brown wood: grain, pores, scratches and pale rubbed patches.
-wood = Image.new('RGB', (512, 512), (84, 50, 30)); d = ImageDraw.Draw(wood)
+wood = Image.new('RGB', (512, 512), (116, 76, 46)); d = ImageDraw.Draw(wood)
 for i in range(420):
     x = rng.uniform(0, 512); tone = rng.randint(-22, 20); phase = rng.uniform(0, 6)
-    d.line([(x + 5 * math.sin(y / 70 + phase), y) for y in range(0, 521, 16)], fill=(84 + tone, 50 + tone * 2 // 3, 30 + tone // 3), width=rng.randint(1, 3))
+    d.line([(x + 5 * math.sin(y / 70 + phase), y) for y in range(0, 521, 16)], fill=(116 + tone, 76 + tone * 2 // 3, 46 + tone // 3), width=rng.randint(1, 3))
 for i in range(90):
     x, y = rng.uniform(0, 512), rng.uniform(0, 512)
     d.line((x, y, x + rng.uniform(-30, 30), y + rng.uniform(-8, 8)), fill=(150, 108, 72), width=1)
 wood = noise(stain(stain(wood, 30, (134, 94, 62), .45, 40), 40, (34, 20, 12), .5, 46), 7)
 save(wood, 'wood'); save(wood.transpose(Image.ROTATE_90), 'wood-flat')
-top = Image.open(os.path.join(os.path.dirname(__file__), 'maps', 'acu-top.jpg')); save(top, 'top')
-
-# Cream enamel door: yellowing, hand grime by the latch, rust at corners, hinge side and foot, a red paper.
-f = noise(Image.new('RGB', (384, 768), (198, 190, 160)), 3, 2)
-f = stain(f, 50, (178, 160, 112), .35, 70)
-f = stain(f, 30, (108, 92, 64), .35, 26, (300, 240, 360, 420))
-f = stain(f, 70, (122, 68, 30), .9, 11, (0, 706, 384, 768))
-f = stain(f, 18, (122, 68, 30), .8, 10, (0, 0, 20, 768))
-d = ImageDraw.Draw(f)
-for i in range(46):
-    x, y = rng.uniform(0, 384), 768 - rng.random() ** 3 * 110
-    d.ellipse((x, y, x + rng.uniform(2, 7), y + rng.uniform(2, 6)), fill=(96, 48, 22))
-    if i % 5 == 0: d.line((x + 2, y, x + 2, min(767, y + rng.uniform(20, 60))), fill=(150, 104, 62), width=2)
-d.polygon([(110, 150), (170, 210), (110, 270), (50, 210)], fill=(158, 40, 28))
-d.text((110, 210), '福', font=ImageFont.truetype('C:/Windows/Fonts/kaiu.ttf' if os.path.exists('C:/Windows/Fonts/kaiu.ttf') else 'C:/Windows/Fonts/msjh.ttc', 56), fill=(216, 176, 84), anchor='mm')
-save(f, 'fridge')
 
 def weave(im):
     d = ImageDraw.Draw(im)

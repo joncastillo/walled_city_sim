@@ -5,8 +5,7 @@ import bpy, sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
 from common import reset, at, material, mesh, export
 
-MAPS = 'tools-project/blender/b1/maps/'
-# PLAIN=1 builds with the procedural maps of acu_plain.py in place of the painted ones.
+MAPS = 'tools-project/blender/b1/maps/acu-'
 reset()
 rng = random.Random(7)
 kind = sys.argv[sys.argv.index('--') + 1]
@@ -17,8 +16,7 @@ mats = {}
 
 def m(name, color='#808080', rough=.7, metal=0.0, image=None):
     if name not in mats:
-        plain = os.environ.get('PLAIN') and image and os.path.exists(os.path.join(os.path.dirname(__file__), 'maps', 'plain', 'acu-' + image))
-        mats[name] = material(name, color, rough, metal, (MAPS + 'plain/acu-' if plain else MAPS + 'acu-') + image if image else None)
+        mats[name] = material(name, color, rough, metal, MAPS + image if image else None)
     return mats[name]
 
 
@@ -94,7 +92,9 @@ steel = m('steel', '#8d8f88', .34, .8)
 chrome = m('chrome', '#b9bab2', .22, .9)
 black = m('black', '#1d1b18', .5)
 iron = m('iron', '#2e2b27', .55, .5)
-brass = m('brass', '#b08a3a', .42, .35)
+brass = m('brass', '#a5853e', .42, .35)
+alu = m('alu', '#9a9a92', .38, .8)
+soot = m('soot', '#1a1612', .9)
 red = m('red', '#8c2a1e', .42)
 redlac = m('redlac', '#9d3324', .25, .2)
 green = m('green', '#47705c', .3, .3)
@@ -187,10 +187,13 @@ def stove():
         disc((x, .843, .14), .019, .022, black)
     # A blackened wok with its lid, and a kettle of soup.
     lathe((-.2, .906, -.01), [(0, 0), (.06, .004), (.11, .035), (.135, .065), (.128, .068), (.1, .043), (0, .02)], iron, 28)
-    lathe((-.2, .965, -.01), [(.128, 0), (.1, .025), (.04, .045), (0, .048)], steel, 28)
+    lathe((-.2, .9055, -.01), [(0, 0), (.063, .004), (.1, .027)], soot, 28)
+    lathe((-.2, .965, -.01), [(.128, 0), (.1, .025), (.04, .045), (0, .048)], alu, 28)
+    pipe([(-.325 + .0 , .966, -.01), (-.355, .975, -.01), (-.325, .984, -.01)], .006, black, True)
     lathe((-.2, 1.012, -.01), [(.012, 0), (.022, .02), (0, .026)], black, 12)
     pipe([(-.07, .962, -.01), (.02, .985, .03)], .011, black)
-    lathe((.02, .91, -.01), [(0, 0), (.072, 0), (.085, .03), (.082, .075), (.055, .1), (.02, .108), (0, .108)], steel, 24)
+    lathe((.02, .91, -.01), [(0, 0), (.072, 0), (.085, .03), (.082, .075), (.055, .1), (.02, .108), (0, .108)], alu, 24)
+    lathe((.02, .9095, -.01), [(0, 0), (.074, 0), (.086, .028)], soot, 24)
     lathe((.02, 1.018, -.01), [(.012, 0), (.018, .016), (0, .02)], black, 12)
     pipe([(-.04, .99, -.01), (-.02, 1.08, -.01), (.06, 1.08, -.01), (.08, .99, -.01)], .007, black, True)
     pipe([(.09, .95, .0), (.14, .985, .01), (.165, 1.02, .01)], .012, steel, True)
@@ -235,7 +238,11 @@ def tv():
     box((0, .63, .22), (.7, .024, .46), wood, .006, .7)
     for x in (-.162, .162):
         box((x, .3, .437), (.3, .48, .014), wood, .004, .5)
-        box((x, .3, .446), (.23, .4, .006), wood, .002, .35)
+        for y in (.51, .09):
+            box((x, y, .448), (.27, .03, .008), wood, .002, .3)
+        for e in (-.12, .12):
+            box((x + e, .3, .448), (.03, .39, .008), wood, .002, .4)
+        box((x, .3, .444), (.2, .36, .004), wood, .001, .9)
         disc((x + (.11 if x < 0 else -.11), .34, .447), .013, .02, brass)
     for x in (-.3, .3):
         for z in (.05, .39):
@@ -285,6 +292,9 @@ def chest():
             box((x, y, .211 + out), (w - .04, h - .058, .006), front, .002, .3 + .05 * i)
             for s in ((0,) if i == 0 else (-.13, .13)):
                 box((x + s, y, .216 + out), (.09, .03, .004), brass, .001)
+                for e in (-.038, .038):
+                    disc((x + s + e, y, .218 + out), .004, .003, iron)
+                disc((x + s, y - .045, .215 + out), .006, .003, black)
                 pipe([(x + s - .035, y, .219 + out), (x + s - .025, y - .014, .236 + out), (x + s + .025, y - .014, .236 + out), (x + s + .035, y, .219 + out)], .005, brass, True)
     for x in (-.26, .26):
         for z in (-.18, .16):
@@ -302,6 +312,10 @@ def chest():
         box((.11, .89 + i * .014, .013), (.125, .004, .004), brown, 0)
     for y in (.985, .905):
         disc((.225, y, .006), .018, .02, black)
+    box((.19, .99, .008), (.06, .034, .004), paper, .001)
+    for i in range(9):
+        box((.166 + i * .006, .99, .0112), (.0012, .012 if i % 4 else .02, .001), black, 0)
+    box((.181, .99, .0114), (.002, .028, .001), red, 0)
     pipe([(.25, 1.03, -.09), (.29, 1.3, -.12)], .0035, chrome)
     box((.13, .862, .12), (.2, .012, .14), paper, .001)
     box((.14, .872, .115), (.19, .008, .13), paper, .001)
