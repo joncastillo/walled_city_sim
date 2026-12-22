@@ -37,21 +37,22 @@ function earShell(fur: Skin, side: number, sit: boolean) {
     const z = 16 - v * (swivel ? 28 : 10) - f * 15 * bell
     return [side * x, y, z - (back ? 24 + (1 - f * f) * 9 : 17 * (1 - f * f)) * bell]
   }
-  const edge = new T.Color(sit ? '#936647' : '#69513e'), inner = new T.Color('#ca8c78')
+  const edge = new T.Color(sit ? '#936647' : '#69513e'), inner = new T.Color('#c18976')
   fur.patch(12, 9, (u, v) => ear(u, v, false), (u, v) => edge.clone().lerp(inner,
-    Math.sin(Math.PI * u) ** .7 * Math.sin(Math.PI * v) ** .55).multiplyScalar(.35 + v * .9))
+    Math.sin(Math.PI * u) ** .7 * Math.sin(Math.PI * v) ** .55)
+    .multiplyScalar((.28 + v * .88) * (1 - .38 * hump((u - .4) / .28) * hump((v - .42) / .22))))
   fur.patch(9, 7, (u, v) => ear(u, v, true), (u, v) => edge.clone().multiplyScalar(1 - .38 * v))
   for (const u of [0, 1]) {
     fur.patch(2, 8, (a, v) => {
       const front = ear(u, v, false), back = ear(u, v, true)
       return [front[0] + side * 4 * Math.sin(Math.PI * a) * (1 - v), front[1], T.MathUtils.lerp(front[2], back[2], a)]
     }, () => edge)
-    fur.strand([0, .24, .53, .81, 1].map(v => ear(u, v, false)), 2.5, 1.1, u ? '#806149' : '#d7bc92')
+    fur.strand([0, .24, .53, .81, 1].map(v => ear(u, v, false)), 2.2, .95, u ? '#806149' : '#bf9f79')
   }
   for (let i = 0; i < 10; i++) {
-    const p = ear(.035, .13 + .059 * i, false)
-    fur.strand([p, [p[0] + side * 5, p[1] + 6, p[2] + 1],
-      [p[0] + side * (10 + 4 * Math.sin(i * 7)), p[1] + 10, p[2] - 4]], .78, .02, '#eee2c7', 3, 3)
+    const p = ear(.02, .11 + .061 * i, false)
+    fur.strand([p, [p[0] + side * 5, p[1] + 5, p[2] + 1],
+      [p[0] + side * (13 + 4 * Math.sin(i * 7)), p[1] + 7 + 4 * Math.sin(4 * i), p[2] - 6]], .59, .02, '#e8cda8', 3, 3)
   }
 }
 
