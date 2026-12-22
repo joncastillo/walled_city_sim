@@ -25,7 +25,8 @@ import { wholeFloor } from './rooms/whole-floor'
 
 // Where each room stands: its north-west inside corner. A room's wall on its door side has the door ('door'),
 // is solid ('closed') or is left out ('none').
-export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string, shut?: boolean }
+// blocks are floor rects in room coordinates that walking goes round, as [west, east, north, south].
+export type Placed = { room: Room, x: number, z: number, wall: 'door' | 'closed' | 'none', name: string, shut?: boolean, blocks?: [number, number, number, number][] }
 
 // The rooms are fitted: walls, furniture, ladders and attics. Add &plain to the address for the bare building.
 export const fitted = { rooms: typeof location === 'undefined' || !new URLSearchParams(location.search).has('plain') }
@@ -68,8 +69,11 @@ export const street: Placed[] = [
 ]
 
 const top = stair.south + .12
-// Most neighbours keep their doors closed. Mei's home and the flat with the washing machine stand open.
-export const shutHomes = ['Acupuncturist\'s home', 'Neighbour\'s flat', 'Old resident\'s room', 'Flat with bunk and kitchenette']
+// Most neighbours keep their doors closed. Mei's home, the acupuncturist's and the flat with the washing machine
+// stand open.
+export const shutHomes = ['Neighbour\'s flat', 'Old resident\'s room', 'Flat with bunk and kitchenette']
+
+const acupuncturist = 'Acupuncturist\'s home'
 
 export function floorPlan(floor: number): Placed[] {
   const use = uses[floor - 1], whole = typeof use === 'string'
@@ -106,10 +110,17 @@ export function floorPlan(floor: number): Placed[] {
   return [
     { room: landing, x: inner.east - landing.width, z: top, wall: 'none', name: landing.name },
     { room: frontHome, x: inner.east - frontHome.width, z: inner.south - frontHome.depth, wall: 'door', name: front, shut: shutHomes.includes(front) },
-    { room: sideHome, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side) },
-    corner,
+    { room: sideHome, x: inner.west, z: top, wall: 'door', name: side, shut: shutHomes.includes(side), blocks: side === acupuncturist ? homeBlocks : undefined },
+    side === acupuncturist ? { ...corner, blocks: cornerBlocks } : corner,
   ]
 }
+
+// The open door leaves of the acupuncturist's home, and the stock standing in its corner (see the Blender scripts
+// acu-openings.py and acu-stock.py).
+const homeBlocks: Placed['blocks'] = [[2.43, 3.3, 1.12, 1.2]]
+const cornerBlocks: Placed['blocks'] = [
+  [0, .34, 0, 1.75], [0, 1.62, 0, .52], [1.62, 2.28, 0, 1.45], [.34, .68, .74, 1.52], [.69, .75, 1.19, 2],
+]
 
 // The ladder stands against the west wall of the alcove and climbs north.
 export const ladder = { west: inner.west, east: inner.west + .8, top: -3.75, bottom: -2.35 }

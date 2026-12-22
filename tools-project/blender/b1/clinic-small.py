@@ -406,12 +406,17 @@ def coat(m):
 
 PARTS = {'needlecart': needlecart, 'needles': needles, 'cabinet-jars': cabinet_jars, 'desk-bottles': desk_bottles,
          'calendar': calendar, 'portraits': portraits, 'coat': coat}
-for name in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else PARTS):
-    common.reset()
-    PARTS[name](mats())
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
-    bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
-    o.name = o.data.name = name
-    common.export(name)
+def build(parts, finishes):
+    for name in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else parts):
+        common.reset()
+        parts[name](finishes())
+        bpy.ops.object.select_all(action='SELECT')
+        bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
+        bpy.ops.object.join()
+        o = bpy.context.view_layer.objects.active
+        o.name = o.data.name = name
+        common.export(name)
+
+
+if __name__ == '__main__':
+    build(PARTS, mats)

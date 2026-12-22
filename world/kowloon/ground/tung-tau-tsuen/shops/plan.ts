@@ -10,6 +10,12 @@ export const road = {
 export const gateHalfWidth = 1.13
 export const bayWidth = (road.east - gateHalfWidth) / 5
 
+// Storeys above each bay's shop, and where its roof falls. Anything set on a road front roof reads roofTop,
+// so a change of height carries the roof furniture with it.
+export const floorsAbove = [10, 10, 11, 12, 12, 11, 11, 10, 10, 11]
+export const beamY = (bay: number) => 3.12 + [0, .25, .08, .38, .17][bay % 5]
+export const roofTop = (bay: number) => beamY(bay) + floorsAbove[bay] * 2.72
+
 export const bayCenter = (bay: number) =>
   (bay < 5 ? -1 : 1) * (gateHalfWidth + (bay % 5 + .5) * bayWidth)
 

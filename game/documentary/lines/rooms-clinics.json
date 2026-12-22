@@ -1,0 +1,758 @@
+[
+ {
+  "id": "room-doctor",
+  "title": "The doctor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The doctor in a white coat, bending over the little table.",
+    "yue": "醫生著住白袍，彎低身對住張細枱。",
+    "tl": "Ang doktor na nakaputing bata, nakayuko sa maliit na mesa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Many doctors here trained in China. Hong Kong would not accept their papers, but inside the City nobody stopped them working.",
+    "yue": "呢度好多醫生喺大陸學醫。香港唔承認佢哋張牌，但係喺城寨入面冇人阻佢哋開業。",
+    "tl": "Maraming doktor dito ang nag-aral sa China. Hindi kinilala ng Hong Kong ang papeles nila, pero sa loob ng City, walang pumigil sa kanila.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "He remembers every child he has given a needle to. We remember him too.",
+    "yue": "佢記得每一個俾佢打過針嘅細路。我哋都記得佢。",
+    "tl": "Tanda niya ang bawat batang tinurukan niya. Tanda rin namin siya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-childpatient",
+  "title": "Child on the injection table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A child lying on the small padded table, waiting for the needle.",
+    "yue": "一個細路瞓喺張軟墊細枱度，等緊打針。",
+    "tl": "Isang batang nakahiga sa maliit na mesang may sapin, naghihintay ng turok.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The table is small on purpose. Only a child fits, so only a child gets put on it.",
+    "yue": "張枱係特登整到咁細。淨係細路瞓得落，咁就淨係細路要瞓上去。",
+    "tl": "Sadyang maliit ang mesa. Bata lang ang kasya, kaya bata lang ang inihihiga.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "That was me last winter. I did not cry. I shouted, which is different.",
+    "yue": "舊年冬天瞓喺度嗰個係我。我冇喊。我係嗌，嗌同喊係兩回事。",
+    "tl": "Ako iyan noong nakaraang taglamig. Hindi ako umiyak. Sumigaw ako, magkaiba iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-waiting",
+  "title": "Patient waiting",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An old man on the stool, waiting for his turn.",
+    "yue": "一個阿伯坐喺櫈仔度等睇醫生。",
+    "tl": "Isang matandang lalaki sa bangkito, naghihintay ng turno.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People came in from outside the City to see a doctor or dentist here, because it cost so much less.",
+    "yue": "城寨出面都有人特登入嚟睇醫生、睇牙，因為平好多。",
+    "tl": "May mga pumapasok mula sa labas ng City para magpatingin sa doktor o dentista rito, dahil mas mura.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "He comes every week. I think he likes the television more than the medicine.",
+    "yue": "佢個個禮拜都嚟。我估佢鍾意部電視多過啲藥。",
+    "tl": "Linggo-linggo siyang pumupunta. Sa tingin ko, mas gusto niya ang TV kaysa sa gamot.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-surgeon",
+  "title": "The surgeon",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The surgeon, standing at the head of the table under the lamps.",
+    "yue": "主刀醫生企喺手術枱頭，上面照住兩盞燈。",
+    "tl": "Ang siruhano, nakatayo sa ulunan ng mesa sa ilalim ng mga ilaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Unlicensed doctors could work in the City without fear of being taken to court. Operations were done in rooms like this.",
+    "yue": "冇牌醫生喺城寨開業唔使驚俾人告。有啲手術就係喺咁嘅房做。",
+    "tl": "Nakapagtrabaho sa City ang mga doktor na walang lisensiya nang walang takot na makasuhan. Sa mga silid na ganito ginagawa ang mga operasyon.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma says keep walking when this door is open. So of course I look.",
+    "yue": "阿媽話呢道門打開嗰陣要繼續行唔好望。咁我梗係望啦。",
+    "tl": "Sabi ni Nanay, tuloy lang sa lakad kapag bukas ang pintong ito. Kaya siyempre, sumisilip ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-nurse",
+  "title": "The nurse",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The nurse at the foot of the table, ready with whatever is asked for.",
+    "yue": "護士企喺手術枱尾，醫生要乜佢就遞乜。",
+    "tl": "Ang nars sa paanan ng mesa, handang mag-abot ng anumang hingin.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "She boils the instruments, folds the sheets and holds the patient's hand. Three jobs, one wage.",
+    "yue": "佢又要煲啲架生消毒，又要摺床單，又要揸住病人隻手。三份工，一份糧。",
+    "tl": "Siya ang nagpapakulo ng mga instrumento, nagtutupi ng kumot at humahawak sa kamay ng pasyente. Tatlong trabaho, isang sahod.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "She lives two floors up. Off duty she tells everyone to wash their hands, the same as on duty.",
+    "yue": "佢住喺上兩層。收咗工都照樣叫人洗手，同返工冇分別。",
+    "tl": "Dalawang palapag sa itaas siya nakatira. Kahit walang pasok, pinaghuhugas pa rin niya ng kamay ang lahat.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-patient",
+  "title": "Patient on the table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Someone lying on the table under a sheet.",
+    "yue": "有個人瞓喺手術枱度，冚住張床單。",
+    "tl": "May nakahiga sa mesa, natatakpan ng kumot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The sheet is clean and the lamps are bright. Whoever it is came here by choice.",
+    "yue": "張床單好乾淨，啲燈好光。瞓喺度嗰個係自己揀嚟嘅。",
+    "tl": "Malinis ang kumot at maliwanag ang mga ilaw. Kusang pumunta rito kung sino man iyan.",
+    "source": "view"
+   },
+   {
+    "expression": "hushed and amused",
+    "en": "They say a man once walked home from here down nine floors, the same afternoon. His wife carried the bill.",
+    "yue": "聽講有個男人試過做完手術，即日自己行九層樓梯返屋企。張單就由佢老婆拎。",
+    "tl": "May lalaki raw na naglakad pauwi mula rito pababa ng siyam na palapag, noong hapon ding iyon. Ang asawa niya ang nagdala ng bayarin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-couch",
+  "title": "Treatment couch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A treatment couch with a drape over it and a towel at the head.",
+    "yue": "一張治療床，鋪住塊布，床頭擺住條毛巾。",
+    "tl": "Higaang panggamot na may telang nakalatag at tuwalya sa ulunan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Chinese medicine had no licence system in Hong Kong until 1999. Before that a good name was the only certificate.",
+    "yue": "香港到一九九九年先有中醫註冊制度。喺嗰之前，口碑就係唯一嘅證書。",
+    "tl": "Walang sistema ng lisensiya ang medisinang Tsino sa Hong Kong hanggang 1999. Bago noon, magandang pangalan ang tanging katibayan.",
+    "source": "Wikipedia, Chinese Medicine Council of Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You lie on your front and try not to count the needles. Everyone counts.",
+    "yue": "趴喺度，盡量唔好數有幾多支針。人人都數。",
+    "tl": "Dadapa ka at pipiliting huwag bilangin ang mga karayom. Lahat nagbibilang.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-herb-cabinet",
+  "title": "Herb cabinet",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tall cabinet of small labelled drawers with brass ring pulls, and jars along the top.",
+    "yue": "一個高身百子櫃，一格格細櫃桶都有標籤同銅環，櫃頂擺住一行樽。",
+    "tl": "Mataas na kabinet ng maliliit na drawer na may etiketa at hawakang tanso, at mga garapon sa ibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People call it the cabinet of a hundred children, for all its little drawers. Each one holds a different dried root, bark or seed.",
+    "yue": "呢種櫃叫做百子櫃，因為有好多細櫃桶。每一格裝一種唔同嘅藥材，根呀、樹皮呀、種子呀。",
+    "tl": "Tinatawag itong kabinet ng sandaang anak dahil sa dami ng maliliit na drawer. Iba-ibang tuyong ugat, balat ng kahoy o buto ang laman ng bawat isa.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "He never reads the labels. His hand just goes to the right drawer, like playing a piano.",
+    "yue": "佢從來唔睇標籤。隻手自己就識去啱嗰格，好似彈琴咁。",
+    "tl": "Hindi niya binabasa ang mga etiketa. Kusang pumupunta ang kamay niya sa tamang drawer, parang tumutugtog ng piyano.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-medcab",
+  "title": "Medicine cupboard",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A glazed cupboard high on the wall, with a shelf of jars under it.",
+    "yue": "牆上面高高地一個玻璃櫃，下面仲有一層樽。",
+    "tl": "Kabinet na may salamin sa mataas na bahagi ng pader, may istante ng garapon sa ilalim.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The glass is dusty at the bottom and clean where a hand opens it every day.",
+    "yue": "塊玻璃下面有塵，日日用手開嗰度就好乾淨。",
+    "tl": "Maalikabok ang salamin sa ibaba at malinis kung saan ito binubuksan araw-araw.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Medicine is kept high so children cannot reach. It works. I have tried.",
+    "yue": "啲藥放到咁高係唔想細路攞到。真係攞唔到，我試過。",
+    "tl": "Mataas ang lagayan ng gamot para hindi maabot ng bata. Mabisa. Sinubukan ko na.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-needle-cart",
+  "title": "Needle stand",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small stand with the needle tray, glass cupping jars and a stick of moxa.",
+    "yue": "一個細架，上面有針盤、玻璃火罐同艾條。",
+    "tl": "Maliit na patungan ng bandeha ng karayom, mga basong pang-cupping at isang piraso ng moxa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Moxa is dried mugwort. It is burned near the skin to warm the same points the needles go into.",
+    "yue": "艾條係曬乾嘅艾草。點着之後擺近皮膚，暖返落針嗰啲穴位。",
+    "tl": "Tuyong damong-maria ang moxa. Sinusunog ito malapit sa balat para painitin ang mga puntong tinutusok ng karayom.",
+    "source": "Wikipedia, Moxibustion"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The cupping jars leave round red marks. Uncle Wong went to the swimming pool looking like an octopus had hugged him.",
+    "yue": "拔完罐會留低一個個紅印。黃叔叔去游水嗰陣，成個人好似俾八爪魚攬過咁。",
+    "tl": "Nag-iiwan ng bilog na pulang marka ang cupping. Nagpunta si Tito Wong sa languyan na parang niyakap ng pugita.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-consultdesk",
+  "title": "Doctor's desk",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The doctor's desk, with the pulse cushion, the case book, a brush pot and an abacus.",
+    "yue": "醫生張枱，上面有個脈枕、病歷簿、筆筒同算盤。",
+    "tl": "Mesa ng doktor, may unan sa pulso, talaan ng kaso, lalagyan ng pinsel at abakus.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You rest your wrist on the little cushion and he reads your pulse with three fingers. He does both wrists, and takes his time.",
+    "yue": "你將手腕擱喺個脈枕度，醫生用三隻手指把脈。兩隻手都要把，慢慢嚟。",
+    "tl": "Ipapatong mo ang pulso sa maliit na unan at babasahin niya ito ng tatlong daliri. Parehong pulso, at hindi siya nagmamadali.",
+    "source": "Wikipedia, Pulse diagnosis"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "He adds up the bill on the abacus faster than I can say the numbers.",
+    "yue": "佢用算盤計數，快過我讀啲數字出嚟。",
+    "tl": "Mas mabilis pa niyang nakukuwenta sa abakus ang bayarin kaysa sa pagbigkas ko ng mga numero.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-swivelchair",
+  "title": "Swivel chair",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A round swivel chair with a back.",
+    "yue": "一張有靠背嘅圓轉椅。",
+    "tl": "Bilog na umiikot na silyang may sandalan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It turns from the desk to the patient and back again. That is the whole journey of the working day.",
+    "yue": "由張枱轉去病人度，再轉返嚟。成日返工就係行呢段路。",
+    "tl": "Umiikot ito mula mesa papunta sa pasyente at pabalik. Iyon na ang buong biyahe sa maghapon.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I got three whole turns on it before anyone saw me.",
+    "yue": "我轉咗足足三個圈先俾人發現。",
+    "tl": "Tatlong buong ikot ang nagawa ko bago may nakakita.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-bodychart",
+  "title": "Chart of the body",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wall chart of the body, showing the channels and the points where needles go.",
+    "yue": "一幅人體掛圖，畫住經絡同落針嘅穴位。",
+    "tl": "Tsart ng katawan sa pader, nagpapakita ng mga daluyan at mga puntong tinutusok ng karayom.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The lines are the channels that the body's energy, called hei, is said to flow along. The dots are the points on them.",
+    "yue": "啲線係經絡，話係「氣」行嘅路。啲點就係上面嘅穴位。",
+    "tl": "Ang mga guhit ay ang mga daluyang dinaraanan daw ng enerhiya ng katawan, ang tinatawag na hei. Ang mga tuldok ay ang mga punto roon.",
+    "source": "Wikipedia, Meridian (Chinese medicine)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I found the point for a sore tummy. It is on the leg. Nobody could tell me why.",
+    "yue": "我搵到醫肚痛嗰個穴位。原來喺隻腳度。冇人答到我點解。",
+    "tl": "Nahanap ko ang punto para sa masakit na tiyan. Nasa binti pala. Walang makapagsabi kung bakit.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-clinic-bits",
+  "title": "Calendar and framed pictures",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tear-off calendar and framed pictures above the herb drawers.",
+    "yue": "百子櫃上面掛住個日曆同幾幅鑲框嘅相。",
+    "tl": "Kalendaryong pinupunit at mga larawang nakakuwadro sa itaas ng mga drawer ng halamang-gamot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A calendar like this gives the lunar date too, and often says what the day is lucky or unlucky for.",
+    "yue": "呢種日曆有埋農曆日子，好多時仲寫明當日宜乜忌乜。",
+    "tl": "May petsang lunar din ang ganitong kalendaryo, at madalas sinasabi kung saan masuwerte o malas ang araw.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Whoever comes first in the morning gets to tear off yesterday. I have never been first.",
+    "yue": "朝早第一個嚟嗰個可以撕走琴日嗰張。我未試過第一。",
+    "tl": "Ang unang dumating sa umaga ang pupunit ng kahapon. Hindi pa ako nauuna kailanman.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-coat",
+  "title": "White coat and towel",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A white coat and a towel on their pegs.",
+    "yue": "一件白袍同一條毛巾，掛喺掛鈎度。",
+    "tl": "Isang puting bata at tuwalya sa kanilang sabitan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The coat goes on when the first patient comes up the stairs, and not before.",
+    "yue": "第一個病人行上樓梯先著件袍，早一步都唔會著。",
+    "tl": "Isinusuot ang bata pag-akyat ng unang pasyente sa hagdan, hindi bago noon.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A white coat makes anyone look like a doctor. I tried it. I looked like a ghost with shoes.",
+    "yue": "著咗白袍邊個都似醫生。我試過，我似隻著鞋嘅鬼。",
+    "tl": "Kahit sino, mukhang doktor sa puting bata. Sinubukan ko. Mukha akong multong may sapatos.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-washstand",
+  "title": "Wash stand",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wash stand with an enamel basin, a towel rail, soap and a toothbrush mug.",
+    "yue": "一個洗面架，有個搪瓷面盆、毛巾架、番梘同漱口杯。",
+    "tl": "Hugasang may palangganang enamel, sabitan ng tuwalya, sabon at tasa ng sipilyo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "There is no piped hot water. Hot water is a kettle, and somebody has to carry it.",
+    "yue": "冇熱水喉。要熱水就煲水，仲要有人拎過嚟。",
+    "tl": "Walang mainit na tubig sa gripo. Takure ang mainit na tubig, at may kailangang magbuhat.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The enamel is chipped where it has been knocked. Every chip has a story and somebody to blame.",
+    "yue": "個搪瓷盆撞崩咗幾笪。每一笪都有個故仔，同埋一個要負責嘅人。",
+    "tl": "May tapyas ang enamel kung saan ito nabangga. Bawat tapyas ay may kuwento at may sinisisi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-wallbasin",
+  "title": "Clinic basin",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A basin with its tap, a rubber hose and a towel.",
+    "yue": "一個洗手盆，有水喉、膠喉同毛巾。",
+    "tl": "Lababong may gripo, gomang hose at tuwalya.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "City water came from wells and was not fit to drink without boiling. A careful clinic boils everything.",
+    "yue": "城寨啲水係井水，唔煲過唔飲得。小心嘅診所樣樣都煲過先用。",
+    "tl": "Galing sa balon ang tubig ng City at hindi maiinom nang hindi pinakukuluan. Pinakukuluan ng maingat na klinika ang lahat.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The doctor washes his hands before and after. You can hear the tap from the stairs and know someone is in.",
+    "yue": "醫生做嘢前後都洗手。喺樓梯聽到水聲就知入面有人。",
+    "tl": "Naghuhugas ng kamay ang doktor bago at pagkatapos. Dinig mo ang gripo mula sa hagdan, kaya alam mong may tao.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-examtable",
+  "title": "Injection table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small padded table, just long enough for a child.",
+    "yue": "一張軟墊細枱，啱啱夠一個細路瞓。",
+    "tl": "Maliit na mesang may sapin, sakto lang sa haba ng bata.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The padding is green and cold. I can tell you that without touching it.",
+    "yue": "張墊係綠色嘅，凍冰冰。我唔使摸都講得出。",
+    "tl": "Berde at malamig ang sapin. Masasabi ko iyan kahit hindi hinahawakan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If you are good you get a haw flake after. If you are not good you still get one, but later.",
+    "yue": "乖嘅打完有山楂餅食。唔乖嘅都有，不過要等耐啲。",
+    "tl": "Kapag mabait ka, may haw flakes pagkatapos. Kapag hindi, meron pa rin, pero mamaya pa.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-ivstand",
+  "title": "Drip stand",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A drip stand with its bottle and tube.",
+    "yue": "一支吊鹽水嘅架，掛住個樽同條喉。",
+    "tl": "Patungan ng suwero na may bote at tubo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The bottle hangs upside down and empties one drop at a time. You can watch it and count.",
+    "yue": "個樽倒轉吊住，一滴一滴咁流。可以望住佢數。",
+    "tl": "Nakabaligtad ang bote at patak-patak na nauubos. Puwede mong panoorin at bilangin.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Auntie had one for a fever. She said the worst part was not being able to reach her tea.",
+    "yue": "阿姨發燒嗰次吊過。佢話最辛苦係攞唔到杯茶。",
+    "tl": "Sinuweruhan si Tita noong nilagnat. Ang pinakamahirap daw ay hindi niya maabot ang tsaa niya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-coil",
+  "title": "Coiled spring",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tall coiled spring standing against the wall.",
+    "yue": "一條好高嘅彈弓，挨住幅牆企喺度。",
+    "tl": "Mataas na nakarolyong muwelye na nakasandal sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The big drawing of the City shows this at the edge of the clinic. Nobody has written down what it was for.",
+    "yue": "嗰幅城寨大剖面圖喺診所邊畫咗呢樣嘢。冇人寫低佢係用嚟做乜。",
+    "tl": "Nasa gilid ng klinika ito sa malaking guhit ng City. Walang nagsulat kung para saan.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I think it is for exercising a bad arm. The doctor would not say, so I am probably right.",
+    "yue": "我估係俾人練隻唔好嘅手臂。醫生唔肯講，咁我多數估啱。",
+    "tl": "Sa tingin ko, pang-ehersisyo ito ng mahinang braso. Ayaw sabihin ng doktor, kaya malamang tama ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-xray",
+  "title": "X-ray film",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A dark film in a frame, lit from behind, with two pale shapes on it.",
+    "yue": "一張深色嘅菲林鑲喺框度，後面有燈照住，上面有兩個白濛濛嘅影。",
+    "tl": "Maitim na pelikula sa kuwadro, may ilaw sa likod, at dalawang maputlang hugis.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is a photograph of the inside of somebody. The white parts are bone.",
+    "yue": "呢張相影嘅係人嘅入面。白色嗰啲係骨。",
+    "tl": "Litrato ito ng loob ng isang tao. Buto ang mga puting bahagi.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I asked whose bones they are. The doctor said someone who paid. That is all he would tell me.",
+    "yue": "我問係邊個嘅骨。醫生話係一個有俾錢嘅人。佢淨係肯講咁多。",
+    "tl": "Tinanong ko kung kaninong buto. Sa isang nagbayad daw, sabi ng doktor. Iyon lang ang sinabi niya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-optable",
+  "title": "Operating table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The operating table, draped with a sheet, on a single steel pedestal.",
+    "yue": "手術枱，鋪住床單，下面得一條鋼柱撐住。",
+    "tl": "Ang mesang pang-opera, natatakpan ng kumot, sa iisang paang bakal.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The City had real clinics, with real equipment, that no health inspector ever visited.",
+    "yue": "城寨有真嘅診所，有真嘅儀器，但係從來冇衞生督察嚟巡。",
+    "tl": "May mga totoong klinika ang City, may totoong kagamitan, na hindi kailanman dinalaw ng inspektor ng kalusugan.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Everything in this room is wiped down twice a day. It is the cleanest floor in the building, and the quietest.",
+    "yue": "呢間房樣樣嘢日抹兩次。全棟樓最乾淨係呢層，最靜都係呢層。",
+    "tl": "Dalawang beses sa isang araw pinupunasan ang lahat sa silid na ito. Ito ang pinakamalinis na palapag sa gusali, at pinakatahimik.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-oplamp",
+  "title": "Surgical lamp",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wide enamel dome on a jointed arm, hung from the ceiling.",
+    "yue": "一個闊身搪瓷燈罩，裝喺支有關節嘅臂度，由天花板吊落嚟。",
+    "tl": "Malapad na simboryong enamel sa brasong may kasukasuan, nakabitin sa kisame.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Two lamps from two sides, so the surgeon's own hands do not throw a shadow.",
+    "yue": "兩盞燈由兩邊照，咁醫生對手就唔會遮住啲光。",
+    "tl": "Dalawang ilaw mula sa magkabilang panig, para hindi anino ng sariling kamay ng siruhano ang tumama.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When these go on, the lights dip in the flats above. Then everyone knows.",
+    "yue": "呢兩盞燈一開，樓上啲燈就暗一暗。咁人人都知道喇。",
+    "tl": "Kapag binuksan ang mga ito, humihina ang ilaw sa mga bahay sa itaas. Alam na ng lahat.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-trolley",
+  "title": "Instrument trolley",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A trolley with a tray of instruments, a kidney dish and bottles.",
+    "yue": "一架車仔，上面有盤手術架生、一個腰形盤同幾個樽。",
+    "tl": "Trolley na may bandeha ng mga instrumento, hugis-batong lalagyan at mga bote.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The bent dish fits against the body. That is why it is shaped like a kidney bean.",
+    "yue": "個彎彎嘅盤可以貼實身體。所以佢整到好似粒腰豆咁。",
+    "tl": "Sakto sa katawan ang kurbadong lalagyan. Kaya hugis-bato ito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "One wheel squeaks. The nurse says it is so the patient knows she is coming.",
+    "yue": "有個轆吱吱聲。護士話咁病人先知佢嚟緊。",
+    "tl": "Umiingit ang isang gulong. Para raw malaman ng pasyente na parating siya, sabi ng nars.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-screen",
+  "title": "Folding screen",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A folding screen of cloth panels.",
+    "yue": "一個摺埋得嘅布屏風。",
+    "tl": "Natitiklop na tabing na yari sa mga panel ng tela.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In a room this small, the screen is the changing room, the waiting room and the wall.",
+    "yue": "間房咁細，個屏風又係更衣室，又係候診室，又係牆。",
+    "tl": "Sa ganito kaliit na silid, ang tabing ang bihisan, hintayan at pader.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can see feet under it. Everyone is polite and looks at the ceiling.",
+    "yue": "下面見到啲腳。人人都好有禮貌咁望住天花板。",
+    "tl": "Kita ang mga paa sa ilalim. Magalang ang lahat at sa kisame tumitingin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-wallframes",
+  "title": "Frames on the clinic wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two tall narrow frames and a small cupboard on the wall.",
+    "yue": "牆上面兩個又高又窄嘅框，同一個細櫃。",
+    "tl": "Dalawang mataas at makitid na kuwadro at maliit na kabinet sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Grateful patients give a doctor a framed panel of praise. A common one says wonderful hands bring back the spring.",
+    "yue": "病人多謝醫生會送牌匾。最常見嗰句係「妙手回春」。",
+    "tl": "Nagbibigay ang mga pasyenteng nagpapasalamat ng nakakuwadrong papuri sa doktor. Karaniwan ang nagsasabing \"kamangha-manghang kamay, nagbabalik ng tagsibol\".",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The more frames, the longer the queue. People count them before they sit down.",
+    "yue": "啲框愈多，條龍愈長。啲人坐低之前會數吓先。",
+    "tl": "Kapag mas maraming kuwadro, mas mahaba ang pila. Binibilang muna ng mga tao bago umupo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-tvlegs",
+  "title": "Waiting room television",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A television on splayed legs, for the people waiting.",
+    "yue": "一部四隻腳擘開嘅電視機，俾等睇醫生嘅人睇。",
+    "tl": "Telebisyong nakatayo sa nakabukakang paa, para sa mga naghihintay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It faces the stool, not the doctor. He has heard it all before.",
+    "yue": "部電視對住張櫈，唔係對住醫生。佢乜都聽過晒。",
+    "tl": "Nakaharap ito sa bangkito, hindi sa doktor. Narinig na niya ang lahat.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Nobody minds the wait when the afternoon serial is on. Some come early for it.",
+    "yue": "下晝播緊劇集嗰陣，等幾耐都冇人介意。有啲人仲特登早嚟。",
+    "tl": "Walang nagrereklamo sa paghihintay kapag may drama sa hapon. May ilang maaga pang dumarating.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-blankshelf",
+  "title": "Shelves of wooden blocks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two shelves stacked tight with small wooden blocks.",
+    "yue": "兩層架，逼滿一嚿嚿細木頭。",
+    "tl": "Dalawang istante na siksik sa maliliit na bloke ng kahoy.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "They are stacked like bricks so that the pile does not slide when someone slams a door.",
+    "yue": "啲木疊到好似砌磚咁，有人大力閂門都唔會瀉落嚟。",
+    "tl": "Nakasalansan silang parang ladrilyo para hindi dumulas kapag may nagbalibag ng pinto.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I am not allowed to take one. I only want one. There are hundreds.",
+    "yue": "唔准我攞一嚿。我淨係想要一嚿。呢度有幾百嚿。",
+    "tl": "Bawal akong kumuha ng isa. Isa lang naman ang gusto ko. Daan-daan iyan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

@@ -3,6 +3,7 @@
 // has its back to -Z and stands on y 0, like the shared furniture.
 import * as T from 'three'
 import { roomProps } from '../room-props'
+import { tradeProps } from '../trade-props'
 import { b1Part } from '../../architecture/b1-parts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
@@ -131,32 +132,20 @@ function needleTray() {
   return g
 }
 
+// The desk, the things on it and its bottles are modelled in Blender (tools-project/blender/b1/clinic-furniture.py).
 function desk() {
-  const { g, box, drum, rod } = piece()
-  const wood = lacquer()
-  box([0, .755, 0], [1.05, .04, .56], wood, .008)
-  box([0, .779, 0], [.98, .006, .5], glass())
-  for (const x of [-.49, .49]) for (const z of [-.245, .245]) box([x, .368, z], [.05, .735, .05], wood, .006)
-  box([.32, .53, 0], [.3, .4, .5], wood, .006)
-  box([0, .5, -.245], [.96, .42, .016], wood)
-  for (let i = 0; i < 3; i++) {
-    const y = .665 - i * .128
-    box([.32, y, .256], [.27, .116, .012], wood, .003)
-    box([.32, y, .268], [.08, .014, .014], brass(), .004)
-  }
-  // Pulse cushion, the case book, brush pot and abacus.
-  box([-.04, .808, .1], [.17, .05, .09], skin('#8c2f28', .9), .022)
-  const book = box([-.3, .79, .07], [.22, .016, .16], skin('#e2d8bb', .9), .003)
-  book.rotation.y = .14
-  box([-.3, .7995, .07], [.004, .002, .155], skin('#6d5a3a', .9)).rotation.y = .14
-  for (let i = 0; i < 9; i++) box([-.375 + i * .019, .7992, .06], [.002, .001, .12 - (i % 3) * .02], skin('#2a241c', .9)).rotation.y = .14
-  drum([-.4, .83, -.15], .032, .1, skin('#31475f', .25))
-  for (let i = 0; i < 4; i++) rod([-.4, .85, -.15], [-.43 + i * .02, .99 + (i % 2) * .02, -.17 + i * .012], .004, skin('#8a6a3c', .6))
-  box([.12, .795, -.13], [.3, .022, .13], skin('#2e1a10', .4), .003)
-  for (let i = 0; i < 11; i++) for (let k = 0; k < 4; k++) drum([-.006 + i * .026, .809, -.175 + k * .03], .008, .008, skin('#120c09', .3))
-  // Thermos, mug and physic bottles; the thermos stands at the end away from the south window.
+  const { g, box } = piece()
+  if (!b1Part(g, 'consultdesk')) box([0, .39, 0], [1.05, .78, .56], lacquer())
+  b1Part(g, 'desk-things')
   b1Part(g, 'desk-bottles')
   return g
+}
+
+// A part of the room modelled in Blender, or the shared prop where it is not loaded.
+const modelled = (part: string, stand?: string) => () => {
+  const { g } = piece()
+  if (b1Part(g, part) || !stand) return g
+  return roomProps.get(stand)?.clone() ?? tradeProps.get(stand)?.clone() ?? g
 }
 
 // The acupoint wall chart, after the photographed one: a back view, half skeleton and half channels, with ear,
@@ -184,5 +173,8 @@ function coat() {
 }
 export const clinicProps: Record<string, () => T.Object3D> = {
   clinicBits: bits, clinicCoat: coat,
+  clinicStool: modelled('stool', 'stool'), clinicChair: modelled('swivelchair', 'swivelchair'), clinicWashstand: modelled('washstand', 'washstand'),
+  clinicClock: modelled('wallclock', 'wallclock'), clinicFan: modelled('ceilfan', 'ceilfan'),
+  clinicEastWindow: modelled('east-window'), clinicSouthWindow: modelled('south-window'),
   clinicCouch: couch, herbCabinet, clinicMedcab: medcab, needleCart: needleTray, clinicDesk: desk, meridianChart: chart,
 }

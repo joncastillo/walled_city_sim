@@ -1,0 +1,353 @@
+[
+ {
+  "id": "paper-sale",
+  "title": "Pasted sheet: sale",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says daai gaam gaa. Big sale.",
+   "yue": "上面寫住「大減價」。",
+   "tl": "Ang nakasulat ay daai gaam gaa. Malaking bawas-presyo.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A yellow sheet with three fat red words, pasted straight on the wall.",
+    "yue": "一張黃紙，三個肥肥嘅紅字，直接貼喺牆度。",
+    "tl": "Dilaw na papel na may tatlong matabang pulang salita, idinikit mismo sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The sale has been on since before I could read. It must be a very big sale.",
+    "yue": "我未識字之前佢已經喺度大減價。應該係減得好大。",
+    "tl": "May sale na bago pa ako natutong magbasa. Napakalaki siguro ng sale na iyan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-to-let",
+  "title": "Pasted sheet: to let",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says ceot zou. To let.",
+   "yue": "上面寫住「出租」。",
+   "tl": "Ang nakasulat ay ceot zou. Pinauupahan.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Rooms here changed hands without lawyers or land papers. A sheet on the wall and a handshake were enough.",
+    "yue": "呢度啲房轉手唔使律師，亦都冇地契。牆上面貼張紙，握吓手就得。",
+    "tl": "Nagpapalit ng may-ari ang mga silid dito nang walang abogado o titulo. Sapat na ang papel sa pader at kamayan.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If the paper is new, the room is small. If the paper is old, the room is smaller.",
+    "yue": "張紙新嘅話，間房好細。張紙舊嘅話，間房仲細。",
+    "tl": "Kapag bago ang papel, maliit ang silid. Kapag luma ang papel, mas maliit pa.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-new-film",
+  "title": "Pasted sheet: new film",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says san pin soeng jing. New film now showing.",
+   "yue": "上面寫住「新片上映」。",
+   "tl": "Ang nakasulat ay san pin soeng jing. Bagong pelikula, palabas na.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Hong Kong made hundreds of films a year in the 1980s. For its size, no place made more.",
+    "yue": "八十年代香港一年拍幾百套戲。以地方大細嚟計，冇邊度拍得多過香港。",
+    "tl": "Daan-daang pelikula bawat taon ang ginawa ng Hong Kong noong dekada 80. Sa liit nito, walang lugar na mas marami.",
+    "source": "Wikipedia, Cinema of Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It does not say which film. I think they print the poster first and decide later.",
+    "yue": "張紙冇寫係邊套戲。我估佢哋印咗海報先，遲啲至決定。",
+    "tl": "Hindi sinasabi kung anong pelikula. Sa tingin ko, inuuna nila ang poster at saka na magpapasya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-hiring",
+  "title": "Pasted sheet: workers wanted",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says ziu gung. Workers wanted.",
+   "yue": "上面寫住「招工」。",
+   "tl": "Ang nakasulat ay ziu gung. Kailangan ng manggagawa.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "There was always work in the City's small factories, for anyone who did not need a contract.",
+    "yue": "城寨啲小工場長期請人，只要你唔使簽合約。",
+    "tl": "Laging may trabaho sa maliliit na pagawaan ng City, para sa sinumang hindi nangangailangan ng kontrata.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "They never say what the work is. You go up the stairs and find out.",
+    "yue": "佢哋從來唔寫做乜工。你行上樓梯就知。",
+    "tl": "Hindi nila sinasabi kung anong trabaho. Aakyat ka ng hagdan at malalaman mo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-appliances",
+  "title": "Pasted sheet: electrical goods",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says gaa din dak gaa. Household electrical goods at special prices.",
+   "yue": "上面寫住「家電特價」。",
+   "tl": "Ang nakasulat ay gaa din dak gaa. Mga kasangkapang de-kuryente, espesyal ang presyo.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A blue sheet with pale letters and a yellow stripe. It is trying to look like a proper shop.",
+    "yue": "一張藍紙，淺色字，加條黃間。佢好努力扮正式舖頭。",
+    "tl": "Asul na papel na may maputlang titik at dilaw na guhit. Pilit nitong ginagaya ang totoong tindahan.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Special price means it fell off something. That is what Uncle says.",
+    "yue": "特價即係唔知喺邊度跌落嚟。阿叔係咁講嘅。",
+    "tl": "Espesyal na presyo, ibig sabihin nahulog mula sa kung saan. Iyan ang sabi ni Tito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-tonic",
+  "title": "Pasted sheet: tonic",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says sing san seoi. Wake-up tonic.",
+   "yue": "上面寫住「醒神水」。",
+   "tl": "Ang nakasulat ay sing san seoi. Tonikong pampagising.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An advertisement for a bottled tonic. The name is made up for this game.",
+    "yue": "一張樽裝補藥廣告。個名係為咗呢個遊戲作出嚟嘅。",
+    "tl": "Anunsiyo ng de-boteng toniko. Gawa-gawa lang ang pangalan para sa larong ito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma says the only wake-up tonic is going to bed on time. She does not sell it.",
+    "yue": "阿媽話最醒神係準時瞓覺。不過佢冇得賣。",
+    "tl": "Sabi ni Nanay, ang tanging pampagising ay ang matulog sa oras. Hindi niya iyon ibinebenta.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-no-bills",
+  "title": "Pasted sheet: stick no bills",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says bat zeon tip zi. Stick no bills.",
+   "yue": "上面寫住「不准貼紙」。",
+   "tl": "Ang nakasulat ay bat zeon tip zi. Bawal magdikit ng papel.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A notice telling people not to paste notices. It is pasted on.",
+    "yue": "一張告示叫人唔好貼告示。佢自己就係貼上去嘅。",
+    "tl": "Paunawang nagbabawal magdikit ng paunawa. Idinikit ito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Somebody has stuck another bill half over it. I think that was the same day.",
+    "yue": "有人貼咗第二張紙遮住佢一半。我估係同一日貼嘅。",
+    "tl": "May nagdikit ng isa pang papel na nakatakip sa kalahati nito. Sa tingin ko, noong araw ding iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "paper-missing",
+  "title": "Pasted sheet: missing person",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says cam jan. Looking for someone.",
+   "yue": "上面寫住「尋人」。",
+   "tl": "Ang nakasulat ay cam jan. May hinahanap na tao.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A plain grey sheet with two words and somebody's details under them.",
+    "yue": "一張灰色白紙，兩個字，下面係某個人嘅資料。",
+    "tl": "Simpleng abuhing papel na may dalawang salita at mga detalye ng isang tao sa ilalim.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I always read these properly, in case it is somebody I know.",
+    "yue": "呢啲我次次都好認真睇，費事入面係我識嘅人。",
+    "tl": "Lagi kong binabasa ito nang maigi, baka kakilala ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "scrawl-demolish",
+  "title": "Painted mark: demolish",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "One word in a circle. Caak. It means pull down.",
+   "yue": "圓圈入面一個字：「拆」。",
+   "tl": "Isang salita sa bilog. Caak. Ibig sabihin, gibain.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The government said in January 1987 that the whole City would be cleared. The pulling down began in 1993 and was done by 1994.",
+    "yue": "政府一九八七年一月宣布清拆成個城寨。一九九三年開始拆，一九九四年拆完。",
+    "tl": "Sinabi ng gobyerno noong Enero 1987 na aalisin ang buong City. Nagsimula ang paggiba noong 1993 at natapos noong 1994.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I asked Ma what the red word was. She said it is the one word everybody here can read.",
+    "yue": "我問阿媽嗰個紅字係乜。佢話呢個字呢度人人都識。",
+    "tl": "Tinanong ko si Nanay kung ano ang pulang salita. Iyon daw ang salitang nababasa ng lahat dito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "scrawl-water-fee",
+  "title": "Painted words: water money",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says seoi fai. Water money.",
+   "yue": "上面寫住「水費」。",
+   "tl": "Ang nakasulat ay seoi fai. Bayad sa tubig.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Water here was a private business. Whoever owned the well and the pump collected from every tap on the line.",
+    "yue": "呢度嘅水係私人生意。邊個有井有泵，邊個就向條喉上面每一個水龍頭收錢。",
+    "tl": "Pribadong negosyo ang tubig dito. Ang may-ari ng balon at bomba ang naniningil sa bawat gripo sa linya.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It is painted where the collector stands. So nobody can say they did not know which day.",
+    "yue": "寫喺收錢嗰個人企嘅位。咁就冇人可以話唔知邊日收。",
+    "tl": "Nakapinta ito kung saan tumatayo ang maniningil. Para walang makapagsabing hindi nila alam ang araw.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "scrawl-to-let",
+  "title": "Painted words: to let",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says ceot zou, to let, and then a telephone number.",
+   "yue": "上面寫住「出租」，跟住係一個電話號碼。",
+   "tl": "Ang nakasulat ay ceot zou, pinauupahan, kasunod ang numero ng telepono.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Seven digits. Hong Kong telephone numbers were that short until 1995.",
+    "yue": "得七個字。香港啲電話號碼到一九九五年先加到八個字。",
+    "tl": "Pitong numero. Ganyan kaikli ang mga numero ng telepono sa Hong Kong hanggang 1995.",
+    "source": "Wikipedia, Telephone numbers in Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Paint lasts longer than paper. Somebody means to let that room for a long time.",
+    "yue": "油漆耐過紙。寫呢句嘅人預咗間房要租好耐。",
+    "tl": "Mas matagal ang pintura kaysa papel. Matagal na pauupahan ng nagsulat ang silid na iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "scrawl-careful",
+  "title": "Painted words: careful",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says siu sam. Careful.",
+   "yue": "上面寫住「小心」。",
+   "tl": "Ang nakasulat ay siu sam. Mag-ingat.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "It does not say careful of what. In here that could be the step, the drip, the wires or the ceiling.",
+    "yue": "冇寫小心乜嘢。喺呢度可以係級樓梯、滴水、電線，或者天花板。",
+    "tl": "Hindi sinasabi kung mag-ingat sa ano. Dito, puwedeng baitang, tulo, kawad o kisame.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I am careful of all of them at once. It makes me walk like a crab.",
+    "yue": "我一次過小心晒咁多樣嘢。搞到我行路好似隻蟹。",
+    "tl": "Sabay-sabay kong iniingatan ang lahat. Kaya parang alimango ako maglakad.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "scrawl-ask-upstairs",
+  "title": "Painted words: ask upstairs",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "It says man lau soeng. Ask upstairs.",
+   "yue": "上面寫住「問樓上」。",
+   "tl": "Ang nakasulat ay man lau soeng. Magtanong sa itaas.",
+   "source": "view; translated from the lettering drawn on it; the wording is invented for the game"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A whole address in three words. Nobody here needs more than that.",
+    "yue": "三個字就係成個地址。喺呢度唔使寫多過咁。",
+    "tl": "Buong address sa tatlong salita. Wala nang kailangan pang iba rito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I went upstairs and asked. They said, ask downstairs.",
+    "yue": "我行咗上去問。佢哋話：問樓下。",
+    "tl": "Umakyat ako at nagtanong. Sabi nila, magtanong sa ibaba.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]
