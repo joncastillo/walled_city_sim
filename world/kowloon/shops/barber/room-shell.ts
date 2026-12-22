@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
+import { painted } from '../../../../materials/painted'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { plasticChair } from '../../../../components/household/plastic-chair'
@@ -66,10 +67,10 @@ export function salonShell(g: T.Group, low: boolean) {
     face(plan.southAt, w.a0, w.y0, w.y1)
     face(w.a1, north, w.y0, w.y1)
     face(plan.southAt, north, w.y1, 3)
-    // The mirror wall, with the doorway into the back room at its far end.
+    // The mirror wall, with the storage room's door at its far end.
     block(g, [south, d0], [0, 3], [east, back.i[0]], wall)
     block(g, [d1, north], [0, 3], [east, back.i[0]], wall)
-    block(g, [d0, d1], [2.05, 3], [east, back.i[0]], wall)
+    block(g, [d0, d1], [plan.door.high, 3], [east, back.i[0]], wall)
     // The far wall, and the walls that close the back room.
     const green = wallFinish('paint', 57, '#a9aa74', .34)
     block(g, [north, north + .1], [0, 3], [0, back.outer], green)
@@ -86,13 +87,13 @@ export function salonShell(g: T.Group, low: boolean) {
     for (let i = west, k = 0; i < east - .05; i += .125, k++)
       block(g, [north - .018, north], [0, 1.14], [i + .003, Math.min(east, i + .125)], boards[k % 3])
     block(g, [north - .03, north], [1.14, 1.17], [west, east], '#5a4028')
-    // Timber lining to the back doorway, and its curtain drawn to one side.
-    for (const a of [d0 - .02, d1 + .02]) block(g, [a - .03, a + .03], [0, 2.08], [east - .015, back.i[0] + .015], '#5b4330')
-    block(g, [d0 - .05, d1 + .05], [2.05, 2.11], [east - .015, back.i[0] + .015], '#5b4330')
-    rod(g, [d0, 2.02, east - .04], [d1, 2.02, east - .04], .008, '#8c928c')
-    for (let k = 0; k < 5; k++)
-      block(g, [d0 + k * .032, d0 + .03 + k * .032], [.12, 2.01], [east - .055 + (k % 2) * .024, east - .043 + (k % 2) * .024], k % 2 ? '#8a3a2a' : '#8a7a46')
+    // The storage door: a painted timber frame and its leaf, kept shut. The handle is by the far wall.
+    const timber = painted('teal', '#8f9a8a')
+    for (const a of [d0 - .02, d1 + .02]) block(g, [a - .03, a + .03], [0, plan.door.high + .03], [east - .015, back.i[0] + .015], timber)
+    block(g, [d0 - .05, d1 + .05], [plan.door.high, plan.door.high + .07], [east - .015, back.i[0] + .015], timber)
+    block(g, [d0, d1], [0, .012], [east - .012, back.i[0]], '#6a5c48')
   })
+  prop(g, 'storedoor', d0 + .01, .014, east + .032, 0, 'shop-salon-walls')
 
   // The far wall: clock, lucky paper, a small mirror, coats and the trolley (pp. 180-181).
   const facing = -Math.PI / 2
@@ -137,7 +138,7 @@ export function salonShell(g: T.Group, low: boolean) {
   block(g, [barred.a0, barred.a1], [barred.y0, barred.y1], [.07, .08],
     new T.MeshStandardMaterial({ color: '#b9b9a2', roughness: .35, emissive: '#8f7f56', emissiveIntensity: .5 }))
 
-  // The back room: washing machine, towel shelves and a bucket. Inferred.
+  // The storage room behind the shut door: washing machine, towel shelves and a bucket. Inferred.
   about(g, 'home-washer', () => {
     const machine = new T.Group() // turned to face the shelves' side, its hose out on the floor
     machine.position.set(.5, 0, 3.3)
@@ -168,7 +169,8 @@ export function salonShell(g: T.Group, low: boolean) {
     block(g, [.38, .66], [1.66, 1.88], [west, west + .08], '#6d6a5c')
   })
 
-  // Every light has its fitting: two pairs of tubes over the chairs and aisle, and a bare bulb in the back room.
+  // Every light has its fitting: two pairs of tubes over the chairs and aisle, and a bare bulb in the shut storage
+  // room, which is left unlit: a point light there would only shine through the wall.
   about(g, 'shop-tube-light', () => {
     for (const a of [-1.25, .75]) for (const i of [1.2, 1.42]) {
       const tube = hungTube(1.1, 1.3, .1)
@@ -178,7 +180,7 @@ export function salonShell(g: T.Group, low: boolean) {
     }
     rod(g, [1.2, 2.5, 3.2], [1.2, 2.36, 3.2], .006, '#2b2a27')
     rod(g, [1.2, 2.36, 3.2], [1.2, 2.31, 3.2], .025, '#3a3128', 12)
-    const bulb = new T.Mesh(new T.SphereGeometry(.038, 12, 10), new T.MeshBasicMaterial({ color: '#ffe0a8' }))
+    const bulb = new T.Mesh(new T.SphereGeometry(.038, 12, 10), new T.MeshStandardMaterial({ color: '#cfc4a4', roughness: .3 }))
     bulb.position.set(1.2, 2.28, 3.2)
     g.add(bulb)
   })
@@ -190,5 +192,4 @@ export function salonShell(g: T.Group, low: boolean) {
   }
   lamp('#ffe9c6', 2.2, 4.5, -1.25, 2.35, 1.2)
   lamp('#f1f0dc', 2.0, 4.5, .75, 2.35, 1.2)
-  lamp('#ffcf90', .8, 2.2, 1.2, 2.15, 3.15)
 }

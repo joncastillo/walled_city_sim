@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import url from './barber-props.glb?url'
+import { painted } from '../../../../materials/painted'
 
 const props = new Map<string, T.Object3D>()
 
@@ -9,6 +10,16 @@ export async function loadBarberProps() {
   if (props.size) return
   const { scene } = await new GLTFLoader().loadAsync(url)
   for (const made of [...scene.children]) props.set(made.name, made)
+  // The door leaves take the game's chipped paint, with its relief: green frames and cream fields.
+  const chipped: Record<string, () => T.Material> = {
+    'barber-door-paint': () => painted('teal', '#cfe0d4'),
+    'barber-door-panel': () => painted('grimycream', '#e6dcb8'),
+  }
+  for (const made of props.values()) made.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const paint = chipped[(o.material as T.Material).name]
+    if (paint) o.material = paint()
+  })
   // The pole's glass tube is lit from inside, so its stripes read in the dark lane.
   props.get('pole')?.traverse(o => {
     if (!(o instanceof T.Mesh)) return

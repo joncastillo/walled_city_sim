@@ -88,28 +88,34 @@ export function applySurfaceBake(room: T.Object3D, map: T.Texture, info: BakeInf
   const finished = new Map<T.Material, T.Material>()
   for (const mesh of meshes) {
     const source = mesh.material as T.MeshStandardMaterial
-    let material = finished.get(source) as T.MeshStandardMaterial | undefined
-    if (!material) {
-      material = cloneFinish(source)
-      material.lightMap = map
-      material.lightMapIntensity = info.scale * intensity
-      const prepare = source.onBeforeCompile
-      const program = source.customProgramCacheKey()
-      material.customProgramCacheKey = () => program + '-surface-bake'
-      material.onBeforeCompile = (shader, renderer) => {
-        prepare.call(material, shader, renderer)
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-            reflectedLight.directDiffuse = vec3(0.);`)
-          .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-            #if defined(USE_LIGHTMAP) && defined(RE_IndirectDiffuse)
-              irradiance = lightMapIrradiance;
-              iblIrradiance = vec3(0.);
-            #endif`)
-      }
-      finished.set(source, material)
-    }
+    let material = finished.get(source)
+    if (!material) finished.set(source, material = bakedFinish(source, map, info.scale * intensity))
     mesh.material = material
   }
   return [...finished.values()] as T.MeshStandardMaterial[]
+}
+
+// A copy of a finish that takes its diffuse light from the map.
+export function bakedFinish<M extends T.Material>(source: M, map: T.Texture, intensity: number) {
+  const material = cloneFinish(source)
+  const lit = material as unknown as T.MeshStandardMaterial
+  lit.lightMap = map
+  lit.lightMapIntensity = intensity
+  const program = source.customProgramCacheKey()
+  // A finish that was already baked keeps its shader and only changes map.
+  if (program.endsWith('-surface-bake')) return material
+  const prepare = source.onBeforeCompile
+  material.customProgramCacheKey = () => program + '-surface-bake'
+  material.onBeforeCompile = (shader, renderer) => {
+    prepare.call(material, shader, renderer)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+        reflectedLight.directDiffuse = vec3(0.);`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #if defined(USE_LIGHTMAP) && defined(RE_IndirectDiffuse)
+          irradiance = lightMapIrradiance;
+          iblIrradiance = vec3(0.);
+        #endif`)
+  }
+  return material
 }
