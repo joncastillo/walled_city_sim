@@ -26,6 +26,49 @@ function surfaceMaps(kind: keyof typeof types) {
   return { map: paintedMap(name, 'color'), normalMap: paintedMap(name, 'normal'), roughnessMap: paintedMap(name, 'rough') }
 }
 
+// Pockmarks, lifted paint and the scan's own relief, worked into the colour: a baked light map takes no notice of
+// normal maps, so relief has to be in the surface colour to be seen. Opt in with withRelief.
+const reliefGlsl = `
+#ifdef RELIEF
+float reliefHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float reliefNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(reliefHash(i), reliefHash(i + vec2(1, 0)), f.x), mix(reliefHash(i + vec2(0, 1)), reliefHash(i + 1.), f.x), f.y);
+}
+// Height over the face, in pit depths: round pockmarks in one cell of three, and coats of paint lifted in ragged plates.
+float reliefHeight(vec2 p) {
+  vec2 ragged = (vec2(reliefNoise(p * 90.), reliefNoise(p * 90. + 7.)) - .5) * .016 + (vec2(reliefNoise(p * 260.), reliefNoise(p * 260. + 3.)) - .5) * .006;
+  p += ragged;
+  float pit = 0.;
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p / (k == 0 ? .09 : .037), cell = floor(q);
+    float pick = reliefHash(cell + float(k) * 19.);
+    if (pick > .74) {
+      vec2 at = vec2(.3) + .4 * vec2(reliefHash(cell + 3.1), reliefHash(cell + 8.7));
+      float radius = .06 + .2 * pow(reliefHash(cell + 5.3), 2.);
+      pit = max(pit, (.45 + .55 * reliefHash(cell + 1.7)) * (1. - smoothstep(radius * .35, radius, length(q - cell - at))));
+    }
+  }
+  float coat = reliefNoise(p * 7.) * .65 + reliefNoise(p * 23.) * .25 + reliefNoise(p * 71.) * .1;
+  // Damage comes in patches: bare stretches between clusters of pits.
+  pit *= smoothstep(.34, .62, reliefNoise(p * 2.6 + 11.));
+  return smoothstep(.6, .66, coat) * .45 - pit + .12 * reliefNoise(p * 160.);
+}
+#endif
+`
+
+// Not material.defines: three.js resets them when the light bake clones a finish, but the shader hook is carried over.
+export function withRelief<M extends T.Material>(material: M) {
+  const prepare = material.onBeforeCompile, program = material.customProgramCacheKey()
+  material.customProgramCacheKey = () => program + '-relief'
+  material.onBeforeCompile = (shader, renderer) => {
+    prepare.call(material, shader, renderer)
+    shader.fragmentShader = '#define RELIEF\n' + shader.fragmentShader
+  }
+  return material
+}
+
 export function wallFinish(kind: keyof typeof types, seed: number, tint?: string, exposure = .72, contact = new T.Vector4(0, 0, 0, 0),
   pipes = new T.Vector4(0, 0, 0, 0)) {
   const spec = types[kind]
@@ -69,7 +112,7 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
     shader.uniforms.contact = { value: contact }
     shader.uniforms.exposure = { value: exposure }
     shader.uniforms.wear = { value: patina }
-    shader.fragmentShader = 'uniform vec4 pipeLine; uniform vec4 contact; uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' +
+    shader.fragmentShader = 'uniform vec4 pipeLine; uniform vec4 contact; uniform float exposure; uniform sampler2D wear; uniform vec4 coverage; varying vec3 wallPosition; varying vec2 panelUV;\n' + reliefGlsl +
       shader.fragmentShader.replace('#include <map_fragment>', `
         vec3 pigment = texture2D(map, vMapUv).rgb;
         float value = dot(pigment, vec3(.31,.57,.12));
@@ -146,10 +189,44 @@ export function wallFinish(kind: keyof typeof types, seed: number, tint?: string
           float peeled = smoothstep(.664, .692, island) * min(1., exposure);
           vec3 render = mix(vec3(.42,.375,.305), vec3(.75,.72,.65), variation);
           finish = mix(finish, render, peeled);
+          #ifdef RELIEF
+          // The coat has thickness: its broken edge throws a shadow where it overhangs and catches light where it does not.
+          vec2 lip = vec2(.0016, .0042);
+          float edges[2];
+          for (int k = 0; k < 2; k++) {
+            vec2 at = vMapUv + (k == 0 ? lip : -lip);
+            float other = .58 * texture2D(wear, at * .164 + vec2(.51,.33)).r + .29 * texture2D(wear, at * .84).r
+              + .13 * texture2D(wear, at * vec2(2.35,.22)).r + .095 * rim;
+            edges[k] = smoothstep(.664, .692, other) * min(1., exposure);
+          }
+          finish *= 1. - .48 * (edges[1] - edges[0]);
+          #else
           finish *= 1. - .34 * (smoothstep(.645, .665, island) - smoothstep(.665,.683,island));
+          #endif
           float mold = rim * smoothstep(.37, .72, .47 * age + .36 * streaks + .17 * shelter);
           finish *= mix(vec3(1.), vec3(.18,.27,.16), mold * min(exposure, 1.));
         }
+        #ifdef RELIEF
+        {
+          vec3 flat_ = cross(dFdx(wallPosition), dFdy(wallPosition));
+          vec3 g = normalize(flat_);
+          vec2 face = abs(g.y) > .7 ? wallPosition.xz : vec2(abs(g.x) > abs(g.z) ? wallPosition.z : wallPosition.x, wallPosition.y);
+          // Lit from above and a little aside: a lip that rises upward shades what is under it.
+          float here = reliefHeight(face), up = reliefHeight(face + vec2(.0025, .0055));
+          float fade = 1. - smoothstep(.006, .016, length(fwidth(face)));
+          finish *= 1. - fade * clamp((up - here) * .55, -.3, .5);
+          finish *= 1. - .2 * clamp(-here, 0., 1.);
+          // The flakes and cracks in the picture itself get a lip and a shadow, so the damage seen has thickness.
+          const vec3 lum = vec3(.3, .59, .11);
+          vec2 step_ = vec2(.0014, .0032);
+          float over = dot(texture2D(map, vMapUv + step_).rgb, lum), under = dot(texture2D(map, vMapUv - step_).rgb, lum);
+          finish *= clamp(1. + 1.1 * (under - over) / (dot(texture2D(map, vMapUv).rgb, lum) + .06), .55, 1.45);
+          #ifdef USE_NORMALMAP
+          vec3 scanned = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.;
+          finish *= clamp(1. + .55 * dot(scanned.xy, vec2(.35, .85)), .6, 1.35);
+          #endif
+        }
+        #endif
         finish *= mix(vec3(1.12), vec3(.16,.14,.095), grime);
         ${contactWear}
         diffuseColor.rgb *= finish * (1. - .48 * damp * min(load, 1.));

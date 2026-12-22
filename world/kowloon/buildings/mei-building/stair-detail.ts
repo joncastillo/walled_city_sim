@@ -10,9 +10,11 @@ import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { sinkGrout } from '../../../../materials/grout'
 import { railGrip } from '../../../../components/architecture/rail-grip'
 import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
+import { photoParts, stairFinishes } from '../../../../components/architecture/b1-parts/photo'
 
 const { tread, mid, turn, south } = stair
 type Point = [number, number]
@@ -164,12 +166,13 @@ export function stairServices(g: T.Group) {
     const floor = stairTread(wide, deep, .17, 2)
     floor.position.set(stair.entry, first + .001, inner.north + .004 + wide / 2)
     floor.rotation.y = -Math.PI / 2
-    g.add(floor)
+    g.add(sinkGrout(floor))
   })
   about(g, 'home-walls', () => {
     const pipe = aged('#8f8a78'), iron = aged('#4a463c'), black = aged('#242220')
     // Water pipes of odd sizes strapped under each ceiling, with their brackets and joints.
     for (const top of [street, ceiling]) {
+      const plain = g.children.length
       for (const [i, [x, r]] of ([[-1.72, .028], [-1.86, .018], [-2.55, .022]] as const).entries()) {
         const y = top - .08 - i * .035
         rod(g, [x, y, inner.north], [x, y, south], r, i === 1 ? iron : pipe, 10)
@@ -177,6 +180,16 @@ export function stairServices(g: T.Group) {
           rod(g, [x, y, z - .02], [x, y, z + .02], r + .007, iron, 10)
           rod(g, [x, y, z], [x, top, z], .006, iron, 4)
         }
+      }
+      // The Blender pipes (tools-project/blender/b1/landing-pipes.py) replace the plain runs.
+      if (hasB1Part('landing-pipes')) {
+        for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+        const runs = new T.Group()
+        b1Part(runs, 'landing-pipes')
+        photoParts(runs, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
+        runs.position.y = top
+        runs.traverse(o => { o.userData.excludeFromBake = true })
+        g.add(runs)
       }
       rod(g, [-4.9, top - .2, inner.north + .06], [inner.east, top - .08, inner.north + .06], .02, pipe, 8)
       rod(g, [turn, top - .28, inner.north + .045], [inner.east, top - .16, inner.north + .045], .011, black, 6)
@@ -209,6 +222,7 @@ export function stairServices(g: T.Group) {
     if (hasB1Part('landing-frame')) {
       const frame = new T.Group()
       b1Part(frame, 'landing-frame')
+      photoParts(frame)
       frame.position.y = first
       frame.traverse(o => { o.userData.excludeFromBake = true })
       g.add(frame)
@@ -217,6 +231,7 @@ export function stairServices(g: T.Group) {
     if (hasB1Part('landing-window')) {
       const window = new T.Group()
       b1Part(window, 'landing-window')
+      photoParts(window)
       window.position.y = first
       window.traverse(o => { o.userData.excludeFromBake = true })
       g.add(window)

@@ -1,0 +1,54 @@
+import * as T from 'three'
+import { scanCatalog, type ScanId } from '../../../materials/scan-catalog'
+import { scan } from '../../../materials/scans'
+
+/** Scan, tint, roughness and metalness for a part material of a given name. */
+export type PhotoFinish = [ScanId, string, number?, number?]
+
+// The ironwork, stone and rag of the stair parts, shared so no part is left a flat colour.
+export const stairFinishes: Record<string, PhotoFinish> = {
+  'door-iron': ['rusty_metal_02', '#8d857a', .6, .5],
+  'frame-iron': ['rusty_metal_02', '#9a9082', .6, .5],
+  'window-iron': ['rusty_metal_02', '#9a9082', .6, .5],
+  'pipe-iron': ['rusty_metal_02', '#8a8074', .6, .5],
+  'frame-sill': ['concrete_floor_worn_001', '#8f8a7e', .85],
+  'frame-brick': ['cracked_concrete_wall', '#8a8276', .95],
+  'pipe-lagging': ['plastered_wall', '#8c826e', .97],
+  nosing: ['concrete_floor_worn_001', '#e8e0d0', .65],
+}
+
+const made = new Map<string, T.MeshStandardMaterial>()
+
+// The project's tiling photo materials, box projected in metres over each named part.
+export function photoParts(group: T.Object3D, finishes: Record<string, PhotoFinish> = stairFinishes) {
+  group.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const name = (o.material as T.Material).name, spec = finishes[name]
+    if (!spec) return
+    const [id, tint, roughness = .85, metalness = 0] = spec
+    const geo: T.BufferGeometry = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+    const at = geo.attributes.position, span = scanCatalog[id].spanM ?? 1
+    const uv = new Float32Array(at.count * 2)
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3()
+    for (let i = 0; i < at.count; i += 3) {
+      a.fromBufferAttribute(at, i); b.fromBufferAttribute(at, i + 1); c.fromBufferAttribute(at, i + 2)
+      T.Triangle.getNormal(a, b, c, n)
+      const x = Math.abs(n.x), y = Math.abs(n.y), z = Math.abs(n.z)
+      for (const [k, p] of [a, b, c].entries()) {
+        uv[(i + k) * 2] = (x > y && x > z ? p.z : p.x) / span
+        uv[(i + k) * 2 + 1] = (y > x && y >= z ? p.z : p.y) / span
+      }
+    }
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    geo.deleteAttribute('tangent')
+    o.geometry = geo
+    const key = [name, id, tint, !!geo.attributes.color].join()
+    let finish = made.get(key)
+    if (!finish) {
+      finish = new T.MeshStandardMaterial({ ...scan(id), color: tint, roughness, metalness, vertexColors: !!geo.attributes.color })
+      finish.name = name
+      made.set(key, finish)
+    }
+    o.material = finish
+  })
+}
