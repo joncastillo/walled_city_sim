@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { stairTread } from '../../../../components/props/ground'
-import { random, rod, wire } from '../../../../engine/objects'
+import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { passageFinish } from './passage-finish'
 import { tier } from '../../../../engine/quality'
 import { floorY, lot, stair } from './plan'
 import { wellDoor } from './lightwell'
@@ -123,12 +123,36 @@ function nosing(width: number, seed: number) {
   return geo
 }
 
+// Make a continuous enamel grip with a smooth crown polished by hands.
+// The straight lengths and bends share a tangent, including the wall returns.
+export function grip(group: T.Group, points: number[][]) {
+  const curve = new T.CatmullRomCurve3(points.map(([x,y,z]) => new T.Vector3(x,y,z)))
+  const geo = new T.TubeGeometry(curve, points.length * (tier === 'low' ? 4 : 8), .023, tier === 'low' ? 8 : 16)
+  const { normal, uv } = geo.attributes
+  const length = curve.getLength()
+  const color = new T.BufferAttribute(new Float32Array(normal.count * 3), 3)
+  for (let i = 0; i < normal.count; i++) {
+    const distance = uv.getX(i) * length
+    const top = T.MathUtils.smoothstep(normal.getY(i), .16, .83)
+    const shine = top * (.74 + .19 * Math.sin(23 * distance) + .07 * Math.sin(87 * distance))
+    color.setXYZ(i, .68 + .52 * shine, .71 + .72 * shine, .69 + .64 * shine)
+    uv.setXY(i, distance / .77, uv.getY(i) * .19)
+  }
+  geo.setAttribute('color', color)
+  const paint = (aged('#763822') as T.MeshStandardMaterial).clone()
+  paint.normalScale.set(.11, .11)
+  paint.vertexColors = true
+  paint.roughness = .51
+  paint.metalness = .18
+  group.add(new T.Mesh(geo, paint))
+}
+
 export function entranceRail(g: T.Group) {
-  const hand = aged('#953c27'), steel = aged('#453e34')
+  const steel = aged('#473e32')
   const start = wellDoor.from - .09, z = lot.south - .081
   const height = (x: number) => .9 + (stair.foot - x) * first / (16 * tread)
   // Return both cut ends into the wall instead of leaving an open pipe.
-  wire(g, [
+  grip(g, [
     [start + .056, height(start) - .038, lot.south],
     [start + .045, height(start) - .03, z + .025],
     [start, height(start), z],
@@ -137,7 +161,10 @@ export function entranceRail(g: T.Group) {
     [landing, height(landing), z],
     [landing - .06, height(landing) + .023, z + .02],
     [landing - .08, height(landing) + .023, lot.south],
-  ], .023, hand)
+  ])
+  for (const [x, y] of [[start + .056, height(start) - .038], [landing - .08, height(landing) + .023]]) {
+    rod(g, [x, y, lot.south - .011], [x, y, lot.south], .036, steel, 16)
+  }
   for (let i = 0; i < 5; i++) {
     const x = start - .11 + (landing - start + .22) * i / 4, y = height(x)
     const bracket = new T.Group()
@@ -146,6 +173,8 @@ export function entranceRail(g: T.Group) {
     rod(bracket, [0, 0, .073], [0, 0, 0], .012, steel, 8)
     rod(bracket, [0, 0, 0], [0, .083, 0], .012, steel, 8)
     for (const s of [-1, 1]) rod(bracket, [s * .028, 0, .069], [s * .028, 0, .073], .006, steel, 6)
+    const slope = first / (16 * tread)
+    rod(bracket, [-.034, .067 + slope * .034, 0], [.034, .067 - slope * .034, 0], .014, steel, 12)
     g.add(bracket)
   }
 }
@@ -165,8 +194,8 @@ export function landingGuard() {
   wall.closePath()
   const spine = new T.ExtrudeGeometry(wall, { depth: .1, bevelEnabled: false })
   spine.translate(0, 0, divide - .05)
-  group.add(new T.Mesh(spine, wallFinish('plaster', 46, '#696964', .94)))
-  const steel = aged('#453e34'), hand = aged('#953c27')
+  group.add(new T.Mesh(spine, passageFinish('partition')))
+  const steel = aged('#453e34')
   const z = divide - .08
   const h = (x: number) => first + .9 + (x - landing) * rise / tread
   const post = (i: number) => landing + (i + .5) * tread
@@ -181,10 +210,12 @@ export function landingGuard() {
       rod(group, [end, h(end) - .14, z], [end, h(end) - .64, z], .008, steel, 6)
     }
   }
-  wire(group, [
+  grip(group, [
+    [turn, h(turn), z], [landing + .17, h(landing + .17), z],
     [landing, h(landing), z], [landing - .045, h(landing) - .04, z],
     [landing - .076, h(landing) - .13, z], [landing - .076, h(landing) - .34, z],
-  ], .024, hand)
+  ])
+  rod(group, [landing - .076, h(landing) - .355, z], [landing - .076, h(landing) - .325, z], .026, steel, 14)
   rod(group, [landing - .076, first, z], [landing - .076, h(landing) - .34, z], .016, steel)
   rod(group, [landing - .076, first, z], [landing - .076, first + .017, z], .05, steel)
   return group

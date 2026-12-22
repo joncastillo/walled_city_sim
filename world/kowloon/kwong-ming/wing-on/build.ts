@@ -51,7 +51,8 @@ export function wingOn(parent: T.Group) {
   parent.add(g)
   const bare = wallFinish('bare', 108, '#b2aea4', .91)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
-  const outer = wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(lot.west, -16.4, -13.1, -9.26))
+  const outer = passageFinish('shell')
+  const commonWall = passageFinish('partition')
   const inner = wallFinish('plaster', 58, '#b9b3a0', .7)
   const tiles = wallFinish('tile', 71, '#b9c2bb', .5)
   const wood = aged('#7a5d42'), iron = aged('#55514a'), rail = aged('#6b5142')
@@ -457,7 +458,8 @@ export function wingOn(parent: T.Group) {
     const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
     if (n === 1) tileStep(half, 0)
     about(g, 'wing-stair', () => {
-      rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, n === 1 ? aged('#953c27') : rail, 8)
+      // The first grip and its curved return are one tube on the landing guard.
+      if (n !== 1) rod(g, [stair.landing, low + .9, stair.divide - .08], [stair.turn, low + h / 2 + .9, stair.divide - .08], .024, rail, 8)
       rod(g, [stair.turn, low + h / 2 + .9, stair.divide + .08], [stair.landing, low + h + .9, stair.divide + .08], .024, rail, 8)
       // Each post starts on a tread and ends at the sloping handrail.
       for (const i of [0, 3, 7]) {
@@ -490,9 +492,9 @@ export function wingOn(parent: T.Group) {
     span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
     span(lot.east, lot.east + .188, lot.north, frontReturn, 0, floorY(1), outer)
-    span(stair.foot, lot.east, stair.divide - .05, stair.divide + .05, 0, high, inner)
-    span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, inner)
-    span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, inner)
+    span(stair.foot, lot.east, stair.divide - .05, stair.divide + .05, 0, high, commonWall)
+    span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, commonWall)
+    span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, commonWall)
   })
   about(g, 'wing-stair', () => flights(0))
   lightwell(g)
@@ -500,7 +502,7 @@ export function wingOn(parent: T.Group) {
   for (let n = 1; n <= top; n++) {
     const y = floorY(n), h = n < top ? floorY(n + 1) - y : 1.1
     const added = n === top - 1
-    const facade = added ? bare : n === 1 ? passageFinish('shell') : outer
+    const facade = added ? bare : outer
     const partition = added ? bare : inner
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
@@ -527,13 +529,13 @@ export function wingOn(parent: T.Group) {
     const ceiling = floorY(n + 1) - .2
     about(g, 'wing-stair', () => flights(n))
     about(g, 'wing-walls', () => {
-      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, partition)
-      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, partition)
+      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, added ? bare : commonWall)
+      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, added ? bare : commonWall)
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
       span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, partition)
-      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, n === 1 ? passageFinish('partition') : partition, bays.map((_, b) => [doorZ(b), .42]))
+      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall, bays.map((_, b) => [doorZ(b), .42]))
       for (const [b, [, south]] of bays.entries()) {
         if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, partition)
         if (added) continue

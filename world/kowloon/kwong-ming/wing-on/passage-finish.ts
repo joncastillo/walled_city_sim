@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { corridor, floorY, lot } from './plan'
+import { corridor, doorZ, floorY, lot, stair } from './plan'
+import { entranceLight, stairRender } from './stair-render'
 
 // U19 shows small square mosaics, dark joints and patches of lost glaze.
 // The walking lane and the flat interiors share one baked slab.
@@ -27,24 +28,49 @@ const paving = `
 // Old paint survives above the damp line. Vary the chipped edge at each
 // jamb without restarting the pattern on the short pieces over the doors.
 const paint = `
-  float h = hallWorld.y - hallLimits.z;
-  if (hallWorld.x >= hallLimits.x - .001 && hallWorld.z >= hallLimits.w && hallWorld.x <= hallLimits.y + .001 && h >= 0. && wall > .8) {
-    vec2 p = vec2(hallWorld.z + hallWorld.x, h);
-    float stipple = texture2D(wear, p * 1.7).r;
-    float wash = texture2D(wear, p * vec2(.16,.31)).r;
+  float height = ${(floorY(2) - floorY(1)).toFixed(3)};
+  float level = floor((hallWorld.y - hallLimits.z + .001) / height);
+  float h = hallWorld.y - hallLimits.z - level * height;
+  if (hallWorld.x >= hallLimits.x - .001 && hallWorld.z >= hallLimits.w - .001 &&
+      hallWorld.z < ${stair.inner} && hallWorld.x <= hallLimits.y + .001 && level >= 0. && wall > .8) {
+    // Each floor has its own maintenance history. The three door bays share
+    // the original coat, but an occasional family has repainted their jamb.
+    float household = floor((hallWorld.z - hallLimits.w) / ${(doorZ(1) - doorZ(0)).toFixed(6)});
+    float doorCentre = ${doorZ(0).toFixed(6)} + household * ${(doorZ(1) - doorZ(0)).toFixed(6)};
+    float jamb = abs(hallWorld.z - doorCentre);
+    float renew = fract(level*.618 + .41);
+    float family = fract(level*.293 + household*.417 + .23);
+    float depth = fract(level*.317 + .16);
+    vec2 p = vec2(hallWorld.z + hallWorld.x, h) + vec2(.394,.713)*level;
+    float stipple = texture2D(wear, p * 1.83).r;
+    float wash = texture2D(wear, p * vec2(.13,.26)).r;
     float run = texture2D(wear, p * vec2(.86,.065)).r;
-    float leak = 1. - smoothstep(.03, .36, h + .17 * (run - .5));
-    float oil = 1. - smoothstep(1.04, 1.047, h + .011 * (wash - .5) + .003 * stipple);
-    float erosion = .49 * wash + .21 * stipple + .30 * run + .16 * leak;
-    float intact = 1. - smoothstep(.61, .645, erosion);
-    float scuff = smoothstep(.52,.78,run) * (1. - smoothstep(.02,.27,abs(h-1.19)));
-    vec3 pigmentLayer = mix(vec3(.40,.51,.43),vec3(.24,.37,.33),wash);
-    vec3 coat = mix(vec3(.97,.91,.79),pigmentLayer, oil);
-    vec3 mortar = vec3(.46,.405,.336) * (.54 + .8 * stipple);
-    vec3 relief = mix(mortar, coat, intact) * (1. - .41 * (1. - abs(intact * 2. - 1.)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * relief, .62);
-    diffuseColor.rgb *= 1. - .23 * scuff - leak * (.27 + .3 * wash);
-  }`
+    float leak = 1. - smoothstep(.03,.24+.38*depth,h+.28*(run-.5));
+    float oil = 1. - smoothstep(1.04,1.046,h+.012*(wash-.5)+.19*(depth-.16));
+    if (level == 2. || level == 6.) oil = 0.;
+    float riser = (1.-smoothstep(.08,.45,jamb+.12*(wash-.5))) * step(hallWorld.x,hallLimits.x+.08);
+    float erosion = .48*wash+.22*stipple+.30*run+.13*leak+.09*riser;
+    float cut = .56+.19*renew;
+    float intact = 1. - smoothstep(cut,cut+.027,erosion);
+    float touch = 1. - smoothstep(.03,.26,abs(jamb-.44));
+    float scuff = smoothstep(.42,.78,run) * (1. - smoothstep(.02,.25,abs(h-1.11))) * touch;
+    vec3 lower = mix(vec3(.32,.46,.39),vec3(.28,.39,.44),smoothstep(.45,.75,renew));
+    if (level == 4. || level == 7.) lower = vec3(.51,.394,.26);
+    vec3 coat = mix(vec3(.984,.932,.836),lower,oil);
+    float doorPaint = step(.79,family) * step(hallLimits.y-.03,hallWorld.x) *
+      (1.-smoothstep(.79,.802,jamb+.016*(wash-.5))) * (1.-smoothstep(2.18,2.19,h+.01*stipple));
+    vec3 repaint = mix(vec3(.89,.59,.49),vec3(.52,.72,.66),step(.89,family));
+    coat = mix(coat,repaint*(1.-.21*oil),doorPaint);
+    intact = mix(intact,1.,doorPaint*.89);
+    vec3 mortar = vec3(.49,.437,.362) * (.54 + .8 * stipple);
+    vec3 relief = mix(mortar,coat,intact) * (1. - .36 * (1. - abs(intact * 2. - 1.)));
+    float cover = .58 + .27*renew + .1*doorPaint;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuse*relief*(.79+.24*wash+.16*stipple),cover);
+    float mould = (leak+.53*riser)*smoothstep(.46,.79,.53*stipple+.47*run);
+    diffuseColor.rgb *= 1.-.32*scuff-.19*leak-.16*riser;
+    diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.32,.22),min(.88,mould*(1.-.65*renew)));
+  }
+  ${stairRender}`
 
 export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
   const floor = kind === 'floor'
@@ -58,6 +84,8 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
     shader.uniforms.hallLimits = {value: new T.Vector4(lot.west, corridor - .05, floorY(1), lot.north)}
     shader.vertexShader = 'varying vec3 hallWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n hallWorld = (modelMatrix * vec4(position,1.)).xyz;')
+    if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
+      '#include <lights_fragment_end>\n' + entranceLight)
     shader.fragmentShader = 'varying vec3 hallWorld; uniform vec4 hallLimits;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', (floor ? paving : paint) + '\n#include <color_fragment>')
   }
