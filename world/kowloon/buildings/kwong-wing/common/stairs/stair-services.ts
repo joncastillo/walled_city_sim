@@ -45,21 +45,28 @@ function gateTrack() {
     const r = random(334)
     c.fillStyle = rough ? '#dbdbdb' : '#514438'
     c.fillRect(0, 0, 64, 512)
+    // The centre of the opening gets foot traffic as well as slide wear.
+    for (let i = 0; i < 280; i++) {
+      c.fillStyle = rough ? '#8585853d' : '#b2a88d30'
+      c.fillRect(7 + 32 * r(), 140 + 135 * (r() + r()), 3 + 14 * r(), 1 + 3 * r())
+    }
     for (const x of [17, 43]) {
-      c.fillStyle = rough ? '#939393' : '#817c73'
-      c.fillRect(x, 0, 4, 512)
-      for (let i = 0; i < 70; i++) {
-        c.fillStyle = rough ? '#3838385c' : '#c7bdab62'
-        c.fillRect(x + 4 * r(), 510 * r(), .4 + r(), 3 + 75 * r())
+      for (let i = 0; i < 110; i++) {
+        const y = 505 * r()
+        c.globalAlpha = (.24 + .55 * r()) * (1 - Math.abs(286 - y) / 360)
+        c.fillStyle = rough ? '#626262' : '#b8b1a1'
+        c.fillRect(x + 3 * r(), y, .5 + 2 * r(), 6 + 50 * r())
       }
     }
-    for (let i = 0; i < 950; i++) {
+    c.globalAlpha = 1
+    for (let i = 0; i < 1150; i++) {
       const side = r() < .5 ? -1 : 1
       const y = 512 * r() ** 2
-      const offset = 14 + 12 * r()
+      const edge = Math.min(y, 512 - y)
+      const offset = (edge < 120 * r() ? 2 : 14) + 12 * r()
       const dirt = r() < .75
-      c.fillStyle = rough ? '#fcfcfcc0' : dirt ? '#2a2118af' : '#ac805399'
-      c.fillRect(32 + side * offset, y, 1 + 3 * r(), 1 + 2 * r())
+      c.fillStyle = rough ? '#fcfcfcc0' : dirt ? '#2a2118cf' : '#ac805396'
+      c.fillRect(32 + side * offset, y, 1 + 4 * r(), 1 + 3 * r())
     }
   })
   const roughnessMap = surface(true)
