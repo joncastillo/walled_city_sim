@@ -94,8 +94,16 @@ export function bedding(g: T.Object3D, origin: T.Vector3Tuple, size: T.Vector3Tu
     const middle = (1 - x * x) * (1 - z * z)
     const top = .5 + v.y / h
     const wrinkle = Math.sin(24 * z + 3 * x) * Math.sin(21 * x + z)
-    const loft = soft ? .32 * (middle - .7) : folded ? -.1 * Math.cos(x * 14) * Math.cos(z * 13) : -.025
+    // Compressed batting along the quilting lines and a turn-under at
+    // the folded edge. Keep all gathers integral to the cloth.
+    const puff = folded ? Math.sin(2 * Math.PI * x) ** 2 * Math.sin(2 * Math.PI * z) ** 2 : 0
+    const loft = soft ? .32 * (middle - .7) : folded ? .43 * puff - .07 : -.025
     if (kind !== 'bolt') v.y += top * h * (loft + wrinkle * (soft ? .06 : .023))
+    if (folded) {
+      v.x += .008 * Math.sin(5 * z + x) + .005 * wrinkle * top
+      v.z += .006 * Math.sin(4 * x + 2 * z)
+      v.y -= top * h * .22 * (x ** 6 + z ** 6)
+    }
     v.x *= 1 - (soft ? .13 : .02) * z ** 6
     v.z *= 1 - (soft ? .1 : .018) * x ** 6
     // Side boxing is cut from a separate strip. Run its warp vertically,

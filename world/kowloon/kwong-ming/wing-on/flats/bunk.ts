@@ -111,15 +111,8 @@ export function finishBunk(prop: T.Object3D, seed: number, detail: boolean) {
     bedding(prop, [0, y, 0], [1.74, .11, .73], 'ticking', 'mattress')
     bedding(prop, [-.635, y + .107, -.012], [.33, .115, .56], rose ? 'checks' : 'calico', 'pillow')
     const x = top ? .4 : .35, w = top ? .75 : .86
-    bedding(prop, [x, y + .107, 0], [w, .063, .66], rose ? 'rose' : 'indigo', 'quilt')
+    bedding(prop, [x, y + .107, 0], [w, .059, .66], rose ? 'rose' : 'indigo', 'bolt')
     const print = detail && top ? seed === 20 ? 'jade' : 'checkBlue' : rose ? 'rose' : 'indigo'
     bedding(prop, [x + .016, y + .166, -.012], [w - .05, .053, .62], print, 'quilt')
-    for (const dy of [.025, .087]) {
-      const h = y + .107 + dy
-      // Piped hems around the folded end of the blanket.
-      wire(prop, [[x + w / 2 - .04, h, .314], [x + w / 2 - .01, h, .29],
-        [x + w / 2 - .008, h, .15], [x + w / 2 - .008, h, -.14],
-        [x + w / 2 - .01, h, -.29], [x + w / 2 - .04, h, -.314]], .0035, '#d6b989')
-    }
   }
 }
