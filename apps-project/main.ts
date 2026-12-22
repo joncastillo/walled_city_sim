@@ -108,7 +108,8 @@ export async function start() {
     ? (await import('../engine/lens')).lens(renderer, camera)
     : { draw: (world: T.Scene) => renderer.render(world, camera), warm: (world: T.Scene) => renderer.compileAsync(world, camera) }
   const tick =
-    mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
+    mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
+    : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
     : mode === 'plastic-chair' ? (await import('../components/household/plastic-chair/preview')).preview(scene,camera)
     : mode === 'water-can' ? await (await import('../components/household/water-can/preview')).preview(scene,camera)
     : mode === 'broom' ? (await import('../components/household/broom/preview')).preview(scene,camera)
