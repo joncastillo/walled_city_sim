@@ -18,19 +18,18 @@ const thread = (t: number) => Math.sin(t * Math.PI * 2 * 48)
 const surfaces: Record<string, Surface> = {
   // Painted joinery: the grain only shows as relief under the paint, and the rounded edges are chipped to timber.
   joinery: { words: /joinery|room-paint/i, span: .45, bump: .35, roughness: .5, wear: .55, scan: 'wood_table_001', mean: .015, upright: true, flat: true, chipped: true },
+  wood: { words: /wood|oil|frame/i, upright: true, span: .5, bump: .3, roughness: .5, wear: .5, scan: 'wood_table_001', mean: .015 },
   rust: { words: /rust|tarnish|damp/i, span: .35, bump: .8, roughness: 1, metalness: .35, wear: .5, scan: 'rusty_metal_02', mean: .31 },
-  steel: { words: /steel|silver|tin|iron|plate/i, span: .8, bump: .2, roughness: .45, metalness: .8, wear: .7, make: (x, y, n) => {
-    const brush = n(3, 180), speck = Math.max(0, n(48, 48) - .72) * 2.4
-    return [1 + (brush - .5) * .2 - speck * .5, brush * .2 - speck, .8 + speck]
-  } },
   brass: { words: /brass|copper|gilt/i, span: .2, bump: .3, roughness: .42, metalness: .85, wear: .6, make: (_x, _y, n) => {
     const tarnish = Math.max(0, n(7, 7) - .5) * 1.8, fine = n(90, 90)
     return [1 + (fine - .5) * .18 - tarnish * .45, fine * .3, .75 + tarnish * .5]
   } },
-  leather: { words: /maroon|cord|rubber|black|leather/i, span: .3, bump: .9, roughness: .75, wear: .5, scan: 'brown_leather' },
-  cloth: { words: /linen|pink|cuff|hem|band|towel|cotton/i, span: .12, bump: .7, roughness: 1, wear: .35, make: (x, y, n) => {
-    const warp = thread(x), weft = thread(y), over = (warp > 0) !== (weft > 0) ? warp * warp : weft * weft
-    return [.86 + over * .22 + (n(48, 3) + n(3, 48) - 1) * .16, over, 1]
+  leather: { words: /maroon|cord|rubber|black|leather/i, span: .3, bump: .9, roughness: .75, wear: .3, scan: 'brown_leather' },
+  cloth: { words: /linen|pink|cuff|hem|band|towel|cotton/i, span: .12, bump: .45, roughness: 1, wear: .35, make: (x, y, n) => {
+    // Hand-loomed: each thread wanders and swells, or the weave reads as a grid of dots.
+    const warp = thread(x + (n(12, 40) - .5) * .014), weft = thread(y + (n(40, 12) - .5) * .014)
+    const over = (warp > 0) !== (weft > 0) ? warp * warp : weft * weft
+    return [.94 + over * .09 + (n(48, 3) + n(3, 48) - 1) * .2 + (n(9, 9) - .5) * .1, over, 1]
   } },
   paper: { words: /paper|mount|buff|biscuit|label/i, span: .15, bump: .25, roughness: .92, wear: .7, make: (_x, _y, n) => {
     const pulp = n(128, 128), fibre = n(90, 14)

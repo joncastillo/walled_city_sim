@@ -77,7 +77,7 @@ export function hairdresser(advance=0, fitted=false) {
   said('shop-hood-dryer')
   styling(g)
   said('shop-barber-cape')
-  sweep(g)
+  sweep(g, fitted)
   const leather = chairLeather()
   for (const z of layout.seats) chair(g, layout.chairX, z, leather)
   said('shop-barber-chair')

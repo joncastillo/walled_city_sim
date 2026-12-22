@@ -5,6 +5,24 @@ const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pen
 let rows = [], shapes = [], last, filter = 'All'
 let key = location.hash.slice(1) || ''
 const mode = get('mode')
+const order = get('order')
+order.value = localStorage.getItem('order') === 'place' ? 'place' : 'new'
+
+// When an object was last posted; database times carry no zone and are UTC.
+function latest(row) {
+  return Math.max(0, ...[...(row.shots || []), ...(row.attempts || [])].map(s => {
+    const t = s.timestamp || s.time || s.at
+    if (!t) return 0
+    return Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(t) ? t.replace(' ', 'T') + 'Z' : t) || 0
+  }))
+}
+
+// Newest first puts what is being processed at the top.
+function sorted(list) {
+  if (order.value !== 'new') return list
+  const busy = row => Number(row[mode.value] === 'Processing')
+  return [...list].sort((a, b) => busy(b) - busy(a) || latest(b) - latest(a))
+}
 const matches = row => filter === 'All' || row[mode.value] === filter
 
 function select(keyToSelect) {
@@ -56,8 +74,8 @@ function report() {
 
 function showShapes() {
   const query = get('search').value.trim().toLowerCase()
-  const list = shapes.filter(row => matches(row) && [row.group, row.title, row.key,
-    ...row.attempts.flatMap(s => [s.view, s.stage, s.model])].join(' ').toLowerCase().includes(query))
+  const list = sorted(shapes.filter(row => matches(row) && [row.group, row.title, row.key,
+    ...row.attempts.flatMap(s => [s.view, s.stage, s.model])].join(' ').toLowerCase().includes(query)))
   const tree = get('tree'), main = get('content')
   tree.replaceChildren()
   main.replaceChildren()
@@ -140,9 +158,9 @@ function draw() {
   }
   if (models) return showShapes()
   const query = get('search').value.trim().toLowerCase()
-  const list = all.filter(r => matches(r) && (!query || [r.title, r.group, r.key,
+  const list = sorted(all.filter(r => matches(r) && (!query || [r.title, r.group, r.key,
     ...r.objects.map(o => '#' + o.join(' ')), ...r.shots.map(s => s.view)
-  ].join(' ').toLowerCase().includes(query)))
+  ].join(' ').toLowerCase().includes(query))))
   const row = list.find(r => r.key === key) || list[0]
   const tree = get('tree')
   const main = get('content')
@@ -161,7 +179,7 @@ function draw() {
     history.replaceState(null, '', '#' + key)
   }
   const groups = new Map()
-  for (const item of list) {
+  for (const item of order.value === 'new' ? [] : list) {
     if (!groups.has(item.group)) {
       const details = el('details')
       details.open = item.group === row.group || !!query
@@ -175,6 +193,13 @@ function draw() {
     button.setAttribute('aria-current', item === row)
     button.onclick = () => select(item.key)
     groups.get(item.group).append(button)
+  }
+  if (order.value === 'new') for (const item of list) {
+    const button = el('button', item.title, item[mode.value])
+    button.append(el('small', ' ' + item.group))
+    button.setAttribute('aria-current', item === row)
+    button.onclick = () => select(item.key)
+    tree.append(button)
   }
   const chosen = tree.querySelector('[aria-current=true]')
   tree.scrollTop = chosen.offsetTop - (tree.clientHeight - chosen.clientHeight) / 2
@@ -214,6 +239,7 @@ window.onhashchange = () => {
   }
   draw()
 }
+order.onchange = () => { localStorage.setItem('order', order.value); key = ''; draw(); get('tree').scrollTop = 0 }
 mode.onchange = () => { filter = 'All'; get('search').value=''; draw() }
 get('search').oninput = draw
 
@@ -236,7 +262,7 @@ async function refresh() {
       const requested = rows.find(row => row.key === key)
       if (!last || (requested && !requested[mode.value])) {
         const posting = rows.some(row => row.status === 'Processing')
-        if (key === 'hunyuan' || (!requested && shapes.length)) mode.value = 'hunyuan'
+        if (key === 'hunyuan' || (!requested && shapes.length && !posting)) mode.value = 'hunyuan'
         else if (requested?.book) mode.value = 'book'
         else if (requested?.cloud || (!requested && remote && !posting)) mode.value = 'cloud'
         else mode.value = 'status'

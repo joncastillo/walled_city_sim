@@ -18,7 +18,7 @@ export const operatingRoom: Fitting = {
     ['coat', 3.3, 3.2, 'e', 0, 0],
     ['wallframes', 0, 2.95, 'w', 0, 0],
     ['cupboard', 2.6, 0, 'n', 0, 0],
-    ['wallclock', 0, 3.65, 'w', 0, 0],
+    ['wallclock', 0, 3.88, 'w', 0, 0],
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
     ['tubelight', 1.8, 4.2, 'n', 0, 0],
     ['surgeon', 0.85, 4.12, 's', 0.4, 0.4],

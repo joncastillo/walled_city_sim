@@ -99,8 +99,8 @@ def library_uvs():
         bsdf = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
         if not bsdf or bsdf.inputs['Alpha'].default_value < 1:
             continue
-        # Wood keeps its own picture or the runtime grain (materials/grain.ts): both beat the library scan when compared blind.
-        if any(word in m.name.lower() for word in ('wood', 'oil', 'frame')):
+        # Steel and tin keep the runtime grain, which was preferred to the library's brushed tile when compared blind.
+        if any(word in m.name.lower() for word in ('steel', 'silver', 'tin', 'iron', 'plate')):
             continue
         colour = bsdf.inputs['Base Color']
         if colour.is_linked:
@@ -115,6 +115,8 @@ def library_uvs():
             m.node_tree.links.remove(colour.links[0])
             colour.default_value = (*[float(c) ** 2.2 for c in mean], 1)
         m['library'] = 1
+        # A custom property alone does not refresh the copy the exporter reads once a modifier has evaluated it.
+        m.update_tag()
         chosen.add(m.name)
     for o in bpy.context.scene.collection.objects:
         if o.type != 'MESH':
