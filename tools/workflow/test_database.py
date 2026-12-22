@@ -36,6 +36,19 @@ class DatabaseTest(unittest.TestCase):
             with patch.dict("os.environ", bad), self.assertRaisesRegex(ValueError, "401"):
                 service.query("SELECT 1")
 
+    def test_second_login(self):
+        first = self.server.credentials
+        with patch.dict("os.environ", SCENE_DB_SECOND_USER="person", SCENE_DB_SECOND_PASSWORD="other"):
+            extra = server.serve(str(self.path), "127.0.0.1", 0)
+        self.addCleanup(extra.server_close)
+        self.assertEqual(extra.credentials[:1], first)
+        self.server.credentials = extra.credentials
+        self.assertEqual(service.query("SELECT 1")[0]["rows"], [[1]])
+        with patch.dict("os.environ", SCENE_DB_USER="person", SCENE_DB_PASSWORD="other"):
+            self.assertEqual(service.query("SELECT 1")[0]["rows"], [[1]])
+        with patch.dict("os.environ", SCENE_DB_USER="person"), self.assertRaisesRegex(ValueError, "401"):
+            service.query("SELECT 1")
+
     def test_plain_http_stays_private(self):
         for url in ("http://example.com", "http://8.8.8.8:8787"):
             with patch.dict("os.environ", SCENE_DB_URL=url), self.assertRaisesRegex(ValueError, "https"):
@@ -96,6 +109,33 @@ class DatabaseTest(unittest.TestCase):
                           plain(url, body, headers | {"Origin": "http://example.com"}, **kw)):
             with self.assertRaisesRegex(ValueError, "403"):
                 service.query("SELECT 1")
+
+    def test_public_page_is_view_only(self):
+        page = self.server.review
+        page.mkdir()
+        (page / "detail.html").write_text("review")
+        digest = hashlib.sha256(b"private").hexdigest()
+        service.request("/files/" + digest, b"private", "PUT")
+        public = server.serve(str(self.path), "127.0.0.1", 0, server.PublicHandler)
+        threading.Thread(target=public.serve_forever, daemon=True).start()
+        self.addCleanup(public.server_close)
+        self.addCleanup(public.shutdown)
+        self.addCleanup(server.PublicHandler.failures.clear)
+        with patch.dict("os.environ", SCENE_DB_URL=f"http://127.0.0.1:{public.server_address[1]}"):
+            self.assertEqual(service.request("/"), b"review")
+            for call, code in ((lambda: service.query("SELECT 1"), "405"),
+                               (lambda: service.request("/files/" + digest), "404"),
+                               (lambda: service.request("/files/" + digest, b"private", "PUT"), "405"),
+                               (lambda: service.nearest("image", [1.0], 1), "405"),
+                               (lambda: service.request("/review/../scenes.sqlite"), "404")):
+                with self.assertRaisesRegex(ValueError, code):
+                    call()
+            with patch.dict("os.environ", SCENE_DB_PASSWORD="wrong"):
+                for code in ["401"] * 10 + ["429"]:
+                    with self.assertRaisesRegex(ValueError, code):
+                        service.request("/")
+            with self.assertRaisesRegex(ValueError, "429"):
+                service.request("/")
 
     def test_vectors(self):
         digest = "ab" * 32
