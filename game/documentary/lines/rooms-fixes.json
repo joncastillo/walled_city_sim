@@ -1,0 +1,83 @@
+[
+ {
+  "id": "shop-basin",
+  "title": "Hair-washing basin",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The basin for washing hair, with the shampoo beside it and a water heater on the wall.",
+    "yue": "洗頭用嘅盆，隔籬擺住洗頭水，牆上面有個熱水爐。",
+    "tl": "Ang palangganang panghugas ng buhok, katabi ang shampoo at may pampainit ng tubig sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You lean back and look at the ceiling while someone else does the work. There are not many places here where you can.",
+    "yue": "挨後望住天花板，等人幫你洗。喺呢度冇乜地方可以咁嘆。",
+    "tl": "Sasandal ka at titingin sa kisame habang iba ang nagtatrabaho. Bihira ang lugar dito na puwede iyon.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Warm water on your head is the best feeling in the City. I would have my hair washed every day if I had the money.",
+    "yue": "暖水淋落個頭係全城寨最舒服嘅事。有錢嘅話我日日都嚟洗頭。",
+    "tl": "Ang maligamgam na tubig sa ulo ang pinakamasarap sa buong City. Araw-araw akong magpapahugas ng buhok kung may pera ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "home-washing",
+  "title": "Our washing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Our washing, hung up to dry over our heads.",
+    "yue": "我哋屋企啲衫，晾喺頭頂。",
+    "tl": "Ang labada namin, nakasampay sa ulunan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Hardly any sun reaches our floor. A shirt dries by fan and by patience.",
+    "yue": "我哋呢層差唔多冇太陽。件衫靠風扇同耐性先乾。",
+    "tl": "Halos walang araw na umaabot sa palapag namin. Bentilador at tiyaga ang nagpapatuyo ng polo.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "That is my school blouse in the middle. It has to be dry by seven tomorrow, and it knows.",
+    "yue": "中間嗰件係我件校服。聽朝七點前一定要乾，佢自己知。",
+    "tl": "Blusa ko sa eskuwela ang nasa gitna. Dapat tuyo na ito bago mag-alas-siyete bukas, at alam niya iyon.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "lane-door",
+  "title": "Door on the lane",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A door straight onto the lane, with no step and no porch.",
+    "yue": "一道門直接對住條巷，冇石級，冇門廊。",
+    "tl": "Pintong tuwirang nakaharap sa eskinita, walang baitang at walang beranda.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A typical home behind a door like this is about twenty-three square metres, for the whole family.",
+    "yue": "呢種門後面，一個普通嘅屋企大約廿三平方米，成家人住。",
+    "tl": "Mga dalawampu't tatlong metro kuwadrado ang karaniwang bahay sa likod ng ganitong pinto, para sa buong pamilya.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You knock, and then you shout who you are. A knock alone could be anybody.",
+    "yue": "拍完門要大聲講自己係邊個。淨係拍門，可以係任何人。",
+    "tl": "Kakatok ka, tapos isisigaw mo kung sino ka. Kahit sino, puwedeng kumatok lang.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

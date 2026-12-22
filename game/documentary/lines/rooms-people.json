@@ -1,0 +1,245 @@
+[
+ {
+  "id": "room-sitter",
+  "title": "A neighbour at home",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A neighbour sitting at the table, in no hurry at all.",
+    "yue": "一個街坊坐喺枱邊，一啲都唔急。",
+    "tl": "Isang kapitbahay na nakaupo sa mesa, hindi nagmamadali.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "About thirty-three thousand people lived in the City when the government counted in 1987. All on a patch the size of a few football pitches.",
+    "yue": "一九八七年政府點人數，城寨住咗大約三萬三千人。全部逼喺幾個足球場咁大嘅地方。",
+    "tl": "Mga tatlumpu't tatlong libong tao ang nakatira sa City nang magbilang ang gobyerno noong 1987. Lahat sa lupang kasinlaki ng ilang palaruan ng futbol.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Doors are left open on this stair. If you walk past, you have to say hello and say if you have eaten.",
+    "yue": "呢條樓梯啲門多數打開。行過一定要叫人，仲要答食咗飯未。",
+    "tl": "Bukas ang mga pinto sa hagdang ito. Kapag dumaan ka, kailangan mong bumati at sabihin kung kumain ka na.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-cook",
+  "title": "Someone cooking",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Someone at the stove, one hand on the wok.",
+    "yue": "有人企喺爐邊，一隻手揸住隻鑊。",
+    "tl": "May nagluluto sa kalan, isang kamay sa kawali.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Have you eaten yet? That is how people say hello in Cantonese. You are meant to say yes.",
+    "yue": "「食咗飯未呀？」廣東話係咁打招呼嘅。你應該答食咗。",
+    "tl": "Kumain ka na ba? Ganyan bumati sa Cantonese. Dapat oo ang sagot mo.",
+    "source": "Cantonese saying"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ask what is for dinner and you will be given a bowl. Ask twice and you will be given a job.",
+    "yue": "問一次今晚食乜，會俾碗你。問兩次，就會俾嘢你做。",
+    "tl": "Itanong mo kung ano ang hapunan at bibigyan ka ng mangkok. Itanong mo ulit at bibigyan ka ng trabaho.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-mumstand",
+  "title": "A mother at home",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A mother on her feet in the middle of the room, as mothers usually are.",
+    "yue": "一個阿媽企喺間房中間，做阿媽嘅多數都係咁。",
+    "tl": "Isang ina na nakatayo sa gitna ng silid, gaya ng karaniwan sa mga ina.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "She keeps the whole room in her head. Ask her where anything is.",
+    "yue": "成間房有乜嘢佢全部記喺個腦度。搵唔到嘢問佢就得。",
+    "tl": "Nasa isip niya ang buong silid. Itanong mo sa kanya kung nasaan ang kahit ano.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "She can hear a child not doing homework through two walls.",
+    "yue": "隔住兩幅牆佢都聽得出邊個細路冇做功課。",
+    "tl": "Naririnig niya sa dalawang pader ang batang hindi gumagawa ng takdang-aralin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-pincher1",
+  "title": "Dumpling makers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Workers at the folding tables, pinching dumplings shut one after another.",
+    "yue": "啲工人坐喺摺枱邊，一粒一粒咁包餃子。",
+    "tl": "Mga manggagawa sa natitiklop na mesa, isa-isang sinasarhan ang mga dumpling.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Food made in small rooms like this one went out to restaurants and stalls all over Hong Kong.",
+    "yue": "喺呢啲細房仔整出嚟嘅食物，會送去全香港嘅酒樓同檔口。",
+    "tl": "Ang pagkaing gawa sa maliliit na silid na ganito ay napupunta sa mga kainan at puwesto sa buong Hong Kong.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A good pair of hands does a dumpling in three seconds. Mine take a minute and look like a hat.",
+    "yue": "熟手嘅三秒包一粒。我要成分鐘，包出嚟仲似頂帽。",
+    "tl": "Tatlong segundo lang ang dumpling sa sanay na kamay. Ako, isang minuto, at mukha pang sombrero.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brushmaker1",
+  "title": "Brush makers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Workers on stools at the long bench, drawing bristle into scrubbing brushes.",
+    "yue": "啲工人坐喺長枱邊嘅櫈仔度，將啲鬃毛穿入去整擦。",
+    "tl": "Mga manggagawang nakabangkito sa mahabang mesa, nagsusuot ng hibla sa mga eskoba.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The big drawing of the City shows a brush factory just like this, with brushes hung from the ceiling.",
+    "yue": "嗰幅城寨大剖面圖真係畫咗一間咁嘅擦廠，天花板吊滿晒擦。",
+    "tl": "Ipinapakita ng malaking guhit ng City ang pagawaan ng eskobang ganito, may mga eskobang nakabitin sa kisame.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "They talk all day and never look at their hands. The hands know the way.",
+    "yue": "佢哋成日傾偈，望都唔望對手。對手自己識路。",
+    "tl": "Maghapon silang nagkukuwentuhan nang hindi tinitingnan ang kamay. Kabisado na ng kamay ang gagawin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-brushtester",
+  "title": "Brush maker checking his work",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A man on his feet, holding a new broom head up and looking along it.",
+    "yue": "一個男人企喺度，舉高個新掃把頭，瞇埋眼沿住望。",
+    "tl": "Isang lalaking nakatayo, itinataas ang bagong ulo ng walis at sinisipat.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "He is checking that the bristles stand level. A crooked broom sweeps in circles.",
+    "yue": "佢睇緊啲毛齊唔齊。把掃把歪咗，掃嚟掃去都係兜圈。",
+    "tl": "Tinitingnan niya kung pantay ang mga hibla. Paikot-ikot ang walis na tabingi.",
+    "source": "view"
+   },
+   {
+    "expression": "hushed and amused",
+    "en": "People say he can tell who made a brush by how it feels. I think he just reads the faces at the bench.",
+    "yue": "啲人話佢摸吓就知把擦係邊個整。我估佢淨係望吓枱邊啲人塊面。",
+    "tl": "Sabi nila, alam niya kung sino ang gumawa ng eskoba sa hipo pa lang. Sa tingin ko, binabasa lang niya ang mga mukha sa mesa.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-worshipper1",
+  "title": "Worshippers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "People kneeling at the long bench with their palms together.",
+    "yue": "啲人跪喺長櫈前面，雙手合十。",
+    "tl": "Mga taong nakaluhod sa mahabang bangko, magkadikit ang palad.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Religious groups and charities did a lot here that the government did not, from schools to looking after the old.",
+    "yue": "政府冇做嘅嘢，好多都係宗教團體同慈善機構做，由辦學到照顧老人家。",
+    "tl": "Maraming ginawa rito ang mga samahang panrelihiyon at kawanggawa na hindi ginawa ng gobyerno, mula paaralan hanggang pag-aalaga sa matatanda.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You must not run in here. I walk very slowly and then run on the stairs to make up.",
+    "yue": "喺呢度唔准跑。我行到好慢，出返樓梯先跑返夠本。",
+    "tl": "Bawal tumakbo rito. Dahan-dahan akong naglalakad, tapos tumatakbo sa hagdan para makabawi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-attendant",
+  "title": "Shrine attendant",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The attendant, standing by with hands folded.",
+    "yue": "廟祝企喺隔籬，對手疊埋。",
+    "tl": "Ang tagapag-alaga ng dambana, nakatayo at magkasalikop ang kamay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "He trims the lamps, sweeps the ash and knows whose turn it is to bring fruit.",
+    "yue": "佢負責剪燈芯、掃香灰，仲記得今次輪到邊個帶生果。",
+    "tl": "Inaayos niya ang mga lampara, winawalis ang abo, at alam kung kanino nang toka ang prutas.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "He gave me a sweet once and told me the gods had said I could have it.",
+    "yue": "佢有次俾咗粒糖我，話係神話我可以食。",
+    "tl": "Binigyan niya ako ng kendi minsan at sinabing pumayag daw ang mga diyos.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-seamstress",
+  "title": "Seamstress",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A seamstress up on the bench with cloth in her lap.",
+    "yue": "一個車衣女工坐喺張高櫈度，大髀上面擺住塊布。",
+    "tl": "Isang mananahi sa bangko, may tela sa kandungan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Sewing is paid by the piece. Nobody here gets money for sitting, only for finishing.",
+    "yue": "車衣係計件出糧。坐喺度冇錢收，車完先有。",
+    "tl": "Por piraso ang bayad sa pananahi. Walang bayad dito ang pag-upo, ang natapos lang.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "She says she has sewn enough collars to go round the harbour. I believe her.",
+    "yue": "佢話佢車過嘅衫領夠圍住個海港一圈。我信佢。",
+    "tl": "Sapat na raw ang mga kuwelyong natahi niya para ikutin ang daungan. Naniniwala ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]
