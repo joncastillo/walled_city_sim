@@ -107,6 +107,8 @@ export async function explore(
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
+  // Loading modes choose the scene from where she stands.
+  scene.userData.walker = girl.model
   const objects = exploreObjects(scene,camera,girl.model)
   lightFromShops(girl.model)
   const shade = canvasMap(128, 128, (c) => {

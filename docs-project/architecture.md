@@ -109,6 +109,27 @@ On High, both apartment buildings start with smaller lighting maps.
 Original maps load one at a time within 6 m of the floor center height.
 Beyond 10 m the smaller maps take over. Low keeps the 512 pixel maps.
 
+## Loading modes
+
+The World loading menu sets how much of the world stays loaded. The game
+remembers the choice and restarts to apply it. Use `?loading=scene` to try one.
+
+- Full load keeps everything. It is the default.
+- One scene at a time treats each storey of Kwong Wing and Mei's building as a
+  scene. Inside, it keeps that storey, the storeys its stair joins and the street
+  within 24 m. On the street and roofs it keeps the outdoors and the two ground
+  floors. A crossfade covers each change. Zones are in `world/kowloon/load-zones.ts`.
+
+An unloaded mesh is not drawn, culled or picked. Its buffers leave the graphics
+card and upload again on return. Low and Mid also free its textures. High keeps
+them, because uploading them again took seconds. The page keeps its own copy of
+every mesh, so load time and script memory do not change. The street is batched
+per storey in these modes. The code is in `engine/load-zones.ts`.
+
+Run `node tools-project/measure-load.mjs --tour` after a build to measure a mode.
+Add `--phone` for the phone profile and `--query=loading=scene` for a mode.
+`node tools-project/check-load-modes.mjs` checks a scene change in the browser.
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
