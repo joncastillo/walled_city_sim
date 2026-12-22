@@ -168,9 +168,10 @@ def pan(i, root):
     verts = [(cx + x, WET + h, PAN_Z + z) for s, h, dz in rings for x, z in outline(s, dz, n)]
     last = len(rings) - 1
     ringed(root, 'bowl', verts, n, len(rings), glaze, lambda r, k: (2 * k / n, r / last))
-    mesh(root, 'outfall', verts[last * n:], [tuple(range(n - 1, -1, -1))], [[(.5, .5)] * n], mat('pit', '#14100b', .4))
-    water = [(cx + x, WET - .031, PAN_Z + z) for x, z in outline(.6, .04, n)]
-    mesh(root, 'water', water, [tuple(range(n - 1, -1, -1))], [[(0, 0)] * n], mat('pooldark', '#1d1a12', .03))
+    # No standing pool: the glaze runs down to the outlet, a short dark throat with the trap out of sight below.
+    throat = verts[last * n:] + [(cx + x, WET - .085, PAN_Z + z) for x, z in outline(.085, .115, n)]
+    ringed(root, 'throat', throat, n, 2, mat('pit', '#14100b', .4), lambda r, k: (2 * k / n, r))
+    mesh(root, 'outfall', throat[n:], [tuple(range(n - 1, -1, -1))], [[(.5, .5)] * n], mat('pit', '#14100b', .4))
 
 
 def cistern(i, root):
@@ -393,13 +394,12 @@ def shower(i, root):
 def bucket(i, root):
     x0 = ROOMS[i][0]
     cx, cz = x0 + .19, Z1 - .28
-    red, water = mat('plastic', rough=.35, image='plastic'), mat('pailwater', '#5d645c', .02, .6)
+    red = mat('plastic', rough=.35, image='plastic')
     lathe(root, 'pail', (cx, WET, cz), [(.001, .004), (.122, .0), (.128, .02), (.1365, .085), (.142, .09), (.141, .097), (.1455, .15), (.15, .2),
                                          (.156, .205), (.155, .213), (.158, .286), (.17, .292), (.174, .303), (.167, .312), (.154, .308),
                                          (.148, .28), (.118, .022), (.001, .018)], red, 36, 1, (2, 1))
-    pool = lathe(root, 'water', (cx, WET + .225, cz), [(.1425, 0), (.11, 0), (.05, 0), (.001, 0)], water, 36)
-    shade(pool, lambda k: (1.0, .75, .45, .35)[k // 36])
-    lathe(root, 'scum', (cx, WET + .2262, cz), [(.1428, 0), (.135, 0)], mat('mortar', '#8d8570', .7), 36)
+    lathe(root, 'water', (cx, WET + .225, cz), [(.1422, 0), (.001, 0)], common.water('wc-pailwater'), 36)
+    common.meniscus('wc-meniscus', (cx, WET + .2252, cz), .1425).parent = root
     wire = mat('iron', rough=.55, metal=.4, image='iron')
     # Two lugs under the rim and a wire bail fallen against the front of the pail.
     for side in (-1, 1):
