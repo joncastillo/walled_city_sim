@@ -11,19 +11,25 @@ import { door, floorY, lot, stair } from '../../plan'
 function gatePull() {
   const coat = (rough: boolean) => canvasMap(192, 48, c => {
     const r = random(123)
-    const gradient = c.createLinearGradient(0, 0, 192, 0)
     const colours = rough
-      ? ['#d9d9d9', '#c4c4c4', '#777777', '#5f5f5f', '#838383', '#bcbcbc', '#d9d9d9']
-      : ['#493928', '#60452c', '#8a8275', '#bbb5a6', '#8c8371', '#644a33', '#493928']
-    const stops = [0, .16, .29, .52, .68, .84, 1]
-    stops.forEach((stop, i) => gradient.addColorStop(stop, colours[i]))
-    c.fillStyle = gradient
-    c.fillRect(0, 0, 192, 48)
-    for (let i = 0; i < 480; i++) {
+      ? ['#dddddd', '#bebebe', '#868686', '#727272', '#b8b8b8', '#d5d5d5']
+      : ['#4a3424', '#685039', '#978572', '#c3bbaa', '#725943', '#523a28']
+    const stops = [0, .14, .32, .63, .87, 1]
+    // Polish varies around the tube. The bottom crook collects more oxide.
+    for (let y = 0; y < 48; y++) {
+      const around = 2 * Math.PI * y / 48
+      const centre = 105 + 6 * Math.sin(around)
+      const patch = 43 + 8 * Math.cos(around * 2) + 2 * r()
+      const gradient = c.createLinearGradient(centre - patch, 0, centre + patch, 0)
+      stops.forEach((stop, i) => gradient.addColorStop(stop, colours[i]))
+      c.fillStyle = gradient
+      c.fillRect(0, y, 192, 1)
+    }
+    for (let i = 0; i < 470; i++) {
       const x = r() * 192
-      const patina = Math.abs(x - 96) > 34 + 37 * r()
-      c.fillStyle = patina ? (rough ? '#ececec44' : '#2d23194d') : (rough ? '#40404042' : '#fcf1d93d')
-      c.fillRect(x, r() * 48, 1 + 6 * r(), .35 + r())
+      const patina = Math.abs(x - 108) > 13 + 24 * r()
+      c.fillStyle = patina ? (rough ? '#ececec44' : '#301c0e81') : (rough ? '#40404042' : '#fcf1d93d')
+      c.fillRect(x, r() * 48, 1 + 5 * r(), .35 + r())
     }
   })
   const roughnessMap = coat(true)
