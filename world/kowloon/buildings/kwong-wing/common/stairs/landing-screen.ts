@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random, type XYZ } from '../../../../../../engine/objects'
+import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 
@@ -18,27 +18,58 @@ export function landingScreen(clearance: number, notice: T.Material) {
   // into each upright and leave the ledge in contact with the wall.
   const cover = screenEnamel(g, 2 * half + upright, split, sill, height)
   box(g, [0, sill - .021, .038], [2 * half + .048, .042, .076], '#b4ad99')
-  for (const x of [-half, split, half])
+  for (const x of [-half, half])
     cover([x, sill + height / 2, .027], [upright, height, .054])
+  cover([split, (sill + transom) / 2, .027], [upright, transom - sill, .054])
 
-  const grid = canvasMap(256, 256, c => {
-    c.fillStyle = '#473a2c'
-    c.fillRect(0, 0, 256, 256)
-    c.fillStyle = '#d9b383'
-    for (let x = 0; x < 256; x += 8) for (let y = 0; y < 256; y += 8)
-      c.fillRect(x + 1, y + 1, 6, 6)
-  })
-  const mesh = new T.MeshStandardMaterial({ map: grid, emissiveMap: grid, emissive: '#ffe7aa', emissiveIntensity: .72 })
+  const panel = grille(g)
+  panel(0, transom, 2 * half - upright, head - transom, true)
+  cover([0, head - rail / 2, .037], [2 * half - upright, rail, .026])
+  cover([0, transom + rail / 2, .037], [2 * half - upright, rail, .026])
   for (const [start, end] of [[-half, split], [split, half]]) {
     const x = (start + end) / 2, width = end - start - upright
     const top = start < split ? mid : transom
     cover([x, (sill + top) / 2, .012], [width, top - sill, .024])
-    box(g, [x, (head + top) / 2, .008], [width, head - top, .016], mesh)
-    for (const y of [sill + rail / 2, sill + height * .25, mid, transom, head - rail / 2])
+    if (start < split) panel(x, mid, width, transom - mid, false)
+    for (const y of [sill + rail / 2, sill + height * .25, mid])
       cover([x, y, .037], [width, rail, .026])
   }
   box(g, [-.198, mid - .124, .025], [.27, .212, .002], notice).rotation.z = .034
   return g
+}
+
+// The lit backing is recessed behind the mullions. Wires sit in front
+// of those bars with one 13 mm pitch across the two openings.
+function grille(g: T.Group) {
+  const metal = new T.MeshStandardMaterial({ color: '#625842', roughness: .67, metalness: .23 })
+  return (x: number, base: number, width: number, height: number, upper: boolean) => {
+    const map = canvasMap(256, 128, c => {
+      const rand = random(upper ? 91 : 13)
+      c.fillStyle = upper ? '#cd9e71' : '#eed39e'
+      c.fillRect(0, 0, 256, 128)
+      for (let i = 0; i < 24; i++) {
+        const u = rand() * 256, v = rand() * 128
+        const patch = c.createRadialGradient(u, v, 0, u, v, 57)
+        patch.addColorStop(0, i % 2 ? '#66472b55' : '#fff8d86e')
+        patch.addColorStop(1, '#b8805300')
+        c.fillStyle = patch
+        c.fillRect(u - 57, v - 57, 114, 114)
+      }
+    })
+    const y = base + height / 2
+    box(g, [x, y, .002], [width, height, .004], new T.MeshBasicMaterial({ map }))
+    const brace = base + height * (upper ? .39 : .73)
+    for (const at of upper ? [-.18, .152] : [x + .025])
+      box(g, [at, y, .009], [.012, height, .01], metal)
+    box(g, [x, brace, .016], [width, .012, .004], metal)
+
+    const left = x - width / 2, right = x + width / 2, top = base + height
+    const pitch = .013
+    for (let u = left + pitch / 2; u < right; u += pitch)
+      rod(g, [u, base, .0195], [u, top, .0195], .0015, metal, 4)
+    for (let v = base + pitch / 2; v < top; v += pitch)
+      rod(g, [left, v, .0225], [right, v, .0225], .0015, metal, 4)
+  }
 }
 
 // A single coat over both leaves. Small chips cluster beside the rails,
