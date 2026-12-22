@@ -41,7 +41,7 @@ export const sewingWorkshop: Fitting = {
     ['clothrail', 0, 4.25, 'w', 0, 0],
     ['dresses', 0, 2.3, 'w', 0, 0],
     ['cupboard', 6.75, 1.85, 'e', 0, 0],
-    ['wallclock', 1.9, 0, 'n', 0, 0],
+    ['wallclock', 0, 3.05, 'w', 0, 0],
     ['ceilfan', 4.1, 1.3, 'n', 0, 0],
     ['ceilfan', 1.9, 2.6, 'n', 0, 0],
     ['cartons', 4.5, 0.25, 'n', 0, 0],

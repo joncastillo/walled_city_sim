@@ -105,14 +105,6 @@ function ceilingTexel(u: number, v: number) {
   return { color, height: .55 + (lump - .5) * .5 + (grain - .5) * .35 + edge * .25 - off * .2, rough: .95 }
 }
 
-// Old dark grey-green gloss on the door and window wood, chipped to the timber.
-function trimTexel(u: number, v: number) {
-  const cloud = fbm(u, v, 6, 6, 341, 4), chip = smooth(.63, .67, fbm(u, v, 24, 40, 347, 3) * .7 + cloud * .3)
-  let color = mix(mix([60, 84, 72], [90, 112, 96], cloud), [104, 76, 48], chip)
-  color = mix(color, [52, 42, 30], smooth(.5, .75, fbm(u, v, 9, 30, 349, 4)) * .45)
-  return { color, height: .6 - chip * .3, rough: .34 + chip * .45 }
-}
-
 // The pale painted door of the photograph: grey-white gloss, browned by hands and feet and chipped at the edges.
 function leafTexel(u: number, v: number) {
   const cloud = fbm(u, v, 5, 9, 353, 5), fine = fbm(u, v, 40, 80, 359, 3)
@@ -126,16 +118,13 @@ function leafTexel(u: number, v: number) {
   return { color, height: .6 - chip * .35 + (fine - .5) * .06, rough: .38 + chip * .45 + foot * .3 }
 }
 
-// Trial switch: ?clinicWall=old|code|scan picks the wall finish for comparison shots.
-const trial = new URLSearchParams(globalThis.location?.search ?? '').get('clinicWall') ?? 'code'
-
 let made: Record<'wall' | 'floor' | 'ceiling' | 'trim' | 'leaf', T.Material> | undefined
 export function clinicMaterials() {
   return made ??= {
-    wall: trial === 'old' ? material(paint(1024, 660, wallTexel), 1.3) : wallFinish(wallTexel, span, tall, dado, trial === 'scan' ? 'scan' : 'code', 1536),
+    wall: wallFinish(wallTexel, span, tall, dado, 1536),
     floor: material(paint(512, 512, floorTexel), 1.1),
     ceiling: material(paint(1024, 1024, ceilingTexel), 3),
-    trim: trial === 'old' ? material(paint(128, 256, trimTexel), .8) : joineryFinish('#465c50'),
+    trim: joineryFinish('#465c50'),
     leaf: material(paint(256, 640, leafTexel), .9),
   }
 }
@@ -184,22 +173,20 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
     top.quad([[a, z, c], [b, z, c], [b, z, d], [a, z, d]], [[a / 2.4, c / 2.4], [b / 2.4, c / 2.4], [b / 2.4, d / 2.4], [a / 2.4, d / 2.4]])
   }
   const meshes = [walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling)]
-  if (trial !== 'old') {
-    const curls = sheet()
-    peels(curls, wallTexel, span, tall, (s, y, out) => {
-      const run = runs.find(r => s >= r.start && s <= r.start + r.length)
-      if (!run || y > ceiling - floor) return
-      const { a, dx, dz, start, hole } = run, along = s - start
-      if (hole && along > hole.from - .08 && along < hole.to + .08 && y < hole.head + .1) return
-      return [a[0] + dx * along + dz * (lift + out), floor + y, a[1] + dz * along - dx * (lift + out)]
-    })
-    meshes.push(curls.mesh(finish.wall))
-  }
+  const curls = sheet()
+  peels(curls, wallTexel, span, tall, (s, y, out) => {
+    const run = runs.find(r => s >= r.start && s <= r.start + r.length)
+    if (!run || y > ceiling - floor) return
+    const { a, dx, dz, start, hole } = run, along = s - start
+    if (hole && along > hole.from - .08 && along < hole.to + .08 && y < hole.head + .1) return
+    return [a[0] + dx * along + dz * (lift + out), floor + y, a[1] + dz * along - dx * (lift + out)]
+  })
+  meshes.push(curls.mesh(finish.wall))
   parent.add(...meshes)
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number) => {
     const box = new T.BoxGeometry(w, h, d)
-    const mesh = new T.Mesh(trial === 'old' ? box : joineryBox(box), finish.trim)
+    const mesh = new T.Mesh(joineryBox(box), finish.trim)
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
     parent.add(mesh)

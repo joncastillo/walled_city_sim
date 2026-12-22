@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { scanCatalog, type ScanId } from '../../../materials/scan-catalog'
 import { scan } from '../../../materials/scans'
+import { fine, fineSpan, type FineKind } from '../../../materials/fine'
 
-/** Scan, tint, roughness and metalness for a part material of a given name. */
-export type PhotoFinish = [ScanId, string, number?, number?]
+/** Scan or fine texture, tint, roughness and metalness for a part material of a given name. */
+export type PhotoFinish = [ScanId | FineKind, string, number?, number?]
 
 // The ironwork, stone and rag of the stair parts, shared so no part is left a flat colour.
 export const stairFinishes: Record<string, PhotoFinish> = {
@@ -23,11 +24,13 @@ const made = new Map<string, T.MeshStandardMaterial>()
 export function photoParts(group: T.Object3D, finishes: Record<string, PhotoFinish> = stairFinishes) {
   group.traverse(o => {
     if (!(o instanceof T.Mesh)) return
-    const name = (o.material as T.Material).name, spec = finishes[name]
+    // Materials without a name are picked out by their colour.
+    const own = o.material as T.MeshStandardMaterial
+    const name = own.name || (own.color ? '#' + own.color.getHexString() : ''), spec = finishes[name]
     if (!spec) return
     const [id, tint, roughness = .85, metalness = 0] = spec
     const geo: T.BufferGeometry = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
-    const at = geo.attributes.position, span = scanCatalog[id].spanM ?? 1
+    const at = geo.attributes.position, span = id in fineSpan ? fineSpan[id as FineKind] : scanCatalog[id as ScanId].spanM ?? 1
     const uv = new Float32Array(at.count * 2)
     const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3()
     for (let i = 0; i < at.count; i += 3) {
@@ -45,7 +48,7 @@ export function photoParts(group: T.Object3D, finishes: Record<string, PhotoFini
     const key = [name, id, tint, !!geo.attributes.color].join()
     let finish = made.get(key)
     if (!finish) {
-      finish = new T.MeshStandardMaterial({ ...scan(id), color: tint, roughness, metalness, vertexColors: !!geo.attributes.color })
+      finish = new T.MeshStandardMaterial({ ...(id in fineSpan ? { map: fine(id as FineKind) } : scan(id as ScanId)), color: tint, roughness, metalness, vertexColors: !!geo.attributes.color })
       finish.name = name
       made.set(key, finish)
     }

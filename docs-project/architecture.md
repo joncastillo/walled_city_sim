@@ -131,8 +131,9 @@ every mesh, so load time and script memory do not change. The street is batched
 per storey in these modes. The code is in `engine/load-zones.ts`.
 
 Room finishes painted in code start as a small copy in every mode. The full
-picture is painted near the player, a few milliseconds a frame. Low and the
-lighter modes go back to the small copy beyond 26 m. Captures with
+picture is painted within 10 m of the player, a few milliseconds a frame. Low and the
+lighter modes go back to the small copy beyond 26 m. The other modes finish
+the far pictures in the browser's idle time, so no frame pays for them. Captures with
 `studyCapture` and the light bakes get full pictures at once. Paint a new
 finish through `paint` in the room surfaces module so it is deferred too.
 The code is in `engine/lazy-maps.ts`.

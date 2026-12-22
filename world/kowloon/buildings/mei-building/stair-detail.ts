@@ -178,7 +178,11 @@ export function stairServices(g: T.Group) {
       b1Part(made, name)
       made.position.y = y
       made.traverse(o => { o.userData.excludeFromBake = true })
-      photoParts(made, { ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2] })
+      photoParts(made, {
+        ...stairFinishes, 'wire-conduit': ['rusty_metal_02', '#666c70', .82, .2],
+        'wire-black': ['rubber', '#38332d', .7], 'wire-grey': ['rubber', '#85857c', .75], 'wire-cream': ['rubber', '#b6ab90', .8],
+        'wire-tape': ['tape', '#776d5a', .9], 'wire-china': ['china', '#d6d0bc', .3],
+      })
       g.add(made)
     }
     for (const top of [street, ceiling]) {
@@ -225,6 +229,12 @@ export function stairServices(g: T.Group) {
     screen.rotation.y = Math.PI / 2
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
+    photoParts(screen, {
+      '#4a4434': ['rusty_metal_02', '#8f8a6c', .7, .35], '#4a4a2e': ['rusty_metal_02', '#8f8a6c', .7, .35],
+      '#3c4228': ['green_metal_rust', '#8c9a70', .7, .2], '#6a6844': ['green_metal_rust', '#c2bf8e', .75, .1],
+      '#b7b6aa': ['plastered_wall', '#c9c8ba', .85], '#d2cfbd': ['plastered_wall', '#e0dcc8', .7],
+      '#344229': ['peeling_painted_wall', '#769462', .75], '#4e5944': ['peeling_painted_wall', '#9cb088', .75], '#8e8d7e': ['weathered_brown_planks', '#d2d0bc', .8],
+    })
     g.add(screen)
     // The first floor landing's lamp is now drawn by fittings.ts. This plain batten stays, hidden once that part is
     // loaded, because the floor's light bake counts it.
