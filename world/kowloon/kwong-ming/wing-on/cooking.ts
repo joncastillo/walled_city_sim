@@ -1,5 +1,5 @@
 import { gasMark, stoveTrim } from './stove-trim'
-import { handwheel, nozzle, rolledBasin } from './wash-fittings'
+import { coldFeed, handwheel, nozzle, rolledBasin } from './wash-fittings'
 import { plateRack } from './crockery'
 import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
@@ -57,6 +57,7 @@ export function hob(g: T.Group, x: number, y: number, z: number) {
 
 export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: number) {
   plateRack(g, x - .292, y, z, bay)
+  coldFeed(g, x, y, z)
   if (bay === 0) sinkCurtain(g, x, y, z)
   const steel = metal('#888c86')
   rolledBasin(g, x, y + .004, z, true, bay)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../components/household/fittings'
 
-import { handwheel, nozzle, rolledBasin } from './wash-fittings'
+import { handwheel, nozzle, rolledBasin, showerPlate } from './wash-fittings'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
@@ -74,6 +74,10 @@ export function washPail(g: T.Group, x: number, y: number, z: number) {
 export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   const steel = metal('#827f70')
   const pipe = wall - .023
+  showerPlate(g, pipe - .221, y + 1.92, z)
+  for (const h of [1.05, 1.135, 1.85])
+    rod(g, [pipe, y + h, z], [pipe, y + h + .019, z], .018, metal('#756748'), 8)
+  rod(g, [pipe - .041, y + 1.105, z], [pipe - .03, y + 1.105, z], .023, metal('#96734a'), 6)
   for (const h of [.95, 1.91]) rod(g, [wall, y + h, z], [pipe, y + h, z], .02, steel)
   bend(g, 'Shower riser', [
     [pipe, y + .95, z], [pipe, y + 1.85, z], [pipe, y + 1.97, z], [pipe - .042, y + 2.014, z],

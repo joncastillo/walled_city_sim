@@ -98,3 +98,60 @@ export function nozzle(g: T.Group, x: number, y: number, z: number) {
   ], metal('#8e8775'), 16)
   turned(g, 'Spout throat', [x, y, z], [[0, .001], [.012, .001]], '#262723', 14)
 }
+
+// Surface-mounted branch from the wall to the underside of the pillar tap.
+// Keep the stop valve above and to one side of the return from the trap.
+export function coldFeed(g: T.Group, x: number, y: number, z: number) {
+  const stock = metal('#676454'), brass = metal('#866839')
+  const h = y - .197, back = z - .202
+  rod(g, [x - .161, h, z - .25], [x - .161, h, back], .012, stock)
+  rod(g, [x - .161, h, z - .25], [x - .161, h, z - .242], .028, stock, 16)
+  rod(g, [x - .161, h, back], [x, h, back], .012, stock)
+  rod(g, [x, h, back], [x, y - .08, back], .012, stock)
+  for (const dx of [0, -.161]) {
+    const join = turned(g, 'Pipe elbow', [x + dx, h, back], [
+      [0, -.017], [.013, -.013], [.017, 0], [.013, .013], [0, .017],
+    ], stock, 12)
+    join.scale.y = 1.16
+  }
+  rod(g, [x, y - .106, back], [x, y - .08, back], .019, brass, 6)
+  const mid = x - .086
+  rod(g, [mid - .033, h, back], [mid + .033, h, back], .019, brass, 8)
+  rod(g, [mid, h, back], [mid, h, back + .044], .011, brass)
+  rod(g, [mid - .033, h, back + .044], [mid + .033, h, back + .044], .007, '#872f21')
+}
+
+let rose: T.Material
+export function showerPlate(g: T.Group, x: number, y: number, z: number) {
+  if (!rose) {
+    const map = canvasMap(192, 192, c => {
+      c.fillStyle = '#aaa18d'
+      c.fillRect(0, 0, 192, 192)
+      c.translate(96, 96)
+      c.strokeStyle = '#72634c'
+      for (const [radius, holes] of [[26, 9], [49, 17], [73, 25]]) {
+        c.beginPath()
+        c.arc(0, 0, radius + 10, 0, Math.PI * 2)
+        c.stroke()
+        for (let i = 0; i < holes; i++) {
+          c.rotate(Math.PI * 2 / holes)
+          c.fillStyle = '#cfc9b7'
+          c.beginPath()
+          c.arc(radius, 0, 5.5, 0, Math.PI * 2)
+          c.fill()
+          c.fillStyle = '#312b22'
+          c.beginPath()
+          c.arc(radius, 0, 3.5, 0, Math.PI * 2)
+          c.fill()
+        }
+      }
+    })
+    rose = new T.MeshPhongMaterial({ map, shininess: 24 })
+  }
+  const face = new T.Mesh(new T.CircleGeometry(.059, 24), rose)
+  face.rotation.x = Math.PI / 2
+  face.name = 'Perforated spray plate'
+  face.position.set(x, y - .0006, z)
+  g.add(face)
+  rod(g, [x, y - .004, z], [x, y, z], .007, metal('#6b624e'), 6)
+}
