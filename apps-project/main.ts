@@ -12,7 +12,7 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
-import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintedMapsInfo } from '../engine/lazy-maps'
+import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle, paintedMapsInfo } from '../engine/lazy-maps'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
@@ -168,7 +168,9 @@ export async function start() {
     : null
   const walker = scene.userData.walker as T.Object3D | undefined, standing = new T.Vector3()
   // A phone, or a lighter loading mode, keeps full pictures only for the rooms around the player.
-  const [paintRange, paintDrop] = tier === 'low' || loadMode !== 'full' ? [10, 26] : [Infinity, Infinity]
+  // Elsewhere the rest are finished in the browser's idle time, so no frame pays for a far room.
+  const [paintRange, paintDrop] = tier === 'low' || loadMode !== 'full' ? [10, 26] : [10, Infinity]
+  if (paintDrop === Infinity) paintWhenIdle()
   const stream = () => {
     streaming?.update(camera.position, walker ? standing.copy(walker.position).setY(walker.position.y + 1) : camera.position)
     updatePaintedMaps(camera.position, paintRange, paintDrop)

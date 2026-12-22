@@ -39,3 +39,25 @@ test('a game gets a small copy, the full picture nearby and the small copy again
   updatePaintedMaps(new T.Vector3(19, 0, 0), 10, 26)
   assert.equal(map.image.width, 128)
 })
+
+test('idle time finishes a far picture without a frame painting it', async () => {
+  const { deferPaintedMaps, paintedMaps, placePaintedMaps, updatePaintedMaps, paintWhenIdle } = await import('../engine/lazy-maps.ts?idle')
+  deferPaintedMaps(128)
+  const [map] = paintedMaps(1, 256, 128, row)
+  const scene = new T.Scene(), mesh = new T.Mesh(new T.BoxGeometry(2, 2, 2), new T.MeshStandardMaterial({ map }))
+  mesh.position.set(60, 0, 0)
+  scene.add(mesh)
+  scene.updateMatrixWorld(true)
+  placePaintedMaps(scene)
+  updatePaintedMaps(new T.Vector3(0, 0, 0), 10)
+  assert.equal(map.image.width, 32)
+  // Each idle period here has time for three rows.
+  const queue = []
+  globalThis.requestIdleCallback = run => queue.push(run)
+  paintWhenIdle()
+  let periods = 0
+  for (; queue.length && periods < 500; periods++) { let left = 5; queue.shift()({ timeRemaining: () => left-- }) }
+  delete globalThis.requestIdleCallback
+  assert.equal(map.image.width, 128)
+  assert.ok(periods > 10, 'painted over many idle periods')
+})
