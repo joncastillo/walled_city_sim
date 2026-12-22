@@ -52,9 +52,9 @@ each field before closing the whole run.
 For faces and rigs see 06_CHARACTERS_how_to_run.txt.
 
 Use SCORING_how_to_review.txt. Keep the best commit. Record blockers
-in SQLite and continue with other items.
+in D1 and continue with other items.
 
-Resume an active run from SQLite. To start a new run, replace RUN and
+Resume an active run from D1. To start a new run, replace RUN and
 SCENE with your IDs and use the following command.
 
   python tools/workflow/scene.py start RUN SCENE refine

@@ -1,25 +1,34 @@
-Run from the repository root with Python 3.11+, SQLite 3.38+ and npm ci.
-Use python tools/workflow/scene.py before each command below.
+Scene commands
 
-  init
-  import
+Use Python 3.11+ and npm ci. Set up Cloudflare access as described in
+docs-project/cloudflare.md. From the repository root, prefix each command
+below with python tools/workflow/scene.py.
+
   report lane-20261220
+  audit
+
+The shared project is ready. Use init to prepare an empty D1 database
+and seed defaults from tools/workflow/schema.sql and storage.py. Use
+import only to bring in legacy studies. It reads private studies first,
+then fills missing IDs from published editions. Registering assets uploads
+their bytes to the configured private R2 bucket. Check the source and
+destination before importing.
+
+Example for a new project
+
   scene demo walled_city_sim
   start run1 demo layout
   put tasks '{"id":"door","scene":"demo","workflow":"layout","description":"Walk through door"}'
 
-Init applies numbered migrations. Import reads the main checkout's private
-studies first, then fills missing IDs from published editions. It preserves
-later edits. Only study photos enter scope. Reconcile unknown provenance,
-unlinked sightings and historical grades manually. Legacy tasks are history.
-See tools/workflow/001.sql and later migrations for fields.
 Read brief SCENE on resume. Use 01_SETUP_how_to_run.txt to record replies.
 
-The host stores database/project.sqlite beside the main .git directory.
-Local worktrees share it through WAL. Override SCENE_HOME with an absolute
-local directory for tests. Keep binaries in the named folders or register
-existing files in place. Use unique filenames per revision.
-In worktrees use absolute paths to the shared folders.
+Assets
+
+D1 records the asset ID, path, hash and status. R2 stores one object per
+distinct hash. The database/ folder beside the main checkout holds working
+files and a download cache. Set SCENE_HOME to change that folder. Use a
+unique filename for each revision. Use media ASSET_ID to fetch a missing
+file and print its path. Use absolute paths from other worktrees.
 
   asset database/references/front.jpg
   put photos '{"id":"front","scene":"demo","asset":"ASSET_ID","origin":"research","purpose":"entrance","description":"Front door"}'
@@ -33,7 +42,7 @@ Link object_references by object, photo and cutout. Register changed inputs
 again with asset to invalidate downstream outputs. Register rebuilt files
 in dependency order. See tools/reference-search/README.md for indexing.
 
-Migration 009 records task transitions. Link photos with task_photos.
+The task_events table records transitions. Link photos with task_photos.
 See PROGRESS_how_to_report.txt for daily views and public exports.
 
 Ownership tree
@@ -179,55 +188,33 @@ Only the checker scores. Any new best resets the counter to zero.
 Three consecutive ties or declines finish the cutout automatically.
 Restore the kept sample. A duplicate render cannot count under a new name.
 Objects become refined when all linked research cutouts are processed
-and pass both the overall and individual checker thresholds. SQLite
+and pass both the overall and individual checker thresholds. D1
 keeps checker_grades and escalations for review across runs.
 Legacy maker grades and counters stay in history. Record acceptance
 separately in reviews with a reviewer distinct from the object owner.
 Historical estimates remain in score history. Previously published grades
 lack a render fingerprint and should be checked again before acceptance.
 
-Remote agents through Cloudflare
+Remote agents
 
-See docs-project/cloudflare.md for the current hosting and search status.
-The tunnel below gives remote agents access to the host's SQLite API.
+Each trusted checkout can run the same commands against Cloudflare. Use
+separate agent IDs and worktree paths. Keep each lease private. A stale
+write fails the D1 revision check. Read the report before retrying a
+command that returned an error.
 
-On the host, run audit and check the recovery section below. Set
-SCENE_API_TOKEN to a fresh random secret in the host environment.
-Start the report service from PowerShell at the repository root.
+For a worker without cloud credentials, an operator can set SCENE_API_TOKEN
+and run api 8790 on loopback behind an authenticated tunnel. Set
+SCENE_API_REPORT_ONLY=1 for reports alone. POST JSON to / with an
+Authorization header containing Bearer followed by the secret.
 
-  $env:SCENE_API_REPORT_ONLY = "1"
-  python tools/workflow/scene.py api 8790
-
-In a second terminal, start a Cloudflare Quick Tunnel for the trial.
-
-  cloudflared tunnel --url http://127.0.0.1:8790
-
-Give each trusted agent the printed HTTPS URL as SCENE_API_URL and deliver
-SCENE_API_TOKEN through a secret manager. Keep both processes running.
-The trial URL changes on restart. For a stable address, point a named
-Cloudflare Tunnel hostname at the same loopback service.
-https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
-
-From an agent's PowerShell session, request a scene report.
-
-  $headers = @{Authorization = "Bearer $env:SCENE_API_TOKEN"}
-  $body = '{"command":"report","args":["lane-20261220"]}'
-  $url = "$env:SCENE_API_URL/"
-  Invoke-RestMethod -Method Post -Uri $url -Headers $headers `
-    -ContentType application/json -Body $body
-
-For task coordination after a clean audit, restart the API with
-SCENE_API_REPORT_ONLY set to 0. Start a run on the host. Each agent posts
-JSON to the same URL with its own agent ID and checkout path.
-
+  {"command":"report","args":["lane-20261220"]}
   {"command":"join","args":["run1","agent","host/tree"]}
   {"command":"claim","lease":"LEASE","args":[]}
   {"command":"heartbeat","lease":"LEASE","args":[]}
   {"command":"leave","lease":"LEASE","args":[]}
 
-Replace LEASE with the string returned by join. Send heartbeat at the
-interval it returns. Send test and finish with the arguments shown under
-Workers before leaving. Transfer versioned assets separately.
+Replace LEASE with the join result. Send heartbeat at the interval it
+returns. Use test and finish as described under Workers before leaving.
 
 Review and recovery
 
@@ -247,20 +234,11 @@ regenerate dist. See docs-project/releases.md for approved galleries.
 
   export > .local/review.json
   audit
-  backup .local/scene.sqlite
-  restore .local/scene.sqlite
 
-Export is deterministic JSON for private Git review. It omits leases,
-queues and rebuildable vectors. It includes private setup answers. Redact before sharing. Keep live
-databases, backups and credentials out of Git. Back up registered binary
-folders separately at the same checkpoint. Stop workers before restoring.
-Move the old database and its WAL and SHM aside first. Restore refuses
-overwrite. Run init, recover and report, then verify asset hashes.
-Prefer existing paths for shipped assets. Consider LFS only for large
-versioned public binaries after confirming hosting quotas and build support.
+Export produces a private JSON review copy. It omits leases, queues and
+vectors and includes private setup answers. Keep it out of Git.
 
-If audit reports broken links, pause writers. Use backup-unverified
-.local/quarantine.sqlite to preserve a private diagnostic copy. Inspect
-the reported table, row and parent. Recover missing records from trusted
-sources. Repeat audit and normal backup before restoring. Never overwrite
-the original with an unchecked copy.
+If audit reports broken references, pause writes and inspect the reported
+table, row and parent. Use D1 recovery for the records. Check the matching
+R2 objects separately. Run audit, recover and report before resuming.
+Use index SCENE rebuild if the Vectorize indexes need to be regenerated.

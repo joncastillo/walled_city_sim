@@ -1,9 +1,9 @@
 Capture cutouts for a checker
 
 Run from the repository root. Install Pillow in the project Python
-environment and run npm ci. Apply migrations with
+environment and run npm ci. Check the shared database with
 
-  python tools/workflow/scene.py init
+  python tools/workflow/scene.py audit
 
 Use the existing worker's SCENE_URL. A missing frame needs its local
 Vite dev server and headless Chrome. Set CHROMIUM_PATH for Chromium.
@@ -54,7 +54,7 @@ the game crop on the right. Each side fits within 512 x 512. Use --edge
   python tools/workflow/scene.py submit CUTOUT RENDER_ID "commit and camera"
 
 The full resolution crop stays in database/renders/. Frames and pairs
-stay in SCENE_SCREENSHOTS/studies or .local/screenshots/studies. SQLite
+stay in SCENE_SCREENSHOTS/studies or .local/screenshots/studies. D1
 stores the camera, crop, revision and render links. Reuse an unchanged
 result without submitting it as another attempt.
 

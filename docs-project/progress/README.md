@@ -104,14 +104,14 @@ Use the same ID across the Checklist, Scoring and milestone notes.
 
 The root `progress/` folder holds the website and its data. This
 `docs-project/progress/` folder holds the guide and historical captures.
-For active work use [SQLite](../../docs/DATABASE_how_to_manage.txt).
+For active work use [D1](../../docs/DATABASE_how_to_manage.txt).
 Record claims, blockers, evidence, checker grades and acceptance there.
 Older Markdown ledgers, edition checklists and study JSON are historical.
 Keep stable IDs across imports and public milestones.
 
 Use the [daily template](../../docs/PROGRESS_how_to_report.txt) in
 Progress. Link each task to its photos. The chart and columns update
-from SQLite on refresh. Keep milestone prose for selected releases.
+from D1 on refresh. Keep milestone prose for selected releases.
 
 Open Scoring on the private loopback server with SCENE_PRIVATE=1.
 Refresh after changes. Check the scene, workflow and status filters.
@@ -126,7 +126,7 @@ For an approved milestone, write `YYYY-MM-DD-topic.md` in
 Use a short heading, one approved visual and up to 40 words on the result
 and remaining limitation. End with `Time: YYYY-MM-DD HH:MM (UTC+offset)`.
 Use a public WebP in `public/progress/textures/`. Stage only reviewed files.
-Use `Score: ID` for an approved score. Keep private evidence in SQLite.
+Use `Score: ID` for an approved score. Keep private evidence in D1.
 
 ## Add a progress view
 

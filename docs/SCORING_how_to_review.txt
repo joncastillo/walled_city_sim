@@ -15,7 +15,7 @@ Grade color against the likely base finish across photos. Grade
 consistency in a shared wide view under common lighting. Preserve real
 variation. A crop alone cannot establish consistency.
 
-SQLite uses the mean times 20 before rounding. The default target is
+D1 uses the mean times 20 before rounding. The default target is
 90 and every criterion must reach 4. Keep older numeric grades as history.
 Runs with no configured criteria still take a numeric score out of 100.
 
@@ -37,7 +37,7 @@ Every linked research cutout must meet the target for object refinement.
 Only a separate acceptance decision can mark the object accepted.
 Never infer photo saturation from cutout scores.
 
-SQLite object_refinement shows score, tries, dry and refinement status.
+D1 object_refinement shows score, tries, dry and refinement status.
 For one cutout these are its best checker score, total checks and
 consecutive checks without improvement. For several linked cutouts,
 score is the lowest retained best and stays blank until all are graded.

@@ -12,7 +12,7 @@ Register the clip and preview as assets. Link motions to characters and
 record the review. Test entry, interruption, recovery and exit for each
 action. Keep failed transitions open until the in-scene test passes.
 
-Resume an active run from SQLite. To start a new run, replace RUN and
+Resume an active run from D1. To start a new run, replace RUN and
 SCENE with your IDs and use the following command.
 
   python tools/workflow/scene.py start RUN SCENE motion

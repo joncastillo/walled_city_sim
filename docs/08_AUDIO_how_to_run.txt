@@ -7,13 +7,13 @@ Open ai_automation/08_WORKFLOW_AUDIO.md and use this goal.
 Start with approved scripts, voices, cue locations and language list.
 Reuse matching takes. Confirm rights and spending before Fish Audio
 generation. Record the charge ID, model, parameters and character voice.
-Keep provider keys outside SQLite and Git.
+Keep provider keys outside D1 and Git.
 
 Register speech, narration, ambience and effects. Test subtitles, triggers,
 interruption, repetition and volume in the game. Save a review for each
 language. Finish after all required cues pass.
 
-Resume an active run from SQLite. To start a new run, replace RUN and
+Resume an active run from D1. To start a new run, replace RUN and
 SCENE with your IDs and use the following command.
 
   python tools/workflow/scene.py start RUN SCENE audio

@@ -12,7 +12,7 @@ For an existing scene, verify and reuse sound modules. Fix only the gaps.
 Give each interior wall a stable object ID under its room. Check that
 each placement has one parent and shared walls have one structure.
 Save source IDs, measurements, estimates, module paths, dependencies and
-route results in SQLite. Finish when the ground reserves each footprint,
+route results in D1. Finish when the ground reserves each footprint,
 every required building and room fits its parent, and all intended routes
 work with draft objects in place. Resolve obstructions before handoff to
 [cutout extraction](04_WORKFLOW_CUTOUTS.md). Leave unsupported areas explicitly unresolved.

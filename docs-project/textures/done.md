@@ -1,6 +1,6 @@
 # Completed visual reviews
 
-Historical reviews only. Record acceptance in SQLite. Earlier scores are in the [archive](history.md).
+Historical reviews only. Record acceptance in D1. Earlier scores are in the [archive](history.md).
 
 | ID | Object | Final visual score / 100 | Date | Reviewer | Evidence | Comments |
 | --- | --- | --- | --- | --- | --- | --- |

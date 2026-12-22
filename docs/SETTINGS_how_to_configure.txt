@@ -18,14 +18,9 @@ For the main server, include all four ports above in reserved_ports.
 Preserve any other host reservations when updating the list. Keep the heartbeat
 interval shorter than the stale timeout.
 
-Run python tools/workflow/scene.py init to migrate existing workflow IDs.
 Use layout for terrain, buildings and rooms, then cutouts for extraction
-and photo saturation. Migration 007 updates saved selections, assignments,
-workflow overrides and run snapshots while preserving IDs and scores.
-
-Migration 008 adds characters between refine and motion in the default
-list. To enable it in a custom selection, include characters in workflows
-at the same scope. Existing run snapshots stay unchanged.
+and photo saturation. The default workflow includes characters between
+refine and motion. Include characters explicitly in custom workflows.
 
 Time is seconds per run. Spending is cumulative per project in one agreed
 currency. A project cap still applies across agents. Zero means no configured
@@ -33,15 +28,14 @@ limit for time, spend or retry count. Check usage separately. The stall_limit se
 three consecutive checker scores at or below the best. This finishes the
 cutout. Any improvement resets the count. retry_limit is a separate cap.
 Choose applicable quality_criteria before a run. Keep the rubric fixed.
-New runs include color and consistency by default. Migration 013 preserves
-custom lists and active run settings. Add both keys to custom rubrics.
+New runs include color and consistency by default. Add both keys to custom rubrics.
 An empty list enables legacy numeric scoring without criterion checks.
 Escalation permits two distinct follow-up trials per cutout by default.
 Set escalation_limit from 0 to 6. Zero disables trials. A trial counts
 against retry_limit and retains the best result and total attempts.
 Changing the limit takes effect in a new run. Prior trials still count.
 
-Keep the pinned image encoder. Use an installed Ollama text model.
+Keep the pinned image encoder. Use the 1024-dimensional Qwen text model.
 
 OPTIMIZE defaults to desktop_fps 60 and mobile_fps 30. The p95 limits
 are desktop_p95_ms 20 and mobile_p95_ms 40. worst_frame_ms is 100.

@@ -27,5 +27,5 @@ all research photos saturated and a tested route.
 For new or changed evidence, [caption and index](subtasks/_workflow_shared_indexing.md) each batch.
 
 Start or resume the cutouts run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim SQLite tasks, record evidence and check the shared time and spending
+Claim D1 tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

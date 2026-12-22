@@ -1,6 +1,6 @@
 # Save a brief the next session can use
 
-Use [SETUP commands](../../docs/01_SETUP_how_to_run.txt). SQLite is the
+Use [SETUP commands](../../docs/01_SETUP_how_to_run.txt). D1 is the
 brief. Read it before asking. Save each answer under a stable topic,
 including corrections, constraints, exceptions and details outside this
 list. Required topics are location, year, accuracy, elements, scope and

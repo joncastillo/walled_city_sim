@@ -12,7 +12,7 @@ the scene and start or resume setup before asking questions. Read
 `brief SCENE`. Save all user input from the initial request and each
 reply immediately with `answer RUN user`. Keep credentials out. Record
 delegated choices and open questions separately. Apply shared budgets
-and stop rules. Finish with an agreed SQLite brief.
+and stop rules. Finish with an agreed D1 brief.
 
 Run this once when starting from scratch. Use [WORKFLOW.md](WORKFLOW.md)
 to build or resume a scene. Run setup again only when the user asks to

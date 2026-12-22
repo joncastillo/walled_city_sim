@@ -68,5 +68,5 @@ Use the playable pair for review and scoring. Keep offline studies separate.
 If only the offline version improves, leave the task open.
 
 Refresh only affected views when inputs change. Save the best version and
-next test in SQLite. Switching tools does not reset the
+next test in D1. Switching tools does not reset the
 [attempt limits](_workflow_shared_run.md).
