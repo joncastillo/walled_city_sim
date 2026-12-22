@@ -12,6 +12,7 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
   const pitch = Math.atan(fall), cosine = Math.cos(pitch)
   const soffit = (x: number) => half - .22 + (turn - x) * fall
   const drop = .12, flat = half - .355
+  const simple = tier === 'low'
 
   // Measure down at right angles to the concrete. All diameters touch
   // the upper edge of each saddle on both the slope and the level run.
@@ -23,6 +24,22 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
       rod(g, at(0, z), at(depth, z), .006, zinc, 8)
       rod(g, at(0, z), at(.009, z), .014, iron, 10)
     }
+
+    // Separate U bolts hold the pipes. A flat keeper spans the smaller lines.
+    for (const [z, r] of [[.152, .034], [.225, .021]]) {
+      const crown = new T.Mesh(new T.TorusGeometry(r + .003, .003, 5, simple ? 6 : 10, Math.PI), zinc)
+      crown.rotation.set(0, Math.PI / 2, -angle, 'ZYX')
+      crown.position.set(...at(depth - r, z))
+      g.add(crown)
+      for (const side of [-1, 1]) {
+        const leg = z + side * (r + .003)
+        rod(g, at(depth - r, leg), at(depth, leg), .003, zinc, 6)
+        if (!simple) rod(g, at(depth + .018, leg), at(depth + .024, leg), .006, zinc, 6)
+      }
+    }
+    for (const z of [.266, .38])
+      box(g, at(depth - .008, z), [.021, .016, .004], zinc).rotation.z = -angle
+    box(g, at(depth - .018, .323), [.021, .004, .118], zinc).rotation.z = -angle
   }
   for (const t of [.24, .75]) {
     const x = landing + (turn - landing) * t
@@ -40,7 +57,7 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
     const line = (x: number): XYZ => [x, soffit(x) - (drop - r) / cosine, z]
     const corner = turn + (line(turn)[1] - level) / fall
     const top = landing - .1, start = landing + .02
-    const sides = tier === 'low' ? 6 : r > .01 ? 12 : 8
+    const sides = simple ? 6 : r > .01 ? 12 : 8
     const bend = (a: XYZ, b: XYZ, c: XYZ) => {
       const path = new T.QuadraticBezierCurve3(new T.Vector3(...a), new T.Vector3(...b), new T.Vector3(...c))
       g.add(new T.Mesh(new T.TubeGeometry(path, 5, r, sides), finish))
@@ -53,6 +70,13 @@ export function landingRack(g: T.Group, iron: T.Material, zinc: T.Material, pipe
     if (r < .01) continue
     rod(g, [top, ceiling - .015, z], [top, ceiling, z], r + .01, iron, 12)
     rod(g, [end - .023, level, z], [end, level, z], r + .01, iron, 12)
-    for (const x of [start, landing + .99, low]) rod(g, line(x - .015), line(x + .015), r + .004, iron, 12)
+    // Sleeve unions sit clear of the bearings. The hex ends are wrench flats.
+    const collar = (x: number) => {
+      const at = (d: number) => line(x + d * cosine)
+      rod(g, at(-.024), at(.024), r + .005, zinc, sides)
+      for (const sign of [-1, 1])
+        rod(g, at(sign * .024), at(sign * .037), r + .01, iron, 6)
+    }
+    for (const x of [start + .042, landing + (r > .03 ? .94 : 1.14), low - .042]) collar(x)
   }
 }
