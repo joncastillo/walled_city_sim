@@ -1,3 +1,4 @@
+import { tiffin, vacuumFlask } from './pantry-stack'
 import { riceBowls } from './crockery'
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
@@ -56,13 +57,24 @@ export function pantry(g: T.Group, x: number, y: number, z: number, width: numbe
     box(g, [x + dx, y - .055, z + .009], [.022, .11, .018], '#524a43')
     rod(g, [x + dx, y - .106, z + .015], [x + dx, y, z + .175], .008, '#5a5047', 6)
   }
+  let hasPot = false
   for (let i = 0; i < Math.floor(width / .15); i++) {
     const at = x + .083 + i * .15, mid = z + .093 + r() * .066
     const kind = Math.floor(r() * 7)
-    if (kind === 6 && i !== 0) continue
+    if (kind === 6 && i !== 0) {
+      if (width < 1.2 && i % 2 === 0)
+        vacuumFlask(g, at, y + .025, z + .112, seed % 2 ? '#a44936' : '#35756a')
+      continue
+    }
     if (kind < 3) crock(g, at, y + .025, mid, kind, (kind ? .117 : .19) + r() * .065)
     else if (kind === 5) {
       const cup = y + .025
+      if (hasPot) {
+        for (let j = 0; j < 8; j++) r() // keep later shelf placements stable
+        tiffin(g, at, cup, mid, 2 + i % 2)
+        continue
+      }
+      hasPot = true
       turned(g, 'Bamboo chopstick pot', [at, cup, mid], [
         [0, 0], [.045, 0], [.05, .116], [.046, .116], [.041, .009], [0, .009],
       ], '#905e3a')
