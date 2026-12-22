@@ -17,7 +17,7 @@
     "check:seams": "npm run check:modules && node tools-project/check-seams.mjs && node tools-project/check-b1-cloth.mjs",
     "capture": "node tools-project/capture.mjs",
     "usage": "python tools/usage.py",
-    "report": "python tools/usage.py && python tools-project/public_report.py && npm run report:daily",
+    "report": "python tools/usage.py && python tools-project/public_report.py",
     "report:daily": "python tools-project/daily_board.py",
     "release": "node tools-project/publish.mjs --now"
   },

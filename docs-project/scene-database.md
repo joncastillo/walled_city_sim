@@ -185,4 +185,5 @@ for the north block.
 
 `npm run report:daily` copies events, scores, the checklist and game renders into
 `progress/data/daily/` for the public progress page. It never copies reference
-photos. Run it with the database login set, look at the new pictures, and commit.
+photos. Run it with the database login set, look at the new pictures, and commit. It is
+not part of a release, so no picture goes public before someone has seen it.
