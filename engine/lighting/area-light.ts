@@ -177,7 +177,7 @@ function survey(roots: T.Object3D[], area: Area) {
     const basic = materials.some(m => (m as T.Material as T.MeshBasicMaterial).isMeshBasicMaterial)
     const shines = basic && (area.open ? brightness(materials[0]) > .2 : area.lamps.some(at => centre.distanceTo(at) < .12))
     if (basic && !shines) return
-    found.push({ mesh, shines, receives: !basic && !area.skip?.test(label(mesh)) && !(area.tiny && Math.max(...bounds.getSize(size).toArray()) < area.tiny) && kept.some(box => box.containsBox(bounds)) && !area.apart.some(box => box.containsPoint(centre)) })
+    found.push({ mesh, shines, receives: !basic && materials.every(m => m.isMeshStandardMaterial || (m as T.Material as T.MeshLambertMaterial).isMeshLambertMaterial || (m as T.Material as T.MeshPhongMaterial).isMeshPhongMaterial) && !area.skip?.test(label(mesh)) && !(area.tiny && Math.max(...bounds.getSize(size).toArray()) < area.tiny) && kept.some(box => box.containsBox(bounds)) && !area.apart.some(box => box.containsPoint(centre)) })
   }
   for (const root of roots) {
     root.updateWorldMatrix(true, true)
@@ -305,7 +305,8 @@ export function applyAreaLight(areas: Area[], ...roots: T.Object3D[]) {
   if (wanted) {
     const area = areas.find(one => one.name === wanted)
     if (!area) return
-    if (area.cut) cutOut(roots, area)
+    // Cut as the game will: the places listed before this one cut first.
+    for (const one of areas.slice(0, areas.indexOf(area) + 1)) if (one.cut) cutOut(roots, one)
     const parts = survey(roots, area).map(({ mesh, receives, shines }) => {
       const points = corners(mesh), m = [mesh.material].flat()[0] as T.MeshStandardMaterial
       const colour = colourOf(m)
