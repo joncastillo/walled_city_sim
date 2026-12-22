@@ -73,3 +73,31 @@ def state(db, cfg):
             if job and job["error"] and status != "ready":
                 group["error"] = job["error"]
     return counts, pending
+
+
+def save(db, key, value):
+    """Publish the vector before registering its searchable ID."""
+    import cloud
+
+    kind, digest, model, version = key
+    if db.sandbox:
+        db.sandbox.vectors[key] = value
+    else:
+        import numpy as np
+        vector = np.frombuffer(value, dtype=np.float32)
+        if len(vector) != {"image": 768, "text": 1024}[kind] or not np.isfinite(vector).all():
+            raise ValueError("Wrong vector shape or non-finite value")
+        cloud.upsert(kind, [(digest, vector.tolist())])
+    db.execute("insert or replace into embeddings values(?,?,?,?,?)", (*key, digest))
+
+
+def search(db, key, query, limit):
+    import cloud
+
+    kind, model, version = key
+    if not db.sandbox:
+        return cloud.nearest(kind, query.tolist(), limit)
+    import numpy as np
+    return {d: float(query @ np.frombuffer(value, dtype=np.float32))
+            for (k, d, m, v), value in db.sandbox.vectors.items()
+            if (k, m, v) == key}

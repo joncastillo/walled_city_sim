@@ -1,15 +1,20 @@
 """Join current records to immutable, content-addressed vectors."""
 
-from vectors import catalog
-import numpy as np
+import re
+import vectors
 import captions
 import encoder
-from retrieval import words
+
 from storage import locate, digest
 
 
+def words(text):
+    return set(re.findall(r"\w+", text.casefold()))
+
+
 def index(db, config, mode, text="", image=None, limit=10):
-    rows = list(catalog(db, config))
+    rows = list(vectors.catalog(db, config))
+    limit = int(limit)
     for row in rows:
         row["matches"] = []
         if text:
@@ -39,10 +44,9 @@ def index(db, config, mode, text="", image=None, limit=10):
         if build:
             with db:
                 db.execute("insert or replace into index_versions values(?,?,?)", key)
-        vectors = {
-            d: np.frombuffer(v, dtype=np.float32)
-            for d, v in db.execute(
-                "select digest,vector from embeddings where kind=? and model=? and version=?",
+        indexed = {
+            d for d, in db.execute(
+                "select digest from embeddings where kind=? and model=? and version=?",
                 key,
             )
         }
@@ -50,7 +54,7 @@ def index(db, config, mode, text="", image=None, limit=10):
             missing = {
                 r[kind]: r
                 for r in rows
-                if r[kind] and (mode == "rebuild" or r[kind] not in vectors)
+                if r[kind] and (mode == "rebuild" or r[kind] not in indexed)
             }
             counts[kind] = len(missing)
             if not missing:
@@ -70,20 +74,16 @@ def index(db, config, mode, text="", image=None, limit=10):
                     raise ValueError("Register changed assets first")
                 values = encode(inputs)
                 with db:
-                    db.executemany(
-                        "insert or replace into embeddings values(?,?,?,?,?)",
-                        [
-                            (kind, d, model, version, v.tobytes())
-                            for (d, _), v in zip(batch, values, strict=True)
-                        ],
-                    )
+                    for (digest_id, _), value in zip(batch, values, strict=True):
+                        vectors.save(db, (kind, digest_id, model, version), value.tobytes())
         else:
-            if not vectors:
+            if not indexed:
                 raise ValueError("Build " + kind + " vectors first")
             value = encode([query])[0]
-            for r in rows:
-                if r[kind] in vectors:
-                    r["matches"].append(float(value @ vectors[r[kind]]))
+            scores = vectors.search(db, key, value, max(20, limit * 3))
+            for row in rows:
+                if row[kind] in indexed and row[kind] in scores:
+                    row["matches"].append(scores[row[kind]])
     if counts:
         return counts
     hits = [

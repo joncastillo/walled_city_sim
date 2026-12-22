@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [scoring()],
   server: {
     host: '127.0.0.1',
-    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**', '**/database/**', '**/*.sqlite*'] },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**', '**/database/**'] },
   },
   build: { rollupOptions: { input: ['index.html', 'progress/index.html'] } },
 })

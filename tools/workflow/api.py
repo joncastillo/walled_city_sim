@@ -4,7 +4,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import json
 import secrets
-import sqlite3
 from scene import run
 
 
@@ -52,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Unsupported command")
             result = run(command, *body.get("args", []), lease=body.get("lease"))
             data = json.dumps(result).encode()
-        except (ValueError, KeyError, TypeError, IndexError, sqlite3.Error):
+        except (ValueError, KeyError, TypeError, IndexError):
             return self.send_error(400)
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

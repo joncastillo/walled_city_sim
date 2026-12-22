@@ -26,6 +26,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/three": "^0.180.0",
+    "miniflare": "^3.20250718.3",
     "playwright": "^1.56.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

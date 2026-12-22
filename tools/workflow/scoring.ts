@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { createReadStream } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
 
@@ -31,7 +31,14 @@ export function scoring(): Plugin {
           } catch { deny() }
           return
         }
-        const path = media.get(url.pathname.slice(1))
+        const id = url.pathname.slice(1)
+        let path = media.get(id)
+        if (path && !existsSync(path)) {
+          try {
+            const result = await promisify(execFile)('python', ['tools/workflow/scene.py', 'media', id])
+            path = JSON.parse(result.stdout)
+          } catch { return deny() }
+        }
         const type = path && types[path.split('.').pop()?.toLowerCase() as keyof typeof types]
         if (!type || !path) return deny()
         res.setHeader('Content-Type', type)

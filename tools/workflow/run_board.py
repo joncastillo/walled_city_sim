@@ -9,7 +9,6 @@ import html
 import io
 import json
 import re
-import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
@@ -275,7 +274,7 @@ def page(run, sections, target, recent, others=(), folder=None):
 
 def build(args):
     working = json.loads(args.state.read_text(encoding="utf-8")) if args.state else {}
-    with closing(sqlite3.connect(storage.DB.as_uri() + "?mode=ro", uri=True, timeout=30)) as db:
+    with closing(storage.connect()) as db:
         main_run, others = args.run[0], args.run[1:]
         recent = [item for run in args.run for item in actions(db, run, args.match)]
         text = page(
@@ -307,7 +306,7 @@ def main():
         time.sleep(args.watch)
         try:
             build(args)
-        except (OSError, ValueError, sqlite3.Error) as error:
+        except (OSError, ValueError) as error:
             print(error, flush=True)
 
 
