@@ -3,7 +3,8 @@
 blender -b --factory-startup -t 4 --python tools-project/blender/wing-kettle.py -- OUTPUT
 Use --clay or --paint after OUTPUT to render the three inspection views.
 Pass --guide --clay to recreate the shape used as the projection guide.
-Pass --h3 FILE for the painted GLB. Use the private 1920 x 640 clay edit
+Pass --reuse-maps GLB to keep the existing kettle finish after a profile edit.
+For a new finish, pass --h3 FILE with the private 1920 x 640 clay edit
 from P-H3-Image, seed 306261, scene asset eb9ac25b07a5ae4a97b6d32a.
 Study 7, crop (720, 0, 300, 300), shows a squat metal body, two steel
 bails, a curved grip and a button lid. Spout, reverse and dimensions are
@@ -178,14 +179,13 @@ def fit_study(obj):
         x, y, z = vertex.co * 1000
         part = obj.vertex_groups[vertex.groups[0].group].name
         if part == "Spun vessel" and x > 103:
-            # Sweep the open neck to one side. Both bore and skin follow it.
-            distance = x - 103
-            bend = distance / 50
-            taper = 1 - .44 * fade(distance / 46)
-            centre = 118 + .12 * (x - 160) - .013 * (x - 160) ** 2
-            z = centre + (z - centre) * taper - 5.5 * fade(distance / 46)
-            x = 103 + (34 - taper * y) * math.sin(bend)
-            y = 34 - (34 - taper * y) * math.cos(bend)
+            # Keep the bore in the pouring plane. Scale the last rings
+            # uniformly about the mouth so the rolled lip stays circular.
+            tip = fade((x - 111) / 40)
+            end_x, end_z, _ = spout[-1]
+            x += tip * (148 + .66 * (x - end_x) - x)
+            y *= 1 - .34 * tip
+            z += tip * (115.5 + .66 * (z - end_z) - z)
         elif part in ("Spun vessel", "Pressed lid", "Knob washer", "Lid button"):
             # Drop the rolled seat and its lid together into the shoulder.
             r = math.hypot(x, y)
@@ -245,7 +245,16 @@ bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=.93, island_margin=.003)
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
-if "--h3" in args:
+if "--reuse-maps" in args:
+    # The UVs are laid out on the unchanged guide before fitting the profile.
+    source = Path(args[args.index("--reuse-maps") + 1]).resolve()
+    bpy.ops.import_scene.gltf(filepath=str(source))
+    old, = bpy.context.selected_objects
+    body.data.materials.clear()
+    body.data.materials.append(old.data.materials[0])
+    bpy.data.objects.remove(old, do_unlink=True)
+    active(body)
+elif "--h3" in args:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from wing_kettle_finish import finish
     finish(body.data, Path(args[args.index("--h3") + 1]).resolve(), out)
@@ -258,7 +267,7 @@ report = dict(width_depth_height=list(body.dimensions), nonmanifold=open_edges,
 print("KETTLE", report)
 bpy.ops.export_scene.gltf(filepath=str(out / "wing-kettle.glb"), export_format="GLB",
                           use_selection=True, export_yup=True, export_texcoords=True,
-                          export_tangents="--h3" in args)
+                          export_tangents="--h3" in args or "--reuse-maps" in args)
 
 if "--clay" in args or "--paint" in args:
     scene = bpy.context.scene
