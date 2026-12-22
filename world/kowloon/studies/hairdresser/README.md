@@ -26,4 +26,9 @@ Desktop CC0 materials from Poly Haven: [wood](https://polyhaven.com/a/wood_table
 
 The 1989 photo shows open storage and striped towels. The side cupboard, drawers and brush rail are inferred. Preview /?start=storage. Dimensions are in metres in layout.ts.
 
+In the salon in Mei's building the street door stands open and the storage door is shut (shops/barber/salon-doors.ts),
+with white tile and the name beside the doorway, a tube over it and the window unit above. The tile, name and leaves
+follow City of Darkness p. 180 and study-9 loosely; their places and sizes are inferred. There the broom stands in the
+far corner and the towel rail is fixed to the wall between the washroom way and the storage door.
+
 The game has two working chairs and two waiting chairs against the front wall. Preview /?start=sweep.
