@@ -23,7 +23,7 @@ import service  # noqa: E402
 # These move while the game runs, so only their being there is versioned.
 MOVING = {'road-taxi-passing', 'road-bus', 'hips', 'torso', 'armR', 'elbowR', 'handR', 'armL', 'elbowL', 'handL'}
 ROOM_METHOD = 'viewed in room renders (top and sides), furniture overlap and touching checks, and placement_support.mjs'
-OPEN_METHOD = 'cut-away renders of 6 m cells (many views blocked by walls) and the placement_support.mjs geometry check'
+OPEN_METHOD = 'eye-level views on a 3-4 m grid seen as thumbnails, cut-away renders and the placement_support.mjs geometry check'
 
 
 def digest(parts):

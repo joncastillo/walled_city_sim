@@ -6,6 +6,51 @@ import * as T from 'three'
 import { fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
 import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
+import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
+import { painted } from '../../../../materials/painted'
+
+const jute = import.meta.glob<string>('../../../../components/props/sack/textures/*.webp', { eager: true, query: '?url', import: 'default' })
+const planks = import.meta.glob<string>('../../../../components/retail/plank-shelf/textures/prop-plank-shelf-v1-*.webp', { eager: true, query: '?url', import: 'default' })
+
+// The Blender parts carry colour only. Where the project already has a surface with relief, they take it from there:
+// the sacks are the jute of components/props/sack whole, and the rest keep their colour and take its relief.
+const reliefs: Record<string, () => [T.Texture, T.Texture, number]> = {
+  'acu-trim': () => [bakedMap(planks, 'prop-plank-shelf-v1-normal', false), bakedMap(planks, 'prop-plank-shelf-v1-rough', false), .5],
+  'acu-door-out': () => [bakedMap(planks, 'prop-plank-shelf-v1-normal', false), bakedMap(planks, 'prop-plank-shelf-v1-rough', false), .5],
+  'acu-door': () => [bakedMap(planks, 'prop-plank-shelf-v1-normal', false), bakedMap(planks, 'prop-plank-shelf-v1-rough', false), .5],
+  'acu-wood': () => [bakedMap(planks, 'prop-plank-shelf-v1-normal', false), bakedMap(planks, 'prop-plank-shelf-v1-rough', false), .7],
+  'acu-board': () => [bakedMap(planks, 'prop-plank-shelf-v1-normal', false), bakedMap(planks, 'prop-plank-shelf-v1-rough', false), .7],
+  'acu-card': () => surface('carton', 1),
+  'acu-card-printed': () => surface('carton', 1),
+  'acu-paint': () => surface('teal', .8),
+  'acu-gate': () => surface('gate', 1),
+  'acu-beam': () => surface('plaster', 1),
+  'acu-conduit': () => surface('iron', .6),
+  'acu-fuse': () => surface('iron', .6),
+}
+function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength: number): [T.Texture, T.Texture, number] {
+  const maps = painted(name)
+  return [maps.normalMap!, maps.roughnessMap!, strength]
+}
+
+const dressed = new Map<T.Material, T.Material>()
+function dress(material: T.MeshStandardMaterial) {
+  if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#d9cbb0', normal: 1.8, key: 'stock', envMapIntensity: .15 })
+  const relief = reliefs[material.name]
+  if (!relief) return material
+  if (!dressed.has(material)) {
+    const made = material.clone(), [normal, rough, strength] = relief()
+    Object.assign(made, { normalMap: normal, roughnessMap: rough, roughness: 1, normalScale: new T.Vector2(strength, strength) })
+    dressed.set(material, made)
+  }
+  return dressed.get(material)!
+}
+
+function part(parent: T.Object3D, name: string) {
+  const at = parent.children.length
+  b1Part(parent, name)
+  for (const added of parent.children.slice(at)) added.traverse(o => { if (o instanceof T.Mesh) o.material = dress(o.material as T.MeshStandardMaterial) })
+}
 
 type Hole = { from: number, to: number, sill: number, head: number }
 export type AcupuncturistShell = {
@@ -146,14 +191,14 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
 
   // The beams and surface wiring, modelled by tools-project/blender/b1/acu-wiring.py.
-  b1Part(g, 'acu-wiring')
+  part(g, 'acu-wiring')
   // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
-  b1Part(g, 'acu-doors')
-  b1Part(g, 'acu-windows')
-  b1Part(g, 'acu-landing-door')
+  part(g, 'acu-doors')
+  part(g, 'acu-windows')
+  part(g, 'acu-landing-door')
   kitchenWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
-  for (const part of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) b1Part(g, 'acu-corner-' + part)
+  for (const name of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) part(g, 'acu-corner-' + name)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }

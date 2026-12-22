@@ -11,6 +11,7 @@ import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
+import { photoParts } from '../../../../components/architecture/b1-parts/photo'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
@@ -348,6 +349,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
       for (const leaf of g.children.slice(before)) leaf.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
       const door = new T.Group()
       b1Part(door, 'streetdoor')
+      photoParts(door)
       door.traverse(o => { o.userData.excludeFromBake = true })
       g.add(door)
     }

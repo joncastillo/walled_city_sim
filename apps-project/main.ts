@@ -1,3 +1,4 @@
+import '../materials/grain'
 import { prepareView, warmShaders } from '../engine/phone-start'
 import { batchVisibility } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
@@ -11,6 +12,7 @@ import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { mark, stats } from '../engine-project/perf'
 import { loadMode, loadSetting } from '../engine/load-mode'
+import { deferPaintedMaps, placePaintedMaps, updatePaintedMaps, paintedMapsInfo } from '../engine/lazy-maps'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
@@ -101,6 +103,8 @@ export async function start() {
   const query = new URLSearchParams(location.search)
   // The original lane is the default. The traced north block opens with ?preview=block.
   const mode = query.get('preview')
+  // Room finishes painted in code start small and are finished near the player. Captures get them in full.
+  if (!mode && !query.has('studyCapture')) deferPaintedMaps(tier === 'high' ? Infinity : 1024)
   // The block gets corner shading, filmic exposure and sun shadows on High. ?light=flat shows it without them.
   const blockLit = mode === 'block' && tier === 'high' && query.get('light') !== 'flat'
   const cinematic = (!mode || mode === 'facade' || blockLit) && tier === 'high' && !mobile && renderer.extensions.has('EXT_color_buffer_float')
@@ -153,6 +157,7 @@ export async function start() {
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
+  placePaintedMaps(scene)
   if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene, safe)
@@ -162,9 +167,14 @@ export async function start() {
     ? (await import('../engine/load-zones')).streamZones(scene, { mode: loadMode, canvas, keepTextures: tier === 'high', ...(await import('../world/kowloon/load-zones')).loadZones() })
     : null
   const walker = scene.userData.walker as T.Object3D | undefined, standing = new T.Vector3()
-  const stream = () => streaming?.update(camera.position, walker ? standing.copy(walker.position).setY(walker.position.y + 1) : camera.position)
+  // A phone, or a lighter loading mode, keeps full pictures only for the rooms around the player.
+  const [paintRange, paintDrop] = tier === 'low' || loadMode !== 'full' ? [10, 26] : [Infinity, Infinity]
+  const stream = () => {
+    streaming?.update(camera.position, walker ? standing.copy(walker.position).setY(walker.position.y + 1) : camera.position)
+    updatePaintedMaps(camera.position, paintRange, paintDrop)
+  }
   stream()
-  if (streaming && query.has('stats')) Object.assign(window, { kowloonLoading: streaming.info })
+  if (query.has('stats')) Object.assign(window, { kowloonLoading: streaming?.info, kowloonPainted: paintedMapsInfo })
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {

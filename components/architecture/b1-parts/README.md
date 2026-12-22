@@ -27,3 +27,30 @@ the drawing public/references/arranz.jpg.
 
 acu-openings.py and acu-stock.py model the doors, windows and medicine stock of the acupuncturist's home. Run
 acu-maps.py and acu-stock-maps.py first for their maps. acu-stock.py takes a Hunyuan3D sack draft after --.
+
+## Shared surface library (materials.ts)
+
+A script asks for it with common.export(name, soft, textured=True). Plain-coloured materials are then marked
+'library' and get UVs in metres with u along each piece; dress() in materials.ts picks the surface from the
+material's name and shares one set of maps between all parts. Name materials for what they are: oil, wood,
+rust, steel, brass, leather, linen, cotton, towel, paper. Anything else is brushed gloss paint. Painted timber
+is named joinery (or room-paint). Timber scans run their grain along each piece. No map is shown raw: each
+modulates the model's own colour, and grime, damp and chips are placed by world position, so copies differ.
+soft bevels edges and needs no change to the scripts beyond the argument. Cloth and other surfaces without a
+named finish still get the runtime grain of materials/grain.ts.
+
+Maps: wood (https://polyhaven.com/a/wood_table_001), leather relief (https://polyhaven.com/a/brown_leather)
+and rust (https://polyhaven.com/a/rusty_metal_02) are CC0 from Poly Haven. Steel, brass, cloth, paper and
+paint are made in code.
+
+## Wall and joinery relief
+
+For other rooms: world/kowloon/buildings/mei-building/clinic-walls.ts.
+
+- wallFinish builds the colour and normal map from one height field. Chips get a raised paint lip, pits and
+  flake edges a shaded step, and the tiled dado has cut joints. A tiling fine grain holds it up close.
+- peels adds curls of paint where large patches have come away. They are not boxes, so the bake ignores them.
+- joineryBox and joineryFinish do chipped gloss on box casings: grain under the paint, a paint lip, the old
+  cream coat and bare timber, mostly along edges. The box is unchanged, so the light bake still finds it.
+- reliefLight tilts soft and baked light by the normal map. Without it relief vanishes away from a lamp.
+  The finishes edit shaders: copy a material with cloneFinish (engine/lighting/surface-bake.ts), not clone.
