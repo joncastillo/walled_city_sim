@@ -1,4 +1,4 @@
-# The barber's fittings: gas water heater, shampoo chair and basin, striped pole, coat rail, trolley, door leaf,
+# The barber's fittings: gas water heater, shampoo chair and basin, striped pole, coat rail, trolley, door leaves,
 # folded gate and barred window (City of Darkness pp. 180-181, study-9). Sizes are estimates.
 #   blender -b -t 8 --factory-startup --python tools-project/blender/barber.py
 # Game axes: x across, height up, d out from the back (Blender -Y, the game's +Z).
@@ -13,7 +13,8 @@ FINISH = {
   'vinyl': ('#7e2a26', .34, .0), 'ceramic': ('#dedbcd', .2, .0), 'red': ('#a8261e', .35, .1), 'blue': ('#23458c', .35, .05),
   'white': ('#e8e5da', .35, .0), 'green': ('#4f7d62', .5, .2), 'wood': ('#6a4a30', .7, .0), 'cream': ('#c9bf98', .6, .0),
   'teal': ('#4c665c', .55, .15), 'glass': ('#8da09a', .12, .1), 'coat': ('#2b2a30', .95, .0), 'coat2': ('#4a2f2a', .95, .0),
-  'coat3': ('#4a5260', .95, .0), 'bottle': ('#4c6f94', .3, .1), 'hose': ('#c2b48a', .55, .0),
+  'coat3': ('#4a5260', .95, .0),
+  'door-paint': ('#4c665c', .55, .15), 'door-panel': ('#c9bf98', .6, .0), 'door-glass': ('#6e211c', .15, .1), 'bottle': ('#4c6f94', .3, .1), 'hose': ('#c2b48a', .55, .0),
 }
 mats = {}
 def mat(name):
@@ -56,6 +57,19 @@ def rod(a, b, r, colour, sides=10, r2=None):
 def path(points, r, colour):
   for a, b in zip(points, points[1:]): rod(a, b, r, colour, 8)
 
+# Box-projected UVs in tiles of 1.1 m, for the two painted finishes. v runs down so the export leaves it upright.
+def boxuv(o, shift):
+  uv = o.data.uv_layers.active or o.data.uv_layers.new(name='UVMap')
+  for p in o.data.polygons:
+    n = p.normal
+    axis = max(range(3), key=lambda k: abs(n[k]))
+    for k in p.loop_indices:
+      v = o.data.vertices[o.data.loops[k].vertex_index].co
+      if axis == 0: u, h = v.y * (1 if n.x > 0 else -1), v.z
+      elif axis == 1: u, h = v.x * (1 if n.y < 0 else -1), v.z
+      else: u, h = v.x, v.y
+      uv.data[k].uv = ((u + shift) / 1.1, -(h + shift * .6) / 1.1)
+
 def done(name):
   global parts
   for o in bpy.context.selected_objects: o.select_set(False)
@@ -66,6 +80,7 @@ def done(name):
   o = bpy.context.view_layer.objects.active
   bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
   o.name = name; o.data.name = name
+  if 'door' in name: boxuv(o, .47 if name == 'storedoor' else 0)
   parts = []
 
 # Gas water heater on the wall, its foot at y = 0; pipes drop to the basin.
@@ -146,18 +161,45 @@ for i, x in enumerate((-.18, -.09, .02, .13)):
 for x in (-.13, .1): box(x, .185, .16, .18, .07, .22, 'cream', .02)
 done('trolley')
 
-# Door leaf, hinge at x = 0, running to +x: rails, stiles, a red glazed light, panel, handle and three hinges.
-W, H = .86, 2.04
-for x in (.045, W - .045): box(x, H / 2, 0, .09, H, .042, 'teal')
-for y, high in ((.11, .22), (.98, .14), (H - .06, .12)): box(W / 2, y, 0, W - .17, high, .04, 'teal')
-box(W / 2, .57, 0, W - .17, .7, .018, 'cream', 0)
-box(W / 2, 1.5, 0, W - .17, .92, .016, 'cream', 0)
-for y in (.3, 1.6, 1.9):
-  rod((-.008, y - .05, .026), (-.008, y + .05, .026), .011, 'brass')
-for d in (-.042, .042):
-  rod((W - .09, 1.02, d * .4), (W - .09, 1.02, d), .012, 'brass')
-  rod((W - .09, 1.02, d), (W - .19, 1.02, d), .012, 'brass')
-done('doorleaf')
+# The two door leaves, hinge at x = 0 running to +x, alike on both faces: proud stiles and rails, mouldings and raised
+# fields, three butt hinges, knobs on backplates and an iron kick plate. The entrance leaf has a small red-glazed light
+# (study-9). props.ts puts the game's chipped paint on 'door-paint' and 'door-panel'.
+def fielded(x0, x1, y0, y1, field='door-panel'):
+  cx, cy, w, high = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+  for y in (y0 + .011, y1 - .011): box(cx, y, 0, w, .022, .042, 'door-paint', .008)
+  for x in (x0 + .011, x1 - .011): box(x, cy, 0, .022, high - .044, .042, 'door-paint', .008)
+  if field == 'glass':
+    box(cx, cy, 0, w - .044, high - .044, .01, 'door-glass', 0)
+    box(cx, cy, 0, .014, high - .044, .024, 'door-paint', .003)
+  else:
+    box(cx, cy, 0, w - .044, high - .044, .012, 'door-panel', 0)
+    box(cx, cy, 0, w - .12, high - .12, .034, 'door-panel', .011)
+
+def door(name, W, glazed):
+  H = 2.04
+  for x in (.05, W - .05): box(x, H / 2, 0, .1, H, .046, 'door-paint', .005)
+  for y0, y1 in ((0, .22), (.91, 1.07), (1.39 if glazed else 1.56, 1.49 if glazed else 1.66), (H - .11, H)):
+    box(W / 2, (y0 + y1) / 2, 0, W - .2, y1 - y0, .046, 'door-paint', .005)
+  fielded(.1, W - .1, .22, .91)
+  if glazed:
+    fielded(.1, W - .1, 1.07, 1.39)
+    fielded(.1, W - .1, 1.49, H - .11, 'glass')
+  else:
+    fielded(.1, W - .1, 1.07, 1.56)
+    fielded(.1, W - .1, 1.66, H - .11)
+  for y in (.26, 1.1, 1.82):
+    rod((-.006, y - .055, .024), (-.006, y + .055, .024), .012, 'brass')
+    box(.02, y, .024, .04, .1, .004, 'brass', 0)
+  for s in (-1, 1):
+    box(W / 2, .1, s * .026, W - .04, .15, .004, 'iron', 0)
+    box(W - .055, 1.0, s * .027, .045, .17, .006, 'brass', .002)
+    rod((W - .055, 1.02, s * .028), (W - .055, 1.02, s * .058), .011, 'brass')
+    rod((W - .055, 1.02, s * .052), (W - .055, 1.02, s * .072), .03, 'brass', 16, .022)
+    rod((W - .055, .945, s * .029), (W - .055, .945, s * .033), .008, 'iron')
+  done(name)
+
+door('doorleaf', .86, True)
+door('storedoor', .82, False)
 
 # Folding gate stacked against its post, .34 wide and 2.15 high, pickets and crossed links.
 for i in range(8):
