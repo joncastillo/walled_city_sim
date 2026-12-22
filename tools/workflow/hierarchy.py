@@ -1,5 +1,7 @@
 """Load, walk and register an ownership tree. See docs/DATABASE_how_to_manage.txt."""
 
+import hashlib
+import json
 import jobs
 
 WALK = """with recursive t(id,depth,path) as (
@@ -68,16 +70,32 @@ def register(db, node, scene):
     return count
 
 
+# Read from the migrated reviews table. Snapshot order follows D1 rowid.
+# A tie keeps the first best render and counts towards the three checks.
+PROGRESS = """
+with checks as (
+ select rowid as seq, json_extract(detail,'$.node') as node,
+ json_extract(detail,'$.view') as view, json_extract(detail,'$.render') as render,
+ json_extract(detail,'$.score') as score
+ from reviews where workflow='hierarchy' and status='checked'
+), ranked as (
+ select *, row_number() over (partition by node,view order by score desc,seq) as rank,
+ count(*) over (partition by node,view order by seq desc)-1 as dry from checks
+)
+select node,view,render as sample,score as best,dry,dry>=3 as cannot_improve
+from ranked where rank=1
+"""
+
+
 def remaining(db, node, view):
     """Skip only the matched view that ran out of improvements."""
     stopped = {r[0] for r in db.execute(
-        "select node from hierarchy_progress where view=? and cannot_improve", (view,)
+        PROGRESS + " and view=? and dry>=3", (view,)
     )}
     return [r for r in tree(db, node) if r["id"] not in stopped]
 
 
 def check(db, node, view, maker, checker, render, grades, finding):
-    import json
     import realism
     import storage
 
@@ -87,19 +105,22 @@ def check(db, node, view, maker, checker, render, grades, finding):
         raise ValueError("Independent checker required")
     item = jobs.one(db, "select scene from nodes where id=?", (node,))
     asset = jobs.one(db, "select * from assets where id=? and status='ready'", (render,))
-    if storage.digest(storage.locate(asset["path"])) != asset["hash"]:
+    if storage.digest(storage.locate(asset["path"], asset["hash"])) != asset["hash"]:
         raise ValueError("Render changed")
-    query = "select * from hierarchy_progress where node=? and view=?"
+    query = PROGRESS + " and node=? and view=?"
     prior = db.execute(query, (node, view)).fetchone()
     if prior and prior["cannot_improve"]:
         raise ValueError("Three checks without gain. Keep the best render.")
-    if db.execute("select 1 from hierarchy_checks where node=? and view=? and digest=?",
-                  (node, view, asset["hash"])).fetchone():
+    identity = json.dumps([node, view, asset["hash"]]).encode()
+    key = "hierarchy-" + hashlib.sha256(identity).hexdigest()
+    if db.execute("select 1 from reviews where id=?", (key,)).fetchone():
         raise ValueError("Render already checked")
     score, ratings = realism.grade(grades, jobs.config(db, item["scene"]))
+    detail = dict(node=node, view=view, maker=maker, render=render, digest=asset["hash"],
+                  grades=ratings, score=score, finding=finding)
     db.execute(
-        """insert into hierarchy_checks(node,view,maker,checker,render,digest,grades,score,finding)
-        values(?,?,?,?,?,?,?,?,?)""",
-        (node, view, maker, checker, render, asset["hash"], json.dumps(ratings), score, finding),
+        """insert into reviews(id,scene,workflow,reviewer,status,detail)
+        values(?,?,'hierarchy',?,'checked',?)""",
+        (key, item["scene"], checker, json.dumps(detail)),
     )
     return dict(db.execute(query, (node, view)).fetchone())

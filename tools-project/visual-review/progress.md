@@ -9,7 +9,7 @@ Open `wing-map.html` for the [map and cutaways](../../docs/reconstruction/kwong-
 The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and
 `wing-wet.jpg` in the board folder. Edit the guide to update both views.
 
-Record work in SQLite. Export the changes as a private JSON list, for example
+Record work in D1. Export the changes as a private JSON list, for example
 `.local/batch.json`. Use the same key for one subject and a new ID per event.
 Include group and title on new items. Photo paths are relative to the repo.
 

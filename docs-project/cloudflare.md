@@ -24,6 +24,7 @@ list accounts. Set `SCENE_D1_ID` to skip the database name lookup.
     python tools/workflow/scene.py audit
     python tools/workflow/scene.py report lane-20261220
     python tools/workflow/scene.py index lane-20261220 labels "pipes"
+    python tools-project/cutout-search.py north-block/pipes-1
 
 Use [scene commands](../docs/DATABASE_how_to_manage.txt) for claims and
 [reference search](../tools/reference-search/README.md) for model setup.

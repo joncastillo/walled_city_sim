@@ -62,7 +62,7 @@ by owner, for each wall, surface, fixture and prop under the node.
 For matched scene views, start each round with remaining. Keep the view
 name fixed. Only an independent checker records grades for a distinct
 render. Three successive ties or losses skip that view and retain its best
-image in hierarchy_progress. A gain restarts the count. Other angles and
+image in D1 reviews. A gain restarts the count. Other angles and
 child objects stay open. Use submit and score for photo cutouts.
 
 Automatic discovery
