@@ -131,3 +131,8 @@ main>.card {max-width:100%;width:100%}
 main>.card img {height:min(56vh,600px);object-fit:contain}
 #sync {overflow-wrap:anywhere;max-width:42%}
 main p,#tree button,.card,.row h2 {overflow-wrap:anywhere}
+#model {height:calc(94dvh - 184px);margin:10px 0;touch-action:none;cursor:grab}
+#model canvas {display:block}
+#hint {margin:0;color:#dbe6df;text-align:center;font-size:14px}
+#hint:empty,dialog [hidden] {display:none}
+@media (max-width:700px) {#model {height:calc(90dvh - 195px)}}

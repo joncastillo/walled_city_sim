@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+import model
 import wing_history
 
 TEMPLATE = Path("tools/visual-review/progress")
@@ -31,6 +32,14 @@ def copy_image(folder, path):
     if not dest.exists():
         dest.write_bytes(data)
     return "evidence/" + name
+
+
+def copy_model(folder, path):
+    data = model.shrink(path.read_bytes())
+    name = "evidence/" + hashlib.sha256(data).hexdigest() + ".glb"
+    if not (folder / name).exists():
+        (folder / name).write_bytes(data)
+    return name
 
 
 def append(rows, event):
@@ -113,6 +122,8 @@ def build(folder, record=None):
         for event in json.loads(record.read_text(encoding="utf8")):
             for image in event.get("refs", []) + ([event["shot"]] if "shot" in event else []):
                 image["src"] = copy_image(folder, Path(image["src"]))
+                if "model" in image:
+                    image["model"] = copy_model(folder, Path(image["model"]))
             if event.get("id") and any(e.get("id") == event["id"] for e in events):
                 if event not in events:
                     raise ValueError("Attempt ID already in use")
