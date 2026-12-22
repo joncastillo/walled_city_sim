@@ -115,7 +115,7 @@ Cells come from `cells.py` (line segments on the plan) plus a few hand seeds, th
 
 ## Default view
 
-The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops open onto Alley B through notches in the ground floor (`shops.ts`). Hop Kee Cycles is on lot 3. The hair salon, Uncle Keung's and the noodle factory stand in a row on lot 7. The salon is built from the lane's salon with its collision (`layout.walkable`); its front is closed and its door is on the cross lane. The dental clinic is on lot 6 at the far east end of the cross lane.
+The site opens the north block by default. Use `?area=lane` or any `?start=` link for the old lane, which the checks still use. Shops open onto Alley B through notches in the ground floor (`shops.ts`). Hop Kee Cycles is on lot 3. The hair salon, Uncle Keung's and the noodle factory stand in a row on lot 7. The salon is one long room along alley B with its door on the cross lane and a back room behind its far end (`shops/barber`). The dental clinic is on lot 6 at the far east end of the cross lane.
 
 ## Elevation and light
 

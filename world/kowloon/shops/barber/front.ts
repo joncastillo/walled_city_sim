@@ -1,0 +1,96 @@
+// The salon's street face in the cross lane, after City of Darkness p. 180: white tile beside a narrow door with its
+// leaf swung in, a red, white and blue pole, an air conditioner and a tube over the door and a folding gate stacked
+// aside. The frame sits on the lane edge: x = minus the distance from the alley corner, +z into the lot.
+import * as T from 'three'
+import { box, rod } from '../../../../engine/objects'
+import { about } from '../../../../engine/tag'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { hungTube } from '../../../../components/household/hung-tube'
+import { doorAircon } from '../../studies/hairdresser/aircon'
+import { layout } from '../../studies/hairdresser/layout'
+import { tiles } from '../../studies/hairdresser/tiles'
+import { salonRoom as plan } from './plan'
+import { prop } from './props'
+import { paint, render } from './room-shell'
+
+// The salon's name in red down a cream board on the open leaf. The name is fictional.
+function nameBoard() {
+  const map = canvasMap(128, 512, c => {
+    c.fillStyle = '#e8d9a8'
+    c.fillRect(0, 0, 128, 512)
+    c.strokeStyle = '#8a2016'
+    c.lineWidth = 7
+    c.strokeRect(8, 8, 112, 496)
+    c.fillStyle = '#a3241a'
+    c.font = 'bold 92px "Noto Serif TC", "Microsoft JhengHei", serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    for (const [k, word] of [...'\u{6c38}\u{5b89}\u{9aee}\u{5eca}'].entries()) c.fillText(word, 64, 78 + k * 119)
+  })
+  return new T.Mesh(new T.PlaneGeometry(.22, .86), new T.MeshStandardMaterial({ map, roughness: .5 }))
+}
+
+export function salonFront(length: number, low: boolean) {
+  const g = new T.Group()
+  const outer = render(), wall = paint()
+  const { from, to, high } = plan.door
+  const span = (d0: number, d1: number, y0: number, y1: number) => {
+    box(g, [-(d0 + d1) / 2, (y0 + y1) / 2, .07], [d1 - d0, y1 - y0, .14], outer)
+    const end = Math.min(d1, 2.72), wide = end - d0, top = Math.min(y1, 2.675)
+    if (wide <= 0) return
+    if (y0 < 1) box(g, [-(d0 + end) / 2, (y0 + Math.min(top, 1)) / 2, .15], [wide, Math.min(top, 1) - y0, .02], tiles(wide, 1))
+    if (top > 1) box(g, [-(d0 + end) / 2, (Math.max(y0, 1) + top) / 2, .15], [wide, top - Math.max(y0, 1), .02], wall)
+  }
+  about(g, 'shop-salon-walls', () => {
+    span(0, from, 0, 3)
+    span(from, to, high, 3)
+    span(to, length, 0, 3)
+    // White square tile on the pier left of the door.
+    box(g, [-(from - .03) / 2, 1.2, -.006], [from - .03, 2.4, .012], tiles(from - .03, 2.4))
+  })
+  about(g, 'shop-salon-front', () => {
+    const frame = '#5b4330'
+    for (const d of [from, to]) box(g, [-d, high / 2, .065], [.06, high, .19], frame)
+    box(g, [-(from + to) / 2, high + .025, .065], [to - from + .06, .07, .19], frame)
+    box(g, [-(from + to) / 2, -.005, .03], [to - from, .03, .24], '#8b8a80')
+    // The leaf, hinged on the far jamb and swung in beside the waiting chairs.
+    prop(g, 'doorleaf', -(to - .045), .012, .16, -Math.PI / 2)
+    const board = nameBoard()
+    board.position.set(-(to - .09), 1.4, .6)
+    board.rotation.y = Math.PI / 2
+    g.add(board)
+  })
+  prop(g, 'pole', -(to + .24), 1.6, -.004, Math.PI, 'barber-pole')
+  prop(g, 'gate', -(to + .72), .01, -.004, Math.PI, 'shop-salon-front')
+  // The window unit over the door: rusty case, louvred front and a drain run down the wall.
+  about(g, 'shop-aircon', () => {
+    const d = (from + to) / 2 - .06
+    box(g, [-d, 2.39, -.08], [.62, .4, .18], '#7d776a')
+    box(g, [-d, 2.39, -.172], [.56, .34, .012], '#3a3128')
+    for (let k = 0; k < 7; k++) box(g, [-d, 2.27 + k * .04, -.182], [.52, .012, .012], '#a39a84')
+    box(g, [-d, 2.175, -.085], [.68, .03, .22], '#4b443a')
+    rod(g, [-d + .26, 2.17, -.11], [-d + .26, 2.14, -.02], .011, '#b9b5a4')
+    rod(g, [-d + .26, 2.14, -.02], [-(from - .06), 2.13, -.02], .011, '#b9b5a4')
+    rod(g, [-(from - .06), 2.13, -.02], [-(from - .06), .05, -.02], .011, '#b9b5a4')
+  })
+  // Its inner case hangs over the doorway (study-9), on the room side of the face.
+  about(g, 'shop-aircon', () => {
+    const unit = new T.Group()
+    unit.position.set(-(from + to) / 2 - (layout.entryStart + layout.entryEnd) / 2, -.04, .02)
+    unit.rotation.y = Math.PI / 2
+    doorAircon(unit, 0)
+    g.add(unit)
+  })
+  about(g, 'shop-tube-light', () => {
+    const tube = hungTube(.9, .9, .12)
+    tube.position.set(-(from + to) / 2, 2.76, -.12)
+    tube.rotation.y = Math.PI / 2
+    g.add(tube)
+  })
+  if (!low) { // The tube's light on the step and the pole.
+    const light = new T.PointLight('#e9f1ff', 1.6, 4.5, 1.6)
+    light.position.set(-(from + to) / 2, 2.55, -.35)
+    g.add(light)
+  }
+  return g
+}

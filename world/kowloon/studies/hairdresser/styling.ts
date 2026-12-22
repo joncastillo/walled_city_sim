@@ -31,7 +31,7 @@ function rollers(g: T.Group) {
   }
 }
 
-export function styling(g: T.Group) {
+export function styling(g: T.Group, seat = layout.seats[0]) {
   const said = sections(g)
   rollers(g)
   said('shop-curlers')
@@ -109,7 +109,7 @@ export function styling(g: T.Group) {
     const x = .284 - .05 * side + (.097 + fold) * Math.cos(a) - .197 * drop
     const y = 1.043 + (.067 + .012 * side + .004 * wave + .01 * pleat + .012 * ridge) * crown
       - drop - .022 * side + hem
-    pos.setXYZ(i, layout.chairX + x, y, layout.seats[0] + offset)
+    pos.setXYZ(i, layout.chairX + x, y, seat + offset)
 
     const contact = crown * T.MathUtils.smoothstep(.17 - Math.abs(offset), 0, .09)
     const shade = .98 + .08 * wave + .06 * ridge - .53 * crease - .38 * contact

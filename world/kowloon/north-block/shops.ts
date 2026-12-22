@@ -2,9 +2,8 @@ import { fittings as storeFittings } from '../shops/wah-sing/plan'
 import { fittings as dentistFittings } from '../shops/dentist/plan'
 import { lots } from './lots'
 import { alleyBMetres, alleyWidth, fromPlan, type Plan } from './plan'
-import { walkable } from '../studies/hairdresser/layout'
 import * as T from 'three'
-import { salon, barberSpot } from '../shops/barber/plan'
+import { salonRoom, onSalonFloor } from '../shops/barber/plan'
 import { foldGate } from '../ground/kwong-ming/fold-gate'
 import { modelFittings as fixtures } from '../ground/kwong-ming/plan'
 
@@ -138,8 +137,10 @@ export function groundOutline(poly: Plan[], rooms: Shop[]): Plan[] {
     }
     if (room.kind === 'barber') {
       const { corner, along, length } = barberSide(room)
+      const { back } = salonRoom // The back room is a notch behind the far end of the salon.
       ground = [...ground.slice(0, index), [corner[0] + along[0] * length, corner[1] + along[1] * length],
-        point(half, room.depth), point(half, meets(half)), ...ground.slice(index + 1)]
+        point(back.a[0] - .05, room.depth), point(back.a[0] - .05, back.outer), point(half, back.outer), point(half, meets(half)),
+        ...ground.slice(index + 1)]
       continue
     }
     ground = [...ground.slice(0, index + 1), point(-half, meets(-half)), point(-half, room.depth),
@@ -223,7 +224,9 @@ export function onShopFloor(x: number, z: number) {
   return shops.some(room => {
     const dx = x - room.x, dz = z - room.z
     const into = dx * room.nx + dz * room.nz
-    return into > 0 && into < room.depth && Math.abs(dx * room.tx + dz * room.tz) < room.width / 2
+    const along = dx * room.tx + dz * room.tz
+    if (room.kind === 'barber' && into > 0 && into < salonRoom.back.outer && along > salonRoom.back.a[0] && along < room.width / 2) return true
+    return into > 0 && into < room.depth && Math.abs(along) < room.width / 2
   })
 }
 
@@ -235,16 +238,13 @@ export function shopAt(x: number, z: number, r: number) {
   return shops.find(s => {
     const dx = x - s.x, dz = z - s.z
     const along = dx * s.tx + dz * s.tz, into = dx * s.nx + dz * s.nz
-    // The north block salon is mirrored (mirrorSalon), so its own collision is read with the sideways axis flipped.
     if (s.kind === 'barber') {
-      const x = salon.advance - into, z = -along
-      if (Math.hypot(x - (barberSpot.x - salon.x), z - (barberSpot.z - salon.z)) < barberSpot.radius + r) return false
-      // The one door, in the cross lane side; the front is closed and the basin stands against it.
+      // The one street door, in the cross lane face.
       const { corner: [cx, cz], along: [ax, az] } = s.side!, d = (dx + s.x - cx) * ax + (dz + s.z - cz) * az
       const off = ((dx + s.x - cx) * az - (dz + s.z - cz) * ax) * Math.sign(s.tx * az - s.tz * ax)
-      if (d > .12 + r && d < 1.02 - r && off > -.6 && off < 1.1) return true
-      if (along > -.69 - r && along < .3 + r && into < .62 + r) return false
-      return into > .16 + r && walkable(x, z, r, salon.advance)
+      const { from, to } = salonRoom.door
+      if (d > from + r && d < to - r && off > -.6 && off < .7) return true
+      return onSalonFloor(along, into, r)
     }
     if (s.kind === 'stair') return false // Nobody climbs it.
     if (furniture[s.kind]?.some(([a0, a1, i0, i1]) => along > a0 - r && along < a1 + r && into > i0 - r && into < i1 + r)) return false

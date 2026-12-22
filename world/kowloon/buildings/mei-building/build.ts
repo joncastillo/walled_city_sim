@@ -43,6 +43,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   function span(a: number, b: number, c: number, d: number, low: number, high: number, finish: T.Material) {
     box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
   }
+  const unseen = new T.MeshStandardMaterial({ visible: false })
   const leafWood = aged('#7c6148'), panel = aged('#5d4634')
   // A door leaf standing open from its hinge, running into the room: (dx, dz) is one step along the leaf.
   function openLeaf(x: number, z: number, dx: number, dz: number, width: number, floor: number, wood: T.Material = leafWood, raised: T.Material = panel) {
@@ -140,9 +141,15 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const into = placed.room.door!.side
         if (into === 'north') {
           const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
-          // The clinic's leaf is modelled in Blender; the plain one stands in where it is not loaded.
-          if (pale && b1Part(g, 'clinic-door')) g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
-          else openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          // The clinic's leaf is modelled in Blender. The plain one is still built so the floor's light bake, matched
+          // by mesh count, stays valid, and is hidden once the part is in.
+          const at = g.children.length
+          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          const drawn = g.children.slice(at)
+          if (pale && b1Part(g, 'clinic-door')) {
+            g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
+            for (const o of drawn) if (o instanceof T.Mesh) o.material = unseen
+          }
         }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
@@ -183,7 +190,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // Static batching joins meshes by finish whatever their own visibility, so the finish is what is hidden.
     if (n === 1 && b1Part(g, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
   }
-  const unseen = new T.MeshStandardMaterial({ visible: false })
 
   // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
   function lavatories(floor: number, fittings = toilets, n = 0) {
