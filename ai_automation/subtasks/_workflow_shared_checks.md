@@ -191,9 +191,12 @@ Group equivalent placements. Use the relevant criteria below under
 [When to check](#when-to-check). A blockout can meet a layout milestone. Flat placeholder
 geometry stays **partially complete** in a realism pass.
 
+Check in this order: shape, then texture and relief, then resolution.
+Judge all three close up. More pixels cannot fix a flat or faceted object.
+
 | Stage | What to check |
 | --- | --- |
-| Shape | Match proportions, silhouettes, recesses, joints, hardware and contact. |
+| Shape | Match proportions, silhouettes, recesses, joints, hardware and contact. Soften edges, round rims, close tube ends and join legs to what they hold. Cloth hangs and folds like cloth. |
 | Materials | Check real scale, UVs and seams. View shared patterns across neighbouring surfaces. |
 | Relief and shine | In moving light, check normals and roughness. Use displacement or geometry for visible depth. |
 | Variation | Compare neighbouring copies. Place wear, dirt and misalignment where use or construction explains them. |
@@ -203,7 +206,8 @@ geometry stays **partially complete** in a realism pass.
 ### Inspect the actual result
 
 1. The author opens the reference and matched before and after views.
-   Start at normal viewing distance. Use a close-up only for unresolved detail.
+   Check at normal viewing distance and close up. A mid-range view alone
+   hides flat surfaces, sharp edges and small textures.
    Watch changed motion at normal speed. Record a specific difference and any
    regression with the frame or timestamp. Logs and scores alone cannot pass.
 2. Capture as many views as needed to see the change and its neighbours.
@@ -294,6 +298,17 @@ poses or placement, misaligned walls and unintended holes. Inspect both sides
 of openings. Preserve documented passages, damage and uneven construction.
 Retake the same views after fixes. Record each scene as checked or blocked.
 Hold affected renders and bakes until it passes. Recheck changed scenes.
+
+Check each room for these faults from several angles:
+
+- A wall item overlaps a window, a door, a door swing or another item.
+- An item is hidden behind furniture, or appears twice by mistake.
+- A door leaf has no frame or hinges, or stands where no door could.
+- A light has no visible fitting.
+- Something rests on a support that changed. Recheck its contact. Build
+  a draped cloth and its support from the same path.
+
+Judge each object with its neighbours, not alone.
 
 Check the merged scene in metres. Record upright floor-to-crown heights
 against the agreed scale and a measured doorway or counter. Compare the

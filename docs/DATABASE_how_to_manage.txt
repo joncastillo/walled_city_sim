@@ -126,7 +126,9 @@ Workers renew leases automatically. For a manual join run keepalive
 in another shell with the same SCENE_LEASE while working. Submit each
 round immediately. After expiry, recover, rejoin and reclaim before retrying.
 
-Wait for true before using gpu or blender. Retry false in queue order.
+Run acquire gpu before every capture, paint or render job and free gpu
+after it. Wait for true before using gpu or blender. False means wait:
+never start the job on false. Retry false in queue order.
 Use blocked or stalled with a reason for incomplete claims. Exit the
 shell to release resources. Run recover after heartbeat expiry. Use
 patch tasks door '{"status":"open","blocker":null}' after resolving a block.

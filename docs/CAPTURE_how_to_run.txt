@@ -46,10 +46,12 @@ Use one batch for all needed views. A new batch loads each scene, time,
 tier and size combination once and draws each missing camera once.
 It skips walking, HUD, animation playback and full release galleries.
 
-Default to one pair per changed cutout. Skip full frames and logs.
-Give the checker just the pair file. The reference is on the left and
-the game crop on the right. Each side fits within 512 x 512. Use --edge
-1024 for small details. Use the returned render ID for submission.
+Default to two pairs per changed cutout: play distance and a close-up
+in side light. Skip full frames and logs. Give the checker just the pair
+files. The reference is on the left and the game crop on the right.
+Set "size":[1920,1080] on the view and use --edge 1024 or 2048 so the
+crop is not shrunk. The default edge of 512 suits only a quick look.
+Close the browser when the batch ends. Use the returned render ID for submission.
 
   python tools/workflow/scene.py submit CUTOUT RENDER_ID "commit and camera"
 

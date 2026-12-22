@@ -5,7 +5,9 @@
    same scene. Keep task IDs, attempts, scores and the recorded next action.
    Open the project progress page and give the user its private link.
    Follow the [progress guide](../../docs/PROGRESS_how_to_report.txt) on each batch.
-2. [Scan and claim](../../docs/DATABASE_how_to_manage.txt) one task in scope.
+2. Before work starts, list every object, door, lamp and surface in scope
+   as its own pending task. A grouped task hides items.
+   [Scan and claim](../../docs/DATABASE_how_to_manage.txt) one task in scope.
    Add missing work with a clear pass test. Link photos and record
    changes, evidence and results in the scene database before finishing the task.
 3. Check time, spend, usage and .local/STOP before each batch. Reserve
@@ -38,9 +40,14 @@ Run applicable stages there. A named stage narrows the work further.
 
 ## Parallel work
 
-Use one session unless parallel work is requested. Give each worker
-a separate worktree, server and browser. Claim disjoint tasks, share
-dimensions and use the GPU and Blender queues. Merge one branch at a time.
+Use one session unless parallel work is requested. Each agent works on
+one object at a time. Give each worker a separate worktree, server and
+browser. Close the browser after each capture and stop the server between
+rounds. Claim disjoint tasks and share dimensions. Give each maker its own
+module files so branches do not edit the same file. Merge one branch at a time.
+
+Use the GPU and Blender queues. A claim that returns false means wait.
+Never start the job on false. Follow the project's limit on makers.
 
 ## Handoff
 
@@ -49,4 +56,6 @@ to another worker. Save the stop reason, counts, outstanding IDs and next
 action in the scene database. Use the [daily report](../../docs/PROGRESS_how_to_report.txt).
 Refresh and test the private progress link. Include it in the handoff.
 Commit changes with metadata. Keep private evidence and credentials local.
+Merge only the best-scoring version of each object. Mark work done only
+after it is merged to the main branch.
 Follow project usage and release rules. Publish only with authorization.

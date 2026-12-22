@@ -97,5 +97,6 @@ export function cycleRoom(room: T.Group, low: boolean) {
   box(room, [0, 2.79, .03], [3.36, .42, .04], '#34362f')
   box(room, [0, 2.66, 1.05], [1.24, .05, .1], '#5a5c56')
   rod(room, [-.6, 2.62, 1.05], [.6, 2.62, 1.05], .024, glow('#e8f0ff', 1.1))
+  for (const x of [-.45, .45]) rod(room, [x, 2.68, 1.05], [x, 3, 1.05], .006, '#2b2c29')
   if (!low) light(room, [0, 2.45, 1.0], '#eefce8', 6, 5)
 }
