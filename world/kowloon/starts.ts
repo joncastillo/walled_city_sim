@@ -1,5 +1,5 @@
 import { addresses } from './locations'
-import { bays, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
+import { bays, door, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
 import { building } from './mei-building'
 import { gate } from './tung-tau-tsuen/approach/plan'
 import { laneStart } from './kwong-ming/workshop/map'
@@ -9,7 +9,7 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
-  wingDoor: { x:-.2, z:-4.6, yaw:.42, pitch:.02 },
+  wingDoor: { x: -.2, z: middle([door.from, door.to]), yaw: Math.PI / 2, pitch: -.04 },
   wingCorridor: { x:-8.62, z:-8.9, y:2.88, yaw:0, pitch:-.05 },
   wingBath: { x:-6.4, z:-15.5, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
   wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
