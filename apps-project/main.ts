@@ -196,7 +196,7 @@ export async function start() {
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {
     await (await import('../materials/scans')).scansReady()
-    const { switchRooms } = await import('../world/kowloon/buildings/mei-building/switching')
+    const { switchRooms } = await import('../world/kowloon/buildings/mei-building')
     Object.assign(window, {
       renderStudy() {
         if (renderer.getContext().isContextLost()) throw Error('Lost study context')
