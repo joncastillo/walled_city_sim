@@ -217,9 +217,11 @@ regenerate dist. See docs-project/releases.md for approved galleries.
   backup .local/scene.sqlite
   restore .local/scene.sqlite
 
-The embeddings table is shared through Git as vectors/embeddings.sqlite (hashes and
-vectors only). Run python tools/workflow/vector_sync.py export before committing
-and import after pulling.
+The catalog records and embeddings are shared through Git as vectors/catalog.sqlite:
+projects, scenes, assets, objects, photos, cutouts, links and vectors, with no image
+files and with photo sources and agent and run ids left empty. Run
+python tools/workflow/vector_sync.py export before committing and import after pulling.
+Import never overwrites an existing row.
 
 Export is deterministic JSON for private Git review. It omits leases,
 queues and rebuildable vectors. It includes private setup answers. Redact before sharing. Back up registered binary
