@@ -2,6 +2,7 @@
 // reference batch (modern or undated photos), and the white fittings of the dentist's surgery (U10). Each piece
 // has its back to -Z and stands on y 0, like the shared furniture.
 import * as T from 'three'
+import { roomProps } from '../room-props'
 import { b1Part } from '../../architecture/b1-parts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
@@ -281,6 +282,29 @@ function chart() {
   return g
 }
 
+// The wall fittings without their clock: the clinic has its own wall clock. The clock is the part high on the left
+// of the shared prop, so its triangles are dropped from a copy.
+function bits() {
+  const shared = roomProps.get('wallbits')
+  if (!shared) return new T.Group()
+  const g = shared.clone()
+  g.updateMatrixWorld(true)
+  const back = g.matrixWorld.clone().invert(), p = new T.Vector3()
+  g.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const geometry: T.BufferGeometry = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+    const at = geometry.attributes.position, to = back.clone().multiply(o.matrixWorld), keep: number[] = []
+    for (let i = 0; i < at.count; i += 3) {
+      let x = 0, y = 0
+      for (let k = i; k < i + 3; k++) { p.fromBufferAttribute(at, k).applyMatrix4(to); x += p.x / 3; y += p.y / 3 }
+      if (!(x < -.15 && y > 1.75)) keep.push(i, i + 1, i + 2)
+    }
+    geometry.setIndex(keep)
+    o.geometry = geometry.toNonIndexed()
+  })
+  return g
+}
 export const clinicProps: Record<string, () => T.Object3D> = {
+  clinicBits: bits,
   clinicCouch: couch, herbCabinet, clinicMedcab: medcab, needleCart: needleTray, clinicDesk: desk, meridianChart: chart,
 }
