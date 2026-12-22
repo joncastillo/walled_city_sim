@@ -206,57 +206,10 @@ function grimed() {
   return made.grime = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .5 })
 }
 
-// Tall open shelving behind sliding glass, crammed unevenly with jars, bottles, tins and paper packets.
+// The shelving and glazed case are modelled in Blender (tools-project/blender/b1/medcab.py).
 function medcab() {
-  const { g, box, drum } = piece()
-  const white = skin('#a89d7c', .55), chip = skin('#5c422c', .8), back = skin('#6f7262', .85)
-  const low = 1.05, high = 2.18, mid = (low + high) / 2, tall = high - low
-  box([0, mid, .01], [.9, tall, .012], back)
-  for (const x of [-.447, .447]) box([x, mid, .1], [.026, tall + .03, .19], white, .004)
-  const shelves = [low, 1.29, 1.51, 1.74, 1.96, high]
-  for (const y of shelves) box([0, y, .1], [.87, .02, .188], white, .003)
-  box([0, high + .025, .105], [.95, .034, .22], white, .006)
-  // Paint knocked off the corners and shelf lips.
-  for (let i = 0; i < 64; i++) box([-.43 + (i * .337) % .86, shelves[i % 6], .1945], [.006 + (i % 7) * .007, .006 + (i % 4) * .004, .001], chip)
-  for (let i = 0; i < 44; i++) box([(i % 2 ? .447 : -.447), low + (i * .193) % tall, .1955], [.008 + (i % 3) * .006, .01 + (i % 5) * .012, .001], chip)
-  const tones = ['#4a2710', '#b9b39c', '#24452f', '#5e3612', '#8f9a92', '#3d2a14', '#bcae86', '#1d3048', '#7c241a', '#8d7647', '#2a1d14']
-  let n = 0
-  const roll = () => { const v = Math.sin(++n * 91.7) * 43758.5453; return v - Math.floor(v) }
-  for (let row = 0; row < 5; row++) {
-    const floor = shelves[row] + .011, room = shelves[row + 1] - shelves[row] - .024
-    for (const [depth, z] of [[0, .06], [1, .135]]) {
-      let x = -.42 + roll() * .03
-      while (x < .4) {
-        const pick = roll(), size = .042 + roll() * .045, h = Math.min(room, .06 + roll() * .13) * (depth ? .82 : 1)
-        const tone = skin(tones[Math.floor(roll() * tones.length)], pick < .3 ? .8 : .18)
-        const cx = x + size / 2
-        if (pick < .3) {
-          // A stack of paper packets or a tin.
-          let y = floor
-          for (let k = 0; k < 1 + roll() * 3 && y - floor < room - .05; k++) {
-            const t = .026 + roll() * .03
-            const packet = box([cx, y + t / 2, z], [size * 1.15, t, .06], tone, .003)
-            packet.rotation.y = (roll() - .5) * .3
-            y += t + .001
-          }
-        } else {
-          drum([cx, floor + h * .4, z], size / 2, h * .8, tone, size / 2, 14)
-          drum([cx, floor + h * .84, z], size * .42, h * .08, tone, size * .24, 14)
-          drum([cx, floor + h * .94, z], size * .24, h * .12, skin(pick > .65 ? '#a3281f' : '#2c2a26', .5))
-          if (depth) box([cx, floor + h * .4, z + size / 2 + .001], [size * .62, h * .34, .002], label(herbs[n % herbs.length]))
-        }
-        x += size + .004 + (roll() > .78 ? .035 + roll() * .06 : .006)
-      }
-    }
-  }
-  // Two sliding panes, one pushed partly across, in thin wooden runners.
-  for (const [x, z] of [[-.22, .187], [.13, .193]]) {
-    box([x, mid, z], [.42, tall - .03, .003], glass())
-    box([x, mid, z + .0022], [.42, tall - .03, .001], grimed())
-    for (const s of [-.208, .208]) box([x + s, mid, z], [.008, tall - .03, .006], white)
-    drum([x + .18, mid - .1, z + .005], .012, .004, chip).rotation.x = Math.PI / 2
-  }
-  for (const y of [low + .016, high - .016]) box([0, y, .19], [.87, .016, .016], white, .002)
+  const { g, box } = piece()
+  if (!b1Part(g, 'medcab')) box([0, 1.615, .11], [.9, 1.13, .21], skin('#a89d7c', .55))
   return g
 }
 
