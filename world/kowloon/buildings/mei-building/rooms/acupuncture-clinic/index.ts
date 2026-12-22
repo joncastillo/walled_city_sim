@@ -16,7 +16,7 @@ export const acupunctureClinic: Fitting = {
     ['coat', 3.35, 2.95, 'e', 0, 0],
     ['wallclock', 0, 1.0, 'w', 0, 0],
     ['wallbits', 3.35, 0.57, 'e', 0, 0],
-    ['ceilfan', 1.7, 1.6, 'n', 0, 0],
-    ['tubelight', 2.4, 2.4, 'n', 0, 0],
+    // The fan hangs clear of the tube, which fittings.ts draws where the light bake has it.
+    ['ceilfan', 1.7, 2.45, 'n', 0, 0],
   ],
 }
