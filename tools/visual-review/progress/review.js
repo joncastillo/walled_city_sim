@@ -108,6 +108,9 @@ function showShapes() {
         grid.append(tile)
       }
       block.append(head, grid)
+      for (const {image} of draft.models) {
+        if (image.reason) block.append(el('p', gradeText(image.reason)))
+      }
     }
     main.append(block)
   }

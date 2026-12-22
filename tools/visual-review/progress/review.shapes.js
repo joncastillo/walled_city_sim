@@ -29,7 +29,7 @@ export function shapeSets(images) {
   const other = [], drafts = new Map()
   const angles = ['front', '55 degrees', '90 degrees']
   for (const image of images) {
-    const match = /^(.*?\bDraft \d+)\s*\/\s*(.*)$/i.exec(image.stage || '')
+    const match = /^(.*?\bDraft \d+)(?:\s*\/\s*(.*))?$/i.exec(image.stage || '')
     if (!match) {
       other.push(image)
       continue
@@ -39,8 +39,16 @@ export function shapeSets(images) {
     if (!drafts.has(key)) drafts.set(key, {name, views: [], models: []})
     const draft = drafts.get(key)
     const angle = angles.indexOf(image.view?.toLowerCase())
-    if (image.glb && angle < 0) draft.models.push({image, detail})
-    else draft.views.push({image, angle: angle < 0 ? angles.length : angle})
+    if (image.glb && angle < 0) {
+      const prior = draft.models.find(model => model.image.glb === image.glb)
+      const model = {image, detail: image.decision || detail || 'Inspect'}
+      if (!prior) draft.models.push(model)
+      else if (image.decision) Object.assign(prior, model)
+    } else {
+      const prior = draft.views.find(v => v.image.src && v.image.src === image.src && v.image.view === image.view)
+      if (!prior) draft.views.push({image, angle: angle < 0 ? angles.length : angle})
+      else if (!detail) prior.image = image
+    }
   }
   for (const draft of drafts.values()) {
     draft.views.sort((a, b) => a.angle - b.angle)

@@ -48,3 +48,19 @@ test('keep all three angles and the rejected model together across simultaneous 
   assert.deepEqual(drafts[1].views,[retry])
   assert.equal(entries[1],side)
 })
+
+test('accept an exact draft stage, match legacy angles and display the final decision once', () => {
+  const stage = 'Hunyuan 256 / Draft 1'
+  const view = {stage, view:'Front', src:'front.png', phase:'hunyuan'}
+  const old = {...view, stage:stage + ' / Front'}
+  const model = {stage, view:'Interactive model', glb:'draft.glb', src:'preview.png'}
+  const review = {...model, decision:'Rejected', reason:'Open bottom.'}
+  const next = {...view, draft:'repeat', src:'next.png'}
+  const shots = [old, view, model, review, next]
+  const original = structuredClone(shots)
+  const {drafts} = shapeSets(shots)
+  assert.deepEqual(drafts[0].views, [view])
+  assert.deepEqual(drafts[0].models, [{image:review,detail:'Rejected'}])
+  assert.deepEqual(drafts[1].views,[next])
+  assert.deepEqual(shots,original)
+})
