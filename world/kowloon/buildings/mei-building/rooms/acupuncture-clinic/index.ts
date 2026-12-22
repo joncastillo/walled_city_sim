@@ -13,7 +13,7 @@ export const acupunctureClinic: Fitting = {
     ['swivelchair', 2.75, 2.6, 'n', 0.34, 0.34],
     ['bodychart', 0, 1.66, 'w', 0, 0, 0, 'meridianChart'],
     ['washstand', 0, 1.12, 'w', 0, 0],
-    ['coat', 3.35, 3.09, 'e', 0, 0],
+    ['coat', 3.35, 3.09, 'e', 0, 0, 0, 'clinicCoat'],
     ['wallclock', 0, 1.2, 'w', 0, 0],
     ['wallbits', 1.85, 0, 'n', 0, 0, 0.04, 'clinicBits'],
     // The fan hangs clear of the tube, which fittings.ts draws where the light bake has it.

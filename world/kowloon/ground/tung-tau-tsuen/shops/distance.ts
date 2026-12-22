@@ -17,7 +17,7 @@ function tenement(seed: number, floors: number) {
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 8
     const key = 'tenement-'+kind+'.webp'
-    const url = textureURL(key,files['../../../../../materials/facades'+key])
+    const url = textureURL(key,files['../../../../../materials/facades/'+key])
     hold(sceneImage(url).then(image => { map.image = image; map.needsUpdate = true }))
     paintings.set(kind, map)
   }

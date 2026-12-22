@@ -5,10 +5,10 @@ import { layout } from './layout'
 import { nickel } from './chair'
 
 // The barber's rolling tray of curlers, at his elbow (study-9).
-export function curlerStand(g: T.Group) {
+export function curlerStand(g: T.Group, at: { x: number, z: number } = layout.stand) {
   const merged = new T.Group(), room = new T.Group(), r = random(515)
   merged.userData.excludeFromBake = true
-  room.position.set(layout.stand.x, 0, layout.stand.z)
+  room.position.set(at.x, 0, at.z)
   merged.add(room)
   rod(room, [0, 0, 0], [0, .024, 0], .12, nickel, 24)
   rod(room, [0, .02, 0], [0, .93, 0], .017, nickel, 12)

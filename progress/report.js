@@ -5,6 +5,7 @@ import earlierScores from './scores.json'
 import earlierGenerations from './scoring.json'
 import { edition, pickEdition } from './editions'
 import { renderUsage } from './usage'
+import { mountDaily } from './daily'
 import reading from './reading.json'
 import { photos } from './references'
 import { logs as earlierLogs } from './objects'
@@ -154,7 +155,7 @@ if (edition) {
   aside.parentElement.classList.remove('lg:grid', 'lg:grid-cols-[17rem_minmax(0,1fr)]')
   aside.hidden = true
   // Hide the earlier articles, day views and release list.
-  for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily'].includes(child.id)) child.style.display = 'none'
+  for (const child of document.querySelector('[data-panel="timeline"]').children) if (!['updates','daily','tracker'].includes(child.id)) child.style.display = 'none'
   document.querySelector('[data-earlier]').hidden = true
 }
 mountBoard(get('daily'), {
@@ -480,6 +481,9 @@ async function load() {
   gallery(data.timeline)
   archive(edition ? [] : data.timeline)
   get('loading').hidden = true
+  // The tracker replaces the older snapshot board when its data is published.
+  await mountDaily(data.days, enlarge)
+  get('daily').hidden = Boolean(get('tracker').childElementCount)
 }
 load().catch(() => {
   get('loading').textContent = 'Archive unavailable. Milestones and Checklist are still available.'

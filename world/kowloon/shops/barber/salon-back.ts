@@ -10,7 +10,7 @@ import { bucketAndScoop, shower } from '../../../../components/plumbing/wet-kit'
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
 
 // A plastic spray bottle: body, neck, trigger head and nozzle.
-function spray(g: T.Group, x: number, y: number, z: number, color: string) {
+export function spray(g: T.Group, x: number, y: number, z: number, color: string) {
   rod(g, [x, y, z], [x, y + .17, z], .038, solid(color, .35), 14)
   rod(g, [x, y + .17, z], [x, y + .205, z], .016, '#e6e2d6', 10)
   box(g, [x + .016, y + .22, z], [.07, .032, .03], '#2b2b2b')
@@ -18,7 +18,7 @@ function spray(g: T.Group, x: number, y: number, z: number, color: string) {
 }
 
 // A box of washing powder.
-function powder(g: T.Group, x: number, y: number, z: number) {
+export function powder(g: T.Group, x: number, y: number, z: number) {
   const face = canvasMap(128, 160, c => {
     c.fillStyle = '#1f4f9a'
     c.fillRect(0, 0, 128, 160)
@@ -35,12 +35,12 @@ function powder(g: T.Group, x: number, y: number, z: number) {
 }
 
 // Folded towels in a stack.
-function folded(g: T.Group, x: number, y: number, z: number, n: number) {
+export function folded(g: T.Group, x: number, y: number, z: number, n: number) {
   for (let i = 0; i < n; i++)
     box(g, [x, y + .02 + i * .042, z], [.28, .038, .2], solid(i % 2 ? '#d6d0bd' : '#8fa4c0', 1))
 }
 
-function washer(g: T.Group, x: number, y: number, z: number) {
+export function washer(g: T.Group, x: number, y: number, z: number) {
   const iron = solid('#55514a', .5)
   box(g, [x, y + .44, z], [.56, .8, .56], solid('#d9dad4', .4))
   box(g, [x - .22, y + .91, z], [.12, .14, .56], '#c4c6c0')

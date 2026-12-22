@@ -1,0 +1,30 @@
+// The barber's fittings modelled by tools-project/blender/barber.py.
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import url from './barber-props.glb?url'
+
+const props = new Map<string, T.Object3D>()
+
+export async function loadBarberProps() {
+  if (props.size) return
+  const { scene } = await new GLTFLoader().loadAsync(url)
+  for (const made of [...scene.children]) props.set(made.name, made)
+  // The pole's glass tube is lit from inside, so its stripes read in the dark lane.
+  props.get('pole')?.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const m = o.material as T.MeshStandardMaterial
+    if (!['barber-white', 'barber-red', 'barber-blue'].includes(m.name)) return
+    m.emissive.copy(m.color)
+    m.emissiveIntensity = m.name === 'barber-white' ? .55 : .8
+  })
+}
+
+// One prop at (x, y, z), turned to yaw. An empty group where the models are not loaded (offline bakes).
+export function prop(g: T.Object3D, name: string, x: number, y: number, z: number, yaw = 0, doc?: string) {
+  const made = props.get(name)?.clone() ?? new T.Group()
+  made.position.set(x, y, z)
+  made.rotation.y = yaw
+  if (doc) made.userData.doc = doc
+  g.add(made)
+  return made
+}
