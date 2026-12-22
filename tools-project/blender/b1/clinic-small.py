@@ -76,6 +76,8 @@ def card(x, y, z, w, h, mat, lift=0, curl=0):
 
 def lathe(x, y, z, profile, mat, sides=24, u0=0.0, u1=1.0, turn=0.0):
     """profile is (radius, height) pairs from the foot. u0..u1 is the strip of the map that goes once round."""
+    wide = max(r for r, h in profile)
+    sides = max(sides, 64 if wide > .1 else 40 if wide > .025 else sides)
     n = len(profile)
     verts = [(x + r * math.sin(turn + k * TAU / sides), y + h, z + r * math.cos(turn + k * TAU / sides)) for r, h in profile for k in range(sides + 1)]
     faces, uvs = [], []
@@ -100,6 +102,7 @@ def band(x, y, z, radius, low, high, mat, u0, u1, span=2.4):
 
 
 def rod(a, b, radius, mat, sides=8, end=None):
+    sides = max(sides, 24 if radius > .018 else 16 if radius > .007 else sides)
     p, q = Vector(a), Vector(b)
     axis = (q - p).normalized()
     side = axis.orthogonal().normalized()
@@ -350,63 +353,142 @@ def portraits(m):
 
 
 def coat(m):
+    """A white cotton coat hung by its collar on a peg, built the way the bed curtain is: a fine grid with deep folds."""
     random.seed(9)
+    cx, peak, hem = -.18, 1.842, .83
+    for x in (-.18, .2):
+        rod((x, 1.83, 0), (x, 1.845, .085), .011, m['wood'])
+        lathe(x, 1.845, .085, [(.001, -.016), (.017, -.008), (.017, .008), (.001, .016)], m['wood'], 10)
 
-    def drape(cx, top, rows, depth, mat, folds, z0, gather=0):
-        """rows: (height below the top, half width). The front swells and falls in folds."""
-        n = 26
-        verts = []
-        for h, half in rows:
-            for k in range(n + 1):
-                s = k / n * 2 - 1
-                swell = max(0, 1 - s * s) ** .5
-                wave = math.sin(s * folds + h * 2.2) * .011 * min(1, h * 2.5) + math.sin(s * folds * 2.3 + 1) * .004
-                wave += gather * math.sin(abs(s) * 9 - h * 17 + (2 if s > 0 else 0)) * max(0, 1 - h * 1.5)
-                verts.append((cx + s * half + math.sin(h * 9) * .004, top - h, z0 + swell * depth + wave))
-        faces = [(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k) for j in range(len(rows) - 1) for k in range(n)]
-        uvs = [[((v % (n + 1)) / n, 1 - rows[v // (n + 1)][0] / rows[-1][0]) for v in f] for f in faces]
-        o = common.mesh('drape', verts, faces, uvs, mat)
+    def ease(a, b, v):
+        t = min(1, max(0, (v - a) / (b - a)))
+        return t * t * (3 - 2 * t)
+
+    def half(v):  # half width: gathered at the collar, out to the shoulders, in under the arms, flared at the hem
+        return .045 + .165 * ease(0, .15, v) - .028 * ease(.17, .42, v) + .05 * ease(.45, 1, v)
+
+    def surface(s, v, lift=0.0):
+        """s -1..1 across the front, v 0 at the collar to 1 at the hem."""
+        side = max(0, 1 - abs(s) ** 2.4) ** .5
+        top = peak - .14 * abs(s) ** 1.25
+        y = top - v * (top - hem + .016 * math.sin(s * 5.3 + 1) + .008 * math.sin(s * 13))
+        x = cx + s * half(v) + .012 * math.sin(v * 7 + s * 2) * v
+        # Long folds that deepen as they fall, and short creases that run into the peg.
+        fold = math.sin(s * 9.2 + 1.5 * math.sin(s * 3 + v * 2) + 1.1) * (.006 + .024 * ease(.1, .9, v))
+        fold += .007 * math.sin(s * 23 + v * 5) * ease(.3, 1, v)
+        fold += .011 * math.sin(math.atan2(s * half(v), peak - y + .06) * 13) * (1 - ease(.05, .42, v)) * ease(0, .06, v)
+        fold += .0035 * math.sin(v * 31 + s * 4) * math.exp(-((v - .48) / .12) ** 2)
+        z = .022 + side * (.05 + .022 * (1 - ease(0, .3, v))) + fold * (.35 + .65 * side)
+        return (x, y, max(.012, z) + lift)
+
+    def panel(name, a, b, nu, nv, lift, mat, v0=0.0, v1=1.0, inner=None, thick=.004):
+        verts, uvs, faces = [], [], []
+        for j in range(nv + 1):
+            v = v0 + (v1 - v0) * j / nv
+            lo, hi = a, b
+            if inner:
+                lo, hi = inner(v, a, b)
+            for i in range(nu + 1):
+                s = lo + (hi - lo) * i / nu
+                verts.append(surface(s, v, lift(s, v) if callable(lift) else lift))
+        for j in range(nv):
+            for i in range(nu):
+                k = j * (nu + 1) + i
+                faces.append((k, k + nu + 1, k + nu + 2, k + 1))
+        for f in faces:
+            uvs.append([((verts[k][0] - cx) * 1.6 + .5, (verts[k][1] - hem) / (peak - hem)) for k in f])
+        o = common.mesh(name, verts, faces, uvs, mat)
+        if thick:
+            mod = o.modifiers.new('thick', 'SOLIDIFY')
+            mod.thickness = thick
+            mod.offset = 0
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        return o
+
+    # The neck opening: the two fronts part in a V down to the first button, over the lining.
+    def gap(v):
+        return .42 * max(0, 1 - v / .36) if v < .36 else 0
+
+    made = [panel('lining', -.62, .62, 12, 18, -.016, m['linen'], 0, .5, thick=0)]
+    made.append(panel('left', -1, .06, 20, 46, 0, m['cotton'], inner=lambda v, a, b: (a, .06 * ease(.3, .4, v) - gap(v))))
+    made.append(panel('right', -.04, 1, 20, 46, lambda s, v: .007 * (1 - ease(.02, .3, s)), m['cotton'],
+                      inner=lambda v, a, b: (-.04 * ease(.3, .4, v) + gap(v), b)))
+    # Turned-back lapels and the collar standing round the peg.
+    for side in (-1, 1):
+        def lapel(v, a, b, side=side):
+            edge = side * gap(v) + (.0 if side < 0 else .0)
+            wide = .3 * math.sin(math.pi * min(1, v / .34) ** .8) + (.1 if .07 < v < .13 else 0) * 0
+            if .085 < v < .12:
+                wide *= .55  # the notch
+            return (edge - wide, edge) if side < 0 else (edge, edge + wide)
+        made.append(panel('lapel', -1, 1, 5, 24, lambda s, v, side=side: .009 + .011 * math.sin(math.pi * min(1, v / .36)),
+                          m['cotton'], .005, .352, inner=lapel, thick=.003))
+    for side in (-1, 1):
+        spots = [(.02, 0.0, .012), (.5, .012, .016), (.86, .075, .018), (.62, .095, .022), (.74, .125, .022), (.3, .085, .024), (.08, .045, .018)]
+        pts = [surface(side * s, v, lift) for s, v, lift in spots]
+        o = common.mesh('collar', pts, [tuple(range(len(pts)))[::side]], [[((p[0] - cx) * 1.6 + .5, p[1] - hem) for p in pts[::side]]], m['cotton'], False)
+        mod = o.modifiers.new('thick', 'SOLIDIFY')
+        mod.thickness, mod.offset = .006, 0
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+    # Set-in sleeves hanging from the shoulders, creased at the elbow, with a turned cuff.
+    for side in (-1, 1):
+        n, rows = 18, 34
+
+        def arm(j, k, grow=0.0, side=side):
+            t = j / rows
+            a = k * TAU / n
+            y = 1.69 - .625 * t - .032 * math.cos(a) * side * max(0, 1 - t / .2)
+            r = (.056 - .019 * t) * (.42 + .58 * ease(0, .2, t)) + grow
+            crease = 1 + .2 * math.sin(t * 46 + math.sin(a * 2) * 2.5) * math.exp(-((t - .47) / .13) ** 2)
+            crease += .09 * math.sin(a * 4 + t * 7 + side) * ease(.05, .3, t)
+            x = cx + side * (.118 + .089 * ease(0, .32, t) - .012 * ease(.6, 1, t)) + math.cos(a) * r * crease
+            z = .048 + .012 * ease(0, .2, t) + .018 * ease(.4, 1, t) + math.sin(a) * r * .72 * crease
+            return (x, y, z)
+        for name, first, last, grow in (('sleeve', 0, rows, 0.0), ('cuff', rows - 4, rows, .0035)):
+            verts = [arm(j, k, grow) for j in range(first, last + 1) for k in range(n)]
+            faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(last - first) for k in range(n)]
+            uvs = [[(v % n / n * .5, 1 - (v // n) / rows) for v in f] for f in faces]
+            made.append(solid(name, verts, faces, m['cotton'], uvs))
+        made.append(solid('shoulder', [arm(0, k) for k in range(n)], [tuple(range(n))[::-1]], m['cotton']))
+
+    # Stitched hem and front edge, patch pockets that follow the folds, buttons and the doctor's pen.
+    def seam(points, radius, mat):
+        for a, b in zip(points, points[1:]):
+            rod(a, b, radius, mat, 4)
+    seam([surface(s / 20 * 2 - 1, .975, .004) for s in range(21)], .0022, m['linen'])
+    seam([surface(.03, .36 + .63 * i / 24, .01) for i in range(25)], .0026, m['linen'])
+    for s0, s1, v0, v1 in ((-.78, -.24, .64, .8), (.24, .78, .64, .8), (.28, .68, .24, .34)):
+        made.append(panel('pocket', s0, s1, 7, 6, .011, m['cotton'], v0, v1, thick=.003))
+        seam([surface(s0 + (s1 - s0) * i / 8, v0, .015) for i in range(9)], .0028, m['linen'])
+    for v in (.39, .5, .61, .72):
+        x, y, z = surface(-.01, v, .012)
+        lathe(x, y, z, [(.001, -.009), (.009, -.004), (.009, .004), (.001, .009)], m['black'], 10)
+    x, y, z = surface(.42, .235, .02)
+    rod((x, y - .03, z), (x - .003, y + .03, z), .005, m['navy'])
+
+    # The pink towel on the second peg, folded over once.
+    def towel(u, v, lift):
+        fold = .013 * math.sin(u * 10 + 1.2 * math.sin(v * 4)) * (.25 + v) + .004 * math.sin(u * 23 + v * 9)
+        wide = .022 + .08 * ease(0, .22, v)
+        return (.2 + (u - .5) * 2 * wide, 1.838 - v * (.5 - lift) - .012 * abs(u - .5) * (1 - v) * 4, .07 + lift * .5 + .035 * math.sin(u * math.pi) + fold)
+    for lift in (0, .03):
+        verts = [towel(i / 18, j / 26, lift) for j in range(27) for i in range(19)]
+        faces = [(j * 19 + i, (j + 1) * 19 + i, (j + 1) * 19 + i + 1, j * 19 + i + 1) for j in range(26) for i in range(18)]
+        o = common.mesh('towel', verts, faces, None, m['pink'])
         mod = o.modifiers.new('thick', 'SOLIDIFY')
         mod.thickness = .006
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.modifier_apply(modifier=mod.name)
-
-    for x in (-.18, .2):
-        rod((x, 1.83, 0), (x, 1.845, .085), .011, m['wood'])
-        lathe(x, 1.845, .085, [(.001, -.016), (.017, -.008), (.017, .008), (.001, .016)], m['wood'], 10)
-    cx = -.18
-    body = [(0, .03), (.05, .1), (.1, .2), (.18, .185), (.34, .16), (.5, .155), (.68, .17), (.84, .18), (.96, .19)]
-    drape(cx, 1.82, body, .075, m['cotton'], 11, .018)
-    for side in (-1, 1):
-        sleeve = [(0, .045), (.12, .05), (.3, .044), (.48, .037), (.62, .033)]
-        verts, n = [], 14
-        for j, (h, half) in enumerate(sleeve):
-            for k in range(n):
-                a = k * TAU / n
-                wrinkle = 1 + .12 * math.sin(a * 3 + j * 2.1)
-                verts.append((cx + side * (.17 + .05 * min(1, h * 2.6)) + math.cos(a) * half * wrinkle, 1.72 - h, .062 + math.sin(a) * half * .7 * wrinkle))
-        faces = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(len(sleeve) - 1) for k in range(n)]
-        uvs = [[(v % n / n * .5, 1 - (v // n) / 4) for v in f] for f in faces]
-        common.mesh('sleeve', verts, faces, uvs, m['cotton'])
-        # The turned-back lapel.
-        lapel = [(cx + side * .012, 1.56, .1), (cx + side * .085, 1.69, .097), (cx + side * .06, 1.715, .093), (cx + side * .1, 1.735, .086), (cx + side * .045, 1.8, .06), (cx + side * .01, 1.77, .07)]
-        common.mesh('lapel', lapel, [tuple(range(6))], [[(.2 + p[0], p[1] - 1.3) for p in lapel]], m['cotton'], False)
-        for a, b in zip(lapel, lapel[1:]):
-            rod(a, b, .0018, m['linen'], 4)
-    rod((cx, 1.56, .101), (cx, .87, .105), .003, m['linen'], 5)
-    for y in (1.5, 1.34, 1.18, 1.02):
-        lathe(cx + .016, y, .104, [(.001, -.009), (.009, -.004), (.009, .004), (.001, .009)], m['black'], 10)
-    for x, y, w in ((cx - .09, 1.12, .085), (cx + .09, 1.12, .085), (cx + .085, 1.55, .065)):
-        box((x, y, .094 if y > 1.3 else .086), (w, .09 if y < 1.3 else .07, .006), m['cotton'], .002)
-        box((x, y + (.047 if y < 1.3 else .037), .097 if y > 1.3 else .089), (w + .004, .008, .008), m['linen'], .002)
-    rod((cx + .075, 1.56, .1), (cx + .072, 1.62, .1), .005, m['navy'])
-    drape(.2, 1.835, [(0, .02), (.06, .075), (.18, .095), (.34, .1), (.46, .102)], .04, m['pink'], 8, .03)
-    box((.2, 1.42, .072), (.2, .018, .006), m['red'], .002)
+    seam([towel(i / 12, .86, .036) for i in range(13)], .004, m['red'])
 
 
 PARTS = {'needlecart': needlecart, 'needles': needles, 'cabinet-jars': cabinet_jars, 'desk-bottles': desk_bottles,
          'calendar': calendar, 'portraits': portraits, 'coat': coat}
-def build(parts, finishes):
+def build(parts, finishes, soft={}):
+    """soft: part name -> edge radius to round by; see common.soften."""
     for name in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else parts):
         common.reset()
         parts[name](finishes())
@@ -415,8 +497,8 @@ def build(parts, finishes):
         bpy.ops.object.join()
         o = bpy.context.view_layer.objects.active
         o.name = o.data.name = name
-        common.export(name)
+        common.export(name, soft.get(name, 0), textured=True)
 
 
 if __name__ == '__main__':
-    build(PARTS, mats)
+    build(PARTS, mats, {'needlecart': .003})

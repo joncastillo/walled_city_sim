@@ -2,6 +2,7 @@
 // the building's own coordinates. Until loadB1Parts has run (the walking check, the light baker) a part is absent.
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { dress } from './materials'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const parts = new Map<string, T.Object3D>()
@@ -11,7 +12,14 @@ export async function loadB1Parts() {
   const loader = new GLTFLoader()
   const scenes = await Promise.all(Object.values(urls).map(url => loader.loadAsync(url)))
   for (const { scene } of scenes) for (const part of [...scene.children]) {
-    part.traverse(o => { if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true })
+    part.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      o.castShadow = o.receiveShadow = true
+      dress(o)
+      // The clinic door's lettering is seen at a slant from the passage.
+      const map = (o.material as T.MeshStandardMaterial).map
+      if (part.name === 'clinic-door' && map) map.anisotropy = 8
+    })
     parts.set(part.name, part)
   }
 }

@@ -183,6 +183,16 @@ export async function start() {
         ready()
         return canvas.toDataURL('image/png')
       },
+      // Milliseconds a frame of the current view takes; reading a pixel waits for the GPU.
+      timeStudy(frames = 60) {
+        const gl = renderer.getContext(), pixel = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+        draw(scene)
+        wait()
+        const start = performance.now()
+        for (let i = 0; i < frames; i++) draw(scene)
+        wait()
+        return (performance.now() - start) / frames
+      },
     })
     return
   }

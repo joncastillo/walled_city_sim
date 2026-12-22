@@ -8,7 +8,8 @@ import common
 
 common.reset()
 M = 'tools-project/blender/b1/maps/clinic-door-'
-face = common.material('doorFace', roughness=.5, image=M + 'face.png')
+# DOOR_FACE=face_code takes the paint made in code, not the picture model's.
+face = common.material('doorFace', roughness=.5, image=M + os.environ.get('DOOR_FACE', 'face') + '.png')
 poster = common.material('doorPoster', roughness=.7, image=M + 'poster.png')
 plaque = common.material('doorPlaque', roughness=.45, image=M + 'plaque.png')
 iron = common.material('doorIron', '#262320', roughness=.45, metalness=.7)
@@ -114,4 +115,4 @@ bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
 bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active
 o.name = o.data.name = 'clinic-door'
-common.export('clinic-door')
+common.export('clinic-door', textured=True)

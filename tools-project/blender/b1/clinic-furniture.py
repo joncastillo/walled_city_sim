@@ -24,7 +24,7 @@ def mats():
     return m
 
 
-def turned(a, b, radii, mat, sides=14):
+def turned(a, b, radii, mat, sides=24):
     """A turned leg or spindle from a to b, in one piece so the grain runs unbroken: radii at equal steps along it."""
     Vector = common.Vector
     p, q = Vector(a), Vector(b)
@@ -35,7 +35,12 @@ def turned(a, b, radii, mat, sides=14):
     verts = [tuple(p.lerp(q, j / n) + (side * math.cos(k * TAU / sides) + other * math.sin(k * TAU / sides)) * radii[j]) for j in range(n + 1) for k in range(sides + 1)]
     faces = [(j * (sides + 1) + k, j * (sides + 1) + k + 1, (j + 1) * (sides + 1) + k + 1, (j + 1) * (sides + 1) + k) for j in range(n) for k in range(sides)]
     long = (q - p).length
-    solid('turned', verts, faces, mat, [[(j_ // (sides + 1) / n * long * 1.4, (j_ % (sides + 1)) / sides * .25) for j_ in f] for f in faces])
+    uvs = [[(j_ // (sides + 1) / n * long * 1.4, (j_ % (sides + 1)) / sides * .25) for j_ in f] for f in faces]
+    # Both ends are closed, so no leg shows as an open tube.
+    for j, order in ((0, range(sides - 1, -1, -1)), (n, range(sides))):
+        faces.append(tuple(j * (sides + 1) + k for k in order))
+        uvs.append([(math.cos(k * TAU / sides) * radii[j], math.sin(k * TAU / sides) * radii[j]) for k in order])
+    solid('turned', verts, faces, mat, uvs)
 
 
 def stool(m):
@@ -164,17 +169,19 @@ def swivelchair(m):
         rod((tip[0] - side[0], .022, tip[2] - side[2]), (tip[0] + side[0], .022, tip[2] + side[2]), .022, m['rubber'], 18)
         for k_ in (-1, 1):
             rod((tip[0] + side[0] * k_ * 1.25, .022, tip[2] + side[2] * k_ * 1.25), (tip[0], .05, tip[2]), .0035, m['steel'], 8)
-    rod((0, .12, 0), (0, .3, 0), .03, m['rosewood'], 16)
+    rod((0, .12, 0), (0, .3, 0), .03, m['rosewood'], 32)
+    # A turned hub takes the five legs into the column.
+    lathe(0, .095, 0, [(.001, 0), (.034, .002), (.052, .024), (.054, .055), (.044, .075), (.031, .09)], m['rosewood'], 48)
     rod((0, .28, 0), (0, .43, 0), .016, m['steel'], 16)
     lathe(0, .12, 0, [(.001, 0), (.042, .002), (.046, .03), (.036, .05), (.001, .052)], m['steel'], 24)
     box((0, .43, 0), (.14, .012, .14), m['rust'], .002, .5)
     for k in range(9):
         lathe(0, .3 + k * .012, 0, [(.016, 0), (.021, .004), (.016, .008)], m['rust'], 16)
     rod((0, .42, 0), (0, .445, 0), .06, m['black'], 18)
-    lathe(0, .445, 0, [(.001, 0), (.175, 0), (.19, .015), (.186, .035), (.17, .044), (.12, .036), (.001, .032)], m['rosewood'], 40)
-    lathe(0, .47, 0, [(.15, 0), (.156, .008), (.148, .024), (.11, .038), (.06, .032), (.001, .026)], m['maroon'], 40)
-    for k in range(36):
-        a, b = k * TAU / 36, (k + 1) * TAU / 36
+    lathe(0, .445, 0, [(.001, 0), (.175, 0), (.19, .015), (.186, .035), (.17, .044), (.12, .036), (.001, .032)], m['rosewood'], 96)
+    lathe(0, .47, 0, [(.15, 0), (.156, .008), (.148, .024), (.11, .038), (.06, .032), (.001, .026)], m['maroon'], 96)
+    for k in range(96):
+        a, b = k * TAU / 96, (k + 1) * TAU / 96
         rod((.155 * math.cos(a), .479, .155 * math.sin(a)), (.155 * math.cos(b), .479, .155 * math.sin(b)), .0028, m['cord'], 5)
     # The back: two iron stays, a curved top rail and three spindles.
     arc = lambda t, y, d=0: (.19 * math.sin(t), y, -.19 * math.cos(t) - d)
@@ -204,10 +211,11 @@ def washstand(m):
         rod((-.2, .7, z), (.2, .7, z), .012, m['rosewood'])
     rod((-.2, .22, .2), (.2, .22, .2), .009, m['rosewood'])
     rod((-.2, 1.19, .06), (.2, 1.19, .06), .012, m['rosewood'])
-    # Enamel basin: white, with a red rolled rim, chips, and grey water.
+    # Enamel basin: white, with a red rolled rim, chips, and clear water.
     lathe(0, .705, .2, [(.001, 0), (.12, 0), (.15, .012), (.19, .06), (.212, .092), (.205, .096), (.185, .068), (.14, .022), (.001, .016)], m['tin'], 48)
     lathe(0, .705, .2, [(.212, .09), (.222, .097), (.212, .104), (.204, .096)], m['red'], 48)
-    lathe(0, .745, .2, [(.001, 0), (.162, 0)], m['glass'], 48)
+    lathe(0, .772, .2, [(.001, 0), (.184, 0)], common.water('small-water'), 48)
+    common.meniscus('small-meniscus', (0, .772, .2), .1855, 48)
     random.seed(12)
     for k in range(9):
         a = random.uniform(0, TAU)
@@ -352,4 +360,4 @@ def window(m, width):
 
 PARTS = {'stool': stool, 'consultdesk': consultdesk, 'desk-things': desk_things, 'swivelchair': swivelchair, 'washstand': washstand,
          'wallclock': wallclock, 'ceilfan': ceilfan, 'east-window': lambda m: window(m, 1.7), 'south-window': lambda m: window(m, 1.2)}
-s.build(PARTS, mats)
+s.build(PARTS, mats, {'stool': .004, 'consultdesk': .005, 'swivelchair': .003, 'washstand': .003})
