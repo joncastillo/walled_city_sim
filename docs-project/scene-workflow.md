@@ -4,6 +4,14 @@ Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../doc
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
 Use the [north-block brief](north-block.md) only for an explicit north-block assignment.
 
+## Progress on every run
+
+Share the [private review page](../docs/PROGRESS_how_to_report.txt) when
+starting, resuming and handing off. For Building 2, run
+`npm run review:progress` and link to `detail.html` on the private
+`.local/board/` server. [Append each attempt](../tools-project/visual-review/progress.md).
+Keep placement checks separate from detail reviews and photographic acceptance.
+
 ## Before cutouts
 
 Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.

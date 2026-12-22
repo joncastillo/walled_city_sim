@@ -3,6 +3,8 @@
 1. Read the project instructions, SQLite brief and [settings](../../docs/SETTINGS_how_to_configure.txt).
    Resume an active run by ID. After a stop, start a new run for the
    same scene. Keep task IDs, attempts, scores and the recorded next action.
+   Open the project progress page and give the user its private link.
+   Follow the [progress guide](../../docs/PROGRESS_how_to_report.txt) on each batch.
 2. [Scan and claim](../../docs/DATABASE_how_to_manage.txt) one task in scope.
    Add missing work with a clear pass test. Link photos and record
    changes, evidence and results in SQLite before finishing the task.
@@ -44,6 +46,6 @@ dimensions and use the GPU and Blender queues. Merge one branch at a time.
 
 [Check changed work](_workflow_shared_checks.md). Assign independent reviews
 to another worker. Save the stop reason, counts, outstanding IDs and next
-action in SQLite. Use the [daily report](../../docs/PROGRESS_how_to_report.txt).
+action in SQLite. Refresh and test the private progress link. Include it in the handoff.
 Commit changes with metadata. Keep private evidence and credentials local.
 Follow project usage and release rules. Publish only with authorization.

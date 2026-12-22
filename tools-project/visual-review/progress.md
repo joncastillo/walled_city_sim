@@ -1,0 +1,23 @@
+# Private Building 2 review
+
+Run `npm run review:progress` at the repository root with Python and Pillow.
+It reads the local placement and camera archives when present. Serve only
+`.local/board/` on the private preview and share `detail.html#passage1`.
+On a fresh checkout, seed pending items from the assigned hierarchy first.
+
+Record work in SQLite. Export the changes as a private JSON list, for example
+`.local/batch.json`. Use the same key for one subject and a new ID per event.
+Include group and title on new items. Photo paths are relative to the repo.
+
+```json
+[
+  {"id":"rail-1","key":"entry","group":"Ground","title":"Street entrance","status":"Pending"},
+  {"id":"rail-2","key":"entry","status":"Processing","shot":{"view":"Handrail","stage":"Original","src":".local/before.jpg"},"refs":[{"stage":"P38 / Rail bends","src":"progress/data/studies/img/f5a4e1dae28bd088.jpg"}]},
+  {"id":"rail-3","key":"entry","shot":{"view":"Handrail","stage":"Revision 1","src":".local/after.jpg","score":4,"max":5}}
+]
+```
+
+Run `npm run review:progress -- --record .local/batch.json` after claims,
+captures and reviews. Keep the view name for matching cameras. Omit missing
+scores. Use Pending for blocked work and Done only after the scoped check.
+The page checks for updates every 20 seconds. Keep the archive private.

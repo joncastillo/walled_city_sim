@@ -11,6 +11,7 @@
     "build": "tsc && vite build",
     "audit:props": "node tools-project/repeated-props.mjs",
     "catalogue:props": "node tools-project/visual-review/household.mjs",
+    "review:progress": "python tools-project/visual-review/progress.py",
     "check:building": "node tools-project/check-building.mjs",
     "check:seams": "node tools-project/check-seams.mjs",
     "capture": "node tools-project/capture.mjs",
