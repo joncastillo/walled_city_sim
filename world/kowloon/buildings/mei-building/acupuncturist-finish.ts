@@ -145,20 +145,8 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
     [{ from: corner.east - cw0.to, to: corner.east - cw0.from, sill: cw0.sill, head: cw0.head }])
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
 
-  // Concrete beams under the slab and grey conduit with its boxes.
-  const beam = finish.ceiling, pipe = flat('acu-conduit', '#6f7068', .5, .5)
-  for (const z of [home.north + 1.55, home.north + 3.3]) slab(g, [outer.west - home.west, .11, .16], [(home.west + outer.west) / 2, ceiling - .055, z], beam)
-  const run = (a: [number, number, number], b: [number, number, number]) => {
-    const from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
-    const mesh = add(g, new T.CylinderGeometry(.011, .011, along.length(), 8), pipe, from.add(to).multiplyScalar(.5).toArray())
-    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize())
-  }
-  const wire = home.west + .024, high = ceiling - .16
-  run([wire, high, home.north + .1], [wire, high, home.south - .1])
-  run([wire, high, home.north + 1.2], [wire, floor + 1.35, home.north + 1.2])
-  run([home.west + .1, high, home.south - .024], [outer.west - .1, high, home.south - .024])
-  for (const [y, z] of [[high, home.north + 1.2], [floor + 1.3, home.north + 1.2], [high, home.north + 3.6]])
-    slab(g, [.035, .09, .09], [wire, y, z], flat('acu-switch', '#c2b99c', .5), .008)
+  // The beams and surface wiring, modelled by tools-project/blender/b1/acu-wiring.py.
+  b1Part(g, 'acu-wiring')
   // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
   b1Part(g, 'acu-doors')
   b1Part(g, 'acu-windows')
