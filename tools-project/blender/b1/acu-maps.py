@@ -95,6 +95,46 @@ for name, box in (('acu-door', (.14, .44, .86, .52)),):
     w, h = im.size
     im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h))).rotate(90, expand=True).resize((64, 512)).save(MAPS + name + '-trim.png')
 
+# The landing face of the home door: two couplet strips and a lintel banner, black ink on red, in one picture
+# (left strip, right strip, then the banner turned on its side), a tin number plate and a doorway shrine.
+def red_paper(size, seed):
+    im = Image.new('RGB', size, (168, 42, 32))
+    patch(im, (186, 68, 48), 80, seed, 136, 10)
+    patch(im, (140, 32, 28), 40, seed + 4, 152, 6)
+    return grain(im, .14, seed + 9, 6)
+
+
+def words(im, text, at, step, font, color):
+    d = ImageDraw.Draw(im)
+    for i, c in enumerate(text):
+        d.text((at[0] + step[0] * i, at[1] + step[1] * i), c, fill=color, font=font, anchor='mm')
+
+
+ink, gilt = (30, 18, 12), (214, 168, 74)
+small = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 92)
+couplets = red_paper((384, 1024), 83)
+for x, text in ((64, '出入平安福'), (192, '身體健康壽')):
+    words(couplets, text, (x, 112), (0, 200), small, ink)
+banner = red_paper((1024, 128), 87)
+words(banner, '闔府安康', (182, 64), (220, 0), small, ink)
+couplets.paste(banner.rotate(90, expand=True), (256, 0))
+couplets.save(MAPS + 'acu-couplets.png')
+
+plate = Image.new('RGB', (256, 128), (190, 186, 170))
+patch(plate, (120, 92, 62), 50, 89, 150, 3)
+d = ImageDraw.Draw(plate)
+d.rectangle([8, 8, 247, 119], outline=(38, 52, 96), width=6)
+words(plate, '二樓B', (64, 64), (64, 0), ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 60), (30, 44, 90))
+plate.save(MAPS + 'acu-plate.png')
+
+shrine = Image.new('RGB', (256, 384), (156, 36, 28))
+patch(shrine, (120, 30, 22), 60, 91, 142, 8)
+d = ImageDraw.Draw(shrine)
+d.rectangle([10, 10, 245, 373], outline=gilt, width=8)
+words(shrine, '門口土地財神', (128, 46), (0, 58), ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 50), gilt)
+shrine = grain(shrine, .16, 93, 8)
+shrine.save(MAPS + 'acu-shrine.png')
+
 # glass: thin and greenish in the middle, grime thick toward the corners, with runs
 size = (256, 320)
 grime = Image.new('L', size, 255)
