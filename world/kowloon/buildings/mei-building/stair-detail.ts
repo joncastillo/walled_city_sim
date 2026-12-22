@@ -99,7 +99,8 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
       rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
     }
     // A shirt thrown over the turn of the rail at the first-floor landing (P38), one fall on each face.
-    if (!n) {
+    if (!n) b1Part(g, 'towel')
+    if (!n && !b1Part(g, 'shirt')) {
       const over = new T.Group()
       over.position.set(end + .075, top + .04, mid)
       over.rotation.y = Math.PI / 2
