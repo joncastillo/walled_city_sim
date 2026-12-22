@@ -35,3 +35,28 @@ export function bedside(g: T.Object3D, seed: number) {
   // The knotted carrier sits below the guardrail and clear of the ladder.
   carrier(g, .39, 1.28, .39, .078, seed % 3)
 }
+
+// A flannel hung over the end rail. Follow the 24 mm tube for half
+// a turn, leaving enough room for the mattress and the rung below it.
+export function flannel(g: T.Object3D, seed: number) {
+  const y = seed === 20 ? .98 : 1.62
+  const center = seed === 13 ? .11 : seed === 20 ? .025 : -.10
+  const geo = new T.PlaneGeometry(1, 1, 20, 28)
+  const { position, uv } = geo.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = 2 * uv.getX(i) - 1, t = (uv.getY(i) - .5) * 28
+    const bend = Math.max(-1, Math.min(1, t / 3)) * Math.PI / 2
+    const v = Math.max(0, Math.abs(t) - 3) / 11
+    const wave = 9 * u + Math.sin(u * 4 + v + seed)
+    const x = .9 + (.0125 + .005 * v) * Math.sin(bend) + .006 * v * Math.cos(wave)
+    const drop = (t > 0 ? .209 : .152) + .013 * u + .006 * Math.sin(wave)
+    position.setXYZ(i, x, y + .0125 * Math.cos(bend) - drop * v, center + .12 * u + .014 * v)
+    uv.setXY(i, u * .42, t * .05)
+  }
+  geo.computeVertexNormals()
+  const fabric = cotton(seed === 13 ? 'checks' : seed === 20 ? 'checkBlue' : 'calico').clone()
+  fabric.side = T.DoubleSide
+  const towel = new T.Mesh(geo, fabric)
+  towel.name = 'Cotton flannel over end rail'
+  g.add(towel)
+}

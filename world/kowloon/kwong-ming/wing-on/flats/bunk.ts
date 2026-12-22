@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { bedding, cotton } from './bedding'
 import { rod, wire } from '../../../../../engine/objects'
-import { bedside } from './bedside'
+import { bedside, flannel } from './bedside'
 import { scan } from '../../../../../materials/scans'
 
 const finishes = new Map<string, T.Material>()
@@ -133,6 +133,7 @@ export function finishBunk(prop: T.Object3D, seed: number, detail: boolean) {
   }
   frame(prop, seed, detail)
   if (detail) bedside(prop, seed)
+  if (detail) flannel(prop, seed)
   for (const y of [.3325, 1.3125]) {
     const top = y > 1, rose = (seed % 2 === 1) === top
     bedding(prop, [0, y, 0], [1.74, .11, .73], 'ticking', 'mattress')
