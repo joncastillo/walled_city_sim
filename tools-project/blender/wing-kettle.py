@@ -2,6 +2,7 @@
 
 blender -b --factory-startup -t 4 --python tools-project/blender/wing-kettle.py -- OUTPUT
 Use --clay or --paint after OUTPUT to render the three inspection views.
+Pass --guide --clay to recreate the shape used as the projection guide.
 Pass --h3 FILE for the painted GLB. Use the private 1920 x 640 clay edit
 from P-H3-Image, seed 306261, scene asset eb9ac25b07a5ae4a97b6d32a.
 Study 7, crop (720, 0, 300, 300), shows a squat metal body, two steel
@@ -165,9 +166,49 @@ sweep("Arched grip", [
     (42, 0, 206, 11.5), (49, 0, 202, 12), (54, 0, 200, 11), (56, 0, 199, 8)
 ], grip, 16)
 
+
+def fit_study(obj):
+    """Carry the painted UVs with the mesh. Leave the underside and hinges fixed."""
+    def fade(t):
+        t = max(0, min(1, t))
+        return t * t * (3 - 2 * t)
+
+    for vertex in obj.data.vertices:
+        x, y, z = vertex.co * 1000
+        part = obj.vertex_groups[vertex.groups[0].group].name
+        if part == "Spun vessel" and x > 103:
+            # Sweep the open neck to one side. Both bore and skin follow it.
+            distance = x - 103
+            bend = distance / 50
+            taper = 1 - .38 * fade(distance / 46)
+            centre = 118 + .12 * (x - 160) - .013 * (x - 160) ** 2
+            z = centre + (z - centre) * taper + 5 * fade(distance / 46)
+            x = 103 + (40 - taper * y) * math.sin(bend)
+            y = 40 - (40 - taper * y) * math.cos(bend)
+        elif part in ("Spun vessel", "Pressed lid", "Knob washer", "Lid button"):
+            # Drop the rolled seat and its lid together into the shoulder.
+            r = math.hypot(x, y)
+            seat = fade((65 - r) / 10)
+            scale = 1 - .11 * seat * fade((r - 14) / 22) * fade((z - 116) / 13)
+            x, y = x * scale, y * scale
+            z -= seat * min(max(z - 123, 0) * .51, 8.4)
+        elif part in ("Bail wire", "Arched grip"):
+            # Swing the paired wires back, retaining the short pivot ends.
+            h = z - 131
+            lean = math.radians(13) * fade(h / 18)
+            y, z = (y * math.cos(lean) + h * math.sin(lean),
+                    131 + h * math.cos(lean) - y * math.sin(lean) - .105 * x * fade(h / 68))
+        vertex.co = Vector((x, y, z)) * .001
+    obj.vertex_groups.clear()
+    obj.data.update()
+    bpy.context.view_layer.update()
+
+
 # A single base-centred mesh and one packed UV set for the complete prop.
 active(body)
 for part in parts:
+    group = part.vertex_groups.new(name=part.name.split(".")[0])
+    group.add(range(len(part.data.vertices)), 1, "REPLACE")
     part.select_set(True)
 bpy.ops.object.join()
 body.name = "Kwong Wing 1B kettle"
@@ -194,14 +235,17 @@ bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=.95, island_margin=.003)
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
-report = dict(width_depth_height=list(body.dimensions), nonmanifold=open_edges,
-              triangles=sum(len(p.vertices) - 2 for p in body.data.polygons))
-(out / "measure.json").write_text(json.dumps(report, indent=2))
-print("KETTLE", report)
 if "--h3" in args:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from wing_kettle_finish import finish
     finish(body.data, Path(args[args.index("--h3") + 1]).resolve(), out)
+if "--guide" not in args:
+    fit_study(body)
+
+report = dict(width_depth_height=list(body.dimensions), nonmanifold=open_edges,
+              triangles=sum(len(p.vertices) - 2 for p in body.data.polygons))
+(out / "measure.json").write_text(json.dumps(report, indent=2))
+print("KETTLE", report)
 bpy.ops.export_scene.gltf(filepath=str(out / "wing-kettle.glb"), export_format="GLB",
                           use_selection=True, export_yup=True, export_texcoords=True,
                           export_tangents="--h3" in args)

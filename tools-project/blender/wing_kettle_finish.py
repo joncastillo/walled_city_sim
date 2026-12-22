@@ -196,8 +196,8 @@ def wear(points, slots, materials, detail):
     stain = noise(points, 5.4)
     fleck = noise(points, 1.7)
     grain = noise(points, .7)
-    grit = .32 * fleck + .34 * grain + .035 * detail.mean(axis=1)
-    crust = ramp(.48 * cloud + .43 * stain + grit, .35, .98)
+    grit = .32 * fleck + .56 * grain + .018 * detail.mean(axis=1)
+    crust = ramp(.12 * cloud + .18 * stain + grit, .45, 1.12)
     heat = 1 - ramp(z + 9 * cloud + 4 * stain + 3 * grit, 6, 62)
     under_spout = ramp(x, 80, 106) * ramp(z - .87 * x + 6 * stain + 3 * grit, 0, -30)
     heat = np.maximum(heat, .65 * under_spout)
@@ -209,12 +209,12 @@ def wear(points, slots, materials, detail):
     mouth = ramp(x + .25 * (z - 118) + .55 * grain, 155, 159)
     edge = np.maximum(mouth, ramp(z, 132, 135))
     scale = crust * (1 - edge) * (1 - .6 * heat)
-    metal = .36 + .36 * edge - .24 * scale - .16 * soot - .1 * grease
+    metal = .27 + .34 * edge - .085 * scale - .095 * soot - .045 * grease
     rough = .57 + .12 * scale + .17 * soot + .08 * grit - .29 * edge
-    height = .043 * grit + .24 * scale + .025 * grain - .03 * edge
-    tone = 178 + 11 * cloud + 8 * stain + 7 * grit + 24 * scale + 38 * edge
-    tone -= 51 * heat + 42 * soot + 36 * grease
-    brown = 2 + 8 * heat + 5 * grease
+    height = .028 * grit + .31 * scale + .042 * grain - .03 * edge
+    tone = 194 + 4 * cloud + 4 * stain + 11 * grit + 19 * scale + 33 * edge
+    tone -= 81 * heat + 31 * soot + 37 * grease
+    brown = -13 + 22 * heat + 7 * grease
     tint = np.column_stack((tone + brown, tone, tone - 1.3 * brown))
 
     def patch(material, base, warmth, texture, sheen, depth):
@@ -241,7 +241,7 @@ def wear(points, slots, materials, detail):
     bakelite = 39 + 9 * touch + 38 * rub + 8 * grit
     patch("Black Bakelite", bakelite, 5, .44 - .23 * rub + .04 * grain, .015, .014 * grain)
     packed = np.column_stack((np.ones_like(rough), np.clip(rough, .2, .91), metal))
-    return (tint + 1.25 * detail) / 255, packed, height
+    return (tint + 1.04 * detail) / 255, packed, height
 
 
 def image_node(tree, out, name, rgb, data):
