@@ -1,7 +1,8 @@
 // Clothes hanging flat against the wall next to the bunk.
 import * as T from 'three'
 import { hangingShirt } from '../../../../../components/household/clothesline/shirt'
-import { rod, wire } from '../../../../../engine/objects'
+import { box, rod, wire } from '../../../../../engine/objects'
+import { bays } from '../plan'
 
 const twill = new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, side: T.DoubleSide })
 const hook = '#625e4c'
@@ -49,17 +50,24 @@ function trousers(g: T.Object3D, seed: number) {
 
 export function pegRail(g: T.Object3D, seed: number) {
   g.clear()
+  // The object origin is in front of the plaster, so measure back to the wall.
+  const south = bays.find(([a, b]) => g.position.z >= a && g.position.z <= b)![1]
+  const back = g.position.z - (south - .05)
+  const batten = box(g, [0, 1.817, back + .011], [.882, .102, .022], '#724830')
+  batten.userData.excludeFromBake = true
+  for (const x of [-.406, .406])
+    rod(g, [x, 1.817, back + .022], [x, 1.817, back + .025], .007, '#b2a27f', 8)
   for (const x of [-.34, 0, .34]) {
     const y = x === 0 ? 1.79 : x < 0 ? 1.844 : 1.825
-    rod(g, [x, y, .012], [x, y, .091], .0105, hook)
+    rod(g, [x, y, back + .022], [x, y, .091], .0105, hook)
     rod(g, [x, y, .088], [x, y, .095], .014, hook)
     if (!x) {
       trousers(g, seed)
       continue
     }
     const shirt = hangingShirt(shirts[seed % 3][x > 0 ? 1 : 0], seed + Math.sign(x))
-    shirt.scale.set(.73, x > 0 ? .82 : .91, .77)
-    shirt.position.set(x, y - .006, .065)
+    shirt.scale.set(.79, x > 0 ? .82 : .91, .77)
+    shirt.position.set(x, y - .006, .054)
     g.add(shirt)
   }
 }
