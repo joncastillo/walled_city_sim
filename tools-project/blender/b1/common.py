@@ -91,7 +91,7 @@ def soften(width, angle=50):
 
 
 def library_uvs():
-    """Hand every plain-coloured, solid material (and painted wood) to the shared run-time library, see
+    """Hand every plain-coloured, solid material but wood to the shared run-time library, see
     components/architecture/b1-parts/materials.ts: mark it, and lay its faces out in metres with the grain running
     along each piece's longest side. No picture is stored in the GLB."""
     chosen = set()
@@ -99,12 +99,15 @@ def library_uvs():
         bsdf = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
         if not bsdf or bsdf.inputs['Alpha'].default_value < 1:
             continue
+        # Wood keeps its own picture or the runtime grain (materials/grain.ts): both beat the library scan when compared blind.
+        if any(word in m.name.lower() for word in ('wood', 'oil', 'frame')):
+            continue
         colour = bsdf.inputs['Base Color']
         if colour.is_linked:
-            # Painted wood whose picture was stretched over each face is given to the library too.
-            if 'rosewood' not in m.name.lower() and m.name != 'room-paint':
+            # The casement paint's picture was stretched over each face, so it goes to the library too.
+            if m.name != 'room-paint':
                 continue
-            # Keep the painted wood's own average colour as its tint.
+            # Keep the picture's own average colour as its tint.
             image = colour.links[0].from_node.image
             pixels = numpy.empty(len(image.pixels), numpy.float32)
             image.pixels.foreach_get(pixels)

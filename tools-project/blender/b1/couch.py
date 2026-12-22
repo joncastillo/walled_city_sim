@@ -184,10 +184,9 @@ def pillow(top):
     def point(s, t):
         a, b = s * 2 - 1, t * 2 - 1
         puff = max(0, 1 - abs(a) ** 3) ** .5 * max(0, 1 - abs(b) ** 3) ** .5
-        # Creases run in from the pinched corners, and the head has left a hollow.
-        turn = math.atan2(b, a)
-        rim = max(0, min(1, (math.hypot(a, b) - .35) * 1.6))
-        crease = (1 - abs(math.sin(turn * 6 + n3(a * 2, b * 2, 15) * 3))) ** 3 * rim * min(1, puff * 2.5) * .011
+        # A few broad, soft folds toward the slack side, and the head has left a hollow.
+        rim = max(0, min(1, (math.hypot(a, b) - .3) * 1.4))
+        crease = (1 - abs(math.sin(a * 3.7 + b * 2.3 + n3(a * 1.6, b * 1.6, 15) * 2.6))) ** 2 * rim * min(1, puff * 2.5) * .006
         y = .765 + (puff * .062 + n3(a * 3, b * 3, 13) * .012 * puff - .03 * math.exp(-((a * a + b * b) * 5)) - crease if top else -puff * .032)
         return (-.63 + a * .165 * (1 - .07 * b * b), y, (b if top else -b) * .235 * (1 - .06 * a * a))
     return point

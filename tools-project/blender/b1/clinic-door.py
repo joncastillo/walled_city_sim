@@ -8,8 +8,8 @@ import common
 
 common.reset()
 M = 'tools-project/blender/b1/maps/clinic-door-'
-# DOOR_FACE=face_code takes the paint made in code, not the picture model's.
-face = common.material('doorFace', roughness=.5, image=M + os.environ.get('DOOR_FACE', 'face') + '.png')
+# The paint made in code beat the picture model's when compared blind; DOOR_FACE=face takes the latter.
+face = common.material('doorFace', roughness=.5, image=M + os.environ.get('DOOR_FACE', 'face_code') + '.png')
 poster = common.material('doorPoster', roughness=.7, image=M + 'poster.png')
 plaque = common.material('doorPlaque', roughness=.45, image=M + 'plaque.png')
 iron = common.material('doorIron', '#262320', roughness=.45, metalness=.7)

@@ -18,7 +18,6 @@ const thread = (t: number) => Math.sin(t * Math.PI * 2 * 48)
 const surfaces: Record<string, Surface> = {
   // Painted joinery: the grain only shows as relief under the paint, and the rounded edges are chipped to timber.
   joinery: { words: /joinery|room-paint/i, span: .45, bump: .35, roughness: .5, wear: .55, scan: 'wood_table_001', mean: .015, upright: true, flat: true, chipped: true },
-  wood: { words: /wood|oil|frame/i, upright: true, span: .5, bump: .3, roughness: .5, wear: .5, scan: 'wood_table_001', mean: .015 },
   rust: { words: /rust|tarnish|damp/i, span: .35, bump: .8, roughness: 1, metalness: .35, wear: .5, scan: 'rusty_metal_02', mean: .31 },
   steel: { words: /steel|silver|tin|iron|plate/i, span: .8, bump: .2, roughness: .45, metalness: .8, wear: .7, make: (x, y, n) => {
     const brush = n(3, 180), speck = Math.max(0, n(48, 48) - .72) * 2.4
