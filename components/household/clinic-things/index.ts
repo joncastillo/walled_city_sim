@@ -14,9 +14,7 @@ const skin = (color: string, roughness = .7, metalness = 0) => {
   if (!flat.has(key)) flat.set(key, new T.MeshStandardMaterial({ color, roughness, metalness }))
   return flat.get(key)!
 }
-const steel = () => skin('#a9aca6', .32, .7), brass = () => skin('#a9853f', .35, .75)
-const linen = () => skin('#d5d0c0', .92), teal = () => skin('#5f8f8a', .9), enamel = () => skin('#d6d3c4', .35)
-const glass = () => flat.get('glass') ?? (flat.set('glass', new T.MeshStandardMaterial({ color: '#b9cbc4', roughness: .08, transparent: true, opacity: .22, depthWrite: false })), flat.get('glass')!)
+const enamel = () => skin('#d6d3c4', .35)
 
 let lacquered: T.Material | undefined
 // Old red-brown lacquer over wood: a grain of long streaks, darkened and rubbed pale in patches.
@@ -62,29 +60,6 @@ function piece() {
   return { g, add, box, drum, rod }
 }
 
-// A lettered picture on a flat panel. Without a canvas (the building check) it stays plain paper.
-function lettered(key: string, width: number, height: number, plain: string, draw: (c: CanvasRenderingContext2D) => void) {
-  if (typeof document === 'undefined') return skin(plain, .85)
-  if (!flat.has(key)) {
-    const canvas = document.createElement('canvas')
-    canvas.width = width; canvas.height = height
-    const c = canvas.getContext('2d')!
-    c.fillStyle = plain; c.fillRect(0, 0, width, height)
-    draw(c)
-    // Age spots, so no paper is clean.
-    for (let i = 0; i < width * height / 500; i++) {
-      c.fillStyle = 'rgba(110,80,40,' + (.04 + (i % 7) * .012) + ')'
-      c.fillRect((i * 97.3) % width, (i * 57.7) % height, 1 + i % 3, 1 + i % 2)
-    }
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
-    flat.set(key, new T.MeshStandardMaterial({ map, roughness: .85 }))
-  }
-  return flat.get(key)!
-}
-const made: Record<string, T.MeshStandardMaterial> = {}
-
 // The couch with its drape and towel is modelled in Blender (tools-project/blender/b1/couch.py).
 function couch() {
   const { g, box } = piece()
@@ -100,22 +75,6 @@ function herbCabinet() {
   // The jars are modelled with the other small things (tools-project/blender/b1/clinic-small.py).
   b1Part(g, 'cabinet-jars')
   return g
-}
-
-// A film of dust and finger marks on old glass, thickest at the foot.
-function grimed() {
-  if (made.grime) return made.grime
-  const size = 128, data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const u = i / size * Math.PI * 2, v = j / size
-    const smear = Math.max(0, Math.sin(u * 3 + 4 * Math.sin(v * 9 + Math.sin(u))) * Math.sin(v * 13 + u * 2))
-    data.set([150, 140, 112, Math.min(255, 14 + 46 * smear + 110 * Math.max(0, .22 - v) * 4)], (j * size + i) * 4)
-  }
-  const map = new T.DataTexture(data, size, size)
-  map.colorSpace = T.SRGBColorSpace
-  map.magFilter = T.LinearFilter
-  map.needsUpdate = true
-  return made.grime = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .5 })
 }
 
 // The shelving and glazed case are modelled in Blender (tools-project/blender/b1/medcab.py).
