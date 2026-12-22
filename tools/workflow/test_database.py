@@ -110,6 +110,33 @@ class DatabaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "403"):
                 service.query("SELECT 1")
 
+    def test_public_page_is_view_only(self):
+        page = self.server.review
+        page.mkdir()
+        (page / "detail.html").write_text("review")
+        digest = hashlib.sha256(b"private").hexdigest()
+        service.request("/files/" + digest, b"private", "PUT")
+        public = server.serve(str(self.path), "127.0.0.1", 0, server.PublicHandler)
+        threading.Thread(target=public.serve_forever, daemon=True).start()
+        self.addCleanup(public.server_close)
+        self.addCleanup(public.shutdown)
+        self.addCleanup(server.PublicHandler.failures.clear)
+        with patch.dict("os.environ", SCENE_DB_URL=f"http://127.0.0.1:{public.server_address[1]}"):
+            self.assertEqual(service.request("/"), b"review")
+            for call, code in ((lambda: service.query("SELECT 1"), "405"),
+                               (lambda: service.request("/files/" + digest), "404"),
+                               (lambda: service.request("/files/" + digest, b"private", "PUT"), "405"),
+                               (lambda: service.nearest("image", [1.0], 1), "405"),
+                               (lambda: service.request("/review/../scenes.sqlite"), "404")):
+                with self.assertRaisesRegex(ValueError, code):
+                    call()
+            with patch.dict("os.environ", SCENE_DB_PASSWORD="wrong"):
+                for code in ["401"] * 10 + ["429"]:
+                    with self.assertRaisesRegex(ValueError, code):
+                        service.request("/")
+            with self.assertRaisesRegex(ValueError, "429"):
+                service.request("/")
+
     def test_vectors(self):
         digest = "ab" * 32
         calls = []

@@ -9,7 +9,7 @@ user="$(id -u):$(id -g)"
 
 # Qdrant joins an internal network only: no published port and no internet access.
 docker network inspect kowloon-db >/dev/null 2>&1 || docker network create --internal kowloon-db >/dev/null
-docker rm -f kowloon-db kowloon-qdrant kowloon-review >/dev/null 2>&1 || true
+docker rm -f kowloon-db kowloon-qdrant kowloon-review kowloon-tunnel >/dev/null 2>&1 || true
 
 docker run -d --name kowloon-qdrant --restart unless-stopped --user "$user" \
   --network kowloon-db --cap-drop ALL --security-opt no-new-privileges --memory 1g \
@@ -21,7 +21,7 @@ docker run -d --name kowloon-qdrant --restart unless-stopped --user "$user" \
 docker create --name kowloon-db --restart unless-stopped --user "$user" \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m \
   --log-opt max-size=5m --log-opt max-file=2 \
-  --env-file env -e SCENE_DB_BACKUPS=/backups -e SCENE_REVIEW=/review \
+  --env-file env -e SCENE_DB_BACKUPS=/backups -e SCENE_REVIEW=/review -e SCENE_PUBLIC_PORT=8788 \
   -v "$PWD/app:/app:ro" -v "$PWD/data:/data" -v "$backups:/backups" -v "$PWD/review:/review:ro" \
   -p 8787:8787 python:3.11-slim python /app/server.py
 docker network connect kowloon-db kowloon-db
@@ -35,4 +35,15 @@ if [ -f review-app/Dockerfile ]; then
     --security-opt no-new-privileges --memory 1g --log-opt max-size=5m --log-opt max-file=2 \
     --env-file env -e SCENE_DB_URL=http://kowloon-db:8787 -e PYTHONDONTWRITEBYTECODE=1 \
     -v "$PWD/review:/repo/.local/board" kowloon-review
+fi
+
+# Publish the view-only page through a Cloudflare tunnel. See docs-project/scene-database.md.
+# Port 8788 is not published, so only the tunnel reaches it.
+if [ -f tunnel/config.yml ]; then
+  docker create --name kowloon-tunnel --restart unless-stopped --user "$user" \
+    --read-only --cap-drop ALL --security-opt no-new-privileges --memory 256m \
+    --log-opt max-size=5m --log-opt max-file=2 -v "$PWD/tunnel:/etc/cloudflared:ro" \
+    cloudflare/cloudflared:2026.12.2 tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+  docker network connect kowloon-db kowloon-tunnel
+  docker start kowloon-tunnel
 fi

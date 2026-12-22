@@ -287,11 +287,48 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"success": True, "errors": [], "result": result})
 
 
-def serve(path, host="0.0.0.0", port=8787):
+class PublicHandler(Handler):
+    """The review page alone, for the public address. It never serves or changes records."""
+    failures = {}
+
+    def allowed(self):
+        # The tunnel sets this header. Slow down password guessing from one address.
+        source = self.headers.get("CF-Connecting-IP", self.client_address[0])
+        now = time.monotonic()
+        recent = [t for t in self.failures.get(source, []) if now - t < 900]
+        if len(recent) >= 10:
+            return self.fail(429, "Too many attempts. Try again in 15 minutes.")
+        if super().allowed():
+            self.failures.pop(source, None)
+            return True
+        if "Authorization" in self.headers:
+            if len(self.failures) > 10000:
+                self.failures.clear()
+            self.failures[source] = recent + [now]
+
+    def file(self):
+        self.fail(404, "Not found")
+
+    def do_GET(self):
+        # Leave plain HTTP before the browser asks for a password.
+        if self.headers.get("X-Forwarded-Proto") == "http":
+            self.send_response(301)
+            self.send_header("Location", "https://" + self.headers.get("Host", "") + "/")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        super().do_GET()
+
+    def do_POST(self):
+        self.fail(405, "This address is view only")
+
+    do_PUT = do_POST
+
+
+def serve(path, host="0.0.0.0", port=8787, handler=Handler):
     user, password = os.environ.get("SCENE_DB_USER"), os.environ.get("SCENE_DB_PASSWORD")
     if not user or not password:
         raise SystemExit("Set SCENE_DB_USER and SCENE_DB_PASSWORD")
-    server = ThreadingHTTPServer((host, port), Handler)
+    server = ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     server.path = path
     server.files = Path(path).parent / "files"
@@ -314,4 +351,7 @@ if __name__ == "__main__":
         server = serve(database)
         if folder := os.environ.get("SCENE_DB_BACKUPS"):
             threading.Thread(target=backups, args=(database, server.files, folder), daemon=True).start()
+        if port := os.environ.get("SCENE_PUBLIC_PORT"):
+            public = serve(database, port=int(port), handler=PublicHandler)
+            threading.Thread(target=public.serve_forever, daemon=True).start()
         server.serve_forever()
