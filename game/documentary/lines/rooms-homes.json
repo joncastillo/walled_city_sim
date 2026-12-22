@@ -1,0 +1,1116 @@
+[
+ {
+  "id": "room-tubebunk",
+  "title": "Steel bunk bed",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bunk bed made of steel tube, two beds in the floor space of one.",
+    "yue": "鐵通碌架床，一張床嘅位瞓到兩個人。",
+    "tl": "Dobleng kama na yari sa tubong bakal, dalawang higaan sa puwesto ng isa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A usual flat here is about twenty-three square metres. So the beds go up, not sideways.",
+    "yue": "呢度普通一個單位大約廿三平方米。所以啲床向上疊，唔係打橫擺。",
+    "tl": "Mga dalawampu't tatlong metro kuwadrado lang ang karaniwang bahay dito. Kaya pataas ang mga kama, hindi pahalang.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The top bunk is the best one. You can touch the ceiling with your toes.",
+    "yue": "上格床最正。瞓喺度伸隻腳就掂到天花板。",
+    "tl": "Pinakamasarap sa itaas na kama. Abot ng daliri ng paa mo ang kisame.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-crowd",
+  "title": "A wall full of things",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Every bit of this wall has something hung on it. Pots, bags, a mirror, a calendar.",
+    "yue": "成幅牆冇一忽係吉嘅。煲呀、袋呀、鏡呀、月曆呀，全部掛晒上去。",
+    "tl": "Bawat dangkal ng pader na ito ay may nakasabit. Kaldero, supot, salamin, kalendaryo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The big drawing of our city shows walls like this in nearly every room. With no space for cupboards, the wall is the cupboard.",
+    "yue": "嗰幅城寨大剖面圖，差唔多間間房啲牆都係咁。冇位擺櫃，幅牆就係櫃。",
+    "tl": "Ganito ang mga pader sa halos bawat silid sa malaking guhit ng lungsod namin. Walang lugar para sa aparador, kaya pader ang aparador.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   },
+   {
+    "expression": "hushed and amused",
+    "en": "They say Mrs Chan lost her gold ring on a wall like this in 1975. She says it is still up there, behind something.",
+    "yue": "聽講陳太一九七五年喺幅咁嘅牆度唔見咗隻金戒指。佢話仲喺上面，唔知俾咩遮住咗。",
+    "tl": "Sabi nila, nawala ang gintong singsing ni Gng. Chan sa ganitong pader noong 1975. Nandoon pa raw, natatakpan lang.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-bedcurtain",
+  "title": "Bed curtain",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A flowered sheet on a wire, pulled across the bed.",
+    "yue": "一幅花布穿住條鐵線，拉埋就遮住張床。",
+    "tl": "Kumot na may bulaklak sa alambre, hinihila para takpan ang kama.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A whole family sleeps, eats and does homework in one room. A curtain is the only door a bed gets.",
+    "yue": "成家人瞓覺、食飯、做功課都喺同一間房。張床得幅布簾做門。",
+    "tl": "Sa iisang silid natutulog, kumakain at nag-aaral ang buong pamilya. Kurtina lang ang pinto ng kama.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When my cousin pulls hers shut, it means do not talk to me.",
+    "yue": "我表姐一拉埋幅簾，即係叫你唔好同佢講嘢。",
+    "tl": "Kapag isinara ng pinsan ko ang kanya, ibig sabihin huwag mo siyang kausapin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-clothespole",
+  "title": "Clothes on a bamboo pole",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bamboo pole under the ceiling, full of shirts and trousers on hangers.",
+    "yue": "天花板下面一支竹，掛滿晒衫褲。",
+    "tl": "Isang kawayan sa ilalim ng kisame, puno ng mga damit na naka-hanger.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Hong Kong dries its washing on bamboo. People call a full pole the flags of ten thousand nations.",
+    "yue": "香港人用竹晾衫。成支竹掛到滿晒，就叫做萬國旗。",
+    "tl": "Sa kawayan nagsasampay ang Hong Kong. Ang punong sampayan ay tinatawag na mga bandila ng sampung libong bansa.",
+    "source": "Cantonese saying"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You learn to walk under it without looking. Visitors always get a sleeve in the face.",
+    "yue": "行慣咗唔使望都避得開。啲客次次都俾隻衫袖打落塊面度。",
+    "tl": "Natututo kang dumaan sa ilalim nang hindi tumitingin. Ang mga bisita, laging tinatamaan ng manggas sa mukha.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-washing",
+  "title": "Washing hung indoors",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Vests, shirts and a towel, hung up indoors to dry.",
+    "yue": "底衫、恤衫同毛巾，掛喺屋入面晾。",
+    "tl": "Mga kamiseta, polo at tuwalya, isinampay sa loob ng bahay.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Hardly any sun gets down to these floors. Washing dries by fan, slowly.",
+    "yue": "呢幾層差唔多冇太陽照到。啲衫靠風扇吹乾，慢慢等。",
+    "tl": "Halos walang araw na umaabot sa mga palapag na ito. Bentilador ang nagpapatuyo ng labada, dahan-dahan.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In the wet season a shirt takes three days. Ma irons the last of the damp out.",
+    "yue": "回南天一件衫要晾三日。最後嗰啲濕氣阿媽用熨斗熨走佢。",
+    "tl": "Kapag tag-ulan, tatlong araw bago matuyo ang isang polo. Pinaplantsa ni Nanay ang natitirang basa.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-stool",
+  "title": "Wooden stool",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small wooden stool with crossed legs.",
+    "yue": "一張交叉腳嘅木櫈仔。",
+    "tl": "Maliit na bangkitong kahoy na magkakrus ang paa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Stools slide under the table. That is how a dining room turns into a bedroom by ten o'clock.",
+    "yue": "啲櫈仔塞得入檯底。咁樣十點鐘飯廳就變咗做睡房。",
+    "tl": "Naisusuksok ang bangkito sa ilalim ng mesa. Ganyan nagiging kuwarto ang kainan pagsapit ng alas-diyes.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "There is always one that wobbles. It is always mine.",
+    "yue": "一定有一張係搖搖吓嘅。次次都係我坐嗰張。",
+    "tl": "Laging may isang umuuga. Laging sa akin napupunta.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-chair",
+  "title": "Chair",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A plain chair with a straight back.",
+    "yue": "一張普通嘅直背椅。",
+    "tl": "Simpleng silya na tuwid ang sandalan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It is also the ladder for the high shelf. Everything here has two jobs.",
+    "yue": "佢仲係攞高櫃嘢嘅梯。呢度樣樣嘢都要打兩份工。",
+    "tl": "Hagdan din ito para sa mataas na istante. Dalawa ang trabaho ng bawat bagay dito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "That is Grandpa's chair. Nobody says so. Nobody else sits in it either.",
+    "yue": "嗰張係阿爺張椅。冇人講過，但係都冇第二個人敢坐。",
+    "tl": "Silya iyan ni Lolo. Walang nagsasabi. Wala ring ibang umuupo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-drawers",
+  "title": "Chest of drawers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A chest of drawers. The top of it is a table for whatever needs one.",
+    "yue": "一個櫃桶櫃。櫃面就當檯用，有咩都擺上去。",
+    "tl": "Isang kómoda. Ang ibabaw nito ay mesa ng kahit anong kailangang ipatong.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Clothes for four people fit in here if you fold them very small.",
+    "yue": "四個人啲衫摺到好細件就放得晒入去。",
+    "tl": "Kasya rito ang damit ng apat na tao kung tutupiin nang maliit na maliit.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Bottom drawer is school things. Top drawer is things I am not to open.",
+    "yue": "最底嗰格擺返學嘢。最上嗰格係唔准我開嘅。",
+    "tl": "Gamit sa eskuwela ang nasa ilalim na drawer. Ang nasa itaas, bawal kong buksan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-cupboard",
+  "title": "Wall cupboard",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A two-door cupboard on the wall, with bundles stacked on top.",
+    "yue": "牆上面一個兩門櫃，櫃頂仲疊住幾包嘢。",
+    "tl": "Aparador na dalawa ang pinto sa pader, may mga balutang nakapatong sa ibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Good things are kept high. When a pipe leaks, it is the floor that gets it.",
+    "yue": "好嘢要放高啲。水喉一漏，浸嘅係地下。",
+    "tl": "Sa itaas itinatago ang mahahalagang gamit. Kapag tumagas ang tubo, sahig ang binabaha.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The biscuit tin lives at the back. Everyone knows. Everyone pretends not to.",
+    "yue": "個餅罐收埋喺最入面。人人都知，人人都扮唔知。",
+    "tl": "Nasa pinakaloob ang lata ng biskwit. Alam ng lahat. Nagkukunwari ang lahat na hindi.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-almirah",
+  "title": "Wardrobe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tall wardrobe, with boxes on top all the way to the ceiling.",
+    "yue": "一個高身衣櫃，櫃頂啲箱疊到上天花板。",
+    "tl": "Mataas na aparador, may mga kahon sa ibabaw hanggang kisame.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The gap between a wardrobe and the ceiling is never wasted. Not one centimetre.",
+    "yue": "衣櫃頂同天花板中間嗰罅位，一厘米都唔會嘥。",
+    "tl": "Hindi nasasayang ang puwang sa pagitan ng aparador at kisame. Kahit isang sentimetro.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The mirror inside the door is the only one tall enough to see my shoes in.",
+    "yue": "櫃門入面塊鏡，全屋得佢照到我對鞋。",
+    "tl": "Ang salamin sa loob ng pinto lang ang sapat ang taas para makita ko ang sapatos ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-tv",
+  "title": "Television",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A television set with rabbit-ear aerials, and small things lined up along the top.",
+    "yue": "一部電視機，上面有對兔仔耳天線，仲排咗一行擺設。",
+    "tl": "Telebisyong may antenang parang tainga ng kuneho, at maliliit na gamit na nakahanay sa ibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Every set has its own aerial up on the roof. From above, our rooftops look like a field of fish bones.",
+    "yue": "部部電視喺天台都有自己支天線。由上面望落嚟，我哋啲天台好似成地魚骨咁。",
+    "tl": "May kani-kaniyang antena sa bubong ang bawat TV. Mula sa itaas, parang bukid ng tinik ng isda ang mga bubong namin.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Enjoy Yourself Tonight has been on TVB nearly every weeknight since 1967. Grandma has not missed many.",
+    "yue": "《歡樂今宵》由一九六七年開始，差唔多晚晚都喺無綫播。阿嫲冇乜走過雞。",
+    "tl": "Halos gabi-gabi nang palabas sa TVB ang Enjoy Yourself Tonight mula 1967. Halos wala pang nalalaktawan si Lola.",
+    "source": "Wikipedia, Enjoy Yourself Tonight"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "At half past seven every flat has the same serial on. You can follow the story just by walking up the stairs.",
+    "yue": "七點半家家戶戶都睇緊同一套劇。行樓梯上去，一路行一路都追到劇情。",
+    "tl": "Tuwing alas-siyete y medya, iisang drama ang palabas sa bawat bahay. Masusundan mo ang kuwento habang umaakyat ng hagdan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-cookcorner",
+  "title": "Cooking corner",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A gas ring, a wok, a rice pot and a shelf of bowls. This corner is the whole kitchen.",
+    "yue": "一個煤氣爐、一隻鑊、一個飯煲，加一層碗架。呢個角落就係成個廚房。",
+    "tl": "Isang kalang de-gas, kawali, kaldero ng kanin at istante ng mangkok. Ang sulok na ito ang buong kusina.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The cook stands still and turns around. Everything is within one arm.",
+    "yue": "煮飯嗰個企定定，淨係轉身就得。樣樣嘢伸手就攞到。",
+    "tl": "Nakatayo lang ang nagluluto at umiikot. Abot-kamay ang lahat.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You know what every neighbour is having for dinner. The smell gets up the stairs before you do.",
+    "yue": "隔籬鄰舍今晚食乜你都知。陣味行樓梯快過你。",
+    "tl": "Alam mo ang hapunan ng bawat kapitbahay. Nauuna pa sa iyo ang amoy sa pag-akyat ng hagdan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-fridge",
+  "title": "Refrigerator",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A short, round-shouldered fridge. The top is piled with tins and a flask.",
+    "yue": "一部矮矮哋、膊頭圓圓嘅雪櫃。上面疊滿罐同暖壺。",
+    "tl": "Mababang ref na bilugan ang balikat. Puno ng lata at termos ang ibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The top of a fridge is a shelf. Anything flat is a shelf here.",
+    "yue": "雪櫃頂就係層架。喺呢度，凡係平嘅嘢都係層架。",
+    "tl": "Istante ang ibabaw ng ref. Dito, basta patag, istante.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It hums at night. I thought it was a ghost until I was six.",
+    "yue": "佢夜晚會嗡嗡聲。我六歲之前一直以為係鬼。",
+    "tl": "Umuugong ito sa gabi. Akala ko multo, hanggang mag-anim na taon ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-studydesk",
+  "title": "Homework table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A child's table with school books, a lamp and a stool pushed under it.",
+    "yue": "細路仔張書檯，有書、有盞燈，檯底塞住張櫈仔。",
+    "tl": "Mesa ng bata na may mga aklat, lampara, at bangkitong nakasuksok sa ilalim.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Since 1978 every child in Hong Kong gets nine years of school for free. And has to go.",
+    "yue": "由一九七八年起，香港個個細路都有九年免費教育。亦都一定要返學。",
+    "tl": "Mula 1978, libre ang siyam na taon ng pag-aaral ng bawat bata sa Hong Kong. At kailangang pumasok.",
+    "source": "Wikipedia, Education in Hong Kong"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Homework gets done before the mahjong starts next door. After that nobody can think.",
+    "yue": "功課要趁隔籬未開枱做完。一開波就乜都諗唔到。",
+    "tl": "Dapat tapos ang takdang-aralin bago magsimula ang mahjong sa kabila. Pagkatapos noon, wala nang makapag-isip.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-wallclock",
+  "title": "Wall clock",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A round clock on the wall.",
+    "yue": "牆上面一個圓鐘。",
+    "tl": "Bilog na orasan sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Never give a clock as a present in Hong Kong. In Cantonese, giving a clock sounds just like seeing someone off at their funeral.",
+    "yue": "喺香港千祈唔好送鐘俾人。「送鐘」同「送終」同音。",
+    "tl": "Huwag magregalo ng orasan sa Hong Kong. Sa Cantonese, kasintunog ng \"magregalo ng orasan\" ang paghahatid sa patay.",
+    "source": "Cantonese saying"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It looks the same in here at noon and at midnight. The clock is how we know which one it is.",
+    "yue": "呢度晏晝十二點同半夜十二點都係一個樣。靠個鐘先知係邊個。",
+    "tl": "Magkamukha rito ang tanghali at hatinggabi. Sa orasan namin nalalaman kung alin.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-shrine",
+  "title": "House shrine",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small red shrine on the wall, with a red bulb where a candle would be.",
+    "yue": "牆上面一個紅色神龕仔，用紅燈膽代替蠟燭。",
+    "tl": "Maliit na pulang dambana sa pader, may pulang bombilya sa halip na kandila.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Most homes keep one for the ancestors or the household gods. Incense in the morning, incense at night.",
+    "yue": "好多屋企都會供祖先或者家神。朝早一炷香，夜晚一炷香。",
+    "tl": "Karamihan ng bahay ay may ganito para sa mga ninuno o diyos ng tahanan. Insenso sa umaga, insenso sa gabi.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The oranges are for the gods first. I get them after the gods have finished.",
+    "yue": "啲橙要畀神食先。神食完先到我。",
+    "tl": "Para muna sa mga diyos ang dalandan. Sa akin na pagkatapos nila.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-sink",
+  "title": "Small sink",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small sink with a single tap.",
+    "yue": "一個細細個嘅鋅盆，得一個水喉。",
+    "tl": "Maliit na lababo na iisa ang gripo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "For years the whole City had only eight government standpipes. Most water came up from wells.",
+    "yue": "好多年嚟成個城寨得八個政府街喉。大部分水都係喺井抽上嚟。",
+    "tl": "Sa loob ng maraming taon, walo lang ang gripong pampamahalaan ng buong City. Sa mga balon galing ang karamihan ng tubig.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the pump is off, the tap only coughs at you.",
+    "yue": "個泵一停，水喉淨係識得咳俾你聽。",
+    "tl": "Kapag patay ang bomba, inuubo ka lang ng gripo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-basins",
+  "title": "Stacked basins",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Plastic basins, one inside another.",
+    "yue": "膠盆，一個疊一個。",
+    "tl": "Mga plastik na palanggana, magkakapatong.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "When the water is running you fill everything you own. Nobody promises it will run tomorrow.",
+    "yue": "有水嚟就要有幾多盆裝幾多。聽日有冇水冇人包。",
+    "tl": "Kapag may tubig, pinupuno mo ang lahat ng lalagyan mo. Walang nangangako na meron pa bukas.",
+    "source": "City of Darkness (Girard and Lambot, 1993)"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The big red one was my bath, until I got too long for it.",
+    "yue": "最大嗰個紅盆以前係我個浴缸，後尾我高到坐唔落。",
+    "tl": "Ang malaking pula ang paliguan ko noon, hanggang humaba ako nang sobra.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-washtub",
+  "title": "Basin of washing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A basin of washing on a low stool, with the scrubbing board and the soap.",
+    "yue": "矮櫈上面一盆衫，仲有塊洗衫板同番梘。",
+    "tl": "Palanggana ng labada sa mababang bangkito, may kuskusang tabla at sabon.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Washing is done by hand, sitting low, a little every day.",
+    "yue": "洗衫用手洗，坐到矮矮哋，日日洗少少。",
+    "tl": "Kinukusot ng kamay ang labada, nakaupo nang mababa, paunti-unti araw-araw.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can tell the time by the sound. Scrubbing means morning.",
+    "yue": "聽聲都知幾點。有擦衫聲即係朝早。",
+    "tl": "Malalaman mo ang oras sa tunog. Kapag may nagkukusot, umaga.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-shelving",
+  "title": "Open shelves",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Open shelves of folded clothes, tins and a bucket, packed to the top.",
+    "yue": "開放式層架，摺好嘅衫、罐同個桶，塞到上頂。",
+    "tl": "Bukas na istante ng tiniklop na damit, lata at timba, siksik hanggang itaas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Nothing here has a door on it. You can see where everything is, which saves looking.",
+    "yue": "呢度啲嘢冇門遮住。一眼睇晒，慳返搵嘢嘅時間。",
+    "tl": "Walang pinto ang mga ito. Kita mo agad kung nasaan ang lahat, kaya hindi na maghahanap.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma can pull one shirt from the middle of a stack and nothing falls. I have tried. Everything falls.",
+    "yue": "阿媽喺成疊衫中間抽一件出嚟都唔會冧。我試過，全部冧晒。",
+    "tl": "Kaya ni Nanay humugot ng isang polo sa gitna ng salansan nang walang nahuhulog. Sinubukan ko. Nahulog lahat.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-bottles",
+  "title": "Bottles and gourds on strings",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bottles and dried gourds, hung by string from the ceiling beam.",
+    "yue": "樽同乾葫蘆，用繩吊喺天花板條橫樑度。",
+    "tl": "Mga bote at tuyong upo, nakabitin sa tali mula sa biga ng kisame.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A gourd by the door is an old charm. People say it sucks in bad luck and sickness and keeps them corked up.",
+    "yue": "門口掛葫蘆係舊時嘅習俗。話佢會吸走衰運同病痛，塞住唔俾走出嚟。",
+    "tl": "Lumang pangontra ang upo sa may pinto. Hinihigop daw nito ang malas at sakit at tinatakpan sa loob.",
+    "source": "Cantonese folk belief"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I asked what is inside the brown one. Grandma said medicine. Grandpa said wine. They are both right.",
+    "yue": "我問啡色嗰樽入面係乜。阿嫲話係藥，阿爺話係酒。兩個都啱。",
+    "tl": "Tinanong ko kung ano ang laman ng kulay-kape. Gamot daw, sabi ni Lola. Alak daw, sabi ni Lolo. Pareho silang tama.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-wallart",
+  "title": "Picture, mirror and notice",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A framed picture, a round mirror and a small notice, hung side by side.",
+    "yue": "一幅鑲框嘅畫、一塊圓鏡，同一張細告示，並排掛住。",
+    "tl": "Larawang nakakuwadro, bilog na salamin at maliit na paunawa, magkakatabing nakasabit.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A small mirror facing the door is not for combing hair. It is to turn bad luck back out the way it came.",
+    "yue": "對住門口嗰塊細鏡唔係用嚟梳頭嘅。係用嚟將啲衰嘢照返出去。",
+    "tl": "Ang maliit na salaming nakaharap sa pinto ay hindi pangsuklay. Pambalik ito ng malas sa pinanggalingan.",
+    "source": "Cantonese folk belief"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The picture came free with a calendar. That was six calendars ago.",
+    "yue": "幅畫係買月曆送嘅。嗰個已經係六個月曆之前嘅事。",
+    "tl": "Libre ang larawan kasama ng kalendaryo. Anim na kalendaryo na ang nakalipas.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-wallclothes",
+  "title": "Clothes on the wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Shirts and trousers on hangers, flat against the wall.",
+    "yue": "恤衫同褲用衣架掛住，貼實幅牆。",
+    "tl": "Mga polo at pantalon na naka-hanger, nakadikit sa pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Tomorrow's clothes hang where you can grab them in the dark.",
+    "yue": "聽日著嘅衫掛喺摸黑都攞到嘅位。",
+    "tl": "Nakasabit ang damit para bukas kung saan maaabot kahit madilim.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "School uniform goes on the nail nearest the door. Ma says that way I have no excuse.",
+    "yue": "校服掛喺最近門口嗰口釘。阿媽話咁我就冇藉口。",
+    "tl": "Sa pakong pinakamalapit sa pinto ang uniporme. Para wala raw akong dahilan, sabi ni Nanay.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-cartons",
+  "title": "Stacked cartons",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cardboard cartons, stacked up against the wall.",
+    "yue": "紙皮箱，一個疊一個挨住牆。",
+    "tl": "Mga karton, patong-patong sa tabi ng pader.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Plenty of homes in the City are workshops too. The stock sleeps in the same room as the family.",
+    "yue": "城寨好多屋企同時係工場。啲貨同屋企人瞓埋同一間房。",
+    "tl": "Maraming bahay sa City ang pagawaan din. Katabi ng pamilya sa pagtulog ang paninda.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A good strong carton is never thrown away. It just gets a new job.",
+    "yue": "靚嘅紙皮箱唔會掉。佢淨係轉第二份工。",
+    "tl": "Hindi itinatapon ang matibay na karton. Nagkakaroon lang ito ng bagong trabaho.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-chest",
+  "title": "Trunks and cases",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A trunk and suitcases stacked up, with a cloth over the top one.",
+    "yue": "一個木槓同幾個皮喼疊埋一齊，最上面冚住塊布。",
+    "tl": "Baul at mga maleta na magkakapatong, may telang nakatakip sa pinakaibabaw.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Many families here came down from the mainland after the war. Some arrived with one case like this.",
+    "yue": "呢度好多家庭都係戰後由大陸落嚟。有啲嚟嗰陣就係得一個咁嘅喼。",
+    "tl": "Maraming pamilya rito ang dumating mula sa mainland pagkatapos ng digmaan. May ilang iisang ganitong maleta lang ang dala.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Grandma keeps the key on a string round her neck. Nobody has seen the bottom of that trunk.",
+    "yue": "阿嫲將條鎖匙用繩掛喺頸度。冇人見過個槓底有乜。",
+    "tl": "Nakakuwintas kay Lola ang susi. Wala pang nakakakita sa ilalim ng baul na iyan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-sacks",
+  "title": "Sacks",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Two full sacks, tied at the neck.",
+    "yue": "兩個裝滿嘅麻包袋，袋口紮實。",
+    "tl": "Dalawang punong sako, nakatali ang bunganga.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Rice is sold by the catty here. One catty is about six hundred grams.",
+    "yue": "呢度買米係計斤嘅。一斤大約六百克。",
+    "tl": "Por catty ang bentahan ng bigas dito. Mga anim na raang gramo ang isang catty.",
+    "source": "Wikipedia, Catty"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A sack of rice is the best seat in the house. Do not tell Ma I said so.",
+    "yue": "成屋最好坐係包米。唔好話俾阿媽知係我講嘅。",
+    "tl": "Pinakamasarap upuan sa bahay ang sako ng bigas. Huwag mong sabihin kay Nanay na sinabi ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-settee",
+  "title": "Wooden settee",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wooden-armed settee with loose cushions, crocheted covers and a folded newspaper.",
+    "yue": "一張木扶手梳化，有散裝咕𠱸、鈎織椅套，仲有份摺好嘅報紙。",
+    "tl": "Sopang may brasong kahoy, maluluwag na kutson, takip na ginantsilyo at nakatiklop na diyaryo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "By day it is the sitting room. By night somebody sleeps on it.",
+    "yue": "日頭佢係客廳。夜晚就有人瞓喺上面。",
+    "tl": "Sala ito sa araw. Sa gabi, may natutulog dito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The crochet covers took Auntie one whole typhoon season. She counts the holes if you lean on them.",
+    "yue": "啲鈎織套阿姨鈎足成個風季。你挨上去佢會數返有幾多個窿。",
+    "tl": "Isang buong tag-bagyo ginantsilyo ni Tita ang mga takip. Binibilang niya ang butas kapag sinandalan mo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-sidetable",
+  "title": "Side table",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small square table with a mug and a folded paper on it.",
+    "yue": "一張四方枱仔，上面有隻杯同一份摺埋嘅報紙。",
+    "tl": "Maliit na parisukat na mesa na may tasa at nakatiklop na diyaryo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Happy Valley has had horse racing since the 1840s. On race days half of Hong Kong has a paper folded to the form.",
+    "yue": "跑馬地由一八四零年代已經有賽馬。一到賽馬日，半個香港都揸住份摺好嘅馬經。",
+    "tl": "May karera ng kabayo sa Happy Valley mula pa noong dekada 1840. Tuwing araw ng karera, kalahati ng Hong Kong ang may diyaryong nakatiklop sa tayaan.",
+    "source": "Wikipedia, Happy Valley Racecourse"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Do not move the mug. Grandpa knows exactly where he left it.",
+    "yue": "唔好郁隻杯。阿爺記得好清楚佢擺喺邊。",
+    "tl": "Huwag mong galawin ang tasa. Alam na alam ni Lolo kung saan niya iniwan.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-mat",
+  "title": "Mattress on the floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A thin mattress on the floor, with a pillow and a folded red blanket.",
+    "yue": "地下一張薄床褥，有個枕頭同一張摺好嘅紅氈。",
+    "tl": "Manipis na kutson sa sahig, may unan at nakatiklop na pulang kumot.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "In the morning it is rolled up and the floor is a floor again.",
+    "yue": "朝早捲返埋佢，塊地下又變返做地下。",
+    "tl": "Sa umaga, inirorolyo ito at sahig na ulit ang sahig.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Up here under the roof it is hot in summer. You sleep on top of the blanket and wait for the fan to come round.",
+    "yue": "喺屋頂下面，夏天好熱。瞓喺張氈上面，等把風扇轉返過嚟。",
+    "tl": "Mainit dito sa ilalim ng bubong kapag tag-init. Sa ibabaw ng kumot ka matutulog at hihintayin ang ikot ng bentilador.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-radio",
+  "title": "Radio",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A radio with a carrying handle and a long aerial.",
+    "yue": "一部有手挽嘅收音機，支天線好長。",
+    "tl": "Radyong may hawakan at mahabang antena.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With so many floors on top of us the signal is poor. You stand the radio by the window and point the aerial at the gap.",
+    "yue": "上面壓住咁多層樓，收得好差。要將部機擺喺窗邊，支天線指住條罅。",
+    "tl": "Mahina ang signal sa dami ng palapag sa itaas namin. Ilalagay mo ang radyo sa bintana at ituturo ang antena sa siwang.",
+    "source": "story; Mei is fictional"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Grandpa has the Cantonese opera on. He sings the man and the woman both.",
+    "yue": "阿爺開住粵曲。男嗰把聲女嗰把聲佢都唱埋。",
+    "tl": "Cantonese opera ang pinakikinggan ni Lolo. Siya na rin ang kumakanta ng lalaki at babae.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-fan",
+  "title": "Standing fan",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A standing fan that turns its head slowly from side to side.",
+    "yue": "一把座地風扇，個頭慢慢擰嚟擰去。",
+    "tl": "Bentilador na de-tayo, dahan-dahang lumilingon pakaliwa't pakanan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Few windows here get a breeze. Most face the wall of the next building, close enough to touch.",
+    "yue": "呢度冇乜窗有風入。多數對住隔籬棟樓幅牆，近到伸手就掂到。",
+    "tl": "Kaunting bintana rito ang nahahanginan. Karamihan ay nakaharap sa pader ng katabing gusali, abot-kamay sa lapit.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If you talk into it your voice comes out like a robot. This is important science.",
+    "yue": "對住佢講嘢，把聲會變咗機械人。呢個係好重要嘅科學。",
+    "tl": "Kapag nagsalita ka rito, nagiging boses-robot ka. Mahalagang agham ito.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-tubelight",
+  "title": "Tube light",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bare fluorescent tube in a tin tray.",
+    "yue": "一支光管，裝喺個鐵皮燈盤度，冇燈罩。",
+    "tl": "Hubad na fluorescent sa bandehang lata.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Daylight hardly reaches the lower floors, so the tubes stay on all day long.",
+    "yue": "低層差唔多冇日光，所以啲光管成日開住。",
+    "tl": "Halos walang liwanag ng araw sa mga mababang palapag, kaya maghapong bukas ang mga ilaw.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It blinks three times before it wakes up. Same as me.",
+    "yue": "佢要閃三下先醒。同我一樣。",
+    "tl": "Tatlong kisap muna bago ito magising. Katulad ko.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-oven",
+  "title": "Small oven",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small oven with a dark glass door and two dials.",
+    "yue": "一個細焗爐，黑玻璃門，有兩個掣。",
+    "tl": "Maliit na oven na may maitim na salaming pinto at dalawang pihitan.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It sits on top of something else, like every machine in this building.",
+    "yue": "佢擺喺第二件嘢上面，呢棟樓部部機都係咁。",
+    "tl": "Nakapatong ito sa ibang bagay, gaya ng lahat ng makina sa gusaling ito.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It was new last New Year. We have made toast in it. Only toast.",
+    "yue": "舊年新年先買。我哋用佢整過多士。淨係整過多士。",
+    "tl": "Bago ito noong nakaraang Bagong Taon. Nakagawa na kami ng tostadong tinapay. Iyon lang.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-lamp",
+  "title": "Hanging lamp",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bare bulb under a chipped green enamel shade.",
+    "yue": "一個燈膽，上面有個甩咗漆嘅綠色搪瓷燈罩。",
+    "tl": "Hubad na bombilya sa ilalim ng berdeng enamel na pantakip na may tapyas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The flex comes down just far enough to light the table and nothing else.",
+    "yue": "條電線啱啱夠長，淨係照到張枱。",
+    "tl": "Sapat lang ang haba ng kawad para ilawan ang mesa at wala nang iba.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Moths come in from the stair to visit it. I do not know how they find the way.",
+    "yue": "啲飛蛾由樓梯飛入嚟探佢。我唔知佢哋點識路。",
+    "tl": "Dinadalaw ito ng mga gamu-gamo mula sa hagdan. Hindi ko alam kung paano nila natutunton.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-shoerack",
+  "title": "Shoe rack",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The family's shoes on a rack by the door, with a school bag and umbrellas beside it.",
+    "yue": "成家人啲鞋擺喺門口個鞋架度，隔籬有個書包同幾把遮。",
+    "tl": "Mga sapatos ng pamilya sa lalagyan sa may pinto, katabi ng bag pang-eskuwela at mga payong.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Shoes come off at the door. The lanes outside are always wet.",
+    "yue": "入屋要除鞋。出面啲巷永遠都係濕嘅。",
+    "tl": "Hinuhubad ang sapatos sa pinto. Laging basa ang mga eskinita sa labas.",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Count the shoes and you know who is home. It is faster than knocking.",
+    "yue": "數吓有幾多對鞋就知邊個喺屋企。快過拍門。",
+    "tl": "Bilangin ang sapatos at alam mo kung sino ang nasa bahay. Mas mabilis kaysa kumatok.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-paperdoor",
+  "title": "Door with red papers",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A door with a red paper diamond in the middle and a red strip down each side.",
+    "yue": "道門中間貼住張菱形紅紙，兩邊各有一條紅紙。",
+    "tl": "Pintong may pulang papel na hugis-diyamante sa gitna at pulang piraso sa magkabilang gilid.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The diamond is for the word fuk, good fortune. Some people stick it upside down, because upside down sounds like arrived.",
+    "yue": "張菱形紙係寫「福」字嘅。有啲人倒轉貼，因為「倒」同「到」同音，即係福到。",
+    "tl": "Para sa salitang fuk, suwerte, ang diyamante. May nagdidikit nito nang baligtad, dahil kasintunog ng \"baligtad\" ang \"dumating\".",
+    "source": "Hong Kong custom"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The two strips are a pair of matching lines of good wishes. They go up fresh at New Year and stay until they fade.",
+    "yue": "兩邊嗰對係揮春對聯。新年貼新嘅，一路貼到甩色為止。",
+    "tl": "Magkapares na pagbati ang dalawang piraso. Pinapalitan tuwing Bagong Taon at iniiwan hanggang kumupas.",
+    "source": "Hong Kong custom"
+   }
+  ]
+ },
+ {
+  "id": "room-hatchwin",
+  "title": "Wired glass window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wide window of wired glass. The slanting marks are light catching the wire.",
+    "yue": "一隻闊窗，鑲住鐵線玻璃。嗰啲斜紋係光照到啲鐵線。",
+    "tl": "Malapad na bintanang salamin na may alambre. Ang pahilis na guhit ay liwanag na tumatama sa alambre.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A window here often looks straight at another wall, an arm away. It is for air more than for the view.",
+    "yue": "呢度啲窗好多時一打開就對住第二幅牆，得一隻手臂咁遠。開窗係為咗通風，唔係睇風景。",
+    "tl": "Madalas, ang bintana rito ay nakaharap sa isa pang pader, isang dipa ang layo. Para sa hangin ito, hindi sa tanawin.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I waved at the window opposite for a week before I found out it was a mirror.",
+    "yue": "我對住對面隻窗揮咗成個禮拜手，先發現原來係塊鏡。",
+    "tl": "Isang linggo akong kumakaway sa bintana sa tapat bago ko nalamang salamin pala.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-tub",
+  "title": "Tub of water",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A wide tub kept full of water, with a scoop floating in it.",
+    "yue": "一個闊口大水桶，裝滿水，上面浮住個水殼。",
+    "tl": "Malapad na batyang laging puno ng tubig, may tabong lumulutang.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Water came up from wells by electric pump to tanks on the roofs, and down again by pipe. When the pump stopped, the tub was all you had.",
+    "yue": "啲水用電泵由井抽上天台水缸，再經水喉落返嚟。個泵一停，就得返呢桶水。",
+    "tl": "Iniaakyat ng bombang de-kuryente ang tubig mula balon papunta sa mga tangke sa bubong, at ibinababa ng tubo. Kapag huminto ang bomba, ang batya na lang ang meron ka.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The scoop is for washing, cooking and the plants. Not for sailing. I asked.",
+    "yue": "個水殼係用嚟沖涼、煮飯同淋花。唔係用嚟扮船。我問過。",
+    "tl": "Panligo, panluto at pandilig ang tabo. Hindi pambangka. Nagtanong na ako.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-sleepingLoft",
+  "title": "Sleeping platform",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A sleeping platform built over head height, with its ladder at one end.",
+    "yue": "喺頭頂搭嘅閣仔，用嚟瞓覺，一邊有把梯。",
+    "tl": "Tulugang plataporma na itinayo sa itaas ng ulo, may hagdan sa isang dulo.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The big drawing of the City shows beds stacked and slung like this in room after room.",
+    "yue": "嗰幅城寨大剖面圖，一間間房都畫住啲床係咁疊起、吊起。",
+    "tl": "Sa malaking guhit ng City, ganito ang patong-patong at nakabiting mga higaan sa sunud-sunod na silid.",
+    "source": "Grand Panorama section of Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You cannot sit up in bed. You learn that once, with your forehead.",
+    "yue": "喺床度坐唔直。呢樣嘢撞一次額頭就學識。",
+    "tl": "Hindi ka makakaupo sa higaan. Isang beses mo lang iyan matututunan, sa noo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-bench",
+  "title": "Metal workbench",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A metal workbench with tools and parts on it.",
+    "yue": "一張鐵工作枱，上面擺住工具同零件。",
+    "tl": "Bakal na mesang pantrabaho na may mga kasangkapan at piyesa.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Small metal and plastic workshops ran inside the City, many of them in the same room the family lived in.",
+    "yue": "城寨入面有好多五金同塑膠小工場，好多都同屋企人住埋同一間房。",
+    "tl": "May maliliit na pagawaan ng metal at plastik sa loob ng City, marami sa mismong silid na tinitirhan ng pamilya.",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The top is all dents. Each one is a day when something would not fit.",
+    "yue": "枱面全部都係凹位。每一個都係有啲嘢點都裝唔入嗰日整嘅。",
+    "tl": "Puro yupi ang ibabaw. Bawat isa ay araw na may ayaw magkasya.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-slash",
+  "title": "Pane of glass",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A pane of glass in a wooden frame, with two bright streaks of light across it.",
+    "yue": "一塊鑲喺木框嘅玻璃，上面有兩條斜斜嘅反光。",
+    "tl": "Salamin sa kuwadrong kahoy, may dalawang maliwanag na guhit ng liwanag.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "It lets the light from one room into the next. Light is shared here like everything else.",
+    "yue": "佢將一間房嘅光借俾隔籬間房。喺呢度，光同其他嘢一樣要分嚟用。",
+    "tl": "Pinapapasok nito ang ilaw ng isang silid sa katabi. Pinaghahatian dito ang liwanag gaya ng lahat.",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If you breathe on it you can write your name. Mine is still there from Tuesday.",
+    "yue": "呵啖氣上去就可以寫自己個名。我禮拜二寫嗰個仲喺度。",
+    "tl": "Hingahan mo at maisusulat mo ang pangalan mo. Nandiyan pa ang akin mula noong Martes.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]
