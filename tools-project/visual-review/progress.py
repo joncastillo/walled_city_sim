@@ -51,12 +51,18 @@ def append(rows, event):
             raise ValueError("Each shot needs a view and stage")
         if shot.get("score") is not None and not 0 <= shot["score"] <= shot.get("max", 5):
             raise ValueError("Score outside scale")
-        row["shots"].append(shot)
+        row["shots"].append(shot.copy())
         same = [s for s in row["shots"] if s["view"] == shot["view"]]
-        row["pair"] = [same[0]["src"], shot["src"]]
+        if len(same) > 1 or not row["pair"]:
+            row["pair"] = [same[0]["src"], shot["src"]]
     for ref in event.get("refs", []):
-        if ref not in row["refs"]:
-            row["refs"].append(ref)
+        previous = next((r for r in row["refs"] if r["src"] == ref["src"]), None)
+        if previous is None:
+            row["refs"].append(ref.copy())
+        else:
+            detail = ref["stage"].split(" / ")[-1]
+            if detail not in previous["stage"]:
+                previous["stage"] += " / " + detail
 
 
 def build(folder, record=None):

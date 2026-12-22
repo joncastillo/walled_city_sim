@@ -53,6 +53,8 @@ def camera(src, label):
         n = int(number)
         if n < len(HALL):
             subject = HALL[n]
+        elif n == 11:
+            subject = "Street entrance in game"
         elif 8 <= n <= 10:
             subject = "Window 1" + "ABC"[n - 8]
         else:
@@ -105,8 +107,16 @@ def load(folder, photo):
             ref = "toilet"
         objects = [r[:3] for r in originals.get(key, [])]
         link = None
-        if detail.get("address") and details.get("build") and (folder / "play.html").exists():
-            link = f"play.html?area=lane&start={detail['address']}&v={details['build']}"
+        address = detail.get("address")
+        if not address and key.startswith(("passage", "stair")):
+            address = f"wingHall{row['level']}"
+        if key == "roof":
+            address = "wingRoof"
+        if not address and re.match(r"^\d+[ABC] / ", title):
+            unit, room = title.split(" / ", 1)
+            address = "wing" + unit + (room if room in ("Kitchen", "Toilet") else "")
+        if address and details.get("build") and (folder / "play.html").exists():
+            link = f"play.html?area=lane&start={address}&v={details['build']}"
         yield dict(key=key, title=title, group=group, placement=row["status"],
                    status=detail.get("status", "Pending"), note=detail.get("note", ""),
                    shots=archive(row, detail), objects=objects, link=link,
