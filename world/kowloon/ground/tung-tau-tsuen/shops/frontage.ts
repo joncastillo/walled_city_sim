@@ -11,7 +11,7 @@ import { aged } from '../../../../../materials/oxidation'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { worn } from '../../../../../materials/surfaces'
 import { openShop } from '../../../shops/shared/open-shop'
-import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road } from './plan'
+import { bayCenter, bayWidth, businesses, gateHalfWidth, goodsFront, road, beamY, floorsAbove, roofTop } from './plan'
 import { dentalWindow } from './dentist'
 import { frontageSigns } from './signs'
 import { siuBoard } from '../../../studies/shops/signboards'
@@ -25,7 +25,6 @@ const awningSheet = new T.MeshStandardMaterial({
 })
 
 // Floors above the ground floor: 10 to 14 storeys in all. No record gives each building, so these are inferred.
-const floorsAbove = [10, 10, 11, 12, 12, 11, 11, 10, 10, 11]
 
 const counters = { grocer, clinic, herbs }
 
@@ -48,7 +47,7 @@ export function frontage(g: T.Group) {
       const finish = i % 4 === 2 ? lime : cement
       const bayStart = g.children.length
       const face = [0.09, 0.01, 0.23, 0.12, 0.26][bay]
-      const beam = 3.12 + [0.00, 0.25, 0.08, 0.38, 0.17][i % 5]
+      const beam = beamY(i)
       const closed = !tenant && (i === 1 || i === 3 || i === 8)
       shopBay(g, x, face, bayWidth, beam, i, finish, closed ? shutter : undefined)
       if (!closed && !tenant) {
@@ -75,7 +74,7 @@ export function frontage(g: T.Group) {
         about(g, 'road-walled-city-block', () => { box(g, [x, y + 1.36, z + 0.40], [bayWidth - 0.015, 2.72, 0.8], level < 3 ? finish : wallColors[(i + (level > 7 ? 2 : 0)) % 5]) })
         cells.push({ x, y, z, bay: i, level })
       }
-      const roof = beam + storeys * 2.72
+      const roof = roofTop(i)
       const back = 5.2 + bay * .13
       const front = face + .413 + i * .001
       box(g, [x, (beam + roof) / 2, (front + back) / 2],

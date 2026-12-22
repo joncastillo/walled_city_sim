@@ -8,7 +8,7 @@ import { tag } from '../../../../engine/tag'
 import { tier } from '../../../../engine/quality'
 import { gate } from '../tung-tau-tsuen/approach/plan'
 import { roofScenery } from './roof-place'
-import { bayWidth, gateHalfWidth, road } from '../tung-tau-tsuen/shops/plan'
+import { bayWidth, gateHalfWidth, road, roofTop } from '../tung-tau-tsuen/shops/plan'
 
 // Loose things studied from two rooftop photographs (a sunlounger and a water tank top with drying beans; a
 // patched roof) on the tallest road front, and the rubbish heaped at the road kerb in the Girard Road view.
@@ -246,8 +246,8 @@ function kerbHeap() {
   return all
 }
 
-// The roof of the eastern front's second bay, thirteen storeys up (see the road frontage for these numbers).
-export const studyRoof = { x: gate.x + gateHalfWidth + 1.5 * bayWidth, y: 3.37 + 13 * 2.72 - .008, z: gate.z, front: .5, back: 5.3 }
+// The roof of the eastern front's second bay.
+export const studyRoof = { x: gate.x + gateHalfWidth + 1.5 * bayWidth, y: roofTop(6) - .008, z: gate.z, front: .5, back: 5.3 }
 
 export function roofClutter(put: (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void) {
   const { x, y, z, front, back } = studyRoof, id = 'road-roof-shed'
