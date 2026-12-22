@@ -45,15 +45,21 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   for (const s of [-1, 1]) {
     const x = (sit ? 109 : 143) - s * (sit ? 8 : 10), z = s * (sit ? 35 : 31)
     if (sit) {
-      const sock = new T.Color('#f4ede5'), shoulder = new T.Color('#997961')
-      fur.loft([[210, 61, 31, 26, z], [173, 73, 37, 32, z * 1.18],
-        [143, 77, 37, 28, z * 1.25], [124, 79, 32, 24, z * 1.16], [96, x - 22, 24, 21, z],
+      const sock = new T.Color('#f4ede5'), shoulder = new T.Color('#c19e7d')
+      fur.loft([[210, 61, 31, 26, z], [173, 73, 37, 30, z * 1.18],
+        [143, 77, 36, 26, z * 1.25], [124, 79, 32, 23, z * 1.16], [96, x - 22, 24, 21, z],
         [60, x - 17, 20, 18, z], [36, x - 16, 18, 17, z], [23, x - 11, 22, 18, z], [11, x - 3, 20, 17, z]],
-        (u, v) => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(v, .22, .64) + .05 * Math.sin(tau * u)), 16)
+        (u, v) => {
+          const inside = Math.sin(tau * (u - .5))
+          const bib = T.MathUtils.smoothstep(inside, -.58, .29)
+          const pale = Math.max(bib, T.MathUtils.smoothstep(v, .15, .51))
+          return shoulder.clone().lerp(sock, pale).multiplyScalar(.86 - .18 * Math.cos(tau * u) * s)
+        }, 16)
       fur.loft([[44, -35, 23, 12, s * 61], [31, -19, 35, 18, s * 58],
         [22, 0, 41, 21, s * 55], [14, 5, 45, 21, s * 54], [6, 8, 40, 19, s * 53], [0, 8, 30, 14, s * 53]], white, 14)
     } else {
-      fur.oval([123, 28, z], [45, 25, 27], white, 12)
+      fur.oval([122, 25, z], [43, 23, 26], (_, v) =>
+        new T.Color('#dad0c2').multiplyScalar(.43 + .54 * Math.sin(v * Math.PI)), 12)
     }
     fur.oval([x - 3, 15, z], [29, 15, 21], white, 12)
     for (const offset of [-11, 0, 11]) fur.oval([x + 13 - Math.abs(offset) / 4, 10, z + offset], [15, 10, 9], white, 8)
