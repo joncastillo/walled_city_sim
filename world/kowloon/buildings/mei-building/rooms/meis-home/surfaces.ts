@@ -2,6 +2,7 @@
 // green coat showing through, small mosaic floor tiles, a smoke-stained ceiling, a green steel window and dark
 // wooden door frames. Textures are made in code, once, and shared. Positions come from the room's inside corner.
 import * as T from 'three'
+import { paintedMaps } from '../module'
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -30,17 +31,18 @@ export function fbm(u: number, v: number, n: number, m: number, seed: number, oc
 
 type Texel = { color: number[], height: number, rough: number }
 export function paint(width: number, height: number, texel: (u: number, v: number) => Texel) {
-  const color = new Uint8Array(width * height * 4), relief = new Uint8Array(width * height * 4)
-  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
-    const t = texel((i + .5) / width, (j + .5) / height), k = (j * width + i) * 4
-    for (let c = 0; c < 3; c++) color[k + c] = clamp(t.color[c], 0, 255)
-    // Height in red for the bump, roughness in green.
-    relief[k] = clamp(t.height) * 255
-    relief[k + 1] = clamp(t.rough) * 255
-    color[k + 3] = relief[k + 3] = 255
-  }
-  const texture = (data: Uint8Array, srgb: boolean) => {
-    const map = new T.DataTexture(data, width, height)
+  // The game paints a small copy now and the full picture when the player comes near.
+  const [tint, shape] = paintedMaps(2, width, height, ([color, relief], w, h, j) => {
+    for (let i = 0; i < w; i++) {
+      const t = texel((i + .5) / w, (j + .5) / h), k = (j * w + i) * 4
+      for (let c = 0; c < 3; c++) color[k + c] = clamp(t.color[c], 0, 255)
+      // Height in red for the bump, roughness in green.
+      relief[k] = clamp(t.height) * 255
+      relief[k + 1] = clamp(t.rough) * 255
+      color[k + 3] = relief[k + 3] = 255
+    }
+  })
+  const texture = (map: T.DataTexture, srgb: boolean) => {
     if (srgb) map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.magFilter = T.LinearFilter
@@ -50,7 +52,7 @@ export function paint(width: number, height: number, texel: (u: number, v: numbe
     map.needsUpdate = true
     return map
   }
-  return { map: texture(color, true), relief: texture(relief, false) }
+  return { map: texture(tint, true), relief: texture(shape, false) }
 }
 export function material(maps: ReturnType<typeof paint>, bump: number, roughness = 1) {
   return new T.MeshStandardMaterial({ map: maps.map, bumpMap: maps.relief, roughnessMap: maps.relief, bumpScale: bump, roughness })
