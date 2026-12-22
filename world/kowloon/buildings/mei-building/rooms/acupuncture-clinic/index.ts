@@ -6,7 +6,7 @@ export const acupunctureClinic: Fitting = {
   items: [
     ['couch', 2.95, 1.3, 'e', 0.75, 1.8, 0, 'clinicCouch'],
     ['cabinet', 1.85, 0.23, 'n', 0.85, 0.45, 0, 'herbCabinet'],
-    ['medcab', 2.8, 0, 'n', 0, 0, 0, 'clinicMedcab'],
+    ['medcab', 2.85, 0, 'n', 0, 0, 0, 'clinicMedcab'],
     ['needletray', 2.25, 0.75, 'n', 0.46, 0.36, 0, 'needleCart'],
     ['stool', 2.3, 1.45, 'n', 0.3, 0.3],
     ['consultdesk', 2.75, 3.15, 's', 1.05, 0.56, 0, 'clinicDesk'],
@@ -15,7 +15,7 @@ export const acupunctureClinic: Fitting = {
     ['washstand', 0, 1.12, 'w', 0, 0],
     ['coat', 3.35, 2.95, 'e', 0, 0],
     ['wallclock', 0, 1.0, 'w', 0, 0],
-    ['wallbits', 3.35, 0.45, 'e', 0, 0],
+    ['wallbits', 3.35, 0.57, 'e', 0, 0],
     ['ceilfan', 1.7, 1.6, 'n', 0, 0],
     ['tubelight', 2.4, 2.4, 'n', 0, 0],
   ],
