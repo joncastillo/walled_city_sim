@@ -3,6 +3,7 @@ import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
+import { landingHood } from '../../plan'
 
 // P38, viewed from the stair turn. The opening and paper share the
 // narrower left leaf. The enclosure behind the screen is inferred.
@@ -45,15 +46,16 @@ export function landingScreen(clearance: number, notice: T.Material) {
 // visible against the mesh. Its depth and fixings are inferred.
 function topHood(g: T.Group, head: number, transom: number) {
   const zinc = aged('#aaa799')
-  box(g, [0, head + .002, .055], [.89, .004, .11], zinc)
-  box(g, [0, head - .006, .108], [.89, .012, .004], zinc)
+  const { width, depth } = landingHood
+  box(g, [0, head + .002, depth / 2], [width, .004, depth], zinc)
+  box(g, [0, head - .006, depth - .002], [width, .012, .004], zinc)
   const foot = new T.Vector3(-.248, transom + .008, .052)
-  const top = new T.Vector3(-.298, head - .009, .104)
+  const top = new T.Vector3(-.298, head - .009, depth - .006)
   const mid = foot.clone().lerp(top, .5)
   const strip = box(g, mid.toArray(), [.039, top.distanceTo(foot), .004], zinc)
   strip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.clone().sub(foot).normalize())
   for (const { x, y, z } of [foot, top])
-    rod(g, [x, y, z - .005], [x, y, z + .008], .004, '#686959', 6)
+    rod(g, [x, y, z - .005], [x, y, z + .006], .004, '#686959', 6)
 }
 
 // P38 shows an older sheet behind the paper. Its wording cannot be

@@ -99,6 +99,15 @@ try {
     // Mei's building is checked on its own by tools-project/check-building.mjs.
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/buildings/kwong-wing/plan.ts')
+    const hood = wing.landingHood, face = wing.stair.end - hood.depth
+    for (const radius of [.17, .21]) {
+      const clear = (x, z, y = hood.floor) => openAt(x, z, radius, y + .006)
+      if (clear(face - radius + .001, hood.z)) throw Error('Inside 1/F screen')
+      if (!clear(face - radius - .001, hood.z) ||
+          !clear(face - .8 * radius, hood.z - hood.width / 2 - .8 * radius))
+        throw Error('Blocked beside 1/F screen')
+      if (!clear(face, hood.z, (wing.floorY(2) + wing.floorY(3)) / 2)) throw Error('Screen on 2/F')
+    }
     const entry = (wing.door.from + wing.door.to) / 2
     if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
     x=0; z=entry; y=elevation(x,z)

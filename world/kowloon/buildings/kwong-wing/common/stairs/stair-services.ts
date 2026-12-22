@@ -3,7 +3,7 @@ import { box, glow, random, rod, wire } from '../../../../../../engine/objects'
 import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
-import { door, floorY, lot, stair } from '../../plan'
+import { door, floorY, landingHood, lot, stair } from '../../plan'
 import { landingScreen } from './landing-screen'
 
 // P38. A scissor gate parked at the street jamb. Keep the stacked leaves
@@ -88,10 +88,10 @@ export function stairServices() {
   const top=floorY(1)-.2
   // The room sits behind the existing stair cheek, clear of the street flight.
   screen(g,stair.foot,(stair.inner+stair.divide)/2,.035,2.12)
-  const half=floorY(1)+(floorY(2)-floorY(1))/2
+  const half = landingHood.floor
   const ceiling=floorY(2)-.2
   const pane = landingScreen(ceiling - half, houseNotice())
-  pane.position.set(stair.end, half, lot.south - .55)
+  pane.position.set(stair.end, half, landingHood.z)
   g.add(pane)
   // Follow the underside of the return flight, then turn across the half landing.
   const a=stair.landing, b=stair.turn
