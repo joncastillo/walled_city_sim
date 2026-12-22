@@ -4,6 +4,7 @@ import { asCloth } from '../../../materials/grain'
 import { lightGraphics, textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { dress } from './materials'
 
 const urls = import.meta.glob('./*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const parts = new Map<string, T.Object3D>()
@@ -22,8 +23,14 @@ export async function loadB1Parts() {
       part.traverse(o => {
         if (!(o instanceof T.Mesh)) return
         o.castShadow = o.receiveShadow = true
-        // Cloth gets a weave that shows up close (materials/grain.ts).
-        for (const m of [o.material].flat() as T.Material[]) if (cloth.test(m.name)) asCloth(m)
+        // Surfaces with a named finish take the shared library (materials.ts). Cloth that does not gets the runtime weave
+        // of materials/grain.ts, as does every other surface left without a map.
+        const named = (o.material as T.Material).userData.library
+        dress(o)
+        if (!named) for (const m of [o.material].flat() as T.Material[]) if (cloth.test(m.name)) asCloth(m)
+        // The clinic door's lettering is seen at a slant from the passage.
+        const map = (o.material as T.MeshStandardMaterial).map
+        if (part.name === 'clinic-door' && map) map.anisotropy = 8
       })
       parts.set(part.name, part)
     }

@@ -196,14 +196,27 @@ export async function start() {
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {
     await (await import('../materials/scans')).scansReady()
+    const { switchRooms } = await import('../world/kowloon/buildings/mei-building')
     Object.assign(window, {
       renderStudy() {
         if (renderer.getContext().isContextLost()) throw Error('Lost study context')
         ;(window as any).__shot(camera, scene)
+        // Light the room the camera stands in, as Mei walking there would.
+        switchRooms(camera.position.clone().setY(camera.position.y - 1.3), 0, true)
         relight?.(camera)
         draw(scene)
         ready()
         return canvas.toDataURL('image/png')
+      },
+      // Milliseconds a frame of the current view takes; reading a pixel waits for the GPU.
+      timeStudy(frames = 60) {
+        const gl = renderer.getContext(), pixel = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+        draw(scene)
+        wait()
+        const start = performance.now()
+        for (let i = 0; i < frames; i++) draw(scene)
+        wait()
+        return (performance.now() - start) / frames
       },
     })
     return

@@ -57,10 +57,9 @@ export function salonBack(g: T.Group, x: number, z: number) {
   about(g, 'shop-salon-walls', () => {
     box(g, [x + .95, .005, z + 3.84], [1.9, .006, 2.48], washTile(1.9, 2.48, true))
     box(g, [x + .006, .8, z + 3.84], [.012, 1.6, 2.48], washTile(2.48, 1.6))
-    // The curtains, drawn most of the way aside.
-    for (const [from, tones] of [[.73, ['#8a3a2a', '#7a6a3c']], [2.43, ['#3f5a6b', '#b9ad8a']]] as const)
-      for (let i = 0; i < 5; i++)
-        box(g, [x + from + i * .045, 1.03, z + 2.63 + (i % 2) * .03], [.05, 2, .012], tones[i % 2])
+    // The washroom's curtain, drawn most of the way aside. The storage has a door (salon-doors.ts).
+    for (let i = 0; i < 5; i++)
+      box(g, [x + .73 + i * .045, 1.03, z + 2.63 + (i % 2) * .03], [.05, 2, .012], i % 2 ? '#7a6a3c' : '#8a3a2a')
   })
 
   // The toilet and wash area: a sink, the washing machine, a bucket and a basket of used towels.
@@ -70,10 +69,8 @@ export function salonBack(g: T.Group, x: number, z: number) {
     basin.position.set(x + .19, 0, z + 2.93)
     g.add(basin)
   })
-  about(g, 'shop-washroom', () => {
-    shower(g, x + 1.9, 0, z + 4.55, -1)
-    bucketAndScoop(g, x + 1.68, y, z + 4.2)
-  })
+  about(g, 'shop-shower', () => shower(g, x + 1.9, 0, z + 4.55, -1))
+  about(g, 'washroom-bucket', () => bucketAndScoop(g, x + 1.68, y, z + 4.2))
   about(g, 'home-washer', () => {
     washer(g, x + .31, y, z + 3.55)
     powder(g, x + .12, y + .98, z + 3.34)
@@ -91,7 +88,7 @@ export function salonBack(g: T.Group, x: number, z: number) {
     }
   })
 
-  // Storage: shelves of stock along the street side.
+  // Storage, behind its shut door: shelves of stock along the street side.
   const sx = x + 3.52
   about(g, 'shop-shelf-odds', () => {
     for (const high of [.45, 1.0, 1.55, 2.05]) box(g, [sx, high, z + 3.85], [.4, .03, 2.3], '#6e4f36')

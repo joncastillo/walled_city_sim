@@ -17,6 +17,7 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     if (!b1Part(g, name)) return
     const part = g.children[g.children.length - 1]
     part.position.set(...at)
+    part.userData.doc = name.startsWith('lamp-tube') ? 'room-tubelight' : 'room-bulb'
     part.traverse(o => {
       o.userData.excludeFromBake = true
       // The clinic's own bake does take its fitting, as the thing the light comes from.

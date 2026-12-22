@@ -8,9 +8,9 @@ export const meisHome: Fitting = {
   items: [
     ['mei-bunk', 0.4, 4.1, 'w', 0.76, 1.8],
     ['mei-bed', 0.44, 2.1, 'w', 0.86, 1.78],
-    // A chest of drawers stands at the back with a clock over it. The family's one television is on the fridge.
+    // A chest of drawers stands at the back the clock hung high on the north wall,. The family's one television is on the fridge.
     ['drawers', 0.22, 0.6, 'w', 0.44, 0.6],
-    ['wallclock', 0, 0.85, 'w', 0, 0],
+    ['wallclock', 2.8, 0, 'n', 0, 0, .3],
     ['highshelf', 0, 0.85, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
     // The phone cabinet stands in the corner against its east wall, under the posters, clear of the open door.

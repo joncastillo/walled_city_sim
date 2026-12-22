@@ -1,4 +1,5 @@
 // The day on this tear-off leaf and the landscape prints are inferred.
+import { about } from '../../../../../../engine/tag'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../materials/canvas-map'
@@ -80,11 +81,13 @@ export function papers(g: T.Object3D, name: string) {
   }
   if (name !== 'washstand') return
   // The calendar hangs from one nail beside the washstand and above the radio.
-  const x = .67, z = -.035
-  box(g, [x, 1.327, z + .012], [.293, .432, .024], '#a78257')
-  const block = new T.Mesh(new T.PlaneGeometry(.287, .426), paper())
-  block.position.set(x, 1.327, z + .0243)
-  g.add(block)
-  rod(g, [x, 1.588, z], [x, 1.588, z + .022], .005, '#413631')
-  wire(g, [[x - .113, 1.543, z + .012], [x, 1.588, z + .016], [x + .113, 1.543, z + .012]], .002, '#957452')
+  about(g, 'room-calendar', () => {
+    const x = .67, z = -.035
+    box(g, [x, 1.327, z + .012], [.293, .432, .024], '#a78257')
+    const block = new T.Mesh(new T.PlaneGeometry(.287, .426), paper())
+    block.position.set(x, 1.327, z + .0243)
+    g.add(block)
+    rod(g, [x, 1.588, z], [x, 1.588, z + .022], .005, '#413631')
+    wire(g, [[x - .113, 1.543, z + .012], [x, 1.588, z + .016], [x + .113, 1.543, z + .012]], .002, '#957452')
+  })
 }

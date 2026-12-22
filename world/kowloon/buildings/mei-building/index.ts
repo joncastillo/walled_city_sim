@@ -10,9 +10,13 @@ import { fitted, furniture, units } from './layout'
 import { salon } from './rooms/salon'
 import { stair } from './plan'
 export { aerials } from './aerials'
+// Study captures light the room under the camera.
+export { switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
 import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'
+import { updateAreaLight } from '../../../../engine/lighting/area-light'
+export { litRooms, litFiles } from './areas'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
 
@@ -66,6 +70,7 @@ export const building = {
       if (!ready && fitted.rooms) lightRooms(scene)
       ready = true
       const lit = switchRooms(pos, performance.now(), still)
+      updateAreaLight(pos)
       // Indoors only the viewer's own storey is lit. Lights have no walls to stop them, and a phone draws five.
       const indoors = inLot(pos.x, pos.z)
       for (const [i, { one, power }] of fixed.entries()) {
@@ -90,4 +95,3 @@ export const building = {
 }
 
 export { loadMeiFloors } from './lighting'
-export { loadClinicLight, applyClinicLight } from './clinic-light'

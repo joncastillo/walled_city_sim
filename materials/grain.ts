@@ -47,10 +47,11 @@ ShaderChunk.color_fragment += `
   vec3 wide = fwidth(vGrain);
   float pixel = max(wide.x, max(wide.y, wide.z));
   #ifdef CLOTH
-  vec3 thread = sin(vGrain * 850.);
+  // Each thread wanders a little: a perfectly even weave reads as a grid of dots.
+  vec3 thread = sin(vGrain * 850. + 3. * vec3(grainNoise(vGrain * 160.), grainNoise(vGrain * 160. + 9.), grainNoise(vGrain * 160. + 23.)));
   float weave = (thread.x * thread.y + thread.y * thread.z + thread.z * thread.x) * (1. - smoothstep(.0022, .0048, pixel));
   float slub = grainNoise(vGrain * 55.) - .5;
-  diffuseColor.rgb *= 1. + .12 * weave + .16 * slub;
+  diffuseColor.rgb *= 1. + .06 * weave + .18 * slub;
   #else
   float mottle = grainNoise(vGrain * 14.) - .5;
   float patches = grainNoise(vGrain * 55.) - .5;
