@@ -7,9 +7,10 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { link } from '../../crossing'
 import { southEdge } from './footprint'
 import { floorY, lot } from './plan'
-import { well, wellDoor } from './well-plan'
+import { well, wellDoor, wellEntry } from './well-plan'
 export { well, wellDoor }
 
+const wallBase = wellEntry.head + wellEntry.lintel
 const roofY = well.height - .7
 const hatch = [well.west + .55, well.west + 1.2, well.north + .16, well.south - .28]
 
@@ -20,7 +21,7 @@ export function registerWell(scene: T.Scene) {
     new T.Box3(new T.Vector3(a,b,c),new T.Vector3(d,e,f))
   registerRoom(scene, box(west,0,north,east,roofY,south), [
     box(wellDoor.from,0,north,wellDoor.to,wellDoor.head,north),
-    box(east,0,north,east,2.56,south),
+    box(east,0,north,east,wellEntry.head,south),
     box(x0,roofY,z0,x1,roofY,z1),
   ])
 }
@@ -36,7 +37,7 @@ export function lightwell(g: T.Group) {
   const width = south - north - .04, depth = east - west, middle = (west + east) / 2
   // The piece looks west: its back wall and ledges close the far end.
   const piece = lightwellRuns({ width, depth, height, storey: floorY(2) - floorY(1), first: floorY(1), tall: true,
-    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: 2.56 })
+    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: wallBase })
   piece.position.set(middle, 0, (north + south) / 2)
   piece.rotation.y = Math.PI / 2
   // Keep the shaft lining with its own fittings, outside apartment lightmap receivers.
@@ -51,7 +52,7 @@ export function lightwell(g: T.Group) {
     const toe = southEdge(west)
     box(g, [middle, -.057, (toe + south) / 2], [depth, .12, south - toe], wall)
     // Over the passage the neighbouring lot closes the well.
-    box(g, [east + .05, (2.5 + height) / 2, (north + south) / 2], [.1, height - 2.5, south - north], wall)
+    box(g, [east + .05, (wallBase + height) / 2, (north + south) / 2], [.1, height - wallBase, south - north], wall)
     // A scrap of old roofing across the head of the well leaves only a small patch of sky (P31).
     const z0 = toe, z1 = south
     const [h0, h1, k0, k1] = hatch

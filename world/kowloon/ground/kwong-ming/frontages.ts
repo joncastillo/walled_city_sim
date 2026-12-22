@@ -71,11 +71,11 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   })
   about(g, 'lane-wall-return', () => {
     // The street mouth follows the traced passage, between the two occupied lots.
-    const { west, east, north, south, jamb, head } = wellEntry
+    const { west, east, north, south, jamb, head, lintel } = wellEntry
     const x = (west + east) / 2, length = east - west, width = south - north
     for (const z of [north + jamb/2, south - jamb/2])
       box(g,[x,head/2,z],[length,head,jamb],washed)
-    box(g,[x,head+.045,wellZ],[length,.09,width],stained)
+    box(g,[x,head+lintel/2,wellZ],[length,lintel,width],stained)
     box(g,[x,-.052,wellZ],[length,.112,width-2*jamb],patched)
     box(g,[east-.07,2.983,wellZ],[.14,.834,width],stained)
     // Return the southern jamb to the squared wall of Mei's lot.

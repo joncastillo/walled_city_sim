@@ -11,7 +11,7 @@ export const well = { west, east, north: southEdge(east), south: edge(west), hei
 export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
 export const wellEntry = {
   west: east, east: (n.x + s.x) / 2,
-  north: n.z, south: s.z, jamb: .085, head: 2.474,
+  north: n.z, south: s.z, jamb: .085, head: 2.474, lintel: .09,
 }
 export const wellView = { x: (wellDoor.from + wellDoor.to) / 2, z: (well.north + well.south) / 2 }
 
