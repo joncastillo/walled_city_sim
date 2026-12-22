@@ -162,9 +162,27 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
       c.fillStyle = relief ? '#60585291' : ['#4435279a', '#27302099', '#ebd9ae6d'][i % 3]
       c.fillRect(x, y, r * (across ? 2 : 1), r * (across ? 1 : 2))
     }
+    // Clusters of blisters break along the rails and on the lower leaves.
+    // Use the same masks for the lifted paint and its broken, recessed edges.
+    for (let i = 0; i < 165; i++) {
+      const u = rand() * 512, rail = Math.floor(rand() * 5) * 128
+      const v = i % 3 === 0 ? 140 + rand() * 370 : rail + (rand() - .5) * 24
+      const spread = 2 + 10 * rand()
+      for (let j = 0; j < 9; j++) {
+        const x = u + (rand() - .5) * spread * 2, y = v + (rand() - .5) * spread
+        const radius = .65 + rand() ** 2 * 3.1
+        const patch = c.createRadialGradient(x, y, 0, x, y, radius)
+        patch.addColorStop(0, relief ? '#f9f9f9' : '#b3b196b0')
+        patch.addColorStop(.64, relief ? '#a6a6a6' : '#515b3f91')
+        patch.addColorStop(.81, relief ? '#595959' : '#3a2e20c0')
+        patch.addColorStop(1, '#38281600')
+        c.fillStyle = patch
+        c.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
+      }
+    }
     const pixels = c.getImageData(0, 0, size, size)
     for (let i = 0; i < pixels.data.length; i += 4) {
-      const pit = rand() < .015
+      const pit = rand() < .006
       const tone = (rand() - .5) * 29 - (pit ? 62 : 0)
       for (let k = i; k < i + 3; k++) pixels.data[k] += tone
     }
@@ -173,7 +191,7 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const map = surface(false), wear = surface(true)
   wear.colorSpace = T.NoColorSpace
   const enamel = new T.MeshStandardMaterial({
-    map, bumpMap: wear, bumpScale: .0015, roughnessMap: wear, roughness: .86, metalness: .12,
+    map, bumpMap: wear, bumpScale: .0026, roughnessMap: wear, roughness: .86, metalness: .12,
   })
   return (at: XYZ, dimensions: XYZ) => {
     const { position, normal, uv } = box(g, at, dimensions, enamel).geometry.attributes
