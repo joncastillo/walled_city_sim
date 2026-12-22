@@ -4,7 +4,7 @@ import bpy, os, math
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-OUT = os.path.join(ROOT, 'components', 'architecture', 'b1-parts')
+OUT = os.environ.get('B1_OUT') or os.path.join(ROOT, 'components', 'architecture', 'b1-parts')
 
 
 def reset():
@@ -23,6 +23,8 @@ def material(name, color='#808080', roughness=.8, metalness=0.0, image=None):
     b.inputs['Base Color'].default_value = (*rgb, 1)
     b.inputs['Roughness'].default_value = roughness
     b.inputs['Metallic'].default_value = metalness
+    if image and os.environ.get('B1_FLAT') and not image.endswith('_flat.png'):
+        image = image.replace('.png', '_flat.png')  # the unwrapped version: procedural maps only
     if image:
         node = m.node_tree.nodes.new('ShaderNodeTexImage')
         node.image = bpy.data.images.load(os.path.join(ROOT, image))

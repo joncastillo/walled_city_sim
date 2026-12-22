@@ -287,7 +287,7 @@ def join(name, objects):
         objects[0].data.uv_layers.new(name='UVMap')
 
 
-for name, group in (('acu-shelves', shelves), ('acu-cartons', cartons), ('acu-sacks', sacks), ('acu-herbs', herbs), ('acu-trays', trays)):
+for name, group in (('acu-corner-shelves', shelves), ('acu-corner-cartons', cartons), ('acu-corner-sacks', sacks), ('acu-corner-herbs', herbs), ('acu-corner-trays', trays)):
     join(name, group)
 if len(args) > 1:
     common.OUT = os.path.join(common.ROOT, '.local', 'wrap')

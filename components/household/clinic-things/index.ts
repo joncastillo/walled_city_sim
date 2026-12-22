@@ -2,6 +2,7 @@
 // reference batch (modern or undated photos), and the white fittings of the dentist's surgery (U10). Each piece
 // has its back to -Z and stands on y 0, like the shared furniture.
 import * as T from 'three'
+import { b1Part } from '../../architecture/b1-parts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 type V3 = [number, number, number]
@@ -172,82 +173,20 @@ function couch() {
   return g
 }
 
-// Black lacquer rubbed through to brown at the edges and where hands go.
-function blackLacquer() {
-  if (made.black) return made.black
-  const size = 256, data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const u = i / size * Math.PI * 2, v = j / size * Math.PI * 2
-    const grain = Math.sin(u * 41 + 3 * Math.sin(v * 2 + Math.sin(u * 5)))
-    const rub = Math.max(0, Math.sin(u * 2 + 3 * Math.sin(v * 3 + Math.sin(u))) * Math.sin(v * 3 + 2 * Math.sin(u * 2 + v)) - .6) * 1.8
-    const speck = ((Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1 + 1) % 1
-    const wear = rub * (speck > .4 ? 1 : .35)
-    data.set([27 + 3 * grain + 40 * wear, 21 + 2 * grain + 20 * wear, 18 + grain + 9 * wear, 255], (j * size + i) * 4)
-  }
-  const map = new T.DataTexture(data, size, size)
-  map.colorSpace = T.SRGBColorSpace
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.magFilter = T.LinearFilter
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.generateMipmaps = map.needsUpdate = true
-  return made.black = new T.MeshStandardMaterial({ map, roughness: .3 })
-}
-// A drawer front: a gilt line round the raised panel and a herb name down each side of the pull.
-const drawerFace = (key: string, wide: number, first: string, second: string) => lettered('drawer' + key, wide, 160, '#1c1511', c => {
-  c.strokeStyle = 'rgba(176,138,62,.55)'; c.lineWidth = 2; c.strokeRect(12, 12, wide - 24, 136)
-  // Red-brown wood where fingers have rubbed the lacquer off the lower edge and round the pull.
-  for (let i = 0; i < 260; i++) {
-    const edge = i % 3 > 0, x = edge ? (i * 89.7) % wide : wide / 2 + ((i * 31.3) % 70) - 35, y = edge ? (i % 2 ? 158 - (i * 7.1) % 9 : (i * 53.9) % 160) : 80 + ((i * 17.9) % 56) - 28
-    c.fillStyle = 'rgba(' + (96 + i % 40) + ',' + (50 + i % 22) + ',28,' + (.12 + (i % 5) * .07) + ')'
-    c.fillRect(edge && i % 2 === 0 ? (i % 4 ? 2 : wide - 9) : x, y, 3 + i % 11, 1 + i % 4)
-  }
-  c.fillStyle = 'rgba(184,146,78,.88)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '25px serif'
-  ;[...first].forEach((ch, i) => c.fillText(ch, wide - 34, 58 + i * 46))
-  ;[...second].forEach((ch, i) => c.fillText(ch, 34, 58 + i * 46))
-})
-
-// Four rows of four square drawers over two wide ones, on bracketed legs, as the apothecary cabinet photograph.
+// The apothecary cabinet is modelled in Blender (tools-project/blender/b1/herb-cabinet.py). Here are its jars, and a
+// plain block where the mesh is not loaded, as in the walking check.
 function herbCabinet() {
-  const { g, box, drum, add } = piece()
-  const wood = blackLacquer()
-  box([0, .665, -.02], [.84, 1.03, .37], wood, .006)
-  box([0, 1.195, -.005], [.87, .03, .41], wood, .008)
-  for (const x of [-.395, .395]) for (const z of [-.175, .15]) box([x, .075, z], [.05, .15, .05], wood, .005)
-  // The apron and its little brackets in the corners of the legs.
-  box([0, .158, .165], [.79, .035, .02], wood, .004)
-  for (const x of [-1, 1]) {
-    box([x * .345, .128, .165], [.06, .032, .016], wood, .008)
-    box([x * .362, .108, .165], [.03, .03, .016], wood, .008)
-  }
-  const ring = (x: number, y: number) => {
-    drum([x, y, .186], .027, .006, brass(), .027, 8).rotation.x = Math.PI / 2
-    drum([x, y, .19], .018, .006, brass(), .022, 18).rotation.x = Math.PI / 2
-    drum([x, y, .195], .008, .012, brass()).rotation.x = Math.PI / 2
-    add(new T.TorusGeometry(.022, .0045, 8, 20), brass(), [x, y - .022, .199]).rotation.x = -.22
-  }
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-    const x = -.297 + i * .198, y = .46 + j * .198, a = herbs[(i * 5 + j) % herbs.length], b = herbs[(i * 3 + j * 7 + 9) % herbs.length]
-    box([x, y, .17], [.184, .184, .014], wood, .003)
-    box([x, y, .178], [.162, .162, .004], drawerFace(a + b, 160, a, b))
-    ring(x, y + .012)
-  }
-  for (const [n, x] of [-.198, .198].entries()) {
-    box([x, .275, .17], [.382, .145, .014], wood, .003)
-    box([x, .275, .178], [.36, .123, .004], drawerFace('wide' + n, 400, herbs[14 + n], herbs[16 + n]))
-    drum([x, .29, .189], .022, .006, brass(), .022, 18).rotation.x = Math.PI / 2
-    const bail = add(new T.TorusGeometry(.046, .0042, 6, 20, Math.PI), brass(), [x, .29, .193])
-    bail.rotation.z = Math.PI
-    for (const s of [-1, 1]) drum([x + s * .046, .29, .186], .009, .012, brass()).rotation.x = Math.PI / 2
-  }
+  const { g, box, drum } = piece()
+  if (!b1Part(g, 'herb-cabinet')) box([0, .607, -.012], [.85, 1.214, .39], skin('#1c1411', .34))
   // Glazed jars with cloth-tied stoppers, and one tin.
   for (const [i, x] of [-.31, -.14, .03, .2].entries()) {
     const tall = .14 + (i % 2) * .04, glaze = skin(['#3f5d4e', '#6d4426', '#c9c3ae', '#31475f'][i], .25)
-    drum([x, 1.21 + tall / 2, -.02], .058, tall, glaze, .066, 16)
-    drum([x, 1.21 + tall + .018, -.02], .066, .036, glaze, .032, 16)
-    drum([x, 1.21 + tall + .048, -.02], .034, .026, skin('#8c2f25', .9), .034, 12)
-    box([x, 1.21 + tall * .55, .046], [.05, .08, .002], label(herbs[i * 4 + 2]))
+    drum([x, 1.214 + tall / 2, -.02], .058, tall, glaze, .066, 16)
+    drum([x, 1.214 + tall + .018, -.02], .066, .036, glaze, .032, 16)
+    drum([x, 1.214 + tall + .048, -.02], .034, .026, skin('#8c2f25', .9), .034, 12)
+    box([x, 1.214 + tall * .55, .046], [.05, .08, .002], label(herbs[i * 4 + 2]))
   }
-  box([.35, 1.29, -.03], [.11, .16, .11], skin('#8f3a2a', .4, .3), .01)
+  box([.35, 1.294, -.03], [.11, .16, .11], skin('#8f3a2a', .4, .3), .01)
   return g
 }
 
@@ -267,57 +206,10 @@ function grimed() {
   return made.grime = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .5 })
 }
 
-// Tall open shelving behind sliding glass, crammed unevenly with jars, bottles, tins and paper packets.
+// The shelving and glazed case are modelled in Blender (tools-project/blender/b1/medcab.py).
 function medcab() {
-  const { g, box, drum } = piece()
-  const white = skin('#a89d7c', .55), chip = skin('#5c422c', .8), back = skin('#6f7262', .85)
-  const low = 1.05, high = 2.18, mid = (low + high) / 2, tall = high - low
-  box([0, mid, .01], [.9, tall, .012], back)
-  for (const x of [-.447, .447]) box([x, mid, .1], [.026, tall + .03, .19], white, .004)
-  const shelves = [low, 1.29, 1.51, 1.74, 1.96, high]
-  for (const y of shelves) box([0, y, .1], [.87, .02, .188], white, .003)
-  box([0, high + .025, .105], [.95, .034, .22], white, .006)
-  // Paint knocked off the corners and shelf lips.
-  for (let i = 0; i < 64; i++) box([-.43 + (i * .337) % .86, shelves[i % 6], .1945], [.006 + (i % 7) * .007, .006 + (i % 4) * .004, .001], chip)
-  for (let i = 0; i < 44; i++) box([(i % 2 ? .447 : -.447), low + (i * .193) % tall, .1955], [.008 + (i % 3) * .006, .01 + (i % 5) * .012, .001], chip)
-  const tones = ['#4a2710', '#b9b39c', '#24452f', '#5e3612', '#8f9a92', '#3d2a14', '#bcae86', '#1d3048', '#7c241a', '#8d7647', '#2a1d14']
-  let n = 0
-  const roll = () => { const v = Math.sin(++n * 91.7) * 43758.5453; return v - Math.floor(v) }
-  for (let row = 0; row < 5; row++) {
-    const floor = shelves[row] + .011, room = shelves[row + 1] - shelves[row] - .024
-    for (const [depth, z] of [[0, .06], [1, .135]]) {
-      let x = -.42 + roll() * .03
-      while (x < .4) {
-        const pick = roll(), size = .042 + roll() * .045, h = Math.min(room, .06 + roll() * .13) * (depth ? .82 : 1)
-        const tone = skin(tones[Math.floor(roll() * tones.length)], pick < .3 ? .8 : .18)
-        const cx = x + size / 2
-        if (pick < .3) {
-          // A stack of paper packets or a tin.
-          let y = floor
-          for (let k = 0; k < 1 + roll() * 3 && y - floor < room - .05; k++) {
-            const t = .026 + roll() * .03
-            const packet = box([cx, y + t / 2, z], [size * 1.15, t, .06], tone, .003)
-            packet.rotation.y = (roll() - .5) * .3
-            y += t + .001
-          }
-        } else {
-          drum([cx, floor + h * .4, z], size / 2, h * .8, tone, size / 2, 14)
-          drum([cx, floor + h * .84, z], size * .42, h * .08, tone, size * .24, 14)
-          drum([cx, floor + h * .94, z], size * .24, h * .12, skin(pick > .65 ? '#a3281f' : '#2c2a26', .5))
-          if (depth) box([cx, floor + h * .4, z + size / 2 + .001], [size * .62, h * .34, .002], label(herbs[n % herbs.length]))
-        }
-        x += size + .004 + (roll() > .78 ? .035 + roll() * .06 : .006)
-      }
-    }
-  }
-  // Two sliding panes, one pushed partly across, in thin wooden runners.
-  for (const [x, z] of [[-.22, .187], [.13, .193]]) {
-    box([x, mid, z], [.42, tall - .03, .003], glass())
-    box([x, mid, z + .0022], [.42, tall - .03, .001], grimed())
-    for (const s of [-.208, .208]) box([x + s, mid, z], [.008, tall - .03, .006], white)
-    drum([x + .18, mid - .1, z + .005], .012, .004, chip).rotation.x = Math.PI / 2
-  }
-  for (const y of [low + .016, high - .016]) box([0, y, .19], [.87, .016, .016], white, .002)
+  const { g, box } = piece()
+  if (!b1Part(g, 'medcab')) box([0, 1.615, .11], [.9, 1.13, .21], skin('#a89d7c', .55))
   return g
 }
 
@@ -381,97 +273,10 @@ function desk() {
 
 // The acupoint wall chart, after the photographed one: a back view, half skeleton and half channels, with ear,
 // head, hand and foot insets, on browned paper in a thin metal frame.
+// The framed chart is modelled in Blender (tools-project/blender/b1/bodychart.py); a plain board stands in without it.
 function chart() {
   const { g, box } = piece()
-  const sheetFace = lettered('chart', 640, 1000, '#d9caa2', c => {
-    c.fillStyle = '#241a12'; c.font = 'bold 50px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    ;[...'针灸穴位挂图'].forEach((ch, i) => c.fillText(ch, 140 + i * 72, 62))
-    c.lineJoin = c.lineCap = 'round'
-    const path = (p: number[][], color = '#3a2618', width = 4) => {
-      c.strokeStyle = color; c.lineWidth = width; c.beginPath()
-      p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke()
-    }
-    const oval = (x: number, y: number, a: number, b: number, color = '#3a2618', turn = 0) => {
-      c.strokeStyle = color; c.lineWidth = 3.5; c.beginPath(); c.ellipse(x, y, a, b, turn, 0, 7); c.stroke()
-    }
-    const dot = (x: number, y: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill() }
-    const mid = 320
-    // The outline of the body seen from behind.
-    oval(mid, 160, 34, 44)
-    for (const s of [-1, 1]) {
-      const at = (p: number[][]) => p.map(([d, y]) => [mid + s * d, y])
-      path(at([[14, 200], [20, 224], [76, 240], [98, 300], [112, 420], [132, 520], [142, 566], [130, 584], [118, 548], [112, 570], [104, 530], [86, 430], [64, 320], [58, 290], [48, 390], [58, 490], [60, 560], [52, 690], [44, 800], [44, 872], [62, 896], [22, 898], [22, 860], [18, 760], [14, 660], [4, 550], [0, 540]]))
-    }
-    // Muscle fibres down the right half.
-    for (let y = 212; y < 880; y += 7) {
-      const half = y < 300 ? 66 : y < 510 ? 46 : 40, from = y < 510 ? 8 : 18
-      path([[mid + from, y + 6], [mid + from + (half - from) * .5, y], [mid + half, y - 4 + (y % 3) * 3]], 'rgba(160,74,48,.55)', 1.5)
-    }
-    // Skeleton down the left side.
-    const bone = '#54402c'
-    oval(mid - 8, 156, 24, 32, bone)
-    for (let y = 196; y < 500; y += 14) oval(mid, y, 8, 5, bone)
-    path([[mid, 232], [mid - 66, 248]], bone, 7)
-    path([[mid - 18, 250], [mid - 54, 262], [mid - 34, 322], [mid - 18, 250]], bone)
-    for (let i = 0; i < 9; i++) { c.beginPath(); c.strokeStyle = bone; c.lineWidth = 4; c.moveTo(mid - 8, 258 + i * 17); c.quadraticCurveTo(mid - 70 + i, 256 + i * 18, mid - 48 + i * 3, 290 + i * 18); c.stroke() }
-    path([[mid, 492], [mid - 52, 486], [mid - 60, 522], [mid - 34, 548], [mid - 6, 526]], bone, 5)
-    for (const [a, b] of [[[-74, 250], [-92, 390]], [[-92, 398], [-118, 520]], [[-84, 398], [-108, 522]], [[-42, 540], [-34, 700]], [[-36, 712], [-32, 862]], [[-46, 716], [-42, 856]]])
-      path([[mid + a[0], a[1]], [mid + b[0], b[1]]], bone, 7)
-    for (let k = 0; k < 4; k++) { path([[mid - 122 + k * 4, 530], [mid - 136 + k * 7, 574]], bone); path([[mid - 36 + k * 4, 866], [mid - 52 + k * 9, 894]], bone) }
-    // Channels and points down the right side, in two inks, with lettered names led out to the margin.
-    for (const [i, color] of ['#b4361f', '#c07a1c', '#2a5c8a'].entries()) {
-      const line = [[mid + 8 + i * 12, 196], [mid + 14 + i * 18, 262], [mid + 10 + i * 14, 400], [mid + 16 + i * 12, 512], [mid + 24 + i * 9, 690], [mid + 28 + i * 6, 868]]
-      if (i === 2) line.splice(2, 4, [mid + 78, 290], [mid + 96, 410], [mid + 124, 540])
-      path(line, color, 3.5)
-      for (let k = 0; k < line.length - 1; k++) for (let t = 0; t < 1; t += .2) {
-        const x = line[k][0] + (line[k + 1][0] - line[k][0]) * t, y = line[k][1] + (line[k + 1][1] - line[k][1]) * t
-        dot(x, y, color)
-      }
-    }
-    c.fillStyle = '#2b2118'; c.font = 'bold 19px serif'
-    const names = ['百會', '風池', '肩井', '大椎', '風門', '肺俞', '心俞', '膈俞', '肝俞', '脾俞', '胃俞', '腎俞', '命門', '環跳', '承扶', '委中', '承山', '崑崙']
-    names.forEach((n, i) => {
-      const left = i % 2, x = left ? 128 : 512, y = 150 + i * 29 + (i > 12 ? 90 : 0)
-      c.fillText(n, x, y)
-      path([[x + (left ? 18 : -18), y], [mid + (left ? -10 : 14), y + 26]], 'rgba(70,50,30,.6)', 2)
-    })
-    // Ear and side of the head at the top corners.
-    oval(560, 190, 30, 50); oval(564, 186, 16, 32); oval(556, 218, 9, 12)
-    for (let k = 0; k < 14; k++) dot(560 + 20 * Math.cos(k * 2.4) * (k % 3) / 2, 190 + k * 5 - 34, '#b4361f')
-    oval(76, 180, 36, 42); path([[44, 190], [34, 206], [48, 212], [46, 236], [70, 238], [74, 254]])
-    for (let k = 0; k < 12; k++) dot(56 + (k * 23) % 44, 152 + (k * 17) % 56, '#2a5c8a')
-    // Hands and feet below.
-    for (const [x, y] of [[84, 760], [556, 760]]) {
-      oval(x, y + 30, 26, 32)
-      for (let k = 0; k < 4; k++) path([[x - 18 + k * 12, y + 4], [x - 24 + k * 16, y - 42 + Math.abs(k - 1.5) * 9]], '#4a3624', 8)
-      path([[x + 22, y + 30], [x + 46, y + 6]], '#4a3624', 8)
-      for (let k = 0; k < 10; k++) dot(x - 20 + (k * 17) % 42, y + 8 + (k * 11) % 46, '#b4361f')
-      oval(x, y + 140, 24, 58, '#4a3624', x < mid ? .2 : -.2)
-      for (let k = 0; k < 5; k++) oval(x - 20 + k * 10, y + 76 + Math.abs(k - 1) * 4, 5, 7)
-      for (let k = 0; k < 8; k++) dot(x - 14 + (k * 13) % 30, y + 108 + k * 11, '#2a5c8a')
-    }
-    c.fillStyle = '#2b2118'; c.font = 'bold 22px serif'
-    for (let k = 0; k < 230; k++) dot(mid + ((k * 37) % 96) - 48 + (k % 2), 200 + (k * 53) % 660, k % 3 ? '#8a2a1c' : '#2a5c8a')
-    c.fillStyle = '#2b2118'
-    c.fillText('耳穴圖', 560, 262); c.fillText('頭部穴', 76, 280); c.fillText('手部穴位', 84, 830); c.fillText('足部穴位', 556, 978); c.fillText('背面', 320, 938)
-    // Damp has crept up from the foot of the frame.
-    const tide = c.createLinearGradient(0, 1000, 0, 700)
-    tide.addColorStop(0, 'rgba(96,64,28,.55)'); tide.addColorStop(.45, 'rgba(120,86,40,.18)'); tide.addColorStop(1, 'rgba(120,86,40,0)')
-    c.fillStyle = tide; c.fillRect(0, 700, 640, 300)
-    for (let i = 0; i < 46; i++) {
-      c.fillStyle = 'rgba(100,66,30,' + (.05 + (i % 5) * .025) + ')'
-      c.beginPath(); c.arc((i * 241.7) % 640, (i * 397.3) % 1000, 3 + (i * 7) % 19, 0, 7); c.fill()
-    }
-  })
-  const rail = skin('#8a8674', .42, .65)
-  const pane = flat.get('pane') ?? (flat.set('pane', new T.MeshStandardMaterial({ color: '#c9c4a8', roughness: .06, transparent: true, opacity: .08, depthWrite: false })), flat.get('pane')!)
-  box([0, 1.55, .019], [.53, .825, .001], pane)
-  const face = box([0, 1.55, .0135], [.524, .819, .003], sheetFace)
-  face.castShadow = false
-  box([0, 1.55, .006], [.536, .83, .008], skin('#8d7f62', .9))
-  for (const x of [-.27, .27]) box([x, 1.55, .016], [.014, .848, .016], rail, .002)
-  for (const y of [1.133, 1.967]) box([0, y, .016], [.546, .014, .016], rail, .002)
-  for (const s of [-1, 1]) box([s * .11, 2.04, .006], [.003, .27, .003], skin('#332e26', .8)).rotation.z = s * .9
+  if (!b1Part(g, 'bodychart')) box([0, 1.55, .01], [.474, .898, .02], skin('#d9caa2', .5))
   return g
 }
 

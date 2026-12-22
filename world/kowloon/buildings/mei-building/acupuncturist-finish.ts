@@ -1,10 +1,10 @@
 // Fixed surfaces and fittings of the acupuncturist's home, its corner behind the stair and its washroom. No photo
-// shows this home: floor tiles, painted dado, stained ceiling and washroom tiles are analogues of period flats
+// shows this home: floor tiles, painted dado and stained ceiling are analogues of period flats
 // (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade.
 // Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
-import { b1Part } from '../../../../components/architecture/b1-parts'
 import { fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
+import { b1Part } from '../../../../components/architecture/b1-parts'
 import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
 
 type Hole = { from: number, to: number, sill: number, head: number }
@@ -83,39 +83,18 @@ function procedural() {
   return { wall: material(wall, .6), floor: material(floor, .5), ceiling: material(ceiling, .5) }
 }
 
-let made: Record<'floor' | 'dado' | 'ceiling' | 'tile' | 'mosaic', T.MeshStandardMaterial> | undefined
+let made: Record<'floor' | 'dado' | 'ceiling', T.MeshStandardMaterial> | undefined
 function finishes() {
   if (made) return made
-  // White glazed wall tiles, 15 cm, yellowed, with black grout. 1.2 m a picture.
-  const tile = paint(512, 512, (u, v) => {
-    const x = u * 8, y = v * 8, i = Math.floor(x), j = Math.floor(y)
-    const face = smooth(.015, .035, Math.min(x - i, i + 1 - x, y - j, j + 1 - y))
-    const dirt = fbm(u, v, 6, 6, 79, 5), run = smooth(.6, .8, fbm(u, v, 40, 3, 83)), grain = fbm(u, v, 96, 96, 89, 2)
-    let color = mix([190, 186, 166], [214, 211, 194], hash(i, j, 97))
-    if (hash(i, j, 101) > .96) color = [128, 118, 98]
-    color = mix(color, [134, 108, 62], smooth(.45, .75, dirt) * .55 + run * .25)
-    color = mix([54, 46, 34], color, face)
-    return { color: color.map(c => c * (.95 + grain * .1)), height: face, rough: face > .5 ? .18 + dirt * .3 : .9 }
-  })
-  // Small grey and white floor mosaic, wet and dirty. .8 m a picture.
-  const mosaic = paint(256, 256, (u, v) => {
-    const x = u * 32, y = v * 32, i = Math.floor(x), j = Math.floor(y)
-    const face = smooth(.05, .12, Math.min(x - i, i + 1 - x, y - j, j + 1 - y))
-    const dirt = fbm(u, v, 5, 5, 103, 5)
-    let color = hash(i, j, 107) > .7 ? [70, 76, 72] : mix([138, 136, 122], [170, 168, 152], hash(i, j, 109))
-    color = mix([52, 46, 36], color, face)
-    color = mix(color, [54, 50, 30], smooth(.45, .7, dirt) * .7)
-    return { color, height: face, rough: .2 + smooth(.4, .7, dirt) * .4 }
-  })
   const own = procedural()
-  made = { floor: own.floor, dado: own.wall, ceiling: own.ceiling, tile: material(tile, .6), mosaic: material(mosaic, .5) }
+  made = { floor: own.floor, dado: own.wall, ceiling: own.ceiling }
   return made
 }
 
 export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShell) {
   const { floor, ceiling, home, corner, washroom: wc, door, cornerDoor, window: win } = room
   const finish = finishes(), lift = .004, g = new T.Group()
-  const ground = sheet(), top = sheet(), dado = sheet(), tiles = sheet(), wet = sheet()
+  const ground = sheet(), top = sheet(), dado = sheet()
   // One wall face from a to b, seen from inside the room, with its openings cut out.
   function face(on: ReturnType<typeof sheet>, a: [number, number], b: [number, number], high: number, wide: number, tall: number, holes: Hole[] = []) {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length
@@ -140,14 +119,12 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
     on.quad(points.map(([x, z]): [number, number, number] => [x, y, z]), points.map(([x, z]) => uv(x, z)))
   }
   const wallT = .05, outer = { west: wc.west - wallT, north: wc.north - wallT }
-  // The home's floor and ceiling go round the washroom in its south-east corner.
+  // The home's floor and ceiling go round the washroom (its own finishes are modelled, see build.ts) in its south-east corner.
   for (const rect of [[home.west, outer.west, home.north, home.south], [outer.west, home.east, home.north, outer.north],
     [corner.west, corner.east, corner.north, corner.south]]) {
     flatOn(ground, rect, floor + lift, true, 1.6)
     flatOn(top, rect, ceiling - lift, false, 2.4)
   }
-  flatOn(wet, [wc.west, wc.east, wc.north, wc.south], floor + lift, true, .8)
-  flatOn(top, [wc.west, wc.east, wc.north, wc.south], ceiling - lift, false, 2.4)
 
   // Walls run clockwise seen from above, so each face looks into the room; holes are measured from its start.
   // The painted picture covers 3.84 m along and 2.56 m up.
@@ -166,12 +143,7 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   face(dado, [corner.east, corner.south], [corner.east, corner.north], h, 3.84, 2.56)
   face(dado, [corner.east, corner.north], [corner.west, corner.north], h, 3.84, 2.56,
     [{ from: corner.east - cw0.to, to: corner.east - cw0.from, sill: cw0.sill, head: cw0.head }])
-  const t = 1.5
-  face(tiles, [wc.west, wc.north], [wc.west, wc.south], t, 1.2, 1.2)
-  face(tiles, [wc.west, wc.south], [wc.east, wc.south], t, 1.2, 1.2)
-  face(tiles, [wc.east, wc.south], [wc.east, wc.north], t, 1.2, 1.2)
-  face(tiles, [wc.east, wc.north], [wc.west, wc.north], t, 1.2, 1.2, [hole(wc.east - room.washroomDoor.to, wc.east - room.washroomDoor.from)])
-  g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado), tiles.mesh(finish.tile), wet.mesh(finish.mosaic))
+  g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
 
   // Concrete beams under the slab and grey conduit with its boxes.
   const beam = finish.ceiling, pipe = flat('acu-conduit', '#6f7068', .5, .5)
@@ -187,50 +159,14 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   run([home.west + .1, high, home.south - .024], [outer.west - .1, high, home.south - .024])
   for (const [y, z] of [[high, home.north + 1.2], [floor + 1.3, home.north + 1.2], [high, home.north + 3.6]])
     slab(g, [.035, .09, .09], [wire, y, z], flat('acu-switch', '#c2b99c', .5), .008)
-  // The doors and casement windows, modelled by tools-project/blender/b1/acu-openings.py.
+  // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
   b1Part(g, 'acu-doors')
   b1Part(g, 'acu-windows')
-  washFittings(g, floor, wc)
   kitchenWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
-  for (const part of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) b1Part(g, 'acu-' + part)
+  for (const part of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) b1Part(g, 'acu-corner-' + part)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
-}
-
-// Real joints for the washroom's shared basin and shower, and footrests and a bowl for its squat pan.
-function washFittings(g: T.Group, floor: number, { west, east, north, south }: AcupuncturistShell['washroom']) {
-  const iron = flat('acu-pipe', '#5d625c', .5, .6, 2), china = flat('acu-china2', '#dcd9c8', .14, 0, .6)
-  const dark = flat('acu-drain', '#241e14', .35), basin = north + .31, head = south - .42
-  const join = (a: [number, number, number], b: [number, number, number], r: number) => {
-    const from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
-    add(g, new T.CylinderGeometry(r, r, along.length(), 8), iron, from.add(to).multiplyScalar(.5).toArray())
-      .quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize())
-  }
-  // Brackets under the basin, and every pipe end taken into the wall.
-  for (const s of [-.09, .09]) {
-    join([east, floor + .705, basin + s], [east - .2, floor + .715, basin + s], .009)
-    join([east, floor + .52, basin + s], [east - .17, floor + .71, basin + s], .008)
-  }
-  for (const [y, z, r] of [[1.5, basin, .016], [.4, basin, .02], [.95, head, .016], [1.94, head, .02]]) {
-    join([east, floor + y, z], [east - .025, floor + y, z], r)
-    add(g, new T.CylinderGeometry(r * 2.2, r * 2.2, .006, 14).rotateZ(Math.PI / 2), iron, [east - .004, floor + y, z])
-  }
-  // A deep white enamel basin in place of the plain disc, chipped dark at its blue rim.
-  const white = flat('acu-enamel', '#d5d2c2', .16, 0, .8)
-  white.side = T.DoubleSide
-  const at: [number, number, number] = [east - .13, floor, basin]
-  turned(g, [[0, .7], [.08, .704], [.146, .728], [.158, .79], [.166, .856], [.152, .86], [.14, .845], [.118, .815], [0, .81]], at, white, 28)
-  add(g, new T.TorusGeometry(.161, .006, 8, 32).rotateX(Math.PI / 2), flat('acu-basin-rim', '#27344d', .25), [at[0], floor + .859, at[2]])
-  const cx = (west + east) / 2, cz = south - .36
-  for (const s of [-1, 1]) {
-    slab(g, [.11, .035, .27], [cx + s * .14, floor + .078, cz - .01], china, .012)
-    for (let i = 0; i < 6; i++) slab(g, [.085, .006, .012], [cx + s * .14, floor + .098, cz - .11 + i * .042], china, .002)
-  }
-  const rim = add(g, new T.TorusGeometry(.085, .018, 8, 28), china, [cx, floor + .07, cz])
-  rim.rotation.x = Math.PI / 2
-  rim.scale.y = 1.9
-  add(g, new T.CircleGeometry(.08, 28).rotateX(-Math.PI / 2), dark, [cx, floor + .068, cz]).scale.z = 1.9
 }
 
 // Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
@@ -250,4 +186,3 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
   add(g, new T.CylinderGeometry(.14, .11, .07, 24, 1).rotateZ(Math.PI / 2), basket, at)
   for (const r of [.14, .1, .06]) add(g, new T.TorusGeometry(r, .008, 5, 28).rotateY(Math.PI / 2), basket, [at[0] - .036, at[1], at[2]])
 }
-

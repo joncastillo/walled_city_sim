@@ -92,7 +92,7 @@ def flight(n, south):
 
 
 common.reset()
-paint = common.material('b1-infill-paint', roughness=.48, metalness=.25, image='tools-project/blender/b1/maps/infill.png')
+paint = common.material('b1-infill-paint', roughness=.48, metalness=.25, image='tools-project/blender/b1/maps/infill_flat.png')
 for n in (0, 1):
     verts.clear(); faces.clear(); uvs.clear(); colors.clear()
     flight(n, False)

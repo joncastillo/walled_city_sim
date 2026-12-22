@@ -155,8 +155,7 @@ for z in (-1.0, -1.14):
     rod((front - .008, Y + 1.72, z), (front - .05, Y + 1.705, z), .005, steel)
     rod((front - .05, Y + 1.705, z), (front - .058, Y + 1.74, z), .005, steel)
 box((.0015, .5, .14), (front - .017, Y + 1.5, -1.255), paper, fit=(2, 1), bevel=0)
-# The washroom and corner doors stand open against their jambs, painted on both faces.
-leaf(-6.012, WCN + .05, WCN + .71, .064, (1, -1), 2.0)
+# The corner door stands open against its jamb, painted on both faces.
 leaf(-7.63, HOMEN - .12, HOMEN - .93, .064, (1, -1), 2.0)
 doors = list(parts)
 parts.clear()
