@@ -1,5 +1,6 @@
 """Share review attempts through the scene service, so every checkout and the hosted page agree."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,8 +23,9 @@ def publish(folder, events):
         if not event.get("id"):
             raise ValueError("Give each shared event a unique ID")
         for image in images(event):
-            path = folder / image["src"]
-            service.upload(path, path.stem)
+            for file in filter(None, (image["src"], image.get("glb"))):
+                path = folder / file
+                service.upload(path, path.stem)
     add = "INSERT OR IGNORE INTO review_events(id,event) VALUES(?,?)"
     service.query(";\n".join([TABLE] + [d1.statement(add, (e["id"], json.dumps(e))) for e in events]))
 
@@ -35,11 +37,14 @@ def fetch(folder):
     (folder / "evidence").mkdir(parents=True, exist_ok=True)
     for event in events:
         for image in images(event):
-            name = Path(image["src"]).name
-            path = folder / "evidence" / name
-            if not path.exists():
-                data = service.download(path.stem)
-                tmp = path.with_suffix(".tmp")
-                tmp.write_bytes(data)
-                tmp.replace(path)
+            # Older checkouts record the model path without uploading the file.
+            if not re.fullmatch(r"evidence/[0-9a-f]{64}\.glb", image.get("glb", "")):
+                image.pop("glb", None)
+            for file in filter(None, (image["src"], image.get("glb"))):
+                path = folder / "evidence" / Path(file).name
+                if not path.exists():
+                    data = service.download(path.stem)
+                    tmp = path.with_suffix(".tmp")
+                    tmp.write_bytes(data)
+                    tmp.replace(path)
     return events

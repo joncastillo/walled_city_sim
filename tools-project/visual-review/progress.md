@@ -5,6 +5,14 @@ Share `/review/detail.html#passage1` on that address privately. It
 refreshes from the [scene database](../../docs-project/scene-database.md#open-the-review-page)
 every 30 seconds and shows the last sync time.
 
+Open `/review/detail.html#hunyuan` to see all Hunyuan shapes first.
+This is the starting view once a shape is recorded. Room links still
+open their own history. Use a stable key per object. On each shot set
+`"phase":"hunyuan"` for the source, masked input and shape drafts.
+Use stage `Original` on the source and give each draft a distinct stage.
+Include the UTC `timestamp`. Keep rejected drafts. Use separate phases
+`blender` and `h3` for corrected meshes and colour wraps in the full history.
+
 Set the scene login, then use `npm run review:progress -- --record FILE` as
 described below. It uploads the images and adds the events to one shared
 history. Give every event a unique ID, including the agent name. A known
@@ -37,6 +45,15 @@ Run `npm run review:progress -- --record .local/batch.json` after claims,
 captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
+
+The page gives each revision its own line. Start the stage with one label per
+batch, such as `Revision 2 / Gate wear`, and use it for every camera in that
+batch. Checks of the same picture join its line.
+
+To show a 3D model, add `"glb":".local/shape.glb"` to a shot beside its
+`src` picture. Visitors open the picture and turn the model by hand. Use a
+self-contained GLB. Textures are reduced to 1024 px and the result must be
+under 40 MB. Post rejected models too.
 
 Use a stage such as `Round 5` or `Round 5 / Grip` for the ten-round
 first-floor series. The header counts distinct rounds per subject, not
