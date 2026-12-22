@@ -92,3 +92,4 @@ export const building = {
 }
 
 export { loadMeiFloors } from './lighting'
+export { loadClinicLight, applyClinicLight } from './clinic-light'

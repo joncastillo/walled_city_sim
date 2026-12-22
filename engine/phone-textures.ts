@@ -62,7 +62,7 @@ export function fitTextures(scene: T.Scene, limit = 512, safe = false, paintLimi
         skin.bumpMap = null
       }
       for (const value of Object.values(skin)) {
-        if (!(value instanceof T.Texture) || seen.has(value) || (value.userData.tierSized && limit > 512) || value instanceof T.DataTexture) continue
+        if (!(value instanceof T.Texture) || seen.has(value) || (value.userData.tierSized && limit > 512) || value.userData.keepSize || value instanceof T.DataTexture) continue
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
         if (!image || !('width' in image)) continue
