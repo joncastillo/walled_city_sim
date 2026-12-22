@@ -2,8 +2,7 @@ import { pegRail } from './peg-rail'
 import { papers } from './almanac'
 import { housework } from './housework'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { rod, wire } from '../../../../../engine/objects'
+import { luggage } from './luggage'
 import { floorY } from '../plan'
 import { pegs } from './carriers'
 import { cabinet, hardware, mirror, dress } from './cabinet'
@@ -27,8 +26,8 @@ export function finishHungBed(bed: T.Group) {
 }
 
 // Keep the shelf brackets, round the cases and wrap the fabric stacks in cotton.
-function storage(prop: T.Object3D, name: string) {
-  const wood = finish('wood')
+function storage(prop: T.Object3D, name: string, seed: number) {
+  let base = 0
   for (const [i, o] of prop.children.slice().entries()) {
     if (!(o instanceof T.Mesh)) continue
     if (o.geometry.type !== 'BoxGeometry') {
@@ -41,24 +40,22 @@ function storage(prop: T.Object3D, name: string) {
       o.material = reclaimed(0)
       continue
     }
-    if (name === 'bolts' || i >= 3 && h < .17) {
+    if (name === 'bolts' || h < .17) {
       prop.remove(o)
       const fabrics = ['rose', 'calico', 'indigo', 'checks', 'jade'] as const
       const print = fabrics[i % fabrics.length]
       if (name === 'bolts') {
         const tuck = i % 2 ? .012 : 0
         bedding(prop, [x, .054 * i, z], [w - tuck, .054, d - tuck], print, 'bolt')
+      } else if (name === 'boxes') {
+        bedding(prop, [x, base, z], [w, h, d], print, i === 2 ? 'bolt' : 'quilt')
+        base += h
       } else bedding(prop, [x, y - h / 2, z], [w, h, d], print, 'quilt')
       continue
     }
-    o.geometry = new RoundedBoxGeometry(w, h, d, 2, .012)
-    o.material = i % 2 ? finish('hide') : wood
-    const front = z + d / 2
-    for (const dx of [-.32, .32]) {
-      rod(prop, [x + w * dx, y - .019, front], [x + w * dx, y + .019, front], .006, finish('brass'))
-    }
-    wire(prop, [[x - .044, y, front], [x - .033, y - .016, front + .009],
-      [x + .033, y - .016, front + .009], [x + .044, y, front]], .004, finish('dark'))
+    prop.remove(o)
+    luggage(prop, [x, name === 'loft' ? 1.875 : base, z], [w, h, d], seed + i)
+    base += h
   }
 }
 
@@ -68,7 +65,7 @@ export function finishFurniture(g: T.Group, items: Piece[], seed: number) {
     const prop = placed[i]
     const first = prop.position.y < floorY(2) - .2
     if (name.startsWith('tubebunk')) finishBunk(prop, seed, first)
-    if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name)
+    if (name === 'loft' || name === 'boxes' || name === 'bolts') storage(prop, name, seed)
     if (name === 'tvcabinet') cabinet(prop, seed)
     if (first && name === 'bags') pegs(prop, seed)
     if (name === 'slash') mirror(prop)
