@@ -10,7 +10,7 @@ from pathlib import Path
 
 import claude_usage
 
-PROJECT = Path(__file__).resolve().parents[1]
+PROJECT = claude_usage.PROJECT
 SESSIONS = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "sessions"
 OUT = PROJECT / ".local" / "usage"
 # OpenAI Standard API USD per million tokens, 2026-12-17. Input, cached, output.
