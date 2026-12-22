@@ -68,6 +68,7 @@ export const starts = {
   tip: { x: -.35, z: 8.25, yaw: -.12 },
   alley: { x: -0.19, z: 4.15, yaw: 0 },
   delivery: { ...streetPoint(13.38, mid), yaw: yaw + (-2.93) },
+  southEnd: { ...streetPoint(20.9, mid), yaw: yaw - Math.PI / 2 },
   southShops: { ...streetPoint(9.7, mid), yaw: yaw + (-.98), pitch: -.12 },
   dentist: { ...streetPoint(clinic.x - .83, mid), yaw, pitch: -.1 },
   dentistInside: { ...streetPoint(clinic.x - .83, 4.7), yaw: yaw + (-.55), pitch: .08 },

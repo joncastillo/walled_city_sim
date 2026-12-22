@@ -91,7 +91,7 @@ try {
       }
     }
     const south = [{x:0,z:laneStart},{x:1.5,z:laneStart}, ...turn(0),
-      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid)]
+      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid),streetPoint(23.92,mid)]
     for (const route of [south,[...south].reverse()]) {
       x=route[0].x; z=route[0].z; y=0
       for (const pt of route.slice(1)) traverse(pt.x,pt.z)

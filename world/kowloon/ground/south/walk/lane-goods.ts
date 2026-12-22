@@ -4,7 +4,7 @@ import { box, random, rod, wire } from '../../../../../engine/objects'
 import { map, mesh, sackShape } from './lane-goods-kit'
 import { jerryCan, sacks } from './lane-stock'
 
-// Goods stacked at the closed east end of South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
+// Goods along South Street, after cutouts goods-3 (hung carrier bags), goods-4 (stacked sacks)
 // and goods-10 (red jerry can). All shapes and maps are made here. Each group stands on y = 0 and faces +z.
 
 // A full plastic carrier: narrow gathered neck, heavy belly, creases running down from the handles.
@@ -164,11 +164,11 @@ export function carrierBags() {
 
 export function laneGoods() {
   const root = new T.Group()
-  // Against the east wall, facing west down the street.
-  for (const [make, x, z, turn] of [[carrierBags, 24.19, 5.87, 0], [sacks, 23.95, 7.5, 0], [jerryCan, 23.75, 6.7, .5]] as const) {
+  // Hang bags above the bench. Keep the sign and stair opening clear.
+  for (const [make, x, z, turn] of [[carrierBags, 11.38, 5.09, 0], [sacks, 23.31, 5.35, 0], [jerryCan, 19.02, 7.83, Math.PI]] as const) {
     const g = make()
     g.position.set(x, 0, z)
-    g.rotation.y = -Math.PI / 2 + turn
+    g.rotation.y = turn
     root.add(g)
   }
   return root
