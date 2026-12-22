@@ -204,12 +204,13 @@ const fabric = (key: string, color: string, stripes = false) => {
 // The family's washing on a bamboo pole under the ceiling: shirts, trousers, vests and a towel, faded from use.
 function clothesPole() {
   const g = new T.Group(), bamboo = flat('acu-bamboo', '#9c7c42', .55, 0, 2), wire = flat('acu-hanger', '#66675f', .4, .7)
-  const pole = add(g, new T.CylinderGeometry(.018, .02, 1.6, 10).rotateZ(Math.PI / 2), bamboo, [0, 2.1, 0])
+  const pole = add(g, new T.CylinderGeometry(.018, .02, 1.6, 10).rotateZ(Math.PI / 2), bamboo, [0, 2.3, 0])
   pole.userData.sharp = true
-  for (const x of [-.55, -.1, .45]) add(g, new T.TorusGeometry(.02, .004, 6, 12).rotateY(Math.PI / 2), wire, [x, 2.1, 0])
+  for (const x of [-.55, -.1, .45]) add(g, new T.TorusGeometry(.02, .004, 6, 12).rotateY(Math.PI / 2), wire, [x, 2.3, 0])
   const hang = (x: number, y: number, turn: number) => {
     const piece = new T.Group()
-    piece.position.set(x, y, 0)
+    piece.position.set(x, y + .2, 0)
+    piece.scale.setScalar(.86)
     piece.rotation.y = turn
     g.add(piece)
     return piece
@@ -244,6 +245,46 @@ function clothesPole() {
   return g
 }
 
+// A faded flowered cotton sheet drawn on a wire across the bed, gathered in deep folds and pulled a little aside.
+function bedCurtain() {
+  const g = new T.Group(), steel = flat('acu-hanger', '#66675f', .4, .7)
+  const print = printed('acu-flowers', 256, 384, (c, r) => {
+    c.fillStyle = '#a99e86'; c.fillRect(0, 0, 256, 384)
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 256, y = r() * 384, s = 4 + r() * 4
+      c.fillStyle = i % 3 ? 'rgba(128,66,52,.6)' : 'rgba(76,100,78,.6)'
+      for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.26) * s, y + Math.sin(k * 1.26) * s, s * .7, 0, Math.PI * 2); c.fill() }
+    }
+    grime(c, r, 256, 384, 1.6)
+  }, .97)
+  print.side = T.DoubleSide
+  const shape = new T.PlaneGeometry(1.06, 1.72, 90, 16), p = shape.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / 1.06, t = .5 - p.getY(i) / 1.72
+    const fold = Math.sin(u * 48 + 1.6 * Math.sin(u * 11)) * (.024 + .03 * t) + .014 * Math.sin(u * 19 + t * 5)
+    p.setXYZ(i, p.getX(i) * (1 - .08 * Math.sin(t * 2.3)) - .05 * t * t, p.getY(i) + .012 * Math.sin(u * 27) * t, fold)
+  }
+  shape.computeVertexNormals()
+  add(g, shape, print, [0, 1.08, 0])
+  add(g, new T.CylinderGeometry(.006, .006, 1.14, 6).rotateZ(Math.PI / 2), steel, [0, 1.95, 0])
+  for (let i = 0; i < 9; i++) add(g, new T.TorusGeometry(.016, .0034, 5, 12).rotateY(Math.PI / 2), steel, [-.49 + i * .12, 1.945, 0])
+  return g
+}
+
+// A chipped green enamel shade on its flex, a bare bulb under it.
+function tableLamp() {
+  const g = new T.Group(), cord = flat('acu-flex', '#2b251d', .7)
+  const green = flat('acu-shade', '#2f5446', .28, .35, 2), white = flat('acu-shade-in', '#cfcab4', .35)
+  green.side = T.DoubleSide
+  add(g, new T.CylinderGeometry(.006, .006, .62, 6), cord, [0, 2.2, 0])
+  turned(g, [[.035, .15], [.055, .12], [.09, .09], [.17, .04], [.22, .005], [.228, 0]], [0, 1.76, 0], green, 28)
+  turned(g, [[.03, .135], [.085, .08], [.165, .03], [.216, .002]], [0, 1.757, 0], white, 28)
+  add(g, new T.CylinderGeometry(.03, .035, .07, 14), cord, [0, 1.93, 0])
+  add(g, new T.SphereGeometry(.035, 14, 10), flat('acu-bulb', '#f2e6c4', .15), [0, 1.78, 0])
+  return g
+}
+
 export const acupuncturistThings: Record<string, () => T.Object3D> = {
   'acu-herbs': herbCabinet, 'acu-chart': pointChart, 'acu-fridge': oldFridge, 'acu-washing': clothesPole,
+  'acu-curtain': bedCurtain, 'acu-lamp': tableLamp,
 }

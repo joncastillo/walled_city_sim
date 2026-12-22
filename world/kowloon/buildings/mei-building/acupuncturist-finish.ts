@@ -189,14 +189,69 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
       slab(g, [.012, .025, .1], [at + side * .012, floor + 1.24, from + step * (long - .09)], steel, .003)
     }
   }
+  washFittings(g, floor, wc)
+  kitchenWall(g, floor, home)
   medicineStock(g, floor, corner)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }
 
+// Real joints for the washroom's shared basin and shower, and footrests and a bowl for its squat pan.
+function washFittings(g: T.Group, floor: number, { west, east, south }: AcupuncturistShell['washroom']) {
+  const iron = flat('acu-pipe', '#5d625c', .5, .6, 2), china = flat('acu-china2', '#dcd9c8', .14, 0, .6)
+  const dark = flat('acu-drain', '#241e14', .35), basin = east + .05 - .41, head = south - .42
+  const join = (a: [number, number, number], b: [number, number, number], r: number) => {
+    const from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
+    add(g, new T.CylinderGeometry(r, r, along.length(), 8), iron, from.add(to).multiplyScalar(.5).toArray())
+      .quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize())
+  }
+  // Brackets under the basin, and every pipe end taken into the wall.
+  for (const s of [-.09, .09]) {
+    join([east, floor + .705, basin + s], [east - .2, floor + .715, basin + s], .009)
+    join([east, floor + .52, basin + s], [east - .17, floor + .71, basin + s], .008)
+  }
+  for (const [y, z, r] of [[1.5, basin, .016], [.4, basin, .02], [.95, head, .016], [1.94, head, .02]]) {
+    join([east, floor + y, z], [east - .025, floor + y, z], r)
+    add(g, new T.CylinderGeometry(r * 2.2, r * 2.2, .006, 14).rotateZ(Math.PI / 2), iron, [east - .004, floor + y, z])
+  }
+  // A deep white enamel basin in place of the plain disc, chipped dark at its blue rim.
+  const white = flat('acu-enamel', '#d5d2c2', .16, 0, .8)
+  white.side = T.DoubleSide
+  const at: [number, number, number] = [east - .13, floor, basin]
+  turned(g, [[0, .7], [.08, .704], [.146, .728], [.158, .79], [.166, .856], [.152, .86], [.14, .845], [.118, .815], [0, .81]], at, white, 28)
+  add(g, new T.TorusGeometry(.161, .006, 8, 32).rotateX(Math.PI / 2), flat('acu-basin-rim', '#27344d', .25), [at[0], floor + .859, at[2]])
+  const cx = (west + east) / 2, cz = south - .36
+  for (const s of [-1, 1]) {
+    slab(g, [.11, .035, .27], [cx + s * .14, floor + .078, cz - .01], china, .012)
+    for (let i = 0; i < 6; i++) slab(g, [.085, .006, .012], [cx + s * .14, floor + .098, cz - .11 + i * .042], china, .002)
+  }
+  const rim = add(g, new T.TorusGeometry(.085, .018, 8, 28), china, [cx, floor + .07, cz])
+  rim.rotation.x = Math.PI / 2
+  rim.scale.y = 1.9
+  add(g, new T.CircleGeometry(.08, 28).rotateX(-Math.PI / 2), dark, [cx, floor + .068, cz]).scale.z = 1.9
+}
+
+// Above the set: a plank of flasks and tins, a calendar and a round basket on a nail.
+function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistShell['home']) {
+  const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), z = north + 2.55
+  slab(g, [.16, .025, .72], [east - .08, floor + 1.55, z], wood)
+  for (const s of [-.3, .3]) slab(g, [.13, .02, .02], [east - .07, floor + 1.525, z + s], flat('acu-steel', '#77786f', .35, .8))
+  for (const [i, color] of ['#7d2a20', '#3f6c68', '#b0a47c'].entries()) {
+    turned(g, [[0, 0], [.05, 0], [.05, .2], [.028, .235], [.028, .27], [0, .27]], [east - .09, floor + 1.563, z - .27 + i * .125], flat('acu-flask-' + i, color, .3, .35, 1.5))
+  }
+  jar(g, [east - .09, floor + 1.563, z + .14], .13, 4)
+  slab(g, [.11, .09, .14], [east - .09, floor + 1.61, z + .28], flat('biscuit-tin', '#7d2a20', .4, .4), .01)
+  slab(g, [.006, .4, .27], [east - .012, floor + 1.99, z - .2], flat('acu-calendar', '#cfc7aa', .9))
+  slab(g, [.008, .12, .27], [east - .0135, floor + 2.13, z - .2], flat('stock-red', '#8c2c20', .8, 0, 2))
+  for (let i = 0; i < 30; i++) slab(g, [.003, .016, .018], [east - .017, floor + 1.99 - Math.floor(i / 6) * .037, z - .3 + (i % 6) * .038], flat('acu-flex', '#2b251d', .7))
+  const basket = flat('stock-rattan', '#9a7b45', .9, 0, 2), at: [number, number, number] = [east - .05, floor + 1.94, z + .24]
+  add(g, new T.CylinderGeometry(.14, .11, .07, 24, 1).rotateZ(Math.PI / 2), basket, at)
+  for (const r of [.14, .1, .06]) add(g, new T.TorusGeometry(r, .008, 5, 28).rotateY(Math.PI / 2), basket, [at[0] - .036, at[1], at[2]])
+}
+
 // The corner behind the stair holds the practice's stock: plank shelves of jars and cartons, sacks of dried herbs,
 // a mortar and drying trays. Inferred; kept against the west and north walls.
-function medicineStock(g: T.Group, floor: number, { west, north, south }: AcupuncturistShell['corner']) {
+function medicineStock(g: T.Group, floor: number, { west, east, north, south }: AcupuncturistShell['corner']) {
   const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), card = flat('stock-card', '#8d6f47', .95, 0, 2)
   const red = flat('stock-red', '#8c2c20', .8, 0, 2), sack = flat('stock-sack', '#9b8a66', 1, 0, 3), tie = flat('stock-tie', '#4a3a24', 1)
   const depth = south - north - .5, z0 = north + .25
@@ -205,10 +260,10 @@ function medicineStock(g: T.Group, floor: number, { west, north, south }: Acupun
   // Jars turn to face into the room.
   const facing = new T.Group()
   let n = 0
-  for (const y of [.515, .995, 1.475]) for (let s = .12; s < depth - .08; s += .19, n++) {
+  for (const y of [.515, .995, 1.475]) for (let s = .1; s < depth - .07; s += .142, n++) {
     if (n % 5 === 3) {
-      slab(g, [.24, .13, .16], [west + .14, floor + y + .065, z0 + s], n % 2 ? card : red, .006)
-      slab(g, [.245, .025, .162], [west + .141, floor + y + .09, z0 + s], sack)
+      slab(g, [.24, .13, .12], [west + .14, floor + y + .065, z0 + s], n % 2 ? card : red, .006)
+      slab(g, [.245, .025, .122], [west + .141, floor + y + .09, z0 + s], sack)
     } else {
       const pot = new T.Group()
       jar(pot, [0, 0, 0], .15 + (n % 3) * .02, n)
@@ -230,6 +285,27 @@ function medicineStock(g: T.Group, floor: number, { west, north, south }: Acupun
     const root = add(g, new T.CylinderGeometry(.008, .013, .11, 6), tie,
       [west + 1.33 + (hash(i, 1, 3) - .5) * .13, floor + .43 + hash(i, 2, 3) * .05, north + .26 + (hash(i, 3, 3) - .5) * .13])
     root.rotation.set(hash(i, 4, 3) * 3, 0, 1.2 + hash(i, 5, 3))
+  }
+  // Cartons of supplies stacked against the east side, some taped and labelled.
+  const tape = flat('stock-tape', '#c4b48a', .6)
+  for (const [i, [w, h, d, z, y]] of [[.42, .34, .46, .3, 0], [.38, .3, .4, .29, .34], [.3, .2, .34, .31, .64], [.44, .4, .4, .76, 0], [.34, .24, .36, .75, .4], [.36, .3, .38, 1.19, 0], [.28, .18, .28, 1.2, .3]].entries()) {
+    // Each sits a little askew, in its own brown, with its flaps taped.
+    const box = new T.Group()
+    box.position.set(east - w / 2 - .06 - (i % 3) * .012, floor + y, north + z)
+    box.rotation.y = (hash(i, 3, 11) - .5) * .24
+    g.add(box)
+    slab(box, [w, h, d], [0, h / 2, 0], flat('stock-card-' + i % 3, ['#8d6f47', '#a58a5e', '#6f5434'][i % 3], .95, 0, 2.5), .016)
+    slab(box, [w + .004, .035, .07], [0, h - .017, (hash(i, 4, 11) - .5) * .1], tape)
+    slab(box, [.006, .08, .12], [-w / 2 - .002, h * .55, (hash(i, 5, 11) - .5) * .08], i % 2 ? red : tape)
+  }
+  // Bunches of herbs tied by the stalks and hung to dry from a rail.
+  const stalk = flat('stock-stalk', '#6d6a3a', 1, 0, 3), dry = flat('stock-dry', '#7c5f34', 1, 0, 3)
+  add(g, new T.CylinderGeometry(.012, .012, 1.5, 8).rotateZ(Math.PI / 2), wood, [west + 1.2, floor + 2.3, north + .5])
+  for (let b = 0; b < 8; b++) for (let i = 0; i < 9; i++) {
+    const x = west + .55 + b * .18, long = .2 + hash(b, i, 5) * .14
+    const piece = add(g, new T.CylinderGeometry(.004, .014 + hash(b, i, 7) * .008, long, 5), b % 2 ? stalk : dry,
+      [x + (hash(b, i, 9) - .5) * .05, floor + 2.28 - long / 2, north + .5 + (hash(b, i, 11) - .5) * .05])
+    piece.rotation.set((hash(b, i, 13) - .5) * .3, 0, (hash(b, i, 15) - .5) * .3)
   }
   // Round drying trays leaning together, and a brass mortar on a crate.
   const rattan = flat('stock-rattan', '#9a7b45', .9, 0, 2)
