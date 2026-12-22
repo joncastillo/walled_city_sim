@@ -31,7 +31,7 @@ export class Skin {
       this.xyz.push(p.x / 1000, p.y / 1000, p.z / 1000)
       const color = typeof tone === 'function' ? tone(u, v) : solid
       // Underbelly and paws receive less reflected light at the shelf contact.
-      const shade = p.y < -1 ? .85 : .47 + .53 * T.MathUtils.smoothstep(p.y, -2, 29)
+      const shade = p.y < -1 ? .79 : .17 + .83 * T.MathUtils.smoothstep(p.y, -2, 38)
       this.colors.push(color.r * shade, color.g * shade, color.b * shade)
       if (tone === 'face' || tone === 'body') this.uv.push(.005 + .99 * u, (tone === 'face' ? .996 : .596) - v * .392)
       else if (tone === '#efe8dd' || (typeof tone === 'function' && (n <= 16 || m > 15)))

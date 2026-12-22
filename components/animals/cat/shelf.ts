@@ -9,7 +9,8 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   const fur = new Skin(), eyes = new Skin()
   const white = '#efe8dd', dark = new T.Color(sit ? '#684634' : '#423630')
   const sable = new T.Color(sit ? '#b28b60' : '#907055')
-  const stripe = (u: number, v: number) => sable.clone().lerp(dark, .62 + .33 * Math.sin(46 * v + .26 * Math.cos(tau * u)))
+  const stripe = (u: number, v: number) => sable.clone().lerp(dark, T.MathUtils.smoothstep(
+    Math.sin(46 * v + .47 * Math.cos(tau * u) + .5 * Math.sin(v * 13)), -.6, .44) * .81 + .18)
   const tail: Point[] = sit ? [[-114, 51, -8], [-144, 30, 44], [-142, 26, 77], [-138, 15, 105],
     [-146, -44, 120], [-132, -119, 110], [-96, -169, 112], [-81, -169, 117]]
     : [[-116, 60, 2], [-168, 39, 22], [-155, 24, 64], [-81, 23, 91], [14, 22, 94], [78, 20, 84], [117, 23, 71]]
@@ -45,11 +46,11 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
   for (const s of [-1, 1]) {
     const x = (sit ? 109 : 143) - s * (sit ? 8 : 10), z = s * (sit ? 35 : 31)
     if (sit) {
-      const sock = new T.Color('#f1ede5'), shoulder = new T.Color('#e6e3e0')
+      const sock = new T.Color('#f4ede5'), shoulder = new T.Color('#997961')
       fur.loft([[210, 61, 31, 26, z], [173, 73, 37, 32, z * 1.18],
         [143, 77, 37, 28, z * 1.25], [124, 79, 32, 24, z * 1.16], [96, x - 22, 24, 21, z],
         [60, x - 17, 20, 18, z], [36, x - 16, 18, 17, z], [23, x - 11, 22, 18, z], [11, x - 3, 20, 17, z]],
-        (u, v) => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(v, .16, .72) + .05 * Math.sin(tau * u)), 16)
+        (u, v) => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(v, .22, .64) + .05 * Math.sin(tau * u)), 16)
       fur.loft([[48, -25, 27, 14, s * 61], [29, -9, 41, 20, s * 58],
         [17, 2, 51, 22, s * 54], [5, 5, 42, 18, s * 52], [0, 7, 24, 11, s * 52]], white, 14)
     } else {
