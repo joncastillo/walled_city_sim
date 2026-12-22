@@ -34,7 +34,7 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
       return [px, Math.max(h, 0), (rz + haunch + shoulder) * Math.cos(a) - 9 * v]
     }, 'body')
   } else {
-    const rows = [[-169, 77, 0, 0], [-153, 83, 50, 55], [-120, 90, 73, 80],
+    const rows = [[-169, 77, 0, 0], [-161, 80, 36, 41], [-120, 90, 73, 80],
       [-76, 93, 85, 87], [-27, 88, 80, 85], [23, 87, 78, 78], [64, 94, 83, 75],
       [99, 102, 85, 72], [135, 105, 78, 68], [155, 96, 66, 60], [167, 99, 41, 39], [171, 104, 0, 0]]
     fur.patch(32, (rows.length - 1) * 3, (u, v) => {
@@ -55,8 +55,9 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean) {
           const pale = Math.max(bib, T.MathUtils.smoothstep(v, .15, .51))
           return shoulder.clone().lerp(sock, pale).multiplyScalar(.86 - .18 * Math.cos(tau * u) * s)
         }, 16)
-      fur.loft([[44, -35, 23, 12, s * 61], [31, -19, 35, 18, s * 58],
-        [22, 0, 41, 21, s * 55], [14, 5, 45, 21, s * 54], [6, 8, 40, 19, s * 53], [0, 8, 30, 14, s * 53]], white, 14)
+      fur.loft([[44, -27, 17, 9, s * 55], [31, -15, 30, 16, s * 56],
+        [22, 0, 41, 21, s * 55], [14, 5, 45, 21, s * 54], [6, 8, 40, 19, s * 53], [0, 8, 30, 14, s * 53]],
+        u => shoulder.clone().lerp(sock, T.MathUtils.smoothstep(Math.sin(tau * (u - .5)), -.8, .38)), 14)
     } else {
       fur.oval([122, 25, z], [43, 23, 26], (_, v) =>
         new T.Color('#dad0c2').multiplyScalar(.43 + .54 * Math.sin(v * Math.PI)), 12)
