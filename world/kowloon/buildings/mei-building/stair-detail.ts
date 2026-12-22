@@ -213,6 +213,14 @@ export function stairServices(g: T.Group) {
       frame.traverse(o => { o.userData.excludeFromBake = true })
       g.add(frame)
     }
+    // The landing window's frame and casements (tools-project/blender/b1/landing-window.py).
+    if (hasB1Part('landing-window')) {
+      const window = new T.Group()
+      b1Part(window, 'landing-window')
+      window.position.y = first
+      window.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(window)
+    }
     // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
     const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))

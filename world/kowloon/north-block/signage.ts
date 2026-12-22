@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box } from '../../../engine/objects'
 import { random } from '../../../engine/objects'
 import { tier } from '../../../engine/quality'
+import { tag } from '../../../engine/tag'
 import { wearPaint, wearSheet } from './paper-wear'
 
 // Pasted posters and painted graffiti on lane and road faces, as small alpha-cut canvas decals (study-0, study-4, moma96,
@@ -20,6 +21,9 @@ const sheets: { text: string[], paper: string, ink: string, accent: string }[] =
   { text: ['\u{4e0d}', '\u{51c6}', '\u{8cbc}', '\u{7d19}'], paper: '#eeeeee', ink: '#8a1c18', accent: '#8a1c18' },
   { text: ['\u{5c0b}', '\u{4eba}'], paper: '#cfc9b8', ink: '#222222', accent: '#222222' },
 ]
+// What a tap on each sheet or scrawl is narrated as, in the order above and below. See game/documentary/lines/graffiti.json.
+const sheetIds = ['paper-sale', 'paper-to-let', 'paper-new-film', 'paper-hiring', 'paper-appliances', 'paper-tonic', 'paper-no-bills', 'paper-missing']
+const scrawlIds = ['scrawl-demolish', 'scrawl-water-fee', 'scrawl-to-let', 'scrawl-careful', 'scrawl-ask-upstairs']
 const scrawls = [
   { text: '\u{62c6}', circle: true, color: '#b3261e' },
   { text: '\u{6c34}\u{8cbb}', circle: false, color: '#1d3f8c' },
@@ -83,8 +87,8 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
   stock()
   const r = random(8800 + face.seed * 13), { L } = face
   const clear = (u: number) => face.opening !== undefined && Math.abs(u) < face.opening / 2 + .3
-  const put = (m: T.MeshLambertMaterial, u: number, y: number, w: number, h: number, out: number, tilt = 0) => {
-    const d = new T.Mesh(new T.PlaneGeometry(w, h), m)
+  const put = (list: T.MeshLambertMaterial[], ids: string[], i: number, u: number, y: number, w: number, h: number, out: number, tilt = 0) => {
+    const d = tag(new T.Mesh(new T.PlaneGeometry(w, h), list[i]), ids[i])
     const [x, z] = face.at(u, out)
     d.position.set(x, y, z)
     d.rotation.set(0, face.yaw, tilt)
@@ -96,16 +100,16 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
   for (let k = 0; k < nPoster; k++) {
     const u = (r() - .5) * area
     if (clear(u)) continue
-    const w = .4 + r() * .35, y = 1.2 + r() * 1.1, m = posters![Math.floor(r() * posters!.length)]
-    put(m, u, y, w, w * 1.5, .025 + k * .002, (r() - .5) * .12)
+    const w = .4 + r() * .35, y = 1.2 + r() * 1.1, i = Math.floor(r() * posters!.length)
+    put(posters!, sheetIds, i, u, y, w, w * 1.5, .025 + k * .002, (r() - .5) * .12)
     // Now and then a second sheet pasted half over the first.
-    if (!low && r() < .25) put(posters![Math.floor(r() * posters!.length)], u + (r() - .4) * .3, y + (r() - .5) * .3, w * .9, w * 1.35, .03, (r() - .5) * .2)
+    if (!low && r() < .25) put(posters!, sheetIds, Math.floor(r() * posters!.length), u + (r() - .4) * .3, y + (r() - .5) * .3, w * .9, w * 1.35, .03, (r() - .5) * .2)
   }
   const nScrawl = Math.min(low ? 1 : 2, Math.floor(area / (low ? 8 : 4.5) * (.5 + r() * .8) + .4))
   for (let k = 0; k < nScrawl; k++) {
     const u = (r() - .5) * area
     if (clear(u)) continue
-    put(scrawls2![Math.floor(r() * scrawls2!.length)], u, 1.0 + r() * 1.4, .9 + r() * .6, .45 + r() * .3, .035, (r() - .5) * .08)
+    put(scrawls2!, scrawlIds, Math.floor(r() * scrawls2!.length), u, 1.0 + r() * 1.4, .9 + r() * .6, .45 + r() * .3, .035, (r() - .5) * .08)
   }
 }
 

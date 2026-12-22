@@ -1,4 +1,5 @@
 import { conditionFor } from '../condition'
+import { narrated } from './narrated'
 import { styleCabinet } from '../../../components/household/crt/variants'
 // The pieces a room module can name, and how they are stood in a room. Both buildings use it.
 import * as T from 'three'
@@ -165,6 +166,8 @@ export function stand(parent: T.Object3D, y: number, items: Piece[]) {
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })
     piece.userData.furnishing = kind
+    // What a tap on it is narrated as, unless a part inside names itself. See game/documentary/lines/rooms.json.
+    piece.userData.doc ??= narrated(kind)
     if (kind === 'tvcabinet') {
       const seed = Math.abs(Math.round(y * 37 + x * 11 + z * 19))
       styleCabinet(piece, seed, conditionFor(seed, 'home'))

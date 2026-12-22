@@ -28,7 +28,8 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D) {
       camera.updateMatrixWorld()
       const subjects = nearby.around()
       photos.update(subjects.flatMap(references))
-      narration.approach(subjects.flatMap(s => s.id ? [s.id] : []))
+      // Mei's introduction comes before anything nearby. Like every near line it is heard once; ?fresh repeats it.
+      narration.approach(['intro-demolition', ...subjects.flatMap(s => s.id ? [s.id] : [])])
     },
   }
 }
