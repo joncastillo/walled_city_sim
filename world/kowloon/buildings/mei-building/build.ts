@@ -16,6 +16,7 @@ import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
 import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
+import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
@@ -381,6 +382,18 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         door: { from: gate.west, to: gate.east, head: doorHead },
         eastWindow: { from: a.north + eastWin.from, to: a.north + eastWin.to, sill: eastWin.sill, head: eastWin.head },
         southWindow: { from: a.west + southWin.from, to: a.west + southWin.to, sill: southWin.sill, head: southWin.head },
+      })
+    })
+    const [home, corner] = [false, true].map(back => rooms.find(p => p.name === 'Acupuncturist\'s home' && (p.room === alcove) === back))
+    if (fitted.rooms && home && corner) about(g, 'home-walls', () => {
+      const a = rect(home), gate = doorway(home), back = doorway(corner), [win] = home.room.windows, [light] = corner.room.windows, wc = toilets[0], mid = (wc.west + wc.east) / 2
+      acupuncturistSurfaces(g, {
+        floor: y, ceiling: high, home: a, corner: rect(corner),
+        washroom: { west: wc.west + .05, east: wc.east - .05, north: wc.north + .05, south: wc.south },
+        cornerDoor: { from: back.west, to: back.east, head: doorHead }, door: { from: gate.north, to: gate.south, head: doorHead },
+        window: { from: a.west + win.from, to: a.west + win.to, sill: win.sill, head: win.head },
+        washroomDoor: { from: mid - toiletDoor / 2, to: mid + toiletDoor / 2 },
+        cornerWindow: { from: rect(corner).west + light.from, to: rect(corner).west + light.to, sill: light.sill, head: light.head },
       })
     })
     const mei = rooms.find(p => p.name === 'Mei\'s home' && p.room !== alcove)
