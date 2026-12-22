@@ -7,6 +7,7 @@ import { wallFinish } from '../../../../../../materials/wall-finish'
 import { tier } from '../../../../../../engine/quality'
 import { entryGoing, floorY, lot, stair } from '../../plan'
 import { wellDoor } from '../../lightwell'
+import { streetNosing } from './entry-nosing'
 
 // P38 shows small tiles, grooved nosings, a rendered stair cheek and a
 // painted rail with bent steel infill. The colours and exact run are inferred.
@@ -73,7 +74,7 @@ function mosaic() {
 export function entryFinish(details: T.Group) {
   const tiles = mosaic()
   const edge = new T.MeshStandardMaterial({ color: '#786b57', roughness: .61, vertexColors: true })
-  return (step: T.Mesh, direction: -1 | 0 | 1, i = 0) => {
+  return (step: T.Mesh, direction: -1 | 0 | 1, i = 0, street = false) => {
     const { position: p, normal, uv } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
     for (let j = 0; j < p.count; j++) {
@@ -90,7 +91,8 @@ export function entryFinish(details: T.Group) {
     }
     step.material = tiles
     if (direction) {
-      const lip = new T.Mesh(nosing(depth, i), edge)
+      const profile = street ? streetNosing(step.geometry as T.BoxGeometry, i) : nosing(depth, i)
+      const lip = new T.Mesh(profile, edge)
       lip.position.set(direction * width / 2, height / 2, 0)
       if (direction < 0) lip.rotation.y = Math.PI
       lip.position.add(step.position)
