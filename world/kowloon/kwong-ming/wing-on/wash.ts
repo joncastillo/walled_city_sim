@@ -3,6 +3,7 @@ import { box, rod } from '../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../components/household/fittings'
 
 import { handwheel, nozzle, rolledBasin } from './wash-fittings'
+import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 
 const glaze = '#dbd6c3'
@@ -107,6 +108,7 @@ export function floorPan(g: T.Group) {
     const z = side * .196
     soft(g, 'Raised footrest', [0, .031, z], [.432, .034, .126], .016, shell)
     for (let i = -5; i <= 5; i++)
-      soft(g, 'Anti-slip ridge', [i * .035, .051, z], [.015, .006, .099], .003, '#a99c80')
+      soft(g, 'Anti-slip ridge', [i * .035, .051, z], [.015, .006, .099], .003, '#96856e')
   }
+  glazePan(g)
 }

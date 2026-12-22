@@ -30,6 +30,7 @@ import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../components/household/wall-clock'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
 import { streetWindow, fascia, frontReturn, bays, flats, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, toiletSide, top, type Kind } from './plan'
+import { worktop } from './cooking-tiles'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../condition'
@@ -240,18 +241,19 @@ export function wingOn(parent: T.Group) {
     about(g, 'wing-kitchen', () => {
       const x0 = kitchen + .1, x1 = lot.east - .12
       // A notch behind the stove lets the gas line rise past the counter.
+      const counter = n === 1 ? worktop(bay) : tiles
       const sinkX = x0 + 1.27
       if (n === 1) {
-        span(x0, sinkX - .154, north + .07, north + .5, y + .72, y + .8, tiles)
-        span(sinkX + .154, x1, north + .07, north + .5, y + .72, y + .8, tiles)
+        span(x0, sinkX - .154, north + .07, north + .5, y + .72, y + .8, counter)
+        span(sinkX + .154, x1, north + .07, north + .5, y + .72, y + .8, counter)
         for (const [from, to] of [[.07, .096], [.404, .5]]) {
-          span(sinkX - .154, sinkX + .154, north + from, north + to, y + .72, y + .8, tiles)
+          span(sinkX - .154, sinkX + .154, north + from, north + to, y + .72, y + .8, counter)
         }
-      } else span(x0, x1, north + .07, north + .5, y + .72, y + .8, tiles)
-      span(x0, x0 + .32, north, north + .07, y + .72, y + .8, tiles)
-      span(x0 + .38, x1, north, north + .07, y + .72, y + .8, tiles)
+      } else span(x0, x1, north + .07, north + .5, y + .72, y + .8, counter)
+      span(x0, x0 + .32, north, north + .07, y + .72, y + .8, counter)
+      span(x0 + .38, x1, north, north + .07, y + .72, y + .8, counter)
       for (const x of [x0 + .04, (x0 + x1) / 2, x1 - .04]) span(x - .025, x + .025, north, north + .46, y, y + .72, concrete)
-      span(x0, x1, north, north + .012, y + .8, y + 1.3, tiles)
+      span(x0, x1, north, north + .012, y + .8, y + 1.3, counter)
       // Two burners with a wok and a kettle.
       const gas = x0 + .35
       if (n === 1) {
