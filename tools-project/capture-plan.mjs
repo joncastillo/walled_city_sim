@@ -12,50 +12,50 @@ const rules = [
   [/^components\/weather\/clouds\//, ['line']],
   [/\/upper\/casement\.ts$/, ['drying']],
   [/\/upper\/aerials\.ts$/, ['line']],
-  [/\/workshop\/postman\.ts$/, ['postman']],
+  [/\/kwong-ming\/postman\.ts$/, ['postman']],
   [/\/upper\/rear-/, ['fourth','fifth']],
   [/\/kowloon\/daylight\.ts$/, ['skyline','northSky','alley']],
-  [/\/workshop\/washstand\.ts$/, ['sink']],
+  [/\/kwong-ming\/washstand\.ts$/, ['sink']],
   [/^materials\/patches\.ts$/, ['grit','passage']],
-  [/\/workshop\/staff\.ts$/, ['salon','keeper']],
-  [/\/workshop\/threshold-wear\.ts$/, ['barber','noodles']],
-  [/\/workshop\/end-runs\.ts$/, ['northFeed','southFeed']],
-  [/\/workshop\/wiring\.ts$/, ['alley','boards']],
+  [/\/kwong-ming\/staff\.ts$/, ['salon','keeper']],
+  [/\/kwong-ming\/threshold-wear\.ts$/, ['barber','noodles']],
+  [/\/kwong-ming\/end-runs\.ts$/, ['northFeed','southFeed']],
+  [/\/kwong-ming\/wiring\.ts$/, ['alley','boards']],
   [/\/hairdresser\/sweep\.ts$/, ['sweep']],
   [/\/upper\/sealed-door\.ts$/, ['sealedInside','sealedHall']],
-  [/\/workshop\/(counter-stock|stock)\.ts$/, ['stock']],
+  [/\/kwong-ming\/(counter-stock|stock)\.ts$/, ['stock']],
   [/\/hairdresser\/(storage|fittings)\.ts$/, ['storage']],
-  [/\/workshop\/(painted|hanging-boards)\.ts$/, ['boards']],
-  [/\/workshop\/(metalwork|shutter-paper)\.ts$/, ['shutter']],
+  [/\/kwong-ming\/(painted|hanging-boards)\.ts$/, ['boards']],
+  [/\/kwong-ming\/(metalwork|shutter-paper)\.ts$/, ['shutter']],
   [/\/shops\/traffic\.ts$/, ['traffic','road']],
   [/\/upper\/lips\.ts$/, ['lips']],
   [/\/hairdresser\/gate\.ts$/, ['transom','barber']],
-  [/\/tung-tau-tsuen\/shops\/open-shop\.ts$/, ['bicycles','grocer','clinic','herbs']],
-  [/\/workshop\/noodle-front\.ts$/, ['slider','partition']],
-  [/\/workshop\/provisions\.ts$/, ['provisions']],
+  [/\/shops\/shared\/open-shop\.ts$/, ['bicycles','grocer','clinic','herbs']],
+  [/\/shops\/noodle\/noodle-front\.ts$/, ['slider','partition']],
+  [/\/shops\/provisions\/provisions\.ts$/, ['provisions']],
   [/\/plumbing\/wash-corner\//, ['barWC','washroom']],
   [/\/household\/exhaust-fan\//, ['vent']],
   [/\/retail\/cold-case\//, ['fresh']],
-  [/\/workshop\/fresh-stock\.ts$/, ['fresh']],
-  [/\/workshop\/electrical\.ts$/, ['meters']],
+  [/\/kwong-ming\/fresh-stock\.ts$/, ['fresh']],
+  [/\/kwong-ming\/electrical\.ts$/, ['meters']],
   [/\/upper\/loft\.ts$/, ['ladder','loft']],
-  [/\/workshop\/shared-toilet\.ts$/, ['streetWC','barWC']],
+  [/\/kwong-ming\/shared-toilet\.ts$/, ['streetWC','barWC']],
   [/\/upper\/fourth-room\.ts$/, ['renter','fourth']],
   [/\/upper\/third-floor\.ts$/, ['kitchenette','joined']],
   [/\/upper\/joined-home\.ts$/, ['flats','joined']],
   [/\/upper\/(sleeping-bay|flat-fabric)\.ts$/, ['flats','panFlat']],
   [/\/upper\/bar-seating\.ts$/, ['booths']],
   [/\/upper\/business\.ts$/, ['trades','shared','bar','metal']],
-  [/\/workshop\/frontages\.ts$/, ['steps','alley']],
+  [/\/kwong-ming\/frontages\.ts$/, ['steps','alley']],
   [/\/south\/walk\/delivery\.ts$/, ['delivery']],
-  [/\/workshop\/standpipe\.ts$/, ['water']],
+  [/\/kwong-ming\/standpipe\.ts$/, ['water']],
   [/\/upper\/(family|kitchen|plan|conversion|washroom)\.ts$/, ['home','conversion','washroom']],
   [/^components\/plumbing\/pipe\/.*\.ts$/, ['alley', 'barber']],
   [/\/upper\/household(s|-row)\.ts$/, ['firstHall','flats']],
   [/\/hairdresser\/mirror\.ts$/, ['salon','barber']],
   [/\/approach\/upper-faces\.ts$/, ['passage','northSky','roadUp']],
-  [/\/workshop\/(grade|paving-steps)\.ts$/, ['steps']],
-  [/\/workshop\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
+  [/\/kwong-ming\/(grade|paving-steps)\.ts$/, ['steps']],
+  [/\/kwong-ming\/(overhangs|sky-gaps)\.ts$/, ['alley', 'skyline']],
   [/\/lung-chun-back\/rubber\/.*\.ts$/, ['rubber']],
   [/^components\/weather\/rain\//, []],
   [/\/upper\/stair-core\.ts$/, ['climb','lowerSteps']],
@@ -84,9 +84,9 @@ const rules = [
   [/\/stair\.ts$/, ['stair']],
   [/\/south-passage\.ts$/, ['outside']],
   [/\/(street|frontages|directions|washstand|metalwork|wiring|electrical|leaks)\.ts$/, ['alley']],
-  [/\/workshop\/probes\.(ts|png)$/, ['noodles','salon','fresh']],
-  [/\/workshop\/(indirect\.ts|pavement\.png)$/, ['bounce']],
-  [/^materials\/wet\.ts$|\/workshop\/lighting\.ts$/, ['alley']],
+  [/\/kwong-ming\/probes\.(ts|png)$/, ['noodles','salon','fresh']],
+  [/\/kwong-ming\/(indirect\.ts|pavement\.png)$/, ['bounce']],
+  [/^materials\/wet\.ts$|\/kwong-ming\/lighting\.ts$/, ['alley']],
   [/\/kowloon\/navigation\.ts$/, []],
 ]
 
@@ -109,20 +109,20 @@ export function capturePlan(last, head) {
   }
   const flats = changed.some(file => file.endsWith('/upper/household-row.ts'))
   const glazing = changed.some(file => file.endsWith('/upper/glazing.ts'))
-  const paving = changed.some(file => file.endsWith('/workshop/paving-steps.ts'))
+  const paving = changed.some(file => file.endsWith('/kwong-ming/paving-steps.ts'))
   const mirror = changed.some(file => file.endsWith('/hairdresser/mirror.ts') || file.endsWith('/hairdresser/indirect.ts'))
   const mobileOnly = changed.includes('engine/mobile-lights.ts')
   const cabinetry = changed.includes('materials/reclaimed.ts')
   if (cabinetry) for (const view of ['storage','sweep','stock','clinic','kitchen','loft','workshop','shop']) result.add(view)
-  const movedMeters = changed.some(f => f.endsWith('/workshop/electrical.ts')) &&
+  const movedMeters = changed.some(f => f.endsWith('/kwong-ming/electrical.ts')) &&
     changed.some(f => f.endsWith('/upper/households.ts'))
   const infill = changed.some(file => file.endsWith('/upper/sealed-door.ts'))
   const windows = changed.some(file=>file.endsWith('/upper/casement.ts'))
   const court = changed.some(file=>file.endsWith('/shops/service-court.ts'))
-  const sinkCorner = changed.some(f => f.endsWith('/workshop/provisions.ts')) &&
-    changed.some(f => f.endsWith('/workshop/frontages.ts'))
+  const sinkCorner = changed.some(f => f.endsWith('/shops/provisions/provisions.ts')) &&
+    changed.some(f => f.endsWith('/kwong-ming/frontages.ts'))
   for (const file of changed) {
-    if (sinkCorner && /workshop\/(frontages|provisions)\.ts$/.test(file)) {
+    if (sinkCorner && /(kwong-ming\/frontages|shops\/provisions\/provisions)\.ts$/.test(file)) {
       result.add('sinkCorner')
       continue
     }
@@ -133,11 +133,11 @@ export function capturePlan(last, head) {
     if ((court || changed.includes('materials/pools.ts')) && file.endsWith('/kowloon/daylight.ts')) continue
     if (cabinetry && /\/(upper|hairdresser|shops|south\/walk)\//.test(file)) continue
     if (infill && file.endsWith('/upper/conversion.ts')) continue
-    if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|workshop\/frontages\.ts)$/.test(file)) continue
+    if (movedMeters && /\/(upper\/(households\.ts|index\.ts|README\.md)|kwong-ming\/frontages\.ts)$/.test(file)) continue
     if (flats && /\/upper\/(index|ascent|stair-core)\.ts$/.test(file)) continue
-    if (doors && (file.endsWith('/upper/index.ts') || file.endsWith('/workshop/home.ts'))) continue
+    if (doors && (file.endsWith('/upper/index.ts') || file.endsWith('/kwong-ming/home.ts'))) continue
     if (glazing && file.endsWith('/upper/index.ts')) continue
-    if ((mobileOnly || paving || mirror) && file.endsWith('/workshop/street.ts')) continue
+    if ((mobileOnly || paving || mirror) && file.endsWith('/kwong-ming/street.ts')) continue
     const rule = rules.find(([pattern]) => pattern.test(file))
     if (rule) for (const view of rule[1]) result.add(view)
   }

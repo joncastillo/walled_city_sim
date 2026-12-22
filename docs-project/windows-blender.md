@@ -21,7 +21,7 @@ npm.cmd run bake:room -- world/kowloon/north-block/alley-light --refresh
 npm.cmd run dev
 ```
 
-Open the local address printed by Vite with /?preview=block&walk=1&start=alley appended. Compare shadows and noise. Stop Vite with Ctrl+C. For Kwong Wing 1/F use world/kowloon/kwong-ming/wing-on/lighting/1 and /?area=lane&start=wing1A instead. The first-floor noise filter runs automatically.
+Open the local address printed by Vite with /?preview=block&walk=1&start=alley appended. Compare shadows and noise. Stop Vite with Ctrl+C. For Kwong Wing 1/F use world/kowloon/buildings/kwong-wing/lighting/1 and /?area=lane&start=wing1A instead. The first-floor noise filter runs automatically.
 
 Keep surface-light.json and surface-light.webp together. Review git status and push the pair on the lighting branch for review if you want to share the result. No Cloudflare credentials are needed.
 
@@ -52,5 +52,5 @@ Compare the local game with and without &bake=off on the same route. Check both 
 After a fresh Kwong Wing corridor bake, check the walls at `/?area=lane&start=wingHall2`, replacing 2 with the floor number. Isolated bright spots from the fluorescent lighting appeared on 2/F and 7/F through 11/F during the 4090 bake. If they recur, apply the existing 1/F noise filter to the affected pair and check the same view again. The example below treats 2/F. The filter updates the image hash and records its name in the metadata. Rerun the plan and build after filtering.
 
 ```powershell
-python world/kowloon/kwong-ming/wing-on/lighting/1/filter_light.py world/kowloon/kwong-ming/wing-on/lighting/2
+python world/kowloon/buildings/kwong-wing/lighting/1/filter_light.py world/kowloon/buildings/kwong-wing/lighting/2
 ```

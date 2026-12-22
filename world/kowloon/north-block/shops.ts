@@ -5,9 +5,9 @@ import * as T from 'three'
 import { settle } from './settle'
 import { box, glow, light, random, rod } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { salon, barberSpot } from '../kwong-ming/workshop/salon'
-import { foldGate } from '../kwong-ming/workshop/fold-gate'
-import { modelFittings as fixtures } from '../kwong-ming/workshop/plan'
+import { salon, barberSpot } from '../shops/barber/salon'
+import { foldGate } from '../ground/kwong-ming/fold-gate'
+import { modelFittings as fixtures } from '../ground/kwong-ming/plan'
 
 // Shops carved into the ground floor of lots along alley B. Each has a frame on its lane face: origin at the middle of
 // the opening, +z (nx, nz) into the lot and +x (tx, tz) along the facade.

@@ -5,7 +5,7 @@ Label strip 768 x 320 covers the whole circumference (0.41 m on the shop can, 0.
 Seam at the back (u = 0 and 1), product on the front (u = 0.5). Artwork pictures come from
 components/retail/goods/art (Krea, fictional). Everything printed stays flat: relief comes only
 from the seam, creases, dents, scratches, tears and rust pits. Fonts are used only to draw the
-original lettering into the image. Mirror of stockLabels() in world/kowloon/kwong-ming/workshop/stock.ts.
+original lettering into the image. Mirror of stockLabels() in world/kowloon/ground/kwong-ming/stock.ts.
 """
 from pathlib import Path
 import math

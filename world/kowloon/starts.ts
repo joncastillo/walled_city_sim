@@ -1,11 +1,11 @@
-import { bend, mid, slope, streetPoint, yaw } from './south/walk/alignment'
-import { blockZ, warningZ } from './kwong-ming/workshop/plan'
+import { bend, mid, slope, streetPoint, yaw } from './ground/south/walk/alignment'
+import { blockZ, warningZ } from './ground/kwong-ming/plan'
 import { addresses } from './locations'
-import { bays, door, doorZ, floorY, openFlat, top } from './kwong-ming/wing-on/plan'
-import { building } from './mei-building'
-import { gate } from './tung-tau-tsuen/approach/plan'
-import { laneStart } from './kwong-ming/workshop/map'
-import { bikeShop, passage, shop, street } from './south/walk/plan'
+import { bays, door, doorZ, floorY, openFlat, top } from './buildings/kwong-wing/plan'
+import { building } from './buildings/mei-building'
+import { gate } from './ground/tung-tau-tsuen/approach/plan'
+import { laneStart } from './ground/kwong-ming/map'
+import { bikeShop, passage, shop, street } from './ground/south/walk/plan'
 
 const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])

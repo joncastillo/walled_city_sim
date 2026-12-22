@@ -1,0 +1,259 @@
+import { sections } from '../../kwong-ming/said'
+import { delivery } from './delivery'
+import { exitElevation } from './exit-front'
+import * as T from 'three'
+import { balcony } from '../../../../../components/architecture/balcony'
+import { box, random, rod, wire } from '../../../../../engine/objects'
+import { aged } from '../../../../../materials/oxidation'
+import { worn } from '../../../../../materials/surfaces'
+import { mid as centre } from './alignment'
+import { halfWidth } from '../../kwong-ming/map'
+import { shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
+import { charSiu } from '../../../shops/roast-pork/char-siu'
+import { stallSurfaces } from './indirect'
+import { sundries } from './shop'
+import { block } from '../frontage/block'
+import { upperFloors } from '../../../../../components/architecture/upper-floors'
+import { tier } from '../../../../../engine/quality'
+import { laneShops } from './lane-shops'
+import { studyBays } from './study-bays'
+import { concreteFloor } from '../../../../../materials/concrete'
+import { wallFinish } from '../../../../../materials/wall-finish'
+
+export function outdoor(g: T.Group, scene: T.Scene) {
+  const { west, east, north, south } = street
+  const length = east - west
+  const width = south - north
+  const mid = (west + east) / 2
+  const paving = concreteFloor()
+  paving.color.set('#a9a49c')
+  paving.roughness = 0.66
+  const said = sections(g)
+  exitElevation(g)
+  said('shop-south-facade')
+  const skyline = block()
+  skyline.position.set(anchor.x, 0, anchor.z)
+  skyline.rotation.y = anchor.yaw
+  g.add(skyline)
+  said('shop-far-tower')
+  const insideFloor = worn('paving', 112)
+  const lime = worn('plaster', 52)
+  const tile = worn('tile', 29)
+  const shutter = worn('shutter', 16)
+  const iron = aged('#636859')
+  const slab = box(g, [mid, -0.04, (north + south) / 2], [length, 0.08, width], paving)
+  said('shop-south-paving')
+  const uv = slab.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, uv.getX(i) * length / 3, uv.getY(i) * width / 3)
+  for (const [a, b] of [[north, centre - halfWidth], [centre + halfWidth, south]]) {
+    box(g, [west - 0.09, 1.6, (a + b) / 2], [0.18, 3.2, b - a], lime)
+  }
+
+  said('shop-south-walls')
+  for (const [z, facing] of [[north, 1], [south, -1]]) {
+    const step = length / 5
+    for (let i = 0; i < 5; i++) {
+      const x = west + (i + 0.5) * step
+      // Every shop opening is cut out of the plain bays.
+      const holes = facing === -1 ? [porkShop, shop, ...studyBays.south]
+        : [...laneShops.map(s => ({ west: s.x - s.width / 2, east: s.x + s.width / 2 })), ...studyBays.north]
+      const plain = facing === -1 ? lime : i % 2 ? tile : lime
+      {
+        let spans = [[west + i * step, west + (i + 1) * step]]
+        for (const hole of holes) spans = spans.flatMap(([a, b]) =>
+          [[a, Math.min(b, hole.west)], [Math.max(a, hole.east), b]].filter(([from, to]) => to - from > .01))
+        for (const [a, b] of spans) {
+          if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, facing === -1 && a >= shop.east ? i + 1 : i, plain, shutter)
+          else box(g, [(a + b) / 2, 1.55, z - facing * 0.115], [b - a, 3.1, 0.23], tile)
+          said('shop-south-walls')
+        }
+      }
+      const storeys = (facing === 1 ? [2, 2, 1, 2, 1] : [1, 2, 1, 1, 2])[i]
+      for (let level = 0; level < storeys; level++) {
+        const room = new T.Group()
+        // The tall clinic fills two storeys of the bays it takes.
+        const base = facing === 1 && i > 0 && i < 3 ? 5.27 : 3.1
+        room.position.set(x, base + level * 2.9, z - facing * 0.045)
+        room.scale.x = step / 3.4
+        room.rotation.y = facing === 1 ? 0 : Math.PI
+        g.add(room)
+        balcony(room, {
+          seed: 149 + i * 31 + level * 71 + facing * 17,
+          cage: (i + level) % 3 !== 1,
+          awning: i % 2 === 0 && level === 0,
+          garments: (i + level + (facing === 1 ? 1 : 0)) % 4,
+          extension: 0.52 + ((i + 2 * level) % 4) * 0.12,
+        }, i % 3 ? lime : tile)
+        // The projecting balcony slab sits just below the wall and post bases.
+        for (const part of room.children) {
+          if (!(part instanceof T.Mesh) || !(part.geometry instanceof T.BoxGeometry)) continue
+          const { width, height } = part.geometry.parameters
+          if (width !== 3.4 || height !== 0.16) continue
+          part.position.y -= 0.008
+          part.scale.x = 0.996
+        }
+        said('shop-south-balconies')
+      }
+      // Ten to fourteen floors in all, as in the cross section, with neighbours at different heights.
+      const total = (facing === 1 ? [12, 10, 13, 11, 14] : [11, 13, 10, 14, 12])[i]
+      const tall = facing === 1 && i > 0 && i < 3
+      const above = new T.Group()
+      above.position.set(x, (tall ? 5.27 : 3.1) + storeys * 2.9, z - facing * .045)
+      above.rotation.y = facing === 1 ? 0 : Math.PI
+      g.add(above)
+      upperFloors(above, { width: step, floors: total - (tall ? 2 : 1) - storeys, seed: 601 + i * 29 + facing * 7, low: tier === 'low' })
+      said('shop-south-facade')
+      const doorway = facing === -1 && x + step * 0.41 > porkShop.west && x + step * 0.41 < porkShop.east
+      const inShop = facing === 1 && laneShops.some(s => Math.abs(x + step * 0.41 - s.x) < s.width / 2 + .1)
+      if (i % 2 === 0 && !doorway && !inShop) {
+        const drainZ = z + facing * 0.06
+        const pipeX = x + step * 0.41
+        rod(g, [pipeX, 0.14, drainZ], [pipeX, 3.05, drainZ], 0.035, iron)
+        for (const y of [0.63, 1.7, 2.61])
+          box(g, [pipeX, y, drainZ], [0.106, 0.035, 0.094], '#765841')
+        said('shop-drainpipe')
+      }
+    }
+  }
+  // Wall over the shop studies, up to the balconies.
+  for (const [bays, z, facing] of [[studyBays.north, north, 1], [studyBays.south, south, -1]] as const)
+    for (const { west: a, east: b, head } of bays)
+      box(g, [(a + b) / 2, (head + 3.16) / 2, z - facing * 0.115], [b - a, 3.16 - head, 0.23], lime)
+  said('shop-south-walls')
+  shutterCovers(g, west, length / 5, north, iron)
+  said('shop-tin-awnings')
+  // The end of the street stands open round the painted sign wall (study-shops.ts).
+  for (const [a, b] of [[north, studyBays.east.north], [studyBays.east.south, south]])
+    box(g, [east + 0.10, 1.58, (a + b) / 2], [0.2, 3.16, b - a], lime)
+  box(g, [east + 0.10, 3.09, (studyBays.east.north + studyBays.east.south) / 2], [0.2, 0.14, studyBays.east.south - studyBays.east.north], lime)
+  said('shop-end-shutter')
+  sundries(g, scene, tile, insideFloor)
+  said('shop-sundries')
+  const stall = new T.Group()
+  charSiu(stall, scene)
+  stallSurfaces(stall)
+  g.add(stall)
+  said('shop-kam-kee')
+  dressing(g, iron)
+  said('shop-litter')
+
+  for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
+    wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, centre],
+      [x - 1, 4.18, south]], 0.012, '#34352b')
+  }
+  said('shop-south-wires')
+}
+
+function shutterCovers(g: T.Group, west: number, bay: number, north: number, iron: T.Material) {
+  const positions: number[] = []
+  const colors: number[] = []
+  const indices: number[] = []
+  const r = random(352)
+  // Improvised sheet-metal covers based on the south frontage photographs.
+  for (const cover of [
+    { bay: 0.5, widths: [0.91, 0.83, 1.01], depths: [1.38, 1.46, 1.30], drop: 0.27,
+      finishes: ['#4b645b', '#73756d', '#5d5345'] },
+    { bay: 4.5, widths: [1.04, 1.13], depths: [0.98, 0.87], drop: 0.17,
+      finishes: ['#656761', '#746347'] },
+  ]) {
+    const center = west + cover.bay * bay - 0.1
+    const span = cover.widths.reduce((total, width) => total + width, 0)
+    const height = 2.73
+    let left = center - span / 2
+    for (const [sheet, width] of cover.widths.entries()) {
+      const depth = cover.depths[sheet]
+      const finish = new T.Color(cover.finishes[sheet])
+      const folds = Math.round(width / 0.038)
+      const start = positions.length / 3
+      for (let fold = 0; fold <= folds; fold++) {
+        const x = left + width * fold / folds
+        const rib = fold % 2 * 0.019
+        const lip = depth + 0.065 * (fold / folds - 0.5) + (r() - 0.5) * 0.038
+        positions.push(x, height + rib, north,
+          x, height + rib - cover.drop * lip, north + lip)
+        const back = finish.clone().multiplyScalar(0.87 + r() * 0.22)
+        const edge = back.clone().lerp(new T.Color('#594737'), 0.18 + r() * 0.24)
+        colors.push(back.r, back.g, back.b, edge.r, edge.g, edge.b)
+        if (fold === 0) continue
+        const a = start + (fold - 1) * 2
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+      }
+      left += width + 0.004
+    }
+    const reach = Math.min(...cover.depths) - 0.12
+    const railY = height - cover.drop * reach - 0.025
+    box(g, [center, railY, north + reach], [span - 0.13, 0.05, 0.045], iron)
+    for (const x of [center - span * 0.45, center + span * 0.45]) {
+      rod(g, [x, height - 0.025, north], [x, railY, north + reach], 0.021, iron, 6)
+      rod(g, [x, height - 0.43, north], [x, railY, north + reach], 0.018, iron, 6)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  const covers = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    vertexColors: true, side: T.DoubleSide, roughness: 0.69,
+  }))
+  covers.castShadow = true
+  covers.receiveShadow = true
+  g.add(covers)
+}
+
+function groundBay(g: T.Group, x: number, width: number, z: number, facing: number, i: number,
+  wall: T.Material, shutter: T.Material) {
+  const said = sections(g)
+  box(g, [x, 1.55, z - facing * 0.115], [width, 3.1, 0.23], wall)
+  said('shop-south-walls')
+  if (i % 3 !== 0) {
+    const w = width * (i % 3 === 1 ? 0.78 : 0.6)
+    box(g, [x - 0.1, 1.13, z + facing * 0.014], [w, 2.26, 0.028], shutter)
+    for (const dx of [-w / 2, w / 2])
+      box(g, [x - 0.1 + dx, 1.14, z + facing * 0.031], [0.06, 2.28, 0.065], '#745848')
+    said('shop-south-shutter')
+  } else {
+    box(g, [x - 0.38, 1.86, z + facing * 0.02], [0.88, 0.55, 0.04], '#323934')
+    for (let j = 0; j < 7; j++) {
+      box(g, [x - 0.75 + j * 0.12, 1.86, z + facing * 0.052], [0.024, 0.52, 0.027], '#8c8872')
+    }
+    said('shop-south-window')
+  }
+}
+
+function dressing(g: T.Group, iron: T.Material) {
+  const [bench, crates, bins] = streetFurniture
+  const said = sections(g)
+  for (const x of [bench.west + 0.08, bench.east - 0.08]) {
+    for (const z of [bench.north + 0.05, bench.south - 0.05])
+      box(g, [x, 0.22, z], [0.055, 0.44, 0.055], iron)
+  }
+  for (let i = 0; i < 4; i++)
+    box(g, [(bench.west + bench.east) / 2, 0.44, bench.north + 0.055 + i * 0.128],
+      [bench.east - bench.west, 0.045, 0.105], '#846950')
+  said('shop-bench')
+  delivery(g, crates.west, crates.north)
+  for (const [x, h] of [[bins.west + 0.23, 0.65], [bins.east - 0.18, 0.47]]) {
+    const z = (bins.north + bins.south) / 2
+    rod(g, [x, 0, z], [x, h, z], 0.17, iron, 16)
+    rod(g, [x, h, z], [x, h + 0.055, z], 0.185, '#7d826e', 16)
+    box(g, [x, h + 0.065, z], [0.09, 0.04, 0.035], '#4b5348')
+  }
+
+  said('shop-bins')
+  for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
+    box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
+    for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
+  }
+  said('shop-drain-grate')
+  const r = random(422)
+  for (let i = 0; i < 29; i++) {
+    const x = street.west + 0.4 + r() * (street.east - street.west - 0.8)
+    const z = i % 2 ? street.north + 0.32 + r() ** 2 * 1.4 : street.south - 0.32 - r() ** 2 * 1.4
+    const scrap = box(g, [x, 0.006, z], [0.025 + r() * 0.11, 0.01, 0.03 + r() * 0.08],
+      i % 4 === 0 ? '#8d8167' : '#605b49')
+    scrap.rotation.y = r() * Math.PI
+  }
+  said('shop-litter')
+}

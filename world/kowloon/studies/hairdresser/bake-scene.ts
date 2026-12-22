@@ -1,4 +1,4 @@
-import { salon } from '../../kwong-ming/workshop/salon'
+import { salon } from '../../shops/barber/salon'
 import { loadCushions } from './cushions'
 import { hairdresser } from './index'
 

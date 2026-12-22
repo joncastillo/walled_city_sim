@@ -1,7 +1,7 @@
 import { pickIndex } from '../engine/pick-index'
 import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
-import { surroundings, type Interest } from '../world/kowloon/kwong-ming/workshop/surroundings'
+import { surroundings, type Interest } from '../world/kowloon/ground/kwong-ming/surroundings'
 import { knock } from '../engine/voice'
 import { documentary } from '../game/documentary'
 import { docAt, docOf } from '../engine/tag'

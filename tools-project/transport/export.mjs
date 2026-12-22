@@ -31,7 +31,7 @@ try {
     const { loadGoods } = await import('/components/retail/goods/index.ts')
     const { loadProduce } = await import('/components/retail/produce/index.ts')
     const { loadWaterCan } = await import('/components/household/water-can/index.ts')
-    const { street } = await import('/world/kowloon/kwong-ming/workshop/street.ts')
+    const { street } = await import('/world/kowloon/ground/kwong-ming/street.ts')
     await Promise.all([loadCushions(), loadSalonLight(), loadWaterCan(), loadGoods(), loadProduce(), loadPeople()])
     const scene = new Scene()
     await street(scene, false)

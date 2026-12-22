@@ -59,8 +59,8 @@ try {
 }
 
 const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true }, logLevel: 'error' })
-const mei = await server.ssrLoadModule('/world/kowloon/mei-building/plan.ts')
-const wing = await server.ssrLoadModule('/world/kowloon/kwong-ming/wing-on/plan.ts')
+const mei = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/plan.ts')
+const wing = await server.ssrLoadModule('/world/kowloon/buildings/kwong-wing/plan.ts')
 await server.close()
 
 const nodes = new Map()
@@ -77,14 +77,14 @@ const within = (lot, [x, , z]) => x > lot.west - .2 && x < lot.east + .05 && z >
 const levelOf = (floorY, top, y) => { let n = 0; while (n < top && y >= floorY(n + 1) - .2) n++; return n }
 
 function wingPlace(at) {
-  const building = node(null, 'kwong-wing', 'building', 'Kwong Wing', { module: 'world/kowloon/kwong-ming/wing-on/build.ts' })
+  const building = node(null, 'kwong-wing', 'building', 'Kwong Wing', { module: 'world/kowloon/buildings/kwong-wing/build.ts' })
   const [x, y, z] = at, level = levelOf(wing.floorY, wing.top, y)
   const bay = wing.bays.findIndex(([a, b]) => z >= a && z < b)
   if (level === wing.top) return node(building, 'roof', 'roof', 'Kwong Wing roof', { level })
   if (level === 0) return node(building, 'ground-floor', 'common', 'Kwong Wing ground floor and street door', { level })
   if (bay < 0 || x < wing.corridor) return node(building, level + 'f-common', 'common', level + '/F corridor, stair and toilets', { level })
   const kind = wing.floors[level]?.[bay] ?? 'flat'
-  const home = node(building, level + 'f-bay' + (bay + 1) + '-' + kind, 'apartment', level + '/F ' + kind + ' flat ' + (bay + 1), { level, module: 'world/kowloon/kwong-ming/wing-on/flats/' + kind + '/index.ts' })
+  const home = node(building, level + 'f-bay' + (bay + 1) + '-' + kind, 'apartment', level + '/F ' + kind + ' flat ' + (bay + 1), { level, module: 'world/kowloon/buildings/kwong-wing/apartment/layouts/' + kind + '/index.ts' })
   const room = node(home, 'room', 'room', level + '/F flat ' + (bay + 1) + ' room', { level })
   const floor = node(room, 'floor', 'floor', 'Floor', { level }), ceiling = node(room, 'ceiling', 'ceiling', 'Ceiling', { level })
   const walls = Object.fromEntries(['north', 'south', 'east', 'west'].map(s => [s, node(room, s, 'wall', s + ' wall', { level })]))

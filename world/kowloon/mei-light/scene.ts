@@ -8,8 +8,8 @@ import { loadWaterCan } from '../../../components/household/water-can'
 import { loadGoods } from '../../../components/retail/goods'
 import { loadProduce } from '../../../components/retail/produce'
 import { loadRubbish } from '../../../components/props/rubbish'
-import { stand } from '../kwong-ming/furnishing'
-import { building, meiHome } from '../mei-building'
+import { stand } from '../interiors/furnishing'
+import { building, meiHome } from '../buildings/mei-building'
 
 const { floor: meiFloor, floorY, inner, lampGlass, toilet } = meiHome
 const home = new T.Box3(new T.Vector3(inner.west - .4, floorY(meiFloor) - .3, inner.north - .4),

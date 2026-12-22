@@ -26,7 +26,7 @@ the view from the aisle before adding more clutter.
 
 ## Example: rubbish in the arrival passage
 
-Check components/props/rubbish and passageTips in world/kowloon/south/walk/plan.ts. The four existing mixes cover household, market, paper and building waste. Inspect the bags and scraps within each mix.
+Check components/props/rubbish and passageTips in world/kowloon/ground/south/walk/plan.ts. The four existing mixes cover household, market, paper and building waste. Inspect the bags and scraps within each mix.
 
 - Vary bag fullness, knots, folds, torn edges, stains and wetness. Make separate surface variants for plastic, paper and sacks wherever they repeat.
 - Change the pile outline, spacing and contents. Mix loose leaves near a market stall or broken masonry near repairs. Avoid scattering the same distinctive object twice.

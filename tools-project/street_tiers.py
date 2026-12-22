@@ -7,7 +7,7 @@ from texture_tiers import cache, generate, recipe, resize, root
 
 
 def floors():
-    for building in ('mei-building', 'kwong-ming/wing-on'):
+    for building in ('buildings/mei-building', 'buildings/kwong-wing'):
         district = root / 'world/kowloon' / building / 'lighting'
         for path in sorted(district.glob('*/surface-light.webp')):
             data = path.read_bytes()

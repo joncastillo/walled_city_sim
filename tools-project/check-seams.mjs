@@ -27,7 +27,7 @@ try {
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination + ' got ' + placeAt(toX, toZ))
     }
     // Walk parallel to the salon, cross its threshold, and check both jambs.
-    const {building} = await import('/world/kowloon/mei-building/index.ts')
+    const {building} = await import('/world/kowloon/buildings/mei-building/index.ts')
     const front = building.lot.east, centre = building.shop.z + .88
     for (const offset of [.25,.5,.75]) {
       for (let i=0;i<=160;i++) {
@@ -59,7 +59,7 @@ try {
     for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through the light well passage wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
-    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/south/walk/alignment.ts')
+    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/ground/south/walk/alignment.ts')
     const basin = streetPoint(15.8,5.9)
     if (openAt(basin.x,basin.z)) throw Error('Walked through the washing trough')
     const {starts}=await import('/world/kowloon/starts.ts')
@@ -68,7 +68,7 @@ try {
       const {x,z}=starts[name]
       if(!openAt(x,z)) throw Error('Blocked start '+name)
     }
-    const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
+    const { laneStart } = await import('/world/kowloon/ground/kwong-ming/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (!openAt(-1.4, laneStart) || openAt(-2, laneStart)) throw Error('West gate')
@@ -96,7 +96,7 @@ try {
     }
     // Mei's building is checked on its own by tools-project/check-building.mjs.
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
-    const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
+    const wing = await import('/world/kowloon/buildings/kwong-wing/plan.ts')
     const entry = (wing.door.from + wing.door.to) / 2
     if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
     x=0; z=entry; y=elevation(x,z)
@@ -129,7 +129,7 @@ try {
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
-    const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
+    const { points, gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
     const path = [{x:0,z:-18}, ...points, {x:gate.x,z:gate.z-1}]
     for (const route of [path, [...path].reverse()]) {
       x=route[0].x; z=route[0].z; y=0
@@ -140,7 +140,7 @@ try {
   })
   // Exercise the actual Vite asset URLs, including load and eviction.
   await page.evaluate(async () => {
-    const { laneStudyGoods } = await import('/world/kowloon/south/walk/lane-studies-goods.ts')
+    const { laneStudyGoods } = await import('/world/kowloon/ground/south/walk/lane-studies-goods.ts')
     const group = laneStudyGoods(), displays = []
     group.updateMatrixWorld()
     group.traverse(o => { if (o.userData.updateDetail) displays.push(o) })

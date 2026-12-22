@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { footprint } from '../world/kowloon/kwong-ming/wing-on/footprint'
-import { rearWall, lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/kwong-ming/wing-on/plan'
-import { building } from '../world/kowloon/mei-building'
+import { footprint } from '../world/kowloon/buildings/kwong-wing/footprint'
+import { rearWall, lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/buildings/kwong-wing/plan'
+import { building } from '../world/kowloon/buildings/mei-building'
 
 // Check the actual construction before batching loses individual wall bounds.
 export function checkWing(wing: T.Group, street: T.Group) {

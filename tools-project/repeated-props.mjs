@@ -17,7 +17,7 @@ try {
   const rows = await page.evaluate(async () => {
     window.__TEXTURE_TIERS__ = {}
     window.__SURFACE_HASHES__ = {}
-    const base = '/world/kowloon/kwong-ming/wing-on/'
+    const base = '/world/kowloon/buildings/kwong-wing/'
     const { loadPeople, loadCrowd } = await import('/components/characters/people/index.ts')
     await loadPeople()
     await loadCrowd()

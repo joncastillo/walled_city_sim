@@ -1,7 +1,7 @@
 import { link } from './crossing'
-import { floors, flats, openFlat, top as wingTop, floorY as wingY } from './kwong-ming/wing-on/plan'
-import { gate } from './tung-tau-tsuen/approach/plan'
-import { businesses } from './tung-tau-tsuen/shops/plan'
+import { floors, flats, openFlat, top as wingTop, floorY as wingY } from './buildings/kwong-wing/plan'
+import { gate } from './ground/tung-tau-tsuen/approach/plan'
+import { businesses } from './ground/tung-tau-tsuen/shops/plan'
 
 type Start = { x: number, z: number, y: number, yaw: number, pitch: number }
 export const addresses = new Map<string, Start>()
