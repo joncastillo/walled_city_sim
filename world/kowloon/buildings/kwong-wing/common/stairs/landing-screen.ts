@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
+import { box, grime, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
-import { aged } from '../../../../../../materials/oxidation'
+import { scan } from '../../../../../../materials/scans'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 import { landingHood } from '../../plan'
 
@@ -45,7 +45,10 @@ export function landingScreen(clearance: number, notice: T.Material) {
 // The thin hood over the top rail is held up by the slanted strip
 // visible against the mesh. Its depth and fixings are inferred.
 function topHood(g: T.Group, head: number, transom: number) {
-  const zinc = aged('#aaa799')
+  const zinc = new T.MeshStandardMaterial({
+    ...scan('rusty_metal_02', grime), color: '#d6dcdc', roughness: .84, metalness: .21,
+    normalScale: new T.Vector2(.32, .32), userData: { grain: .6 },
+  })
   const { width, depth } = landingHood
   box(g, [0, head + .002, depth / 2], [width, .004, depth], zinc)
   box(g, [0, head - .006, depth - .002], [width, .012, .004], zinc)
@@ -144,7 +147,7 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const surface = (relief: boolean) => canvasMap(size, size, c => {
     c.scale(size / 512, size / 512)
     const rand = random(3809)
-    c.fillStyle = relief ? '#cdcdcd' : '#78896e'
+    c.fillStyle = relief ? '#cdcdcd' : '#71917e'
     c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 72; i++) {
       const x = rand() * 512, y = rand() * 512, r = rand() * 87 + 14
