@@ -5,6 +5,7 @@ PUT or GET /files/SHA256       file bytes, checked against their name
 POST /vectors/KIND/upsert      {"entries": [[digest, vector], ...]}
 POST /vectors/KIND/nearest     {"vector": [...], "count": 10}
 POST /vectors/KIND/get         {"digest": "..."}
+GET /review/                   private review page built by the review container
 
 Qdrant holds the vectors on a private Docker network without a public port.
 """
@@ -12,6 +13,7 @@ import base64
 import gzip
 import hashlib
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -26,6 +28,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 
 LIMIT = 32 * 1024 * 1024
@@ -189,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(status, {"success": False, "errors": [{"message": message}]})
 
     def allowed(self):
+        # Browsers remember the login, so refuse writes sent by any web page.
+        if self.command != "GET" and "Origin" in self.headers:
+            return self.fail(403, "Browser writes are not allowed")
         given = self.headers.get("Authorization", "").encode()
         if secrets.compare_digest(given, self.server.credentials):
             return True
@@ -207,15 +213,36 @@ class Handler(BaseHTTPRequestHandler):
         self.fail(404, "Not found")
 
     def do_GET(self):
-        if not self.allowed() or not (path := self.file()):
+        if not self.allowed():
             return
-        if not path.is_file():
+        page = unquote(urlsplit(self.path).path)
+        if page in ("/", "/review", "/review/"):
+            self.send_response(302)
+            self.send_header("Location", "/review/detail.html")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if page.startswith("/review/"):
+            root = self.server.review.resolve()
+            path = (root / page[len("/review/"):]).resolve()
+            if not path.is_relative_to(root):
+                return self.fail(404, "Not found")
+            # These folders hold images named by their digest.
+            fixed = path.parent.name in ("cloud", "small", "evidence")
+            return self.send(path, mimetypes.guess_type(path.name)[0], fixed)
+        if path := self.file():
+            self.send(path)
+
+    def send(self, path, kind=None, fixed=False):
+        try:
+            source = path.open("rb")
+        except OSError:
             return self.fail(404, "No such file")
-        with path.open("rb") as source:
+        with source:
             self.send_response(200)
-            self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(path.stat().st_size))
-            self.send_header("Cache-Control", "private, no-store")
+            self.send_header("Content-Type", kind or "application/octet-stream")
+            self.send_header("Content-Length", str(os.fstat(source.fileno()).st_size))
+            self.send_header("Cache-Control", "private, max-age=604800" if fixed else "private, no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             shutil.copyfileobj(source, self.wfile)
 
@@ -269,6 +296,7 @@ def serve(path, host="0.0.0.0", port=8787):
     server.path = path
     server.files = Path(path).parent / "files"
     server.files.mkdir(exist_ok=True)
+    server.review = Path(os.environ.get("SCENE_REVIEW", Path(path).parent / "review"))
     server.credentials = b"Basic " + base64.b64encode(f"{user}:{password}".encode())
     return server
 

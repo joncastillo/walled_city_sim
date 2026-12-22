@@ -1,13 +1,15 @@
 # Private Building 2 review
 
-Run `npm run review:progress` at the repository root with Python and Pillow.
-It reads the local placement and camera archives when present. Serve only
-`.local/board/` on the private preview and share `detail.html#passage1`.
-Run `python tools-project/visual-review/sync.py --watch` on the same
-machine as the private page. The watcher checks the scene database every 30 seconds and
-refreshes local thumbnails when the revision changes. It needs the
-scene tools' login. Keep them outside the web root. A failed refresh
-leaves the previous snapshot visible with its last sync time.
+Open the hosted page on the TX2 at `SCENE_DB_URL` with the scene login.
+Share `/review/detail.html#passage1` on that address privately. It
+refreshes from the [scene database](../../docs-project/scene-database.md#open-the-review-page)
+every 30 seconds and shows the last sync time.
+
+Set the scene login, then use `npm run review:progress -- --record FILE` as
+described below. It uploads the images and adds the events to one shared
+history. Give every event a unique ID, including the agent name. A known
+ID keeps its first version. Without the login it only updates the local
+copy in `.local/board/`.
 
 The database view shows cutouts, captures and scores. Stalled work stays pending.
 The book view lists indexed references. The local archive retains older

@@ -58,7 +58,7 @@ function draw() {
   get('rounds').hidden = cloud
   if (cloud) {
     get('headline').textContent = mode.value==='book' ? 'City of Darkness / 1993' : 'Object history'
-    get('activity').textContent = mode.value==='book' ? 'Private scan references from Greg Girard and Ian Lambot. Search by page or subject.' : 'D1 results, oldest to newest. Pending includes stalled objects. Open the local archive for the Building 2 rounds.'
+    get('activity').textContent = mode.value==='book' ? 'Private scan references from Greg Girard and Ian Lambot. Search by page or subject.' : 'Recorded results, oldest to newest. Pending includes stalled objects. Choose Detail attempts for the Building 2 rounds.'
   } else report()
   const all = rows.filter(r => r[mode.value])
   get('filters').replaceChildren()

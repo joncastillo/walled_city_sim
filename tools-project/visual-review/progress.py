@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -132,6 +133,11 @@ def build(folder, record=None):
             item["thumb"] = "small/" + thumb.name
     if record:
         save(journal, events)
+        if folder == FOLDER and os.getenv("SCENE_DB_URL"):
+            import shared
+            ids = {e.get("id") for e in json.loads(record.read_text(encoding="utf8"))}
+            shared.publish(folder, [e for e in events if e.get("id") in ids])
+            print("Shared", len(ids), "events with the hosted review page")
     for key in ("entry", "stair1", "passage1", "roof"):
         if key in rows:
             rows[key]["plan"] = "wing-map.html"
