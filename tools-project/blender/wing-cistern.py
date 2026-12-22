@@ -1,4 +1,5 @@
-# Kwong Wing 1A cistern shape study. Outputs to .local/wing-props by default.
+# Kwong Wing 1A high cistern. Use -- <path.glb> for the fitted model.
+# Pass -- <path.glb> shell for the bare glazed surfaces before wrapping.
 # Blender --background --factory-startup --python tools-project/blender/wing-cistern.py
 #
 # U15 toilet crop (184, 157, 225, 158). The tank is 202 px across
@@ -6,13 +7,13 @@
 # The first Hunyuan draft got the front outline but gave a tilted 89 mm slab.
 # These sections redraw the shell and its separate cover at game scale.
 # X across, Y into the wall, Z up. Base centre pivot. Dimensions in metres.
-from math import sin, cos, pi
-from pathlib import Path
-from mathutils import Vector
 import sys
+from math import cos, pi, sin
+from pathlib import Path
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 
 def ring(z, width, depth, radius, back=0.104, segments=5):
@@ -29,12 +30,13 @@ def ring(z, width, depth, radius, back=0.104, segments=5):
     return loops
 
 
-def material(name, rgb, rough):
+def material(name, rgb, rough, metallic=0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     shader = m.node_tree.nodes["Principled BSDF"]
     shader.inputs["Base Color"].default_value = (*[v / 255 for v in rgb], 1)
     shader.inputs["Roughness"].default_value = rough
+    shader.inputs["Metallic"].default_value = metallic
     return m
 
 
@@ -85,7 +87,11 @@ def loft(name, profiles, material, side_uv, cap_bounds):
         for i, coord in zip(f.loop_indices, data):
             assert all(0.001 < x < 0.999 for x in coord), coord
             uv.data[i].uv = coord
-    obj = bpy.data.objects.new(name, mesh)
+    return assemble(mesh, material)
+
+
+def assemble(mesh, material):
+    obj = bpy.data.objects.new(mesh.name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(material)
     bm = bmesh.new()
@@ -95,7 +101,7 @@ def loft(name, profiles, material, side_uv, cap_bounds):
     assert bm.calc_volume(signed=True) > 0
     print(
         "Topology",
-        name,
+        mesh.name,
         len(bm.faces),
         len(bm.verts),
         round(bm.calc_volume(signed=True) * 1e3, 3),
@@ -105,7 +111,185 @@ def loft(name, profiles, material, side_uv, cap_bounds):
     return obj
 
 
-def build(path):
+def plumbing(root, ceramic):
+    # Blender +X runs to the viewer's right. The back wall is at Y = .104.
+    # U15 shows a bent lever, a thin cord and three bands on the downpipe.
+    # Diameters, rear clamps, badge and end grip are inferred.
+    iron = material("Aged iron", (22, 19, 15), 0.63, 0.32)
+    bronze = material("Brass oxidised", (47, 30, 17), 0.5, 0.38)
+    badge = material("Faded oxide red", (79, 17, 11), 0.54)
+    cord = material("Cord", (61, 52, 40), 0.89)
+
+    def pipe(name, path, finish=iron, sides=12):
+        # Sweep a circular section along the measured centre line. A radius
+        # at each bend lets the union or flange share the same vertices.
+        points = [Vector(p[:3]) for p in path]
+        dirs = [(b - a).normalized() for a, b in zip(points, points[1:])]
+        axis = dirs[0].orthogonal().normalized()
+        rings = []
+        for i, (centre, r) in enumerate(zip(points, path)):
+            slope = (dirs[max(0, i - 1)] + dirs[min(i, len(dirs) - 1)]).normalized()
+            orth = slope.cross(axis).normalized()
+            axis = orth.cross(slope)
+            rings.append(
+                [
+                    centre
+                    + (cos(j * 2 * pi / sides) * axis + sin(j * 2 * pi / sides) * orth)
+                    * r[3]
+                    for j in range(sides)
+                ]
+            )
+        faces = []
+        for i in range(len(rings) - 1):
+            for j in range(sides):
+                a = i * sides + j
+                b = i * sides + (j + 1) % sides
+                faces.append((a, b, b + sides, a + sides))
+        faces.extend(
+            [
+                tuple(reversed(range(sides))),
+                tuple(range((len(rings) - 1) * sides, len(rings) * sides)),
+            ]
+        )
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(sum(rings, []), [], faces)
+        for poly in mesh.polygons:
+            poly.use_smooth = len(poly.vertices) == 4
+        part = assemble(mesh, finish)
+        part.parent = root
+
+    def rod(name, a, b, r, finish=iron, sides=10):
+        pipe(name, [(*a, r), (*b, r)], finish, sides)
+
+    def loop(name, at, radius, section, finish):
+        bpy.ops.mesh.primitive_torus_add(
+            major_segments=20,
+            minor_segments=6,
+            major_radius=radius,
+            minor_radius=section,
+            location=at,
+            rotation=(pi / 2, 0, 0),
+        )
+        wheel = bpy.context.object
+        wheel.name = name
+        wheel.data.materials.append(finish)
+        wheel.parent = root
+        for poly in wheel.data.polygons:
+            poly.use_smooth = True
+
+    # The lower elbow enters the side of the raised pan at 50 mm above the tile.
+    pipe(
+        "Flush outlet",
+        [
+            (0, 0.024, h, r)
+            for h, r in [
+                (-0.044, 0.021),
+                (-0.037, 0.024),
+                (-0.024, 0.025),
+                (-0.021, 0.028),
+                (-0.018, 0.029),
+                (-0.007, 0.029),
+                (-0.004, 0.032),
+                (0, 0.032),
+            ]
+        ],
+        ceramic,
+        16,
+    )
+    pipe(
+        "Flush downpipe",
+        [
+            (0, 0.024, -0.044, 0.016),
+            (0, 0.024, -1.716, 0.016),
+            (0, 0.0214, -1.729, 0.016),
+            (0, 0.014, -1.740, 0.016),
+            (0, 0.003, -1.7474, 0.016),
+            (0, -0.010, -1.75, 0.016),
+            (0, -0.096, -1.75, 0.016),
+        ],
+    )
+    for i, z in enumerate([-0.054, -0.83, -1.65]):
+        rod(
+            "Pipe collar " + str(i),
+            (0, 0.024, z - 0.01),
+            (0, 0.024, z + 0.01),
+            0.022,
+            bronze,
+            12,
+        )
+        if i < 2:
+            wall = 0.104 if i == 0 else 0.092
+            rod("Pipe clamp " + str(i), (0, 0.044, z), (0, wall, z), 0.007)
+
+    # Leave daylight between the right vent and the supply riser.
+    pipe(
+        "Cistern supply",
+        [
+            (0.198, 0.036, 0.193, 0.010),
+            (0.226, 0.036, 0.193, 0.010),
+            (0.235, 0.036, 0.195, 0.010),
+            (0.242, 0.036, 0.202, 0.010),
+            (0.244, 0.036, 0.211, 0.010),
+            (0.244, 0.036, 0.72, 0.010),
+        ],
+    )
+    rod("Inlet seal", (0.198, 0.036, 0.193), (0.211, 0.036, 0.193), 0.016, bronze, 14)
+    for z in (0.333, 0.63):
+        rod("Supply anchor", (0.244, 0.045, z), (0.244, 0.104, z), 0.007)
+        rod("Supply band", (0.244, 0.036, z - 0.006), (0.244, 0.036, z + 0.006), 0.013)
+    rod("Valve barrel", (0.244, 0.036, 0.409), (0.244, 0.036, 0.48), 0.019, bronze, 8)
+    rod("Valve spindle", (0.244, 0.036, 0.445), (0.244, -0.019, 0.445), 0.008, bronze)
+    loop("Supply shutoff", (0.244, -0.017, 0.445), 0.023, 0.004, badge)
+    for a in (0, 2 * pi / 3, 4 * pi / 3):
+        rod(
+            "Wheel spoke",
+            (0.244, -0.017, 0.445),
+            (0.244 + 0.023 * cos(a), -0.017, 0.445 + 0.023 * sin(a)),
+            0.0028,
+            badge,
+            6,
+        )
+
+    # The side pivot sits clear of the inlet elbow. U15 has no readable type.
+    rod("Flush boss", (0.197, -0.043, 0.225), (0.212, -0.043, 0.225), 0.013, bronze)
+    pipe(
+        "Lever",
+        [
+            (0.211, -0.043, 0.225, 0.005),
+            (0.247, -0.043, 0.235, 0.005),
+            (0.257, -0.043, 0.235, 0.005),
+            (0.265, -0.043, 0.231, 0.005),
+            (0.271, -0.043, 0.223, 0.005),
+        ],
+        ceramic,
+    )
+    loop("Pull eye", (0.272, -0.043, 0.217), 0.007, 0.002, bronze)
+    rod("Pull cord", (0.272, -0.043, 0.212), (0.272, -0.043, -0.648), 0.0021, cord, 6)
+    pipe(
+        "Porcelain toggle",
+        [
+            (0.272, -0.043, h, r)
+            for h, r in [
+                (-0.718, 0.008),
+                (-0.714, 0.011),
+                (-0.709, 0.012),
+                (-0.66, 0.009),
+                (-0.648, 0.006),
+            ]
+        ],
+        ceramic,
+    )
+    bpy.ops.mesh.primitive_cube_add(location=(-0.126, -0.09758, 0.211))
+    tab = bpy.context.object
+    tab.name = "Badge"
+    tab.dimensions = (0.041, 0.0018, 0.008)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    tab.rotation_euler.x = 0.079
+    tab.data.materials.append(badge)
+    tab.parent = root
+
+
+def build(path, bare):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ceramic = material("Ceramic", (187, 182, 167), 0.27)
     # Each ring gives height, width, depth, corner radius and back Y.
@@ -152,6 +336,8 @@ def build(path):
     root = bpy.data.objects.new("Cistern", None)
     bpy.context.scene.collection.objects.link(root)
     body.parent = cover.parent = root
+    if not bare:
+        plumbing(root, ceramic)
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(path), export_format="GLB", export_apply=True, export_yup=True
@@ -165,4 +351,4 @@ if __name__ == "__main__":
         if "--" in sys.argv
         else filename.parents[2] / ".local" / "wing-props" / "wing-cistern.glb"
     )
-    build(dest.resolve())
+    build(dest.resolve(), sys.argv[-1] == "shell")
