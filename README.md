@@ -8,6 +8,8 @@ you visit and shares stories about everyday life and culture in Hong Kong.
 
 Choose **First person** or **Third person** in Controls, or press **V**
 while walking. [Start in first person](https://kowloon.joncastillo.dev/?camera=first).
+On phones, choose **Sharper view** in Controls to raise the resolution.
+Switch back to **Auto resolution** if movement slows down.
 
 ![Mei in Kwong Ming Street beside a lit noodle works, with overhead cables and a wet alley floor](docs-project/kwong-ming-night.webp)
 

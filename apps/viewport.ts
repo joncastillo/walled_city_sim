@@ -15,8 +15,9 @@ export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobi
   window.addEventListener('resize',resize)
   window.visualViewport?.addEventListener('resize',resize)
   resize()
-  return (next: number) => {
-    if (next === ratio) return
+  return (next: number, limit = maxPixels) => {
+    if (next === ratio && limit === maxPixels) return
+    maxPixels = limit
     ratio = next
     resize()
   }

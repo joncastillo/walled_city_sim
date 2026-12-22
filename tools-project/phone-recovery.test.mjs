@@ -296,3 +296,13 @@ test('mesh budget drops during play and restores the original draw layers', () =
     assert.ok(meshes.every(mesh=>mesh.layers.mask===1))
   }
 })
+
+test('sharper view protects detail under load and scales up at a steady 30 fps', () => {
+  const scale = phoneScale(false,true)
+  assert.equal(scale.ratio,1.5)
+  assert.equal(scale.maxPixels,1500000)
+  for (let i=0;i<50;i++) scale.sample(80)
+  assert.equal(scale.ratio,1.25)
+  for (let i=0;i<400;i++) scale.sample(33.3)
+  assert.equal(scale.ratio,2)
+})

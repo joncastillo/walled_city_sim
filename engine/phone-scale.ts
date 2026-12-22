@@ -1,10 +1,11 @@
-// Start at native CSS size. Restore fine detail more slowly than we shed it.
+// Restore fine detail more slowly than we shed it.
 // A late frame during an upload or tab switch should not resize the canvas.
-export function phoneScale(recovery: boolean) {
-  const steps = [.8, .9, 1, 1.125, 1.25]
-  let level = recovery ? 1 : 2
+export function phoneScale(recovery: boolean, sharp = false) {
+  const steps = sharp ? [1.25, 1.5, 1.75, 2] : [.8, .9, 1, 1.125, 1.25]
+  let level = sharp || recovery ? 1 : 2
   let elapsed = 0, slow = 0, fast = 0
   return {
+    maxPixels: sharp ? 1500000 : 560000,
     get ratio() { return steps[level] },
     sample(ms: number) {
       if (ms <= 0 || ms > 1000 || !Number.isFinite(ms)) {
@@ -14,7 +15,7 @@ export function phoneScale(recovery: boolean) {
       ms = Math.min(100, ms)
       elapsed += ms
       if (ms > 40) slow += ms
-      if (ms < 30) fast += ms
+      if (ms < 35) fast += ms
       if (elapsed < 1000) return false
       const before = level
       if (slow > elapsed * .6) level = Math.max(0, level - 1)

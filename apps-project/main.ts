@@ -40,9 +40,34 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
-const adaptive = phone && !new URLSearchParams(location.search).has('studyCapture') ? phoneScale(fallback) : null
+const params = new URLSearchParams(location.search)
+const resolution = document.querySelector<HTMLSelectElement>('#resolution')!
+const adjustable = phone && !params.has('studyCapture') && !params.has('sweep')
+let adaptive = phone && !params.has('studyCapture') ? phoneScale(fallback) : null
+// A recovery must always start at the smaller size, even after a sharp session.
+if (adjustable && !fallback) {
+  let choice = params.get('resolution')
+  if (!choice) {
+    try { choice = localStorage.getItem('resolution') } catch { /* Optional. */ }
+  }
+  if (choice === 'sharp') {
+    resolution.value = 'sharp'
+    adaptive = phoneScale(false, true)
+  }
+}
 const setRatio = fitViewport(renderer, camera, mobile, undefined,
-  adaptive ? Math.min(devicePixelRatio, adaptive.ratio) : ratio, phone ? 560000 : undefined)
+  adaptive ? Math.min(devicePixelRatio, adaptive.ratio) : ratio, adaptive?.maxPixels ?? (phone ? 560000 : undefined))
+if (adjustable) {
+  resolution.hidden = false
+  resolution.onchange = () => {
+    adaptive = phoneScale(fallback, resolution.value === 'sharp')
+    setRatio(Math.min(devicePixelRatio, adaptive.ratio), adaptive.maxPixels)
+    const url = new URL(location.href)
+    url.searchParams.set('resolution', resolution.value)
+    history.replaceState(history.state, '', url)
+    try { localStorage.setItem('resolution', resolution.value) } catch { /* Optional. */ }
+  }
+}
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!

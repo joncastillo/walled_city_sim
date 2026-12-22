@@ -74,6 +74,8 @@ and baked lighting stay in both modes.
 Low phone views start at one pixel per CSS pixel (0.9 on retry).
 Sustained slow frames reduce resolution. Four seconds of fast frames
 restore one step. The range is 0.8 to 1.25, capped at 560000 pixels.
+Sharper view uses 1.25 to 2 pixels per CSS pixel, capped at 1500000.
+Use `?resolution=sharp` to try it. Recovery starts on Auto.
 At the entrance, prepare alley shaders before play. During play, submit
 24 to 40 new meshes per frame, largest first. Small details may appear
 after walls on the first turn. The sweep waits for each view to finish.
