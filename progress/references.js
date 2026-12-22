@@ -9,37 +9,37 @@ export const photos = [
     src:'/references/arranz.jpg', source:'https://2014.sopawards.com/wp-content/uploads/2014/06/City-of-anarchy.pdf',
   },
   {
-    title:'Illustrated cross-section', credit:'Kowloon Walled City / panorama detail', year:'1997 publication',
+    title:'Illustrated cross-section', credit:'Hitomi Terasawa / Grand Panorama detail', year:'1997 publication',
     note:'Compare room depths, stairs and workspaces. Detail reproduced via Reddit.',
     src:'/references/panorama.jpg', source:'https://i.redd.it/2lqlnngndgad1.jpeg',
   },
   {
-    title:'Grand Panorama / the whole section', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / the whole section', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'The whole drawing. Roofs step up and down, mostly ten to fourteen floors.',
     src:'/references/grand-panorama-whole.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-6.jpg',
   },
   {
-    title:'Grand Panorama / Kwong Ming Street', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / Kwong Ming Street', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'Names the passage Kwong Ming Street at lower left, with a spinning workshop, a metal shop and a hairdresser beside it.',
     src:'/references/grand-panorama-3.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-3.jpg',
   },
   {
-    title:'Grand Panorama / Lung Chun lanes', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / Lung Chun lanes', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'Stepped roofs, shared walls and a link between neighbouring buildings.',
     src:'/references/grand-panorama-5.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-5.jpg',
   },
   {
-    title:'Grand Panorama / workshops and main passages', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / workshops and main passages', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'Food makers, a woodwork shop, mahjong and passages joining buildings.',
     src:'/references/grand-panorama-4.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-4.jpg',
   },
   {
-    title:'Grand Panorama / the western end', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / the western end', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'Balconies and laundry over the gaps, and shops on the main passage.',
     src:'/references/grand-panorama-2.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-2.jpg',
   },
   {
-    title:'Grand Panorama / stairs and roof', credit:'Kowloon Walled City Grand Panorama, via Colossal', year:'1997 publication',
+    title:'Grand Panorama / stairs and roof', credit:'Hitomi Terasawa / scan by Greg Jensen via Colossal', year:'1997 publication',
     note:'Stairs, rooftop play and workshops.',
     src:'/references/grand-panorama-1.jpg', source:'https://www.thisiscolossal.com/wp-content/uploads/2024/07/kowloon-1.jpg',
   },
@@ -68,7 +68,7 @@ export const photos = [
     source: 'https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityaerial-view-from-the-southwest-2013143/',
   },
   {
-    view: 'passage', title: 'Resident street plan', credit: 'Reproduced by Chung Hwa', year: '1980s',
+    view: 'passage', title: 'Resident street plan', credit: 'Unnamed resident / Kowloon Walled City Welfare Association via Chung Hwa', year: '1980s',
     note: 'Use for lane connections. The reproduction has no verified metric scale.',
     src: '/references/study-3.png',
     source: 'https://www.chunghwabook.com.hk/blog/detail/id/404',

@@ -15,9 +15,12 @@ Switch back to **Auto resolution** if movement slows down.
 
 ## How the scene takes shape
 
-We start with maps and elevation references, choose the area and model
-the ground at 1:1. Each building fits a reserved footprint. We lay out
-stairs, toilets and corridors before fitting individual rooms. We test
+[Explore the map and cutaways of Building 2](docs/map-and-cutaways/).
+See how a resident's street plan and two illustrations shaped Kwong Wing.
+
+We use maps and elevation references to estimate the dimensions in metres.
+Each building fits a reserved footprint. We lay out stairs, toilets
+and corridors before fitting individual rooms. We test
 access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets

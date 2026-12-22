@@ -5,10 +5,28 @@ from pathlib import Path
 
 from PIL import Image
 
-from progress import build
+from progress import build, build_map
 
 
 class PrivateReview(unittest.TestCase):
+    def test_map_credits_and_optional_cuts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp)
+            build_map(board)
+            page = board / "wing-map.html"
+            guide = page.read_text()
+            for credit in ("unnamed resident", "Hitomi Terasawa", "Greg Jensen", "Adolfo Arranz"):
+                self.assertIn(credit, guide)
+            self.assertNotIn("../../public/", guide)
+            self.assertNotIn("wing-rooms.jpg", guide)
+            for image in ("study-3.png", "grand-panorama-1.jpg", "arranz.jpg"):
+                self.assertTrue((board / "references" / image).is_file())
+            self.assertTrue((board / "footprint.svg").is_file())
+            Image.new("RGB", (12, 25)).save(board / "wing-rooms.jpg")
+            build_map(board)
+            self.assertIn('href="wing-rooms.jpg"', page.read_text())
+            self.assertIn("Walled City Sim model", page.read_text())
+
     def test_archive_and_new_cameras(self):
         with tempfile.TemporaryDirectory() as tmp:
             board = Path(tmp)

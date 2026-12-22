@@ -5,6 +5,10 @@ It reads the local placement and camera archives when present. Serve only
 `.local/board/` on the private preview and share `detail.html#passage1`.
 On a fresh checkout, seed pending items from the assigned hierarchy first.
 
+Open `wing-map.html` for the [map and cutaways](../../docs/map-and-cutaways/).
+The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and
+`wing-wet.jpg` in the board folder. Edit the guide to update both views.
+
 Record work in SQLite. Export the changes as a private JSON list, for example
 `.local/batch.json`. Use the same key for one subject and a new ID per event.
 Include group and title on new items. Photo paths are relative to the repo.
