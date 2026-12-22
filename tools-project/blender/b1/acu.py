@@ -163,7 +163,6 @@ def fridge():
     box((-.1, 1.49, -.08), (.24, .14, .2), red, .02)
     box((-.1, 1.566, -.08), (.248, .018, .208), brass, .006)
     jar(.14, 1.418, -.02, .15, blue)
-    thermos(.14, 1.418, -.18, green, .28)
 
 
 def stove():
@@ -404,6 +403,8 @@ def soft(c, s, mat, seed, lumpy=.012, tile=.45):
 
 
 def bag(x, top, z, r, drop, mat, seed, print_map=None):
+    for s in (-1, 1):
+        pipe([(x + s * r * .18, top - .08, z), (x + s * r * .5, top - .11, z + r * .2), (x + s * r * .7, top - .07 - (drop - .07) * .45, z + r * .45)], .0028, mat, True)
     """A full plastic carrier hung by its handles."""
     def point(u, v):
         a = u * math.tau
@@ -645,6 +646,11 @@ def table():
     ring = [(.3 * math.cos(a * math.tau / 48), .6956, -.3 * math.sin(a * math.tau / 48)) for a in range(48)]
     keep(mesh('top', ring, [tuple(range(48))], [[(p[0] / .64 + .5, p[2] / .64 + .5) for p in ring]], top, smooth=False))
     lathe((0, .682, 0), [(.319, 0), (.322, .004), (.319, .008)], chrome, 48)
+    pipe([(.31 * math.cos(a * math.tau / 48), .697, .31 * math.sin(a * math.tau / 48)) for a in range(49)], .0055, chrome)
+    for i in range(26):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0, .26)
+        x, z = r * math.cos(a), r * math.sin(a)
+        pipe([(x, .6958, z), (x + rng.uniform(-.05, .05), .6958, z + rng.uniform(-.02, .02))], .0006, m('scratch', '#a0785a', .5))
     # A dish of braised food, a steamed fish bone, peanut shells and a folded cloth.
     lathe((-.02, .697, -.2), [(0, 0), (.045, 0), (.07, .016), (.065, .019), (.04, .006), (0, .006)], blue, 24)
     for i in range(14):
@@ -701,7 +707,7 @@ def curtain():
 
 def lamp():
     """The enamel shade on its flex over the table."""
-    shade = m('shade', '#2f5446', .26, .35, 'enamel.jpg')
+    shade = m('shade', '#2f5446', .14, .4, 'enamel.jpg')
     pipe([(0, 2.5, 0), (.006, 2.3, .003), (0, 1.95, 0)], .0055, black, True)
     pipe([(.006, 2.5, 0), (-.003, 2.28, -.004), (.004, 1.95, 0)], .004, black, True)
     lathe((0, 2.47, 0), [(.045, 0), (.04, .022), (.012, .035), (0, .035)], white, 20)
@@ -709,6 +715,9 @@ def lamp():
     o = lathe((0, 1.76, 0), profile, shade, 48)
     lathe((0, 1.757, 0), [(.028, .137), (.085, .082), (.166, .032), (.218, .002)], m('shade-in', '#d8d3bc', .35), 48)
     pipe([(.231 * math.cos(a * math.tau / 48), 1.759, .231 * math.sin(a * math.tau / 48)) for a in range(49)], .0045, white)
+    for i in range(17):
+        a = rng.uniform(0, math.tau)
+        soft((.229 * math.cos(a), 1.762, .229 * math.sin(a)), (.02, .009, .016), m('rust', '#6a3a1c', .85), 70 + i, .002)
     lathe((0, 1.9, 0), [(0, 0), (.028, 0), (.034, .012), (.034, .062), (.02, .07), (.009, .085), (0, .085)], brass, 24)
     lathe((0, 1.79, 0), [(0, 0), (.022, .006), (.034, .028), (.032, .05), (.016, .082), (.015, .11), (0, .11)], m('bulb', '#f2e6c4', .12), 24)
 
@@ -783,6 +792,8 @@ def pole():
         pipe([(lathe_x, 2.3, 0), (lathe_x + .014, 2.3, 0)], .0235, brown)
     for x in (-.78, .78):
         pipe([(x, 2.3, 0), (x, 2.52, 0)], .004, iron)
+    for x, mt in ((-.62, red), (-.5, blue), (-.22, green), (-.05, red), (.66, blue), (.74, green)):
+        box((x, 2.31, .022), (.014, .06, .018), mt, .003)
     sheet, check, blanket, drab, navy, vest, rose = cloths()
     for x, kind, mt, turn, s in ((-.56, 'shirt', vest, .35, 2), (-.14, 'shirt', navy, -.3, 5), (.2, 'trousers', drab, .25, 4), (.46, 'vest', sheet, -.35, 9), (.7, 'towel', blanket, 1.3, 12)):
         garment(x, 2.3, 0, kind, mt, turn, s)
@@ -866,7 +877,7 @@ def hang(x, y, k, colours, cane):
         bag(x - .06, y, .07, .065, .28, colours[1], int(x * 50) % 37)
         bag(x + .07, y, .06, .055, .34, colours[0], int(x * 90) % 31)
     elif k == 3:
-        garment(x, y + .02, .07, 'shirt' if rng.random() < .5 else 'vest', c, 0, int(x * 70) % 23)
+        garment(x, y + .02, .2, 'shirt' if rng.random() < .5 else 'vest', c, 0, int(x * 70) % 23)
     elif k == 4:
         pipe([(x, y - .16, .02), (x, y - .16, .032)], .14, cane)
         lathe((x, y - .2, .03), [(.0, .0), (.001, .0)], cane, 6)
@@ -995,12 +1006,16 @@ def highshelf():
     for i in range(7):
         r_ = .09 + i * .0065
         pipe([(.53 + r_ * math.cos(a * math.tau / 32), 2.11 + i * .023, .15 + r_ * math.sin(a * math.tau / 32)) for a in range(33)], .005, cane)
+    for x in (-.52, -.3):
+        pipe([(x, 2.085, .278), (x, 2.19, .282), (x, 2.29, .2), (x, 2.3, .12)], .004, m('string', '#8a7a55', .9), True)
     soft((.53, 2.26, .15), (.17, .09, .17), blanket, 5, .016, .3)
-    for i, x in enumerate((-.5, -.31, -.06, .14, .4)):
+    for i, x in enumerate((-.6, -.5, -.06, .14, .4)):
         drop = 1.98 - (i % 3) * .04
         pipe([(x, 2.065, .2), (x, drop, .2)], .0035, iron)
         if i % 3 == 0:
             lathe((x, drop - .1, .2), [(0, 0), (.055, 0), (.07, .1), (.074, .102), (0, .11)], alu, 24)
+            lathe((x, drop - .003, .2), [(.076, 0), (.076, .008)], iron, 24)
+            pipe([(x - .07, drop - .01, .2), (x, drop + .02, .2), (x + .07, drop - .01, .2)], .004, iron, True)
         elif i % 3 == 1:
             bag(x, drop + .03, .2, .07, .24, m('redbag', '#8e2430', .24), 9 + i)
         else:
