@@ -51,8 +51,8 @@ gait and hand contact. Use a species-specific rig for animals.
    the grey sculpt beside each photo at its angle, with hair and hat on.
    Correct the shape before painting. Stock heads are temporary.
 3. Try the Blender result first. If skin colour or fine surface detail
-   still falls short, use Krea on a guide from that same head at low
-   strength. Reject changes to identity, age or landmark positions.
+   still falls short, use P-H3-Image on a guide from that same head.
+   Reject changes to identity, age or landmark positions.
    Fix shape in Blender. Keep lighting and eye highlights out of the paint.
 4. Retopologize the sculpt for animation. Bind it to a compatible skeleton
    and transfer or rebuild expression shapes. Check eyes, brows, teeth,

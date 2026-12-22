@@ -12,7 +12,7 @@ Use the cast brief, photos and layout scale. Sculpt a custom head in
 Blender from visible landmarks. Reserve Rocketbox faces for placeholders.
 Reuse compatible bodies, skeletons and animations. Keep the high-resolution
 master. Bind the game head and check expressions on desktop and mobile.
-Use Krea only for missing skin detail. See docs-project/textures/faces.md.
+Use P-H3-Image only for missing skin detail. See docs-project/textures/faces.md.
 
 Register people as in 04_CUTOUTS_how_to_run.txt. Claim a task. Read the
 last grades and finding. Compare a dressed guide with the matched photo
