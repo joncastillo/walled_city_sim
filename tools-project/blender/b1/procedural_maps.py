@@ -165,13 +165,3 @@ d = blend(d, (86, 62, 38), np.clip((wrap(w, h, 5) - .5) * 4, 0, 1) * np.clip((y 
 for u in (x + y, (1 - x) + y, x + (1 - y), 2 - x - y):
     d = blend(d, (162, 132, 74), ((u > .2) & (u < .34)) * .9)
 save('card', d + rng.normal(0, 5, (h, w, 1)))
-
-# Old gloss paint on water pipe: stone grey-green, rust bleeding through, dust, scale. Repeats.
-w, h = 512, 1024
-d = flat(w, h, (132, 130, 112)) * (.84 + .32 * wrap(w, h, 8))[..., None]
-rust = np.clip((wrap(w, h, 12) * .6 + wrap(w, h, 50) * .4 - .56) * 6, 0, 1)
-d = blend(d, (112, 62, 30), rust * .9)
-d = blend(d, (58, 34, 20), np.clip((wrap(w, h, 70) - .66) * 6, 0, 1) * rust)
-d = blend(d, (52, 46, 34), np.clip((wrap(w, h, 5) - .52) * 2.4, 0, 1) * .6)
-d = blend(d, (176, 170, 150), np.clip((wrap(w, h, 90) - .72) * 6, 0, 1) * .5)
-save('pipe', d + rng.normal(0, 6, (h, w, 1)))

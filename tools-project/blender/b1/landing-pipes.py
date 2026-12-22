@@ -9,7 +9,7 @@ import common
 NORTH, SOUTH = -4.15, -2.15
 common.reset()
 rnd = random.Random(2716)
-paint = common.material('pipe-paint', '#ffffff', .6, .35, 'tools-project/blender/b1/maps/pipe.png')
+paint = common.material('pipe-paint', '#b4ae98', .6, .35)  # textured in play from public/surfaces (photo.ts)
 iron = common.material('pipe-iron', '#3b342b', .55, .7)
 rag = common.material('pipe-lagging', '#6f675a', .95, 0)
 sets = {k: ([], [], []) for k in ('pipe', 'iron', 'rag')}
@@ -43,7 +43,7 @@ def tube(kind, pts, r, sides=20, wobble=0):
         uvs.append([(0, 0)] * sides)
 
 
-for i, (x, r) in enumerate(((-1.72, .028), (-1.86, .018), (-2.55, .022))):
+for i, (x, r) in enumerate(((-1.72, .022), (-1.83, .013), (-2.55, .017))):
     y = -.08 - i * .035
     hung = (NORTH + .25, -3.05, -2.35)
     stops = [NORTH] + list(hung) + [SOUTH]
@@ -54,40 +54,68 @@ for i, (x, r) in enumerate(((-1.72, .028), (-1.86, .018), (-2.55, .022))):
             sag = math.sin(math.pi * f) * (.004 + .016 * (b - a) ** 2) * (1.6 if i == 1 else 1)
             pts.append((x + .006 * math.sin(math.pi * f) * (i - 1), y - sag, a + (b - a) * f))
     pts.append((x, y, SOUTH))
-    tube('pipe', pts, r, wobble=.04)
+    tube('pipe', pts, r, wobble=.09)
     # Screwed sockets where the lengths join, with their hex ends and a ring of scale.
     for z in ([-3.62, -2.75], [-3.4], [-3.8, -2.62])[i]:
         low = min(pts, key=lambda p: abs(p[2] - z))
         tube('pipe', [(low[0], low[1], z - .034), (low[0], low[1], z + .034)], r + .006)
         for side in (-.042, .042):
-            tube('iron', [(low[0], low[1], z + side - .009), (low[0], low[1], z + side + .009)], r + .008, 6)
+            tube('pipe', [(low[0], low[1], z + side - .006), (low[0], low[1], z + side + .006)], r + .0045, 16)
     # A saddle strap under the pipe on two screwed hangers, with a plate on the ceiling.
     for z in hung:
         saddle = [(x + math.cos(a) * (r + .004), y - math.sin(a) * (r + .004), z) for a in [math.pi * k / 12 for k in range(13)]]
-        tube('iron', saddle, .0045, 8)
+        tube('iron', saddle, .0028, 12)
         for side in (-1, 1):
-            tube('iron', [(x + side * (r + .004), y, z), (x + side * (r + .004), y + r + .012, z)], .0045, 8)
-        tube('iron', [(x - r - .012, y + r + .012, z), (x + r + .012, y + r + .012, z)], .006, 8)
-        tube('iron', [(x, y + r + .012, z), (x + rnd.uniform(-.006, .006), 0, z)], .005, 8)
-        tube('iron', [(x, -.006, z), (x, .0, z)], .028, 10)
-        tube('iron', [(x, y + r + .018, z), (x, y + r + .032, z)], .01, 6)
-        tube('iron', [(x, y - r - .014, z), (x, y - r - .003, z)], .007, 6)
+            tube('iron', [(x + side * (r + .003), y, z), (x + side * (r + .003), y + r + .01, z)], .0028, 10)
+        tube('iron', [(x - r - .007, y + r + .01, z), (x + r + .007, y + r + .01, z)], .0038, 10)
+        tube('iron', [(x, y + r + .01, z), (x + rnd.uniform(-.006, .006), 0, z)], .0032, 10)
+        tube('iron', [(x, -.004, z), (x, .0, z)], .017, 20)
 
 # A gate valve on the big run, its wheel turned down into the well.
 vx, vy, vz = -1.72, -.094, -3.28
-tube('pipe', [(vx, vy, vz - .045), (vx, vy, vz + .045)], .042)
-tube('iron', [(vx, vy, vz), (vx, vy - .09, vz)], .013, 10)
-tube('iron', [(vx, vy - .04, vz), (vx, vy - .058, vz)], .024, 6)
-wheel = [(vx + .046 * math.cos(2 * math.pi * k / 24), vy - .09, vz + .046 * math.sin(2 * math.pi * k / 24)) for k in range(25)]
-tube('iron', wheel, .0065, 8)
+tube('pipe', [(vx, vy, vz - .036), (vx, vy, vz - .022), (vx, vy, vz + .022), (vx, vy, vz + .036)], .029)
+tube('pipe', [(vx, vy, vz), (vx, vy - .055, vz)], .011, 14)
+tube('iron', [(vx, vy - .055, vz), (vx, vy - .07, vz)], .004, 10)
+vy += .022
+wheel = [(vx + .03 * math.cos(2 * math.pi * k / 28), vy - .09, vz + .03 * math.sin(2 * math.pi * k / 28)) for k in range(29)]
+tube('iron', wheel, .004, 10)
 for k in range(4):
     a = math.pi / 2 * k + .4
-    tube('iron', [(vx, vy - .09, vz), (vx + .046 * math.cos(a), vy - .09, vz + .046 * math.sin(a))], .004, 6)
+    tube('iron', [(vx, vy - .09, vz), (vx + .03 * math.cos(a), vy - .09, vz + .03 * math.sin(a))], .0026, 8)
 # A leak bound up in rag and wire, its end hanging.
-tube('rag', [(-2.55, -.156, -3.36 + .011 * k) for k in range(17)], .033, 24, .28)
-for z in (-3.335, -3.25, -3.2):
-    tube('iron', [(-2.55, -.156, z), (-2.55, -.156, z + .005)], .037, 24)
-tube('rag', [(-2.55, -.185, -3.27), (-2.546, -.215, -3.264), (-2.55, -.24, -3.262), (-2.553, -.285, -3.27)], .006, 8, .5)
+for k in range(9):  # turns of rag, each a little off centre
+    z = -3.35 + .016 * k
+    tube('rag', [(-2.55 + rnd.uniform(-.002, .002), -.152 + rnd.uniform(-.003, .002), z + d) for d in (0, .007, .015, .022)], .0215 + rnd.uniform(0, .004), 28, .34)
+for z in (-3.325, -3.245):
+    tube('iron', [(-2.55, -.152, z), (-2.55, -.152, z + .0025)], .027, 24)
+# The loose end hangs in a soft curl, tied off with two turns of cord.
+for off in (0, .006, .012):
+    tube('rag', [(-2.55 + off * .3, -.172, -3.27 + off), (-2.536 + off, -.2, -3.262 + off), (-2.546, -.232 - off, -3.245 + off), (-2.566 - off, -.25 - off * 2, -3.262), (-2.57 - off, -.272 - off * 3, -3.285 - off)], .0042, 8, .7)
+for z in (-3.305, -3.3):
+    tube('iron', [(-2.55, -.152, z), (-2.55, -.152, z + .0022)], .0262, 28)
+
+def bend(a, corner, b, r, back=.06):
+    """A run from a to b with a rounded elbow at corner and a screwed socket each side of it."""
+    a, corner, b = Vector(a), Vector(corner), Vector(b)
+    u, v = (a - corner).normalized(), (b - corner).normalized()
+    p, q = corner + u * back, corner + v * back
+    arc = [p.lerp(corner, t).lerp(corner.lerp(q, t), t) for t in [k / 10 for k in range(11)]]
+    tube('pipe', [a] + arc + [b], r, 16, .04)
+    for end, along in ((p, u), (q, v)):
+        tube('pipe', [end - along * .016, end + along * .016], r + .004, 16)
+
+
+# A branch tees off the big run, turns at the wall and drops down it; a second, thin one crosses with an offset.
+tube('pipe', [(-1.72, -.08, -3.71), (-1.72, -.08, -3.63)], .029, 20)
+bend((-1.72, -.08, -3.67), (-1.628, -.1, -3.67), (-1.628, -.92, -3.67), .013, .05)
+for y in (-.3, -.68):
+    tube('iron', [(-1.6, y, -3.67), (-1.628, y, -3.67)], .004, 8)
+    tube('iron', [(-1.628, y - .007, -3.67), (-1.628, y + .007, -3.67)], .0165, 20)
+bend((-2.55, -.15, -2.62), (-2.3, -.15, -2.62), (-2.22, -.06, -2.62), .009, .045)
+bend((-2.3, -.15, -2.62), (-2.22, -.06, -2.62), (-1.6, -.06, -2.62), .009, .035)
+
+# A second crossing run below the others, set off the wall on a short elbow.
+bend((-2.95, -.2, -2.3), (-1.66, -.19, -2.3), (-1.6, -.1, -2.3), .0085, .05)
 
 first = None
 for kind, finish, name in (('pipe', paint, 'landing-pipes'), ('iron', iron, 'landing-pipes-iron'), ('rag', rag, 'landing-pipes-rag')):
@@ -99,7 +127,11 @@ for kind, finish, name in (('pipe', paint, 'landing-pipes'), ('iron', iron, 'lan
         o.parent = first
 layer = first.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
 for i, (x, y, z) in enumerate(sets['pipe'][0]):
-    k = .92 - .45 * max(0, noise.noise(Vector((x * 14, y * 14, z * 6))))
-    rust = max(0, noise.noise(Vector((x * 9, y * 9, z * 3.5 + 7))) - .05)
-    layer.data[i].color = (k, k * (.95 - .55 * rust), k * (.9 - .8 * rust), 1)
+    k = .8 - .5 * max(0, noise.noise(Vector((x * 14, y * 14, z * 6))))
+    # Dirt and dark rust gather at the joints and hangers, along the undersides and in the dust on top.
+    joint = max(math.exp(-((z - j) / .05) ** 2) for j in (-3.9, -3.8, -3.67, -3.62, -3.4, -3.28, -3.05, -2.75, -2.62, -2.35))
+    k -= .34 * joint + .16 * max(0, noise.noise(Vector((x * 60, y * 60, z * 9))))
+    rust = .25 * joint + .5 * max(0, noise.noise(Vector((x * 9, y * 9, z * 3.5 + 7))) - .2)
+    k = max(.18, k)
+    layer.data[i].color = (k, k * (.97 - .35 * rust), k * (.95 - .55 * rust), 1)
 common.export('landing-pipes')

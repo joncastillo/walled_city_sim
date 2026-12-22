@@ -185,7 +185,7 @@ export function stairServices(g: T.Group) {
         for (const old of g.children.slice(plain)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
         const runs = new T.Group()
         b1Part(runs, 'landing-pipes')
-        photoParts(runs, { ...stairFinishes, 'pipe-paint': ['green_metal_rust', '#b4ae98', .55, .3] })
+        photoParts(runs, { ...stairFinishes, 'pipe-paint': ['rusty_metal_02', '#686f74', .9, .06] })
         runs.position.y = top
         runs.traverse(o => { o.userData.excludeFromBake = true })
         g.add(runs)
