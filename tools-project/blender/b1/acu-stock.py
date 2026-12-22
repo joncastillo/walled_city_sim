@@ -283,18 +283,40 @@ def place_sack(x, z, tall, yaw, wide, lie=0.0, cut=None):
     return o
 
 
-def neck(o, at=.8):
-    """Twine wound twice round the neck of a tied sack."""
-    band = [o.matrix_world @ v.co for v in o.data.vertices if abs(v.co.z - at) < .035]
-    mid = sum(band, Vector()) / len(band)
-    rx = max(abs(p.x - mid.x) for p in band); ry = max(abs(p.y - mid.y) for p in band)
-    gx, gz = mid.x, -mid.y
-    probe = Vector(common.at((1, 0, 1)))
-    if probe.y > 0:
-        gz = mid.y
-    for dy in (0, .014):
-        ring((gx, mid.z - base + Y + dy, gz), rx * 1.04, ry * 1.04, .006, tie, 18, .006)
-    rod((gx + rx, mid.z - base + Y, gz), (gx + rx + .03, mid.z - base + Y - .09, gz + .02), .004, tie)
+def neck(o):
+    """Twine wound twice tight round the neck of a tied sack, at its narrowest."""
+    bpy.context.view_layer.update()
+    verts = [v.co.copy() for v in o.data.vertices]
+    tree = BVHTree.FromPolygons(verts, [list(p.vertices) for p in o.data.polygons])
+    top = max(v.z for v in verts)
+
+    def loop(z):
+        band = [v for v in verts if abs(v.z - z) < .03]
+        mid = sum(band, Vector()) / len(band)
+        pts = []
+        for i in range(24):
+            out = Vector((math.cos(i / 24 * math.tau), math.sin(i / 24 * math.tau), 0))
+            hit = tree.ray_cast(Vector((mid.x, mid.y, z)) + out * 2, -out)
+            if hit[0] is None:
+                return None
+            pts.append((hit[0], out))
+        return pts, sum((Vector((p.x - mid.x, p.y - mid.y, 0))).length for p, _ in pts)
+
+    found = [(loop(top - .06 - i * .012), top - .06 - i * .012) for i in range(14)]
+    z = min((f for f in found if f[0]), key=lambda f: f[0][1])[1]
+    for dz in (0, .016, .03):
+        turn = loop(z + dz - .012)
+        if not turn:
+            continue
+        pts = [game(o.matrix_world @ p) + game(o.matrix_world.to_3x3() @ out).normalized() * .0045 for p, out in turn[0]]
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            rod(a, b, .0052, tie, n=5)
+    a = pts[0]
+    rod(a, a + Vector((.025, -.075, .015)), .0042, tie, n=5)
+
+
+def game(p):
+    return Vector((p.x, p.z, -p.y))
 
 
 parts.clear()
