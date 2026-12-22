@@ -46,6 +46,10 @@ captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
 
+The page gives each revision its own line. Start the stage with one label per
+batch, such as `Revision 2 / Gate wear`, and use it for every camera in that
+batch. Checks of the same picture join its line.
+
 To show a 3D model, add `"glb":".local/shape.glb"` to a shot beside its
 `src` picture. Visitors open the picture and turn the model by hand. Use a
 self-contained GLB. Textures are reduced to 1024 px and the result must be

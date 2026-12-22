@@ -1,5 +1,5 @@
 import { shapeRows } from './review.shapes.js'
-import { el, get, gallery, card, gradeText } from './review.gallery.js'
+import { el, get, gallery, card, lines, gradeText } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
 let rows = [], shapes = [], last, filter = 'All'
@@ -85,11 +85,8 @@ function showShapes() {
     title.append(el('h2', row.title), el('b', labels[row.hunyuan], 'badge ' + row.hunyuan))
     block.append(top, title)
     if (row.note) block.append(el('p', gradeText(row.note)))
-    const grid = el('div', null, 'grid')
-    const images = [row.source, ...row.attempts].filter(Boolean)
-    if (!row.source) grid.append(el('p', 'Source image missing'))
-    for (const image of images) grid.append(card(images, image))
-    block.append(grid)
+    if (!row.source) block.append(el('p', 'Source image missing'))
+    lines(block, [row.source, ...row.attempts].filter(Boolean))
     main.append(block)
   }
 }
