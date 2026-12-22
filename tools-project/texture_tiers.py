@@ -17,6 +17,7 @@ patterns = [
     'components/retail/goods/art/*.webp', 'public/signs/*.webp',
     'components/vehicles/*/paint/*.webp', 'public/surfaces/**/*.jpg',
     'world/kowloon/studies/hairdresser/surface-light.webp',
+    'components/household/wing-props/wing-*.glb',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
     'components/characters/people/crowd.glb',
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
@@ -44,6 +45,9 @@ def model(raw, limit):
     doc = json.loads(raw[20:20+length])
     data = memoryview(raw)[28+length:]
     assert len(doc['buffers']) == 1 and 'uri' not in doc['buffers'][0]
+    # Unpainted models use material factors alone. There is nothing to resize.
+    if not doc.get('images'):
+        return raw
     # Keep enough of each face atlas for the dialogue portrait. The face
     # occupies roughly a third of the width. Leave other materials alone.
     images = {im['bufferView']: limit * 2 if im.get('name', '') in PORTRAITS else limit
