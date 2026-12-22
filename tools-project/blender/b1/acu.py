@@ -16,7 +16,11 @@ mats = {}
 
 def m(name, color='#808080', rough=.7, metal=0.0, image=None):
     if name not in mats:
-        mats[name] = material(name, color, rough, metal, MAPS + image if image else None)
+        src = MAPS + image if image else None
+        # The bunk scored higher with the P-H3-Image paint; the others with the procedural maps.
+        if kind == 'tubebunk' and image and os.path.exists(os.path.join(os.path.dirname(__file__), 'maps', 'acu-' + image[:-4] + '-h3.jpg')):
+            src = MAPS + image[:-4] + '-h3.jpg'
+        mats[name] = material(name, color, rough, metal, src)
     return mats[name]
 
 
@@ -493,7 +497,127 @@ def bags():
     pipe([(-.2, 1.72, .08), (-.2, 1.66, .08)], .004, cane)
 
 
-{'fridge': fridge, 'stove': stove, 'tv': tv, 'chest': chest, 'herbs': herbs, 'hungbed': hungbed, 'bags': bags}[kind]()
+def tubebunk():
+    frame = m('frame-green', '#4d6a62', .34, .45)
+    sheet = m('sheet', '#cfccc0', .95, 0, 'sheet.jpg')
+    blanket = m('blanket', '#b25a2c', .95, 0, 'blanket.jpg')
+    check = m('check', '#8c93a8', .95, 0, 'check.jpg')
+    boards = m('wood', '#5c3820', .55, 0, 'wood.jpg')
+    pink = m('pink', '#b07874', .95)
+    for x in (-.9, .9):
+        frame_end(x, 1.76, frame, .76)
+        for y in (.7, 1.02, 1.62):
+            pipe([(x, y, -.38), (x, y, .38)], .011, frame)
+    for n, y in enumerate((.3, 1.26)):
+        for z in (-.38, .38):
+            pipe([(-.9, y, z), (.9, y, z)], .021, frame)
+        box((0, y + .022, 0), (1.76, .018, .74), boards, .002, .8)
+        soft((0, y + .07, 0), (1.73, .085, .72), sheet, 40 + n, .004, .7)
+        soft((-.66, y + .155, -.02), (.3, .1, .5), pink if n else sheet, 43 + n, .01)
+        # A quilt folded at the foot, loose along its front edge.
+        soft((.46, y + .17, -.02), (.66, .13, .66), check if n else blanket, 45 + n, .022, .5)
+        sheet_of(30, 8, lambda u, v: (.14 + u * .62 + .012 * math.sin(v * 9), y + .16 - v * (.13 + .04 * math.sin(u * 8 + n)), .34 + .045 * math.sin(math.pi * v) + .01 * math.sin(u * 27) * v), check if n else blanket, .5, .006)
+    # Welded collars at the joints, rubber feet, and the household's tins and boxes under the bunk.
+    for x in (-.9, .9):
+        for z in (-.38, .38):
+            for y in (.3, 1.26):
+                lathe((x, y - .03, z), [(.027, 0), (.027, .06)], iron, 12)
+            lathe((x, 0, z), [(0, 0), (.032, 0), (.028, .045), (0, .045)], black, 12)
+    for i, (x, z, mt) in enumerate(((-.82, .26, red), (-.24, .2, green), (.3, .1, steel), (.74, .24, brown))):
+        lathe((x, 0, z), [(0, 0), (.055, 0), (.055, .15 + .02 * (i % 2)), (.048, .16 + .02 * (i % 2)), (0, .16 + .02 * (i % 2))], mt, 20)
+        lathe((x, .03, z), [(.056, 0), (.056, .08)], paper, 20)
+    box((.8, .1, -.1), (.2, .2, .3), m('card', '#9a7a45', .9), .006)
+    bag(-.93, 1.0, .46, .085, .34, m('redbag', '#8e2430', .24), 17)
+    # Guard rail round the upper berth and the ladder.
+    for y in (1.53, 1.66):
+        pipe([(-.34, y, .38), (.9, y, .38)], .011, frame)
+    for x in (-.34, .08, .5):
+        pipe([(x, 1.27, .38), (x, 1.66, .38)], .011, frame)
+    for x in (.56, .82):
+        pipe([(x, 0, .5), (x, 1.62, .4)], .015, frame)
+    for i in range(5):
+        y = .26 + i * .27
+        pipe([(.56, y, .5 - y * .062), (.82, y, .5 - y * .062)], .013, frame)
+    # A printed curtain drawn back to the head end on its wire.
+    cur = m('curtain', '#8d8370', .97)
+    pipe([(-.9, 1.2, .41), (.1, 1.2, .41)], .004, steel)
+    sheet_of(60, 14, lambda u, v: (-.88 + u * .42 + .02 * math.sin(v * 3), 1.19 - v * .83 + .008 * math.sin(u * 25) * v, .41 + (.028 + .02 * v) * math.sin(u * 44 + math.sin(u * 9))), cur, .5, .003)
+    for i in range(7):
+        pipe([(-.86 + i * .065 + .012 * math.cos(a * math.tau / 10), 1.2 + .012 * math.sin(a * math.tau / 10), .41) for a in range(11)], .003, steel)
+    # Stored underneath: cases with straps and clasps, a basin, shoes.
+    for x, y, w, h, mt, d in ((-.5, .11, .52, .2, brown, .52), (-.52, .245, .44, .07, m('slate', '#48545c', .6), .46), (.5, .11, .36, .22, m('ochre', '#b39a62', .8), .42)):
+        box((x, y, -.02), (w, h, d), mt, .02)
+        box((x, y, -.02 + d / 2 + .002), (w, .008, .004), black, 0)
+        for s in (-.3, .3):
+            box((x + s * w, y, -.02 + d / 2 + .005), (.04, .05, .006), brass, .001)
+        pipe([(x - .06, y + h / 2, -.02 + d / 2 - .05), (x - .04, y + h / 2 + .03, -.02 + d / 2 - .05), (x + .04, y + h / 2 + .03, -.02 + d / 2 - .05), (x + .06, y + h / 2, -.02 + d / 2 - .05)], .008, black, True)
+    lathe((.06, 0, .06), [(0, 0), (.13, 0), (.175, .1), (.188, .102), (.184, .11), (.15, .1), (.12, .018), (0, .018)], redlac, 32)
+    for x, z, mt, k in ((-.14, .3, black, 1), (.24, .33, brown, .85)):
+        for s in (-.055, .055):
+            soft((x + s, .028 * k, z), (.085 * k, .05 * k, .23 * k), mt, 50, .004)
+    # A shirt on a hanger at the upper rail and a towel on the end frame.
+    shirt = m('shirt', '#5a6a80', .97)
+    sheet_of(20, 18, lambda u, v: (.08 + (u - .5) * (.3 + .06 * min(1, v * 5)), 1.24 - v * .56, .44 + .02 * math.sin(u * 13 + v * 4) * (.3 + v)), shirt, .4, .004)
+    for s in (-1, 1):
+        sheet_of(6, 12, lambda u, v: (.08 + s * (.17 + .07 * v) + (u - .5) * (.09 - .03 * v), 1.2 - v * .42, .44 + .012 * math.sin(u * 9 + v * 7)), shirt, .4, .004)
+    pipe([(-.07, 1.21, .44), (.08, 1.26, .44), (.23, 1.21, .44)], .004, steel)
+    pipe([(.08, 1.26, .44), (.08, 1.3, .39)], .0035, steel)
+    sheet_of(10, 16, lambda u, v: (-.935, 1.62 - v * .5, -.2 + u * .26 + .014 * math.sin(v * 8 + u * 6)), pink, .4, .006)
+
+
+def desk():
+    """A child's study desk and stool, back to -Z."""
+    wood = m('wood', '#6a4226', .45, 0, 'wood.jpg')
+    flatw = m('wood-flat', '#5c3820', .5, 0, 'wood-flat.jpg')
+    box((0, .72, 0), (.66, .028, .42), flatw, .008, .7)
+    for x in (-.29, .29):
+        for z in (-.17, .17):
+            box((x, .355, z), (.036, .71, .036), wood, .005, .5)
+    for x in (-.29, .29):
+        box((x, .18, 0), (.022, .03, .32), wood, .003)
+        box((x, .675, 0), (.022, .06, .33), wood, .003)
+    box((0, .18, -.12), (.56, .03, .022), wood, .003)
+    box((0, .645, .172), (.375, .1, .004), black, 0)
+    disc((0, .665, .185), .012, .014, brass)
+    # Glass over a timetable and photos, and a satchel hung on the side.
+    box((.11, .7355, .06), (.13, .001, .17), m('timetable', '#b9b49c', .25), 0)
+    for k in range(6):
+        box((.11, .7364, -.01 + k * .028), (.12, .0005, .0018), blue, 0)
+    for k in range(5):
+        box((.055 + k * .028, .7365, .06), (.0018, .0005, .16), blue, 0)
+    box((-.34, .45, .02), (.07, .24, .26), m('satchel', '#5a3a26', .55), .02)
+    box((-.378, .52, .02), (.008, .11, .24), mats['satchel'], .003)
+    pipe([(-.335, .57, -.08), (-.31, .72, -.04), (-.31, .72, .08), (-.335, .57, .12)], .008, mats['satchel'], True)
+    box((.0, .737, .13), (.19, .005, .026), m('ruler', '#c9b070', .4), .001)
+    box((0, .645, -.005), (.55, .11, .34), wood, .004, .5)
+    box((0, .645, .175), (.36, .085, .018), flatw, .004, .4)
+    pipe([(-.035, .645, .186), (-.025, .634, .202), (.025, .634, .202), (.035, .645, .186)], .005, brass, True)
+    # Exercise books, a stack of textbooks, a pencil tin, a jointed lamp and an enamel mug.
+    for i, mt in enumerate((blue, red, green, paper, brown)):
+        box((-.21 + .006 * (i % 2), .747 + i * .026, -.07), (.17 - .006 * i, .024, .23), mt, .003)
+        box((-.21 + .006 * (i % 2), .747 + i * .026, .047), (.15 - .006 * i, .017, .004), paper, 0)
+    for x in (-.02, .075):
+        box((x, .737, .06), (.094, .004, .19), paper, .001)
+        for k in range(9):
+            box((x, .7394, -.01 + k * .018), (.074, .0006, .0022), black, 0)
+    pipe([(.03, .745, .14), (.13, .745, .06)], .004, m('pencil', '#b08a20', .4))
+    lathe((.2, .734, -.12), [(0, 0), (.033, 0), (.033, .09), (.029, .09), (.029, .006), (0, .006)], red, 20)
+    for i in range(7):
+        pipe([(.2 + rng.uniform(-.01, .01), .75, -.12), (.2 + rng.uniform(-.04, .04), .89, -.12 + rng.uniform(-.03, .03))], .0036, brown if i % 2 else blue)
+    lathe((.25, .734, .08), [(0, 0), (.036, 0), (.038, .08), (.042, .082), (.034, .082), (.032, .008), (0, .008)], white, 24)
+    pipe([(.285, .8, .08), (.31, .775, .08), (.285, .752, .08)], .005, white, True)
+    lathe((.02, .734, -.14), [(0, 0), (.06, 0), (.058, .012), (.02, .028), (0, .028)], green, 24)
+    pipe([(.02, .76, -.14), (.05, .93, -.17), (-.03, 1.04, -.09)], .007, chrome)
+    lathe((-.035, .985, -.075), [(.072, 0), (.066, .03), (.03, .062), (0, .066)], green, 28)
+    lathe((-.035, .985, -.075), [(0, .012), (.024, .004), (.02, .03), (0, .034)], white, 14)
+    box((0, .43, .27), (.3, .028, .24), flatw, .008, .4)
+    for x in (-.12, .12):
+        for z in (.18, .36):
+            pipe([(x * 1.12, 0, z + (z - .27) * .2), (x, .42, z)], .017, wood)
+        pipe([(x * 1.07, .16, .19), (x * 1.07, .16, .35)], .009, wood)
+
+
+{'tubebunk': tubebunk, 'desk': desk, 'fridge': fridge, 'stove': stove, 'tv': tv, 'chest': chest, 'herbs': herbs, 'hungbed': hungbed, 'bags': bags}[kind]()
 # The game merges meshes of one finish, so each mesh needs the same attributes: all get one UV layer.
 for o in list(root.children):
     bpy.ops.object.select_all(action='DESELECT')
