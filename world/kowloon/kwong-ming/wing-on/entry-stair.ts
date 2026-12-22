@@ -1,0 +1,190 @@
+import * as T from 'three'
+import { stairTread } from '../../../../components/props/ground'
+import { random, rod, wire } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
+import { wallFinish } from '../../../../materials/wall-finish'
+import { tier } from '../../../../engine/quality'
+import { floorY, lot, stair } from './plan'
+import { wellDoor } from './lightwell'
+
+// P38 shows small tiles, grooved nosings, a rendered stair cheek and a
+// painted rail with bent steel infill. The colours and exact run are inferred.
+const { tread, landing, turn, divide } = stair
+const first = floorY(1), rise = (floorY(2) - first) / 16
+
+// Keep the structural boxes and their second UV set for the floor light maps.
+// Borrow the shared stair finish without laying another face on the concrete.
+function mosaic() {
+  const map = canvasMap(1024, 1024, c => {
+    const r = random(8031)
+    c.fillStyle = '#80796a'
+    c.fillRect(0, 0, 1024, 1024)
+    for (let i = 0; i < 4; i++) {
+      const skins = stairTread(1.05, tread, .18, i)
+      for (const [j, h] of [152, 102].entries()) {
+        const image = (skins.children[j] as T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>).material.map!.image
+        c.filter = j ? 'saturate(56%) contrast(60%) brightness(89%)' : 'saturate(62%) contrast(82%) brightness(123%)'
+        c.drawImage(image, 0, 256 * i + j * 153, 512, h)
+      }
+      c.filter = 'none'
+      // A darker band at the tile joints and at the edge against each wall.
+      const soil = c.createLinearGradient(0, 0, 512, 0)
+      for (const x of [0, 1]) soil.addColorStop(x, '#221d1999')
+      for (const x of [.18, .82]) soil.addColorStop(x, '#291a1200')
+      c.fillStyle = soil
+      c.fillRect(0, i * 256, 512, 256)
+      for (let j = 0; j < 34; j++) for (let k = 0; k < 5; k++) {
+        c.fillStyle = r() > .56 ? '#201b1237' : '#dacba802'
+        c.fillRect(j * 512 / 34, i * 256 + 153 + k * 20.4, 14, 19)
+      }
+      // The tread lip loses chips where shoes catch the edge.
+      for (let k = 0; k < 70; k++) {
+        c.fillStyle = k % 3 ? '#59493385' : '#d4c4a979'
+        c.fillRect(r() * 512, 256 * i + 148 + r() * 6, 1 + r() * 9, 1 + r() * 4)
+      }
+    }
+    // A continuous landing with a two-course border.
+    const colors = ['#a59e8a', '#aea58f', '#978d7d', '#b3ab95', '#848475']
+    for (let i = 0; i < 48; i++) for (let j = 0; j < 66; j++) {
+      const edge = Math.min(i, j, 47 - i, 65 - j)
+      c.fillStyle = edge === 1 ? '#574b3f' : colors[Math.floor(r() * colors.length)]
+      c.fillRect(518 + i * 10.4, 10 + j * 12.6, 9.5, 11.6)
+    }
+    // The exposed underside of the neighbouring flight is rough cement.
+    c.fillStyle = '#706d65'
+    c.fillRect(515, 850, 509, 174)
+    for (let i = 0; i < 11000; i++) {
+      c.fillStyle = r() < .5 ? '#261f1b3d' : '#dbcaaa33'
+      c.fillRect(515 + r() * 509, 850 + r() * 174, 1 + 2 * r(), 1 + 2 * r())
+    }
+    for (let i = 0; i < 420; i++) {
+      const x = 538 + r() * 469, y = r() * 1024
+      const mark = c.createRadialGradient(x, y, 0, x, y, 11 + r() * 55)
+      mark.addColorStop(0, i % 4 ? '#3e37252b' : '#deccb127')
+      mark.addColorStop(1, '#312a2100')
+      c.fillStyle = mark
+      c.fillRect(Math.max(x - 66, 515), y - 66, 132, 132)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .46, roughness: .64 })
+}
+
+export function entryFinish() {
+  const tiles = mosaic()
+  const edge = new T.MeshStandardMaterial({ color: '#786b57', roughness: .61, vertexColors: true })
+  return (step: T.Mesh, direction: -1 | 0 | 1, i = 0) => {
+    const { position: p, normal, uv } = step.geometry.attributes
+    const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j) / width, z = p.getZ(j) / depth, y = .5 - p.getY(j) / height
+      let u = 518 + (x + .5) * 499, v = 10 + (z + .5) * 830
+      if (direction && (normal.getY(j) > .5 || normal.getX(j) === direction)) {
+        u = 2 + (.5 + (i % 2 ? z : -z)) * 508
+        v = 256 * (i % 4) + (normal.getY(j) > .5 ? 2 + (.5 + direction * x) * 148 : 155 + y * 97)
+      } else if (direction || normal.getY(j) < .5) {
+        u = 520 + (z + .5) * 490
+        v = 860 + (normal.getY(j) < -.5 ? x + .5 : y) * 152
+      }
+      uv.setXY(j, u / 1024, 1 - v / 1024)
+    }
+    step.material = tiles
+    if (direction) {
+      const lip = new T.Mesh(nosing(depth, i), edge)
+      lip.position.set(direction * width / 2, height / 2, 0)
+      if (direction < 0) lip.rotation.y = Math.PI
+      step.add(lip)
+    }
+  }
+}
+
+// Round over the exposed tile lip. It butts against the riser and stays
+// below the tread plane. Worn edges expose lighter aggregate beneath.
+function nosing(width: number, seed: number) {
+  const r = random(7413 + seed * 67)
+  const points: number[] = [], colors: number[] = [], faces: number[] = []
+  const cuts = tier === 'low' ? 8 : 32
+  for (let i = 0; i <= cuts; i++) {
+    const z = width * (i / cuts - .5), chip = r() < .18 ? r() : 0
+    const projection = .009 - chip * .007
+    const tone = .76 + r() * .34 + chip * .65
+    for (const [u, v] of [[0, 0], [.8, -.002], [1, -.01], [.8, -.016], [0, -.018]]) {
+      points.push(projection * u, v, z)
+      colors.push(tone, tone, tone)
+    }
+    if (i) for (let k = i * 5; k < i * 5 + 4; k++) faces.push(k - 5, k, k + 1, k - 5, k + 1, k - 4)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geo.setIndex(faces)
+  geo.computeVertexNormals()
+  return geo
+}
+
+export function entranceRail(g: T.Group) {
+  const hand = aged('#953c27'), steel = aged('#453e34')
+  const start = wellDoor.from - .09, z = lot.south - .081
+  const height = (x: number) => .9 + (stair.foot - x) * first / (16 * tread)
+  // Return both cut ends into the wall instead of leaving an open pipe.
+  wire(g, [
+    [start + .056, height(start) - .038, lot.south],
+    [start + .045, height(start) - .03, z + .025],
+    [start, height(start), z],
+    [start - .15, height(start - .15), z],
+    [landing + .15, height(landing + .15), z],
+    [landing, height(landing), z],
+    [landing - .06, height(landing) + .023, z + .02],
+    [landing - .08, height(landing) + .023, lot.south],
+  ], .023, hand)
+  for (let i = 0; i < 5; i++) {
+    const x = start - .11 + (landing - start + .22) * i / 4, y = height(x)
+    const bracket = new T.Group()
+    bracket.position.set(x, y - .085, z)
+    rod(bracket, [0, 0, .073], [0, 0, .081], .045, steel, 12)
+    rod(bracket, [0, 0, .073], [0, 0, 0], .012, steel, 8)
+    rod(bracket, [0, 0, 0], [0, .083, 0], .012, steel, 8)
+    for (const s of [-1, 1]) rod(bracket, [s * .028, 0, .069], [s * .028, 0, .073], .006, steel, 6)
+    g.add(bracket)
+  }
+}
+
+// The cheek closes the open side between the street flight and the stair
+// rising from 1/F. It stays inside the same 100 mm strip as the divider.
+export function landingGuard() {
+  const group = new T.Group()
+  const wall = new T.Shape()
+  wall.moveTo(landing, 0)
+  for (let i = 0; i < 8; i++) {
+    const y = first + (i + 1) * rise + (i === 7 ? 0 : .05)
+    wall.lineTo(landing + i * tread, y)
+    wall.lineTo(landing + (i + 1) * tread, y)
+  }
+  wall.lineTo(turn, 0)
+  wall.closePath()
+  const spine = new T.ExtrudeGeometry(wall, { depth: .1, bevelEnabled: false })
+  spine.translate(0, 0, divide - .05)
+  group.add(new T.Mesh(spine, wallFinish('plaster', 46, '#696964', .94)))
+  const steel = aged('#453e34'), hand = aged('#953c27')
+  const z = divide - .08
+  const h = (x: number) => first + .9 + (x - landing) * rise / tread
+  const post = (i: number) => landing + (i + .5) * tread
+  // Narrow nested steel rectangles, fixed to the three existing uprights.
+  for (const [a, b] of [[0, 3], [3, 7]]) {
+    const left = post(a), right = post(b)
+    rod(group, [left, h(left) - .64, z], [right, h(right) - .64, z], .009, steel, 6)
+    for (let i = a; i < b; i++) {
+      const x = post(i) + .055, end = post(i + 1) - .055
+      rod(group, [x, h(x) - .64, z], [x, h(x) - .14, z], .008, steel, 6)
+      rod(group, [x, h(x) - .14, z], [end, h(end) - .14, z], .008, steel, 6)
+      rod(group, [end, h(end) - .14, z], [end, h(end) - .64, z], .008, steel, 6)
+    }
+  }
+  wire(group, [
+    [landing, h(landing), z], [landing - .045, h(landing) - .04, z],
+    [landing - .076, h(landing) - .13, z], [landing - .076, h(landing) - .34, z],
+  ], .024, hand)
+  rod(group, [landing - .076, first, z], [landing - .076, h(landing) - .34, z], .016, steel)
+  rod(group, [landing - .076, first, z], [landing - .076, first + .017, z], .05, steel)
+  return group
+}
