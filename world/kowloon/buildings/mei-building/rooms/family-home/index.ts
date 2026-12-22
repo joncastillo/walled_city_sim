@@ -11,7 +11,7 @@ export const familyHome: Fitting = {
     // The settee corner drawn above the pink rooms on the cutaway: bent wooden settee, side table, schoolbooks.
     ['canesettee', 6.4, 3.2, 'e', 0.62, 1.44],
     ['sidetable', 6.55, 1.95, 'e', 0.3, 0.38],
-    ['mei-ceilingfan', 5.6, 3.0, 'n', 0, 0],
+    ['mei-ceilingfan', 5.6, 3.0, 'n', 0, 0, .12],
     ['drawers', 4.95, 3.25, 'w', 0.42, 0.8],
     ['tv', 4.95, 3.25, 'w', 0, 0, 0.75],
     ['mahjong', 3.2, 1.15, 'n', 1, 1],
@@ -24,7 +24,7 @@ export const familyHome: Fitting = {
     ['studydesk', 1.35, 0.24, 'n', 0.66, 0.42],
     ['shelving', 0, 0.65, 'w', 0.36, 0.9],
     ['shrine', 6.72, 1.7, 'e', 0, 0],
-    ['cage', 6.3, 2, 'n', 0, 0],
+    ['cage', 6.3, 2, 'n', 0, 0, .317],
     ['clothespole', 4.45, 3.05, 'e', 0, 0],
     ['clothespole', 5.4, 3.8, 'n', 0, 0],
     ['clothespole', 0.9, 2.5, 'w', 0, 0],
@@ -48,6 +48,6 @@ export const familyHome: Fitting = {
     ['mei-hungbags', 1.3, 2.4, 'n', 0, 0],
     ['basins', 1.3, 4.4, 'n', 0, 0],
     ['bottles', 0.02, 2.9, 'w', 0, 0],
-    ['mei-ceilingfan', 1.6, 2.6, 'n', 0, 0],
+    ['mei-ceilingfan', 1.6, 2.6, 'n', 0, 0, .12],
   ],
 }

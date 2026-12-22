@@ -21,7 +21,6 @@ export const brushWorkshop: Fitting = {
     ['brushtester', 0.7, 1.55, 'n', 0.35, 0.35],
     ['brushwheel', 2.0, 0, 'n', 0, 0],
     ['blankshelf', 6.75, 2.45, 'e', 0, 0],
-    ['cordcoil', 6.75, 0.45, 'e', 0, 0],
     ['blankshelf', 6.75, 3.05, 'e', 0, 0],
     ['stool', 2.6, 1.45, 'n', 0.3, 0.3],
     ['stool', 3.45, 1.45, 'n', 0.3, 0.3],
