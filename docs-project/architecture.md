@@ -130,6 +130,13 @@ them, because uploading them again took seconds. The page keeps its own copy of
 every mesh, so load time and script memory do not change. The street is batched
 per storey in these modes. The code is in `engine/load-zones.ts`.
 
+Room finishes painted in code start as a small copy in every mode. The full
+picture is painted near the player, a few milliseconds a frame. Low and the
+lighter modes go back to the small copy beyond 26 m. Captures with
+`studyCapture` and the light bakes get full pictures at once. Paint a new
+finish through `paint` in the room surfaces module so it is deferred too.
+The code is in `engine/lazy-maps.ts`.
+
 Run `node tools-project/measure-load.mjs --tour` after a build to measure a mode.
 Add `--phone` for the phone profile and `--query=loading=scene` for a mode.
 `node tools-project/check-load-modes.mjs` checks a scene change in the browser.
