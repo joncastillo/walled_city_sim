@@ -16,6 +16,7 @@ supplied by the Kowloon Walled City Welfare Association and reproduced by
 | Chapter | What to look for |
 | --- | --- |
 | [Kwong Wing](kwong-wing/) | The resident plan, two cutaways and the new door position |
+| [Street placement](placement.md) | The two bends, the shop row and limits of the drawing |
 | [Faces](faces.md) | Six head paintings, eight characters and a candlelight test |
 | [Streets and shops](street.md) | The first alley, shop references, vehicles and water |
 | [Materials and lighting](materials.md) | The asphalt experiment, timber shelves and salon lighting |

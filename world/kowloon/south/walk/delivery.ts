@@ -1,3 +1,4 @@
+import { setback } from './plan'
 import { tag } from '../../../../engine/tag'
 import { sections } from '../../kwong-ming/workshop/said'
 import * as T from 'three'
@@ -27,7 +28,7 @@ export function delivery(g: T.Group, west: number, north: number) {
   crate(g,west+.25,.291,north+.285,-.046)
   said('shop-crates')
   const cart = new T.Group()
-  cart.position.set(14.42,0,11.44)
+  cart.position.set(14.42,0,11.44-setback)
   cart.rotation.y = -.14
   g.add(cart)
   const steel = aged('#577775')

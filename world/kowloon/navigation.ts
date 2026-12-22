@@ -8,7 +8,8 @@ import { businesses } from './tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './tung-tau-tsuen/approach/plan'
 import { laneHeight } from './kwong-ming/workshop/grade'
 import { inAlley, workshop, toiletFront, toiletZ } from './kwong-ming/workshop/plan'
-import { passage, porkShop, outsideAt, street } from './south/walk/plan'
+import { bend, inTurn, streetLocal } from './south/walk/alignment'
+import { arrivalAt, passage, porkShop, outsideAt, street } from './south/walk/plan'
 import { laneShopAt } from './south/walk/lane-shops'
 
 export function ceilingAt(x: number, z: number, y = 0) {
@@ -55,9 +56,13 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     return z < gate.z + 3.8 && shop ? shop.name : 'North passage'
   }
   if (outsideAt(x, z, 0)) {
+    if (arrivalAt(x,z,0)) return z-bend(x) < passage.north ? 'Bicycle repair' : 'South passage'
+    if (inTurn(x,z,0)) return 'South passage'
+    const local = streetLocal(x,z)
+    x=local.x
+    z=local.z
     const room = z < street.north && laneShopAt(x, z, 0)
     if (room) return room.kind === 'dentist' ? 'Dentist' : 'Wah Sing'
-    if (x < street.west) return z < passage.north ? 'Bicycle repair' : 'South passage'
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }

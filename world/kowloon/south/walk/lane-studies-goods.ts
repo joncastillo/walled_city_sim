@@ -1,3 +1,4 @@
+import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
 import basketPacket from '/.local/street-detail/basket.bin?url'
@@ -453,7 +454,7 @@ export function laneStudyGoods() {
   ] as const) {
     const g = tag(make(), id)
     settle(g)
-    g.position.set(x, 0, z)
+    g.position.set(x, 0, z - (turn ? setback : 0))
     g.rotation.y = turn
     root.add(g)
   }

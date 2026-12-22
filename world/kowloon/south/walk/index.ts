@@ -6,8 +6,9 @@ import { balcony } from '../../../../components/architecture/balcony'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { worn } from '../../../../materials/surfaces'
-import { wallDepth } from '../../kwong-ming/workshop/map'
-import { passage, shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
+import { mid as centre } from './alignment'
+import { halfWidth } from '../../kwong-ming/workshop/map'
+import { shop, skyline as anchor, street, streetFurniture, porkShop } from './plan'
 import { charSiu } from './char-siu'
 import { stallSurfaces } from './indirect'
 import { sundries } from './shop'
@@ -45,7 +46,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   const uv = slab.geometry.attributes.uv
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, uv.getX(i) * length / 3, uv.getY(i) * width / 3)
-  for (const [a, b] of [[north, passage.north - wallDepth], [passage.south + wallDepth, south]]) {
+  for (const [a, b] of [[north, centre - halfWidth], [centre + halfWidth, south]]) {
     box(g, [west - 0.09, 1.6, (a + b) / 2], [0.18, 3.2, b - a], lime)
   }
 
@@ -138,7 +139,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   said('shop-litter')
 
   for (const [x, sag] of [[10.2, 0.51], [18.7, 0.86], [22.1, 0.72]]) {
-    wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, 8.8],
+    wire(g, [[x, 4, north], [x + sag, 3.9, north + 0.8], [x - 0.23, 4 - sag, centre],
       [x - 1, 4.18, south]], 0.012, '#34352b')
   }
   said('shop-south-wires')
@@ -241,7 +242,7 @@ function dressing(g: T.Group, iron: T.Material) {
   }
 
   said('shop-bins')
-  for (const [x, z] of [[10.45, 6.02], [14.16, 10.69], [18.74, 5.81], [22.78, 11.08]]) {
+  for (const [x, z] of [[10.45, 6.02], [14.16, street.south-1.21], [18.74, 5.81], [22.78, street.south-.82]]) {
     box(g, [x, 0.003, z], [0.47, 0.006, 0.24], '#30372f')
     for (let i = 0; i < 6; i++) box(g, [x - 0.17 + i * 0.068, 0.01, z], [0.043, 0.009, 0.194], '#737364')
   }

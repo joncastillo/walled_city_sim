@@ -2,6 +2,7 @@ import * as T from 'three'
 import { notices } from './notices'
 import { salon } from './salon'
 import { cleared } from './demolish'
+import { bend } from '../../south/walk/alignment'
 import { bikeShop, passage } from '../../south/walk/plan'
 
 const V = T.Vector3
@@ -52,7 +53,7 @@ export function surroundings(scene:T.Scene) {
     add('pipe','Listen to pipe',new V(x,1.02,z),new V(.19,2.1,.19))
   add('meter','Watch sparking meter',new V(1.25,1.75,4.38),new V(.36,.55,.36),{automatic:true})
   add('candle','Watch the candle',new V(.925,.96,1.36),new V(.19,.29,.18))
-  add('bicycle','Look at the bicycles',new V(bikeShop.x,1.15,passage.north-.54),new V(2.35,2,.95))
+  add('bicycle','Look at the bicycles',new V(bikeShop.x,1.15,passage.north+bend(bikeShop.x)-.54),new V(2.35,2,.95))
   for (let i=0;i<3;i++) {
     const towel = get('wash-towel-'+i)
     add('towel','Brush the towel',towel.position.clone().add(new V(0,-.49,0)),new V(.14,.65,.41),

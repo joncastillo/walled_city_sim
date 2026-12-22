@@ -6,10 +6,7 @@ import { aged } from '../../../../materials/oxidation'
 import { exitFront } from './plan'
 
 // Inferred bay widths, upper storeys and setbacks from the rhythm of Lambot's south elevation.
-const bays = [
-  [3.1, 9, -.48], [4.15, 10, -.28], [2.24, 11, -.46], [4.28, 13, 0],
-  [2.42, 12, -.46], [3.94, 12, -.32], [2.73, 11, -.54], [3.88, 10, -.26],
-]
+const bays = [[3.1, 9, -.48], [4.15, 10, -.28]]
 
 const sillUnits = new Map<number, number[]>([[1, [2, 6]], [3, [1, 4, 8]], [5, [3]], [7, [2, 5]]])
 

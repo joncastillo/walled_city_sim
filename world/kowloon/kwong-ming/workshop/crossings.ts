@@ -10,6 +10,8 @@ import { painted } from '../../../../materials/painted'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { concreteFloor } from '../../../../materials/concrete'
 import { crossings, halfWidth, laneStart, wallDepth } from './map'
+import { align, slope } from '../../south/walk/alignment'
+import { passageTurn } from '../../south/walk/passage-turn'
 import { outdoor } from '../../south/walk'
 import { cycleShop } from '../../south/walk/bike-shop'
 import { bikeShop, passageTips, street } from '../../south/walk/plan'
@@ -23,36 +25,52 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
     const far = at.z + sign * halfWidth
     const right = south ? street.west : east
     const left = west
-    const mid = (right + left) / 2
+    const straight = south ? 1.5 : right
+    const mid = (straight + left) / 2
+    const arrival = new T.Group()
+    if (south) {
+      // Slide each cross section along z, keeping the junction edge fixed.
+      arrival.matrixAutoUpdate = false
+      arrival.matrix.makeTranslation(0,0,-straight*slope)
+      arrival.matrix.elements[2] = slope
+      shell.add(arrival)
+    }
     // The arrival passage wears its own stained walls and littered wet floor.
     const skin = south ? painted('grimycream', '#d4cab4', 3.2) : wall
-    const slab = box(shell, [mid, -0.04, at.z], [right - left, 0.08, 2 * halfWidth], south ? painted('lanefloor', '#9a948a', 2.1) : floor)
+    const slab = box(shell, [mid, -0.04, at.z], [straight - left, 0.08, 2 * halfWidth], south ? painted('lanefloor', '#9a948a', 2.1) : floor)
     const uv = slab.geometry.attributes.uv
     tag(slab, south ? 'lane-arrival-floor' : 'lane-side-floor')
     if (!south) for (let i = 0; i < uv.count; i++)
       uv.setXY(i, uv.getX(i)*(right-left)/3, uv.getY(i)*2*halfWidth/3)
-    if (south) tag(box(shell, [mid, 3.25, at.z], [right - left, 0.14, 2 * halfWidth], wall), 'lane-arrival-ceiling')
+    if (south) {
+      tag(box(shell, [mid, 3.25, at.z], [straight-left,.14,2*halfWidth],wall),'lane-arrival-ceiling')
+      const x = (straight+right)/2
+      tag(box(arrival,[x,-.04,at.z],[right-straight,.08,2*halfWidth],slab.material),'lane-arrival-floor')
+      tag(box(arrival,[x,3.25,at.z],[right-straight,.14,2*halfWidth],wall),'lane-arrival-ceiling')
+      passageTurn(shell,slab.material,skin)
+    }
     const wallId = south ? 'lane-arrival-wall' : 'lane-side-wall'
     for (const end of [left, right]) {
       const s = Math.sign(end)
       const reach = Math.abs(end)
+      const parent = south && s > 0 ? arrival : shell
       if (reach > 1.5) {
         const z = at.z - sign * (halfWidth + wallDepth / 2)
         // The north return runs below flat 1A. Stop at the soffit and
         // butt against its existing street frontage.
         const top = !south && s < 0 ? floorY(1) - .2 : 3.2
-        const side = (a: number, b: number, base = 0) => tag(box(shell, [(a + b) / 2, (base + top) / 2, z], [Math.abs(b - a), top - base, wallDepth], skin), wallId)
+        const side = (a: number, b: number, base = 0) => tag(box(parent, [(a + b) / 2, (base + top) / 2, z], [Math.abs(b - a), top - base, wallDepth], skin), wallId)
         if (south && s > 0) {
           // The cycle shop opens through this wall.
           side(1.5, bikeShop.west)
           side(bikeShop.west, bikeShop.east, 2.5)
           side(bikeShop.east, reach)
-          cycleShop(shell, scene)
+          cycleShop(arrival, scene)
         } else side(!south && s < 0 ? lot.east : s * 1.5, end)
-        if (s > 0) residentialFront(shell, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
+        if (s > 0) residentialFront(parent, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
         // The south corner pipe stands hard in the angle, clear of the well-water warning.
       const corner = s * (south && s > 0 ? 1.93 : 1.65)
-      tag(rod(shell, [corner, 0, far], [corner, 3.2, far], 0.068, '#524433'), 'pipe')
+      tag(rod(parent, [corner, 0, far], [corner, 3.2, far], 0.068, '#524433'), 'pipe')
       }
       // The west lanes need their outer wall too. The east ends have house fronts there.
       if (s < 0) {
@@ -70,9 +88,9 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         const pile = rubbishPile(tip.length, tip.depth, litter, tip.refuse)
         pile.position.set(tip.x, 0, at.z + tip.side * halfWidth)
         pile.rotation.y = tip.side * Math.PI / 2
-        shell.add(tag(pile, 'lane-rubbish-' + tip.refuse))
+        arrival.add(tag(pile, 'lane-rubbish-' + tip.refuse))
       }
-      passageWalls(shell)
+      passageWalls(arrival)
       standpipe(shell, far, scene)
       // A single weak bulb over the taps. Its position is inferred.
       const bulb: [number, number, number] = [.05, 2.42, far - .3]
@@ -82,7 +100,12 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       rod(shell, [bulb[0], 2.32, bulb[2]], [bulb[0], 2.38, bulb[2]], .028, glow('#ffcf8a', 2), 12)
       for (const part of shell.children.slice(lamp)) tag(part, 'lane-bulb')
       light(scene, [bulb[0], 2.24, bulb[2] - .08], '#ffbe74', 2.1, 3.6)
-      outdoor(shell, scene)
+      const shops = new T.Group()
+      const firstLight = scene.children.length
+      outdoor(shops, scene)
+      align(shops)
+      shell.add(shops)
+      for (const lamp of scene.children.slice(firstLight)) align(lamp)
     }
   }
 }

@@ -10,5 +10,12 @@ export function notice(shell:T.Group, sign:T.Object3D, id:string, label:string, 
 }
 
 export function notices(scene:T.Scene) {
-  return scene.children.flatMap(o => lists.get(o) ?? [])
+  const result: Notice[] = []
+  scene.traverse(o => {
+    for (const item of lists.get(o) ?? []) result.push({ ...item,
+      at: item.at.clone().applyMatrix4(o.matrixWorld),
+      normal: item.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(o.matrixWorld)),
+    })
+  })
+  return result
 }

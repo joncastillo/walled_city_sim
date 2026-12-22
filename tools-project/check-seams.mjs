@@ -59,17 +59,22 @@ try {
     for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through the light well passage wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
-    // The south passage is open through to the south street.
-    // The clinic's washing trough stands out in the square, so the way past it is on the far side.
-    if (!openAt(12.3, 8) || !openAt(15.8, 9.6)) throw Error('South street is closed')
-    if (openAt(15.8, 8.1)) throw Error('Walked through the washing trough')
+    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/south/walk/alignment.ts')
+    const basin = streetPoint(15.8,5.9)
+    if (openAt(basin.x,basin.z)) throw Error('Walked through the washing trough')
+    const {starts}=await import('/world/kowloon/starts.ts')
+    for (const name of ['arrival','cycleFront','cycleInside','mechanic','outside','shop','butcher',
+      'delivery','southShops','dentist','dentistInside','wahSing','wahSingInside']) {
+      const {x,z}=starts[name]
+      if(!openAt(x,z)) throw Error('Blocked start '+name)
+    }
     const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (!openAt(-1.4, laneStart) || openAt(-2, laneStart)) throw Error('West gate')
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
-    walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
-    walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')
+    walk(0, laneStart, 6.5, laneStart+bend(6.5), 'South passage')
+    walk(5.5, laneStart+bend(5.5), 5.5, 5.2+bend(5.5), 'Bicycle repair')
     const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
     let y = 0, x = 0, z = -3.6
     function traverse(tx,tz) {
@@ -82,6 +87,12 @@ try {
           throw Error('Stair transition at '+[x,z,y,h])
         y=h
       }
+    }
+    const south = [{x:0,z:laneStart},{x:1.5,z:laneStart}, ...turn(0),
+      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid)]
+    for (const route of [south,[...south].reverse()]) {
+      x=route[0].x; z=route[0].z; y=0
+      for (const pt of route.slice(1)) traverse(pt.x,pt.z)
     }
     // Mei's building is checked on its own by tools-project/check-building.mjs.
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.

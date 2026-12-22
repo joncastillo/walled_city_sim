@@ -8,7 +8,7 @@ import { street } from './plan'
 type Spot = { study: string, x: number, z: number, yaw: number, scale?: number }
 export const spots: Spot[] = [
   { study: 'tobacco', x: 22.93, z: street.north, yaw: 0, scale: .965 },
-  { study: 'redSign', x: street.east, z: 8.15, yaw: -Math.PI / 2 },
+  { study: 'redSign', x: street.east, z: 6.52, scale: .5, yaw: -Math.PI / 2 },
   { study: 'rice', x: 19.45, z: street.south, yaw: Math.PI },
   { study: 'packing', x: 22.5, z: street.south, yaw: Math.PI },
 ]

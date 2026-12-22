@@ -1,6 +1,9 @@
 # South street layout study
 
-This fictional outdoor connection and sundries shop are a playable spatial study. The route, storefront and interiors have no verified historical placement. The exit occupies the east arm of the existing south junction.
+The arrival follows the east arm of the resident drawing to a southeast turn.
+The shop row is 15.3 m long. The working width of 3.2 m allows for the clinic basin and stock.
+Business names, exact frontages, doors and interiors are inferred. See the
+[placement notes](../../../../docs/reconstruction/placement.md).
 
 [Ian Lambot's South Facade (1989) and Caged Balconies (1990)](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures) inform the metal cages, shallow covers, laundry and wiring. See the [adjacent facade study](../frontage/README.md). The worn surfaces and props are built from procedural textures and original geometry.
 

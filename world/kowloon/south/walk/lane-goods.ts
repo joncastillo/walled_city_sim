@@ -165,7 +165,7 @@ export function carrierBags() {
 export function laneGoods() {
   const root = new T.Group()
   // Against the east wall, facing west down the street.
-  for (const [make, x, z, turn] of [[carrierBags, 24.19, 6.55, 0], [sacks, 23.95, 10.95, 0], [jerryCan, 23.75, 9.75, .5]] as const) {
+  for (const [make, x, z, turn] of [[carrierBags, 24.19, 5.87, 0], [sacks, 23.95, 7.5, 0], [jerryCan, 23.75, 6.7, .5]] as const) {
     const g = make()
     g.position.set(x, 0, z)
     g.rotation.y = -Math.PI / 2 + turn

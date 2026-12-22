@@ -5,6 +5,7 @@ import { laneClinic } from './lane-clinic'
 import { studyShops } from './study-shops'
 import { laneGoods } from './lane-goods'
 import { laneStore } from './lane-store'
+import { align, mid } from './alignment'
 import { street } from './plan'
 import { nameDentist, nameWahSing } from './lane-docs'
 import { tag } from '../../../../engine/tag'
@@ -79,7 +80,7 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   })
   // One weak caged bulb at the closed east end of South Street; its short range stays clear of the lane.
   const bulb = new T.Group()
-  bulb.position.set(23.95, 2.75, 8.9)
+  bulb.position.set(23.95, 2.75, mid)
   bulb.add(new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: '#ffe2ae' })))
   const glow = new T.PointLight('#ffd7a0', 5, 7, 1.6)
   glow.position.set(-.45, -.05, 0)
@@ -87,11 +88,13 @@ export async function laneRooms(scene: T.Scene, low: boolean) {
   tag(bulb, 'shop-caged-bulb')
   // P14's dentist jamb and lamp box, on the plain west end wall beside the arrival passage.
   const jamb = tag(jambSign(), 'lane-sign-ng')
-  jamb.position.set(street.west, 0, 6.2)
+  jamb.position.set(street.west, 0, 5.33)
   jamb.rotation.y = Math.PI / 2
   // A little under the study's size, so the tin awning above does not cut off the lamp box.
   jamb.scale.setScalar(.92)
   root.add(bulb, laneGoods(), laneClinic(), laneStudyGoods(), jamb, await studyShops(low))
+  align(root)
+  root.updateMatrixWorld(true)
   if (import.meta.env.DEV) lookCamera(scene)
   return root
 }
