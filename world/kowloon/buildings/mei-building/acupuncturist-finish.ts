@@ -61,13 +61,8 @@ function procedural() {
     color = mix(color, [176, 168, 146], smooth(.66, .7, fbm(u, v, 40, 40, 101, 4)) * .5)
     const crack = hash(i, j, 103) > .9 ? 1 - smooth(.004, .012, Math.abs(fbm(u, v, 14, 14, 107, 5) - .5)) : 0
     color = mix(color, [58, 48, 36], crack)
-    if (hash(i, j, 117) > .955) color = hash(i, j, 119) > .5 ? [112, 92, 80] : [118, 128, 112]
-    color = color.map(c => c * (.82 + hash(i, j, 123) * .3))
-    const cement = smooth(.69, .7, fbm(u, v, 5, 5, 133, 5)), spill = smooth(.62, .72, fbm(u, v, 9, 9, 141, 5))
     color = mix([66, 56, 42], color, face)
-    color = mix(color, mix([112, 106, 92], [136, 130, 114], grain), cement)
-    color = mix(color, [72, 54, 34], spill * .6)
-    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .8 * (1 - cement) - crack * .2 + hash(i, j, 109) * .14, rough: cement > .5 ? .9 : face > .5 ? .18 + smooth(.35, .65, fbm(u, v, 6, 6, 113, 4)) * .55 + hash(i, j, 127) * .15 - spill * .08 : .95 }
+    return { color: color.map(c => c * (.93 + grain * .14)), height: face * .8 - crack * .2 + hash(i, j, 109) * .08, rough: face > .5 ? .34 + smooth(.4, .7, fbm(u, v, 6, 6, 113, 4)) * .45 : .92 }
   })
   // A painted concrete slab, 2.4 m a picture: board marks, hairline cracks, pale tide marks and thin soot.
   const ceiling = paint(768, 768, (u, v) => {
@@ -79,12 +74,10 @@ function procedural() {
     const leak = fbm(u, v, 3, 3, 137, 6)
     color = mix(color, [134, 114, 80], smooth(.62, .66, leak) * .35 + smooth(.6, .62, leak) * (1 - smooth(.62, .635, leak)) * .5)
     color = mix(color, [108, 100, 82], smooth(.5, .78, fbm(u, v, 4, 4, 139, 4)) * .45)
-    const flake = smooth(.72, .73, fbm(u, v, 22, 22, 149, 5))
+    const flake = smooth(.7, .71, fbm(u, v, 22, 22, 149, 5))
     color = mix(color, [126, 122, 110], flake)
     const crack = (1 - smooth(.0008, .003, Math.abs(fbm(u, v, 4, 4, 151, 6) - .5))) * smooth(.5, .62, fbm(u, v, 3, 3, 157))
-    color = mix(color, [96, 90, 76], crack * .7)
-    const ring = smooth(.585, .6, leak) * (1 - smooth(.6, .606, leak))
-    color = mix(color, [112, 90, 58], ring * .6 * (1 - joint))
+    color = mix(color, [80, 74, 62], crack)
     return { color: color.map(c => c * (.95 + grain * .1)), height: .6 + (grain - .5) * .2 - flake * .2 - joint * .1 - crack * .1, rough: .94 }
   })
   return { wall: material(wall, .6), floor: material(floor, .5), ceiling: material(ceiling, .5) }
@@ -178,7 +171,6 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   face(tiles, [wc.west, wc.south], [wc.east, wc.south], t, 1.2, 1.2)
   face(tiles, [wc.east, wc.south], [wc.east, wc.north], t, 1.2, 1.2)
   face(tiles, [wc.east, wc.north], [wc.west, wc.north], t, 1.2, 1.2, [hole(wc.east - room.washroomDoor.to, wc.east - room.washroomDoor.from)])
-  wornPath(g, floor, ceiling)
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado), tiles.mesh(finish.tile), wet.mesh(finish.mosaic))
 
   // Concrete beams under the slab and grey conduit with its boxes.
@@ -200,38 +192,10 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   b1Part(g, 'acu-windows')
   washFittings(g, floor, wc)
   kitchenWall(g, floor, home)
-  medicineStock(g, floor, corner)
+  // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
+  for (const part of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) b1Part(g, 'acu-' + part)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
-}
-
-// Grime walked in from the landing door to the table and on to the bunks, and soot on the slab over the lamp.
-// Clear sheets laid just off the floor and the ceiling; the tiles and concrete repeat, these do not.
-function wornPath(g: T.Group, floor: number, ceiling: number) {
-  if (typeof document === 'undefined') return
-  const stain = (width: number, depth: number, marks: [number, number, number, number][], tone: string, seed: number) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 256
-    const c = canvas.getContext('2d')!
-    for (const [x, y, radius, strength] of marks) for (let i = 0; i < 46; i++) {
-      const at = [x + (hash(i, seed, x) - .5) * radius * 1.4, y + (hash(i, seed + 1, y) - .5) * radius * 1.4]
-      const r = radius * (.2 + hash(i, seed + 2, radius) * .4), g2 = c.createRadialGradient(at[0], at[1], 0, at[0], at[1], r)
-      g2.addColorStop(0, `rgba(${tone},${strength * .16})`); g2.addColorStop(1, `rgba(${tone},0)`)
-      c.fillStyle = g2; c.fillRect(at[0] - r, at[1] - r, r * 2, r * 2)
-    }
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    return new T.Mesh(new T.PlaneGeometry(width, depth), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .9 }))
-  }
-  // 3.3 by 5 m of floor, drawn with the door at the top right.
-  const path = stain(3.3, 5, [[236, 40, 30, 1], [196, 52, 34, 1], [160, 70, 36, 1], [132, 100, 34, .9], [116, 132, 30, .8], [92, 160, 30, .8], [88, 196, 34, .7],
-    [190, 190, 30, 1], [20, 30, 30, 1], [14, 120, 26, 1], [30, 236, 40, 1], [236, 130, 34, .9]], '42,30,18', 7)
-  path.rotation.x = -Math.PI / 2
-  path.position.set(-6.7, floor + .0065, .51)
-  const soot = stain(1.8, 1.8, [[128, 128, 100, 1], [128, 128, 60, 1], [150, 110, 50, .8]], '30,22,14', 19)
-  soot.rotation.x = Math.PI / 2
-  soot.position.set(-7.05, ceiling - .0065, .32)
-  g.add(path, soot)
 }
 
 // Real joints for the washroom's shared basin and shower, and footrests and a bowl for its squat pan.
@@ -287,73 +251,3 @@ function kitchenWall(g: T.Group, floor: number, { east, north }: AcupuncturistSh
   for (const r of [.14, .1, .06]) add(g, new T.TorusGeometry(r, .008, 5, 28).rotateY(Math.PI / 2), basket, [at[0] - .036, at[1], at[2]])
 }
 
-// The corner behind the stair holds the practice's stock: plank shelves of jars and cartons, sacks of dried herbs,
-// a mortar and drying trays. Inferred; kept against the west and north walls.
-function medicineStock(g: T.Group, floor: number, { west, east, north, south }: AcupuncturistShell['corner']) {
-  const wood = flat('stock-wood', '#5a3c22', .75, 0, 2), card = flat('stock-card', '#8d6f47', .95, 0, 2)
-  const red = flat('stock-red', '#8c2c20', .8, 0, 2), sack = flat('stock-sack', '#9b8a66', 1, 0, 3), tie = flat('stock-tie', '#4a3a24', 1)
-  const depth = south - north - .5, z0 = north + .25
-  for (const y of [.5, .98, 1.46, 1.94]) slab(g, [.3, .03, depth], [west + .15, floor + y, z0 + depth / 2], wood)
-  for (const z of [z0 + .033, z0 + depth - .033]) slab(g, [.04, 2, .04], [west + .29, floor + 1, z], wood)
-  // Jars turn to face into the room.
-  const facing = new T.Group()
-  let n = 0
-  for (const y of [.515, .995, 1.475]) for (let s = .1; s < depth - .07; s += .142, n++) {
-    if (n % 5 === 3) {
-      slab(g, [.24, .13, .12], [west + .14, floor + y + .065, z0 + s], n % 2 ? card : red, .006)
-      slab(g, [.245, .025, .122], [west + .141, floor + y + .09, z0 + s], sack)
-    } else {
-      const pot = new T.Group()
-      jar(pot, [0, 0, 0], .15 + (n % 3) * .02, n)
-      pot.position.set(west + .16, floor + y, z0 + s)
-      pot.rotation.y = Math.PI / 2
-      facing.add(pot)
-    }
-  }
-  g.add(facing)
-  for (let s = .2, i = 0; s < depth - .15; s += .42, i++) slab(g, [.26, .22 - (i % 2) * .05, .34], [west + .14, floor + 1.955 + .11 - (i % 2) * .025, z0 + s], card, .01)
-  // Sacks along the north wall, one open with dried roots.
-  for (const [i, x] of [.55, .95, 1.33].entries()) {
-    const size = 1 - i * .09, at: [number, number, number] = [west + x, floor, north + .26]
-    const bag = turned(g, [[0, 0], [.17, .01], [.2, .15], [.18, .34], [.1, .45], [.07, .47], [.11, .52], [0, .5]].map(([a, b]) => [a * size, b * size]), at, sack, 11)
-    bag.rotation.y = i
-    add(g, new T.TorusGeometry(.078 * size, .01, 5, 14).rotateX(Math.PI / 2), tie, [at[0], floor + .46 * size, at[2]])
-  }
-  for (let i = 0; i < 22; i++) {
-    const root = add(g, new T.CylinderGeometry(.008, .013, .11, 6), tie,
-      [west + 1.33 + (hash(i, 1, 3) - .5) * .13, floor + .43 + hash(i, 2, 3) * .05, north + .26 + (hash(i, 3, 3) - .5) * .13])
-    root.rotation.set(hash(i, 4, 3) * 3, 0, 1.2 + hash(i, 5, 3))
-  }
-  // Cartons of supplies stacked against the east side, some taped and labelled.
-  const tape = flat('stock-tape', '#c4b48a', .6)
-  for (const [i, [w, h, d, z, y]] of [[.42, .34, .46, .3, 0], [.38, .3, .4, .29, .34], [.3, .2, .34, .31, .64], [.44, .4, .4, .76, 0], [.34, .24, .36, .75, .4], [.36, .3, .38, 1.19, 0], [.28, .18, .28, 1.2, .3]].entries()) {
-    // Each sits a little askew, in its own brown, with its flaps taped.
-    const box = new T.Group()
-    box.position.set(east - w / 2 - .06 - (i % 3) * .012, floor + y, north + z)
-    box.rotation.y = (hash(i, 3, 11) - .5) * .24
-    g.add(box)
-    slab(box, [w, h, d], [0, h / 2, 0], flat('stock-card-' + i % 3, ['#8d6f47', '#a58a5e', '#6f5434'][i % 3], .95, 0, 2.5), .016)
-    slab(box, [w + .004, .035, .07], [0, h - .017, (hash(i, 4, 11) - .5) * .1], tape)
-    slab(box, [.006, .08, .12], [-w / 2 - .002, h * .55, (hash(i, 5, 11) - .5) * .08], i % 2 ? red : tape)
-  }
-  // Bunches of herbs tied by the stalks and hung to dry from a rail.
-  const stalk = flat('stock-stalk', '#6d6a3a', 1, 0, 3), dry = flat('stock-dry', '#7c5f34', 1, 0, 3)
-  add(g, new T.CylinderGeometry(.012, .012, 1.5, 8).rotateZ(Math.PI / 2), wood, [west + 1.2, floor + 2.3, north + .5])
-  for (let b = 0; b < 8; b++) for (let i = 0; i < 9; i++) {
-    const x = west + .55 + b * .18, long = .2 + hash(b, i, 5) * .14
-    const piece = add(g, new T.CylinderGeometry(.004, .014 + hash(b, i, 7) * .008, long, 5), b % 2 ? stalk : dry,
-      [x + (hash(b, i, 9) - .5) * .05, floor + 2.28 - long / 2, north + .5 + (hash(b, i, 11) - .5) * .05])
-    piece.rotation.set((hash(b, i, 13) - .5) * .3, 0, (hash(b, i, 15) - .5) * .3)
-  }
-  // Round drying trays leaning together, and a brass mortar on a crate.
-  const rattan = flat('stock-rattan', '#9a7b45', .9, 0, 2)
-  for (let i = 0; i < 3; i++) {
-    const tray = add(g, new T.CylinderGeometry(.27, .27, .025, 28), rattan, [west + 1.78 + i * .02, floor + .27, north + .08 + i * .04])
-    tray.rotation.x = Math.PI / 2 - .12
-    add(g, new T.TorusGeometry(.27, .016, 6, 28), wood, [tray.position.x, tray.position.y, tray.position.z + .014]).rotation.x = -.12
-  }
-  slab(g, [.34, .26, .28], [west + .55, floor + .13, north + .72], wood, .008)
-  const brass = flat('brass', '#9c7a35', .35, .8)
-  turned(g, [[0, 0], [.07, 0], [.05, .03], [.085, .14], [.095, .15], [.075, .15], [.06, .05], [0, .045]], [west + .55, floor + .26, north + .72], brass)
-  add(g, new T.CylinderGeometry(.012, .02, .2, 8), brass, [west + .58, floor + .43, north + .72]).rotation.z = -.35
-}

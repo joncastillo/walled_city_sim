@@ -21,7 +21,6 @@ def tex(name, color, rough, image, metal=0.0):
 
 door = tex('acu-door', '#4e2a1e', .5, 'acu-door')
 trim = tex('acu-trim', '#4e2a1e', .46, 'acu-door-trim')
-casing = tex('acu-casing', '#2e1a10', .55, 'acu-casing')
 paint = tex('acu-paint', '#47705a', .6, 'acu-paint')
 paper = tex('acu-paper', '#a52a1e', .85, 'acu-paper')
 steel = common.material('acu-steel', '#6f6a60', .38, .75)
@@ -127,14 +126,10 @@ def leaf(x, hinge_z, latch_z, thick, sides, tall=2.0, latch=True):
         if latch:
             at = latch_z - step * .07
             box((.008, .17, .045), (face + side * .004, Y + .99, at), brass, bevel=.002)
-            rod((face, Y + 1.02, at), (face + side * .06, Y + 1.02, at), .012, brass)
-            rod((face + side * .055, Y + 1.02, at), (face + side * .055, Y + 1.02, at - step * .11), .011, brass)
-            ball((face + side * .055, Y + 1.02, at - step * .11), .014, brass)
-            box((.03, .08, .11), (face + side * .015, Y + 1.19, at - step * .01), steel, bevel=.006)
-            ball((face + side * .034, Y + 1.19, at - step * .02), .012, brass)
+            rod((face, Y + 1.02, at), (face + side * .05, Y + 1.02, at), .009, brass)
+            ball((face + side * .058, Y + 1.02, at), .027, brass, (.75, 1, 1))
             box((.004, .02, .012), (face + side * .009, Y + .945, at), dark, bevel=0)
     for y in (.22, 1.0, 1.8):
-        box((.006, .12, .05), (x + sides[0] * (thick / 2 + .002), Y + y + .05, hinge_z + step * .028), steel, bevel=.001)
         for k in range(3):
             rod((x + sides[0] * (thick / 2 + .004), Y + y + k * .035, hinge_z + step * .004), (x + sides[0] * (thick / 2 + .004), Y + y + k * .035 + .032, hinge_z + step * .004), .008, steel, 8)
 
@@ -144,12 +139,9 @@ face = EAST + .01
 leaf(face + .012, -.83, -1.68, .024, (-1,), 2.02)
 front = face - .001
 for z in (-.83 + .028, -1.68 - .028):
-    box((.056, 2.13, .075), (EAST - .028, Y + 1.065, z), casing, scale=.8, bevel=.014)
-    box((.03, 2.11, .02), (EAST - .062, Y + 1.055, z), casing, scale=.8, bevel=.006)
-    box((.004, 2.02, .014), (EAST - .004, Y + 1.022, z + (-.045 if z > -1.2 else .045)), dark, bevel=0)
-box((.062, .08, 1.02), (EAST - .03, Y + 2.1, -1.255), casing, scale=.8, bevel=.014)
-box((.004, .012, .85), (EAST - .004, Y + 2.045, -1.255), dark, bevel=0)
-box((.008, .045, .16), (front - .008, Y + 1.36, -1.6), steel)
+    box((.045, 2.11, .07), (EAST - .02, Y + 1.055, z), trim, scale=.8, bevel=.008)
+box((.047, .07, .99), (EAST - .022, Y + 2.085, -1.255), trim, scale=.8, bevel=.008)
+box((.008, .06, .17), (front - .008, Y + 1.36, -1.6), steel)
 rod((front - .02, Y + 1.36, -1.67), (front - .02, Y + 1.36, -1.52), .009, steel)
 rod((front - .02, Y + 1.36, -1.55), (front - .045, Y + 1.36, -1.55), .006, steel)
 for z in (-1.57, -1.63):
@@ -219,6 +211,13 @@ def window(x0, x1, sill, head, z, out, open_right):
     box((w + .14, .055, .024), (mid, y1 + .026, z - out * .013), paint)
 
 
+for bx0, bx1, sill, head, z, out in ((-7.5, -6.3, .9, 2.15, SOUTH, 1), (-7.45, -6.45, 1.2, 2.1, NORTH, -1)):
+    bm, yb, yt = (bx0 + bx1) / 2, Y + sill + .058, Y + head - (head - sill) * .26 - .03
+    box((.042, yt - yb, .014), (bm, (yb + yt) / 2, z - out * .052), paint, bevel=.004)
+    box((.028, .09, .012), (bm, yb + (yt - yb) * .45, z - out * .064), steel, bevel=.003)
+    rod((bm, yb + (yt - yb) * .45, z - out * .07), (bm + .07, yb + (yt - yb) * .45 - .02, z - out * .075), .007, brass)
+    for x in (bx0 + .12, bx1 - .12):
+        rod((x, yb + .01, z - out * .045), (x + (.1 if x < bm else -.1), Y + sill + .005, z - out * .085), .005, steel, 6)
 window(-7.5, -6.3, .9, 2.15, SOUTH, 1, .5)
 window(-7.45, -6.45, 1.2, 2.1, NORTH, -1, 0)
 # A half curtain on a wire across the left light of the south window, in soft uneven folds.
@@ -257,6 +256,9 @@ def join(name, objects):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.join()
     objects[0].name = objects[0].data.name = name
+    # The game merges meshes by material, so every part must carry the same attributes.
+    if not objects[0].data.uv_layers:
+        objects[0].data.uv_layers.new(name='UVMap')
 
 
 join('acu-doors', doors)

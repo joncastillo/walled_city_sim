@@ -61,26 +61,17 @@ d = ImageDraw.Draw(door)
 for i in range(90):
     x, y = r.randrange(512), r.randrange(1280)
     d.line([x, y, x + r.randint(-26, 26), y + r.randint(-6, 8)], fill=r.choice([(146, 108, 76), (52, 30, 20)]), width=1)
-# rot and kick marks along the bottom edge
-rot = Image.new('L', door.size, 0)
-ImageDraw.Draw(rot).rectangle([0, 1205, 512, 1280], fill=255)
-door.paste(Image.new('RGB', door.size, (128, 104, 74)), (0, 0), ImageChops.multiply(rot, fractal(door.size, 27, 59).point(lambda v: 255 if v > 124 else 0)))
-d = ImageDraw.Draw(door)
-for i in range(70):
-    x, y = r.randrange(40, 470), r.randrange(1070, 1250)
-    d.line([x, y, x + r.randint(-14, 14), y + r.randint(-3, 3)], fill=(34, 24, 16), width=r.randint(1, 3))
 door.save(MAPS + 'acu-door.png')
 
 # green oil paint on a narrow member, 8 cm by 80 cm
 paint = Image.new('RGB', (64, 640), (72, 110, 90))
-patch(paint, (86, 124, 102), 40, 19, 140, 3)
-paint = grain(paint, .2, 23, 20)
-patch(paint, (132, 124, 104), 22, 29, 172)
-patch(paint, (96, 80, 58), 12, 31, 182)
-patch(paint, (58, 66, 50), 60, 37, 150, 8)
-# chips down to the wood, long with the grain
-chips = noise((64, 160), 4, 61).resize(paint.size, Image.BICUBIC).point(lambda v: 255 if v > 190 else 0)
-paint.paste(Image.new('RGB', paint.size, (128, 110, 82)), (0, 0), chips)
+patch(paint, (80, 116, 96), 90, 19, 138, 8)
+paint = grain(paint, .22, 23, 24)
+for color, count, width in (((128, 110, 82), 34, 3), ((150, 142, 120), 18, 2), ((40, 46, 34), 60, 1)):
+    d = ImageDraw.Draw(paint)
+    for i in range(count):
+        x, y = r.choice((r.randrange(0, 8), r.randrange(56, 64), r.randrange(64))), r.randrange(640)
+        d.line([x, y, x + r.randint(-1, 1), y + r.randint(8, 46)], fill=color, width=width)
 paint.save(MAPS + 'acu-paint.png')
 
 paper = Image.new('RGB', (256, 896), (170, 40, 32))
@@ -104,9 +95,6 @@ for name, box in (('acu-door', (.14, .44, .86, .52)),):
     w, h = im.size
     im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h))).rotate(90, expand=True).resize((64, 512)).save(MAPS + name + '-trim.png')
 
-casing = Image.open(MAPS + 'acu-door-trim.png').convert('RGB')
-casing.point(lambda v: int(v * .62)).save(MAPS + 'acu-casing.png')
-
 # glass: thin and greenish in the middle, grime thick toward the corners, with runs
 size = (256, 320)
 grime = Image.new('L', size, 255)
@@ -115,6 +103,6 @@ grime = grime.filter(ImageFilter.GaussianBlur(40))
 dirt = ImageChops.add(grime, fractal(size, 40, 67).point(lambda v: max(0, v - 120)))
 runs = noise((64, 6), 2, 71).resize(size, Image.BICUBIC).point(lambda v: max(0, v - 170))
 dirt = ImageChops.add(dirt, runs)
-glass = Image.composite(Image.new('RGB', size, (88, 78, 54)), Image.new('RGB', size, (86, 108, 102)), dirt)
-glass.putalpha(dirt.point(lambda v: min(215, 70 + int(v * .7))))
+glass = Image.composite(Image.new('RGB', size, (78, 70, 50)), Image.new('RGB', size, (22, 34, 34)), dirt)
+glass.putalpha(dirt.point(lambda v: min(225, 165 + int(v * .25))))
 glass.save(MAPS + 'acu-glass.png')
