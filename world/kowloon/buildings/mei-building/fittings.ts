@@ -2,8 +2,14 @@
 // (tools-project/blender/b1/lamps.py). After U09 and public/references/city2.jpg; where each one hangs is inferred.
 import * as T from 'three'
 import { b1Part } from '../../../../components/architecture/b1-parts'
+import { photoParts, type PhotoFinish } from '../../../../components/architecture/b1-parts/photo'
+import { fine } from '../../../../materials/fine'
 import { fittedLamps, type Lamp } from './lights'
 import { lampGirth, lampGlassFor } from './switching'
+
+const lampFinishes: Record<string, PhotoFinish> = {
+  'lamp-flex': ['braid', '#453b2d', .85], 'lamp-holder-white': ['china', '#d4cdb6', .35], 'lamp-brass': ['rusty_metal_02', '#d0a85c', .45, .7],
+}
 
 export function lampFitting(g: T.Object3D, lamp: Lamp) {
   const [x, y, z] = lamp.at
@@ -19,8 +25,14 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
       if (!(o instanceof T.Mesh)) return
       const finish = (o.material as T.Material).name
       // switching.ts lights and darkens this glass, whatever the time of day.
-      if (finish.startsWith('lamp-glow')) o.material = lampGlassFor(lamp)
+      if (finish.startsWith('lamp-glow')) {
+        const glass = lampGlassFor(lamp) as T.MeshBasicMaterial
+        // Dust and fly specks on the glass.
+        if (!glass.map) { glass.map = fine('glass'); glass.needsUpdate = true }
+        o.material = glass
+      }
     })
+    photoParts(part, lampFinishes)
     return part
   }
   // A drop of flex from the fitting up to its rose on the ceiling.
