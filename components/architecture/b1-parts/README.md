@@ -1,9 +1,12 @@
 # Building 1 parts
 
 Meshes of Mei's building modelled in Blender, placed in the building's own coordinates.
-Each GLB comes from a script of the same name in tools-project/blender/b1/:
+Each GLB comes from a script in tools-project/blender/b1/:
 
-    blender -b -t 4 --factory-startup --python tools-project/blender/b1/rail.py
+    blender -b -t 8 --factory-startup --python tools-project/blender/b1/rail.py
 
-The maps in tools-project/blender/b1/maps/ were painted with tools-project/textures/h3.py and
-evened or tiled with prepare_maps.py. The photo compared with is P38, another building's stair.
+Maps in tools-project/blender/b1/maps/ are either painted with tools-project/textures/h3.py and
+prepared with prepare_maps.py, or (named _flat) made by procedural_maps.py. Each part was scored
+both ways in the same view and the better kept (a gap under 3 points keeps the procedural one):
+rail and infill are procedural, the jacket and towel are H3. Set B1_FLAT=1 and B1_OUT to build
+the procedural version of any part. The photo compared with is P38, another building's stair.

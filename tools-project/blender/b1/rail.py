@@ -157,7 +157,7 @@ def wear(o, pts, n, free):
 
 
 common.reset()
-paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail.png')
+paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail_flat.png')
 for n in (0, 1):
     pts = resample(smooth(catmull(path(n)), 26), .022)
     # The street flight's capping runs on into the next one, so the two meet without ends.
