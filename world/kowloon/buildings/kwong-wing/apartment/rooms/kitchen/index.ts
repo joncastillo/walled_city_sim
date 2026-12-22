@@ -5,6 +5,7 @@ import { worktop } from './cooking-tiles'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../../../../condition'
+import { wingProp } from '../../../../../../../components/household/wing-props'
 import { utensilRail } from '../../../../../../../components/household/utensil-rail'
 import { metal, turned } from '../../../../../../../components/household/fittings'
 import type { Room } from '../../module'
@@ -32,7 +33,7 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
     // Two burners with a wok and a kettle.
     const gas = x0 + .35
     if (n === 1) {
-      hob(g, x0, y + .8, north)
+      hob(g, x0, y + .8, north, bay === 1 ? wingProp('kettle') : undefined)
       sinkDeck(g, sinkX, y + .8, north + .25)
       sinkUnit(g, sinkX, y + .8, north + .25, bay)
       gasCylinder(g, gas, y, north + .25)
