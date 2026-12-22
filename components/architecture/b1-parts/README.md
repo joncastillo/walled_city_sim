@@ -14,3 +14,6 @@ the procedural version of any part. The photo compared with is P38, another buil
 The wc-*.glb first floor toilet parts all come from wc.py, run with the part names after '--', and
 follow photo U15. Their procedural maps (wcf-*) come from wc_flat_maps.py. Only the floor scored
 better painted with H3-Image.
+
+acu-openings.py and acu-stock.py model the doors, windows and medicine stock of the acupuncturist's home. Run
+acu-maps.py and acu-stock-maps.py first for their maps. acu-stock.py takes a Hunyuan3D sack draft after --.
