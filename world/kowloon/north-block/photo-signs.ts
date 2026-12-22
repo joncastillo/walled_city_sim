@@ -153,6 +153,13 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
     for (const s of [-1, 1]) part(new T.PlaneGeometry(w - .03, h - .03), art, x + s * .045, y, z, s * Math.PI / 2)
     const reach = (wallAt(x, y) ?? wall) - z
     part(new T.BoxGeometry(.04, .04, reach), rim, x, y - h / 2 + .06, z + reach / 2)
+    // Over a lane mouth there is no front behind the arm: a bar runs from its end to the nearest one.
+    if (wallAt(x, y) === null) for (let off = .1; off < 3; off += .1) {
+      const side = [off, -off].find(o => wallAt(x + o, y) !== null)
+      if (side === undefined) continue
+      part(new T.BoxGeometry(Math.abs(side) + .08, .06, .06), rim, x + side / 2, y - h / 2 + .06, z + reach)
+      break
+    }
     hang(part, rim, x, y, z, w, h, false, z + reach)
   }
 
@@ -291,8 +298,10 @@ export function photoSigns(wallAt: (x: number, y: number) => number | null) {
         part(slab(-5, 5, 0, h, -w / 2, w / 2, 6.4, 6), faces[Math.floor(r() * faces.length)], x, 0, z)
         // Cages and balconies standing off the side that faces the viewer, unevenly.
         for (let y = 4; y < h - 2; y += 2.9) if (r() < .5) part(new T.BoxGeometry(.5 + r() * .5, 1.1 + r() * .5, w * (.4 + r() * .55)), r() < .5 ? hut : pole, x + 5.2, y, z + (r() - .5) * w * .3)
-        for (let y = 3.5; y < h - 1; y += 2.9) if (r() < .22) part(new T.PlaneGeometry(.55 + r() * .5, .8), glow[r() < .6 ? 0 : 1], x + 5.75, y, z + (r() - .5) * w * .7, Math.PI / 2)
-        part(new T.BoxGeometry(2 + r() * 3, 1 + r() * 1.8, w * (.4 + r() * .4)), hut, x + r() * 3, h + .7, z)
+        for (let y = 3.5; y < h - 1; y += 2.9) if (r() < .22) part(new T.PlaneGeometry(.55 + r() * .5, .8), glow[r() < .6 ? 0 : 1], x + 5.01, y, z + (r() - .5) * w * .7, Math.PI / 2)
+        // Its foot sits on the roof whatever height it drew.
+        const hutLong = 2 + r() * 3, hutTall = 1 + r() * 1.8
+        part(new T.BoxGeometry(hutLong, hutTall, w * (.4 + r() * .4)), hut, x + r() * 3, h + hutTall / 2, z)
         for (let k = 0; k < 2; k++) if (r() < .6) {
           const tall = 1.5 + r() * 3, ax = x + r() * 4, az = z + (r() - .5) * w
           part(new T.BoxGeometry(.06, tall, .06), pole, ax, h + tall / 2, az)

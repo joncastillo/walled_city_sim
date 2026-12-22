@@ -16,7 +16,9 @@ Include the UTC `timestamp`. Keep rejected drafts. Use separate phases
 Set the scene login, then use `npm run review:progress -- --record FILE` as
 described below. It uploads the images and adds the events to one shared
 history. Give every event a unique ID, including the agent name. A known
-ID keeps its first version. Without the login it only updates the local
+ID keeps its first version. To correct a label or add a score, post a new
+event with a new ID and the same key, stage and view. After each send,
+confirm the posts appear in `/review/gallery.json`. Send again if they do not. Without the login it only updates the local
 copy in `.local/board/`.
 
 The database view shows cutouts, captures and scores. Stalled work stays pending.
@@ -43,7 +45,9 @@ Include group and title on new items. Photo paths are relative to the repo.
 
 Run `npm run review:progress -- --record .local/batch.json` after claims,
 captures and reviews. Keep the view name for matching cameras. Omit missing
-scores. Use Pending for blocked work and Done only after the scoped check.
+scores. Before work starts, post every object in scope as Pending, one
+entry each. Use Pending for blocked work. Use Done only after the scoped
+check passes and the work is merged to origin main.
 The page checks for updates every 20 seconds. Keep the archive private.
 
 Record each Hunyuan draft immediately, including rejected shapes. Keep the

@@ -154,6 +154,6 @@ for i, vert in enumerate(frame.data.vertices):
 metal = common.mesh('landing-frame-iron', iron_set[0], iron_set[1], None, iron, smooth=False)
 metal.parent = frame
 sill.parent = frame
-broken = common.mesh('landing-plaster', plaster[0], plaster[1], None, common.material('frame-brick', '#6b6458', .95, 0, None), smooth=False)
+broken = common.mesh('landing-plaster', plaster[0], plaster[1], None, common.material('frame-brick', '#332e26', .95, 0, None), smooth=False)
 broken.parent = frame
 common.export('landing-frame')

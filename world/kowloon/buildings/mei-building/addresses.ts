@@ -19,7 +19,7 @@ room('salon', 'Hair salon', 0, -3.1, -.6, 2.82)
 room('salonWash', 'Salon washroom', 0, -4.3, .96, Math.PI)
 room('salonStore', 'Salon storeroom', 0, -2.6, .96, Math.PI)
 room('acupuncture', 'Acupuncture clinic', 1, -3.8, .2, -2.7)
-room('acupuncturist', "Acupuncturist's home", 1, -4.6, -.9, .84, true)
+room('acupuncturist', "Acupuncturist's home", 1, -6.3, -1.2, 2.2)
 room('brothel', 'Brothel', 2, -5.8, -.4, -2.41)
 room('sewingWorkshop', 'Sewing workshop', 3, -5.6, -.5, -2.59)
 room('neighbourFlat', "Neighbour's flat", 4, -4.3, -1, -3.09, true)
@@ -41,7 +41,7 @@ for (let n = 1; n < top; n++) {
   for (const [i, x] of [-5.65, -4.35].entries()) {
     const side = i ? 'East' : 'West'
     const key = 'mei' + n + side + 'Toilet'
-    const closed = i ? n === 4 : [1, 8, 10].includes(n)
+    const closed = i ? n === 4 : [8, 10].includes(n)
     if (closed) {
       room(key, side + ' toilet', n, i ? -4.3 : -4.6, i ? -1 : n === 10 ? -1.49 : -.9, i ? -3.09 : n === 10 ? Math.PI / 2 : .84, true)
     } else {

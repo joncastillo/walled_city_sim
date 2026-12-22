@@ -272,7 +272,8 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     reflection.update(camera,eye)
     walls.update(camera, view)
     for (const mesh of batches) {
-      if (!mesh.visible) continue
+      // A zero mask marks a mesh that a loading mode has unloaded.
+      if (!mesh.visible || !mesh.layers.mask) continue
       const bounds = fixed.get(mesh)
       if (bounds) {
         if (view.intersectsBox(bounds) && !room.outside(bounds) && !reflection.outside(bounds) && !walls.blocked(bounds)) continue

@@ -6,7 +6,7 @@ Read [common instructions](common.md) first. Pick the requested area or next rea
 
 1. Test daylight and lamps once the shell and openings exist. Check the walking route before adding detail.
 2. Finish fixed walls, furniture, fittings, major finishes and lights. Keep people, moving doors and carried items out of the bake with userData.excludeFromBake. The liveLight flag alone still allows shadows.
-3. Run npm run build. Each room with bake-scene.ts gets a separate check. Blender only rebuilds stale surface maps. Commit surface-light.webp and surface-light.json together. Inspect any warning or unexpected fallback.
+3. Run `npm run bake:room -- ROOM_FOLDER` for each room you own. `npm run build` checks every room with bake-scene.ts in every building and rebuilds each stale map, so keep it for a release. Commit surface-light.webp and surface-light.json together. Inspect any warning or unexpected fallback.
 4. Recheck after moving fixed objects or changing sky, lamps or major colours. Include neighbouring rooms when light crosses an opening. Check that switched lights and picked-up items leave no ghost shadows.
 
 ## Check the north block
@@ -46,7 +46,7 @@ Capture High daylight on approach, at the entrance, inside facing the opening an
 ## Mandatory lighting criteria
 
 - [ ] likeness - Compare the direction, contrast and shadow softness to the photo. Identify any unexplained difference.
-- [ ] sources - Direction, penumbra, colour and falloff follow windows, weather and powered fixtures. The unpowered shop stays dark away from its candles.
+- [ ] sources - Every light has a visible fitting. Direction, penumbra, colour and falloff follow windows, weather and powered fixtures. The unpowered shop stays dark away from its candles.
 - [ ] bounce - Reflected colour weakens with distance. Recesses retain detail. No universal grey fill, double lighting, black corners or glowing wall seams.
 - [ ] contact - Furniture rests on the floor, undersides darken naturally and wall joints stay grounded without heavy outlines, leaks or atlas bleeding.
 - [ ] adaptation - Doorway transitions settle smoothly without an exposure jump or a distracting brightness pulse. Skin and signs remain legible.

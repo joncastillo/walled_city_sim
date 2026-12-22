@@ -128,16 +128,21 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         span(a, b, door.south, d, low, high, finish)
       }
       span(door.west, door.east, door.north, door.south, floor + doorHead, high, finish)
-      if (placed.shut) {
+      // The acupuncturist's door stands open, modelled in Blender. The closed leaf is still built, unseen, so the
+      // floor's light bake, matched by mesh count, stays valid.
+      const held = placed.name === 'Acupuncturist\'s home' && placed.room !== alcove
+      if (placed.shut || held) {
         // A closed door leaf with its knob, and a strip of red New Year paper.
         const ns = door.along === 'x', mid = ns ? (door.north + door.south) / 2 : (door.west + door.east) / 2
         const along = (a: number, b: number, thick: number, low: number, top: number, finish: T.Material | string) => ns
           ? box(g, [(a + b) / 2, (low + top) / 2, mid], [b - a, top - low, thick], finish)
           : box(g, [mid, (low + top) / 2, (a + b) / 2], [thick, top - low, b - a], finish)
         const [from, to] = ns ? [door.west, door.east] : [door.north, door.south]
+        const at = g.children.length
         along(from, to, .045, floor, floor + doorHead, rail)
         along(to - .14, to - .09, .1, floor + .98, floor + 1.03, iron)
         along((from + to) / 2 - .09, (from + to) / 2 + .09, .056, floor + 1.45, floor + 1.72, '#a3241c')
+        if (held) for (const o of g.children.slice(at)) if (o instanceof T.Mesh) o.material = unseen
       } else {
         const into = placed.room.door!.side
         if (into === 'north') {

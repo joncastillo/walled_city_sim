@@ -12,6 +12,7 @@ import { stair } from './plan'
 export { aerials } from './aerials'
 import { lamps, lampGlass } from './lamps'
 import { fittedLamps } from './lights'
+import { lampPower, lightRooms, switchRooms } from './switching'
 import { meiFloor, meiToilet } from './mei-finish'
 import { toilets } from './plan'
 
@@ -49,21 +50,27 @@ export const building = {
   // A light at each drawn fitting, which stays where it is, and one lamp for the floors that have no fittings yet.
   lamp(scene: T.Scene) {
     // The game draws only the lights nearest the camera (engine/mobile-lights.ts), so these add no shader cost.
-    const fixed = (fitted.rooms ? fittedLamps() : []).map(({ at: [x, y, z], kind }) => {
-      const bulb = kind === 'bulb'
-      const one = light(scene, [x, y - .25, z], bulb ? '#ffd9a8' : '#e2ecdc', bulb ? 1.2 : 1.6, bulb ? 3 : 4)
-      // Their glass is lit by day too, so the daylight switch leaves them on.
+    const fixed = (fitted.rooms ? fittedLamps() : []).map(fitting => {
+      const { at: [x, y, z], kind } = fitting, bulb = kind === 'bulb'
+      const one = light(scene, [x, y - .25, z], bulb ? '#ffd9a8' : '#e2ecdc', lampPower(fitting), bulb ? 3 : 4)
+      // These burn by day too, so the daylight switch leaves them alone.
       one.userData.daylight = true
       return { one, power: one.intensity }
     })
     const rest: [number, number, number] = [-4.5, 2.3, 0]
     const lamp = light(scene, rest, '#d9d6c4', 2.2, 7)
+    const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    let ready = false
     return (pos: T.Vector3, night = true) => {
+      // On the first frame everything is in the scene and its shaders are not built yet.
+      if (!ready && fitted.rooms) lightRooms(scene)
+      ready = true
+      const lit = switchRooms(pos, performance.now(), still)
       // Indoors only the viewer's own storey is lit. Lights have no walls to stop them, and a phone draws five.
       const indoors = inLot(pos.x, pos.z)
-      for (const { one, power } of fixed) {
+      for (const [i, { one, power }] of fixed.entries()) {
         const up = one.position.y - pos.y
-        one.intensity = !indoors || (up > .4 && up < 4.3) ? power : 0
+        one.intensity = !indoors || (up > .4 && up < 4.3) ? power * lit[i] : 0
       }
       // Inside Mei's home it stands in for her own lamps, so her things are lit from where the walls are.
       const at = meiLampAt(pos)
