@@ -14,9 +14,9 @@ Spare people (porter, clerk, elder) live in crowd.glb. Await loadCrowd() after l
 
 Build Mum separately with --mum after the avatar folder.
 
-Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local Krea 2 model and show nobody real.
+Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current paintings come from a local image model and show nobody real.
 
-A <name>-skin.webp, painted by Krea over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
+A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
 
 Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs-project/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs-project/textures/faces.md) before editing.
 
@@ -27,7 +27,7 @@ thoughts silent. Run node tools-project/visual-review/face-capture.mjs A --actin
 from a fresh checkout to compare the three keeper lines on High and Low.
 
 Add --guide-only with --guide <folder> to export front views without
-rebuilding the game models. The four new Krea paintings used the
+rebuilding the game models. The four new paintings used the
 fictional model guides. Seeds and strengths were Mum 465 / 0.32,
 Porter 466 / 0.40, Clerk 467 / 0.37 and Elder 468 / 0.35. The
 1600 px pass used the same seeds at 0.28 on those first paintings.
@@ -35,7 +35,7 @@ Porter 466 / 0.40, Clerk 467 / 0.37 and Elder 468 / 0.35. The
 Each face has its own settings for lines at rest, expression and pores.
 Mei has no lines at rest. The eye shader uses a neutral tint and a narrow
 reflection. Skin roughness varies around the nose, forehead and lower lids.
-These details are procedural. Krea supplied colour. Keung's
+These details are procedural. The paintings supplied colour. Keung's
 dialogue camera frames his head more closely. Click him to check the
 result in the shop. Use ?start=keeper&textures=high and compare with
 Low. Add &wrinkles=off to disable the skin shader including its fill light.
@@ -46,13 +46,13 @@ For a final face, [sculpt a custom head](../../../docs-project/textures/faces.md
 and export a separate GLB. Reuse compatible skeletons and expressions.
 Use stock faces only for placeholders.
 
-The example below exports a guide for the original Mum asset and previews
-the optional Krea skin pass from the project root.
+The example below exports a guide for the original Mum asset and paints
+an optional skin pass from the project root.
 
     blender -b --python-exit-code 1 -P components/characters/people/people.py -- .local/rocketbox --mum --guide .local/guides --guide-only
-    python tools-project/textures/portrait.py .local/guides/mum.png .local/work "Mum, side-swept black hair" --dry-run
+    python tools-project/textures/h3.py .local/guides/mum.png --prompt "Edit <Picture 1>. Add natural skin detail to this woman with side-swept black hair. Keep the face, pose, outline and framing."
 
-Remove `--dry-run` to paint. Follow the [painting review](../../../docs-project/textures/common.md#check-a-krea-painting).
+Follow the [painting review](../../../docs-project/textures/common.md#check-a-painting).
 Check the mouth, chin and eyelid alignment before projecting the front onto the head.
 Keep UVs consistent with the existing rig. Run `node tools-project/capture-cast.mjs` and
 compare blinks and speech in the game after rebuilding.

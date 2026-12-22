@@ -17,7 +17,7 @@ temple and temple lanes are outside this run.
   only where pictured. Keep heavy decay inside the city and the exterior
   newer. Keep shop signs clear of billboard supports, balcony supports,
   cage balconies and folding shades, including on South Street and the road.
-- Reproduce photographed brands with local Krea only. Keep photos, crops
+- Reproduce photographed brands with local P-H3-Image. Keep photos, crops
   and game renders private until approved for release.
 - Enlarge the noodle shop, roller and tables to match the photo. Keep
   the workspace cramped. Preserve the completed egg shelf in the back

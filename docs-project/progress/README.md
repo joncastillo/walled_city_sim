@@ -80,7 +80,7 @@ The shop shelves lean and sag differently at each bracket. Tins follow
 the slope. Both taps use a clear centre, brighter edges and moving spray.
 The stream does not refract the room behind it.
 
-In a private peeling paint trial, Krea at 0.25 kept the photographed
+In a private peeling paint trial, a strength of 0.25 kept the photographed
 pattern. At 0.50 it invented sharper edges. A colour-matched scan kept
 its own cracks. Check the source crop before spending time on a run.
 The first crop showed branches. No trial images ship with the game.
