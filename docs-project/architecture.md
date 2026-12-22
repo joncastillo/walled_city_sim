@@ -148,6 +148,12 @@ at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
 The game frees the Building 1 model files once the building stands
 (`releaseB1Parts`), so a part must be placed while the street is built.
 
+The wet street draws the scene a second time from below. That pass leaves out
+small and distant things and whatever a wall hides (`reflectGround` in
+`engine/batch-visibility.ts`), and stops a storey above the street. On
+2026-12-23 this took the street from 9,216 draws a frame to 5,698 and an
+upstairs room from 6,646 to 2,480. Register any new mirror the same way.
+
 ## Phone recovery
 
 On iOS, Auto starts with lighter materials, one asset loader at a time
