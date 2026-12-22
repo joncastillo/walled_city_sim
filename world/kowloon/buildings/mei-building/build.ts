@@ -19,6 +19,7 @@ import { clinicRoomSurfaces } from './clinic-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 
 // The bare building: outer walls, floors and one stair. Nothing is furnished.
@@ -26,9 +27,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const g = new T.Group()
   parent.add(g)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
-  const outer = wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z))
+  const outer = laneFinish(wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z)))
   const inside = wallFinish('plaster', 58, '#b9b3a0', .7)
-  const raw = wallFinish('bare', 62, '#b4aa94', 1)
+  const shopFront = laneFinish(wallFinish('plaster', 58, '#b9b3a0', .7))
+  const raw = laneFinish(wallFinish('bare', 62, '#b4aa94', 1))
   const rail = aged('#6b5142'), iron = aged('#55514a')
   const porcelain = wallFinish('plaster', 77, '#d8d6cc', .4), drain = aged('#4d4a45')
   const { west, east, north, south } = lot
@@ -310,9 +312,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     const high = floorY(1) - .2
     for (const p of street) {
       // On the street face the lintel above 2.3 is already there, so the shop's wall stops under it.
-      const top = (a: number) => p.x + a > inner.east - .001 ? 2.3 : high
-      for (const [a, b, c, d] of p.room.walls ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, .004, top(a), inside)
-      for (const [a, b, c, d] of p.room.doors ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, doorHead, top(a), inside)
+      const front = (a: number) => p.x + a > inner.east - .001
+      const top = (a: number) => front(a) ? 2.3 : high
+      for (const [a, b, c, d] of p.room.walls ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, .004, top(a), front(a) ? shopFront : inside)
+      for (const [a, b, c, d] of p.room.doors ?? []) span(p.x + a, p.x + b, p.z + c, p.z + d, doorHead, top(a), front(a) ? shopFront : inside)
     }
   })
   // The shop's toilet, on the same stack.
