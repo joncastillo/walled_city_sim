@@ -1,4 +1,4 @@
-import { gasMark, stoveTrim } from './stove-trim'
+import { cylinderPaint, gasMark, stoveTrim } from './stove-trim'
 import { coldFeed, handwheel, nozzle, rolledBasin } from './wash-fittings'
 import { plateRack } from './crockery'
 import * as T from 'three'
@@ -90,7 +90,7 @@ export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: numbe
 
 export function gasCylinder(g: T.Group, x: number, y: number, z: number) {
   gasMark(g, x, y, z)
-  const red = metal('#953d2b'), iron = metal('#615a4e')
+  const red = cylinderPaint(), iron = metal('#615a4e')
   turned(g, 'Gas bottle', [x, y, z], [
     [.115, 0], [.129, 0], [.129, .03], [.119, .03], [.148, .053], [.158, .086],
     [.158, .433], [.154, .474], [.139, .505], [.094, .537], [.031, .55], [0, .55],

@@ -51,6 +51,12 @@ export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, b
   bend(g, 'Washbasin waste', [
     [x, y + .701, z], [x, y + .54, z], [x + .05, y + .51, z], [wall, y + .52, z],
   ], .015, steel)
+  // A fastening plate at each diagonal stay prevents a bare rod end
+  // from disappearing into the skim.
+  for (const side of [-1, 1]) {
+    const at = z + .06 * side
+    rod(g, [wall, y + .54, at], [wall - .009, y + .54, at], .024, steel, 14)
+  }
   const brass = metal(['#9f7e46', '#8a673a', '#82765b'][bay])
   rod(g, [wall, y + 1.02, z], [wall - .03, y + 1.02, z], .033, brass)
   bend(g, 'Basin bib tap', [

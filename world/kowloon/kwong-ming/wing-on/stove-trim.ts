@@ -66,3 +66,26 @@ export function stoveTrim(g: T.Group, x: number, y: number, z: number) {
   for (let i = -2; i <= 2; i++)
     soft(g, 'Air slot', [x + .4 + .022 * i, y + .031, z + .423], [.009, .027, .002], .001, '#161512')
 }
+
+// The cylinder paint wears through around the pressed shoulders and weld.
+// The lathe UVs run from the foot (bottom) towards the regulator (top).
+let paint: T.Material
+export function cylinderPaint() {
+  if (paint) return paint
+  const map = canvasMap(384, 256, c => {
+    const r = random(358)
+    const sheen = c.createLinearGradient(0, 0, 384, 0)
+    const tones = ['#973c2c','#b95543','#923123','#863423','#b0422d','#923627','#973c2c']
+    tones.forEach((tone, i) => sheen.addColorStop(i / 6, tone))
+    c.fillStyle = sheen
+    c.fillRect(0, 0, 384, 256)
+    for (let i = 0; i < 560; i++) {
+      const u = 384 * r(), v = [75,103,110,120,137,144][i % 6] + (r() - .5) * 9
+      for (let j = 0; j < 7; j++) {
+        c.fillStyle = j % 3 === 0 ? '#f1b49343' : '#352b205c'
+        c.fillRect(u + r() * 4, v + r() * 1.6, r() * 1.9, r() * .51)
+      }
+    }
+  })
+  return paint = new T.MeshPhongMaterial({ map, specular: '#483531', shininess: 21 })
+}
