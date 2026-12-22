@@ -21,6 +21,7 @@ import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { floorFittings } from './fittings'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
@@ -436,6 +437,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
+  if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.
