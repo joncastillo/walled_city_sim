@@ -4,19 +4,62 @@
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
+import rail
 import bpy
 from mathutils import noise, Vector
 
-# The apex of the rail's level turn at the first floor, from rail.py: x, the top of its crown, the middle of the stair.
-X, TOP, MID = -2.75 + .11, 1.44 + 8 * .18 + .86 + .03 + .029, -3.15
+# Both are seated on the rail's own centre line and section (rail.py), so a change to the rail moves the cloth.
+LINE = rail.points(0) + rail.points(1)[1:]
+ALONG = [0.0]
+for a, b in zip(LINE, LINE[1:]):
+    ALONG.append(ALONG[-1] + (b - a).length)
+# The furthest point of the level turn at the first floor.
+APEX = max((i for i, p in enumerate(LINE) if 3.5 < p.y < 4), key=lambda i: LINE[i].x)
+CENTRE = Vector((rail.TURN + 8 * rail.TREAD, LINE[APEX].y, rail.MID))
+TOP = LINE[APEX].y + rail.T
+UPWARD = Vector((0, 1, 0))
 
 
-def drape(name, front, back, top_wide, low_wide, proud, offset, seed, finish):
-    """front and back: functions of v (-.5 to .5 across) giving how far each side hangs below the crown."""
+def frame(at):
+    """Point, level tangent and outward side of the rail 'at' metres along it from the apex."""
+    s = ALONG[APEX] + at
+    i = max(0, min(len(LINE) - 2, next((k for k, d in enumerate(ALONG) if d > s), len(LINE) - 1) - 1))
+    p = LINE[i].lerp(LINE[i + 1], (s - ALONG[i]) / (ALONG[i + 1] - ALONG[i]))
+    t = (LINE[min(i + 2, len(LINE) - 1)] - LINE[max(i - 1, 0)]).normalized()
+    side = t.cross(UPWARD).normalized()
+    # "Up" across the rail's section leans with the slope of the run.
+    lean = side.cross(t).normalized()
+    if lean.y < 0:
+        lean = -lean
+    if side.dot(p - CENTRE) < 0:
+        side = -side
+    return p, Vector((t.x, 0, t.z)).normalized(), side, lean
+
+
+def section(gap):
+    """The top of the rail's section, grown by 'gap': from the middle of the crown to the widest point."""
+    half = [(x, y) for x, y in rail.PROFILE if x >= 0 and y >= .002]
+    half.sort(key=lambda q: (-q[1], q[0]))
+    out = [(0.0, rail.T + gap)]
+    for x, y in half:
+        out.append((x + gap * min(1, x / rail.W), y + gap * max(0, min(1, (y - .002) / (rail.T - .002)))))
+    fine = [out[0]]
+    for a, b in zip(out, out[1:]):
+        for k in range(1, 5):
+            fine.append((a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4))
+    return fine
+
+
+def drape(name, front, back, top_wide, low_wide, gap, centre, seed, finish):
+    """front and back: functions of v (-.5 to .5 across) giving how far each side hangs below the rail's widest point.
+    'top_wide' is the length of rail covered and 'centre' its middle, in metres along the rail from the apex."""
     nu, nv = 92, 46
     verts, faces, uvs = [], [], []
-    R = .068 + proud
-    over = R * math.pi / 2
+    around = section(gap)
+    lengths = [0.0]
+    for a, b in zip(around, around[1:]):
+        lengths.append(lengths[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    over = lengths[-1]
     for i in range(nu + 1):
         s = -1 + 2 * i / nu  # -1 the back hem, 0 the crown, 1 the front hem
         side = 1 if s >= 0 else -1
@@ -24,26 +67,29 @@ def drape(name, front, back, top_wide, low_wide, proud, offset, seed, finish):
             v = k / nv - .5
             length = (front if side > 0 else back)(v)
             d = abs(s) * (over + length)
+            p, along, outward, lean = frame(centre + v * top_wide)
             if d <= over:
-                a = d / R
-                out, y = R * math.sin(a), TOP - R + R * math.cos(a) + proud
-                drop = 0
+                j = next((j for j, e in enumerate(lengths) if e >= d), len(around) - 1)
+                out, up = around[j]
+                if j and lengths[j] > d:
+                    f = (d - lengths[j - 1]) / (lengths[j] - lengths[j - 1])
+                    out, up = [around[j - 1][c] + (around[j][c] - around[j - 1][c]) * f for c in (0, 1)]
+                # Small ridges where the cloth bunches over the crown.
+                ridge = .0015 * max(0, math.sin(v * 29 + seed + s * 4)) * min(1, d / .02)
+                q = p + outward * side * out + lean * (up + ridge)
             else:
                 drop = d - over
-                out, y = R, TOP - R + proud - drop
-            low = min(1, drop / .32)
-            wide = top_wide + (low_wide - top_wide) * low ** .7
-            # Long folds running down, and a few creases across them.
-            fold = (.036 * math.sin(v * 15 + seed + drop * 2.1) + .017 * math.sin(v * 33 + seed * 3 - drop * 4)) * (.25 + .75 * low)
-            crease = .012 * noise.noise(Vector((v * 9 + seed, drop * 11, s * 3))) + .007 * abs(noise.noise(Vector((v * 23 - drop * 9, drop * 19, seed))))
-            # A rolled bunch of cloth where it is thrown over the crown.
-            roll = .016 * math.exp(-((d - over * 1.15) / .035) ** 2) * (.6 + .4 * math.sin(v * 13 + seed))
-            top = (1 - min(1, d / .14))
-            z = MID + offset + v * wide + .012 * math.sin(drop * 13 + v * 5 + seed) * low
-            y += .006 * top * math.sin(v * 9 + seed) + .004 * noise.noise(Vector((v * 20, s * 20, seed)))
-            # Cloth falls in under the rail below the bend, and swings out toward the hem.
-            flare = .02 * math.sin(min(1, drop / .12) * math.pi / 2) + .035 * low * low
-            verts.append((X + side * (out + roll + max(-.012, fold + crease + flare) * min(1, drop / .06)), y + roll * .7, z))
+                low = min(1, drop / .32)
+                # Folds only ever stand out from the cloth's plane, so none cuts back into the rail.
+                fold = (.024 * math.sin(v * 17 + seed + drop * 5) + .012 * math.sin(v * 37 + seed * 3 - drop * 11) + .012) * min(1, drop / .14)
+                fold = max(-.004, fold)
+                crease = .008 * abs(noise.noise(Vector((v * 9 + seed, drop * 11, s * 3)))) + .006 * abs(noise.noise(Vector((v * 23 - drop * 9, drop * 19, seed))))
+                flare = fold + crease + .012 * low * low
+                # Inside the turn there is little room.
+                reach = around[-1][0] + (flare if side > 0 else flare * .35) * min(1, drop / .08)
+                spread = (low_wide - top_wide) * v * low ** .7 + .01 * math.sin(drop * 13 + v * 5 + seed) * low
+                q = p + outward * side * reach + along * spread + lean * around[-1][1] - UPWARD * drop
+            verts.append(tuple(q))
     for i in range(nu):
         for k in range(nv):
             a = i * (nv + 1) + k
@@ -71,7 +117,7 @@ common.reset()
 jacket = common.material('b1-jacket', roughness=.94, image='tools-project/blender/b1/maps/shirt.png')
 towel = common.material('b1-towel', roughness=1, image='tools-project/blender/b1/maps/towel.png')
 drape('shirt', lambda v: .4 + .2 * bump(v, .2, .2) + .2 * bump(v, .17, .06) + .12 * bump(v, -.3, .13) + .025 * math.sin(v * 23) + .012 * math.sin(v * 71),
-      lambda v: .24 + .1 * bump(v, -.1, .25) + .02 * math.sin(v * 19 + 1), .22, .34, .006, 0, 1.3, jacket)
+      lambda v: .24 + .1 * bump(v, -.1, .25) + .02 * math.sin(v * 19 + 1), .125, .25, .0062, -.012, 1.3, jacket)
 drape('towel', lambda v: .27 + .05 * bump(v, -.15, .3) + .012 * math.sin(v * 41),
-      lambda v: .11 + .008 * math.sin(v * 37), .13, .2, .05, -.09, 4.1, towel)
+      lambda v: .11 + .008 * math.sin(v * 37), .07, .11, .0055, -.15, 4.1, towel)
 common.export('shirt')
