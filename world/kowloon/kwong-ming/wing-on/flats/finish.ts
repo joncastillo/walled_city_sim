@@ -48,7 +48,13 @@ function storage(prop: T.Object3D, name: string, seed: number) {
         const tuck = i % 2 ? .012 : 0
         bedding(prop, [x, .054 * i, z], [w - tuck, .054, d - tuck], print, 'bolt')
       } else if (name === 'boxes') {
-        bedding(prop, [x, base, z], [w, h, d], print, i === 2 ? 'bolt' : 'quilt')
+        // Keep the folded tea towels flat where each one supports the next.
+        const layers = i === 2 ? 3 : 1
+        for (let j = 0; j < layers; j++) {
+          const fabric = fabrics[(seed + i + j) % fabrics.length]
+          bedding(prop, [x + j * .004, base + j * h / layers, z], [w - j * .009, h / layers, d - j * .006],
+            fabric, layers === 1 ? 'quilt' : 'bolt')
+        }
         base += h
       } else bedding(prop, [x, y - h / 2, z], [w, h, d], print, 'quilt')
       continue
