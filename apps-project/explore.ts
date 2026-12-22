@@ -35,6 +35,7 @@ import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
 import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
 import * as T from 'three'
 import { street } from '../world/kowloon/kwong-ming/workshop/street'
+import { fabricMotion } from '../components/household/clothesline/motion'
 import { laneRooms } from '../world/kowloon/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { locationPhotos } from './location-photos'
@@ -143,6 +144,7 @@ export async function explore(
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
+  const fabric = fabricMotion(scene, girl.model, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
@@ -183,6 +185,7 @@ export async function explore(
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
+    fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
     photos.update(place)
     if (label.textContent !== place) label.textContent = place

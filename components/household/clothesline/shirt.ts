@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { suspend } from './motion'
 import { random, wire, type XYZ } from '../../../engine/objects'
 
 // A short-sleeved cotton top on a wire hanger. Origin at the axis of
@@ -52,6 +53,10 @@ export function hangingShirt(color: string, seed: number) {
     return [side*(width-.03 + .095*v + span*Math.cos(a)*.84),
       -.17 - .145*v + span*Math.cos(a)*.52, .032*Math.sin(a)]
   }, true)
+  const panels = new T.Group()
+  panels.add(...garment.children.slice())
+  garment.add(panels)
+  suspend(panels, 2 * width + .15, length + .112, .14)
   const hanger = '#625e4c'
   wire(garment, [[-.15,-.136,0],[-.08,-.112,0],[0,-.087,0],[.08,-.112,0],[.15,-.136,0]], .0026, hanger)
   wire(garment, [[0,-.087,0],[0,-.043,0],[0,-.013,-.022],[0,.013,-.017],
