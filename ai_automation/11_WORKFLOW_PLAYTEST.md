@@ -20,5 +20,5 @@ scan the run for follow-ups and retest fixes. Finish only
 when required integration checks pass. Leave unavailable tiers untested.
 
 Start or resume the playtest run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim D1 tasks, record evidence and check the shared time and spending
+Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

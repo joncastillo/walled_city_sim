@@ -1,6 +1,6 @@
 Daily progress
 
-Use the same template for every scene. Agents update D1. The page
+Use the same template for every scene. Agents update the scene database. The page
 builds the daily log, chart, reference strip and task board automatically.
 
 Use python tools/workflow/scene.py before each command below.

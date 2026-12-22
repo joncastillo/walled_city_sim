@@ -18,7 +18,7 @@ Use these examples to judge the whole scene.
 
 ## Choose a task
 
-Resume the assigned D1 task.
+Resume the assigned scene task.
 For an [object pass](../../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass),
 keep the same owner through modelling, materials and in-game refinement.
 Use the [object](objects.md), [face](faces.md) or [lighting](lighting.md)
@@ -35,7 +35,7 @@ before a final wrap. Use the review rules for the requested mode.
 
 - Put the model, local behaviour, index.ts and a short README in components/<category>/<slug>/. Use metres. Document the pivot, size and preview command.
 - Place it in the relevant world/kowloon/ module. Check support, clearance and collisions. Give new objects a narration tag and lines in game/documentary/objects/<id>.json.
-- Register every new object in D1, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
+- Register every new object in the scene database, including placeholders. Give it a stable ID, source path, placement and guide. Group identical instances and list where to check them.
 
 ## Choose the tool
 
@@ -71,7 +71,7 @@ Try one surface before extending it along the street. Compare the old and
 new versions with the reference at the same scale and light. If the grout
 is too wide, fix its width in the generator and check again. Repeat until
 the finish matches up close and at walking distance. If progress stalls,
-keep the best version and record the mismatch in D1. For a
+keep the best version and record the mismatch in the scene database. For a
 phone optimisation, check texture memory and frame times on the affected
 tier. A baked procedural map still costs memory at its decoded size.
 
@@ -145,4 +145,4 @@ Score each question from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for
 Run npm run build and npm run check:seams. Check ?textures=high, mid and low on desktop and phone. Record load sizes, performance and the Mid result. Commit changed lightmaps with their JSON. Recheck the merged scene.
 
 The coordinator records the independent verdict, reviewer and evidence
-in D1 reviews. Keep blind packets private.
+in the scene reviews table. Keep blind packets private.

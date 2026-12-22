@@ -4,7 +4,7 @@ Open ai_automation/06_WORKFLOW_CHARACTERS.md and use this goal.
 
 /goal Verify each required character's likeness, body, clothing and rig.
 
-Resume from the D1 cast and review records. For a new run use
+Resume from the cast and review records. For a new run use
 
   python tools/workflow/scene.py start RUN SCENE characters
 

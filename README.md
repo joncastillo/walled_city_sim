@@ -53,7 +53,7 @@ parts of the workflow you want to run locally.
 
 Start with the [run instructions](docs/00_WORKFLOW_how_to_run.txt) and the
 [Kowloon brief](docs-project/plan.md). Use Python 3.11+ and Node.js with npm.
-Set up [Cloudflare access](docs-project/cloudflare.md) before running scene commands.
+Set up the [scene database](docs-project/scene-database.md) before running scene commands.
 
 ```sh
 npm ci

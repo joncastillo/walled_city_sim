@@ -45,9 +45,9 @@ Start a new scene project
 3. Connect the daily template
 
    Keep tools/workflow/board/ with its CSS, tools/workflow/scoring.ts,
-   Python commands, preview.mjs and schema.sql. Create a separate D1
-   database, private R2 bucket and two Vectorize indexes. Configure their
-   names as described in docs-project/cloudflare.md before running init.
+   Python commands, preview.mjs and schema.sql. Create a separate scene
+   service on your own host with tools/workflow/database/start.sh. Set its
+   login as described in docs-project/scene-database.md before running init.
    Set scene in progress/index.html to the same ID used below.
 
        python tools/workflow/scene.py init
@@ -56,7 +56,7 @@ Start a new scene project
    Skip the Kowloon import. Follow docs/01_SETUP_how_to_run.txt to save
    location, year, historical accuracy, requested elements and scope.
    Use docs/PROGRESS_how_to_report.txt to record tasks and photos.
-   The template renders each day from D1. Reuse it across scenes.
+   The template renders each day from the scene database. Reuse it across scenes.
 
    For a private preview set SCENE_PRIVATE=1 and run npm run dev.
    Open /progress/ on the printed loopback URL. Check the brief, claim
@@ -64,7 +64,7 @@ Start a new scene project
    to Completed and the photo opens. Stop with Ctrl+C.
 
    Run npm run build for a public bundle. Only include a reviewed
-   daily-public export and approved images. Keep the D1 backend
+   daily-public export and approved images. Keep the scene database
    and development server private.
 
 4. Build the scene
@@ -72,7 +72,7 @@ Start a new scene project
    Open the project in Claude Code or Codex. Follow the goal in
    docs/00_WORKFLOW_how_to_run.txt. See docs/shared-code.md for tools.
    For photo search follow tools/reference-search/README.md. Use the
-   shared Vectorize indexes. Verify the layout before extracting new cutouts.
+   shared Qdrant vectors. Verify the layout before extracting new cutouts.
 
 Keep WORKFLOW.md as the coordinator. Match NN_WORKFLOW_STAGE.md to
 the numbered run guides. Use _workflow_stage_topic.md for one stage

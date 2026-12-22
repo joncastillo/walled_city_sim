@@ -12,5 +12,5 @@ in the game including behaviour triggers. Save character, motion, preview
 and review records. Complete after every required transition passes.
 
 Start or resume the motion run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim D1 tasks, record evidence and check the shared time and spending
+Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

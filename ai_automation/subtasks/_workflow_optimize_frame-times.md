@@ -20,4 +20,4 @@ Test cold loading separately. Collect counters without recording video.
 Change one measured cause at a time. Repeat the route on both devices.
 Compare matched crops and nearby views for lost detail, popping and
 color changes. Check movement, interaction and audio timing. Revert
-regressions. Record failed trials and remaining causes in D1.
+regressions. Record failed trials and remaining causes in the scene database.

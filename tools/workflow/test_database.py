@@ -1,0 +1,107 @@
+"""Check the self-hosted scene database through the client the scene tools use."""
+import hashlib
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE / "database")]
+import service
+import d1
+import server
+
+
+class DatabaseTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = self.folder / "scenes.sqlite"
+        self.env = dict(SCENE_DB_USER="scene", SCENE_DB_PASSWORD="right")
+        self.enterContext(patch.dict("os.environ", self.env))
+        self.enterContext(patch.object(server.Handler, "log_message", lambda *_: None))
+        self.server = server.serve(str(self.path), "127.0.0.1", 0)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.enterContext(patch.dict("os.environ", SCENE_DB_URL=url))
+        service.query(d1.SCHEMA + "INSERT INTO scene_revision VALUES(1,0)")
+        self.enterContext(patch.object(d1, "current", None))
+        self.addCleanup(d1.stop)
+
+    def test_password(self):
+        for bad in (dict(SCENE_DB_PASSWORD="wrong"), dict(SCENE_DB_USER="other")):
+            with patch.dict("os.environ", bad), self.assertRaisesRegex(ValueError, "401"):
+                service.query("SELECT 1")
+
+    def test_plain_http_stays_private(self):
+        for url in ("http://example.com", "http://8.8.8.8:8787"):
+            with patch.dict("os.environ", SCENE_DB_URL=url), self.assertRaisesRegex(ValueError, "https"):
+                service.query("SELECT 1")
+
+        self.assertTrue(service.private("100.101.102.103"))
+        self.assertFalse(service.private("100.1.2.3"))
+
+    def test_conflict_rolls_back(self):
+        first, second = d1.Connection(), d1.Connection()
+        with first:
+            first.execute("insert into projects values(?)", ("a;'b",))
+        self.assertEqual(service.query("SELECT id FROM projects")[0]["rows"], [["a;'b"]])
+        second.revision, second.pending = 0, [("insert into projects values(?)", ("stale",))]
+        with self.assertRaises(d1.Conflict):
+            second.publish()
+        rows = service.query("SELECT count(*) FROM projects;SELECT revision FROM scene_revision")
+        self.assertEqual([r["rows"] for r in rows], [[[1]], [[1]]])
+
+    def test_requests_stay_in_the_database(self):
+        other = self.folder / "other.sqlite"
+        with self.assertRaisesRegex(ValueError, "not authorized"):
+            service.query(f"ATTACH '{other.as_posix()}' AS other")
+        self.assertFalse(other.exists())
+
+    def test_files(self):
+        source = self.folder / "door.bin"
+        source.write_bytes(bytes(range(256)) * 5000)
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        service.upload(source, digest)
+        service.upload(source, digest)
+        self.assertEqual(service.download(digest), source.read_bytes())
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            service.request("/files/" + "0" * 64, b"other", "PUT")
+        with self.assertRaisesRegex(ValueError, "404"):
+            service.download("0" * 64)
+        for path in ("/files/../scenes.sqlite", "/scenes.sqlite"):
+            with self.assertRaisesRegex(ValueError, "404"):
+                service.request(path)
+        with patch.dict("os.environ", SCENE_DB_PASSWORD="wrong"), self.assertRaisesRegex(ValueError, "401"):
+            service.download(digest)
+        self.assertEqual([p.name for p in self.server.files.iterdir()], [digest])
+        server.mirror(self.server.files, self.folder)
+        self.assertTrue((self.folder / "files" / digest).exists())
+
+    def test_vectors(self):
+        digest = "ab" * 32
+        calls = []
+
+        def qdrant(method, path, body=None):
+            calls.append((method, path, body))
+            return [{"payload": {"digest": digest}, "score": .5}] if path.endswith("/search") else {}
+
+        with patch.object(server, "qdrant", qdrant):
+            service.upsert("image", [(digest, [1.0, 0.0])])
+            self.assertEqual(service.nearest("image", [1.0, 0.0], 5), {digest: .5})
+        self.assertEqual(calls[1][2]["points"][0]["payload"], {"digest": digest})
+        with self.assertRaisesRegex(ValueError, "404"):
+            service.nearest("other", [1.0], 5)
+
+    def test_backup(self):
+        server.backup(self.path, self.folder)
+        copy, = self.folder.glob("scenes-*.sqlite")
+        with server.closing(server.sqlite3.connect(copy)) as db:
+            self.assertEqual(db.execute("select revision from scene_revision").fetchone(), (0,))
+
+
+if __name__ == "__main__":
+    unittest.main()

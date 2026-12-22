@@ -1,7 +1,7 @@
 import hashlib
 import json
 import os
-import cloud
+import service
 import d1
 import tempfile
 import subprocess
@@ -68,9 +68,9 @@ def init(db):
     for name in "references cutouts models textures renders characters motions audio lighting reviews".split():
         (HOME / name).mkdir(exist_ok=True, parents=True)
     if not db.sandbox:
-        exists = cloud.query("SELECT name FROM pragma_table_list WHERE name='scene_revision'")
+        exists = service.query("SELECT name FROM pragma_table_list WHERE name='scene_revision'")
         if not exists[0]["rows"]:
-            cloud.query(d1.SCHEMA + "INSERT INTO scene_revision VALUES(1,0)")
+            service.query(d1.SCHEMA + "INSERT INTO scene_revision VALUES(1,0)")
     if not db.execute("select 1 from index_versions where kind='vision' and model='agent'").fetchone():
         db.execute("insert into index_versions values('vision','agent','agent-caption-v1')")
     if not db.execute("select count(*) from settings").fetchone()[0]:
@@ -96,7 +96,7 @@ def asset(db, path):
     if sha and not db.sandbox and not db.execute(
         "select 1 from assets where hash=? and status='ready'", (sha,)
     ).fetchone():
-        cloud.upload(path, sha)
+        service.upload(path, sha)
     aid = hashlib.sha256(key.encode()).hexdigest()[:24]
     db.execute(
         """insert into assets(id,path,hash,status) values(?,?,?,?)
@@ -126,7 +126,7 @@ def locate(key, sha=None, fetch=True):
     cache = HOME / "cache" / (sha + path.suffix)
     if not fetch or cache.is_file():
         return cache
-    data = cloud.download(sha)
+    data = service.download(sha)
     cache.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.NamedTemporaryFile(dir=cache.parent, delete=False) as tmp:
         tmp.write(data)
@@ -153,5 +153,5 @@ def export(db):
 def audit(db):
     if db.sandbox:
         return {"foreign_keys": [list(r) for r in db.execute("pragma foreign_key_check")]}
-    check = cloud.query("pragma foreign_key_check")[0]
+    check = service.query("pragma foreign_key_check")[0]
     return {"foreign_keys": [dict(zip(check["columns"], row)) for row in check["rows"]]}

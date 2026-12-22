@@ -12,5 +12,5 @@ Start new scenes with Setup. Otherwise choose any stage with ready inputs.
 - [Motion](07_WORKFLOW_MOTION.md) / [Audio](08_WORKFLOW_AUDIO.md) / [Lighting](09_WORKFLOW_LIGHTING.md)
 - [Optimize](10_WORKFLOW_OPTIMIZE.md) / [Playtest](11_WORKFLOW_PLAYTEST.md)
 
-Use the [shared Cloudflare services](../docs-project/cloudflare.md) for tasks, assets and search.
+Use the [scene database](../docs-project/scene-database.md) for tasks, assets and search.
 Continue until the goal or a stopping condition is reached.

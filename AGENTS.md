@@ -6,6 +6,8 @@ Write in plain English. Use ASCII. Keep steps short and check claims against the
 - Before building a feature, check the [shared code guide](docs/shared-code.md) for an existing tool or module.
 - For scene work, follow [the shared workflow](ai_automation/WORKFLOW.md) and
   the host project's settings in `docs-project/scene-workflow.md` when present.
+- Scene records, files and vectors live in the [scene database](docs-project/scene-database.md).
+  Set its login in the environment. Never commit the address or password.
 - Keep shared instructions in `ai_automation/`. Put reusable tools and engine
   code in `tools/` and `engine/`, project-specific code in `tools-project/`
   and `engine-project/`, and private work under `.local/`.

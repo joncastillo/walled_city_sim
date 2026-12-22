@@ -2,7 +2,7 @@ Run a scene (Claude Code or Codex)
 
 Read docs-project/plan.md and docs-project/scene-workflow.md. Follow
 ai_automation/WORKFLOW.md. For a new scene agree on the brief with 01_WORKFLOW_SETUP.md.
-For an existing scene resume from D1. See DATABASE_how_to_manage.txt
+For an existing scene resume from the scene database. See DATABASE_how_to_manage.txt
 and SETTINGS_how_to_configure.txt in docs/.
 
 Paste the goal into Claude Code. In Codex omit the /goal prefix.
@@ -12,7 +12,7 @@ Paste the goal into Claude Code. In Codex omit the /goal prefix.
 Start a workflow without preparing a checklist. Use scan RUN to see
 discovered work. See DATABASE_how_to_manage.txt for automatic discovery.
 Use PROGRESS_how_to_report.txt to log tasks and reference photos.
-The daily view is generated from D1. Reuse the template.
+The daily view is generated from the scene database. Reuse the template.
 
 To limit every stage, say "Run workflow on pasta room". The agent
 follows the room hierarchy and claims only matching tasks by ID.
@@ -47,12 +47,12 @@ Recheck coverage before stopping. Refill an empty queue if gaps remain.
 Record stalls and continue eligible work. Respect .local/STOP, pauses,
 budgets and usage limits. If everything remaining is blocked, leave the
 goal incomplete. Save the reason, saturated and processed counts with
-totals, outstanding items and next action in D1.
+totals, outstanding items and next action in the scene database.
 
 Main server ports
 
 When asked to serve the game, use 8800, 8801, 5173 and 5174 for the
-same main build. Reserve these ports in D1 before starting workers.
+same main build. Reserve these ports in the scene database before starting workers.
 Check existing reservations and listeners first. Never stop another
 server or silently substitute a different port.
 

@@ -26,7 +26,7 @@ by ID or replace RUN and SCENE below to start a new one.
 5. Compare measured spans, levels and clear widths to sources. Record
    differences. Resolve conflicts before accepting the affected module.
 6. Walk the assembled route. Save module paths, sources, dependencies,
-   results and blockers in D1. Hand off to CUTOUTS after verification.
+   results and blockers in the scene database. Hand off to CUTOUTS after verification.
 
 Use one layout task per module and a final route test. Reuse verified
 work on resume. See DATABASE_how_to_manage.txt for claims and handoff.

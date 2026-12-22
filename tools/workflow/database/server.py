@@ -1,0 +1,280 @@
+"""Serve the scene records, files and vectors over HTTP with a username and password.
+
+POST /raw                      {"sql": "..."}, one SQLite transaction, D1 raw response shape
+PUT or GET /files/SHA256       file bytes, checked against their name
+POST /vectors/KIND/upsert      {"entries": [[digest, vector], ...]}
+POST /vectors/KIND/nearest     {"vector": [...], "count": 10}
+
+Qdrant holds the vectors on a private Docker network without a public port.
+"""
+import base64
+import gzip
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import sqlite3
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+LIMIT = 32 * 1024 * 1024
+FILE_LIMIT = 1024 * 1024 * 1024
+SPARE = 2 * 1024 * 1024 * 1024
+SIZES = {"image": 768, "text": 1024}
+WRITING = threading.Lock()
+
+
+def guard(action, *_):
+    # A request must not reach other files.
+    return sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+
+
+def connect(path):
+    db = sqlite3.connect(path, timeout=30, isolation_level=None)
+    db.execute("PRAGMA foreign_keys=ON")
+    db.set_authorizer(guard)
+    return db
+
+
+def statements(script):
+    pending = ""
+    for piece in script.split(";"):
+        pending += piece + ";"
+        if sqlite3.complete_statement(pending):
+            if pending.strip(" \r\n\t;"):
+                yield pending
+            pending = ""
+    if pending.strip(" \r\n\t;"):
+        raise ValueError("Incomplete SQL statement")
+
+
+def execute(path, script):
+    results = []
+    with WRITING, closing(connect(path)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            for sql in statements(script):
+                cursor = db.execute(sql)
+                columns = [c[0] for c in cursor.description or ()]
+                results.append({"results": {"columns": columns, "rows": cursor.fetchall()}})
+            db.execute("COMMIT")
+        except BaseException:
+            if db.in_transaction:
+                db.execute("ROLLBACK")
+            raise
+    return results
+
+
+def load(path, dump):
+    """Create the database from a D1 export. Refuse to replace an existing one."""
+    if Path(path).exists():
+        raise ValueError(f"{path} already exists")
+    partial = Path(str(path) + ".partial")
+    partial.unlink(missing_ok=True)
+    with closing(sqlite3.connect(partial, isolation_level=None)) as db:
+        db.executescript("BEGIN;" + Path(dump).read_text(encoding="utf8") + ";COMMIT;")
+        broken = db.execute("PRAGMA foreign_key_check").fetchall()
+        if broken or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ValueError(f"Import failed its checks: {broken[:5]}")
+    partial.rename(path)
+
+
+def backup(path, folder, keep=14):
+    folder = Path(folder)
+    target = folder / time.strftime("scenes-%Y%m%d.sqlite", time.gmtime())
+    if not Path(path).exists() or target.exists():
+        return
+    partial = target.with_suffix(".partial")
+    partial.unlink(missing_ok=True)
+    with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
+        db.backup(copy)
+    partial.rename(target)
+    for old in sorted(folder.glob("scenes-*.sqlite"))[:-keep]:
+        old.unlink()
+
+
+def mirror(files, folder):
+    """Copy new files to the other disk while it has room. Names are hashes, so files never change."""
+    target = Path(folder) / "files"
+    target.mkdir(exist_ok=True)
+    for source in Path(files).glob("[0-9a-f]*"):
+        copy = target / source.name
+        if copy.exists():
+            continue
+        if shutil.disk_usage(target).free < SPARE + source.stat().st_size:
+            raise OSError("The backup disk is nearly full. New files are not copied.")
+        partial = target / ".partial"
+        shutil.copyfile(source, partial)
+        partial.rename(copy)
+
+
+def backups(path, files, folder):
+    while True:
+        try:
+            backup(path, folder)
+            mirror(files, folder)
+        except (OSError, sqlite3.Error) as error:
+            print("Backup failed:", error, file=sys.stderr, flush=True)
+        time.sleep(3600)
+
+
+def qdrant(method, path, body=None):
+    base = os.environ.get("SCENE_VECTOR_URL", "http://kowloon-qdrant:6333")
+    data = None if body is None else json.dumps(body).encode()
+    request = Request(base + path, data, {"Content-Type": "application/json"}, method=method)
+    with urlopen(request, timeout=60) as response:
+        return json.load(response)["result"]
+
+
+def collection(kind):
+    path = "/collections/scene-" + kind
+    try:
+        qdrant("GET", path)
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        try:
+            qdrant("PUT", path, {"vectors": {"size": SIZES[kind], "distance": "Cosine"}})
+        except HTTPError as conflict:
+            if conflict.code != 409:  # Another request created it first.
+                raise
+    return path + "/points"
+
+
+def vectors(kind, action, body):
+    points = collection(kind)
+    if action == "upsert":
+        # Qdrant IDs are UUIDs. The payload keeps the full digest.
+        entries = [{"id": str(uuid.UUID(digest[:32])), "vector": vector, "payload": {"digest": digest}}
+                   for digest, vector in body["entries"]]
+        qdrant("PUT", points + "?wait=true", {"points": entries})
+        return len(entries)
+    found = qdrant("POST", points + "/search",
+                   {"vector": body["vector"], "limit": min(body["count"], 1000), "with_payload": True})
+    return {match["payload"]["digest"]: match["score"] for match in found}
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 60
+
+    def reply(self, status, body):
+        data = json.dumps(body, separators=(",", ":")).encode()
+        self.send_response(status)
+        if "gzip" in self.headers.get("Accept-Encoding", ""):
+            data = gzip.compress(data, 1)
+            self.send_header("Content-Encoding", "gzip")
+        if status == 401:
+            self.send_header("WWW-Authenticate", 'Basic realm="scenes"')
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "private, no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def fail(self, status, message):
+        self.reply(status, {"success": False, "errors": [{"message": message}]})
+
+    def allowed(self):
+        given = self.headers.get("Authorization", "").encode()
+        if secrets.compare_digest(given, self.server.credentials):
+            return True
+        self.fail(401, "Check SCENE_DB_USER and SCENE_DB_PASSWORD")
+
+    def size(self, limit):
+        size = int(self.headers.get("Content-Length", 0))
+        if 0 <= size <= limit:
+            return size
+        self.fail(413, "Request is too large")
+
+    def file(self):
+        match = re.fullmatch("/files/([0-9a-f]{64})", self.path)
+        if match:
+            return self.server.files / match[1]
+        self.fail(404, "Not found")
+
+    def do_GET(self):
+        if not self.allowed() or not (path := self.file()):
+            return
+        if not path.is_file():
+            return self.fail(404, "No such file")
+        with path.open("rb") as source:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(path.stat().st_size))
+            self.send_header("Cache-Control", "private, no-store")
+            self.end_headers()
+            shutil.copyfileobj(source, self.wfile)
+
+    def do_PUT(self):
+        if not self.allowed() or not (path := self.file()) or (left := self.size(FILE_LIMIT)) is None:
+            return
+        digest = hashlib.sha256()
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".upload-") as partial:
+            while left and (chunk := self.rfile.read(min(left, 1 << 20))):
+                partial.write(chunk)
+                digest.update(chunk)
+                left -= len(chunk)
+            if left or digest.hexdigest() != path.name:
+                return self.fail(400, "File does not match its digest")
+            partial.flush()
+            os.fsync(partial.fileno())
+            if not path.exists():
+                try:
+                    os.link(partial.name, path)
+                except FileExistsError:
+                    pass
+        self.reply(200, {"success": True, "errors": []})
+
+    def do_POST(self):
+        if not self.allowed():
+            return
+        match = re.fullmatch("/vectors/(image|text)/(upsert|nearest)", self.path)
+        if self.path != "/raw" and not match:
+            return self.fail(404, "Not found")
+        try:
+            size = self.size(LIMIT)
+            if size is None:
+                return
+            body = json.loads(self.rfile.read(size))
+            result = vectors(*match.groups(), body) if match else execute(self.server.path, body["sql"])
+        except HTTPError as error:
+            return self.fail(400, error.read(500).decode(errors="replace"))
+        except (URLError, TimeoutError):
+            return self.fail(503, "The vector database is not available")
+        except (sqlite3.Error, sqlite3.Warning, ValueError, KeyError, TypeError, AttributeError) as error:
+            return self.fail(400, str(error))
+        self.reply(200, {"success": True, "errors": [], "result": result})
+
+
+def serve(path, host="0.0.0.0", port=8787):
+    user, password = os.environ.get("SCENE_DB_USER"), os.environ.get("SCENE_DB_PASSWORD")
+    if not user or not password:
+        raise SystemExit("Set SCENE_DB_USER and SCENE_DB_PASSWORD")
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = True
+    server.path = path
+    server.files = Path(path).parent / "files"
+    server.files.mkdir(exist_ok=True)
+    server.credentials = b"Basic " + base64.b64encode(f"{user}:{password}".encode())
+    return server
+
+
+if __name__ == "__main__":
+    database = os.environ.get("SCENE_DB_FILE", "/data/scenes.sqlite")
+    if sys.argv[1:2] == ["load"]:
+        load(database, sys.argv[2])
+    else:
+        server = serve(database)
+        if folder := os.environ.get("SCENE_DB_BACKUPS"):
+            threading.Thread(target=backups, args=(database, server.files, folder), daemon=True).start()
+        server.serve_forever()

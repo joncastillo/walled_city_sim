@@ -19,7 +19,7 @@ Use matched before and after cameras. Check shadows, atmosphere, exposure
 and frame times. Record lighting outputs and reviews. Commit each changed
 lightmap with its metadata. Resolve stale bakes before completion.
 
-Resume an active run from D1. To start a new run, replace RUN and
+Resume an active run from the scene database. To start a new run, replace RUN and
 SCENE with your IDs and use the following command.
 
   python tools/workflow/scene.py start RUN SCENE lighting
