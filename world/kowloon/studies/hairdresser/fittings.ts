@@ -10,7 +10,7 @@ import { nickel } from './chair'
 
 export { dryer } from './hood'
 
-export function station(g: T.Group) {
+export function station(g: T.Group, cupboard = true) {
   const x = -layout.depth + layout.shelfDepth / 2
   const wood = reclaimed(1)
   for (const y of [0.59, 0.875]) {
@@ -23,7 +23,7 @@ export function station(g: T.Group) {
   box(g, [x-.15,.732,0], [.02,.252,3.16], '#39251d')
   box(g, [x+.166,.875,0], [.006,.021,3.231], '#a88056')
   const said = sections(g)
-  storage(g, wood)
+  if (cupboard) storage(g, wood)
   said('shop-salon-cupboard')
   magazines(g, x)
   said('shop-magazines')
