@@ -49,21 +49,33 @@ export const building = {
   // A light at each drawn fitting, which stays where it is, and one lamp for the floors that have no fittings yet.
   lamp(scene: T.Scene) {
     // The game draws only the lights nearest the camera (engine/mobile-lights.ts), so these add no shader cost.
-    if (fitted.rooms) for (const { at: [x, y, z], kind } of fittedLamps()) {
+    const fixed = (fitted.rooms ? fittedLamps() : []).map(({ at: [x, y, z], kind }) => {
       const bulb = kind === 'bulb'
+      const one = light(scene, [x, y - .25, z], bulb ? '#ffd9a8' : '#e2ecdc', bulb ? 1.2 : 1.6, bulb ? 3 : 4)
       // Their glass is lit by day too, so the daylight switch leaves them on.
-      light(scene, [x, y - .25, z], bulb ? '#ffd9a8' : '#e2ecdc', bulb ? 1.2 : 1.6, bulb ? 3 : 4).userData.daylight = true
-    }
+      one.userData.daylight = true
+      return { one, power: one.intensity }
+    })
     const rest: [number, number, number] = [-4.5, 2.3, 0]
     const lamp = light(scene, rest, '#d9d6c4', 2.2, 7)
     return (pos: T.Vector3, night = true) => {
+      // Indoors only the viewer's own storey is lit. Lights have no walls to stop them, and a phone draws five.
+      const indoors = inLot(pos.x, pos.z)
+      for (const { one, power } of fixed) {
+        const up = one.position.y - pos.y
+        one.intensity = !indoors || (up > .4 && up < 4.3) ? power : 0
+      }
       // Inside Mei's home it stands in for her own lamps, so her things are lit from where the walls are.
       const at = meiLampAt(pos)
       lamp.color.set(at ? night ? '#ffd9a8' : '#dbe8ff' : '#d9d6c4')
       lamp.intensity = at ? night ? 1.6 : 1.3 : 2.2
       if (at) lamp.position.set(at[0], at[1] - .25, at[2])
-      // From the street to 1/F the fittings light the building, so this one does not follow the viewer there.
-      else if (!inLot(pos.x, pos.z) || pos.y < floorY(2) - .3) lamp.position.set(...rest)
+      // From the street to 2/F the fittings light the building, so this one does not follow the viewer there.
+      else if (!indoors || pos.y < floorY(3) - .3) {
+        // Parked in the salon, under the floor from 1/F up.
+        lamp.position.set(...rest)
+        if (indoors && pos.y > floorY(1) - .3) lamp.intensity = 0
+      }
       else if (levelAt(pos.y) >= 0) lamp.position.set(-4.5, pos.y + 2.2, Math.max(-3, Math.min(2, pos.z)))
     }
   },
