@@ -116,6 +116,9 @@ def hanging(s, t):
         fold = math.sin(x * 19 + n3(x * 3, u, 1) * 5) * .01 + n3(x * 9, u * 5, 2) * .008
         z = math.copysign(.352 + min(over, .025) + .006 + fold * min(1, over * 9), u)
         y += n3(x * 4, 0, 3) * .02 * min(1, over * 8)
+    else:
+        # Long creases where it has been pulled across the pad, flat where the pillow lies.
+        y += (1 - abs(math.sin(x * 17 + u * 7 + n3(x * 3, u * 3, 5) * 3))) ** 4 * .007 * min(1, max(0, x + .42) * 5)
     return (x, y, z)
 
 
@@ -177,12 +180,20 @@ def pillow(top):
     def point(s, t):
         a, b = s * 2 - 1, t * 2 - 1
         puff = max(0, 1 - abs(a) ** 3) ** .5 * max(0, 1 - abs(b) ** 3) ** .5
-        y = .765 + (puff * .055 + n3(a * 3, b * 3, 13) * .012 * puff - .026 * math.exp(-((a * a + b * b) * 5)) if top else -puff * .032)
+        # Creases run in from the pinched corners, and the head has left a hollow.
+        turn = math.atan2(b, a)
+        rim = max(0, min(1, (math.hypot(a, b) - .35) * 1.6))
+        crease = (1 - abs(math.sin(turn * 6 + n3(a * 2, b * 2, 15) * 3))) ** 3 * rim * min(1, puff * 2.5) * .011
+        y = .765 + (puff * .062 + n3(a * 3, b * 3, 13) * .012 * puff - .03 * math.exp(-((a * a + b * b) * 5)) - crease if top else -puff * .032)
         return (-.63 + a * .165 * (1 - .07 * b * b), y, (b if top else -b) * .235 * (1 - .06 * a * a))
     return point
 
 
-grid('pillowTop', 24, 28, pillow(True), sheet, .4)
+grid('pillowTop', 56, 64, pillow(True), sheet, .4)
+# The stitched edge: a narrow welt all round the seam.
+edge = pillow(True)
+for k, line in enumerate((lambda s: (s, 0), lambda s: (s, 1), lambda s: (0, s), lambda s: (1, s))):
+    grid('seam%d' % k, 40, 2, lambda s, t: (lambda p: (p[0], p[1] + (t - .5) * .008, p[2]))(edge(*line(s))), hem, .4)
 grid('pillowUnder', 24, 28, pillow(False), sheet, .4)
 
 

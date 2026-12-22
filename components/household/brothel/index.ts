@@ -1,4 +1,5 @@
 // The brothel's furnishings, after the two pink rooms of public/references/arranz.jpg. Furnishings only.
+import { asCloth } from '../../../materials/grain'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../engine/objects'
@@ -57,6 +58,7 @@ const finish = (name: string, map: () => T.Texture | null, color = '#ffffff', li
     const picture = map()
     made.set(name, new T.MeshLambertMaterial({ color, map: picture, emissive: new T.Color('#ff3f66').multiplyScalar(lit),
       emissiveMap: picture, side: T.DoubleSide }))
+    if (/quilt|pillow|towel|sheet|curtain|cloth/.test(name)) asCloth(made.get(name)!)
   }
   return made.get(name)!
 }
