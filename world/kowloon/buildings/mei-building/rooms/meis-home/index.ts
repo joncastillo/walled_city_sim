@@ -8,8 +8,8 @@ export const meisHome: Fitting = {
   items: [
     ['mei-bunk', 0.4, 4.1, 'w', 0.76, 1.8],
     ['mei-bed', 0.44, 2.1, 'w', 0.86, 1.78],
-    // The television on its drawers stands at the back as in the drawing, with a clock over it (it takes the wardrobe's place; the family's clothes hang on the poles and nails).
-    ['tvchest', 0.22, 0.6, 'w', 0.44, 0.6],
+    // A chest of drawers stands at the back with a clock over it. The family's one television is on the fridge.
+    ['drawers', 0.22, 0.6, 'w', 0.44, 0.6],
     ['wallclock', 0, 0.85, 'w', 0, 0],
     ['highshelf', 0, 0.85, 'w', 0, 0],
     // The north wall keeps its doorway to the corner behind the stair, 0.7 to 1.55 along.
@@ -43,7 +43,7 @@ export const meisHome: Fitting = {
     ['mei-washing', 1, 1.45, 'n', 0, 0],
     ['mei-washing', 1, 3.55, 'n', 0, 0],
     ['wallclothes', 0, 3.4, 'w', 0, 0],
-    ['wallbits', 2, 5.08, 's', 0, 0],
+    ['wallbits', 2, 5.08, 's', 0, 0, 0, 'clinicBits'],
     ['mei-crowd26', 0, 1.5, 'w', 0, 0],
     ['mei-crowd22', 0, 3.95, 'w', 0, 0],
     ['mei-crowd8', 1.8, -2.12, 'n', 0, 0],

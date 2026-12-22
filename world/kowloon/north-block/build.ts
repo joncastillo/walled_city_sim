@@ -149,6 +149,7 @@ export function northBlock(fittings: Promise<void>[]) {
     takeSpace([[at(.14 - s.width / 2), at(s.width / 2 - .14), .14]])
   }
   const soup = new Soup(), mould = mouldTextures()
+  const arms: T.Box3[] = [] // The projecting boards, which no air conditioner may stand in.
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
@@ -245,7 +246,7 @@ export function northBlock(fittings: Promise<void>[]) {
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
         // Not in the stretch matched to the photograph (photo-signs.ts).
-        if (bx < -22 || bx > 1) detail.add(board)
+        if (bx < -22 || bx > 1) { detail.add(board); arms.push(new T.Box3().setFromObject(board)) }
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
@@ -271,7 +272,7 @@ export function northBlock(fittings: Promise<void>[]) {
             unit.rotation.y = yaw
             unit.position.set(ax, y + .2, az)
             const bounds = new T.Box3().setFromObject(unit)
-            if (!throughBoard(bounds) && !boardSpaces.some(b => b.intersectsBox(bounds))) {
+            if (!throughBoard(bounds) && ![...boardSpaces, ...arms].some(b => b.intersectsBox(bounds))) {
               fittedCooler = true
               decals.push(unit)
               soup.box(dark, x, y, z, 1.15, 1.1, .08, yaw)

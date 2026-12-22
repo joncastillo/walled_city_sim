@@ -1,6 +1,6 @@
 // Only reviewed editions of the existing public gallery may ship.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const approved = {
@@ -21,6 +21,15 @@ function image(path) {
   if (!createHash('sha1').update(bytes).digest('hex').startsWith(match[2])) throw Error('Changed image')
   writeFileSync(out + '/' + match[1], bytes)
   return '/progress/studies/' + match[1]
+}
+// The daily board holds game renders only; tools-project/daily_board.py writes it.
+mkdirSync('dist/progress/daily/img', { recursive: true })
+if (existsSync('progress/data/daily/days.json')) {
+  copyFileSync('progress/data/daily/days.json', 'dist/progress/daily/days.json')
+  for (const name of readdirSync('progress/data/daily/img')) {
+    if (!/^[0-9a-f]{16}\.webp$/.test(name)) throw Error('Unexpected daily picture ' + name)
+    copyFileSync('progress/data/daily/img/' + name, 'dist/progress/daily/img/' + name)
+  }
 }
 mkdirSync(out + '/img', { recursive: true })
 for (const [file, hash] of Object.entries(approved)) {
