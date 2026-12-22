@@ -47,3 +47,15 @@ These are real brand marks, used for personal experimental work.
 | sign-wall.webp | Wall sign of the Hang Heung Chai store and its address; brush shapes traced from the photo | P28 |
 | sign-post.webp | Door post lettering; brush outlines traced from the photo | P28 |
 | scrawl.webp | Handwritten notes on the wall | P15 |
+
+## Noodle workshop telephone
+
+The rotary phone on the five ledgers uses the colour map embedded in
+[`noodle-phone.glb`](../noodle2/noodle-phone.glb). The P183 hybrid study
+scored 85.4/100. Its Blender dial, finger stop and cord retain the flour
+painted from the photo. The unseen sides are inferred. Add the model after
+the room's flour pass to preserve the dark sides and open finger holes.
+
+[Export script](../../../../../tools-project/blender/noodle-phone.py)
+uses scene asset `f5f58328725028c5bc129d76`. The base sits at 0.928 m in
+both the study and the playable workshop. Check it from `?area=lane&start=accounts`.

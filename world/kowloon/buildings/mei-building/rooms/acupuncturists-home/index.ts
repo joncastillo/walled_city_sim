@@ -17,7 +17,7 @@ export const acupuncturistsHome: Fitting = {
     ['lamp', 1.3, 2.35, 'n', 0, 0, 0, 'acu-lamp'],
     ['wallclock', 0, 0.9, 'w', 0, 0, 0, 'acu-clock'],
     ['highshelf2', 0, 0.55, 'w', 0, 0, 0, 'acu-highshelf'],
-    ['bags', 0, 1.2, 'w', 0, 0, 0, 'acu-bags'],
+    ['bags', 0, 1.2, 'w', 0, 0, 0.34, 'acu-bags'],
     ['clothespole', 1.55, 3.6, 'n', 0, 0, 0, 'acu-washing'],
     ['washing', 1, 1.4, 'n', 0, 0, 0, 'acu-line'],
     // The crowded walls in this home are dusty and dulled, not fresh paint.

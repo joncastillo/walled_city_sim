@@ -25,6 +25,8 @@ export function b1Finish(name: string) {
 
 // Adds a copy of the part to the group. False when it is not loaded, so the caller can draw its plain stand-in.
 
+export const hasB1Part = (name: string) => parts.has(name)
+
 export function b1Part(group: T.Object3D, name: string) {
   const part = parts.get(name)
   if (part) group.add(part.clone())

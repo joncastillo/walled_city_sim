@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { meiBuilding } from '../build'
-import { floorY, inner, stair, toilets, top } from '../plan'
-import { floorPlan, street } from '../layout'
+import { top } from '../plan'
+import { floorLamps } from '../lights'
 import { lamps } from '../lamps'
 import { meiFloor } from '../mei-finish'
 import { surfaces } from './index'
@@ -28,20 +28,8 @@ export function floorScene(n: number) {
       else if (part.geometry.type === 'PlaneGeometry') copy.userData.bakeQuads = 'rows'
       room.add(copy)
     }
-    const y = level === top ? floorY(level) + 2.16 : floorY(level + 1) - .34
-    tube((stair.entry + inner.east) / 2, y, stair.mid, .68)
+    for (const lamp of floorLamps(level)) tube(...lamp.at, lamp.length)
     if (level === top) continue
-    tube((stair.turn + stair.west) / 2, y + 1.25, stair.mid, .55)
-    // A ceiling source for each enclosed bay, and the small washroom bulbs.
-    for (const p of level ? floorPlan(level) : street) {
-      if (level === meiFloor && p.name === "Mei's home") continue
-      if (level === meiFloor + 1 && p.name === "Mei's attic") continue
-      tube(p.x + p.room.width / 2, y, p.z + p.room.depth * .44, Math.min(1, p.room.width / 3))
-    }
-    for (const [i, t] of toilets.entries()) {
-      if (i === 0 && (!level || level === meiFloor)) continue
-      tube((t.west + t.east) / 2, y, (t.north + t.south) / 2, .2)
-    }
     if (level === meiFloor) {
       tube(...lamps.room, .9)
       tube(...lamps.toilet, .2)

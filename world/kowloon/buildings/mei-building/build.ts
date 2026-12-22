@@ -21,6 +21,7 @@ import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
+import { floorFittings } from './fittings'
 import { laneFinish } from './lane-finish'
 import { lightMeiFloors } from './lighting'
 import { stairDetail, stairServices } from './stair-detail'
@@ -139,7 +140,9 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const into = placed.room.door!.side
         if (into === 'north') {
           const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
-          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          // The clinic's leaf is modelled in Blender; the plain one stands in where it is not loaded.
+          if (pale && b1Part(g, 'clinic-door')) g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
+          else openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
         }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
@@ -436,6 +439,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   }
   if (fitted.rooms) meiUpstairs(g)
   if (fitted.rooms) about(g, 'home-walls', () => meiLamps(g))
+  if (fitted.rooms) about(g, 'home-walls', () => floorFittings(g))
   // The drain stack, from the lane up past the roof where it vents.
   about(g, 'shop-drainpipe', () => rod(g, [stack.x, 0, stack.z], [stack.x, floorY(top) + 1.5, stack.z], .065, drain, 10))
   // Close the gaps to the neighbouring lane walls.
