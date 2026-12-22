@@ -189,7 +189,7 @@
   ]
  },
  {
-  "id": "room-herbCabinet",
+  "id": "room-herb-cabinet",
   "title": "Herb cabinet",
   "lines": [
    {
@@ -243,7 +243,7 @@
   ]
  },
  {
-  "id": "room-needleCart",
+  "id": "room-needle-cart",
   "title": "Needle stand",
   "lines": [
    {
@@ -351,7 +351,7 @@
   ]
  },
  {
-  "id": "room-clinicBits",
+  "id": "room-clinic-bits",
   "title": "Calendar and framed pictures",
   "lines": [
    {
