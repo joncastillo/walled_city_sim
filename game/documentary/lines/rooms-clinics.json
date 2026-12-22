@@ -7,7 +7,7 @@
     "expression": "warm and curious",
     "en": "The doctor in a white coat, bending over the little table.",
     "yue": "醫生著住白袍，彎低身對住張細枱。",
-    "tl": "Ang doktor na nakaputing bata, nakayuko sa maliit na mesa.",
+    "tl": "Ang doktor na nakaputing coat, nakayuko sa maliit na mesa.",
     "source": "view"
    },
    {
@@ -61,7 +61,7 @@
     "expression": "warm and curious",
     "en": "An old man on the stool, waiting for his turn.",
     "yue": "一個阿伯坐喺櫈仔度等睇醫生。",
-    "tl": "Isang matandang lalaki sa bangkito, naghihintay ng turno.",
+    "tl": "Isang matandang lalaki sa bangkito, hinihintay ang turn niya.",
     "source": "view"
    },
    {
@@ -88,14 +88,14 @@
     "expression": "warm and curious",
     "en": "The surgeon, standing at the head of the table under the lamps.",
     "yue": "主刀醫生企喺手術枱頭，上面照住兩盞燈。",
-    "tl": "Ang siruhano, nakatayo sa ulunan ng mesa sa ilalim ng mga ilaw.",
+    "tl": "Ang surgeon, nakatayo sa ulunan ng mesa sa ilalim ng mga ilaw.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "Unlicensed doctors could work in the City without fear of being taken to court. Operations were done in rooms like this.",
     "yue": "冇牌醫生喺城寨開業唔使驚俾人告。有啲手術就係喺咁嘅房做。",
-    "tl": "Nakapagtrabaho sa City ang mga doktor na walang lisensiya nang walang takot na makasuhan. Sa mga silid na ganito ginagawa ang mga operasyon.",
+    "tl": "Nakapagtrabaho sa City ang mga doktor na walang lisensiya nang walang takot na makasuhan. Sa mga kuwartong ganito ginagawa ang mga operasyon.",
     "source": "Wikipedia, Kowloon Walled City"
    },
    {
@@ -176,7 +176,7 @@
     "expression": "warm and curious",
     "en": "Chinese medicine had no licence system in Hong Kong until 1999. Before that a good name was the only certificate.",
     "yue": "香港到一九九九年先有中醫註冊制度。喺嗰之前，口碑就係唯一嘅證書。",
-    "tl": "Walang sistema ng lisensiya ang medisinang Tsino sa Hong Kong hanggang 1999. Bago noon, magandang pangalan ang tanging katibayan.",
+    "tl": "Walang sistema ng lisensiya para sa Chinese medicine sa Hong Kong hanggang 1999. Bago noon, magandang pangalan ang tanging katibayan.",
     "source": "Wikipedia, Chinese Medicine Council of Hong Kong"
    },
    {
@@ -223,7 +223,7 @@
     "expression": "warm and curious",
     "en": "A glazed cupboard high on the wall, with a shelf of jars under it.",
     "yue": "牆上面高高地一個玻璃櫃，下面仲有一層樽。",
-    "tl": "Kabinet na may salamin sa mataas na bahagi ng pader, may istante ng garapon sa ilalim.",
+    "tl": "Kabinet na may salamin sa mataas na bahagi ng pader, may estante ng mga garapon sa ilalim.",
     "source": "view"
    },
    {
@@ -250,7 +250,7 @@
     "expression": "warm and curious",
     "en": "A small stand with the needle tray, glass cupping jars and a stick of moxa.",
     "yue": "一個細架，上面有針盤、玻璃火罐同艾條。",
-    "tl": "Maliit na patungan ng bandeha ng karayom, mga basong pang-cupping at isang piraso ng moxa.",
+    "tl": "Maliit na patungan na may tray ng karayom, mga basong pang-cupping at isang piraso ng moxa.",
     "source": "view"
    },
    {
@@ -264,7 +264,7 @@
     "expression": "fond and playful",
     "en": "The cupping jars leave round red marks. Uncle Wong went to the swimming pool looking like an octopus had hugged him.",
     "yue": "拔完罐會留低一個個紅印。黃叔叔去游水嗰陣，成個人好似俾八爪魚攬過咁。",
-    "tl": "Nag-iiwan ng bilog na pulang marka ang cupping. Nagpunta si Tito Wong sa languyan na parang niyakap ng pugita.",
+    "tl": "Nag-iiwan ng bilog na pulang marka ang mga basong pang-cupping. Nagpunta si Tito Wong sa swimming pool na parang niyakap ng pugita.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -284,7 +284,7 @@
     "expression": "warm and curious",
     "en": "You rest your wrist on the little cushion and he reads your pulse with three fingers. He does both wrists, and takes his time.",
     "yue": "你將手腕擱喺個脈枕度，醫生用三隻手指把脈。兩隻手都要把，慢慢嚟。",
-    "tl": "Ipapatong mo ang pulso sa maliit na unan at babasahin niya ito ng tatlong daliri. Parehong pulso, at hindi siya nagmamadali.",
+    "tl": "Ipapatong mo ang pulsuhan mo sa maliit na unan at babasahin niya ang pulso mo gamit ang tatlong daliri. Parehong kamay, at hindi siya nagmamadali.",
     "source": "Wikipedia, Pulse diagnosis"
    },
    {
@@ -385,21 +385,21 @@
     "expression": "warm and curious",
     "en": "A white coat and a towel on their pegs.",
     "yue": "一件白袍同一條毛巾，掛喺掛鈎度。",
-    "tl": "Isang puting bata at tuwalya sa kanilang sabitan.",
+    "tl": "Isang puting coat at tuwalya, nakasabit sa kani-kanilang sabitan.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The coat goes on when the first patient comes up the stairs, and not before.",
     "yue": "第一個病人行上樓梯先著件袍，早一步都唔會著。",
-    "tl": "Isinusuot ang bata pag-akyat ng unang pasyente sa hagdan, hindi bago noon.",
+    "tl": "Isinusuot ang coat pag-akyat ng unang pasyente sa hagdan, hindi bago noon.",
     "source": "view"
    },
    {
     "expression": "fond and playful",
     "en": "A white coat makes anyone look like a doctor. I tried it. I looked like a ghost with shoes.",
     "yue": "著咗白袍邊個都似醫生。我試過，我似隻著鞋嘅鬼。",
-    "tl": "Kahit sino, mukhang doktor sa puting bata. Sinubukan ko. Mukha akong multong may sapatos.",
+    "tl": "Kahit sino, mukhang doktor sa puting coat. Sinubukan ko. Mukha akong multong may sapatos.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -527,7 +527,7 @@
     "expression": "warm and curious",
     "en": "The big drawing of the City shows this at the edge of the clinic. Nobody has written down what it was for.",
     "yue": "嗰幅城寨大剖面圖喺診所邊畫咗呢樣嘢。冇人寫低佢係用嚟做乜。",
-    "tl": "Nasa gilid ng klinika ito sa malaking guhit ng City. Walang nagsulat kung para saan.",
+    "tl": "Nasa gilid ng klinika ito sa malaking drawing ng City. Walang nagsulat kung para saan.",
     "source": "Grand Panorama section of Kowloon Walled City"
    },
    {
@@ -547,7 +547,7 @@
     "expression": "warm and curious",
     "en": "A dark film in a frame, lit from behind, with two pale shapes on it.",
     "yue": "一張深色嘅菲林鑲喺框度，後面有燈照住，上面有兩個白濛濛嘅影。",
-    "tl": "Maitim na pelikula sa kuwadro, may ilaw sa likod, at dalawang maputlang hugis.",
+    "tl": "Maitim na film na nakakuwadro, may ilaw sa likod, at may dalawang maputlang hugis.",
     "source": "view"
    },
    {
@@ -588,7 +588,7 @@
     "expression": "fond and playful",
     "en": "Everything in this room is wiped down twice a day. It is the cleanest floor in the building, and the quietest.",
     "yue": "呢間房樣樣嘢日抹兩次。全棟樓最乾淨係呢層，最靜都係呢層。",
-    "tl": "Dalawang beses sa isang araw pinupunasan ang lahat sa silid na ito. Ito ang pinakamalinis na palapag sa gusali, at pinakatahimik.",
+    "tl": "Dalawang beses sa isang araw pinupunasan ang lahat sa kuwartong ito. Ito ang pinakamalinis na palapag sa gusali, at pinakatahimik.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -608,14 +608,14 @@
     "expression": "warm and curious",
     "en": "Two lamps from two sides, so the surgeon's own hands do not throw a shadow.",
     "yue": "兩盞燈由兩邊照，咁醫生對手就唔會遮住啲光。",
-    "tl": "Dalawang ilaw mula sa magkabilang panig, para hindi anino ng sariling kamay ng siruhano ang tumama.",
+    "tl": "Dalawang ilaw mula sa magkabilang panig, para hindi magkaanino ang sariling mga kamay ng surgeon.",
     "source": "view"
    },
    {
     "expression": "fond and playful",
     "en": "When these go on, the lights dip in the flats above. Then everyone knows.",
     "yue": "呢兩盞燈一開，樓上啲燈就暗一暗。咁人人都知道喇。",
-    "tl": "Kapag binuksan ang mga ito, humihina ang ilaw sa mga bahay sa itaas. Alam na ng lahat.",
+    "tl": "Kapag binuksan ang mga ito, humihina ang ilaw sa mga bahay sa itaas. Kaya alam na ng lahat.",
     "source": "story; Mei is fictional"
    }
   ]
@@ -628,14 +628,14 @@
     "expression": "warm and curious",
     "en": "A trolley with a tray of instruments, a kidney dish and bottles.",
     "yue": "一架車仔，上面有盤手術架生、一個腰形盤同幾個樽。",
-    "tl": "Trolley na may bandeha ng mga instrumento, hugis-batong lalagyan at mga bote.",
+    "tl": "Trolley na may tray ng mga instrumento, kidney dish at mga bote.",
     "source": "view"
    },
    {
     "expression": "warm and curious",
     "en": "The bent dish fits against the body. That is why it is shaped like a kidney bean.",
     "yue": "個彎彎嘅盤可以貼實身體。所以佢整到好似粒腰豆咁。",
-    "tl": "Sakto sa katawan ang kurbadong lalagyan. Kaya hugis-bato ito.",
+    "tl": "Sakto sa hubog ng katawan ang kurbadong lalagyan. Kaya parang kidney beans ang hugis nito.",
     "source": "view"
    },
    {
@@ -662,7 +662,7 @@
     "expression": "warm and curious",
     "en": "In a room this small, the screen is the changing room, the waiting room and the wall.",
     "yue": "間房咁細，個屏風又係更衣室，又係候診室，又係牆。",
-    "tl": "Sa ganito kaliit na silid, ang tabing ang bihisan, hintayan at pader.",
+    "tl": "Sa ganito kaliit na kuwarto, ang tabing ang bihisan, hintayan at pader.",
     "source": "view"
    },
    {
@@ -709,7 +709,7 @@
     "expression": "warm and curious",
     "en": "A television on splayed legs, for the people waiting.",
     "yue": "一部四隻腳擘開嘅電視機，俾等睇醫生嘅人睇。",
-    "tl": "Telebisyong nakatayo sa nakabukakang paa, para sa mga naghihintay.",
+    "tl": "Telebisyong nakatayo sa mga paang nakabuka, para sa mga naghihintay.",
     "source": "view"
    },
    {
@@ -736,7 +736,7 @@
     "expression": "warm and curious",
     "en": "Two shelves stacked tight with small wooden blocks.",
     "yue": "兩層架，逼滿一嚿嚿細木頭。",
-    "tl": "Dalawang istante na siksik sa maliliit na bloke ng kahoy.",
+    "tl": "Dalawang estante na siksik sa maliliit na bloke ng kahoy.",
     "source": "view"
    },
    {
