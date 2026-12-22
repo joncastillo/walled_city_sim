@@ -756,6 +756,259 @@ def partitions():
             block((a + .05 + k * .35, 2.37, face + f * .008), (.022, .026, .016), conduit, .003)
 
 
+# ---------------------------------------------------------------- the two south rooms. Origin at the wall, out along +z.
+def cup(x, y, z, finish, r=.028, high=.045):
+    lathe((x, y, z), [(0, 0), (r * .6, 0), (r * .85, high * .35), (r, high), (r * .9, high), (r * .75, high * .4), (0, high * .15)], finish, 14)
+
+
+def vanity():
+    g = floor_grime()
+    for x in (-.31, .31):
+        for z in (.05, .33):
+            turned_leg(x, z, .6, .022)
+    block((0, .64, .19), (.68, .1, .33), wood(), .006, along='x', grime=g)
+    block((0, .7, .195), (.74, .028, .38), wood(), .009, along='x')
+    for x in (-.17, .17):
+        block((x, .637, .358), (.3, .075, .012), wood(), .004, along='x')
+        pull(x, .647, .366)
+    tube([(-.29, .2, .19), (.29, .2, .19)], .012, dark(), 8, grime=g)
+    for x in (-.31, .31):
+        tube([(x, .2, .05), (x, .2, .33)], .012, dark(), 6)
+    for x in (-.245, .245):
+        tube([(x, .7, .065), (x, 1.36, .06)], .015, dark(), 8)
+        lathe((x, 1.36, .06), [(.019, -.006), (.009, .01), (.018, .028), (0, .048)], dark(), 10)
+        tube([(x, 1.13, .062), (x * .9, 1.13, .068)], .008, brass(), 8)
+    mirror(0, 1.13, .07, [(math.cos(i / 48 * TAU) * .2, math.sin(i / 48 * TAU) * .24) for i in range(48)], dark(), .022)
+    doily(-.02, .7155, .23, .38, .24)
+    bottle(-.29, .715, .12, '#5d8a72', .11)
+    bottle(-.23, .715, .17, '#b8506a', .07, .02)
+    bottle(.3, .715, .11, '#d8b46a', .14, .024, '#8c2028')
+    bottle(.22, .715, .09, '#8a5a8c', .09, .018)
+    lathe((.17, .715, .22), [(0, 0), (.046, 0), (.05, .006), (.05, .032), (.053, .034), (.053, .046), (0, .054)], mat('tin', '#b83c52', .35, .2), 20)
+    lathe((-.12, .715, .28), [(0, 0), (.011, 0), (.011, .045), (.008, .048), (.008, .068), (0, .074)], brass(), 10)
+    block((.02, .722, .29), (.14, .008, .018), mat('comb', '#3a2420', .4), .002)
+    for i in range(20):
+        block((-.045 + i * .0068, .7175, .307), (.0025, .006, .018), mat('comb'), 0)
+
+
+def short_stool():
+    g = floor_grime()
+    lathe((0, .4, 0), [(0, 0), (.14, 0), (.155, .008), (.155, .03), (.145, .04), (0, .042)], wood(), 28)
+    lathe((0, .442, 0), [(.115, 0), (.118, .01), (.105, .019), (.05, .022), (0, .018)], mat('quilta', rough=.85, image=True), 24, repeat=2)
+    for i in range(4):
+        a = TAU * i / 4 + math.pi / 4
+        tube([(.14 * math.cos(a), 0, .14 * math.sin(a)), (.1 * math.cos(a), .4, .1 * math.sin(a))], .016, dark(), 8, grime=g)
+    tube([(.118 * math.cos(TAU * i / 32), .452, .118 * math.sin(TAU * i / 32)) for i in range(33)], .006, mat('piping', '#a8485a', .9), 5, False)
+    ring = [(.125 * math.cos(TAU * i / 32), .15, .125 * math.sin(TAU * i / 32)) for i in range(33)]
+    tube(ring, .007, dark(), 6, False)
+
+
+def folding_screen():
+    g = floor_grime(.5, .3)
+    art, cloth = mat('quilta', rough=.85, image=True), mat('quiltb', rough=.9, image=True)
+    ends = [(-.63, -.05), (-.215, .06), (.215, -.05), (.63, .06)]
+    for k in range(3):
+        (x0, z0), (x1, z1) = ends[k], ends[k + 1]
+        at = lambda t, y, off=0.0: (x0 + (x1 - x0) * (.012 + .976 * t), y, z0 + (z1 - z0) * (.012 + .976 * t) + off)
+        for t in (0, 1):
+            tube([at(t, 0), at(t, 1.62)], .015, dark(), 8, grime=g)
+            lathe(at(t, 1.62), [(.019, -.004), (.02, .01), (0, .035)], dark(), 10)
+        for y in (.14, .5, 1.36, 1.56):
+            tube([at(0, y), at(1, y)], .011, wood(), 6)
+        for y0, y1, finish in ((.52, 1.34, art), (.16, .48, cloth)):
+            grid(lambda u, v: at(.03 + .94 * u, y0 + (y1 - y0) * v, .006 * math.sin(u * 14 + k) * math.sin(math.pi * v)), 16, 8, finish,
+                 lambda u, v: (u * .55 + k * .31, v * (y1 - y0) / .72), grime=g)
+        for i in range(1, 4):  # the open lattice along the head
+            tube([at(i / 4, 1.37), at(i / 4, 1.55)], .006, wood(), 5)
+        tube([at(0, 1.46), at(1, 1.46)], .006, wood(), 5)
+    # a stocking and a slip thrown over the top
+    pm = mat('slip', '#e3c3bc', .7)
+    (x0, z0), (x1, z1) = ends[1], ends[2]
+    for side in (-1, 1):
+        grid(lambda u, v: (x0 + (x1 - x0) * (.2 + .45 * u), 1.585 - v * (.34 if side > 0 else .2) + .004 * math.sin(u * 19),
+                           z0 + (z1 - z0) * (.2 + .45 * u) + side * (.02 + .012 * v + .008 * math.sin(u * 23) * v)), 14, 10, pm)
+
+
+def garment(x, hook, z, long, finish, profile, seed):
+    """A dress on its hanger: profile (down 0..1, half width), front and back with soft folds."""
+    def width(v):
+        for (a, wa), (b, wb) in zip(profile, profile[1:]):
+            if a <= v <= b:
+                return wa + (wb - wa) * (v - a) / (b - a)
+        return profile[-1][1]
+    top = hook - .075
+    for side in (1, -1):
+        def at(u, v):
+            s = (u - .5) * 2
+            fold = .012 * math.sin(s * 9 + seed + v * 3) * v
+            belly = .026 * math.sqrt(max(0, 1 - s * s)) * (1 - .4 * v)
+            return (x + s * width(v), top - v * long - .03 * s * s * max(0, 1 - v * 7) + .006 * math.sin(s * 11 + seed) * (v > .97), z + side * (belly + .004) + fold)
+        grid(at, 18, 28, finish, lambda u, v: (u * .4 + seed * .13, v * long / .5))
+        for u in (0, 1):
+            tube([at(u, i / 16) for i in range(17)], .0035, mat('seam' + finish.name, '#4a2028', .9), 4, False)
+    if len(profile) > 5:  # the slanting opening with its knotted frogs
+        frog = mat('frog', '#e8c566', .5)
+        tube([(x, top - .015, z + .012), (x + .05, top - .1, z + .032), (x + .105, top - .17, z + .026)], .004, frog, 5)
+        for k in (.15, .5, .85):
+            fx, fy = x + .105 * k, top - .015 - .155 * k
+            tube([(fx - .012, fy - .01, z + .04), (fx + .012, fy + .01, z + .04)], .006, frog, 5)
+    wire = mat('steel', '#c9ccc4', .3, .6)
+    tube([(x - .11, top - .025, z), (x, top + .02, z), (x + .11, top - .025, z)], .004, wire, 5)
+    tube([(x, top + .02, z), (x, hook - .012, z), (x + .014, hook + .006, z), (x, hook + .016, z)], .003, wire, 5)
+    tube([(x - .028, top, z + .02), (x, top - .018, z + .032), (x + .028, top, z + .02)], .008, finish, 6)  # the standing collar
+
+
+def dresses():
+    tube([(-.47, 1.84, .09), (.47, 1.84, .09)], .012, mat('bamboo', '#a8874e', .6), 8)
+    for x in (-.43, .43):
+        block((x, 1.84, .02), (.035, .07, .035), dark(), .004)
+        tube([(x, 1.84, .0), (x, 1.84, .09)], .008, dark(), 6)
+    qipao = [(0, .065), (.07, .165), (.2, .12), (.33, .095), (.5, .14), (.8, .115), (1, .12)]
+    slip = [(0, .08), (.1, .11), (.35, .085), (1, .15)]
+    garment(-.29, 1.84, .09, .95, mat('robe', rough=.6, image=True), qipao, 1)
+    garment(.0, 1.84, .1, .66, mat('pillow', rough=.6, image=True), slip, 4)
+    garment(.29, 1.84, .085, .9, mat('greensilk', '#3f6a55', .45), qipao, 7)
+
+
+def coat():
+    wool = mat('wool', '#5a5348', .95)
+    block((0, 1.72, .012), (.22, .07, .022), dark(), .006)
+    lathe((0, 1.715, .03), [(0, 0), (.014, .006), (.008, .02), (.016, .034), (0, .04)], brass(), 10)
+    body = [(0, .05), (.1, .17), (.35, .15), (1, .19)]
+    top = 1.71
+
+    def width(v):
+        for (a, wa), (b, wb) in zip(body, body[1:]):
+            if a <= v <= b:
+                return wa + (wb - wa) * (v - a) / (b - a)
+        return body[-1][1]
+
+    def front(u, v):
+        s = (u - .5) * 2
+        return (s * width(v) + .012 * math.sin(v * 6), top - v * .8 - .05 * s * s * (v < .2) - .02 * abs(s) * (v > .9),
+                .03 + .055 * math.sqrt(max(0, 1 - s * s)) * min(1, v * 4) + .014 * math.sin(s * 8 + v * 2) * v)
+    grime = lambda p: max(0, noise.noise(Vector((p[0] * 11, p[1] * 11, p[2] * 11)))) * .7
+    grid(front, 24, 30, wool, lambda u, v: (u, v * 2), grime=grime)
+    for s in (-1, 1):  # sleeves set into the shoulders, lapels and patch pockets
+        tube([(s * .07, top - .055, .045), (s * .15, top - .11, .055), (s * .19, top - .24, .06), (s * .2, top - .46, .065), (s * .185, top - .7, .075)],
+             lambda t: .05 - .016 * t, wool, 10, grime=grime)
+        lathe((s * .185, top - .72, .075), [(.035, 0), (.037, .02)], mat('cuff', '#47413a', .95), 10)
+        lapel = [(s * .035, top - .015, .082), (s * .105, top - .11, .1), (s * .065, top - .13, .1), (s * .08, top - .15, .101), (s * .008, top - .32, .097)]
+        o = common.mesh('lapel', lapel + [(s * .006, top - .04, .082)], [(0, 1, 2, 3, 4, 5)], [[(0, 0)] * 6], mat('cuff'), False)
+        shade(o)
+        tube(lapel, .0035, mat('stitch', '#8a8070', .9), 4, False)
+        x0, x1, y0 = s * .045, s * .135, top - .56
+        grid(lambda u, v: (x0 + (x1 - x0) * u, y0 + v * .1, front((x0 + (x1 - x0) * u) / .36 + .5, (top - y0 - v * .1) / .8)[2] + .006), 4, 4, wool)
+        tube([(x0, y0 + .1, .108), (x1, y0 + .1, .104)], .006, mat('cuff'), 5)
+    for i in range(3):
+        lathe((.0, top - .37 - i * .12, .1), [(0, -.012), (.014, -.006), (.015, .004), (.008, .012), (0, .013)], mat('button', '#d2c4a0', .4), 10)
+
+
+def washstand():
+    """Basin and towel rail, no glass, so it can stand under the window: nothing but the rail above .9."""
+    g = floor_grime()
+    for x in (-.22, .22):
+        tube([(x, 0, .1), (x, .93, .09)], .017, dark(), 8, grime=g)
+        lathe((x, .93, .09), [(.022, -.006), (.012, .01), (0, .03)], dark(), 10)
+        tube([(x, 0, .4), (x, .7, .39)], .017, dark(), 8, grime=g)
+        for y in (.3, .69):
+            tube([(x, y, .1), (x, y, .39)], .013, wood(), 6)
+    for z in (.11, .385):
+        block((0, .69, z), (.47, .04, .03), wood(), .006, along='x')
+    block((0, .3, .245), (.44, .018, .28), wood(), .004, along='x', grime=g)
+    tube([(-.22, .9, .09), (.22, .9, .09)], .009, wood(), 6)
+    enamel = mat('enamel', rough=.25, image=True)
+    lathe((0, .63, .25), [(0, 0), (.1, 0), (.115, .012), (.165, .095), (.178, .102), (.172, .11), (.155, .102), (.11, .025), (0, .02)], enamel, 32)
+    tube([(.176 * math.cos(i / 40 * TAU), .738, .25 + .176 * math.sin(i / 40 * TAU)) for i in range(41)], .006, mat('rim', '#2c3f63', .3), 6, False)
+    lathe((0, .662, .25), [(0, 0), (.118, 0), (.128, .006)], mat('water', '#77858a', .05), 28)
+    block((.15, .72, .12), (.09, .018, .06), mat('soapdish', '#b8cfc4', .3), .006)
+    block((.15, .736, .12), (.055, .022, .035), mat('soap', '#d9a3a0', .5), .01)
+    towel = mat('towel', rough=1, image=True)
+
+    def hang(u, v):
+        s = v * 2 - 1
+        drop = abs(s) * (.34 if s > 0 else .22)
+        return (-.15 + u * .2 + .005 * math.sin(drop * 17), .911 - max(0, drop - .012), .09 + math.copysign(min(.012, abs(s) * .12), s) + .006 * math.sin(u * 19) * min(1, drop * 8))
+    grid(hang, 16, 40, towel, lambda u, v: (u * .6, v * 1.4))
+    lathe((-.08, .309, .24), [(0, 0), (.06, 0), (.085, .05), (.08, .14), (.045, .19), (.05, .23), (.042, .23), (.038, .19), (0, .15)], enamel, 24)
+    tube([(.0, .46, .24), (.045, .45, .24), (.04, .38, .24), (-.005, .37, .24)], .008, mat('rim'), 6)
+
+
+def tea_table():
+    g = floor_grime()
+    lathe((0, .6, 0), [(0, 0), (.25, 0), (.268, .006), (.268, .024), (.258, .03), (0, .03)], wood(), 40)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            tube([(t * .17, 0, s * .13), (-t * .15, .6, s * .13)], .014, dark(), 8, grime=g)
+        tube([(.17, .04, s * .13), (.17, .04, s * .13 + .001)], .02, dark(), 8)
+    for t in (-.17, .17):
+        tube([(t, .012, -.13), (t, .012, .13)], .01, dark(), 6, grime=g)
+    tube([(0, .3, -.14), (0, .3, .14)], .006, brass(), 6)
+    china = mat('china', '#d9d6c8', .15)
+    lathe((-.04, .63, -.05), [(0, 0), (.045, 0), (.075, .03), (.072, .065), (.045, .09), (.03, .092), (0, .093)], china, 24)
+    lathe((-.04, .723, -.05), [(.03, -.004), (.026, .008), (.008, .014), (.012, .028), (0, .034)], china, 16)
+    tube([(.005, .66, -.05), (.06, .675, -.05), (.09, .712, -.05)], lambda t: .013 - .006 * t, china, 8)
+    tube([(-.11, .695, -.05), (-.14, .685, -.05), (-.14, .655, -.05), (-.108, .645, -.05)], .007, china, 6)
+    for x, z in ((.11, .06), (-.1, .12), (.04, .15)):
+        cup(x, .63, z, china)
+    lathe((.13, .63, -.1), [(0, 0), (.04, 0), (.052, .022), (.045, .024), (.035, .008), (0, .008)], mat('ashtray', '#7f9a92', .15), 20)
+    tube([(.125, .642, -.095), (.19, .66, -.09)], .0042, mat('butt', '#d9cbb4', .9), 6)
+    rnd = random.Random(9)
+    for i in range(14):  # melon seed husks
+        x, z, a = rnd.uniform(-.16, .1), rnd.uniform(.0, .17), rnd.random() * TAU
+        lathe((x, .63, z), [(0, 0), (.006, .002), (0, .005)], mat('husk', '#6a4a2a', .9), 5, ribs=lambda t: 1 + .8 * abs(math.cos(t + a)), smooth=False)
+
+
+def kettle_stand():
+    g = floor_grime()
+    block((0, .42, .16), (.52, .03, .28), wood(), .008, along='x')
+    for x in (-.23, .23):
+        for z in (.05, .27):
+            tube([(x, 0, z), (x, .41, z)], .016, dark(), 8, grime=g)
+    block((0, .16, .16), (.48, .018, .24), wood(), .004, along='x', grime=g)
+    before = set(bpy.context.scene.collection.objects)
+    thermos(-.13, .15)
+    for o in [o for o in bpy.context.scene.collection.objects if o not in before]:
+        for v in o.data.vertices:
+            v.co.z += .423
+    alu = mat('aluminium', '#a9ada8', .35, .6)
+    lathe((.1, .435, .16), [(0, 0), (.08, 0), (.092, .02), (.09, .09), (.055, .12), (.03, .123), (0, .125)], alu, 24)
+    lathe((.1, .558, .16), [(.012, 0), (.018, .012), (0, .022)], dark(), 12)
+    tube([(.17, .48, .16), (.215, .5, .16), (.245, .55, .16)], lambda t: .016 - .007 * t, alu, 8)
+    tube([(.03, .53, .16), (.05, .6, .16), (.1, .625, .16), (.15, .6, .16), (.17, .53, .16)], .007, alu, 6)
+    enamel = mat('enamel', rough=.25, image=True)
+    for x in (-.1, .04):
+        lathe((x, .17, .16), [(0, 0), (.042, 0), (.044, .085), (.04, .085), (.037, .01), (0, .01)], enamel, 18)
+        tube([(x + .042, .235, .16), (x + .068, .22, .16), (x + .044, .19, .16)], .006, enamel, 6)
+    lathe((.16, .17, .15), [(0, 0), (.06, 0), (.064, .02), (.064, .1), (.05, .11), (0, .115)], mat('biscuit', '#8c2028', .35, .3), 24)
+    lathe((.16, .198, .15), [(.0655, 0), (.0655, .06)], mat('label', '#ddd0b0', .8), 24)
+
+
+def hung_bags():
+    vinyl, canvas, net = mat('vinyl', '#5c1f28', .35), mat('robe', rough=.9, image=True), mat('net', '#7a6a4a', .9)
+    for x, y in ((-.24, 1.62), (.02, 1.7), (.27, 1.58)):
+        block((x, y, .009), (.035, .05, .018), wood(), .004)
+        tube([(x, y, 0), (x, y + .006, .035)], .004, brass(), 6)
+    # a handbag on its long strap
+    tube([(-.3, 1.36, .05), (-.26, 1.56, .035), (-.24, 1.626, .032), (-.22, 1.56, .035), (-.18, 1.36, .05)], .006, vinyl, 6)
+    block((-.24, 1.27, .055), (.2, .17, .075), vinyl, .03)
+    block((-.24, 1.33, .097), (.2, .07, .008), vinyl, .004)
+    block((-.24, 1.3, .104), (.03, .022, .008), brass(), .003)
+    # a cloth bundle knotted over its nail
+    lathe((.02, 1.34, .085), [(0, 0), (.07, .012), (.11, .06), (.105, .13), (.065, .19), (.022, .24), (.016, .262)], canvas, 20,
+          ribs=lambda a: 1 + .07 * math.sin(a * 5) + .04 * math.sin(a * 9))
+    lathe((.02, 1.585, .085), [(0, 0), (.022, .006), (.028, .022), (.018, .04), (0, .046)], canvas, 12, ribs=lambda a: 1 + .2 * math.sin(a * 3))
+    for s in (-1, 1):
+        tube([(.02, 1.6, .085), (.02 + s * .035, 1.66, .05), (.02, 1.71, .035)], lambda t: .014 - .007 * t, canvas, 8)
+    # a string bag of oranges
+    for i in range(5):
+        a = TAU * i / 5
+        tube([(.27, 1.586, .035), (.27 + .05 * math.cos(a), 1.36, .08 + .04 * math.sin(a)), (.27 + .06 * math.cos(a + .7), 1.27, .08 + .05 * math.sin(a + .7)),
+              (.27, 1.2, .08)], .0026, net, 4, False)
+    for dx, dy, dz in ((-.028, 1.255, .0), (.032, 1.262, .012), (.0, 1.31, -.01)):
+        lathe((.27 + dx, dy - .036, .08 + dz), [(0, 0), (.016, .003), (.028, .012), (.035, .025), (.037, .037), (.034, .05), (.026, .062), (.013, .07), (0, .072)], mat('orange', '#c8701e', .6), 20)
+
+
 common.reset()
 part('br-bed1', lambda: bed(1))
 part('br-bed2', lambda: bed(2))
@@ -766,4 +1019,7 @@ part('br-lantern', lantern)
 part('br-booth-west', lambda: booth(2.02, 1.58, -.39, .46, False))
 part('br-booth-east', lambda: booth(1.98, 1.58, -.37, .48, True))
 part('br-partitions', partitions)
+for name, build in (('vanity', vanity), ('sstool', short_stool), ('screen', folding_screen), ('dresses', dresses), ('coat', coat),
+                    ('washstand', washstand), ('table', tea_table), ('kettle', kettle_stand), ('bags', hung_bags)):
+    part('br-' + name, build)
 common.export('br2f')
