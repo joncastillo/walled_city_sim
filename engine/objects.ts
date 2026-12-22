@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeStatic } from './static-batch'
 import { bakedParts, identity, storedParts } from './entities'
-import { docOf } from './tag'
+import { docOf, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
 
 export type XYZ = [number, number, number]
@@ -83,7 +83,7 @@ export function random(seed: number) {
 export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string) {
   // The hierarchy harvest keeps every piece apart so each can be listed.
   if (import.meta.env?.DEV && (globalThis as any).__noBake) return
-  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:(string|undefined)[], parts:ReturnType<typeof bakedParts>}>()
+  const buckets = new Map<string, {mat:T.Material, list:T.BufferGeometry[], docs:ReturnType<typeof sourceParts>[], parts:ReturnType<typeof bakedParts>}>()
   const vertexPaint = new T.MeshLambertMaterial({vertexColors:true, map:grime})
   const center = new T.Vector3()
   group.updateMatrixWorld()
@@ -127,10 +127,10 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     }
     if (spatial && section) cell += section(center,obj)
     const key = mat.uuid + cell
-    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as (string|undefined)[], parts:[] as ReturnType<typeof bakedParts>}
+    const bucket = buckets.get(key) ?? {mat, list:[] as T.BufferGeometry[], docs:[] as ReturnType<typeof sourceParts>[], parts:[] as ReturnType<typeof bakedParts>}
     bucket.list.push(geo)
     for (const part of bakedParts(obj)) bucket.parts.push(part)
-    bucket.docs.push(docOf(obj))
+    bucket.docs.push(sourceParts(obj, obj.matrixWorld))
     buckets.set(key, bucket)
   })
   // Empty groups can represent whole rooms or props. Keep their identities on the batch root.
@@ -150,15 +150,7 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   group.clear()
   for (const {mat, list, docs, parts} of buckets.values()) {
     const merged = new T.Mesh(mergeStatic(list), mat)
-    // Merging loses the parts, so keep which run of triangles is which, for narration taps.
-    if (docs.some(Boolean)) {
-      let end = 0
-      // The third value is the part's centre, so a walk-up remark can tell how near that part is.
-      merged.userData.docs = list.map((g, i) => {
-        g.computeBoundingBox()
-        return [end += (g.index ?? g.attributes.position).count / 3, docs[i], g.boundingBox!.getCenter(new T.Vector3())]
-      })
-    }
+    mergeSubjects(merged, list, docs)
     merged.userData.parts = parts
     merged.userData.partsOwner = merged.uuid
     group.add(merged)

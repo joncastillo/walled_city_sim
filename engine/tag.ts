@@ -1,4 +1,4 @@
-import type * as T from 'three'
+import * as T from 'three'
 
 // Name what an object is, so a tap on it can be narrated. See game/documentary/README.md.
 export function tag<O extends T.Object3D>(object: O, id: string): O {
@@ -14,11 +14,58 @@ export function about<R>(group: T.Object3D, id: string, build: () => R): R {
   return result
 }
 
-// The same, for a hit on triangle `face`. Batched meshes list [end triangle, id] for each part.
-export function docAt(object: T.Object3D, face?: number): string | undefined {
-  const parts = object.userData.docs as [number, string | undefined][] | undefined
-  if (parts && face != null) return parts.find(([end]) => face < end)?.[1]
-  return docOf(object)
+// Triangle ranges keep the original objects addressable after static meshes are joined.
+export type Subject = { id?: string, references?: string[] }
+type Part = [end: number, id: string | undefined, center: T.Vector3, references?: string[]]
+
+export function subjectOf(node: T.Object3D): Subject {
+  const id = docOf(node)
+  for (let p: T.Object3D | null = node; p; p = p.parent) {
+    const entity = p.userData.entity
+    if (entity?.kind === 'scene') break
+    if (entity?.references?.length) return { id, references: entity.references }
+  }
+  return { id }
+}
+
+export function docParts(node: T.Object3D): Part[] | undefined {
+  return node.userData.docs
+}
+
+export function subjectAt(node: T.Object3D, face?: number): Subject {
+  const part = face == null ? undefined : docParts(node)?.find(([end]) => face < end)
+  return part ? { id: part[1], references: part[3] } : subjectOf(node)
+}
+
+export function docAt(object: T.Object3D, face?: number) {
+  return subjectAt(object, face).id
+}
+
+// The geometry is already transformed into the destination frame. Older batches
+// have several centres of their own, still in the source frame.
+export function sourceParts(node: T.Mesh, transform: T.Matrix4) {
+  const previous = docParts(node)
+  if (!previous) return subjectOf(node)
+  return previous.map(([end, id, center, refs]): Part =>
+    [end, id, new T.Vector3().copy(center).applyMatrix4(transform), refs])
+}
+
+export function mergeSubjects(mesh: T.Mesh, geometry: T.BufferGeometry[], sources: ReturnType<typeof sourceParts>[]) {
+  if (!sources.some(s => Array.isArray(s) || s.id || s.references)) return
+  let offset = 0
+  const parts: Part[] = []
+  sources.forEach((source, i) => {
+    const g = geometry[i]
+    const end = offset + (g.index ?? g.attributes.position).count / 3
+    if (Array.isArray(source)) {
+      for (const [face, id, center, refs] of source) parts.push([offset + face, id, center, refs])
+    } else {
+      if (!g.boundingBox) g.computeBoundingBox()
+      parts.push([end, source.id, g.boundingBox!.getCenter(new T.Vector3()), source.references])
+    }
+    offset = end
+  })
+  mesh.userData.docs = parts
 }
 
 export function docOf(object: T.Object3D | null): string | undefined {

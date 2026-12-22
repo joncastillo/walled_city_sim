@@ -3,8 +3,8 @@ import * as T from 'three'
 import { controls } from '../../../apps/controls'
 import { cameraBoom } from '../../../engine/boom'
 import { mei } from '../../../components/characters/mei'
-import { groundOutline, insideShop, lotMetres, onForecourt, onShopFloor, shopAt, shops } from './shops'
-import { locationPhotos } from '../../../apps-project/location-photos'
+import { groundOutline, insideShop, lotMetres, onForecourt, onShopFloor, shops } from './shops'
+import { discovery } from '../../../apps-project/discovery'
 import { floorAt, standable } from './elevation'
 import { tier } from '../../../engine/quality'
 import { laneFloorAt } from './ground'
@@ -73,7 +73,6 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   document.querySelector('main')!.hidden = false
   // Read the walls before Mei and the traffic join the scene.
   buildWalkable(scene)
-  const photos = locationPhotos()
   const start = blockStart(new URLSearchParams(location.search).get('start'), scene.userData.blockers ?? [])
   const firstPerson = walkingView()
   const input = controls(canvas, start.yaw, .12, firstPerson)
@@ -81,6 +80,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   pos.set(start.x, laneFloorAt(start.x, start.z) + .006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
+  const objects = discovery(scene, camera, girl.model)
   // Cars and a double-decker pass along the road. Mei waits for them before stepping out (G64).
   const road = traffic(scene, tier === 'low', { x: 0, z: 0 }, [-12.6, -8.2], true)
   const boom = cameraBoom((x, z) => openAt(x, z, .05, pos.y))
@@ -89,7 +89,7 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
   const tickers: ((t: number, dt: number, at: T.Vector3) => void)[] = scene.children.flatMap(c => c.userData.tickers ?? [])
   const rooms: T.Object3D[] = scene.children.flatMap(c => c.userData.rooms ?? [])
   return (time: number, dt: number) => {
-    if (photos.open) return
+    if (objects.open) return
     // Shop interiors are only drawn when close, which keeps a phone's draw count down.
     for (const room of rooms) room.visible = room.position.distanceToSquared(pos) < (tier === 'low' ? 16 ** 2 : 24 ** 2)
     scene.userData.enclose?.(pos.x, pos.z)
@@ -140,7 +140,6 @@ export async function walk(scene: T.Scene, camera: T.PerspectiveCamera, canvas: 
     const inB = distToLine(pos.x, pos.z, alleyBMetres), inCross = distToLine(pos.x, pos.z, cross)
     const place = pos.z < 1.2 ? 'Tung Tau Tsuen Road' : inCross < 1 && inB > 1 ? 'Cross lane' : inB < 1.2 ? 'Alley B' : 'Back lanes'
     if (label.textContent !== place) label.textContent = place
-    const shop = pos.y < .6 ? shopAt(pos.x, pos.z, 0)?.kind : undefined
-    photos.update(shop === 'barber' ? 'Hair salon' : shop === 'dentist' ? 'Dentist' : shop === 'noodle' ? 'Noodle workshop' : shop ?? (pos.y > .6 ? 'Stairwell' : place))
+    objects.update(dt)
   }
 }

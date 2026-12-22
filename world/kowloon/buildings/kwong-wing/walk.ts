@@ -65,6 +65,8 @@ export function wingRoute(x: number, z: number, r: number, y: number) {
 }
 
 export function wingElevation(x: number, z: number, y: number) {
+  // The street vestibule extends past the first riser on both sides of the divider.
+  if (x >= stair.foot && z > stair.inner) return 0
   if (onStair(x, z)) return climb(x, z, y) ?? y
   const n = levelAt(y)
   return n < 0 ? y : floorY(n)

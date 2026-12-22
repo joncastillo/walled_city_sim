@@ -1,9 +1,10 @@
+import { inWellEntry, wellEntry } from './buildings/kwong-wing/site'
 import { link, onLink } from './crossing'
 import { sites } from './ground/sites'
 import { businesses } from './ground/tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './ground/tung-tau-tsuen/approach/plan'
 import { laneHeight } from './ground/kwong-ming/grade'
-import { inAlley, workshop, toiletFront, toiletZ } from './ground/kwong-ming/plan'
+import { inAlley, workshop } from './ground/kwong-ming/plan'
 import { bend, inTurn, streetLocal } from './survey/south'
 import { arrivalAt, passage, porkShop, outsideAt, street } from './ground/south/walk/plan'
 import { laneShopAt } from './ground/south/walk/lane-shops'
@@ -20,6 +21,13 @@ export function isClimbing(x: number, z: number) {
 export function elevation(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y
   return laneHeight(x,z) || sites.find(s => s.contains(x,z))?.elevation(x,z,y) || 0
+}
+
+// Keep the model just clear of the tread. Feed only the surface height back to
+// elevation: a stair with no matching flight can return its input unchanged.
+const sole = .006
+export function walkingHeight(x: number, z: number, previous: number) {
+  return elevation(x, z, previous - sole) + sole
 }
 
 // Mei has no home while her building stands empty.
@@ -59,7 +67,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
-  if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Lightwell'
+  if (x < wellEntry.east && inWellEntry(x,z,0) && y<.1) return 'Lightwell'
   if (z > 7 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'
   if (x > 1.7 && z < 0 && z > -7.1) return z < workshop.partition ? 'Repair stall' : 'Noodle workshop'

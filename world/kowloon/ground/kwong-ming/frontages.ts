@@ -1,8 +1,9 @@
+import { cleared } from './demolish'
 import { tag, about } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
-import { westCrate, projections, repairDoor, toiletFront, toiletZ, toiletSpan, workshop } from './plan'
+import { westCrate, projections, repairDoor, wellZ, workshop } from './plan'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { provisions } from '../../shops/provisions'
 import { gate } from '../../studies/hairdresser/gate'
@@ -14,7 +15,7 @@ import { box, glow, light, rod } from '../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { enamel } from '../../../../components/signs/enamel'
 import { washstand } from './washstand'
-import { door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
+import { wellEntry, door, fascia, floorY, frontReturn, lot } from '../../buildings/kwong-wing/site'
 import { barredDoor, rollerShutter } from './metalwork'
 import { foldGate } from './fold-gate'
 import { hungTube } from '../../../../components/household/hung-tube'
@@ -69,13 +70,16 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
     box(g,[1.07,3.235,-5.01],[.2,.19,1.06],wall)
   })
   about(g, 'lane-wall-return', () => {
-    // Where the ground-floor common toilet stood, an open passage leads into the light well.
-    const x = -toiletFront-.84, side = .95*toiletSpan
-    for (const end of [-1,1]) box(g,[x,1.237,toiletZ+end*side],[1.68,2.474,.1*toiletSpan],washed)
-    box(g,[x+.05,2.519,toiletZ],[1.58,.09,2*toiletSpan],stained)
-    box(g,[x,-.052,toiletZ],[1.68,.112,1.8*toiletSpan],patched)
-    box(g,[-1.04,2.983,toiletZ],[.14,.834,2*toiletSpan],stained)
-    box(g,[-1.04,1.7,-3.05],[.14,3.4,1.9],patched)
+    // The street mouth follows the traced passage, between the two occupied lots.
+    const { west, east, north, south, jamb, head, lintel } = wellEntry
+    const x = (west + east) / 2, length = east - west, width = south - north
+    for (const z of [north + jamb/2, south - jamb/2])
+      box(g,[x,head/2,z],[length,head,jamb],washed)
+    box(g,[x,head+lintel/2,wellZ],[length,lintel,width],stained)
+    box(g,[x,-.052,wellZ],[length,.112,width-2*jamb],patched)
+    box(g,[east-.07,2.983,wellZ],[.14,.834,width],stained)
+    // Return the southern jamb to the squared wall of Mei's lot.
+    box(g,[x,1.282,(south+cleared.north)/2],[length,2.564,cleared.north-south],patched)
   })
   const poster = paper(false)
   poster.position.set(-1.491,1.37,-11.6)

@@ -36,8 +36,7 @@ import * as T from 'three'
 import { street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../components/household/clothesline/motion'
 import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
-import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
-import { locationPhotos } from './location-photos'
+import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { objectTap } from '../apps/object-tap'
 import { controls } from '../apps/controls'
@@ -99,7 +98,6 @@ export async function explore(
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
-  const photos = locationPhotos()
   const label = document.querySelector('h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
@@ -148,7 +146,7 @@ export async function explore(
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
-    if (photos.open) return
+    if (objects.photoOpen) return
     updateFloors(pos.y)
     attend(time,dt,pos)
     for (const tick of southShops.userData.tickers ?? []) tick(time, dt, pos)
@@ -184,7 +182,7 @@ export async function explore(
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z)) pos.z += step.z
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = elevation(pos.x, pos.z, pos.y) + 0.006
+    pos.y = walkingHeight(pos.x, pos.z, pos.y)
     if (speed > 0.01) {
       const delta = Math.atan2(-step.x, -step.z) - girl.model.rotation.y
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
@@ -192,7 +190,6 @@ export async function explore(
     girl.animate(time, dt, speed)
     fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
-    photos.update(place)
     if (label.textContent !== place) label.textContent = place
     const hint = roadHint(pos.x, pos.z, yaw)
     if (route.textContent !== hint) {

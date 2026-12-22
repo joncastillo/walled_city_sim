@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { footprint } from '../world/kowloon/buildings/kwong-wing/footprint'
+import trace from '../world/kowloon/survey/trace.json'
+import { footprint, register } from '../world/kowloon/buildings/kwong-wing/footprint'
 import { rearWall, lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/buildings/kwong-wing/plan'
 import { building } from '../world/kowloon/buildings/mei-building'
 
@@ -68,12 +69,27 @@ export function checkWing(wing: T.Group, street: T.Group) {
     if (b.min.z < south-.001 && b.max.z > north && b.min.x < east+.01 && !close(b.max.y,floorY(1)))
       throw Error('Shopfront does not meet the Kwong Wing first floor')
   }
+  const seen = new Set<string>()
   for (const o of street.children) {
-    if (o.userData.doc !== 'lane-upper-block') continue
+    if (!(o instanceof T.Mesh) || o.userData.doc !== 'lane-upper-block') continue
+    const parcel = trace.lots.find(l => l.id === o.name)
+    if (!parcel || parcel.floors <= 1 || seen.has(o.name)) throw Error('Unexpected upper block ' + o.name)
+    seen.add(o.name)
+    const corners = parcel.at.map(register)
+    const positions = o.geometry.attributes.position
+    const v = new T.Vector3()
+    const roof = new T.Box3().setFromObject(o).max.y
+    for (let i = 0; i < positions.count; i++) {
+      v.fromBufferAttribute(positions, i).applyMatrix4(o.matrixWorld)
+      if (!close(v.y, roof)) continue
+      if (!corners.some(p => close(v.x, p.x) && close(v.z, p.z)))
+        throw Error('Roof off the resident plan at ' + o.name)
+    }
     const bounds = new T.Box3().setFromObject(o)
     for (const l of [lot,building.lot]) {
       if (bounds.min.x<l.east && bounds.max.x>l.west && bounds.min.z<l.south && bounds.max.z>l.north)
         throw Error('Background block intrudes on a playable building')
     }
   }
+  if (seen.size !== 11) throw Error('Missing a neighbouring roof on Kwong Ming Street')
 }

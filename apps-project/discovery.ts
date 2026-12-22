@@ -1,0 +1,34 @@
+import type * as T from 'three'
+import { nearbyObjects } from '../engine/nearby'
+import type { Subject } from '../engine/tag'
+import { documentary } from '../game/documentary'
+import { photosFor } from '../game/location-photos/subjects'
+import { locationPhotos } from './location-photos'
+import './surroundings.css'
+
+export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D) {
+  const narration = documentary(document.querySelector('main')!)
+  const photos = locationPhotos(narration.stop)
+  const references = ({id, references}: Subject) => references?.length ? [...references, ...photosFor(id)] : photosFor(id)
+  const nearby = nearbyObjects(scene, camera, mei, s => !!(s.id && narration.near(s.id)) || references(s).some(photos.has))
+  let delay = 0
+  return {
+    narration, intersections: nearby.intersections,
+    get open() { return photos.open },
+    stop() { narration.stop(); photos.update([]); delay = 0 },
+    seen(ray: T.Raycaster) {
+      const id = nearby.pick(ray)?.id
+      return id && narration.title(id) ? id : undefined
+    },
+    update(dt: number, busy = false) {
+      narration.update(dt)
+      if (busy) { photos.update([]); delay = 0; return }
+      if ((delay -= dt) > 0) return
+      delay = .3
+      camera.updateMatrixWorld()
+      const subjects = nearby.around()
+      photos.update(subjects.flatMap(references))
+      narration.approach(subjects.flatMap(s => s.id ? [s.id] : []))
+    },
+  }
+}

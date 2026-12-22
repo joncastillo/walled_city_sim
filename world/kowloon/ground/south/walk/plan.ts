@@ -17,17 +17,18 @@ export const passageTips = [
   { side: 1, x: 3.65, length: .5, depth: .42, refuse: 'builder' },
 ] as const
 export const streetFurniture = [
-  { west: 9.5, east: 10.75, north: 5.14, south: 5.66 },
-  { west: 19.5, east: 20.5, north: 11.3, south: 11.86 },
-  { west: 22.3, east: 23.14, north: 5.17, south: 5.83 },
+  { west: 10.76, east: 12.01, north: 5.14, south: 5.66 },
+  { west: 19.49, east: 20.49, north: 11.3, south: 11.86 },
+  { west: 21.58, east: 22.42, north: 5.19, south: 5.59 },
   { west: 13.96, east: 14.87, north: 11.05, south: 11.87 },
-  { west: 23.5, east: 24.3, north: 6.45, south: 7.94 }, // sacks and jerry can
+  { west: 22.49, east: 23.75, north: 5.1, south: 5.72 }, // sacks
+  { west: 18.88, east: 19.49, north: 7.71, south: 8.08 }, // jerry can and kerb
   // Basket, gas cylinders, desk, piecework and radio (lane-studies-goods.ts).
   { west: 17.55, east: 18.55, north: 11.05, south: 11.9 },
   { west: 9.6, east: 10.6, north: 11.0, south: 11.9 },
-  { west: 9.75, east: 10.65, north: 5.1, south: 5.65 },
-  { west: 20.75, east: 23.0, north: 11.1, south: 11.9 },
-  { west: 23.05, east: 23.65, north: 11.4, south: 11.9 },
+  { west: 9.68, east: 10.67, north: 5.1, south: 5.65 },
+  { west: 20.49, east: 22.87, north: 11.08, south: 11.9 },
+  { west: 22.89, east: 23.61, north: 11.34, south: 11.9 },
 ].map(b => b.north < 10 ? b : { ...b, north:b.north-setback, south:b.south-setback })
 
 type Bounds = typeof shopCounter

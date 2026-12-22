@@ -37,7 +37,7 @@ for (const [key, name] of Object.entries({
   sink: 'Street sink', shutter: 'Shutter', boards: 'Notice boards', alley: 'Alley', northFeed: 'North junction',
 })) add(lane, key, name)
 for (const [key, name] of Object.entries({
-  southShops: 'Shopfronts', cycleInside: 'Bicycle repair', cycleFront: 'Cycle shop entrance',
+  southShops: 'Shopfronts', southEnd: 'Packing workshop and sign wall', cycleInside: 'Bicycle repair', cycleFront: 'Cycle shop entrance',
   dentistInside: 'Dentist', dentist: 'Dentist entrance', wahSingInside: 'Wah Sing', wahSing: 'Wah Sing entrance',
   butcher: 'Roast pork workshop', shop: 'Sundries shop', tunnel: 'South passage', outside: 'South street',
 })) add(south, key, name)

@@ -55,8 +55,10 @@ try {
     walk(2,-6,2.6,-5.55,'Repair stall')
     walk(2.6,-5.55,4,-5.55,'Repair stall')
     walk(3.2,.64,5.61,.92,'Provisions shop')
-    walk(0,-5.15,-4,-5.15,'Lightwell')
-    for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
+    const { wellEntry: mouth, wellView } = await import('/world/kowloon/buildings/kwong-wing/site.ts')
+    walk(0,wellView.z,-4,wellView.z,'Lightwell')
+    walk(wellView.x,-6.85,wellView.x,wellView.z,'Lightwell')
+    for (const z of [mouth.north+.12,mouth.south-.12]) for (const x of [mouth.east-.12,mouth.west+.18])
       if (openAt(x,z,.21,0)) throw Error('Walked through the light well passage wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
     const {streetPoint,turn,bend,mid} = await import('/world/kowloon/survey/south.ts')
@@ -75,7 +77,7 @@ try {
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
     walk(0, laneStart, 6.5, laneStart+bend(6.5), 'South passage')
     walk(5.5, laneStart+bend(5.5), 5.5, 5.2+bend(5.5), 'Bicycle repair')
-    const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
+    const { elevation, ceilingAt, walkingHeight } = await import('/world/kowloon/navigation.ts')
     let y = 0, x = 0, z = -3.6
     function traverse(tx,tz) {
       const dx=(tx-x)/100, dz=(tz-z)/100
@@ -89,7 +91,7 @@ try {
       }
     }
     const south = [{x:0,z:laneStart},{x:1.5,z:laneStart}, ...turn(0),
-      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid)]
+      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid),streetPoint(23.92,mid)]
     for (const route of [south,[...south].reverse()]) {
       x=route[0].x; z=route[0].z; y=0
       for (const pt of route.slice(1)) traverse(pt.x,pt.z)
@@ -101,6 +103,9 @@ try {
     if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
     x=0; z=entry; y=elevation(x,z)
     traverse(-2.4,entry)
+    let feet = y + .006
+    for (let frame = 0; frame < 600; frame++) feet = walkingHeight(x,z,feet)
+    if (Math.abs(feet-.006) > .0001 || !openAt(x,z,.21,feet)) throw Error('Drifted off the entrance floor: '+feet)
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
     // Follow the full 1/F corridor, including the blind end beyond flat A.
     const hallX = (wing.lot.west + wing.corridor) / 2

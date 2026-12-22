@@ -2,15 +2,21 @@ import * as T from 'three'
 import { studies, type Shop } from '../../../studies/shops'
 import { batch } from '../../../../../engine/objects'
 import { street } from './plan'
+import { studyBays } from './study-bays'
 
-// The reference-photo shop studies, set into South Street's blank bays and Kwong Wing's ground floor.
-// Which building each stood in is invented. Scale x narrows a study that is a little wider than its bay.
+// The studies use different origins. Fit the masonry to each opening, keeping
+// the signed offset of the centre from the model origin. Tenancies are inferred.
+const [tobacco] = studyBays.north, [rice, packing] = studyBays.south, sign = studyBays.east
+const centre = (b: typeof rice) => (b.west + b.east) / 2
+const signScale = (sign.south - sign.north) / 5.4
+const packingScale = (packing.east - packing.west) / 2.39
 type Spot = { study: string, x: number, z: number, yaw: number, scale?: number }
 export const spots: Spot[] = [
-  { study: 'tobacco', x: 22.93, z: street.north, yaw: 0, scale: .965 },
-  { study: 'redSign', x: street.east, z: 6.52, scale: .5, yaw: -Math.PI / 2 },
-  { study: 'rice', x: 19.45, z: street.south, yaw: Math.PI },
-  { study: 'packing', x: 22.5, z: street.south, yaw: Math.PI },
+  { study: 'tobacco', x: centre(tobacco), z: street.north, yaw: 0, scale: (tobacco.east - tobacco.west) / 2.84 },
+  { study: 'redSign', x: street.east, z: sign.north + 2.35 * signScale, scale: signScale, yaw: -Math.PI / 2 },
+  { study: 'rice', x: centre(rice), z: street.south, yaw: Math.PI },
+  // The front edge is at local z +.70 and the right jamb at local x +.82.
+  { study: 'packing', x: packing.west + .82 * packingScale, z: street.south + .7, yaw: Math.PI, scale: packingScale },
 ]
 
 // The bake merges by material, so each mesh gets one material and the same set of attributes as its neighbours.

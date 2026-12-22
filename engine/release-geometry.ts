@@ -1,3 +1,4 @@
+import { docParts } from './tag'
 import * as T from 'three'
 
 // Meshes are most of the memory a phone holds. On lower tiers, store normals, colours and texture positions
@@ -81,6 +82,8 @@ export function packBatchPositions(mesh: T.Mesh) {
   g.boundingSphere = g.boundingBox = null
   mesh.position.copy(center)
   mesh.scale.setScalar(32767/grid)
+  for (const part of docParts(mesh) ?? [])
+    part[2] = new T.Vector3().copy(part[2]).sub(center).divide(mesh.scale)
   mesh.updateMatrix()
   mesh.updateMatrixWorld(true)
 }

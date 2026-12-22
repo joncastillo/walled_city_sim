@@ -101,6 +101,11 @@ If the scene has no matching object, leave the line unused.
 Test both paths in play. Walking into the room alone should keep Mei quiet.
 Approaching the tagged object in view or tapping it should play its line.
 
+Link a thumbnail to the object's tag in `game/location-photos/subjects.ts`
+or give the object a photo ID with `describe`. Keep room references for
+research. Check that walking away hides the photo and stops automatic speech.
+Run `node tools-project/check-proximity.mjs` to check both.
+
 ## Character likeness
 
 In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the

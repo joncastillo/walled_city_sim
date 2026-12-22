@@ -1,3 +1,4 @@
+import { tag } from '../../../engine/tag'
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glow, random, rod } from '../../../engine/objects'
@@ -40,13 +41,13 @@ export function stairwell(room: T.Group, width: number, number: string) {
   const put = (size: T.Vector3Tuple, at: T.Vector3Tuple, material: T.Material) => {
     const m = new T.Mesh(new T.BoxGeometry(...size), material)
     m.position.set(...at)
-    room.add(m)
+    room.add(material === nosing ? tag(m, 'stairs') : m)
     return m
   }
   const rise = .2, going = .24, clear = width - .08, r = random(413)
   for (let k = 0; k < 10; k++) {
     const z = .1 + k * going, top = (k + 1) * rise
-    put([clear, top, going], [0, top / 2, z + going / 2], concrete)
+    tag(put([clear, top, going], [0, top / 2, z + going / 2], concrete), 'stairs')
     // The edge of each tread is worn pale and uneven, most in the middle.
     put([clear * (.55 + r() * .3), .022, .045], [(r() - .5) * .08, top - .009, z + .019], nosing)
   }

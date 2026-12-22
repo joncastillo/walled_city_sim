@@ -7,15 +7,12 @@ import { wallFinish } from '../../../../materials/wall-finish'
 import { link } from '../../crossing'
 import { southEdge } from './footprint'
 import { floorY, lot } from './plan'
+import { well, wellDoor, wellEntry } from './well-plan'
+export { well, wellDoor }
 
-// The narrow well between Kwong Wing and Mei's building, open to the lane at the east. A door from Kwong
-// Wing's entry opens into it too. P31 is the photograph; that such a well stood here is inferred.
-export const well = { west: -5.2, east: -2.65, north: southEdge(-2.65), south: link.b, height: 30 }
-export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
-
+const wallBase = wellEntry.head + wellEntry.lintel
 const roofY = well.height - .7
-const midZ = (well.north + well.south) / 2
-const hatch = [well.west + .55, well.west + 1.2, midZ - .7, midZ + .35]
+const hatch = [well.west + .55, well.west + 1.2, well.north + .16, well.south - .28]
 
 export function registerWell(scene: T.Scene) {
   const { west, east, north, south } = well
@@ -24,7 +21,7 @@ export function registerWell(scene: T.Scene) {
     new T.Box3(new T.Vector3(a,b,c),new T.Vector3(d,e,f))
   registerRoom(scene, box(west,0,north,east,roofY,south), [
     box(wellDoor.from,0,north,wellDoor.to,wellDoor.head,north),
-    box(east,0,north,east,2.56,south),
+    box(east,0,north,east,wellEntry.head,south),
     box(x0,roofY,z0,x1,roofY,z1),
   ])
 }
@@ -32,7 +29,7 @@ export function registerWell(scene: T.Scene) {
 // Where Mei can stand: the doorway through Kwong Wing's wall, and the foot of the well short of the gate at its end.
 export function inWell(x: number, z: number, r: number) {
   if (x > wellDoor.from + .05 + r && x < wellDoor.to - .05 - r && z >= lot.south - r - .06 && z < well.north + r + .06) return true
-  return x > -4.7 + r && x < well.east - r && z > well.north + r && z < well.south - r
+  return x > well.west + .5 + r && x < well.east - r && z > well.north + .02 + r && z < well.south - .02 - r
 }
 
 export function lightwell(g: T.Group) {
@@ -40,17 +37,22 @@ export function lightwell(g: T.Group) {
   const width = south - north - .04, depth = east - west, middle = (west + east) / 2
   // The piece looks west: its back wall and ledges close the far end.
   const piece = lightwellRuns({ width, depth, height, storey: floorY(2) - floorY(1), first: floorY(1), tall: true,
-    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: 2.56 })
+    door: [wellDoor.from - middle, wellDoor.to - middle, wellDoor.head], endOpen: wallBase })
   piece.position.set(middle, 0, (north + south) / 2)
   piece.rotation.y = Math.PI / 2
-  about(g, 'pipe', () => g.add(piece))
+  // Keep the shaft lining with its own fittings, outside apartment lightmap receivers.
+  about(g, 'pipe', () => {
+    g.add(piece)
+    box(g, [middle, height / 2, (south + link.b) / 2], [depth, height, link.b - south],
+      wallFinish('cement', 33, '#6f6a5e', .9))
+  })
   about(g, 'wing-walls', () => {
     const wall = wallFinish('cement', 33, '#6f6a5e', .9)
     // A shallow raised screed covers the sloping joint at the sill.
     const toe = southEdge(west)
     box(g, [middle, -.057, (toe + south) / 2], [depth, .12, south - toe], wall)
-    // Over the toilet the neighbouring lot closes the well.
-    box(g, [east + .05, (2.5 + height) / 2, (north + south) / 2], [.1, height - 2.5, south - north], wall)
+    // Over the passage the neighbouring lot closes the well.
+    box(g, [east + .05, (wallBase + height) / 2, (north + south) / 2], [.1, height - wallBase, south - north], wall)
     // A scrap of old roofing across the head of the well leaves only a small patch of sky (P31).
     const z0 = toe, z1 = south
     const [h0, h1, k0, k1] = hatch

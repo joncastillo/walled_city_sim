@@ -1,3 +1,4 @@
+import { mergeSubjects, sourceParts } from '../../../../engine/tag'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -35,9 +36,10 @@ export function settle(group: T.Group) {
   for (const list of buckets.values()) {
     if (list.length < 2) continue
     const parts = list.map(({ mesh, local }) => bake(mesh.geometry, local)), geo = mergeGeometries(parts)
-    parts.forEach(p => p.dispose())
-    if (!geo) continue
+    if (!geo) { parts.forEach(p => p.dispose()); continue }
     const first = list[0].mesh, merged = new T.Mesh(geo, first.material)
+    mergeSubjects(merged, parts, list.map(({mesh, local}) => sourceParts(mesh, local)))
+    parts.forEach(p => p.dispose())
     merged.castShadow = first.castShadow; merged.receiveShadow = first.receiveShadow; merged.renderOrder = first.renderOrder
     group.add(merged)
     list.forEach(({ mesh }) => mesh.removeFromParent())
