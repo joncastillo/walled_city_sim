@@ -5,7 +5,8 @@
 An object is one named thing: the touching parts of one name in one room. Its version is
 a hash of its box. A room's version covers its objects, a building's its rooms and a map's
 its buildings, so a moved object gives all four a new number and no old check applies.
-Without --write it only lists things that touch nothing.
+Without --write it only lists things that touch nothing. With --unseen, the objects listed there
+get no new row.
 """
 import argparse
 import bisect
@@ -24,6 +25,7 @@ import service  # noqa: E402
 MOVING = {'road-taxi-passing', 'road-bus', 'hips', 'torso', 'armR', 'elbowR', 'handR', 'armL', 'elbowL', 'handL'}
 ROOM_METHOD = 'viewed in room renders (top and sides), furniture overlap and touching checks, and placement_support.mjs'
 OPEN_METHOD = 'eye-level views on a 3-4 m grid seen as thumbnails, cut-away renders and the placement_support.mjs geometry check'
+CLOSE_METHOD = 'seen in a close view chosen to show it, judged at thumbnail size, and the placement_support.mjs geometry check'
 
 
 def digest(parts):
@@ -121,10 +123,10 @@ def literal(value):
     return str(value) if isinstance(value, (int, float)) else "'" + str(value).replace("'", "''") + "'"
 
 
-def insert(table, rows):
+def insert(table, rows, clash='ignore'):
     for start in range(0, len(rows), 400):
         values = ','.join('(' + ','.join(map(literal, row)) + ')' for row in rows[start:start + 400])
-        service.query(f'insert or ignore into {table} values {values}')
+        service.query(f'insert or {clash} into {table} values {values}')
 
 
 def main():
@@ -134,6 +136,7 @@ def main():
     parser.add_argument('rooms', type=Path)
     parser.add_argument('--checker', required=True)
     parser.add_argument('--write', action='store_true')
+    parser.add_argument('--unseen', type=Path, help='JSON list of keys no close view shows; given, the rest are recorded as seen close up')
     args = parser.parse_args()
     rooms = json.loads(args.rooms.read_text())
     found = objects(json.loads(args.harvest.read_text()), rooms, args.scene)
@@ -158,12 +161,14 @@ def main():
     versions = number(args.scene, hashes)
     revision = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=root, text=True).strip()
     homes = {r['id'] for r in rooms}
+    unseen = set(json.loads(args.unseen.read_text())) if args.unseen else None
     insert('placement_checks(scene,object,object_version,room,room_version,building,building_version,'
            'map_version,verdict,method,checker,revision,box)', [(
                args.scene, o['key'], versions['object', o['key']], o['room'], versions['room', o['room']],
                o['building'], versions['building', o['building']], versions['map', args.scene], 'correct',
-               ROOM_METHOD if o['room'] in homes else OPEN_METHOD, args.checker, revision,
-               json.dumps([round(v, 2) for v in o['box']])) for o in found])
+               CLOSE_METHOD if unseen is not None else ROOM_METHOD if o['room'] in homes else OPEN_METHOD,
+               args.checker, revision, json.dumps([round(v, 2) for v in o['box']]))
+               for o in found if unseen is None or o['key'] not in unseen], 'ignore' if unseen is None else 'replace')
     count = service.query(f"select count(*) from placement_checks where scene='{args.scene}' "
                           f"and map_version={versions['map', args.scene]}")[0]['rows'][0][0]
     print('Map version', versions['map', args.scene], 'has', count, 'checked objects at', revision)
