@@ -18,6 +18,12 @@ try {
   const arrival = process.argv.includes('--arrival')
   await page.goto(server.resolvedUrls.local[0] + (arrival ? '?stats' : '?start=alley&stats') + (process.argv.includes('--safe') ? '&safe=1' : ''), {waitUntil:'commit'})
   await page.waitForFunction(() => window.kowloonStats, null, {timeout:200000})
+  await page.exposeFunction('turnIntoAlley', async () => {
+    await page.mouse.move(95,340)
+    await page.mouse.down()
+    await page.mouse.move(226,340,{steps:5})
+    await page.mouse.up()
+  })
   const result = await page.evaluate(async arrival => {
     const scene = window.sceneEntities('scene').next().value.node
     const [x,z] = arrival ? [6.7,8] : [-.19,4.15]
@@ -38,15 +44,8 @@ try {
         await frame()
       }
       key('KeyW',false)
-      // Turn from the entrance into the alley using the game's capped time step.
-      let previous = await frame()
-      key('KeyE',true)
-      for (let yaw=Math.PI/2;yaw>.045;) {
-        const now = await frame()
-        yaw -= 1.85 * Math.min(.05,(now-previous)/1000)
-        previous = now
-      }
-      key('KeyE',false)
+      await window.turnIntoAlley()
+      for (let i=0;i<8;i++) await frame()
       log()
     }
     for (const [code,target,sign] of [['KeyW',-7,-1],['KeyS',4,1]]) {
