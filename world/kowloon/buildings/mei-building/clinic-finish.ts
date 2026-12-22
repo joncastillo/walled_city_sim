@@ -2,6 +2,7 @@
 // mosaic dado under painted plaster, a rough white ceiling) and the worn paint of public/references/study-6.jpg.
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
+import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
 
 // The wall picture covers this many metres along and this many up from the floor.
 const span = 3.96, tall = 2.56, tile = .033, dado = 1.287
@@ -125,13 +126,16 @@ function leafTexel(u: number, v: number) {
   return { color, height: .6 - chip * .35 + (fine - .5) * .06, rough: .38 + chip * .45 + foot * .3 }
 }
 
+// Trial switch: ?clinicWall=old|code|scan picks the wall finish for comparison shots.
+const trial = new URLSearchParams(globalThis.location?.search ?? '').get('clinicWall') ?? 'code'
+
 let made: Record<'wall' | 'floor' | 'ceiling' | 'trim' | 'leaf', T.Material> | undefined
 export function clinicMaterials() {
   return made ??= {
-    wall: material(paint(1024, 660, wallTexel), 1.3),
+    wall: trial === 'old' ? material(paint(1024, 660, wallTexel), 1.3) : wallFinish(wallTexel, span, tall, dado, trial === 'scan' ? 'scan' : 'code', 1536),
     floor: material(paint(512, 512, floorTexel), 1.1),
     ceiling: material(paint(1024, 1024, ceilingTexel), 3),
-    trim: material(paint(128, 256, trimTexel), .8),
+    trim: trial === 'old' ? material(paint(128, 256, trimTexel), .8) : joineryFinish('#465c50'),
     leaf: material(paint(256, 640, leafTexel), .9),
   }
 }
@@ -149,8 +153,10 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   const { west, east, north, south, floor, ceiling, washroom: wc, door, eastWindow, southWindow } = room
   const finish = clinicMaterials(), lift = .003
   const walls = sheet(), ground = sheet(), top = sheet()
+  const runs: { a: [number, number], dx: number, dz: number, start: number, length: number, hole?: Opening }[] = []
   function face(a: [number, number], b: [number, number], start: number, hole?: Opening) {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length
+    runs.push({ a, dx, dz, start, length, hole })
     const piece = (from: number, to: number, low: number, high: number) => {
       if (to - from < .001 || high - low < .001) return
       const at = (s: number, y: number): [number, number, number] => [a[0] + dx * s + dz * lift, floor + y, a[1] + dz * s - dx * lift]
@@ -178,10 +184,22 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
     top.quad([[a, z, c], [b, z, c], [b, z, d], [a, z, d]], [[a / 2.4, c / 2.4], [b / 2.4, c / 2.4], [b / 2.4, d / 2.4], [a / 2.4, d / 2.4]])
   }
   const meshes = [walls.mesh(finish.wall), ground.mesh(finish.floor), top.mesh(finish.ceiling)]
+  if (trial !== 'old') {
+    const curls = sheet()
+    peels(curls, wallTexel, span, tall, (s, y, out) => {
+      const run = runs.find(r => s >= r.start && s <= r.start + r.length)
+      if (!run || y > ceiling - floor) return
+      const { a, dx, dz, start, hole } = run, along = s - start
+      if (hole && along > hole.from - .08 && along < hole.to + .08 && y < hole.head + .1) return
+      return [a[0] + dx * along + dz * (lift + out), floor + y, a[1] + dz * along - dx * (lift + out)]
+    })
+    meshes.push(curls.mesh(finish.wall))
+  }
   parent.add(...meshes)
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number) => {
-    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), finish.trim)
+    const box = new T.BoxGeometry(w, h, d)
+    const mesh = new T.Mesh(trial === 'old' ? box : joineryBox(box), finish.trim)
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
     parent.add(mesh)

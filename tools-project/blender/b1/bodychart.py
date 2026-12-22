@@ -68,4 +68,4 @@ bpy.context.view_layer.objects.active = bpy.data.objects['sheet']
 bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active
 o.name = o.data.name = 'bodychart'
-common.export('bodychart')
+common.export('bodychart', textured=True)
