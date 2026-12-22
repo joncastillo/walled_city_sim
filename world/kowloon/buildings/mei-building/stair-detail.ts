@@ -1,0 +1,165 @@
+// The street stair up to the first floor, after P38: a rendered cheek closing each flight's open side, a smooth
+// soffit, a red painted rail on bent steel infill, tiled landing, and the pipes and wiring of the well.
+// P38 is another building's stair, so its colours, runs and lettering here are inferred.
+import * as T from 'three'
+import { box, rod, wire } from '../../../../engine/objects'
+import { about } from '../../../../engine/tag'
+import { stairTread } from '../../../../components/props/ground'
+import { hangingCloth } from '../../../../components/household/clothesline'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
+import { wallFinish } from '../../../../materials/wall-finish'
+import { railGrip } from '../../../../components/architecture/rail-grip'
+import { floorY, inner, stair } from './plan'
+
+const { tread, mid, turn, south } = stair
+type Point = [number, number]
+
+function slab(g: T.Group, outline: Point[], z: number, depth: number, finish: T.Material) {
+  const shape = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)))
+  const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+  geo.translate(0, 0, z)
+  g.add(new T.Mesh(geo, finish))
+}
+
+// The two flights of storey n: the first climbs west on the north half, the second east on the south half.
+export function stairDetail(g: T.Group, n: number, entry: number) {
+  const low = floorY(n), h = floorY(n + 1) - low, rise = h / 16, half = low + h / 2
+  const head = entry - 8 * tread, lip = .06, waist = .21
+  const render = wallFinish('stairs', 83, '#cfc7b4', .9)
+  const under = wallFinish('plaster', 58, '#c4c3bb', .7)
+  // Height of the line under the bottom corners of each flight's steps.
+  const downA = (x: number) => low + (entry - x) / tread * rise - waist
+  const downB = (x: number) => half + (x - turn) / tread * rise - waist
+
+  about(g, 'home-stair-steps', () => {
+    const a: Point[] = [], b: Point[] = [], soffit: Point[] = []
+    for (let i = 0; i < 8; i++) {
+      a.push([entry - i * tread, low + (i + 1) * rise + lip], [entry - (i + 1) * tread, low + (i + 1) * rise + lip])
+      b.push([turn + i * tread, half + (i + 1) * rise + lip], [turn + (i + 1) * tread, half + (i + 1) * rise + lip])
+      soffit.push([turn + i * tread, half + (i + 1) * rise - .198], [turn + (i + 1) * tread, half + (i + 1) * rise - .198])
+    }
+    if (head > turn + .001) a.push([turn, half + lip])
+    const end = turn + 8 * tread
+    // The street flight stands on the ground, so its cheek is solid to the floor.
+    slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
+    slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
+    // The flights sit on a raking concrete waist, not on a row of blocks.
+    slab(g, [...soffit, [end, downB(end)], [turn, downB(turn)]], mid + .052, south - mid - .058, under)
+    if (n) {
+      const back: Point[] = []
+      for (let i = 0; i < 8; i++) back.push([entry - i * tread, low + (i + 1) * rise - .198], [entry - (i + 1) * tread, low + (i + 1) * rise - .198])
+      slab(g, [...back, [turn, downA(turn)], [entry, downA(entry)]], inner.north + .006, mid - .057 - inner.north, under)
+    }
+    // Chipped arrises along the cheek's steps.
+    const chip = wallFinish('cement', 95, '#8d8570', .2)
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
+      const w = .02 + ((i * 7 + k * 5) % 4) * .012
+      box(g, [entry - i * tread - .03 - k * .12, low + (i + 1) * rise + lip, mid - .048], [w, .012, .014], chip).rotation.z = (k - .5) * .5
+    }
+  })
+
+  about(g, 'home-core-rail', () => {
+    const za = mid - .025, zb = mid + .025, up = .86
+    const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)
+    const hB = (x: number) => half + (x - turn) / tread * rise + up + .03
+    const end = turn + 8 * tread, top = hB(end)
+    const points: number[][] = [
+      [entry + .02, hA(entry) - .5, za], [entry + .045, hA(entry) - .09, za], [entry - .02, hA(entry - .02), za], [entry - .2, hA(entry - .2), za],
+      ...(head > turn + .001 ? [[head + .12, hA(head + .12), za], [head - .12, half + up, za]] : []),
+      [turn + .18, hA(turn + .18), za], [turn + .03, hA(turn) + .005, za], [turn - .075, half + up + .015, mid], [turn + .03, hB(turn) - .005, zb], [turn + .18, hB(turn + .18), zb],
+      [end - .18, hB(end - .18), zb], [end - .02, top, zb],
+    ]
+    // At the first floor the rail wraps the end of the cheek into the next flight up.
+    if (!n) points.push([end + .07, top + .005, mid], [end - .02, top, za], [end - .16, top + .06, za])
+    else points.push([end + .02, top, zb])
+    railGrip(g, points)
+    const steel = aged('#4b5546')
+    // Uprights on each flight with narrow nested rectangles between them (P38).
+    const run = (from: number, step: number, z: number, at: (x: number) => number, foot: (x: number) => number) => {
+      const post = (i: number) => from + (i + .5) * step
+      for (let i = 0; i < 8; i++) {
+        rod(g, [post(i), foot(post(i)) - .01, z], [post(i), at(post(i)), z], .01, steel, 6)
+        if (i === 7) continue
+        const x = post(i) + step * .24, e = post(i + 1) - step * .24, drop = i % 2 ? .5 : .42
+        rod(g, [x, at(x) - drop, z], [x, at(x) - .1, z], .007, steel, 5)
+        rod(g, [x, at(x) - .1, z], [e, at(e) - .1, z], .007, steel, 5)
+        rod(g, [e, at(e) - .1, z], [e, at(e) - drop, z], .007, steel, 5)
+      }
+      rod(g, [post(0), at(post(0)) - .55, z], [post(7), at(post(7)) - .55, z], .008, steel, 5)
+    }
+    run(entry, -tread, za, hA, x => low + Math.ceil((entry - x) / tread) * rise + lip)
+    run(turn, tread, zb, hB, x => half + Math.ceil((x - turn) / tread) * rise + lip)
+    rod(g, [turn - .06, half, mid], [turn - .06, half + up, mid], .022, steel, 8)
+    // A shirt left over the rail by the first-floor landing (P38).
+    if (!n) hangingCloth(g, end - .34, x => hB(x) + .024, zb + .03, .34, .66, '#a9792b', '#7d5a24', false)
+  })
+}
+
+// Red chalk writing, drawn once per wall.
+function writing(lines: string[], size: number) {
+  const map = canvasMap(256, 256, c => {
+    c.clearRect(0, 0, 256, 256)
+    c.fillStyle = '#8e2f25'
+    c.font = size + 'px serif'
+    lines.forEach((line, i) => {
+      c.save()
+      c.translate(20 + (i * 37) % 60, 60 + i * size * 1.15)
+      c.rotate((i % 3 - 1) * .08)
+      c.fillText(line, 0, 0)
+      c.restore()
+    })
+    // Chalk breaks up over the rough render.
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 2600; i++) { c.fillStyle = 'rgba(0,0,0,.8)'; c.fillRect((i * 97) % 256, (i * 57 + i * i) % 256, 1.6, 1.6) }
+    c.globalCompositeOperation = 'source-over'
+  })
+  return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
+}
+
+// The first-floor landing and the services hung in the well up to it.
+export function stairServices(g: T.Group) {
+  const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
+  about(g, 'home-stair-steps', () => {
+    // The same small tiles as the steps, with a grooved nosing at the edge over the stair.
+    const wide = south - inner.north - .008, deep = inner.east - stair.entry - .004
+    const floor = stairTread(wide, deep, .17, 2)
+    floor.position.set(stair.entry, first + .001, inner.north + .004 + wide / 2)
+    floor.rotation.y = -Math.PI / 2
+    g.add(floor)
+  })
+  about(g, 'home-walls', () => {
+    const pipe = aged('#8f8a78'), iron = aged('#4a463c'), black = aged('#242220')
+    // Water pipes of odd sizes strapped under each ceiling, with their brackets and joints.
+    for (const top of [street, ceiling]) {
+      for (const [i, [x, r]] of ([[-1.72, .028], [-1.86, .018], [-2.55, .022]] as const).entries()) {
+        const y = top - .08 - i * .035
+        rod(g, [x, y, inner.north], [x, y, south], r, i === 1 ? iron : pipe, 10)
+        for (const z of [-3.9, -3.05, -2.35]) {
+          rod(g, [x, y, z - .02], [x, y, z + .02], r + .007, iron, 10)
+          rod(g, [x, y, z], [x, top, z], .006, iron, 4)
+        }
+      }
+      rod(g, [-4.9, top - .2, inner.north + .06], [inner.east, top - .08, inner.north + .06], .02, pipe, 8)
+      rod(g, [turn, top - .28, inner.north + .045], [inner.east, top - .16, inner.north + .045], .011, black, 6)
+      // Slack wiring looped from hook to hook.
+      for (let k = 0; k < 3; k++) {
+        const z = inner.north + .1 + k * .05
+        wire(g, [[inner.east - .02, top - .1 - k * .04, z], [-2.3, top - .32 - k * .05, z + .12], [-2.9, top - .12, z], [-3.6, top - .3 - k * .03, z + .02], [-4.4, top - .16, z]], .006, black)
+      }
+    }
+    // A grey conduit drops down the wall past the half landing to a junction box (P38).
+    rod(g, [stair.west + .06, ceiling, -3.45], [stair.west + .06, first - 1.35, -3.45], .019, pipe, 8)
+    box(g, [stair.west + .05, first + .55, -3.45], [.07, .2, .14], iron)
+    rod(g, [-3.05, ceiling, inner.north + .05], [-3.05, first + .2, inner.north + .05], .024, pipe, 8)
+    wire(g, [[-3.05, first + 1.5, inner.north + .06], [-2.75, first + 1.9, inner.north + .07], [-2.2, first + 2.3, inner.north + .06]], .005, black)
+    // A fluorescent batten over the landing.
+    box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
+    rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
+    // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
+    const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
+    const note = new T.Mesh(new T.PlaneGeometry(.8, .8), writing(words, 46))
+    note.position.set(-2.15, first + 1.35, inner.north + .004)
+    g.add(note)
+  })
+}
