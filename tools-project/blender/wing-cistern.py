@@ -8,7 +8,7 @@
 # These sections redraw the shell and its separate cover at game scale.
 # X across, Y into the wall, Z up. Base centre pivot. Dimensions in metres.
 import sys
-from math import cos, pi, sin
+from math import cos, exp, pi, sin
 from pathlib import Path
 
 import bmesh
@@ -111,13 +111,40 @@ def assemble(mesh, material):
     return obj
 
 
+def glaze(obj, colour, roughness, film):
+    # Keep the room lighting out of the pigment. The U15 face is 129,126,146
+    # on the scan. Its bright reflection is cool as well, at 200,208,236.
+    # Use the reflection as the white point and check the exported GLB.
+    material_name = obj.name + " glaze"
+    finish = material(material_name, colour, roughness)
+    tree = finish.node_tree
+    source = tree.nodes.new("ShaderNodeVertexColor")
+    source.layer_name = "Glaze"
+    tree.links.new(
+        source.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
+    )
+    obj.data.materials[0] = finish
+    layer = obj.data.color_attributes.new("Glaze", "FLOAT_COLOR", "POINT")
+    for v in obj.data.vertices:
+        x, y, z = v.co
+        # Oxide gathers at the lower lip and in the grooves of the union.
+        # Vary the deposits around the rim without tracing a painted shadow.
+        mottling = 0.82 + 0.12 * sin(133 * x + 37 * y) + 0.06 * sin(543 * x - 467 * y)
+        wear = film(z) * mottling
+        layer.data[v.index].color = (
+            *(c / 255 * (1 - wear * f) for c, f in zip(colour, (0.72, 0.87, 1.0))),
+            1,
+        )
+
+
 def plumbing(root, ceramic):
     # Blender +X runs to the viewer's right. The back wall is at Y = .104.
     # U15 shows a bent lever, a thin cord and three bands on the downpipe.
     # Diameters, rear clamps, badge and end grip are inferred.
     iron = material("Aged iron", (22, 19, 15), 0.63, 0.32)
     bronze = material("Brass oxidised", (47, 30, 17), 0.5, 0.38)
-    badge = material("Faded oxide red", (79, 17, 11), 0.54)
+    oxide = material("Oxidised red", (67, 19, 13), 0.58)
+    badge = material("Faded red stamp", (70, 40, 51), 0.44)
     cord = material("Cord", (61, 52, 40), 0.89)
 
     def pipe(name, path, finish=iron, sides=12):
@@ -157,6 +184,7 @@ def plumbing(root, ceramic):
             poly.use_smooth = len(poly.vertices) == 4
         part = assemble(mesh, finish)
         part.parent = root
+        return part
 
     def rod(name, a, b, r, finish=iron, sides=10):
         pipe(name, [(*a, r), (*b, r)], finish, sides)
@@ -178,7 +206,7 @@ def plumbing(root, ceramic):
             poly.use_smooth = True
 
     # The lower elbow enters the side of the raised pan at 50 mm above the tile.
-    pipe(
+    union = pipe(
         "Flush outlet",
         [
             (0, 0.024, h, r)
@@ -195,6 +223,13 @@ def plumbing(root, ceramic):
         ],
         ceramic,
         16,
+    )
+    glaze(
+        union,
+        (90, 79, 84),
+        0.33,
+        lambda z: 0.39 * exp(-(((z + 0.023) / 0.003) ** 2))
+        + 0.24 * exp(-(((z + 0.041) / 0.006) ** 2)),
     )
     pipe(
         "Flush downpipe",
@@ -239,14 +274,14 @@ def plumbing(root, ceramic):
         rod("Supply band", (0.244, 0.036, z - 0.006), (0.244, 0.036, z + 0.006), 0.013)
     rod("Valve barrel", (0.244, 0.036, 0.409), (0.244, 0.036, 0.48), 0.019, bronze, 8)
     rod("Valve spindle", (0.244, 0.036, 0.445), (0.244, -0.019, 0.445), 0.008, bronze)
-    loop("Supply shutoff", (0.244, -0.017, 0.445), 0.023, 0.004, badge)
+    loop("Supply shutoff", (0.244, -0.017, 0.445), 0.023, 0.004, oxide)
     for a in (0, 2 * pi / 3, 4 * pi / 3):
         rod(
             "Wheel spoke",
             (0.244, -0.017, 0.445),
             (0.244 + 0.023 * cos(a), -0.017, 0.445 + 0.023 * sin(a)),
             0.0028,
-            badge,
+            oxide,
             6,
         )
 
@@ -291,7 +326,7 @@ def plumbing(root, ceramic):
 
 def build(path, bare):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    ceramic = material("Ceramic", (187, 182, 167), 0.27)
+    ceramic = material("Porcelain pull", (112, 102, 111), 0.19)
     # Each ring gives height, width, depth, corner radius and back Y.
     # The broad vertical back fits the wall. The lower front slopes inward.
     body = loft(
@@ -332,6 +367,20 @@ def build(path, bare):
         ceramic,
         (0.295, 0.355),
         ((0.225, 0.74), (0.73, 0.74)),
+    )
+    glaze(
+        body,
+        (93, 85, 91),
+        0.145,
+        lambda z: 0.19 * exp(-(((z - 0.254) / 0.005) ** 2))
+        + 0.13 * exp(-((z / 0.007) ** 2)),
+    )
+    glaze(
+        cover,
+        (70, 63, 71),
+        0.205,
+        lambda z: 0.59 * exp(-(((z - 0.259) / 0.0045) ** 2))
+        + 0.07 * exp(-(((z - 0.289) / 0.003) ** 2)),
     )
     root = bpy.data.objects.new("Cistern", None)
     bpy.context.scene.collection.objects.link(root)

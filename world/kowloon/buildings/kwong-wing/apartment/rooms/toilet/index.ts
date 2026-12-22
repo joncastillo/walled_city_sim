@@ -4,6 +4,8 @@ import { about } from '../../../../../../../engine/tag'
 import { aged } from '../../../../../../../materials/oxidation'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../../../../components/plumbing/wet-kit'
 import { bays, corridor, toiletEnd, toiletSide, top } from '../../../plan'
+import { towelRail } from './wash-wall'
+import { wingProp } from '../../../../../../../components/household/wing-props'
 import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
@@ -51,18 +53,28 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
         span(west + .012, west + .023, z - .10, z + .10, at, at + .009, iron)
       }
     }
-    if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
-    else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
-    rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
-    rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
-    // The flush chain and its handle, hanging from the high cistern.
-    rod(g, [west + .2, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
-    const pull = west + .24, chain = north + .57
-    for (let i = 0; i < 24; i++) {
-      const at = y + 1.92 - i * .032
-      rod(g, [pull, at, chain + i % 2 * .004], [pull, at - .032, chain + (i + 1) % 2 * .004], .006, '#8b8d86', 5)
+    if (n === 1 && bay === 0) {
+      towelRail(g, west + .681, y + 1.47, north + .012, bay)
+      // U15. The origin is the centre of the tank base. The back meets
+      // the west wall and the outlet elbow enters the raised pan.
+      const tank = wingProp('cistern')
+      tank.rotation.y = Math.PI / 2
+      tank.position.set(west + .104, y + 1.8, north + .4)
+      g.add(tank)
+    } else {
+      if (n === 1) cistern(g, west, y, north + .4, ceiling, bay)
+      else span(west, west + .2, north + .2, north + .6, y + 1.8, y + 2.08, '#dcd8ca')
+      rod(g, [west + .08, y + .05, north + .4], [west + .08, y + 1.8, north + .4], .018, iron, 6)
+      rod(g, [west + .08, y + .05, north + .4], [west + .2, y + .05, north + .4], .018, iron, 6)
+      // The flush chain and its handle, hanging from the high cistern.
+      rod(g, [west + .2, y + 1.92, north + .57], [west + .24, y + 1.92, north + .57], .008, iron, 6)
+      const pull = west + .24, chain = north + .57
+      for (let i = 0; i < 24; i++) {
+        const at = y + 1.92 - i * .032
+        rod(g, [pull, at, chain + i % 2 * .004], [pull, at - .032, chain + (i + 1) % 2 * .004], .006, '#8b8d86', 5)
+      }
+      rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
     }
-    rod(g, [pull, y + 1.152, chain], [pull, y + 1.06, chain], .016, wood, 8)
     solid(n, west, west + .75, north, north + .75)
     const wall = toiletEnd - .03
     if (n === 1) porcelainBasin(g, wall, y, north + .85, bay)
