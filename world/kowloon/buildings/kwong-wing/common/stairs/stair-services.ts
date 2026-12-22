@@ -6,6 +6,7 @@ import { canvasMap } from '../../../../../../materials/canvas-map'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { door, floorY, landingHood, lot, stair } from '../../plan'
 import { landingScreen } from './landing-screen'
+import { landingRack } from './landing-rack'
 
 // The original tube UVs follow the length of the pull. Shoes and rivets
 // pick up rust, while a hand polishes the middle of the bent grip.
@@ -192,24 +193,7 @@ export function stairServices() {
   const pane = landingScreen(ceiling - half, houseNotice())
   pane.position.set(stair.end, half, landingHood.z)
   g.add(pane)
-  // Follow the underside of the return flight, then turn across the half landing.
-  const a=stair.landing, b=stair.turn
-  for (let k=0;k<7;k++) {
-    const z=stair.divide+.16+k*.049, radius=k===0?.031:k===1?.022:.011
-    const y=half-.29-.014*(k%2)
-    const mat=[zinc,iron,pipe][k%3]
-    rod(g,[a,y+1.36,z],[b,y,z],radius,mat,9)
-    rod(g,[b,y,z],[stair.end,y,z],radius,mat,9)
-    for (const t of [.12,.52,.89]) {
-      const x=a+(b-a)*t,h=y+1.36*(1-t)
-      rod(g,[x,h,z],[x+.044,h-.0285,z],radius+.005,iron,8)
-    }
-  }
-  for (const t of [.22,.74]) {
-    const x=a+(b-a)*t,h=half-.34+1.36*(1-t)
-    box(g,[x,h,stair.divide+.32],[.03,.024,.47],iron)
-    for(const z of [stair.divide+.1,stair.divide+.54]) rod(g,[x,h,z],[x,h+.14,z],.009,zinc)
-  }
+  landingRack(g, iron, zinc, pipe)
   // The exposed fluorescent fitting and its junction box above the entry.
   for (const [x,y,z] of [[-2.66,top,-7.6],[-4.76,half-.18,-6.68]]) {
     box(g,[x,y-.035,z],[.87,.07,.115],pipe)
