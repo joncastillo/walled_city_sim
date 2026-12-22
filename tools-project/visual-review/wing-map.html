@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kwong Wing | Plan and sections</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:clamp(16px,4vw,48px);background:#152524;color:#eff4ed;font:16px/1.55 system-ui}
+a{color:#a9dfcd;text-underline-offset:4px}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.1}h1{font-size:clamp(34px,5vw,56px);margin:22px 0 14px}h2{font-size:29px}
+nav,.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}p{color:#d1d9cf;max-width:76ch}
+section{border-top:1px solid #64746f;margin-top:26px;padding-top:12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+figure{margin:0;min-width:0}svg,img{width:100%;display:block;border-radius:8px}svg{background:#edeada}
+figcaption,small{font-size:14px;color:#d1d9cf;display:block;margin:.65em 0}button{background:#29423c;color:white;border:1px solid #76968b;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#152524;background:#b9e0c5}
+.cuts img{height:auto;aspect-ratio:1/2;object-fit:contain;background:#d6dfeb}strong{color:#ffe1ab}img{object-fit:cover;object-position:center 45%;height:310px}.row{justify-content:flex-start;margin:16px 0}
+</style>
+<nav><a href="detail.html#entry">Back to review</a><a href="play.html?area=lane&amp;start=wingDoor">Walk to the entrance</a></nav>
+<h1>Building 2 on Kwong Ming Street</h1>
+<p>Look west across the lane at the red entrance mark. Kwong Wing occupies the tapered parcel just north of the lightwell, on the east side of the Walled City. The trace calls it <strong>3-1</strong>.</p>
+<section>
+<h2>Resident plan</h2>
+<div class="row"><button aria-pressed="true">Revised outline</button><button aria-pressed="false">Previous outline</button><button aria-pressed="false">Plan only</button></div>
+<div class="grid">
+<figure>
+<svg viewBox="0 0 850 672" role="img" aria-label="The building is near the eastern edge of the Walled City">
+<image href="references/study-3.png" width="850" height="672"/>
+<circle cx="714" cy="388" r="42" fill="none" stroke="#006a5c" stroke-width="6"/>
+</svg>
+<figcaption><a href="references/study-3.png">Open full plan</a> &middot; The ring locates this block.</figcaption>
+</figure>
+<figure>
+<svg viewBox="662 343 108 85.385" role="img" aria-label="Parcel and street door enlarged">
+<image href="references/study-3.png" width="850" height="672"/>
+<g id="fit"><polygon points="694.6,369.1 722.1,362.5 733.2,406.4 706.8,412.5" stroke="#006859" stroke-width=".7" fill="#1ca87b" fill-opacity=".25"/>
+<circle cx="734.3" cy="399.9" r="1.6" stroke="white" stroke-width=".5" fill="#bc251c"/></g>
+<g id="old" visibility="hidden"><polygon stroke="#912604" stroke-width=".7" fill="#fc802e" fill-opacity=".3"/><circle r="1.6" stroke="white" stroke-width=".5" fill="#bc251c"/></g>
+</svg>
+<figcaption id="caption" aria-live="polite"></figcaption>
+</figure></div>
+<p>The trace uses about 0.273 m per pixel. We rotated and shifted the outline to meet the playable street and aligned the door along it. The north edge measures 7.71 m, the south 7.39 m and the street side 12.35 m. These are estimates from the plan. The playable lane and surrounding blocks still have their own offsets.</p>
+</section>
+<section>
+<h2>Stairs and roof</h2>
+<div class="grid">
+<figure><a href="references/grand-panorama-1.jpg"><img src="references/grand-panorama-1.jpg" alt="Japanese section through the green stair shaft"></a><figcaption>Grand Panorama &middot; Shared flights, half landings and compact rooms.</figcaption></figure>
+<figure><a href="references/arranz.jpg"><img loading="lazy" src="references/arranz.jpg" alt="Arranz section through a stepped block"></a><figcaption>City of Anarchy &middot; Adolfo Arranz. Roof shelters and services at different heights.</figcaption></figure>
+</div>
+<p>The illustrations show building types. Neither establishes the exact arrangement at this address. The stair position, room divisions, tank design, 12 storeys and uses of individual rooms remain interpretations.</p>
+<!-- model -->
+<nav><a href="detail.html#stair1">Inspect the stairs</a><a href="detail.html#roof">Inspect the roof</a></nav>
+</section>
+<script>
+const slope=Math.hypot(11.1,43.9), factor=Math.hypot(21,93)/26/slope
+function pixel(x,z){
+  const a=x+1.55,b=z+6.1
+  return [733.2+factor*(43.9*a+11.1*b),406.4+factor*(-11.1*a+43.9*b)]
+}
+const old=document.querySelector('#old')
+old.querySelector('polygon').setAttribute('points',[[-9.15,-18.1],[-1.55,-18.1],[-1.55,-6.2],[-9.15,-6.2]].map(p=>pixel(...p)).join(' '))
+const [cx,cy]=pixel(-1.55,-6.825)
+old.querySelector('circle').setAttribute('cx',cx)
+old.querySelector('circle').setAttribute('cy',cy)
+const buttons=[...document.querySelectorAll('button')]
+function select(i){
+  document.querySelector('#fit').setAttribute('visibility',i===0?'visible':'hidden')
+  old.setAttribute('visibility',i===1?'visible':'hidden')
+  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
+  document.querySelector('#caption').textContent=['Revised exterior / about 93 m\u00b2. The dot marks the traced door.','Previous exterior / about 90.4 m\u00b2. The dot marks the old door.','Resident plan / no overlay.'][i]
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+select(0)
+</script>
+</html>

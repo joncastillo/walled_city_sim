@@ -125,15 +125,15 @@ export function gallery(parent, row, placement, query) {
     const list = images.filter(s => !picker.value || s.view === picker.value)
     pair.replaceChildren()
     history.replaceChildren()
-    const featured = !placement && !picker.value && row.pair.map(src => list.find(s => s.src === src))
+    const featured = !placement && !picker.value && row.pair.map((src, i) => i ? list.findLast(s => s.src === src) : list.find(s => s.src === src))
     const [before, after] = featured.length === 2 && featured.every(Boolean)
       ? featured : [list[0], list.findLast(s => s.view === list[0]?.view)]
     const initial = list.find(s => s.stage === 'Original')
     if (initial && initial !== before) pair.append(card(list, initial, 'Original area'))
     if (before) pair.append(card(list, before, before === initial ? 'Original' : before === after ? 'First capture' : 'Before'))
     if (after && before !== after) pair.append(card(list, after, 'After'))
-    strip(history, 'Generation history', list, 'Waiting for the first capture.')
-    history.append(el('p', 'Oldest first. Earlier inspections share an area grade across views. Detail grades run from 1 to 5, with 3 recognizable, 4 plausible in play and 5 near photographic. Missing grades stay unscored.'))
+    strip(history, 'Generation history', list.slice().reverse(), 'Waiting for the first capture.')
+    history.append(el('p', 'Newest first. Earlier inspections share an area grade across views. Detail grades run from 1 to 5, with 3 recognizable, 4 plausible in play and 5 near photographic. Missing grades stay unscored.'))
     if (picker.value) {
       const reset = el('button', 'Show all views', 'link')
       reset.onclick = () => { picker.value = ''; compare() }

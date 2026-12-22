@@ -99,6 +99,28 @@ def build(folder, record=None):
             item["thumb"] = "small/" + thumb.name
     if record:
         save(journal, events)
+    for key in ("entry", "stair1", "passage1", "roof"):
+        if key in rows:
+            rows[key]["plan"] = "wing-map.html"
+    refs = folder / "references"
+    refs.mkdir(exist_ok=True)
+    for name in ("study-3.png", "grand-panorama-1.jpg", "arranz.jpg"):
+        source = Path("public/references") / name
+        if not (refs / name).exists():
+            shutil.copyfile(source, refs / name)
+    plan = Path(__file__).with_name("wing-map.html").read_text()
+    sections = []
+    for file, title in (("section", "Stair flights and shelter"), ("rooms", "Flats facing the lane"),
+                        ("wet", "Services and ninth-floor link")):
+        src = f"wing-{file}.jpg"
+        if (folder / src).is_file():
+            sections.append(f'<figure><a href="{src}"><img loading="lazy" src="{src}" alt="{title}"></a>'
+                            f'<figcaption>{title}</figcaption></figure>')
+    if sections:
+        plan = plan.replace("<!-- model -->", '<h2>Inside the model</h2><p>Tap a section to enlarge it. '
+                            'These cuts show Building 2 in isolation. The street and neighboring shops are hidden.</p>'
+                            '<div class="grid cuts">' + "".join(sections) + '</div>')
+    (folder / "wing-map.html").write_text(plan)
     save(folder / "gallery.json", list(rows.values()))
     for path in TEMPLATE.glob("review.*"):
         shutil.copyfile(path, folder / ("detail.html" if path.suffix == ".html" else path.name))

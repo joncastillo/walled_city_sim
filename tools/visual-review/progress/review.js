@@ -67,6 +67,11 @@ function draw() {
   main.append(top)
   const title = el('div', null, 'row')
   title.append(el('h2', row.title))
+  if (row.plan) {
+    const plan = el('a', 'Plan and sections')
+    plan.href = row.plan
+    title.append(plan)
+  }
   if (row.link) {
     const walk = el('a', 'Walk here')
     walk.href = row.link
