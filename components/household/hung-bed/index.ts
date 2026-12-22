@@ -1,3 +1,4 @@
+import { asCloth } from '../../../materials/grain'
 import * as T from 'three'
 import { box, rod, paint, random } from '../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -28,6 +29,7 @@ export function hungBed(wood: T.Material | string, width = .66, length = 1.7, ri
       c.fill()
     }
   }), roughness: .95 })
+  asCloth(quilt)
   box(g, [0, .152, -.12], [width - .02, .025, length * .7], quilt)
   for (const s of [-1, 1]) box(g, [s * (width / 2 + .028), .09, -.12], [.008, .14, length * .7], quilt)
   const roll = new T.Mesh(new T.CylinderGeometry(.085, .085, width - .08, 18), paint('#8a4a44'))

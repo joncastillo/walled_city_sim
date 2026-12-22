@@ -1,6 +1,7 @@
 // An acupuncturist's household things: the herb cabinet, the point chart, an old refrigerator and washing on a pole.
 // No photo shows the home that uses them, so these are period analogues inferred from the family's trade. Each has its back to -Z and its origin on the
 // floor, like the other kinds in furnishing.ts.
+import { asCloth } from '../../../materials/grain'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../engine/objects'
@@ -200,7 +201,7 @@ const fabric = (key: string, color: string, stripes = false) => {
     grime(c, r, 128, 128, .8)
   }, .98)
   finish.side = T.DoubleSide
-  return finish
+  return asCloth(finish)
 }
 // The family's washing on a bamboo pole under the ceiling: shirts, trousers, vests and a towel, faded from use.
 function clothesPole() {

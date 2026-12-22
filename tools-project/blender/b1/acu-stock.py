@@ -7,6 +7,7 @@ import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, bpy, bmesh
 from common import mesh
+from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -21,7 +22,9 @@ def tex(name, image, rough, metal=0.0):
     return common.material(name, '#808080', rough, metal, MAPS + image + '.png')
 
 
-sacking, card, label, weave = tex('acu-sacking', 'acu-sack', .98), tex('acu-card', 'acu-carton', .9), tex('acu-label', 'acu-labels', .85), tex('acu-weave', 'acu-weave', .7)
+# The game dresses the sacking in the jute maps of components/props/sack (see acupuncturist-finish.ts).
+sacking = common.material('acu-sacking', '#b29c6e', 1)
+card, label, weave = tex('acu-card', 'acu-carton', .9), tex('acu-label', 'acu-labels', .85), tex('acu-weave', 'acu-weave', .7)
 # the floor cartons take the H3 print, which scored higher there; the shelf cartons keep the procedural one
 printed = common.material('acu-card-printed', '#808080', .97, 0.0, 'tools-project/blender/b1/maps/acu-carton-h3.png')
 kraft = [common.material('acu-kraft%d' % i, c, .97) for i, c in enumerate(('#7a5c38', '#8e7350'))]
@@ -280,18 +283,40 @@ def place_sack(x, z, tall, yaw, wide, lie=0.0, cut=None):
     return o
 
 
-def neck(o, at=.8):
-    """Twine wound twice round the neck of a tied sack."""
-    band = [o.matrix_world @ v.co for v in o.data.vertices if abs(v.co.z - at) < .035]
-    mid = sum(band, Vector()) / len(band)
-    rx = max(abs(p.x - mid.x) for p in band); ry = max(abs(p.y - mid.y) for p in band)
-    gx, gz = mid.x, -mid.y
-    probe = Vector(common.at((1, 0, 1)))
-    if probe.y > 0:
-        gz = mid.y
-    for dy in (0, .014):
-        ring((gx, mid.z - base + Y + dy, gz), rx * 1.04, ry * 1.04, .006, tie, 18, .006)
-    rod((gx + rx, mid.z - base + Y, gz), (gx + rx + .03, mid.z - base + Y - .09, gz + .02), .004, tie)
+def neck(o):
+    """Twine wound twice tight round the neck of a tied sack, at its narrowest."""
+    bpy.context.view_layer.update()
+    verts = [v.co.copy() for v in o.data.vertices]
+    tree = BVHTree.FromPolygons(verts, [list(p.vertices) for p in o.data.polygons])
+    top = max(v.z for v in verts)
+
+    def loop(z):
+        band = [v for v in verts if abs(v.z - z) < .03]
+        mid = sum(band, Vector()) / len(band)
+        pts = []
+        for i in range(24):
+            out = Vector((math.cos(i / 24 * math.tau), math.sin(i / 24 * math.tau), 0))
+            hit = tree.ray_cast(Vector((mid.x, mid.y, z)) + out * 2, -out)
+            if hit[0] is None:
+                return None
+            pts.append((hit[0], out))
+        return pts, sum((Vector((p.x - mid.x, p.y - mid.y, 0))).length for p, _ in pts)
+
+    found = [(loop(top - .06 - i * .012), top - .06 - i * .012) for i in range(14)]
+    z = min((f for f in found if f[0]), key=lambda f: f[0][1])[1]
+    for dz in (0, .016, .03):
+        turn = loop(z + dz - .012)
+        if not turn:
+            continue
+        pts = [game(o.matrix_world @ p) + game(o.matrix_world.to_3x3() @ out).normalized() * .0045 for p, out in turn[0]]
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            rod(a, b, .0052, tie, n=5)
+    a = pts[0]
+    rod(a, a + Vector((.025, -.075, .015)), .0042, tie, n=5)
+
+
+def game(p):
+    return Vector((p.x, p.z, -p.y))
 
 
 parts.clear()
@@ -311,6 +336,97 @@ for dy, grow in ((-.01, 1.04), (.012, 1.1), (.028, 1.0)):
     ring((mid.x, rim_z - base + Y + dy, gz), rx * grow, ry * grow, .014, sacking, 22, .01)
 bits((mid.x, rim_z - base + Y - .035, gz), min(rx, ry) * .95, 90, dried, .05, .007)
 bits((mid.x + .05, Y + .008, gz + rx + .08), .1, 22, dried[:2], .06, .006)
+
+
+# The cloth: a 0.25 m tile of jute thread (components/props/sack), so the pictures are laid out in metres.
+JUTE = .25
+
+
+def lay_cloth(o, round_the_sack):
+    """UVs in metres of cloth: wound round a sack's own axis (whole tiles, so it closes), or boxed on small parts."""
+    bpy.context.view_layer.update()
+    me = o.data
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    layer = me.uv_layers.new(name='UVMap')
+    s = o.matrix_world.to_scale()
+    if round_the_sack:
+        girth = [math.hypot(v.co.x * s.x, v.co.y * s.y) for v in me.vertices]
+        turns = max(1, round(math.tau * (sum(girth) / len(girth)) / JUTE))
+    for poly in me.polygons:
+        n = poly.normal
+        cap = round_the_sack and abs(n.z) > .8
+        first = None
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if round_the_sack and not cap:
+                a = math.atan2(co.y, co.x)
+                if first is None:
+                    first = a
+                a += math.tau * round((first - a) / math.tau)
+                uv = (a / math.tau * turns, co.z * s.z / JUTE)
+            elif cap:
+                uv = (co.x * s.x / JUTE, co.y * s.y / JUTE)
+            else:
+                p = o.matrix_world @ co
+                w = o.matrix_world.to_3x3() @ n
+                axis = max(range(3), key=lambda i: abs(w[i]))
+                uv = tuple(p[i] / JUTE for i in range(3) if i != axis)
+            layer.data[li].uv = uv
+
+
+def game(p):
+    return Vector((p.x, p.z, -p.y))
+
+
+def seam(o, angle):
+    """A side seam standing proud of the cloth, overcast with twine."""
+    verts = [v.co.copy() for v in o.data.vertices]
+    tree = BVHTree.FromPolygons(verts, [list(p.vertices) for p in o.data.polygons])
+    top = max(v.z for v in verts)
+    out = Vector((math.cos(angle), math.sin(angle), 0))
+    line = []
+    for i in range(27):
+        hit = tree.ray_cast(Vector((0, 0, .04 + (top - .1) * i / 26)) + out * 3, -out)
+        if hit[0] is not None:
+            line.append((game(o.matrix_world @ hit[0]), game(o.matrix_world @ (hit[0] + hit[1] * .012))))
+    across = game(o.matrix_world.to_3x3() @ Vector((-out.y, out.x, 0))).normalized()
+    for (a, fa), (b, fb) in zip(line, line[1:]):
+        rod(a, b, .0045, sacking, n=6)
+        m = (fa + fb) / 2
+        lean = (b - a) * .3
+        rod((a + b) / 2 - across * .011 - lean, m, .0013, tie, n=3)
+        rod(m, (a + b) / 2 + across * .011 + lean, .0013, tie, n=3)
+
+
+def fray(start, away, k):
+    """One loose thread end."""
+    d = Vector(away).normalized() + Vector((rnd.random() - .5, rnd.random() - .3, rnd.random() - .5)) * 1.3
+    mid = Vector(start) + d.normalized() * (.008 + rnd.random() * .012)
+    end = mid + (d.normalized() + Vector((0, -.6 * rnd.random(), 0))) * (.004 + rnd.random() * .008)
+    rod(start, mid, .0011, sacking if k % 3 else tie, n=3)
+    rod(mid, end, .0007, sacking if k % 3 else tie, n=3)
+
+
+# loose threads round the open mouth and above the tied necks
+for k in range(150):
+    a = rnd.random() * math.tau
+    fray((mid.x + math.cos(a) * rx * 1.06, rim_z - base + Y + .012 + rnd.random() * .026, gz + math.sin(a) * ry * 1.06), (math.cos(a), .7, math.sin(a)), k)
+for o in (tied, slumped):
+    pts = [o.matrix_world @ v.co for v in o.data.vertices]
+    high = max(p.z for p in pts)
+    crown = [game(p) for p in pts if p.z > high - .045]
+    centre = sum(crown, Vector()) / len(crown)
+    for k in range(70):
+        p = crown[rnd.randrange(len(crown))]
+        fray(p, (p - centre) + Vector((0, .04, 0)), k)
+for o, a in ((tied, -.35), (slumped, .9), (open_sack, -.9), (lying, 2.6)):
+    seam(o, a)
+for o in (tied, slumped, open_sack, lying):
+    lay_cloth(o, True)
+for o in parts:
+    if o.data.materials and o.data.materials[0] == sacking:
+        lay_cloth(o, False)
 sacks = [tied, slumped, open_sack, lying] + parts
 parts.clear()
 bpy.data.objects.remove(draft)
