@@ -10,3 +10,7 @@ prepared with prepare_maps.py, or (named _flat) made by procedural_maps.py. Each
 both ways in the same view and the better kept (a gap under 3 points keeps the procedural one):
 rail and infill are procedural, the jacket and towel are H3. Set B1_FLAT=1 and B1_OUT to build
 the procedural version of any part. The photo compared with is P38, another building's stair.
+
+The wc-*.glb first floor toilet parts all come from wc.py, run with the part names after '--', and
+follow photo U15. Their procedural maps (wcf-*) come from wc_flat_maps.py. Only the floor scored
+better painted with H3-Image.

@@ -295,6 +295,6 @@ const modelled = (name: string, fallback?: () => T.Object3D) => () => {
 export const acupuncturistThings: Record<string, () => T.Object3D> = {
   'acu-herbs': modelled('acu-herbs', herbCabinet), 'acu-fridge': modelled('acu-fridge', oldFridge),
   'acu-stove': modelled('acu-stove'), 'acu-tv': modelled('acu-tv'), 'acu-chest': modelled('acu-chest'),
-  'acu-hungbed': modelled('acu-hungbed'), 'acu-bags': modelled('acu-bags'),
+  'acu-hungbed': modelled('acu-hungbed'), 'acu-bags': modelled('acu-bags'), 'acu-tubebunk': modelled('acu-tubebunk'), 'acu-desk': modelled('acu-desk'),
   'acu-chart': pointChart, 'acu-washing': clothesPole, 'acu-curtain': bedCurtain, 'acu-lamp': tableLamp,
 }

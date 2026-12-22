@@ -4,14 +4,14 @@ import type { Fitting } from '../module'
 export const acupuncturistsHome: Fitting = {
   name: 'Acupuncturist\'s home',
   items: [
-    ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82],
+    ['tubebunk', 0.43, 4.1, 'w', 0.8, 1.82, 0, 'acu-tubebunk'],
     ['hungbed', 0.43, 2.2, 'w', 0.8, 1.82, 0, 'acu-hungbed'],
     ['fridge', 0.3, 0.95, 'w', 0.6, 0.6, 0, 'acu-fridge'],
     ['cabinet', 0.43, 0.22, 'n', 0.84, 0.42, 0, 'acu-herbs'],
     ['table', 1.3, 2.35, 'n', 0.55, 0.55],
     ['cookcorner', 3.05, 1.75, 'e', 0.5, 0.68, 0, 'acu-stove'],
     ['tvcabinet', 3.3, 2.5, 'e', 0.9, 0.66, 0, 'acu-tv'],
-    ['studydesk', 1.45, 4.86, 's', 0.66, 0.42],
+    ['studydesk', 1.45, 4.86, 's', 0.66, 0.42, 0, 'acu-desk'],
     ['chart', 3.3, 3.45, 'e', 0, 0, 0, 'acu-chart'],
     ['bedcurtain', 0.88, 1.75, 'w', 0, 0, 0, 'acu-curtain'],
     ['lamp', 1.3, 2.35, 'n', 0, 0, 0, 'acu-lamp'],

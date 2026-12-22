@@ -2,6 +2,7 @@
 // reference batch (modern or undated photos), and the white fittings of the dentist's surgery (U10). Each piece
 // has its back to -Z and stands on y 0, like the shared furniture.
 import * as T from 'three'
+import { b1Part } from '../../architecture/b1-parts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 type V3 = [number, number, number]
@@ -172,82 +173,20 @@ function couch() {
   return g
 }
 
-// Black lacquer rubbed through to brown at the edges and where hands go.
-function blackLacquer() {
-  if (made.black) return made.black
-  const size = 256, data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const u = i / size * Math.PI * 2, v = j / size * Math.PI * 2
-    const grain = Math.sin(u * 41 + 3 * Math.sin(v * 2 + Math.sin(u * 5)))
-    const rub = Math.max(0, Math.sin(u * 2 + 3 * Math.sin(v * 3 + Math.sin(u))) * Math.sin(v * 3 + 2 * Math.sin(u * 2 + v)) - .6) * 1.8
-    const speck = ((Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1 + 1) % 1
-    const wear = rub * (speck > .4 ? 1 : .35)
-    data.set([27 + 3 * grain + 40 * wear, 21 + 2 * grain + 20 * wear, 18 + grain + 9 * wear, 255], (j * size + i) * 4)
-  }
-  const map = new T.DataTexture(data, size, size)
-  map.colorSpace = T.SRGBColorSpace
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.magFilter = T.LinearFilter
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.generateMipmaps = map.needsUpdate = true
-  return made.black = new T.MeshStandardMaterial({ map, roughness: .3 })
-}
-// A drawer front: a gilt line round the raised panel and a herb name down each side of the pull.
-const drawerFace = (key: string, wide: number, first: string, second: string) => lettered('drawer' + key, wide, 160, '#1c1511', c => {
-  c.strokeStyle = 'rgba(176,138,62,.55)'; c.lineWidth = 2; c.strokeRect(12, 12, wide - 24, 136)
-  // Red-brown wood where fingers have rubbed the lacquer off the lower edge and round the pull.
-  for (let i = 0; i < 260; i++) {
-    const edge = i % 3 > 0, x = edge ? (i * 89.7) % wide : wide / 2 + ((i * 31.3) % 70) - 35, y = edge ? (i % 2 ? 158 - (i * 7.1) % 9 : (i * 53.9) % 160) : 80 + ((i * 17.9) % 56) - 28
-    c.fillStyle = 'rgba(' + (96 + i % 40) + ',' + (50 + i % 22) + ',28,' + (.12 + (i % 5) * .07) + ')'
-    c.fillRect(edge && i % 2 === 0 ? (i % 4 ? 2 : wide - 9) : x, y, 3 + i % 11, 1 + i % 4)
-  }
-  c.fillStyle = 'rgba(184,146,78,.88)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '25px serif'
-  ;[...first].forEach((ch, i) => c.fillText(ch, wide - 34, 58 + i * 46))
-  ;[...second].forEach((ch, i) => c.fillText(ch, 34, 58 + i * 46))
-})
-
-// Four rows of four square drawers over two wide ones, on bracketed legs, as the apothecary cabinet photograph.
+// The apothecary cabinet is modelled in Blender (tools-project/blender/b1/herb-cabinet.py). Here are its jars, and a
+// plain block where the mesh is not loaded, as in the walking check.
 function herbCabinet() {
-  const { g, box, drum, add } = piece()
-  const wood = blackLacquer()
-  box([0, .665, -.02], [.84, 1.03, .37], wood, .006)
-  box([0, 1.195, -.005], [.87, .03, .41], wood, .008)
-  for (const x of [-.395, .395]) for (const z of [-.175, .15]) box([x, .075, z], [.05, .15, .05], wood, .005)
-  // The apron and its little brackets in the corners of the legs.
-  box([0, .158, .165], [.79, .035, .02], wood, .004)
-  for (const x of [-1, 1]) {
-    box([x * .345, .128, .165], [.06, .032, .016], wood, .008)
-    box([x * .362, .108, .165], [.03, .03, .016], wood, .008)
-  }
-  const ring = (x: number, y: number) => {
-    drum([x, y, .186], .027, .006, brass(), .027, 8).rotation.x = Math.PI / 2
-    drum([x, y, .19], .018, .006, brass(), .022, 18).rotation.x = Math.PI / 2
-    drum([x, y, .195], .008, .012, brass()).rotation.x = Math.PI / 2
-    add(new T.TorusGeometry(.022, .0045, 8, 20), brass(), [x, y - .022, .199]).rotation.x = -.22
-  }
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-    const x = -.297 + i * .198, y = .46 + j * .198, a = herbs[(i * 5 + j) % herbs.length], b = herbs[(i * 3 + j * 7 + 9) % herbs.length]
-    box([x, y, .17], [.184, .184, .014], wood, .003)
-    box([x, y, .178], [.162, .162, .004], drawerFace(a + b, 160, a, b))
-    ring(x, y + .012)
-  }
-  for (const [n, x] of [-.198, .198].entries()) {
-    box([x, .275, .17], [.382, .145, .014], wood, .003)
-    box([x, .275, .178], [.36, .123, .004], drawerFace('wide' + n, 400, herbs[14 + n], herbs[16 + n]))
-    drum([x, .29, .189], .022, .006, brass(), .022, 18).rotation.x = Math.PI / 2
-    const bail = add(new T.TorusGeometry(.046, .0042, 6, 20, Math.PI), brass(), [x, .29, .193])
-    bail.rotation.z = Math.PI
-    for (const s of [-1, 1]) drum([x + s * .046, .29, .186], .009, .012, brass()).rotation.x = Math.PI / 2
-  }
+  const { g, box, drum } = piece()
+  if (!b1Part(g, 'herb-cabinet')) box([0, .607, -.012], [.85, 1.214, .39], skin('#1c1411', .34))
   // Glazed jars with cloth-tied stoppers, and one tin.
   for (const [i, x] of [-.31, -.14, .03, .2].entries()) {
     const tall = .14 + (i % 2) * .04, glaze = skin(['#3f5d4e', '#6d4426', '#c9c3ae', '#31475f'][i], .25)
-    drum([x, 1.21 + tall / 2, -.02], .058, tall, glaze, .066, 16)
-    drum([x, 1.21 + tall + .018, -.02], .066, .036, glaze, .032, 16)
-    drum([x, 1.21 + tall + .048, -.02], .034, .026, skin('#8c2f25', .9), .034, 12)
-    box([x, 1.21 + tall * .55, .046], [.05, .08, .002], label(herbs[i * 4 + 2]))
+    drum([x, 1.214 + tall / 2, -.02], .058, tall, glaze, .066, 16)
+    drum([x, 1.214 + tall + .018, -.02], .066, .036, glaze, .032, 16)
+    drum([x, 1.214 + tall + .048, -.02], .034, .026, skin('#8c2f25', .9), .034, 12)
+    box([x, 1.214 + tall * .55, .046], [.05, .08, .002], label(herbs[i * 4 + 2]))
   }
-  box([.35, 1.29, -.03], [.11, .16, .11], skin('#8f3a2a', .4, .3), .01)
+  box([.35, 1.294, -.03], [.11, .16, .11], skin('#8f3a2a', .4, .3), .01)
   return g
 }
 
