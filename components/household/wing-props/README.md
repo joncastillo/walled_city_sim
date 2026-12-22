@@ -13,7 +13,7 @@ The game, lighting export and prop audit use the same loader.
 | Name | Size in mm, width x height x depth | Source |
 | --- | --- | --- |
 | crt | 505 x 350 x 390 | tools-project/blender/kwong-wing/wing-crt.py |
-| kettle | 266 x 223 x 204 | tools-project/blender/wing-kettle.py |
+| kettle | 250 x 222 x 217 | tools-project/blender/wing-kettle.py |
 | cistern | 416 x 290 x 208, reservoir | tools-project/blender/wing-cistern.py |
 
 Run `npm run dev`. Open `/?area=lane&start=wingHall1&story=off` and walk

@@ -141,7 +141,8 @@ spun("Pressed lid", [
     (55, 137), (54, 139), (49, 139), (40, 142), (24, 144), (9, 145), (0, 145)
 ], rim)
 spun("Knob washer", [(0, 144.8), (10, 144.8), (11, 145.6), (10, 147), (0, 147)], bail, 20)
-spun("Lid button", [(0, 147), (7, 147), (6, 150), (9, 153), (11, 156),
+# A shallow press fit keeps the two hidden closing discs off the same plane.
+spun("Lid button", [(0, 146.8), (7, 146.92), (6, 150), (9, 153), (11, 156),
                     (10, 159), (7, 161), (0, 161.5)], grip, 20)
 
 # Two separate U-shaped wires flank the shoulders. The pivot heads
@@ -180,24 +181,32 @@ def fit_study(obj):
             # Sweep the open neck to one side. Both bore and skin follow it.
             distance = x - 103
             bend = distance / 50
-            taper = 1 - .38 * fade(distance / 46)
+            taper = 1 - .44 * fade(distance / 46)
             centre = 118 + .12 * (x - 160) - .013 * (x - 160) ** 2
-            z = centre + (z - centre) * taper + 5 * fade(distance / 46)
-            x = 103 + (40 - taper * y) * math.sin(bend)
-            y = 40 - (40 - taper * y) * math.cos(bend)
+            z = centre + (z - centre) * taper - 5.5 * fade(distance / 46)
+            x = 103 + (34 - taper * y) * math.sin(bend)
+            y = 34 - (34 - taper * y) * math.cos(bend)
         elif part in ("Spun vessel", "Pressed lid", "Knob washer", "Lid button"):
             # Drop the rolled seat and its lid together into the shoulder.
             r = math.hypot(x, y)
             seat = fade((65 - r) / 10)
             scale = 1 - .11 * seat * fade((r - 14) / 22) * fade((z - 116) / 13)
             x, y = x * scale, y * scale
-            z -= seat * min(max(z - 123, 0) * .51, 8.4)
+            if part == "Lid button":
+                z += 4.5 * fade((z - 149) / 12)
+            z -= seat * min(max(z - 120, 0) * .56, 11.3)
         elif part in ("Bail wire", "Arched grip"):
             # Swing the paired wires back, retaining the short pivot ends.
             h = z - 131
             lean = math.radians(13) * fade(h / 18)
             y, z = (y * math.cos(lean) + h * math.sin(lean),
                     131 + h * math.cos(lean) - y * math.sin(lean) - .105 * x * fade(h / 68))
+        if part == "Spun vessel":
+            # Bring the neck up the flank and widen the belly above its foot.
+            lift = 11.5 * fade((x - 72) / 28) * fade((z - 25) / 28) * fade((115 - z) / 38)
+            x, z = x - .245 * lift, z + lift
+            belly = 1 + .065 * fade((z - 9) / 23) * fade((124 - z) / 34) * fade((130 - x) / 22)
+            x, y = x * belly, y * belly
         vertex.co = Vector((x, y, z)) * .001
     obj.vertex_groups.clear()
     obj.data.update()
@@ -232,7 +241,8 @@ body.data.transform(Matrix.Scale(.001, 4))
 body.data.update()
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=.95, island_margin=.003)
+# Split the concave neck before its return overlaps the shoulder.
+bpy.ops.uv.smart_project(angle_limit=.93, island_margin=.003)
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
 if "--h3" in args:
