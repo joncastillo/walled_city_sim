@@ -231,6 +231,8 @@ export function northBlock(fittings: Promise<void>[]) {
           door.rotation.y = yaw
           detail.add(door)
           const lamp = hungTube(Math.min(1.2, w - .3), r() < .3 ? .3 : 0)
+          // No ceiling over the street: two arms from the wall take the wires.
+          for (const s of [-1, 1]) { const [ax, az] = at(s * Math.min(1.2, w - .3) * .36, .23); soup.box('#3d3a33', ax, 3.2, az, .03, .03, .48, yaw) }
           const [lx, lz] = at(0, .45)
           lamp.position.set(lx, 2.85, lz)
           lamp.rotation.y = yaw + Math.PI / 2
@@ -242,7 +244,12 @@ export function northBlock(fittings: Promise<void>[]) {
         board.position.set(bx, 3.6 + (li % 3) * 1.4, bz)
         board.rotation.y = yaw + Math.PI / 2
         // Not in the stretch matched to the photograph (photo-signs.ts).
-        if (bx < -22 || bx > 1) { detail.add(board); arms.push(new T.Box3().setFromObject(board)) }
+        if (bx < -22 || bx > 1) {
+          detail.add(board)
+          arms.push(new T.Box3().setFromObject(board))
+          // Two arms carry it from the wall.
+          for (const dy of [-.95, .95]) { const [ax, az] = at(w / 2 * (li % 2 ? 1 : -1), .15); soup.box('#3d3a33', ax, board.position.y + dy, az, .035, .035, .3, yaw) }
+        }
       } else {
         for (let u = -L / 2 + 2; u < L / 2 - 1; u += 4 + r() * 3) {
           // A framed plank or sheet door with a step, hasp and handle, sometimes ajar (fittings.ts). The random draws match the old slab.
