@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { b1Part } from '../../../../components/architecture/b1-parts'
+import { tag } from '../../../../engine/tag'
 import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
 import { bakedMap, pbrFinish } from '../../../../materials/pbr/maps'
 import { painted } from '../../../../materials/painted'
@@ -46,10 +47,10 @@ function dress(material: T.MeshStandardMaterial) {
   return dressed.get(material)!
 }
 
-function part(parent: T.Object3D, name: string) {
+function part(parent: T.Object3D, name: string, doc: string) {
   const at = parent.children.length
   b1Part(parent, name)
-  for (const added of parent.children.slice(at)) added.traverse(o => { if (o instanceof T.Mesh) o.material = dress(o.material as T.MeshStandardMaterial) })
+  for (const added of parent.children.slice(at)) tag(added, doc).traverse(o => { if (o instanceof T.Mesh) o.material = dress(o.material as T.MeshStandardMaterial) })
 }
 
 type Hole = { from: number, to: number, sill: number, head: number }
@@ -191,14 +192,15 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   g.add(ground.mesh(finish.floor), top.mesh(finish.ceiling), dado.mesh(finish.dado))
 
   // The beams and surface wiring, modelled by tools-project/blender/b1/acu-wiring.py.
-  part(g, 'acu-wiring')
+  part(g, 'acu-wiring', 'wires')
   // The landing and corner doors and the casement windows, modelled by tools-project/blender/b1/acu-openings.py.
-  part(g, 'acu-doors')
-  part(g, 'acu-windows')
-  part(g, 'acu-landing-door')
+  part(g, 'acu-doors', 'home-doorframe')
+  part(g, 'acu-windows', 'room-window')
+  part(g, 'acu-landing-door', 'home-doorframe')
   kitchenWall(g, floor, home)
   // The medicine stock in the corner, modelled by tools-project/blender/b1/acu-stock.py.
-  for (const name of ['shelves', 'cartons', 'sacks', 'herbs', 'trays']) part(g, 'acu-corner-' + name)
+  const stock = { shelves: 'room-shelving', cartons: 'room-cartons', sacks: 'room-sacks', herbs: 'room-herb-trays', trays: 'room-herb-trays' }
+  for (const [name, doc] of Object.entries(stock)) part(g, 'acu-corner-' + name, doc)
   g.traverse(o => { o.userData.excludeFromBake = true })
   parent.add(g)
 }

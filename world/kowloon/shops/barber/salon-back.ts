@@ -70,10 +70,8 @@ export function salonBack(g: T.Group, x: number, z: number) {
     basin.position.set(x + .19, 0, z + 2.93)
     g.add(basin)
   })
-  about(g, 'shop-washroom', () => {
-    shower(g, x + 1.9, 0, z + 4.55, -1)
-    bucketAndScoop(g, x + 1.68, y, z + 4.2)
-  })
+  about(g, 'shop-shower', () => shower(g, x + 1.9, 0, z + 4.55, -1))
+  about(g, 'washroom-bucket', () => bucketAndScoop(g, x + 1.68, y, z + 4.2))
   about(g, 'home-washer', () => {
     washer(g, x + .31, y, z + 3.55)
     powder(g, x + .12, y + .98, z + 3.34)
