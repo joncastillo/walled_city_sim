@@ -78,7 +78,11 @@ function creaseMap(low: boolean, name: PersonName) {
 
 // Tile a signed slope field. Each small depression has a random radius
 // and a soft edge. Mip filtering averages distant slopes back to flat.
+const poreTiles = new Map<number, T.DataTexture>()
 function pores(seed: number) {
+  // One tile for each face, however many people wear it.
+  const first = seed, made = poreTiles.get(first)
+  if (made) return made
   const size = 256
   const next = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   const values = new Float32Array(size * size * 4)
@@ -105,6 +109,7 @@ function pores(seed: number) {
   tile.magFilter = T.LinearFilter
   tile.minFilter = T.LinearMipmapLinearFilter
   tile.needsUpdate = true
+  poreTiles.set(first, tile)
   return tile
 }
 

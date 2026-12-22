@@ -19,3 +19,7 @@ Auto picks Low for a coarse pointer, limited memory, few CPU threads, a small ma
 After an interrupted startup or graphics context loss, the next load in that tab may use a lower tier. The menu shows the active fallback. Change the menu setting to retry.
 
 See [quality selection](../../engine/quality.ts) and [texture generation](../../tools-project/texture_tiers.py) for the exact rules.
+
+## Building 1 parts
+
+A part in `components/architecture/b1-parts/` carries its pictures inside the model file. On Low the game loads a copy with the pictures at 256 pixels, made by [street_tiers.py](../../tools-project/street_tiers.py). The geometry is the same. Check a new part on Low as well as High.
