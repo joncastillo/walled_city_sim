@@ -137,3 +137,31 @@ d = np.where((chips > .655)[..., None], under, d)
 d = np.where(((chips > .618) & (chips <= .63))[..., None], flat(w, h, (30, 34, 26)), d)
 d = blend(d, (38, 32, 24), np.clip((wrap(w, h, 12) - .55) * 2.2, 0, 1) * .55)
 save('frame', d + rng.normal(0, 6, (h, w, 1)))
+
+# Old reeded glass: grey-green, streaked by rain, dust thick along the foot and in the corners.
+w, h = 256, 256
+x, y = np.meshgrid(np.arange(w) / w, np.arange(h) / h)
+d = flat(w, h, (66, 80, 72)) * (.82 + .36 * wrap(w, h, 5))[..., None]
+d *= (.93 + .07 * np.sin(x * 130))[..., None]
+d = blend(d, (132, 140, 126), np.clip((wrap(w, h, 40)[0:1, :] - .55) * 2.5, 0, 1) * (.15 + .5 * wrap(w, h, 7)))
+edge = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y))
+d = blend(d, (50, 42, 28), np.clip(1 - edge / (.06 + .12 * wrap(w, h, 14)), 0, 1) * .85)
+d = blend(d, (74, 64, 44), np.clip((y - .62) * 2.6, 0, 1) * wrap(w, h, 30))
+d = blend(d, (38, 34, 26), np.clip((wrap(w, h, 60) - .66) * 5, 0, 1) * .7)
+# Four panes that weathered differently: clean middle, rain runs, dusty lower half, smeared.
+q = [flat(w, h, (66, 80, 72)) * (.8 + .4 * wrap(w, h, n))[..., None] for n in (3, 4, 5, 6)]
+q[0] = blend(q[0], (150, 160, 146), np.clip(1 - np.abs(x - y * .5 - .2) * 6, 0, 1) * .3)
+q[1] = blend(q[1], (130, 138, 122), np.clip((wrap(w, h, 46)[0:1, :] - .55) * 2.6, 0, 1) * (.2 + .6 * y))
+q[2] = blend(q[2], (96, 86, 62), np.clip((y - .4 + .3 * wrap(w, h, 9)) * 1.6, 0, 1) * .85)
+q[3] = blend(q[3], (122, 126, 108), np.clip((wrap(w, h, 8) - .45) * 2, 0, 1) * .55)
+q = [blend(p, (46, 38, 26), np.clip(1 - edge / (.04 + .14 * wrap(w, h, n)), 0, 1) * .85) for p, n in zip(q, (11, 16, 9, 20))]
+save('glass', np.concatenate([np.concatenate(q[:2], 1), np.concatenate(q[2:], 1)], 0) + rng.normal(0, 4, (h * 2, w * 2, 1)))
+
+# A flap of carton taped into an empty sash: flute ribs, a fold, a water stain and brown tape at the corners.
+d = flat(w, h, (132, 100, 62)) * (.86 + .28 * wrap(w, h, 6))[..., None]
+d *= (.93 + .07 * np.sin(x * 150))[..., None]
+d *= (1 - .3 * np.clip(1 - np.abs(y - .62 - .08 * x) * 40, 0, 1))[..., None]
+d = blend(d, (86, 62, 38), np.clip((wrap(w, h, 5) - .5) * 4, 0, 1) * np.clip((y - .35) * 2, 0, 1) * .8)
+for u in (x + y, (1 - x) + y, x + (1 - y), 2 - x - y):
+    d = blend(d, (162, 132, 74), ((u > .2) & (u < .34)) * .9)
+save('card', d + rng.normal(0, 5, (h, w, 1)))
