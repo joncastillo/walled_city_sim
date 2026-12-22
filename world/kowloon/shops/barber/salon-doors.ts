@@ -7,9 +7,10 @@ import { about } from '../../../../engine/tag'
 import { painted } from '../../../../materials/painted'
 import { hungTube } from '../../../../components/household/hung-tube'
 import { tiles } from '../../studies/hairdresser/tiles'
-import { doorHead } from '../../buildings/mei-building/rooms/module'
 import { nameBoard } from './front'
 import { prop } from './props'
+
+const doorHead = 2.05 // The building's door head (its rooms/module.ts).
 
 function leaf(g: T.Group, name: string, x: number, z: number, yaw: number) {
   const made = prop(g, name, x, .012, z, yaw, 'shop-salon-front')
