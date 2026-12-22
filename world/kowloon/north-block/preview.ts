@@ -157,6 +157,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       part(new T.BoxGeometry(.1, .03, .03), bracket, .06, f.y)
       const tube = glow(kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
       part(new T.BoxGeometry(.62, .04, .05), tube, .08, f.y)
+      part(new T.BoxGeometry(.12, .03, .12), bracket, .02, f.y + .03) // the plate that holds it to the wall
       flickers.push({ light, power: f.power, tube, colour: tube.color.clone(), at: flickers.length * 3.7 + k })
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
@@ -190,7 +191,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
     }
   }
   const lowTier = tier === 'low'
-  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[15, 'cool', 1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
+  const alleySet: [number, keyof typeof fit, 1 | -1][] = [[15, 'cool', -1], [13, 'tube', -1], [19, 'tube', 1]] // Shop fronts have their own tubes; the lane has few.
   for (const [i, [k, kind, side]] of alleySet.entries()) lamp(alleyBMetres, k, kind, side)
   const crossLine = crossLane.map(fromPlan)
   const crossSet: [number, keyof typeof fit, 1 | -1][] = [[9, 'tube', -1]]

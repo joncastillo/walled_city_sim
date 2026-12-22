@@ -15,6 +15,15 @@ const blocks = trace.lots.filter(l => neighbours.has(l.id)).map(l => ({
   id: l.id, ring: l.at.map(register), floors: l.floors,
 }))
 
+function within(ring: { x: number, z: number }[], x: number, z: number) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j]
+    if ((a.z > z) !== (b.z > z) && x < a.x + (z - a.z) / (b.z - a.z) * (b.x - a.x)) inside = !inside
+  }
+  return inside
+}
+
 export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string, T.Group>) {
   const glass = new T.MeshLambertMaterial({ color: '#1d272c' }), lit = new T.MeshBasicMaterial({ color: '#6d6650' })
   for (const [index, { id, ring, floors }] of blocks.entries()) {
@@ -44,6 +53,12 @@ export function massing(g: T.Group, wall: T.Material, roots: ReadonlyMap<string,
         const x = (k + .5) * length / bays
         for (let level = 0; level < floors - 1; level++) {
           const y = level * storey + 1.4
+          // A wall shared with a taller neighbour has no window: only its bars would show, through the far side.
+          const against = [-.55, 0, .55].some(off => {
+            const at = (x + off) / length, px = a.x + dx * at + dz / length * .12, pz = a.z + dz * at - dx / length * .12
+            return blocks.some((other, o) => o !== index && y - .6 < (other.floors - 1) * storey && within(other.ring, px, pz))
+          })
+          if (against) continue
           const lamp = (level * 5 + k * 3 + index) % 13 === 0
           tag(box(edge, [x, y, -.018], [1.03, 1.15, .036], lamp ? lit : glass),
             lamp ? 'lane-lit-window' : 'lane-upper-window')

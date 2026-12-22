@@ -14,6 +14,8 @@ Use settings to list the defaults. Keep keys and tokens in the environment.
 Use settings_history to audit edits. Start freezes run_settings and joining
 freezes each agent's effective values. Set overrides before starting.
 Change max_agents live for admissions. Existing workers can finish.
+max_agents counts live workers in all runs together. Raise the global
+value when several runs share the machine, within what the machine can carry.
 For the main server, include all four ports above in reserved_ports.
 Preserve any other host reservations when updating the list. Keep the heartbeat
 interval shorter than the stale timeout.
@@ -23,7 +25,8 @@ and photo saturation. The default workflow includes characters between
 refine and motion. Include characters explicitly in custom workflows.
 
 Time is seconds per run. Spending is cumulative per project in one agreed
-currency. A project cap still applies across agents. Zero means no configured
+currency. It counts charge entries only. Model usage is separate: when a
+budget is given, say whether it means charges or model usage. A project cap still applies across agents. Zero means no configured
 limit for time, spend or retry count. Check usage separately. The stall_limit setting defaults to
 three consecutive checker scores at or below the best. This finishes the
 cutout. Any improvement resets the count. retry_limit is a separate cap.

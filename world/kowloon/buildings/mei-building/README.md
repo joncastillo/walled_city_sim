@@ -11,6 +11,7 @@ the salon, furniture and meter bank. Add `&plain` for a shell study.
 |---|---|
 | `plan.ts` | Sizes and positions, including the toilets and drain stack |
 | `build.ts` | What is drawn |
+| `switching.ts` | Which lamps are on and how bright: rooms follow Mei, the dimmer stair stays lit |
 | `lights.ts`, `fittings.ts` | Where each floor's lamps are, shared with the light bake, and the fittings drawn at them |
 | `walk.ts` | Where Mei can stand, heights and place names |
 | `aerials.ts` | Roof aerials and washing lines |

@@ -37,6 +37,11 @@ reference camera at walking height and a second at the closest usable view.
 Separate sky, powered fixtures, practical emitters and reflected light.
 Check openings and power states before compensating with exposure.
 
+- Every light source has a visible fitting. Take the bake's lights and
+  the scene's fittings from one list. Give each fitting its own light,
+  within the phone light budget.
+- Bake contact shadows under furniture. Without them it looks pasted on.
+
 - Inspect grey geometry, normals and wall thickness. Trace leaks and
   implausible shadows to an actual emitter or opening. Check direct light,
   then indirect response, then reflections and camera adaptation.

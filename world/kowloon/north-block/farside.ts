@@ -225,6 +225,7 @@ export function farSide(scene: T.Scene) {
   many(new T.BoxGeometry(.1, 2.6, .1), iron, posts)
   many(new T.ConeGeometry(2, .65, 4).rotateY(Math.PI / 4), new T.MeshLambertMaterial({ color: '#4f7a68', flatShading: true }), roofs)
   many(new T.BoxGeometry(1.7, .09, .4), new T.MeshLambertMaterial({ color: '#8a6a48' }), seats)
+  many(new T.BoxGeometry(.08, .52, .34), iron, seats.flatMap(([px, , pz]) => [-.7, .7].map((dx): [number, number, number, number] => [px + dx, .26, pz, 1])))
   // The estate's yellow globe lamps along its pavement (U06).
   const lamps: [number, number, number, number][] = Array.from({ length: low ? 8 : 16 }, (_, k) => [-90 + k * (low ? 24 : 12), 0, -30.2, 1])
   many(new T.CylinderGeometry(.06, .08, 3.6, 6).translate(0, 1.8, 0), new T.MeshLambertMaterial({ color: '#1d1f1d' }), lamps)

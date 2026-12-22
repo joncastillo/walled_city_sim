@@ -10,6 +10,7 @@ import * as T from 'three'
 import { mobileLights } from '../engine/mobile-lights'
 import { crashLog } from '../engine/crash-log'
 import { mark, stats } from '../engine-project/perf'
+import { loadMode, loadSetting } from '../engine/load-mode'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
@@ -83,6 +84,7 @@ function setupControlsPanel() {
   }
 }
 setupControlsPanel()
+loadSetting(document.querySelector<HTMLSelectElement>('#loading')!)
 
 export async function start() {
   const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
@@ -142,7 +144,9 @@ export async function start() {
     relight?.(camera)
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
+    stream()
     draw(scene)
+    streaming?.drawn()
     cleanTextures?.(ms)
     measure?.end()
   }
@@ -153,6 +157,14 @@ export async function start() {
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene, safe)
   if (!mode) batchVisibility(scene, camera)
+  // Unload hidden storeys or distant parts when the player chose a lighter loading mode.
+  const streaming = !mode && loadMode !== 'full' && !query.has('studyCapture')
+    ? (await import('../engine/load-zones')).streamZones(scene, { mode: loadMode, canvas, keepTextures: tier === 'high', ...(await import('../world/kowloon/load-zones')).loadZones() })
+    : null
+  const walker = scene.userData.walker as T.Object3D | undefined, standing = new T.Vector3()
+  const stream = () => streaming?.update(camera.position, walker ? standing.copy(walker.position).setY(walker.position.y + 1) : camera.position)
+  stream()
+  if (streaming && query.has('stats')) Object.assign(window, { kowloonLoading: streaming.info })
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {

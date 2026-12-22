@@ -21,6 +21,11 @@ raw score and scale, including rejected versions. Display all grades as
 
 ## One object at a time
 
+Each agent works on one object at a time. Several agents may work at once
+when asked. Before work starts, post every object, door, lamp and corridor
+surface in scope as its own Pending entry. Name entries with the words the
+owner searches for, such as bottles or jars.
+
 1. Claim the cutout under its room. Check physical fit first. Search
    by image and text. Save the original, source ID, page, crop and camera.
    For the book use the [private reference index](../tools-project/city-book/README.md).
@@ -29,22 +34,68 @@ raw score and scale, including rejected versions. Display all grades as
    Measure the worst visible offset. Fix shape in the shared component or
    Blender. For a new model, follow [Hunyuan, then Blender](#hunyuan-then-blender).
    Check another angle before painting. Keep unknown sides provisional.
-3. Fit the UVs. Use P-H3-Image in ComfyUI for masked surface variations
-   when helpful, including signs, lettering and logos. Preserve edges and
-   scale. Save the input ID, mask, workflow, model, prompt and seed. Keep generated textures separate
+3. Fit the UVs. Pick the surface from [the table](#choose-the-surface).
+   For P-H3-Image in ComfyUI, preserve edges and scale. Save the input ID, mask, workflow, model, prompt and seed. Keep generated textures separate
    from historical photos. Test roughness, normals and seams in the game.
 4. Change one defect, recapture the same view and submit it for independent
    grading. Check the wider scene and another angle. Save each result
    and its images to the scene database. Use the three-check rule above. Record unresolved
    defects even when progress stops. Check lighting separately from the
    lane's shape and material grade.
-5. Keep variation, wear and damage as component inputs. Put documented
+5. Score from play distance and a close-up, at 1920 x 1080 or larger,
+   cropped and not shrunk. Keep one checker for all rounds of the object.
+   Merge the best-scoring version, not the latest.
+6. Keep variation, wear and damage as component inputs. Put documented
    offsets, sign text and evidence in the location module. Retest other
    instances, collisions and the walking route before baking.
 
 For a business known only from text, build a labelled study linked to the
 passage. Use period analogues for construction and materials. Leave the
 photo-match score and exact placement open until direct evidence appears.
+
+## Choose the surface
+
+| Surface | Make it with |
+| --- | --- |
+| Posters, lettering, logos, portraits, calendars, printed cloth, bedding | P-H3-Image. Check lettering against the photo. |
+| Walls, floors, ceilings, plain paint, metal, regular repeats | An existing material in `public/surfaces`, or code |
+| Doors | Both: code for the leaf, P-H3-Image for printed or painted marks |
+| Not sure | Make both. A fresh checker picks blind. Do not ask the owner. |
+
+Start from an existing project material with colour, relief and shine.
+Draw a new map only when none fits. See the [material guide](textures/common.md#choose-the-tool).
+
+## Room and object rules
+
+The owner found these faults in the game. Check each one before submitting.
+
+Shape and surface
+
+- Check shape first, then texture and relief, then resolution. Judge close up.
+- Soften edges. Round rims, close tube ends and join legs to seats.
+- Pits and peeling paint show relief. Model lifted flakes on the worst patches.
+- Sacks show a rough crisscross hessian weave.
+- Cloth hangs like cloth. Use the curtains as the target.
+- Water in bowls and pails is clear. A squat toilet shows no pool.
+
+Placement
+
+- Nothing overlaps a window, a door or a door swing. Nothing hides behind
+  furniture. No duplicate clocks.
+- Every door has a frame and hinges. Finished rooms stand open so the
+  owner can walk in.
+- When a support changes, recheck everything resting on it.
+
+Light
+
+- Every light has a visible fitting. Doors, bulbs and tubes are on the queue.
+- A room's light comes on when Mei walks in and goes off when she leaves.
+  Fluorescent tubes flicker before they light. Bare bulbs do not.
+- Stairwells use low-wattage fluorescents, dimmer than rooms.
+- Bake contact shadows under furniture.
+- Rebuild a floor's lighting once, when the floor is finished. A part that
+  replaces a baked box must hide the box, not remove it, or the floor loses
+  its baked light. `npm run check:seams` fails when that happens.
 
 ## Hunyuan, then Blender
 
@@ -66,7 +117,7 @@ Hunyuan steps:
 Blender steps:
 
 1. Fix the shape.
-2. Paint the surface with [h3.py](textures/common.md#local-comfyui-setup).
+2. Make the surface from [the table](#choose-the-surface). Paint with [h3.py](textures/common.md#local-comfyui-setup) only where it says so.
 3. Check the object in its room.
 4. Score it against the photo.
 
@@ -79,6 +130,7 @@ Post every draft and revision with its GLB on the
 | Blender revision | `Revision 1 / Blender` | `blender` |
 
 All agents share one ComfyUI queue. Cancel only your own jobs.
+Few objects suit Hunyuan. On Building 1's first floor only sacks did.
 
 ## Before cutouts
 
@@ -158,6 +210,20 @@ game rig and [check contacts in play](../ai_automation/subtasks/_workflow_motion
 
 Claim scene tasks in separate worktrees. Follow the shared
 [handoff rules](../ai_automation/subtasks/_workflow_shared_run.md#handoff).
+Give each maker its own module files. Put pieces two buildings share in
+`components/`. Done means merged to origin main.
+
+This PC has a failing CPU core and one 24 GB graphics card.
+
+1. Run 3 or 4 makers at most, counting other sessions.
+2. Each maker keeps one browser, closes it after each capture and stops
+   its dev server between rounds.
+3. Run `acquire gpu` in the worker shell before a capture, a paint job or
+   a render, and `free gpu` after. False means wait.
+4. Do not render in Blender on the GPU while ComfyUI is working.
+5. If memory runs out: close headless browsers whose script has exited,
+   restart ComfyUI only when it is stuck and holds none but our jobs, then
+   resume the same agents.
 
 ## Asset review
 
@@ -176,7 +242,11 @@ the revision with `--ack <revision>`. Follow the [feedback schedule](../ai_autom
 
 ## Push and deploy
 
-For playable milestones, run `npm run check:seams` and `npm run build`.
+During refine work run `npx tsc --noEmit`, `npx vite build` and
+`npm run check:seams`. Bake only rooms you own with
+`npm run bake:room -- ROOM_FOLDER`. `npm run build` also rebakes every
+stale room in every building, so keep it for a release.
+Deploy after every 5 finished objects, and at once for a fix the owner asked for.
 For visual milestones, inspect the output of `npm run capture`. Run `npm run report`
 for the [progress page](progress/README.md#update-the-progress-page).
 Check the [usage meter](usage.md) and follow the [release guide](releases.md).
@@ -193,6 +263,8 @@ playable URL. For the noodle shop use ?start=noodles&stats. Keep the
 tab visible. Warm up for five seconds, then repeat a ten-second walk
 and turn three times. Use the same path and interactions each time.
 Reload for another test. Check the actual tier and drawing buffer size.
+Report the size of each new model file. One floor's furniture file reached
+7.4 MB and loads at startup.
 
 Read the overlay or copy JSON.stringify(window.kowloonStats.samples)
 after route 3/3. Record three samples per real device. Use the build

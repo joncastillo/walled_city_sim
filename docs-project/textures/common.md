@@ -39,6 +39,17 @@ before a final wrap. Use the review rules for the requested mode.
 
 ## Choose the tool
 
+Start from an existing material in `public/surfaces`. Those have colour,
+relief and shine, and are why the alley looks less like a game than the rooms.
+Reference the files from the model. Do not pack copies into each model.
+Use the [surface table](../scene-workflow.md#choose-the-surface) to pick code or P-H3-Image.
+
+For a library map, use Poly Haven or ambientCG (both CC0). Read the terms
+of any other source first. Never use a library map as it comes: tint it to
+the 1989 palette and add wear in code per object. Make our own maps for
+walls, floor tiles, painted doors and hessian. Record the source and
+licence in [credits](../../materials/CREDITS.md).
+
 For a new repeating wall, ground surface or tile, write or reuse a texture generator.
 Set the pattern in metres. Build tile courses and grout from the same grid.
 Place damp below a leaking pipe and chips along exposed edges. Bake costly
@@ -89,7 +100,7 @@ For repeating tiles, view the output repeated two by two and fix any visible sea
 - Wrong silhouette, folds or contact? Fix the mesh or pivot. Edit simple procedural shapes in TypeScript. Paint cannot make a handle stand away from a door.
 - Stretched checker squares? Correct the UV unwrap, seams and padding. Bake fine relief into normals when the silhouette already works.
 - Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
-- Light coming through walls? Check openings, wall thickness and [bake coverage](lighting.md#check-the-north-block). Run `npm run build` to refresh stale maps in registered rooms.
+- Light coming through walls? Check openings, wall thickness and [bake coverage](lighting.md#check-the-north-block). Run `npm run bake:room -- ROOM_FOLDER` to refresh a stale map in a room you own.
 
 ## Check a painting
 
@@ -133,7 +144,7 @@ Score each question from 0 to 5. Use 0 for missing evidence, 1 for broken, 2 for
 
 ## Finish
 
-Run npm run build and npm run check:seams. Check ?textures=high, mid and low on desktop and phone. Record load sizes, performance and the Mid result. Commit changed lightmaps with their JSON. Recheck the merged scene.
+Run `npx tsc --noEmit`, `npx vite build` and `npm run check:seams`. Bake only rooms you own; `npm run build` rebakes every stale room in every building. Check ?textures=high, mid and low on desktop and phone. Record load sizes, performance and the Mid result. Commit changed lightmaps with their JSON. Recheck the merged scene.
 
 The coordinator records the independent verdict, reviewer and evidence
 in the scene reviews table. Keep blind packets private.

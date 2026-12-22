@@ -116,6 +116,7 @@ export function sundries(g: T.Group, scene: T.Scene, wall: T.Material, floor: T.
   }
   said('shop-sundries-shelves')
   box(g, [center, 2.72, face + 1.31], [1.24, 0.04, 0.1], glow('#f4e5bb', 2.2))
+  for (const dx of [-.5, .5]) box(g, [center + dx, 2.92, face + 1.31], [.012, .36, .012], '#2b2c29')
   said('shop-tube-light')
   light(scene, [center, 2.36, face + 1.31], '#ffe0aa', 4, 3.8)
 }
