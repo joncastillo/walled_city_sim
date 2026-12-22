@@ -197,9 +197,9 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
 }
 
 // Real joints for the washroom's shared basin and shower, and footrests and a bowl for its squat pan.
-function washFittings(g: T.Group, floor: number, { west, east, south }: AcupuncturistShell['washroom']) {
+function washFittings(g: T.Group, floor: number, { west, east, north, south }: AcupuncturistShell['washroom']) {
   const iron = flat('acu-pipe', '#5d625c', .5, .6, 2), china = flat('acu-china2', '#dcd9c8', .14, 0, .6)
-  const dark = flat('acu-drain', '#241e14', .35), basin = east + .05 - .41, head = south - .42
+  const dark = flat('acu-drain', '#241e14', .35), basin = north + .31, head = south - .42
   const join = (a: [number, number, number], b: [number, number, number], r: number) => {
     const from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
     add(g, new T.CylinderGeometry(r, r, along.length(), 8), iron, from.add(to).multiplyScalar(.5).toArray())
