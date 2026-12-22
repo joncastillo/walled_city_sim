@@ -80,13 +80,14 @@ export function bedding(g: T.Object3D, origin: T.Vector3Tuple, size: T.Vector3Tu
   const steps = lightGraphics ? 10 : 20
   const nx = Math.ceil(steps * Math.max(.6, w)), nz = Math.ceil(steps * Math.max(.6, d))
   const geo = new T.BoxGeometry(w, h, d, nx, 6, nz)
-  const { position: p, uv } = geo.attributes
+  const { position: p, normal, uv } = geo.attributes
   const round = Math.min(.04, h * .38)
   const limit = new T.Vector3(w / 2 - round, h / 2 - round, d / 2 - round)
   const low = limit.clone().negate()
   const v = new T.Vector3(), a = new T.Vector3()
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i)
+    const layer = v.y / h
     a.copy(v).clamp(low, limit)
     v.sub(a).normalize().multiplyScalar(round).add(a)
     const x = v.x * 2 / w, z = v.z * 2 / d
@@ -97,8 +98,17 @@ export function bedding(g: T.Object3D, origin: T.Vector3Tuple, size: T.Vector3Tu
     if (kind !== 'bolt') v.y += top * h * (loft + wrinkle * (soft ? .06 : .023))
     v.x *= 1 - (soft ? .13 : .02) * z ** 6
     v.z *= 1 - (soft ? .1 : .018) * x ** 6
+    // Side boxing is cut from a separate strip. Run its warp vertically,
+    // without shearing the print over the depth of the mattress.
+    const end = Math.abs(normal.getX(i)) > .5, face = Math.abs(normal.getY(i)) > .5
+    if (kind === 'mattress' && Math.abs(layer) < .45) {
+      const edging = Math.abs(layer) > .29 ? .005 : -.001
+      if (Math.abs(x) > .94) v.x += Math.sign(v.x) * edging
+      if (Math.abs(z) > .94) v.z += Math.sign(v.z) * edging
+    }
     p.setXYZ(i, v.x, v.y, v.z)
-    uv.setXY(i, (v.x + v.y * .72) / .44, (v.z + v.y) / .44)
+    const scale = kind === 'bolt' ? .285 : .44
+    uv.setXY(i, (end ? v.z : v.x) / scale, (face ? v.z : v.y) / scale)
   }
   geo.computeVertexNormals()
   const piece = new T.Mesh(geo, cotton(print))
