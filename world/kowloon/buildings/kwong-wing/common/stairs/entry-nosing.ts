@@ -1,10 +1,41 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
+import { canvasMap } from '../../../../../../materials/canvas-map'
 
 // P38 and P22 show a pale grooved strip between the square mosaic and
 // the rounded front. Dimensions in metres are inferred.
 const inset = .046, drop = .018
+
+// Four bands of fine aggregate shared by this flight. Grime collects
+// at the ends. The scored lines stay visible on the simpler Low profile.
+export function streetEdge() {
+  const map = canvasMap(1024, 256, c => {
+    const r = random(732)
+    const image = c.createImageData(1024, 256)
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 1024; x++) {
+      const edge = Math.min(x, 1023 - x)
+      const dust = Math.max(0, 1 - edge / (85 + 20 * Math.sin(.15 * y)))
+      const stone = r(), grit = stone < .06 ? -75 : stone > .92 ? 40 : r() * 55 - 28
+      const offset = (y * 1024 + x) * 4
+      const value = 207 + grit - dust * (60 + r() * 70)
+      image.data[offset] = value
+      image.data[offset + 1] = value - 4
+      image.data[offset + 2] = value - 16
+      image.data[offset + 3] = 255
+    }
+    c.putImageData(image, 0, 0)
+    for (let i = 0; i < 1650; i++) {
+      c.fillStyle = r() > .4 ? '#302b2066' : '#f6f4ea99'
+      c.fillRect(1024 * r(), 256 * r(), 1 + r() * 5, 1 + r() * 3)
+    }
+    if (tier === 'low') for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
+      c.fillStyle = '#383127ae'
+      c.fillRect(0, i * 64 + 11 + k * 7.2, 1024, 2)
+    }
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .84, vertexColors: true })
+}
 
 // The box keeps its lightmap receiver. Cut it back to the two seams so
 // the grooved strip owns the top edge, with no hidden face below it.
@@ -28,6 +59,7 @@ function strip(width: number, seed: number) {
   const low = tier === 'low'
   const count = low ? 10 : 22
   const points: number[] = [], colors: number[] = [], faces: number[] = []
+  const uv: number[] = []
   const chips = Array.from({ length: 2 + seed % 3 }, () => ({
     z: (r() - .5) * (width - .08), reach: .008 + r() * .029, depth: .32 + .67 * r(),
   }))
@@ -51,15 +83,18 @@ function strip(width: number, seed: number) {
     if (z - last < .0005) continue
     last = z
     const chip = Math.max(0, ...chips.map(c => c.depth * (1 - Math.abs(z - c.z) / c.reach)))
-    const grain = .9 + r() * .22
+    const margin = Math.max(0, (Math.abs(z) - width * .41) / (width * .09))
+    const grain = .85 + r() * .3 - margin * .22
     const base = points.length / 3
     for (const [i, [x, y, tint]] of section.entries()) {
       const weight = (x + inset) / (inset + .009)
       const cut = chip * weight
       const broken = cut * (1 + y / drop)
       points.push(x - .029 * broken, y - .012 * broken, z)
-      const tone = grain * (tint * (1 - cut) + cut * (.65 + .83 * r()))
-      colors.push(tone, tone * 1.09, tone * 1.22)
+      const tone = grain * (tint * (1 - cut) + cut * (.28 + .79 * r()))
+      colors.push(tone, tone * 1.02, tone * 1.08)
+      const across = x < .005 && y > -.003 ? x + inset : .052 - y
+      uv.push(.5 + (seed % 2 ? z : -z) / width, 1 - (64 * (seed % 4) + 4 + 800 * across) / 256)
       if (base && i < n - 1) {
         const p = base + i
         faces.push(p - n, p, p + 1, p - n, p + 1, p - n + 1)
@@ -69,6 +104,7 @@ function strip(width: number, seed: number) {
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(faces)
   geometry.computeVertexNormals()
   return geometry
