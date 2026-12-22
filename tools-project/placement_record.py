@@ -23,7 +23,7 @@ import service  # noqa: E402
 # These move while the game runs, so only their being there is versioned.
 MOVING = {'road-taxi-passing', 'road-bus', 'hips', 'torso', 'armR', 'elbowR', 'handR', 'armL', 'elbowL', 'handL'}
 ROOM_METHOD = 'viewed in room renders (top and sides), furniture overlap and touching checks'
-OPEN_METHOD = 'sampled walk views of this area and touching check; not every side of every object viewed'
+OPEN_METHOD = 'cut-away renders of each 6 m cell from two angles and a touching check; many views blocked by walls'
 
 
 def digest(parts):
@@ -33,10 +33,12 @@ def digest(parts):
 def place(entry, rooms, scene):
     centre = [(a + b) / 2 for a, b in zip(entry['min'], entry['max'])]
     x, y, z = centre
-    for room in rooms if scene == 'lane-20261220' else []:
-        if (room['west'] - .1 <= x <= room['east'] + .1 and room['north'] - .1 <= z <= room['south'] + .1
-                and room['y'] - .1 <= y < room['y'] + 2.7):
-            return room['building'], room['id']
+    # Exact walls first, so a thing on a shared wall is not filed under the flat next door.
+    for slack in (0, .1) if scene == 'lane-20261220' else ():
+        for room in rooms:
+            if (room['west'] - slack <= x <= room['east'] + slack and room['north'] - slack <= z <= room['south'] + slack
+                    and room['y'] - .1 <= y < room['y'] + 2.7):
+                return room['building'], room['id']
     if scene == 'lane-20261220' and -8.6 <= x <= -1.4 and -4.4 <= z <= 3.3 and y >= 2.8:
         return 'meis-building', 'meis-building-shared'
     if scene == 'lane-20261220' and -7.6 <= x <= -1.6 and z <= -4.3 and y >= 2.8:
