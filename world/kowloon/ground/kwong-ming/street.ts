@@ -190,7 +190,6 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   overhangs(shell, wall)
   const mount = mountSites(shell, scene, low)
   const roots = mount('standing')
-  massing(shell, wall, roots)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
   northServices(shell, scene, low)
@@ -271,6 +270,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   wetLane(shell, floor)
   groundPieces(shell)
   demolish(shell)
+  massing(shell, wall, roots)
   if (lightGraphics) {
     progress?.(68, 'Building apartments...')
     await yieldStreet()
