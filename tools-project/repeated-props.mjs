@@ -22,7 +22,7 @@ try {
     await loadPeople()
     await loadCrowd()
     await (await import('/components/household/water-can/index.ts')).loadWaterCan()
-    for (const kind of ['Room', 'Home', 'Trade']) {
+    for (const kind of ['Room', 'Home', 'Trade', 'Wing']) {
       const library = await import('/components/household/' + kind.toLowerCase() + '-props/index.ts')
       await library['load' + kind + 'Props']()
     }

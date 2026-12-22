@@ -1,4 +1,5 @@
 import type * as T from 'three'
+import { loadWingProps } from '../../../../components/household/wing-props'
 import { wingOn } from './build'
 import { applyWingLight, loadWingLight } from './lighting'
 import { inWing, lot, stair } from './plan'
@@ -18,7 +19,7 @@ export const kwongWing = {
     registerWell(scene)
     registerWing(scene)
   },
-  load: [loadWingLight],
+  load: [loadWingLight, loadWingProps],
   lamp: wingLamps,
   contains: inWing,
   open: wingRoute,
