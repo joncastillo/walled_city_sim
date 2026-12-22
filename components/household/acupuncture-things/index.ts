@@ -294,7 +294,8 @@ const modelled = (name: string, fallback?: () => T.Object3D) => () => {
 
 export const acupuncturistThings: Record<string, () => T.Object3D> = {
   'acu-herbs': modelled('acu-herbs', herbCabinet), 'acu-fridge': modelled('acu-fridge', oldFridge),
-  'acu-stove': modelled('acu-stove'), 'acu-tv': modelled('acu-tv'), 'acu-chest': modelled('acu-chest'),
-  'acu-hungbed': modelled('acu-hungbed'), 'acu-bags': modelled('acu-bags'), 'acu-tubebunk': modelled('acu-tubebunk'), 'acu-desk': modelled('acu-desk'),
-  'acu-chart': pointChart, 'acu-washing': clothesPole, 'acu-curtain': bedCurtain, 'acu-lamp': tableLamp,
+  'acu-chart': modelled('acu-chart', pointChart), 'acu-washing': modelled('acu-pole', clothesPole),
+  'acu-curtain': modelled('acu-curtain', bedCurtain), 'acu-lamp': modelled('acu-lamp', tableLamp),
+  ...Object.fromEntries(['stove', 'tv', 'chest', 'hungbed', 'bags', 'tubebunk', 'desk', 'table', 'clock', 'line', 'highshelf',
+    'crowd26', 'crowd22', 'crowd18', 'crowd8'].map(name => ['acu-' + name, modelled('acu-' + name)])),
 }
