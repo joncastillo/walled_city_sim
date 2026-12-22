@@ -36,12 +36,12 @@ async function turnable(item) {
   stop = null
   get('model').hidden = true
   get('expanded').hidden = false
-  get('hint').textContent = item?.model ? 'Loading 3D model' : ''
-  if (!item?.model) return
+  get('hint').textContent = item?.glb ? 'Loading 3D model' : ''
+  if (!item?.glb) return
   try {
     const { open } = await import('./review.viewer.js')
     if (request !== shown) return
-    const close = await open(get('model'), item.model)
+    const close = await open(get('model'), item.glb)
     if (request !== shown) return close()
     stop = close
     get('model').hidden = false
@@ -93,7 +93,7 @@ export function card(list, item, heading) {
   const bar = el('span', null, 'row')
   bar.append(el('strong', gradeText(heading || item.stage)))
   if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain' : 'grade'))
-  if (item.model) bar.append(el('b', '3D', 'plain'))
+  if (item.glb) bar.append(el('b', '3D', 'plain'))
   button.append(image, bar)
   if (item.view) {
     button.append(el('span', recorded(item), 'meta'))

@@ -46,7 +46,7 @@ captures and reviews. Keep the view name for matching cameras. Omit missing
 scores. Use Pending for blocked work and Done only after the scoped check.
 The page checks for updates every 20 seconds. Keep the archive private.
 
-To show a 3D model, add `"model":".local/shape.glb"` to a shot beside its
+To show a 3D model, add `"glb":".local/shape.glb"` to a shot beside its
 `src` picture. Visitors open the picture and turn the model by hand. Use a
 self-contained GLB. Textures are reduced to 1024 px and the result must be
 under 40 MB. Post rejected models too.

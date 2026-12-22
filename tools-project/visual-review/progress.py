@@ -122,8 +122,8 @@ def build(folder, record=None):
         for event in json.loads(record.read_text(encoding="utf8")):
             for image in event.get("refs", []) + ([event["shot"]] if "shot" in event else []):
                 image["src"] = copy_image(folder, Path(image["src"]))
-                if "model" in image:
-                    image["model"] = copy_model(folder, Path(image["model"]))
+                if "glb" in image:
+                    image["glb"] = copy_model(folder, Path(image["glb"]))
             if event.get("id") and any(e.get("id") == event["id"] for e in events):
                 if event not in events:
                     raise ValueError("Attempt ID already in use")

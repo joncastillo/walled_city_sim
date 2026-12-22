@@ -110,23 +110,24 @@ class PrivateReview(unittest.TestCase):
             (board / "batch.json").write_text(json.dumps([{
                 "id": "model-1", "key": "phone", "group": "Models", "title": "Phone",
                 "shot": {"view": "Front", "stage": "Shape", "src": str(board / "front.png"),
-                         "model": str(board / "shape.glb")}}]))
+                         "glb": str(board / "shape.glb"), "model": "Hunyuan3D 2.1"}}]))
             build(board, board / "batch.json")
             event = json.loads((board / "attempts.json").read_text())[0]
-            self.assertEqual((board / event["shot"]["model"]).read_bytes(), small)
+            self.assertEqual((board / event["shot"]["glb"]).read_bytes(), small)
             with patch.object(shared.service, "upload") as upload, patch.object(shared.service, "query"):
                 shared.publish(board, [event])
             self.assertEqual([c.args[1] for c in upload.call_args_list],
-                             [Path(event["shot"][k]).stem for k in ("src", "model")])
+                             [Path(event["shot"][k]).stem for k in ("src", "glb")])
             files = {hashlib.sha256(d).hexdigest(): d for d in (small, (board / event["shot"]["src"]).read_bytes())}
             old = json.loads(json.dumps(event))
-            old["shot"]["model"] = ".local/shape.glb"
+            old["shot"]["glb"] = ".local/shape.glb"
             rows = [None, {"rows": [[json.dumps(event)], [json.dumps(old)]]}]
             with patch.object(shared.service, "query", return_value=rows), \
                     patch.object(shared.service, "download", side_effect=files.__getitem__):
                 new, kept = shared.fetch(board / "host")
-            self.assertEqual((board / "host" / new["shot"]["model"]).read_bytes(), small)
-            self.assertNotIn("model", kept["shot"])
+            self.assertEqual((board / "host" / new["shot"]["glb"]).read_bytes(), small)
+            self.assertNotIn("glb", kept["shot"])
+            self.assertEqual(kept["shot"]["model"], "Hunyuan3D 2.1")
 
 
 if __name__ == "__main__":

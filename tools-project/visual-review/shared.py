@@ -23,7 +23,7 @@ def publish(folder, events):
         if not event.get("id"):
             raise ValueError("Give each shared event a unique ID")
         for image in images(event):
-            for file in filter(None, (image["src"], image.get("model"))):
+            for file in filter(None, (image["src"], image.get("glb"))):
                 path = folder / file
                 service.upload(path, path.stem)
     add = "INSERT OR IGNORE INTO review_events(id,event) VALUES(?,?)"
@@ -38,9 +38,9 @@ def fetch(folder):
     for event in events:
         for image in images(event):
             # Older checkouts record the model path without uploading the file.
-            if not re.fullmatch(r"evidence/[0-9a-f]{64}\.glb", image.get("model", "")):
-                image.pop("model", None)
-            for file in filter(None, (image["src"], image.get("model"))):
+            if not re.fullmatch(r"evidence/[0-9a-f]{64}\.glb", image.get("glb", "")):
+                image.pop("glb", None)
+            for file in filter(None, (image["src"], image.get("glb"))):
                 path = folder / "evidence" / Path(file).name
                 if not path.exists():
                     data = service.download(path.stem)
