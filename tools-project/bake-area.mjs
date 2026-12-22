@@ -15,8 +15,12 @@ const option = (name, fallback) => args.includes(name) ? Number(args[args.indexO
 const size = option('--size', 4096), samples = option('--samples', 4096)
 const area = args[0]
 if (!area || area.startsWith('--')) throw Error('Name the place to bake, such as: npm run bake:area -- clinic')
-const out = 'world/kowloon/area-light', work = '.local/area-bake/' + area
+// Where each place keeps its maps, beside the code that names it.
+const rooms = 'world/kowloon/buildings/mei-building/area-light'
+const folders = { clinic: rooms, home: rooms, salon: rooms }
+const out = folders[area] ?? 'world/kowloon/ground/kwong-ming/area-light', work = '.local/area-bake/' + area
 mkdirSync(work, { recursive: true })
+mkdirSync(out, { recursive: true })
 // Keep every temporary file beside the work, away from a small system drive.
 process.env.TEMP = process.env.TMP = process.env.TMPDIR = resolve(work)
 

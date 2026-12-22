@@ -1,18 +1,10 @@
-// The places that have a path traced light map of their own: npm run bake:area -- <name>.
+// The rooms of this building that have a path traced light map of their own: npm run bake:area -- <name>.
 import * as T from 'three'
-import { floorPlan, rect } from '../buildings/mei-building/layout'
-import { floorY, toilets } from '../buildings/mei-building/plan'
-import { fittedLamps } from '../buildings/mei-building/lights'
+import { floorPlan, rect } from './layout'
+import { floorY, toilets } from './plan'
+import { fittedLamps } from './lights'
 
-export type Area = {
-  name: string
-  // What takes the baked light lies inside these; what shades it may stand a little further out.
-  inside: T.Box3[]
-  // Left out: places with a switch of their own.
-  apart: T.Box3[]
-  // Where the drawn lamps are. Glass within reach of one shines in the bake.
-  lamps: T.Vector3[]
-}
+import type { Area, AreaFiles } from '../../../../engine/lighting/area-light'
 
 const storey = (west: number, east: number, north: number, south: number, level: number) =>
   new T.Box3(new T.Vector3(west, floorY(level), north), new T.Vector3(east, floorY(level + 1) - .2, south))
@@ -29,4 +21,9 @@ function firstFloor(name: string, room: string): Area {
   return { name, inside, apart, lamps }
 }
 
-export const areas = () => [firstFloor('clinic', 'Acupuncture clinic'), firstFloor('home', 'Acupuncturist\'s home')]
+export const litRooms = () => [firstFloor('clinic', 'Acupuncture clinic'), firstFloor('home', 'Acupuncturist\'s home')]
+
+export const litFiles = () => ({
+  urls: import.meta.glob<string>('./area-light/*-light*.{webp,bin}', { eager: true, query: '?url', import: 'default' }),
+  infos: import.meta.glob('./area-light/*-light.json', { eager: true, import: 'default' }) as AreaFiles['infos'],
+})

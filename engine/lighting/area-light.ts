@@ -1,36 +1,48 @@
-// Path traced light maps for chosen places (areas.ts): walls, floors, ceilings and everything standing in them.
+// Path traced light maps for chosen places : walls, floors, ceilings and everything standing in them.
 // Made by tools-project/bake-area.mjs (npm run bake:area), which exports a place as the game builds it. A mesh is
 // matched by the shape and place of its triangles, so a part changed since the bake just keeps its live light until
 // the next bake. A map's picture is fetched when the player comes near. Lamp switching scales the baked light with
 // everything else (switching.ts). Compare with ?arealight=off (these maps only) or ?bake=off (every light map).
 import * as T from 'three'
-import { bakedFinish } from '../../../engine/lighting/surface-bake'
-import { sceneImage } from '../../../engine/scene-image'
-import { tier, lightGraphics } from '../../../engine/quality'
-import { areas, type Area } from './areas'
+import { bakedFinish } from './surface-bake'
+import { sceneImage } from '../scene-image'
+import { tier, lightGraphics } from '../quality'
 
-const files = import.meta.glob<string>('./*-light*.{webp,bin}', { eager: true, query: '?url', import: 'default' })
-const infos = import.meta.glob<Info>('./*-light.json', { eager: true, import: 'default' })
+export type Area = {
+  name: string
+  // What takes the baked light lies inside these; what shades it may stand a little further out.
+  inside: T.Box3[]
+  // Left out: places with a switch of their own.
+  apart: T.Box3[]
+  // Where the drawn lamps are. Glass within reach of one shines in the bake.
+  lamps: T.Vector3[]
+}
+// The files tools-project/bake-area.mjs writes for a set of places, by file name: each picture's address and each
+// table of the meshes it covers.
+export type AreaFiles = { urls: Record<string, string>, infos: Record<string, Info> }
+const known: Area[] = []
+
 type Info = { scale: number, median: number, meshes: [string, number, number][] }
 // How strongly the maps are drawn, set by eye against the game's exposure. ?arealightstrength= tries another (dev only).
 let strength = 5
 // How near, in metres, a place's picture is fetched.
 const reach = 9
 
-type Loaded = { area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean }
+type Loaded = { files: Record<string, string>, area: Area, info: Info, places: Uint32Array, map: T.Texture, wanted: boolean }
 const loaded: Loaded[] = []
 
 // The name of the area being exported for a bake, in the dev server.
 const exporting = () => import.meta.env.DEV ? (window as any).__areaExport as string | undefined : undefined
 
-export async function loadAreaLight() {
+export async function loadAreaLight(areas: Area[], { urls: files, infos }: AreaFiles) {
+  known.push(...areas)
   const query = new URLSearchParams(location.search)
   if (query.get('bake') === 'off' || query.get('arealight') === 'off' || exporting()) return
   if (import.meta.env.DEV) strength = Number(query.get('arealightstrength')) || strength
-  await Promise.all(areas().map(async area => {
-    const info = infos['./' + area.name + '-light.json']
+  await Promise.all(areas.map(async area => {
+    const info = infos['./area-light/' + area.name + '-light.json']
     if (!info) return
-    const packed = await fetch(files['./' + area.name + '-light.bin'])
+    const packed = await fetch(files['./area-light/' + area.name + '-light.bin'])
     const places = new Uint32Array(await new Response(packed.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
     // Until the picture arrives the whole place has its middling light.
     const flat = document.createElement('canvas')
@@ -47,7 +59,7 @@ export async function loadAreaLight() {
     // Do not let the phone texture cap shrink the copy that is already small.
     map.userData.keepSize = !lightGraphics
     map.needsUpdate = true
-    loaded.push({ area, info, places, map, wanted: false })
+    loaded.push({ files, area, info, places, map, wanted: false })
   }))
 }
 
@@ -58,7 +70,7 @@ export function updateAreaLight(pos: T.Vector3) {
     one.wanted = true
     // Phones and middling cards take the half size copy. ?<name>map= names another for comparison (dev only).
     const url = (import.meta.env.DEV && new URLSearchParams(location.search).get(one.area.name + 'map'))
-      || files['./' + one.area.name + (tier === 'high' ? '-light.webp' : '-light-1024.webp')]
+      || one.files['./area-light/' + one.area.name + (tier === 'high' ? '-light.webp' : '-light-1024.webp')]
     sceneImage(url).then(image => {
       one.map.dispose()
       one.map.image = image
@@ -191,7 +203,7 @@ function mapped(source: T.BufferGeometry, data: Uint32Array, part: Part) {
 export function applyAreaLight(...roots: T.Object3D[]) {
   const wanted = exporting()
   if (wanted) {
-    const area = areas().find(one => one.name === wanted)
+    const area = known.find(one => one.name === wanted)
     if (!area) return
     ;(window as any).__areaData = survey(roots, area).map(({ mesh, receives, shines }) => {
       const points = corners(mesh), m = [mesh.material].flat()[0] as T.MeshStandardMaterial

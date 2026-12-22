@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { tag } from '../../../engine/tag'
-import { building, loadMeiFloors } from '../buildings/mei-building'
-import { applyAreaLight, loadAreaLight } from '../area-light'
+import { building, litFiles, litRooms, loadMeiFloors } from '../buildings/mei-building'
+import { applyAreaLight, loadAreaLight } from '../../../engine/lighting/area-light'
 import { kwongWing } from '../buildings/kwong-wing'
 import { salonShop } from '../shops/barber'
 import { stand } from '../interiors/furnishing'
@@ -15,7 +15,7 @@ export const sites = defineSites([
   { ...kwongWing, id: 'kwong-wing', lotId: '3-1', phase: 'standing' },
   {
     ...building, id: 'meis-building', lotId: '3A-4A', phase: 'cleared',
-    load: [loadMeiFloors, loadMeiLight, loadAreaLight],
+    load: [loadMeiFloors, loadMeiLight, () => loadAreaLight(litRooms(), litFiles())],
     build(shell, scene, low) {
       const root = building.build(shell, scene)
       salonShop(scene, low, building.shop)
