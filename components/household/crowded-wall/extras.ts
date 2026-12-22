@@ -33,12 +33,12 @@ export function shelving(width = .9, seed = 3) {
   return group(parts)
 }
 
-// A framed picture, a moon clock and a small notice side by side, hung at eye height.
+// A framed picture, a round mirror and a small notice side by side, hung at eye height.
 export function wallArt() {
   const { parts, at } = make()
   at(wood, block(.26, .32, .03), 0, 1.62, .015); at(cream, block(.21, .27, .012), 0, 1.62, .03)
   at(dark, block(.07, .13, .008), 0, 1.6, .038); at('#b44a3a', block(.05, .05, .008), .02, 1.68, .04)
-  at(dark, ring(.1, .035, 20), .3, 1.7, .02); at(cream, ring(.082, .01, 20), .3, 1.7, .04); at(dark, block(.008, .06, .006), .3, 1.72, .048)
+  at(dark, ring(.1, .035, 20), .3, 1.7, .02); at('#a9b8b2', ring(.082, .01, 20), .3, 1.7, .04)
   at('#a32d24', block(.1, .13, .006), .52, 1.55, .006); at('#d8b45a', block(.04, .04, .004), .52, 1.55, .012)
   return group(parts)
 }

@@ -4,9 +4,12 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import claude_usage
 from timeline import timeline
 
 root = Path(__file__).resolve().parents[1]
@@ -22,7 +25,7 @@ def blank():
 
 models = defaultdict(blank)
 days = defaultdict(lambda: dict(blank(), providers=defaultdict(blank)))
-with (root / ".local/usage/history.csv").open(encoding="ascii") as history:
+with (claude_usage.PROJECT / ".local/usage/history.csv").open(encoding="ascii") as history:
     for row in csv.DictReader(history):
         model = row["model"]
         if not re.fullmatch(r"gpt-[0-9.]+-[a-z]+|claude-[a-z]+-[0-9]+(-[0-9]+)?", model):
@@ -36,7 +39,7 @@ with (root / ".local/usage/history.csv").open(encoding="ascii") as history:
             group["unpriced"] += int(row["unpriced_tokens"])
             group["usd"] += float(row["api_equivalent_usd"] or 0)
 
-for date, seconds in json.loads((root / ".local/usage/active-seconds.json").read_text()).items():
+for date, seconds in json.loads((claude_usage.PROJECT / ".local/usage/active-seconds.json").read_text()).items():
     days[date]["seconds"] = seconds
 
 def git(*args):
