@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { wallFinish } from '../../../../../../materials/wall-finish'
 import { slope } from '../../footprint'
-import { rearWall, corridor, doorZ, floorY, lot, stair } from '../../plan'
+import { rearWall, corridor, doorZ, floorY, lot, stair, top } from '../../plan'
 import { entranceLight, stairRender } from '../stairs/stair-render'
 
 // U19 shows small square mosaics, dark joints and patches of lost glaze.
@@ -75,10 +75,33 @@ const paint = `
   }
   ${stairRender}`
 
+// The same structural panels face both the lane and the flats. Only the
+// exposed side gets the weathered grey coat. Stop at the old roof slab.
+const shellPaint = `
+  bool outside = hallWorld.y < ${(floorY(top - 1) - .2).toFixed(3)} && (
+    hallWorld.x > ${lot.east + .001} || hallWorld.x < ${rearWall(0) - .001} + ${slope} * hallWorld.z ||
+    hallWorld.z < ${lot.north - .001} || hallWorld.z > ${lot.south + .001});
+  if (outside) {
+    float runoff = smoothstep(.42, .78, .68 * streaks + .32 * shelter);
+    diffuseColor.rgb *= mix(vec3(.55,.47,.36), vec3(.32,.30,.22), runoff);
+  } else {
+    ${paint}
+  }`
+
+// Keep shadow detail while rolling off the high indoor lightmap gain on
+// sunlit plaster. The roof additions and the room lighting stay untouched.
+const shellLight = `
+  #if defined(USE_LIGHTMAP) && defined(RE_IndirectDiffuse)
+    if (outside) {
+      reflectedLight.indirectDiffuse /= 1. + .34 * max(irradiance.r, max(irradiance.g, irradiance.b));
+    }
+  #endif`
+
 export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
   const floor = kind === 'floor'
+  const shell = kind === 'shell'
   const surface = floor ? wallFinish('tile', 26, '#918d80', .72) :
-    kind === 'shell' ? wallFinish('plaster', 41, '#a7a294', 1.1, undefined,
+    shell ? wallFinish('plaster', 41, '#a7a294', 1.1, undefined,
       new T.Vector4(lot.west, -16.4, -13.1, -9.26)) : wallFinish('plaster', 58, '#b9b3a0', .7)
   const prepare = surface.onBeforeCompile
   surface.customProgramCacheKey = () => 'kwong-wing-passage-' + kind
@@ -88,9 +111,11 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
     shader.vertexShader = 'varying vec3 hallWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n hallWorld = (modelMatrix * vec4(position,1.)).xyz;')
     if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
-      '#include <lights_fragment_end>\n' + entranceLight)
+      '#include <lights_fragment_end>\n' + entranceLight + (shell ? shellLight : ''))
+    if (shell) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
+      'if (outside) roughnessFactor = max(roughnessFactor, .91);\n#include <metalnessmap_fragment>')
     shader.fragmentShader = 'varying vec3 hallWorld; uniform vec4 hallLimits;\n' +
-      shader.fragmentShader.replace('#include <color_fragment>', (floor ? paving : paint) + '\n#include <color_fragment>')
+      shader.fragmentShader.replace('#include <color_fragment>', (floor ? paving : shell ? shellPaint : paint) + '\n#include <color_fragment>')
   }
   return surface
 }
