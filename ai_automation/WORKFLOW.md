@@ -14,5 +14,5 @@ Start new scenes with Setup. Otherwise choose any stage with ready inputs.
 
 On every start or resume, share the [private progress page](../docs/PROGRESS_how_to_report.txt).
 Update it after each batch and include the link at handoff.
-Track tasks and progress in SQLite. Continue
-until the goal or a stopping condition is reached.
+Use the [shared Cloudflare services](../docs-project/cloudflare.md) for tasks, assets and search.
+Continue until the goal or a stopping condition is reached.

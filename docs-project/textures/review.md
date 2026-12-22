@@ -14,4 +14,4 @@ placements, cite the group and use the lowest placement score.
 
 On the [review page](../../ai_automation/subtasks/_workflow_shared_checks.md#human-review-page),
 click an area to leave a quick note. Choose a full review to give a verdict
-and export it. The coordinator checks the result and records the review in SQLite.
+and export it. The coordinator checks the result and records the review in D1.

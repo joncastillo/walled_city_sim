@@ -14,7 +14,7 @@ class IndexQueue(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.enterContext(
-            patch.multiple(storage, HOME=self.home, DB=self.home / "project.sqlite")
+            patch.multiple(storage, HOME=self.home, SANDBOX=storage.d1.Sandbox())
         )
         run("init")
         run("scene", "demo")

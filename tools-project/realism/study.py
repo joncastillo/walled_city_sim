@@ -6,7 +6,6 @@ import json
 import math
 import os
 from pathlib import Path
-import sqlite3
 import subprocess
 import sys
 from contextlib import closing
@@ -280,7 +279,6 @@ if __name__ == "__main__":
     except (
         KeyError,
         ValueError,
-        sqlite3.Error,
         OSError,
         subprocess.CalledProcessError,
     ) as error:

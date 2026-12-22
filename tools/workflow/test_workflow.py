@@ -1,6 +1,5 @@
 import json
 import tempfile
-import sqlite3
 import unittest
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +16,7 @@ class Workflow(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         context = patch.multiple(
-            storage, HOME=self.home, DB=self.home / "project.sqlite"
+            storage, HOME=self.home, SANDBOX=storage.d1.Sandbox()
         )
         context.start()
         self.addCleanup(context.stop)
@@ -37,69 +36,12 @@ class Workflow(unittest.TestCase):
     def task(self, w):
         self.put("tasks", scene="demo", workflow=w, id=w, description="Check route")
 
-    def test_pre_structure_upgrade(self):
-        stages = storage.DEFAULTS["workflows"]
-        self.assertEqual(stages[1:4], ["research", "layout", "cutouts"])
-        previous = [
-            stage
-            for stage in stages
-            if stage not in ("cutouts", "characters", "optimize")
-        ]
-        run("set", "global", "*", "workflows", json.dumps(previous))
-        run("set", "scene", "demo", "workflows", '["research"]')
-        run("start", "old", "demo", "research")
+    def test_d1_rollback(self):
+        with self.assertRaisesRegex(ValueError, "cancelled"), storage.connect() as db:
+            db.execute("insert into projects values(?)", ("unpublished",))
+            raise ValueError("cancelled")
         with storage.connect() as db:
-            db.execute("pragma user_version=5")
-        run("init")
-        self.assertEqual(run("settings")["workflows"], stages)
-        self.assertEqual(run("settings", "demo")["workflows"], ["research"])
-        with storage.connect() as db:
-            saved = db.execute(
-                "select config from run_settings where run='old'"
-            ).fetchone()[0]
-            self.assertEqual(json.loads(saved)["workflows"], ["research"])
-
-    def test_workflow_rename(self):
-        old = ["structure", "layout", "refine"]
-        run("set", "global", "*", "workflows", json.dumps(old))
-        run("set", "scene", "demo", "workflows", json.dumps(old[:2]))
-        for name, target in zip(old, [80, 95]):
-            run("set", "workflow", name, "quality_target", str(target))
-            run("start", name, "demo", name)
-            self.task(name)
-            token = run("join", name, name, name)
-            run("claim", lease=token)
-            run("test", name, lease=token)
-            self.put("reviews", id=name, scene="demo", workflow=name, detail=name)
-        with storage.connect() as db:
-            db.execute("pragma user_version=6")
-        run("init")
-        run("init")
-        self.assertEqual(run("settings")["workflows"], ["layout", "cutouts", "refine"])
-        for name, target in [("layout", 80), ("cutouts", 95)]:
-            self.assertEqual(run("settings", "demo", name)["quality_target"], target)
-        with storage.connect() as db:
-            for table in ["runs", "tasks", "reviews", "progress"]:
-                self.assertEqual(
-                    [
-                        r[0]
-                        for r in db.execute(
-                            f"select workflow from {table} order by rowid"
-                        )
-                    ],
-                    ["layout", "cutouts"],
-                )
-            snapshots = db.execute("select config from run_settings").fetchall()
-            self.assertEqual(len(snapshots), 4)
-            for (config,) in snapshots:
-                self.assertEqual(json.loads(config)["workflows"], ["layout", "cutouts"])
-            self.assertEqual(
-                db.execute(
-                    "select count(*) from settings_history where scope='workflow' and owner='structure'"
-                ).fetchone()[0],
-                0,
-            )
-        run("finish", "layout", "done", "verified", lease=token)
+            self.assertIsNone(db.execute("select 1 from projects where id='unpublished'").fetchone())
 
     def test_stages(self):
         run("set", "scene", "demo", "quality_criteria", "[]")
@@ -382,7 +324,7 @@ class Workflow(unittest.TestCase):
         self.put(
             "tasks", id="other", scene="other", workflow="layout", description="door"
         )
-        with self.assertRaisesRegex(sqlite3.IntegrityError, "share a scene"):
+        with self.assertRaisesRegex(storage.d1.Constraint, "share a scene"):
             self.put("task_photos", task="other", photo="secret-photo")
         path = self.home / "labels.json"
         path.write_text(
@@ -429,23 +371,12 @@ class Workflow(unittest.TestCase):
             run("join", "r", "b", "b")
         run("stop", "r", "pause", "continue")
 
-    def test_import_restore(self):
+    def test_import_export(self):
         run("init")
         counts = run("import")
         self.assertEqual(counts, run("import"))
         self.assertGreaterEqual(counts["cutouts"], 132)
         self.assertEqual(run("export"), run("export"))
-        copy = self.home / "backup"
-        run("backup", str(copy))
-        restore = self.home / "restored"
-        with patch.multiple(storage, DB=restore):
-            run("restore", str(copy))
-            run("init")
-            self.assertGreaterEqual(
-                run("snapshot", "lane-20261220")["lane-20261220"]["graded"], 42
-            )
-            with self.assertRaises(ValueError):
-                run("restore", str(copy))
 
     def test_invalidate(self):
         src, mid, out, other = [self.asset(k) for k in ("src", "mid", "out", "other")]

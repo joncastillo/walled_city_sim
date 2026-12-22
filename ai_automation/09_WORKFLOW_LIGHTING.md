@@ -23,5 +23,5 @@ exposure, atmosphere, transitions and performance on target tiers.
 Finish when all required views pass and no required bake is stale.
 
 Start or resume the lighting run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim SQLite tasks, record evidence and check the shared time and spending
+Claim D1 tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

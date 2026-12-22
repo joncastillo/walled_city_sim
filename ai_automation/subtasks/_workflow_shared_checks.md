@@ -47,7 +47,7 @@ Read the project instructions and the brief linked from
 `docs-project/scene-workflow.md`. If there is no brief, use the request
 to establish the place, boundary, starting view and first test. Save
 confirmed settings in the project guide and check commands before listing
-them. Keep assignments in SQLite and permissions specific to
+them. Keep assignments in D1 and permissions specific to
 the run.
 
 ## Visual refinement
@@ -151,9 +151,9 @@ owners report source quality, uncertainty and coverage separately.
 | Defective | Identify the failing check and fix only its cause. |
 | Missing | Confirm there is no reusable equivalent before creating it. |
 
-Create or update SQLite with each item's owner, status, commit
+Create or update D1 with each item's owner, status, commit
 or local changes, evidence, known attempts and next action. Keep private
-files local. Update SQLite after each check and before handing off.
+files local. Update D1 after each check and before handing off.
 
 Start the first ready task with a concrete test, such as "The path remains
 visible from the bridge at dusk." If everything passes, skip generation.
@@ -239,7 +239,7 @@ instruction. They should never have to edit a data file.
 ### Use human feedback
 
 Link each review to its scene, version and private comparison key in
-SQLite. Check the queue on resume, between passes and before publishing.
+D1. Check the queue on resume, between passes and before publishing.
 If nothing is pending, keep working. The agent needs an active session
 or a scheduled run to read feedback.
 

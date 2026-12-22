@@ -58,18 +58,16 @@ parts of the workflow you want to run locally.
 ## Run or resume a scene
 
 Start with the [run instructions](docs/00_WORKFLOW_how_to_run.txt) and the
-[Kowloon brief](docs-project/plan.md). Use Python 3.11+, SQLite 3.38+
-and Node.js with npm. From the repository root, prepare this checkout once.
+[Kowloon brief](docs-project/plan.md). Use Python 3.11+ and Node.js with npm.
+Set up [Cloudflare access](docs-project/cloudflare.md) before running scene commands.
 
 ```sh
 npm ci
-python tools/workflow/scene.py init
-python tools/workflow/scene.py import
 python tools/workflow/scene.py snapshot lane-20261220
 ```
 
-Run init again after a schema update. See [database setup and recovery](docs/DATABASE_how_to_manage.txt),
-[Cloudflare status](docs-project/cloudflare.md) and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
+See [database setup and recovery](docs/DATABASE_how_to_manage.txt)
+and [settings and budgets](docs/SETTINGS_how_to_configure.txt).
 
 | Stage | Run guide | Agent instructions |
 | --- | --- | --- |

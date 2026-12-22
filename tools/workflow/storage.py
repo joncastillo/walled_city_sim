@@ -1,9 +1,11 @@
 import hashlib
 import json
 import os
-import sqlite3
+import cloud
+import d1
+import tempfile
 import subprocess
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -15,7 +17,7 @@ MAIN = Path(
     ).strip()
 ).parent
 HOME = Path(os.getenv("SCENE_HOME", MAIN / "database")).resolve()
-DB = HOME / "project.sqlite"
+SANDBOX = None
 DEFAULTS = dict(
     max_agents=4,
     dev_server_base_port=8800,
@@ -59,32 +61,19 @@ DEFAULTS = dict(
 
 
 def connect():
-    HOME.mkdir(exist_ok=True, parents=True, mode=0o700)
-    db = sqlite3.connect(DB, timeout=30)
-    db.row_factory = sqlite3.Row
-    db.execute("pragma foreign_keys=on")
-    db.execute("pragma journal_mode=wal")
-    return db
+    return d1.Connection(SANDBOX)
 
 
 def init(db):
     for name in "references cutouts models textures renders characters motions audio lighting reviews".split():
-        (HOME / name).mkdir(exist_ok=True)
-    for file in sorted(HERE.glob("[0-9]*.sql")):
-        version = int(file.stem)
-        db.execute("begin immediate")
-        if db.execute("pragma user_version").fetchone()[0] < version:
-            statement = ""
-            for line in file.read_text().splitlines(True):
-                statement += line
-                if sqlite3.complete_statement(statement):
-                    db.execute(statement)
-                    statement = ""
-            if statement.strip():
-                raise ValueError(file)
-            db.execute(f"pragma user_version={version}")
-        db.commit()
-    with db:
+        (HOME / name).mkdir(exist_ok=True, parents=True)
+    if not db.sandbox:
+        exists = cloud.query("SELECT name FROM pragma_table_list WHERE name='scene_revision'")
+        if not exists[0]["rows"]:
+            cloud.query(d1.SCHEMA + "INSERT INTO scene_revision VALUES(1,0)")
+    if not db.execute("select 1 from index_versions where kind='vision' and model='agent'").fetchone():
+        db.execute("insert into index_versions values('vision','agent','agent-caption-v1')")
+    if not db.execute("select count(*) from settings").fetchone()[0]:
         db.executemany(
             "insert or ignore into settings values('global','*',?,?)",
             [(k, json.dumps(v)) for k, v in DEFAULTS.items()],
@@ -99,12 +88,15 @@ def asset(db, path):
     if not path:
         return None
     path = Path(path).resolve()
-    key = (
-        "@/" + str(path.relative_to(HOME))
-        if path.is_relative_to(HOME)
-        else str(path.relative_to(MAIN))
-    )
+    private = path.is_relative_to(HOME.resolve())
+    relative = path.relative_to(HOME.resolve() if private else MAIN)
+    # Preserve the path spelling used for existing stable asset IDs on every OS.
+    key = ("@/" if private else "") + str(PureWindowsPath(relative))
     sha = digest(path) if path.is_file() else None
+    if sha and not db.sandbox and not db.execute(
+        "select 1 from assets where hash=? and status='ready'", (sha,)
+    ).fetchone():
+        cloud.upload(path, sha)
     aid = hashlib.sha256(key.encode()).hexdigest()[:24]
     db.execute(
         """insert into assets(id,path,hash,status) values(?,?,?,?)
@@ -115,17 +107,38 @@ def asset(db, path):
     return aid
 
 
-def locate(key):
-    return HOME / key[2:] if key.startswith("@/") else MAIN / key
+def locate(key, sha=None, fetch=True):
+    base = HOME if key.startswith("@/") else MAIN
+    relative = (key[2:] if key.startswith("@/") else key).replace("\\", "/")
+    path = (base / relative).resolve()
+    if not path.is_relative_to(base.resolve()):
+        raise ValueError("Invalid asset path")
+    if SANDBOX or path.is_file():
+        return path
+    if not sha:
+        with connect() as db:
+            row = db.execute("select hash from assets where path=?", (key,)).fetchone()
+            if not row or not row[0]:
+                return path
+            sha = row[0]
+    if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
+        raise ValueError("Invalid asset digest")
+    cache = HOME / "cache" / (sha + path.suffix)
+    if not fetch or cache.is_file():
+        return cache
+    data = cloud.download(sha)
+    cache.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(dir=cache.parent, delete=False) as tmp:
+        tmp.write(data)
+    Path(tmp.name).replace(cache)
+    return cache
 
 
 def export(db):
     db.execute("begin")
     result = {}
-    for (table,) in db.execute(
-        "select name from sqlite_master where type='table' order by name"
-    ):
-        if table in ("embeddings", "queue", "index_jobs"):
+    for table in sorted(d1.TABLES):
+        if table in ("embeddings", "queue", "index_jobs", "scene_revision"):
             continue
         rows = [
             dict(row) for row in db.execute(f'select * from "{table}" order by rowid')
@@ -138,33 +151,7 @@ def export(db):
 
 
 def audit(db):
-    return dict(
-        integrity=[r[0] for r in db.execute("pragma integrity_check")],
-        foreign_keys=[
-            dict(table=t, rowid=r, parent=p, constraint=k)
-            for t, r, p, k in db.execute("pragma foreign_key_check")
-        ],
-    )
-
-
-def copy(source, dest, unverified=False):
-    if dest.exists():
-        raise ValueError("Use a new destination")
-    from contextlib import closing
-
-    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src:
-        fd = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.close(fd)
-        try:
-            with closing(sqlite3.connect(dest)) as out:
-                src.backup(out)
-                check = audit(out)
-                if unverified:
-                    return check
-                if check["integrity"] != ["ok"] or check["foreign_keys"]:
-                    raise ValueError(
-                        "Invalid backup. Run audit. " + json.dumps(check)[:800]
-                    )
-        except BaseException:
-            dest.unlink(missing_ok=True)
-            raise
+    if db.sandbox:
+        return {"foreign_keys": [list(r) for r in db.execute("pragma foreign_key_check")]}
+    check = cloud.query("pragma foreign_key_check")[0]
+    return {"foreign_keys": [dict(zip(check["columns"], row)) for row in check["rows"]]}

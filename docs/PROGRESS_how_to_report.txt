@@ -11,12 +11,12 @@ actual references used. Label shared area images and grades. Check that
 thumbnails enlarge on tap and that the page fits a narrow phone.
 Use the project review command when provided. Keep private images local.
 
-Use the same template for every scene. Agents update SQLite. The page
+Use the same template for every scene. Agents update D1. The page
 builds the daily log, chart, reference strip and task board automatically.
 
 Use python tools/workflow/scene.py before each command below.
 
-1. Run init after upgrades. Read brief SCENE and report SCENE.
+1. Read brief SCENE and report SCENE.
 2. Run scan RUN first. Reuse discovered tasks. For missing work create
    one task per result with a stable ID and a short title.
    Record missing work now so it appears under Pending.

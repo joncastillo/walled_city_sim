@@ -3,7 +3,7 @@
 import json
 import os
 import sys
-import sqlite3
+import d1
 from pathlib import Path
 from contextlib import closing
 import jobs
@@ -180,12 +180,7 @@ def execute(db, cmd, *args, lease=None):
 
         return scene_index.index(db, jobs.config(db, scene), mode, *rest)
     if cmd == "audit":
-        db.execute("begin")
         return storage.audit(db)
-    if cmd == "backup" or cmd == "backup-unverified":
-        if cmd == "backup-unverified":
-            return storage.copy(storage.DB, Path(args[0]).resolve(), unverified=True)
-        return storage.copy(storage.DB, Path(args[0]).resolve())
     if cmd == "snapshot":
         db.execute("begin")
         return {scene: report.counts(db, scene) for scene in args}
@@ -201,10 +196,10 @@ def execute(db, cmd, *args, lease=None):
             else None
         )
         files = {}
-        for aid, key in db.execute("select id,path from assets where status='ready'"):
+        for aid, key, sha in db.execute("select id,path,hash from assets where status='ready'"):
             if allowed is not None and aid not in allowed:
                 continue
-            path = storage.locate(key).resolve()
+            path = storage.locate(key, sha, fetch=False).resolve()
             if any(path.is_relative_to(base) for base in (storage.HOME, storage.MAIN)):
                 files[aid] = str(path)
         return dict(data=data, files=files)
@@ -213,9 +208,9 @@ def execute(db, cmd, *args, lease=None):
         return report.report(db, *args)
     if cmd == "media":
         row = jobs.one(
-            db, "select path from assets where id=? and status='ready'", args
+            db, "select path,hash from assets where id=? and status='ready'", args
         )
-        path = storage.locate(row["path"]).resolve()
+        path = storage.locate(row["path"], row["hash"]).resolve()
         if not any(path.is_relative_to(base) for base in [storage.MAIN, storage.HOME]):
             raise ValueError("Invalid path")
         return str(path)
@@ -322,12 +317,13 @@ def execute(db, cmd, *args, lease=None):
 
 
 def run(cmd, *args, lease=None):
-    if cmd == "restore":
-        return storage.copy(Path(args[0]).resolve(), storage.DB)
-    if cmd != "init" and not storage.DB.exists():
-        raise ValueError("Run init first")
-    with closing(storage.connect()) as db, db:
-        return execute(db, cmd, *args, lease=lease)
+    for attempt in range(4):
+        try:
+            with closing(storage.connect()) as db, db:
+                return execute(db, cmd, *args, lease=lease)
+        except d1.Conflict:
+            if attempt == 3 or "-" in args or cmd in ("worker", "index", "keepalive", "api"):
+                raise
 
 
 if __name__ == "__main__":
@@ -336,5 +332,5 @@ if __name__ == "__main__":
         if sys.argv[1] == "worker":
             sys.exit(result)
         print(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True))
-    except (ValueError, sqlite3.Error, OSError) as e:
+    except (ValueError, OSError) as e:
         sys.exit(str(e))

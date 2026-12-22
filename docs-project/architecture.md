@@ -116,7 +116,7 @@ A place's `plan.ts` defines dimensions, doors and fixtures. Rendering and collis
 ## Study captures
 
 [study.py](../tools-project/realism/study.py) stores matched cameras in
-SQLite and batches uncached views through [study.mjs](../tools-project/realism/study.mjs).
+D1 and batches uncached views through [study.mjs](../tools-project/realism/study.mjs).
 The development-only study mode in apps-project/main.ts draws the scene
 on demand through the game lens. See [capture instructions](../docs/CAPTURE_how_to_run.txt).
 Use the regular game for animated subjects and integration tests.

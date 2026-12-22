@@ -18,7 +18,7 @@ async function json(url) {
   } catch { return null }
 }
 
-// Live work is available only through the private SQLite backend.
+// Live work is available only through the private D1 backend.
 function load() {
   const base = import.meta.env.DEV ? '/progress/data/studies/' : '/progress/studies/'
   return json(base + 'studies' + (edition ? '-' + edition.id : '') + '.json')

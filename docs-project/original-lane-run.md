@@ -55,12 +55,12 @@ reference is bright, apply no penalty for that difference under any criterion.
   even when it matches the maker's. When the render changes, mark the
   previous grade stale until the new render is scored.
 - Label each card with the maker and scoring model. Show the image model
-  only when used. Store defaults in SQLite settings and record separate grades
+  only when used. Store defaults in D1 settings and record separate grades
   in reviews. Keep prior edition JSON as historical evidence.
-- Update tasks, reviews and progress in SQLite. Refresh Scoring locally.
+- Update tasks, reviews and progress in D1. Refresh Scoring locally.
 - Commit and push regularly. Deploy tested milestones under the
   [release guide](releases.md). Check the changed progress page in preview
   and check edition files against the release allowlist before a long capture.
   Capture affected views and required release views. Reuse matching captures
   on retry and drop obsolete story views from the edition's capture list.
-- Record deviations and the next action in SQLite progress.
+- Record deviations and the next action in D1 progress.

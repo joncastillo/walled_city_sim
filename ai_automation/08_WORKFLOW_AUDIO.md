@@ -13,5 +13,5 @@ triggers, interruption, repeats and mixing in play. Save audio assets
 and reviews for every language. Finish when all required cues pass.
 
 Start or resume the audio run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim SQLite tasks, record evidence and check the shared time and spending
+Claim D1 tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.

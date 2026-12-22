@@ -4,10 +4,9 @@ Open ai_automation/03_WORKFLOW_LAYOUT.md after research and before CUTOUTS.
 
 /goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 
-Run from the repository root. Apply migrations once. Resume an active run
+Run from the repository root. Resume an active run
 by ID or replace RUN and SCENE below to start a new one.
 
-  python tools/workflow/scene.py init
   python tools/workflow/scene.py report SCENE
   python tools/workflow/scene.py start RUN SCENE layout
 
@@ -27,7 +26,7 @@ by ID or replace RUN and SCENE below to start a new one.
 5. Compare measured spans, levels and clear widths to sources. Record
    differences. Resolve conflicts before accepting the affected module.
 6. Walk the assembled route. Save module paths, sources, dependencies,
-   results and blockers in SQLite. Hand off to CUTOUTS after verification.
+   results and blockers in D1. Hand off to CUTOUTS after verification.
 
 Use one layout task per module and a final route test. Reuse verified
 work on resume. See DATABASE_how_to_manage.txt for claims and handoff.

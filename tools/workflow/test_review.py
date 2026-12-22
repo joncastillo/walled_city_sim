@@ -1,5 +1,4 @@
 import json
-import sqlite3
 import unittest
 
 import storage
@@ -51,7 +50,7 @@ class Review(unittest.TestCase):
             self.assertEqual(task["owners"], "maker")
             if i:
                 self.assertEqual(task["latest"]["detail"], "hinge shape")
-                with self.assertRaises(sqlite3.IntegrityError), storage.connect() as db:
+                with self.assertRaises(storage.d1.Constraint), storage.connect() as db:
                     db.execute("update capture_views set camera='other'")
             render = self.asset(str(i))
             with self.assertRaises(ValueError):
@@ -143,12 +142,6 @@ class Review(unittest.TestCase):
         run("stop", "cast", "goal", "motion")
 
     def test_orphan(self):
-        with sqlite3.connect(storage.DB) as db:
+        with self.assertRaises(storage.d1.Constraint), storage.connect() as db:
             db.execute("update cutouts set asset='missing'")
-        dest = self.home / "backup.db"
-        with self.assertRaisesRegex(ValueError, "cutouts"):
-            run("backup", str(dest))
-        self.assertFalse(dest.exists())
-        self.assertEqual(run("backup-unverified", str(dest)), run("audit"))
-        with self.assertRaises(ValueError):
-            storage.copy(dest, self.home / "bad.db")
+        self.assertEqual(run("audit")["foreign_keys"], [])

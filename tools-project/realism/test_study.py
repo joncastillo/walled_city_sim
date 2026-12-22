@@ -16,7 +16,7 @@ class Study(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         for ctx in (
-            patch.multiple(storage, HOME=root, DB=root / "test.sqlite"),
+            patch.multiple(storage, HOME=root, SANDBOX=storage.d1.Sandbox()),
             patch.object(study, "CACHE", root / "cache"),
         ):
             ctx.start()

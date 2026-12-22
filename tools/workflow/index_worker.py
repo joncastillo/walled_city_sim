@@ -84,9 +84,7 @@ def complete(db, token, batch, results, error=None):
                     (*key[1:], value),
                 )
             else:
-                db.execute(
-                    "insert or replace into embeddings values(?,?,?,?,?)", (*key, value)
-                )
+                vectors.save(db, key, value)
             db.execute("delete from index_jobs where " + WHERE, key)
 
 
@@ -125,7 +123,9 @@ class Models:
                             raise ImportError("Install " + package)
                 with db:
                     db.execute(
-                        "insert or replace into index_versions values(?,?,?)",
+                        """insert into index_versions values(?,?,?)
+                        on conflict(kind,model) do update set version=excluded.version
+                        where version != excluded.version""",
                         (kind, model, version),
                     )
             except Exception as exc:

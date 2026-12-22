@@ -40,7 +40,7 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 - Search in English and Traditional Chinese for views near 1989. Start with the
   [map notes](map-block.md) and [street sources](research/street-life.md).
   For U-series photos, use the [photo guide](research/photo-guide.md).
-- Use SQLite for assignments, reviews and evidence. Read historical ledgers
+- Use D1 for assignments, reviews and evidence. Read historical ledgers
   and manifests only for migration. Use lane-20261220 for the original lane.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
   Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
@@ -87,7 +87,7 @@ game rig and [check contacts in play](../ai_automation/subtasks/_workflow_motion
 
 ## Parallel handoff
 
-Claim SQLite tasks in separate worktrees. Follow the shared
+Claim D1 tasks in separate worktrees. Follow the shared
 [handoff rules](../ai_automation/subtasks/_workflow_shared_run.md#handoff).
 
 ## Asset review

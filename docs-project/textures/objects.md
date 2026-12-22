@@ -2,7 +2,7 @@
 
 Read [common instructions](common.md) first. Work on the assigned object.
 When working alone, resume the requested object or choose a ready,
-unclaimed item in scope from SQLite. Repeat the [object realism pass](../../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass)
+unclaimed item in scope from D1. Repeat the [object realism pass](../../ai_automation/subtasks/_workflow_refine_object-and-material-pass.md#object-realism-pass)
 until the checker stopping rule applies. Track the target separately.
 
 ## Check shape and materials together

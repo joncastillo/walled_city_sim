@@ -1,4 +1,4 @@
-"""All state transitions run under BEGIN IMMEDIATE."""
+"""State transitions publish together under a D1 revision check."""
 
 import json
 import discovery
@@ -161,12 +161,12 @@ def register(db, run, agent, tree):
     ):
         raise ValueError("Agent capacity reached")
     token = secrets.token_hex(24)
-    db.execute(
+    registration = db.execute(
         """insert into agents(id,run,lease,heartbeat,worktree) values(?,?,?,unixepoch(),?)
  on conflict(id) do update set run=excluded.run,lease=excluded.lease,heartbeat=unixepoch(),worktree=excluded.worktree,test=null where agents.lease is null""",
         (agent, run, token, tree),
     )
-    if not db.execute("select changes()").fetchone()[0]:
+    if not registration.rowcount:
         raise ValueError("Agent already active")
     db.execute(
         "insert or ignore into run_settings values(?,?,?)",

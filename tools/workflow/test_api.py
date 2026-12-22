@@ -1,4 +1,4 @@
-"""Exercise remote workers against a disposable SQLite database."""
+"""Exercise remote workers against a disposable D1 binding."""
 
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
@@ -19,7 +19,7 @@ import storage
 class Remote(unittest.TestCase):
     def setUp(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.enterContext(patch.multiple(storage, HOME=home, DB=home / "project.sqlite"))
+        self.enterContext(patch.multiple(storage, HOME=home, SANDBOX=storage.d1.Sandbox()))
         self.enterContext(patch.dict(os.environ, SCENE_API_TOKEN="test", SCENE_API_REPORT_ONLY="1"))
         run("init")
         run("scene", "demo")
@@ -39,6 +39,18 @@ class Remote(unittest.TestCase):
                 return json.load(response)
         finally:
             client.close()
+
+    def test_stale_publication(self):
+        connection = storage.d1.Connection()
+        connection.revision = 7
+        connection.pending = [("insert into projects values(?)", ("a';delete from tasks;--",))]
+        error = ValueError("CHECK constraint failed: revision>=0")
+        with patch.object(storage.cloud, "query", side_effect=error) as query:
+            with self.assertRaises(storage.d1.Conflict):
+                connection.publish()
+        sql = query.call_args.args[0]
+        self.assertIn("WHEN revision=7", sql)
+        self.assertNotIn("delete from tasks", sql)
 
     def test_reports(self):
         self.post("report", "demo", token="wrong", status=403)

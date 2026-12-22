@@ -20,10 +20,10 @@ confidence and acquisition details. Keep uncertain candidates in the library.
 Index images and descriptions. Search for missing views. Record gaps as
 tasks. Finish when the sources are reviewed, indexed and linked to the
 scene and each unresolved requirement has a disposition. Required gaps
-block completion. Save the research review in SQLite.
+block completion. Save the research review in D1.
 
 For new or changed evidence, [caption and index](subtasks/_workflow_shared_indexing.md) each batch.
 
 Start or resume the research run with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim SQLite tasks, record evidence and check the shared time and spending
+Claim D1 tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
