@@ -10,7 +10,7 @@ import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { b1Part } from '../../../../components/architecture/b1-parts'
+import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
@@ -327,7 +327,17 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(stair.west - .12, inner.east, stair.south, stair.south + .12, .004, high, inside)
     span(stair.west - .12, stair.west, inner.north, stair.south, .004, high, inside)
     // The street door stands open, back against the north wall.
+    const before = g.children.length
     openLeaf(inner.east - .004, inner.north + .062, -1, 0, .5, .004)
+    // The folding door and its frame (tools-project/blender/b1/streetdoor.py). The plain leaf stays, unseen, so the
+    // ground floor's baked light keeps its layout.
+    if (hasB1Part('streetdoor')) {
+      for (const leaf of g.children.slice(before)) leaf.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+      const door = new T.Group()
+      b1Part(door, 'streetdoor')
+      door.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(door)
+    }
   })
   // The wall that seals off the back half, where the other shop is.
   about(g, 'home-walls', () => {
