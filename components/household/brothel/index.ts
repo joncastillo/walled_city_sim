@@ -405,15 +405,15 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
   return g
 }
 
-// How much of the rose light each surface of a Blender part gives back, and lamps that shine of themselves.
+// How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
 const rose: Record<string, number> = { 'br-iron': .2, 'br-glass': .2, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
   'br-rosewood': .1, 'br-shadow': .1 }
 const lit = new Set<T.Material>()
 function light(m: T.MeshStandardMaterial) {
   if (lit.has(m)) return
   lit.add(m)
-  if (m.name === 'br-silk' || m.name === 'br-glow') {
-    m.emissive.set(m.name === 'br-glow' ? '#fff0d2' : '#777777')
+  if (m.name === 'br-silk') {
+    m.emissive.set('#777777')
   } else {
     m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)
     if (!m.map) m.emissive.multiply(m.color)
@@ -444,5 +444,5 @@ export const brothelProps: Record<string, () => T.Object3D> = {
   // Booth sizes and doorways as walled in the room module.
   boothwest: modelled('br-booth-west', () => booth(2.02, 1.58, -.39, .46, false)),
   booth: modelled('br-booth-east', () => booth(1.98, 1.58, -.37, .48, true)),
-  brothelwork: modelled('br-partitions', undefined, false), brothelbulb: modelled('br-bulb'),
+  brothelwork: modelled('br-partitions', undefined, false),
 }

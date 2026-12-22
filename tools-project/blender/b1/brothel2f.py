@@ -1,4 +1,4 @@
-# The 2/F brothel parts: two iron beds, the dressing stand, drawer chest, bedside stool, red lantern, bare bulb, the
+# The 2/F brothel parts: two iron beds, the dressing stand, drawer chest, bedside stool, red lantern, the
 # two booth linings and the timberwork of the partitions. Each node is built in its own prop coordinates (y up, front
 # +z), matching components/household/brothel/index.ts, after the two pink rooms of public/references/arranz.jpg.
 #   python tools-project/blender/b1/brothel-maps.py
@@ -502,19 +502,6 @@ def lantern():
               (q * 1.7 * math.cos(a) + rnd.random() * .008 - .004, end, q * 1.7 * math.sin(a) + rnd.random() * .008 - .004)], .0021, thread, 3, False)
 
 
-def bulb():
-    """A 40 watt lamp on its flex, from a ceiling rose."""
-    black = mat('bakelite', '#1d1a18', .35)
-    lathe((0, CEIL, 0), [(0, -.04), (.02, -.036), (.045, -.016), (.052, 0)], black, 20)
-    drop = 2.24
-    for k in (0, math.pi):
-        tube([(.0055 * math.cos(i * .9 + k) + .012 * math.sin(i / 30 * math.pi), drop + .05 + (CEIL - .03 - drop - .05) * i / 30,
-               .0055 * math.sin(i * .9 + k)) for i in range(31)], .0032, mat('flex', '#5a4a38', .9), 5)
-    lathe((0, drop, 0), [(.019, 0), (.022, .006), (.022, .045), (.014, .052), (.009, .065)], black, 16)
-    lathe((0, drop, 0), [(.0165, -.022), (.017, 0)], mat('cap', '#8d877a', .3, .7), 16)
-    lathe((0, drop - .11, 0), [(0, 0), (.018, .004), (.032, .02), (.036, .04), (.032, .06), (.02, .076), (.0155, .09)], mat('glow', '#fff0d2', .3), 20)
-
-
 # ---------------------------------------------------------------- booth linings
 def wall_sheet(x0, x1, y0, y1, plane, axis, inward, tile=1.15, seed=0):
     """Paper on a wall: axis 'x' runs along x at z=plane, 'z' along z at x=plane; it ripples toward 'inward'."""
@@ -776,7 +763,6 @@ part('br-dresser', dresser)
 part('br-stand', stand)
 part('br-stool', stool)
 part('br-lantern', lantern)
-part('br-bulb', bulb)
 part('br-booth-west', lambda: booth(2.02, 1.58, -.39, .46, False))
 part('br-booth-east', lambda: booth(1.98, 1.58, -.37, .48, True))
 part('br-partitions', partitions)
