@@ -1,3 +1,4 @@
+import { riceBowls } from './crockery'
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -72,18 +73,7 @@ export function pantry(g: T.Group, x: number, y: number, z: number, width: numbe
       }
     } else {
       const count = 1 + Math.floor(r() * 3)
-      for (let j = 0; j < count; j++) {
-        const base = y + .025 + .043 * j
-        turned(g, 'Rice bowl', [at, base, mid], [
-          [0, 0], [.032, 0], [.032, .006], [.049, .015], [.061, .03], [.066, .042],
-          [.063, .042], [.057, .031], [.045, .02], [.028, .012], [0, .012],
-        ], '#e5dfc6')
-        turned(g, 'Cobalt rim', [at, base, mid], [[.065, .038], [.0665, .042]], '#254b6a')
-        if (j + 1 < count) {
-          // A small paper separator rests across the lip under the next bowl.
-          rod(g, [at, base + .042, mid], [at, base + .043, mid], .066, '#bdb397', 20)
-        }
-      }
+      riceBowls(g, at, y + .025, mid, count, (i + seed) % 3)
     }
   }
 }

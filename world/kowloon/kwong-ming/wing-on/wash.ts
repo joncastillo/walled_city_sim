@@ -2,12 +2,21 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { basin, bend, metal, soft, turned } from '../../../../components/household/fittings'
 
+import { towelRail, washStand } from './wash-wall'
+
 const glaze = '#dbd6c3'
 
 // The two vents, moulded cistern and supply line follow photo U15.
-export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number) {
+export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: number, bay: number) {
+  towelRail(g, x + .681, y + 1.47, z - .388, bay)
   const steel = metal('#716b5a')
-  soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .023, glaze)
+  const tank = soft(g, 'High cistern', [x + .1, y + 1.93, z], [.2, .26, .4], .023, glaze)
+  // U15 shows the reservoir tapering slightly below the cover.
+  const pos = tank.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++)
+    pos.setZ(i, pos.getZ(i) * (.92 + .6 * pos.getY(i)))
+  tank.geometry.computeVertexNormals()
+  rod(g, [x + .19, y + 1.92, z + .17], [x + .21, y + 1.92, z + .17], .015, steel)
   soft(g, 'Cistern lid', [x + .104, y + 2.075, z], [.208, .03, .416], .012, '#c8c4ae')
   rod(g, [x + .08, y + 1.76, z], [x + .08, y + 1.8, z], .032, glaze, 14)
   for (const h of [.14, .96, 1.74]) {
@@ -20,7 +29,8 @@ export function cistern(g: T.Group, x: number, y: number, z: number, ceiling: nu
   }
 }
 
-export function porcelainBasin(g: T.Group, wall: number, y: number, z: number) {
+export function porcelainBasin(g: T.Group, wall: number, y: number, z: number, bay: number) {
+  washStand(g, wall, y, z, bay)
   const x = wall - .14, steel = metal('#796e5b')
   basin(g, x, y + .82, z, .14, glaze)
   for (const dz of [-.06, .06]) {
@@ -69,4 +79,30 @@ export function showerRose(g: T.Group, wall: number, y: number, z: number) {
   turned(g, 'Shower rose', [pipe - .221, y + 1.92, z], [
     [0, 0], [.067, 0], [.068, .009], [.06, .025], [.023, .052], [.018, .065], [0, .065],
   ], steel)
+}
+
+// The old platform remains the support. Shape the porcelain above its top,
+// pulling the trap towards the back and flaring the flush end like U15.
+export function floorPan(g: T.Group) {
+  const shell = new T.MeshPhongMaterial({ color: '#c7bd9f', specular: '#95866a', shininess: 20 })
+  soft(g, 'Ceramic base', [0, .007, 0], [.549, .014, .535], .006, shell)
+  const pan = turned(g, 'Squat pan', [0, .014, 0], [
+    [.225, 0], [.218, .04], [.211, .049], [.198, .05], [.19, .046], [.177, .03],
+    [.146, .019], [.105, .012], [.074, .008], [.065, .003], [.064, 0],
+  ], shell, 36)
+  const p = pan.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i)
+    const shift = Math.max(0, .18 - Math.hypot(x, z)) * .78
+    p.setXYZ(i, x + shift, p.getY(i), z * (.509 + .12 * Math.sin(19 * x)))
+  }
+  pan.geometry.computeVertexNormals()
+  const pool = turned(g, 'Trap water', [.09, .015, 0], [[.068, 0], [0, 0]], metal('#3c3d34'), 28)
+  pool.scale.z = .63
+  for (const side of [-1, 1]) {
+    const z = side * .196
+    soft(g, 'Raised footrest', [0, .031, z], [.432, .034, .126], .016, shell)
+    for (let i = -5; i <= 5; i++)
+      soft(g, 'Anti-slip ridge', [i * .035, .051, z], [.015, .006, .099], .003, '#a99c80')
+  }
 }
