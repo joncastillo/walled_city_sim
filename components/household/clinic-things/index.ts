@@ -320,97 +320,10 @@ function desk() {
 
 // The acupoint wall chart, after the photographed one: a back view, half skeleton and half channels, with ear,
 // head, hand and foot insets, on browned paper in a thin metal frame.
+// The framed chart is modelled in Blender (tools-project/blender/b1/bodychart.py); a plain board stands in without it.
 function chart() {
   const { g, box } = piece()
-  const sheetFace = lettered('chart', 640, 1000, '#d9caa2', c => {
-    c.fillStyle = '#241a12'; c.font = 'bold 50px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
-    ;[...'针灸穴位挂图'].forEach((ch, i) => c.fillText(ch, 140 + i * 72, 62))
-    c.lineJoin = c.lineCap = 'round'
-    const path = (p: number[][], color = '#3a2618', width = 4) => {
-      c.strokeStyle = color; c.lineWidth = width; c.beginPath()
-      p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke()
-    }
-    const oval = (x: number, y: number, a: number, b: number, color = '#3a2618', turn = 0) => {
-      c.strokeStyle = color; c.lineWidth = 3.5; c.beginPath(); c.ellipse(x, y, a, b, turn, 0, 7); c.stroke()
-    }
-    const dot = (x: number, y: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill() }
-    const mid = 320
-    // The outline of the body seen from behind.
-    oval(mid, 160, 34, 44)
-    for (const s of [-1, 1]) {
-      const at = (p: number[][]) => p.map(([d, y]) => [mid + s * d, y])
-      path(at([[14, 200], [20, 224], [76, 240], [98, 300], [112, 420], [132, 520], [142, 566], [130, 584], [118, 548], [112, 570], [104, 530], [86, 430], [64, 320], [58, 290], [48, 390], [58, 490], [60, 560], [52, 690], [44, 800], [44, 872], [62, 896], [22, 898], [22, 860], [18, 760], [14, 660], [4, 550], [0, 540]]))
-    }
-    // Muscle fibres down the right half.
-    for (let y = 212; y < 880; y += 7) {
-      const half = y < 300 ? 66 : y < 510 ? 46 : 40, from = y < 510 ? 8 : 18
-      path([[mid + from, y + 6], [mid + from + (half - from) * .5, y], [mid + half, y - 4 + (y % 3) * 3]], 'rgba(160,74,48,.55)', 1.5)
-    }
-    // Skeleton down the left side.
-    const bone = '#54402c'
-    oval(mid - 8, 156, 24, 32, bone)
-    for (let y = 196; y < 500; y += 14) oval(mid, y, 8, 5, bone)
-    path([[mid, 232], [mid - 66, 248]], bone, 7)
-    path([[mid - 18, 250], [mid - 54, 262], [mid - 34, 322], [mid - 18, 250]], bone)
-    for (let i = 0; i < 9; i++) { c.beginPath(); c.strokeStyle = bone; c.lineWidth = 4; c.moveTo(mid - 8, 258 + i * 17); c.quadraticCurveTo(mid - 70 + i, 256 + i * 18, mid - 48 + i * 3, 290 + i * 18); c.stroke() }
-    path([[mid, 492], [mid - 52, 486], [mid - 60, 522], [mid - 34, 548], [mid - 6, 526]], bone, 5)
-    for (const [a, b] of [[[-74, 250], [-92, 390]], [[-92, 398], [-118, 520]], [[-84, 398], [-108, 522]], [[-42, 540], [-34, 700]], [[-36, 712], [-32, 862]], [[-46, 716], [-42, 856]]])
-      path([[mid + a[0], a[1]], [mid + b[0], b[1]]], bone, 7)
-    for (let k = 0; k < 4; k++) { path([[mid - 122 + k * 4, 530], [mid - 136 + k * 7, 574]], bone); path([[mid - 36 + k * 4, 866], [mid - 52 + k * 9, 894]], bone) }
-    // Channels and points down the right side, in two inks, with lettered names led out to the margin.
-    for (const [i, color] of ['#b4361f', '#c07a1c', '#2a5c8a'].entries()) {
-      const line = [[mid + 8 + i * 12, 196], [mid + 14 + i * 18, 262], [mid + 10 + i * 14, 400], [mid + 16 + i * 12, 512], [mid + 24 + i * 9, 690], [mid + 28 + i * 6, 868]]
-      if (i === 2) line.splice(2, 4, [mid + 78, 290], [mid + 96, 410], [mid + 124, 540])
-      path(line, color, 3.5)
-      for (let k = 0; k < line.length - 1; k++) for (let t = 0; t < 1; t += .2) {
-        const x = line[k][0] + (line[k + 1][0] - line[k][0]) * t, y = line[k][1] + (line[k + 1][1] - line[k][1]) * t
-        dot(x, y, color)
-      }
-    }
-    c.fillStyle = '#2b2118'; c.font = 'bold 19px serif'
-    const names = ['百會', '風池', '肩井', '大椎', '風門', '肺俞', '心俞', '膈俞', '肝俞', '脾俞', '胃俞', '腎俞', '命門', '環跳', '承扶', '委中', '承山', '崑崙']
-    names.forEach((n, i) => {
-      const left = i % 2, x = left ? 128 : 512, y = 150 + i * 29 + (i > 12 ? 90 : 0)
-      c.fillText(n, x, y)
-      path([[x + (left ? 18 : -18), y], [mid + (left ? -10 : 14), y + 26]], 'rgba(70,50,30,.6)', 2)
-    })
-    // Ear and side of the head at the top corners.
-    oval(560, 190, 30, 50); oval(564, 186, 16, 32); oval(556, 218, 9, 12)
-    for (let k = 0; k < 14; k++) dot(560 + 20 * Math.cos(k * 2.4) * (k % 3) / 2, 190 + k * 5 - 34, '#b4361f')
-    oval(76, 180, 36, 42); path([[44, 190], [34, 206], [48, 212], [46, 236], [70, 238], [74, 254]])
-    for (let k = 0; k < 12; k++) dot(56 + (k * 23) % 44, 152 + (k * 17) % 56, '#2a5c8a')
-    // Hands and feet below.
-    for (const [x, y] of [[84, 760], [556, 760]]) {
-      oval(x, y + 30, 26, 32)
-      for (let k = 0; k < 4; k++) path([[x - 18 + k * 12, y + 4], [x - 24 + k * 16, y - 42 + Math.abs(k - 1.5) * 9]], '#4a3624', 8)
-      path([[x + 22, y + 30], [x + 46, y + 6]], '#4a3624', 8)
-      for (let k = 0; k < 10; k++) dot(x - 20 + (k * 17) % 42, y + 8 + (k * 11) % 46, '#b4361f')
-      oval(x, y + 140, 24, 58, '#4a3624', x < mid ? .2 : -.2)
-      for (let k = 0; k < 5; k++) oval(x - 20 + k * 10, y + 76 + Math.abs(k - 1) * 4, 5, 7)
-      for (let k = 0; k < 8; k++) dot(x - 14 + (k * 13) % 30, y + 108 + k * 11, '#2a5c8a')
-    }
-    c.fillStyle = '#2b2118'; c.font = 'bold 22px serif'
-    for (let k = 0; k < 230; k++) dot(mid + ((k * 37) % 96) - 48 + (k % 2), 200 + (k * 53) % 660, k % 3 ? '#8a2a1c' : '#2a5c8a')
-    c.fillStyle = '#2b2118'
-    c.fillText('耳穴圖', 560, 262); c.fillText('頭部穴', 76, 280); c.fillText('手部穴位', 84, 830); c.fillText('足部穴位', 556, 978); c.fillText('背面', 320, 938)
-    // Damp has crept up from the foot of the frame.
-    const tide = c.createLinearGradient(0, 1000, 0, 700)
-    tide.addColorStop(0, 'rgba(96,64,28,.55)'); tide.addColorStop(.45, 'rgba(120,86,40,.18)'); tide.addColorStop(1, 'rgba(120,86,40,0)')
-    c.fillStyle = tide; c.fillRect(0, 700, 640, 300)
-    for (let i = 0; i < 46; i++) {
-      c.fillStyle = 'rgba(100,66,30,' + (.05 + (i % 5) * .025) + ')'
-      c.beginPath(); c.arc((i * 241.7) % 640, (i * 397.3) % 1000, 3 + (i * 7) % 19, 0, 7); c.fill()
-    }
-  })
-  const rail = skin('#8a8674', .42, .65)
-  const pane = flat.get('pane') ?? (flat.set('pane', new T.MeshStandardMaterial({ color: '#c9c4a8', roughness: .06, transparent: true, opacity: .08, depthWrite: false })), flat.get('pane')!)
-  box([0, 1.55, .019], [.53, .825, .001], pane)
-  const face = box([0, 1.55, .0135], [.524, .819, .003], sheetFace)
-  face.castShadow = false
-  box([0, 1.55, .006], [.536, .83, .008], skin('#8d7f62', .9))
-  for (const x of [-.27, .27]) box([x, 1.55, .016], [.014, .848, .016], rail, .002)
-  for (const y of [1.133, 1.967]) box([0, y, .016], [.546, .014, .016], rail, .002)
-  for (const s of [-1, 1]) box([s * .11, 2.04, .006], [.003, .27, .003], skin('#332e26', .8)).rotation.z = s * .9
+  if (!b1Part(g, 'bodychart')) box([0, 1.55, .01], [.474, .898, .02], skin('#d9caa2', .5))
   return g
 }
 
