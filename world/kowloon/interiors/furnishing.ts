@@ -24,6 +24,7 @@ import { crowdedWall, tvChest } from '../../../components/household/crowded-wall
 import { brothelProps } from '../../../components/household/brothel'
 import { drawnProps } from '../../../components/household/drawn-rooms'
 import { resident } from '../../../components/household/crowded-wall/residents'
+import { acupuncturistThings } from '../../../components/household/acupuncture-things'
 import { shelving, wallArt, slashMirror, hungBottles, oven, hungDress } from '../../../components/household/crowded-wall/extras'
 
 const linen = '#d9d6ca', wood = '#6e4a30', steel = '#8b8c84'
@@ -38,6 +39,7 @@ const legs = (g: T.Group, w: number, d: number, h: number, color: string) => {
 
 // Each piece has its back to -Z. Beds, couches and mats run along X.
 const kinds: Record<string, () => T.Object3D> = {
+  ...acupuncturistThings,
   bunk: () => bunkBed(1.8, .8, 2, 3), bed: () => bunkBed(1.8, .8, 1, 5), sofa: () => sofa(1.45),
   wardrobe: () => wardrobe(), drawers: () => drawers(), tv: () => tvSet(1), cooker: () => riceCooker(),
   stove: () => stoveCounter(), sink: () => sink(), desk: () => desk(), chair: () => chair(), cartons: () => cartons(2),

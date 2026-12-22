@@ -163,3 +163,9 @@ main p,#tree button,.card,.row h2 {overflow-wrap:anywhere}
 #hint {margin:0;color:#dbe6df;text-align:center;font-size:14px}
 #hint:empty,dialog [hidden] {display:none}
 @media (max-width:700px) {#model {height:calc(90dvh - 195px)}}
+.batch {border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.batch h4 {margin:0;font-size:16px}
+.batch .timeline {padding-top:8px}
+.steps {display:flex;gap:6px}
+.steps button {min-width:44px;min-height:44px}
+.shape .batch .card {flex-basis:min(220px,60%)}
