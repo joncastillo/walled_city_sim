@@ -1,12 +1,39 @@
 // Clothes hanging flat against the wall next to the bunk.
 import * as T from 'three'
 import { hangingShirt } from '../../../../../components/household/clothesline/shirt'
-import { box, rod, wire } from '../../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../../engine/objects'
+import { reclaimed } from '../../../../../materials/reclaimed'
+import { canvasMap } from '../../../../../materials/canvas-map'
 import { bays } from '../plan'
 
 const twill = new T.MeshStandardMaterial({ vertexColors: true, roughness: .96, side: T.DoubleSide })
 const hook = '#625e4c'
 const shirts = [['#e1d3ad', '#5f8297'], ['#bd8373', '#7e9074'], ['#96adae', '#c9ac75']]
+
+// The shared shirts carry their colour on the vertices. Add a small
+// slub weave to them and the trousers with a single batched material.
+function weave(piece: T.Mesh) {
+  if (!twill.map) {
+    const r = random(87)
+    twill.map = canvasMap(128, 128, c => {
+      c.fillStyle = '#ffffff'
+      c.fillRect(0, 0, 128, 128)
+      for (let i = 0; i < 128; i += 2) {
+        c.fillStyle = 'rgba(68,59,52,' + (.11 + r() * .16) + ')'
+        c.fillRect(0, i, 128, 1)
+        c.fillRect(i, 0, 1, 128)
+      }
+    })
+  }
+  const geo = piece.geometry, { position } = geo.attributes
+  const uv = new Float32Array(position.count * 2)
+  for (let i = 0; i < position.count; i++) {
+    uv[i * 2] = (position.getX(i) + .5 * position.getZ(i)) / .19
+    uv[i * 2 + 1] = position.getY(i) / .19
+  }
+  geo.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  piece.material = twill
+}
 
 // A pair of cotton work trousers clipped at the waistband. Shape both
 // creased legs on rings, closing the inside seam above the crotch.
@@ -38,6 +65,7 @@ function trousers(g: T.Object3D, seed: number) {
   geo.setIndex(faces)
   geo.computeVertexNormals()
   const pair = new T.Mesh(geo, twill)
+  weave(pair)
   pair.name = 'Pressed work trousers'
   g.add(pair)
   rod(g, [-.116, 1.71, .065], [.116, 1.71, .065], .006, '#886040')
@@ -53,7 +81,7 @@ export function pegRail(g: T.Object3D, seed: number) {
   // The object origin is in front of the plaster, so measure back to the wall.
   const south = bays.find(([a, b]) => g.position.z >= a && g.position.z <= b)![1]
   const back = g.position.z - (south - .05)
-  const batten = box(g, [0, 1.817, back + .011], [.882, .102, .022], '#724830')
+  const batten = box(g, [0, 1.817, back + .011], [.882, .102, .022], reclaimed(seed % 4))
   batten.userData.excludeFromBake = true
   for (const x of [-.406, .406])
     rod(g, [x, 1.817, back + .022], [x, 1.817, back + .025], .007, '#b2a27f', 8)
@@ -66,6 +94,8 @@ export function pegRail(g: T.Object3D, seed: number) {
       continue
     }
     const shirt = hangingShirt(shirts[seed % 3][x > 0 ? 1 : 0], seed + Math.sign(x))
+    for (const panel of shirt.children)
+      if (panel instanceof T.Mesh && panel.geometry.hasAttribute('color')) weave(panel)
     shirt.scale.set(.79, x > 0 ? .82 : .91, .77)
     shirt.position.set(x, y - .006, .054)
     g.add(shirt)
