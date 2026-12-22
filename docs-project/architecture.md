@@ -130,9 +130,23 @@ them, because uploading them again took seconds. The page keeps its own copy of
 every mesh, so load time and script memory do not change. The street is batched
 per storey in these modes. The code is in `engine/load-zones.ts`.
 
+Room finishes painted in code start as a small copy in every mode. The full
+picture is painted near the player, a few milliseconds a frame. Low and the
+lighter modes go back to the small copy beyond 26 m. Captures with
+`studyCapture` and the light bakes get full pictures at once. Paint a new
+finish through `paint` in the room surfaces module so it is deferred too.
+The code is in `engine/lazy-maps.ts`.
+
 Run `node tools-project/measure-load.mjs --tour` after a build to measure a mode.
 Add `--phone` for the phone profile and `--query=loading=scene` for a mode.
 `node tools-project/check-load-modes.mjs` checks a scene change in the browser.
+
+A phone closes a page that grows too large and shows no error. After a build,
+`node tools-project/measure-phone-memory.mjs` reports the page's memory while the
+phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
+at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
+The game frees the Building 1 model files once the building stands
+(`releaseB1Parts`), so a part must be placed while the street is built.
 
 ## Phone recovery
 

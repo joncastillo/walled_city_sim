@@ -1,4 +1,4 @@
-# Procedural maps for the stock kept in the corner behind the stair: sacking, printed cartons, jar labels and
+# Procedural maps for the stock kept in the corner behind the stair: printed cartons, jar labels and
 # woven bamboo.
 #   python tools-project/blender/b1/acu-stock-maps.py
 import random
@@ -27,16 +27,6 @@ def shade(im, amount, cell, seed):
 
 
 font = lambda size: ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', size)
-
-# coarse sacking: warp and weft, browned where it sat on the damp floor
-sack = Image.new('RGB', (512, 512), (158, 134, 92))
-d = ImageDraw.Draw(sack)
-for i in range(0, 512, 5):
-    d.line([i, 0, i, 512], fill=(128 + r.randrange(30), 106 + r.randrange(26), 70 + r.randrange(20)), width=2)
-    d.line([0, i, 512, i], fill=(170 + r.randrange(26), 146 + r.randrange(22), 102 + r.randrange(20)), width=2)
-mottle(sack, (112, 86, 52), 140, 3, 160, 36, 110)
-mottle(sack, (84, 64, 40), 24, 5, 214, 6, 90)
-shade(sack, .22, 7, 9).save(MAPS + 'acu-sack.png')
 
 # one carton face: kraft board, red printing, tape, scuffs
 card = Image.new('RGB', (512, 384), (150, 112, 70))

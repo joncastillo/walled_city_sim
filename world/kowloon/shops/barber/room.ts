@@ -60,7 +60,8 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
   const front = new T.Group()
   front.position.set(corner[0], 0, corner[1])
   front.rotation.y = Math.atan2(along[1], -along[0])
-  front.add(salonFront(length, tier === 'low'))
+  const face = salonFront(length, tier === 'low')
+  front.add(face)
   root.add(front)
 
   // The barber stands behind the customer. Both and the live mirror stay outside the merged meshes.
@@ -91,12 +92,13 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
 
   // Keep lane pipes and hoses off the door, the window and the unit over the door.
   const at = (d: number): [number, number] => [corner[0] + along[0] * d, corner[1] + along[1] * d]
-  claim(at(plan.door.from), at(plan.door.to), 2.6)
+  claim(at(plan.door.from), at(plan.door.to), 2.75)
   claim(at(plan.door.to + .1), at(plan.door.to + .95), 2.3)
   const onAlley = (d: number): [number, number] => [x + tx * d, z + tz * d]
   claim(onAlley(barred.a0), onAlley(barred.a1), barred.y1)
 
   ;(root.userData.tickers ??= []).push((time: number, dt: number, eyeAt: T.Vector3) => {
+    face.userData.turnPole(time)
     const near = room.position.distanceToSquared(eyeAt) < 100
     barber.model.visible = client.model.visible = near
     if (liveMirror) pane.visible = near

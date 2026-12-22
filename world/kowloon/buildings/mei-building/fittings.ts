@@ -13,6 +13,8 @@ export function lampFitting(g: T.Object3D, lamp: Lamp) {
     part.position.set(...at)
     part.traverse(o => {
       o.userData.excludeFromBake = true
+      // The clinic's own bake does take its fitting, as the thing the light comes from.
+      o.userData.lampFitting = true
       if (!(o instanceof T.Mesh)) return
       const finish = (o.material as T.Material).name
       // switching.ts lights and darkens this glass, whatever the time of day.
