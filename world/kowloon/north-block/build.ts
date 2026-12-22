@@ -18,23 +18,16 @@ import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { groundOutline, abreast, groundHeight, shopGate, shops, rowLot } from './shops'
+import { groundOutline, abreast, barberSide, groundHeight, shopGate, shops, rowLot } from './shops'
 import { originalShop } from '../shops/shared/original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
-import { hairdresser } from '../studies/hairdresser'
-import { worker } from '../../../components/characters/worker'
-import { customer } from '../../../components/characters/worker/customer'
-import { layout } from '../studies/hairdresser/layout'
-import { salonMirror } from '../studies/hairdresser/mirror'
 import { paintedAsphalt, paintedPaving } from '../../../materials/street'
 import { keungShop, billboards } from './keung-shop'
 import { laneWorkshop } from './lane-workshops'
 import { stairwell } from './stairwell'
 import { crossLights } from './cross-lights'
-import { barberWashBay, openSalonSide } from './barber-side'
+import { barberSalon } from '../shops/barber'
 import { rollShutter } from '../shops/shared/roll-shutter'
-import { mirrorSalon } from '../studies/hairdresser/mirrored'
-import { salon, barberSpot } from '../shops/barber/plan'
 import { cycleRoom } from '../shops/bicycle'
 import { cycleClutter, cycleMechanic } from '../shops/bicycle'
 import { counter as cycleCounter } from '../shops/bicycle'
@@ -647,9 +640,9 @@ export function northBlock(fittings: Promise<void>[]) {
     const lamp = hungTube(Math.min(1.2, s.width - .6), .7) // The one daylight tube outside this shop.
     lamp.position.set(0, 2.6, -.12)
     lamp.rotation.y = Math.PI / 2
-    if (s.kind !== 'barber') front.add(lamp) // The hairdresser's hangs over its side door (barber-side.ts).
+    if (s.kind !== 'barber') front.add(lamp) // The hairdresser's hangs over its door (shops/barber/front.ts).
     if (s.kind === 'barber') {
-      const sign = enamel('\u{6c38}\u{5b89}\u{9aee}\u{5ec8}', 1.7, .4, '#e6dab5', '#7a241c', 0, 'HAIR SALON')
+      const sign = enamel('\u{6c38}\u{5b89}\u{9aee}\u{5eca}', 1.7, .4, '#e6dab5', '#7a241c', 0, 'HAIR SALON')
       sign.position.set(0, 3.2, -.24)
       sign.rotation.y = Math.PI
       front.add(sign)
@@ -667,53 +660,7 @@ export function northBlock(fittings: Promise<void>[]) {
     room.rotation.y = Math.atan2(s.nx, s.nz)
     root.add(room)
     ;(root.userData.rooms ??= []).push(room)
-    if (s.kind === 'barber') {
-      // The salon is built with its facade at local +x and the shop towards -x, so it is turned to face into the lot.
-      const salonRoom = hairdresser(salon.advance)
-      room.rotation.y = Math.atan2(s.nz, -s.nx)
-      room.position.set(s.x + s.nx * salon.advance, 0, s.z + s.nz * salon.advance)
-      // Flip the lettering before merging the fixed fittings. Actors and the mirror stay separate.
-      openSalonSide(salonRoom, salon.advance)
-      mirrorSalon(salonRoom)
-      settle(salonRoom)
-      room.add(salonRoom)
-      barberWashBay(root, s)
-      // The barber, his customer, the mirror and the pole, placed in the salon's own frame.
-      const barber = worker(false, new T.Vector3(salon.x + layout.chairX - barberSpot.x, 1.315, salon.z + layout.seats[0] - barberSpot.z).applyAxisAngle(new T.Vector3(0, 1, 0), -2.98))
-      barber.model.position.set(barberSpot.x - salon.x, 0, barberSpot.z - salon.z)
-      barber.model.rotation.y = 2.98
-      const client = customer()
-      client.model.position.set(layout.chairX, 0, layout.seats[0])
-      client.model.rotation.y = Math.PI / 2
-      // A live reflection is a second render of the scene, so only High pays for it, and only close by.
-      const liveMirror = tier === 'high' && !matchMedia('(pointer: coarse)').matches
-      const pane = salonMirror(0, 0, !liveMirror)
-      // The reflection redraws the whole street, so from beyond the lane (9 m) the glass keeps the last picture it took.
-      let taken = false
-      const reflect = pane.onBeforeRender.bind(pane), here = new T.Vector3(), eye = new T.Vector3()
-      if (liveMirror) pane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
-        if (taken && here.setFromMatrixPosition(pane.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > 9) return
-        taken = true
-        reflect(renderer, scene, camera, geometry, material, group)
-      }
-      // The block camera draws only layer 0.
-      pane.layers.set(0)
-      salonRoom.add(barber.model, client.model, pane)
-      // Warm shop light from inside so the doorway glows against the dark road, as in the 1980s shop photographs.
-      if (!low) {
-        const glow = new T.PointLight('#ffc47a', 2.4, 6, 1.5)
-        glow.position.set(s.x + s.nx * 1.3, 2.45, s.z + s.nz * 1.3)
-        root.add(glow)
-      }
-      ;(root.userData.tickers ??= []).push((time: number, dt: number, at: T.Vector3) => {
-        const near = room.position.distanceToSquared(at) < 100
-        barber.model.visible = client.model.visible = near
-        if (liveMirror) pane.visible = near
-        if (!near) return
-        barber.update(time, dt, at)
-        client.update(time, dt, at)
-      })
-    }
+    if (s.kind === 'barber') barberSalon(root, room, { ...s, side: barberSide(s), claim: claimOpening })
     if (s.kind === 'store' || s.kind === 'dentist') fittings.push(originalShop(room, s.kind, low))
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
