@@ -120,6 +120,10 @@ remembers the choice and restarts to apply it. Use `?loading=scene` to try one.
   within 24 m. On the street and roofs it keeps the outdoors and the two ground
   floors. A crossfade covers each change. Zones are in `world/kowloon/load-zones.ts`.
 
+- Load by distance keeps everything within 28 m of the camera and unloads it
+  again beyond 34 m. Most of the map lies within that range, so it saves little
+  except on the roofs, where distant buildings disappear.
+
 An unloaded mesh is not drawn, culled or picked. Its buffers leave the graphics
 card and upload again on return. Low and Mid also free its textures. High keeps
 them, because uploading them again took seconds. The page keeps its own copy of

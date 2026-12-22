@@ -22,12 +22,13 @@ try {
       return { ...window.kowloonLoading(), during, after: cover ? getComputedStyle(cover).opacity : null }
     }, [x, y, z])
     const street = await page.evaluate(() => window.kowloonLoading())
-    const inside = await go(-2.2, 2.88, -1.6)
+    // A storey of Mei's building, or a roof far above the street for the distance mode.
+    const inside = mode === 'scene' ? await go(-2.2, 2.88, -1.6) : await go(-8.62, 32.8, -9)
     const back = await go(-.2, 0, -3.1)
     console.log(mode, JSON.stringify({ street, inside, back }))
     assert.deepEqual(errors, [])
-    assert.ok(inside.loaded < street.loaded, 'entering a storey unloads part of the world')
-    assert.equal(back.loaded, street.loaded)
+    assert.ok(inside.loaded < street.loaded * .9, 'moving away unloads part of the world')
+    assert.ok(Math.abs(back.loaded - street.loaded) < street.loaded * .15, 'coming back loads it again')
     if (mode === 'scene') {
       assert.equal(street.zone, 'outside')
       assert.equal(inside.zone, 'mei1')
