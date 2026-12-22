@@ -80,6 +80,13 @@ try {
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
     y=0; x=0; z=-6.85
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
+    // Follow the full 1/F corridor, including the blind end beyond flat A.
+    const hallX = (wing.lot.west + wing.corridor) / 2
+    const endZ = wing.lot.north + .35
+    traverse(hallX,-8)
+    traverse(hallX,endZ)
+    if (openAt(hallX,wing.lot.north+.1,.21,y)) throw Error('Walked into the 1/F end wall')
+    traverse(hallX,-8)
     for (let n=1;n<wing.top;n++) {
       for (const [bay,kind] of wing.floors[n].entries()) {
         if (!wing.openFlat(n,bay)) continue // Its door is shut.

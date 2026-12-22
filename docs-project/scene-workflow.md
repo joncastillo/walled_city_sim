@@ -16,6 +16,11 @@ ground in its own module and each building in its own folder. Use shared
 `plan.ts` coordinates and give each room its own file or folder. Check
 that Mei can reach stairs and toilets after each furnishing change.
 
+For Kwong Wing 1/F, include the full corridor (`?start=wingHall1`) before
+baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.
+Check each doorway, pipes, lights and wall-mounted items from both directions.
+Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only.
+
 ## References and tools
 
 - Search in English and Traditional Chinese for views near 1989. Start with the
@@ -33,8 +38,9 @@ that Mei can reach stairs and toilets after each furnishing change.
 ## Find an object before building it
 
 Use the [scene index](../tools/reference-search/README.md) after each
-batch. Review image descriptions before embedding. Compare each match in
-context and save its component path and the fixed camera.
+batch. Check `index SCENE status` before relying on image or text matches.
+For each object, verify the match in the full photo. Record the source,
+component and camera. Mark details without photo support as inferred.
 
 Pass the [scene check](../ai_automation/subtasks/_workflow_shared_checks.md#physical-fit) before object renders.
 In Kwong Wing, use `npm run audit:props` to find repeats. Compare each
