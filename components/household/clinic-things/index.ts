@@ -82,95 +82,17 @@ function lettered(key: string, width: number, height: number, plain: string, dra
   }
   return flat.get(key)!
 }
+const made: Record<string, T.MeshStandardMaterial> = {}
 const herbs = ['當歸', '黃芪', '甘草', '白朮', '川芎', '茯苓', '熟地', '白芍', '黨參', '杜仲', '桂枝', '陳皮', '半夏', '柴胡', '牛膝', '紅花', '丹參', '防風', '薄荷', '枸杞']
 const label = (name: string) => lettered('herb' + name, 64, 128, '#d8c9a0', c => {
   c.fillStyle = '#231a12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 46px serif'
   ;[...name].forEach((ch, i) => c.fillText(ch, 32, 36 + i * 56))
 })
 
-// Smooth pseudo-random bumps, the same on every build.
-const bump = (a: number, b: number) => Math.sin(a * 12.9 + 3 * Math.sin(b * 7.1)) * .6 + Math.sin(b * 23.7 + a * 17.3) * .4
-
-// A sheet 'wide' along the couch and 'long' across it, lying flat to 'half' from the middle and hanging over both
-// sides, crumpled, with a ragged hem and ragged ends.
-function drape(wide: number, long: number, half: number, top: number) {
-  const nx = 44, nz = 64, geometry = new T.PlaneGeometry(1, 1, nx, nz), at = geometry.attributes.position
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const k = j * (nx + 1) + i, s = i / nx - .5, t = j / nz - .5
-    let x = s * wide, z = t * long
-    if (i === 0 || i === nx) x += .024 * bump(j * .9, i) + .016 * bump(j * 2.7, i + 3)
-    if (j === 0 || j === nz) z += Math.sign(t) * (.05 * bump(i * .37, j) + .02 * bump(i * 2.3, j + 5))
-    const over = Math.max(0, Math.abs(z) - half)
-    // Sharp ridges where the paper has been folded and sat on.
-    const ridge = (v: number) => Math.pow(1 - Math.abs(Math.sin(v)), 6)
-    const crease = ridge(x * 17 + z * 6 + bump(x, z)) * .008 + ridge(z * 23 - x * 9 + 2 * bump(z, x)) * .006 + ridge((x + z) * 41) * .002
-    const y = top + (over ? -over * .96 : 0) + crease
-    const side = Math.sign(z) * (half + Math.min(over, .02) + .006 + .012 * bump(x * 9, over * 11) * Math.min(1, over * 14))
-    at.setXYZ(k, x, y, over ? side : z)
-  }
-  // The plane's own winding faces down once it lies flat, so the sheet is drawn from both sides.
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-// A hand towel rolled along the couch's width, its end showing the spiral.
-function towel() {
-  const geometry = new T.CylinderGeometry(.068, .068, .44, 40, 24), at = geometry.attributes.position
-  for (let k = 0; k < at.count; k++) {
-    const x = at.getX(k), y = at.getY(k), z = at.getZ(k), r = Math.hypot(x, z), turn = Math.atan2(z, x)
-    if (!r) continue
-    const flap = turn > .4 && turn < 2.9 ? .004 : 0
-    const grow = 1 + (.05 * bump(turn * 3, y * 40) + .03 * bump(turn * 11, y * 90) + flap / r)
-    at.setXYZ(k, x * grow, y, z * grow * .92)
-  }
-  geometry.computeVertexNormals()
-  geometry.rotateX(Math.PI / 2)
-  return geometry
-}
-let made: Record<string, T.MeshStandardMaterial> = {}
-// Thin crepe paper, faded blue-green, and terry pile: both speckled, with old stains.
-function speckled(key: string, base: number[], stain: number[], spread: number, roughness: number, bumpScale: number) {
-  if (made[key]) return made[key]
-  const size = 128, data = new Uint8Array(size * size * 4)
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const u = i / size * Math.PI * 2, v = j / size * Math.PI * 2
-    const grain = ((Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1 + 1) % 1
-    const mark = Math.max(0, Math.sin(u * 2 + 2 * Math.sin(v * 3)) * Math.sin(v * 3 + Math.sin(u * 2)) - .55) * 1.6
-    data.set([...base.map((c, n) => Math.min(255, Math.max(0, c + (grain - .5) * spread + (stain[n] - c) * mark))), 255], (j * size + i) * 4)
-  }
-  const map = new T.DataTexture(data, size, size)
-  map.colorSpace = T.SRGBColorSpace
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.magFilter = T.LinearFilter
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.generateMipmaps = map.needsUpdate = true
-  return made[key] = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale, roughness, side: T.DoubleSide })
-}
-const paper = () => speckled('paper', [128, 184, 182], [116, 158, 148], 6, .72, .15)
-const terry = () => speckled('terry', [216, 212, 198], [170, 150, 112], 56, .98, 2.5)
-
+// The couch with its drape and towel is modelled in Blender (tools-project/blender/b1/couch.py).
 function couch() {
-  const { g, add, box, rod, drum } = piece()
-  const wood = lacquer()
-  for (const x of [-.82, .82]) for (const z of [-.3, .3]) box([x, .31, z], [.065, .62, .065], wood, .008)
-  for (const z of [-.3, .3]) { box([0, .59, z], [1.71, .08, .045], wood, .006); box([0, .17, z], [1.6, .04, .03], wood, .004) }
-  for (const x of [-.82, .82]) { box([x, .59, 0], [.045, .08, .56], wood, .006); box([x, .17, 0], [.03, .04, .56], wood, .004) }
-  box([0, .665, 0], [1.76, .085, .69], skin('#5a3a2c', .5), .03)
-  box([0, .72, 0], [1.78, .035, .71], linen(), .014)
-  // The sheet hangs in loose folds down both long sides.
-  for (const z of [-.36, .36]) for (let i = 0; i < 17; i++) {
-    const drop = .15 + .045 * Math.sin(i * 2.1 + z * 9) + .02 * Math.sin(i * 5.3)
-    const fold = box([-.848 + i * .106, .737 - drop / 2, z + .008 * Math.sin(i * 1.7)], [.112, drop, .012], linen(), .005)
-    fold.rotation.y = .12 * Math.sin(i * 2.6)
-  }
-  box([-.66, .785, 0], [.33, .09, .48], skin('#e4dfcf', .95), .04)
-  // A creased paper drape with torn edges, and a rolled white terry towel.
-  add(drape(.78, 1.12, .37, .748), paper(), [.4, 0, 0])
-  add(towel(), terry(), [.74, .815, 0])
-  // A spittoon basin on the floor under the head end.
-  drum([-.5, .06, .05], .13, .12, enamel(), .17, 20)
-  drum([-.5, .123, .05], .174, .012, skin('#2f4a72', .35), .174, 20)
-  for (const x of [-.82, .82]) rod([x, .17, -.3], [x, .59, .3], .008, wood)
+  const { g, box } = piece()
+  if (!b1Part(g, 'couch')) box([0, .37, 0], [1.78, .74, .71], skin('#5a3a2c', .6))
   return g
 }
 

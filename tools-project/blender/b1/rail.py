@@ -22,7 +22,9 @@ def path(n):
     hb = lambda x: half + (x - TURN) / TREAD * rise + UP + .03
     za, zb, top = MID - SIDE, MID + SIDE, hb(end)
     if n:
-        pts = [(entry - .02, ha(entry - .02), za), (entry - .2, ha(entry - .2), za)]
+        # Starts exactly where the street flight's level first-floor turn ends, so the two meet flush.
+        below = FLOOR[1] / 2 + 8 * FLOOR[1] / 16 + UP + .03
+        pts = [(entry - .02, below, za), (entry - .2, ha(entry - .2), za)]
     else:
         pts = [(entry + .02, ha(entry) - .5, za), (entry + .05, ha(entry) - .12, za), (entry, ha(entry - .02) + .005, za),
                (entry - .2, ha(entry - .2), za)]
@@ -156,10 +158,15 @@ def wear(o, pts, n, free):
             color.data[i * n + k].color = c if i * n + k < len(color.data) else c
 
 
-common.reset()
-paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail_flat.png')
-for n in (0, 1):
-    pts = resample(smooth(catmull(path(n)), 26), .022)
-    # The street flight's capping runs on into the next one, so the two meet without ends.
-    sweep('rail%d' % n, pts, paint, (True, False) if n == 0 else (False, True))
-common.export('rail')
+def points(n):
+    """The capping's sampled centre line. The cloth thrown over it (shirt.py) is built from this same line."""
+    return resample(smooth(catmull(path(n)), 26), .022)
+
+
+if __name__ == '__main__':
+    common.reset()
+    paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail_flat.png')
+    for n in (0, 1):
+        # The street flight's capping runs on into the next one, so the two meet without ends.
+        sweep('rail%d' % n, points(n), paint, (True, False) if n == 0 else (False, True))
+    common.export('rail')

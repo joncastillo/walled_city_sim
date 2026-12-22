@@ -11,7 +11,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { railGrip } from '../../../../components/architecture/rail-grip'
-import { b1Part } from '../../../../components/architecture/b1-parts'
+import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 
 const { tread, mid, turn, south } = stair
@@ -44,8 +44,9 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
     // The street flight stands on the ground, so its cheek is solid to the floor.
-    slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
-    slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
+    const modelled = b1Part(g, 'cheek' + n)
+    if (!modelled) slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
+    if (!modelled) slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
     // The flights sit on a raking concrete waist, not on a row of blocks.
     slab(g, [...soffit, [end, downB(end)], [turn, downB(turn)]], mid + .052, south - mid - .058, under)
     if (n) {
@@ -55,7 +56,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
     // Chipped arrises along the cheek's steps.
     const chip = wallFinish('cement', 95, '#8d8570', .2)
-    for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
+    for (let i = 0; !modelled && i < 8; i++) for (let k = 0; k < 2; k++) {
       const w = .02 + ((i * 7 + k * 5) % 4) * .012
       box(g, [entry - i * tread - .03 - k * .12, low + (i + 1) * rise + lip, mid - .048], [w, .012, .014], chip).rotation.z = (k - .5) * .5
     }
@@ -102,7 +103,9 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!n) b1Part(g, 'towel')
     if (!n && !b1Part(g, 'shirt')) {
       const over = new T.Group()
-      over.position.set(end + .075, top + .04, mid)
+      // Seated on the rail's own turn: the point of `points` furthest past the last step.
+      const apex = points.reduce((a, b) => b[0] > a[0] ? b : a)
+      over.position.set(apex[0], apex[1] + .035, apex[2])
       over.rotation.y = Math.PI / 2
       hangingCloth(over, -.03, () => 0, .035, .3, .62, '#b07d2c', '#86602a', false)
       hangingCloth(over, .07, () => -.012, -.038, .24, .4, '#9c7230', '#7d5a24', false)
@@ -150,6 +153,8 @@ function writing(lines: string[], size: number, seed = 38) {
   return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
 }
 
+const unseen = new T.MeshStandardMaterial({ visible: false })
+
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
   const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
@@ -194,9 +199,12 @@ export function stairServices(g: T.Group) {
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
     g.add(screen)
-    // A fluorescent batten over the landing.
+    // The first floor landing's lamp is now drawn by fittings.ts. This plain batten stays, hidden once that part is
+    // loaded, because the floor's light bake counts it.
+    const at = g.children.length
     box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
     rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
+    if (hasB1Part('lamp-tube-batten')) for (const old of g.children.slice(at)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
     // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
     const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))

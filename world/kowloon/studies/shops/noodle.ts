@@ -13,6 +13,7 @@ import { flourDust } from '../../shops/shared/flour-dust'
 import { loadRubbish } from '../../../../components/props/rubbish'
 import { bag } from './crumple'
 import { bobbed } from './child'
+import { loadRotaryPhone, rotaryPhone } from './noodle2/rotary'
 import { loadMaker, marks, wear } from './noodle2/man'
 import { loadToddler, toddler, type Toddler } from './noodle2-child'
 import { loadHelperWoman, helperWoman } from './noodle2/helper-woman'
@@ -30,6 +31,7 @@ export async function noodleFigures() {
   await loadHelperWoman()
   await loadMaker()
   await loadToddler()
+  await loadRotaryPhone()
 }
 
 let dusted: T.MeshStandardMaterial | undefined
@@ -562,11 +564,19 @@ export function noodleWorks(): Shop {
   box(g, [dx, .74, dz], [.56, .04, .86], wood)
   for (const z of [-.38, .38]) for (const x of [-.23, .23]) box(g, [dx + x, .36, dz + z], [.05, .72, .05], wood)
   const books = plaster('#8a6e48', 84, 1.6)
+  const rotary = rotaryPhone()
   for (const [z, n] of [[-.2, 6], [.1, 5]] as const) {
     for (let i = 0; i < n; i++) box(g, [dx + .08 + (r() - .5) * .02, .777 + i * .034, dz + z], [.26, .03, .24], books).rotation.y = (r() - .5) * .16
     said('shop-account-books')
-    telephone(g, dx + .06, .762 + n * .034, dz + z, z < 0)
-    said('shop-black-telephones')
+    if (z < 0) {
+      telephone(g, dx + .06, .762 + n * .034, dz + z, true)
+      said('shop-black-telephones')
+    } else {
+      const ledgerTop = .777 + (n - 1) * .034 + .015
+      rotary.position.set(dx + .08, ledgerTop, dz + z)
+      rotary.rotation.y = -.21
+      g.add(tag(rotary, 'shop-black-telephones'))
+    }
   }
   box(g, [dx - .17, .775, dz], [.14, .025, .4], '#241a10')
   for (let i = 0; i < 11; i++) {
@@ -824,7 +834,11 @@ export function noodleWorks(): Shop {
   gather(g)
   said('shop-noodle-workroom')
   // Flour over everything, as in the photograph: floor, walls, machines, table and telephones.
+  // Move the rotary with the desk during aisle widening, but keep its
+  // photographed flour coat out of the procedural dust pass.
+  g.remove(rotary)
   flourDust(g, -.72)
+  g.add(rotary)
   // Walls and floor are painted here, after the flour, so they keep their own stains.
   floor.material = concrete(31, '#564c3c')
   const grain = canvasMap(512, 512, c => {
