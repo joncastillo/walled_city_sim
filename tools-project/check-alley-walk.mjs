@@ -15,20 +15,40 @@ try {
   page.on('request', r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads++ })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.text().startsWith('walk ')) console.log(m.text()) })
-  await page.goto(server.resolvedUrls.local[0] + '?start=alley&stats' + (process.argv.includes('--safe') ? '&safe=1' : ''), {waitUntil:'commit'})
+  const arrival = process.argv.includes('--arrival')
+  await page.goto(server.resolvedUrls.local[0] + (arrival ? '?stats' : '?start=alley&stats') + (process.argv.includes('--safe') ? '&safe=1' : ''), {waitUntil:'commit'})
   await page.waitForFunction(() => window.kowloonStats, null, {timeout:200000})
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async arrival => {
     const scene = window.sceneEntities('scene').next().value.node
-    const player = scene.children.find(o => Math.abs(o.position.x+.19)<.001 && Math.abs(o.position.z-4.15)<.001)
+    const [x,z] = arrival ? [6.7,8] : [-.19,4.15]
+    const player = scene.children.find(o => Math.abs(o.position.x-x)<.001 && Math.abs(o.position.z-z)<.001)
     if (!player) throw Error('Alley start not found')
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
     const key = (code,down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',{code}))
     const log = () => {
       const {calls,triangles,geometries,textures,textureMB} = window.kowloonStats
-      console.log('walk '+[player.position.z.toFixed(1),calls,triangles,geometries,textures,textureMB].join(' '))
+      console.log('walk '+[player.position.z.toFixed(1),calls,triangles,geometries,textures,textureMB,document.querySelector('canvas').width].join(' '))
     }
     log()
     key('ShiftLeft',true)
+    if (arrival) {
+      key('KeyW',true)
+      for (let i=0;player.position.x>.08;i++) {
+        if (i>500) throw Error('Entrance blocked')
+        await frame()
+      }
+      key('KeyW',false)
+      // Turn from the entrance into the alley using the game's capped time step.
+      let previous = await frame()
+      key('KeyE',true)
+      for (let yaw=Math.PI/2;yaw>.045;) {
+        const now = await frame()
+        yaw -= 1.85 * Math.min(.05,(now-previous)/1000)
+        previous = now
+      }
+      key('KeyE',false)
+      log()
+    }
     for (const [code,target,sign] of [['KeyW',-7,-1],['KeyS',4,1]]) {
       key(code,true)
       for (let i=0;sign*(target-player.position.z)>0;i++) {
@@ -45,12 +65,12 @@ try {
     }
     key('ShiftLeft',false)
     return { lost:document.querySelector('canvas').getContext('webgl2').isContextLost(), mode:document.querySelector('#textures').options[0].textContent }
-  })
+  },arrival)
   console.log(result)
   assert.equal(loads,1)
   assert.deepEqual(errors,[])
   assert.equal(result.lost,false)
-  if (process.argv.includes('--safe')) assert.equal(result.mode,'Lighter graphics')
+  assert.equal(result.mode,process.argv.includes('--safe') ? 'Lighter graphics' : 'Adaptive graphics')
 } finally {
   await browser?.close()
   await server.close()

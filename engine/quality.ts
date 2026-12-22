@@ -3,6 +3,11 @@ export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
 export let desktopHigh = false
 export let lightGraphics = false
+export let paintLimit = 192
+export function appleMobile(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) {
+  return /iPhone|iPod|iPad/.test(device.userAgent) ||
+    (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
+}
 const order:Tier[] = ['low','mid','high']
 const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
@@ -66,7 +71,6 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
-  lightGraphics = safe
   const preference = chosenTextures()
   const auto = detect(gl)
   const interrupted = read('loading-textures')
@@ -74,11 +78,14 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
   const requested = valid(preference) ? preference : auto
   tier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
+  const ios = tier === 'low' && appleMobile(navigator)
+  lightGraphics = safe || ios
+  paintLimit = ios ? (safe ? 96 : 144) : 192
   desktopHigh = tier === 'high' && !matchMedia('(pointer: coarse)').matches
   if (valid(interrupted)) save('texture-limit',limit)
   const chosen = valid(preference) && requested === tier ? preference : 'auto'
   select.value = safe ? 'auto' : chosen
-  select.options[0].textContent = safe ? 'Lighter graphics' : requested !== tier
+  select.options[0].textContent = safe ? 'Lighter graphics' : ios ? 'Adaptive graphics' : requested !== tier
     ? 'Fallback textures (' + tier + ')'
     : 'Auto textures (' + auto + ')'
   select.dataset.active = tier

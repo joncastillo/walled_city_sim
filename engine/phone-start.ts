@@ -2,17 +2,20 @@ import * as T from 'three'
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
-export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96) {
+export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, playBudget?: () => number) {
   const retire = textureResidency()
   const seen = new WeakSet<T.Mesh>()
   const pending: T.Mesh[] = []
   const masks: number[] = []
   const view = new T.Frustum()
   const before = scene.onBeforeRender, after = scene.onAfterRender
-  const radius = (mesh: T.Mesh) => (mesh instanceof T.InstancedMesh ? mesh.boundingSphere :
-    mesh.geometry.boundingSphere)?.radius ?? Infinity
+  const radius = (mesh: T.Mesh) => {
+    const sphere = mesh instanceof T.InstancedMesh ? mesh.boundingSphere : mesh.geometry.boundingSphere
+    return sphere ? sphere.radius * mesh.matrixWorld.getMaxScaleOnAxis() : Infinity
+  }
+  let admitted = budget
   function restore() {
-    for (let i = budget; i < pending.length; i++) pending[i].layers.mask = masks[i]
+    for (let i = admitted; i < pending.length; i++) pending[i].layers.mask = masks[i]
     pending.length = 0
   }
   scene.onBeforeRender = function (...args) {
@@ -24,12 +27,14 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96) {
           (!o.frustumCulled || view.intersectsObject(o))) pending.push(o)
     })
     if (typeof HTMLImageElement !== 'undefined') retire(scene,camera,view,performance.now())
-    const waiting = Math.max(0, pending.length - budget)
+    // After startup avoid submitting an entire block of new meshes on a turn.
+    admitted = Math.min(budget, playBudget?.() ?? budget)
+    const waiting = Math.max(0, pending.length - admitted)
     scene.userData.waitingMeshes = waiting
     if (waiting) pending.sort((a,b) => radius(b) - radius(a))
     for (let i = 0; i < pending.length; i++) {
       const mesh = pending[i]
-      if (i < budget) seen.add(mesh)
+      if (i < admitted) seen.add(mesh)
       else {
         // Keep children, bones and lights active while deferring this draw.
         masks[i] = mesh.layers.mask
@@ -45,8 +50,9 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96) {
 
 // Keep startup covered until the entire initial view has been submitted.
 export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  progress: (percent: number, stage: string) => void) {
-  limitUploads(scene, camera)
+  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number) {
+  let ready = false
+  limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget)
   const scissor = renderer.getScissor(new T.Vector4())
   const enabled = renderer.getScissorTest()
   let pass = 0
@@ -59,6 +65,7 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
       renderer.render(scene, camera)
     } while (scene.userData.waitingMeshes && !renderer.getContext().isContextLost())
   } finally {
+    ready = true
     renderer.setScissor(scissor)
     renderer.setScissorTest(enabled)
   }
@@ -95,4 +102,20 @@ export function textureResidency() {
       if (t.image?.width && !t.onUpdate) t.dispose()
     }
   }
+}
+
+// Compile just the upcoming view's shaders. Drawing it would also upload
+// its textures and geometry while the entrance is still in use.
+export async function warmShaders(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+  camera.updateMatrixWorld()
+  const view = new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+  const upcoming = new T.Group()
+  scene.traverseVisible(o => {
+    if (!(o instanceof T.Mesh) || o.children.length || !o.layers.test(camera.layers)) return
+    if (o.frustumCulled && !view.intersectsObject(o)) return
+    // A temporary list for compileAsync. Do not reparent scene objects.
+    upcoming.children.push(o)
+  })
+  await renderer.compileAsync(upcoming, camera, scene)
 }

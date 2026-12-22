@@ -1,7 +1,8 @@
-import { prepareView } from '../engine/phone-start'
+import { prepareView, warmShaders } from '../engine/phone-start'
 import { batchVisibility } from '../engine/batch-visibility'
 import { entities } from '../engine/entities'
-import { configureTextures, startsLow, tier } from '../engine/quality'
+import { phoneScale } from '../engine/phone-scale'
+import { configureTextures, startsLow, tier, lightGraphics, paintLimit } from '../engine/quality'
 import { releaseGeometry } from '../engine/release-geometry'
 import { fitTextures, releaseBitmaps } from '../engine/phone-textures'
 import { fitViewport } from '../apps/viewport'
@@ -12,13 +13,14 @@ import { mark, stats } from '../engine-project/perf'
 
 const canvas = document.querySelector('canvas')!
 // Recovery uses a single sample per pixel to leave more graphics memory for the street.
-const safe = new URLSearchParams(location.search).get('safe') === '1'
+const fallback = new URLSearchParams(location.search).get('safe') === '1'
 const recovering = new URLSearchParams(location.search).has('graphics-retry')
 const renderer = new T.WebGLRenderer({ canvas, antialias: !recovering && !startsLow() })
 // Reading back each shader's log stalls the first frame, so only development checks it.
 // ?stats skips it as well, so measured loads match the live site.
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
 const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
+const safe = lightGraphics
 const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 const scene = new T.Scene()
 // Retry only the file that failed. Keep the rest of the scene cached.
@@ -38,7 +40,9 @@ const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
-fitViewport(renderer, camera, mobile, undefined, ratio, phone ? 560000 : undefined)
+const adaptive = phone && !new URLSearchParams(location.search).has('studyCapture') ? phoneScale(fallback) : null
+const setRatio = fitViewport(renderer, camera, mobile, undefined,
+  adaptive ? Math.min(devicePixelRatio, adaptive.ratio) : ratio, phone ? 560000 : undefined)
 
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
@@ -104,6 +108,8 @@ export async function start() {
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
+    if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous))
+      setRatio(Math.min(devicePixelRatio, adaptive.ratio))
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
     previous = ms
@@ -117,13 +123,26 @@ export async function start() {
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
   relight?.(camera)
-  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe)
+  if (tier !== 'high') fitTextures(scene, tier === 'low' ? 512 : 1024, safe, paintLimit)
   mark('resize')
   if (tier !== 'high') releaseGeometry(scene, safe)
   if (!mode) batchVisibility(scene, camera)
   // On phones compile the visible scene first to avoid a startup spike.
   if (!safe && !mobile) await warm(scene)
-  if (safe && !mode && !query.has('studyCapture')) await prepareView(renderer, scene, camera, progress)
+  if (safe && !mode && !query.has('studyCapture')) {
+    await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
+      () => adaptive && adaptive.ratio < 1 ? 24 : 40)
+    if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
+      progress(98, 'Preparing alley materials...')
+      const { starts } = await import('../world/kowloon/starts')
+      const alley = camera.clone(false)
+      alley.position.set(starts.alley.x, 1.6, starts.alley.z + 2)
+      alley.rotation.set(-.12, starts.alley.yaw, 0)
+      alley.far = 18
+      alley.updateProjectionMatrix()
+      await warmShaders(renderer, scene, alley)
+    }
+  }
   progress(99, 'Drawing the street...')
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.

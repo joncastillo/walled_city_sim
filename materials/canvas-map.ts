@@ -1,16 +1,16 @@
 import * as T from 'three'
-import { lightGraphics } from '../engine/quality'
+import { lightGraphics, paintLimit } from '../engine/quality'
 
 export function canvasMap(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repaint = false) {
   const surface = document.createElement('canvas')
   surface.width = w
   surface.height = h
   draw(surface.getContext('2d')!)
-  // Release the large drawing surface immediately on a recovery launch.
+  // Release the large drawing surface immediately on mobile.
   // Some maps still need their original coordinates for a second paint pass.
   let image = surface
-  if (lightGraphics && !repaint && Math.max(w, h) > 192) {
-    const scale = 192 / Math.max(w, h)
+  if (lightGraphics && !repaint && Math.max(w, h) > paintLimit) {
+    const scale = paintLimit / Math.max(w, h)
     image = document.createElement('canvas')
     image.width = Math.max(1, Math.round(w * scale))
     image.height = Math.max(1, Math.round(h * scale))

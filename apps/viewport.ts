@@ -15,4 +15,9 @@ export function fitViewport(renderer:WebGLRenderer,camera:PerspectiveCamera,mobi
   window.addEventListener('resize',resize)
   window.visualViewport?.addEventListener('resize',resize)
   resize()
+  return (next: number) => {
+    if (next === ratio) return
+    ratio = next
+    resize()
+  }
 }

@@ -1,3 +1,4 @@
+import { limitUploads, warmShaders } from '../engine/phone-start.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -224,4 +225,74 @@ test('texture retirement respects sharing, reuse and discarded sources', async t
   b.visible=false
   sweep(scene,camera,view,18000)
   assert.equal(disposed,1)
+})
+
+import { phoneScale } from '../engine/phone-scale.ts'
+import { appleMobile } from '../engine/quality.ts'
+
+test('Chrome and Safari on iOS share the mobile startup policy', () => {
+  for (const browser of ['CriOS/131.0', 'Version/18.1 Safari/604.1'])
+    assert.ok(appleMobile({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) '+browser, maxTouchPoints:5}))
+  assert.ok(appleMobile({userAgent:'Mozilla/5.0 (Macintosh)', maxTouchPoints:5}))
+  assert.equal(appleMobile({userAgent:'Mozilla/5.0 (Macintosh)', maxTouchPoints:0}), false)
+  assert.equal(appleMobile({userAgent:'Android', maxTouchPoints:5}), false)
+})
+
+test('phone scale ignores stalls and background gaps, drops under load and recovers gradually', () => {
+  const scale = phoneScale(false)
+  const run = (frames, ms) => { for (let i=0;i<frames;i++) scale.sample(ms) }
+  assert.equal(scale.ratio, 1)
+  scale.sample(990)
+  run(30, 30)
+  assert.equal(scale.ratio, 1)
+  run(19, 50)
+  scale.sample(5000)
+  assert.equal(scale.sample(50), false)
+  run(19, 50)
+  assert.equal(scale.ratio, .9)
+  run(60, 50)
+  assert.equal(scale.ratio, .8)
+  run(199, 20)
+  assert.equal(scale.ratio, .8)
+  assert.equal(scale.sample(20), true)
+  assert.equal(scale.ratio, .9)
+  run(1000, 20)
+  assert.equal(scale.ratio, 1.25)
+  assert.equal(phoneScale(true).ratio, .9)
+})
+
+test('alley shader warmup targets visible materials without moving objects or drawing', async () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(70,1,.035,18)
+  const meshes = [-4,4,-30].map(z => {
+    const mesh = new T.Mesh(new T.BoxGeometry())
+    mesh.position.z = z
+    scene.add(mesh)
+    return mesh
+  })
+  scene.updateMatrixWorld()
+  let calls = 0
+  await warmShaders({ compileAsync(group, view, target) {
+    assert.equal(view,camera)
+    assert.equal(target,scene)
+    assert.deepEqual(group.children,[meshes[0]])
+    calls++
+  } },scene,camera)
+  assert.equal(calls,1)
+  assert.ok(meshes.every(mesh => mesh.parent === scene))
+})
+
+test('mesh budget drops during play and restores the original draw layers', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera()
+  const meshes = Array.from({length:6}, () => new T.Mesh(new T.BoxGeometry()))
+  for (const mesh of meshes) mesh.frustumCulled = false
+  scene.add(...meshes)
+  let limit = 3
+  limitUploads(scene,camera,3,()=>limit)
+  for (const waiting of [3,2,1,0]) {
+    scene.onBeforeRender(null,scene,camera)
+    assert.equal(scene.userData.waitingMeshes,waiting)
+    limit = 1
+    scene.onAfterRender(null,scene,camera)
+    assert.ok(meshes.every(mesh=>mesh.layers.mask===1))
+  }
 })

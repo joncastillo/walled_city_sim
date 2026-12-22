@@ -82,8 +82,11 @@ function crateSlat(
   return slat
 }
 
-// Batching merges by material, so bake each narrated thing on its own to keep its name.
-function batchNamed(shell: T.Group, low: boolean) {
+// Give the browser a chance to reclaim discarded source meshes during construction.
+const yieldStreet = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
+// Batch each narrated object separately to keep its name.
+async function batchNamed(shell: T.Group, low: boolean) {
   const parts = new Map<string, T.Group>()
   const named: [T.Mesh, string][] = []
   shell.updateMatrixWorld(true)
@@ -111,14 +114,19 @@ function batchNamed(shell: T.Group, low: boolean) {
     return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
   } : undefined
   batch(shell, true, section)
+  let last = performance.now()
   for (const part of parts.values()) {
+    if (lightGraphics && performance.now() - last > 40) {
+      await yieldStreet()
+      last = performance.now()
+    }
     batch(part, true, section)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics)
     shell.add(part)
   }
 }
 
-export function street(scene: T.Scene, low: boolean) {
+export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void) {
   const shell = new T.Group()
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
   about(shell, 'lane-ground', () => box(shell, [0, -0.23, 0], [112, 0.18, 240], '#151410'))
@@ -265,6 +273,10 @@ export function street(scene: T.Scene, low: boolean) {
   wetLane(shell, floor)
   groundPieces(shell)
   demolish(shell)
+  if (lightGraphics) {
+    progress?.(68, 'Building apartments...')
+    await yieldStreet()
+  }
   building.build(shell)
   salonShop(scene, low)
   upperRooms(shell)
@@ -278,9 +290,13 @@ export function street(scene: T.Scene, low: boolean) {
   bank.rotation.y = building.meterWall.facing
   bank.scale.setScalar(.68)
   shell.add(tag(meters, 'meter'))
+  if (lightGraphics) {
+    progress?.(71, 'Grouping street objects...')
+    await yieldStreet()
+  }
   rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
-  if (!(import.meta.env.DEV && (window as any).__noBake)) batchNamed(shell, low)
+  if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)
   if (!low) lightFromShops(shell)
   if (!low) {
     floor.receiveShadow = true

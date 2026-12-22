@@ -64,7 +64,7 @@ export async function explore(
   const swayTowels = hangTowels(scene)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(loaders: (() => Promise<unknown>)[]) {
-    const width = low || lightGraphics ? 2 : loaders.length
+    const width = lightGraphics ? 1 : low ? 2 : loaders.length
     for (let i = 0; i < loaders.length; i += width)
       await Promise.all(loaders.slice(i, i + width).map(load => load()))
   }
@@ -79,9 +79,14 @@ export async function explore(
   progress(50, 'Loading the crowd...')
   await loadCrowd()
   progress(65, 'Building the street...')
-  const conflicts = street(scene, low)
+  if (lightGraphics) await new Promise(resolve => setTimeout(resolve, 0))
+  const conflicts = await street(scene, low, progress)
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)
 
+  if (lightGraphics) {
+    progress(76, 'Fitting South Street shops...')
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
   const southShops = await laneRooms(scene, low)
   const updateWeather = weather(scene, low)
   const updateLeaks = leaks(scene)

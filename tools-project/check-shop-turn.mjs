@@ -34,7 +34,7 @@ try {
   }))
   console.log(result)
   assert.equal(result.tier, desktop ? 'high' : 'low')
-  if (!desktop) assert.ok(result.pixels[0] >= 390 && result.pixels[0] * result.pixels[1] <= 560000)
+  if (!desktop) assert.ok(result.pixels[0] >= Math.floor(390 * .8) && result.pixels[0] * result.pixels[1] <= 560000)
   assert.deepEqual(errors, [])
   assert.equal(loads, 1)
   assert.ok(result.ready && !result.lost && result.headings === 8)

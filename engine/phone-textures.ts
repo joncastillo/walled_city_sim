@@ -46,7 +46,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
   }
 }
 
-export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
+export function fitTextures(scene: T.Scene, limit = 512, safe = false, paintLimit = 192) {
   const materials = new Set<T.Material>()
   const scaled = new WeakMap<object, HTMLCanvasElement>()
   const seen = new Set<T.Texture>()
@@ -66,10 +66,10 @@ export function fitTextures(scene: T.Scene, limit = 512, safe = false) {
         seen.add(value)
         const image = value.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined
         if (!image || !('width' in image)) continue
-        // Lighter recovery only. Keep file-backed portraits and baked light
+        // On lighter launches, Keep file-backed portraits and baked light
         // at the normal phone resolution. Reuse one copy across texture clones.
         const canvas = image instanceof HTMLCanvasElement
-        const cap = safe && canvas && !value.userData.repaint && value instanceof T.CanvasTexture ? Math.min(limit, 192) : limit
+        const cap = safe && canvas && !value.userData.repaint && value instanceof T.CanvasTexture ? Math.min(limit, paintLimit) : limit
         if (Math.max(image.width, image.height) <= cap) continue
         const cached = scaled.get(image)
         if (cached) {
