@@ -21,6 +21,22 @@ export function crashLog(renderer: T.WebGLRenderer, camera: T.Camera, tier: stri
     box.onclick = () => box.remove()
     document.body.append(box)
   }
+  // A visible tab can disappear well after startup, without a context loss
+  // event. Keep the recovery signal private to this tab.
+  const active = () => {
+    if (tier !== 'low') return
+    try {
+      if (document.hidden) sessionStorage.removeItem('walking-graphics')
+      else sessionStorage.setItem('walking-graphics',
+        new URL(location.href).searchParams.get('safe') === '1' ? 'safe' : 'low')
+    } catch { /* Storage can be blocked. */ }
+  }
+  active()
+  addEventListener('pageshow', active)
+  document.addEventListener('visibilitychange', active)
+  addEventListener('pagehide', () => {
+    try { sessionStorage.removeItem('walking-graphics') } catch { /* Optional. */ }
+  })
   const save = (running: boolean) => {
     const { render, memory, programs } = renderer.info
     const note: Note = { running, at: Date.now(), tier, x: camera.position.x, y: camera.position.y, z: camera.position.z,
@@ -30,5 +46,5 @@ export function crashLog(renderer: T.WebGLRenderer, camera: T.Camera, tier: stri
   }
   addEventListener('pagehide', () => save(false))
   document.addEventListener('visibilitychange', () => save(document.visibilityState === 'visible'))
-  setInterval(() => save(true), 1500)
+  setInterval(() => { if (!document.hidden) save(true) }, 1500)
 }

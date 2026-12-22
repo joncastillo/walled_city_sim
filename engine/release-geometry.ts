@@ -26,7 +26,7 @@ function smaller(name: string, from: Attribute, compact: boolean): Attribute {
     for (let i = 0; i < values.length; i++) out[i] = Math.round(T.MathUtils.clamp(values[i], -1, 1) * scale)
     return new T.BufferAttribute(out, from.itemSize, true)
   }
-  if (name === 'color' && within(values, 0, 1)) {
+  if ((name === 'color' || (compact && name === 'skinWeight')) && within(values, 0, 1)) {
     const out = new Uint16Array(values.length)
     for (let i = 0; i < values.length; i++) out[i] = Math.round(values[i] * 65535)
     return new T.BufferAttribute(out, from.itemSize, true)
@@ -46,11 +46,12 @@ export function releaseGeometry(scene: T.Object3D, compact = false) {
     const mesh = object as T.Mesh
     if (!mesh.isMesh || mesh.geometry.userData.live) return
     for (const [name, from] of Object.entries(mesh.geometry.attributes)) {
-      if (name === 'position' || name.startsWith('skin') || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
+      if (name === 'position' || name === 'skinIndex' || !(from instanceof T.BufferAttribute) || from.onUploadCallback === drop) continue
       let to = made.get(from)
       if (!to) {
         to = smaller(name, from, compact)
-        to.onUpload(drop)
+        // Skinned ray picking reads weights even after the first draw.
+        if (name !== 'skinWeight') to.onUpload(drop)
         if (from !== to) made.set(from, to)
       }
       if (to !== from) mesh.geometry.setAttribute(name, to)

@@ -133,7 +133,7 @@ export async function start() {
   const cleanTextures = tier === 'low' ? releaseBitmaps(scene, renderer) : null
   let previous = 0, measure: ReturnType<typeof stats> = null
   function frame(ms: number) {
-    if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous))
+    if (adaptive && previous && adaptive.sample(document.hidden ? 0 : ms - previous, !!scene.userData.waitingMeshes))
       setRatio(Math.min(devicePixelRatio, adaptive.ratio))
     measure?.begin()
     tick(ms / 1000, Math.min(0.05, (ms - previous) / 1000))
@@ -156,7 +156,7 @@ export async function start() {
   if (!safe && !mobile) await warm(scene)
   if (safe && !mode && !query.has('studyCapture')) {
     await prepareView(renderer, scene, camera, progress, fallback ? 48 : 72,
-      () => adaptive && adaptive.ratio < 1 ? 24 : 40)
+      () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {
       progress(98, 'Preparing alley materials...')
       const { starts } = await import('../world/kowloon/starts')

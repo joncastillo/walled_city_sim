@@ -306,3 +306,85 @@ test('sharper view protects detail under load and scales up at a steady 30 fps',
   for (let i=0;i<400;i++) scale.sample(33.3)
   assert.equal(scale.ratio,2)
 })
+
+test('an interrupted walk retries with lighter graphics and stops a second reload', () => {
+  const store = new Map([['walking-graphics','low']])
+  const status = {replaceChildren(message, link) { this.message = message; this.link = link }}
+  Object.assign(globalThis, {
+    sessionStorage: {
+      getItem: k => store.get(k) ?? null,
+      setItem: (k,v) => store.set(k,v),
+      removeItem: k => store.delete(k),
+    },
+    location: { href:'https://example.org/?camera=first&resolution=sharp' },
+    history: {replaceState(_,__,href) { location.href = href }},
+    document: {createElement: () => ({})},
+  })
+  assert.equal(allowStartup(status), true)
+  assert.equal(new URL(location.href).searchParams.get('safe'), '1')
+  assert.equal(new URL(location.href).searchParams.get('camera'), 'first')
+  assert.equal(store.has('walking-graphics'), false)
+  store.set('walking-graphics','safe')
+  assert.equal(allowStartup(status), false)
+  assert.match(status.message,/during play/)
+  assert.equal(allowStartup(status), false)
+  status.link.onclick()
+  assert.ok(allowStartup(status))
+})
+
+test('first uploads share a byte budget and allow one oversized mesh to progress', async () => {
+  const {uploadBudget} = await import('../engine/phone-start.ts')
+  const admit = uploadBudget()
+  const mesh = new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({map:new T.Texture({width:512,height:512})}))
+  const next = new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({map:new T.Texture({width:512,height:512})}))
+  const budget = 2 * 1024 * 1024
+  assert.equal(admit([mesh,mesh.clone(),next],3,budget),2)
+  assert.equal(admit([next,mesh],2,1024),1)
+  assert.equal(admit([mesh,next],2,1024),2)
+})
+
+test('resolution waits for uploads before increasing but can still fall', () => {
+  const scale = phoneScale(false,true)
+  for (let i=0;i<300;i++) scale.sample(20,true)
+  assert.equal(scale.ratio,1.5)
+  for (let i=0;i<50;i++) scale.sample(50,true)
+  assert.equal(scale.ratio,1.25)
+})
+
+test('compact skin weights stay readable for picking after upload', async () => {
+  const {releaseGeometry} = await import('../engine/release-geometry.ts')
+  const mesh = new T.SkinnedMesh()
+  const weights = new T.Float32BufferAttribute([.6,.25,.1,.05],4)
+  mesh.geometry.setAttribute('skinWeight',weights)
+  releaseGeometry(mesh,true)
+  const packed = mesh.geometry.attributes.skinWeight
+  assert.equal(packed.array.byteLength,weights.array.byteLength/2)
+  packed.onUploadCallback()
+  for (let i=0;i<4;i++) assert.ok(Math.abs(packed.getComponent(0,i)-weights.getComponent(0,i)) < .00001)
+})
+
+test('only a visible low-tier game leaves a tab recovery marker', async t => {
+  const {crashLog} = await import('../engine/crash-log.ts')
+  const store = new Map(), handlers = {}
+  const listen = (key, fn) => (handlers[key] ??= []).push(fn)
+  const fire = key => handlers[key].forEach(fn=>fn())
+  t.mock.method(globalThis,'setInterval',()=>0)
+  Object.assign(globalThis,{
+    document: {hidden:false,addEventListener:listen},
+    addEventListener:listen,
+    sessionStorage: {setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+    location: {href:'https://example.org/?camera=first'},
+  })
+  crashLog({info:{render:{},memory:{}}},new T.PerspectiveCamera(),'low')
+  assert.equal(store.get('walking-graphics'),'low')
+  document.hidden=true
+  fire('visibilitychange')
+  assert.equal(store.has('walking-graphics'),false)
+  document.hidden=false
+  fire('visibilitychange')
+  assert.equal(store.get('walking-graphics'),'low')
+  fire('pagehide')
+  assert.equal(store.has('walking-graphics'),false)
+  fire('pageshow')
+  assert.equal(store.get('walking-graphics'),'low')
+})

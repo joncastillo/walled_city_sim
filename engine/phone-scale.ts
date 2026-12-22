@@ -7,7 +7,7 @@ export function phoneScale(recovery: boolean, sharp = false) {
   return {
     maxPixels: sharp ? 1500000 : 560000,
     get ratio() { return steps[level] },
-    sample(ms: number) {
+    sample(ms: number, uploading = false) {
       if (ms <= 0 || ms > 1000 || !Number.isFinite(ms)) {
         elapsed = slow = fast = 0
         return false
@@ -15,7 +15,8 @@ export function phoneScale(recovery: boolean, sharp = false) {
       ms = Math.min(100, ms)
       elapsed += ms
       if (ms > 40) slow += ms
-      if (ms < 35) fast += ms
+      if (uploading) fast = 0
+      else if (ms < 35) fast += ms
       if (elapsed < 1000) return false
       const before = level
       if (slow > elapsed * .6) level = Math.max(0, level - 1)
