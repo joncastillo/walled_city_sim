@@ -1,10 +1,11 @@
 # The medicine stock in the corner behind the stair of the acupuncturist's home: plank shelves of labelled jars and
 # cartons, stacked supply cartons, sacks of dried herbs, herb bunches on a rail, drying trays and a brass mortar.
 # Inferred from the family's trade; no photo shows this room. The sack is shaped on a Hunyuan3D 2.1 draft.
+# The carton print is painted with H3-Image (maps/acu-carton-h3.png); other maps come from acu-stock-maps.py.
 #   blender -b -t 8 --factory-startup --python tools-project/blender/b1/acu-stock.py -- sack-draft.glb [maps dir]
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import common, bpy
+import common, bpy, bmesh
 from common import mesh
 from mathutils import Vector
 
@@ -21,10 +22,19 @@ def tex(name, image, rough, metal=0.0):
 
 
 sacking, card, label, weave = tex('acu-sacking', 'acu-sack', .98), tex('acu-card', 'acu-carton', .9), tex('acu-label', 'acu-labels', .85), tex('acu-weave', 'acu-weave', .7)
+# the floor cartons take the H3 print, which scored higher there; the shelf cartons keep the procedural one
+printed = common.material('acu-card-printed', '#808080', .97, 0.0, 'tools-project/blender/b1/maps/acu-carton-h3.png')
+kraft = [common.material('acu-kraft%d' % i, c, .97) for i, c in enumerate(('#7a5c38', '#8e7350'))]
 wood = common.material('acu-wood', '#54381f', .72)
 tape = common.material('acu-tape', '#b7a477', .45)
 tie = common.material('acu-tie', '#54401f', .95)
-brass = common.material('acu-mortar', '#a98a45', .3, .85)
+brass = common.material('acu-mortar', '#d6a94e', .34, .45)
+paper = [common.material('acu-paper%d' % i, c, .92) for i, c in enumerate(('#a5865a', '#bfae86', '#7d2f24'))]
+clear = common.material('acu-jar-glass', '#b9c8b8', .06)
+clear.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .32
+tin = common.material('acu-tinware', '#7f837a', .38, .7)
+dried = [common.material('acu-dried%d' % i, c, .96) for i, c in enumerate(('#b08a4c', '#7a3b22', '#9a9466', '#d2bd8e'))]
+bamboo = common.material('acu-bamboo', '#6e5a30', .6)
 glazes = [common.material('acu-glaze%d' % i, c, .22) for i, c in enumerate(('#5b2c1c', '#8a877a', '#2f4d62', '#6b4a22'))]
 lid = common.material('acu-lid', '#3b2416', .5)
 stalks = [common.material('acu-stalk%d' % i, c, .95) for i, c in enumerate(('#6a6534', '#83602f', '#4e4524'))]
@@ -105,13 +115,62 @@ def jar(at, tall, k):
     add(mesh('l', verts, faces, uvs, label))
 
 
-def carton(centre_x, base, z, w, h, d, yaw):
-    box((centre_x, base + h / 2, z), (w, h, d), card, yaw, .012)
+def ring(centre, rx, rz, r, finish, n=20, tilt=0.0):
+    pts = [Vector((centre[0] + rx * math.cos(i / n * math.tau), centre[1] + tilt * math.cos(i / n * math.tau), centre[2] + rz * math.sin(i / n * math.tau))) for i in range(n + 1)]
+    for a, b in zip(pts, pts[1:]):
+        rod(a, b, r, finish, n=5)
+
+
+def bits(centre, spread, n, finishes, long=.035, thick=.006):
+    """A loose heap of cut roots, peel and slices."""
+    for i in range(n):
+        a, q = rnd.random() * math.tau, rnd.random() ** .5
+        p = Vector((centre[0] + math.cos(a) * spread * q, centre[1] + (1 - q) * spread * .45 + rnd.random() * .012, centre[2] + math.sin(a) * spread * q))
+        d = Vector((rnd.random() - .5, (rnd.random() - .5) * .4, rnd.random() - .5)).normalized() * long * (.6 + rnd.random() * .7)
+        rod(p - d / 2, p + d / 2, thick * (.6 + rnd.random()), finishes[rnd.randrange(len(finishes))], thick * .5, 5)
+
+
+def carton(centre_x, base, z, w, h, d, yaw, finish=None, string=False, open_top=False):
+    finish = finish or card
+    o = box((centre_x, base + h / 2, z), (w, h, d), finish, yaw, .012)
+    for v in o.data.vertices:  # knocked and damp: the corners give, the top ones most
+        v.co.x += (rnd.random() - .5) * .02
+        v.co.y += (rnd.random() - .5) * .02
+        v.co.z += (rnd.random() - .5) * .016 - (.012 if rnd.random() < .12 else 0)
     c, s = math.cos(yaw), math.sin(yaw)
-    box((centre_x, base + h + .0015, z), (w * .98, .003, .06), tape, yaw, 0)
-    for sign in (-1, 1):
-        off = sign * (w / 2 + .0015)
-        box((centre_x + off * c, base + h - .05, z + off * s), (.003, .1, .06), tape, yaw, 0)
+
+    def p(x, y, zz):
+        return (centre_x + x * c - zz * s, base + y, z + x * s + zz * c)
+    if open_top:
+        for sign in (-1, 1):
+            a, b = p(sign * w / 2, h, -d / 2 + .01), p(sign * w / 2, h, d / 2 - .01)
+            e, f = p(sign * (w / 2 + .1), h + .09, d / 2 - .02), p(sign * (w / 2 + .1), h + .07, -d / 2 + .02)
+            uv = [(.02, .1), (.3, .1), (.3, .4), (.02, .4)]
+            add(mesh('flap', [a, b, e, f], [(0, 1, 2, 3), (3, 2, 1, 0)], [uv, uv[::-1]], finish, smooth=False))
+        bits(p(0, h - .005, 0), min(w, d) * .38, 40, paper[:2] + dried[:2], .05, .008)
+    else:
+        box(p((rnd.random() - .5) * .05, h + .004, 0), (w * .97, .003, .055), tape, yaw, 0)
+        for sign in (-1, 1):
+            box(p(sign * (w / 2 + .003), h - .03 - rnd.random() * .04, 0), (.003, .05 + rnd.random() * .09, .055), tape, yaw, 0)
+    if string:
+        for dx in (-w * .22, w * .2):
+            loop = [p(dx, h + .009, -d / 2 - .007), p(dx, h + .009, d / 2 + .007), p(dx, -.002, d / 2 + .007), p(dx, -.002, -d / 2 - .007)]
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                rod(a, b, .0035, tie)
+
+
+def packet(at, w, h, d, yaw, k):
+    """A paper parcel of weighed herbs, tied across with string."""
+    box((at[0], at[1] + h / 2, at[2]), (w, h, d), paper[k % 3 if k % 5 == 0 else k % 2], yaw, .014)
+    for a, b in (((-w / 2 - .003, 0), (w / 2 + .003, 0)), ((0, -d / 2 - .003), (0, d / 2 + .003))):
+        rod((at[0] + a[0], at[1] + h + .002, at[2] + a[1]), (at[0] + b[0], at[1] + h + .002, at[2] + b[1]), .0022, tie)
+
+
+def glass_jar(at, tall, k):
+    r = .05 + (k % 2) * .012
+    turned([(0, .004), (r * .86, .004), (r * .88, tall * .5 + rnd.random() * tall * .2), (0, tall * .62)], at, dried[k % 4], 14)
+    turned([(0, 0), (r, 0), (r * 1.02, tall * .78), (r * .7, tall * .9), (r * .72, tall)], at, clear, 18)
+    turned([(r * .76, tall), (r * .78, tall * 1.08), (0, tall * 1.09)], at, tin if k % 3 else lid, 16)
 
 
 # ---- shelves along the west wall ----
@@ -124,28 +183,50 @@ for z in (z0 + .03, z0 + depth - .03):
     box((WEST + .285, Y + 1.0, z), (.036, 2.0, .036), wood)
 k = 0
 for y in (.515, .995, 1.475):
-    z = z0 + .11
+    z = z0 + .1
     while z < z0 + depth - .09:
-        if k % 6 == 4:
-            carton(WEST + .15, Y + y, z + .02, .2, .11 + rnd.random() * .04, .15, (rnd.random() - .5) * .2)
-            z += .19
+        x = WEST + .19 + (rnd.random() - .5) * .04
+        kind = k % 7
+        if kind == 4:
+            carton(WEST + .15, Y + y, z + .02, .2, .1 + rnd.random() * .05, .14, (rnd.random() - .5) * .3)
+            packet((WEST + .15, Y + y + .15, z + .02), .13, .06, .11, rnd.random() * .5 - .25, k)
+            z += .18
+        elif kind == 2:
+            for j in range(3):
+                packet((WEST + .17 + (rnd.random() - .5) * .03, Y + y + j * .056, z), .16 - j * .015, .056, .1, (rnd.random() - .5) * .5, k + j)
+            z += .13
+        elif kind in (1, 5):
+            glass_jar((x, Y + y, z), .14 + rnd.random() * .08, k)
+            z += .128
+        elif kind == 6:
+            turned([(0, 0), (.055, 0), (.056, .15), (.05, .155), (.05, .17), (0, .172)], (x, Y + y, z), tin, 16)
+            turned([(.0575, .04), (.0575, .11)], (x, Y + y, z), paper[2], 16)
+            z += .125
         else:
-            jar((WEST + .15 + (rnd.random() - .5) * .05, Y + y, z), .15 + rnd.random() * .06, k)
-            z += .135 + rnd.random() * .02
+            jar((x, Y + y, z), .11 + rnd.random() * .12, k)
+            z += .128 + rnd.random() * .016
+        # a second row behind, half hidden
+        if k % 3 != 2:
+            jar((WEST + .07, Y + y, min(z - .06, z0 + depth - .09)), .14 + rnd.random() * .09, k + 3)
         k += 1
-z = z0 + .2
+z = z0 + .18
 for i in range(4):
-    carton(WEST + .15, Y + 1.955, z, .26, .24 - (i % 2) * .06, .32 - (i % 3) * .03, (rnd.random() - .5) * .14)
-    z += .4
+    carton(WEST + .15, Y + 1.955, z, .26, .24 - (i % 2) * .08, .3 - (i % 3) * .03, (rnd.random() - .5) * .3, string=i % 2 == 0)
+    z += .39
 shelves = list(parts); parts.clear()
 
-# ---- cartons stacked against the east side ----
-for i, (w, h, d, z, y) in enumerate(((.42, .34, .46, .3, 0), (.38, .3, .4, .29, .34), (.3, .2, .34, .31, .64), (.44, .4, .4, .76, 0),
-                                     (.34, .24, .36, .75, .4), (.36, .3, .38, 1.19, 0), (.28, .18, .28, 1.2, .3))):
-    carton(EAST - w / 2 - .06 - (i % 3) * .012, Y + y, NORTH + z, w, h, d, (rnd.random() - .5) * .28)
+# ---- cartons stacked against the east side, unevenly ----
+for i, (w, h, d, x, z, y, yaw) in enumerate(((.46, .34, .46, .3, .3, 0, .06), (.34, .28, .4, .27, .33, .34, -.22), (.26, .16, .3, .33, .27, .62, .35),
+                                              (.4, .42, .38, .27, .78, 0, -.1), (.36, .22, .34, .3, .74, .42, .18), (.34, .3, .42, .25, 1.22, 0, .3),
+                                              (.3, .2, .26, .6, 1.06, 0, -.6))):
+    carton(EAST - x, Y + y, NORTH + z, w, h, d, yaw, (printed, card, kraft[0], printed, kraft[1], card, printed)[i], string=i in (1, 2, 4))
+    for dz in (-d * .28, d * .3):  # flap seams and a damp tide at the foot
+        c, s = math.cos(yaw), math.sin(yaw)
+        if y == 0:
+            box((EAST - x, Y + .03, NORTH + z), (w + .006, .05, d + .006), kraft[0], yaw, .006)
 cartons = list(parts); parts.clear()
 
-# ---- sacks: the Hunyuan draft, thinned and set down three times ----
+# ---- sacks: the Hunyuan draft, set down upright, slumped, open and lying ----
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(args[0]))
 draft = [o for o in bpy.context.selected_objects if o.type == 'MESH'][0]
 bpy.context.view_layer.objects.active = draft
@@ -158,7 +239,6 @@ bpy.ops.object.mode_set(mode='OBJECT')
 mod = draft.modifiers.new('whole', 'REMESH'); mod.mode = 'VOXEL'; mod.voxel_size = .028
 bpy.ops.object.modifier_apply(modifier='whole')
 mod = draft.modifiers.new('thin', 'DECIMATE'); mod.ratio = 3200 / max(1, len(draft.data.polygons) * 2)
-print('remeshed', len(draft.data.polygons))
 bpy.ops.object.modifier_apply(modifier='thin')
 co = [v.co for v in draft.data.vertices]
 lo = Vector([min(c[i] for c in co) for i in range(3)]); hi = Vector([max(c[i] for c in co) for i in range(3)])
@@ -175,59 +255,121 @@ for poly in draft.data.polygons:
     for li in poly.loop_indices:
         p = draft.data.vertices[draft.data.loops[li].vertex_index].co
         a, b = [p[i] for i in range(3) if i != axis]
-        layer.data[li].uv = (a * 1.3, b * 1.3)
+        layer.data[li].uv = (a * 2.6, b * 2.6)
     poly.use_smooth = True
-sacks = []
-for x, z, tall, yaw, wide in ((.47, .26, .68, .15, .62), (.87, .25, .61, -.35, .6), (1.22, .28, .54, .5, .66)):
-    o = draft.copy(); o.data = draft.data.copy(); bpy.context.scene.collection.objects.link(o)
-    o.scale = (tall * wide, tall * wide / .62 * .55, tall)
-    o.rotation_mode = 'XYZ'; o.rotation_euler = (0, 0, yaw)
-    o.location = common.at((WEST + x, Y, NORTH + z))
-    sacks.append(o)
-bpy.data.objects.remove(draft)
-# one stands open with dried root spilling from the neck
-parts.clear()
-for i in range(34):
-    a = Vector((WEST + 1.22 + (rnd.random() - .5) * .16, Y + .005 + rnd.random() * .03, NORTH + .5 + (rnd.random() - .5) * .14))
-    d = Vector((rnd.random() - .5, (rnd.random() - .5) * .3, rnd.random() - .5)).normalized() * (.05 + rnd.random() * .04)
-    rod(a, a + d, .007, tie, .003)
-sacks += parts; parts.clear()
+base = Vector(common.at((0, Y, 0))).z
 
-# ---- bunches hung to dry from a rail ----
-rod((WEST + .42, Y + 2.3, NORTH + .5), (WEST + 2.0, Y + 2.3, NORTH + .5), .012, wood, n=10)
+
+def place_sack(x, z, tall, yaw, wide, lie=0.0, cut=None):
+    o = draft.copy(); o.data = draft.data.copy(); bpy.context.scene.collection.objects.link(o)
+    if cut:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, cut), plane_no=(0, 0, 1), clear_outer=True)
+        bm.to_mesh(o.data); bm.free()
+    for v in o.data.vertices:  # the weight settles: the foot spreads and flattens
+        low = max(0.0, 1 - v.co.z / .35)
+        v.co.x *= 1 + .22 * low; v.co.y *= 1 + .22 * low
+        v.co.z = max(v.co.z, .03) - .03
+    o.scale = (tall * wide, tall * wide * .9, tall)
+    o.rotation_mode = 'XYZ'; o.rotation_euler = (lie, 0, yaw)
+    o.location = common.at((WEST + x, Y, NORTH + z))
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ v.co for v in o.data.vertices]
+    o.location.z += base - min(p.z for p in pts)
+    bpy.context.view_layer.update()
+    return o
+
+
+def neck(o, at=.8):
+    """Twine wound twice round the neck of a tied sack."""
+    band = [o.matrix_world @ v.co for v in o.data.vertices if abs(v.co.z - at) < .035]
+    mid = sum(band, Vector()) / len(band)
+    rx = max(abs(p.x - mid.x) for p in band); ry = max(abs(p.y - mid.y) for p in band)
+    gx, gz = mid.x, -mid.y
+    probe = Vector(common.at((1, 0, 1)))
+    if probe.y > 0:
+        gz = mid.y
+    for dy in (0, .014):
+        ring((gx, mid.z - base + Y + dy, gz), rx * 1.04, ry * 1.04, .006, tie, 18, .006)
+    rod((gx + rx, mid.z - base + Y, gz), (gx + rx + .03, mid.z - base + Y - .09, gz + .02), .004, tie)
+
+
+parts.clear()
+tied = place_sack(.56, .29, .8, .2, .68)
+slumped = place_sack(.9, .32, .56, -1.1, .96)
+neck(tied); neck(slumped)
+open_sack = place_sack(1.2, .36, .68, 2.1, .76, cut=.62)
+lying = place_sack(1.0, .66, .7, 1.75, .62, lie=1.48)
+# the open sack's rolled mouth and what it holds
+top = [open_sack.matrix_world @ v.co for v in open_sack.data.vertices]
+rim_z = max(p.z for p in top)
+band = [p for p in top if p.z > rim_z - .03]
+mid = sum(band, Vector()) / len(band)
+rx = max(abs(p.x - mid.x) for p in band); ry = max(abs(p.y - mid.y) for p in band)
+gz = mid.y if Vector(common.at((1, 0, 1))).y > 0 else -mid.y
+for dy, grow in ((-.01, 1.04), (.012, 1.1), (.028, 1.0)):
+    ring((mid.x, rim_z - base + Y + dy, gz), rx * grow, ry * grow, .014, sacking, 22, .01)
+bits((mid.x, rim_z - base + Y - .035, gz), min(rx, ry) * .95, 90, dried, .05, .007)
+bits((mid.x + .05, Y + .008, gz + rx + .08), .1, 22, dried[:2], .06, .006)
+sacks = [tied, slumped, open_sack, lying] + parts
+parts.clear()
+bpy.data.objects.remove(draft)
+
+# ---- bunches hung to dry from a bamboo pole ----
+pole = Y + 2.3
+rod((WEST + .4, pole, NORTH + .5), (WEST + 2.02, pole, NORTH + .5), .022, bamboo, n=12)
+for i in range(6):
+    x = WEST + .52 + i * .28
+    rod((x, pole, NORTH + .5), (x + .012, pole, NORTH + .5), .026, wood, n=12)
 for x in (WEST + .46, WEST + 1.96):
-    rod((x, Y + 2.3, NORTH + .5), (x, Y + 2.52, NORTH + .5), .003, tie)
-for b in range(8):
-    x = WEST + .55 + b * .18
-    neck = Vector((x, Y + 2.19, NORTH + .5))
-    rod((x, Y + 2.31, NORTH + .5), neck, .0025, tie)
+    ring((x, pole, NORTH + .5), .004, .026, .004, tin, 10)
+    rod((x, pole + .02, NORTH + .5), (x, Y + 2.52, NORTH + .5), .004, tin)
+for b, (bx, drop, stems, fat) in enumerate(((.54, .09, 46, .075), (.69, .16, 30, .05), (.9, .07, 56, .085), (1.04, .22, 34, .055),
+                                           (1.3, .1, 50, .07), (1.48, .05, 38, .09), (1.63, .18, 26, .045), (1.86, .08, 48, .075))):
+    x = WEST + bx
+    knot = Vector((x, pole - drop, NORTH + .5 + (rnd.random() - .5) * .04))
+    rod((x, pole, knot.z), knot, .0032, tie)
+    ring((x, pole, NORTH + .5), .004, .025, .0032, tie, 10)
     finish = stalks[b % 3]
-    for i in range(26):
-        a, spread = rnd.random() * math.tau, rnd.random() ** .5 * (.05 + .02 * (b % 2))
-        long = .18 + rnd.random() * .16
-        end = neck + Vector((math.cos(a) * spread, -long, math.sin(a) * spread * .8))
-        rod(neck + Vector((0, .02, 0)), end, .0028, finish, .0016, 4)
+    for i in range(stems):
+        a, spread = rnd.random() * math.tau, rnd.random() ** .5 * fat
+        long = .2 + rnd.random() * .14 + (b % 3) * .03
+        bend = knot + Vector((math.cos(a) * spread * .45, -long * .5, math.sin(a) * spread * .45))
+        end = knot + Vector((math.cos(a) * spread, -long, math.sin(a) * spread))
+        rod(knot + Vector((0, .025 + rnd.random() * .02, 0)), bend, .0032, finish, .0026, 4)
+        rod(bend, end, .0026, finish, .0012, 4)
         for j in range(3):
-            q = neck.lerp(end, .45 + j * .2 + rnd.random() * .08)
-            leaf = Vector((rnd.random() - .5, rnd.random() - .7, rnd.random() - .5)).normalized() * .035
-            side = leaf.orthogonal().normalized() * .007
+            q = bend.lerp(end, j * .35 + rnd.random() * .2)
+            leaf = Vector((rnd.random() - .5, rnd.random() - .75, rnd.random() - .5)).normalized() * (.028 + rnd.random() * .025)
+            side = leaf.orthogonal().normalized() * .008
             vs = [tuple(q), tuple(q + leaf * .5 + side), tuple(q + leaf), tuple(q + leaf * .5 - side)]
-            add(mesh('f', vs, [(0, 1, 2, 3), (3, 2, 1, 0)], None, finish, smooth=False))
-    rod(neck + Vector((0, .012, 0)), neck + Vector((0, -.012, 0)), .014, tie, n=8)
+            add(mesh('f', vs, [(0, 1, 2, 3), (3, 2, 1, 0)], None, stalks[(b + j) % 3] if j == 2 else finish, smooth=False))
+        if b % 3 == 1 and i % 5 == 0:
+            rod(end, end + Vector((0, -.02, 0)), .009, dried[1], .004, 6)
+    for j in range(3):
+        ring((x, knot.y + .004 - j * .011, knot.z), .016, .016, .0034, tie, 10)
+# two strings of sliced root between the bunches
+for x, n in ((WEST + 1.17, 12), (WEST + .8, 8)):
+    rod((x, pole, NORTH + .5), (x, pole - .05 - n * .028, NORTH + .5), .0015, tie)
+    for i in range(n):
+        y = pole - .06 - i * .028
+        rod((x, y, NORTH + .5), (x + rnd.random() * .016 - .008, y - .006, NORTH + .5 + rnd.random() * .016 - .008), .016 + rnd.random() * .016, dried[0 if i % 3 else 3], n=7)
 herbs = list(parts); parts.clear()
 
 
-# ---- round bamboo trays on edge, a crate and the mortar ----
-def tray(at, radius, lean, turn):
+# ---- woven bamboo trays, a crate and the brass mortar ----
+def tray(at, radius, lean, turn, flat=False):
     n = 36
     verts, faces, uvs = [], [], []
     ct, st, cl, sl = math.cos(turn), math.sin(turn), math.cos(lean), math.sin(lean)
 
     def place(x, y, z):
+        if flat:
+            return (at[0] + x, at[1] + z + .012, at[2] + y)
         y, z = y * cl - z * sl, y * sl + z * cl
         x, z = x * ct - z * st, x * st + z * ct
         return (at[0] + x, at[1] + radius * cl + y, at[2] + z)
-    rings = [(0, 0), (radius * .9, 0), (radius * .93, .02), (radius, .035), (radius * 1.04, .02), (radius, -.008), (0, -.008)]
+    rings = [(0, -.012), (radius * .6, -.006), (radius * .9, 0), (radius * .93, .022), (radius, .04), (radius * 1.04, .022), (radius, -.01), (0, -.02)]
     for i in range(n):
         a = i / n * math.tau
         for r, z in rings:
@@ -236,38 +378,49 @@ def tray(at, radius, lean, turn):
     for i in range(n):
         for j in range(m - 1):
             f = (i * m + j, i * m + j + 1, ((i + 1) % n) * m + j + 1, ((i + 1) % n) * m + j)
-            faces.append(tuple(reversed(f)))
+            f = f if flat else tuple(reversed(f))
+            faces.append(f)
             cs = []
-            for idx in reversed(f):
+            for idx in f:
                 ii, jj = idx // m, idx % m
                 a = ii / n * math.tau
                 cs.append((.5 + rings[jj][0] * math.cos(a) * 1.8, .5 + rings[jj][0] * math.sin(a) * 1.8))
             uvs.append(cs)
     add(mesh('y', verts, faces, uvs, weave))
-    for r, z in ((radius * .99, .034), (radius * .93, .022)):
+    for r, z, thick in ((radius * 1.0, .04, .012), (radius * 1.04, .018, .008), (radius * .92, .022, .006)):
         pts = [Vector(place(r * math.cos(i / n * math.tau), r * math.sin(i / n * math.tau), z)) for i in range(n + 1)]
         for a, b in zip(pts, pts[1:]):
-            rod(a, b, .009, wood, n=6)
+            rod(a, b, thick, bamboo, n=6)
+    for i in range(0, 48, 2):  # the split-cane binding round the rim
+        a, b = i / 48 * math.tau, (i + 1.2) / 48 * math.tau
+        rod(place(radius * .97 * math.cos(a), radius * .97 * math.sin(a), .054), place(radius * 1.06 * math.cos(b), radius * 1.06 * math.sin(b), .022), .0045, wood)
+    for d in (-.45, 0, .45):  # flat splints across the back and face
+        rod(place(-radius * .86, d * radius, .004), place(radius * .86, d * radius, .004), .004, bamboo)
 
 
-# they lean back against the north wall, faces to the room
-for i in range(3):
-    tray((WEST + 1.6 + i * .02, Y, NORTH + .09 + i * .055), .27 - i * .015, -.16, (i - 1) * .06)
-crate = (WEST + .55, NORTH + .74)
-for y in (.02, .11, .2):
+tray((WEST + 1.56, Y, NORTH + .1), .29, -.15, -.05)
+tray((WEST + 1.8, Y, NORTH + .19), .2, -.26, .16)
+tray((WEST + 1.52, Y, NORTH + .9), .24, 0, 0, flat=True)
+bits((WEST + 1.52, Y + .012, NORTH + .9), .17, 80, dried[:3], .05, .006)
+crate = (WEST + .66, NORTH + .92)
+for y in (.022, .11, .2):
     for dz in (-.13, .13):
-        box((crate[0], Y + y, crate[1] + dz), (.34, .05, .016), wood)
+        box((crate[0], Y + y, crate[1] + dz), (.34, .044, .016), wood, (rnd.random() - .5) * .02)
     for dx in (-.165, .165):
-        box((crate[0] + dx, Y + y, crate[1]), (.016, .05, .25), wood)
+        box((crate[0] + dx, Y + y, crate[1]), (.016, .044, .25), wood)
 for dx in (-.15, .15):
     for dz in (-.115, .115):
-        box((crate[0] + dx, Y + .125, crate[1] + dz), (.026, .25, .026), wood)
+        box((crate[0] + dx, Y + .125, crate[1] + dz), (.026, .25, .026), bamboo)
+        for y in (.022, .11, .2):
+            rod((crate[0] + dx * 1.08, Y + y, crate[1] + dz * 1.2), (crate[0] + dx * 1.16, Y + y, crate[1] + dz * 1.2), .006, tin)
 for i in range(4):
-    box((crate[0] - .128 + i * .085, Y + .255, crate[1]), (.075, .016, .28), wood)
+    box((crate[0] - .128 + i * .085, Y + .255, crate[1]), (.07, .016, .28), wood, (rnd.random() - .5) * .06)
 at = (crate[0], Y + .264, crate[1])
-turned([(0, 0), (.07, 0), (.072, .012), (.048, .026), (.052, .04), (.086, .08), (.09, .14), (.102, .152), (.1, .16), (.08, .158), (.066, .08), (.05, .05), (0, .046)], at, brass, 28)
-rod((at[0] + .01, at[1] + .07, at[2]), (at[0] + .08, at[1] + .25, at[2] + .02), .012, brass, n=12)
-turned([(0, -.02), (.022, -.012), (.024, .008), (.012, .022), (0, .025)], (at[0] + .083, at[1] + .258, at[2] + .021), brass, 12)
+turned([(0, 0), (.085, 0), (.088, .014), (.056, .03), (.062, .048), (.102, .095), (.108, .166), (.122, .18), (.12, .19), (.096, .187), (.08, .095), (.06, .062), (0, .056)], at, brass, 28)
+for h in (.11, .15):
+    ring((at[0], at[1] + h, at[2]), .11, .11, .005, brass, 24)
+rod((at[0] + .01, at[1] + .09, at[2]), (at[0] + .1, at[1] + .29, at[2] + .03), .015, brass, n=12)
+turned([(0, -.024), (.028, -.014), (.03, .01), (.014, .028), (0, .032)], (at[0] + .104, at[1] + .3, at[2] + .032), brass, 12)
 trays = list(parts); parts.clear()
 
 

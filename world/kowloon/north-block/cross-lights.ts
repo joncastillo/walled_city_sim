@@ -4,6 +4,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { crossLane, fromPlan, type Plan } from './plan'
 import { lots } from './lots'
 import { infill } from './infill'
+import { barberSide, shops } from './shops'
 
 // A few lit doorways and bare tubes along the cross lane, so it reads as somewhere to walk while staying dim.
 // Metres. Each sits on a real wall, found from the lot outlines. Only three carry a light (none on Low); the rest is
@@ -31,6 +32,13 @@ function wall(polys: Plan[][], p: Plan, ux: number, uz: number) {
   return best
 }
 
+// The salon's cross lane face has its own modelled door (shops/barber/front.ts).
+function onSalon(x: number, z: number) {
+  const { corner: [cx, cz], along: [ax, az], length } = barberSide(shops.find(s => s.kind === 'barber')!)
+  const d = (x - cx) * ax + (z - cz) * az, off = (x - cx) * az - (z - cz) * ax
+  return d > -.6 && d < length + .6 && Math.abs(off) < .5
+}
+
 export function crossLights(root: T.Group, low: boolean) {
   const line = crossLane.map(fromPlan)
   const polys: Plan[][] = [...lots.map(l => l.poly.map(fromPlan)), ...infill().map(l => l.poly)]
@@ -53,7 +61,7 @@ export function crossLights(root: T.Group, low: boolean) {
     const a = line[at], b = line[at + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1])
     const nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len
     const hit = wall(polys, a, nx * side, nz * side) ?? wall(polys, a, -nx * side, -nz * side)
-    if (!hit) continue
+    if (!hit || onSalon(hit.x, hit.z)) continue
     // Frame on the wall: x along it, +z out into the lane.
     const g = new T.Group()
     let ox = -hit.ez, oz = hit.ex

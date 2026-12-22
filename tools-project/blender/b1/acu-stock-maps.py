@@ -34,8 +34,8 @@ d = ImageDraw.Draw(sack)
 for i in range(0, 512, 5):
     d.line([i, 0, i, 512], fill=(128 + r.randrange(30), 106 + r.randrange(26), 70 + r.randrange(20)), width=2)
     d.line([0, i, 512, i], fill=(170 + r.randrange(26), 146 + r.randrange(22), 102 + r.randrange(20)), width=2)
-mottle(sack, (104, 78, 44), 110, 3, 150, 18, 170)
-mottle(sack, (74, 56, 34), 24, 5, 190, 4, 150)
+mottle(sack, (112, 86, 52), 140, 3, 160, 36, 110)
+mottle(sack, (84, 64, 40), 24, 5, 214, 6, 90)
 shade(sack, .22, 7, 9).save(MAPS + 'acu-sack.png')
 
 # one carton face: kraft board, red printing, tape, scuffs

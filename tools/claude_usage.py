@@ -4,18 +4,31 @@ import os
 import re
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[1]
+def checkout():
+    """The main checkout, also when run from a linked worktree, so no session is missed."""
+    here = Path(__file__).resolve().parents[1]
+    link = here / ".git"
+    if link.is_file():
+        gitdir = Path(link.read_text(encoding="utf8").split(":", 1)[1].strip())
+        if gitdir.parent.name == "worktrees":
+            return gitdir.parent.parent.parent.resolve()
+    return here
+
+
+PROJECT = checkout()
 REMEMBERED = PROJECT / ".local" / "usage" / "claude-home"
 KINDS = ("input", "write_5m", "write_1h", "cached", "output")
-# Anthropic API USD per million tokens, read 2026-12-17 from
+# Anthropic API USD per million tokens, read 2026-12-23 from
 # https://platform.claude.com/docs/en/about-claude/pricing
 # Input, 5-minute write, 1-hour write, cache read, output.
 RATES = {
     "claude-fable-5-2": (8, 10, 16, .20, 40),
     "claude-fable-5-1": (10, 12.5, 20, .25, 50),
     "claude-fable-5": (10, 12.5, 20, 1, 50),
+    "claude-opus-5-6": (4, 5, 8, .20, 20),
     "claude-opus-5-5": (4, 5, 8, .20, 20),
     "claude-opus-5": (5, 6.25, 10, .50, 25),
+    "claude-sonnet-5-6": (2, 2.5, 4, .10, 10),
     "claude-sonnet-5-5": (2, 2.5, 4, .10, 10),
     "claude-sonnet-5": (2, 2.5, 4, .20, 10),
     "claude-haiku-5-5": (.1, .125, .2, .01, .5),

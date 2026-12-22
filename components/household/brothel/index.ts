@@ -406,8 +406,9 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
 }
 
 // How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
-const rose: Record<string, number> = { 'br-iron': .2, 'br-glass': .2, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
-  'br-rosewood': .1, 'br-shadow': .1 }
+const rose: Record<string, number> = { 'br-iron': .2, 'br-glass': .09, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
+  'br-rosewood': .1, 'br-shadow': .1,
+  'br-wool': .04, 'br-cuff': .04, 'br-china': .06, 'br-greensilk': .05, 'br-aluminium': .06 }
 const lit = new Set<T.Material>()
 function light(m: T.MeshStandardMaterial) {
   if (lit.has(m)) return
@@ -445,4 +446,8 @@ export const brothelProps: Record<string, () => T.Object3D> = {
   boothwest: modelled('br-booth-west', () => booth(2.02, 1.58, -.39, .46, false)),
   booth: modelled('br-booth-east', () => booth(1.98, 1.58, -.37, .48, true)),
   brothelwork: modelled('br-partitions', undefined, false),
+  // The two south rooms, drawn in place of the shared props of the same names.
+  brvanity: modelled('br-vanity'), brstool: modelled('br-sstool'), brscreen: modelled('br-screen'), brdresses: modelled('br-dresses'),
+  brcoat: modelled('br-coat'), brwashstand: modelled('br-washstand'), brtable: modelled('br-table'), brkettle: modelled('br-kettle'),
+  brbags: modelled('br-bags'),
 }

@@ -2,7 +2,8 @@
 # two green casement windows with glass, latches and a half curtain. No photo shows this home; the door and the
 # window follow the period flat in public/references/study-6.jpg.
 #   blender -b -t 8 --factory-startup --python tools-project/blender/b1/acu-openings.py
-# Maps come from acu-maps.py. A P-H3-Image wrap of the same meshes scored no higher in a blind comparison.
+# Maps come from acu-maps.py, and indoors a P-H3-Image wrap scored no higher in a blind comparison. The landing
+# face of the home door scored higher painted: its maps (maps/*-h3.png) were made with tools-project/textures/h3.py.
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common, bpy
@@ -10,7 +11,7 @@ from common import mesh
 
 common.reset()
 rnd = random.Random(12)
-MAPS = 'tools-project/blender/b1/maps/'
+MAPS = os.environ.get('ACU_MAPS', 'tools-project/blender/b1/maps/')
 # World numbers from world/kowloon/buildings/mei-building (the 1/F side home and the corner behind the stair).
 Y, EAST, SOUTH, NORTH, HOMEN, WCN = 2.88, -5.05, 3.05, -4.15, -2.03, 1.8
 
@@ -92,7 +93,9 @@ def rod(a, b, r, finish, n=10):
     s = d.orthogonal().normalized(); t = d.cross(s)
     verts = [tuple(p + (s * math.cos(i / n * math.tau) + t * math.sin(i / n * math.tau)) * r) for p in (a, b) for i in range(n)]
     polys = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-    parts.append(mesh('r', verts, polys, None, finish))
+    run = (b - a).length / .6
+    uvs = [[(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, run), (i / n, run)] for i in range(n)] + [[(.5, .5)] * n, [(.5, .5)] * n]
+    parts.append(mesh('r', verts, polys, uvs, finish))
 
 
 def ball(c, r, finish, squash=(1, 1, 1)):
@@ -109,10 +112,10 @@ def ball(c, r, finish, squash=(1, 1, 1)):
 
 
 # A leaf standing in the plane x = const. side is the face it shows (+1 or -1); hinge_z and latch_z give its ends.
-def leaf(x, hinge_z, latch_z, thick, sides, tall=2.0, latch=True):
+def leaf(x, hinge_z, latch_z, thick, sides, tall=2.0, latch=True, face_finish=None):
     z, wide = (hinge_z + latch_z) / 2, abs(latch_z - hinge_z)
     step = 1 if latch_z > hinge_z else -1
-    box((thick, tall, wide), (x, Y + .012 + tall / 2, z), door, fit=(2, 1), bevel=.003)
+    box((thick, tall, wide), (x, Y + .012 + tall / 2, z), face_finish or door, fit=(2, 1), bevel=.003)
     for side in sides:
         face = x + side * thick / 2
         # Raised mouldings round two panels, where the painted picture draws them, and a fielded middle in each.
@@ -242,6 +245,130 @@ for i in range(8):
 windows = list(parts)
 
 
+parts.clear()
+# The landing face of the home door (seen from the stair): the same panelled leaf over the shell's plain board, a
+# lock and number plate, red couplets and banner, a barred iron gate and the doorway shrine at its foot.
+OUT = -4.95  # the landing face of the wall
+couplets = tex('acu-couplets', '#d08a74', .9, 'acu-couplets-h3')
+plate = tex('acu-plate', '#bebaaa', .45, 'acu-plate-h3', .3)
+shrine = tex('acu-shrine', '#9c241c', .6, 'acu-shrine-h3')
+painted = tex('acu-door-out', '#6a3a2c', .55, 'acu-door-out-h3')
+gate = tex('acu-gate', '#8d9a8c', .48, 'acu-gate-h3', .45)
+stone = common.material('acu-sill', '#7d786c', .85)
+tin = common.material('acu-tin', '#8a6a34', .45, .7)
+stick = common.material('acu-incense', '#9a4a2e', .9)
+ash = common.material('acu-ash', '#b9b2a4', 1)
+leaf(OUT - .015, -.83, -1.68, .02, (1,), 2.02, latch=False, face_finish=painted)
+skin = OUT - .005
+for z in (-.83 + .032, -1.68 - .032):
+    box((.026, 2.11, .064), (OUT + .013, Y + 1.055, z), painted, scale=(.3, 1.6), bevel=.008)
+    box((.008, 2.11, .014), (OUT + .029, Y + 1.055, z + (.022 if z < -1.2 else -.022)), trim, scale=.8, bevel=.003)
+box((.03, .07, .98), (OUT + .015, Y + 2.09, -1.255), painted, scale=(.3, 1.6), bevel=.008)
+box((.085, .04, .96), (OUT + .03, Y + .02, -1.255), stone, bevel=.012)  # the raised, worn threshold
+
+
+def slip(size, centre, u0, u1, seed, torn=None):
+    """A paper facing the landing with ragged edges that takes the strip u0..u1 of the couplet picture."""
+    x, y, z = centre
+    h, w = size[0] / 2, size[1] / 2
+    jit = random.Random(seed)
+    pts = []  # (across 0..1, up 0..1), anticlockwise from the foot
+    for i in range(9):
+        pts.append((i / 8, jit.random() * .012 + (.03 if torn == 'foot' and i in (5, 6) else 0)))
+    for i in range(1, 16):
+        pts.append((1 - jit.random() * .06, i / 16))
+    for i in range(9):
+        pts.append((1 - i / 8, 1 - jit.random() * .012 - (.04 if torn == 'head' and i in (1, 2) else 0)))
+    for i in range(15, 0, -1):
+        pts.append((jit.random() * .06, i / 16))
+    verts = [(x + .006 * max(0, a - .75) * 4 * max(0, b - .9) * 10, y - h + 2 * h * b, z + w - 2 * w * a) for a, b in pts]
+    parts.append(mesh('p', verts, [tuple(range(len(verts)))], [[(u0 + (u1 - u0) * a, b) for a, b in pts]], couplets, smooth=False))
+    for a, b in ((.5, .99), (.5, .01)):  # old tape holding the ends
+        box((.0012, .03, w * 1.3), (x + .0015, y - h + 2 * h * b, z), tape, bevel=0)
+
+
+tape = common.material('acu-yellow-tape', '#a8925e', .35)
+# hung on the casing and the wall, clear of the gate; the banner is the picture's third strip, turned flat
+slip((1.3, .13), (OUT + .012, Y + 1.27, -.68), 0, 1 / 3, 5, 'foot')
+slip((1.3, .13), (OUT + .012, Y + 1.27, -1.83), 1 / 3, 2 / 3, 6, 'head')
+bx, by = OUT + .033, Y + 2.2
+jit = random.Random(9)
+edge = [(-.82 - .87 * i / 10, by - .065 + jit.random() * .006) for i in range(11)] + [(-1.69 + .87 * i / 10, by + .065 - jit.random() * .008) for i in range(11)]
+parts.append(mesh('p', [(bx, y, z) for z, y in edge], [tuple(range(len(edge)))],
+                  [[(2 / 3 + (by + .065 - y) / .13 / 3, (-.82 - z) / .87) for z, y in edge]], couplets, smooth=False))
+box((.004, .09, .18), (skin + .016, Y + 1.66, -1.255), plate, fit=(2, 1), bevel=0)
+# lock plate, keyway, pull and letter slot on the leaf
+box((.012, .17, .07), (skin + .016, Y + 1.0, -1.6), brass, bevel=.003)
+rod((skin + .02, Y + 1.04, -1.6), (skin + .03, Y + 1.04, -1.6), .018, steel)
+box((.003, .024, .006), (skin + .0315, Y + 1.04, -1.6), dark, bevel=0)
+rod((skin + .02, Y + .97, -1.6), (skin + .034, Y + .97, -1.6), .008, brass)
+ball((skin + .038, Y + .97, -1.6), .014, brass)
+box((.008, .05, .22), (skin + .016, Y + .9, -1.255), brass, bevel=.002)
+box((.002, .014, .17), (skin + .021, Y + .9, -1.255), dark, bevel=0)
+# doorbell button on the casing, with its wire running up
+box((.016, .07, .045), (OUT + .028, Y + 1.38, -1.71), steel, bevel=.004)
+rod((OUT + .034, Y + 1.38, -1.71), (OUT + .042, Y + 1.38, -1.71), .01, stick)
+rod((OUT + .024, Y + 1.41, -1.71), (OUT + .024, Y + 2.35, -1.70), .004, dark, 6)
+# the barred gate: a welded frame on three strap hinges, round bars, flat rails, sheet kick plate, lock box,
+# handle, hasp and padlock, and the lugs that fix its post to the wall
+g, z0, z1 = OUT + .052, -1.665, -.845
+for z in (z0, z1):
+    box((.03, 1.95, .036), (g, Y + 1.04, z), gate, scale=(.1, .9), bevel=.004)
+for y in (.075, .32, .94, 1.14, 1.56, 2.0):
+    box((.024, .036, z1 - z0), (g, Y + y, (z0 + z1) / 2), gate, scale=(.1, .9), bevel=.003)
+box((.008, .23, z1 - z0 - .03), (g - .004, Y + .2, (z0 + z1) / 2), gate, scale=(.2, 1.4), bevel=.001)
+for y in (.11, .29):  # a raised rim and its rivets round the dented kick sheet
+    box((.008, .016, z1 - z0 - .06), (g + .004, Y + y, (z0 + z1) / 2), steel, bevel=.003)
+    for i in range(9):
+        ball((g + .009, Y + y, z0 + .05 + i * (z1 - z0 - .1) / 8), .006, steel)
+for z in (z0 + .04, z1 - .04):
+    box((.008, .18, .016), (g + .004, Y + .2, z), steel, bevel=.003)
+for y, z in ((.19, -1.4), (.23, -1.05)):
+    ball((g - .002, Y + y, z), .05, gate, (.12, .8, 1.3))
+for i in range(1, 8):
+    z = z0 + i * (z1 - z0) / 8
+    rod((g, Y + .32, z), (g, Y + 1.99, z), .0095, gate, 8)
+    ball((g, Y + 2.03, z), .014, gate, (1, 1.6, 1))
+for i in range(8):  # a ring between each pair of bars in the middle band
+    z = z0 + (i + .5) * (z1 - z0) / 8
+    for k in range(10):
+        a, b = k / 10 * math.tau, (k + 1) / 10 * math.tau
+        rod((g + .004, Y + 1.04 + .045 * math.sin(a), z + .045 * math.cos(a)), (g + .004, Y + 1.04 + .045 * math.sin(b), z + .045 * math.cos(b)), .0055, gate, 5)
+for y in (.3, 1.05, 1.8):
+    rod((g, Y + y - .06, z1 + .028), (g, Y + y + .06, z1 + .028), .016, steel, 8)
+    box((.01, .05, .11), (g + .012, Y + y, z1 - .03), gate, bevel=.002)
+    box((.05, .08, .022), (OUT + .026, Y + y, z1 + .034), steel, bevel=.004)
+    for dy in (-.025, .025):
+        ball((g + .02, Y + y + dy, z1 - .06), .007, steel)
+box((.045, .16, .11), (g + .008, Y + 1.04, z0 + .072), gate, scale=.3, bevel=.006)
+box((.004, .026, .008), (g + .032, Y + 1.07, z0 + .07), dark, bevel=0)
+for a, b in (((0, .93), (.045, .93)), ((.045, .93), (.045, .85)), ((.045, .85), (0, .85))):
+    rod((g + .016 + a[0], Y + a[1], z0 + .1), (g + .016 + b[0], Y + b[1], z0 + .1), .006, brass, 8)
+box((.012, .035, .12), (g + .022, Y + 1.14, z0 + .03), steel, bevel=.003)
+for k in range(8):
+    a, b = k / 8 * math.pi, (k + 1) / 8 * math.pi
+    rod((g + .036, Y + 1.11 + .022 * math.sin(a), z0 + .0 + .018 * math.cos(a)), (g + .036, Y + 1.11 + .022 * math.sin(b), z0 + .0 + .018 * math.cos(b)), .0035, steel, 5)
+box((.022, .048, .046), (g + .036, Y + 1.085, z0), brass, bevel=.006)
+# the doorway shrine: a hooded red niche on the floor with its tablet, a tin of ash, three burnt sticks and oranges
+sz = -1.9
+box((.012, .36, .24), (OUT + .006, Y + .2, sz), painted, scale=(.3, 1.2), bevel=.003)
+box((.004, .3, .18), (OUT + .015, Y + .2, sz), shrine, fit=(2, 1), bevel=0)
+for dz in (-.112, .112):
+    box((.1, .36, .016), (OUT + .055, Y + .2, sz + dz), painted, scale=(.3, 1.2), bevel=.004)
+box((.13, .024, .28), (OUT + .065, Y + .39, sz), painted, scale=(.3, 1.2), bevel=.006)
+box((.13, .026, .26), (OUT + .065, Y + .013, sz), stone, bevel=.004)
+rod((OUT + .085, Y + .026, sz), (OUT + .085, Y + .09, sz), .034, tin, 16)
+rod((OUT + .085, Y + .09, sz), (OUT + .085, Y + .094, sz), .03, ash, 16)
+for i, lean in enumerate((-.022, 0, .02)):
+    foot, tip = (OUT + .085, Y + .09, sz + lean * .4), (OUT + .093 + abs(lean) * .3, Y + .25 - i * .022, sz + lean)
+    rod(foot, tip, .003, stick, 5)
+    rod(tip, (tip[0] + .001, tip[1] + .014, tip[2]), .0032, ash, 5)
+fruit = common.material('acu-orange', '#c2701c', .6)
+for dz, dx in ((-.07, .08), (-.05, .12), (.07, .1)):
+    ball((OUT + dx, Y + .05, sz + dz), .027, fruit)
+landing = list(parts)
+
+
 def join(name, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:
@@ -262,4 +389,5 @@ def join(name, objects):
 
 join('acu-doors', doors)
 join('acu-windows', windows)
+join('acu-landing-door', landing)
 common.export('acu-openings')

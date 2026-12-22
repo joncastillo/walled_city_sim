@@ -3,6 +3,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import claude_usage  # noqa: E402
 
 
 VIEWS = ["alley", "repair", "water", "tap", "mother", "handoff", "passage", "road", "flat", "home", "bedside", "conversion", "barber", "workshop", "outside", "shop",
@@ -39,7 +43,8 @@ def timeline(root: Path, out: Path):
     ]:
         add(key, title, detail, {name: shots / key / (name + ".jpg") for name in VIEWS})
 
-    folder = root / ".local/releases"
+    # Release captures are saved in the main checkout, also when releasing from a worktree.
+    folder = claude_usage.PROJECT / ".local/releases"
     previous = "7b21a73"
     for release in sorted(folder.glob("*"), key=lambda p: p.stat().st_mtime):
         if not re.fullmatch("[a-f0-9]{40}", release.name) or release.is_symlink():

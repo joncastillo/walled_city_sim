@@ -10,7 +10,7 @@ import { roofMast } from '../../../../components/electrical/roof-mast'
 import { pigeonLoft } from '../../../../components/architecture/pigeon-loft'
 import { firstEntry, floorY, inner, lot, stack, stair, stairDoor, toilets, top, toiletDoor, toiletWalls } from './plan'
 import { bucketAndScoop, rationedFrom, shower, wallBasin } from '../../../../components/plumbing/wet-kit'
-import { b1Part } from '../../../../components/architecture/b1-parts'
+import { b1Part, hasB1Part } from '../../../../components/architecture/b1-parts'
 import { atticFrom, doorWall, fitted, doorway, floorPlan, ladder, street, windowsOn, type Placed, rect } from './layout'
 import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
@@ -43,6 +43,7 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   function span(a: number, b: number, c: number, d: number, low: number, high: number, finish: T.Material) {
     box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
   }
+  const unseen = new T.MeshStandardMaterial({ visible: false })
   const leafWood = aged('#7c6148'), panel = aged('#5d4634')
   // A door leaf standing open from its hinge, running into the room: (dx, dz) is one step along the leaf.
   function openLeaf(x: number, z: number, dx: number, dz: number, width: number, floor: number, wood: T.Material = leafWood, raised: T.Material = panel) {
@@ -140,9 +141,15 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         const into = placed.room.door!.side
         if (into === 'north') {
           const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
-          // The clinic's leaf is modelled in Blender; the plain one stands in where it is not loaded.
-          if (pale && b1Part(g, 'clinic-door')) g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
-          else openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          // The clinic's leaf is modelled in Blender. The plain one is still built so the floor's light bake, matched
+          // by mesh count, stays valid, and is hidden once the part is in.
+          const at = g.children.length
+          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+          const drawn = g.children.slice(at)
+          if (pale && b1Part(g, 'clinic-door')) {
+            g.children[g.children.length - 1].position.set(door.west + .02, floor, door.south)
+            for (const o of drawn) if (o instanceof T.Mesh) o.material = unseen
+          }
         }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
@@ -183,7 +190,6 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // Static batching joins meshes by finish whatever their own visibility, so the finish is what is hidden.
     if (n === 1 && b1Part(g, name + toilets.indexOf(t))) for (const o of drawn) o.traverse(m => { if (m instanceof T.Mesh) m.material = unseen })
   }
-  const unseen = new T.MeshStandardMaterial({ visible: false })
 
   // The toilets on a floor: a squat pan with its cistern up on the wall, or a seated one, and the drain out.
   function lavatories(floor: number, fittings = toilets, n = 0) {
@@ -329,7 +335,17 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     span(stair.west - .12, inner.east, stair.south, stair.south + .12, .004, high, inside)
     span(stair.west - .12, stair.west, inner.north, stair.south, .004, high, inside)
     // The street door stands open, back against the north wall.
+    const before = g.children.length
     openLeaf(inner.east - .004, inner.north + .062, -1, 0, .5, .004)
+    // The folding door and its frame (tools-project/blender/b1/streetdoor.py). The plain leaf stays, unseen, so the
+    // ground floor's baked light keeps its layout.
+    if (hasB1Part('streetdoor')) {
+      for (const leaf of g.children.slice(before)) leaf.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+      const door = new T.Group()
+      b1Part(door, 'streetdoor')
+      door.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(door)
+    }
   })
   // The wall that seals off the back half, where the other shop is.
   about(g, 'home-walls', () => {

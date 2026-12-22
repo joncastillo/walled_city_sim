@@ -4,7 +4,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
 
 // Blue and white striped towels drying on wire hangers, as in study-9.
-function stripes() {
+export function stripes() {
   const r = random(612)
   const map = canvasMap(128, 256, c => {
     c.fillStyle = '#d6d0bd'
@@ -21,7 +21,7 @@ function stripes() {
   return new T.MeshStandardMaterial({ map, roughness: 1, side: T.DoubleSide })
 }
 
-function towel(g: T.Object3D, cloth: T.Material, at: [number, number, number], yaw: number, length: number, seed: number) {
+export function towel(g: T.Object3D, cloth: T.Material, at: [number, number, number], yaw: number, length: number, seed: number) {
   const hung = new T.Group()
   hung.position.set(...at)
   hung.rotation.y = yaw
