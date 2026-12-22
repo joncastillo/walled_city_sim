@@ -60,7 +60,8 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
   const front = new T.Group()
   front.position.set(corner[0], 0, corner[1])
   front.rotation.y = Math.atan2(along[1], -along[0])
-  front.add(salonFront(length, tier === 'low'))
+  const face = salonFront(length, tier === 'low')
+  front.add(face)
   root.add(front)
 
   // The barber stands behind the customer. Both and the live mirror stay outside the merged meshes.
@@ -97,6 +98,7 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
   claim(onAlley(barred.a0), onAlley(barred.a1), barred.y1)
 
   ;(root.userData.tickers ??= []).push((time: number, dt: number, eyeAt: T.Vector3) => {
+    face.userData.turnPole(time)
     const near = room.position.distanceToSquared(eyeAt) < 100
     barber.model.visible = client.model.visible = near
     if (liveMirror) pane.visible = near
