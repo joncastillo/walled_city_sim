@@ -3,7 +3,7 @@ import { stairTread } from '../../../../components/props/ground'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { passageFinish } from './passage-finish'
+import { wallFinish } from '../../../../materials/wall-finish'
 import { tier } from '../../../../engine/quality'
 import { entryGoing, floorY, lot, stair } from './plan'
 import { wellDoor } from './lightwell'
@@ -139,7 +139,7 @@ export function grip(group: T.Group, points: number[][]) {
     uv.setXY(i, distance / .77, uv.getY(i) * .19)
   }
   geo.setAttribute('color', color)
-  const paint = (aged('#763822') as T.MeshStandardMaterial).clone()
+  const paint = (aged('#913921') as T.MeshStandardMaterial).clone()
   paint.normalScale.set(.11, .11)
   paint.vertexColors = true
   paint.roughness = .51
@@ -194,7 +194,7 @@ export function landingGuard() {
   wall.closePath()
   const spine = new T.ExtrudeGeometry(wall, { depth: .1, bevelEnabled: false })
   spine.translate(0, 0, divide - .05)
-  group.add(new T.Mesh(spine, passageFinish('partition')))
+  group.add(new T.Mesh(spine, wallFinish('stairs', 83, '#d9cebd', .9)))
   const steel = aged('#453e34')
   const z = divide - .08
   const h = (x: number) => first + .9 + (x - landing) * rise / tread
@@ -210,14 +210,31 @@ export function landingGuard() {
       rod(group, [end, h(end) - .14, z], [end, h(end) - .64, z], .008, steel, 6)
     }
   }
-  grip(group, [
-    [turn, h(turn), z], [landing + .17, h(landing + .17), z],
-    [landing, h(landing), z], [landing - .045, h(landing) - .04, z],
-    [landing - .076, h(landing) - .13, z], [landing - .076, h(landing) - .34, z],
-  ])
-  rod(group, [landing - .076, h(landing) - .355, z], [landing - .076, h(landing) - .325, z], .026, steel, 14)
-  rod(group, [landing - .076, first, z], [landing - .076, h(landing) - .34, z], .016, steel)
-  rod(group, [landing - .076, first, z], [landing - .076, first + .017, z], .05, steel)
+  // One polished grip over both flights. The bend wraps around the
+  // cheek into the downhill run without a cut end above the landing.
+  const down = divide + .086
+  const lower = (x:number) => first+.9-(x-landing)*first/(stair.foot-landing)
+  const points = [
+    [turn, h(turn), z], [landing+.32,h(landing+.32),z],
+    [landing+.12,h(landing+.12),z], [landing,h(landing)+.02,z],
+    [landing-.093,h(landing)+.002,divide-.062],
+    [landing-.137,h(landing)-.018,divide],
+    [landing-.092,h(landing)-.042,divide+.065],
+    [landing,lower(landing)-.058,down],
+    [landing+.14,lower(landing+.14),down],
+    [landing+.44,lower(landing+.44),down],
+    [stair.foot-.19,lower(stair.foot-.19),down],
+    [stair.foot-.11,lower(stair.foot-.11),down],
+    [stair.foot-.071,.92,down-.012],
+    [stair.foot-.06,.88,divide+.046],
+  ]
+  grip(group,points)
+  for (let i=0;i<16;i+=2) {
+    const x=landing+(i+.5)*entryGoing
+    const y=first*(16-i)/16
+    rod(group,[x,y,down],[x,lower(x)-(i===0?.015:0),down],.013,steel,8)
+    rod(group,[x,y,down],[x,y+.038,down],.023,steel,10)
+  }
   return group
 }
 

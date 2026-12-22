@@ -1,3 +1,4 @@
+import { entranceGate, stairServices } from './stair-services'
 import { headerTank } from './header-tank'
 import { roofStair } from './roof-stair'
 import { topLoader } from '../../../../components/household/top-loader'
@@ -58,6 +59,8 @@ export function wingOn(parent: T.Group) {
   const bare = wallFinish('bare', 108, '#b2aea4', .91)
   const concrete = wallFinish('cement', 33, '#8f8c84', .9)
   const outer = passageFinish('shell')
+  const stairPaint = wallFinish('stairs', 38, '#e4dac7', .84)
+  const soffit = wallFinish('cement', 184, '#b2a58e', .67)
   const commonWall = passageFinish('partition')
   const inner = wallFinish('plaster', 58, '#b9b3a0', .7)
   const tiles = wallFinish('tile', 71, '#b9c2bb', .5)
@@ -473,7 +476,7 @@ export function wingOn(parent: T.Group) {
       if (n === 1) tileStep(backStep, 1, i)
     }
     if (patched) stringers(g, low, h, iron)
-    else concreteFlight(g, low, h, concrete)
+    else concreteFlight(g, low, h, n===1 ? soffit : concrete)
     const half = span(stair.turn, stair.end, stair.inner + .06, lot.south, low + h / 2 - .18, low + h / 2, patched ? reclaimed(1) : concrete)
     if (n === 1) tileStep(half, 0)
     about(g, 'wing-stair', () => {
@@ -508,9 +511,9 @@ export function wingOn(parent: T.Group) {
     span(lot.east, lot.east + .188, lot.north, frontReturn, 0, floorY(1), outer)
     // Turn from the plan entrance into the street flight. Close the
     // underside beside the stair without running a divider across the door.
-    span(stair.foot - .1, stair.foot, stair.inner + .05, stair.divide - .05, 0, high, commonWall)
-    span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, commonWall)
-    perimeter(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, commonWall)
+    span(stair.foot - .1, stair.foot, stair.inner + .05, stair.divide - .05, 0, high, stairPaint)
+    span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, stairPaint)
+    perimeter(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, stairPaint)
   })
   about(g, 'wing-stair', () => flights(0))
   lightwell(g)
@@ -545,8 +548,8 @@ export function wingOn(parent: T.Group) {
     const ceiling = floorY(n + 1) - .2
     about(g, 'wing-stair', () => flights(n))
     about(g, 'wing-walls', () => {
-      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, added ? bare : commonWall)
-      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, added ? bare : commonWall)
+      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
+      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
@@ -627,6 +630,8 @@ export function wingOn(parent: T.Group) {
     sign.rotation.y = Math.PI / 2
     g.add(sign)
   })
+  g.add(tag(entranceGate(), 'wing-street-door'))
+  g.add(tag(stairServices(), 'wing-stair'))
   g.add(tag(stairDetails, 'wing-stair'))
   for (const part of g.children) part.userData.doc ??= 'wing-walls'
   return g

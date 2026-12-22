@@ -68,7 +68,10 @@ export async function wingScene(n: number) {
         { position: [-8.56, 5.3, z], target: [-8.5, 3, z], power: 10, color: [1, .91, .76], size: [.7, .14] },
       ]
     })
+    areaLights.push({ position: [-4.76,3.91,-6.68], target: [-6.4,2.58,-6.95], power: 36, color: [.84,1,.97], size: [.78,.06] },
+      { position: [-8.58,5.3,-7.58], target: [-6.5,3.52,-7.93], power: 34, color: [1,.89,.73], size: [.65,.11] })
     return { room, size: 1536, samples: 128, lamp: 0, lampColor: [1, .91, .75], sky: [1.134, 1.404, 1.8], areaLights }
   }
-  return { room, size: 1024, samples: 96, lamp: 24, lampColor: [.92, 1, .91], sky: [.65, .73, .85] }
+  return { room, size: 1024, samples: 96, lamp: 24, lampColor: [.92, 1, .91], sky: [.65, .73, .85],
+    ...(n === 0 ? { areaLights: [{ position: [-2.66,2.54,-7.6], target: [-3.23,1.12,-7.45], power: 27, color: [.86,1,.95], size: [.78,.06] }] } : {}) }
 }

@@ -98,6 +98,7 @@ try {
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
     const entry = (wing.door.from + wing.door.to) / 2
+    if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
     x=0; z=entry; y=elevation(x,z)
     traverse(-2.4,entry)
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
