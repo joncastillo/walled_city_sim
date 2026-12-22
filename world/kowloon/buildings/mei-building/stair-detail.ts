@@ -205,6 +205,14 @@ export function stairServices(g: T.Group) {
     box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
     rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
     if (hasB1Part('lamp-tube-batten')) for (const old of g.children.slice(at)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
+    // The doorway's timber lining and architraves (tools-project/blender/b1/landing-frame.py).
+    if (hasB1Part('landing-frame')) {
+      const frame = new T.Group()
+      b1Part(frame, 'landing-frame')
+      frame.position.y = first
+      frame.traverse(o => { o.userData.excludeFromBake = true })
+      g.add(frame)
+    }
     // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
     const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))
