@@ -34,7 +34,7 @@ import { treadParts } from './stair-treads'
 export function meiBuilding(parent: T.Group, scene?: T.Scene) {
   const g = new T.Group()
   parent.add(g)
-  const concrete = wallFinish('cement', 33, '#8f8c84', .9)
+  const concrete = withRelief(wallFinish('cement', 33, '#8f8c84', .9))
   const outer = withRelief(laneFinish(wallFinish('plaster', 41, '#a7a294', 1.1, undefined, new T.Vector4(stack.x, stack.z, stack.z, stack.z))))
   const inside = withRelief(wallFinish('plaster', 58, '#b9b3a0', .7))
   const shopFront = laneFinish(wallFinish('plaster', 58, '#b9b3a0', .7))
