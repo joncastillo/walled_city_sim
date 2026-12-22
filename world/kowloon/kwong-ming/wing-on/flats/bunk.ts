@@ -45,10 +45,28 @@ function trim(o: T.Mesh, name: string) {
   else o.removeFromParent()
 }
 
+const plated = new T.MeshStandardMaterial({
+  color: '#a8987d', roughness: .48, metalness: .39,
+})
+
 function frame(g: T.Object3D, seed: number, detail: boolean) {
   const enamel = finish('tube').clone() as T.MeshStandardMaterial
-  if (detail) enamel.color.set(seed === 13 ? '#a64139' : seed === 20 ? '#537485' : '#7e876e').multiplyScalar(3)
-  if (detail) enamel.roughness = .55
+  if (detail) enamel.color.set(seed === 13 ? '#a64139' : seed === 20 ? '#537485' : '#7e876e').multiplyScalar(4.4)
+  if (detail) {
+    enamel.roughness = .55
+    // The scan includes rust pits. Let exposed steel show through
+    // the tinted enamel instead of darkening every chip with it.
+    enamel.customProgramCacheKey = () => 'wing-bunk-enamel'
+    enamel.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
+        #include <roughnessmap_fragment>
+        #ifdef USE_ROUGHNESSMAP
+        float pit = smoothstep(.49, .66, texelRoughness.g);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.29,.186,.112), .83 * pit);
+        #endif
+      `)
+    }
+  }
   const fastener = finish('brass')
   for (const x of [-.9, .9]) {
     for (const z of [-.38, .38]) {
@@ -57,6 +75,10 @@ function frame(g: T.Object3D, seed: number, detail: boolean) {
       // millimetres of relief sit below the lightmap resolution.
       const collar = rod(g, [x, 1.721, z], [x, 1.754, z], .024, enamel, 16)
       collar.userData.excludeFromBake = true
+      if (detail) {
+        rod(g, [x, 1.721, z], [x, 1.726, z], .0247, plated, 14)
+        rod(g, [x, 1.736, z], [x, 1.736, z + Math.sign(z) * .027], .005, plated, 6)
+      }
       rod(g, [x, 0, z], [x, .048, z], .022, '#362d28')
       for (const y of [.3, 1.28]) {
         rod(g, [x, y - .034, z], [x, y + .034, z], .022, enamel)
@@ -71,6 +93,11 @@ function frame(g: T.Object3D, seed: number, detail: boolean) {
   for (const y of [1.55, 1.68]) rod(g, [-.34, y, .38], [.9, y, .38], .011, enamel)
   for (const x of [-.34, .1, .52]) rod(g, [x, 1.3, .38], [x, 1.68, .38], .011, enamel)
   for (const x of [.56, .8]) {
+    if (detail) {
+      rod(g, [x, 0, .47], [x, .034, .4685], .0155, '#362d28')
+      rod(g, [x, 1.581, .4008], [x, 1.605, .3998], .0145, '#362d28')
+      rod(g, [x, 1.55, .402], [x, 1.55, .42], .007, plated, 6)
+    }
     rod(g, [x, 0, .47], [x, 1.6, .4], .013, enamel)
     rod(g, [x, 1.55, .38], [x, 1.55, .402], .014, enamel)
   }
