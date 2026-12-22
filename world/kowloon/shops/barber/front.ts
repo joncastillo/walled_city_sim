@@ -15,7 +15,7 @@ import { prop } from './props'
 import { paint, render } from './room-shell'
 
 // The salon's name in red down a cream board on the tiled pier. The name is fictional.
-function nameBoard() {
+export function nameBoard() {
   const map = canvasMap(128, 512, c => {
     c.fillStyle = '#e8d9a8'
     c.fillRect(0, 0, 128, 512)
