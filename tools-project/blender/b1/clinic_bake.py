@@ -12,6 +12,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 source, image_path, uv_path = (Path(p) for p in sys.argv[-5:-2])
 size, samples = int(sys.argv[-2]), int(sys.argv[-1])
@@ -34,6 +35,8 @@ for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL'):
         break
 cycles = scene.cycles
 cycles.samples = samples
+# Keep the whole map in memory: tiles are written to the temporary folder, which can be short of room.
+cycles.use_auto_tile = False
 cycles.use_adaptive_sampling = True
 cycles.adaptive_threshold = .004
 cycles.max_bounces = cycles.diffuse_bounces = 10
@@ -61,7 +64,7 @@ def material(item):
     inputs['Metallic'].default_value = .85 if item['metal'] else 0
     if item['shines']:
         # The tube itself, at its own size and place: its length is what softens the shadows.
-        inputs['Emission Color'].default_value = (.86, .93, .82, 1)
+        inputs['Emission Color'].default_value = (1, .87, .66, 1)
         inputs['Emission Strength'].default_value = 60
     if item['receives']:
         node = tree.nodes.new('ShaderNodeTexImage')
@@ -96,6 +99,26 @@ joined = receivers[0]
 work = bmesh.new()
 work.from_mesh(joined.data)
 bmesh.ops.remove_doubles(work, verts=work.verts, dist=.0004)
+# The game draws some thin sheets from either side. A face whose front is shut in while its back is open would bake
+# black, so turn it to face the open side.
+work.faces.ensure_lookup_table()
+work.normal_update()
+tree = BVHTree.FromBMesh(work)
+
+
+def openness(face, side):
+    normal = face.normal * side
+    across = normal.orthogonal().normalized()
+    other = normal.cross(across)
+    centre = face.calc_center_median() + normal * .0006
+    reach = [normal, normal + across, normal - across, normal + other, normal - other]
+    return sum(tree.ray_cast(centre, ray.normalized(), .02)[0] is None for ray in reach)
+
+
+turned = [face for face in work.faces if openness(face, 1) == 0 and openness(face, -1) >= 3]
+for face in turned:
+    face.normal_flip()
+print('turned', len(turned), 'faces')
 work.to_mesh(joined.data)
 work.free()
 joined.data.uv_layers.new(name='Light')

@@ -2,7 +2,7 @@
 // Made by tools-project/bake-clinic.mjs (npm run bake:clinic), which exports the room as the game builds it. A mesh
 // is matched by the shape and place of its triangles, so a part changed since the bake just keeps its live light
 // until the next bake. Lamp switching scales the baked light with everything else (switching.ts).
-// Compare with ?bake=off.
+// Compare with ?clinic=off (this map only) or ?bake=off (every light map).
 import * as T from 'three'
 import { bakedFinish } from '../../../../../engine/lighting/surface-bake'
 import { sceneTexture } from '../../../../../engine/scene-image'
@@ -13,15 +13,16 @@ import { fittedLamps } from '../lights'
 
 const files = import.meta.glob<string>('./*.{webp,bin}', { eager: true, query: '?url', import: 'default' })
 const infos = import.meta.glob<{ scale: number, meshes: [string, number, number][] }>('./clinic-light.json', { eager: true, import: 'default' })
-// How strongly the map is drawn, set by eye against the game's exposure.
-const strength = 1
+// How strongly the map is drawn, set by eye against the game's exposure. ?clinicstrength= tries another (dev only).
+let strength = 5
 let map: T.Texture | undefined, places: Uint32Array | undefined
 
 const exporting = () => import.meta.env.DEV && !!(window as any).__clinicExport
 
 export async function loadClinicLight() {
   const query = new URLSearchParams(location.search)
-  if (query.get('bake') === 'off' || exporting() || !infos['./clinic-light.json']) return
+  if (query.get('bake') === 'off' || query.get('clinic') === 'off' || exporting() || !infos['./clinic-light.json']) return
+  if (import.meta.env.DEV) strength = Number(query.get('clinicstrength')) || strength
   // Phones and middling cards take the half size copy. ?clinicmap= names another for comparison (dev only).
   const url = (import.meta.env.DEV && query.get('clinicmap')) || files[tier === 'high' ? './clinic-light.webp' : './clinic-light-1024.webp']
   const unpacked = fetch(files['./clinic-light.bin']).then(r => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())

@@ -46,6 +46,6 @@ if (args.includes('--export-only')) process.exit(0)
 const light = resolve(work, 'light.exr'), uv = resolve(work, 'uv.bin')
 const start = Date.now()
 execFileSync(blender(), ['-b', '--factory-startup', '--python-exit-code', '1', '-P', 'tools-project/blender/b1/clinic_bake.py',
-  '--', room, light, uv, String(size), String(samples)], { windowsHide: true, stdio: 'inherit' })
+  '--', room, light, uv, String(size), String(samples)], { windowsHide: true, stdio: 'inherit', env: { ...process.env, TEMP: resolve(work), TMP: resolve(work) } })
 execFileSync('python', ['tools-project/blender/b1/clinic_pack.py', light.replace(/exr$/, 'npy'), out, work, room, uv], { stdio: 'inherit' })
 console.log('Baked in', Math.round((Date.now() - start) / 1000), 's')

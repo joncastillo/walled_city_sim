@@ -11,7 +11,11 @@ light = np.load(sys.argv[1])
 folder, master = Path(sys.argv[2]), Path(sys.argv[3])
 scene = json.loads(Path(sys.argv[4]).read_text())
 used = light[light.max(axis=2) > 0]
+if len(used) < light.shape[0] * light.shape[1] / 10:
+    sys.exit('The bake came out black. See the Blender log, and check the free space on the temporary drive.')
 scale = float(np.percentile(used, 99.3))
+# Deepen the corners a little: a small dim room keeps more contrast than the camera-like mean of the bounces.
+light = light * (np.clip(light.mean(axis=2, keepdims=True) / scale, 1e-4, 1)) ** .25
 
 
 def picture(values):
