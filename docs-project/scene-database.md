@@ -82,6 +82,20 @@ Agents share attempts with `npm run review:progress -- --record FILE`. See the
 [review guide](../tools-project/visual-review/progress.md). No local page or
 watcher is needed.
 
+### Public address
+
+A Cloudflare tunnel can publish the review page at a public HTTPS address.
+It connects out from the TX2, so the router needs no open port. That address
+asks for the same login but is view only. It refuses queries, uploads and
+vector searches, and blocks an address for 15 minutes after ten wrong
+passwords. Agents must keep using `SCENE_DB_URL`. Never point the tunnel at
+port 8787, which has full access.
+
+The tunnel runs in `kowloon-tunnel` when `tunnel/config.yml` exists in
+`/mnt/sda/kowloon-db/`. It forwards to `http://kowloon-db:8788`. Keep that
+folder and the public address out of Git. To take the page offline, run
+`docker stop kowloon-tunnel`.
+
 ## How writes work
 
 The CLI loads a snapshot into an in-memory Miniflare binding to evaluate

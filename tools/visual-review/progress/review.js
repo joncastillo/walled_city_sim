@@ -213,8 +213,11 @@ async function refresh() {
       shapes = shapeRows(rows)
       const requested = rows.find(row => row.key === key)
       if (!last || (requested && !requested[mode.value])) {
+        const posting = rows.some(row => row.status === 'Processing')
         if (key === 'hunyuan' || (!requested && shapes.length)) mode.value = 'hunyuan'
-        else mode.value = requested?.book ? 'book' : requested?.cloud || (!requested && remote) ? 'cloud' : 'status'
+        else if (requested?.book) mode.value = 'book'
+        else if (requested?.cloud || (!requested && remote && !posting)) mode.value = 'cloud'
+        else mode.value = 'status'
       }
       for (const option of mode.options) {
         option.disabled = option.value !== 'hunyuan' && !rows.some(r => r[option.value])
