@@ -402,7 +402,7 @@ tray((WEST + 1.56, Y, NORTH + .1), .29, -.15, -.05)
 tray((WEST + 1.8, Y, NORTH + .19), .2, -.26, .16)
 tray((WEST + 1.52, Y, NORTH + .9), .24, 0, 0, flat=True)
 bits((WEST + 1.52, Y + .012, NORTH + .9), .17, 80, dried[:3], .05, .006)
-crate = (WEST + .66, NORTH + .92)
+crate = (WEST + .52, NORTH + .92)
 for y in (.022, .11, .2):
     for dz in (-.13, .13):
         box((crate[0], Y + y, crate[1] + dz), (.34, .044, .016), wood, (rnd.random() - .5) * .02)
