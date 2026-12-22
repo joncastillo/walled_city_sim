@@ -164,7 +164,9 @@ async function refresh() {
       rows = [...JSON.parse(archive), ...JSON.parse(remote || '[]')]
       const requested=rows.find(row=>row.key===key)
       if (!last || (requested && !requested[mode.value])) {
-        mode.value=requested?.book?'book':requested?.cloud || (!requested && remote)?'cloud':'status'
+        // Open on the attempts while agents are posting there.
+        const posting=rows.some(row=>row.status==='Processing')
+        mode.value=requested?.book?'book':requested?.cloud || (!requested && remote && !posting)?'cloud':'status'
       }
       for(const option of mode.options) option.disabled=!rows.some(r=>r[option.value])
       report()
