@@ -1,7 +1,8 @@
-import { el, get, gallery, card, gradeText } from './review.gallery.js'
+import { shapeRows } from './review.shapes.js'
+import { el, get, gallery, card, lines, gradeText } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
-let rows = [], last, filter = 'All'
+let rows = [], shapes = [], last, filter = 'All'
 let key = location.hash.slice(1) || ''
 const mode = get('mode')
 const matches = row => filter === 'All' || row[mode.value] === filter
@@ -53,6 +54,43 @@ function report() {
   }
 }
 
+function showShapes() {
+  const query = get('search').value.trim().toLowerCase()
+  const list = shapes.filter(row => matches(row) && [row.group, row.title, row.key,
+    ...row.attempts.flatMap(s => [s.view, s.stage, s.model])].join(' ').toLowerCase().includes(query))
+  const tree = get('tree'), main = get('content')
+  tree.replaceChildren()
+  main.replaceChildren()
+  get('total').textContent = list.length + ' / ' + shapes.length
+  get('run').hidden = false
+  get('headline').textContent = 'Hunyuan shapes'
+  get('activity').textContent = 'Compare each source with its drafts. Open history for Blender and H3-Image.'
+  if (key !== 'hunyuan') {
+    key = 'hunyuan'
+    history.replaceState(null, '', '#hunyuan')
+  }
+  if (!list.length) {
+    main.append(el('p', shapes.length ? 'No matching objects.' : 'Waiting for the first Hunyuan input.'))
+  }
+  for (const row of list) {
+    const block = el('section', null, 'shape')
+    const jump = el('button', row.title, row.hunyuan)
+    jump.onclick = () => block.scrollIntoView({block:'start'})
+    tree.append(jump)
+    const top = el('div', null, 'row')
+    const link = el('a', 'Open history')
+    link.href = '#' + row.key
+    top.append(el('small', row.group), link)
+    const title = el('div', null, 'row')
+    title.append(el('h2', row.title), el('b', labels[row.hunyuan], 'badge ' + row.hunyuan))
+    block.append(top, title)
+    if (row.note) block.append(el('p', gradeText(row.note)))
+    if (!row.source) block.append(el('p', 'Source image missing'))
+    lines(block, [row.source, ...row.attempts].filter(Boolean))
+    main.append(block)
+  }
+}
+
 function draw() {
   const cloud = ['cloud','book'].includes(mode.value)
   get('rounds').hidden = cloud
@@ -60,16 +98,22 @@ function draw() {
     get('headline').textContent = mode.value==='book' ? 'City of Darkness / 1993' : 'Object history'
     get('activity').textContent = mode.value==='book' ? 'Private scan references from Greg Girard and Ian Lambot. Search by page or subject.' : 'Recorded results, oldest to newest. Pending includes stalled objects. Choose Detail attempts for the Building 2 rounds.'
   } else report()
-  const all = rows.filter(r => r[mode.value])
+  const models = mode.value === 'hunyuan'
+  document.querySelector('.layout').classList.toggle('shapes', models)
+  get('areas').textContent = models ? 'Objects' : 'Areas'
+  get('search').placeholder = models ? 'Find a shape or attempt' : 'Find a room or object'
+  const all = models ? shapes : rows.filter(r => r[mode.value])
   get('filters').replaceChildren()
   for (const [status, label] of Object.entries(labels)) {
     const count = status === 'All' ? all.length : all.filter(r => r[mode.value] === status).length
     const button = el('button', null, status)
-    button.append(el('span', label), el('strong', count))
+    const text = models && status === 'All' ? 'All objects' : label
+    button.append(el('span', text), el('strong', count))
     button.setAttribute('aria-pressed', filter === status)
     button.onclick = () => { filter = status; draw() }
     get('filters').append(button)
   }
+  if (models) return showShapes()
   const query = get('search').value.trim().toLowerCase()
   const list = all.filter(r => matches(r) && (!query || [r.title, r.group, r.key,
     ...r.objects.map(o => '#' + o.join(' ')), ...r.shots.map(s => s.view)
@@ -137,6 +181,7 @@ function draw() {
 window.onhashchange = () => {
   key = location.hash.slice(1)
   const requested=rows.find(row=>row.key===key)
+  if (key === 'hunyuan') mode.value = 'hunyuan'
   if (requested && !requested[mode.value]) mode.value=requested.book?'book':requested.cloud?'cloud':'status'
   if (!rows.some(row => row.key === key && matches(row))) {
     filter = 'All'
@@ -162,11 +207,18 @@ async function refresh() {
     if (sync && signature!==last) remote=await read('cloud.json')
     if (signature!==last) {
       rows = [...JSON.parse(archive), ...JSON.parse(remote || '[]')]
-      const requested=rows.find(row=>row.key===key)
+      shapes = shapeRows(rows)
+      const requested = rows.find(row => row.key === key)
       if (!last || (requested && !requested[mode.value])) {
-        mode.value=requested?.book?'book':requested?.cloud || (!requested && remote)?'cloud':'status'
+        const posting = rows.some(row => row.status === 'Processing')
+        if (key === 'hunyuan' || (!requested && shapes.length)) mode.value = 'hunyuan'
+        else if (requested?.book) mode.value = 'book'
+        else if (requested?.cloud || (!requested && remote && !posting)) mode.value = 'cloud'
+        else mode.value = 'status'
       }
-      for(const option of mode.options) option.disabled=!rows.some(r=>r[option.value])
+      for (const option of mode.options) {
+        option.disabled = option.value !== 'hunyuan' && !rows.some(r => r[option.value])
+      }
       report()
       draw()
       last=signature
