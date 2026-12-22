@@ -39,7 +39,7 @@ before closing a slice. Keep the object queue and progress notes current.
 | S3 | Joined stairs and the patchwork concrete and hollow block extensions | Extensions and roof sheds built (G27). The alley B stair and gallery (G24, G32) are switched off because no reference places them ([route evidence](map-block.md#route-evidence)). |
 | S4 | Building heights and the outside skyline | Height range widened and balconies added (G28), not compared with the skyline photos |
 | S5 | Layout against the map, closing off other sections; back-to-back units, windows only on perimeter walls, all barred (rule below) | North block checked by code reading 2026-12-19: windows are drawn only on road and lane faces and all are barred; walking is limited to the road, alley B and the cross lane; judge 97.1. Not walked by hand |
-| S6 | Clothing from the photos | Check fit and folds in Blender. Use Krea for missing fabric artwork. Verify in motion. |
+| S6 | Clothing from the photos | Check fit and folds in Blender. Use P-H3-Image for missing fabric artwork. Verify in motion. |
 | S7 | Mei's face | Check the current face and rig first. Use the [face workflow](../components/characters/people/README.md#build-a-face) for missing colour or surface detail. |
 
 ## Scope: small area (user decision)

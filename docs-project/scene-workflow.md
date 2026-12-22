@@ -27,10 +27,11 @@ raw score and scale, including rejected versions. Display all grades as
 2. [Overlay the locked view](../ai_automation/subtasks/_workflow_shared_photo-matching.md).
    Check the outline, openings, thickness, fasteners and contact points.
    Measure the worst visible offset. Fix shape in the shared component or
-   Blender. Check another angle before painting. Keep unknown sides provisional.
-3. Fit the UVs. Use local Krea in ComfyUI for masked surface variations
-   when helpful. Preserve edges, lettering and scale. Save the input ID,
-   mask, workflow, model, seed and strength. Keep generated textures separate
+   Blender. For a new model, follow [Hunyuan, then Blender](#hunyuan-then-blender).
+   Check another angle before painting. Keep unknown sides provisional.
+3. Fit the UVs. Use P-H3-Image in ComfyUI for masked surface variations
+   when helpful, including signs, lettering and logos. Preserve edges and
+   scale. Save the input ID, mask, workflow, model, prompt and seed. Keep generated textures separate
    from historical photos. Test roughness, normals and seams in the game.
 4. Change one defect, recapture the same view and submit it for independent
    grading. Check the wider scene and another angle. Save each result
@@ -44,6 +45,40 @@ raw score and scale, including rejected versions. Display all grades as
 For a business known only from text, build a labelled study linked to the
 passage. Use period analogues for construction and materials. Leave the
 photo-match score and exact placement open until direct evidence appears.
+
+## Hunyuan, then Blender
+
+Pick the row that matches the object.
+
+| Object | Start with |
+| --- | --- |
+| Already has a Blender version | That Blender version |
+| Box, cabinet, television, cistern, rail, wire, glass | Blender, from the photos |
+| Sack, pillow, lumpy or irregular solid | Hunyuan |
+
+Hunyuan steps:
+
+1. Make one draft.
+2. Badly broken? Make another with a cleaner mask or a different photo.
+   Three drafts is the limit.
+3. Select the best draft. Use it as a size and shape guide in Blender.
+
+Blender steps:
+
+1. Fix the shape.
+2. Paint the surface with [h3.py](textures/common.md#local-comfyui-setup).
+3. Check the object in its room.
+4. Score it against the photo.
+
+Post every draft and revision with its GLB on the
+[review page](../tools-project/visual-review/progress.md).
+
+| Work | Stage name | Phase |
+| --- | --- | --- |
+| Hunyuan draft | `Hunyuan 256 / Draft 1` | `hunyuan` |
+| Blender revision | `Revision 1 / Blender` | `blender` |
+
+All agents share one ComfyUI queue. Cancel only your own jobs.
 
 ## Before cutouts
 
@@ -71,8 +106,8 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
   For U-series photos, use the [photo guide](research/photo-guide.md).
 - Use the scene database for assignments, reviews and evidence. Read historical ledgers
   and manifests only for migration. Use lane-20261220 for the original lane.
-- Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
-  Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
+- Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and
+  textures, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
 - Use the [room layout guide](../ai_automation/subtasks/_workflow_shared_room-layout.md), [cast notes](../components/characters/people/README.md),
   [face checks](textures/faces.md), [narration guide](../game/documentary/README.md)
@@ -109,8 +144,8 @@ Run `node tools-project/check-proximity.mjs` to check both.
 ## Character likeness
 
 In [CHARACTERS](../ai_automation/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
-cast identity and photo references. Try Blender first and use Krea only
-where the skin needs more detail. Keep the existing expression channels.
+cast identity and photo references. Try Blender first and use P-H3-Image
+only where the skin needs more detail. Keep the existing expression channels.
 
 ## Character motion
 

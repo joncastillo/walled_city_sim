@@ -45,25 +45,22 @@ Place damp below a leaking pipe and chips along exposed edges. Bake costly
 patterns once and reuse the maps. Keep a scan if it already
 matches the reference and fits the phone budget.
 
-Use Krea for distinctive artwork that code cannot capture well, such as
-a carton illustration or a patch of peeling paint. Set readable lettering
-by hand. Use period photos to check what belongs in the scene.
+Use P-H3-Image for distinctive artwork that code cannot capture well, such
+as a carton illustration, a shop sign or a patch of peeling paint. It can
+paint lettering and logos. Use period photos to check what belongs in the scene.
 
 ### Local ComfyUI setup
 
 Place these files under your ComfyUI installation's `models/` folder:
 
-    diffusion_models/krea2_turbo_int8_convrot.safetensors
-    text_encoders/qwen3vl_4b_fp8_scaled.safetensors
-    vae/qwen_image_vae.safetensors
+    diffusion_models/p-h3-image_w4a8.safetensors
+    text_encoders/p-h3-image_text_encoder_w4a8.safetensors
+    vae/p-h3-image_vae_int8_convrot.safetensors
 
-Start ComfyUI with the arguments below. Replace `<checkout>` with the
-absolute path to the project. Open `http://127.0.0.1:8199` to check it
-is running before starting a painting pass.
+Open `http://127.0.0.1:8188` to check that ComfyUI is running. All agents
+share its queue. Cancel only your own jobs.
 
-    --port 8199 --input-directory "<checkout>/.local/work/in" --output-directory "<checkout>/.local/work/faces"
-
-For a torn poster, paint the artwork in Krea and set the lettering. Use a
+For a torn poster, paint the artwork and lettering with P-H3-Image. Use a
 procedural mask to cut away paper and reveal the wall beneath. Give each
 poster a stable seed so its tears stay put. Follow the reference. A loose corner might lose a strip while the pasted centre stays intact.
 
@@ -77,19 +74,15 @@ tier. A baked procedural map still costs memory at its decoded size.
 
 **Photo trials.** Generate from the target photo. Save the independent photo for review.
 
-Prepare a straight-on crop or UV guide with both dimensions divisible by 16. Use the [local ComfyUI setup](#local-comfyui-setup).
+Prepare a straight-on crop or UV guide. The [paint command](../../tools-project/textures/h3.py) rounds each side to a multiple of 32.
 
-    python tools-project/textures/paint.py .local/reference .local/work --from-photo label.png --source "Photo credit or URL" --prompt "Faded printed paper in even light" --strength 0.25 --seed 5
+    python tools-project/textures/h3.py label.png --reference photo.png --source "Photo credit or URL" --seed 5 --prompt "Edit <Picture 1>. Match the faded printed paper in <Picture 2>. Keep all lettering, outlines and framing. Even light."
 
-Compare input.png and attempt-1/output.png in the printed .local/photo-trials folder. Read settings.json to repeat the run. Hold the seed and prompt fixed when comparing strengths. Check outlines, text and colour drift. This mode skips tiling and leaves installed maps alone.
+Compare the guide and output.png in the printed .local/h3 folder. Read settings.json to repeat the run. Hold the seed fixed when comparing prompts. Check outlines, text and colour drift. The command leaves installed maps alone.
 
 **Painting a production map.** Start with a source image or UV guide. Describe the scale and wear. Ask for even light, keep shadows out of the colour map and protect seams and facial landmarks.
 
-For repeating tiles, configure one key in tools-project/textures/surfaces.json. The script stages candidates under `.local/painting-checks` and leaves installed maps alone. With photo2.jpg in .local/reference, run the following command.
-
-    python tools-project/textures/paint.py .local/reference .local/work gate
-
-Record the prompt, seed, strength and size. Use the correct UV guide for unique props and faces. Never tile them. Check that stains have not become dents in the normal map.
+For repeating tiles, view the output repeated two by two and fix any visible seam before installing it. Use the correct UV guide for unique props and faces. Never tile them. Check that stains have not become dents in the normal map.
 
 **Blender fixes physical shape and light.** Inspect the grey model first.
 
@@ -98,18 +91,16 @@ Record the prompt, seed, strength and size. Use the correct UV guide for unique 
 - Sliding lips or broken eyelids? Check weights, bones and expression shapes. Preserve the existing rig on export. Fix playback timing in code.
 - Light coming through walls? Check openings, wall thickness and [bake coverage](lighting.md#check-the-north-block). Run `npm run build` to refresh stale maps in registered rooms.
 
-## Check a Krea painting
+## Check a painting
 
-The Codex or Claude Code session making the texture judges each painting. Stay in the same session. [judge.py](../../tools-project/textures/judge.py) coordinates the handoff without calling another model.
+The Codex or Claude Code session making the texture judges each painting. Stay in the same session.
 
-1. Start [portrait.py](../../tools-project/textures/portrait.py) or [paint.py](../../tools-project/textures/paint.py) as a background command and watch its output. The script waits up to 15 minutes per painting.
-2. Open the printed attempt folder. Read `request.json`. View `guide.png`, the named painting and, for surfaces, `repeat.png`. Inspect fine detail at full size.
-3. Copy the `response` object into a temporary file. Set `reviewer` to `codex` or `claude-code`. Keep the hash. Give each criterion a score from 0 to 5 and at least five words describing visible evidence. Rename the completed file to `verdict.json` in that folder.
-4. Check the command output. If a score falls below 4, review the next seed in its new folder. Stop after three attempts. A timeout or invalid answer leaves the painting unrated. Never invent a pass to keep a batch moving.
+1. View the guide, reference and output.png at full size. For repeating surfaces, view the two by two repeat too.
+2. Score likeness, material, outline and lettering from 0 to 5. Give visible evidence for each score.
+3. If a score falls below 4, change the prompt or seed and try again. Stop after three attempts and keep the best. Never invent a pass to keep a batch moving.
+4. Record the scores, reasons, seed and file hash with the review. Keep private photo trials in `.local/h3`.
 
-Read each attempt's `judge.json` under `.local/painting-checks` for scores, reasons, seed and file hash. Private photo trials stay in `.local/photo-trials` and use one fixed seed. Picking an existing variant also gets one check.
-
-The scripts leave game files alone. Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Use the checker feedback for the next edit.
+Try a passing painting in a test checkout. Inspect the normal and roughness maps under moving light. Give the checker matched in-game views. For formal review, include the artwork, report and changed maps in the [blind review](#run-the-judge) below. Use the checker feedback for the next edit.
 
 ## Make variants and device sizes
 
@@ -117,9 +108,9 @@ Check at least three placements of a repeating material together. Share the base
 
 Name the source photo in the review log. Show the target beside each variant for independent scoring. Include all variants in the group capture.
 
-For painted maps, make the High master first. Krea tiles default to 2048. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
+For painted maps, make the High master first. Use 2048 px for shared tiles. Use 1024 for small surfaces when justified. Keep shared tiles in materials/painted. Store unique maps under the component's textures/ folder as prop-<slug>-<variant>-<map>.webp. Use lowercase letters, digits and hyphens. Pass the unique filename and imported URL to textureURL after quality selection.
 
-Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither Krea nor Blender.
+Vite runs tools-project/texture_tiers.py to make [Mid and Low](quality.md) from each master. Restart after edits. Keep generated copies out of Git. Never repaint tiers separately. Players need neither ComfyUI nor Blender.
 
 ## Run the judge
 

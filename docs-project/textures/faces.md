@@ -10,12 +10,12 @@ especially for Mei. Check who owns shared rig files before editing.
    Rocketbox faces are placeholders. Reuse compatible skeletons and motion.
    Keep the high-resolution master separate from the game mesh. High
    uses 3072 px face colour and 2048 px head normals.
-2. **Krea if needed.** If skin detail is missing in the dialogue view,
+2. **P-H3-Image if needed.** If skin detail is missing in the dialogue view,
    export a matched guide
    from the same head. Keep shape changes in Blender.
 3. **Independent review.** Send matched angles and a short turn, blink
    and speech clip. Record the sources, best version, checker feedback
-   and any Krea settings in the CHARACTERS review.
+   and any painting settings in the CHARACTERS review.
 
 ## What to change
 
@@ -39,7 +39,7 @@ Glossiness and roughness describe the same control in opposite directions. For a
 
 Keung's source has a specular image, which describes reflection strength. It has no separate gloss map. Use the specular image only as a guide to where shine might vary. Simply inverting it cannot recover measured roughness.
 
-1. **If you used Krea**, [screen each candidate](common.md#check-a-krea-painting). Compare it with the original using the same pose, camera, lighting and material settings.
+1. **If you painted the skin**, [screen each candidate](common.md#check-a-painting). Compare it with the original using the same pose, camera, lighting and material settings.
 2. **Test relief and shine.** Use the same chosen painting within this comparison so you can see what each map changes. Try normals alone, roughness alone and both together. You can revise the painting and repeat the comparison.
 3. **Check in play.** Confirm the maps reach the game. Turn the head, blink and speak in daylight and at night on High, Mid and Low. Keep the version that looks better in motion and preserves the character's identity.
 
