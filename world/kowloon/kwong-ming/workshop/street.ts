@@ -1,3 +1,4 @@
+import { registerWell } from '../wing-on/lightwell'
 import { rememberWalls } from '../../../../engine/batch-visibility'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
@@ -277,7 +278,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     progress?.(68, 'Building apartments...')
     await yieldStreet()
   }
-  building.build(shell)
+  building.build(shell, scene)
   salonShop(scene, low)
   upperRooms(shell)
   applyMeiLight(shell)
@@ -294,6 +295,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     progress?.(71, 'Grouping street objects...')
     await yieldStreet()
   }
+  registerWell(scene)
   rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)

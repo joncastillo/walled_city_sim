@@ -9,6 +9,8 @@ Test cold loading separately. Collect counters without recording video.
   meshes by visible area. Preserve picking, collision and moving parts.
 - If triangles dominate, simplify distant meshes and add levels of
   detail. Cull hidden rooms only after checking doors and sightlines.
+  Compare the same approach, full turn and upward view with and without
+  room visibility. Check both sides of doors, windows and roof openings.
 - If resolution changes help, profile overdraw, shadows and screen
   effects. Bake static lighting where suitable. Keep moving shadows.
 - For memory pressure, reuse textures, right-size maps and release

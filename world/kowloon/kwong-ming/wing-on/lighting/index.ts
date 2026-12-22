@@ -1,4 +1,4 @@
-import { floorLight } from '../../../floor-light'
+import { floorLight } from '../../../../../engine/scene-floor-light'
 import * as T from 'three'
 import { applySurfaceBake, type BakeInfo } from '../../../../../engine/lighting/surface-bake'
 import { surfaces } from './receivers'
@@ -12,7 +12,7 @@ export async function loadWingLight() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
   for (const [file, url] of Object.entries(files)) {
     const floor = Number(file.split('/')[1])
-    const key = 'kwong-ming/wing-on/lighting/' + file.slice(2)
+    const key = 'world/kowloon/kwong-ming/wing-on/lighting/' + file.slice(2)
     maps.set(floor, await floorLight(key,url,floorY(floor)))
   }
 }

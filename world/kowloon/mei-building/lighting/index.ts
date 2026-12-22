@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { floorLight } from '../../floor-light'
+import { floorLight } from '../../../../engine/scene-floor-light'
 import { applySurfaceBake, type BakeInfo } from '../../../../engine/lighting/surface-bake'
 import { top, floorY } from '../plan'
 
@@ -11,7 +11,7 @@ export async function loadMeiFloors() {
   if (new URLSearchParams(location.search).get('bake') === 'off') return
   for (const [file, url] of Object.entries(files)) {
     const floor = Number(file.split('/')[1])
-    const key = 'mei-building/lighting/' + file.slice(2)
+    const key = 'world/kowloon/mei-building/lighting/' + file.slice(2)
     maps.set(floor, await floorLight(key,url,floorY(floor)))
   }
 }

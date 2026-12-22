@@ -44,7 +44,7 @@ and road. Use a separate run without sweep for route measurements.
 After building, run `node tools-project/check-shop-turn.mjs --safe` to
 check a complete phone turn. Omit `--safe` to check automatic settings. Set
 WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
-Use --desktop for High. These checks detect crashes and incomplete turns.
+Add `--start=lightwell` to look up the shaft. Use --desktop for High. These checks detect crashes and incomplete turns.
 Run `node tools-project/check-alley-walk.mjs --arrival` to walk past the
 noodle workshop and back, checking for reloads and WebGL context loss.
 Measure frame budgets separately on the target hardware.
@@ -77,12 +77,15 @@ restore one step. The range is 0.8 to 1.25, capped at 560000 pixels.
 Sharper view uses 1.25 to 2 pixels per CSS pixel, capped at 1500000.
 Use `?resolution=sharp` to try it. Recovery starts on Auto.
 At the entrance, prepare alley shaders before play. During play, submit
-24 to 40 new meshes per frame, largest first. Small details may appear
+up to 24 or 40 new meshes per frame, largest first. Aim for 2 or 3 MiB
+of new geometry and textures per frame. Allow a larger mesh on its own.
+Hold resolution increases while uploads wait. Small details may appear
 after walls on the first turn. The sweep waits for each view to finish.
 Use normal quality for final visual reviews.
 
-With session storage, an interrupted Low launch selects lighter graphics
-on the next load. A second interruption waits for a tap. Test cold launch,
+With session storage, an interrupted Low launch or visible walk selects
+lighter graphics on the next load. A second interruption waits for a tap.
+Normal navigation and backgrounding clear the walk marker. Test cold launch,
 turning and walking on a physical phone. Record device, OS, last loading
 message and any reload. Keep recovery results separate from normal Low.
 

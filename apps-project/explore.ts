@@ -1,5 +1,5 @@
 import { eyeView, walkingView } from './perspective'
-import { updateFloors } from '../world/kowloon/floor-light'
+import { updateFloors } from '../engine/scene-floor-light'
 import { loadMeiFloors } from '../world/kowloon/mei-building'
 import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { viewSweep } from '../engine/view-sweep'
@@ -204,7 +204,8 @@ export async function explore(
     behind.set(Math.sin(yaw), 0, Math.cos(yaw))
     const lookingUp = T.MathUtils.smoothstep(-pitch, .09, .68)
     const edge = 0
-    const reach = T.MathUtils.lerp(2.65, .68, lookingUp)*(1-.77*edge)
+    // Looking overhead should not push the camera out through a doorway.
+    const reach = T.MathUtils.lerp(2.65, .68, lookingUp) * (1-T.MathUtils.smoothstep(-pitch,.68,1.05))
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)

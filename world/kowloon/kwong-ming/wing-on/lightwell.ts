@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { registerRoom } from '../../../../engine/batch-visibility'
 import { lightwellRuns } from '../../../../components/plumbing/lightwell-runs'
 import { box, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
@@ -9,6 +10,22 @@ import { floorY, lot, shell } from './plan'
 // Wing's entry opens into it too. P31 is the photograph; that such a well stood here is inferred.
 export const well = { west: -5.2, east: -2.65, north: lot.south + shell, south: -4.3, height: 30 }
 export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
+
+const roofY = well.height - .7
+const midZ = (well.north + well.south) / 2
+const hatch = [well.west + .55, well.west + 1.2, midZ - .7, midZ + .35]
+
+export function registerWell(scene: T.Scene) {
+  const { west, east, north, south } = well
+  const [x0,x1,z0,z1] = hatch
+  const box = (a:number,b:number,c:number,d:number,e:number,f:number) =>
+    new T.Box3(new T.Vector3(a,b,c),new T.Vector3(d,e,f))
+  registerRoom(scene, box(west,0,north,east,roofY,south), [
+    box(wellDoor.from,0,north,wellDoor.to,wellDoor.head,north),
+    box(east,0,north,east,2.56,south),
+    box(x0,roofY,z0,x1,roofY,z1),
+  ])
+}
 
 // Where Mei can stand: the doorway through Kwong Wing's wall, and the foot of the well short of the gate at its end.
 export function inWell(x: number, z: number, r: number) {
@@ -31,11 +48,11 @@ export function lightwell(g: T.Group) {
     // Over the toilet the neighbouring lot closes the well.
     box(g, [east + .05, (2.5 + height) / 2, (north + south) / 2], [.1, height - 2.5, south - north], wall)
     // A scrap of old roofing across the head of the well leaves only a small patch of sky (P31).
-    const z0 = Math.min(north, south), z1 = Math.max(north, south), cz = (z0 + z1) / 2
-    const [h0, h1, k0, k1] = [west + .55, west + 1.2, cz - .7, cz + .35]
+    const z0 = Math.min(north, south), z1 = Math.max(north, south)
+    const [h0, h1, k0, k1] = hatch
     const roof = wallFinish('cement', 36, '#26231d', .6)
     for (const [a, b, c, d] of [[west, h0, z0, z1], [h1, east, z0, z1], [h0, h1, z0, k0], [h0, h1, k1, z1]])
-      box(g, [(a + b) / 2, height - .7, (c + d) / 2], [b - a, .05, d - c], roof)
+      box(g, [(a + b) / 2, roofY, (c + d) / 2], [b - a, .05, d - c], roof)
     // Its ledges and two drain pipes, seen by looking straight up.
     for (let y = floorY(2); y < height; y += floorY(2) - floorY(1))
       box(g, [east - .09, y, (north + south) / 2], [.18, .09, south - north - .04], wall)

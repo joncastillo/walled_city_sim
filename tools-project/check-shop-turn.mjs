@@ -20,8 +20,11 @@ try {
   })
   const safe = process.argv.includes('--safe')
   assert.ok(!desktop || !safe, 'Choose desktop or phone recovery')
-  const url = server.resolvedUrls.local[0] + '?stats&sweep' + (desktop ? '&textures=high' : safe ? '&safe=1' : '')
-  await page.goto(url, { waitUntil: 'commit' })
+  const url = new URL(server.resolvedUrls.local[0])
+  url.search = '?stats&sweep' + (desktop ? '&textures=high' : safe ? '&safe=1' : '')
+  const start = process.argv.find(arg => arg.startsWith('--start='))?.slice(8)
+  if (start) url.searchParams.set('start',start)
+  await page.goto(url.href, { waitUntil: 'commit' })
   await page.waitForFunction(() => window.kowloonSweep?.length === 8 || document.querySelector('#startup a'),
     null, { timeout: 360000 })
   const result = await page.evaluate(() => ({

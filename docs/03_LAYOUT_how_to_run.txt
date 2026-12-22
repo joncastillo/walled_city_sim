@@ -22,6 +22,8 @@ by ID or replace RUN and SCENE below to start a new one.
    object ID under its room. For shared walls keep a single structure
    and assign each finish to its room. Move furniture that blocks
    doors or paths. Record the adjustment and retest access.
+   Derive visibility bounds and openings from the same room plan.
+   See PORTING_guide_for_creating_similar_projects.txt.
 5. Compare measured spans, levels and clear widths to sources. Record
    differences. Resolve conflicts before accepting the affected module.
 6. Walk the assembled route. Save module paths, sources, dependencies,
