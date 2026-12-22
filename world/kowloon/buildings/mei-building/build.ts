@@ -3,6 +3,7 @@ import * as T from 'three'
 import { registerRoom } from '../../../../engine/batch-visibility'
 import { box, rod } from '../../../../engine/objects'
 import { about, tag } from '../../../../engine/tag'
+import { flightLitter } from './litter'
 import { sinkGrout } from '../../../../materials/grout'
 import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { aged } from '../../../../materials/oxidation'
@@ -299,12 +300,8 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     // The closed side of the flight steps up beside the rail in broken render blocks (P38).
     about(g, 'home-stair-steps', () => {
       const render = wallFinish('cement', 92, '#b0a98f', .3)
-      // Dry leaves and crumbs on the treads.
-      const litter = wallFinish('cement', 95, '#8d7a4e', .2)
-      for (let i = 0; i < 26; i++) {
-        const s = i % 8, at = ((i * 37) % 100) / 100
-        box(g, [entry - s * stair.tread - .05 - ((i * 53) % 17) / 100, low + (s + 1) * rise + .008, inner.north + .06 + at * .84], [.018 + at * .02, .004, .01 + (i % 3) * .006], litter).rotation.y = i * 1.9
-      }
+      // Debris on the treads.
+      g.add(flightLitter(95 + n, entry, low, rise, inner.north))
       for (let i = 0; n > 1 && i < 8; i++) {
         const front = entry - i * stair.tread, y = low + (i + 1) * rise, z = stair.mid - .105
         box(g, [front - stair.tread / 2 - .012, y + .035, z], [stair.tread - .025, .07, .13], render)

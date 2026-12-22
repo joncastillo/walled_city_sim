@@ -465,7 +465,7 @@ def coat(m):
         seam([surface(s0 + (s1 - s0) * i / 8, v0, .015) for i in range(9)], .0028, m['linen'])
     for v in (.39, .5, .61, .72):
         x, y, z = surface(-.01, v, .012)
-        rod((x, y, z - .004), (x, y, z + .002), .0095, m['black'], 20)
+        rod((x, y, z - .004), (x, y, z + .002), .0095, m['brown'], 20)
     x, y, z = surface(.42, .235, .02)
     rod((x, y - .03, z), (x - .003, y + .03, z), .005, m['navy'])
 

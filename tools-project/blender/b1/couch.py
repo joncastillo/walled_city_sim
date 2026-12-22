@@ -10,9 +10,9 @@ import common
 
 common.reset()
 M = 'tools-project/blender/b1/maps/'
-terry = common.material('couchTowel', '#cbc8bc', roughness=.97)
+terry = common.material('couchTowel', '#bab5a4', roughness=.97)
 vinyl = common.material('couchVinyl', roughness=.45, image=M + 'couch-vinyl.png')
-sheet = common.material('couchCottonSheet', '#c9c6b9', roughness=.9)
+sheet = common.material('couchCottonSheet', '#b3ae9c', roughness=.9)
 wood = common.material('couchWood', roughness=.6, image=M + 'couch-wood.png')
 enamel = common.material('couchEnamel', '#d6d3c4', roughness=.22)
 rim = common.material('couchRim', '#24406a', roughness=.3)
@@ -122,7 +122,7 @@ grid('sheet', 80, 44, hanging, sheet)
 
 
 # The blue cotton draw sheet, laid over the white one: soft creases across it, loose folds down the sides.
-cotton = common.material('couchBlueCotton', '#8fb8c8', roughness=.93)
+cotton = common.material('couchBlueCotton', '#79a2b2', roughness=.93)
 
 
 def draw_sheet(s, t, lift=0.0):
@@ -186,8 +186,8 @@ def pillow(top):
         puff = max(0, 1 - abs(a) ** 3) ** .5 * max(0, 1 - abs(b) ** 3) ** .5
         # A few broad, soft folds toward the slack side, and the head has left a hollow.
         rim = max(0, min(1, (math.hypot(a, b) - .3) * 1.4))
-        crease = (1 - abs(math.sin(a * 3.7 + b * 2.3 + n3(a * 1.6, b * 1.6, 15) * 2.6))) ** 2 * rim * min(1, puff * 2.5) * .006
-        y = .765 + (puff * .062 + n3(a * 3, b * 3, 13) * .012 * puff - .03 * math.exp(-((a * a + b * b) * 5)) - crease if top else -puff * .032)
+        crease = (1 - abs(math.sin(a * 3.7 + b * 2.3 + n3(a * 1.6, b * 1.6, 15) * 2.6))) ** 2 * rim * min(1, puff * 2.5) * .011
+        y = .765 + (puff * .078 + n3(a * 3, b * 3, 13) * .012 * puff - .03 * math.exp(-((a * a + b * b) * 5)) - crease if top else -puff * .032)
         return (-.63 + a * .165 * (1 - .07 * b * b), y, (b if top else -b) * .235 * (1 - .06 * a * a))
     return point
 

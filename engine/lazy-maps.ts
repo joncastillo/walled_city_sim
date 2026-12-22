@@ -67,6 +67,19 @@ export function placePaintedMaps(scene: T.Object3D) {
   })
 }
 
+// Paints rows of one picture until it is finished or 'more' says stop. True when it is finished and shown.
+function paintRows(job: Job, more: () => boolean) {
+  const [w, h] = job.size
+  job.work ??= blank(job.maps.length, w, h)
+  do job.row(job.work.data, w, h, job.next++)
+  while (job.next < h && more())
+  if (job.next < h) return false
+  show(job, job.full = job.work)
+  job.work = null
+  job.next = 0
+  return true
+}
+
 // Call every frame. Paints the nearest unfinished picture within 'range' metres of the eye and goes back to
 // the small copy beyond 'drop' metres. After a jump the pictures around the eye are finished at once.
 export function updatePaintedMaps(eye: T.Vector3, range = Infinity, drop = Infinity, now: () => number = () => performance.now()) {
@@ -93,16 +106,29 @@ export function updatePaintedMaps(eye: T.Vector3, range = Infinity, drop = Infin
     if (!best) return waiting
     const hurry = jumped && near < 6
     const until = hurry ? Infinity : now() + (near < .5 ? 14 : near < 6 ? 8 : 4)
-    const [w, h] = best.size
-    best.work ??= blank(best.maps.length, w, h)
-    do best.row(best.work.data, w, h, best.next++)
-    while (best.next < h && now() < until)
-    if (best.next < h) return waiting
-    show(best, best.full = best.work)
-    best.work = null
-    best.next = 0
+    if (!paintRows(best, () => now() < until)) return waiting
     if (!hurry) return waiting - 1
   }
+}
+
+// Finishes the pictures beyond the frame's range, nearest first, while the browser has nothing else to do,
+// so a frame never pays for them. For a game that never goes back to the small copies ('drop' left out).
+type Idle = { timeRemaining(): number }
+export function paintWhenIdle(spare = 2) {
+  const wait = (globalThis as { requestIdleCallback?: (run: (idle: Idle) => void) => void }).requestIdleCallback
+  if (!wait) return
+  const step = (idle: Idle) => {
+    let best: Job | undefined, near = Infinity
+    for (const job of jobs) {
+      if (job.full) continue
+      const d = job.box ? job.box.distanceToPoint(last) : 1e6
+      if (d < near) { near = d; best = job }
+    }
+    if (!best) return
+    if (idle.timeRemaining() > spare) paintRows(best, () => idle.timeRemaining() > spare)
+    wait(step)
+  }
+  wait(step)
 }
 
 export const paintedMapsInfo = () => ({ pictures: jobs.length, full: jobs.filter(job => job.full).length, placed: jobs.filter(job => job.box).length })
