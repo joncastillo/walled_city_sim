@@ -1,3 +1,4 @@
+import { entrance } from '../wing-on/footprint'
 import { crossings, halfWidth, laneStart, laneEnd, seal } from './map'
 import { cleared } from './demolish'
 export const projections = [
@@ -47,11 +48,13 @@ export const tips = [
 // The stack of crates against the west wall.
 export const westCrate = [-1.34, -.89, -12.9, -12.16]
 
+// The recessed west shop and its fittings stop short of the stair jamb.
+export const westRecess = { start: -10.65, end: entrance - .56, door: entrance - 1.73 }
 export const fixtures = [
   westCrate,
   [1.02, 1.5, 3.1, 3.95],
   [-1.37, 1.46, 8.63, 9.14],
-  [-1.5,-.7,-10.65,-7.08],
+  [-1.5,-.7,westRecess.start,westRecess.end],
   [.7,1.5,-10.66,-7.1],
   [.55,1,-8.01,-7.24],
   [2.7,3.89,1.24,1.69],

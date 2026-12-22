@@ -1,5 +1,6 @@
 import { topLoader } from '../../../../components/household/top-loader'
 import { link } from '../../crossing'
+import { fitPanel, mountOnBack } from './perimeter'
 import { bridge } from './bridge'
 import { annex, patchedFront, patchedHall, stringers } from './extension'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -63,6 +64,9 @@ export function wingOn(parent: T.Group) {
 
   function span(a: number, b: number, c: number, d: number, low: number, high: number, finish: T.Material | string) {
     return box(g, [(a + b) / 2, (low + high) / 2, (c + d) / 2], [b - a, high - low, d - c], finish)
+  }
+  function perimeter(...args: Parameters<typeof span>) {
+    return fitPanel(span(...args))
   }
   const solid = (n: number, a: number, b: number, c: number, d: number) => solids[n].push([a, b, c, d])
   // Stand a finished object; one on the floor blocks the ground it covers.
@@ -382,6 +386,7 @@ export function wingOn(parent: T.Group) {
 
   // The corridor: pipes along the back wall, a drying pole, and on 1/F a bird cage and a pot by a door.
   function passage(n: number, y: number, ceiling: number) {
+    const firstFitting = g.children.length
     const wall = lot.west
     about(g, 'wing-pipes', () => {
       for (const [dx, high, size, color] of [[.05, 2.42, .03, '#6c6f68'], [.1, 2.34, .022, '#7a5a46'], [.04, 2.26, .014, '#2f2f2c'], [.06, .2, .025, '#6c6f68']] as const)
@@ -430,8 +435,11 @@ export function wingOn(parent: T.Group) {
       solid(n, wall, wall + .24, -11.58, -10.78)
       solid(n, wall, wall + .18, -10.77, -9.51)
       solid(n, corridor - .245, corridor - .055, doorZ(1) - .715, doorZ(1) - .525)
-      put(n, plant(77), 'wing-plant', corridor - .15, y, doorZ(1) - .62)
       put(n, corridorHardware(), 'wing-pipes', 0, y, 0)
+    }
+    for (const part of g.children.slice(firstFitting)) mountOnBack(part)
+    if (n === 1) {
+      put(n, plant(77), 'wing-plant', corridor - .15, y, doorZ(1) - .62)
       for (const b of [0, 1, 2]) {
         const trim = doorTrim(b)
         trim.position.y += y
@@ -485,24 +493,26 @@ export function wingOn(parent: T.Group) {
   for (const list of solids) list.length = 0
   // Carry the entrance and stair down to the lane subgrade, leaving shop floors to their owners.
   about(g, 'wing-walls', () => {
-    span(lot.west - shell, lot.east, stair.inner - .05, lot.south + shell - .004, -.14, 0, concrete)
+    perimeter(lot.west - shell, lot.east, stair.inner - .05, lot.south + shell - .004, -.14, 0, concrete)
     span(lot.east, -1.5, door.from, door.to, -.14, 0, concrete)
   })
   // The ground floor: shops behind the street wall, and the stair up from the door.
   about(g, 'wing-walls', () => {
     const high = floorY(1) - .2
-    span(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, 0, high, outer)
+    perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, 0, high, outer)
     // The south wall, with a door into the lightwell.
     for (const [a, b, low] of [[lot.west - shell, wellDoor.from, 0], [wellDoor.from, wellDoor.to, wellDoor.head], [wellDoor.to, lot.east + shell, 0]])
-      span(a, b, lot.south, lot.south + shell - .004, low, high, outer)
+      perimeter(a, b, lot.south, lot.south + shell - .004, low, high, outer)
     for (const x of [wellDoor.from, wellDoor.to - .05]) span(x, x + .05, lot.south, lot.south + .02, 0, wellDoor.head - .05, wood)
     span(wellDoor.from, wellDoor.to, lot.south - .012, lot.south + .02, wellDoor.head - .05, wellDoor.head, wood)
-    span(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
+    perimeter(lot.west - shell, lot.west, lot.north, lot.south, 0, high, outer)
     // The street wall of the older lane stops short of this corner.
     span(lot.east, lot.east + .188, lot.north, frontReturn, 0, floorY(1), outer)
-    span(stair.foot, lot.east, stair.divide - .05, stair.divide + .05, 0, high, commonWall)
+    // Turn from the plan entrance into the street flight. Close the
+    // underside beside the stair without running a divider across the door.
+    span(stair.foot - .1, stair.foot, stair.inner + .05, stair.divide - .05, 0, high, commonWall)
     span(stair.turn, stair.foot, stair.divide - .05, stair.divide + .05, 0, 2.4, commonWall)
-    span(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, commonWall)
+    perimeter(lot.west, lot.east, stair.inner - .05, stair.inner + .05, 0, high, commonWall)
   })
   about(g, 'wing-stair', () => flights(0))
   lightwell(g)
@@ -514,21 +524,21 @@ export function wingOn(parent: T.Group) {
     const partition = added ? bare : inner
     // The floor slab, open over the stair.
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
-      span(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? passageFinish('floor') : concrete)
-      const landing = span(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
+      perimeter(lot.west, lot.east, lot.north, stair.inner, y - .2, y, n === 1 ? passageFinish('floor') : concrete)
+      const landing = perimeter(lot.west, stair.landing, stair.inner, lot.south, y - .2, y, concrete)
       if (n === 1) tileStep(landing, 0)
       span(stair.end, lot.east, stair.inner, lot.south, y - .2, y, concrete)
     })
     about(g, n === top ? 'wing-roof' : 'wing-walls', () => {
       const low = y - .2, high = n === top ? y + h : floorY(n + 1) - .2
-      span(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, facade)
+      perimeter(lot.west - shell, lot.east + shell, lot.north - shell, lot.north, low, high, facade)
       if (n === link.floor) {
-        span(lot.west - shell, link.from, lot.south, link.a, low, high, facade)
-        span(link.to, lot.east + shell, lot.south, link.a, low, high, facade)
-        span(link.from, link.to, lot.south, link.a, y + link.head, high, facade)
+        perimeter(lot.west - shell, link.from, lot.south, link.a, low, high, facade)
+        perimeter(link.to, lot.east + shell, lot.south, link.a, low, high, facade)
+        perimeter(link.from, link.to, lot.south, link.a, y + link.head, high, facade)
         g.add(bridge())
-      } else span(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, facade)
-      span(lot.west - shell, lot.west, lot.north, lot.south, low, high, facade)
+      } else perimeter(lot.west - shell, lot.east + shell, lot.south, lot.south + shell - .004, low, high, facade)
+      perimeter(lot.west - shell, lot.west, lot.north, lot.south, low, high, facade)
       if (added) patchedFront(g, low, high, bare)
       else if (n < top) front(low, high - low, n)
       else span(lot.east, lot.east + shell - .006, lot.north, lot.south, low, high, facade)

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/kwong-ming/wing-on/plan'
+import { footprint } from '../world/kowloon/kwong-ming/wing-on/footprint'
+import { rearWall, lot, fascia, shell, stair, floorY, top, bays, streetWindow } from '../world/kowloon/kwong-ming/wing-on/plan'
 import { building } from '../world/kowloon/mei-building'
 
 // Check the actual construction before batching loses individual wall bounds.
@@ -8,19 +9,35 @@ export function checkWing(wing: T.Group, street: T.Group) {
   const panels = wing.children.flatMap(o =>
     o instanceof T.Mesh && o.geometry instanceof T.BoxGeometry &&
     ['wing-walls','wing-roof'].includes(o.userData.doc) ? [new T.Box3().setFromObject(o)] : [])
-  const {west,east,north,south} = lot
+  const {east,north,south} = lot
+  // A bounding box cannot distinguish a squared-off rear corner from the
+  // actual outline. Verify the wall vertices from the foundations to the roof.
+  const corners = footprint.map(() => new Set<number>())
+  for (const o of wing.children) {
+    if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry)) continue
+    const p = o.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const v = new T.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)
+      const k = footprint.findIndex(c => Math.hypot(c.x-v.x, c.z-v.z) < .001)
+      if (k >= 0) corners[k].add(Math.round(v.y * 1000))
+    }
+  }
+  for (let n=0; n<=top; n++) {
+    const y = Math.round((n ? floorY(n)-.2 : 0) * 1000)
+    if (corners.some(c => !c.has(y))) throw Error('Missing traced corner at level '+n)
+  }
   const close = (a: number,b: number) => Math.abs(a-b)<.001
   for (let n=1; n<=top; n++) {
     const y = floorY(n)
-    for (const [x0,x1,z0,z1] of [[west,east,north,stair.inner],
-      [west,stair.landing,stair.inner,south],[stair.end,east,stair.inner,south]]) {
+    for (const [x0,x1,z0,z1] of [[rearWall(north),east,north,stair.inner],
+      [rearWall(stair.inner),stair.landing,stair.inner,south],[stair.end,east,stair.inner,south]]) {
       if (!panels.some(({min,max})=>close(max.y,y) && close(min.y,y-.2) &&
           close(min.x,x0) && close(max.x,x1) && close(min.z,z0) && close(max.z,z1)))
         throw Error('Kwong Wing slab or stair opening differs from plan at level '+n)
     }
     const wallAt = (x:number,h:number,z:number) => panels.some(p=>p.containsPoint(new T.Vector3(x,h,z)))
     const h = y + (n===top ? .6 : 1.5)
-    if (!wallAt(west-shell/2,h,north+1) || !wallAt(east-1,h,north-shell/2) ||
+    if (!wallAt(rearWall(north+1)-shell/2,h,north+1) || !wallAt(east-1,h,north-shell/2) ||
         !wallAt(east-1,h,south+shell/2) || !wallAt(east+shell/2,h,north+.3))
       throw Error('Kwong Wing perimeter missing at level '+n)
     if (n===top) continue

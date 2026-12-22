@@ -78,7 +78,9 @@ try {
     // Mei's building is checked on its own by tools-project/check-building.mjs.
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
     const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
-    y=0; x=0; z=-6.85
+    const entry = (wing.door.from + wing.door.to) / 2
+    x=0; z=entry; y=elevation(x,z)
+    traverse(-2.4,entry)
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
     // Follow the full 1/F corridor, including the blind end beyond flat A.
     const hallX = (wing.lot.west + wing.corridor) / 2
@@ -102,7 +104,7 @@ try {
     if (placeAt(x,z,y)!=='Kwong Wing rooftop') throw Error('Kwong Wing roof: '+placeAt(x,z,y))
     traverse(-8.62,-12.5); traverse(-8.62,-7.9); traverse(-7.8,-7.9)
     for (let n=wing.top-1;n>=1;n--) { traverse(-7.8,-6.85); traverse(-4.6,-6.85); traverse(-4.6,-8); traverse(-7.8,-8) }
-    traverse(-7.8,-6.85); traverse(-2.4,-6.85); traverse(0,-6.85)
+    traverse(-7.8,-6.85); traverse(-2.4,-6.85); traverse(-2.4,entry); traverse(0,entry); traverse(0,-6.85)
     if (Math.abs(y)>.02) throw Error('Kwong Wing return: '+y)
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)

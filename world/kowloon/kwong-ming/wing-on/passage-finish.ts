@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { corridor, doorZ, floorY, lot, stair } from './plan'
+import { slope } from './footprint'
+import { rearWall, corridor, doorZ, floorY, lot, stair } from './plan'
 import { entranceLight, stairRender } from './stair-render'
 
 // U19 shows small square mosaics, dark joints and patches of lost glaze.
 // The walking lane and the flat interiors share one baked slab.
 const paving = `
+  float rearX = ${rearWall(0)} + ${slope} * hallWorld.z;
   if (hallWorld.x < hallLimits.y && abs(hallWorld.y - hallLimits.z) < .002) {
     vec2 cell = (hallWorld.xz - hallLimits.xw) / .046;
     vec2 span = fwidth(cell);
@@ -17,7 +19,7 @@ const paving = `
     float repair = texture2D(wear, hallWorld.xz * .28).r;
     float fine = texture2D(wear, hallWorld.xz * 1.67).r;
     float missing = smoothstep(.75, .84, .54 * repair + .46 * tone);
-    float margin = min(hallWorld.x - hallLimits.x, hallLimits.y - hallWorld.x);
+    float margin = min(hallWorld.x - rearX, hallLimits.y - hallWorld.x);
     float border = 1. - smoothstep(.068,.24, margin + .09 * (repair - .5));
     vec3 tile = mix(vec3(.34,.30,.25),vec3(.86,.79,.63),tone);
     tile = mix(tile, vec3(.24,.25,.2),missing);
@@ -28,10 +30,11 @@ const paving = `
 // Old paint survives above the damp line. Vary the chipped edge at each
 // jamb without restarting the pattern on the short pieces over the doors.
 const paint = `
+  float rearX = ${rearWall(0)} + ${slope} * hallWorld.z;
   float height = ${(floorY(2) - floorY(1)).toFixed(3)};
   float level = floor((hallWorld.y - hallLimits.z + .001) / height);
   float h = hallWorld.y - hallLimits.z - level * height;
-  if (hallWorld.x >= hallLimits.x - .001 && hallWorld.z >= hallLimits.w - .001 &&
+  if (hallWorld.x >= rearX - .001 && hallWorld.z >= hallLimits.w - .001 &&
       hallWorld.z < ${stair.inner} && hallWorld.x <= hallLimits.y + .001 && level >= 0. && wall > .8) {
     // Each floor has its own maintenance history. The three door bays share
     // the original coat, but an occasional family has repainted their jamb.
@@ -48,7 +51,7 @@ const paint = `
     float leak = 1. - smoothstep(.03,.24+.38*depth,h+.28*(run-.5));
     float oil = 1. - smoothstep(1.04,1.046,h+.012*(wash-.5)+.19*(depth-.16));
     if (level == 2. || level == 6.) oil = 0.;
-    float riser = (1.-smoothstep(.08,.45,jamb+.12*(wash-.5))) * step(hallWorld.x,hallLimits.x+.08);
+    float riser = (1.-smoothstep(.08,.45,jamb+.12*(wash-.5))) * step(hallWorld.x,rearX+.08);
     float erosion = .48*wash+.22*stipple+.30*run+.13*leak+.09*riser;
     float cut = .56+.19*renew;
     float intact = 1. - smoothstep(cut,cut+.027,erosion);

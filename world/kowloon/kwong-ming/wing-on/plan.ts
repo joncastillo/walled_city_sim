@@ -1,23 +1,24 @@
+import { backEdge, entrance } from './footprint'
 import type { Flat } from './flats/module'
 import { bath } from './flats/bath'
 import { washer } from './flats/washer'
 import { sewing } from './flats/sewing'
 import { mahjong } from './flats/mahjong'
 import { piecework } from './flats/piecework'
-// Kwong Wing building, lot 9-11 on the resident plan (public/references/study-3.png), west of Kwong Ming Street.
-// The traced lot is about 7.7 x 12.3 m with corners within two degrees of square, so it is squared here.
-// Its south end stops short of the older building next door until that is removed.
+// Interior setting-out lines. The outside follows the resident plan's
+// tapered 3-1 lot. The wet-room lining and party wall take up the north return.
 export const lot = { west: -9, east: -1.7, north: -17.95, south: -6.35 }
 // The north corner and the shop wall meet below the first window of 1A.
 export const frontReturn = -16.672
 export const fascia = { top: 3.4, depth: .2, head: 2.2 }
 export const shell = .15
+export const rearWall = (z: number) => backEdge(z) + shell
 export const top = 12
 export const floorY = (n: number) => n ? 2.88 + (n - 1) * 2.72 : 0
 
 // One stair in the south corner. A straight flight climbs from the street door to 1/F, then turns floor by floor.
 export const stair = { inner: -8.55, divide: -7.45, landing: -7.4, turn: -5.3, end: -4.2, foot: -3.2, tread: .2625 }
-export const door = { from: -7.3, to: lot.south }
+export const door = { from: entrance - .475, to: entrance + .475 }
 
 // The corridor runs along the back; three rooms run from it to their windows on the street.
 export const corridor = -7.45
@@ -48,4 +49,4 @@ export const flats: Record<Kind, Flat> = { washer, bath, sewing, mahjong, piecew
 // Most flats keep their doors closed; all of 1 / F and one on every fourth floor stand open.
 export const openFlat = (n: number, bay: number) => n === 1 || ((n % 4 === 1 || n === top - 1) && bay === 1)
 
-export const inWing = (x: number, z: number) => x < -1.05 && x > lot.west - .3 && z < lot.south && z > lot.north - .15
+export const inWing = (x: number, z: number) => x < -1.05 && x > rearWall(z) - .3 && z < lot.south && z > lot.north - .15

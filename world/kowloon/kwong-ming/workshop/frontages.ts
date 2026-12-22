@@ -39,8 +39,6 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const patched = wallFinish('cement', 14, '#aca597', .91)
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
-    // Broken for the Kwong Wing street door.
-    [-1, door.to, -6, crateWall, 'lane-wall-cement'],
     [1, 2.54, 4.4, washed, 'lane-wall-washed-tiles'],
     [1,4.4,southEdge-wallDepth,stained, 'lane-wall-stained'],
     [1, repairDoor[1], workshop.partition, wall, 'lane-wall-plaster'],
@@ -51,6 +49,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
 
   about(g, 'lane-wall-cement', () => {
     const x = lot.east + fascia.depth / 2, high = floorY(1)
+    box(g, [x, high / 2, (door.to + lot.south) / 2], [fascia.depth, high, lot.south - door.to], crateWall)
     box(g, [x, high / 2, (frontReturn + door.from) / 2], [fascia.depth, high, door.from - frontReturn], crateWall)
     box(g, [x, (high + fascia.head) / 2, (door.from + door.to) / 2],
       [fascia.depth, high - fascia.head, door.to - door.from], crateWall)

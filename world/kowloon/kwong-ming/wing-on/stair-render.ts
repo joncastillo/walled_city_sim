@@ -4,7 +4,7 @@ import { floorY, lot, stair } from './plan'
 // treads. Use the same coat on both halves of the entrance wall, including
 // the strip above the first slab where the old material changed abruptly.
 export const stairRender = `
-  if (wall > .8 && hallWorld.x >= hallLimits.x - .001 &&
+  if (wall > .8 && hallWorld.x >= rearX - .001 &&
       hallWorld.z >= ${(stair.inner + .049).toFixed(3)} && hallWorld.z <= ${(lot.south + .001).toFixed(3)}) {
     float along = clamp((hallWorld.x - ${stair.landing.toFixed(3)}) / ${stair.tread}, 0., 8.);
     float firstPitch = clamp((${stair.foot.toFixed(3)} - hallWorld.x) / ${stair.tread}, 0., 16.);

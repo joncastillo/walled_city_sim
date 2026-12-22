@@ -1,11 +1,12 @@
 // Inspired by grand-panorama-3 and the resident openings in docs-project/north-block.md.
 // The particular link from the landing to the brush workshop is an interpretation.
-import { floorY, lot, shell } from './kwong-ming/wing-on/plan'
+import { southEdge } from './kwong-ming/wing-on/footprint'
+import { floorY, lot } from './kwong-ming/wing-on/plan'
 import { opening } from '../../components/architecture/workshop-link'
 
 export const link = {
   ...opening, y: floorY(opening.floor),
-  north: lot.south, south: -4.15, a: lot.south + shell - .004, b: -4.3,
+  north: lot.south, south: -4.15, a: southEdge(opening.from), b: -4.3,
 }
 
 export function onLink(x: number, z: number, y: number, radius = 0) {

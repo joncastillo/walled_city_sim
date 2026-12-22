@@ -1,3 +1,4 @@
+import { westRecess } from './plan'
 import { tag } from '../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
@@ -72,7 +73,7 @@ export function servicePassage(g:T.Group) {
   const wall=wallFinish('exterior',68,'#aca28f',.89)
   const dark=wallFinish('exterior',29,'#777467',1.04)
   const rust=aged('#73583d'), steel=aged('#58615c')
-  for(const [side,depth,a,b,door] of [[-1,.63,-10.65,-7.08,-8.65],[1,.54,-10.66,-7.1,-9.68]]) {
+  for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
     for(const [l,h] of [[a,door-.46],[door+.46,b]])
       tag(box(g,[x,1.62,(l+h)/2],[depth,3.25,h-l],side<0?wall:dark), 'lane-recess-wall')
@@ -105,11 +106,11 @@ export function servicePassage(g:T.Group) {
       c.fillRect(r()*288,r()*496,1+r()*16,1+r()*3)
     }
   })}))
-  print.position.set(-.866,1.5,-7.86)
+  print.position.set(-.866,1.5,westRecess.door+.79)
   print.rotation.set(0,Math.PI/2,.02)
   g.add(tag(print, 'poster-new-year'))
-  const bare=bareBlock(1.05,.66,5)
-  bare.position.set(-.867,.72,-9.72)
+  const bare=bareBlock(.55,.66,5)
+  bare.position.set(-.867,.72,westRecess.start+.34)
   bare.rotation.y=Math.PI/2
   g.add(tag(bare, 'lane-bare-block'))
   const cabinet = g.children.length
@@ -129,23 +130,23 @@ export function servicePassage(g:T.Group) {
     g.add(tag(sheet, warning ? 'poster-cabinet-ratbait' : 'poster-cabinet-private'))
   }
   const bundle = g.children.length
-  for (const z of [-7.18,-8.05,-9.34,-10.53]) {
+  for (const z of [westRecess.end-.09,westRecess.door+.55,westRecess.door-.55,-10.53]) {
     box(g,[-.66,2.285,z],[.47,.038,.052],rust)
     rod(g,[-.88,2.1,z],[-.45,2.285,z],.018,rust)
   }
   for(let i=0;i<5;i++){
     const x=-.8+i*.076, y=2.343+(i%2)*.085
-    rod(g,[x,y,-10.69],[x,y,-6.98],.032,i%2?rust:steel)
+    rod(g,[x,y,-10.69],[x,y,westRecess.end],.032,i%2?rust:steel)
     for(const z of [-9.85+r()*.42,-7.55+r()*.31])
       rod(g,[x,y,z],[x,y,z+.066],.047,rust)
-    for(const z of [-10.69,-6.98])
+    for(const z of [-10.69,westRecess.end])
       rod(g,[x,y,z],[-.814+(i%3)*.197,2.85+.16*((i%3)%2),z],.032,steel)
   }
   for (const part of g.children.slice(bundle)) tag(part, 'lane-pipe-bundle')
   const flex = g.children.length
   for(let i=0;i<9;i++){
     const y=2.47+r()*.097, x=-.8+r()*.36
-    wire(g,[[-.79,2.70,-6.95],[x,y,-7.29],[x+.08,y-r()*.27,-8.51],
+    wire(g,[[-.79,2.70,westRecess.end-.04],[x,y,westRecess.end-.14],[x+.08,y-r()*.27,-8.86],
       [x,y,-9.34],[x+.04,y-r()*.12,-10.1],[-.79,2.70,-10.86]],.009+r()*.01)
   }
   for (const part of g.children.slice(flex)) tag(part, 'wires')

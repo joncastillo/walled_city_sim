@@ -6,7 +6,7 @@ import { about } from '../../../../engine/tag'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { aged } from '../../../../materials/oxidation'
 import { stand, type Piece } from '../furnishing'
-import { streetWindow, top, bays, corridor, doorZ, lot, middle, stair, type Kind } from './plan'
+import { rearWall, streetWindow, top, bays, corridor, doorZ, lot, middle, stair, type Kind } from './plan'
 import { solids } from './walk'
 import { finishFurniture } from './flats/finish'
 import { windowFrame } from './window'
@@ -90,7 +90,8 @@ export function patchedHall(g: T.Group, y: number, ceiling: number) {
       [wall - .105, ceiling - .19, z]], .011, '#282722')
   }
   for (const z of [-17.56, -14.45, -11.37, -8.85]) {
-    box(g, [-8.29, ceiling - .064, z], [1.42, .128, .08], timber)
+    const rear = rearWall(z)
+    box(g, [(rear - 7.58) / 2, ceiling - .064, z], [-7.58 - rear, .128, .08], timber)
     rod(g, [wall - .105, ceiling - .128, z], [wall - .105, ceiling - .19, z], .009, iron)
   }
   rod(g, [wall - .105, ceiling - .19, lot.north], [wall - .105, ceiling - .19, stair.inner - .05], .014, iron)

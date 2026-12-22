@@ -5,7 +5,7 @@ import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { crossings, halfWidth, laneStart, laneEnd } from './map'
 import { wingOn } from '../wing-on/build'
-import { lot, shell } from '../wing-on/plan'
+import { footprint } from '../wing-on/footprint'
 
 
 // The upper floors behind the lane walls. Buildings touched each other, so only the alley slot shows sky.
@@ -20,10 +20,10 @@ export function massing(g: T.Group, wall: T.Material) {
     // East of the lane, lot by lot up to South Street.
     [1.66, 8.9, ns, -13.2, 12], [1.66, 8.9, -13.2, -7.4, 14], [1.66, 8.9, -7.4, -1.3, 11], [1.66, 8.9, -1.3, 4.6, 13], [1.66, 8.9, 4.6, sn, 12],
     // West of the lane, clear of the stair, the flats and the roof (z -6 to 3.6).
-    // Lot 9-11, north of the Wing On flats, is built by wing-on.
+    // Lot 3-1, north of the Wing On flats, is built by wing-on.
     [south.west - .2, -1.66, 3.7, laneStart - halfWidth, 12],
     // Built over both side lanes and behind their far ends.
-    [north.west - .206, -1.654, ns - .006, lot.north - shell - .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
+    [north.west - .206, -1.654, ns - .006, footprint[0].z - .006, 12, 3.2], [south.west - .206, -1.654, laneStart - halfWidth - .006, sn + .006, 11, 3.2],
     // Behind the standpipe.
     [south.west - .2, 1.66, sn + .24, sn + 4, 13],
   ]

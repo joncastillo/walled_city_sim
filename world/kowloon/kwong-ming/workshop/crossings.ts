@@ -1,4 +1,5 @@
-import { floorY, lot, shell as wingShell } from '../wing-on/plan'
+import { northEdge } from '../wing-on/footprint'
+import { floorY, lot } from '../wing-on/plan'
 import { tag } from '../../../../engine/tag'
 import { residentialFront } from './residential-front'
 import { standpipe } from './standpipe'
@@ -59,7 +60,7 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
         tag(box(shell, [(end + near) / 2, 1.6, at.z + sign * (halfWidth + wallDepth / 2)], [near - end, 3.2, wallDepth], skin), wallId)
       }
       if (!south || s < 0) {
-        const a = at.z - halfWidth, b = !south && s < 0 ? lot.north - wingShell : at.z + halfWidth
+        const a = at.z - halfWidth, b = !south && s < 0 ? northEdge(end) : at.z + halfWidth
         tag(box(shell, [end + s * 0.07, 1.6, (a + b) / 2], [0.14, 3.2, b - a], skin), wallId)
       }
     }

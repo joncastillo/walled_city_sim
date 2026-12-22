@@ -1,3 +1,5 @@
+import { entrance } from '../wing-on/footprint'
+
 // Distance north of the first riser and elevation, in metres.
 export const firstRiser = -7.03
 export const profile = [
@@ -14,7 +16,11 @@ export function laneHeight(x: number, z: number) {
     if (d > end) continue
     const [start, low] = profile[i-1]
     const wear = .014 * Math.exp(-4*x*x) + .006 * Math.cos(x*9+d*5)
-    return Math.max(0, low + (high-low)*(d-start)/(end-start) - wear*Math.min(1,d*12,(3.83-d)*3))
+    // The lane rises in front of the west stair. Ease the paving back
+    // to its level sill. Use the same profile for walking and the mesh.
+    const along = Math.min(1, Math.max(0, (Math.abs(z - entrance) - .475) / .48))
+    const across = Math.min(1, Math.max(0, (x + 1.5) / 1.13))
+    return Math.max(along, across) * Math.max(0, low + (high-low)*(d-start)/(end-start) - wear*Math.min(1,d*12,(3.83-d)*3))
   }
   return 0
 }

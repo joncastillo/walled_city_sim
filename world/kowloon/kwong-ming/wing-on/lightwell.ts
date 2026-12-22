@@ -4,11 +4,12 @@ import { lightwellRuns } from '../../../../components/plumbing/lightwell-runs'
 import { box, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
-import { floorY, lot, shell } from './plan'
+import { southEdge } from './footprint'
+import { floorY, lot } from './plan'
 
 // The narrow well between Kwong Wing and Mei's building, open to the lane at the east. A door from Kwong
 // Wing's entry opens into it too. P31 is the photograph; that such a well stood here is inferred.
-export const well = { west: -5.2, east: -2.65, north: lot.south + shell, south: -4.3, height: 30 }
+export const well = { west: -5.2, east: -2.65, north: southEdge(-2.65), south: -4.3, height: 30 }
 export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
 
 const roofY = well.height - .7
@@ -44,11 +45,13 @@ export function lightwell(g: T.Group) {
   about(g, 'pipe', () => g.add(piece))
   about(g, 'wing-walls', () => {
     const wall = wallFinish('cement', 33, '#6f6a5e', .9)
-    box(g, [middle, -.06, (north + south) / 2], [depth, .12, south - north], wall)
+    // A shallow raised screed covers the sloping joint at the sill.
+    const toe = southEdge(west)
+    box(g, [middle, -.057, (toe + south) / 2], [depth, .12, south - toe], wall)
     // Over the toilet the neighbouring lot closes the well.
     box(g, [east + .05, (2.5 + height) / 2, (north + south) / 2], [.1, height - 2.5, south - north], wall)
     // A scrap of old roofing across the head of the well leaves only a small patch of sky (P31).
-    const z0 = Math.min(north, south), z1 = Math.max(north, south)
+    const z0 = toe, z1 = south
     const [h0, h1, k0, k1] = hatch
     const roof = wallFinish('cement', 36, '#26231d', .6)
     for (const [a, b, c, d] of [[west, h0, z0, z1], [h1, east, z0, z1], [h0, h1, z0, k0], [h0, h1, k1, z1]])

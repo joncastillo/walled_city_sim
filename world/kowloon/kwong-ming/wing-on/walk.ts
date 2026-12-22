@@ -1,10 +1,13 @@
-import { bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, stair, toiletEnd, toiletSide, top } from './plan'
+import { bays, corridor, door, doorZ, flats, floors, floorY, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
 export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
 
 const blocked = (n: number, x: number, z: number, r: number) =>
-  solids[n].some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r)
+  solids[n].some(([a, b, c, d]) => {
+    const at = a === lot.west ? x - rearWall(z) + lot.west : x
+    return at > a - r && at < b + r && z > c - r && z < d + r
+  })
 
 export function levelAt(y: number) {
   for (let n = 0; n <= top; n++) if (Math.abs(y - floorY(n)) < .3) return n
@@ -42,9 +45,10 @@ export function wingRoute(x: number, z: number, r: number, y: number) {
   if (x > -1.05 || z > lot.south || z < lot.north) return false
   // The street door and the short way in to the foot of the stair.
   if (x > lot.east - r) return y < .2 && z > door.from + .06 + r && z < door.to - .06 - r
-  if (z > lot.south - r || x < lot.west + r) return false
+  if (z > lot.south - r || x < rearWall(z) + r) return false
   if (z > stair.inner && x > stair.landing) {
-    if (y < .2 && x > stair.foot) return z > stair.divide + .05 + r
+    if (y < .2 && x > stair.foot) return z > stair.inner + .05 + r &&
+      (x >= stair.foot + r || z > stair.divide + .05 + r)
     if (z < stair.inner + .06 + r) return false
     // The rail or wall between the two halves of the stair.
     if (Math.abs(z - stair.divide) < .05 + r && (x < stair.turn - r + .001 || (y < 2.6 && x > stair.turn - r))) return false
