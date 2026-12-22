@@ -3,7 +3,17 @@
 Run `npm run review:progress` at the repository root with Python and Pillow.
 It reads the local placement and camera archives when present. Serve only
 `.local/board/` on the private preview and share `detail.html#passage1`.
-On a fresh checkout, seed pending items from the assigned hierarchy first.
+Run `python tools-project/visual-review/sync.py --watch` on the same
+machine as the private page. The watcher checks D1 every 30 seconds and
+refreshes local thumbnails from R2 when the revision changes. It needs the
+scene tools' credentials. Keep them outside the web root. A failed refresh
+leaves the previous snapshot visible with its last sync time.
+
+The D1 view shows cutouts, captures and scores. Stalled work stays pending.
+The book view lists indexed references. The local archive retains older
+room comparisons. Use UTC ISO timestamps on new local shots. Leave unknown
+times and scores empty. On a fresh checkout seed pending areas from the
+assigned hierarchy first.
 
 Open `wing-map.html` for the [map and cutaways](../../docs/reconstruction/kwong-wing/).
 The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and

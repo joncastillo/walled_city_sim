@@ -120,3 +120,14 @@ dialog img {width:100%; height:calc(94dvh - 154px); object-fit:contain; margin:1
 .round-cells button:hover,.round-cells button:focus{background:#175943;color:white}
 .round-cells button:disabled{opacity:.55}
 @media(max-width:700px){#run{padding:12px}.round-line{display:block}.round-cells{gap:2px}.round-line .link{padding:6px 0}}
+
+main,.layout > *,#run,main section {min-width:0;max-width:100%}
+.timeline {display:flex;overflow-x:auto;gap:12px;padding:4px 0 14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.timeline .card {flex:0 0 min(280px,82%);scroll-snap-align:start}
+.timeline .card:first-child {border-color:#418773}
+.timeline .card img {aspect-ratio:1.3;object-fit:contain}
+.timeline .card .row {align-items:flex-start;flex-wrap:wrap}
+main>.card {max-width:100%;width:100%}
+main>.card img {height:min(56vh,600px);object-fit:contain}
+#sync {overflow-wrap:anywhere;max-width:42%}
+main p,#tree button,.card,.row h2 {overflow-wrap:anywhere}

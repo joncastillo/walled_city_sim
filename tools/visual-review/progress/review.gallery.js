@@ -12,6 +12,13 @@ function score(item) {
   return item.score == null ? 'Unscored' : item.score + ' / ' + (item.max || 5)
 }
 
+function recorded(item) {
+  if(!item.timestamp) return 'Time unavailable'
+  const utc = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(item.timestamp)
+  const date = new Date(utc ? item.timestamp.replace(' ','T')+'Z' : item.timestamp)
+  return (item.view==='Legacy'?'Imported ':'Recorded ') + date.toLocaleString()
+}
+
 function describe(item) {
   return [item.view, item.stage].filter(Boolean).join(' / ')
 }
@@ -24,7 +31,7 @@ function show(step) {
   get('position').textContent = (current + 1) + ' of ' + photos.length
   get('caption').textContent = describe(item)
   get('sub').textContent = item.view
-    ? [score(item), item.archive && 'Shared area grade', ...(item.issues || [])].filter(Boolean).join('  /  ')
+    ? [score(item), recorded(item), item.archive && 'Shared area grade', ...(item.issues || [])].filter(Boolean).join('  /  ')
     : 'Reference image'
   get('prev').disabled = get('next').disabled = photos.length === 1
 }
@@ -49,19 +56,22 @@ export function card(list, item, heading) {
   const button = el('button', null, 'card')
   const image = el('img')
   image.loading = heading ? 'eager' : 'lazy'
-  image.src = heading ? item.src : item.thumb
-  image.alt = describe(item)
+  if (item.src) image.src = heading ? item.src : item.thumb
+  else button.disabled = true
+  image.alt = item.src ? describe(item) : 'No saved image'
   const bar = el('span', null, 'row')
   bar.append(el('strong', heading || item.stage))
   if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain' : 'grade'))
   button.append(image, bar)
   if (item.view) {
-    const flags = item.issues ? ' / ' + item.issues.length + ' flagged' : ''
+    button.append(el('span', recorded(item), 'meta'))
+    const flags = item.issues?.length ? ' / ' + item.issues.length + ' flagged' : ''
     button.append(el('span', (heading ? describe(item) : item.view) + flags, 'meta'))
   }
   button.onclick = () => {
     current = list.indexOf(item)
-    photos = list
+    photos = list.filter(s=>s.src)
+    current = photos.indexOf(item)
     show(0)
     dialog.showModal()
   }
@@ -110,37 +120,38 @@ function inventory(parent, row, query) {
 
 export function gallery(parent, row, placement, query) {
   const images = row.shots.filter(s => !placement || s.archive)
-  const picker = el('select')
-  picker.setAttribute('aria-label', 'Compare camera views')
-  picker.add(new Option('All views', ''))
-  for (const name of new Set(images.map(s => s.view))) picker.add(new Option(name, name))
-  const controls = el('div', null, 'row controls')
-  controls.append(el('h3', 'Comparison'), picker)
-  const pair = el('div', null, 'pair')
-  const history = el('section')
-  parent.append(controls, pair)
-  strip(parent, 'Reference images', row.refs, 'No reference image linked to this area.')
-  parent.append(history)
-  function compare() {
-    const list = images.filter(s => !picker.value || s.view === picker.value)
-    pair.replaceChildren()
-    history.replaceChildren()
-    const featured = !placement && !picker.value && row.pair.map((src, i) => i ? list.findLast(s => s.src === src) : list.find(s => s.src === src))
-    const [before, after] = featured.length === 2 && featured.every(Boolean)
-      ? featured : [list[0], list.findLast(s => s.view === list[0]?.view)]
-    const initial = list.find(s => s.stage === 'Original')
-    if (initial && initial !== before) pair.append(card(list, initial, 'Original area'))
-    if (before) pair.append(card(list, before, before === initial ? 'Original' : before === after ? 'First capture' : 'Before'))
-    if (after && before !== after) pair.append(card(list, after, 'After'))
-    strip(history, 'Generation history', list.slice().reverse(), 'Waiting for the first capture.')
-    history.append(el('p', 'Newest first. Earlier inspections share an area grade across views. Detail grades run from 1 to 5, with 3 recognizable, 4 plausible in play and 5 near photographic. Missing grades stay unscored.'))
-    if (picker.value) {
-      const reset = el('button', 'Show all views', 'link')
-      reset.onclick = () => { picker.value = ''; compare() }
-      history.prepend(reset)
-    }
+  if (row.book) {
+    for (const item of row.refs) parent.append(card(row.refs,item,item.stage))
+    return
   }
-  picker.onchange = compare
-  compare()
-  inventory(parent, row, query)
+  const history = el('section')
+  const controls = el('div',null,'row controls')
+  const picker = el('select')
+  picker.setAttribute('aria-label','Filter camera views')
+  picker.add(new Option('All views',''))
+  for(const name of new Set(images.map(s=>s.view))) picker.add(new Option(name,name))
+  const rail=el('div',null,'timeline')
+  rail.tabIndex=0
+  const step=(label,dir)=>{
+    const button=el('button',label,'link')
+    button.onclick=()=>rail.scrollBy({left:dir*(rail.firstElementChild.offsetWidth+12),behavior:'smooth'})
+    return button
+  }
+  controls.append(el('h3','Progression'),step('Previous',-1),step('Next',1))
+  if(!row.cloud && picker.length>2) controls.append(picker)
+  function showHistory() {
+    rail.replaceChildren()
+    const original=images.find(s=>s.stage==='Original')
+    const list=images.filter(s=>s!==original && (!picker.value || s.view===picker.value))
+    if(original) list.unshift(original)
+    if(!list.length) rail.append(el('p','Waiting for the first capture.'))
+    for(const item of list) rail.append(card(list,item))
+    rail.scrollLeft=0
+  }
+  picker.onchange=showHistory
+  showHistory()
+  history.append(controls,rail)
+  parent.append(history)
+  strip(parent,'Reference images',row.refs,'No reference image linked.')
+  inventory(parent,row,query)
 }

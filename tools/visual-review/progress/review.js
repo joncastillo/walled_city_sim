@@ -2,7 +2,7 @@ import { el, get, gallery, card } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
 let rows = [], last, filter = 'All'
-let key = location.hash.slice(1) || 'passage1'
+let key = location.hash.slice(1) || ''
 const mode = get('mode')
 const matches = row => filter === 'All' || row[mode.value] === filter
 
@@ -27,7 +27,7 @@ function report() {
   get('activity').textContent = notes.join(' ')
   get('quick').replaceChildren()
   for (const [name,url] of [['Walk the build',rows.find(r=>r.key==='entry')?.link],
-    ['Map and sections',rows.find(r=>r.plan)?.plan], ['Reconstruction',rows.find(r=>r.guide)?.guide]]) {
+    ['Street signs',rows.some(r=>r.book)?'#db-library/city-1993/178-P0':null], ['Map and sections',rows.find(r=>r.plan)?.plan], ['Reconstruction',rows.find(r=>r.guide)?.guide]]) {
     if (!url) continue
     const link=el('a',name)
     link.href=url
@@ -54,6 +54,12 @@ function report() {
 }
 
 function draw() {
+  const cloud = ['cloud','book'].includes(mode.value)
+  get('rounds').hidden = cloud
+  if (cloud) {
+    get('headline').textContent = mode.value==='book' ? 'City of Darkness / 1993' : 'Object history'
+    get('activity').textContent = mode.value==='book' ? 'Private scan references from Greg Girard and Ian Lambot. Search by page or subject.' : 'D1 results, oldest to newest. Pending includes stalled objects. Open the local archive for the Building 2 rounds.'
+  } else report()
   const all = rows.filter(r => r[mode.value])
   get('filters').replaceChildren()
   for (const [status, label] of Object.entries(labels)) {
@@ -125,34 +131,50 @@ function draw() {
     : row.note || 'Awaiting a detail review. Earlier area captures are shown where available.'
   main.append(el('p', note))
   gallery(main, row, placement, query)
-  main.append(el('footer', 'Done means the selected review is complete. Photographic acceptance is assessed separately.'))
+  if (!row.book) main.append(el('footer', 'Done means the selected review is complete. Photographic acceptance is assessed separately.'))
 }
 
 window.onhashchange = () => {
   key = location.hash.slice(1)
+  const requested=rows.find(row=>row.key===key)
+  if (requested && !requested[mode.value]) mode.value=requested.book?'book':requested.cloud?'cloud':'status'
   if (!rows.some(row => row.key === key && matches(row))) {
     filter = 'All'
     get('search').value = ''
   }
   draw()
 }
-mode.onchange = () => { filter = 'All'; draw() }
+mode.onchange = () => { filter = 'All'; get('search').value=''; draw() }
 get('search').oninput = draw
 
+async function read(file) {
+  const response=await fetch(file,{cache:'no-store'})
+  if (!response.ok) throw Error(file)
+  return response.text()
+}
+let remote=''
 async function refresh() {
   if (document.hidden || document.querySelector('dialog').open) return
   try {
-    const response = await fetch('gallery.json', {cache:'no-store'})
-    if (!response.ok) throw Error('Archive unavailable')
-    const data = await response.text()
-    if (data !== last) {
-      rows = JSON.parse(data)
+    const [archive, sync] = await Promise.all([read('gallery.json'),read('sync.json').then(JSON.parse).catch(()=>null)])
+    const version=sync && [sync.revision,sync.missing].join('/')
+    const signature=archive+'|'+version
+    if (sync && signature!==last) remote=await read('cloud.json')
+    if (signature!==last) {
+      rows = [...JSON.parse(archive), ...JSON.parse(remote || '[]')]
+      const requested=rows.find(row=>row.key===key)
+      if (!last || (requested && !requested[mode.value])) {
+        mode.value=requested?.book?'book':requested?.cloud || (!requested && remote)?'cloud':'status'
+      }
+      for(const option of mode.options) option.disabled=!rows.some(r=>r[option.value])
       report()
-      mode.parentElement.hidden = !rows.some(r => r.placement)
       draw()
-      last = data
+      last=signature
     }
-    get('sync').textContent = 'Auto-refresh / 20s'
+    const date=sync && new Date(sync.checked)
+    get('sync').textContent = !date ? 'Local archive / D1 unavailable' :
+      (Date.now()-date.getTime()>120000?'Last D1 sync / stale ':'D1 synced ') + date.toLocaleTimeString() +
+      (sync.missing?' / '+sync.missing+' missing files':'')
   } catch {
     get('sync').textContent = 'Update failed / retrying'
   }
