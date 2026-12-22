@@ -25,7 +25,8 @@ parts = []
 
 def metal(name, color, roughness, metallic):
     m = bpy.data.materials.new(name)
-    m.use_nodes = True
+    if not m.node_tree:
+        m.use_nodes = True
     rgb = [pow(int(color[i:i + 2], 16) / 255, 2.2) for i in (0, 2, 4)]
     shader = m.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Base Color"].default_value = (*rgb, 1)
@@ -118,17 +119,18 @@ body = spun("Spun vessel", [
     (53, 133), (53, 135), (52, 136), (0, 136)
 ], aluminium, 48)
 spout = [(69, 46, 25), (89, 56, 24), (103, 67, 22), (113, 80, 19),
-         (121, 95, 16), (129, 111, 14), (137, 122, 13), (145, 129, 13),
-         (151, 132, 14), (155, 133, 15.5), (157, 133.5, 15)]
+         (122, 92, 16), (131, 103, 14), (141, 111, 13), (150, 115, 13),
+         (155, 116.5, 14), (158.5, 117.5, 15.5), (160.5, 118, 15)]
 combine(body, sweep("Pouring neck", [(x, 0, z, r) for x, z, r in spout], aluminium, 24), "UNION")
 inside = spun("Inner cavity", [
     (0, 4), (67, 4), (76, 6), (83, 10), (89, 16), (94, 25),
     (97, 36), (99.5, 53), (98.5, 71), (95.5, 87), (89, 101),
     (83, 110), (74, 118), (64, 123), (49, 126.5), (48, 130), (48, 144), (0, 144)
-], aluminium, 48)
+], aluminium, 44)
+inside.data.transform(Matrix.Rotation(.037, 4, "Z"))
 combine(body, inside, "DIFFERENCE")
 bore = [(x, 0, z, min(r - 2.2, 11.3) if x > 137 else r - 2.2) for x, z, r in spout]
-combine(body, sweep("Open bore", [*bore, (164, 0, 135.25, 11.5)], aluminium, 24), "DIFFERENCE")
+combine(body, sweep("Open bore", [*bore, (167, 0, 119.625, 11.5)], aluminium, 24), "DIFFERENCE")
 
 # The underside of the pressed lid sits in the mouth, resting on its roll.
 spun("Pressed lid", [
@@ -167,9 +169,14 @@ for part in parts:
     part.select_set(True)
 bpy.ops.object.join()
 body.name = "Kwong Wing 1B kettle"
-body.data.transform(Matrix.Scale(.001, 4))
 bm = bmesh.new()
 bm.from_mesh(body.data)
+# Boolean seams can produce coincident points after conversion to GLB.
+# Weld below 15 microns in the millimetre work space before triangulation.
+bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=.015)
+bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=.015)
+bmesh.ops.triangulate(bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY")
+bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=.005)
 bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
 open_edges = len([edge for edge in bm.edges if not edge.is_manifold])
 for edge in bm.edges:
@@ -178,10 +185,11 @@ for face in bm.faces:
     face.smooth = True
 bm.to_mesh(body.data)
 bm.free()
+body.data.transform(Matrix.Scale(.001, 4))
 body.data.update()
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=.95, island_margin=.002)
+bpy.ops.uv.smart_project(angle_limit=.95, island_margin=.003)
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
 report = dict(width_depth_height=list(body.dimensions), nonmanifold=open_edges,
@@ -191,3 +199,45 @@ print("KETTLE", report)
 bpy.ops.export_scene.gltf(filepath=str(out / "wing-kettle.glb"), export_format="GLB",
                           use_selection=True, export_yup=True, export_texcoords=True)
 
+if "--clay" in args or "--paint" in args:
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    scene.cycles.max_bounces = 4
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = scene.render.resolution_y = 640
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.world = bpy.data.worlds.new("Studio")
+    scene.world.color = (.2, .2, .2)
+    target = Vector((0, 0, .111))
+
+    def aim(obj, point):
+        obj.location = point
+        obj.rotation_euler = (target - point).to_track_quat("-Z", "Y").to_euler()
+
+    for position, power, size in [((-.38, -.36, .49), 6, .38), ((.4, -.2, .28), 3, .3),
+                                  ((.09, .25, .53), 5, .28)]:
+        bpy.ops.object.light_add(type="AREA")
+        lamp = bpy.context.object
+        aim(lamp, Vector(position))
+        lamp.data.energy = power
+        lamp.data.shape = "DISK"
+        lamp.data.size = size
+    bpy.ops.object.camera_add()
+    scene.camera = camera = bpy.context.object
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = .318
+    camera.data.clip_start = .005
+    clay = metal("Neutral clay", "b0b0b0", .63, 0)
+    for finish in ("clay", "paint"):
+        if "--" + finish not in args:
+            continue
+        bpy.context.view_layer.material_override = clay if finish == "clay" else None
+        for angle in (0, 55, 90):
+            a = math.radians(angle)
+            target.x = .024 * math.cos(a)
+            aim(camera, target + Vector((math.sin(a), -math.cos(a), .22)))
+            scene.render.filepath = str(out / f"{finish}-{angle}.png")
+            bpy.ops.render.render(write_still=True)
