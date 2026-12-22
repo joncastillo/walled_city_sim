@@ -83,6 +83,23 @@ export function catFace(fur: Skin, glass: Skin, sit: boolean) {
   for (const side of [-1, 1]) {
     earShell(fur, side, sit)
     eye(glass, side, sit)
+    // Short guard hairs break the silhouette below each cheekbone. The
+    // longest whiskers at the brow sweep up and out, clear of the eyes.
+    for (let i = 0; i < 36; i++) {
+      const t = i / 36, y = -4 - t * 26
+      const x = 57 - t * t * 22 - 1 * Math.cos(i * 4)
+      const z = faceDepth(x, y) - 3
+      const length = 5 + 2 * Math.sin(i * 2.3 + side)
+      fur.patch(1, 1, (u, v) => [
+        side * (x + v * length), y + (u - .5) * (1 - v) * .83 - v * (4 + 4 * t),
+        z - v * 7,
+      ], t > .68 ? '#dbc4a7' : sit ? '#aa805a' : '#88715a')
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = 22 + i * 4, y = 18 + i
+      fur.strand([[side * x, y, faceDepth(x, y) - 1], [side * (x + 5), 33, 55],
+        [side * (x + i * 5 + 9), 50 + 4 * Math.sin(i * 3.9), 52 - i * 4]], .21, .02, '#ccba97', 5, 3)
+    }
     const at = (x: number, y: number): Point => [x * side, y, faceDepth(x, y)]
     fur.strand([at(0, -29), at(6, -31), at(12, -32), at(19, -33)], .69, .22, '#736158')
     for (let i = 0; i < 6; i++) {
