@@ -49,9 +49,9 @@ export const goodsFront = { x: -(gateHalfWidth + bayWidth / 2) + .08, z: .09 }
 const goods = { west: goodsFront.x - 1.75, east: goodsFront.x + 1.6, north: goodsFront.z - .76, south: goodsFront.z }
 const obstacles = [...stalls, ...railings, goods]
 
-export function roadsideAt(x: number, z: number, r: number): boolean {
+export function roadsideAt(x: number, z: number, r: number, row: readonly (Tenant & { x: number })[] = businesses): boolean {
   const { halfWidth, counterStart, aisle, back } = shopEntry
-  if (z >= -r && z < back - r && businesses.some(shop => {
+  if (z >= -r && z < back - r && row.some(shop => {
     const dx = x - shop.x
     if (Math.abs(dx) >= halfWidth - r) return false
     if (z < counterStart - r) return true

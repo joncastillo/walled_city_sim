@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { notices } from '../../shops/shared/notices'
-import { salon } from '../../shops/barber/salon'
+import { salon } from '../../shops/barber/plan'
 import { cleared } from './demolish'
 import { bend } from '../../survey/south'
 import { bikeShop, passage } from '../south/walk/plan'

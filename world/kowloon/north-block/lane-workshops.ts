@@ -2,10 +2,10 @@ import * as T from 'three'
 import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { box } from '../../../engine/objects'
-import { factory } from '../shops/noodle/factory'
-import { repairStall } from '../shops/repair/repair-stall'
+import { factory } from '../shops/noodle'
+import { repairStall } from '../shops/repair'
 import { lightFactory } from './shop-light'
-import { settle, shareMaterials } from './settle'
+import { settle, shareMaterials } from '../shops/shared/settle'
 import { noodle, repair, type Shop } from './shops'
 
 // The older lane's noodle factory and repair stall, set into the north block. Both keep their model coordinates

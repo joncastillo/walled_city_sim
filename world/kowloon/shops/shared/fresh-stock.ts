@@ -4,7 +4,6 @@ import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case
 import { box, paint, random, rod, wire } from '../../../../engine/objects'
 import { heap } from '../../../../components/retail/produce'
 import { good } from '../../../../components/retail/goods'
-import { glossy } from '../../../../materials/shop-reflection'
 import { enamel } from '../../../../components/signs/enamel'
 import { tag } from '../../../../engine/tag'
 

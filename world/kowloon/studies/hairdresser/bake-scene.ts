@@ -1,4 +1,4 @@
-import { salon } from '../../shops/barber/salon'
+import { salon } from '../../shops/barber/plan'
 import { loadCushions } from './cushions'
 import { hairdresser } from './index'
 

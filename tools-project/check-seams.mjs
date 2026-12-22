@@ -130,6 +130,19 @@ try {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
     const { points, gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
+    const { businesses } = await import('/world/kowloon/ground/tung-tau-tsuen/shops/plan.ts')
+    const { startAt } = await import('/world/kowloon/starts.ts')
+    for (const shop of businesses) {
+      const front = startAt(shop.id), inside = startAt(shop.id + 'Inside')
+      walk(front.x, front.z, inside.x, inside.z, shop.name)
+      if (openAt(inside.x - 1, gate.z + 1.5)) throw Error('Walked through ' + shop.name + ' counter')
+    }
+    const { link } = await import('/world/kowloon/crossing.ts')
+    const centreX = (link.from + link.to) / 2
+    for (let at = link.north; at <= link.south; at += .04) {
+      if (!openAt(centreX,at,.21,link.y) || elevation(centreX,at,link.y) !== link.y)
+        throw Error('Broken workshop crossing at ' + at)
+    }
     const path = [{x:0,z:-18}, ...points, {x:gate.x,z:gate.z-1}]
     for (const route of [path, [...path].reverse()]) {
       x=route[0].x; z=route[0].z; y=0

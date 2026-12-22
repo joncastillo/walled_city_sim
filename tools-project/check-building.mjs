@@ -3,7 +3,7 @@ import { posix } from 'node:path'
 import { createServer } from 'vite'
 import { readdirSync, readFileSync } from 'node:fs'
 
-// The module stays isolated: the game imports its index only, and it uses only shared code.
+// The module stays isolated: the game imports its entry point and public site plan, and it uses only shared code.
 const imports = file => [...readFileSync(file, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => m[1])
 for (const folder of ['apps', 'apps-project', 'world', 'engine', 'engine-project', 'components', 'materials', 'game'])
   for (const name of readdirSync(folder, { recursive: true })) {

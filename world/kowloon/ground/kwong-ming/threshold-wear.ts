@@ -1,5 +1,5 @@
 import { clippings } from '../../../../components/props/hair-clippings'
-import { salon } from '../../shops/barber/salon'
+import { salon } from '../../shops/barber/plan'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'

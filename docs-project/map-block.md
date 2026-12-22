@@ -1,6 +1,6 @@
 # Map block for the 1:1 rebuild
 
-Decision: rebuild one block to the map. The current lane is a traced shape at an assumed 20 m scale and is not surveyed. See the note in kwong-ming/workshop/map.ts.
+The current lane follows the resident plan. The 26 m interval between junctions is an estimate. See [the map transform](../world/kowloon/survey/map.ts).
 
 ## Chosen block
 

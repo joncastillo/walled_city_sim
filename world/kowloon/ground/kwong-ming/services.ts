@@ -5,7 +5,7 @@ import { aged } from '../../../../materials/oxidation'
 import { trunkX, trunkY } from './end-runs'
 import { roof, roofShift } from './upper/ascent'
 import { homeY, homeCeiling, secondY, firstCeiling, secondCeiling } from './upper/plan'
-import { salon } from '../../shops/barber/salon'
+import { salon } from '../../shops/barber/plan'
 
 export function roomServices(g: T.Group) {
   const galvanized = aged('#817963')

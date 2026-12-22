@@ -1,7 +1,7 @@
 import { shop, shopCounter, porkShop, bikeShop, passage, setback } from '../../../shops/shared/south-plan'
 export { shop, shopCounter, porkShop, bikeShop, passage, setback }
 import { bend, inTurn, mid, street, streetLocal } from '../../../survey/south'
-import { halfWidth, laneStart, seal } from '../../../survey/map'
+import { halfWidth, seal } from '../../../survey/map'
 import { shopEntry } from '../../../shops/shared/counter-plan'
 import { laneShopAt, onShopFitting } from './lane-shops'
 

@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
+import { box, random, rod } from '../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
 
 // A rolled steel shutter pushed up for the day: the coil housing over the opening, its guide tracks down both jambs and
 // the last slats and bottom bar hanging below the box. In a shop's front frame (+x along it, +z into the lot), metres.

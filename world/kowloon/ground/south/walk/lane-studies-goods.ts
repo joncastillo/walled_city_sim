@@ -7,7 +7,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../../engine/objects'
 import { streamDetail, unpackDetail } from '../../../../../engine/stream-detail'
-import { settle } from '../../../north-block/settle'
+import { settle } from '../../../shops/shared/settle'
 import { map, mesh, sackShape, stockShapes } from './lane-goods-kit'
 import { tag } from '../../../../../engine/tag'
 

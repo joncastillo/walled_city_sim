@@ -12,7 +12,7 @@ export function cycleClutter(g: T.Group, withMechanic = true) {
   const said = sections(g)
   if (withMechanic) cycleMechanic(g)
   said('shop-bike-mechanic')
-  const rubberDark = '#161715', iron = '#3a3834', rag = ['#a9a28f', '#6d7f84', '#b6a27a']
+  const iron = '#3a3834', rag = ['#a9a28f', '#6d7f84', '#b6a27a']
   // Folding flower gates, bunched at the left jamb and half drawn on the right.
   const stack = flowerGate(1.2, 2.2, .22)
   stack.position.set(-1.28, 0, .16)

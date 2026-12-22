@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { loadPork } from '../../../../../components/props/pork'
-import { charSiu } from '../../../shops/roast-pork/char-siu'
+import { charSiu } from '../../../shops/roast-pork'
 
 // Input for tools-project/bake-surfaces.mjs: the char siu workshop alone, lit by its own tubes and a dim street.
 // The two butchers move and animate, so they are left out and stay live lit.

@@ -49,7 +49,7 @@ import { canvasMap } from '../materials/surfaces'
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
-import { salon } from '../world/kowloon/shops/barber/salon'
+import { salon } from '../world/kowloon/shops/barber/plan'
 
 export async function explore(
   scene: T.Scene,

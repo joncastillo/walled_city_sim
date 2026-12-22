@@ -8,8 +8,8 @@ import { openShop } from '../shared/open-shop'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { bikeShop, passage } from '../shared/south-plan'
 import { cycleClutter, cycleMechanic } from './bike-clutter'
-import { cycleRoom } from '../../north-block/shops'
-import { rollShutter } from '../../north-block/roll-shutter'
+import { cycleRoom } from './cycle-room'
+import { rollShutter } from '../shared/roll-shutter'
 import { tier } from '../../../../engine/quality'
 
 // Hop Kee Cycles, through the north wall of the arrival passage. Placement and fittings are inferred.

@@ -3,7 +3,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../../../../engine/objects'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-import { handwheel, nozzle, rolledBasin, showerPlate } from './wash-fittings'
+import { handwheel, nozzle, rolledBasin, showerPlate } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { glazePan } from './wash-pan'
 import { towelRail, washStand } from './wash-wall'
 

@@ -1,10 +1,11 @@
 # Mei's building
 
-A bare building on lot 3A-4A of the resident map: a switchback stair from the street to the roof, empty floors, and an open shop on the street half of the ground floor, the back half sealed off.
+Lot 3A-4A has a street salon, a switchback stair, ten occupied floors
+and a roof. Use `index.ts` for the building and `site.ts` for the map.
 
-The rest of the game imports `building` from `index.ts` and nothing else.
-
-Each business and home has its own module under `rooms/` listing what stands in it; the game draws the pieces (`kwong-ming/workshop/upper-rooms.ts`). Add `&plain` to the address for the bare stair, floors, windows, toilets and roof.
+Each home or business has its own definition under `rooms/`.
+[The ground map](../../ground/sites.ts) mounts the building and supplies
+the salon, furniture and meter bank. Add `&plain` for a shell study.
 
 | File | Holds |
 |---|---|

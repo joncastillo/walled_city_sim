@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { random, rod } from '../../../../../../../engine/objects'
-import { canvasMap } from '../../../../../../../materials/canvas-map'
-import { metal, turned } from '../../../../../../../components/household/fittings'
+import { random, rod } from '../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
+import { metal, turned } from '../../household/fittings'
 
 // Glazed porcelain and spun steel both show mineral deposits in the well.
 // The latitude bands correspond to the lip, inside wall and plug recess.

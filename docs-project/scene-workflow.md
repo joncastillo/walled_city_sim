@@ -57,10 +57,9 @@ For Building 2, use the [map and cutaways](../docs/reconstruction/kwong-wing/).
 Caption each image with its creator, source link and the detail it supports.
 Credit scans separately. Mark unknown creators and inferred details.
 
-Under `world/kowloon/`, preserve existing names. For new work, keep the
-ground in its own module and each building in its own folder. Use shared
-`plan.ts` coordinates and give each room its own file or folder. Check
-that Mei can reach stairs and toilets after each furnishing change.
+Follow the [place layout](architecture.md#adding-a-place). Preserve URL
+and hierarchy IDs. Run `npm run check:modules` after a move. Walk the route
+from the street to the room and check the stairs and toilets before baking.
 
 For Kwong Wing 1/F, include the full corridor (`?start=wingHall1`) before
 baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.

@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { textureURL } from '../../../engine/quality'
+import { textureURL } from '../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { settle, shareMaterials } from './settle'
-import { worker } from '../../../components/characters/worker'
-import { loadCrowd } from '../../../components/characters/people'
+import { worker } from '../../../../components/characters/worker'
+import { loadCrowd } from '../../../../components/characters/people'
 import sundry from './original/sundry.glb?url'
 import dentist from './original/dentist.glb?url'
 

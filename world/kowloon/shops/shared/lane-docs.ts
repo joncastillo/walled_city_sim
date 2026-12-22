@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tag } from '../../../../../engine/tag'
+import { tag } from '../../../../engine/tag'
 
 // Narration names for the two fitted shop models. They arrive merged by material, so one mesh can hold many things.
 // split() cuts such a mesh into one mesh per thing, sharing the same vertices.

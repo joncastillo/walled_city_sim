@@ -11,7 +11,7 @@ const url = new URL('/', origin)
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Use a local server')
 url.search = new URLSearchParams({ time: 'day', textures: 'high', story: 'off', studyCapture: '1', ...(block ? { preview: 'block', view: 'road' } : { area: 'lane' }) })
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
 let found
 try {
   const page = await browser.newPage({ viewport: { width: 320, height: 240 } })
@@ -40,9 +40,11 @@ try {
     root.traverse(o => {
       if (!o.isMesh && !o.isSprite && !o.isPoints && !o.isLine) return
       const chain = []
-      let from, live
+      let from, live, apartment, slot
       for (let p = o; p && p !== root; p = p.parent) {
         from ||= p.userData.from
+        apartment ||= p.userData.apartment
+        slot ||= p.userData.room
         const e = p.userData.entity, name = p.userData.doc || e?.name || (p.userData.live && p.name)
         if (p.userData.live) live = { id: p.uuid, name: name || 'person', kind: e?.kind === 'animal' || e?.kind === 'person' ? e.kind : 'object' }
         if (name) chain.unshift({ id: p.uuid, name, single: p === o })
@@ -50,7 +52,7 @@ try {
       o.geometry?.computeBoundingBox()
       const b = o.geometry?.boundingBox?.clone().applyMatrix4(o.matrixWorld)
       const c = b ? [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2] : [o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]]
-      out.push({ at: c.map(n => Math.round(n * 100) / 100), from: from || 'apps-project/explore.ts', chain, live })
+      out.push({ at: c.map(n => Math.round(n * 100) / 100), from: from || 'apps-project/explore.ts', chain, live, apartment, slot })
     })
     return out
   })
@@ -76,16 +78,24 @@ function node(parent, key, kind, name, more = {}) {
 const within = (lot, [x, , z]) => x > lot.west - .2 && x < lot.east + .05 && z > lot.north - .1 && z < lot.south + .1
 const levelOf = (floorY, top, y) => { let n = 0; while (n < top && y >= floorY(n + 1) - .2) n++; return n }
 
-function wingPlace(at) {
+function wingPlace(at, owner, slot) {
   const building = node(null, 'kwong-wing', 'building', 'Kwong Wing', { module: 'world/kowloon/buildings/kwong-wing/build.ts' })
-  const [x, y, z] = at, level = levelOf(wing.floorY, wing.top, y)
-  const bay = wing.bays.findIndex(([a, b]) => z >= a && z < b)
+  const [x, y, z] = at
+  // A hanging fitting can cross the floor or party wall. Prefer its owning
+  // module over the bounding box. Keep the original living room IDs.
+  const address = owner?.split('/')
+  const level = address ? Number(address[1]) : levelOf(wing.floorY, wing.top, y)
+  const bay = address ? Number(address[2]) - 1 : wing.bays.findIndex(([a, b]) => z >= a && z < b)
   if (level === wing.top) return node(building, 'roof', 'roof', 'Kwong Wing roof', { level })
   if (level === 0) return node(building, 'ground-floor', 'common', 'Kwong Wing ground floor and street door', { level })
-  if (bay < 0 || x < wing.corridor) return node(building, level + 'f-common', 'common', level + '/F corridor, stair and toilets', { level })
+  if (bay < 0 || (!owner && x < wing.corridor)) return node(building, level + 'f-common', 'common', level + '/F corridor, stair and toilets', { level })
   const kind = wing.floors[level]?.[bay] ?? 'flat'
   const home = node(building, level + 'f-bay' + (bay + 1) + '-' + kind, 'apartment', level + '/F ' + kind + ' flat ' + (bay + 1), { level, module: 'world/kowloon/buildings/kwong-wing/apartment/layouts/' + kind + '/index.ts' })
-  const room = node(home, 'room', 'room', level + '/F flat ' + (bay + 1) + ' room', { level })
+  const base = 'world/kowloon/buildings/kwong-wing/apartment/rooms/'
+  const room = node(home, 'room', 'room', level + '/F flat ' + (bay + 1) + ' room', { level, module: base + 'living/index.ts' })
+  if (slot === 'kitchen' || slot === 'toilet')
+    return node(home, slot, 'room', level + '/F flat ' + (bay + 1) + ' ' + slot, { level, module: base + slot + '/index.ts' })
+  if (slot === 'living') return room
   const floor = node(room, 'floor', 'floor', 'Floor', { level }), ceiling = node(room, 'ceiling', 'ceiling', 'Ceiling', { level })
   const walls = Object.fromEntries(['north', 'south', 'east', 'west'].map(s => [s, node(room, s, 'wall', s + ' wall', { level })]))
   const rise = y - wing.floorY(level), [north, south] = wing.bays[bay]
@@ -107,13 +117,13 @@ function place(mesh) {
       // The planned tree already lists what the building and its rooms hold. Keep the drawn pieces beside it.
       return { at: node(scene + '/meis-building', 'drawn-' + levelOf(mei.floorY, mei.top, at[1]) + 'f', 'common', 'Pieces as drawn, level ' + levelOf(mei.floorY, mei.top, at[1]), { level: levelOf(mei.floorY, mei.top, at[1]) }) }
     }
-    if (within(wing.lot, at)) return { at: wingPlace(at) }
+    if (mesh.apartment || within(wing.lot, at)) return { at: wingPlace(at, mesh.apartment, mesh.slot) }
   }
   if (!block && /south\/frontage\/block/.test(from)) return { at: node(null, 'south-block', 'building', 'South block', { module: from }) }
   const area = block ? ['north-block', 'North block']
     : /noodle|factory|flour/.test(from) ? ['noodle-workshop', 'Kwong Ming noodle workshop']
-    : /tung-tau-tsuen/.test(from) ? ['tung-tau-tsuen', 'Tung Tau Tsuen Road and approach']
-    : /south\/walk/.test(from) ? ['south-street', 'South Street and passage']
+    : /tung-tau-tsuen|\/shops\/(grocer|clinic|herbalist)\//.test(from) ? ['tung-tau-tsuen', 'Tung Tau Tsuen Road and approach']
+    : /south\/walk|\/shops\/(bicycle|dentist|wah-sing|roast-pork|sundries)\//.test(from) ? ['south-street', 'South Street and passage']
     : /north-block/.test(from) ? ['north-block-views', 'North block seen from the lane']
     : /upper\//.test(from) ? ['upper-floors', 'Upper floors over the lane']
     : /distant|massing|surroundings|sky/.test(from) ? ['skyline', 'Surroundings and skyline']

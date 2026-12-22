@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mosquitoCoil } from '../../../../components/household/mosquito-coil'
-import { salon } from '../../shops/barber/salon'
+import { salon } from '../../shops/barber/plan'
 import { tag } from '../../../../engine/tag'
 
 // Floor spots for burning coils: by Uncle Keung's counter and in the corner beyond the barber's chair.

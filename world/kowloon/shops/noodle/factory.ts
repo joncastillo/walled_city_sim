@@ -1,7 +1,7 @@
 import { sections } from '../shared/said'
 import { mixer, cutter } from '../../../../components/props/noodle-machines'
 import { accounts } from '../shared/accounts'
-import { flourDust } from './flour-dust'
+import { flourDust } from '../shared/flour-dust'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'

@@ -6,7 +6,7 @@ import * as T from 'three'
 
 import { laneStart, northEdge, southEdge } from '../world/kowloon/survey/map'
 import { rainSheet } from '../world/kowloon/studies/hairdresser/gate'
-import { salon } from '../world/kowloon/shops/barber/salon'
+import { salon } from '../world/kowloon/shops/barber/plan'
 import { daylight } from '../world/kowloon/daylight'
 import { lampSwitch } from '../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'

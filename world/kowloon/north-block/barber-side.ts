@@ -6,7 +6,7 @@ import { layout } from '../studies/hairdresser/layout'
 import { tiles } from '../studies/hairdresser/tiles'
 import { hungTube } from '../../../components/household/hung-tube'
 import { claimOpening } from './wall-claims'
-import { settle } from './settle'
+import { settle } from '../shops/shared/settle'
 import { barberSide, type Shop } from './shops'
 
 // The hairdresser's front on alley B is walled up; its one door is in the side on the cross lane, with an air conditioner

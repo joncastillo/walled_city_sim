@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, glow, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { salonTubes, strokeGlow } from '../../shops/barber/salon-tubes'
+import { salonTubes, strokeGlow } from '../../shops/barber'
 import { trunkX, trunkY } from './end-runs'
 
 function lettering(text: string, jade: boolean) {

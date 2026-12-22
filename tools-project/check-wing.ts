@@ -5,6 +5,14 @@ import { building } from '../world/kowloon/buildings/mei-building'
 
 // Check the actual construction before batching loses individual wall bounds.
 export function checkWing(wing: T.Group, street: T.Group) {
+  const rooms = new Set(wing.children.filter(o => o.userData.apartment)
+    .map(o => o.userData.apartment + '/' + o.userData.room))
+  for (let n = 1; n < top; n++) for (const b of bays.keys()) {
+    for (const slot of ['kitchen', 'toilet', 'living']) {
+      const key = 'kwong-wing/' + n + '/' + (b + 1) + '/' + slot
+      if (!rooms.has(key)) throw Error('Empty room ' + key)
+    }
+  }
   street.updateMatrixWorld(true)
   const panels = wing.children.flatMap(o =>
     o instanceof T.Mesh && o.geometry instanceof T.BoxGeometry &&

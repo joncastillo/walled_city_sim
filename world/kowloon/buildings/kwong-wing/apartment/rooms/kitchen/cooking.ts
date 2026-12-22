@@ -1,5 +1,5 @@
 import { cylinderPaint, gasMark, stoveTrim } from './stove-trim'
-import { coldFeed, handwheel, nozzle, rolledBasin } from '../toilet/wash-fittings'
+import { coldFeed, handwheel, nozzle, rolledBasin } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { plateRack } from './crockery'
 import * as T from 'three'
 import { canvasMap } from '../../../../../../../materials/canvas-map'

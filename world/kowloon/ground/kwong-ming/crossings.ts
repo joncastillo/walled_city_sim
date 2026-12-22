@@ -13,7 +13,7 @@ import { crossings, halfWidth, laneStart, wallDepth } from '../../survey/map'
 import { align, slope } from '../../survey/south'
 import { passageTurn } from '../south/walk/passage-turn'
 import { outdoor } from '../south/walk'
-import { cycleShop } from '../../shops/bicycle/bike-shop'
+import { cycleShop } from '../../shops/bicycle'
 import { bikeShop, passageTips, street } from '../south/walk/plan'
 
 export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
