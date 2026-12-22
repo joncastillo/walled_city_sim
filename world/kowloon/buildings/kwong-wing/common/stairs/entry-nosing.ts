@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { canvasMap } from '../../../../../../materials/canvas-map'
+import { streetTileUV } from './entry-mosaic'
 
 // P38 and P22 show a pale grooved strip between the square mosaic and
 // the rounded front. Dimensions in metres are inferred.
@@ -48,17 +49,15 @@ export function streetEdge() {
 // The box keeps its lightmap receiver. Cut it back to the two seams so
 // the grooved strip owns the top edge, with no hidden face below it.
 export function streetNosing(step: T.BoxGeometry, seed: number) {
-  const { position, normal, uv } = step.attributes
+  const { position, normal } = step.attributes
   const { width, depth } = step.parameters
   const front = width / 2
   for (let i = 0; i < position.count; i++) {
     if (position.getX(i) < 0 || position.getY(i) < 0) continue
-    if (normal.getY(i) > .5) {
-      position.setX(i, front - inset)
-      // Stop at the last mosaic course. The grooves now have their own profile.
-      uv.setY(i, 1 - (256 * (seed % 4) + 118) / 1024)
-    } else if (normal.getX(i) > .5) position.setY(i, position.getY(i) - drop)
+    if (normal.getY(i) > .5) position.setX(i, front - inset)
+    else if (normal.getX(i) > .5) position.setY(i, position.getY(i) - drop)
   }
+  streetTileUV(step, seed, drop)
   return strip(depth, seed)
 }
 
