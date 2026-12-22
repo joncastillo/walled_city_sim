@@ -10,10 +10,9 @@ import common
 
 common.reset()
 M = 'tools-project/blender/b1/maps/'
-crepe = common.material('couchCrepe', roughness=.72, image=M + 'couch-crepe.png')
-terry = common.material('couchTerry', roughness=.97, image=M + 'couch-terry.png')
+terry = common.material('couchTowel', '#cbc8bc', roughness=.97)
 vinyl = common.material('couchVinyl', roughness=.45, image=M + 'couch-vinyl.png')
-sheet = common.material('couchSheet', roughness=.9, image=M + 'couch-sheet.png')
+sheet = common.material('couchCottonSheet', '#c9c6b9', roughness=.9)
 wood = common.material('couchWood', roughness=.6, image=M + 'couch-wood.png')
 enamel = common.material('couchEnamel', '#d6d3c4', roughness=.22)
 rim = common.material('couchRim', '#24406a', roughness=.3)
@@ -43,9 +42,6 @@ def relief(mat, name, strength):
     links.new(bend.outputs['Normal'], nodes['Principled BSDF'].inputs['Normal'])
 
 
-relief(crepe, 'couch-crepe', 1.0)
-relief(terry, 'couch-terry', 1.0)
-relief(sheet, 'couch-sheet', .7)
 hem = common.material('couchHem', '#a9a595', roughness=.95)
 band = common.material('couchBand', '#8f9aa0', roughness=.95)
 crack = common.material('couchCrack', '#b08a66', roughness=.8)
@@ -125,34 +121,42 @@ def hanging(s, t):
 grid('sheet', 80, 44, hanging, sheet)
 
 
-def torn(v, seed):
-    """How far a ripped edge wanders: a slow wave, then fine ragged teeth."""
-    return n3(v * 7, seed, 0) * .04 + n3(v * 34, seed, 1) * .03 + n3(v * 110, seed, 2) * .012
+# The blue cotton draw sheet, laid over the white one: soft creases across it, loose folds down the sides.
+cotton = common.material('couchBlueCotton', '#8fb8c8', roughness=.93)
 
 
-def drape(s, t):
-    """The paper drape: crumpled into flat facets, ridged where it was folded, torn at the edges."""
-    x = .02 + s * .76 + (torn(t, 3 + s) if s in (0, 1) else 0)
-    u = (t - .5) * 1.1 + (torn(s, 9 + t) * 1.5 if t in (0, 1) else 0)
-    # One notch torn out of the near side.
-    if t > .93 and .42 < s < .5:
-        u -= .1 * (1 - abs(s - .46) / .04) * (t - .93) / .07
-    over = max(0.0, abs(u) - .366)
-    ridge = lambda v: (1 - abs(math.sin(v))) ** 3
-    y = .74 - over * .95 + ridge(x * 15 + u * 6 + n3(x * 4, u * 4, 7) * 3) * .017 + ridge(u * 21 - x * 8 + n3(x * 5, u * 5, 8) * 2) * .012 \
-        + n3(x * 14, u * 14, 9) * .009
-    # Two corners curl up.
-    y += max(0, 1 - math.hypot(x - .05, abs(u) - .36) / .12) * .03
-    z = math.copysign(.366 + min(over, .02) + .03 + n3(x * 10, u * 12, 11) * .014 * min(1, over * 12), u) if over else u
+def draw_sheet(s, t, lift=0.0):
+    x = .02 + s * .76 + (n3(t * 5, s * 3, 31) * .012 if s in (0, 1) else 0)
+    u = (t - .5) * 1.12
+    over = max(0.0, abs(u) - .362)
+    # Creases run across where it was tugged straight, with a few finer ones off them.
+    broad = (1 - abs(math.sin(x * 11 + u * 3.5 + n3(x * 3, u * 3, 7) * 2.4))) ** 3
+    fine = (1 - abs(math.sin(u * 19 - x * 9 + n3(x * 7, u * 7, 8) * 2))) ** 4
+    y = .7415 + lift - over * .93 + (broad * .012 + fine * .0035 + n3(x * 9, u * 9, 9) * .004) * (1 - min(1, over * 25)) * min(1, .3 + max(0, .362 - abs(u)) * 12)
+    z = u
+    if over:
+        fold = math.sin(x * 27 + n3(x * 4, u, 11) * 4) * .016 + n3(x * 12, u * 6, 12) * .006
+        # Never inside the white sheet's own folds, which it lies over.
+        under = hanging((x + .66) / 1.53, u / 1.16 + .5)
+        z = math.copysign(abs(under[2]) + .012 + fold * .35 * min(1, over * 7), u)
+        y += n3(x * 6, 2, 13) * .026 * min(1, over * 6)
     return (x, y, z)
 
 
-grid('drape', 52, 72, drape, crepe, .4, smooth=False)
+grid('drape', 96, 128, draw_sheet, cotton, .5)
+# Its hems, turned over twice and stitched: a thicker band along every edge.
+for k, (a, b) in enumerate((((0, .028), (0, 1)), ((.972, 1), (0, 1)), ((0, 1), (0, .022)), ((0, 1), (.978, 1)))):
+    nx, nz = (3, 128) if k < 2 else (96, 3)
+    grid('drapeHem%d' % k, nx, nz, lambda s, t: draw_sheet(a[0] + s * (a[1] - a[0]), b[0] + t * (b[1] - b[0]), .0028), cotton, .5)
+
+
 def stain(x, y, z, rx, rz, mat, seed):
     """A ragged mark lying on the cloth."""
     pts = [(x + rx * (1 + .45 * n3(k * .9, seed, 4)) * math.cos(k * math.tau / 18), y, z - rz * (1 + .45 * n3(k * .7, seed, 7)) * math.sin(k * math.tau / 18))
            for k in range(18)]
-    common.mesh('stain', pts, [tuple(range(18))], finish=mat)
+    # Soften the outline: eighteen corners read as a cut-out.
+    pts = [tuple((-a + 9 * b + 9 * c - d) / 16 if h else b for h, a, b, c, d in zip((j % 2,) * 3, pts[(i - 1) % 18], pts[i], pts[(i + 1) % 18], pts[(i + 2) % 18])) for i in range(18) for j in (0, 1)]
+    common.mesh('stain', pts, [tuple(range(len(pts)))], finish=mat)
 
 
 # Head oil on the pillow, sweat where shoulders lay, drip rings.
@@ -180,10 +184,9 @@ def pillow(top):
     def point(s, t):
         a, b = s * 2 - 1, t * 2 - 1
         puff = max(0, 1 - abs(a) ** 3) ** .5 * max(0, 1 - abs(b) ** 3) ** .5
-        # Creases run in from the pinched corners, and the head has left a hollow.
-        turn = math.atan2(b, a)
-        rim = max(0, min(1, (math.hypot(a, b) - .35) * 1.6))
-        crease = (1 - abs(math.sin(turn * 6 + n3(a * 2, b * 2, 15) * 3))) ** 3 * rim * min(1, puff * 2.5) * .011
+        # A few broad, soft folds toward the slack side, and the head has left a hollow.
+        rim = max(0, min(1, (math.hypot(a, b) - .3) * 1.4))
+        crease = (1 - abs(math.sin(a * 3.7 + b * 2.3 + n3(a * 1.6, b * 1.6, 15) * 2.6))) ** 2 * rim * min(1, puff * 2.5) * .006
         y = .765 + (puff * .062 + n3(a * 3, b * 3, 13) * .012 * puff - .03 * math.exp(-((a * a + b * b) * 5)) - crease if top else -puff * .032)
         return (-.63 + a * .165 * (1 - .07 * b * b), y, (b if top else -b) * .235 * (1 - .06 * a * a))
     return point
@@ -197,16 +200,41 @@ for k, line in enumerate((lambda s: (s, 0), lambda s: (s, 1), lambda s: (0, s), 
 grid('pillowUnder', 24, 28, pillow(False), sheet, .4)
 
 
-def roll(s, t):
-    """The towel, a sheet wound two and a half times; s runs along its length, across the couch."""
-    turn = t * math.tau * 2.6
-    r = .018 + .052 * t + .006 * n3(t * 45, s * 18, 14) + .005 * n3(t * 140, s * 80, 15)
-    z = -.22 + s * .44 + (n3(t * 30, s, 16) * .008 if s in (0, 1) else 0)
-    return (.73 + r * math.cos(turn + 2.2), .81 + r * math.sin(turn + 2.2) * (.9 if math.sin(turn + 2.2) > 0 else .7), z)
+TURNS, THICK, PITCH = 2.7, .0135, .0198
 
 
-grid('towel', 56, 170, roll, terry, .2, smooth=False)
-grid('towelEdge', 40, 2, lambda s, t: (roll(s, 1)[0] + t * .075, roll(s, 1)[1] - t * t * .062 + n3(s * 30, t * 4, 17) * .004, roll(s, 1)[2] + (n3(s * 8, t, 18) * .02 if t == 1 else 0)), terry, .2)
+def roll(s, t, side=1.0):
+    """A towel wound on itself, with its own thickness. s runs along the roll, across the couch; t from the heart of the
+    spiral to the loose end; side picks the face of the cloth."""
+    angle = t * math.tau * TURNS + 4.712 - TURNS * math.tau
+    r = .013 + PITCH * t * TURNS + .0035 * n3(t * 9, s * 4, 14) + .0016 * n3(t * 40, s * 22, 15)
+    r += side * THICK / 2 * (.88 + .3 * n3(t * 20, s * 7, 18))
+    z = -.225 + s * .45 + (n3(t * 11, s * 3, 16) * .016 if s in (0, 1) else 0)
+    y = r * math.sin(angle)
+    return (.73 + r * math.cos(angle) * 1.04, .815 + y * (.92 if y > 0 else .74) + .004 * n3(s * 7, angle, 19), z)
+
+
+for side, name in ((1, 'towel'), (-1, 'towelInner')):
+    grid(name, 36, 190, lambda s, t: roll(s, t, side), terry, .2)
+# Both ends show the wound layers: the cut edge of the cloth, rounded out a little.
+for end in (0, 1):
+    def layer(s, t):
+        p = roll(end, t, s * 2 - 1)
+        return (p[0], p[1], p[2] + (end * 2 - 1) * .005 * math.sin(s * math.pi))
+    grid('towelEnd%d' % end, 6, 190, layer, terry, .2)
+for k, at in enumerate((0, 1)):
+    grid('towelLip%d' % k, 36, 6, lambda s, t: roll(s, at, t * 2 - 1), terry, .2)
+
+
+# The loose end lies out on the sheet.
+def flap(s, t, side):
+    x, y, z = roll(s, 1, side)
+    return (x + t * .085, y + (.7515 + side * .005 - y) * min(1, t * 2.2) + n3(s * 24, t * 5, 17) * .0035, z + (n3(s * 8, t, 18) * .018 if t > .9 else 0))
+
+
+for side in (1, -1):
+    grid('towelFlap%d' % side, 36, 8, lambda s, t: flap(s, t, side), terry, .2)
+grid('towelFlapLip', 36, 3, lambda s, t: flap(s, 1, t * 2 - 1), terry, .2)
 
 
 def lathe(x, z, profile, mat, sides=28):
@@ -217,7 +245,7 @@ def lathe(x, z, profile, mat, sides=28):
 
 
 for z in (-.175, .17):
-    grid('band', 30, 1, lambda s, t: (lambda p: (p[0] + (p[0] - .73) * .03, p[1] + (p[1] - .81) * .03 + .0012, z + t * .022))(roll(.5, .8 + s * .2)), band)
+    grid('band', 30, 1, lambda s, t: (lambda p: (p[0] + (p[0] - .73) * .03, p[1] + (p[1] - .81) * .03 + .0012, z + t * .022))(roll(.5, .63 + s * .37)), band)
 
 
 lathe(-.5, -.02, [(.001, .004), (.11, .004), (.13, .02), (.12, .06), (.085, .085), (.16, .12), (.172, .127)], enamel)
@@ -228,4 +256,4 @@ bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
 bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active
 o.name = o.data.name = 'couch'
-common.export('couch')
+common.export('couch', soft=0.004, textured=True)

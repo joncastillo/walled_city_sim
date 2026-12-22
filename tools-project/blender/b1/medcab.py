@@ -222,4 +222,4 @@ bpy.context.view_layer.objects.active = bpy.context.scene.collection.objects[0]
 bpy.ops.object.join()
 o = bpy.context.view_layer.objects.active
 o.name = o.data.name = 'medcab'
-common.export('medcab')
+common.export('medcab', soft=0.004, textured=True)
