@@ -1,6 +1,6 @@
 # Object and scene ledger
 
-Historical entries only. Record new tasks and evidence in D1.
+Historical entries only. Record new tasks and evidence in the scene database.
 
 | Date | ID | What | Files | Evidence and limits | Status |
 | --- | --- | --- | --- | --- | --- |

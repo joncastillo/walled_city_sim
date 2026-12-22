@@ -37,7 +37,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 
 [Run one stage](00_WORKFLOW_how_to_run.txt) or [configure the workers](SETTINGS_how_to_configure.txt).
 
-Use [scene.py](../tools/workflow/scene.py) for D1 runs, scores, asset dependencies and worker claims. See [database commands](DATABASE_how_to_manage.txt).
+Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies and worker claims. See [database commands](DATABASE_how_to_manage.txt).
 
 | To do this | Start here |
 | --- | --- |

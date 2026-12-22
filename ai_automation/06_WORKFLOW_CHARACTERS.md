@@ -17,5 +17,5 @@ Log each step with note. Use present and independent judge as in the
 run guide. Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).
 
 Start or resume characters with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim D1 tasks, check time and spend before generation, and record
+Claim scene tasks, check time and spend before generation, and record
 remaining mismatches and the next action when stopping.

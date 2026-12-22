@@ -45,7 +45,7 @@ class Remote(unittest.TestCase):
         connection.revision = 7
         connection.pending = [("insert into projects values(?)", ("a';delete from tasks;--",))]
         error = ValueError("CHECK constraint failed: revision>=0")
-        with patch.object(storage.cloud, "query", side_effect=error) as query:
+        with patch.object(storage.service, "query", side_effect=error) as query:
             with self.assertRaises(storage.d1.Conflict):
                 connection.publish()
         sql = query.call_args.args[0]

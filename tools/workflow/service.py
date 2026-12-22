@@ -1,0 +1,84 @@
+"""Database, file and vector access for the scene tools. Credentials stay in the host process."""
+import base64
+import gzip
+import hashlib
+import ipaddress
+import json
+import os
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+# Tailscale encrypts traffic to these addresses.
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+
+
+def private(host):
+    try:
+        address = ipaddress.ip_address(host)
+        return address.is_private or address in TAILSCALE
+    except ValueError:
+        return host == "localhost"
+
+
+def request(path, body=None, method=None):
+    url, user, password = (os.getenv("SCENE_DB_" + k) for k in ("URL", "USER", "PASSWORD"))
+    if not url or not user or not password:
+        raise ValueError("Set SCENE_DB_URL, SCENE_DB_USER and SCENE_DB_PASSWORD")
+    parts = urlsplit(url)
+    if parts.scheme != "https" and not (parts.scheme == "http" and private(parts.hostname)):
+        raise ValueError("Use https for SCENE_DB_URL outside the local network")
+    if body is not None and not isinstance(body, bytes):
+        body = json.dumps(body).encode()
+    headers = {
+        "Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode(),
+        "Content-Type": "application/octet-stream" if method == "PUT" else "application/json",
+        "Accept-Encoding": "gzip",
+        "User-Agent": "scene-tools",
+    }
+
+    def read(response):
+        data = response.read()
+        return gzip.decompress(data) if response.headers.get("Content-Encoding") == "gzip" else data
+
+    try:
+        with urlopen(Request(url.rstrip("/") + path, body, headers, method=method), timeout=90) as response:
+            return read(response)
+    except HTTPError as error:
+        raise ValueError(f"Scene service {error.code}: {read(error)[:500].decode(errors='replace')}") from error
+
+
+def query(sql):
+    return [item["results"] for item in json.loads(request("/raw", {"sql": sql}))["result"]]
+
+
+def file_path(digest):
+    if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise ValueError("Invalid file digest")
+    return "/files/" + digest
+
+
+def upload(path, digest):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Asset changed during upload")
+    request(file_path(digest), data, "PUT")
+
+
+def download(digest):
+    data = request(file_path(digest))
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Asset hash mismatch")
+    return data
+
+
+def upsert(kind, entries):
+    request(f"/vectors/{kind}/upsert", {"entries": entries})
+
+
+def nearest(kind, vector, count):
+    return json.loads(request(f"/vectors/{kind}/nearest", {"vector": vector, "count": count}))["result"]
+
+
+def vector(kind, digest):
+    return json.loads(request(f"/vectors/{kind}/get", {"digest": digest}))["result"]

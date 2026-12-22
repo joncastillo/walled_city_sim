@@ -34,4 +34,4 @@ Page 172 shows the receding street at dusk. The private library keys are
 
 Smaller lettering, individual building depths, floor counts, shop addresses
 and the camera distance are estimates. The sign study does not identify
-the tenants of the playable shops. Keep the original scan in private R2.
+the tenants of the playable shops. Keep the original scan on the private TX2.

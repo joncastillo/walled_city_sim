@@ -10,8 +10,8 @@ from plates import BOOK, SOURCE, CROPS, extract
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / 'tools' / d) for d in ('workflow', 'reference-search')]
 import captions
-import cloud
 import encoder
+import service
 import storage
 
 PREFIX = 'library/city-1993/'
@@ -74,7 +74,7 @@ def records(paths):
 
 
 def publish(rows, image_encoder):
-    # Match vectors.catalog exactly. Batch uploads before the guarded D1 transaction.
+    # Match vectors.catalog exactly. Batch uploads before the guarded database transaction.
     specs = {'image': (encoder.MODEL, encoder.ENCODER), 'text': (captions.TEXT, captions.version())}
     with storage.connect() as db:
         active = {k: (m,v) for k,m,v in db.execute('select * from index_versions')}
@@ -114,7 +114,7 @@ def publish(rows, image_encoder):
                 values = (captions.embed if kind == 'text' else image_encoder)(list(inputs))
                 if values.shape != (len(keys), 1024 if kind == 'text' else 768) or not np.isfinite(values).all():
                     raise ValueError('Invalid vectors')
-                cloud.upsert(kind, list(zip(keys, values.tolist())))
+                service.upsert(kind, list(zip(keys, values.tolist())))
                 db.executemany('insert into embeddings values(?,?,?,?,?)', [(kind,k,model,version,k) for k in keys])
 
 

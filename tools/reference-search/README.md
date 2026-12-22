@@ -1,7 +1,7 @@
 # Find a reference for an object
 
-Configure [Cloudflare access](../../docs-project/cloudflare.md). The scene
-tools read D1 records, fetch missing assets from R2 and query Vectorize.
+Configure the [scene database](../../docs-project/scene-database.md). The scene
+tools read its records, fetch missing assets and query Qdrant.
 Label search only needs the records. For semantic search install numpy,
 Pillow, torch, torchvision and transformers. Cache the relevant model.
 
@@ -24,7 +24,7 @@ Descriptions supply text. Register changed images before indexing.
 
 Prefix the commands below with `python tools/workflow/scene.py`.
 Register new or changed files with `asset` and link
-them to photos, cutouts or object renders. The queue follows D1
+them to photos, cutouts or object renders. The queue follows the scene database
 catalog changes, including changed descriptions. It does not scan folders.
 
     index SCENE status
@@ -40,7 +40,7 @@ returned token and actual digest keys. Use - for JSON on stdin. Save
 one batch at a time. Omitted items return to pending. Claims expire
 after ten minutes. Agent vision uses session tokens.
 
-Original descriptions and sources stay intact. D1 image_descriptions
+Original descriptions and sources stay intact. The image_descriptions table
 stores observations by file hash, author, model and version. Text search
 uses both descriptions. Review generated captions in private Scoring.
 Research and Cutouts check captions and both vectors before completion.

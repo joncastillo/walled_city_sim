@@ -33,7 +33,7 @@ photo targets and review rules.
    in context. Keep phone materials lightweight and record the tier tested.
 
 Use the [scene workflow](scene-workflow.md) for the next pass and the
-D1 scene report for object status.
+scene report for object status.
 
 Before remodelling furniture or fittings in Wing On, check the [reuse inventory](unplaced-objects.md).
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import threading
-import cloud
+import service
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = (HERE / "schema.sql").read_text()
@@ -126,12 +126,12 @@ class Connection:
                 current = self.sandbox
             else:
                 if isinstance(current, int):
-                    rev = cloud.query("SELECT revision FROM scene_revision WHERE id=1")[0]["rows"][0][0]
+                    rev = service.query("SELECT revision FROM scene_revision WHERE id=1")[0]["rows"][0][0]
                     if rev != current:
                         current = None
                 if current is None or isinstance(current, Sandbox):
                     current = None
-                    data = cloud.query(";".join(f"SELECT * FROM {t} ORDER BY rowid" for t in TABLES))
+                    data = service.query(";".join(f"SELECT * FROM {t} ORDER BY rowid" for t in TABLES))
                     tables = {t: r["rows"] for t, r in zip(TABLES, data, strict=True)}
                     preview(tables=tables)
                     current = tables["scene_revision"][0][1]
@@ -157,14 +157,14 @@ class Connection:
             self.execute(sql, row)
 
     def publish(self):
-        # A stale revision violates the CHECK and D1 rolls back the entire batch.
+        # A stale revision violates the CHECK and the service rolls back the entire batch.
         guard = ("UPDATE scene_revision SET revision=CASE WHEN revision="
                  f"{self.revision} THEN revision+1 ELSE -1 END WHERE id=1")
         try:
-            cloud.query(";\n".join([guard, *(statement(*q) for q in self.pending)]))
+            service.query(";\n".join([guard, *(statement(*q) for q in self.pending)]))
         except ValueError as exc:
             if "revision>=0" in str(exc):
-                raise Conflict("D1 changed. Retry the command.") from exc
+                raise Conflict("The scene database changed. Retry the command.") from exc
             raise
 
     def finish(self, commit):

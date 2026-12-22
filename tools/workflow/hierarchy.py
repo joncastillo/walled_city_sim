@@ -70,7 +70,7 @@ def register(db, node, scene):
     return count
 
 
-# Read from the migrated reviews table. Snapshot order follows D1 rowid.
+# Read from the migrated reviews table. Snapshot order follows rowid.
 # A tie keeps the first best render and counts towards the three checks.
 PROGRESS = """
 with checks as (

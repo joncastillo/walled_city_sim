@@ -1,4 +1,4 @@
-"""State transitions publish together under a D1 revision check."""
+"""State transitions publish together under a revision check."""
 
 import json
 import discovery

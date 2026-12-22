@@ -54,7 +54,7 @@ the game crop on the right. Each side fits within 512 x 512. Use --edge
   python tools/workflow/scene.py submit CUTOUT RENDER_ID "commit and camera"
 
 The full resolution crop stays in database/renders/. Frames and pairs
-stay in SCENE_SCREENSHOTS/studies or .local/screenshots/studies. D1
+stay in SCENE_SCREENSHOTS/studies or .local/screenshots/studies. The scene database
 stores the camera, crop, revision and render links. Reuse an unchanged
 result without submitting it as another attempt.
 

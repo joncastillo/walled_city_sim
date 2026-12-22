@@ -4,12 +4,12 @@ Run `npm run review:progress` at the repository root with Python and Pillow.
 It reads the local placement and camera archives when present. Serve only
 `.local/board/` on the private preview and share `detail.html#passage1`.
 Run `python tools-project/visual-review/sync.py --watch` on the same
-machine as the private page. The watcher checks D1 every 30 seconds and
-refreshes local thumbnails from R2 when the revision changes. It needs the
-scene tools' credentials. Keep them outside the web root. A failed refresh
+machine as the private page. The watcher checks the scene database every 30 seconds and
+refreshes local thumbnails when the revision changes. It needs the
+scene tools' login. Keep them outside the web root. A failed refresh
 leaves the previous snapshot visible with its last sync time.
 
-The D1 view shows cutouts, captures and scores. Stalled work stays pending.
+The database view shows cutouts, captures and scores. Stalled work stays pending.
 The book view lists indexed references. The local archive retains older
 room comparisons. Use UTC ISO timestamps on new local shots. Leave unknown
 times and scores empty. On a fresh checkout seed pending areas from the
@@ -19,7 +19,7 @@ Open `wing-map.html` for the [map and cutaways](../../docs/reconstruction/kwong-
 The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and
 `wing-wet.jpg` in the board folder. Edit the guide to update both views.
 
-Record work in D1. Export the changes as a private JSON list, for example
+Record work in the scene database. Export the changes as a private JSON list, for example
 `.local/batch.json`. Use the same key for one subject and a new ID per event.
 Include group and title on new items. Photo paths are relative to the repo.
 

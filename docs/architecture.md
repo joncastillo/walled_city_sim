@@ -20,12 +20,12 @@ Use one file or folder per module and shared anchors for connections.
 [WORKFLOW.md](../ai_automation/WORKFLOW.md) coordinates independent runs.
 [SETUP](01_SETUP_how_to_run.txt) saves user answers and decisions by scene.
 [CHARACTERS](06_CHARACTERS_how_to_run.txt) supplies verified rigs to MOTION.
-The [scene tools](DATABASE_how_to_manage.txt) use Cloudflare D1 for tasks,
-settings, evidence and scores. R2 holds registered assets. Vectorize finds
+The [scene tools](DATABASE_how_to_manage.txt) use a private SQLite service for tasks,
+settings, evidence and scores. The same service holds registered assets. Qdrant finds
 similar images and descriptions. Workers share these services across
 checkouts and run their own local game servers.
 
 The [capture guide](CAPTURE_how_to_run.txt) explains fixed views and
 cached crops. [Scoring](SCORING_how_to_review.txt) separates inspection,
 saturation, processing, refinement, checker grades and acceptance.
-The private view reads D1. The public build can use a counts snapshot.
+The private view reads the scene database. The public build can use a counts snapshot.

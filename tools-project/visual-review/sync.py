@@ -1,4 +1,4 @@
-"""Read D1 and materialize a private review snapshot. Never expose the API token."""
+"""Read the scene database and save a private review snapshot. Never expose the login."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 from progress import save, FOLDER
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/workflow'))
-import cloud
+import service
 
 SQL = """
 select revision from scene_revision;
@@ -30,7 +30,7 @@ def picture(asset):
     key, digest, source = asset
     if not digest:
         return key, None
-    cloud.object_url(digest)  # Validate before using this string as a file name.
+    service.file_path(digest)  # Validate before using this string as a file name.
     src = 'cloud/' + digest + '.jpg'
     thumb = 'small/' + digest + '.jpg'
     try:
@@ -40,7 +40,7 @@ def picture(asset):
             if local.is_relative_to(Path.cwd()) and local.is_file():
                 data = local.read_bytes()
             if sha256(data).hexdigest() != digest:
-                data = cloud.download(digest)
+                data = service.download(digest)
             with Image.open(BytesIO(data)) as im:
                 im = ImageOps.exif_transpose(im).convert('RGB')
                 for file, edge in [(src,1920), (thumb,390)]:
@@ -55,9 +55,9 @@ def picture(asset):
 
 def sync(previous):
     import json
-    if previous is not None and cloud.query('select revision from scene_revision')[0]['rows'][0][0] == previous:
+    if previous is not None and service.query('select revision from scene_revision')[0]['rows'][0][0] == previous:
         return previous, 0
-    rev, cutouts, scores, captures, assets, library = [r['rows'] for r in cloud.query(SQL)]
+    rev, cutouts, scores, captures, assets, library = [r['rows'] for r in service.query(SQL)]
     needed = {a for c in cutouts for a in c[4:7]} | {s[1] for s in scores+captures+library}
     by_hash = {h:(a,h,p) for a,h,p in assets if a in needed and h}
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -79,7 +79,7 @@ def sync(previous):
                               score=round(score,2) if score is not None else None, max=100, timestamp=stamp))
         refs = [dict(**images[ref],stage='Source photograph')] if images.get(ref) else []
         rows.append(dict(key='db-'+key,title=title,group=scene,cloud=status,objects=[],shots=shots,refs=refs,
-                         note=f'{key} / {state} / {tries} attempts. Times show when D1 recorded each result.'))
+                         note=f'{key} / {state} / {tries} attempts. Times show when the database recorded each result.'))
     for key,asset,raw in library:
         meta = json.loads(raw)
         view = 'Page '+str(meta['page'])

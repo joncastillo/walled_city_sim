@@ -1,17 +1,17 @@
 Scene commands
 
-Use Python 3.11+ and npm ci. Set up Cloudflare access as described in
-docs-project/cloudflare.md. From the repository root, prefix each command
+Use Python 3.11+ and npm ci. Set up the database login as described in
+docs-project/scene-database.md. From the repository root, prefix each command
 below with python tools/workflow/scene.py.
 
   report lane-20261220
   audit
 
-The shared project is ready. Use init to prepare an empty D1 database
+The shared project is ready. Use init to prepare an empty database
 and seed defaults from tools/workflow/schema.sql and storage.py. Use
 import only to bring in legacy studies. It reads private studies first,
 then fills missing IDs from published editions. Registering assets uploads
-their bytes to the configured private R2 bucket. Check the source and
+their bytes to the scene service. Check the source and
 destination before importing.
 
 Example for a new project
@@ -24,7 +24,7 @@ Read brief SCENE on resume. Use 01_SETUP_how_to_run.txt to record replies.
 
 Assets
 
-D1 records the asset ID, path, hash and status. R2 stores one object per
+The scene database records the asset ID, path, hash and status. The service stores one file per
 distinct hash. The database/ folder beside the main checkout holds working
 files and a download cache. Set SCENE_HOME to change that folder. Use a
 unique filename for each revision. Use media ASSET_ID to fetch a missing
@@ -62,7 +62,7 @@ by owner, for each wall, surface, fixture and prop under the node.
 For matched scene views, start each round with remaining. Keep the view
 name fixed. Only an independent checker records grades for a distinct
 render. Three successive ties or losses skip that view and retain its best
-image in D1 reviews. A gain restarts the count. Other angles and
+image in the scene reviews table. A gain restarts the count. Other angles and
 child objects stay open. Use submit and score for photo cutouts.
 
 Automatic discovery
@@ -196,7 +196,7 @@ Only the checker scores. Any new best resets the counter to zero.
 Three consecutive ties or declines finish the cutout automatically.
 Restore the kept sample. A duplicate render cannot count under a new name.
 Objects become refined when all linked research cutouts are processed
-and pass both the overall and individual checker thresholds. D1
+and pass both the overall and individual checker thresholds. The scene database
 keeps checker_grades and escalations for review across runs.
 Legacy maker grades and counters stay in history. Record acceptance
 separately in reviews with a reviewer distinct from the object owner.
@@ -205,9 +205,9 @@ lack a render fingerprint and should be checked again before acceptance.
 
 Remote agents
 
-Each trusted checkout can run the same commands against Cloudflare. Use
+Each trusted checkout can run the same commands with the database login. Use
 separate agent IDs and worktree paths. Keep each lease private. A stale
-write fails the D1 revision check. Read the report before retrying a
+write fails the revision check. Read the report before retrying a
 command that returned an error.
 
 For a worker without cloud credentials, an operator can set SCENE_API_TOKEN
@@ -247,6 +247,7 @@ Export produces a private JSON review copy. It omits leases, queues and
 vectors and includes private setup answers. Keep it out of Git.
 
 If audit reports broken references, pause writes and inspect the reported
-table, row and parent. Use D1 recovery for the records. Check the matching
-R2 objects separately. Run audit, recover and report before resuming.
-Use index SCENE rebuild if the Vectorize indexes need to be regenerated.
+table, row and parent. Restore the records from a backup as described in
+docs-project/scene-database.md. Check the matching
+files separately. Run audit, recover and report before resuming.
+Use index SCENE rebuild if the Qdrant vectors need to be regenerated.

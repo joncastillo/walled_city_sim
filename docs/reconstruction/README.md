@@ -47,10 +47,10 @@ the original view, reference images, revisions and scores. Credit the artist
 or photographer beside each image. Name the scan provider separately and
 link the source. If a creator is unknown, say so.
 
-When moving scene records to Cloudflare D1, compare the original and imported
+When moving scene records to the scene database, compare the original and imported
 IDs, scores and review history. Check that each crop still opens the right
 source image. Keep conflicting versions for review. A successful similarity
-search in Vectorize only verifies the search index.
+search in Qdrant only verifies the search index.
 
 See [scene records](../DATABASE_how_to_manage.txt) and
-[Cloudflare services](../../docs-project/cloudflare.md) for storage details.
+[scene database guide](../../docs-project/scene-database.md) for storage details.

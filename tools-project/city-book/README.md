@@ -5,7 +5,7 @@ Greg Girard and Ian Lambot, *City of Darkness: Life in Kowloon Walled City*
 by Emmy Lung. Anna Dalgliesh drew the map on pp. 214-215. See p. 216 for
 historical credits. The book gives joint credit for colour photographs.
 
-Use the private D1 library prefix `library/city-1993/`. Search with the
+Use the private library prefix `library/city-1993/`. Search with the
 [scene index](../../tools/reference-search/README.md). For the stairs use
 `049-P0-2`. For Tung Tau Tsuen Road use `172-P0`, `178-P0` and `179-P1`.
 Topic 40 covers the estate agency and payment offices. The picture on
@@ -18,8 +18,9 @@ The notes are selective summaries. Check the original before assigning an
 address, identifying a person or reading lettering.
 
 To rebuild, install PyMuPDF and the reference tools. Use the matching
-private scan from R2 at `references/city-of-darkness-1993.pdf`. Run
+private scan on the TX2 at
+`/mnt/sda/kowloon-db/extras/references/city-of-darkness-1993.pdf`. Run
 `python tools-project/city-book/import_book.py PATH_TO_PDF` to check the
-scan locally. Add `--publish` for a D1, R2 and Vectorize import with the
+scan locally. Add `--publish` to import the records, files and vectors with the
 configured DINOv2 and Qwen models. Repeating the same import skips known
 vectors. Changed records stop for review. Keep scans outside Git and dist.

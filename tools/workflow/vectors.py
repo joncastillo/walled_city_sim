@@ -77,7 +77,7 @@ def state(db, cfg):
 
 def save(db, key, value):
     """Publish the vector before registering its searchable ID."""
-    import cloud
+    import service
 
     kind, digest, model, version = key
     if db.sandbox:
@@ -87,16 +87,16 @@ def save(db, key, value):
         vector = np.frombuffer(value, dtype=np.float32)
         if len(vector) != {"image": 768, "text": 1024}[kind] or not np.isfinite(vector).all():
             raise ValueError("Wrong vector shape or non-finite value")
-        cloud.upsert(kind, [(digest, vector.tolist())])
+        service.upsert(kind, [(digest, vector.tolist())])
     db.execute("insert or replace into embeddings values(?,?,?,?,?)", (*key, digest))
 
 
 def search(db, key, query, limit):
-    import cloud
+    import service
 
     kind, model, version = key
     if not db.sandbox:
-        return cloud.nearest(kind, query.tolist(), limit)
+        return service.nearest(kind, query.tolist(), limit)
     import numpy as np
     return {d: float(query @ np.frombuffer(value, dtype=np.float32))
             for (k, d, m, v), value in db.sandbox.vectors.items()

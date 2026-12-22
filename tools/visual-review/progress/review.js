@@ -172,8 +172,8 @@ async function refresh() {
       last=signature
     }
     const date=sync && new Date(sync.checked)
-    get('sync').textContent = !date ? 'Local archive / D1 unavailable' :
-      (Date.now()-date.getTime()>120000?'Last D1 sync / stale ':'D1 synced ') + date.toLocaleTimeString() +
+    get('sync').textContent = !date ? 'Local archive / database unavailable' :
+      (Date.now()-date.getTime()>120000?'Last sync / stale ':'Synced ') + date.toLocaleTimeString() +
       (sync.missing?' / '+sync.missing+' missing files':'')
   } catch {
     get('sync').textContent = 'Update failed / retrying'

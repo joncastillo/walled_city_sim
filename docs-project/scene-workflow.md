@@ -16,14 +16,14 @@ before each round. Stop only the view with three consecutive independent
 ties or losses. Keep its best image. A round limit leaves the rest open.
 
 Run `python tools-project/visual-review/sync.py --watch` alongside the
-private page. Confirm the D1 sync time advances. Review a cutout from
+private page. Confirm the sync time advances. Review a cutout from
 left to right, original first. Preserve every attempt, its recorded time,
 raw score and scale, including rejected versions. Display all grades as
 0.0% to 100.0% with one decimal. Show missing scores as Unscored.
 
 ## One object at a time
 
-1. Claim the D1 cutout under its room. Check physical fit first. Search
+1. Claim the cutout under its room. Check physical fit first. Search
    by image and text. Save the original, source ID, page, crop and camera.
    For the book use the [private reference index](../tools-project/city-book/README.md).
 2. [Overlay the locked view](../ai_automation/subtasks/_workflow_shared_photo-matching.md).
@@ -35,8 +35,8 @@ raw score and scale, including rejected versions. Display all grades as
    mask, workflow, model, seed and strength. Keep generated textures separate
    from historical photos. Test roughness, normals and seams in the game.
 4. Change one defect, recapture the same view and submit it for independent
-   grading. Check the wider scene and another angle. Save each result to D1
-   and its images to R2. Use the three-check rule above. Record unresolved
+   grading. Check the wider scene and another angle. Save each result
+   and its images to the scene database. Use the three-check rule above. Record unresolved
    defects even when progress stops. Check lighting separately from the
    lane's shape and material grade.
 5. Keep variation, wear and damage as component inputs. Put documented
@@ -71,7 +71,7 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 - Search in English and Traditional Chinese for views near 1989. Start with the
   [map notes](map-block.md) and [street sources](research/street-life.md).
   For U-series photos, use the [photo guide](research/photo-guide.md).
-- Use D1 for assignments, reviews and evidence. Read historical ledgers
+- Use the scene database for assignments, reviews and evidence. Read historical ledgers
   and manifests only for migration. Use lane-20261220 for the original lane.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and local
   Krea, use the [material guide](textures/common.md). The active Codex or Claude Code
@@ -123,7 +123,7 @@ game rig and [check contacts in play](../ai_automation/subtasks/_workflow_motion
 
 ## Parallel handoff
 
-Claim D1 tasks in separate worktrees. Follow the shared
+Claim scene tasks in separate worktrees. Follow the shared
 [handoff rules](../ai_automation/subtasks/_workflow_shared_run.md#handoff).
 
 ## Asset review

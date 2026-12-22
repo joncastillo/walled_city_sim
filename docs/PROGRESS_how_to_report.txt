@@ -14,7 +14,7 @@ actual references used. Label shared area images and grades. Check that
 thumbnails enlarge on tap and that the page fits a narrow phone.
 Use the project review command when provided. Keep private images local.
 
-Use the same template for every scene. Agents update D1. The page
+Use the same template for every scene. Agents update the scene database. The page
 builds the daily log, chart, reference strip and task board automatically.
 
 Use python tools/workflow/scene.py before each command below.
