@@ -21,7 +21,7 @@ Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
 For the original lane, retain the agreed route and closed north passage.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.
-For Building 2, use the [map and cutaways](../docs/map-and-cutaways/).
+For Building 2, use the [map and cutaways](../docs/reconstruction/kwong-wing/).
 Caption each image with its creator, source link and the detail it supports.
 Credit scans separately. Mark unknown creators and inferred details.
 

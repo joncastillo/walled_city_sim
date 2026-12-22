@@ -15,8 +15,9 @@ Switch back to **Auto resolution** if movement slows down.
 
 ## How the scene takes shape
 
-[Explore the map and cutaways of Building 2](docs/map-and-cutaways/).
-See how a resident's street plan and two illustrations shaped Kwong Wing.
+[Reconstructing Kowloon Walled City](docs/reconstruction/) follows the
+work from a resident's street plan to a walkable building. Explore the
+[map and cutaways of Kwong Wing](docs/reconstruction/kwong-wing/).
 
 We use maps and elevation references to estimate the dimensions in metres.
 Each building fits a reserved footprint. We lay out stairs, toilets
