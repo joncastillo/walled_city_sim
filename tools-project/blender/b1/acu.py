@@ -12,13 +12,14 @@ kind = sys.argv[sys.argv.index('--') + 1]
 root = bpy.data.objects.new('acu-' + kind, None)
 bpy.context.scene.collection.objects.link(root)
 mats = {}
+H3_KINDS = {'tubebunk'}
 
 
 def m(name, color='#808080', rough=.7, metal=0.0, image=None):
     if name not in mats:
         src = MAPS + image if image else None
-        # The bunk scored higher with the P-H3-Image paint; the others with the procedural maps.
-        if kind == 'tubebunk' and image and os.path.exists(os.path.join(os.path.dirname(__file__), 'maps', 'acu-' + image[:-4] + '-h3.jpg')):
+        # H3_KINDS scored higher with the P-H3-Image paint; ACU_H3=1 builds that variant of any piece to compare.
+        if (kind in H3_KINDS or os.environ.get('ACU_H3')) and image and os.path.exists(os.path.join(os.path.dirname(__file__), 'maps', 'acu-' + image[:-4] + '-h3.jpg')):
             src = MAPS + image[:-4] + '-h3.jpg'
         mats[name] = material(name, color, rough, metal, src)
     return mats[name]
@@ -62,7 +63,10 @@ def lathe(c, profile, mat, sides=24, scale=(1, 1)):
              for r, h in profile for i in range(sides)]
     faces = [(j * sides + i, j * sides + (i + 1) % sides, (j + 1) * sides + (i + 1) % sides, (j + 1) * sides + i)
              for j in range(len(profile) - 1) for i in range(sides)]
-    o = keep(mesh('lathe', verts, faces, None, mat))
+    n = max(1, len(profile) - 1)
+    uvs = [[(i / sides, j / n), ((i + 1) / sides, j / n), ((i + 1) / sides, (j + 1) / n), (i / sides, (j + 1) / n)]
+           for j in range(len(profile) - 1) for i in range(sides)]
+    o = keep(mesh('lathe', verts, faces, uvs, mat))
     mod = o.modifiers.new('e', 'EDGE_SPLIT')
     mod.split_angle = math.radians(38)
     return o
@@ -387,7 +391,16 @@ def soft(c, s, mat, seed, lumpy=.012, tile=.45):
         k = 1 + lumpy * 6 * crease(u, v, seed) * math.cos(b)
         return (cx + w / 2 * sq(math.cos(a), .55) * sq(math.cos(b), .5) * k, cy + h / 2 * sq(math.sin(b), .8) * k + lumpy * crease(v, u, seed + 1) * math.cos(b),
                 cz - d / 2 * sq(math.sin(a), .55) * sq(math.cos(b), .5) * k)
-    return sheet_of(40, 18, point, mat, tile, 0)
+    o = sheet_of(40, 18, point, mat, tile, 0)
+    if kind in ('highshelf', 'table'):
+        data = o.data
+        for p in data.polygons:
+            axis = max(range(3), key=lambda a: abs(p.normal[a]))
+            for li in p.loop_indices:
+                v = data.vertices[data.loops[li].vertex_index].co
+                q = [v[a] for a in range(3) if a != axis]
+                data.uv_layers[0].data[li].uv = (q[0] / tile, q[1] / tile)
+    return o
 
 
 def bag(x, top, z, r, drop, mat, seed, print_map=None):
@@ -617,7 +630,405 @@ def desk():
         pipe([(x * 1.07, .16, .19), (x * 1.07, .16, .35)], .009, wood)
 
 
-{'tubebunk': tubebunk, 'desk': desk, 'fridge': fridge, 'stove': stove, 'tv': tv, 'chest': chest, 'herbs': herbs, 'hungbed': hungbed, 'bags': bags}[kind]()
+def panel(c, s, mat, name='panel'):
+    """A thin flat sheet facing the front with its whole map on it."""
+    x, y, z = c
+    w, h = s
+    keep(mesh(name, [(x - w / 2, y - h / 2, z), (x + w / 2, y - h / 2, z), (x + w / 2, y + h / 2, z), (x - w / 2, y + h / 2, z)],
+              [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], mat, smooth=False))
+
+
+def table():
+    """The round folding table with crossed steel legs, laid for tea, at the drawing's height."""
+    top = m('wood', '#5c3820', .42, 0, 'wood.jpg')
+    lathe((0, .665, 0), [(0, 0), (.3, 0), (.318, .008), (.318, .024), (.308, .03), (0, .03)], top, 48)
+    ring = [(.3 * math.cos(a * math.tau / 48), .6956, -.3 * math.sin(a * math.tau / 48)) for a in range(48)]
+    keep(mesh('top', ring, [tuple(range(48))], [[(p[0] / .64 + .5, p[2] / .64 + .5) for p in ring]], top, smooth=False))
+    lathe((0, .682, 0), [(.319, 0), (.322, .004), (.319, .008)], chrome, 48)
+    # A dish of braised food, a steamed fish bone, peanut shells and a folded cloth.
+    lathe((-.02, .697, -.2), [(0, 0), (.045, 0), (.07, .016), (.065, .019), (.04, .006), (0, .006)], blue, 24)
+    for i in range(14):
+        a, r = rng.uniform(0, math.tau), rng.uniform(0, .03)
+        soft((-.02 + r * math.cos(a), .712 + rng.uniform(0, .008), -.2 + r * math.sin(a)), (.02, .012, .018), brown if i % 3 else m('greens', '#4f6a2a', .5), i, .003)
+    for i in range(18):
+        soft((.2 + rng.uniform(-.04, .04), .699, -.19 + rng.uniform(-.03, .03)), (.014, .007, .009), m('shell', '#b59a6a', .85), 60 + i, .002)
+    box((-.21, .698, -.06), (.09, .008, .07), m('rag', '#8d8a72', .98), .004)
+    for x in (-.2, .2):
+        pipe([(x, .012, -.2), (x, .665, .18)], .012, iron)
+        pipe([(x, .012, .2), (x, .665, -.18)], .012, iron)
+        disc((x - .018 if x < 0 else x, .335, -.0), .016, .018, chrome)
+        for z in (-.2, .2):
+            lathe((x, 0, z), [(0, 0), (.018, 0), (.015, .022), (0, .022)], black, 10)
+    for y, z in ((.335, 0), (.06, -.17)):
+        pipe([(-.2, y, z), (.2, y, z)], .009, iron)
+    # Teapot with spout and cane handle, cups on a saucer, bowls of rice, chopsticks, a plate of greens.
+    lathe((-.08, .695, -.05), [(0, 0), (.04, 0), (.066, .03), (.066, .062), (.04, .09), (.02, .095), (0, .095)], white, 28)
+    lathe((-.08, .79, -.05), [(0, 0), (.022, 0), (.012, .01), (.01, .022), (0, .026)], blue, 16)
+    for y in (.718, .748):
+        lathe((-.08, y, -.05), [(.0672, 0), (.0672, .006)], blue, 28)
+    pipe([(-.02, .73, -.05), (.015, .755, -.05), (.03, .79, -.05)], .009, white, True)
+    pipe([(-.13, .775, -.05), (-.11, .85, -.05), (-.05, .85, -.05), (-.03, .775, -.05)], .006, brown, True)
+    for x, z in ((.11, .09), (.02, -.15), (-.18, .1), (.13, -.08)):
+        bowl(x, .695, z, .048)
+        lathe((x, .722, z), [(.0485, 0), (.0485, .004)], blue, 18)
+    lathe((.02, .695, .08), [(0, 0), (.06, 0), (.085, .014), (.08, .017), (.055, .006), (0, .006)], white, 28)
+    for i in range(9):
+        a = rng.uniform(0, math.tau)
+        pipe([(.02 + .04 * math.cos(a), .706 + i * .001, .08 + .03 * math.sin(a)), (.02 - .03 * math.cos(a), .712, .08 - .025 * math.sin(a))], .006, green, True)
+    for d in (0, .014):
+        pipe([(.19 + d, .699, -.04), (.14 + d, .699, .18)], .0028, brown)
+
+
+def curtain():
+    """The flowered cotton sheet drawn on a wire across the bed, back to -Z."""
+    print_ = m('curtain', '#a99e86', .97, 0, 'curtain.jpg')
+
+    def point(u, v):
+        fold = math.sin(u * 48 + 1.6 * math.sin(u * 11)) * (.022 + .032 * v) + .016 * math.sin(u * 19 + v * 5)
+        x = (u - .5) * 1.06 * (1 - .09 * math.sin(v * 2.3)) - .05 * v * v
+        return (x, 1.93 - v * (1.72 + .02 * math.sin(u * 27)) - .022 * math.sin(u * 56) ** 2 * (1 - v) ** 8, fold)
+    sheet_of(120, 26, point, print_, .55, .003)
+    pipe([(-.57, 1.95, 0), (0, 1.938, 0), (.57, 1.95, 0)], .004, steel, True)
+    for x in (-.57, .57):
+        disc((x, 1.95, -.03), .012, .03, iron)
+    for i in range(9):
+        x = -.49 + i * .122
+        pipe([(x + .017 * math.cos(a * math.tau / 10), 1.935 + .017 * math.sin(a * math.tau / 10), .012 * math.sin(a * math.tau / 10)) for a in range(11)], .0032, chrome)
+    # The hem and a clothes peg holding it aside.
+    pipe([point(i / 60, .985) for i in range(61)], .005, print_)
+    box((.5, 1.9, .05), (.018, .07, .024), m('peg', '#b59a62', .7), .003)
+
+
+def lamp():
+    """The enamel shade on its flex over the table."""
+    shade = m('shade', '#2f5446', .26, .35, 'enamel.jpg')
+    pipe([(0, 2.5, 0), (.006, 2.3, .003), (0, 1.95, 0)], .0055, black, True)
+    pipe([(.006, 2.5, 0), (-.003, 2.28, -.004), (.004, 1.95, 0)], .004, black, True)
+    lathe((0, 2.47, 0), [(.045, 0), (.04, .022), (.012, .035), (0, .035)], white, 20)
+    profile = [(.034, .15), (.056, .122), (.092, .09), (.17, .042), (.222, .006), (.231, 0)]
+    o = lathe((0, 1.76, 0), profile, shade, 48)
+    lathe((0, 1.757, 0), [(.028, .137), (.085, .082), (.166, .032), (.218, .002)], m('shade-in', '#d8d3bc', .35), 48)
+    pipe([(.231 * math.cos(a * math.tau / 48), 1.759, .231 * math.sin(a * math.tau / 48)) for a in range(49)], .0045, white)
+    lathe((0, 1.9, 0), [(0, 0), (.028, 0), (.034, .012), (.034, .062), (.02, .07), (.009, .085), (0, .085)], brass, 24)
+    lathe((0, 1.79, 0), [(0, 0), (.022, .006), (.034, .028), (.032, .05), (.016, .082), (.015, .11), (0, .11)], m('bulb', '#f2e6c4', .12), 24)
+
+
+def clock():
+    """A round wall clock, back on the wall."""
+    case = m('clockcase', '#7c2a1e', .28, .25)
+    y = 1.9
+    pipe([(0, y, 0), (0, y, .04)], .122, case)
+    pipe([(.128 * math.cos(a * math.tau / 56), y + .128 * math.sin(a * math.tau / 56), .042) for a in range(57)], .012, case)
+    pipe([(.113 * math.cos(a * math.tau / 56), y + .113 * math.sin(a * math.tau / 56), .046) for a in range(57)], .004, brass)
+    dial = m('dial', '#ded6ba', .55, 0, 'dial.jpg')
+    n = 56
+    verts = [(0, y, .0415)] + [(.113 * math.cos(a * math.tau / n), y + .113 * math.sin(a * math.tau / n), .0415) for a in range(n)]
+    faces = [(0, 1 + a, 1 + (a + 1) % n) for a in range(n)]
+    uvs = [[(.5 + verts[i][0] / .232, .5 + (verts[i][1] - y) / .232) for i in f] for f in faces]
+    keep(mesh('dial', verts, faces, uvs, dial))
+    for angle, long, w, z, mt in ((-1.0, .056, .009, .045, black), (1.05, .09, .006, .047, black), (3.5, .096, .0018, .049, red)):
+        pipe([(-math.sin(angle) * .018, y - math.cos(angle) * .018, z), (math.sin(angle) * long, y + math.cos(angle) * long, z)], w / 2, mt)
+    disc((0, y, .044), .008, .008, brass)
+    pipe([(0, y + .14, .01), (0, y + .175, .002)], .004, iron)
+
+
+def garment(x, top, z, kind, mat, turn, seed):
+    """A faded garment on a hanger or over the pole, hanging in soft folds."""
+    ct, st = math.cos(turn), math.sin(turn)
+
+    def place(dx, y, dz):
+        return (x + dx * ct + dz * st, y, z - dx * st + dz * ct)
+
+    def cloth(cx, y0, long, half, lean=0, s=seed):
+        def point(u, v):
+            fold = .022 * math.sin(u * 13 + s + v * 3) + .012 * math.sin(u * 27 - v * 11 + s * 3) + .006 * math.sin(v * 37 + u * 5 + s)
+            dx = cx + (u - .5) * 2 * half(v) * (1 + .05 * math.sin(v * 11 + s)) + lean * v
+            return place(dx, y0 - v * long + .012 * math.sin(u * 13 + s) * v, fold * (.3 + v))
+        sheet_of(18, 20, point, mat, .4, .003)
+    if kind == 'towel':
+        cloth(0, top, .56, lambda v: .1)
+        cloth(0, top, .2, lambda v: .1, 0, seed + 3)
+        return
+    pipe([place(0, top, 0), place(0, top - .05, 0)], .0032, steel)
+    pipe([place(-.13, top - .13, 0), place(0, top - .05, 0), place(.13, top - .13, 0), place(-.13, top - .13, 0)], .0036, steel)
+    y0 = top - .085
+    if kind == 'trousers':
+        cloth(0, y0 - .02, .2, lambda v: .115)
+        for s in (-1, 1):
+            cloth(s * .058, y0 - .2, .55, lambda v: .056 - .016 * v, s * .014, seed + s)
+        return
+    long = .55 if kind == 'shirt' else .46
+    cloth(0, y0, long, (lambda v: .06 + v * 1.0 if v < .12 else .175) if kind == 'shirt' else (lambda v: .07 + v * .3 if v < .22 else .13))
+    if kind == 'shirt':
+        for s in (-1, 1):
+            cloth(s * .185, y0 - .07, .38, lambda v: .055 - .016 * v, s * .06, seed + s)
+        pipe([place(0, y0 - .02, .02), place(0, y0 - long, .026)], .003, mat)
+        for i in range(5):
+            disc(place(.012, y0 - .08 - i * .09, .022), .006, .006, white)
+        for s in (-1, 1):
+            pipe([place(s * .006, y0 - .04, .022), place(s * .055, y0, .014)], .012, mat)
+
+
+def cloths():
+    return [m('sheet', '#cfccc0', .95, 0, 'sheet.jpg'), m('check', '#8c93a8', .95, 0, 'check.jpg'), m('blanket', '#b25a2c', .95, 0, 'blanket.jpg'),
+            m('drab', '#56523f', .97), m('navy', '#3e4f68', .97), m('vest', '#c4bda8', .97), m('rose', '#9a5a58', .97)]
+
+
+def pole():
+    """Washing on a bamboo pole slung under the ceiling."""
+    bamboo = m('bamboo', '#9c7c42', .5)
+    pipe([(-.82, 2.3, 0), (.82, 2.3, 0)], .019, bamboo)
+    for i in range(8):
+        lathe_x = -.75 + i * .21
+        pipe([(lathe_x, 2.3, 0), (lathe_x + .014, 2.3, 0)], .0235, brown)
+    for x in (-.78, .78):
+        pipe([(x, 2.3, 0), (x, 2.52, 0)], .004, iron)
+    sheet, check, blanket, drab, navy, vest, rose = cloths()
+    for x, kind, mt, turn, s in ((-.56, 'shirt', vest, .35, 2), (-.14, 'shirt', navy, -.3, 5), (.2, 'trousers', drab, .25, 4), (.46, 'vest', sheet, -.35, 9), (.7, 'towel', blanket, 1.3, 12)):
+        garment(x, 2.3, 0, kind, mt, turn, s)
+
+
+def line():
+    """A line of small washing, at height 2.05."""
+    pipe([(-.8, 2.06, 0), (-.3, 2.035, 0), (.3, 2.035, 0), (.8, 2.06, 0)], .0035, steel, True)
+    for x in (-.8, .8):
+        disc((x, 2.06, -.03), .009, .03, iron)
+    sheet, check, blanket, drab, navy, vest, rose = cloths()
+    peg = m('peg', '#b59a62', .7)
+
+    def hung(x, w, long, mt, s):
+        def point(u, v):
+            return (x + (u - .5) * w * (1 - .12 * math.sin(v * 2)), 2.042 - v * long - .012 * math.sin(u * math.pi) * (1 - v), .012 * math.sin(u * 14 + s + v * 3) * (.3 + v))
+        sheet_of(14, 16, point, mt, .35, .0025)
+        for e in (-.4, .4):
+            box((x + e * w, 2.045, 0), (.012, .055, .018), peg, .002)
+    for x, w, long, mt, s in ((-.6, .2, .34, vest, 1), (-.36, .18, .42, rose, 4), (-.12, .2, .25, check, 2), (.13, .22, .5, sheet, 7)):
+        hung(x, w, long, mt, s)
+    garment(.4, 2.04, 0, 'vest', navy, .2, 8)
+    for i, (x, mt) in enumerate(((-.74, navy), (-.705, navy), (-.49, rose), (.27, vest), (.3, vest))):
+        hung(x, .045, .19 + .012 * (i % 2), mt, i)
+        box((x + .02, 1.84 - .012 * (i % 2), 0), (.05, .03, .012), mt, .006)
+    for i in range(3):
+        x = .58 + i * .075
+        pipe([(x, 2.04, 0), (x, 1.93, 0)], .0022, steel)
+        lathe((x, 1.83 - (i % 2) * .03, 0), [(0, 0), (.018, .004), (.026, .04), (.022, .1), (0, .11)], [drab, rose, navy][i], 12, (1, .5))
+
+
+def pan(x, y, r=.095):
+    pipe([(x, y, .045), (x, y - .06, .045)], .004, black)
+    box((x, y - .12, .05), (.022, .12, .012), black, .004)
+    pipe([(x, y - .18 - r, .035), (x, y - .18 - r, .07)], r, alu)
+    pipe([(x + r * math.cos(a * math.tau / 30), y - .18 - r + r * math.sin(a * math.tau / 30), .073) for a in range(31)], .007, iron)
+
+
+def stand(x, y, k, colours):
+    """What stands on a shelf whose top is at y."""
+    c = colours[rng.randrange(len(colours))]
+    z = .11
+    if k == 0:
+        for i in range(2 + rng.randrange(3)):
+            box((x + rng.uniform(-.008, .008), y + .02 + i * .038, z), (.19 - rng.random() * .03, .034, .17), colours[(i * 3 + 1) % len(colours)], .014)
+    elif k == 1:
+        for i in range(2 + rng.randrange(4)):
+            bowl(x, y + i * .026, z, .072)
+    elif k == 2:
+        jar(x - .055, y, z, .16, c)
+        lathe((x + .065, y, z), [(0, 0), (.042, 0), (.042, .1), (.036, .11), (0, .11)], alu, 18)
+        lathe((x + .065, y + .025, z), [(.043, 0), (.043, .05)], paper, 18)
+    elif k == 3:
+        box((x, y + .065, z), (.22, .13, .17), c, .012)
+        box((x, y + .1, z + .086), (.222, .006, .004), black, 0)
+        box((x, y + .085, z + .088), (.03, .026, .006), brass, .002)
+    elif k == 4:
+        lathe((x, y, z), [(0, 0), (.085, 0), (.098, .02), (.096, .1), (0, .1)], alu, 24)
+        lathe((x, y + .1, z), [(.1, 0), (.07, .022), (0, .03)], alu, 24)
+        lathe((x, y + .128, z), [(.016, 0), (.02, .018), (0, .024)], black, 12)
+    elif k == 5:
+        thermos(x - .03, y, z, c, .27)
+        bottle(x + .08, y, z, .19, brown)
+    else:
+        for i, dx in enumerate((-.07, .01, .08)):
+            bottle(x + dx, y, z - .02 * (i % 2), .15 + .04 * (i % 2), [brown, green, black][i])
+
+
+def hang(x, y, k, colours, cane):
+    """What hangs from a nail at x, from y down."""
+    c = colours[rng.randrange(len(colours))]
+    disc((x, y, 0), .007, .06, iron)
+    pipe([(x, y + .006, .058), (x - .022, y - .022, .05), (x, y - .045, .048), (x + .022, y - .022, .05), (x, y + .006, .058)], .0025, m('string', '#8a7a55', .9), True)
+    if k == 0:
+        pan(x, y)
+    elif k == 1:
+        for dx, long in ((-.05, .26), (.05, .21)):
+            pipe([(x + dx, y, .045), (x + dx, y - long, .045)], .0055, alu)
+            lathe((x + dx, y - long - .06, .045), [(0, 0), (.022, .008), (.031, .032), (0, .034)], alu, 16, (1, .6))
+    elif k == 2:
+        bag(x - .06, y, .07, .065, .28, colours[1], int(x * 50) % 37)
+        bag(x + .07, y, .06, .055, .34, colours[0], int(x * 90) % 31)
+    elif k == 3:
+        garment(x, y + .02, .07, 'shirt' if rng.random() < .5 else 'vest', c, 0, int(x * 70) % 23)
+    elif k == 4:
+        pipe([(x, y - .16, .02), (x, y - .16, .032)], .14, cane)
+        lathe((x, y - .2, .03), [(.0, .0), (.001, .0)], cane, 6)
+        for r_ in (.14, .11, .072, .04):
+            pipe([(x + r_ * math.cos(a * math.tau / 36), y - .16 + r_ * math.sin(a * math.tau / 36), .036 + (.14 - r_) * .35) for a in range(37)], .008, cane)
+        pipe([(x, y - .16, .036), (x, y - .16, .075)], .05, cane)
+    elif k == 5:
+        box((x, y - .17, .018), (.22, .27, .022), brown, .006)
+        box((x, y - .17, .032), (.18, .23, .006), paper, .001)
+        box((x, y - .19, .037), (.07, .1, .002), c, .002)
+        pipe([(x - .1, y - .035, .02), (x, y, .03), (x + .1, y - .035, .02)], .0022, black)
+    elif k == 6:
+        box((x - .055, y - .09, .035), (.028, .18, .018), brown, .005)
+        for i in range(12):
+            pipe([(x - .085 + i * .0055, y - .18, .037), (x - .095 + i * .0075, y - .3, .042)], .0022, cane)
+        pipe([(x + .065, y - .02, .035), (x + .065, y - .14, .035)], .0022, black)
+        pipe([(x + .065, y - .2, .035), (x + .065, y - .2, .042)], .07, cane)
+        pipe([(x + .065, y - .26, .036), (x + .065, y - .34, .036)], .006, brown)
+    else:
+        pipe([(x, y, .045), (x, y - .36, .045)], .003, cane)
+        for i in range(6):
+            lathe((x + (.026 if i % 2 else -.026), y - .1 - i * .055, .05), [(0, 0), (.022, .008), (.028, .028), (.012, .048), (.003, .062), (0, .062)],
+                  [paper, m('onion', '#a0653a', .6), m('chilli', '#8a2a1c', .5)][i % 3], 12)
+
+
+def crowd(width, seed, hole=None):
+    """A panel of the homes' crowded walls: the layout of components/household/crowded-wall, each thing modelled."""
+    global rng
+    rng = random.Random(seed)
+    wood = m('wood', '#5c3820', .55, 0, 'wood.jpg')
+    cane = m('cane', '#8a6a36', .75)
+    colours = [m('c%d' % i, col, .6) for i, col in enumerate(('#843c30', '#4c6574', '#b3ac97', '#66704a', '#70566f', '#9e7a3e', '#394f6c'))]
+
+    def shelf(x0, x1, y, full=.94):
+        box(((x0 + x1) / 2, y, .11), (x1 - x0, .026, .22), wood, .004, .6)
+        for x in (x0 + .05, x1 - .05):
+            pipe([(x, y - .13, .008), (x, y - .016, .008), (x, y - .016, .16)], .006, iron)
+            pipe([(x, y - .13, .008), (x, y - .02, .12)], .0045, iron)
+        x = x0 + .13
+        while x < x1 - .1:
+            if rng.random() < full:
+                stand(x + rng.uniform(-.03, .03), y + .013, rng.randrange(7), colours)
+            x += .245 + rng.uniform(-.025, .015)
+    left, right = -width / 2, width / 2
+    box((0, 2.4, .035), (width, .045, .07), wood, .004, .6)
+    x = left + .14
+    while x < right - .1:
+        k = rng.random()
+        c = colours[rng.randrange(7)]
+        if k < .35:
+            pipe([(x - .1, 2.468, .06), (x + .1, 2.468, .06)], .045, c)
+        elif k < .65:
+            box((x, 2.452, .06), (.2, .055, .1), c, .008)
+        elif k < .85:
+            bowl(x, 2.423, .06, .05)
+        else:
+            pan(x, 2.38, .06)
+        x += .27
+    x = left + .31
+    while x < right - .1:
+        for y in (1.73, 1.24, 1.03):
+            k = rng.random()
+            c = colours[rng.randrange(7)]
+            if k < .25:
+                disc((x, y + .04, 0), .006, .06, iron)
+                lathe((x, y - .045, .065), [(0, 0), (.028, 0), (.033, .06), (.029, .06), (.025, .006), (0, .006)], white, 16)
+                pipe([(x + .03, y, .065), (x + .055, y - .012, .065), (x + .03, y - .03, .065)], .004, white, True)
+            elif k < .5:
+                box((x, y, .006), (.085, .11, .004), paper, 0)
+                box((x, y + .018, .0095), (.062, .04, .002), c, 0)
+                for i in range(3):
+                    box((x, y - .012 - i * .012, .0095), (.06, .003, .002), black, 0)
+            elif k < .7:
+                box((x, y - .05, .04), (.14, .012, .08), wood, .002)
+                box((x - .035, y - .006, .045), (.048, .075, .045), c, .006)
+                lathe((x + .035, y - .044, .045), [(0, 0), (.026, 0), (.026, .058), (.02, .064), (0, .064)], alu, 16)
+            elif k < .8:
+                box((x, y, .006), (.095, .095, .004), red, 0)
+                box((x, y, .0095), (.035, .045, .002), brass, 0)
+        x += .3
+    shelf(left, right, 2.1)
+    x = left + .15
+    while x < right - .1:
+        if rng.random() < .5:
+            d = .06 + rng.random() * .08
+            pipe([(x, 2.087, .2), (x, 2.087 - d, .2)], .0025, black)
+            lathe((x, 1.985 - d, .2), [(0, 0), (.022, .01), (.028, .05), (.012, .09), (.003, .102), (0, .102)], colours[rng.randrange(7)], 12, (1, .7))
+        x += .21
+    turn = seed
+    x = left + .16
+    while x < right - .12:
+        y = 1.93 - rng.random() * .06
+        if not (hole and hole[0] < x < hole[1]):
+            hang(x, y, turn % 8, colours, cane)
+        turn += 1
+        if turn % 3 == 0 and x + .34 < right:
+            shelf(x - .13, x + .37, 1.38 + rng.random() * .08)
+        else:
+            hang(x, 1.5 - rng.random() * .05, (turn * 3 + 1) % 8, colours, cane)
+        x += .3
+    shelf(left + .04, right - .04, .82, .86)
+
+
+def highshelf():
+    """A plank shelf just under the ceiling: bedding, cases and a basket, pots hung beneath. Back on the wall."""
+    wood = m('wood', '#5c3820', .55, 0, 'wood.jpg')
+    sheet, check, blanket, drab, navy, vest, rose = cloths()
+    cane = m('cane', '#8a6a36', .75)
+    box((0, 2.08, .15), (1.46, .028, .3), wood, .005, .7)
+    for x in (-.66, .66):
+        pipe([(x, 1.86, .008), (x, 2.065, .008), (x, 2.065, .27)], .008, iron)
+        pipe([(x, 1.86, .008), (x, 2.06, .22)], .006, iron)
+    soft((-.4, 2.19, .15), (.6, .19, .24), check, 3, .018, .4)
+    for x in (-.56, -.24):
+        pipe([(x, 2.19 + .1 * math.sin(a * math.tau / 24), .15 + .125 * math.cos(a * math.tau / 24)) for a in range(25)], .006, red)
+    for c, s, mt in (((.17, 2.17, .15), (.36, .15, .27), m('case', '#4f3a28', .5)), ((.19, 2.295, .15), (.3, .1, .24), m('case2', '#56606a', .5))):
+        box(c, s, mt, .022)
+        box((c[0], c[1] + .01, c[2] + s[2] / 2 + .002), (s[0], .007, .004), black, 0)
+        for d in (-.1, .1):
+            box((c[0] + d, c[1] + .01, c[2] + s[2] / 2 + .005), (.028, .035, .006), brass, .001)
+        pipe([(c[0] - .05, c[1] - .01, c[2] + s[2] / 2), (c[0] - .035, c[1] - .02, c[2] + s[2] / 2 + .025), (c[0] + .035, c[1] - .02, c[2] + s[2] / 2 + .025), (c[0] + .05, c[1] - .01, c[2] + s[2] / 2)], .007, black, True)
+        for e in (-1, 1):
+            for f in (-1, 1):
+                box((c[0] + e * (s[0] / 2 - .012), c[1] + f * (s[1] / 2 - .012), c[2] + s[2] / 2 + .002), (.026, .026, .006), brass, .002)
+    lathe((.53, 2.094, .15), [(0, 0), (.085, 0), (.12, .08), (.13, .17), (.12, .175), (.105, .085), (0, .02)], cane, 32)
+    for i in range(7):
+        r_ = .09 + i * .0065
+        pipe([(.53 + r_ * math.cos(a * math.tau / 32), 2.11 + i * .023, .15 + r_ * math.sin(a * math.tau / 32)) for a in range(33)], .005, cane)
+    soft((.53, 2.26, .15), (.17, .09, .17), blanket, 5, .016, .3)
+    for i, x in enumerate((-.5, -.31, -.06, .14, .4)):
+        drop = 1.98 - (i % 3) * .04
+        pipe([(x, 2.065, .2), (x, drop, .2)], .0035, iron)
+        if i % 3 == 0:
+            lathe((x, drop - .1, .2), [(0, 0), (.055, 0), (.07, .1), (.074, .102), (0, .11)], alu, 24)
+        elif i % 3 == 1:
+            bag(x, drop + .03, .2, .07, .24, m('redbag', '#8e2430', .24), 9 + i)
+        else:
+            lathe((x, drop - .08, .2), [(0, 0), (.05, 0), (.062, .06), (.066, .062), (.058, .068), (0, .07)], cane, 24)
+
+
+def chart():
+    """The wall chart of channels and points on two wooden rods."""
+    sheet = m('chart', '#d9cba6', .9, 0, 'chart.jpg')
+    def point(u, v):
+        return ((u - .5) * .56, 1.95 - v * .8, .016 + .006 * math.sin(v * 3.1) + .003 * math.sin(u * 9 + v * 5) * v)
+    nu, nv = 16, 24
+    verts = [point(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]
+    faces = [(j * 17 + i, (j + 1) * 17 + i, (j + 1) * 17 + i + 1, j * 17 + i + 1) for j in range(nv) for i in range(nu)]
+    uvs = [[(a % 17 / nu, 1 - (a // 17) / nv) for a in f] for f in faces]
+    keep(mesh('chart', verts, faces, uvs, sheet))
+    rod = m('rod', '#3b2214', .4)
+    for y in (1.962, 1.142):
+        pipe([(-.305, y, .022), (.305, y, .022)], .013, rod)
+        for x in (-.31, .31):
+            pipe([(x - .012, y, .022), (x + .012, y, .022)], .018, brass)
+    pipe([(-.24, 1.97, .02), (0, 2.08, .008), (.24, 1.97, .02)], .0025, black)
+    disc((0, 2.08, 0), .008, .02, iron)
+
+
+{'table': table, 'curtain': curtain, 'lamp': lamp, 'clock': clock, 'pole': pole, 'line': line, 'highshelf': highshelf, 'chart': chart,
+ 'crowd26': lambda: crowd(2.6, 67, (.38, .84)), 'crowd22': lambda: crowd(2.2, 53), 'crowd18': lambda: crowd(1.8, 41), 'crowd8': lambda: crowd(.8, 11),
+ 'tubebunk': tubebunk, 'desk': desk, 'fridge': fridge, 'stove': stove, 'tv': tv, 'chest': chest, 'herbs': herbs, 'hungbed': hungbed, 'bags': bags}[kind]()
 # The game merges meshes of one finish, so each mesh needs the same attributes: all get one UV layer.
 for o in list(root.children):
     bpy.ops.object.select_all(action='DESELECT')
