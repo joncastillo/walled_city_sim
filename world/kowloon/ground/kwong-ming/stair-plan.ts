@@ -5,8 +5,7 @@ import { hasSharedToilet, corridorEdge, residentialRoute, householdFloor, pitch,
 import { core, firstCeiling, firstY, hallEnd, inUpperHall, inUpperRoom, nextFlight, secondCeiling, toiletX } from './upper/plan'
 
 import { upperRoute, ascentY, onRoof } from './upper/ascent'
-import { inWing, stair as wing } from '../../buildings/kwong-wing/plan'
-import { wingRoute, wingElevation, wingCeiling } from '../../buildings/kwong-wing/walk'
+import { kwongWing } from '../../buildings/kwong-wing'
 import { hall, secondY } from './upper/plan'
 
 export const steps = 16
@@ -29,7 +28,7 @@ export const near = hall[1] - inset
 const onCore = (x: number) => x >= core.west && x <= core.east
 
 export function inStair(x: number, z: number, r: number, at?: number): boolean {
-  if (inWing(x,z)) return wingRoute(x,z,r,at ?? 0)
+  if (kwongWing.contains(x,z)) return kwongWing.open(x,z,r,at ?? 0)
   const y = at ?? (x < nextFlight.start ? secondY : x > rowEnd ? 0 : firstY)
   const corridor = z > hall[0]+r && z < hall[1]-r
   // Just inside the street door.
@@ -51,7 +50,7 @@ export function inStair(x: number, z: number, r: number, at?: number): boolean {
 }
 
 export function elevation(x: number, z: number, at?: number) {
-  if (inWing(x,z)) return wingElevation(x,z,at ?? 0)
+  if (kwongWing.contains(x,z)) return kwongWing.elevation(x,z,at ?? 0)
   const y = at ?? (x < nextFlight.start ? secondY : x > rowEnd ? 0 : firstY)
   if (y < .4 && x > core.east) return 0
   if (onCore(x) || onRoof(y)) return upperRoute(x,z,0,y) ? ascentY(x,z,y) : 0
@@ -64,12 +63,12 @@ export function elevation(x: number, z: number, at?: number) {
 }
 
 export function isClimbing(x: number, z: number) {
-  if (inWing(x,z)) return x > wing.landing && x < wing.turn && z > wing.inner
+  if (kwongWing.contains(x,z)) return kwongWing.climbing(x,z)
   return onCore(x) && z < hall[0] && z > hall[0] - nextFlight.tread * nextFlight.steps / 2
 }
 
 export function ceilingAt(x: number, z: number, y = firstY) {
-  if (inWing(x,z)) return wingCeiling(x,z,y)
+  if (kwongWing.contains(x,z)) return kwongWing.ceiling(x,z,y)
   if (y < .4 && x > core.east) return x < -.95 && x <= -1.5 && z > hall[0] && z < hall[1] ? 2.645 : Infinity
   if (onCore(x) || onRoof(y)) return upperRoute(x,z,0,y) && !onRoof(y) ? ascentY(x,z,y) + 2.38 : Infinity
   if (x < nextFlight.start) return secondCeiling

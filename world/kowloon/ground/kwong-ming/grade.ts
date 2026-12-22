@@ -1,4 +1,4 @@
-import { entrance } from '../../buildings/kwong-wing/footprint'
+import { entrance } from '../../buildings/kwong-wing/site'
 
 // Distance north of the first riser and elevation, in metres.
 export const firstRiser = -7.03

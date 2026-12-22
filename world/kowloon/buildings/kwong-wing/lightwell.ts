@@ -4,12 +4,13 @@ import { lightwellRuns } from '../../../../components/plumbing/lightwell-runs'
 import { box, rod, wire } from '../../../../engine/objects'
 import { about } from '../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
+import { link } from '../../crossing'
 import { southEdge } from './footprint'
 import { floorY, lot } from './plan'
 
 // The narrow well between Kwong Wing and Mei's building, open to the lane at the east. A door from Kwong
 // Wing's entry opens into it too. P31 is the photograph; that such a well stood here is inferred.
-export const well = { west: -5.2, east: -2.65, north: southEdge(-2.65), south: -4.3, height: 30 }
+export const well = { west: -5.2, east: -2.65, north: southEdge(-2.65), south: link.b, height: 30 }
 export const wellDoor = { from: -3.3, to: -2.66, head: 2.05 }
 
 const roofY = well.height - .7

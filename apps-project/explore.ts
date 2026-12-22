@@ -1,7 +1,6 @@
+import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
-import { loadMeiFloors } from '../world/kowloon/buildings/mei-building'
-import { loadWingLight } from '../world/kowloon/buildings/kwong-wing/lighting'
 import { viewSweep } from '../engine/view-sweep'
 import { lightGraphics } from '../engine/quality'
 import { loadRoomProps } from '../components/household/room-props'
@@ -49,7 +48,6 @@ import { canvasMap } from '../materials/surfaces'
 
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
 import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
-import { loadMeiLight } from '../world/kowloon/mei-light'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
 import { salon } from '../world/kowloon/shops/barber/salon'
 
@@ -72,7 +70,7 @@ export async function explore(
   }
   await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadWingLight, loadMeiFloors, loadMeiLight, loadPainted, loadVermin, loadArt])
+  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()

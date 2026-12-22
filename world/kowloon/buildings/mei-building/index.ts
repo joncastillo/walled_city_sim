@@ -1,3 +1,4 @@
+import { meiStarts } from './addresses'
 // Mei's building as one module. The game uses only what is exported here; see README.md.
 import type * as T from 'three'
 import { light } from '../../../../engine/objects'
@@ -56,13 +57,7 @@ export const building = {
       else if (inLot(pos.x, pos.z) && levelAt(pos.y) >= 0) lamp.position.set(-4.5, pos.y + 2.2, Math.max(-3, Math.min(2, pos.z)))
     }
   },
-  starts: {
-    meiDoor: { x: -.2, z: -3.1, yaw: Math.PI / 2 },
-    meiStair: { x: -2.1, z: -3.6, yaw: Math.PI / 2, pitch: -.15 },
-    meiFloor: { x: -2.2, z: -1.6, y: floorY(1), yaw: 2.4, pitch: 0 },
-    meiRoof: { x: -2.2, z: -1.4, y: floorY(top), yaw: 2.2, pitch: .05 },
-    meiStreet: { x: .5, z: 1.6, yaw: 1.3, pitch: .15 },
-  },
+  starts: meiStarts,
 }
 
 export { loadMeiFloors } from './lighting'

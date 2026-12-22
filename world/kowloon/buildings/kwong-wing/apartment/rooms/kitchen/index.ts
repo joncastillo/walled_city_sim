@@ -1,20 +1,20 @@
 import { rod, wire } from '../../../../../../../engine/objects'
 import { about } from '../../../../../../../engine/tag'
-import { bays, kitchen, lot } from '../../../plan'
+import { bays, kitchen as kitchenStart, lot } from '../../../plan'
 import { worktop } from './cooking-tiles'
 import { hob, sinkUnit, sinkDeck, gasCylinder } from './cooking'
 import { pantry } from './pantry'
 import { conditionFor } from '../../../../../condition'
 import { utensilRail } from '../../../../../../../components/household/utensil-rail'
 import { metal, turned } from '../../../../../../../components/household/fittings'
-import type { WingKit } from '../../../kit'
+import type { Room } from '../../module'
 
 // The kitchen at the window end: a tiled counter with stove, sink and gas, shelves and hanging pans above.
-export function cooking(kit: WingKit, n: number, bay: number, y: number, seed: number) {
+export function kitchen({ kit, n, bay, y, seed }: Room) {
   const { g, concrete, tiles, wood, iron, span, solid, shelf } = kit
   const north = bays[bay][0] + .05
   about(g, 'wing-kitchen', () => {
-    const x0 = kitchen + .1, x1 = lot.east - .12
+    const x0 = kitchenStart + .1, x1 = lot.east - .12
     // A notch behind the stove lets the gas line rise past the counter.
     const counter = n === 1 ? worktop(bay) : tiles
     const sinkX = x0 + 1.27

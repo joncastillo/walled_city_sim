@@ -11,7 +11,7 @@ for (const folder of ['apps', 'apps-project', 'world', 'engine', 'engine-project
     if (!file.endsWith('.ts')) continue
     const own = file.startsWith('world/kowloon/buildings/mei-building/')
     for (const from of imports(file)) {
-      if (!own && /mei-building\/.+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
+      if (!own && /mei-building\/(?!site$).+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
       // A room knows only the shared room type.
       if (file.includes('/mei-building/rooms/') && !file.endsWith('/module.ts') && from !== '../module') throw Error(file + ' is not isolated: ' + from)
       const dependency = posix.join(posix.dirname(file), from)

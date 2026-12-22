@@ -1,8 +1,8 @@
 import { bend, mid, slope, streetPoint, yaw } from './survey/south'
 import { blockZ, warningZ } from './ground/kwong-ming/plan'
 import { addresses, frontages } from './locations'
-import { bays, door, doorZ, floorY, openFlat, top } from './buildings/kwong-wing/plan'
-import { building } from './buildings/mei-building'
+import { wingStarts } from './buildings/kwong-wing/site'
+import { meiStarts } from './buildings/mei-building/site'
 import { clinic, wahSing } from './ground/south/walk/lane-shops'
 import { gate } from './ground/tung-tau-tsuen/approach/plan'
 import { laneStart } from './survey/map'
@@ -12,14 +12,8 @@ const middle = ([a, b]: number[]) => (a + b) / 2
 const doorway = middle([shop.doorLeft, shop.doorRight])
 
 export const starts = {
-  wingDoor: { x: -.2, z: middle([door.from, door.to]), yaw: Math.PI / 2 + .14, pitch: -.04 },
-  wingCorridor: { x:-8.62, z:-8.9, y:2.88, yaw:0, pitch:-.05 },
-  wingBath: { x:-6.4, z:-15.5, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
-  wingWasher: { x:-6.4, z:-12.4, y:2.88, yaw:-Math.PI/2+.15, pitch:-.22 },
-  wingSewing: { x:-6.4, z:-9.3, y:2.88, yaw:-Math.PI/2+.2, pitch:-.22 },
-  ...building.starts,
-  lightwell: { x: -2.95, z: -5.3, yaw: Math.PI / 2, pitch: -1.18 },
-  wingRoof: { x:-8.62, z:-9, y:2.88+11*2.72, yaw:-.3, pitch:.02 },
+  ...wingStarts,
+  ...meiStarts,
   // The opening is in the passage past the cycle shop, looking back toward the lane.
   arrival: { x: 6.7, z: laneStart + bend(6.7), yaw: Math.PI / 2 - Math.atan(slope) },
   fresh: { x:5.46,z:.88,yaw:-Math.PI/2,pitch:.26 },
@@ -92,16 +86,5 @@ export const starts = {
 export function startAt(name: string | null) {
   const point = addresses.get(name ?? '')
   if (point) return point
-  // Stable addresses survive changes to the activities inside the flats.
-  // Keep closed homes private and leave the player facing their door.
-  const address = /^wing(\d{1,2})([ABC])(Kitchen|Toilet)?$/.exec(name ?? '')
-  if (address && +address[1] > 0 && +address[1] < top) {
-    const floor = +address[1], bay = 'ABC'.indexOf(address[2])
-    const y = floorY(floor), z = bays[bay][0] + .05
-    if (!openFlat(floor, bay)) return { x: -8.2, y, z: doorZ(bay), yaw: -Math.PI / 2, pitch: -.08 }
-    if (address[3] === 'Toilet') return { x: -6.83, y, z: z + 1.95, yaw: 0, pitch: -.47 }
-    if (address[3] === 'Kitchen') return { x: -2.45, y, z: z + 1.34, yaw: .15, pitch: -.42 }
-    return { x: -6.4, y, z: doorZ(bay), yaw: -Math.PI / 2 + .15, pitch: -.18 }
-  }
   return name && Object.hasOwn(starts, name) ? starts[name as keyof typeof starts] : starts.arrival
 }

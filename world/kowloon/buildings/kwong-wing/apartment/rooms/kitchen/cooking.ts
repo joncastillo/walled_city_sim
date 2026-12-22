@@ -1,6 +1,6 @@
 import { cylinderPaint, gasMark, stoveTrim } from './stove-trim'
 import { coldFeed, handwheel, nozzle, rolledBasin } from '../toilet/wash-fittings'
-import { plateRack } from '../../../crockery'
+import { plateRack } from './crockery'
 import * as T from 'three'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
 import { box, rod, random } from '../../../../../../../engine/objects'

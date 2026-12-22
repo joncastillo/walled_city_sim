@@ -7,10 +7,10 @@ import { bays, corridor, toiletEnd, toiletSide, top } from '../../../plan'
 import { cistern, floorPan, porcelainBasin, showerRose, washPail } from './wash'
 import { soft } from '../../../../../../../components/household/fittings'
 import { squatPan } from '../../../../../interiors/washroom'
-import type { WingKit } from '../../../kit'
+import type { Room } from '../../module'
 
 // The toilet by the door: its own walls to the ceiling, a door, a squat pan, a high cistern and a bucket.
-export function toilet(kit: WingKit, n: number, bay: number, y: number, ceiling: number) {
+export function toilet({ kit, n, bay, y, ceiling }: Room) {
   const { g, bare, tiles, wood, iron, span, solid, wallZ, washCoat } = kit
   const north = bays[bay][0] + .05, side = toiletSide(bay), west = corridor + .05
   about(g, 'wing-toilet', () => {

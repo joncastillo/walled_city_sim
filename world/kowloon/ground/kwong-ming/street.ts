@@ -1,11 +1,7 @@
-import { registerWing } from '../../buildings/kwong-wing/visibility'
-import { registerWell } from '../../buildings/kwong-wing/lightwell'
+import { sites, mountSites } from '../sites'
 import { rememberWalls } from '../../../../engine/batch-visibility'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { releaseGeometry, packBatchPositions } from '../../../../engine/release-geometry'
-import { applyMeiLight } from '../../mei-light'
-import { salonShop } from '../../shops/barber/salon-shop'
-import { upperRooms } from './upper-rooms'
 import { tag, about, docOf } from '../../../../engine/tag'
 import { notice } from '../../shops/shared/notices'
 import { rubbishPile } from '../../../../components/props/rubbish'
@@ -34,7 +30,7 @@ import { tangles } from './tangles'
 import { northServices } from './north-services'
 import { directions } from './directions'
 import { servicePassage } from './postman'
-import { electrical, meterBank } from './electrical'
+import { electrical } from './electrical'
 import { approach } from '../tung-tau-tsuen/approach'
 import { roadside } from '../tung-tau-tsuen/shops'
 import { gate } from '../tung-tau-tsuen/approach/plan'
@@ -45,7 +41,6 @@ import { checkSeams } from '../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { demolish } from './demolish'
-import { building } from '../../buildings/mei-building'
 import * as T from 'three'
 import { batch, box, light, random, rod } from '../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
@@ -194,7 +189,9 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   }
   noodleFront(shell,tiles,wall,rust)
   overhangs(shell, wall)
-  massing(shell, wall)
+  const mount = mountSites(shell, scene, low)
+  const roots = mount('standing')
+  massing(shell, wall, roots)
   about(shell, 'wires', () => wiring(shell, r))
   tangles(shell)
   northServices(shell, scene, low)
@@ -279,25 +276,13 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
     progress?.(68, 'Building apartments...')
     await yieldStreet()
   }
-  building.build(shell, scene)
-  salonShop(scene, low, building.shop)
-  upperRooms(shell)
-  applyMeiLight(shell)
+  mount('cleared')
   lanePieces(shell)
-  // The meter bank, one meter for each of the building's units.
-  const meters = new T.Group()
-  meterBank(meters, building.units)
-  const bank = meters.children[0]
-  bank.position.set(building.meterWall.x, .45, building.meterWall.z)
-  bank.rotation.y = building.meterWall.facing
-  bank.scale.setScalar(.68)
-  shell.add(tag(meters, 'meter'))
   if (lightGraphics) {
     progress?.(71, 'Grouping street objects...')
     await yieldStreet()
   }
-  registerWell(scene)
-  registerWing(scene)
+  for (const site of sites) site.register?.(scene)
   rememberWalls(scene, shell)
   const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
   if (!(import.meta.env.DEV && (window as any).__noBake)) await batchNamed(shell, low)

@@ -1,9 +1,5 @@
 import { link, onLink } from './crossing'
-import { inWing, lot } from './buildings/kwong-wing/plan'
-import { wingPlace, wingRoute, wingElevation, wingCeiling } from './buildings/kwong-wing/walk'
-import { stair as wingStair } from './buildings/kwong-wing/plan'
-import { building } from './buildings/mei-building'
-import { inWell } from './buildings/kwong-wing/lightwell'
+import { sites } from './ground/sites'
 import { businesses } from './ground/tung-tau-tsuen/shops/plan'
 import { gate, northAt } from './ground/tung-tau-tsuen/approach/plan'
 import { laneHeight } from './ground/kwong-ming/grade'
@@ -14,20 +10,16 @@ import { laneShopAt } from './ground/south/walk/lane-shops'
 
 export function ceilingAt(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y + link.head
-  if (inWing(x,z)) return wingCeiling(x,z,y)
-  return building.contains(x,z) ? building.ceiling(x,z,y) : Infinity
+  return sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
 }
 
 export function isClimbing(x: number, z: number) {
-  if (inWing(x,z)) return x > wingStair.landing && x < wingStair.turn && z > wingStair.inner
-  return building.climbing(x,z)
+  return sites.some(s => s.climbing(x,z))
 }
 
 export function elevation(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y
-  if (laneHeight(x,z)) return laneHeight(x,z)
-  if (inWing(x,z)) return wingElevation(x,z,y)
-  return building.contains(x,z) ? building.elevation(x,z,y) : 0
+  return laneHeight(x,z) || sites.find(s => s.contains(x,z))?.elevation(x,z,y) || 0
 }
 
 // Mei has no home while her building stands empty.
@@ -39,17 +31,18 @@ const routes = [inAlley, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
   if (onLink(x, z, y, radius)) return true
-  if (inWing(x,z) && wingRoute(x,z,radius,y)) return true
-  if (building.contains(x,z) && building.open(x,z,radius,y)) return true
+  if (sites.some(s => s.contains(x,z) && s.open(x,z,radius,y))) return true
   // Upstairs there is only the building to stand in.
-  if (y < .5 && inWell(x,z,radius)) return true
+  if (y < .5 && sites.some(s => s.outside?.(x,z,radius))) return true
   return y < .5 && routes.some((contains) => contains(x, z, radius))
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
   if (onLink(x, z, y)) return '9 / F workshop crossing'
-  if (y < .5 && inWell(x,z,0) && z > lot.south) return 'Lightwell'
-  if (inWing(x,z) && x < lot.east) return wingPlace(x,z,y)
+  for (const site of sites) {
+    const room = site.place(x,z,y)
+    if (room) return room
+  }
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {
     const shop = businesses.find(b => Math.abs(x - gate.x - b.x) < 1.4)
@@ -66,8 +59,6 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     if (z <= street.south) return 'South street'
     return x < porkShop.east + .2 ? 'Roast pork workshop' : 'Sundries shop'
   }
-  const inBuilding = building.place(x,z,y)
-  if (inBuilding) return inBuilding
   if (x< -toiletFront && Math.abs(z-toiletZ)<.91 && y<.1) return 'Lightwell'
   if (z > 7 && Math.abs(x) < 1.45) return 'Water standpipe'
   if (x > .97 && z>.04 && z<2.41) return 'Provisions shop'

@@ -1,5 +1,4 @@
 import { topLoader } from '../../../../../../../components/household/top-loader'
-import { annex } from '../../../extension'
 import { chest, tune } from './chest'
 import { linen } from './linen'
 import { finishFurniture, finishHungBed } from '../../layouts/finish'
@@ -14,14 +13,13 @@ import { hungBed } from '../../../../../../../components/household/hung-bed'
 import { sleeper } from '../../../../../../../components/household/hung-bed/sleeper'
 import { ceilingFan } from '../../../../../../../components/household/ceiling-fan'
 import { wallClock } from '../../../../../../../components/household/wall-clock'
-import { bays, flats, corridor, kitchen, openFlat, toiletEnd, toiletSide, top, type Kind } from '../../../plan'
-import type { WingKit } from '../../../kit'
+import { bays, flats, corridor, kitchen, openFlat, toiletEnd, toiletSide } from '../../../plan'
+import type { Room } from '../../module'
 
 // What stands in a flat is its module's list. The kitchen is built in, and the fan and clock hang in every one.
-export function furnish(kit: WingKit, n: number, kind: Kind, bay: number, y: number, ceiling: number) {
+export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   const { g, wood, iron, solid, put } = kit
-  const x0 = corridor + .05, north = bays[bay][0] + .05, seed = n * 13 + bay * 7
-  if (n === top - 1) return annex(g, n, bay, kind, y, ceiling)
+  const x0 = corridor + .05, north = bays[bay][0] + .05
   const slung = n === 1 && kind === 'bath'
   const south = bays[bay][1] - .05
   const doc = 'wing-flat-' + kind

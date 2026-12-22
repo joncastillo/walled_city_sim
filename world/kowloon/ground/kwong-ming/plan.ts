@@ -1,4 +1,4 @@
-import { entrance } from '../../buildings/kwong-wing/footprint'
+import { entrance } from '../../buildings/kwong-wing/site'
 import { crossings, halfWidth, laneStart, laneEnd, seal } from '../../survey/map'
 import { cleared } from './demolish'
 import { projections, noodleBay, workshop, repairDoor, repairShift, modelFittings } from '../../shops/shared/workshop-plan'

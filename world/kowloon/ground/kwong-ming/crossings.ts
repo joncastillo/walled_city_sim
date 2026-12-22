@@ -1,5 +1,5 @@
-import { northEdge } from '../../buildings/kwong-wing/footprint'
-import { floorY, lot } from '../../buildings/kwong-wing/plan'
+import { northEdge } from '../../buildings/kwong-wing/site'
+import { floorY, lot } from '../../buildings/kwong-wing/site'
 import { tag } from '../../../../engine/tag'
 import { residentialFront } from './residential-front'
 import { standpipe } from './standpipe'

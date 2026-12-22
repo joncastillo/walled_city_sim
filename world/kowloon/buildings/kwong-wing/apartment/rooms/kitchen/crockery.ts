@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { random, rod } from '../../../../engine/objects'
-import { canvasMap } from '../../../../materials/canvas-map'
-import { bend, metal, turned } from '../../../../components/household/fittings'
+import { random, rod } from '../../../../../../../engine/objects'
+import { canvasMap } from '../../../../../../../materials/canvas-map'
+import { bend, metal, turned } from '../../../../../../../components/household/fittings'
 
 const patterns = new Map<number, T.Material>()
 

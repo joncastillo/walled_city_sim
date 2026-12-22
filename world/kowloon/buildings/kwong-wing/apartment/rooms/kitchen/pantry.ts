@@ -1,5 +1,5 @@
 import { tiffin, vacuumFlask } from './pantry-stack'
-import { riceBowls } from '../../../crockery'
+import { riceBowls } from './crockery'
 import * as T from 'three'
 import { box, random, rod } from '../../../../../../../engine/objects'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
