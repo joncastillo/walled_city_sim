@@ -7,7 +7,7 @@ import { box, rod, random } from '../../../../../../../engine/objects'
 import { aged } from '../../../../../../../materials/oxidation'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-export function hob(g: T.Group, x: number, y: number, z: number) {
+export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Group) {
   stoveTrim(g, x, y, z)
   const iron = metal('#393831'), steel = metal('#737773'), grip = '#282723'
   soft(g, 'Twin gas stove', [x + .4, y + .03, z + .25], [.64, .06, .34], .012, aged('#475353'))
@@ -29,6 +29,12 @@ export function hob(g: T.Group, x: number, y: number, z: number) {
     [wok + side * .176, at + .093, mid + .032], [wok + side * .134, at + .074, mid + .045],
   ], .009, iron)
   const k = x + .56
+  if (kettle) {
+    // Study 7 analogue. Seat the foot ring on the right burner.
+    kettle.position.set(k, at, mid)
+    g.add(kettle)
+    return
+  }
   turned(g, 'Aluminium kettle', [k, at, mid], [
     [0, 0], [.079, 0], [.094, .013], [.1, .064], [.094, .101], [.071, .126],
     [.054, .133], [.054, .14], [0, .14],
