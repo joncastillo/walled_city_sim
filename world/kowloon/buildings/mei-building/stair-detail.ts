@@ -11,7 +11,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { railGrip } from '../../../../components/architecture/rail-grip'
-import { b1Part } from '../../../../components/architecture/b1-parts'
+import { hasB1Part, b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 
 const { tread, mid, turn, south } = stair
@@ -153,6 +153,8 @@ function writing(lines: string[], size: number, seed = 38) {
   return new T.MeshStandardMaterial({ map, transparent: true, roughness: .92, depthWrite: false })
 }
 
+const unseen = new T.MeshStandardMaterial({ visible: false })
+
 // The first-floor landing and the services hung in the well up to it.
 export function stairServices(g: T.Group) {
   const first = floorY(1), ceiling = floorY(2) - .2, street = first - .2
@@ -197,9 +199,12 @@ export function stairServices(g: T.Group) {
     // Lit live, so the floor's baked map keeps its layout until the floor is rebaked.
     screen.traverse(o => { o.userData.excludeFromBake = true })
     g.add(screen)
-    // A fluorescent batten over the landing.
+    // The first floor landing's lamp is now drawn by fittings.ts. This plain batten stays, hidden once that part is
+    // loaded, because the floor's light bake counts it.
+    const at = g.children.length
     box(g, [-2.2, ceiling - .025, -3.2], [.1, .045, 1.0], aged('#b7b2a0'))
     rod(g, [-2.2, ceiling - .065, -3.66], [-2.2, ceiling - .065, -2.74], .018, new T.MeshBasicMaterial({ color: '#e8e6d8' }), 8)
+    if (hasB1Part('lamp-tube-batten')) for (const old of g.children.slice(at)) old.traverse(o => { if (o instanceof T.Mesh) o.material = unseen })
     // Red writing on the landing wall, as on the wall beside the flight in P38. The words are inferred.
     const words = [String.fromCodePoint(0x5929, 0x53f0), String.fromCodePoint(0x8acb, 0x52ff, 0x5806, 0x7269), '3' + String.fromCodePoint(0x6a13, 0x88dc, 0x8863), '385 2716']
     const note = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), writing(words, 78))
