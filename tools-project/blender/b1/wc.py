@@ -15,12 +15,15 @@ Z0, Z1 = 1.85, 3.05
 VENTS = [(-5.95, -5.60), (-4.40, -4.05)]
 PAN_Z, PAN_L = 2.62, .56
 made = {}
+# Parts that scored as well or better without an H3-Image painting: they take the procedural maps of wc_flat_maps.py.
+UNWRAPPED = {'pan', 'cistern', 'vent', 'walls', 'ceiling', 'door', 'basin', 'shower', 'bucket', 'drain'}
+flat = False
 
 
 def mat(name, color='#808080', rough=.8, metal=0.0, image=None):
     if name not in made:
         made[name] = common.material('wc-' + name, color, rough, metal,
-                                     image and 'tools-project/blender/b1/maps/wc-%s.png' % image)
+                                     image and 'tools-project/blender/b1/maps/wc%s-%s.png' % ('f' if flat else '', image))
     return made[name]
 
 
@@ -132,10 +135,9 @@ def outline(s=1.0, dz=0.0, n=56):
         t = math.tau * k / n
         c, q = math.cos(t), math.sin(t)
         z = math.copysign(abs(q) ** .8, q)
-        # Wide and round at the wall, narrower in front, with a shallow waist that sits a little to one side.
-        w = .108 + .068 * (z + 1) / 2
-        w *= 1 - (.13 if c > 0 else .09) * math.exp(-((z + .08 - .06 * (c < 0)) / .26) ** 2)
-        out.append((math.copysign(abs(c) ** .72, c) * w * s * (1 + .012 * math.sin(3 * t + 1)), z * PAN_L / 2 * s + dz))
+        w = .118 + .052 * (z + 1) / 2
+        w *= 1 - .17 * math.exp(-((z - .02) / .24) ** 2)
+        out.append((math.copysign(abs(c) ** .72, c) * w * s, z * PAN_L / 2 * s + dz))
     return out
 
 
@@ -159,33 +161,22 @@ def ringed(parent, name, verts, n, count, finish, uv):
 
 def pan(i, root):
     cx = sum(ROOMS[i]) / 2
+    glaze = mat('pan', rough=.1, image='pan')
+    rings = [(1.02, -.006, 0), (1.0, .012, 0), (.955, .024, 0), (.875, .025, 0), (.81, .014, 0), (.74, -.01, .006),
+             (.58, -.033, .035), (.30, -.042, .085), (.11, -.045, .11)]
     n = 56
-    # A broad glazed rim a little proud of the floor, then one hollow falling to the trap near the back.
-    rings = [(1.015, -.002, 0), (1.0, .012, 0), (.955, .019, 0), (.85, .019, 0), (.80, .012, 0), (.755, -.006, .002),
-             (.66, -.026, .012), (.52, -.038, .034), (.36, -.045, .066), (.2, -.048, .098)]
-    dark = [1, 1, 1, 1, .95, .82, .66, .52, .38, .24]
     verts = [(cx + x, WET + h, PAN_Z + z) for s, h, dz in rings for x, z in outline(s, dz, n)]
     last = len(rings) - 1
-    bowl = ringed(root, 'bowl', verts, n, len(rings), mat('pan', rough=.1, image='pan'), lambda r, k: (2 * k / n, r / last))
-    shade(bowl, lambda k: dark[k // n])
-    mesh(root, 'outfall', verts[last * n:], [tuple(range(n - 1, -1, -1))], [[(.5, .5)] * n], mat('pit', '#0c0a07', .4))
-    # A thin ragged line of mortar where the floor meets the ware.
-    random.seed(11 + i)
-    jag = [1.06 + random.random() * .03 for _ in range(n)]
-    lip = [(cx + x * m, WET + h, PAN_Z + z * (1 + (m - 1) * .5)) for grow, h in ((1.0, .0008), (.955, .006), (.93, .011))
-           for (x, z), m in zip(outline(1.0, 0, n), [j * grow if grow == 1.0 else grow * 1.065 for j in jag])]
-    ringed(root, 'mortar', lip, n, 3, mat('mortar', '#5a5347', .9), lambda r, k: (k / n, r / 2))
-    water = [(cx + x, WET - .041, PAN_Z + z) for x, z in outline(.34, .082, n)]
-    mesh(root, 'water', water, [tuple(range(n - 1, -1, -1))], [[(0, 0)] * n], mat('water', '#4a3f24', .02, .5))
-    for k in range(7):
-        x, z = cx + (random.random() - .5) * .09, PAN_Z + .06 + random.random() * .1
-        box(root, 'debris', (x, WET - .041, z), (x + .006 + random.random() * .012, WET - .039, z + .004), mat('debris', '#8d8468', .8))
+    ringed(root, 'bowl', verts, n, len(rings), glaze, lambda r, k: (2 * k / n, r / last))
+    mesh(root, 'outfall', verts[last * n:], [tuple(range(n - 1, -1, -1))], [[(.5, .5)] * n], mat('pit', '#14100b', .4))
+    water = [(cx + x, WET - .031, PAN_Z + z) for x, z in outline(.6, .04, n)]
+    mesh(root, 'water', water, [tuple(range(n - 1, -1, -1))], [[(0, 0)] * n], mat('pooldark', '#1d1a12', .03))
 
 
 def cistern(i, root):
     cx = sum(ROOMS[i]) / 2
     ware, iron = mat('cistern', rough=.12, image='cistern'), mat('iron', rough=.55, metal=.4, image='iron')
-    pale = mat('flush', rough=.5, metal=.3, image='flush')
+    pale = mat('flushpaint', '#8d887c', .55, .15)
     y0, y1, front, back = F + 1.28, F + 1.585, Z1 - .2, Z1 - .012
     body = box(root, 'tank', (cx - .25, y0, front), (cx + .25, y1, back), ware, .032, taper=.022)
     uv = body.data.uv_layers[0].data
@@ -193,21 +184,22 @@ def cistern(i, root):
         for li in poly.loop_indices:
             v = body.data.vertices[body.data.loops[li].vertex_index].co
             uv[li].uv = ((cx + .25 - v.x) / .5, (v.z - y0) / (y1 - y0))
-    box(root, 'lid', (cx - .262, y1 - .004, front - .014), (cx + .262, y1 + .036, back), mat('enamel', rough=.12, image='enamel'), .014)
+    lid = box(root, 'lid', (cx - .252, y1 - .002, front - .005), (cx + .252, y1 + .02, back), ware, .009)
+    for k, loop in enumerate(lid.data.uv_layers[0].data):
+        loop.uv = (.3 + loop.uv[0] * .2, .15 + loop.uv[1] * .1)
     lip = Z1 - .085
     tube(root, 'flush', bend([(cx, y0 + .01, lip), (cx, F + .62, lip), (cx, F + .5, lip + .012), (cx, F + .18, lip + .012),
                               (cx, WET + .02, PAN_Z + PAN_L / 2 - .005)], .07), .022, pale)
-    for y in (y0 - .012, F + .62):
-        lathe(root, 'collar', (cx, y - .025, lip), [(.022, 0), (.033, .004), (.033, .045), (.022, .05)], pale, 16)
-    lathe(root, 'band', (cx, F + .9, lip), [(.022, 0), (.028, .003), (.028, .02), (.022, .023)], mat('rust', '#5a3a26', .7, .3), 16)
-    tube(root, 'stud', [(cx, F + .912, lip), (cx, F + .912, Z1 - .004)], .007, iron, 8)
-    # The supply comes down on the right (-x), with a stop tap.
-    x = cx - .315
-    tube(root, 'supply', bend([(cx - .235, y1 - .08, Z1 - .08), (x, y1 - .08, Z1 - .08), (x, y1 - .02, Z1 - .032),
-                               (x, CEIL, Z1 - .032)], .035), .017, mat('blackiron', '#27231f', .55, .5))
-    for y in (F + 1.9, F + 2.35):
-        box(root, 'saddle', (x - .032, y, Z1 - .05), (x + .032, y + .022, Z1 - .004), iron, .004)
-    lathe(root, 'tap', (x, F + 1.99, Z1 - .032), [(.017, 0), (.03, .006), (.03, .055), (.017, .062)], mat('rust', '#5a3a26', .7, .3), 14)
+    lathe(root, 'coupling', (cx, y0 - .05, lip), [(.022, 0), (.03, .004), (.03, .046), (.022, .05)], mat('knob', '#cfc9b4', .6), 16)
+    lathe(root, 'joint', (cx, F + .6, lip), [(.022, 0), (.027, .003), (.027, .035), (.022, .038)], pale, 16)
+    tube(root, 'stud', [(cx, F + .618, lip), (cx, F + .618, Z1 - .004)], .006, iron, 8)
+    # The supply drops straight in behind the upper right corner (-x), with a brown stop valve partway.
+    x, grey = cx - .275, mat('greyiron', '#3b3833', .55, .45)
+    tube(root, 'supply', bend([(cx - .22, y1 - .05, Z1 - .03), (x, y1 - .05, Z1 - .03), (x, CEIL, Z1 - .03)], .035), .012, grey)
+    for y in (F + 2.05, F + 2.4):
+        box(root, 'saddle', (x - .024, y, Z1 - .045), (x + .024, y + .018, Z1 - .004), grey, .004)
+    lathe(root, 'tap', (x, F + 1.9, Z1 - .03), [(.012, 0), (.025, .006), (.025, .05), (.012, .056)], mat('rust', '#5a3a26', .7, .3), 14)
+    tube(root, 'taphandle', [(x, F + 1.925, Z1 - .03), (x - .045, F + 1.925, Z1 - .045)], .006, mat('rust', '#5a3a26', .7, .3), 8)
     cord = mat('cord', '#4c473d', .8)
     knob = mat('knob', '#cfc9b4', .6)
     tube(root, 'lever', [(cx - .245, y1 - .035, front + .05), (cx - .295, y1 - .03, front + .045)], .008, knob)
@@ -219,26 +211,31 @@ def cistern(i, root):
 def holes(i):
     """Two plain openings side by side over the cistern, as in U15."""
     cx = sum(ROOMS[i]) / 2
-    return [(cx - .19, cx - .014), (cx + .014, cx + .19)], F + 1.74, F + 1.885
+    return [(cx - .204, cx - .014), (cx + .014, cx + .204)], F + 1.66, F + 1.835
 
 
 def vent(i, root):
     openings, y0, y1 = holes(i)
-    dark, mesh_, grime = mat('ventdark', '#100e0c', .95), mat('mesh', '#37332c', .7, .3), mat('mortar', '#5a5347', .9)
+    dark, grime = mat('ventdark', '#14110e', .95), mat('ventdust', '#26221d', .95)
+    z = Z1 - .006
     random.seed(21 + i)
     for x0, x1 in openings:
-        quad(root, 'dark', [(x1, y0, Z1 - .0058), (x0, y0, Z1 - .0058), (x0, y1, Z1 - .0058), (x1, y1, Z1 - .0058)], [(0, 0)] * 4, dark)
-        for k in range(1, 12):
-            x = x0 + (x1 - x0) * k / 12
-            tube(root, 'wire', [(x, y0, Z1 - .0068), (x, y1, Z1 - .0068)], .0009, mesh_, 4, False)
-        for k in range(1, 10):
-            y = y0 + (y1 - y0) * k / 10
-            tube(root, 'wire', [(x0, y, Z1 - .0069), (x1, y, Z1 - .0069)], .0009, mesh_, 4, False)
-        # Chipped plaster round the edge.
-        ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
-        for (px, py), (qx, qy) in zip(ring, ring[1:]):
-            pts = [(px + (qx - px) * k / 8 + (random.random() - .5) * .004, py + (qy - py) * k / 8 + (random.random() - .5) * .004, Z1 - .0065) for k in range(9)]
-            tube(root, 'edge', pts, .0042, grime, 5, False)
+        # The depth is painted on: four reveals in shade running back to a smaller dark panel.
+        d = .026
+        outer = [(x1, y0), (x0, y0), (x0, y1), (x1, y1)]
+        inner = [(x1 - d, y0 + d), (x0 + d, y0 + d), (x0 + d, y1 - d * 1.5), (x1 - d, y1 - d * 1.5)]
+        for k, tone in enumerate(('#8c826c', '#665e4f', '#3c372f', '#554e42')):
+            j = (k + 1) % 4
+            quad(root, 'reveal', [(*outer[k], z), (*outer[j], z), (*inner[j], z), (*inner[k], z)], [(0, 0)] * 4, mat('reveal%d' % k, tone, .95))
+        quad(root, 'dark', [(*p, z) for p in inner], [(0, 0)] * 4, dark)
+        for k in range(1, 7):
+            x = x0 + d + (x1 - x0 - 2 * d) * k / 7
+            tube(root, 'wire', [(x, y0 + d, z - .001), (x, y1 - d * 1.5, z - .001)], .001, grime, 4, False)
+        # Dust lying on the sill and broken plaster along the edge.
+        for k in range(14):
+            px = x0 + random.random() * (x1 - x0 - .016)
+            py = (y0 - .004 if k % 2 else y1 - .004) + random.random() * .006
+            box(root, 'chip', (px, py, z - .002), (px + .006 + random.random() * .012, py + .004, z), mat('mortar', '#5a5347', .9))
 
 
 def walls(i, root):
@@ -303,7 +300,7 @@ def floor(i, root):
 def ceiling(i, root):
     x0, x1 = ROOMS[i]
     y = CEIL - .005
-    uv = lambda x, z: ((x - x0) / 1.4 + i * .4, (z - Z0) / 1.4)
+    uv = (lambda x, z: ((z - Z0) / 1.2, (x1 - x) / 1.1)) if i else (lambda x, z: ((x - x0) / 1.1, (z - Z0) / 1.2))
     pts = [(x0, y, Z0), (x1, y, Z0), (x1, y, Z1), (x0, y, Z1)]
     quad(root, 'ceiling', pts, [uv(p[0], p[2]) for p in pts], mat('ceil', rough=.95, image='ceil'))
 
@@ -322,14 +319,13 @@ def door(i, root):
     random.seed(3 + i)
     for k in range(4):
         z = z0 + wide * k / 4
-        box(root, 'board', (x - .016, WET + .012 + random.random() * .012, z + .002), (x + .016, F + 2.0, z + wide / 4 - .002), paint, .004, .8)
-    for y in (F + .28, F + 1.08, F + 1.78):
-        box(root, 'ledge', (x + .015, y, z0 + .02), (x + .034, y + .085, z0 + wide - .02), paint, .005, .8)
+        box(root, 'board', (x - .016, WET + .015, z + .0008), (x + .016, F + 2.0, z + wide / 4 - .0008), paint, .002, .9)
+    box(root, 'ledge', (x + .0155, F + 1.08, z0 + .02), (x + .024, F + 1.155, z0 + wide - .02), paint, .002, .9)
     for y in (F + .32, F + 1.82):
-        box(root, 'hinge', (x + .033, y, z0), (x + .039, y + .03, z0 + .2), iron, .002)
-    box(root, 'bolt', (x + .034, F + 1.12, z0 + wide - .16), (x + .05, F + 1.14, z0 + wide - .02), iron, .003)
-    tube(root, 'handle', bend([(x + .034, F + 1.0, z0 + wide - .07), (x + .062, F + 1.0, z0 + wide - .07),
-                               (x + .062, F + .9, z0 + wide - .07), (x + .034, F + .9, z0 + wide - .07)], .012), .006, iron, 8)
+        box(root, 'hinge', (x + .0158, y, z0), (x + .02, y + .032, z0 + .19), iron, .001)
+    box(root, 'bolt', (x + .016, F + 1.2, z0 + wide - .16), (x + .032, F + 1.22, z0 + wide - .02), iron, .003)
+    tube(root, 'handle', bend([(x + .016, F + 1.0, z0 + wide - .07), (x + .046, F + 1.0, z0 + wide - .07),
+                               (x + .046, F + .9, z0 + wide - .07), (x + .016, F + .9, z0 + wide - .07)], .012), .006, iron, 8)
 
 
 def basin(i, root):
@@ -339,11 +335,12 @@ def basin(i, root):
     lathe(root, 'bowl', (cx, y, z), [(.001, .0), (.06, .004), (.12, .028), (.152, .075), (.166, .155), (.172, .166), (.166, .175),
                                       (.152, .172), (.138, .14), (.11, .075), (.06, .045), (.02, .038)], ware, 40, .95)
     lathe(root, 'rim', (cx, y + .16, z), [(.166, 0), (.176, .006), (.172, .017), (.163, .014)], mat('blue', '#24345c', .2), 40, .95)
-    lathe(root, 'plug', (cx, y + .037, z), [(.022, 0), (.018, .004), (.001, .003)], mat('pit', '#14100b', .4), 16)
+    lathe(root, 'strainer', (cx, y + .0372, z), [(.025, 0), (.021, .004), (.016, .0015)], mat('brass', '#8d7040', .25, .85), 20)
+    lathe(root, 'plug', (cx, y + .0385, z), [(.016, 0), (.001, .0005)], mat('pit', '#14100b', .4), 16)
     for s in (-.11, .11):
         box(root, 'plate', (x1 - .012, y - .17, z + s - .018), (x1 - .004, y + .1, z + s + .018), iron, .002)
-        box(root, 'arm', (x1 - .25, y + .032, z + s - .011), (x1 - .006, y + .052, z + s + .011), iron, .003)
-        tube(root, 'stay', [(x1 - .008, y - .15, z + s), (x1 - .2, y + .036, z + s)], .009, iron, 8)
+        tube(root, 'arm', bend([(x1 - .008, y + .075, z + s), (x1 - .09, y + .06, z + s * 1.45), (x1 - .2, y + .06, z + s * 1.35)], .03), .009, iron, 8)
+        tube(root, 'stay', [(x1 - .008, y - .15, z + s), (x1 - .15, y + .058, z + s * 1.4)], .009, iron, 8)
         for h in (-.14, .08):
             tube(root, 'screw', [(x1 - .016, y + h, z + s), (x1 - .012, y + h, z + s)], .008, mat('rust', '#5a3a26', .7, .3), 8)
     brass = mat('brass', '#8d7040', .35, .8)
@@ -363,7 +360,7 @@ def basin(i, root):
 
 def shower(i, root):
     x1, z = ROOMS[i][1], Z1 - .42
-    iron, brass = mat('iron', rough=.55, metal=.4, image='iron'), mat('brass', '#7d6438', .4, .8)
+    iron, brass = mat('galv', rough=.38, metal=.55, image='galv'), mat('brass', '#7d6438', .4, .8)
     pit = mat('pit', '#0c0a07', .4)
     x = x1 - .035
     # Up from an elbow in the wall, through an inline stop valve, to a bell rose.
@@ -372,16 +369,19 @@ def shower(i, root):
     tube(root, 'union', [(x, F + .925, z), (x, F + .95, z)], .02, iron, 6)
     for y in (F + .98, F + 1.075):
         tube(root, 'nut', [(x, y, z), (x, y + .018, z)], .023, brass, 6)
-    lathe(root, 'body', (x, F + .996, z), [(.016, 0), (.028, .02), (.03, .04), (.028, .06), (.016, .08)], brass, 14)
-    tube(root, 'stem', [(x, F + 1.036, z), (x - .06, F + 1.036, z)], .008, brass, 8)
+    lathe(root, 'body', (x, F + .996, z), [(.016, 0), (.025, .006), (.025, .074), (.016, .08)], brass, 6)
+    tube(root, 'bonnet', [(x - .02, F + 1.036, z), (x - .038, F + 1.036, z)], .018, brass, 6)
+    tube(root, 'gland', [(x - .038, F + 1.036, z), (x - .046, F + 1.036, z)], .012, brass, 6)
+    tube(root, 'stem', [(x, F + 1.036, z), (x - .062, F + 1.036, z)], .006, brass, 8)
+    tube(root, 'hub', [(x - .058, F + 1.036, z), (x - .072, F + 1.036, z)], .01, brass, 8)
     hand = x - .062
     tube(root, 'wheel', [(hand, F + 1.036 + math.sin(a) * .033, z + math.cos(a) * .033) for a in [math.tau * k / 20 for k in range(21)]], .0055, brass, 8, False)
     for a in (0, math.pi / 2):
         tube(root, 'spoke', [(hand, F + 1.036 - math.sin(a) * .033, z - math.cos(a) * .033), (hand, F + 1.036 + math.sin(a) * .033, z + math.cos(a) * .033)], .0035, brass, 6)
     for y in (F + 1.35, F + 1.82):
-        tube(root, 'strap', [(x1 - .003, y, z - .028), (x - .004, y, z - .017), (x - .019, y, z), (x - .004, y, z + .017), (x1 - .003, y, z + .028)], .005, iron, 8)
-        for s in (-.03, .03):
-            tube(root, 'screw', [(x1 - .011, y, z + s), (x1 - .004, y, z + s)], .007, iron, 8)
+        tube(root, 'strap', bend([(x1 - .004, y, z - .042), (x1 - .006, y, z - .019), (x - .014, y, z - .018), (x - .02, y, z), (x - .014, y, z + .018), (x1 - .006, y, z + .019), (x1 - .004, y, z + .042)], .008, 3), .006, iron, 8)
+        for s in (-.036, .036):
+            tube(root, 'screw', [(x1 - .016, y, z + s), (x1 - .004, y, z + s)], .008, brass, 6)
     top = (x - .2, F + 1.93, z)
     lathe(root, 'rose', top, [(.001, .0), (.058, .0), (.066, .006), (.062, .014), (.04, .026), (.018, .048), (.02, .056), (.013, .072)], iron, 24)
     for r, m in ((.0, 1), (.02, 8), (.042, 14)):
@@ -392,11 +392,13 @@ def shower(i, root):
 
 def bucket(i, root):
     x0 = ROOMS[i][0]
-    cx, cz = x0 + .205, Z1 - .39
+    cx, cz = x0 + .19, Z1 - .28
     red, water = mat('plastic', rough=.35, image='plastic'), mat('pailwater', '#5d645c', .02, .6)
-    lathe(root, 'pail', (cx, WET, cz), [(.001, .004), (.122, .0), (.128, .02), (.158, .29), (.169, .296), (.168, .308), (.154, .308),
+    lathe(root, 'pail', (cx, WET, cz), [(.001, .004), (.122, .0), (.128, .02), (.1365, .085), (.142, .09), (.141, .097), (.1455, .15), (.15, .2),
+                                         (.156, .205), (.155, .213), (.158, .286), (.17, .292), (.174, .303), (.167, .312), (.154, .308),
                                          (.148, .28), (.118, .022), (.001, .018)], red, 36, 1, (2, 1))
-    lathe(root, 'water', (cx, WET + .225, cz), [(.1425, 0), (.001, 0)], water, 36)
+    pool = lathe(root, 'water', (cx, WET + .225, cz), [(.1425, 0), (.11, 0), (.05, 0), (.001, 0)], water, 36)
+    shade(pool, lambda k: (1.0, .75, .45, .35)[k // 36])
     lathe(root, 'scum', (cx, WET + .2262, cz), [(.1428, 0), (.135, 0)], mat('mortar', '#8d8570', .7), 36)
     wire = mat('iron', rough=.55, metal=.4, image='iron')
     # Two lugs under the rim and a wire bail fallen against the front of the pail.
@@ -405,8 +407,8 @@ def bucket(i, root):
     arc = [(cx + math.cos(a) * .172, WET + .272 - math.sin(a) * .14, cz - math.sin(a) * .172) for a in [math.pi * k / 20 for k in range(21)]]
     tube(root, 'bail', arc, .0035, wire, 6)
     blue = mat('scoop', '#3d5874', .42)
-    lathe(root, 'scoop', (cx + .035, WET + .2, cz - .015), [(.001, 0), (.05, .004), (.064, .055), (.071, .06), (.07, .066), (.058, .06), (.046, .012), (.001, .01)], blue, 24)
-    tube(root, 'scoophandle', [(cx + .07, WET + .262, cz + .04), (cx + .1, WET + .31, cz + .12), (cx + .11, WET + .325, cz + .16)], .01, blue, 8)
+    lathe(root, 'scoop', (cx + .05, WET + .252, cz + .01), [(.001, 0), (.045, .004), (.063, .05), (.069, .058), (.067, .064), (.06, .058), (.046, .014), (.001, .009)], blue, 24)
+    tube(root, 'scoophandle', bend([(cx + .095, WET + .308, cz + .045), (cx + .14, WET + .318, cz + .08), (cx + .185, WET + .325, cz + .112)], .02), .012, blue, 8)
 
 
 def drain(i, root):
@@ -414,30 +416,37 @@ def drain(i, root):
     cx, cz = x1 - .17, Z1 - .5
     iron, pit = mat('iron', rough=.6, metal=.4, image='iron'), mat('pit', '#0c0a07', .4)
     random.seed(31 + i)
-    n = 30
-    # A ragged mortar collar and damp ring, then a thin flange nearly flush with the floor.
-    jag = [.1 + random.random() * .03 for _ in range(n)]
+    n = 48
+    # A soft-edged cement patch dished to a bevelled ring.
+    ph = random.random() * 6
+    edge = [.115 * (1 + .12 * math.sin(3 * a + ph) + .07 * math.sin(7 * a + ph * 2)) for a in [math.tau * k / n for k in range(n)]]
     ring = [(cx + math.cos(math.tau * k / n) * r, WET + h, cz + math.sin(math.tau * k / n) * r)
-            for r_, h in ((None, .0006), (.084, .0035), (.072, .002)) for k in range(n) for r in [jag[k] if r_ is None else r_]]
-    ringed(root, 'collar', ring, n, 3, mat('mortar', '#4a453a', .45), lambda r, k: (k / n, r / 2))
-    lathe(root, 'flange', (cx, WET, cz), [(.073, .001), (.071, .0034), (.06, .0034), (.058, .001)], iron, 30)
+            for r_, h in ((None, .0004), (.095, .0025), (.078, .0012)) for k in range(n) for r in [edge[k] if r_ is None else r_]]
+    patch = ringed(root, 'collar', ring, n, 3, mat('floor', rough=.22, image='floor'), lambda r, k: (.3 + ring[r * n + k % n][0] - cx, .3 + ring[r * n + k % n][2] - cz))
+    lathe(root, 'flange', (cx, WET, cz), [(.078, .001), (.075, .007), (.064, .008), (.058, .002)], iron, 30)
     lathe(root, 'hole', (cx, WET + .001, cz), [(.059, 0), (.001, 0)], pit, 30)
     turn = .5 + i * 1.1
     for k in range(-2, 3):
         off = k * .021
         half = math.sqrt(.059 ** 2 - off ** 2)
         c, q = math.cos(turn), math.sin(turn)
-        tube(root, 'bar', [(cx + off * c - t * q, WET + .002, cz + off * q + t * c) for t in (-half, half)], .0042, iron, 6)
+        tube(root, 'bar', [(cx + off * c - t * q, WET + .0038, cz + off * q + t * c) for t in (-half, half)], .0065, iron, 6)
     for k in range(9):
         a, r = random.random() * math.tau, random.random() * .045
         x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
         tube(root, 'hair', [(x, WET + .006, z), (x + random.random() * .03 - .015, WET + .0065, z + random.random() * .03 - .015)], .0008, pit, 4)
 
 
+OUT = common.OUT
 PARTS = {'pan': pan, 'cistern': cistern, 'vent': vent, 'walls': walls, 'floor': floor, 'ceiling': ceiling, 'door': door,
          'basin': basin, 'shower': shower, 'bucket': bucket, 'drain': drain}
 
-for name in sys.argv[sys.argv.index('--') + 1:]:
+# 'name' builds the part as it ships. 'name:flat' and 'name:h3' build one side of the comparison into .local/wc/.
+for arg in sys.argv[sys.argv.index('--') + 1:]:
+    name, _, variant = arg.partition(':')
+    flat = variant == 'flat' or (not variant and name in UNWRAPPED)
+    out = os.path.join(common.ROOT, '.local', 'wc', variant) if variant else OUT
+    common.OUT = out
     common.reset()
     made.clear()
     for i in range(2):
