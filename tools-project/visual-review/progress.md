@@ -1,0 +1,42 @@
+# Private Building 2 review
+
+Run `npm run review:progress` at the repository root with Python and Pillow.
+It reads the local placement and camera archives when present. Serve only
+`.local/board/` on the private preview and share `detail.html#passage1`.
+Run `python tools-project/visual-review/sync.py --watch` on the same
+machine as the private page. The watcher checks the scene database every 30 seconds and
+refreshes local thumbnails when the revision changes. It needs the
+scene tools' login. Keep them outside the web root. A failed refresh
+leaves the previous snapshot visible with its last sync time.
+
+The database view shows cutouts, captures and scores. Stalled work stays pending.
+The book view lists indexed references. The local archive retains older
+room comparisons. Use UTC ISO timestamps on new local shots. Leave unknown
+times and scores empty. On a fresh checkout seed pending areas from the
+assigned hierarchy first.
+
+Open `wing-map.html` for the [map and cutaways](../../docs/reconstruction/kwong-wing/).
+The builder adds any local `wing-section.jpg`, `wing-rooms.jpg` and
+`wing-wet.jpg` in the board folder. Edit the guide to update both views.
+
+Record work in the scene database. Export the changes as a private JSON list, for example
+`.local/batch.json`. Use the same key for one subject and a new ID per event.
+Include group and title on new items. Photo paths are relative to the repo.
+
+```json
+[
+  {"id":"rail-1","key":"entry","group":"Ground","title":"Street entrance","status":"Pending"},
+  {"id":"rail-2","key":"entry","status":"Processing","shot":{"view":"Handrail","stage":"Original","src":".local/before.jpg"},"refs":[{"stage":"P38 / Rail bends","src":"progress/data/studies/img/f5a4e1dae28bd088.jpg"}]},
+  {"id":"rail-3","key":"entry","shot":{"view":"Handrail","stage":"Revision 1","src":".local/after.jpg","score":4,"max":5}}
+]
+```
+
+Run `npm run review:progress -- --record .local/batch.json` after claims,
+captures and reviews. Keep the view name for matching cameras. Omit missing
+scores. Use Pending for blocked work and Done only after the scoped check.
+The page checks for updates every 20 seconds. Keep the archive private.
+
+Use a stage such as `Round 5` or `Round 5 / Grip` for the ten-round
+first-floor series. The header counts distinct rounds per subject, not
+camera angles. Add a `stop` note to explain a retained view. Record the
+active work with a Processing event and a short note.

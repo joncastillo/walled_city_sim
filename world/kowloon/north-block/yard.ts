@@ -11,7 +11,7 @@ import { casement, groundWindow } from './windows'
 import { door, wallHoses, type Parts } from './fittings'
 import { wallPapers } from './signage'
 import { rubbishPile } from '../../../components/props/rubbish'
-import { shareMaterials } from './settle'
+import { shareMaterials } from '../shops/shared/settle'
 
 // Closes the block and finishes the gaps between lots, so every place that can be walked to has a floor and walls.
 // The perimeter walls are not traced from the plan. They stand where the trace stops and butt against the towers in

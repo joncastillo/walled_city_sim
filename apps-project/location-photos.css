@@ -51,3 +51,16 @@
   margin: 0 0 6px auto;
   padding: 10px 16px;
 }
+
+/* Reserve two lines below the photos for the inspection action. Leave
+   the left edge free for the joystick, even on a narrow phone. */
+@media (max-width: 600px), (pointer: coarse) {
+  #photo-tray {
+    right: var(--right);
+    bottom: calc(var(--bottom) + 74px);
+    max-width: calc(100% - var(--left) - var(--right) - 110px);
+  }
+  #photo-tray button { min-width: 0 }
+  #photo-tray img { width: clamp(38px, 14vw, 58px); max-width: 100%; height: 40px }
+  main:has(#controls-toggle[aria-expanded="true"]) #photo-tray { display: none }
+}

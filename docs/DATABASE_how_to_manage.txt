@@ -53,9 +53,17 @@ from a host project generator, then list or register everything under a node.
   hierarchy load SCENE nodes.json
   hierarchy tree NODE_ID
   hierarchy register NODE_ID SCENE
+  hierarchy remaining NODE_ID VIEW
+  hierarchy check NODE_ID VIEW MAKER CHECKER RENDER_ASSET GRADES_JSON FINDING
 
 Load replaces that scene's tree. Register makes a draft object, classified
 by owner, for each wall, surface, fixture and prop under the node.
+
+For matched scene views, start each round with remaining. Keep the view
+name fixed. Only an independent checker records grades for a distinct
+render. Three successive ties or losses skip that view and retain its best
+image in the scene reviews table. A gain restarts the count. Other angles and
+child objects stay open. Use submit and score for photo cutouts.
 
 Automatic discovery
 

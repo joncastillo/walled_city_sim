@@ -4,17 +4,67 @@ Use the [shared workflow](../ai_automation/WORKFLOW.md) and [conventions](../doc
 Start with the [current plan](plan.md) and [original lane brief](original-lane-run.md).
 Use the [north-block brief](north-block.md) only for an explicit north-block assignment.
 
+## Progress on every run
+
+Share the [private review page](../docs/PROGRESS_how_to_report.txt) when
+starting, resuming and handing off. For Building 2, run
+`npm run review:progress` and link to `detail.html` on the private
+`.local/board/` server. [Append each attempt](../tools-project/visual-review/progress.md).
+Keep placement checks separate from detail reviews and photographic acceptance.
+For repeat passes, check [remaining views](../docs/DATABASE_how_to_manage.txt)
+before each round. Stop only the view with three consecutive independent
+ties or losses. Keep its best image. A round limit leaves the rest open.
+
+Run `python tools-project/visual-review/sync.py --watch` alongside the
+private page. Confirm the sync time advances. Review a cutout from
+left to right, original first. Preserve every attempt, its recorded time,
+raw score and scale, including rejected versions. Display all grades as
+0.0% to 100.0% with one decimal. Show missing scores as Unscored.
+
+## One object at a time
+
+1. Claim the cutout under its room. Check physical fit first. Search
+   by image and text. Save the original, source ID, page, crop and camera.
+   For the book use the [private reference index](../tools-project/city-book/README.md).
+2. [Overlay the locked view](../ai_automation/subtasks/_workflow_shared_photo-matching.md).
+   Check the outline, openings, thickness, fasteners and contact points.
+   Measure the worst visible offset. Fix shape in the shared component or
+   Blender. Check another angle before painting. Keep unknown sides provisional.
+3. Fit the UVs. Use local Krea in ComfyUI for masked surface variations
+   when helpful. Preserve edges, lettering and scale. Save the input ID,
+   mask, workflow, model, seed and strength. Keep generated textures separate
+   from historical photos. Test roughness, normals and seams in the game.
+4. Change one defect, recapture the same view and submit it for independent
+   grading. Check the wider scene and another angle. Save each result
+   and its images to the scene database. Use the three-check rule above. Record unresolved
+   defects even when progress stops. Check lighting separately from the
+   lane's shape and material grade.
+5. Keep variation, wear and damage as component inputs. Put documented
+   offsets, sign text and evidence in the location module. Retest other
+   instances, collisions and the walking route before baking.
+
+For a business known only from text, build a labelled study linked to the
+passage. Use period analogues for construction and materials. Leave the
+photo-match score and exact placement open until direct evidence appears.
+
 ## Before cutouts
 
 Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
-For the original lane, retain the agreed route and closed north passage.
+For the original lane, keep the north passage open to Tung Tau Tsuen Road.
 Check the resident plan against period views. The [map notes](map-block.md)
 describe a different block. Keep their calibration separate from the lane.
+For Building 2, use the [map and cutaways](../docs/reconstruction/kwong-wing/).
+Caption each image with its creator, source link and the detail it supports.
+Credit scans separately. Mark unknown creators and inferred details.
 
-Under `world/kowloon/`, preserve existing names. For new work, keep the
-ground in its own module and each building in its own folder. Use shared
-`plan.ts` coordinates and give each room its own file or folder. Check
-that Mei can reach stairs and toilets after each furnishing change.
+Follow the [place layout](architecture.md#adding-a-place). Preserve URL
+and hierarchy IDs. Run `npm run check:modules` after a move. Walk the route
+from the street to the room and check the stairs and toilets before baking.
+
+For Kwong Wing 1/F, include the full corridor (`?start=wingHall1`) before
+baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.
+Check each doorway, pipes, lights and wall-mounted items from both directions.
+Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only.
 
 ## References and tools
 
@@ -33,8 +83,15 @@ that Mei can reach stairs and toilets after each furnishing change.
 ## Find an object before building it
 
 Use the [scene index](../tools/reference-search/README.md) after each
-batch. Review image descriptions before embedding. Compare each match in
-context and save its component path and the fixed camera.
+batch. Check `index SCENE status` before relying on image or text matches.
+For each object, verify the match in the full photo. Record the source,
+component and camera. Mark details without photo support as inferred.
+
+Pass the [scene check](../ai_automation/subtasks/_workflow_shared_checks.md#physical-fit) before object renders.
+In Kwong Wing, use `npm run audit:props` to find repeats. Compare each
+[design](architecture.md#repeated-objects) with existing photos. Run
+`npm run catalogue:props` to review conditions in `.local/catalogue/variants.html`.
+Check changed rooms from the same camera before baking.
 
 ## Mei's narration
 

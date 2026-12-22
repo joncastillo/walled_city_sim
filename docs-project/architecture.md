@@ -20,6 +20,49 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
+## Adding a place
+
+Work under `world/kowloon/`. Keep the existing URL and review IDs.
+
+| Folder | What belongs here |
+| --- | --- |
+| `survey/` | Resident plan, scale and South Street alignment |
+| `ground/` | Streets, shop positions and the building list in `sites.ts` |
+| `buildings/<name>/` | Floor plan, common stairs, roof, walking, lighting and room addresses |
+| `shops/<name>/` | One shop's fittings and its public `index.ts` |
+| `interiors/` and `shops/shared/` | Shared furnishing and shop parts |
+
+1. Register a building once in [ground/sites.ts](../world/kowloon/ground/sites.ts).
+   Use its public entry point for rendering and `site.ts` for map dimensions.
+   The two existing buildings share a metric frame. Moving one requires
+   refitting its frontage, street grade, lightwell and 9/F crossing.
+2. Pick a home in Mei's `layout.ts` or Kwong Wing's `plan.ts`.
+   Mei's room definitions live in `rooms/`. Kwong Wing pairs a layout in
+   `apartment/layouts/` with toilet, kitchen and living room builders in
+   `apartment/rooms/`. Keep each room's collision shapes with its fittings.
+3. Give a shop a public entry point and a data-only `plan.ts` when needed.
+   Change a Tung Tau Tsuen tenant in `ground/tung-tau-tsuen/shops/plan.ts`.
+   The sign, aisle, front and inside links follow the tenant. Keep street
+   coordinates out of reusable parts. Use `components/` for shared objects.
+
+`npm run check:modules` checks imports, lot conflicts, shop swaps, links and
+Mei's building. The build runs it too. Run `npm run check:seams` for the
+browser walk, all 99 Kwong Wing room slots and the 9/F crossing.
+Run `npm run bake:plan` before rebaking changed surfaces.
+
+## Repeated objects
+
+Keep one entry point per object family in `components/<category>/<slug>/index.ts`.
+For example, [TVs](../components/household/crt/), [air conditioners](../components/household/window-aircon/)
+and [utensil rails](../components/household/utensil-rail/) live under `components/household/`.
+Keep distinct shape generators and cached finishes together in the family folder.
+`world/kowloon/condition.ts` picks wear by location. Each generator applies it
+and tags intentional damage using `materials/condition.ts`.
+
+The room or street in `world/kowloon/` owns the placement, clearance and seed.
+Use a stable room and slot so a reload or a change in drawing order keeps the same variant.
+Save the generator and its inputs in Git. Keep review captures in `.local/`.
+
 ## Ownership tree
 
 `node tools-project/hierarchy.mjs SCENE` prints Mei's building as apartments, rooms, walls and parts, read from the layout code. Load it with `scene.py hierarchy load SCENE -` after layout changes. An attic belongs to the home that climbs into it.

@@ -1,14 +1,15 @@
+import { align, mid, streetPoint, streetLocal } from './survey/south'
 import { cloudCover } from '../../components/weather/clouds'
 import * as T from 'three'
 import { light } from '../../engine/objects'
 import { daySources } from '../../engine/lighting/day-sources'
-import { gate, points } from './tung-tau-tsuen/approach/plan'
-import { road } from './tung-tau-tsuen/shops/plan'
-import { street } from './south/walk/plan'
+import { gate, points } from './ground/tung-tau-tsuen/approach/plan'
+import { road } from './ground/tung-tau-tsuen/shops/plan'
+import { street } from './ground/south/walk/plan'
 
-import { roof } from './kwong-ming/workshop/upper/ascent'
-import { laneHeight } from './kwong-ming/workshop/grade'
-import { skyGaps } from './kwong-ming/workshop/sky-gaps'
+import { roof } from './ground/kwong-ming/upper/ascent'
+import { laneHeight } from './ground/kwong-ming/grade'
+import { skyGaps } from './ground/kwong-ming/sky-gaps'
 import { look } from '../../engine-project/lighting/look'
 import { rainfall } from '../../components/weather/rain'
 
@@ -30,7 +31,11 @@ export function daylight(scene: T.Scene, low: boolean) {
   onRoof.position.y = roof.y
   scene.add(onRoof)
   const rooftopRain = rainfall(onRoof, low ? 410 : 1450, roof)
-  const rain = rainfall(scene, low ? 580 : 1800, { ...street, north: street.north+1.42, south: street.south-1.42 })
+  const southRain = new T.Group()
+  align(southRain)
+  scene.add(southRain)
+  const rain = rainfall(southRain, low ? 160 : 540, { ...street, north: street.north+1, south: street.south-1 })
+  const southSun = streetPoint(16,mid)
   const roadside = rainfall(scene, low ? 920 : 3200, {
     west: gate.x + road.west, east: gate.x + road.east,
     north: gate.z + road.farCurb, south: gate.z + road.curb,
@@ -47,7 +52,8 @@ export function daylight(scene: T.Scene, low: boolean) {
   sun.shadow.autoUpdate = false
   sun.shadow.needsUpdate = true
   scene.add(sun, sun.target)
-  const southLight=light(scene, [street.west, 2.5, 8], '#d6eaff', 8, 6)
+  const southLight=light(scene, [street.west, 2.5, mid], '#d6eaff', 8, 6)
+  align(southLight)
   const northLight=light(scene, [gate.x, 2.5, gate.z - 0.85], '#d2ecff', 22, 9)
   southLight.userData.sky = northLight.userData.sky = true
   const clouds=cloudCover(scene)
@@ -61,16 +67,17 @@ export function daylight(scene: T.Scene, low: boolean) {
     if (north !== atRoad || above !== atRoof) {
       above = atRoof
       north = atRoad
-      sun.target.position.set(north ? gate.x : 16, 1, north ? gate.z - 6 : 8)
+      sun.target.position.set(north ? gate.x : southSun.x, 1, north ? gate.z - 6 : southSun.z)
       if (above) sun.target.position.set(roof.west+5,roof.y,-1)
       sun.position.copy(sun.target.position).add(new T.Vector3(8, 24, north ? -10 : 6))
       sun.shadow.needsUpdate = true
     }
+    const local = streetLocal(pos.x,pos.z)
     const approach = above ? 1 - T.MathUtils.smoothstep(pos.x, roof.east, roof.east+5)
       : north ? 1 - T.MathUtils.smoothstep(pos.z, gate.z, gate.z + 11)
       // Towers close over the passage: daylight only arrives at its mouth.
-      : T.MathUtils.smoothstep(pos.x, street.west - .4, street.west + 1.8)
-    const open = approach * (1 - T.MathUtils.smoothstep(pos.z, street.south, street.south + 1.7))
+      : T.MathUtils.smoothstep(local.x, street.west - .4, street.west + 1.8)
+    const open = approach * (1 - T.MathUtils.smoothstep(above || north ? pos.z : local.z, street.south, street.south + 1.7))
     northLight.intensity=night ? look.nightNorth : 22
     southLight.intensity=night ? look.nightSouth : 2.2
     windows(night ? 0 : 1)

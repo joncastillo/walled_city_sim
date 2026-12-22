@@ -1,21 +1,20 @@
+import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { updateFloors } from '../engine/scene-floor-light'
-import { loadMeiFloors } from '../world/kowloon/mei-building'
-import { loadWingLight } from '../world/kowloon/kwong-ming/wing-on/lighting'
 import { viewSweep } from '../engine/view-sweep'
 import { lightGraphics } from '../engine/quality'
 import { loadRoomProps } from '../components/household/room-props'
 import { loadHomeProps } from '../components/household/home-props'
 import { loadTradeProps } from '../components/household/trade-props'
 import { exploreObjects } from './surroundings'
-import { staff } from '../world/kowloon/kwong-ming/workshop/staff'
-import { clocks } from '../world/kowloon/kwong-ming/workshop/clocks'
-import { powerCut } from '../world/kowloon/kwong-ming/workshop/power-cut'
-import { coils } from '../world/kowloon/kwong-ming/workshop/coils'
-import { stairTubes } from '../world/kowloon/kwong-ming/workshop/stair-tubes'
-import { lightFromShops } from '../world/kowloon/kwong-ming/workshop/probes'
+import { staff } from '../world/kowloon/ground/kwong-ming/staff'
+import { clocks } from '../world/kowloon/ground/kwong-ming/clocks'
+import { powerCut } from '../world/kowloon/ground/kwong-ming/power-cut'
+import { coils } from '../world/kowloon/ground/kwong-ming/coils'
+import { stairTubes } from '../world/kowloon/ground/kwong-ming/stair-tubes'
+import { lightFromShops } from '../world/kowloon/ground/kwong-ming/probes'
 import { loadVermin } from '../components/animals/vermin'
-import { vermin } from '../world/kowloon/kwong-ming/workshop/vermin'
+import { vermin } from '../world/kowloon/ground/kwong-ming/vermin'
 import { loadCrowd, loadPeople } from '../components/characters/people'
 import { crew, work } from '../components/characters/laborer'
 import { loadGoods } from '../components/retail/goods'
@@ -28,14 +27,15 @@ import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-w
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
-import { traffic } from '../world/kowloon/tung-tau-tsuen/shops/traffic'
-import { frontage } from '../world/kowloon/south/frontage'
-import { hangTowels } from '../world/kowloon/kwong-ming/workshop/towels'
-import { roadHint } from '../world/kowloon/tung-tau-tsuen/approach/directions'
-import { leaks } from '../world/kowloon/kwong-ming/workshop/leaks'
+import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
+import { frontage } from '../world/kowloon/ground/south/frontage'
+import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
+import { roadHint } from '../world/kowloon/ground/tung-tau-tsuen/approach/directions'
+import { leaks } from '../world/kowloon/ground/kwong-ming/leaks'
 import * as T from 'three'
-import { street } from '../world/kowloon/kwong-ming/workshop/street'
-import { laneRooms } from '../world/kowloon/south/walk/lane-rooms'
+import { street } from '../world/kowloon/ground/kwong-ming/street'
+import { fabricMotion } from '../components/household/clothesline/motion'
+import { laneRooms } from '../world/kowloon/ground/south/walk/lane-rooms'
 import { atHome, ceilingAt, elevation, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { locationPhotos } from './location-photos'
 import { mei } from '../components/characters/mei'
@@ -47,10 +47,9 @@ import { weather } from './weather'
 import { canvasMap } from '../materials/surfaces'
 
 import { loadSalonLight, loadSurfaceLight } from '../world/kowloon/studies/hairdresser/indirect'
-import { loadStallLight } from '../world/kowloon/south/walk/indirect'
-import { loadMeiLight } from '../world/kowloon/mei-light'
+import { loadStallLight } from '../world/kowloon/ground/south/walk/indirect'
 import { loadCushions } from '../world/kowloon/studies/hairdresser/cushions'
-import { salon } from '../world/kowloon/kwong-ming/workshop/salon'
+import { salon } from '../world/kowloon/shops/barber/plan'
 
 export async function explore(
   scene: T.Scene,
@@ -71,7 +70,7 @@ export async function explore(
   }
   await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
-  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, loadWingLight, loadMeiFloors, loadMeiLight, loadPainted, loadVermin, loadArt])
+  await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
   if (low || lightGraphics) {
     for (const load of [loadHelperWoman, loadMaker, loadToddler]) await load()
@@ -95,7 +94,9 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
-  const firstPerson = walkingView()
+  const matchSigns = params.get('start') === 'signs178'
+  const firstPerson = walkingView(matchSigns)
+  const walkLens = camera.fov
   const input = controls(canvas, start.yaw, 'pitch' in start && typeof start.pitch === 'number' ? start.pitch : undefined, firstPerson)
   const route = document.querySelector<HTMLElement>('#directions')!
   const photos = locationPhotos()
@@ -143,6 +144,7 @@ export async function explore(
   girl.model.add(shadow)
   const orbit = frontage(scene, camera, canvas)
   const behind = new T.Vector3()
+  const fabric = fabricMotion(scene, girl.model, low)
   const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
   let ground = pos.y, floorBehind = pos.y
   return (time: number, dt: number) => {
@@ -165,6 +167,11 @@ export async function explore(
       return
     }
     const { direction, yaw: heading, pitch, running } = input(dt)
+    if (matchSigns) {
+      const near = Math.hypot(pos.x-start.x, pos.z-start.z)
+      const target = firstPerson() ? T.MathUtils.lerp(32, walkLens, T.MathUtils.smoothstep(near,.03,1.1)) : walkLens
+      if (camera.fov !== target) { camera.fov = target; camera.updateProjectionMatrix() }
+    }
     const sample = time > 0 ? sweep?.(performance.now(), document.hidden, !!scene.userData.waitingMeshes) : undefined
     if (sample) Object.assign(window, { kowloonSweep: sample.results })
     const yaw = heading + (sample?.offset ?? 0)
@@ -183,6 +190,7 @@ export async function explore(
       girl.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
     }
     girl.animate(time, dt, speed)
+    fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
     photos.update(place)
     if (label.textContent !== place) label.textContent = place

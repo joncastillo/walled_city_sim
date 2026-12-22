@@ -1,0 +1,201 @@
+1 Street signs at night, cover
+10 Aerial view, west part
+11 Aerial view of the block and park
+12 Bicycle parked in wet alley with overhead services
+13 Window grilles, balconies, laundry and air conditioners
+14 Long exterior elevation and open ground
+15 High buildings from street level
+17 Seated resident, patterned floor and hanging washing
+18 Narrow alley with projecting signs
+19 Shop entrances along a covered alley
+20 Noodle workbench with family|Handwheel noodle machine and children
+21 Living space beside television|Children writing at table|Children around table|Homework on workbench
+22 Shopkeeper at counter with bottled drinks
+23 Packaged food and bottles on shelves
+24 Dental advertising board|Illustrated jaw chart
+25 Dental surgery with articulated chair and waiting seats
+26 Exterior tower|Large incense burner|Interior altar offerings
+27 Tower edge|Incense and burning offerings
+28 Musician at instrument
+29 Musicians under stairs with instruments hanging on wall|Seated player
+30 Woman on stair landing|Seated woman indoors|Opening folding metal gate
+31 Meal at table under wall fan|Clock, family pictures and coat hangers
+32 Herbal practitioner beside shrine
+33 Shrine detail
+34 Corner apartment block
+35 Stacked windows and balconies
+36 Working at water pump
+37 Well head and buckets
+38 Man with water container|Water pipes and containers|Carrying bucket past lit doorway|Man with pipework in passage
+39 Well cage and pipes|Water equipment in yard|Seated man by plumbing
+40 Seated man beside recessed floor opening
+41 Refuse bags below dense cables
+42 Stair entrance with refuse sacks and red handrail|Handling refuse at doorway|Closed shutter
+43 Alley and bin|Dark passage|Service corridor
+44 Unlit passage doorway
+45 Plaster wall and doorway|Person in dim alley
+46 Electricity meters in a narrow shaft
+47 Hall with meter bank|Wiring and junction boxes
+48 Concrete stairs, metal landing door
+49 Looking down narrow stair to green gate|Bent red handrail, towels, stained plaster, green grille and overhead pipes
+50 Textile worker surrounded by bobbins
+51 Large roll of cloth on loom
+52 Writing on wall beside steps
+53 Shutters, ceiling lights and corridor turn
+54 Counter seen through open shopfront|Shelves of shop goods
+55 Street stall with hanging bags
+56 Customer at shop counter|Stocked shop shelves|Packed merchandise
+57 Resting in cramped room|Seated resident beside shop entrance
+58 Dark stairs to daylight with metal rail
+59 Red painted lettering and windows
+61 Historical waterfront panorama
+62 Historical map of Hong Kong
+63 Historical walled settlement with hill behind
+64 Historical panorama, left
+65 Historical panorama, right
+66 Historical street with gate and cannon|Traditional facade
+67 Archival road to gate
+68 Old gate and cannon
+69 Stone arch in wall|Historical group outside
+70 1947 map showing city and airport
+71 Archival aerial view
+73 Apartments at dusk
+74 Exterior slab block|Stacked balconies|Corner elevation
+75 Narrow facade|Gap between towers|Corner balconies
+76 Long apartment elevation
+77 Uneven roofline over balconies
+78 Patched external walls
+79 Detailed window openings and infill
+80 Herbal dispensary counter with labelled drawers
+81 Medicine shelves and glass display
+82 Hardware frontage with brooms, buckets and corrugated canopy
+83 Kitchen stove and pots
+84 Cafe service hatch with calendar and stairs
+85 Customer with newspaper in booth
+86 Refuse in alley
+87 Child in passage|Alley detail
+88 Pedestrian beside rubbish|Woman in passage|Ladder in alley|Carrying buckets
+89 Alley residents|Person in doorway|Children in passage|Man in alley|Child with red bucket
+90 Fluorescent light and wall signs|Dark alley wall
+91 Wet paving and closed shutters
+92 Cooked meat workshop with hanging pigs
+93 Preparation table|Worker by roasting oven and hanging meat
+94 Preparing food on floor|Hanging meat|Workers near hooks|Roasting room with pails
+95 Meat preparation on tiles|Carrying roast meat through market
+96 Lit shopfront in dark passage
+97 Alley with utility poles|Inclined alley with shutters
+98 Worker and stacked rubber sheets|Press and cutting surface
+99 Working with rubber sheet|Bench work|Cutting material
+100 Bakery trays, baskets and ovens
+101 Bakery shelves|Baker by oven
+102 Dumpling makers around table|Seated workers|Floured dumpling bench
+103 Work table beside stove|Dumpling workers with tray
+104 Open workshop entrance with machines
+105 Workshop doorway edge
+106 Hallway with green gates
+107 White tiled corridor
+108 Postman delivering mail|Wall markings and postal round|Postman checking mail on stairs
+109 Postman with bag|Mail delivery on landing|Narrow passage delivery|Postman climbing stairs
+110 Apartment landing below stairs
+111 Red paper decorations around green door
+112 Child seen from upper landing|Family dinner around round table
+113 Dinner in patterned dining room
+114 Hallway with chairs|Child near television|Kitchen stove and sink
+115 Watching television|Washing in red basin|Child at doorway
+116 Children by television|Family room from above
+117 Mahjong game around small table
+118 External balconies with air conditioners
+119 Close view of signs and windows
+121 Tall exterior block
+122 Courtyard laundry
+123 Scissor gate, calendar and warm entrance light
+124 Courtyard wall and trees|Eaves detail|Courtyard passage
+125 Open walkway along low buildings|Courtyard with towers behind
+126 Pupil at blackboard|Children playing at yellow school table|Child with toy
+127 Kindergarten classroom with decorations|Children under high windows
+128 Desks and partitions|School furniture and ceiling fans|Bentwood rocking chair|Desk detail|Stacked chairs
+129 School furniture in storage|Rows of desks|Illustration on classroom wall
+130 Clergyman beside doorway
+131 Seated clergyman
+132 Gathering in hall|Elder seated against wall|Reclining in chairs|Resident portrait
+133 Reception desk|Television in stair hall|Writing at desk|Resident in chair|Woman seated in common room
+134 Walking through brick arch|Two residents at gate|Pair beside brick wall
+135 Pair at threshold|Entering gate|Walking away
+136 Women seated outside
+137 Residents with bowls
+138 Traditional tiled roof
+139 Roof tiles|Demolition rubble beneath apartments
+140 Sorting packages in lane
+141 Trays of wrapped sweets
+142 Sweet making machine with flywheel|Worker in apron|Trays by conveyor|Handling sweets in trays
+143 Packing sweets at bench|Alley packing table|Filling tray|Wrapping detail
+144 String, envelopes and calendar
+145 Men beside sacks and doorway|Red paper strip
+146 Machine shop lathe|Worker and brass parts|Metal workshop|Worker beside press
+147 Seated worker at large flywheel
+148 Shelf goods|Shopkeeper at drinks cooler
+149 Shopkeeper with glass jars and stocked shelves
+150 Textile roller mechanism|Worker inspecting white muslin
+151 Fabric feed|Loom beside wall fan|White fabric on rollers|Working below roller
+152 Cake maker with bamboo steamers
+153 Stacked baskets and scale|Workers at round steaming trays
+154 Child writing at desk|Kitchen shelves|Children at entrance
+155 Reaching to hanging laundry
+156 Projecting balcony cages
+157 Residential windows and laundry
+158 Enclosed metal balconies|Balcony contents
+159 Stacked grilles and drying clothes
+160 Dentist with calendar and tooth display|Dental chart in shop window
+161 Framed diagrams|Dental supply display|Portrait|Framed certificates
+162 Television and wall pictures
+163 Man standing in dental office
+164 Patrol in crowded workshop
+165 Man seated in narrow room
+166 Officers in postered alley|Officer at clinic door|Dim corridor|Stair passage
+167 Officers on roof by fence|Indoor patrol|Doorway conversation|Officer beside dental sign
+168 Man crouching beside parapet|Detail of crouching man
+169 Seated man in tiled room
+170 Community prayer meeting|Congregation singing|Raised arm
+171 Group with songbooks|Worship beneath cross
+172 Evening street traffic
+173 Rooftop television aerials at dusk
+174 Association officer portrait
+176 Office reception table and framed notices|Function room with tables and decorations
+177 Seated man at desk beside telephone
+178 Paired upright and horizontal dental signs on diagonal metal brackets
+179 Buildings at night|Street with illuminated shops
+180 Barber chairs, mirrors and tiled floor|Striped barber light at alley door
+181 Haircut at mirrored counter|Reclined barber chair|Barber cutting hair|Barber shaving customer
+182 Flour coated factory
+183 Floury telephone, calculator and parcels
+184 Workers beside flour sacks|Narrow aisle with stacked sacks
+185 Noodle maker at workbench
+186 Worker lifting strands of noodles
+187 Dough at machine|Feeding dough|Handling noodles|Cutting strands|Workers at noodle machine
+188 Frying fish balls with baskets|Wok cooking for lunch boxes|Preparing food at bench|Steaming food
+189 Worker at small dining table|Loading bakery oven|Carrying tray of cakes|Eating at table
+190 Dentures in glass display
+191 Dental model held in hand
+192 Dental window display|Shop window and pedestrian
+193 Dental chair visible through entrance
+194 Doctor and assistant in clinic doorway
+195 Medical consultation desk|Examining patient beside desk
+196 Dense street elevation with rooftop additions
+197 Corner block and upper additions
+198 Rooftop shacks and laundry
+199 Narrow building with water tanks
+200 Feeding pigeons in roof enclosure
+201 Holding pigeon at roof rail
+202 Bedding spread over roofs
+203 Rooftop extension|Seated on roof facing skyline
+204 Child riding bicycle among aerials|Family sitting on roof|Children jumping rope|Roof drying lines|Girl near aerials
+205 Children among roof huts and debris|Girl seated by aerial|Exercise on roof|Children near roof edge|Children playing|Roof hatch and children
+206 Family on rooftop|Aerials above roofs
+207 Girl playing beside antenna
+208 Office walls covered with tagged keys
+209 Rows of numbered key hooks with calendar
+210 Clearance staff at doorway|Chain and padlock
+211 Man by wall calligraphy|Officials at shutter
+212 Night view across open ground
+214 Annotated street map, west
+215 Annotated street map, east and numbered locations

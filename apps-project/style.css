@@ -196,9 +196,6 @@ footer {
   display: none;
 }
 @media (pointer: coarse) {
-  footer {
-    display: none;
-  }
   #pad {
     display: grid;
     place-items: center;
@@ -227,6 +224,7 @@ footer {
   }
 }
 @media (pointer: coarse), (max-width: 600px) {
+  footer { display: none }
   main {
     --top: calc(10px + env(safe-area-inset-top, 0px));
     --bottom: calc(10px + env(safe-area-inset-bottom, 0px));

@@ -6,12 +6,19 @@
 
 Start with classified drafts and locked views. Save cameras before the
 baseline. Read the latest checker finding and grades before each edit.
-Use scan RUN.
+Use scan RUN. Follow the project's object loop. Keep the target crop,
+original object, camera, component version and source IDs together across
+attempts. Verify geometry before applying a generated surface. Check the
+export from a second angle and on another instance when shared.
 Follow the [named scope](subtasks/_workflow_shared_run.md#named-scope) for room work.
 Review each supported wall and its fittings individually, then together
 in the room. Check shared components for unintended changes elsewhere.
 
+- **First.** Pass the [scene check](subtasks/_workflow_shared_checks.md#physical-fit) before rendering objects.
 - **Render.** Search by image and description. Reuse components.
+  Use existing photos first. Match each distinct design once and check every placement.
+  For prominent repeats, start with three shapes if supported by photos.
+  Vary condition separately. Keep intentional matches.
   [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine
   for the target object. It does not expand scope or saturation.
   [Improve the object](subtasks/_workflow_refine_object-and-material-pass.md),

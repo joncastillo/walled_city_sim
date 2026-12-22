@@ -1,5 +1,19 @@
 Daily progress
 
+Every run, including a resume or single room
+
+Share a working private page at the start and handoff. Update it on
+claim, after each attempt and when work stops. Group scoped items under
+Current progress, Pending and Done. Keep blocked work under Pending.
+Place the original at the left of each timeline. Order attempts from
+oldest to newest. Show scores with scales and recorded timestamps.
+Distinguish import times from capture times. Label missing evidence.
+Save the original before editing. Keep every generation in order, including
+rejected attempts. Show its score and scale or mark it unscored. Link the
+actual references used. Label shared area images and grades. Check that
+thumbnails enlarge on tap and that the page fits a narrow phone.
+Use the project review command when provided. Keep private images local.
+
 Use the same template for every scene. Agents update the scene database. The page
 builds the daily log, chart, reference strip and task board automatically.
 

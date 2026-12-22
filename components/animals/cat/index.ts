@@ -1,3 +1,4 @@
+import { shelfCat } from './shelf'
 import { describe } from '../../../engine/entities'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -8,8 +9,13 @@ const dark = new T.MeshStandardMaterial({ color: '#15130f', roughness: .5 })
 const eyes = new T.MeshStandardMaterial({ color: '#c8a43a', roughness: .25, emissive: '#3a2c08' })
 
 // The cats of the drawing wear patches; 'sit' is upright on the edge of a shelf with the tail hanging over it.
-export function cat(coat = 0, turn = .9, sit = false) {
+export function cat(coat = 0, turn = .9, sit = false, detailed = false) {
   const g = new T.Group(), fur = coats[coat % coats.length]
+  if (detailed) {
+    shelfCat(g, turn, sit)
+    describe(g, 'animal', 'cat', ['P61', 'P62', 'P63', 'P64', 'P65', 'P66'])
+    return g
+  }
   const ball = (x: number, y: number, z: number, sx: number, sy: number, sz: number, w = 18) =>
     new T.SphereGeometry(1, w, Math.ceil(w * .7)).scale(sx, sy, sz).translate(x, y, z)
   const tail = new T.TubeGeometry(new T.CatmullRomCurve3([[-.14, .06, 0], [-.19, .025, .05], [-.1, .022, .115], [.06, .022, .11]].map(p => new T.Vector3(...p as [number, number, number]))), 24, .022, 8)

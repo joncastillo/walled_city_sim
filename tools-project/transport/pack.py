@@ -22,4 +22,4 @@ image = Image.frombytes('RGB', (width, height), bytes(pixels))
 if not probes:
     image = image.filter(ImageFilter.GaussianBlur(.68))
 name = 'probes.png' if probes else 'pavement.png'
-image.save(Path('world/kowloon/kwong-ming/workshop') / name)
+image.save(Path('world/kowloon/ground/kwong-ming') / name)

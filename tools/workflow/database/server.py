@@ -4,6 +4,7 @@ POST /raw                      {"sql": "..."}, one SQLite transaction, D1 raw re
 PUT or GET /files/SHA256       file bytes, checked against their name
 POST /vectors/KIND/upsert      {"entries": [[digest, vector], ...]}
 POST /vectors/KIND/nearest     {"vector": [...], "count": 10}
+POST /vectors/KIND/get         {"digest": "..."}
 
 Qdrant holds the vectors on a private Docker network without a public port.
 """
@@ -159,6 +160,9 @@ def vectors(kind, action, body):
                    for digest, vector in body["entries"]]
         qdrant("PUT", points + "?wait=true", {"points": entries})
         return len(entries)
+    if action == "get":
+        found = qdrant("POST", points, {"ids": [str(uuid.UUID(body["digest"][:32]))], "with_vector": True})
+        return found[0]["vector"] if found else None
     found = qdrant("POST", points + "/search",
                    {"vector": body["vector"], "limit": min(body["count"], 1000), "with_payload": True})
     return {match["payload"]["digest"]: match["score"] for match in found}
@@ -238,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed():
             return
-        match = re.fullmatch("/vectors/(image|text)/(upsert|nearest)", self.path)
+        match = re.fullmatch("/vectors/(image|text)/(upsert|nearest|get)", self.path)
         if self.path != "/raw" and not match:
             return self.fail(404, "Not found")
         try:

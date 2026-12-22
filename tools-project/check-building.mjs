@@ -3,19 +3,19 @@ import { posix } from 'node:path'
 import { createServer } from 'vite'
 import { readdirSync, readFileSync } from 'node:fs'
 
-// The module stays isolated: the game imports its index only, and it uses only shared code.
+// The module stays isolated: the game imports its entry point and public site plan, and it uses only shared code.
 const imports = file => [...readFileSync(file, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => m[1])
 for (const folder of ['apps', 'apps-project', 'world', 'engine', 'engine-project', 'components', 'materials', 'game'])
   for (const name of readdirSync(folder, { recursive: true })) {
     const file = (folder + '/' + name).replaceAll('\\', '/')
     if (!file.endsWith('.ts')) continue
-    const own = file.startsWith('world/kowloon/mei-building/')
+    const own = file.startsWith('world/kowloon/buildings/mei-building/')
     for (const from of imports(file)) {
-      if (!own && /mei-building\/.+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
+      if (!own && /mei-building\/(?!site$).+/.test(from)) throw Error(file + ' reaches inside the building: ' + from)
       // A room knows only the shared room type.
       if (file.includes('/mei-building/rooms/') && !file.endsWith('/module.ts') && from !== '../module') throw Error(file + ' is not isolated: ' + from)
       const dependency = posix.join(posix.dirname(file), from)
-      if (own && !dependency.startsWith('world/kowloon/mei-building/') && !/^(engine|components|materials)\//.test(dependency)) throw Error(file + ' leaves the module: ' + from)
+      if (own && !dependency.startsWith('world/kowloon/buildings/mei-building/') && !/^(engine|components|materials)\//.test(dependency)) throw Error(file + ' leaves the module: ' + from)
     }
   }
 
@@ -28,9 +28,9 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 try {
-  const plan = await server.ssrLoadModule('/world/kowloon/mei-building/plan.ts')
-  const walk = await server.ssrLoadModule('/world/kowloon/mei-building/walk.ts')
-  const layout = await server.ssrLoadModule('/world/kowloon/mei-building/layout.ts')
+  const plan = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/plan.ts')
+  const walk = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/walk.ts')
+  const layout = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/layout.ts')
   let x = -1.2, z = -3.6, y = 0
   function go(tx, tz) {
     const dx = (tx - x) / 100, dz = (tz - z) / 100

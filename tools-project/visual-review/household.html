@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Household variations | Kowloon</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1250px;background:#161c1b;color:#f4efe4;padding:36px 4%;font:16px/1.5 system-ui}
+small{color:#eac486;font-size:12px;text-transform:uppercase;letter-spacing:.14em}
+h1,h2{font:clamp(34px,5vw,56px)/1.1 Georgia;margin:10px 0}
+h2{font-size:28px;margin-top:32px}
+p{color:#bccac7;max-width:72ch;margin:10px 0 19px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;border-radius:6px;color:inherit;background:#232d2b;border:1px solid #47544e;padding:8px 15px;cursor:pointer}
+button:hover,select:hover{border-color:#ecc380}
+button[aria-pressed=true]{background:#eac486;color:#141918;border-color:#eac486}
+.controls{border-block:1px solid #46524c;margin:20px 0;padding:15px 0;gap:14px}
+label{display:flex;gap:9px;align-items:center}
+input{accent-color:#eac486;width:18px;height:18px}
+#gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+figure{margin:0;min-width:0}
+img{display:block;width:100%;border-radius:6px}
+.shot{display:block;padding:0;border:none;width:100%;cursor:zoom-in}
+figcaption{display:flex;justify-content:space-between;margin-top:9px;gap:6px;flex-wrap:wrap}
+.note{color:#b2bfbb;font-size:14px}
+details{border-top:1px solid #384440;padding:10px 0}
+summary,.head{display:grid;grid-template-columns:1fr repeat(3,17%);text-align:right;cursor:pointer}
+summary:hover{color:#edc480}
+strong{text-align:left}
+dialog{width:min(94vw,1200px);background:#161c1b;color:#f4efe4;border:none;padding:14px}
+dialog::backdrop{background:#000c}
+dialog img{object-fit:contain;max-height:80vh}
+dialog form{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+@media(max-width:720px){#gallery{grid-template-columns:1fr}nav button,select{padding:8px;font-size:14px}body{padding-top:22px}summary,.head{font-size:14px}}
+</style>
+<small>Kowloon &nbsp; / &nbsp; Object studies</small>
+<h1>Household variations</h1>
+<p>Switch condition to inspect the same models under fixed studio lighting. Select an image for a closer look.</p>
+<nav aria-label="Objects"></nav>
+<div class="controls">
+<label>Condition <select id="condition"></select></label>
+<label><input id="compare" type="checkbox">Compare all six</label>
+<label id="picker">Model <select id="model"></select></label>
+</div>
+<details id="reference">
+<summary style="display:block">View the family TV reference photo</summary>
+<p>Greg Girard and Ian Lambot, A family interior, undated. The TV behind the diner shows the pale frame and dark inner rim. The controls are hidden.</p>
+<div style="overflow:auto;max-height:58vh"><img style="width:100%;min-width:1150px" alt="Television behind a family at dinner"></div>
+</details>
+<main id="gallery" aria-live="polite"></main>
+<h2>Repeated furnishings</h2>
+<p id="counts"></p>
+<div class="head"><strong>Object</strong><span>Total</span><span>Types</span><span>Match</span></div>
+<section id="audit"></section>
+<dialog><form method="dialog"><b></b><button>Close</button></form><img alt=""></dialog>
+<script>
+const data=/* DATA */
+const $=selector=>document.querySelector(selector)
+const {conditions,objects,report}=data
+const title=s=>s[0].toUpperCase()+s.slice(1)
+const condition=$('#condition'), compare=$('#compare'), model=$('#model'), dialog=$('dialog')
+const categories=['All',...new Set(objects.map(o=>o.category))]
+$('#reference img').src=data.reference
+$('#reference').ontoggle=()=>{const panel=$('#reference div');panel.scrollLeft=panel.scrollWidth}
+let category='All'
+for(const state of conditions) condition.add(new Option(title(state),state))
+condition.value='used'
+for(const group of categories){
+  const button=document.createElement('button')
+  button.textContent=({TV:'TVs','Air conditioner':'Air conditioners'})[group]||group
+  button.onclick=()=>{category=group;selectModels()}
+  $('nav').append(button)
+}
+function selected(){return objects.filter(o=>category==='All'||o.category===category)}
+function selectModels(){
+  for(const [i,b] of [...$('nav').children].entries()) b.setAttribute('aria-pressed',String(categories[i]===category))
+  model.replaceChildren(...selected().map(o=>new Option(o.name)))
+  draw()
+}
+function draw(){
+  const list=selected()
+  $('#reference').hidden=category!=='All'&&category!=='TV'
+  $('#picker').style.display=compare.checked?'flex':'none'
+  condition.disabled=compare.checked
+  const gallery=$('#gallery')
+  gallery.replaceChildren()
+  const cells=compare.checked?conditions.map(state=>[list[model.selectedIndex],state]):list.map(o=>[o,condition.value])
+  for(const [obj,state] of cells){
+    const {src,note}=obj.images[state]
+    const figure=document.createElement('figure')
+    const button=document.createElement('button'), img=new Image()
+    img.alt=obj.name+' / '+title(state)
+    img.src=src
+    button.className='shot'
+    button.append(img)
+    button.onclick=()=>{
+      $('dialog img').src=src
+      $('dialog img').alt=$('dialog b').textContent=img.alt
+      dialog.showModal()
+    }
+    const caption=document.createElement('figcaption')
+    const strong=document.createElement('strong'), small=document.createElement('small')
+    strong.textContent=compare.checked?title(state):obj.name
+    small.textContent=(compare.checked?obj.name:title(state))+' / '+obj.seed
+    caption.append(strong,small)
+    figure.append(button,caption)
+    if(note){
+      const text=document.createElement('div')
+      text.className='note'
+      text.textContent=note
+      figure.append(text)
+    }
+    gallery.append(figure)
+  }
+}
+model.onchange=compare.onchange=condition.onchange=draw
+selectModels()
+$('#counts').textContent='Building 2 has '+report.reduce((n,r)=>n+r.placements,0)+' scanned furnishings in '+report.length+' categories. Open a row for the largest matching group. Matches use shape and surface samples. Kitchen rails and exterior units are counted separately from room furnishings.'
+for(const row of report){
+  const detail=document.createElement('details'), summary=document.createElement('summary')
+  for(const value of [row.name,row.placements,row.variants,row.largestMatch]){
+    const label=document.createElement(typeof value==='string'?'strong':'span')
+    label.textContent=value
+    summary.append(label)
+  }
+  const locations=document.createElement('p')
+  locations.textContent=row.sets[0].map(r=>r.floor+(r.bay||'')+' (#'+r.id+')').join(', ')
+  detail.append(summary,locations)
+  $('#audit').append(detail)
+}
+</script>
+</html>

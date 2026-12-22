@@ -1,4 +1,4 @@
-import { stockShapes } from './world/kowloon/south/walk/lane-goods-kit'
+import { stockShapes } from './world/kowloon/ground/south/walk/lane-goods-kit'
 import { packDetail } from './engine/stream-detail'
 import { scoring } from './tools/workflow/scoring'
 import { execFileSync } from 'node:child_process'

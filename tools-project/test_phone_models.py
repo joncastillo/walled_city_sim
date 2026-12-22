@@ -25,7 +25,7 @@ class PhoneModels(unittest.TestCase):
     def test_low(self):
         files = generate()
         sources = [*root.glob('world/kowloon/studies/shops/noodle2*/*.glb'),
-                   *root.glob('world/kowloon/north-block/original/*.glb'),
+                   *root.glob('world/kowloon/shops/shared/original/*.glb'),
                    *root.glob('components/retail/*/*.glb')]
         for path in sources:
             with self.subTest(path.name):

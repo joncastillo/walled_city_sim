@@ -20,7 +20,7 @@ patterns = [
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
     'components/characters/people/crowd.glb',
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
-    'world/kowloon/north-block/original/dentist.glb', 'world/kowloon/north-block/original/sundry.glb',
+    'world/kowloon/shops/shared/original/dentist.glb', 'world/kowloon/shops/shared/original/sundry.glb',
     'world/kowloon/studies/shops/noodle2/*.glb', 'world/kowloon/studies/shops/noodle2-child/child.glb',
 ]
 

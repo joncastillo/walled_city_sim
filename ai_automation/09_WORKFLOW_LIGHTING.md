@@ -4,6 +4,7 @@
 
 /goal Complete and verify scene lighting with current bake inputs.
 
+Confirm each target passed the [scene check](subtasks/_workflow_shared_checks.md#physical-fit) after its last layout change.
 Review the project's lamps, probes, materials, bake recipes and stable
 geometry. Use the [lighting guide](subtasks/_workflow_lighting_environments.md).
 Set scene exposure and atmosphere. Retain moving lights and dynamic

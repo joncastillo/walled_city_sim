@@ -5,9 +5,9 @@ import { wallFinish } from '../../../materials/wall-finish'
 import { enamel } from '../../../components/signs/enamel'
 import { candle } from '../../../components/household/candle'
 import { worker } from '../../../components/characters/worker'
-import { provisions } from '../kwong-ming/workshop/provisions'
+import { provisions } from '../shops/provisions'
 import { lightStock } from './shop-light'
-import { settle, shareMaterials } from './settle'
+import { settle, shareMaterials } from '../shops/shared/settle'
 import { keung, rowLot, shops, type Shop } from './shops'
 
 // His meter has failed, so he trades by candlelight (the older lane's power cut): two on the counter and one by the front.

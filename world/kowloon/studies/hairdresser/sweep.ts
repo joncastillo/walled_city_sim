@@ -1,4 +1,4 @@
-import { sections } from '../../kwong-ming/workshop/said'
+import { sections } from '../../shops/shared/said'
 import * as T from 'three'
 import { layout } from './layout'
 import { clippings } from '../../../../components/props/hair-clippings'

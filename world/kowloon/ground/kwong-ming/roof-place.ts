@@ -1,0 +1,72 @@
+import * as T from 'three'
+import { tier } from '../../../../engine/quality'
+import { gate } from '../tung-tau-tsuen/approach/plan'
+import { bayWidth, gateHalfWidth, road } from '../tung-tau-tsuen/shops/plan'
+import { estateSlabs, jet, lionRidge, redCapTowers, whiteTowers } from './distant-view'
+import { aerialMasts, parasol, pergola, roofHut, streetLamp, washingLine } from './roof-studies'
+
+type Put = (piece: T.Object3D, id: string, x: number, y: number, z: number, yaw?: number) => void
+
+const sized = (piece: T.Object3D, scale: number) => { piece.scale.setScalar(scale); return piece }
+
+// The road front roofs, by bay as the frontage numbers them. These roofs are seen, not walked.
+const roofAt = (bay: number) => ({
+  x: gate.x + (bay < 5 ? -1 : 1) * (gateHalfWidth + (bay % 5 + .5) * bayWidth),
+  y: 3.112 + [0, .25, .08, .38, .17][bay % 5] + [10, 12, 11, 13, 9, 11, 13, 10, 12, 11][bay] * 2.72,
+})
+
+// The airliner crosses the road on its way down to Kai Tak, once every twenty seconds or so.
+function approach(plane: T.Group) {
+  const run = new T.Group(), clock = new T.Mesh(new T.BoxGeometry(.01, .01, .01), new T.MeshBasicMaterial({ visible: false }))
+  plane.scale.setScalar(.3)
+  run.add(plane)
+  clock.frustumCulled = false
+  clock.material.visible = true
+  clock.material.colorWrite = false
+  clock.material.depthWrite = false
+  clock.onBeforeRender = () => {
+    const t = performance.now() / 1000 % 22
+    plane.position.set(110 - t * 11, -t * .25, 0)
+    plane.updateMatrixWorld()
+  }
+  run.add(clock)
+  run.userData.live = true
+  return run
+}
+
+export function roofScenery(put: Put) {
+  const on = (piece: T.Object3D, bay: number, z: number, yaw = 0) => {
+    const at = roofAt(bay)
+    put(piece, 'road-roof-shed', at.x, at.y, gate.z + z, yaw)
+  }
+  on(sized(aerialMasts(49), .8), 2, 1.3)
+  on(sized(aerialMasts(53), .7), 7, 1.1, .7)
+  on(washingLine(), 5, 1.4)
+  on(sized(roofHut(), .55), 8, 2.6, Math.PI)
+  on(sized(pergola(40), .48), 4, 2.4)
+  on(parasol({ deck: false }), 1, 1.6)
+  // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
+  for (const x of [road.west - 1, road.east + 1]) put(streetLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
+  // The view north over the estate, shrunk and brought near so that it falls inside the camera's reach.
+  if (tier === 'low') return
+  // Far blocks butt into one another. Each box is nudged by a few centimetres of its own, so that no two
+  // faces share a plane and flicker.
+  const apart = (piece: T.Object3D) => {
+    let k = 0
+    piece.traverse(o => {
+      if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry)) return
+      k++
+      o.position.x += ((k * .618) % 1 - .5) * .14
+      o.position.y += ((k * .414) % 1 - .5) * .14
+      o.position.z += ((k * .732) % 1 - .5) * .14
+    })
+    return piece
+  }
+  const view = (piece: T.Object3D, scale: number, x: number, y: number, z: number) =>
+    put(sized(apart(piece), scale), 'road-estate', gate.x + x, y, gate.z + z)
+  view(redCapTowers({ hill: false }), .3, -26, 6, -44)
+  view(estateSlabs(), .36, 24, 4, -42)
+  view(whiteTowers({ hill: false }), .34, -1, 5, -50)
+  view(lionRidge(), .15, 0, 8, -58)
+  put(approach(jet()), 'road-estate', gate.x, 52, gate.z - 24)
+}

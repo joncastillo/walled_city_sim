@@ -78,3 +78,7 @@ def upsert(kind, entries):
 
 def nearest(kind, vector, count):
     return json.loads(request(f"/vectors/{kind}/nearest", {"vector": vector, "count": count}))["result"]
+
+
+def vector(kind, digest):
+    return json.loads(request(f"/vectors/{kind}/get", {"digest": digest}))["result"]

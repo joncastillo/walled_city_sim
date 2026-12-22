@@ -31,6 +31,7 @@ The TX2 file is `/mnt/sda/kowloon-db/env`. Restart open terminals and
 agents after changing the variables. Then check the connection.
 
     python tools/workflow/scene.py audit
+    python tools-project/cutout-search.py north-block/pipes-1
 
 The tools refuse plain HTTP outside a private network because it would
 expose the password. Do not forward port 8787 on the router.

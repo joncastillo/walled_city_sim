@@ -1,4 +1,4 @@
-import { mesh, sackShape } from '../../south/walk/lane-goods-kit'
+import { mesh, sackShape } from '../../ground/south/walk/lane-goods-kit'
 import { loadPeople, person } from '../../../../components/characters/people'
 import { bag, canvasMap, random, T, box, rod, glow, type Shop } from './kit'
 

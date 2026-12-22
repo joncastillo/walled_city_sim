@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kowloon | Visual progress</title>
+<link rel="stylesheet" href="review.css">
+<script type="module" src="review.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div class="brand">
+      <svg width="34" height="38" viewBox="0 0 34 38" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M2 36V10h10V3h13v12h7v21zM12 10v26M25 15v21M6 15h3m-3 5h3m-3 5h3m-3 5h3M16 9h5m-5 5h5m-5 5h5m-5 5h5m-5 5h5"/>
+      </svg>
+      <div><small>Kowloon Walled City</small><h1>Visual progress</h1></div>
+    </div>
+    <div id="sync" role="status">Loading archive</div>
+  </div>
+</header>
+<div class="wrap">
+  <section id="run" hidden>
+    <div class="row"><h2 id="headline"></h2><nav id="quick"></nav></div>
+    <p id="activity"></p>
+    <details id="rounds"><summary>First floor / rounds 5 to 14</summary>
+      <p>Choose a round to see every camera and score. A dash means no image was recorded. All scores use 0.0% to 100.0%. Earlier area grades are shared across their camera views.</p>
+      <div id="matrix"></div>
+    </details>
+  </section>
+  <div class="metrics">
+    <label>Review stage
+      <select id="mode"><option value="cloud">D1 object history</option><option value="book">Book references</option><option value="status">Local detail archive</option><option value="placement">Local placement archive</option></select>
+    </label>
+    <nav id="filters" aria-label="Review status"></nav>
+  </div>
+  <div class="layout">
+    <aside>
+      <div class="row"><b>Areas</b><span id="total"></span></div>
+      <input type="search" id="search" aria-label="Search areas and original objects" placeholder="Find a room or object">
+      <nav id="tree" aria-label="Area hierarchy"></nav>
+    </aside>
+    <main id="content" aria-live="polite"></main>
+  </div>
+</div>
+<dialog aria-label="Enlarged image">
+  <div class="row"><span id="position"></span><button id="close" aria-label="Close image">Close &times;</button></div>
+  <img id="expanded" alt="">
+  <div class="row viewer">
+    <button id="prev" aria-label="Previous image">&larr;</button>
+    <div><strong id="caption"></strong><div id="sub"></div></div>
+    <button id="next" aria-label="Next image">&rarr;</button>
+  </div>
+</dialog>
+</body>
+</html>

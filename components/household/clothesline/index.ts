@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { suspend } from './motion'
 import { box } from '../../../engine/objects'
 
 export function hangingCloth(g: T.Group, x: number, height: (x: number) => number, z: number,
@@ -37,6 +38,7 @@ export function hangingCloth(g: T.Group, x: number, height: (x: number) => numbe
   cloth.computeVertexNormals()
   const sheet = new T.Mesh(cloth, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: T.DoubleSide }))
   sheet.position.set(x, y, z)
+  suspend(sheet, width, drop, .065, .055)
   g.add(sheet)
   for (const offset of [-0.45, 0.43]) {
     const pegX = x + offset * width

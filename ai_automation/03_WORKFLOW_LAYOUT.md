@@ -14,7 +14,7 @@ each placement has one parent and shared walls have one structure.
 Save source IDs, measurements, estimates, module paths, dependencies and
 route results in the scene database. Finish when the ground reserves each footprint,
 every required building and room fits its parent, and all intended routes
-work with draft objects in place. Resolve obstructions before handoff to
+work with draft objects in place. Pass the [scene check](subtasks/_workflow_shared_checks.md#physical-fit) before handoff to
 [cutout extraction](04_WORKFLOW_CUTOUTS.md). Leave unsupported areas explicitly unresolved.
 
 Start or resume the layout run with the [run procedure](subtasks/_workflow_shared_run.md).

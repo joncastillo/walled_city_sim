@@ -1,5 +1,5 @@
 #include "lighting.hpp"
-#include "../../world/kowloon/kwong-ming/workshop/bake-lamps.hpp"
+#include "../../world/kowloon/ground/kwong-ming/bake-lamps.hpp"
 #include <atomic>
 #include <cstdlib>
 #include <fstream>

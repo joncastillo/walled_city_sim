@@ -1,9 +1,22 @@
 # Plan
 
+## Project goals
+
+1. **Ultra realism.** Judge the object up close, in motion and in the
+   assembled scene. Check real depth, surface response and physical contact.
+2. **Accurate representation.** Match the place and period. Cite the source
+   for each visible detail. Keep unknown dimensions and layouts provisional.
+3. **Highly modular architecture.** Build each design once. Keep its geometry,
+   materials and behaviour reusable. A location owns placement and evidence.
+
+Apply all three goals to every pass. A beautiful image cannot verify a
+location. A good camera match cannot verify hidden surfaces. Use the
+[object loop](scene-workflow.md#one-object-at-a-time) before moving on.
+
 ## Current scope
 
 Refine the original 26 m of Kwong Ming Street between the two junctions.
-Start in the playable lane with `?area=lane`. Keep the north passage shut.
+Start in the playable lane with `?area=lane`. Keep the north passage open to Tung Tau Tsuen Road.
 Use the [original lane brief](original-lane-run.md) for the boundary,
 photo targets and review rules.
 

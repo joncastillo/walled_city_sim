@@ -1,6 +1,6 @@
 # Wah Sing sundry store (G65)
 
-Run `sh make.sh` to rebuild `world/kowloon/north-block/original/sundry.glb`. It needs Blender 5.3 (set BLENDER for another path), Python with Pillow, and a local ComfyUI with Krea 2 on port 8188 the first time.
+Run `sh make.sh` to rebuild `world/kowloon/shops/shared/original/sundry.glb`. It needs Blender 5.3 (set BLENDER for another path), Python with Pillow, and a local ComfyUI with Krea 2 on port 8188 the first time.
 
 - `art.json` - prompts and seeds for the painted label art. The paintings stay in `.local/wah-sing/art`.
 - `labels.py` - lays real type over the art and writes the label atlas and sign.

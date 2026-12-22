@@ -2,6 +2,8 @@
 
 Write in plain English. Use ASCII. Keep steps short and check claims against the code.
 
+- Follow the [project goals](docs-project/plan.md#project-goals) in order
+  for every scene, object and review.
 - Read the [conventions](docs/conventions.md), [architecture](docs/architecture.md) and [project plan](docs-project/plan.md) when available.
 - Before building a feature, check the [shared code guide](docs/shared-code.md) for an existing tool or module.
 - For scene work, follow [the shared workflow](ai_automation/WORKFLOW.md) and

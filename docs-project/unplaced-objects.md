@@ -2,7 +2,7 @@
 
 The old building was demolished on 2026-12-21. Check these existing assets before rebuilding a room. The list records candidates from the old building; verify each placement in the current scene. The last version that shows them in place is commit `5223ccd`.
 
-Paths starting `upper/` are in `world/kowloon/kwong-ming/workshop/upper/`.
+Paths starting `upper/` are in `world/kowloon/ground/kwong-ming/upper/`.
 
 ## Roof
 
@@ -35,7 +35,7 @@ Mei's home and the attic use her old things again, through `kwong-ming/old-home.
 
 | Object | Code |
 |---|---|
-| Lightwell pipes (reused in Wing On) | `components/plumbing/lightwell-runs/`, `world/kowloon/kwong-ming/wing-on/lightwell.ts` |
+| Lightwell pipes (reused in Wing On) | `components/plumbing/lightwell-runs/`, `world/kowloon/buildings/kwong-wing/lightwell.ts` |
 | Water pipes and cables to the roof | `services.ts` in `kwong-ming/workshop/` |
 | Wall advert and red notice on the old front | `advert` and `notice7` in `kwong-ming/workshop/lane-studies.ts` |
 | Salon interior | `world/kowloon/studies/hairdresser/`, turned off in `kwong-ming/workshop/salon.ts` |

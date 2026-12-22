@@ -3,7 +3,7 @@ import { sceneTexture } from '../../../engine/scene-image'
 // Compare with ?bake=off.
 import * as T from 'three'
 import { applySurfaceBake, type BakeInfo } from '../../../engine/lighting/surface-bake'
-import { meiHome } from '../mei-building'
+import { meiHome } from '../buildings/mei-building'
 
 const files = import.meta.glob<string>('./*/surface-light.webp', { eager: true, query: '?url', import: 'default' })
 const infos = import.meta.glob<BakeInfo>('./*/surface-light.json', { eager: true, import: 'default' })

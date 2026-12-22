@@ -1,5 +1,5 @@
 import { tag } from '../../../../engine/tag'
-import { sections } from '../../kwong-ming/workshop/said'
+import { sections } from '../../shops/shared/said'
 import { wallFinish } from '../../../../materials/wall-finish'
 import * as T from 'three'
 import { box, rod, glow } from '../../../../engine/objects'

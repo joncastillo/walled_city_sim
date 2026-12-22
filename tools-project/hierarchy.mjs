@@ -5,14 +5,14 @@ import { createServer } from 'vite'
 const scene = process.argv[2]
 if (!scene) throw Error('hierarchy.mjs SCENE')
 const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true }, logLevel: 'error' })
-const base = '/world/kowloon/mei-building/'
+const base = '/world/kowloon/buildings/mei-building/'
 const plan = await server.ssrLoadModule(base + 'plan.ts')
 const layout = await server.ssrLoadModule(base + 'layout.ts')
 const { rationedFrom } = await server.ssrLoadModule('/components/plumbing/wet-kit/index.ts')
 
 const nodes = new Map()
 const slug = s => s.toLowerCase().replaceAll("'", '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const module = 'world/kowloon/mei-building/'
+const module = 'world/kowloon/buildings/mei-building/'
 function add(parent, key, kind, name, more = {}) {
   let id = parent ? parent + '/' + key : scene + '/' + key
   for (let i = 2; nodes.has(id) && !['building', 'apartment', 'common'].includes(kind); i++) id = (parent ? parent + '/' : scene + '/') + key + '-' + i
@@ -86,7 +86,7 @@ function floor(level) {
     const host = inside(x, z)
     const parent = gap(host.r, side, x, z) < .35 ? host.walls[sides[side]] : host.id
     add(parent, kind, kind === 'mei-mum' || /^sitter|^cook$|stand$/.test(kind) && kind !== 'mei-tvstand' ? 'person' : 'object',
-      host.name + ': ' + kind.replace(/^mei-/, '').replaceAll('-', ' '), { level, module: 'world/kowloon/kwong-ming/furnishing.ts#' + kind })
+      host.name + ': ' + kind.replace(/^mei-/, '').replaceAll('-', ' '), { level, module: 'world/kowloon/interiors/furnishing.ts#' + kind })
   }
 }
 

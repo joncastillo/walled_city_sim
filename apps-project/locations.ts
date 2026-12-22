@@ -1,3 +1,4 @@
+import { offices } from '../world/kowloon/studies/offices/places'
 import { locations } from '../world/kowloon/locations'
 
 const north = 'North block'
@@ -6,7 +7,8 @@ const block = Object.entries({
   cycle: 'Bicycle shop', store: 'General store', dentist: 'Dentist', repair: 'Repair shop', stair: 'Stair entrance',
   cross: 'Cross lane', road: 'Tung Tau Tsuen Road',
 }).map(([key, name]) => ({ group: north, name, key, level: '', door: false }))
-const entries = [...block, ...locations]
+const study = 'Office studies'
+const entries = [...block, ...locations, ...offices.map(o=>({...o,group:study,door:false}))]
 const groups = [...new Set(entries.map(v => v.group))]
 document.title = 'Locations | Kowloon'
 const host = document.createElement('div')
@@ -61,7 +63,7 @@ function draw() {
     for (const v of places) {
       const item = document.createElement('article')
       const link = document.createElement('a')
-      link.href = (group === north ? '?preview=block&walk=1&start=' : '?area=lane&start=') + encodeURIComponent(v.key)
+      link.href = (group === study ? '?preview=office&start=' : group === north ? '?preview=block&walk=1&start=' : '?area=lane&start=') + encodeURIComponent(v.key)
       link.textContent = v.name
       if (v.level) {
         const number = document.createElement('b')

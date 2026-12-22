@@ -15,9 +15,15 @@ Switch back to **Auto resolution** if movement slows down.
 
 ## How the scene takes shape
 
-We start with maps and elevation references, choose the area and model
-the ground at 1:1. Each building fits a reserved footprint. We lay out
-stairs, toilets and corridors before fitting individual rooms. We test
+[Reconstructing Kowloon Walled City](docs/reconstruction/) follows the
+work from a resident's street plan to a walkable building. Explore the
+[map and cutaways](docs/reconstruction/kwong-wing/),
+[face paintings](docs/reconstruction/faces.md) and
+[illustrated run archive](docs/reconstruction/runs.md).
+
+We use maps and elevation references to estimate the dimensions in metres.
+Each building fits a reserved footprint. We lay out stairs, toilets
+and corridors before fitting individual rooms. We test
 access with draft furniture, then extract and index details from photos.
 The maker looks for reusable models and submits a matched game render.
 A separate checker compares the cutout and render. Each new best resets

@@ -87,11 +87,12 @@ class DatabaseTest(unittest.TestCase):
 
         def qdrant(method, path, body=None):
             calls.append((method, path, body))
-            return [{"payload": {"digest": digest}, "score": .5}] if path.endswith("/search") else {}
+            return [{"payload": {"digest": digest}, "score": .5}] if path.endswith("/search") else [{"vector": [.6, .8]}] if method == "POST" else {}
 
         with patch.object(server, "qdrant", qdrant):
             service.upsert("image", [(digest, [1.0, 0.0])])
             self.assertEqual(service.nearest("image", [1.0, 0.0], 5), {digest: .5})
+            self.assertEqual(service.vector("image", digest), [.6, .8])
         self.assertEqual(calls[1][2]["points"][0]["payload"], {"digest": digest})
         with self.assertRaisesRegex(ValueError, "404"):
             service.nearest("other", [1.0], 5)

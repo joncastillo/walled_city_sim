@@ -12,8 +12,10 @@ try {
   page.on('console', (msg) => {
     if (msg.text().startsWith('Overlapping ') || msg.type() === 'error') errors.add(msg.text())
   })
-  await page.goto(server.resolvedUrls.local[0] + '?area=lane', { waitUntil: 'commit', timeout: 150000 })
+  await page.goto(server.resolvedUrls.local[0] + '?area=lane&checkWing', { waitUntil: 'commit', timeout: 150000 })
   await page.waitForSelector('canvas[data-seams]', { timeout: 150000 })
+  const alignment = await page.getAttribute('html','data-wing-checked')
+  if (alignment !== 'true') throw Error(alignment || 'Missing building alignment check')
   if ((await page.getAttribute('canvas', 'data-seams')) !== '0') errors.add('Scene has overlapping faces')
   await page.evaluate(async () => {
     const { openAt, placeAt } = await import('/world/kowloon/navigation.ts')
@@ -24,6 +26,25 @@ try {
       }
       if (placeAt(toX, toZ) !== destination) throw Error('Wrong destination ' + destination + ' got ' + placeAt(toX, toZ))
     }
+    // Walk parallel to the salon, cross its threshold, and check both jambs.
+    const {building} = await import('/world/kowloon/buildings/mei-building/index.ts')
+    const front = building.lot.east, centre = building.shop.z + .88
+    for (const offset of [.25,.5,.75]) {
+      for (let i=0;i<=160;i++) {
+        const z = centre - 1.2 + i * .02
+        if (!openAt(front+offset,z)) throw Error('Invisible salon obstruction at '+[front+offset,z])
+      }
+    }
+    for (let i=0;i<=100;i++) if (!openAt(-2.03*i/100,centre)) throw Error('Salon door blocked')
+    for (const dz of [-.5,.5]) if (openAt(front,centre+dz)) throw Error('Walked through salon jamb')
+    // Continue past the former pole and the return of the demolished barber shop.
+    for (const x of [-1.06,-.85,-.64,-.42,0,.38]) {
+      for (let i=0;i<=440;i++) {
+        const z = -4.06 + i * .02
+        if (!openAt(x,z,.21,.006)) throw Error('Blocked pavement beside salon at '+[x,z])
+      }
+    }
+    if (openAt(1.12,3.55)) throw Error('Walked through the washstand')
     walk(0,.64,3.2,.64,'Provisions shop')
     if(openAt(2,-4.74,.21,0) || openAt(1.1,-3.54,.21,0) || openAt(1.1,-1.3,.21,0) || openAt(3.1,-3.8,.21,0))
       throw Error('Noodle workshop partition, windows or roller')
@@ -38,17 +59,22 @@ try {
     for (const z of [-5.85,-4.45]) for (const x of [-.91,-1.12])
       if (openAt(x,z,.21,0)) throw Error('Walked through the light well passage wall')
     if (openAt(1.5,1.75)) throw Error('Walked through shop window')
-    // The south passage is open through to the south street.
-    // The clinic's washing trough stands out in the square, so the way past it is on the far side.
-    if (!openAt(12.3, 8) || !openAt(15.8, 9.6)) throw Error('South street is closed')
-    if (openAt(15.8, 8.1)) throw Error('Walked through the washing trough')
-    const { laneStart } = await import('/world/kowloon/kwong-ming/workshop/map.ts')
+    const {streetPoint,turn,bend,mid} = await import('/world/kowloon/survey/south.ts')
+    const basin = streetPoint(15.8,5.9)
+    if (openAt(basin.x,basin.z)) throw Error('Walked through the washing trough')
+    const {starts}=await import('/world/kowloon/starts.ts')
+    for (const name of ['arrival','cycleFront','cycleInside','mechanic','outside','shop','butcher',
+      'delivery','southShops','dentist','dentistInside','wahSing','wahSingInside']) {
+      const {x,z}=starts[name]
+      if(!openAt(x,z)) throw Error('Blocked start '+name)
+    }
+    const { laneStart } = await import('/world/kowloon/survey/map.ts')
     walk(0, laneStart, 0, 8.32, 'Water standpipe')
     if (openAt(0, 8.85) || openAt(0, 10)) throw Error('Former flat is open')
     if (!openAt(-1.4, laneStart) || openAt(-2, laneStart)) throw Error('West gate')
     if (openAt(-1.7, -12)) throw Error('Walked through the west wall')
-    walk(0, laneStart, 6.5, laneStart, 'Kwong Ming Street')
-    walk(5.5, laneStart, 5.5, 5.2, 'Bicycle repair')
+    walk(0, laneStart, 6.5, laneStart+bend(6.5), 'South passage')
+    walk(5.5, laneStart+bend(5.5), 5.5, 5.2+bend(5.5), 'Bicycle repair')
     const { elevation, ceilingAt } = await import('/world/kowloon/navigation.ts')
     let y = 0, x = 0, z = -3.6
     function traverse(tx,tz) {
@@ -62,11 +88,27 @@ try {
         y=h
       }
     }
+    const south = [{x:0,z:laneStart},{x:1.5,z:laneStart}, ...turn(0),
+      streetPoint(12.4,mid), streetPoint(14.3,7), streetPoint(17.7,7),streetPoint(23,mid)]
+    for (const route of [south,[...south].reverse()]) {
+      x=route[0].x; z=route[0].z; y=0
+      for (const pt of route.slice(1)) traverse(pt.x,pt.z)
+    }
     // Mei's building is checked on its own by tools-project/check-building.mjs.
     // Kwong Wing: in at the street door, up the one stair to every room and the roof, and back down.
-    const wing = await import('/world/kowloon/kwong-ming/wing-on/plan.ts')
-    y=0; x=0; z=-6.85
+    const wing = await import('/world/kowloon/buildings/kwong-wing/plan.ts')
+    const entry = (wing.door.from + wing.door.to) / 2
+    if (openAt(-1.6,wing.door.from+.14,.1,0)) throw Error('Walked through folded gate')
+    x=0; z=entry; y=elevation(x,z)
+    traverse(-2.4,entry)
     traverse(-2.4,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
+    // Follow the full 1/F corridor, including the blind end beyond flat A.
+    const hallX = (wing.lot.west + wing.corridor) / 2
+    const endZ = wing.lot.north + .35
+    traverse(hallX,-8)
+    traverse(hallX,endZ)
+    if (openAt(hallX,wing.lot.north+.1,.21,y)) throw Error('Walked into the 1/F end wall')
+    traverse(hallX,-8)
     for (let n=1;n<wing.top;n++) {
       for (const [bay,kind] of wing.floors[n].entries()) {
         if (!wing.openFlat(n,bay)) continue // Its door is shut.
@@ -82,19 +124,36 @@ try {
     if (placeAt(x,z,y)!=='Kwong Wing rooftop') throw Error('Kwong Wing roof: '+placeAt(x,z,y))
     traverse(-8.62,-12.5); traverse(-8.62,-7.9); traverse(-7.8,-7.9)
     for (let n=wing.top-1;n>=1;n--) { traverse(-7.8,-6.85); traverse(-4.6,-6.85); traverse(-4.6,-8); traverse(-7.8,-8) }
-    traverse(-7.8,-6.85); traverse(-2.4,-6.85); traverse(0,-6.85)
+    traverse(-7.8,-6.85); traverse(-2.4,-6.85); traverse(-2.4,entry); traverse(0,entry); traverse(0,-6.85)
     if (Math.abs(y)>.02) throw Error('Kwong Wing return: '+y)
     for (let z=-6.8;z>-11;z-=.02) {
       if (!openAt(0,z) || Math.abs(elevation(0,z)-elevation(0,z-.02))>.12) throw Error('Alley step at '+z)
     }
-    const { points, gate } = await import('/world/kowloon/tung-tau-tsuen/approach/plan.ts')
-    // The north passage is shut at its mouth for now.
-    for (const x of [-.9, -.5, 0, .5, .9])
-      if (openAt(x, points[0].z)) throw Error('Walked through the shut north passage at ' + x)
+    const { points, gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
+    const { businesses } = await import('/world/kowloon/ground/tung-tau-tsuen/shops/plan.ts')
+    const { startAt } = await import('/world/kowloon/starts.ts')
+    for (const shop of businesses) {
+      const front = startAt(shop.id), inside = startAt(shop.id + 'Inside')
+      walk(front.x, front.z, inside.x, inside.z, shop.name)
+      if (openAt(inside.x - 1, gate.z + 1.5)) throw Error('Walked through ' + shop.name + ' counter')
+    }
+    const { link } = await import('/world/kowloon/crossing.ts')
+    const centreX = (link.from + link.to) / 2
+    for (let at = link.north; at <= link.south; at += .04) {
+      if (!openAt(centreX,at,.21,link.y) || elevation(centreX,at,link.y) !== link.y)
+        throw Error('Broken workshop crossing at ' + at)
+    }
+    const path = [{x:0,z:-18}, ...points, {x:gate.x,z:gate.z-1}]
+    for (const route of [path, [...path].reverse()]) {
+      x=route[0].x; z=route[0].z; y=0
+      for (const p of route.slice(1)) traverse(p.x,p.z)
+    }
+    if (placeAt(gate.x,gate.z-1) !== 'Tung Tau Tsuen Road') throw Error('Road missing')
+    if (openAt(1.3,points[0].z-1)) throw Error('Walked through north wall')
   })
   // Exercise the actual Vite asset URLs, including load and eviction.
   await page.evaluate(async () => {
-    const { laneStudyGoods } = await import('/world/kowloon/south/walk/lane-studies-goods.ts')
+    const { laneStudyGoods } = await import('/world/kowloon/ground/south/walk/lane-studies-goods.ts')
     const group = laneStudyGoods(), displays = []
     group.updateMatrixWorld()
     group.traverse(o => { if (o.userData.updateDetail) displays.push(o) })

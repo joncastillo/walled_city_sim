@@ -1,1 +1,6 @@
-crt() returns a 52 cm television facing +Z. Place its base at shelf height. Preview with npm run dev and /?start=fourth.
+Place `crt(seed, condition)` on the shelf facing +Z. Seeds 0-3 select the
+walnut tabletop, push-button colour set, ivory portable and red portable.
+Leave the seed out for the original interactive screen.
+
+[Family interior](../../../public/references/study-6.jpg) shows the tabletop
+set's pale surround, dark inner rim and grey glass. The controls are obscured.

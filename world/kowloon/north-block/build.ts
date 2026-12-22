@@ -9,7 +9,7 @@ import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan
 import { extensions, Plain, distToLine } from './extensions'
 import { lots } from './lots'
 import { infill } from './infill'
-import { settle, shareMaterials } from './settle'
+import { settle, shareMaterials } from '../shops/shared/settle'
 import { clearSpace, curveStretches, takeSpace } from './pipe-space'
 import { boardSpaces, streetBoards } from './signboards'
 import { photoSigns, throughBoard } from './photo-signs'
@@ -18,8 +18,8 @@ import { laneDressing } from './lane-dressing'
 import { claim, claimOpening, claimed } from './wall-claims'
 import { alleyGround } from './ground'
 import { tier } from '../../../engine/quality'
-import { groundOutline, abreast, cycleRoom, groundHeight, shopGate, shops, rowLot } from './shops'
-import { originalShop } from './original-shops'
+import { groundOutline, abreast, groundHeight, shopGate, shops, rowLot } from './shops'
+import { originalShop } from '../shops/shared/original-shops'
 import { pointAt, stair, stairEnabled, stairRise, storeyRise } from './elevation'
 import { hairdresser } from '../studies/hairdresser'
 import { worker } from '../../../components/characters/worker'
@@ -32,15 +32,19 @@ import { laneWorkshop } from './lane-workshops'
 import { stairwell } from './stairwell'
 import { crossLights } from './cross-lights'
 import { barberWashBay, openSalonSide } from './barber-side'
-import { rollShutter } from './roll-shutter'
+import { rollShutter } from '../shops/shared/roll-shutter'
 import { mirrorSalon } from '../studies/hairdresser/mirrored'
-import { salon, barberSpot } from '../kwong-ming/workshop/salon'
-import { cycleClutter, cycleMechanic } from '../south/walk/bike-clutter'
-import { openShop } from '../tung-tau-tsuen/shops/open-shop'
+import { salon, barberSpot } from '../shops/barber/plan'
+import { cycleRoom } from '../shops/bicycle'
+import { cycleClutter, cycleMechanic } from '../shops/bicycle'
+import { counter as cycleCounter } from '../shops/bicycle'
+import { openShop } from '../shops/shared/open-shop'
 import { awnings, awningWidth } from './awnings'
 import { streetDoor, wallPapers } from './signage'
 import { bayRoom } from './road-grime'
-import { foldGate } from '../kwong-ming/workshop/fold-gate'
+import { foldGate } from '../ground/kwong-ming/fold-gate'
+import { conditionFor } from '../condition'
+import { windowAircons } from '../../../components/household/window-aircon'
 import { hungTube } from '../../../components/household/hung-tube'
 import { casement, groundWindow } from './windows'
 import { alleyFittings, door, wallHoses } from './fittings'
@@ -160,7 +164,7 @@ export function northBlock(fittings: Promise<void>[]) {
     { tint: '#5f605c', make: () => wallFinish('bare', 64, '#5f605c', .9), part: new Plain() },
   ]
   const detail = new T.Group()
-  const decals: T.Mesh[] = []
+  const decals: T.Mesh[] = [], cooler = windowAircons(low)
   const tubes: T.Mesh[] = []
   const piles: T.Group[] = []
 
@@ -258,7 +262,32 @@ export function northBlock(fittings: Promise<void>[]) {
           if (shopHere && y < GH + .4) continue // the shop's own room and front fill this height
           const [x, z] = at(u, .035)
           const open = r() < .18
-          casement(soup, { at, yaw, u, y, seed: li * 1009 + i * 53 + f * 7 + Math.round(u * 10), dark: open ? '#0d0f10' : dark, bars })
+          const seed = li * 1009 + i * 53 + f * 7 + Math.round(u * 10)
+          const cage = street && f > 1 && r() < .3
+          // The fixed transom replaces both swinging leaves. Leave caged bays to the laundry.
+          let fittedCooler = false
+          if (!cage && r() < .1 && !(street && mine.length && f === 1)) {
+            const [ax, az] = at(u + .1, .3), unit = cooler(seed, conditionFor(seed, 'street'))
+            unit.rotation.y = yaw
+            unit.position.set(ax, y + .2, az)
+            const bounds = new T.Box3().setFromObject(unit)
+            if (!throughBoard(bounds) && !boardSpaces.some(b => b.intersectsBox(bounds))) {
+              fittedCooler = true
+              decals.push(unit)
+              soup.box(dark, x, y, z, 1.15, 1.1, .08, yaw)
+              const [tx, tz] = at(u, .0875)
+              soup.box('#716857', tx, y + .2, tz, 1.15, .56, .025, yaw)
+              for (const offset of [-.28, .28]) {
+                const [px, pz] = at(u + .1 + offset, .288)
+                soup.box('#544941', px, y - .069, pz, .042, .038, .376, yaw)
+              }
+              for (const offset of [-.275, .275]) {
+                const [px, pz] = at(u + offset, .086)
+                soup.box('#455559', px, y - .316, pz, .51, .401, .022, yaw)
+              }
+            }
+          }
+          if (!fittedCooler) casement(soup, { at, yaw, u, y, seed, dark: open ? '#0d0f10' : dark, bars })
           // Tin hoods over some road windows, in whatever paint each household had. A separate draw, so nothing else moves.
           if (street) {
             const h = random(li * 613 + i * 97 + f * 29 + Math.round(u * 10))
@@ -267,7 +296,7 @@ export function northBlock(fittings: Promise<void>[]) {
           const [sx, sz] = at(u, .12)
           soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
           // Caged balconies with hanging laundry on the road faces (blue1, study-12).
-          if (street && f > 1 && r() < .3) {
+          if (cage) {
             // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).
             for (let k = 0; k < 6; k++) r() // keeps the old draw count, so the rest of the facade does not move
             const q = random(li * 7919 + i * 131 + f * 17 + Math.round(u * 10)), W = 2.2, D = q() < .45 ? .55 : .92, H = 1.4, y0 = y - .78
@@ -341,7 +370,7 @@ export function northBlock(fittings: Promise<void>[]) {
               }
             }
           }
-          if (r() < .1 && !(street && mine.length && f === 1)) { const [ax, az] = at(u + .1, .3); soup.box('#b9b6a8', ax, y + .2, az, .8, .5, .4, yaw) }
+          if (cage) r() // Keep the old cooler draw after the balcony draws.
         }
       }
       // Residents' own extensions on the road face: rough concrete and hollow block boxes on the upper floors, a barred window,
@@ -696,7 +725,7 @@ export function northBlock(fittings: Promise<void>[]) {
       settle(room)
     }
     if (s.kind === 'cycle') {
-      openShop(room, 0, 1, 0)
+      openShop(room, 0, cycleCounter, 0)
       cycleClutter(room, false)
       cycleRoom(room, low)
       const sign = enamel('\u{5408}\u{8a18}\u{55ae}\u{8eca}', 1.9, .46, '#e2d5b0', '#1f4a3a', 0, 'HOP KEE CYCLES')

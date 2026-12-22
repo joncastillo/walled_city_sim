@@ -1,5 +1,7 @@
 # Visual record
 
+[Illustrated reconstruction](../../docs/reconstruction/) / [Run archive](../../docs/reconstruction/runs.md)
+
 ## 19 December 2026
 
 ### Wah Sing store labels
@@ -30,11 +32,8 @@ vests and flip-flops. Physical phones remain untested.
 
 ### Portraits and running water
 
-All eight High models now use 3072 px colour and 2048 px normals.
-The [cast check](../../tools-project/capture-cast.mjs) renders eight views per
-person per tier. These are controlled studio poses. Check real dialogue
-in the shop as well. Colour no longer creates dents in skin. Each face
-has separate crease, pore and roughness settings.
+[See the cast comparisons](../../docs/reconstruction/faces.md) for the
+paintings, face settings and lighting tests.
 
 Both taps now disturb reflected light. The old three bright rings are
 gone. Checked flow and shutoff at the basin and street tap in Chrome
@@ -62,18 +61,8 @@ the game. There was no physical bottle or child in the test.
 
 ## Earlier views
 
-17 December 2026. Chrome, 960 x 600, normal rain setting. These are game screenshots, not historical evidence.
-
-| First playable alley | More varied frontages | Light and surface pass |
-| --- | --- | --- |
-| ![First alley](2026-12-17/01-first-alley.png) | ![Barber and basin](2026-12-17/02-frontages.png) | ![Weathered surfaces](2026-12-17/03-lighting.png) |
-
-| View | Before | After |
-| --- | --- | --- |
-| Salon | [Blocked entrance](2026-12-17/15f9584/barber.jpg) | [Open gate and mirror](2026-12-17/86976ec/barber.jpg) |
-| Workshop | [First pass](2026-12-17/15f9584/workshop.jpg) | [Roller press and stock](2026-12-17/86976ec/workshop.jpg) |
-
-[Alley](2026-12-17/86976ec/alley.jpg) / [Stair](2026-12-17/86976ec/stair.jpg) / [Aircraft](2026-12-17/86976ec/flight.jpg)
+[From the alley to the shop counter](../../docs/reconstruction/street.md)
+pairs the 17 December captures with the reference photos.
 
 Run `npm run capture` on a clean revision for fixed camera views. By default,
 it writes to `docs-project/progress/<Sydney date>/<short commit>/`. Set

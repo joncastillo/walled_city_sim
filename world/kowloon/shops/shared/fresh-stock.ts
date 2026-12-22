@@ -1,0 +1,67 @@
+import { sections } from './said'
+import * as T from 'three'
+import { drinksCase, meatFreezer } from '../../../../components/retail/cold-case'
+import { box, paint, random, rod, wire } from '../../../../engine/objects'
+import { heap } from '../../../../components/retail/produce'
+import { good } from '../../../../components/retail/goods'
+import { enamel } from '../../../../components/signs/enamel'
+import { tag } from '../../../../engine/tag'
+
+const crop={potato:'shop-potatoes',apple:'shop-apples',pear:'shop-pears',lychee:'shop-lychees',onion:'shop-onions'} as const
+
+export function freshStock(g:T.Group,wood:T.Material){
+  const said=sections(g)
+  const drinks=drinksCase(false), freezer=meatFreezer()
+  tag(drinks,'shop-drinks-fridge')
+  tag(freezer,'shop-meat-freezer')
+  for(const [unit,z] of [[drinks,.515],[freezer,1.255]] as const){
+    unit.position.set(6.39,0,z)
+    unit.rotation.y=-Math.PI/2
+    g.add(unit)
+    wire(g,[[6.68,.19,z],[6.71,.14,z],[6.704,.31,z],[6.69,1.12,.858],[6.68,1.39,z*.17+.81]],.009,'#302d27')
+  }
+  box(g,[6.714,1.39,.96],[.056,.126,.24],'#ccbfa8')
+  said('shop-power-cables')
+  // Two barrels take the first places.
+  for(let i=2;i<4;i++){
+    const x=4.715+i*.347
+    const z=i<1?.25:.334
+    const h=.36+.04*(i%3)
+    good(g,'sack',[x,0,z],i*Math.PI+i*.06,{},[1,h/.4,1])
+  }
+  said('shop-rice-sacks')
+  const price=enamel('\u767d\u7c73',.275,.13,'#e5d094','#692e1a',0)
+  price.position.set(5.26,.824,.41)
+  price.rotation.y=-.91
+  price.rotation.z=.09
+  rod(g,[5.24,.34,.39],[5.24,.83,.39],.008,wood)
+  g.add(price)
+  said('shop-rice-price')
+  const r=random(239)
+  const greens=['#80a650','#426d37'].map(color=>paint(color))
+  const trays=['potato','choi','apple','pear','lychee','onion'] as const
+  for(let tier=0;tier<3;tier++){
+    const y=.19+tier*.32, z=1.47+tier*.018
+    box(g,[5.575,y,z],[.839,.034,.325],wood)
+    for(const x of [5.17,5.575,5.98])box(g,[x,y+.07,z],[.024,.115,.32],wood)
+    for(const side of [-1,1]) for(const h of [.041,.108])
+      box(g,[5.575,y+h,z+side*.17],[.835,.048,.015],wood)
+    for(let i=0;i<2;i++){
+      const kind=trays[tier*2+i], x=5.372+i*.405
+      if(kind!=='choi'){
+        said('shop-vegetable-crates')
+        heap(g,kind,[x,y+.018,z],[.375,.3],kind==='lychee'?3:2,r)
+        said(crop[kind])
+        if(kind==='potato') heap(g,'ginger',[x+.1,y+.1,z+.03],[.14,.14],1,r)
+        said('shop-ginger')
+      } else for(let k=0;k<12;k++){
+        const bunch=good(g,'choi',[5.25+i*.405+.072*(k%5),y+.05+.05*Math.floor(k/5),z+.1-.02*r()],0,
+          {Leaf:greens[k%2]},[.72,1.15,.72])
+        bunch.rotation.set(-1.35+.16*r(),.3*(r()-.5),r()*6,'YXZ')
+        bunch.userData.doc='shop-choy-sum'
+      }
+    }
+  }
+  for(const x of [5.16,5.99])for(const z of [1.334,1.64])
+    box(g,[x,.51,z],[.026,1.02,.031],wood)
+}

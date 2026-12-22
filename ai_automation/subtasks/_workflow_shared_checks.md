@@ -286,6 +286,15 @@ Match device, renderer, output resolution, quality settings and lighting. Use no
 
 ## Physical fit
 
+Before detailed object renders, walk every scene in scope in hierarchy order.
+Compare the street, interior and roof against one plan. Check that windows,
+stairs and doors line up, and remove stale collision shapes with deleted parts.
+Inspect wide and side views. Fix collisions, floating props, awkward character
+poses or placement, misaligned walls and unintended holes. Inspect both sides
+of openings. Preserve documented passages, damage and uneven construction.
+Retake the same views after fixes. Record each scene as checked or blocked.
+Hold affected renders and bakes until it passes. Recheck changed scenes.
+
 Check the merged scene in metres. Record upright floor-to-crown heights
 against the agreed scale and a measured doorway or counter. Compare the
 cast together. Adjust stance and reach before changing body scale.
