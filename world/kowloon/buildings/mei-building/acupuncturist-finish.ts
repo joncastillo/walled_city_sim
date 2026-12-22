@@ -3,6 +3,8 @@
 // (public/references/study-6.jpg, photo U15), and the medicine stock is inferred from the family's trade.
 // Every mesh stays out of the floor's light bake, which is matched by mesh count.
 import * as T from 'three'
+import { textureURL } from '../../../../engine/quality'
+import { b1Part } from '../../../../components/architecture/b1-parts'
 import { fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
 import { add, flat, jar, slab, turned } from '../../../../components/household/acupuncture-things'
 
@@ -18,47 +20,21 @@ export type AcupuncturistShell = {
   window: Hole, cornerWindow: Hole, washroomDoor: { from: number, to: number },
 }
 
+// The painted maps are fetched only in a browser; the walking check and the light baker build without them.
+const maps = import.meta.glob('../../../../components/architecture/b1-parts/textures/prop-acu-*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+function painted(name: string, bump: number, roughness: number) {
+  const file = 'prop-acu-' + name + '.webp', url = Object.entries(maps).find(([path]) => path.endsWith(file))?.[1]
+  if (!url || typeof document === 'undefined') return new T.MeshStandardMaterial({ color: '#8d877a', roughness })
+  const map = new T.TextureLoader().load(textureURL(file, url))
+  map.colorSpace = T.SRGBColorSpace
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 4
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: bump, roughness })
+}
+
 let made: Record<'floor' | 'dado' | 'ceiling' | 'tile' | 'mosaic', T.MeshStandardMaterial> | undefined
 function finishes() {
   if (made) return made
-  // Cement floor tiles, 20 cm, two dull colours, cracked and blackened along the walking line. 1.6 m a picture.
-  const floor = paint(512, 512, (u, v) => {
-    const x = u * 8, y = v * 8, i = Math.floor(x), j = Math.floor(y)
-    const seam = Math.min(x - i, i + 1 - x, y - j, j + 1 - y)
-    const face = smooth(.012, .03, seam + (fbm(u, v, 96, 96, 11, 2) - .5) * .02)
-    const dirt = fbm(u, v, 5, 5, 13, 5), speck = fbm(u, v, 120, 120, 17, 2)
-    let color = (i + j) % 2 ? mix([132, 92, 70], [156, 110, 82], hash(i, j, 19)) : mix([150, 140, 114], [172, 162, 134], hash(i, j, 23))
-    color = mix(color, [96, 84, 66], smooth(.55, .7, speck) * .45)
-    color = mix([70, 60, 46], color, face)
-    color = mix(color, [62, 50, 36], smooth(.42, .72, dirt) * .65)
-    const off = Math.abs(fbm(u, v, 4, 4, 29, 5) - .5)
-    color = mix(color, [46, 36, 26], (1 - smooth(.002, .006, off)) * smooth(.5, .65, fbm(u, v, 3, 3, 31)) * .8)
-    return { color, height: face * .8, rough: face > .5 ? .42 + smooth(.4, .7, dirt) * .4 : .92 }
-  })
-  // A green oil paint dado to the elbow, chipped to the plaster and black with damp at the foot. 2 m by 1.1 m.
-  const dado = paint(1024, 576, (u, v) => {
-    const y = v * 1.1, grain = fbm(u, v, 160, 90, 37, 3), blot = fbm(u, v, 12, 7, 41, 5), edge = fbm(u, v, 48, 27, 43, 4)
-    let color = mix([78, 116, 96], [104, 138, 112], fbm(u, v, 6, 4, 47))
-    let h = .6, rough = .5
-    const flake = smooth(.63, .66, blot * .72 + edge * .28 + (1 - smooth(0, .4, y)) * .07)
-    color = mix(color, mix([152, 140, 116], [188, 178, 154], grain), flake); h -= flake * .2; rough += flake * .4
-    color = mix(color, [52, 44, 30], (1 - smooth(.02, .3, y - (blot - .5) * .4)) * .75)
-    color = mix(color, [70, 52, 34], (1 - smooth(0, .3, Math.abs(y - .75))) * smooth(.5, .7, fbm(u, v, 20, 11, 53)) * .5)
-    const cap = smooth(1.06, 1.068, y)
-    color = mix(color, [112, 44, 32], cap)
-    return { color: color.map(c => c * (.92 + grain * .16)), height: h + cap * .1, rough }
-  })
-  // Distemper browned by smoke and leaks, with mould and fallen patches. 2.4 m a picture.
-  const ceiling = paint(512, 512, (u, v) => {
-    const grain = fbm(u, v, 96, 96, 59, 3), cloud = fbm(u, v, 4, 4, 61, 5), leak = fbm(u, v, 3, 3, 67, 6)
-    let color = mix([150, 140, 112], [170, 162, 134], grain)
-    color = mix(color, [96, 76, 46], smooth(.42, .74, cloud) * .7)
-    color = mix(color, [84, 62, 36], smooth(.59, .61, leak) * (1 - smooth(.61, .64, leak)) * .7)
-    color = mix(color, [42, 40, 30], smooth(.66, .76, fbm(u, v, 48, 48, 71, 3)) * smooth(.45, .65, cloud) * .7)
-    const off = smooth(.68, .695, fbm(u, v, 10, 10, 73, 5))
-    color = mix(color, [116, 108, 92], off)
-    return { color, height: .6 + (grain - .5) * .2 - off * .3, rough: .95 }
-  })
   // White glazed wall tiles, 15 cm, yellowed, with black grout. 1.2 m a picture.
   const tile = paint(512, 512, (u, v) => {
     const x = u * 8, y = v * 8, i = Math.floor(x), j = Math.floor(y)
@@ -80,7 +56,9 @@ function finishes() {
     color = mix(color, [54, 50, 30], smooth(.45, .7, dirt) * .7)
     return { color, height: face, rough: .2 + smooth(.4, .7, dirt) * .4 }
   })
-  made = { floor: material(floor, .5), dado: material(dado, .8), ceiling: material(ceiling, .6), tile: material(tile, .6), mosaic: material(mosaic, .5) }
+  // The home's walls, floor and ceiling are painted with P-H3-Image over guides of the same layout.
+  const wall = painted('wall', .012, .82)
+  made = { floor: painted('floor', .006, .62), dado: wall, ceiling: painted('ceiling', .01, .96), tile: material(tile, .6), mosaic: material(mosaic, .5) }
   return made
 }
 
@@ -122,14 +100,22 @@ export function acupuncturistSurfaces(parent: T.Object3D, room: AcupuncturistShe
   flatOn(top, [wc.west, wc.east, wc.north, wc.south], ceiling - lift, false, 2.4)
 
   // Walls run clockwise seen from above, so each face looks into the room; holes are measured from its start.
-  const h = 1.1, hole = (from: number, to: number, head = 2.05): Hole => ({ from, to, sill: 0, head })
-  face(dado, [home.west, home.north], [home.west, home.south], h, 2, h)
-  face(dado, [home.west, home.south], [outer.west, home.south], h, 2, h,
+  // The painted picture covers 3.84 m along and 2.56 m up.
+  const h = ceiling - floor, hole = (from: number, to: number, head = 2.05): Hole => ({ from, to, sill: 0, head })
+  face(dado, [home.west, home.north], [home.west, home.south], h, 3.84, 2.56)
+  face(dado, [home.west, home.south], [outer.west, home.south], h, 3.84, 2.56,
     [{ from: win.from - home.west, to: win.to - home.west, sill: win.sill, head: win.head }])
-  face(dado, [outer.west, home.south], [outer.west, outer.north], h, 2, h)
-  face(dado, [outer.west, outer.north], [home.east, outer.north], h, 2, h, [hole(room.washroomDoor.from - outer.west, room.washroomDoor.to - outer.west)])
-  face(dado, [home.east, outer.north], [home.east, home.north], h, 2, h, [hole(outer.north - door.to, outer.north - door.from)])
-  face(dado, [home.east, home.north], [home.west, home.north], h, 2, h, [hole(home.east - cornerDoor.to, home.east - cornerDoor.from)])
+  face(dado, [outer.west, home.south], [outer.west, outer.north], h, 3.84, 2.56)
+  face(dado, [outer.west, outer.north], [home.east, outer.north], h, 3.84, 2.56, [hole(room.washroomDoor.from - outer.west, room.washroomDoor.to - outer.west)])
+  face(dado, [home.east, outer.north], [home.east, home.north], h, 3.84, 2.56, [hole(outer.north - door.to, outer.north - door.from)])
+  face(dado, [home.east, home.north], [home.west, home.north], h, 3.84, 2.56, [hole(home.east - cornerDoor.to, home.east - cornerDoor.from)])
+  // The corner behind the stair, with its window in the north wall and its door in the south.
+  const cw0 = room.cornerWindow
+  face(dado, [corner.west, corner.north], [corner.west, corner.south], h, 3.84, 2.56)
+  face(dado, [corner.west, corner.south], [corner.east, corner.south], h, 3.84, 2.56, [hole(cornerDoor.from - corner.west, cornerDoor.to - corner.west)])
+  face(dado, [corner.east, corner.south], [corner.east, corner.north], h, 3.84, 2.56)
+  face(dado, [corner.east, corner.north], [corner.west, corner.north], h, 3.84, 2.56,
+    [{ from: corner.east - cw0.to, to: corner.east - cw0.from, sill: cw0.sill, head: cw0.head }])
   const t = 1.5
   face(tiles, [wc.west, wc.north], [wc.west, wc.south], t, 1.2, 1.2)
   face(tiles, [wc.west, wc.south], [wc.east, wc.south], t, 1.2, 1.2)
