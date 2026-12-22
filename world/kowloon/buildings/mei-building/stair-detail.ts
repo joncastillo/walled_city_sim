@@ -11,6 +11,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { railGrip } from '../../../../components/architecture/rail-grip'
+import { b1Part } from '../../../../components/architecture/b1-parts'
 import { floorY, inner, stair } from './plan'
 
 const { tread, mid, turn, south } = stair
@@ -61,7 +62,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
   })
 
   about(g, 'home-core-rail', () => {
-    const za = mid - .025, zb = mid + .025, up = .86
+    const za = mid - .045, zb = mid + .045, up = .86
     const hA = (x: number) => Math.min(half + up, low + (entry - x) / tread * rise + up + .03)
     const hB = (x: number) => half + (x - turn) / tread * rise + up + .03
     const end = turn + 8 * tread, top = hB(end)
@@ -75,7 +76,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!n) points.push([end + .07, top + .005, mid], [end - .02, top, za], [end - .16, top + .06, za])
     else points.push([end + .02, top, zb])
     // The broad red capping of P38, wider than a pipe rail.
-    railGrip(g, points, .032)
+    if (!b1Part(g, 'rail' + n)) railGrip(g, points, .032)
     const steel = aged('#4b5546')
     // Uprights two steps apart, with stepped frames of flat bar hung between them (P38).
     const run = (from: number, step: number, z: number, at: (x: number) => number, foot: (x: number) => number) => {

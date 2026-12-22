@@ -27,6 +27,7 @@ import { loadHelperWoman } from '../world/kowloon/studies/shops/noodle2/helper-w
 import { loadPork } from '../components/props/pork'
 import { loadProduce } from '../components/retail/produce'
 import { loadWaterCan } from '../components/household/water-can'
+import { loadB1Parts } from '../components/architecture/b1-parts'
 import { traffic } from '../world/kowloon/ground/tung-tau-tsuen/shops/traffic'
 import { frontage } from '../world/kowloon/ground/south/frontage'
 import { hangTowels } from '../world/kowloon/ground/kwong-ming/towels'
@@ -67,7 +68,7 @@ export async function explore(
     for (let i = 0; i < loaders.length; i += width)
       await Promise.all(loaders.slice(i, i + width).map(load => load()))
   }
-  await loadGroup([loadCushions, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
+  await loadGroup([loadCushions, loadB1Parts, loadRoomProps, loadHomeProps, loadTradeProps, loadSurfaceLight, ...(low ? [] : [loadSalonLight])])
   progress(25, 'Loading shops and residents...')
   await loadGroup([loadWaterCan, loadGoods, loadProduce, loadRubbish, loadPork, loadStallLight, ...sites.flatMap(site => site.load), loadPainted, loadVermin, loadArt])
   progress(38, 'Loading workshop characters...')
