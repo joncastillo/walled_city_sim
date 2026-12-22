@@ -92,7 +92,7 @@ export function barberSalon(root: T.Group, room: T.Group, { x, z, tx, tz, side, 
 
   // Keep lane pipes and hoses off the door, the window and the unit over the door.
   const at = (d: number): [number, number] => [corner[0] + along[0] * d, corner[1] + along[1] * d]
-  claim(at(plan.door.from), at(plan.door.to), 2.6)
+  claim(at(plan.door.from), at(plan.door.to), 2.75)
   claim(at(plan.door.to + .1), at(plan.door.to + .95), 2.3)
   const onAlley = (d: number): [number, number] => [x + tx * d, z + tz * d]
   claim(onAlley(barred.a0), onAlley(barred.a1), barred.y1)
