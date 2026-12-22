@@ -156,10 +156,15 @@ def wear(o, pts, n, free):
             color.data[i * n + k].color = c if i * n + k < len(color.data) else c
 
 
-common.reset()
-paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail_flat.png')
-for n in (0, 1):
-    pts = resample(smooth(catmull(path(n)), 26), .022)
-    # The street flight's capping runs on into the next one, so the two meet without ends.
-    sweep('rail%d' % n, pts, paint, (True, False) if n == 0 else (False, True))
-common.export('rail')
+def points(n):
+    """The capping's sampled centre line. The cloth thrown over it (shirt.py) is built from this same line."""
+    return resample(smooth(catmull(path(n)), 26), .022)
+
+
+if __name__ == '__main__':
+    common.reset()
+    paint = common.material('b1-rail-enamel', roughness=.17, metalness=.05, image='tools-project/blender/b1/maps/rail_flat.png')
+    for n in (0, 1):
+        # The street flight's capping runs on into the next one, so the two meet without ends.
+        sweep('rail%d' % n, points(n), paint, (True, False) if n == 0 else (False, True))
+    common.export('rail')

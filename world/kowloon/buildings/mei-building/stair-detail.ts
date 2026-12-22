@@ -44,8 +44,9 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (head > turn + .001) a.push([turn, half + lip])
     const end = turn + 8 * tread
     // The street flight stands on the ground, so its cheek is solid to the floor.
-    slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
-    slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
+    const modelled = b1Part(g, 'cheek' + n)
+    if (!modelled) slab(g, [...a, [turn, n ? downA(turn) : 0], [entry, n ? downA(entry) : 0]], mid - .05, .049, render)
+    if (!modelled) slab(g, [...b, [end, downB(end)], [turn, downB(turn)]], mid + .001, .049, render)
     // The flights sit on a raking concrete waist, not on a row of blocks.
     slab(g, [...soffit, [end, downB(end)], [turn, downB(turn)]], mid + .052, south - mid - .058, under)
     if (n) {
@@ -55,7 +56,7 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     }
     // Chipped arrises along the cheek's steps.
     const chip = wallFinish('cement', 95, '#8d8570', .2)
-    for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
+    for (let i = 0; !modelled && i < 8; i++) for (let k = 0; k < 2; k++) {
       const w = .02 + ((i * 7 + k * 5) % 4) * .012
       box(g, [entry - i * tread - .03 - k * .12, low + (i + 1) * rise + lip, mid - .048], [w, .012, .014], chip).rotation.z = (k - .5) * .5
     }
@@ -102,7 +103,9 @@ export function stairDetail(g: T.Group, n: number, entry: number) {
     if (!n) b1Part(g, 'towel')
     if (!n && !b1Part(g, 'shirt')) {
       const over = new T.Group()
-      over.position.set(end + .075, top + .04, mid)
+      // Seated on the rail's own turn: the point of `points` furthest past the last step.
+      const apex = points.reduce((a, b) => b[0] > a[0] ? b : a)
+      over.position.set(apex[0], apex[1] + .035, apex[2])
       over.rotation.y = Math.PI / 2
       hangingCloth(over, -.03, () => 0, .035, .3, .62, '#b07d2c', '#86602a', false)
       hangingCloth(over, .07, () => -.012, -.038, .24, .4, '#9c7230', '#7d5a24', false)

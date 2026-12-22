@@ -97,3 +97,19 @@ def tiles(w, h, cols, rows, color, seed_cells, wear, dust):
 atlas = np.concatenate([tiles(1024, 288, 38, 10, (84, 76, 60), 5 + i, .65, .55) for i in range(4)]
                        + [tiles(1024, 160, 38, 6, (62, 56, 44), 7 + i, 0, .1) for i in range(4)])
 save('treads', atlas)
+
+# Old limewashed render for the stair cheeks: warm off-white, damp clouds, pits and hair cracks. Repeats both ways.
+def wrap(w, h, cells):
+    a = rng.random((cells, cells)).astype(np.float32)
+    a = np.tile(a, (3, 3))
+    return np.asarray(Image.fromarray(a).resize((w * 3, h * 3), Image.BICUBIC))[h:h * 2, w:w * 2]
+
+
+w = h = 1024
+d = flat(w, h, (182, 174, 154)) * (.9 + .2 * wrap(w, h, 5))[..., None]
+d = blend(d, (150, 140, 118), np.clip((wrap(w, h, 9) - .52) * 2, 0, 1) * .6)
+d = blend(d, (112, 104, 86), np.clip((wrap(w, h, 28) - .66) * 3, 0, 1) * .55)
+d *= (.93 + .14 * wrap(w, h, 180))[..., None]
+d = blend(d, (80, 74, 60), (wrap(w, h, 300) > .86).astype(np.float32) * .55)
+d = blend(d, (96, 88, 72), (np.abs(wrap(w, h, 7) - .5) < .004).astype(np.float32) * .6)
+save('cheek', d + rng.normal(0, 4, (h, w, 1)))
