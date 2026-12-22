@@ -35,6 +35,21 @@ project never receives their keys. No admin rights or open ports are needed.
 A claim lasts six hours. After that the task returns to the queue. Token
 counts are the contributor's own report. Read them from `npm run usage`.
 
+## To do
+
+The service is built and tested but not live. Nothing exists on Cloudflare yet.
+
+- [ ] Read the Anthropic and OpenAI terms on lending subscription usage.
+- [ ] Run the owner setup below and add the bindings.
+- [ ] Choose a payment page and set `CONTRIBUTE_GIVE_URL`.
+- [ ] Move to the Workers paid plan before inviting many people.
+- [ ] Add a captcha to joining.
+- [ ] Build the site and check the page in a browser and on a phone.
+- [ ] Read token counts from session logs instead of the contributor's report.
+- [ ] Offer a percent cap where the tool reports a weekly percentage.
+- [ ] Let people mark a spot inside the game for a place note.
+- [ ] GPU help: check the computer, install ComfyUI headless and hand out model jobs.
+
 ## Owner setup
 
 The service answers "not open yet" until these exist. Run them once.
