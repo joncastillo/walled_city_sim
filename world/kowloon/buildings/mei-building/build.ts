@@ -15,7 +15,7 @@ import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
-import { clinicRoomSurfaces } from './clinic-finish'
+import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { acupuncturistSurfaces } from './acupuncturist-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
@@ -135,7 +135,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         along((from + to) / 2 - .09, (from + to) / 2 + .09, .056, floor + 1.45, floor + 1.72, '#a3241c')
       } else {
         const into = placed.room.door!.side
-        if (into === 'north') openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor)
+        if (into === 'north') {
+          const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
+          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+        }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
           const wood = placed.name === 'Mei\'s home' ? meisMaterials().wood : undefined
@@ -376,9 +379,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
     about(g, 'home-core-steps', () => flights(n))
     const needles = rooms.find(p => p.name === 'Acupuncture clinic' && p.room !== alcove)
     if (fitted.rooms && needles) about(g, 'home-walls', () => {
-      const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[0]
+      const a = rect(needles), gate = doorway(needles), [eastWin, southWin] = needles.room.windows, wc = toilets[1]
       clinicRoomSurfaces(g, {
-        ...a, floor: y, ceiling: high, washroom: { east: wc.east, north: wc.north },
+        ...a, floor: y, ceiling: high,
+        washroom: { east: wc.east, north: wc.north, doorFrom: (wc.west + wc.east - toiletDoor) / 2, doorTo: (wc.west + wc.east + toiletDoor) / 2, head: doorHead },
         door: { from: gate.west, to: gate.east, head: doorHead },
         eastWindow: { from: a.north + eastWin.from, to: a.north + eastWin.to, sill: eastWin.sill, head: eastWin.head },
         southWindow: { from: a.west + southWin.from, to: a.west + southWin.to, sill: southWin.sill, head: southWin.head },
