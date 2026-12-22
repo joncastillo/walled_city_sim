@@ -73,7 +73,7 @@ for (const name in cloth) {
     if (!tri) continue
     if (dot(sub(p, near), tri.n) < -.0004 && best > .0018) { inside++; deepest = Math.max(deepest, best) }
     // Cloth over the top of the rail, gathered per centimetre of plan.
-    if (tri.n[1] > .85) {
+    if (tri.n[1] > .7) {
       const spot = Math.round(near[0] * 100) + ',' + Math.round(near[2] * 100)
       tops.set(spot, Math.min(tops.get(spot) ?? Infinity, best))
     }

@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../engine/objects'
+import { b1Part } from '../../architecture/b1-parts'
 
 type XYZ = [number, number, number]
 type Draw = (c: CanvasRenderingContext2D, r: () => number) => void
@@ -404,9 +405,44 @@ function booth(w: number, d: number, from: number, to: number, latticed: boolean
   return g
 }
 
+// How much of the rose light each surface of a Blender part gives back, and the lantern that shines of itself.
+const rose: Record<string, number> = { 'br-iron': .2, 'br-glass': .2, 'br-paper': .2, 'br-pane': .42, 'br-gilt': .3, 'br-thread': .35, 'br-boards': .1,
+  'br-rosewood': .1, 'br-shadow': .1 }
+const lit = new Set<T.Material>()
+function light(m: T.MeshStandardMaterial) {
+  if (lit.has(m)) return
+  lit.add(m)
+  if (m.name === 'br-silk') {
+    m.emissive.set('#777777')
+  } else {
+    m.emissive.set('#ff3f66').multiplyScalar(rose[m.name] ?? .14)
+    if (!m.map) m.emissive.multiply(m.color)
+  }
+  m.emissiveMap = m.map
+}
+// A part modelled by tools-project/blender/b1/brothel2f.py. The code shape stands in until the parts have loaded.
+const modelled = (name: string, draw: () => T.Object3D = () => new T.Group(), rosy = true) => () => {
+  const g = new T.Group()
+  if (!b1Part(g, name)) return draw()
+  if (rosy) g.traverse(o => { if (o instanceof T.Mesh) light(o.material as T.MeshStandardMaterial) })
+  // Timber shared with the rose lit rooms stays unlit out in the passage.
+  else g.traverse(o => {
+    if (!(o instanceof T.Mesh)) return
+    const own = (o.material as T.MeshStandardMaterial).clone()
+    // Not in the light bake: a little of their own colour stands in for the passage lamps on the walls behind.
+    own.emissive.set('#ffffff').multiplyScalar(.14)
+    if (!own.map) own.emissive.multiply(own.color)
+    own.emissiveMap = own.map
+    o.material = own
+  })
+  return g
+}
+
 export const brothelProps: Record<string, () => T.Object3D> = {
-  ironbed: () => bed(1), ironbed2: () => bed(2), redlantern: lantern, mirrordresser: dresser, mirrorstand: stand, nightstool,
+  ironbed: modelled('br-bed1', () => bed(1)), ironbed2: modelled('br-bed2', () => bed(2)), redlantern: modelled('br-lantern', lantern),
+  mirrordresser: modelled('br-dresser', dresser), mirrorstand: modelled('br-stand', stand), nightstool: modelled('br-stool', nightstool),
   // Booth sizes and doorways as walled in the room module.
-  boothwest: () => booth(2.02, 1.58, -.39, .46, false),
-  booth: () => booth(1.98, 1.58, -.37, .48, true),
+  boothwest: modelled('br-booth-west', () => booth(2.02, 1.58, -.39, .46, false)),
+  booth: modelled('br-booth-east', () => booth(1.98, 1.58, -.37, .48, true)),
+  brothelwork: modelled('br-partitions', undefined, false),
 }

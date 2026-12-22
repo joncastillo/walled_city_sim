@@ -41,6 +41,8 @@ export const brothel: Fitting = {
     ['redlantern', 4.3, 0.55, 'n', 0, 0],
     ['redlantern', 1.2, 3.4, 'n', 0, 0],
     ['redlantern', 5.65, 3.4, 'n', 0, 0],
-    ['ceilfan', 3.4, 2.05, 'n', 0, 0],
+    ['ceilfan', 3.35, 3.12, 'n', 0, 0],
+    // The timber framing of the partitions, built in the room's own coordinates.
+    ['brothelwork', 0, 0, 'n', 0, 0],
   ],
 }
