@@ -9,7 +9,12 @@ const dialog = document.querySelector('dialog')
 let photos, current, startX
 
 function score(item) {
-  return item.score == null ? 'Unscored' : item.score + ' / ' + (item.max || 5)
+  return item.score == null ? 'Unscored' : (100 * item.score / (item.max ?? 5)).toFixed(1) + '%'
+}
+
+export function gradeText(text) {
+  return text.replace(/\b(\d+(?:\.\d+)?)\s*\/\s*(100|5)\b/g, (raw,value,max) =>
+    Number(value)<=Number(max) ? score({score:Number(value),max:Number(max)}) : raw)
 }
 
 function recorded(item) {
@@ -20,7 +25,7 @@ function recorded(item) {
 }
 
 function describe(item) {
-  return [item.view, item.stage].filter(Boolean).join(' / ')
+  return gradeText([item.view, item.stage].filter(Boolean).join(' / '))
 }
 
 function show(step) {
@@ -60,13 +65,13 @@ export function card(list, item, heading) {
   else button.disabled = true
   image.alt = item.src ? describe(item) : 'No saved image'
   const bar = el('span', null, 'row')
-  bar.append(el('strong', heading || item.stage))
+  bar.append(el('strong', gradeText(heading || item.stage)))
   if (item.view) bar.append(el('b', score(item), item.score == null ? 'plain' : 'grade'))
   button.append(image, bar)
   if (item.view) {
     button.append(el('span', recorded(item), 'meta'))
     const flags = item.issues?.length ? ' / ' + item.issues.length + ' flagged' : ''
-    button.append(el('span', (heading ? describe(item) : item.view) + flags, 'meta'))
+    button.append(el('span', (heading ? describe(item) : gradeText(item.view)) + flags, 'meta'))
   }
   button.onclick = () => {
     current = list.indexOf(item)

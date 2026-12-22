@@ -18,7 +18,8 @@ ties or losses. Keep its best image. A round limit leaves the rest open.
 Run `python tools-project/visual-review/sync.py --watch` alongside the
 private page. Confirm the D1 sync time advances. Review a cutout from
 left to right, original first. Preserve every attempt, its recorded time,
-score and scale, including rejected versions. Show gaps explicitly.
+raw score and scale, including rejected versions. Display all grades as
+0.0% to 100.0% with one decimal. Show missing scores as Unscored.
 
 ## One object at a time
 

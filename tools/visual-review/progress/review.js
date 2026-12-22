@@ -1,4 +1,4 @@
-import { el, get, gallery, card } from './review.gallery.js'
+import { el, get, gallery, card, gradeText } from './review.gallery.js'
 
 const labels = { All: 'All areas', Processing: 'Current progress', Pending: 'Pending', Done: 'Done' }
 let rows = [], last, filter = 'All'
@@ -24,7 +24,7 @@ function report() {
   const notes = stopped.map(({row}) => row.title + ' / ' + row.stop)
   notes.push(...active.map(row => 'In progress / ' + row.title + ' / ' + row.note))
   if (!active.length) notes.push('No detail review is running. Other areas have separate placement and detail checks.')
-  get('activity').textContent = notes.join(' ')
+  get('activity').textContent = gradeText(notes.join(' '))
   get('quick').replaceChildren()
   for (const [name,url] of [['Walk the build',rows.find(r=>r.key==='entry')?.link],
     ['Street signs',rows.some(r=>r.book)?'#db-library/city-1993/178-P0':null], ['Map and sections',rows.find(r=>r.plan)?.plan], ['Reconstruction',rows.find(r=>r.guide)?.guide]]) {
@@ -129,7 +129,7 @@ function draw() {
   const placement = mode.value === 'placement'
   const note = placement ? 'Placement checks cover collisions, support and clearance. Images share the recorded area grade.'
     : row.note || 'Awaiting a detail review. Earlier area captures are shown where available.'
-  main.append(el('p', note))
+  main.append(el('p', row.cloud ? note : gradeText(note)))
   gallery(main, row, placement, query)
   if (!row.book) main.append(el('footer', 'Done means the selected review is complete. Photographic acceptance is assessed separately.'))
 }
