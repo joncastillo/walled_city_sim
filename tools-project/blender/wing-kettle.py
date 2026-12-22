@@ -2,6 +2,8 @@
 
 blender -b --factory-startup -t 4 --python tools-project/blender/wing-kettle.py -- OUTPUT
 Use --clay or --paint after OUTPUT to render the three inspection views.
+Pass --h3 FILE for the painted GLB. Use the private 1920 x 640 clay edit
+from P-H3-Image, seed 306261, scene asset eb9ac25b07a5ae4a97b6d32a.
 Study 7, crop (720, 0, 300, 300), shows a squat metal body, two steel
 bails, a curved grip and a button lid. Spout, reverse and dimensions are
 inferred from the right burner. Model in mm, export in metres with +Z front.
@@ -196,8 +198,13 @@ report = dict(width_depth_height=list(body.dimensions), nonmanifold=open_edges,
               triangles=sum(len(p.vertices) - 2 for p in body.data.polygons))
 (out / "measure.json").write_text(json.dumps(report, indent=2))
 print("KETTLE", report)
+if "--h3" in args:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from wing_kettle_finish import finish
+    finish(body.data, Path(args[args.index("--h3") + 1]).resolve(), out)
 bpy.ops.export_scene.gltf(filepath=str(out / "wing-kettle.glb"), export_format="GLB",
-                          use_selection=True, export_yup=True, export_texcoords=True)
+                          use_selection=True, export_yup=True, export_texcoords=True,
+                          export_tangents="--h3" in args)
 
 if "--clay" in args or "--paint" in args:
     scene = bpy.context.scene
