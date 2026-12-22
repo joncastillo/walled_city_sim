@@ -101,7 +101,8 @@ def library_uvs():
             continue
         colour = bsdf.inputs['Base Color']
         if colour.is_linked:
-            if 'rosewood' not in m.name.lower():
+            # Painted wood whose picture was stretched over each face is given to the library too.
+            if 'rosewood' not in m.name.lower() and m.name != 'room-paint':
                 continue
             # Keep the painted wood's own average colour as its tint.
             image = colour.links[0].from_node.image
@@ -119,7 +120,7 @@ def library_uvs():
         mine = {p.index for p in data.polygons if data.materials and data.materials[p.material_index] and data.materials[p.material_index].name in chosen}
         if not mine:
             continue
-        layer = data.uv_layers.active or data.uv_layers.new(name='UVMap')
+        layer = data.uv_layers[0] if len(data.uv_layers) else data.uv_layers.new(name='UVMap')
         # Pieces are the connected parts of the mesh.
         root = list(range(len(data.vertices)))
 
@@ -148,10 +149,26 @@ def library_uvs():
                 layer.data[li].uv = (co[u], co[w])
 
 
+def one_uv():
+    """Joining pieces whose UV layers are named apart leaves two; the game batches meshes and needs exactly one."""
+    for o in bpy.context.scene.collection.objects:
+        if o.type != 'MESH' or len(o.data.uv_layers) < 2:
+            continue
+        layers = o.data.uv_layers
+        first = layers[0]
+        for extra in layers[1:]:
+            for a, b in zip(first.data, extra.data):
+                if a.uv.length_squared == 0:
+                    a.uv = b.uv
+        for name in [l.name for l in layers[1:]]:
+            layers.remove(layers[name])
+
+
 def export(name, soft=0.0, textured=False):
+    one_uv()
     if soft:
         soften(soft)
-    if textured:
+    if textured and not os.environ.get('B1_NOLIB'):
         library_uvs()
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + '.glb')

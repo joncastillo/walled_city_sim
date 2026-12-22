@@ -186,10 +186,13 @@ export async function start() {
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {
     await (await import('../materials/scans')).scansReady()
+    const { switchRooms } = await import('../world/kowloon/buildings/mei-building/switching')
     Object.assign(window, {
       renderStudy() {
         if (renderer.getContext().isContextLost()) throw Error('Lost study context')
         ;(window as any).__shot(camera, scene)
+        // Light the room the camera stands in, as Mei walking there would.
+        switchRooms(camera.position.clone().setY(camera.position.y - 1.3), 0, true)
         relight?.(camera)
         draw(scene)
         ready()

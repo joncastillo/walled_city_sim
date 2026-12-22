@@ -10,13 +10,15 @@ type Texel = [shade: number, height: number, rough: number]
 type Surface = {
   words: RegExp, span: number, bump: number, roughness: number, metalness?: number, wear: number,
   // Either a CC0 scan from public/surfaces (mean: its average brightness, linear) or a tile made here.
-  scan?: ScanId, mean?: number, make?: (x: number, y: number, noise: (nx: number, ny: number) => number) => Texel,
+  scan?: ScanId, mean?: number, upright?: boolean, flat?: boolean, chipped?: boolean, make?: (x: number, y: number, noise: (nx: number, ny: number) => number) => Texel,
 }
 
 const thread = (t: number) => Math.sin(t * Math.PI * 2 * 48)
 // First match wins; the last takes everything else as brushed gloss paint.
 const surfaces: Record<string, Surface> = {
-  wood: { words: /wood|oil|frame/i, span: .5, bump: .3, roughness: .5, wear: .5, scan: 'wood_table_001', mean: .015 },
+  // Painted joinery: the grain only shows as relief under the paint, and the rounded edges are chipped to timber.
+  joinery: { words: /joinery|room-paint/i, span: .45, bump: .35, roughness: .5, wear: .55, scan: 'wood_table_001', mean: .015, upright: true, flat: true, chipped: true },
+  wood: { words: /wood|oil|frame/i, upright: true, span: .5, bump: .3, roughness: .5, wear: .5, scan: 'wood_table_001', mean: .015 },
   rust: { words: /rust|tarnish|damp/i, span: .35, bump: .8, roughness: 1, metalness: .35, wear: .5, scan: 'rusty_metal_02', mean: .31 },
   steel: { words: /steel|silver|tin|iron|plate/i, span: .8, bump: .2, roughness: .45, metalness: .8, wear: .7, make: (x, y, n) => {
     const brush = n(3, 180), speck = Math.max(0, n(48, 48) - .72) * 2.4
@@ -80,6 +82,16 @@ function tile(make: NonNullable<Surface['make']>, seed: number) {
   return { map: texture(shade), normalMap: texture(normals) }
 }
 
+// Paint knocked off where a face turns: rounded edges are the only places a normal leaves the three axes.
+// The paint left round each chip stands proud of the timber, caught pale on its lip.
+const chips = `
+      vec3 turned = abs(inverseTransformDirection(normalize(vNormal), viewMatrix));
+      float edge = 1. - smoothstep(.93, .995, max(turned.x, max(turned.y, turned.z)));
+      float patchy = wornNoise(vWorn * 46.) * .65 + wornNoise(vWorn * 130.) * .35;
+      float knocked = smoothstep(.5, .54, patchy) * edge;
+      diffuseColor.rgb *= 1. + .35 * smoothstep(.44, .49, patchy) * edge * (1. - knocked);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .085, .04), knocked);`
+
 const tiles = new Map<string, ReturnType<typeof tile>>()
 const made = new Map<string, T.MeshStandardMaterial>()
 
@@ -91,7 +103,7 @@ function finish(source: T.MeshStandardMaterial, kind: string) {
   m.name = source.name
   if (s.scan) {
     const maps = scan(s.scan, s.scan === 'brown_leather' ? new T.Texture() : undefined)
-    if (s.scan !== 'brown_leather') m.map = maps.map
+    if (s.scan !== 'brown_leather' && !s.flat) m.map = maps.map
     m.normalMap = maps.normalMap
     m.roughnessMap = maps.roughnessMap
   } else {
@@ -121,7 +133,8 @@ function finish(source: T.MeshStandardMaterial, kind: string) {
       float soil = wornNoise(vWorn * 9.) * .65 + wornNoise(vWorn * 31.) * .35;
       diffuseColor.rgb *= 1. - smoothstep(.46, .8, soil) * ${(s.wear * .42).toFixed(3)};
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.82, .66, .46), smoothstep(.55, .8, wornNoise(vWorn * 5. + 7.)) * ${s.wear.toFixed(3)});
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .15, .1), smoothstep(.8, .84, wornNoise(vWorn * 70.) * .7 + soil * .3) * ${(s.wear * .7).toFixed(3)});`)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .15, .1), smoothstep(.8, .84, wornNoise(vWorn * 70.) * .7 + soil * .3) * ${(s.wear * .7).toFixed(3)});
+      ${s.chipped ? chips : ''}`)
     if (!s.scan) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness;
       #ifdef USE_ROUGHNESSMAP
         roughnessFactor *= texture2D(roughnessMap, vRoughnessMapUv).g;
@@ -136,11 +149,17 @@ function finish(source: T.MeshStandardMaterial, kind: string) {
 export function dress(mesh: T.Mesh) {
   const source = mesh.material as T.MeshStandardMaterial
   if (!source.userData.library) return
-  const kind = Object.keys(surfaces).find(k => surfaces[k].words.test(source.name.replace(/^(small|room|med|couch|herb|chart|door)-?/, '')))!
+  const short = source.name.replace(/^(small|room|med|couch|herb|chart|door)-?/, '')
+  const kind = Object.keys(surfaces).find(k => surfaces[k].words.test(k === 'joinery' ? source.name : short))!
   const uv = mesh.geometry.attributes.uv
   if (uv && !mesh.geometry.userData.spanned) {
     mesh.geometry.userData.spanned = true
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / surfaces[kind].span, uv.getY(i) / surfaces[kind].span)
+    const { span, upright } = surfaces[kind]
+    // UVs arrive in metres with u along the piece; a timber scan has its grain along v.
+    for (let i = 0; i < uv.count; i++) {
+      const a = uv.getX(i) / span, b = uv.getY(i) / span
+      uv.setXY(i, upright ? b : a, upright ? a : b)
+    }
   }
   mesh.material = finish(source, kind)
 }

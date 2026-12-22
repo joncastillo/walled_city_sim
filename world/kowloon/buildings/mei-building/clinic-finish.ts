@@ -2,7 +2,7 @@
 // mosaic dado under painted plaster, a rough white ceiling) and the worn paint of public/references/study-6.jpg.
 import * as T from 'three'
 import { clamp, fbm, hash, material, mix, paint, sheet, smooth } from './rooms/meis-home/surfaces'
-import { peels, wallFinish } from './clinic-walls'
+import { joineryBox, joineryFinish, peels, wallFinish } from './clinic-walls'
 
 // The wall picture covers this many metres along and this many up from the floor.
 const span = 3.96, tall = 2.56, tile = .033, dado = 1.287
@@ -135,7 +135,7 @@ export function clinicMaterials() {
     wall: trial === 'old' ? material(paint(1024, 660, wallTexel), 1.3) : wallFinish(wallTexel, span, tall, dado, trial === 'scan' ? 'scan' : 'code', 1536),
     floor: material(paint(512, 512, floorTexel), 1.1),
     ceiling: material(paint(1024, 1024, ceilingTexel), 3),
-    trim: material(paint(128, 256, trimTexel), .8),
+    trim: trial === 'old' ? material(paint(128, 256, trimTexel), .8) : joineryFinish('#465c50'),
     leaf: material(paint(256, 640, leafTexel), .9),
   }
 }
@@ -198,7 +198,8 @@ export function clinicRoomSurfaces(parent: T.Object3D, room: ClinicShell) {
   parent.add(...meshes)
 
   const part = (x: number, y: number, z: number, w: number, h: number, d: number) => {
-    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), finish.trim)
+    const box = new T.BoxGeometry(w, h, d)
+    const mesh = new T.Mesh(trial === 'old' ? box : joineryBox(box), finish.trim)
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
     parent.add(mesh)

@@ -2,7 +2,10 @@
 // that holds up at arm's length, a shaded step under flake edges and a few curls of paint lifting off the wall.
 import * as T from 'three'
 import { scan } from '../../../../materials/scans'
-import { clamp, fbm, hash, paint } from './rooms/meis-home/surfaces'
+import { clamp, fbm, hash, paint, smooth } from './rooms/meis-home/surfaces'
+
+// The dado's mosaic, in metres, as in clinic-finish.ts.
+const tile = .033
 
 type Texel = { color: number[], height: number, rough: number }
 type Wall = (u: number, v: number) => Texel
@@ -14,6 +17,13 @@ const depth = .02
 function pocked(texel: Wall, span: number, tall: number, above: number): Wall {
   return (u, v) => {
     const t = texel(u, v)
+    // Below the capping course the wall is tiled: cut each joint deep and wide enough to read across the room.
+    if (v * tall < above) {
+      const a = u * span / tile % 1, b = v * tall / tile % 1
+      const face = smooth(.02, .17, Math.min(a, 1 - a, b, 1 - b))
+      const worn = .8 + fbm(u, v, 40, 26, 399, 2) * .2
+      return { color: t.color.map(c => c * (.66 + .34 * face) * worn + 8), height: .42 + face * .34 + (t.height - .7) * .5, rough: face > .5 ? t.rough : .9 }
+    }
     if (v * tall < above + .02) return t
     const cell = .055, x = u * span / cell, y = v * tall / cell
     const i = Math.floor(x), j = Math.floor(y), worn = fbm(u, v, 7, 5, 401, 3)
@@ -60,10 +70,25 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
   })
   const color = maps.map.image.data as Uint8Array, normals = new Uint8Array(width * height * 4)
   const at = (i: number, j: number) => heights[clamp(j, 0, height - 1) * width + clamp(i, 0, width - 1)]
+  // Chipped paint stands up in a lip round each chip, pale where it has cracked away from what is under it.
+  const bare = heights.slice(), reach = Math.max(2, Math.round(.007 * width / span))
+  for (let j = Math.ceil(dado / tall * height) + reach; j < height; j++) for (let i = 0; i < width; i++) {
+    const k = j * width + i
+    if (bare[k] <= .56) continue
+    let near = 0
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]])
+      for (let r = 1; r <= reach; r++) {
+        const n = clamp(j + Math.round(y * r), 0, height - 1) * width + clamp(i + Math.round(x * r), 0, width - 1)
+        if (bare[n] < .46) { near = Math.max(near, 1 - (r - 1) / reach); break }
+      }
+    if (!near) continue
+    heights[k] += near * .2
+    for (let c = 0; c < 3; c++) color[k * 4 + c] = Math.min(255, color[k * 4 + c] * (1 + near * .2))
+  }
   const slope = depth / (2 * span / width)
   for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
-    // Glazed tiles stand only a few millimetres off their grout.
-    const relief = (j + .5) / height * tall < dado ? slope * .3 : slope
+    // Tile joints are drawn a little deeper than life so that they survive the mipmaps at play distance.
+    const relief = (j + .5) / height * tall < dado ? slope * .75 : slope
     const nx = (at(i - 1, j) - at(i + 1, j)) * relief, ny = (at(i, j - 1) - at(i, j + 1)) * relief
     const length = Math.hypot(nx, ny, 1), k = j * width + i
     normals.set([128 + nx / length * 127, 128 + ny / length * 127, 128 + 127 / length, 255], k * 4)
@@ -103,13 +128,77 @@ export function wallFinish(texel: Wall, span: number, tall: number, dado: number
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + tbn * vec3((fine.xy * 2. - 1.) * .45, 0.));`)
       // Lamps hang above: tilt toward them brightens and away darkens, in the soft light as well as the direct.
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      .replace('#include <lights_fragment_maps>', reliefLight)
+  }
+  finish.customProgramCacheKey = () => 'clinic-wall-' + kind
+  return finish
+}
+
+/** Soft and baked light ignore a normal map; this puts its tilt back, as if the light came from the lamps above. */
+export const reliefLight = `#include <lights_fragment_maps>
         #if defined(RE_IndirectDiffuse)
           vec3 above = normalize((viewMatrix * vec4(.35, 1., .25, 0.)).xyz);
           irradiance *= clamp(1. + 1.1 * dot(normal - nonPerturbedNormal, above), .45, 1.5);
-        #endif`)
+        #endif`
+
+// Metres covered by one repeat of the grain under the paint.
+const woodSpan = .45
+
+/** Lays a box's picture in metres with the grain along its longest side, and tells the shader how near each corner is
+ *  to the box's edges. The box itself is unchanged, so the light bake still finds it. */
+export function joineryBox(box: T.BoxGeometry) {
+  const { width, height, depth } = box.parameters, uv = box.attributes.uv
+  const sides = [[depth, height], [depth, height], [width, depth], [width, depth], [width, height], [width, height]]
+  const face = new Float32Array(uv.count * 4)
+  for (let i = 0; i < uv.count; i++) {
+    const [wide, tall] = sides[Math.floor(i / 4)], a = uv.getX(i) * wide, b = uv.getY(i) * tall
+    face.set([a, b, wide, tall], i * 4)
+    // The photographed timber has its grain up the picture.
+    uv.setXY(i, (wide > tall ? b : a) / woodSpan, (wide > tall ? a : b) / woodSpan)
   }
-  finish.customProgramCacheKey = () => 'clinic-wall-' + kind
+  box.setAttribute('face', new T.BufferAttribute(face, 4))
+  return box
+}
+
+/** Old gloss on timber: grain felt through the paint, chips with a standing paint lip, the cream coat under it and the
+ *  wood at the bottom, most of them along the edges. Only for boxes prepared by joineryBox. */
+export function joineryFinish(paintColour: string) {
+  const wood = scan('wood_table_001')
+  const finish = new T.MeshStandardMaterial({ color: paintColour, roughness: .42, normalMap: wood.normalMap })
+  finish.normalScale.set(.35, .35)
+  finish.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec4 face;\nvarying vec4 vFace;\nvarying vec3 vTimber;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n  vFace = face;\n  vTimber = (modelMatrix * vec4(transformed, 1.)).xyz;')
+    shader.fragmentShader = `varying vec4 vFace;\nvarying vec3 vTimber;
+      float jHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float jNoise(vec3 p) {
+        vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(mix(jHash(i), jHash(i + vec3(1,0,0)), f.x), mix(jHash(i + vec3(0,1,0)), jHash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(jHash(i + vec3(0,0,1)), jHash(i + vec3(1,0,1)), f.x), mix(jHash(i + vec3(0,1,1)), jHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+      }\n` + shader.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float edgeAt = min(min(vFace.x, vFace.z - vFace.x), min(vFace.y, vFace.w - vFace.y));
+        float patchy = jNoise(vTimber * 34.) * .6 + jNoise(vTimber * 90.) * .28 + jNoise(vTimber * 260.) * .12;
+        float cut = mix(.6, .76, smoothstep(0., .016, edgeAt));
+        float soft = max(fwidth(patchy), .004);
+        float under = smoothstep(cut - soft, cut + soft, patchy);
+        float timber = smoothstep(cut + .035 - soft, cut + .035 + soft, patchy);
+        float lip = smoothstep(cut - .04, cut - soft, patchy) * (1. - under);
+        diffuseColor.rgb *= (1. + (jNoise(vTimber * 7.) - .5) * .3) * (1. + lip * .5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .29, .2), under);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .048, .025) * (.7 + jNoise(vTimber * vec3(40., 500., 40.)) * .6), timber);
+        // Paint stands up to its broken edge and drops to the coats beneath: about a millimetre, drawn as two.
+        float raised = lip * .0014 - under * .0008 - timber * .0012;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, .9, under);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec3 across = dFdx(-vViewPosition), down = dFdy(-vViewPosition);
+        vec3 r1 = cross(down, normal), r2 = cross(normal, across);
+        float det = dot(across, r1) * faceDirection;
+        normal = normalize(abs(det) * normal - sign(det) * (dFdx(raised) * r1 + dFdy(raised) * r2));`)
+      .replace('#include <lights_fragment_maps>', reliefLight)
+  }
+  finish.customProgramCacheKey = () => 'clinic-joinery'
   return finish
 }
 
