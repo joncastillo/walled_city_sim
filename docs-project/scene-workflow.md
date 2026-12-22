@@ -15,6 +15,37 @@ For repeat passes, check [remaining views](../docs/DATABASE_how_to_manage.txt)
 before each round. Stop only the view with three consecutive independent
 ties or losses. Keep its best image. A round limit leaves the rest open.
 
+Run `python tools-project/visual-review/sync.py --watch` alongside the
+private page. Confirm the D1 sync time advances. Review a cutout from
+left to right, original first. Preserve every attempt, its recorded time,
+score and scale, including rejected versions. Show gaps explicitly.
+
+## One object at a time
+
+1. Claim the D1 cutout under its room. Check physical fit first. Search
+   by image and text. Save the original, source ID, page, crop and camera.
+   For the book use the [private reference index](../tools-project/city-book/README.md).
+2. [Overlay the locked view](../ai_automation/subtasks/_workflow_shared_photo-matching.md).
+   Check the outline, openings, thickness, fasteners and contact points.
+   Measure the worst visible offset. Fix shape in the shared component or
+   Blender. Check another angle before painting. Keep unknown sides provisional.
+3. Fit the UVs. Use local Krea in ComfyUI for masked surface variations
+   when helpful. Preserve edges, lettering and scale. Save the input ID,
+   mask, workflow, model, seed and strength. Keep generated textures separate
+   from historical photos. Test roughness, normals and seams in the game.
+4. Change one defect, recapture the same view and submit it for independent
+   grading. Check the wider scene and another angle. Save each result to D1
+   and its images to R2. Use the three-check rule above. Record unresolved
+   defects even when progress stops. Check lighting separately from the
+   lane's shape and material grade.
+5. Keep variation, wear and damage as component inputs. Put documented
+   offsets, sign text and evidence in the location module. Retest other
+   instances, collisions and the walking route before baking.
+
+For a business known only from text, build a labelled study linked to the
+passage. Use period analogues for construction and materials. Leave the
+photo-match score and exact placement open until direct evidence appears.
+
 ## Before cutouts
 
 Use [Layout](../ai_automation/03_WORKFLOW_LAYOUT.md) within the assigned area.
