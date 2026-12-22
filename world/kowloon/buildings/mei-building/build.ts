@@ -15,7 +15,7 @@ import { alcove } from './rooms/alcove'
 import { doorHead, wallThickness } from './rooms/module'
 import { stairLanding, stairTread } from '../../../../components/props/ground'
 import { meisMaterials, meisRoomSurfaces } from './rooms/meis-home/surfaces'
-import { clinicRoomSurfaces } from './clinic-finish'
+import { clinicRoomSurfaces, clinicMaterials } from './clinic-finish'
 import { meiFloor, meiToilet, meiLadder, meiUpstairs, meiWashroom, meiDoor } from './mei-finish'
 import { roofTenements, plankSteps } from './roof-tenements'
 import { meiLamps } from './lamps'
@@ -133,7 +133,10 @@ export function meiBuilding(parent: T.Group, scene?: T.Scene) {
         along((from + to) / 2 - .09, (from + to) / 2 + .09, .056, floor + 1.45, floor + 1.72, '#a3241c')
       } else {
         const into = placed.room.door!.side
-        if (into === 'north') openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor)
+        if (into === 'north') {
+          const pale = placed.name === 'Acupuncture clinic' ? clinicMaterials().leaf : undefined
+          openLeaf(door.west + .02, door.south, 0, 1, door.east - door.west - .04, floor, pale, pale)
+        }
         else if (into === 'south') openLeaf(door.west + .02, door.north, 0, -1, door.east - door.west - .04, floor)
         else if (into === 'east') {
           const wood = placed.name === 'Mei\'s home' ? meisMaterials().wood : undefined

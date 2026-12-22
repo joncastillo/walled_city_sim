@@ -18,21 +18,33 @@ function wallTexel(u: number, v: number) {
     const skirt = y < tile * 3
     const pick = hash(i, j, 223)
     let glaze = skirt ? mix([30, 34, 30], [46, 48, 42], pick) : mix([180, 130, 126], [212, 176, 166], pick)
-    if (!skirt && pick > .93) glaze = [208, 198, 182]
+    // Odd replacement tiles, and the worn capping course along the top.
+    if (!skirt && pick > .93) glaze = pick > .965 ? [170, 176, 160] : [208, 198, 182]
+    if (y > dado - tile) glaze = mix([152, 148, 126], [184, 178, 152], pick)
     // Speckle fired into the glaze.
     glaze = mix(glaze, [120, 82, 80], smooth(.66, .82, fbm(u, v, 300, 200, 225, 2)) * .55)
     color = mix([96, 82, 66], glaze, face)
     h = .55 + face * .22 + (hash(i, j, 224) - .5) * .06; rough = face > .5 ? .16 + edge * .22 : .85
     // A few pieces have dropped off and were filled with cement.
-    if (hash(i, j, 227) > .975) { color = mix([112, 102, 88], [142, 132, 114], grain); h = .42; rough = .92 }
+    if (hash(i, j, 227) > (y < .5 ? .93 : .972)) { color = mix([112, 102, 88], [142, 132, 114], grain); h = .42; rough = .92 }
+    // Corners knocked off, splash dirt off the floor, greasy hands and brown water run down over the glaze.
+    const chip = smooth(.66, .7, fbm(u, v, 140, 90, 228, 3)) * smooth(.45, .62, fbm(u, v, 12, 8, 230))
+    color = mix(color, [116, 100, 82], chip); h -= chip * .25; rough += chip * .5
+    const low = 1 - smooth(.08, .7, y + (cloud - .5) * .6)
+    const greasy = (1 - smooth(0, .32, Math.abs(y - 1.05))) * smooth(.45, .7, fbm(u, v, 18, 11, 232))
+    const drip = smooth(.55, .76, fbm(u, v, 48, 3, 234)) * smooth(.45, .66, fbm(u, v, 6, 2, 236)) * smooth(.3, 1.25, y)
+    color = mix(color, [78, 60, 42], clamp(low * .6 + greasy * .45 + drip * .6))
+    rough = clamp(rough + low * .35 + drip * .2)
     color = mix(color, [92, 70, 48], smooth(.46, .72, cloud * .6 + fine * .4) * .5 * (1.4 - face))
   } else {
     // Cream oil paint gone yellow and grimy, flaking in ragged patches to the old green coat and the render.
     color = mix([188, 180, 148], [210, 202, 174], cloud)
     color = mix(color, [160, 144, 108], smooth(.46, .72, fbm(u, v, 9, 6, 229)) * .7)
     h = .62 + (grain - .5) * .12; rough = .72
-    const zone = fbm(u, v, 7, 5, 233, 4)
-    const torn = zone * .55 + fbm(u, v, 34, 22, 235, 4) * .3 + fine * .15
+    // Paint fails first under the ceiling, above the dado and at the ends of a run, where damp gets in.
+    const bias = .09 * smooth(1.9, 2.5, y) + .07 * (1 - smooth(0, .45, y - dado)) - .045 * (1 - Math.abs(fbm(u, v, 3, 1, 231) - .5) * 4)
+    const zone = fbm(u, v, 5, 4, 233, 5) + bias
+    const torn = zone * .62 + fbm(u, v, 24, 16, 235, 5) * .26 + fine * .12
     const flake = smooth(.555, .565, torn), lip = smooth(.54, .556, torn) * (1 - flake)
     color = mix(color, [226, 218, 190], lip * .8); h += lip * .12
     color = mix(color, mix([104, 132, 108], [142, 158, 132], grain), flake); h -= flake * .2; rough += flake * .12
@@ -46,7 +58,7 @@ function wallTexel(u: number, v: number) {
     color = mix(color, [120, 96, 74], hands * .5)
     const off = Math.abs(fbm(u, v, 7, 3, 257, 5) - .5)
     const crack = (1 - smooth(.0016, .0046, off)) * smooth(.5, .66, fbm(u, v, 4, 3, 263))
-    color = mix(color, [70, 58, 42], crack * .8); h -= crack * .3
+    color = mix(color, [92, 78, 58], crack * .5); h -= crack * .2
     // Black mould freckles gather where the paint is damp.
     color = mix(color, [66, 66, 48], smooth(.68, .76, fbm(u, v, 110, 70, 265, 3)) * smooth(.48, .66, zone) * .7)
   }
@@ -67,21 +79,29 @@ function floorTexel(u: number, v: number) {
   let color = mix([72, 62, 50], top, face)
   color = mix(color, [74, 58, 40], smooth(.45, .72, grime) * .55)
   color = mix(color, [34, 28, 22], smooth(.66, .78, fbm(u, v, 110, 110, 293, 2)) * .55)
-  return { color, height: face * .8 + hash(i, j, 307) * .05, rough: face > .5 ? .26 + smooth(.4, .7, grime) * .45 : .9 }
+  // Dull trodden paths, dirt drifted into patches and a few cracked or cemented pieces.
+  const path = smooth(.5, .68, fbm(u, v, 3, 3, 285, 4))
+  color = mix(color, [128, 116, 98], path * .3)
+  color = mix(color, [28, 22, 16], smooth(.56, .74, fbm(u, v, 9, 9, 287, 5)) * .45)
+  if (hash(Math.floor(i / 2), Math.floor(j / 2), 289) > .985) color = mix([104, 96, 82], [128, 118, 100], fbm(u, v, 160, 160, 291))
+  return { color: color.map(c => c * .84), height: face * .8 + hash(i, j, 307) * .09, rough: face > .5 ? .3 + smooth(.4, .7, grime) * .45 + path * .2 : .9 }
 }
 
-// Rough stippled whitewash, smoke-browned, with the rimmed stains of leaks from above and small flakes.
+// Rough whitewashed concrete, smoke-browned, with soft water stains from above and a few lifting flakes.
 function ceilingTexel(u: number, v: number) {
-  const grain = fbm(u, v, 170, 170, 311, 2), cloud = fbm(u, v, 4, 4, 313, 5), leak = fbm(u, v, 5, 5, 317, 6)
-  let color = mix([176, 172, 160], [224, 221, 212], smooth(.3, .7, grain))
-  color = mix(color, [146, 124, 84], smooth(.38, .78, cloud) * .62)
-  const inside = smooth(.625, .655, leak), rim = smooth(.605, .625, leak) * (1 - smooth(.632, .66, leak))
-  color = mix(color, [142, 108, 62], inside * .5)
-  color = mix(color, [92, 66, 38], rim * .7)
-  color = mix(color, [58, 56, 42], smooth(.66, .76, fbm(u, v, 60, 60, 331, 3)) * smooth(.42, .65, cloud) * .65)
-  const off = smooth(.645, .655, fbm(u, v, 22, 22, 337, 5) * .7 + fbm(u, v, 7, 7, 339) * .3)
-  color = mix(color, mix([124, 116, 100], [154, 146, 128], grain), off)
-  return { color, height: .6 + (grain - .5) * 1.1 - off * .3, rough: .95 }
+  const grain = fbm(u, v, 220, 220, 311, 2), lump = fbm(u, v, 48, 48, 312, 4), cloud = fbm(u, v, 4, 4, 313, 5)
+  const leak = fbm(u, v, 4, 4, 317, 6)
+  let color = mix([196, 192, 180], [216, 212, 200], lump)
+  color = mix(color, [142, 120, 82], smooth(.36, .8, cloud) * .68)
+  const inside = smooth(.56, .68, leak), rim = smooth(.6, .635, leak) * (1 - smooth(.64, .675, leak))
+  color = mix(color, [150, 116, 70], inside * .5)
+  color = mix(color, [112, 82, 50], rim * .5)
+  color = mix(color, [80, 76, 58], smooth(.6, .8, fbm(u, v, 26, 26, 331, 4)) * smooth(.48, .68, cloud) * .5)
+  const torn = fbm(u, v, 9, 9, 337, 5) * .7 + fbm(u, v, 30, 30, 339, 3) * .3
+  const off = smooth(.622, .628, torn), edge = smooth(.605, .622, torn) * (1 - off)
+  color = mix(color, [228, 222, 204], edge * .7)
+  color = mix(color, mix([132, 122, 104], [160, 150, 130], grain), off)
+  return { color, height: .55 + (lump - .5) * .5 + (grain - .5) * .35 + edge * .25 - off * .2, rough: .95 }
 }
 
 // Old dark grey-green gloss on the door and window wood, chipped to the timber.
@@ -92,13 +112,27 @@ function trimTexel(u: number, v: number) {
   return { color, height: .6 - chip * .3, rough: .34 + chip * .45 }
 }
 
-let made: Record<'wall' | 'floor' | 'ceiling' | 'trim', T.Material> | undefined
+// The pale painted door of the photograph: grey-white gloss, browned by hands and feet and chipped at the edges.
+function leafTexel(u: number, v: number) {
+  const cloud = fbm(u, v, 5, 9, 353, 5), fine = fbm(u, v, 40, 80, 359, 3)
+  const rim = Math.min(u, 1 - u, v * 2.6, (1 - v) * 2.6), foot = 1 - smooth(.04, .24, v + (cloud - .5) * .2)
+  let color = mix([176, 178, 168], [204, 204, 192], cloud)
+  color = mix(color, [132, 124, 104], smooth(.48, .72, fbm(u, v, 9, 14, 367, 4)) * .55)
+  const handle = (1 - smooth(0, .22, Math.hypot(u - .86, (v - .47) * 2.4))) * smooth(.3, .6, fine)
+  color = mix(color, [104, 82, 60], clamp(handle * .8 + foot * .7))
+  const chip = smooth(.6, .63, fine * .55 + cloud * .25 + .3 * (1 - smooth(0, .09, rim)))
+  color = mix(color, mix([98, 72, 48], [126, 96, 64], fine), chip)
+  return { color, height: .6 - chip * .35 + (fine - .5) * .06, rough: .38 + chip * .45 + foot * .3 }
+}
+
+let made: Record<'wall' | 'floor' | 'ceiling' | 'trim' | 'leaf', T.Material> | undefined
 export function clinicMaterials() {
   return made ??= {
     wall: material(paint(1024, 660, wallTexel), 1.3),
     floor: material(paint(512, 512, floorTexel), 1.1),
     ceiling: material(paint(1024, 1024, ceilingTexel), 3),
     trim: material(paint(128, 256, trimTexel), .8),
+    leaf: material(paint(256, 640, leafTexel), .9),
   }
 }
 

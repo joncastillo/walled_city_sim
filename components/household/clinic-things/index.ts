@@ -96,10 +96,12 @@ function drape(wide: number, long: number, half: number, top: number) {
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * (nx + 1) + i, s = i / nx - .5, t = j / nz - .5
     let x = s * wide, z = t * long
-    if (i === 0 || i === nx) x += .018 * bump(j * .9, i)
-    if (j === 0 || j === nz) z += Math.sign(t) * .035 * bump(i * .7, j)
+    if (i === 0 || i === nx) x += .024 * bump(j * .9, i) + .016 * bump(j * 2.7, i + 3)
+    if (j === 0 || j === nz) z += Math.sign(t) * (.05 * bump(i * .37, j) + .02 * bump(i * 2.3, j + 5))
     const over = Math.max(0, Math.abs(z) - half)
-    const crease = Math.abs(bump(x * 2.3 + z * .8, z * 2.1 - x)) * .011 + Math.abs(bump(x * 7 - z * 3, z * 5)) * .004
+    // Sharp ridges where the paper has been folded and sat on.
+    const ridge = (v: number) => Math.pow(1 - Math.abs(Math.sin(v)), 6)
+    const crease = ridge(x * 17 + z * 6 + bump(x, z)) * .008 + ridge(z * 23 - x * 9 + 2 * bump(z, x)) * .006 + ridge((x + z) * 41) * .002
     const y = top + (over ? -over * .96 : 0) + crease
     const side = Math.sign(z) * (half + Math.min(over, .02) + .006 + .012 * bump(x * 9, over * 11) * Math.min(1, over * 14))
     at.setXYZ(k, x, y, over ? side : z)
@@ -142,7 +144,7 @@ function speckled(key: string, base: number[], stain: number[], spread: number, 
   map.generateMipmaps = map.needsUpdate = true
   return made[key] = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale, roughness, side: T.DoubleSide })
 }
-const paper = () => speckled('paper', [110, 170, 168], [132, 132, 96], 12, .84, .4)
+const paper = () => speckled('paper', [128, 184, 182], [116, 158, 148], 6, .72, .15)
 const terry = () => speckled('terry', [216, 212, 198], [170, 150, 112], 56, .98, 2.5)
 
 function couch() {
@@ -192,8 +194,14 @@ function blackLacquer() {
 }
 // A drawer front: a gilt line round the raised panel and a herb name down each side of the pull.
 const drawerFace = (key: string, wide: number, first: string, second: string) => lettered('drawer' + key, wide, 160, '#1c1511', c => {
-  c.strokeStyle = 'rgba(176,138,62,.75)'; c.lineWidth = 3; c.strokeRect(9, 9, wide - 18, 142)
-  c.fillStyle = '#c29a4c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 34px serif'
+  c.strokeStyle = 'rgba(176,138,62,.55)'; c.lineWidth = 2; c.strokeRect(12, 12, wide - 24, 136)
+  // Red-brown wood where fingers have rubbed the lacquer off the lower edge and round the pull.
+  for (let i = 0; i < 260; i++) {
+    const edge = i % 3 > 0, x = edge ? (i * 89.7) % wide : wide / 2 + ((i * 31.3) % 70) - 35, y = edge ? (i % 2 ? 158 - (i * 7.1) % 9 : (i * 53.9) % 160) : 80 + ((i * 17.9) % 56) - 28
+    c.fillStyle = 'rgba(' + (96 + i % 40) + ',' + (50 + i % 22) + ',28,' + (.12 + (i % 5) * .07) + ')'
+    c.fillRect(edge && i % 2 === 0 ? (i % 4 ? 2 : wide - 9) : x, y, 3 + i % 11, 1 + i % 4)
+  }
+  c.fillStyle = 'rgba(184,146,78,.88)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '25px serif'
   ;[...first].forEach((ch, i) => c.fillText(ch, wide - 34, 58 + i * 46))
   ;[...second].forEach((ch, i) => c.fillText(ch, 34, 58 + i * 46))
 })
@@ -212,9 +220,10 @@ function herbCabinet() {
     box([x * .362, .108, .165], [.03, .03, .016], wood, .008)
   }
   const ring = (x: number, y: number) => {
-    drum([x, y, .189], .024, .006, brass(), .024, 18).rotation.x = Math.PI / 2
+    drum([x, y, .186], .027, .006, brass(), .027, 8).rotation.x = Math.PI / 2
+    drum([x, y, .19], .018, .006, brass(), .022, 18).rotation.x = Math.PI / 2
     drum([x, y, .195], .008, .012, brass()).rotation.x = Math.PI / 2
-    add(new T.TorusGeometry(.019, .0035, 6, 18), brass(), [x, y - .02, .197])
+    add(new T.TorusGeometry(.022, .0045, 8, 20), brass(), [x, y - .022, .199]).rotation.x = -.22
   }
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const x = -.297 + i * .198, y = .46 + j * .198, a = herbs[(i * 5 + j) % herbs.length], b = herbs[(i * 3 + j * 7 + 9) % herbs.length]
@@ -242,10 +251,26 @@ function herbCabinet() {
   return g
 }
 
+// A film of dust and finger marks on old glass, thickest at the foot.
+function grimed() {
+  if (made.grime) return made.grime
+  const size = 128, data = new Uint8Array(size * size * 4)
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const u = i / size * Math.PI * 2, v = j / size
+    const smear = Math.max(0, Math.sin(u * 3 + 4 * Math.sin(v * 9 + Math.sin(u))) * Math.sin(v * 13 + u * 2))
+    data.set([150, 140, 112, Math.min(255, 14 + 46 * smear + 110 * Math.max(0, .22 - v) * 4)], (j * size + i) * 4)
+  }
+  const map = new T.DataTexture(data, size, size)
+  map.colorSpace = T.SRGBColorSpace
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return made.grime = new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .5 })
+}
+
 // Tall open shelving behind sliding glass, crammed unevenly with jars, bottles, tins and paper packets.
 function medcab() {
   const { g, box, drum } = piece()
-  const white = skin('#bdb7a0', .5), chip = skin('#6d5138', .8), back = skin('#8d9484', .8)
+  const white = skin('#a89d7c', .55), chip = skin('#5c422c', .8), back = skin('#6f7262', .85)
   const low = 1.05, high = 2.18, mid = (low + high) / 2, tall = high - low
   box([0, mid, .01], [.9, tall, .012], back)
   for (const x of [-.447, .447]) box([x, mid, .1], [.026, tall + .03, .19], white, .004)
@@ -253,8 +278,9 @@ function medcab() {
   for (const y of shelves) box([0, y, .1], [.87, .02, .188], white, .003)
   box([0, high + .025, .105], [.95, .034, .22], white, .006)
   // Paint knocked off the corners and shelf lips.
-  for (let i = 0; i < 26; i++) box([-.43 + (i * .337) % .86, shelves[i % 6], .1945], [.008 + (i % 5) * .006, .007 + (i % 3) * .003, .001], chip)
-  const tones = ['#6b3f1d', '#d9d5c6', '#40634a', '#7a4a1f', '#cfd6d2', '#8a5a28', '#e1d9bf', '#31475f', '#9a3326', '#b8a06a', '#4a3322']
+  for (let i = 0; i < 64; i++) box([-.43 + (i * .337) % .86, shelves[i % 6], .1945], [.006 + (i % 7) * .007, .006 + (i % 4) * .004, .001], chip)
+  for (let i = 0; i < 44; i++) box([(i % 2 ? .447 : -.447), low + (i * .193) % tall, .1955], [.008 + (i % 3) * .006, .01 + (i % 5) * .012, .001], chip)
+  const tones = ['#4a2710', '#b9b39c', '#24452f', '#5e3612', '#8f9a92', '#3d2a14', '#bcae86', '#1d3048', '#7c241a', '#8d7647', '#2a1d14']
   let n = 0
   const roll = () => { const v = Math.sin(++n * 91.7) * 43758.5453; return v - Math.floor(v) }
   for (let row = 0; row < 5; row++) {
@@ -280,13 +306,14 @@ function medcab() {
           drum([cx, floor + h * .94, z], size * .24, h * .12, skin(pick > .65 ? '#a3281f' : '#2c2a26', .5))
           if (depth) box([cx, floor + h * .4, z + size / 2 + .001], [size * .62, h * .34, .002], label(herbs[n % herbs.length]))
         }
-        x += size + .004 + (roll() > .85 ? .04 : .006)
+        x += size + .004 + (roll() > .78 ? .035 + roll() * .06 : .006)
       }
     }
   }
   // Two sliding panes, one pushed partly across, in thin wooden runners.
   for (const [x, z] of [[-.22, .187], [.13, .193]]) {
     box([x, mid, z], [.42, tall - .03, .003], glass())
+    box([x, mid, z + .0022], [.42, tall - .03, .001], grimed())
     for (const s of [-.208, .208]) box([x + s, mid, z], [.008, tall - .03, .006], white)
     drum([x + .18, mid - .1, z + .005], .012, .004, chip).rotation.x = Math.PI / 2
   }
@@ -375,6 +402,11 @@ function chart() {
       const at = (p: number[][]) => p.map(([d, y]) => [mid + s * d, y])
       path(at([[14, 200], [20, 224], [76, 240], [98, 300], [112, 420], [132, 520], [142, 566], [130, 584], [118, 548], [112, 570], [104, 530], [86, 430], [64, 320], [58, 290], [48, 390], [58, 490], [60, 560], [52, 690], [44, 800], [44, 872], [62, 896], [22, 898], [22, 860], [18, 760], [14, 660], [4, 550], [0, 540]]))
     }
+    // Muscle fibres down the right half.
+    for (let y = 212; y < 880; y += 7) {
+      const half = y < 300 ? 66 : y < 510 ? 46 : 40, from = y < 510 ? 8 : 18
+      path([[mid + from, y + 6], [mid + from + (half - from) * .5, y], [mid + half, y - 4 + (y % 3) * 3]], 'rgba(160,74,48,.55)', 1.5)
+    }
     // Skeleton down the left side.
     const bone = '#54402c'
     oval(mid - 8, 156, 24, 32, bone)
@@ -419,6 +451,8 @@ function chart() {
       for (let k = 0; k < 8; k++) dot(x - 14 + (k * 13) % 30, y + 108 + k * 11, '#2a5c8a')
     }
     c.fillStyle = '#2b2118'; c.font = 'bold 22px serif'
+    for (let k = 0; k < 230; k++) dot(mid + ((k * 37) % 96) - 48 + (k % 2), 200 + (k * 53) % 660, k % 3 ? '#8a2a1c' : '#2a5c8a')
+    c.fillStyle = '#2b2118'
     c.fillText('耳穴圖', 560, 262); c.fillText('頭部穴', 76, 280); c.fillText('手部穴位', 84, 830); c.fillText('足部穴位', 556, 978); c.fillText('背面', 320, 938)
     // Damp has crept up from the foot of the frame.
     const tide = c.createLinearGradient(0, 1000, 0, 700)
@@ -429,7 +463,9 @@ function chart() {
       c.beginPath(); c.arc((i * 241.7) % 640, (i * 397.3) % 1000, 3 + (i * 7) % 19, 0, 7); c.fill()
     }
   })
-  const rail = skin('#9a9582', .42, .65)
+  const rail = skin('#8a8674', .42, .65)
+  const pane = flat.get('pane') ?? (flat.set('pane', new T.MeshStandardMaterial({ color: '#c9c4a8', roughness: .06, transparent: true, opacity: .08, depthWrite: false })), flat.get('pane')!)
+  box([0, 1.55, .019], [.53, .825, .001], pane)
   const face = box([0, 1.55, .0135], [.524, .819, .003], sheetFace)
   face.castShadow = false
   box([0, 1.55, .006], [.536, .83, .008], skin('#8d7f62', .9))
