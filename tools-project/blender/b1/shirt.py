@@ -119,5 +119,5 @@ towel = common.material('b1-towel', roughness=1, image='tools-project/blender/b1
 drape('shirt', lambda v: .4 + .2 * bump(v, .2, .2) + .2 * bump(v, .17, .06) + .12 * bump(v, -.3, .13) + .025 * math.sin(v * 23) + .012 * math.sin(v * 71),
       lambda v: .24 + .1 * bump(v, -.1, .25) + .02 * math.sin(v * 19 + 1), .125, .25, .0062, -.012, 1.3, jacket)
 drape('towel', lambda v: .27 + .05 * bump(v, -.15, .3) + .012 * math.sin(v * 41),
-      lambda v: .11 + .008 * math.sin(v * 37), .07, .11, .0055, -.15, 4.1, towel)
+      lambda v: .11 + .008 * math.sin(v * 37), .08, .12, .0055, -.34, 4.1, towel)
 common.export('shirt')

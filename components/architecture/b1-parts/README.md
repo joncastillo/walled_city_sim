@@ -20,5 +20,10 @@ The wc-*.glb first floor toilet parts all come from wc.py, run with the part nam
 follow photo U15. Their procedural maps (wcf-*) come from wc_flat_maps.py. Only the floor scored
 better painted with H3-Image.
 
+br2f.glb holds the 2/F brothel parts from brothel2f.py, after brothel-maps.py (code maps) and brothel-paint.py
+(H3 maps). Unlike the other parts its nodes are in prop coordinates: components/household/brothel places them and
+adds the rose lamp light. brothel2f.py lists the maps kept unwrapped after blind checks. The photo compared with is
+the drawing public/references/arranz.jpg.
+
 acu-openings.py and acu-stock.py model the doors, windows and medicine stock of the acupuncturist's home. Run
 acu-maps.py and acu-stock-maps.py first for their maps. acu-stock.py takes a Hunyuan3D sack draft after --.
