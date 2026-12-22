@@ -1,3 +1,4 @@
+import { describe } from '../../../engine/entities'
 import { textureURL } from '../../../engine/quality'
 import * as T from 'three'
 import { random } from '../../../engine/objects'
@@ -207,6 +208,7 @@ export function streetBoards(wallAt: (x: number, y: number) => number | null) {
     const mesh = new T.Mesh(geo, m)
     mesh.position.set(x, y, z)
     mesh.rotation.y = yaw
+    if (geo instanceof T.PlaneGeometry) describe(mesh, 'object', 'Road sign', ['study-5'])
     g.add(mesh)
   }
   const art = new Map<string, T.MeshLambertMaterial>()

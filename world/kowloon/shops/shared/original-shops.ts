@@ -1,3 +1,4 @@
+import { nameDentist } from './lane-docs'
 import * as T from 'three'
 import { textureURL } from '../../../../engine/quality'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -45,6 +46,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
       if (low && mat.name === 'shop_glass') mesh.visible = false
     })
     // The fitted room never moves; unmerged it was several hundred draw calls.
+    if (kind === 'dentist') nameDentist(model)
     shareMaterials(model)
     settle(model)
     room.add(model)

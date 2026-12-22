@@ -10,7 +10,6 @@ const names:Record<string,string> = { keeper:'Uncle Keung', barber:'Barber', cus
 const memory = 'culture-heard'
 const files = import.meta.glob<Entry[]>('./lines/*.json', { eager:true, import:'default' })
 const entries = new Map(Object.values(files).flat().map(entry => [entry.id, entry]))
-const places = new Map([...entries.values()].filter(e => e.place).map(e => [e.place!, e.id]))
 
 export function documentary(parent:HTMLElement) {
   const box = document.createElement('div')
@@ -77,15 +76,9 @@ export function documentary(parent:HTMLElement) {
     last.set(entry.id, index)
     play(entry.id, index)
   }
-  // The first visit to a place gets its introduction.
-  function enter(place:string) {
-    const id = places.get(place)
-    if (!id || current || past.has('place:' + place)) return
-    remember('place:' + place)
-    inspect(id)
-  }
   // The first unheard thought or remark about any of these, nearest first. A pause follows any speech.
   function approach(ids:string[]) {
+    if (current && String(current.index).startsWith('near') && !ids.includes(current.id)) stop()
     if (current || quiet > 0) return false
     for (const id of ids) {
       const entry = find(id)
@@ -98,7 +91,7 @@ export function documentary(parent:HTMLElement) {
     return false
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
-  return { inspect, enter, approach, stop, near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
+  return { inspect, approach, stop, near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
     update(dt:number) {
       if (current) { quiet = 7; if ((remaining -= dt) <= 0) stop() }
       else quiet -= dt

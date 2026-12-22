@@ -1,16 +1,14 @@
-import { pickIndex } from '../engine/pick-index'
+import { discovery } from './discovery'
 import * as T from 'three'
 import { insertArm } from '../components/characters/people/insert-arm'
 import { surroundings, type Interest } from '../world/kowloon/ground/kwong-ming/surroundings'
 import { knock } from '../engine/voice'
-import { documentary } from '../game/documentary'
-import { docAt, docOf } from '../engine/tag'
-import './surroundings.css'
 
 export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Object3D) {
   const world = surroundings(scene)
   const main = document.querySelector('main')!
-  const narration = documentary(main)
+  const discover = discovery(scene, camera, mei)
+  const { narration, intersections, seen } = discover
   const fill = new T.AmbientLight(0xfff1da,0)
   scene.add(fill)
   const button = document.createElement('button')
@@ -29,7 +27,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function frameSign(item:Interest) {
     const view = item.view!, want = view.length()*Math.max(1,.86/camera.aspect)
     const away = view.clone().normalize()
-    refresh()
     sight.set(aim.copy(item.at).addScaledVector(away,.15), away)
     sight.layers.enableAll()
     const hit = intersections(sight).find(({object})=>{
@@ -65,7 +62,10 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   function interact() {
     if (active?.read) close()
     else if (near) use(near)
-    else if (ahead) narration.inspect(ahead)
+    else if (ahead && !blocked && !active) {
+      sight.setFromCamera(middle, camera)
+      if (seen(sight) === ahead) narration.inspect(ahead)
+    }
     button.blur()
   }
   button.onclick = interact
@@ -95,53 +95,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (hit) return ()=>use(hit!)
     const id = seen(ray)
     if (id) return ()=>narration.inspect(id)
-  }
-  // What the ray meets first, if it is a tagged thing. Anything solid and untagged hides what is behind it.
-  let meshes:T.Mesh[] = [], listed = -Infinity
-  let intersections = pickIndex([])
-  function refresh() {
-    if (performance.now()-listed > 4000) {
-      listed = performance.now()
-      const current: T.Mesh[] = []
-      scene.traverse(o => { if (o instanceof T.Mesh) current.push(o) })
-      if (current.length !== meshes.length || current.some((o,i) => o !== meshes[i])) {
-        meshes = current
-        intersections = pickIndex(meshes)
-      }
-    }
-  }
-  function seen(ray:T.Raycaster) {
-    refresh()
-    ray.layers.enableAll()
-    for (const {object,distance,faceIndex} of intersections(ray)) {
-      if (distance > 16) return
-      const material = [(object as T.Mesh).material].flat()[0]
-      let shown = true, self = false
-      for (let o:T.Object3D|null = object; o; o = o.parent) { shown &&= o.visible; self ||= o === mei }
-      if (!shown || self) continue
-      const id = docAt(object, faceIndex ?? undefined)
-      // A clear pane or a stain with nothing to say lets the tap through to what is behind it.
-      if (material.transparent && !material.depthWrite && !(id && narration.title(id))) continue
-      return id && narration.title(id) ? id : undefined
-    }
-  }
-  // Anything with a remark to make that Mei has walked up to and that is in view, nearest first.
-  const reach = 2.3, spot = new T.Vector3()
-  let watched = 0
-  function around() {
-    const close:{id:string, d:number}[] = []
-    for (const o of meshes) {
-      const id = docOf(o)
-      if (!id || !narration.near(id)) continue
-      const geometry = (o as T.Mesh).geometry
-      if (!geometry.boundingSphere) geometry.computeBoundingSphere()
-      spot.copy(geometry.boundingSphere!.center).applyMatrix4(o.matrixWorld)
-      const d = Math.hypot(spot.x-mei.position.x, spot.z-mei.position.z)
-      if (d > reach || Math.abs(spot.y-mei.position.y-1.2) > 1.8 || !o.visible) continue
-      spot.project(camera)
-      if (Math.abs(spot.x) < .9 && Math.abs(spot.y) < .9 && spot.z < 1) close.push({id,d})
-    }
-    return close.sort((a,b)=>a.d-b.d).map(c=>c.id)
   }
   const sight = new T.Raycaster(), middle = new T.Vector2()
   let ahead:string | undefined, looked = 0
@@ -180,11 +133,10 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
       close()
       near = undefined
       button.hidden = true
-      narration.stop()
+      discover.stop()
       return
     }
-    narration.update(dt)
-    if ((watched -= dt) <= 0 && !active) { watched = .5; narration.approach(around()) }
+    discover.update(dt, !!active)
     if (walking && active?.read) close()
     if (active) frame(active,dt)
     camera.updateMatrixWorld()
@@ -209,6 +161,6 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
     if (button.hidden === !!label) button.hidden = !label
     if (label && button.textContent!==label) button.textContent = label
   }
-  return {update,pick, stop:narration.stop, get busy(){return !!active?.touch},
+  return {update,pick, stop:discover.stop, get photoOpen(){return discover.open}, get busy(){return !!active?.touch},
     laundry:()=>narration.inspect('laundry')}
 }
