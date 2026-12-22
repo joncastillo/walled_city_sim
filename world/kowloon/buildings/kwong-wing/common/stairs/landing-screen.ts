@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
+import { aged } from '../../../../../../materials/oxidation'
 import { canvasMap } from '../../../../../../materials/canvas-map'
 
 // P38, viewed from the stair turn. The opening and paper share the
@@ -35,8 +36,24 @@ export function landingScreen(clearance: number, notice: T.Material) {
       cover([x, y, .037], [width, rail, .026])
   }
   box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice).rotation.z = -.028
+  topHood(g, head, transom)
   pastedPaper(g, mid)
   return g
+}
+
+// The thin hood over the top rail is held up by the slanted strip
+// visible against the mesh. Its depth and fixings are inferred.
+function topHood(g: T.Group, head: number, transom: number) {
+  const zinc = aged('#aaa799')
+  box(g, [0, head + .002, .055], [.89, .004, .11], zinc)
+  box(g, [0, head - .006, .108], [.89, .012, .004], zinc)
+  const foot = new T.Vector3(-.248, transom + .008, .052)
+  const top = new T.Vector3(-.298, head - .009, .104)
+  const mid = foot.clone().lerp(top, .5)
+  const strip = box(g, mid.toArray(), [.039, top.distanceTo(foot), .004], zinc)
+  strip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.clone().sub(foot).normalize())
+  for (const { x, y, z } of [foot, top])
+    rod(g, [x, y, z - .005], [x, y, z + .008], .004, '#686959', 6)
 }
 
 // P38 shows an older sheet behind the paper. Its wording cannot be
