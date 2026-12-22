@@ -30,8 +30,8 @@ raw score and scale, including rejected versions. Display all grades as
    Blender. For a new model, follow [Hunyuan, then Blender](#hunyuan-then-blender).
    Check another angle before painting. Keep unknown sides provisional.
 3. Fit the UVs. Use P-H3-Image in ComfyUI for masked surface variations
-   when helpful. Do not use Krea for new work. Preserve edges, lettering and scale. Save the input ID,
-   mask, workflow, model, seed and strength. Keep generated textures separate
+   when helpful, including signs, lettering and logos. Preserve edges and
+   scale. Save the input ID, mask, workflow, model, prompt and seed. Keep generated textures separate
    from historical photos. Test roughness, normals and seams in the game.
 4. Change one defect, recapture the same view and submit it for independent
    grading. Check the wider scene and another angle. Save each result

@@ -30,13 +30,13 @@ A separate checker compares the cutout and render. Each new best resets
 the count. Three consecutive ties or declines finish the cutout.
 
 For [character faces](docs-project/textures/faces.md), we use photos to
-shape the head in Blender. Krea can fill in missing skin detail. The
+shape the head in Blender. P-H3-Image can fill in missing skin detail. The
 checker looks for a consistent likeness as the character turns and speaks.
 
 For repeating surfaces, the agent writes or reuses code that draws patterns
 such as tiles and grout. These are called procedural textures. When the code
 cannot capture a distinctive detail, such as the artwork on a carton, the
-agent uses Krea to paint it.
+agent uses P-H3-Image to paint it.
 
 ![Scene workflow: collect photo cutouts, lay out the scene, reuse or build objects, and refine them against the photo. Then add motion and voices and test in game.](docs-project/scene-workflow.png)
 
@@ -45,9 +45,8 @@ agent uses Krea to paint it.
 You can explore the finished scene in a browser. Install these tools for the
 parts of the workflow you want to run locally.
 
-- **ComfyUI** runs Krea when an object needs painted detail. Install ComfyUI
-  with Krea 2 support, add the three model files and point its input and
-  output folders at the checkout. Follow the [ComfyUI install guide](https://docs.comfy.org/installation/system_requirements)
+- **ComfyUI** runs P-H3-Image when an object needs painted detail. Install
+  ComfyUI and add the three model files. Follow the [ComfyUI install guide](https://docs.comfy.org/installation/system_requirements)
   and the [Kowloon painting setup](docs-project/textures/common.md#local-comfyui-setup).
 - **Blender** renders reference views and bakes lighting when a room changes.
   Install Blender and make `blender` available on your PATH. The lighting

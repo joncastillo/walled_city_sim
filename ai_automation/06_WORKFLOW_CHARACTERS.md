@@ -8,7 +8,7 @@ Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
 Sculpt a custom high-resolution head in Blender from the agreed identity
 and matched references. Use stock faces only for placeholders. Match body
-proportions, hair and period clothing. Use Krea only for missing skin detail.
+proportions, hair and period clothing. Use P-H3-Image only for missing skin detail.
 Bind the game mesh to a compatible rig. Check desktop and mobile versions.
 
 Read the previous grades and fix the largest defect first. Compare the
