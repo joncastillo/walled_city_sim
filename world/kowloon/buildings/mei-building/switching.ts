@@ -68,7 +68,8 @@ const indoors = [
 const vec = (v: T.Vector3) => 'vec3(' + [v.x, v.y, v.z].map(n => n.toFixed(3)).join(',') + ')'
 const test = (b: T.Box3) => 'all(greaterThan(vRoomPos,' + vec(b.min) + '))&&all(lessThan(vRoomPos,' + vec(b.max) + '))'
 
-function patch(material: T.Material) {
+// People keep their full light in a lit room, so the lamps still shine on them; they darken with the room.
+function patch(material: T.Material, person: boolean) {
   if (material.userData.roomLit || !/^Mesh(Standard|Physical|Lambert|Phong)Material$/.test(material.type)) return
   material.userData.roomLit = true
   const before = material.onBeforeCompile, keyBefore = material.customProgramCacheKey
@@ -93,11 +94,12 @@ function patch(material: T.Material) {
         float kept = (${stairs.map(test).join('||')}) ? ${shared.toFixed(3)} : ${room.toFixed(3)};
         for (int i = 0; i < ${count}; i++)
           if (all(greaterThan(vRoomPos, roomLow[i])) && all(lessThan(vRoomPos, roomHigh[i]))) kept = roomLight[i];
+        ${person ? 'kept = min(1.0, kept / ' + room.toFixed(3) + ');' : ''}
         outgoingLight = (outgoingLight - totalEmissiveRadiance) * kept + totalEmissiveRadiance;
       }
       #include <opaque_fragment>`)
   }
-  material.customProgramCacheKey = () => (own ?? keyBefore.call(material)) + '|rooms'
+  material.customProgramCacheKey = () => (own ?? keyBefore.call(material)) + (person ? '|rooms-person' : '|rooms')
   material.needsUpdate = true
 }
 
@@ -112,7 +114,7 @@ export function lightRooms(scene: T.Scene) {
       bounds.setFromObject(mesh)
       if (!indoors.some(box => box.intersectsBox(bounds))) return
     }
-    for (const material of [mesh.material].flat()) patch(material)
+    for (const material of [mesh.material].flat()) patch(material, !!(mesh as T.SkinnedMesh).isSkinnedMesh)
   })
 }
 

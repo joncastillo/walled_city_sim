@@ -36,7 +36,7 @@ function surface(name: 'carton' | 'teal' | 'gate' | 'plaster' | 'iron', strength
 
 const dressed = new Map<T.Material, T.Material>()
 function dress(material: T.MeshStandardMaterial) {
-  if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#d9cbb0', normal: 1.8, key: 'stock', envMapIntensity: .15 })
+  if (material.name === 'acu-sacking') return pbrFinish(jute, 'prop-jute-sack', { color: '#c9b898', normal: 1.3, key: 'stock', envMapIntensity: .15, vertexColors: true })
   const relief = reliefs[material.name]
   if (!relief) return material
   if (!dressed.has(material)) {
