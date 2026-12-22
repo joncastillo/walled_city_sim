@@ -7,6 +7,8 @@ import { wallFinish } from '../../../../../../materials/wall-finish'
 import { tier } from '../../../../../../engine/quality'
 import { entryGoing, floorY, lot, stair } from '../../plan'
 import { wellDoor } from '../../lightwell'
+import { streetEdge, streetNosing } from './entry-nosing'
+import { streetMosaic } from './entry-mosaic'
 
 // P38 shows small tiles, grooved nosings, a rendered stair cheek and a
 // painted rail with bent steel infill. The colours and exact run are inferred.
@@ -72,11 +74,12 @@ function mosaic() {
 
 export function entryFinish(details: T.Group) {
   const tiles = mosaic()
+  let edgeStone: T.MeshStandardMaterial | undefined, streetTiles: T.MeshStandardMaterial | undefined
   const edge = new T.MeshStandardMaterial({ color: '#786b57', roughness: .61, vertexColors: true })
-  return (step: T.Mesh, direction: -1 | 0 | 1, i = 0) => {
+  return (step: T.Mesh, direction: -1 | 0 | 1, i = 0, street = false) => {
     const { position: p, normal, uv } = step.geometry.attributes
     const { width, height, depth } = (step.geometry as T.BoxGeometry).parameters
-    for (let j = 0; j < p.count; j++) {
+    if (!street) for (let j = 0; j < p.count; j++) {
       const x = p.getX(j) / width, z = p.getZ(j) / depth, y = .5 - p.getY(j) / height
       let u = 518 + (x + .5) * 499, v = 10 + (z + .5) * 830
       if (direction && (normal.getY(j) > .5 || normal.getX(j) === direction)) {
@@ -88,9 +91,10 @@ export function entryFinish(details: T.Group) {
       }
       uv.setXY(j, u / 1024, 1 - v / 1024)
     }
-    step.material = tiles
+    step.material = street ? (streetTiles ??= streetMosaic(tiles.map!)) : tiles
     if (direction) {
-      const lip = new T.Mesh(nosing(depth, i), edge)
+      const profile = street ? streetNosing(step.geometry as T.BoxGeometry, i) : nosing(depth, i)
+      const lip = new T.Mesh(profile, street ? (edgeStone ??= streetEdge()) : edge)
       lip.position.set(direction * width / 2, height / 2, 0)
       if (direction < 0) lip.rotation.y = Math.PI
       lip.position.add(step.position)

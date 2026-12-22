@@ -13,7 +13,7 @@ export function flights(kit: WingKit, n: number) {
   if (!n) {
     for (let i = 0; i < 16; i++) {
       const b = stair.foot - i * entryGoing
-      tileStep(span(b - entryGoing, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete), 1, i)
+      tileStep(span(b - entryGoing, b, stair.divide + .05, lot.south, Math.max(0, (i + 1) * rise - .24), (i + 1) * rise, concrete), 1, i, true)
     }
     entranceRail(g)
     return
